@@ -378,9 +378,6 @@ const termRows = useId()
           <span v-if="idle.length > IDLE_MAX" class="muted more">+{{ idle.length - IDLE_MAX }}</span>
         </div>
       </template>
-      <p v-if="snapshot" class="muted note">
-        {{ t('usage.from') }} <a :href="snapshot.provider.url" rel="noopener">{{ snapshot.provider.name }}</a>
-      </p>
     </div>
   </template>
   <div v-else class="panel">
@@ -573,8 +570,5 @@ const termRows = useId()
 }
 .note {
   margin: 12px 0 0;
-}
-.note + .note {
-  margin-top: 4px;
 }
 </style>

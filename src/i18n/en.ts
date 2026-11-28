@@ -2244,7 +2244,6 @@ export const messages = {
   'usageMon.none': 'There is no usage data for {name} in this dataset.',
   'usageMon.notFound': 'There is no Pokémon "{id}" in this regulation.',
   'usage.source': 'Usage data',
-  'usage.from': 'Data from',
   'usage.rank': '#',
   'usage.rankFull': 'Rank by usage',
   'usage.rankSince': 'Rank by usage, with places gained or lost since {dates}',
