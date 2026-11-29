@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef } from 'vue'
 import { ChevronDown, Database } from '@lucide/vue'
-import { datasetKey, defaultSnapshot, metaLabel, selectedSnapshot } from '@/data/meta'
+import { datasetKey, defaultSnapshot, metaLabel, regulationLabel, selectedSnapshot } from '@/data/meta'
 import { t } from '@/i18n'
 import { metaLoading } from '@/composables/useMeta'
 import MetaCard from '@/components/MetaCard.vue'
@@ -24,15 +24,15 @@ onBeforeUnmount(() => {
   phoneQuery.removeEventListener('change', onPhone)
 })
 
+// A new regulation's stand-in (the regulation before's data, while it has none) is the default, but not its data:
+// marked too.
 const notLatest = computed(
   () =>
     !!selectedSnapshot.value &&
     !!defaultSnapshot.value &&
-    datasetKey(selectedSnapshot.value) !== datasetKey(defaultSnapshot.value),
+    (datasetKey(selectedSnapshot.value) !== datasetKey(defaultSnapshot.value) || !!selectedSnapshot.value.standIn),
 )
-const dataset = computed(() =>
-  selectedSnapshot.value ? t('meta.regulation', { reg: selectedSnapshot.value.regulation }) : '',
-)
+const dataset = computed(() => (selectedSnapshot.value ? regulationLabel(selectedSnapshot.value) : ''))
 </script>
 
 <template>

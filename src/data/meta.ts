@@ -15,6 +15,8 @@ import type { AbilityId, ItemId, MoveId, PokemonId } from '@/data/dex'
 import { computed, ref } from 'vue'
 import { REGULATION } from '@/data/format'
 import { locale, t } from '@/i18n'
+import { available, pokemon, type Ref } from '@/data/dex'
+import { hasNews, isGone, isNew, news } from '@/data/regulationNews'
 import {
   loadTournaments,
   snapshotEvents,
@@ -59,8 +61,15 @@ export interface MetaSnapshot {
   /** The days its battles were played, as ISO dates. */
   from: string
   to: string
-  /** What it covers, for its label: a month of a ladder, a day's snapshot of a season, or an event. */
-  period: 'month' | 'day' | 'event'
+  /** What it covers, for its label: a month of a ladder, a day's snapshot of a season, or an event; or a regulation's
+   * months added up ("All of M-C"), or a family's, every regulation of it ("All of Regulation M", its `regulation`
+   * the family's name, "M", and `regulations` those it adds up). */
+  period: 'month' | 'day' | 'event' | 'regulation' | 'family'
+  /** The regulations a family's adds up, in the order they began. */
+  regulations?: string[]
+  /** For a new regulation with no data yet, the snapshot of the regulation before it that stands in for it (its
+   * latest month), shown on the new one's roster (`standIns`). */
+  standIn?: string
   /** The game's ranked season ("M6"), for in-game data. */
   season?: string
   /** The rating its teams are weighted by (Smogon's cutoffs). */
@@ -127,6 +136,8 @@ export interface PokemonMeta {
   builds?: Build[]
   /** Its rank and usage in the snapshot's `previous`, when it was there. */
   prev?: { rank: number; usage?: number }
+  /** In a family's snapshot, the regulations it was legal in, when not all of those it adds up. */
+  legalIn?: string[]
 }
 
 /** A whole set: item, ability, nature (each null when the source doesn't say) and moves, and its share of the sets. */
@@ -173,6 +184,22 @@ const GENERATED: Record<string, MetaSnapshot> = {
 /** Every snapshot generated, in the generator's order, for the dev settings to pick from. */
 export const GENERATED_SNAPSHOTS: readonly MetaSnapshot[] = Object.values(GENERATED)
 
+/** Dev only: snapshots mocked up (`src/dev/mockMeta.ts`), with their data and rosters, besides the generated ones. */
+const MOCKED = { data: new Map<string, () => Promise<MetaData>>(), rosters: {} as Record<string, PokemonId[]> }
+export function mockSnapshots(
+  list: readonly MetaSnapshot[],
+  data: Record<string, () => Promise<MetaData>>,
+  rosters: Record<string, PokemonId[]> = {},
+) {
+  for (const s of list) {
+    GENERATED[s.id] = s
+    ;(GENERATED_SNAPSHOTS as MetaSnapshot[]).push(s)
+  }
+  for (const [id, f] of Object.entries(data)) MOCKED.data.set(id, f)
+  Object.assign(MOCKED.rosters, rosters)
+  active.value = [...new Set([...active.value, ...list.map((s) => s.id)])]
+}
+
 /** The ones `.env` picks (`VITE_META_SETS`), what production shows: by ID, or a pattern, `*` standing for anything
  * (`smogon-*-1760`: every regulation's and month's), its matches in the generator's order. */
 export const DEFAULT_PATTERNS: readonly string[] = (import.meta.env.VITE_META_SETS ?? '')
@@ -215,8 +242,54 @@ export function setActiveSnapshots(ids: readonly string[] | null) {
   }
 }
 
-/** The snapshots the app shows, in order. */
-export const snapshots = computed<MetaSnapshot[]>(() => active.value.flatMap((id) => GENERATED[id] ?? []))
+/** The snapshots generated that the app shows, in order. */
+const shownGenerated = computed<MetaSnapshot[]>(() => active.value.flatMap((id) => GENERATED[id] ?? []))
+
+/** Whether a snapshot adds up several months: a regulation's or a family's. */
+export const isAggregate = (s: MetaSnapshot) => s.period === 'regulation' || s.period === 'family'
+
+/** A snapshot that's a period of its own regulation's play (a month, not months added up nor a stand-in). */
+const ownPeriod = (s: MetaSnapshot) => s.kind !== 'tournament' && !isAggregate(s) && !s.standIn
+
+/**
+ * A new regulation's first weeks, before its first month of data: its stand-ins, the latest month of the regulation
+ * before it (`news.previous`, else the latest one of any), a snapshot each at every players' subset, shown as the
+ * current regulation's on its roster: what it no longer has, and what's new to it, left out (`loadMeta`); the new
+ * Pokémon are the pages' to list, with no data (`newsPhase`). The default then, as the current regulation's latest;
+ * picking the regulation before itself shows it as it was.
+ */
+const standIns = computed<MetaSnapshot[]>(() => {
+  const list = shownGenerated.value.filter(ownPeriod)
+  if (!list.length || list.some((s) => s.regulation === REGULATION)) return []
+  const before = news.value?.previous
+  const pool = list.some((s) => s.regulation === before) ? list.filter((s) => s.regulation === before) : list
+  const latest = pool.reduce<MetaSnapshot | undefined>((a, s) => (!a || s.to > a.to ? s : a), undefined)!
+  return pool
+    .filter((s) => datasetKey(s) === datasetKey(latest))
+    .map((s) => ({ ...s, id: `${s.id}-for-${regulationSlug(REGULATION)}`, regulation: REGULATION, standIn: s.id }))
+})
+const regulationSlug = (r: string) => r.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** The snapshots the app shows, in order: a new regulation's stand-ins first, while it has no data. */
+export const snapshots = computed<MetaSnapshot[]>(() => [...standIns.value, ...shownGenerated.value])
+
+/** The snapshot a stand-in stands for. */
+export const standInOf = (s: MetaSnapshot | undefined): MetaSnapshot | undefined =>
+  s?.standIn ? GENERATED[s.standIn] : undefined
+
+/**
+ * Where the current regulation is in telling what's new to it (`regulationNews.ts`), by its months of data: none yet
+ * (`gap`, its stand-ins shown), its first (`first`: how the new entries did), its second (`tagged`: tagged as new
+ * alone), and from its third, nothing (null). Null too with no news.
+ */
+export const newsPhase = computed<'gap' | 'first' | 'tagged' | null>(() => {
+  if (!hasNews(news.value)) return null
+  if (standIns.value.length) return 'gap'
+  const months = new Set(
+    shownGenerated.value.filter((s) => ownPeriod(s) && s.regulation === REGULATION).map((s) => s.from),
+  )
+  return months.size === 1 ? 'first' : months.size === 2 ? 'tagged' : null
+})
 
 /** A snapshot shown, by its ID: one of those listed, or some of a regulation's events when all of them are. */
 export function findSnapshot(id: string | null | undefined): MetaSnapshot | undefined {
@@ -238,10 +311,9 @@ export function findSnapshot(id: string | null | undefined): MetaSnapshot | unde
  * when the current one has none yet), in their order.
  */
 const latestSnapshots = computed<MetaSnapshot[]>(() => {
-  // Tournaments are picked, not the default: they cover only each event's top placings.
-  const list = snapshots.value.some((s) => s.kind !== 'tournament')
-    ? snapshots.value.filter((s) => s.kind !== 'tournament')
-    : snapshots.value
+  // Tournaments are picked, not the default: they cover only each event's top placings. Nor are months added up.
+  const all = snapshots.value.filter((s) => !isAggregate(s))
+  const list = all.some((s) => s.kind !== 'tournament') ? all.filter((s) => s.kind !== 'tournament') : all
   const pool = list.some((s) => s.regulation === REGULATION) ? list.filter((s) => s.regulation === REGULATION) : list
   const latest = pool.reduce<MetaSnapshot | undefined>((a, s) => (!a || s.to > a.to ? s : a), undefined)
   return latest ? pool.filter((s) => datasetKey(s) === datasetKey(latest)) : []
@@ -255,7 +327,7 @@ export const defaultSnapshot = computed<MetaSnapshot | undefined>(() => latestSn
  * current regulation), at the players shown when it has them, else its first. None when it has none.
  */
 export function regulationSnapshot(regulation: string): MetaSnapshot | undefined {
-  const pool = snapshots.value.filter((s) => s.regulation === regulation && s.kind !== 'tournament')
+  const pool = snapshots.value.filter((s) => s.regulation === regulation && s.kind !== 'tournament' && !isAggregate(s))
   const latest = pool.reduce<MetaSnapshot | undefined>((a, s) => (!a || s.to > a.to ? s : a), undefined)
   if (!latest) return undefined
   const dataset = pool.filter((s) => datasetKey(s) === datasetKey(latest))
@@ -367,7 +439,7 @@ const ROSTERS = import.meta.glob<Record<string, PokemonId[]>>('./generated/meta/
 
 /** A past regulation's legal Pokémon, those the dex still has; null for the current one, whose are the dex's. */
 export const pastRoster = (regulation: string): readonly PokemonId[] | null =>
-  regulation === REGULATION ? null : (Object.values(ROSTERS)[0]?.[regulation] ?? null)
+  regulation === REGULATION ? null : (Object.values(ROSTERS)[0]?.[regulation] ?? MOCKED.rosters[regulation] ?? null)
 
 export const has = (s: MetaSnapshot, c: MetaCapability) => s.capabilities.includes(c)
 
@@ -390,7 +462,8 @@ export interface MetaHistory {
 export async function loadHistory(s: MetaSnapshot): Promise<MetaHistory | null> {
   const file = s.history && HISTORIES[`./generated/meta/history/${s.history}.json`]
   if (!file) return null
-  const list = GENERATED_SNAPSHOTS.filter((x) => x.history === s.history)
+  // Its months: what adds them up has the same history.
+  const list = GENERATED_SNAPSHOTS.filter((x) => x.history === s.history && x.period === 'month')
   const began = new Map<string, string>()
   for (const x of list) if (!(began.get(x.regulation)! <= x.from)) began.set(x.regulation, x.from)
   const snapshots = list.sort(
@@ -405,12 +478,49 @@ export async function loadHistory(s: MetaSnapshot): Promise<MetaHistory | null> 
 export function loadMeta(s: MetaSnapshot): Promise<MetaData> {
   if (s.events) return loadTournaments(s)
   let p = loaded.get(s.id)
+  if (!p && s.standIn) {
+    const base = GENERATED[s.standIn]
+    if (!base) throw new Error(`No snapshot "${s.standIn}" to stand in for "${s.id}"`)
+    loaded.set(s.id, (p = loadMeta(base).then(onRoster)))
+  }
+  if (!p) {
+    const mocked = MOCKED.data.get(s.id)
+    if (mocked) loaded.set(s.id, (p = mocked()))
+  }
   if (!p) {
     const file = FILES[`./generated/meta/${s.id}.json`]
     if (!file) throw new Error(`No data for the meta snapshot "${s.id}"`)
     loaded.set(s.id, (p = file()))
   }
   return p
+}
+
+/**
+ * The regulation before's data on the current one's roster, for a stand-in: the Pokémon it no longer has, and those new
+ * to it, left out, and of each one's lists what it no longer has and what's new to it (a returning Pokémon's sets
+ * couldn't run what wasn't there; the new ones' numbers aren't known). Ranked again over those left, their numbers as
+ * they were: no share is made up.
+ */
+function onRoster(d: MetaData): MetaData {
+  const keepMon = (id: string) => available(pokemon(id as PokemonId)) && !isNew('pokemon', id) && !isGone('pokemon', id)
+  const keep = (kind: 'move' | 'ability' | 'item') => (e: { id: string }) =>
+    available({ kind, id: e.id } as Ref) && !isNew(kind, e.id) && !isGone(kind, e.id)
+  const entries = Object.entries(d)
+    .filter(([id]) => keepMon(id))
+    .sort((a, b) => a[1]!.rank - b[1]!.rank)
+  return Object.fromEntries(
+    entries.map(([id, m], i) => [
+      id,
+      {
+        ...m!,
+        rank: i + 1,
+        moves: m!.moves?.filter(keep('move')),
+        abilities: m!.abilities?.filter(keep('ability')),
+        items: m!.items?.filter(keep('item')),
+        teammates: m!.teammates?.filter((t) => keepMon(t.id)),
+      },
+    ]),
+  ) as MetaData
 }
 
 const RANKS = import.meta.glob<Partial<Record<PokemonId, number>>>('./generated/meta/ranks/*.json', {
@@ -421,7 +531,7 @@ const loadedRanks = new Map<string, Promise<Partial<Record<PokemonId, number>>>>
 export function loadRanks(s: MetaSnapshot): Promise<Partial<Record<PokemonId, number>>> {
   let p = loadedRanks.get(s.id)
   if (!p) {
-    const file = !s.events && RANKS[`./generated/meta/ranks/${s.id}.json`]
+    const file = !s.events && !s.standIn && RANKS[`./generated/meta/ranks/${s.id}.json`]
     loadedRanks.set(s.id, (p = file ? file() : loadMeta(s).then(usageRanks)))
   }
   return p
@@ -445,6 +555,8 @@ export const datasetParts = (s: MetaSnapshot): string[] => [
 /** What a snapshot's dataset is within its regulation: its source and period ("Showdown ladder", "Sep 2026"). */
 export function sourceParts(s: MetaSnapshot): string[] {
   if (s.events) return [t('meta.kind.tournament'), eventsLabel(s)]
+  const base = standInOf(s)
+  if (base) return [t(`meta.kind.${s.kind}`), t('meta.standIn', { reg: base.regulation, period: periodLabel(base) })]
   const parts = [t(`meta.kind.${s.kind}`)]
   if (s.season) parts.push(t('meta.season', { season: s.season }))
   parts.push(periodLabel(s))
@@ -464,10 +576,30 @@ function eventsLabel(s: MetaSnapshot): string {
 const severalRegulations = computed(() => new Set(snapshots.value.map((s) => s.regulation)).size > 1)
 
 /** The period a snapshot covers: its month ("Sep 2026"), or the day it ends. */
-export const periodLabel = (s: MetaSnapshot): string =>
-  s.period === 'month'
-    ? date(s.from, { month: 'short', year: 'numeric' })
-    : date(s.to, { day: 'numeric', month: 'short', year: 'numeric' })
+export const periodLabel = (s: MetaSnapshot): string => {
+  if (s.period === 'month') return date(s.from, { month: 'short', year: 'numeric' })
+  if (isAggregate(s)) {
+    const range = monthRange(s.from, s.to)
+    const live = s.regulation === REGULATION || !!s.regulations?.includes(REGULATION)
+    return live ? t('meta.soFar', { range }) : range
+  }
+  return date(s.to, { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+/** The months from one day to another, in short: "Sep–Nov 2026", "Apr 2026" for one. */
+function monthRange(from: string, to: string): string {
+  const f = new Intl.DateTimeFormat(locale.value, { month: 'short', year: 'numeric', timeZone: 'UTC' })
+  const a = new Date(`${from}T00:00:00Z`)
+  const b = new Date(`${to}T00:00:00Z`)
+  return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth()
+    ? f.format(a)
+    : f.formatRange(a, b)
+}
+
+/** What a snapshot covers, by regulation, in short, for its button: "Regulation M-C", "All of Regulation M-C", "All
+ * of Regulation M" for a family's. */
+export const regulationLabel = (s: MetaSnapshot): string =>
+  isAggregate(s) ? t('meta.allOf', { reg: s.regulation }) : t('meta.regulation', { reg: s.regulation })
 
 /** What tells a snapshot apart within its dataset, part by part: whose teams count most, and the format. */
 export function subsetParts(s: MetaSnapshot): string[] {
@@ -536,8 +668,10 @@ export function metaDatasets(list: readonly MetaSnapshot[]): MetaDataset[] {
   const all = [...byKey.values()]
   const last = new Map<string, string>()
   for (const d of all) if (d.to > (last.get(d.regulation) ?? '')) last.set(d.regulation, d.to)
+  const family = (d: MetaDataset) => Number(d.snapshots[0]!.period === 'family')
   return all.sort(
     (a, b) =>
+      family(a) - family(b) ||
       Number(b.regulation === REGULATION) - Number(a.regulation === REGULATION) ||
       last.get(b.regulation)!.localeCompare(last.get(a.regulation)!) ||
       b.regulation.localeCompare(a.regulation) ||
@@ -570,9 +704,11 @@ function sinceDates(d: Pick<MetaDataset, 'from' | 'to'>): string {
 /** The dataset a snapshot's trends are against (its `previous`), for "since …": its month (or dates), and its
  * regulation when it's another's (a regulation's first month is against the last of the one before it). */
 export const sinceLabel = (previous: MetaSnapshot, shown: MetaSnapshot | undefined) =>
-  previous.regulation === shown?.regulation
-    ? sinceDates(previous)
-    : `${t('meta.regulation', { reg: previous.regulation })}, ${sinceDates(previous)}`
+  isAggregate(previous)
+    ? t('meta.allOf', { reg: previous.regulation })
+    : previous.regulation === shown?.regulation
+      ? sinceDates(previous)
+      : `${t('meta.regulation', { reg: previous.regulation })}, ${sinceDates(previous)}`
 
 /** Whose teams a cutoff counts most: "Strong players (1760+)". */
 export const players = (c: Cutoff) =>

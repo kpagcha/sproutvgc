@@ -14,6 +14,11 @@ dev:
 dev-profile $VITE_PROFILE="true":
     npm run dev
 
+# Dev server on the meta mocked up (src/dev/mockMeta.ts): gap, first or tagged, a new regulation's first weeks and months
+# (M-D), or aggregates (`just dev-mock aggregates M-C`), each regulation's and family's months added up
+dev-mock $VITE_MOCK_REGULATION="gap" $VITE_REGULATION="M-D":
+    npm run dev
+
 # Check the curated text's markers, type-check and build the production site into dist/
 build:
     npm run build

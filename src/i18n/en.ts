@@ -1695,6 +1695,25 @@ export const messages = {
   'meta.regulation': 'Regulation {reg}',
   'meta.pick': 'Data shown: {label}',
   'meta.notLatest': 'not the latest data',
+  'meta.allOf': 'All of Regulation {reg}',
+  'meta.allMonths': 'All months',
+  'meta.allMonthsTip': 'Every month of the regulation added up, each counting by its battles',
+  'meta.familyChip': 'All of {reg}',
+  'meta.familyTip': 'Every regulation of {reg} added up: {regs}',
+  'meta.soFar': '{range}, so far',
+  'meta.standIn': 'Regulation {reg}, {period}',
+  'meta.standInChip': 'No data yet',
+  'meta.standInNote':
+    "Regulation {reg} has no usage data yet: shown is Regulation {before}'s {period}, on {reg}'s roster, what it no longer has left out and what's new to it marked. Its own data comes with its first month. Pick Regulation {before} to see it as it was.",
+  'meta.standInBanner':
+    "No Regulation {reg} usage data yet: these are Regulation {before}'s numbers from {period}, on {reg}'s roster. {reg}'s own come with its first month.",
+  'meta.standInBannerShort': "Regulation {before}'s data, {period}: no {reg} data yet",
+  'meta.legalIn': 'Legal in {regs}',
+  'meta.legalInShort': '{n} of {total}',
+  'meta.legalInTip':
+    'Legal in {regs} alone, of the {total} regulations added up: its usage is over all of their battles, so it reads low.',
+  'meta.familyNote':
+    'Builds pooled across Regulations {regs}, whose rules and mechanics may differ: read them as a whole rather than as any one regulation’s.',
   'meta.cutoffsNote':
     "Teams weighted by their players' rating: each counts those rated above its cutoff most; All players counts every team the same.",
   'speed.show': 'Show',
