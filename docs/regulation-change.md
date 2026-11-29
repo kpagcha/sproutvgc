@@ -62,7 +62,14 @@ item or ability the regulation has whose Showdown code changes Speed (`onModifyS
 ## 6. Usage stats
 
 - [ ] Nothing to add: `gen-data` adds the new regulation to `smogon` in `scripts/sources.json` on its own, with
-      every month Smogon has of it (none at first: the site then shows the previous regulation's latest, labeled).
+      every month Smogon has of it (none at first: the previous regulation's latest month stands in for it on its
+      roster, `standIns`, labeled as such, with a banner on the meta's pages, until its first month).
+- [ ] `news.json`: gen-data writes what's new to it and gone since the regulation before, from the archive of what that
+      one had (`src/data/generated/regulations/<reg>.json`, committed). Check the counts it prints ("Since Regulation
+      M-C: …") look right; the meta's "New in M-D" panels, tags and home line come from it, for the regulation's first
+      two months of data. To see them before then: `just dev-mock gap` (or `first`, `tagged`).
+- [ ] Each regulation's months added up (`smogon-<reg>-all-*`) and each family's (`smogon-<family>-all-*`) are
+      generated with the months: nothing to do.
       `usage-stats.yml` adds each new month once published.
 - [ ] Past regulations stay in `sources.json` and keep being generated (every month, every cutoff), as their
       history; the reader picks regulation → dataset → players. Removing one from `sources.json` drops it.

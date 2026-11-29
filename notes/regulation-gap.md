@@ -3,6 +3,20 @@
 Written 2026-11-29, ahead of M-D (M-C runs to 2 December 2026). Two parts, in this order: the aggregates first (they
 stand alone and the gap work builds on the dialog they change), then the gap.
 
+## Status (2026-11-29)
+
+Implemented, both parts, on the dev branch. What's left or differs from the plan below:
+
+- The aggregates' generator code (`RawTotal`, `build` in `scripts/smogon.ts`) was checked on synthetic months (one month
+  added up gives back that month exactly; sums as expected), not on Smogon's real files: smogon.com wasn't reachable
+  from where it was written. The first `gen-data` run with network writes the `smogon-*-all-*` files; until then the
+  dialog shows no All months / All of M (the app only lists what's generated). Check that run's output.
+- `regulations/M-C.json` was written by hand from `available.json`, as gen-data would; `news.json` appears with M-D.
+- New moves in a new Pokémon's movepool aren't tagged New there (MoveTable is shared); the rankings and pages are.
+- The family's usage isn't renormalized per legal months (decided: tags), and the stand-in's numbers are M-C's.
+- `just dev-mock gap|first|tagged|aggregates` shows every scenario on the dev server (`src/dev/mockMeta.ts`; its
+  aggregates are approximated from the months' shares, not exact as gen-data's).
+
 Decisions taken (with the user):
 
 - Aggregates are made in `gen-data`, snapshots of their own, from Smogon's raw counts: exact, no page changes.
@@ -23,7 +37,7 @@ Decisions taken (with the user):
 
 - [ ] Read how `Smogon.snapshots(month, …)` turns a month's chaos JSON into `MetaEntry`s: which weighted counts it
       reads (Smogon's `Raw count`, the weighted usage, each list's weighted counts), where it rounds (`round`) and
-      cuts lists at their floors. The aggregate has to sum *before* any rounding and floor, so factor the month's
+      cuts lists at their floors. The aggregate has to sum _before_ any rounding and floor, so factor the month's
       parsing into a step returning raw weighted counts per Pokémon and per list entry, and the existing
       snapshot-building into a step over those counts. A month's snapshot is then build(parse(month)), an aggregate
       build(sum(parse(m) for m in months)).
@@ -107,7 +121,7 @@ month snapshot", never off dates, so it works for any regulation after.
 ### 2.1 The gap state (first: without it the site misleads)
 
 - [ ] `meta.ts`: a computed `inGap` (current regulation has no month snapshot, another regulation does).
-- [ ] The default in the gap: a stand-in, the previous regulation's latest month *viewed on the current roster*. Model
+- [ ] The default in the gap: a stand-in, the previous regulation's latest month _viewed on the current roster_. Model
       it as a snapshot of its own in the dialog, the current regulation's ("M-D · no data yet, using M-C November"),
       distinct from picking M-C November itself. Its ID: bare URL (it's the default); its data the M-C month's, with:
   - [ ] Pokémon the current regulation no longer has left out (ranks recomputed over those left? No: keep M-C's
