@@ -646,14 +646,15 @@ const termRows = useId()
                 <span class="label">
                   <span class="name">{{ r.species }}</span>
                   <span v-if="r.forme" class="forme">{{ r.forme }}</span>
+                  <!-- New to the regulation, or, in a family's data, legal in only some of it: wrapping as the forme. -->
+                  <span v-if="r.fresh_" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span>
+                  <LegalTag
+                    v-if="r.legalIn && snapshot?.regulations"
+                    :legal-in="r.legalIn"
+                    :regulations="snapshot.regulations"
+                  />
                 </span>
               </AppLink>
-              <span v-if="r.fresh_" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span>
-              <LegalTag
-                v-if="r.legalIn && snapshot?.regulations"
-                :legal-in="r.legalIn"
-                :regulations="snapshot.regulations"
-              />
             </div>
             <div role="cell" class="wide-only">
               <span class="types">
