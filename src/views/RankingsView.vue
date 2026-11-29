@@ -5,7 +5,8 @@ import { useRouter } from 'vue-router'
 import { ability, item, move, pokemon, type MoveId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
 import { gameStats, gameTotal, loadLearnsets, POKEMON, splitForme, STATS, type StatId } from '@/data/pokemon'
-import { sinceLabel, has, percent } from '@/data/meta'
+import { sinceLabel, has, newsPhaseOf, percent } from '@/data/meta'
+import { isNew, newIds } from '@/data/regulationNews'
 import { baselineOf, eventsOf, loadEventUsage, type EventUsage } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -38,6 +39,7 @@ import MoreToggle from '@/components/MoreToggle.vue'
 import RankingTrends from '@/components/RankingTrends.vue'
 import RankingsTabs from '@/components/RankingsTabs.vue'
 import MetaTypes from '@/components/MetaTypes.vue'
+import RegulationNews from '@/components/RegulationNews.vue'
 import { usePreviousMeta } from '@/composables/usePreviousMeta'
 
 // The regulation's Pokémon by usage, from the meta snapshot shown (`useMeta`: the one picked, on this page or another,
@@ -162,8 +164,16 @@ const markTip = (r: { climb?: number; fresh: boolean }) =>
       ? t('usage.markNew', { dates: since.value })
       : ''
 
-const rows = computed(() =>
-  Object.entries(data.value ?? {}).map(([key, m]) => {
+// A new regulation's new Pokémon (`regulationNews.ts`), while it's telling them (`newsPhase`): tagged New, and those its
+// data hasn't (all of them before its first month) listed after the rest, with none.
+const newsPhase = computed(() => newsPhaseOf(snapshot.value))
+const newsTip = computed(() =>
+  t(newsPhase.value === 'gap' ? 'news.tagGapTip' : 'news.tagTip', { reg: snapshot.value?.regulation ?? REGULATION }),
+)
+/** Past every rank, for those with none: listed last, by rank. */
+const NO_RANK = 100000
+const rows = computed(() => [
+  ...Object.entries(data.value ?? {}).map(([key, m]) => {
     const id = key as PokemonId
     const { species, forme } = splitForme(id, refName(pokemon(id)))
     return {
@@ -171,6 +181,8 @@ const rows = computed(() =>
       species,
       forme,
       name: refName(pokemon(id)),
+      fresh_: !!newsPhase.value && isNew('pokemon', id),
+      noData: false,
       rank: m!.rank,
       usage: m!.usage,
       to: { name: 'metaPokemon', params: { id } },
@@ -186,8 +198,33 @@ const rows = computed(() =>
       moves: (m!.moves ?? []).slice(0, 3).map((x) => ({ ...move(x.id), share: x.share })),
     }
   }),
-)
+  ...(newsPhase.value && data.value ? newIds('pokemon').filter((id) => !data.value![id]) : []).map((id, i) => {
+    const { species, forme } = splitForme(id, refName(pokemon(id)))
+    return {
+      id,
+      species,
+      forme,
+      name: refName(pokemon(id)),
+      fresh_: true,
+      noData: true,
+      rank: NO_RANK + i,
+      usage: undefined as number | undefined,
+      to: { name: 'metaPokemon', params: { id } },
+      climb: undefined as number | undefined,
+      change: undefined as number | undefined,
+      fresh: false,
+      brought: undefined as number | undefined,
+      item: undefined,
+      ability: undefined,
+      moves: [] as { kind: 'move'; id: MoveId; share?: number }[],
+    }
+  }),
+])
 type Row = (typeof rows.value)[number]
+/** How each new Pokémon did, for the news' panel. */
+const newsStats = computed(
+  () => new Map(rows.value.filter((r) => r.fresh_ && !r.noData).map((r) => [r.id, { rank: r.rank, usage: r.usage }])),
+)
 type Key = 'rank' | 'name' | 'usage' | 'brought' | StatKey
 
 // Its stats as the game shows them (`gameStats`), worked out once a Pokémon.
@@ -430,6 +467,7 @@ const termRows = useId()
   <!-- The tabs to the other usage lists, stuck to the top, then the controls and the table in panels of their own. -->
   <div>
     <RankingsTabs current="pokemon" :sections />
+    <RegulationNews kind="pokemon" :snapshot :stats="newsStats" />
     <div id="sec-list" class="panel section">
       <!-- The data shown, and on its line, where the set columns don't fit (but on phones), the switch that shows sets. -->
       <RankingsHead :title="t('title.pokemonRankings')">
@@ -579,13 +617,14 @@ const termRows = useId()
               shareTerms,
               top,
               locale,
+              newsTip,
             ]"
             class="row"
-            :class="{ rare: rare(r) }"
+            :class="{ rare: rare(r), 'no-data': r.noData }"
             role="row"
           >
             <div role="cell" class="r num muted rank">
-              {{ r.rank
+              {{ r.noData ? '—' : r.rank
               }}<span
                 v-if="previous"
                 v-tip:group="markTip(r)"
@@ -605,6 +644,7 @@ const termRows = useId()
                   <span v-if="r.forme" class="forme">{{ r.forme }}</span>
                 </span>
               </AppLink>
+              <span v-if="r.fresh_" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span>
             </div>
             <div role="cell" class="wide-only">
               <span class="types">
@@ -1004,6 +1044,10 @@ const termRows = useId()
 }
 .usage {
   font-weight: bold;
+}
+/* A new Pokémon with no data yet: listed, quieter than those with. */
+.row.no-data .mon {
+  opacity: 0.8;
 }
 /* The rank's mark: places gained or lost since the previous dataset, or new to it, small after the rank, in a slot as
    wide for every rank. */

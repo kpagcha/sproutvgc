@@ -824,3 +824,24 @@ details > summary {
 :root:root .medal.soft.bronze {
   background: color-mix(in srgb, var(--bronze) 40%, var(--panel));
 }
+
+/* An entry new to the current regulation, while it's telling them (`regulationNews.ts`): a small tag after its name, in
+   the accent. A cell holding one lays it on the name's line. */
+.news-tag {
+  flex: none;
+  padding: 0 4px;
+  font-size: 0.7em;
+  font-weight: bold;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+[role='cell']:has(> .news-tag) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}

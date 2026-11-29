@@ -2,7 +2,8 @@
 import { computed, shallowRef, useId, useTemplateRef } from 'vue'
 import { ability, item, pokemon, type AbilityId, type ItemId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
-import { sinceLabel, has, percent } from '@/data/meta'
+import { sinceLabel, has, newsPhaseOf, percent } from '@/data/meta'
+import { isNew, newIds } from '@/data/regulationNews'
 import { ranksOf, standings, usageOf, usersOf } from '@/lib/entryUsage'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { usePreviousMeta } from '@/composables/usePreviousMeta'
@@ -28,6 +29,7 @@ import ItemIcon from '@/components/ItemIcon.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import RankingsHead from '@/components/RankingsHead.vue'
+import RegulationNews from '@/components/RegulationNews.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import RankingTrends from '@/components/RankingTrends.vue'
 import RankingsTabs, { type RankingList } from '@/components/RankingsTabs.vue'
@@ -115,11 +117,38 @@ const markTip = (r: { climb?: number; fresh: boolean }) =>
       ? t('usage.markNew', { dates: since.value })
       : ''
 
+// A new regulation's new entries (`regulationNews.ts`), while it's telling them (`newsPhase`): tagged New, and those its
+// sets don't run (all of them before its first month) listed after the rest, with no usage.
+const newsPhase = computed(() => newsPhaseOf(snapshot.value))
+const newsTip = computed(() =>
+  t(newsPhase.value === 'gap' ? 'news.tagGapTip' : 'news.tagTip', { reg: snapshot.value?.regulation ?? REGULATION }),
+)
+/** Past every rank, for those with none: listed last, by rank. */
+const NO_RANK = 100000
 const rows = computed(() => {
   const by = usersOf(data.value ?? {}, cfg.value.field)
   const ranks = ranksOf(by)
   const then = before.value
-  return [...by].map(([key, users]) => {
+  const unused = newsPhase.value && data.value ? newIds(cfg.value.kind).filter((id) => !by.has(id as Id)) : []
+  const none = unused.map((key, i) => {
+    const id = key as Id
+    return {
+      id,
+      ref: cfg.value.ref(id),
+      name: refName(cfg.value.ref(id)),
+      rank: NO_RANK + i,
+      usage: 0,
+      users: [] as { id: PokemonId; usage: number; share: number }[],
+      count: 0,
+      to: { name: cfg.value.entry, params: { id } },
+      climb: undefined as number | undefined,
+      change: undefined as number | undefined,
+      fresh: false,
+      isNew: true,
+      noData: true,
+    }
+  })
+  const used = [...by].map(([key, users]) => {
     const id = key as Id
     const usage = usageOf(users)
     const rank = ranks.get(id)!
@@ -138,10 +167,22 @@ const rows = computed(() => {
       climb: prevRank === undefined ? undefined : prevRank - rank,
       change: prevUsage === undefined ? undefined : usage - prevUsage,
       fresh: !!then && prevRank === undefined,
+      isNew: !!newsPhase.value && isNew(cfg.value.kind, id),
+      noData: false,
     }
   })
+  return [...used, ...none]
 })
 type Row = (typeof rows.value)[number]
+/** How each new entry did, for the news' panel, with the two Pokémon running it most. */
+const newsStats = computed(
+  () =>
+    new Map(
+      rows.value
+        .filter((r) => r.isNew && !r.noData)
+        .map((r) => [r.id, { rank: r.rank, usage: r.usage, pokemon: r.users.slice(0, 2).map((u) => u.id) }]),
+    ),
+)
 type Key = 'rank' | 'name' | 'usage'
 
 const { key, desc, toggle, sorted } = useSort<Row, Key>({
@@ -255,6 +296,7 @@ const termRows = useId()
 <template>
   <div>
     <RankingsTabs :current="list" :sections />
+    <RegulationNews :kind="cfg.kind" :snapshot :stats="newsStats" />
     <div id="sec-list" class="panel section">
       <RankingsHead :title="tx('title')">
         <div v-if="hasList && snapshot" class="source">
@@ -327,12 +369,13 @@ const termRows = useId()
           <div
             v-for="r in drawn"
             :key="r.id"
-            v-memo="[r, previous, monTerms, top, list, locale]"
+            v-memo="[r, previous, monTerms, top, list, locale, newsTip]"
             class="row"
+            :class="{ 'no-data': r.noData }"
             role="row"
           >
             <div role="cell" class="r num muted rank">
-              {{ r.rank
+              {{ r.noData ? '—' : r.rank
               }}<span
                 v-if="previous"
                 v-tip:group="markTip(r)"
@@ -345,8 +388,10 @@ const termRows = useId()
               >
             </div>
             <div role="cell" class="grow">
-              <AppLink :to="r.to" class="name"
-                ><ItemIcon v-if="list === 'items'" :id="r.id as ItemId" />{{ r.name }}</AppLink
+              <span class="name-line"
+                ><AppLink :to="r.to" class="name"
+                  ><ItemIcon v-if="list === 'items'" :id="r.id as ItemId" />{{ r.name }}</AppLink
+                ><span v-if="r.isNew" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span></span
               >
               <p class="muted text"><DexText :text="description(cfg.kind, r.id)?.short ?? ''" /></p>
             </div>
@@ -365,7 +410,7 @@ const termRows = useId()
               <span v-if="r.count > r.users.length" class="muted more">+{{ r.count - r.users.length }}</span>
             </div>
             <div role="cell" class="r num meter usage" :style="{ '--share': r.usage / (top || 1) }">
-              {{ percent(r.usage) }}
+              {{ r.noData ? '—' : percent(r.usage) }}
             </div>
             <div
               v-for="x in monTerms"
@@ -392,6 +437,16 @@ const termRows = useId()
 /* A panel scrolled to from the row of links lands under what's stuck to the top. */
 .section {
   scroll-margin-top: calc(var(--stuck-h, 0px) + 12px);
+}
+/* Its name, and a New tag after it while the regulation's telling what's new. */
+.name-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* A new entry its sets don't run yet: listed, quieter. */
+.row.no-data .name {
+  opacity: 0.8;
 }
 /* An item's icon before its name, lined up with it. */
 .name:has(.sheet-icon) {

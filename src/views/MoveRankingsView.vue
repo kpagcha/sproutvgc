@@ -3,7 +3,8 @@ import { computed, onBeforeUnmount, shallowRef, useId, useTemplateRef } from 'vu
 import { useRouter } from 'vue-router'
 import { move, pokemon, type MoveId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
-import { has, percent, sinceLabel } from '@/data/meta'
+import { has, newsPhaseOf, percent, sinceLabel } from '@/data/meta'
+import { isNew, newIds } from '@/data/regulationNews'
 import { hasPriority, MOVES, moveTag, priorityLabel, reachOf } from '@/data/moves'
 import { loadLearnsets, movesOf } from '@/data/pokemon'
 import { locale, t, typeName } from '@/i18n'
@@ -33,6 +34,7 @@ import RankingsHead from '@/components/RankingsHead.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import RankingTrends from '@/components/RankingTrends.vue'
 import RankingsTabs from '@/components/RankingsTabs.vue'
+import RegulationNews from '@/components/RegulationNews.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
 import SortHeader from '@/components/SortHeader.vue'
 import TypeIcon from '@/components/TypeIcon'
@@ -75,39 +77,82 @@ const markTip = (r: { climb?: number; fresh: boolean }) =>
       ? t('usage.markNew', { dates: since.value })
       : ''
 
+// A new regulation's new moves (`regulationNews.ts`), while it's telling them (`newsPhase`): tagged New, and those its
+// sets don't run (all of them before its first month) listed after the rest, with no usage.
+const newsPhase = computed(() => newsPhaseOf(snapshot.value))
+const newsTip = computed(() =>
+  t(newsPhase.value === 'gap' ? 'news.tagGapTip' : 'news.tagTip', { reg: snapshot.value?.regulation ?? REGULATION }),
+)
+/** Past every rank, for those with none: listed last, by rank. */
+const NO_RANK = 100000
 const rows = computed(() => {
   const d = data.value ?? {}
   const by = usersOf(d, 'moves')
   const ranks = ranksOf(by)
   const scale = scaleOf(d, 'moves')
   const then = before.value
-  return [...by].map(([key, users]) => {
-    const id = key as MoveId
-    const rank = ranks.get(id)!
-    const prevRank = then?.ranks.get(id)
-    const prevUsage = then?.usage.get(id)
-    const usage = usageOf(users) / scale
-    const m = MOVES[id]
-    return {
-      id,
-      ref: move(id),
-      name: refName(move(id)),
-      data: m,
-      reach: reachOf(m),
-      priority: priorityLabel(m),
-      tag: moveTag(m),
-      rank,
-      usage,
-      users: users.sort((a, b) => b.usage - a.usage).slice(0, TOP),
-      to: { name: 'metaMove', params: { id } } as const,
-      // Places and usage gained (up) or lost since the previous dataset, or whether it's new to it.
-      climb: prevRank === undefined ? undefined : prevRank - rank,
-      change: prevUsage === undefined ? undefined : usage - prevUsage,
-      fresh: !!then && prevRank === undefined,
-    }
-  })
+  const unused = newsPhase.value && data.value ? newIds('move').filter((id) => !by.has(id)) : []
+  return [
+    ...[...by].map(([key, users]) => {
+      const id = key as MoveId
+      const rank = ranks.get(id)!
+      const prevRank = then?.ranks.get(id)
+      const prevUsage = then?.usage.get(id)
+      const usage = usageOf(users) / scale
+      const m = MOVES[id]
+      return {
+        id,
+        ref: move(id),
+        name: refName(move(id)),
+        data: m,
+        reach: reachOf(m),
+        priority: priorityLabel(m),
+        tag: moveTag(m),
+        rank,
+        usage,
+        users: users.sort((a, b) => b.usage - a.usage).slice(0, TOP),
+        to: { name: 'metaMove', params: { id } } as const,
+        // Places and usage gained (up) or lost since the previous dataset, or whether it's new to it.
+        climb: prevRank === undefined ? undefined : prevRank - rank,
+        change: prevUsage === undefined ? undefined : usage - prevUsage,
+        fresh: !!then && prevRank === undefined,
+        isNew: !!newsPhase.value && isNew('move', id),
+        noData: false,
+      }
+    }),
+    ...unused.map((id, i) => {
+      const m = MOVES[id]
+      return {
+        id,
+        ref: move(id),
+        name: refName(move(id)),
+        data: m,
+        reach: reachOf(m),
+        priority: priorityLabel(m),
+        tag: moveTag(m),
+        rank: NO_RANK + i,
+        usage: 0,
+        users: [] as ReturnType<typeof usersOf> extends Map<string, infer U> ? U : never,
+        to: { name: 'metaMove', params: { id } } as const,
+        climb: undefined as number | undefined,
+        change: undefined as number | undefined,
+        fresh: false,
+        isNew: true,
+        noData: true,
+      }
+    }),
+  ]
 })
 type Row = (typeof rows.value)[number]
+/** How each new move did, for the news' panel, with the two Pokémon running it most. */
+const newsStats = computed(
+  () =>
+    new Map(
+      rows.value
+        .filter((r) => r.isNew && !r.noData)
+        .map((r) => [r.id, { rank: r.rank, usage: r.usage, pokemon: r.users.slice(0, 2).map((u) => u.id) }]),
+    ),
+)
 type Key = 'rank' | 'name' | 'usage' | 'power' | 'accuracy' | 'pp'
 const { key, desc, toggle, sorted } = useSort<Row, Key>({
   rows,
@@ -193,7 +238,7 @@ const shown = computed(() => {
 // most, `learners`), by usage, each with those Pokémon, its first few until unfolded.
 const NICHE = 10
 const allNiche = useUnfolded('niche:moves')
-const niche = computed(() => shown.value.filter((r) => r.data.learners).sort((a, b) => b.usage - a.usage))
+const niche = computed(() => shown.value.filter((r) => r.data.learners && !r.noData).sort((a, b) => b.usage - a.usage))
 const nicheTop = computed(() => Math.max(0, ...niche.value.map((r) => r.usage)))
 
 /** The most used, the full length of the usage bars. */
@@ -261,6 +306,7 @@ const termRows = useId()
 <template>
   <div>
     <RankingsTabs current="moves" :sections />
+    <RegulationNews kind="move" :snapshot :stats="newsStats" />
     <div id="sec-list" class="panel section">
       <RankingsHead :title="t('title.moveRankings')">
         <div v-if="hasMoves && snapshot" class="source">
@@ -367,9 +413,16 @@ const termRows = useId()
         <template v-else>
           <!-- Each row drawn again only when what it shows changes, not with every change to the page (the search's text, its
                options, the count it shows): hundreds of rows take a while. -->
-          <div v-for="r in drawn" :key="r.id" v-memo="[r, previous, monTerms, top, locale]" class="row" role="row">
+          <div
+            v-for="r in drawn"
+            :key="r.id"
+            v-memo="[r, previous, monTerms, top, locale, newsTip]"
+            class="row"
+            :class="{ 'no-data': r.noData }"
+            role="row"
+          >
             <div role="cell" class="r num muted rank">
-              {{ r.rank
+              {{ r.noData ? '—' : r.rank
               }}<span
                 v-if="previous"
                 v-tip:group="markTip(r)"
@@ -385,6 +438,7 @@ const termRows = useId()
             <div role="cell" class="grow">
               <div class="move-line">
                 <AppLink :to="r.to" class="name">{{ r.name }}</AppLink>
+                <span v-if="r.isNew" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span>
                 <span v-if="r.priority" v-tip:group="t('move.priority')" class="priority num">{{ r.priority }}</span>
                 <MoveTag v-if="r.tag" v-tip:group="moveTagTip(r.tag)" :tag="r.tag" />
                 <span v-tip:group="t(`move.target.${r.data.target}`)" class="reach muted">{{
@@ -417,7 +471,7 @@ const termRows = useId()
               </AppLink>
             </div>
             <div role="cell" class="r num meter usage" :style="{ '--share': r.usage / (top || 1) }">
-              {{ percent(r.usage) }}
+              {{ r.noData ? '—' : percent(r.usage) }}
             </div>
             <div
               v-for="x in monTerms"
@@ -505,6 +559,10 @@ const termRows = useId()
 /* The list with a term highlighted in the search's options: a preview, faded a little. */
 .previewing .dex-table {
   opacity: 0.75;
+}
+/* A new move its sets don't run yet: listed, quieter. */
+.row.no-data .name {
+  opacity: 0.8;
 }
 .move-line {
   display: flex;

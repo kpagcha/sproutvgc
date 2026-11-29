@@ -319,6 +319,10 @@ const latestSnapshots = computed<MetaSnapshot[]>(() => {
   return latest ? pool.filter((s) => datasetKey(s) === datasetKey(latest)) : []
 })
 
+/** Where the current regulation is in telling what's new to it, for data shown (`newsPhase`): only on its own data,
+ * months added up included; another regulation's data has nothing new. */
+export const newsPhaseOf = (s: MetaSnapshot | undefined) => (s?.regulation === REGULATION ? newsPhase.value : null)
+
 /** The snapshot shown by default: the latest dataset's first. */
 export const defaultSnapshot = computed<MetaSnapshot | undefined>(() => latestSnapshots.value[0])
 
@@ -508,12 +512,20 @@ function onRoster(d: MetaData): MetaData {
   const entries = Object.entries(d)
     .filter(([id]) => keepMon(id))
     .sort((a, b) => a[1]!.rank - b[1]!.rank)
+  // Their ranks before too, among those left, so a rank's change isn't one of those left out.
+  const before = new Map(
+    entries
+      .filter(([, m]) => m!.prev)
+      .sort((a, b) => a[1]!.prev!.rank - b[1]!.prev!.rank)
+      .map(([id], i) => [id, i + 1]),
+  )
   return Object.fromEntries(
     entries.map(([id, m], i) => [
       id,
       {
         ...m!,
         rank: i + 1,
+        ...(m!.prev && { prev: { ...m!.prev, rank: before.get(id)! } }),
         moves: m!.moves?.filter(keep('move')),
         abilities: m!.abilities?.filter(keep('ability')),
         items: m!.items?.filter(keep('item')),
