@@ -1695,6 +1695,17 @@ export const messages = {
   'meta.regulation': 'Regulation {reg}',
   'meta.pick': 'Data shown: {label}',
   'meta.notLatest': 'not the latest data',
+  'usageMon.noDataShort': 'No usage data in this dataset',
+  'usageMon.noDataNew':
+    'New in Regulation {reg}: no usage data for {name} yet, which comes with the regulation’s first month. Meanwhile, here’s how it measures up against the meta shown, and what it can run.',
+  'usageMon.noDataOther':
+    '{name} isn’t in this dataset’s usage data. Here’s how it measures up against the meta shown, and what it can run.',
+  'usageMon.noDataLater': 'Its sets’ moves, items, natures, spreads, builds and teammates come with usage data.',
+  'usageMon.abilitiesAll': 'Abilities it can have',
+  'usageMon.movepool': 'Moves it can learn',
+  'usageMon.benchFirst': 'moves first against {pct} of the meta',
+  'usageMon.benchNote':
+    'Its Speed at no points and all of them, with a nature lowering, leaving or raising it, against every Pokémon of the dataset at its sets, by usage.',
   'news.title': 'New in Regulation {reg}',
   'news.title.pokemon': 'New Pokémon in Regulation {reg}',
   'news.title.move': 'New moves in Regulation {reg}',

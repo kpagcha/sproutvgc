@@ -2,7 +2,7 @@
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useRoute } from 'vue-router'
-import { ChevronsDown, ChevronsUp, Info, Swords, Trophy } from '@lucide/vue'
+import { ChevronsDown, ChevronsUp, Hourglass, Info, Swords, Trophy } from '@lucide/vue'
 import { ability, available, availableIds, move, pokemon, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
@@ -18,7 +18,16 @@ import {
   spriteUrl,
   statColor,
 } from '@/data/pokemon'
-import { datasetDates, GENERATED_SNAPSHOTS, loadHistory, pastRoster, percent, type MetaHistory } from '@/data/meta'
+import {
+  datasetDates,
+  GENERATED_SNAPSHOTS,
+  loadHistory,
+  newsPhaseOf,
+  pastRoster,
+  percent,
+  type MetaHistory,
+} from '@/data/meta'
+import { isNew } from '@/data/regulationNews'
 import {
   baselineOf,
   buildsRegulation,
@@ -38,7 +47,7 @@ import { refName } from '@/i18n/refName'
 import { MIN_SHARE, speedBuilds } from '@/lib/speed'
 import { FASTEST, type SpeedBuild } from '@/lib/speedBuild'
 import { commonSpeed, odds, reachOf, setSpread, type SpreadPoint } from '@/lib/speedLineup'
-import { MAX_POINTS, statValue } from '@/lib/stats'
+import { benchmark, BENCHMARKS, MAX_POINTS, statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
 import { attackOf } from '@/lib/teamBalance'
 import { medalOf, MIN_MATCHES, pooledUsage } from '@/lib/tournamentStats'
@@ -168,9 +177,9 @@ const learnset = shallowRef<MoveId[] | null>(null)
 watch(id, () => (learnset.value = null))
 // At once too, and on another Pokémon: the page can open on it unfolded (`useUnfolded`, coming back to it).
 watch(
-  [movepool, id],
-  async ([on]) => {
-    if (!on || learnset.value) return
+  [movepool, id, () => !!data.value && !m.value],
+  async ([on, , none]) => {
+    if ((!on && !none) || learnset.value) return
     const current = id.value
     const sets = await loadLearnsets()
     if (id.value === current) learnset.value = movesOf(sets, current)
@@ -584,6 +593,34 @@ const teammates = computed(() => (m.value?.teammates ?? []).filter((x) => availa
 // hidden in the page and handed to it.
 const statsTipBody = useTemplateRef<HTMLElement>('statsTipBody')
 
+// With no data of its own in the dataset shown (a new regulation's new Pokémon before its first month, or one too rare
+// for it): what needs none, against the meta shown. Its Speed at its four benchmarks against the meta's Speeds, how
+// often each moves first; its abilities, every one it can have; its whole movepool; the ways to the speed, bulk and
+// power tiers with it as yours; and its type matchups. What needs its sets says it comes with data.
+const noData = computed(() => !!data.value && !m.value)
+/** It's new to the regulation shown, which is telling what's new (`newsPhase`). */
+const newHere = computed(() => !!newsPhaseOf(snapshot.value) && isNew('pokemon', id.value))
+const benchSpeeds = computed(() =>
+  BENCHMARKS.map((b) => {
+    const speed = benchmark(mon.value.stats[5]!, b)
+    const o = metaSpeeds.value.length ? odds([{ speed, share: 1, builds: [] }], metaSpeeds.value, false) : null
+    return { b, speed, first: o?.first ?? null }
+  }),
+)
+const benchSpread = computed((): SpreadPoint[] => {
+  const by = new Map<number, number>()
+  for (const x of benchSpeeds.value) by.set(x.speed, (by.get(x.speed) ?? 0) + 0.25)
+  return [...by].map(([speed, share]) => ({ speed, share, builds: [] })).sort((a, b) => b.speed - a.speed)
+})
+const noDataSections = computed(() => [
+  { id: 'sec-stats', label: t('usageMon.secStats') },
+  { id: 'sec-speed', label: t('usageMon.speed') },
+  { id: 'sec-abilities', label: t('usageMon.abilities') },
+  { id: 'sec-moves', label: t('usageMon.moves') },
+  ...(tournaments.value.length ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
+  { id: 'sec-matchups', label: t('pokemon.defense') },
+])
+
 // Its sections, as the row of links at its top lists them: those it shows.
 const sections = computed(() =>
   [
@@ -612,6 +649,7 @@ const sections = computed(() =>
     <!-- The heading: who, its stats and what its sets do to them, and how much it's used. -->
     <!-- Its sections, a row of links stuck to the top, the one being read marked. -->
     <SectionNav v-if="m" :sections="sections" />
+    <SectionNav v-else-if="noData" :sections="noDataSections" />
 
     <div id="sec-stats" class="panel head" :class="{ 'meta-stale': loading }">
       <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
@@ -644,6 +682,11 @@ const sections = computed(() =>
         </div>
         <!-- How much it's used, smaller: its rank and usage, with their changes, and under them its teams' win rate and how
              often it's brought. -->
+        <!-- With no data: new to the regulation (tagged), or not in the dataset. -->
+        <p v-if="noData" class="used-row secondary">
+          <span v-if="newHere" class="news-tag">{{ t('news.tag') }}</span>
+          <span class="muted">{{ t('usageMon.noDataShort') }}</span>
+        </p>
         <div v-if="m" class="used">
           <p class="used-row">
             <span class="used-part"
@@ -734,11 +777,73 @@ const sections = computed(() =>
       </div>
     </div>
 
-    <div v-if="!m && data" class="panel">
-      <p class="muted no-usage">{{ t('usageMon.none', { name: refName(ref_) }) }}</p>
-    </div>
+    <template v-if="noData">
+      <!-- What there is and isn't, first: no usage data for it, so what follows is what needs none. -->
+      <p class="no-data-note" role="note">
+        <Hourglass :size="16" class="icon" aria-hidden="true" />
+        <span>{{
+          newHere
+            ? t('usageMon.noDataNew', { reg: snapshot?.regulation ?? '', name: refName(ref_) })
+            : t('usageMon.noDataOther', { name: refName(ref_) })
+        }}</span>
+      </p>
+      <!-- Its Speed at its four benchmarks against the meta's Speeds, how often each moves first. -->
+      <section id="sec-speed" class="panel" :class="{ 'meta-stale': loading }">
+        <h2>{{ t('usageMon.speed') }}</h2>
+        <SpeedSpread
+          :spread="benchSpread"
+          no-note
+          tone="yours"
+          :other="metaSpeeds.length ? { name: t('usageMon.field'), spread: metaSpeeds, sets: true } : null"
+          :reach="reachOf(id, BARE)"
+          :trick-room="false"
+        />
+        <ul class="bench-list">
+          <li v-for="x in benchSpeeds" :key="x.b">
+            <span v-tip="t(`speed.benchTip.${x.b}`)" class="tipped bench-name">{{ t(`stat.bench.${x.b}`) }}</span>
+            <span class="num">{{ x.speed }}</span>
+            <span v-if="x.first !== null" class="muted small">{{
+              t('usageMon.benchFirst', { pct: percent(x.first) })
+            }}</span>
+          </li>
+        </ul>
+        <p class="muted small field-note">{{ t('usageMon.benchNote') }}</p>
+        <p class="links">
+          <AppLink :to="{ name: 'speedTiers', query: { mine: id } }">{{ t('usageMon.toTiers') }} ›</AppLink>
+          <AppLink :to="{ name: 'speedCompare', query: { a: id } }">{{ t('usageMon.toCompare') }} ›</AppLink>
+          <AppLink :to="{ name: 'bulkTiers', query: { mine: id } }">{{ t('usageMon.toBulk') }} ›</AppLink>
+          <AppLink :to="{ name: 'powerTiers', query: { mine: id } }">{{ t('usageMon.toPower') }} ›</AppLink>
+        </p>
+      </section>
+      <!-- Every ability it can have, with what it does. -->
+      <section id="sec-abilities" class="panel abilities-panel" :class="{ 'meta-stale': loading }">
+        <h2>{{ t('usageMon.abilitiesAll') }}</h2>
+        <ul class="abilities">
+          <li v-for="a in abilities" :key="a.key">
+            <span class="ability-head"><DexRef :to="a.ref" meta class="ability-name" /></span>
+            <p class="muted small ability-desc">
+              <DexText :text="description('ability', a.key)?.short ?? ''" />
+            </p>
+          </li>
+        </ul>
+      </section>
+      <!-- Its whole movepool, searched and filtered as the move rankings are. -->
+      <section id="sec-moves" class="panel" :class="{ 'meta-stale': loading }">
+        <h2>{{ t('usageMon.movepool') }}</h2>
+        <MoveTable
+          v-if="learnset"
+          :ids="learnset.filter((x) => MOVES[x])"
+          :kinds="MOVE_KINDS"
+          no-pp
+          stacked
+          descriptions
+        />
+        <p v-else class="muted">…</p>
+      </section>
+      <p class="muted small later">{{ t('usageMon.noDataLater') }}</p>
+    </template>
 
-    <template v-else-if="m">
+    <template v-if="m">
       <!-- Its abilities, a panel of their own: each with the share of its sets running it and what it does. -->
       <section id="sec-abilities" class="panel abilities-panel" :class="{ 'meta-stale': loading }">
         <div class="panel-head">
@@ -1463,8 +1568,41 @@ const sections = computed(() =>
 h2 {
   margin-top: 0;
 }
-.no-usage {
-  margin-bottom: 0;
+/* With no data: what there is and isn't, a soft warning's box over the panels. */
+.no-data-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  font-size: 0.9em;
+  border: 1px dashed var(--warn);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
+}
+.no-data-note .icon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--warn);
+}
+/* Its four benchmarks, each its Speed and how often it moves first against the meta. */
+.bench-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.bench-list li {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.bench-name {
+  font-weight: bold;
+}
+.later {
+  margin: 0 0 12px;
 }
 /* A list of shares: what, its bar (out of all of its sets), its number. */
 .bar {

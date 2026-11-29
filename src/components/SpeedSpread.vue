@@ -29,6 +29,8 @@ const props = defineProps<{
   trickRoom: boolean
   banded?: boolean
   pickable?: boolean
+  /** No note under it of its most common Speed: its marks aren't sets (a Pokémon with no data, at its benchmarks). */
+  noNote?: boolean
 }>()
 const emit = defineEmits<{ pick: [speed: number] }>()
 
@@ -202,7 +204,7 @@ onBeforeUnmount(() => markTip?.destroy())
           >
         </div>
       </div>
-      <p class="muted small note">
+      <p v-if="!noNote" class="muted small note">
         {{ t('compare.spreadNote', { speed: common.speed, pct: percent(common.share) }) }}
         <template v-if="hidden">{{ t('compare.hiddenNote', { pct: markShare }) }}</template>
       </p>
