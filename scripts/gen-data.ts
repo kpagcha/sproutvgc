@@ -15,7 +15,7 @@
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createJiti } from 'jiti'
@@ -38,7 +38,18 @@ import {
   PRIORITY_UNMODELLED,
   TARGET_HANDLED,
 } from '../src/lib/battleRules.ts'
-import { histories, Smogon, withPrevious, type MetaEntry, type Snapshot } from './smogon.ts'
+import {
+  build,
+  family,
+  histories,
+  monthEnd,
+  RawTotal,
+  slug,
+  Smogon,
+  withPrevious,
+  type MetaEntry,
+  type Snapshot,
+} from './smogon.ts'
 import {
   FORMAT as TOURNAMENT_FORMAT,
   LimitlessVgc,
@@ -314,6 +325,44 @@ async function pokeapiNames(
     if (r.local_language_id === languageId) names.set(ids.get(r[key]!)!, r.name!)
   }
   return names
+}
+
+/** The categories whose entries are new to a regulation or gone from it (`news.json`). */
+const NEWS_CATEGORIES: readonly string[] = ['pokemon', 'moves', 'abilities', 'items']
+
+/** What's new to the current regulation and gone since the one before, by category, with the gone ones' names. */
+interface News {
+  regulation: string
+  previous: string | null
+  new: Record<string, string[]>
+  gone: Record<string, string[]>
+  names: Record<string, Record<string, Record<string, string>>>
+}
+
+/** A regulation's available entries, by category, and since when it's been the current one (the first generation of
+ * it), which orders them: the regulation before the current one is the latest before it. */
+interface Archive {
+  regulation: string
+  since: string
+  available: Record<string, string[]>
+}
+
+const ARCHIVES = join(OUT, 'regulations')
+
+/** Every regulation's archive, by regulation. */
+function readArchives(): Record<string, Archive> {
+  const all: Record<string, Archive> = {}
+  if (!existsSync(ARCHIVES)) return all
+  for (const file of readdirSync(ARCHIVES).filter((f) => f.endsWith('.json'))) {
+    const a = JSON.parse(readFileSync(join(ARCHIVES, file), 'utf8')) as Archive
+    all[a.regulation] = a
+  }
+  return all
+}
+
+/** The current regulation's archive, rewritten each generation (what it has can change with a repin). */
+async function writeArchive(regulation: string, since: string, available: Record<string, string[]>) {
+  await writeJson(`regulations/${regulation}.json`, { regulation, since, available })
 }
 
 /** A JSON object with one entry per line (so diffs are one line per change), formatted with the project's Prettier
@@ -664,6 +713,13 @@ async function main() {
   ]
 
   const availableIds: Record<string, string[]> = {}
+  // What the regulation before had (`regulations/<reg>.json`, each regulation's available entries, written while it's
+  // the current one and kept after), for what's new to this one and what it no longer has (`news.json`).
+  const archives = readArchives()
+  const lastReg = Object.values(archives)
+    .filter((a) => a.regulation !== reg)
+    .sort((a, b) => b.since.localeCompare(a.since))[0]
+  const news: News = { regulation: reg, previous: lastReg?.regulation ?? null, new: {}, gone: {}, names: {} }
   for (const c of categories) {
     const entries = c.entries().sort((a, b) => a.id.localeCompare(b.id))
     const available = entries.filter((e) => e.available)
@@ -730,7 +786,36 @@ async function main() {
     }
     availableIds[c.key] = available.map((e) => e.id)
     console.log(`${available.length} of ${entries.length} ${c.key} available`)
+    const then = lastReg?.available[c.key]
+    if (then && NEWS_CATEGORIES.includes(c.key)) {
+      const had = new Set(then)
+      const has = new Set(availableIds[c.key])
+      news.new[c.key] = availableIds[c.key].filter((id) => !had.has(id))
+      news.gone[c.key] = then.filter((id) => !has.has(id))
+      // Names for what's gone, which the names files no longer have: the dex shows them as plain text.
+      for (const locale of Object.keys(LOCALES) as Locale[]) {
+        const named = names[locale] ?? names.en!
+        ;(news.names[locale] ??= {})[c.key] = Object.fromEntries(
+          news.gone[c.key].map((id) => [id, named.get(id) ?? names.en!.get(id) ?? id]),
+        )
+      }
+    }
   }
+  await writeArchive(reg, archives[reg]?.since ?? new Date().toISOString().slice(0, 10), {
+    pokemon: availableIds.pokemon!,
+    moves: availableIds.moves!,
+    abilities: availableIds.abilities!,
+    items: availableIds.items!,
+  })
+  // `news.json`: what's new to the regulation and what's gone since the one before, the app's "New in M-D"; none when
+  // there's no regulation before to tell (the first archived).
+  if (lastReg) {
+    const counts = NEWS_CATEGORIES.map(
+      (k) => `${news.new[k]?.length ?? 0} new and ${news.gone[k]?.length ?? 0} gone ${k}`,
+    )
+    console.log(`Since Regulation ${lastReg.regulation}: ${counts.join(', ')}`)
+    await writeJson('news.json', news as unknown as Record<string, unknown>)
+  } else rmSync(join(OUT, 'news.json'), { force: true })
   // Conditions: the ones the regulation's moves, abilities and items cause, with those sources (by Showdown's
   // condition IDs: `sunnyday` for sun). A condition no source causes isn't in the game.
   const scan = new ConditionScan(toId)
@@ -864,6 +949,13 @@ async function main() {
   const index: Record<string, Snapshot> = {}
   const metaData: Record<string, Record<string, MetaEntry>> = {}
   const rosters: Record<string, string[]> = {}
+  // Besides each month, each regulation's months added up (`smogon-mc-all-<cutoff>`, "All of M-C") and each family's
+  // of more than one regulation with months (`smogon-m-all-<cutoff>`, "All of Regulation M": M-A's, M-B's and
+  // M-C's), from the months' raw weights (`RawTotal`), so their shares are exact, not the months' shares averaged.
+  // A family's Pokémon not legal in all its regulations say which they were (`legalIn`): its usage is over all of
+  // their battles. A family's roster, for the speed tiers' "every Pokémon", is its regulations' together.
+  const families = new Map<string, { total: RawTotal; regulations: { r: string; from: string; to: string }[] }>()
+  const added: { r: string; total: RawTotal; from: string; to: string }[] = []
   for (const r of [reg, ...Object.keys(sources.smogon).filter((r) => r !== reg)]) {
     const smogon = new Smogon(join(CACHE, 'smogon'), (url) => getBinary(url, true), smogonFormat(r))
     if (!sources.smogon[r] || updateSmogon) {
@@ -871,17 +963,72 @@ async function main() {
       console.log(`Pinned Smogon's stats of Regulation ${r}: ${sources.smogon[r].join(', ') || 'none yet'}`)
     }
     const named = new Set<string>()
-    for (const month of [...sources.smogon[r]].reverse()) {
-      for (const { snapshot, data } of await smogon.snapshots(month, r, known, r === reg)) {
+    const months = [...sources.smogon[r]]
+    const total = new RawTotal()
+    let fam = families.get(family(r))
+    if (!fam && months.length) families.set(family(r), (fam = { total: new RawTotal(), regulations: [] }))
+    for (const month of [...months].reverse()) {
+      const raw = await smogon.raw(month)
+      total.add(raw)
+      fam!.total.add(raw)
+      for (const { snapshot, data } of smogon.build(month, raw, r, known, r === reg)) {
         metaData[snapshot.id] = data
         index[snapshot.id] = snapshot
         for (const id of Object.keys(data)) named.add(id)
       }
     }
+    if (months.length) {
+      const from = `${months[0]}-01`
+      const to = monthEnd(months.at(-1)!)
+      added.push({ r, total, from, to })
+      fam!.regulations.push({ r, from, to })
+    }
     if (r === reg) continue
     const past = formatOf(r)
     const ids = past ? legalSpecies(Dex.forFormat(past), Dex.formats.getRuleTable(past)).map((s) => s.id) : [...named]
     rosters[r] = ids.filter((id) => legal.has(id)).sort()
+  }
+  for (const { r, total, from, to } of added) {
+    const what = `Smogon's stats of Regulation ${r}, every month`
+    const id = `smogon-${slug(r)}-all`
+    for (const { snapshot, data } of build(total.raw(), known, r === reg, {
+      id,
+      regulation: r,
+      from,
+      to,
+      period: 'regulation',
+      what,
+    })) {
+      metaData[snapshot.id] = data
+      index[snapshot.id] = snapshot
+    }
+  }
+  for (const [name, { total, regulations }] of families) {
+    if (regulations.length < 2) continue
+    const list = regulations.sort((a, b) => a.from.localeCompare(b.from) || a.r.localeCompare(b.r)).map((x) => x.r)
+    const rosterOf = (r: string) => new Set(r === reg ? legal : rosters[r])
+    const legalIn = new Map(list.map((r) => [r, rosterOf(r)]))
+    const p = {
+      id: `smogon-${slug(name)}-all`,
+      regulation: name,
+      regulations: list,
+      from: regulations.map((x) => x.from).sort()[0]!,
+      to: regulations
+        .map((x) => x.to)
+        .sort()
+        .at(-1)!,
+      period: 'family' as const,
+      what: `Smogon's stats of Regulation ${name}, every regulation of it`,
+    }
+    for (const { snapshot, data } of build(total.raw(), known, false, p)) {
+      for (const [id, m] of Object.entries(data)) {
+        const where = list.filter((r) => legalIn.get(r)!.has(id))
+        if (where.length < list.length) m.legalIn = where
+      }
+      metaData[snapshot.id] = data
+      index[snapshot.id] = snapshot
+    }
+    rosters[name] = [...new Set(list.flatMap((r) => [...legalIn.get(r)!]))].sort()
   }
   withPrevious(index, metaData)
   for (const [key, history] of Object.entries(histories(index, metaData)))

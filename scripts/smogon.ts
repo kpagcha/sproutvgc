@@ -29,7 +29,10 @@ export interface Snapshot {
   regulation: string
   from: string
   to: string
-  period: 'month'
+  /** A month of the ladder, or a regulation's months added up, or a family's (M-A's, M-B's and M-C's). */
+  period: 'month' | 'regulation' | 'family'
+  /** The regulations a family's adds up, those with months, in the order they began. */
+  regulations?: string[]
   cutoff: number
   battles: number
   capabilities: string[]
@@ -54,6 +57,8 @@ export interface MetaEntry {
   natures: Share[]
   pooled: { points: number[]; mult: number[] }
   prev?: { rank: number; usage?: number }
+  /** In a family's snapshot, the regulations it was legal in, when not all of those it adds up. */
+  legalIn?: string[]
 }
 
 /** What the dex has, to check Smogon's names and IDs against: a Pokémon's ID by its name, or whether an ID exists. */
@@ -67,7 +72,7 @@ export interface Known {
 type Get = (url: string) => Promise<Buffer | null>
 
 // `chaos` JSON: weights by ID (Pokémon by name), not shares.
-interface Chaos {
+export interface Chaos {
   info: { 'number of battles': number }
   data: Record<
     string,
@@ -119,165 +124,257 @@ export class Smogon {
     return readFileSync(cached, 'utf8')
   }
 
+  /** A month's raw stats, what its snapshots are made of: each cutoff's `chaos` JSON and the brought counts. */
+  async raw(month: string): Promise<Raw> {
+    // How often each Pokémon is brought (appears in battle) when on a team: unweighted, so any cutoff's table has it.
+    const brought = new Map<string, { raw: number; real: number }>()
+    for (const [, name, raw, real] of (await this.file(month, `${this.format}-0.txt`)).matchAll(
+      /^\|\s*\d+\s*\|\s*(.+?)\s*\|\s*[\d.]+%\s*\|\s*(\d+)\s*\|\s*[\d.]+%\s*\|\s*(\d+)\s*\|/gm,
+    )) {
+      brought.set(name!, { raw: Number(raw), real: Number(real) })
+    }
+    const chaos = new Map<number, Chaos>()
+    for (const cutoff of CUTOFFS)
+      chaos.set(cutoff, JSON.parse(await this.file(month, `chaos/${this.format}-${cutoff}.json`)) as Chaos)
+    return { brought, chaos }
+  }
+
   /**
    * The month's snapshots, a cutoff each, by snapshot ID (`smogon-<regulation>-<month>-<cutoff>`). Stops on any name or
    * ID the dex doesn't have when `strict` (the current regulation's); else leaves them out, saying so (a past
    * regulation's, which may have what the dex no longer does).
    */
-  async snapshots(
-    month: string,
-    regulation: string,
-    known: Known,
-    strict: boolean,
-  ): Promise<{ snapshot: Snapshot; data: Record<string, MetaEntry> }[]> {
-    const unknown = new Set<string>()
-    const pokemon = (name: string) => {
-      const id = known.pokemon(name)
-      if (!id) unknown.add(`Pokémon "${name}"`)
-      return id
-    }
-    // How often each Pokémon is brought (appears in battle) when on a team: unweighted, so any cutoff's table has it.
-    const brought = new Map<string, number>()
-    for (const [, name, raw, real] of (await this.file(month, `${this.format}-0.txt`)).matchAll(
-      /^\|\s*\d+\s*\|\s*(.+?)\s*\|\s*[\d.]+%\s*\|\s*(\d+)\s*\|\s*[\d.]+%\s*\|\s*(\d+)\s*\|/gm,
-    )) {
-      brought.set(name!, Number(real) / Number(raw))
-    }
-
-    const [year, mon] = month.split('-').map(Number) as [number, number]
-    const last = new Date(Date.UTC(year, mon, 0)).getUTCDate()
-    const result = []
-    for (const cutoff of CUTOFFS) {
-      const chaos = JSON.parse(await this.file(month, `chaos/${this.format}-${cutoff}.json`)) as Chaos
-      /** The heaviest entries of a weight list, as shares of `total`, keeping those `keep` accepts. */
-      const top = (weights: Record<string, number>, total: number, n: number, keep: (id: string) => boolean) =>
-        Object.entries(weights)
-          .sort((a, b) => b[1] - a[1])
-          .filter(([id, w]) => w / total >= KEEP.min && keep(id))
-          .slice(0, n)
-          .map(([id, w]) => ({ id, share: round(w / total) }))
-      /** What its sets put into Speed, from every spread (the long tail of them is most of the sets): stat points and
-       * nature, as shares, every one of them (but those too rare to show at the shares' precision), so they add up to
-       * all of its sets. Lists in the app leave out the rare ones themselves. */
-      const speeds = (spreads: Record<string, number>, total: number) => {
-        const weights = new Map<string, number>()
-        for (const [spread, w] of Object.entries(spreads)) {
-          const [nature, points] = spread.split(':') as [string, string]
-          const key = `${points.split('/')[5]}:${nature.toLowerCase()}`
-          weights.set(key, (weights.get(key) ?? 0) + w)
-        }
-        return [...weights]
-          .sort((a, b) => b[1] - a[1])
-          .map(([key, w]) => {
-            const [points, nature] = key.split(':') as [string, string]
-            return { points: Number(points), nature, share: round(w / total) }
-          })
-          .filter((s) => s.share > 0)
-      }
-      /** Its sets pooled into one, every spread counting by its weight: per stat, the mean of the nature's multiplier
-       * and the points' mean under it (the mean of points × multiplier, over the multiplier's mean), so its mean stat is
-       * (base + 20 + points) × multiplier, HP's base + 75 + points: what the damage calculator's Every set is at. */
-      const pooled = (spreads: Record<string, number>) => {
-        let total = 0
-        const mult = [0, 0, 0, 0, 0, 0]
-        const pm = [0, 0, 0, 0, 0, 0]
-        for (const [spread, w] of Object.entries(spreads)) {
-          const [nature, points] = spread.split(':') as [string, string]
-          const effect = NATURE_EFFECTS[nature.toLowerCase()]
-          const p = points.split('/').map(Number)
-          total += w
-          STAT_KEYS.forEach((stat, i) => {
-            const m = effect?.[0] === stat ? 1.1 : effect?.[1] === stat ? 0.9 : 1
-            mult[i]! += w * m
-            pm[i]! += w * m * (p[i] ?? 0)
-          })
-        }
-        if (!total) return { points: [0, 0, 0, 0, 0, 0], mult: [1, 1, 1, 1, 1, 1] }
-        return {
-          points: pm.map((x, i) => Math.round((x / mult[i]!) * 100) / 100),
-          mult: mult.map((x) => round(x / total)),
-        }
-      }
-      /** Its natures, from every spread, as shares, the rare ones left out. */
-      const natures = (spreads: Record<string, number>, total: number) => {
-        const weights = new Map<string, number>()
-        for (const [spread, w] of Object.entries(spreads)) {
-          const nature = spread.split(':')[0]!.toLowerCase()
-          weights.set(nature, (weights.get(nature) ?? 0) + w)
-        }
-        return [...weights]
-          .sort((a, b) => b[1] - a[1])
-          .map(([id, w]) => ({ id, share: round(w / total) }))
-          .filter((x) => x.share >= KEEP.min)
-          .slice(0, KEEP.list)
-      }
-      const check = (set: ReadonlySet<string>, what: string) => (id: string) => {
-        if (!set.has(id)) unknown.add(`${what} "${id}"`)
-        return set.has(id)
-      }
-
-      const data: Record<string, MetaEntry> = {}
-      const ranked = Object.entries(chaos.data).sort((a, b) => b[1].usage - a[1].usage)
-      ranked.forEach(([name, d], i) => {
-        const id = pokemon(name)
-        if (!id) return
-        // Every set has one ability, so theirs add up to the Pokémon's total weight.
-        const total = Object.values(d.Abilities).reduce((a, b) => a + b, 0)
-        const teammates = top(d.Teammates, total, KEEP.list, (n) => !!pokemon(n))
-        data[id] = {
-          rank: i + 1,
-          usage: round(d.usage),
-          brought: brought.has(name) ? round(brought.get(name)!) : undefined,
-          moves: top(d.Moves, total, KEEP_MOVES, (m) => m !== '' && check(known.moves, 'move')(m)),
-          // "nothing": no item.
-          items: top(d.Items, total, KEEP.list, (it) => it !== 'nothing' && check(known.items, 'item')(it)),
-          abilities: top(d.Abilities, total, KEEP.list, check(known.abilities, 'ability')),
-          teammates: teammates.map((t) => ({ ...t, id: pokemon(t.id)! })),
-          spreads: top(d.Spreads, total, KEEP.spreads, () => true).map(({ id, share }) => {
-            const [nature, points] = id.split(':') as [string, string]
-            return { nature: nature.toLowerCase(), points: points.split('/').map(Number), share }
-          }),
-          speeds: speeds(d.Spreads, total),
-          // Its natures from every spread: the long tail of spreads is most of the sets, so its top spreads, a few
-          // percent each, don't say what its natures are.
-          natures: natures(d.Spreads, total),
-          pooled: pooled(d.Spreads),
-        }
-      })
-      result.push({
-        snapshot: {
-          id: `smogon-${regulation.toLowerCase().replace(/[^a-z0-9]/g, '')}-${month}-${cutoff}`,
-          kind: 'showdown' as const,
-          provider: PROVIDER,
-          regulation,
-          from: `${month}-01`,
-          to: `${month}-${last}`,
-          period: 'month' as const,
-          cutoff,
-          battles: chaos.info['number of battles'],
-          capabilities: [
-            'usage',
-            'brought',
-            'moves',
-            'items',
-            'abilities',
-            'teammates',
-            'spreads',
-            'speeds',
-            'natures',
-          ],
-          unweighted: ['brought'],
-        },
-        data,
-      })
-    }
-    if (unknown.size) {
-      const msg = `Smogon's ${month} stats of Regulation ${regulation} name what the dex hasn't: ${[...unknown].join(', ')}`
-      if (strict) throw new Error(msg)
-      console.warn(`${msg} (left out)`)
-    }
-    return result
+  async snapshots(month: string, regulation: string, known: Known, strict: boolean) {
+    return this.build(month, await this.raw(month), regulation, known, strict)
   }
+
+  /** The month's snapshots from its raw stats, as `snapshots`. */
+  build(month: string, raw: Raw, regulation: string, known: Known, strict: boolean) {
+    return build(raw, known, strict, {
+      id: `smogon-${slug(regulation)}-${month}`,
+      regulation,
+      from: `${month}-01`,
+      to: monthEnd(month),
+      period: 'month',
+      what: `Smogon's ${month} stats of Regulation ${regulation}`,
+    })
+  }
+}
+
+/** A month's last day, as an ISO date ("2026-09-30" for "2026-09"). */
+export function monthEnd(month: string): string {
+  const [year, mon] = month.split('-').map(Number) as [number, number]
+  return `${month}-${String(new Date(Date.UTC(year, mon, 0)).getUTCDate()).padStart(2, '0')}`
+}
+
+/** A month's raw stats (`Smogon.raw`), or several months' added up (`RawTotal`). */
+export interface Raw {
+  /** Each Pokémon's games on a team and those it was brought in, by name, unweighted. */
+  brought: Map<string, { raw: number; real: number }>
+  /** Each cutoff's `chaos` JSON. */
+  chaos: Map<number, Chaos>
+}
+
+/**
+ * Months' raw stats added up, as one month's, a month at a time (so only the total stays in memory, not every month):
+ * every weight summed, so the shares made of them are the whole period's exactly (each month counting by its own
+ * battles), none of each month's floors and cuts applied yet. A Pokémon's usage, a share of teams, is its weight over
+ * the teams' weight, which each month's own usage gives back (its Pokémon's weights over their usage, summed).
+ */
+export class RawTotal {
+  private brought = new Map<string, { raw: number; real: number }>()
+  private cutoffs = new Map<
+    number,
+    { data: Chaos['data']; weight: Map<string, number>; teams: number; battles: number }
+  >()
+  /** How many months it adds up. */
+  months = 0
+
+  add(r: Raw) {
+    this.months++
+    for (const [name, b] of r.brought) {
+      const sum = this.brought.get(name) ?? { raw: 0, real: 0 }
+      this.brought.set(name, { raw: sum.raw + b.raw, real: sum.real + b.real })
+    }
+    for (const [cutoff, c] of r.chaos) {
+      let t = this.cutoffs.get(cutoff)
+      if (!t) this.cutoffs.set(cutoff, (t = { data: {}, weight: new Map(), teams: 0, battles: 0 }))
+      let w = 0
+      let u = 0
+      for (const [name, d] of Object.entries(c.data)) {
+        const total = sum(d.Abilities)
+        t.weight.set(name, (t.weight.get(name) ?? 0) + total)
+        w += total
+        u += d.usage
+        const into = (t.data[name] ??= { usage: 0, Abilities: {}, Items: {}, Moves: {}, Teammates: {}, Spreads: {} })
+        for (const list of LISTS) for (const [k, x] of Object.entries(d[list])) into[list][k] = (into[list][k] ?? 0) + x
+      }
+      if (u) t.teams += w / u
+      t.battles += c.info['number of battles']
+    }
+  }
+
+  /** The total, as a month's raw stats. */
+  raw(): Raw {
+    const chaos = new Map<number, Chaos>()
+    for (const [cutoff, t] of this.cutoffs) {
+      for (const [name, d] of Object.entries(t.data)) d.usage = t.teams ? t.weight.get(name)! / t.teams : 0
+      chaos.set(cutoff, { info: { 'number of battles': t.battles }, data: t.data })
+    }
+    return { brought: this.brought, chaos }
+  }
+}
+
+const LISTS = ['Abilities', 'Items', 'Moves', 'Teammates', 'Spreads'] as const
+const sum = (weights: Record<string, number>) => Object.values(weights).reduce((a, b) => a + b, 0)
+/** A regulation as an ID's part: "mc" for "M-C". */
+export const slug = (regulation: string) => regulation.toLowerCase().replace(/[^a-z0-9]/g, '')
+
+/** What a snapshot made of raw stats is, besides what they say: `id` is its ID but the cutoff, appended to it. */
+export interface Period {
+  id: string
+  regulation: string
+  from: string
+  to: string
+  period: Snapshot['period']
+  /** The regulations it adds up, for a family's. */
+  regulations?: string[]
+  /** What it is, for the error naming what the dex lacks. */
+  what: string
+}
+
+/** The snapshots of raw stats (a month's, or several added up), a cutoff each: what `src/data/meta.ts` reads. */
+export function build(raw: Raw, known: Known, strict: boolean, p: Period) {
+  const unknown = new Set<string>()
+  const pokemon = (name: string) => {
+    const id = known.pokemon(name)
+    if (!id) unknown.add(`Pokémon "${name}"`)
+    return id
+  }
+  const result: { snapshot: Snapshot; data: Record<string, MetaEntry> }[] = []
+  for (const cutoff of CUTOFFS) {
+    const chaos = raw.chaos.get(cutoff)
+    if (!chaos) continue
+    /** The heaviest entries of a weight list, as shares of `total`, keeping those `keep` accepts. */
+    const top = (weights: Record<string, number>, total: number, n: number, keep: (id: string) => boolean) =>
+      Object.entries(weights)
+        .sort((a, b) => b[1] - a[1])
+        .filter(([id, w]) => w / total >= KEEP.min && keep(id))
+        .slice(0, n)
+        .map(([id, w]) => ({ id, share: round(w / total) }))
+    /** What its sets put into Speed, from every spread (the long tail of them is most of the sets): stat points and
+     * nature, as shares, every one of them (but those too rare to show at the shares' precision), so they add up to
+     * all of its sets. Lists in the app leave out the rare ones themselves. */
+    const speeds = (spreads: Record<string, number>, total: number) => {
+      const weights = new Map<string, number>()
+      for (const [spread, w] of Object.entries(spreads)) {
+        const [nature, points] = spread.split(':') as [string, string]
+        const key = `${points.split('/')[5]}:${nature.toLowerCase()}`
+        weights.set(key, (weights.get(key) ?? 0) + w)
+      }
+      return [...weights]
+        .sort((a, b) => b[1] - a[1])
+        .map(([key, w]) => {
+          const [points, nature] = key.split(':') as [string, string]
+          return { points: Number(points), nature, share: round(w / total) }
+        })
+        .filter((s) => s.share > 0)
+    }
+    /** Its sets pooled into one, every spread counting by its weight: per stat, the mean of the nature's multiplier
+     * and the points' mean under it (the mean of points × multiplier, over the multiplier's mean), so its mean stat is
+     * (base + 20 + points) × multiplier, HP's base + 75 + points: what the damage calculator's Every set is at. */
+    const pooled = (spreads: Record<string, number>) => {
+      let total = 0
+      const mult = [0, 0, 0, 0, 0, 0]
+      const pm = [0, 0, 0, 0, 0, 0]
+      for (const [spread, w] of Object.entries(spreads)) {
+        const [nature, points] = spread.split(':') as [string, string]
+        const effect = NATURE_EFFECTS[nature.toLowerCase()]
+        const p = points.split('/').map(Number)
+        total += w
+        STAT_KEYS.forEach((stat, i) => {
+          const m = effect?.[0] === stat ? 1.1 : effect?.[1] === stat ? 0.9 : 1
+          mult[i]! += w * m
+          pm[i]! += w * m * (p[i] ?? 0)
+        })
+      }
+      if (!total) return { points: [0, 0, 0, 0, 0, 0], mult: [1, 1, 1, 1, 1, 1] }
+      return {
+        points: pm.map((x, i) => Math.round((x / mult[i]!) * 100) / 100),
+        mult: mult.map((x) => round(x / total)),
+      }
+    }
+    /** Its natures, from every spread, as shares, the rare ones left out. */
+    const natures = (spreads: Record<string, number>, total: number) => {
+      const weights = new Map<string, number>()
+      for (const [spread, w] of Object.entries(spreads)) {
+        const nature = spread.split(':')[0]!.toLowerCase()
+        weights.set(nature, (weights.get(nature) ?? 0) + w)
+      }
+      return [...weights]
+        .sort((a, b) => b[1] - a[1])
+        .map(([id, w]) => ({ id, share: round(w / total) }))
+        .filter((x) => x.share >= KEEP.min)
+        .slice(0, KEEP.list)
+    }
+    const check = (set: ReadonlySet<string>, what: string) => (id: string) => {
+      if (!set.has(id)) unknown.add(`${what} "${id}"`)
+      return set.has(id)
+    }
+
+    const data: Record<string, MetaEntry> = {}
+    const ranked = Object.entries(chaos.data).sort((a, b) => b[1].usage - a[1].usage)
+    ranked.forEach(([name, d], i) => {
+      const id = pokemon(name)
+      if (!id) return
+      // Every set has one ability, so theirs add up to the Pokémon's total weight.
+      const total = sum(d.Abilities)
+      const teammates = top(d.Teammates, total, KEEP.list, (n) => !!pokemon(n))
+      const b = raw.brought.get(name)
+      data[id] = {
+        rank: i + 1,
+        usage: round(d.usage),
+        brought: b ? round(b.real / b.raw) : undefined,
+        moves: top(d.Moves, total, KEEP_MOVES, (m) => m !== '' && check(known.moves, 'move')(m)),
+        // "nothing": no item.
+        items: top(d.Items, total, KEEP.list, (it) => it !== 'nothing' && check(known.items, 'item')(it)),
+        abilities: top(d.Abilities, total, KEEP.list, check(known.abilities, 'ability')),
+        teammates: teammates.map((t) => ({ ...t, id: pokemon(t.id)! })),
+        spreads: top(d.Spreads, total, KEEP.spreads, () => true).map(({ id, share }) => {
+          const [nature, points] = id.split(':') as [string, string]
+          return { nature: nature.toLowerCase(), points: points.split('/').map(Number), share }
+        }),
+        speeds: speeds(d.Spreads, total),
+        // Its natures from every spread: the long tail of spreads is most of the sets, so its top spreads, a few
+        // percent each, don't say what its natures are.
+        natures: natures(d.Spreads, total),
+        pooled: pooled(d.Spreads),
+      }
+    })
+    result.push({
+      snapshot: {
+        id: `${p.id}-${cutoff}`,
+        kind: 'showdown' as const,
+        provider: PROVIDER,
+        regulation: p.regulation,
+        ...(p.regulations ? { regulations: p.regulations } : {}),
+        from: p.from,
+        to: p.to,
+        period: p.period,
+        cutoff,
+        battles: chaos.info['number of battles'],
+        capabilities: ['usage', 'brought', 'moves', 'items', 'abilities', 'teammates', 'spreads', 'speeds', 'natures'],
+        unweighted: ['brought'],
+      },
+      data,
+    })
+  }
+  if (unknown.size) {
+    const msg = `${p.what} name what the dex hasn't: ${[...unknown].join(', ')}`
+    if (strict) throw new Error(msg)
+    console.warn(`${msg} (left out)`)
+  }
+  return result
 }
 
 /**
@@ -313,7 +410,7 @@ export function withPrevious(index: Record<string, Snapshot>, data: Record<strin
 }
 
 /** A regulation's family: "M" for "M-A", "M-B" and "M-C"; one without a letter after it is its own. */
-const family = (regulation: string) => regulation.replace(/-[A-Z]$/i, '')
+export const family = (regulation: string) => regulation.replace(/-[A-Z]$/i, '')
 
 /**
  * The snapshots by series (the same source, regulation, players and kind of period), each series' in order, by a key
@@ -340,7 +437,9 @@ function seriesOf(index: Record<string, Snapshot>): Map<string, Snapshot[]> {
  */
 export function histories(index: Record<string, Snapshot>, data: Record<string, Record<string, MetaEntry>>) {
   const families = new Map<string, Snapshot[][]>()
-  for (const list of seriesOf(index).values()) {
+  // Months alone: a regulation's or a family's months added up are given the history of their months (below).
+  const months = Object.fromEntries(Object.entries(index).filter(([, s]) => s.period === 'month'))
+  for (const list of seriesOf(months).values()) {
     const s = list[0]!
     const key = [s.provider.name, family(s.regulation), s.cutoff, s.period]
       .join('-')
@@ -364,6 +463,15 @@ export function histories(index: Record<string, Snapshot>, data: Record<string, 
       ]),
     )
     for (const s of list) s.history = key
+  }
+  // What adds months up has the history of its family's months at its cutoff.
+  for (const s of Object.values(index)) {
+    if (s.period === 'month') continue
+    const key = [s.provider.name, family(s.regulation), s.cutoff, 'month']
+      .join('-')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '')
+    if (files[key]) s.history = key
   }
   return files
 }
