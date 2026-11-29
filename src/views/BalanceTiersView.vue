@@ -133,9 +133,6 @@ const megaShown = (id: PokemonId) => showMegas.value || !POKEMON[id].mega
 /** Whether there are boosts to show: the regulation has an item that multiplies the stat outright. */
 const boostsAvailable = computed(() => metaAvailable.value && boostItems(props.measure, side.value).length > 0)
 const showBoosts = computed(() => flag('boosts') && boostsAvailable.value)
-/** The toolbar's options but its reset (the two sides, power's moves, boosts, Megas): an odd count has Megas across
- * both columns on phones, as the speed tiers' do. */
-const optionCount = computed(() => 2 + (isBulk.value ? 0 : 1) + (boostsAvailable.value ? 1 : 0) + 1)
 const controlsChanged = computed(() => ['side', 'by', 'megas', 'boosts'].some((k) => query.value[k] !== undefined))
 const resetControls = () => set({ side: undefined, by: undefined, megas: undefined, boosts: undefined })
 const allChanged = computed(() => Object.keys(withoutMeta(query.value)).length > 0)
@@ -700,18 +697,20 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
           <!-- The toolbar: the side, how power's measured, boosts and Megas, then the find. -->
           <div class="band find find-row">
             <div class="options-line">
-              <div class="options" :class="{ 'three-rows': optionCount > 4 }">
-                <button
-                  v-for="s in sides"
-                  :key="s.value"
-                  type="button"
-                  class="btn switch"
-                  :class="{ on: side === s.value }"
-                  :aria-pressed="side === s.value"
-                  @click="set({ side: s.value === 'physical' ? undefined : s.value })"
-                >
-                  <CategoryIcon :category="s.value" :tip="false" />{{ s.label }}
-                </button>
+              <div class="options">
+                <div class="sides" role="group">
+                  <button
+                    v-for="s in sides"
+                    :key="s.value"
+                    type="button"
+                    class="btn switch"
+                    :class="{ on: side === s.value }"
+                    :aria-pressed="side === s.value"
+                    @click="set({ side: s.value === 'physical' ? undefined : s.value })"
+                  >
+                    <CategoryIcon :category="s.value" :tip="false" />{{ s.label }}
+                  </button>
+                </div>
                 <button
                   v-if="!isBulk"
                   v-tip="t('builder.balance.modeTip')"
@@ -737,7 +736,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
                 <button
                   type="button"
                   class="btn switch"
-                  :class="{ on: showMegas, wide: optionCount % 2 === 1 }"
+                  :class="{ on: showMegas }"
                   :aria-pressed="showMegas"
                   @click="set({ megas: showMegas ? '0' : undefined })"
                 >
@@ -1294,7 +1293,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
   border: 2px solid var(--ink);
   box-shadow: var(--hard-sm);
 }
-:root:root .options > .btn {
+:root:root :is(.options, .sides) > .btn {
   min-height: 0;
   padding: 4px 12px;
   font-size: 0.9em;
@@ -1303,11 +1302,11 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
   box-shadow: none;
   transform: none;
 }
-:root:root .options > .btn:is(:hover, :active):not(:disabled) {
+:root:root :is(.options, .sides) > .btn:is(:hover, :active):not(:disabled) {
   box-shadow: none;
   transform: none;
 }
-.options > .btn:focus-visible {
+.options .btn:focus-visible {
   outline-offset: -4px;
 }
 /* On phones, two to a row, as wide as each other: what's on the ladder, then the battle; one alone (Megas without
@@ -1322,7 +1321,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
     grid-row: 1 / span 2;
     grid-column: 3;
   }
-  :root:root .options > .btn {
+  :root:root :is(.options, .sides) > .btn {
     justify-content: center;
     justify-self: stretch;
     min-width: 0;
@@ -2308,10 +2307,43 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 }
 
 /* The bulk and power tiers' own, past the speed tiers' (above, the same rules for the same parts). */
-/* Phones: the reset down every row of the options, three with power's. */
+/* The side, one choice of two: on wide screens two cells of the options' block as the rest; on phones a segmented
+   control of its own across the first line, its badges at their desktop size, then the switches, each as wide as its
+   label, with the reset at the line's end; each part outlined on its own, so no row has a stretched cell or an empty
+   one. */
+.sides {
+  display: contents;
+}
 @media (max-width: 720px) {
-  .options.three-rows > .reset-options {
-    grid-row: 1 / span 3;
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .sides {
+    --icon-scale: 1;
+    display: flex;
+    flex: 1 1 100%;
+    gap: 2px;
+    background: var(--ink);
+    border: 2px solid var(--ink);
+    box-shadow: var(--hard-sm);
+  }
+  :root:root .sides > .btn {
+    flex: 1 1 0;
+    padding-inline: 10px;
+  }
+  :root:root .options > .btn {
+    flex: none;
+    border: 2px solid var(--ink);
+    box-shadow: var(--hard-sm);
+  }
+  .options > .reset-options {
+    margin-left: auto;
   }
 }
 /* Narrower, yours' card over the ladder, folded until opened; folded, stuck to the top of the screen on the page's own
