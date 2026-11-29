@@ -131,11 +131,25 @@ month snapshot", never off dates, so it works for any regulation after.
       the Champions mod as pinned: if the mod changed what the game has, that's the point), or, simpler, keep the
       previous `available.json` as `available.<reg>.json` when the regulation changes. Pick the one that doesn't need
       the old mod state to still exist upstream.
-- [ ] Panel "New in M-D" (`RegulationNews`?): a group per category, each entry a `DexRef` (meta link where it has one),
-      what's gone folded under it. First on the Meta rankings page, a slim strip on the home page.
-- [ ] Its life: shown in the gap; with the first M-D month it becomes "How the newcomers are doing" (each newcomer's
-      rank and usage in that month); from the second month on, gone, newcomers carrying a "New in M-D" tag on their
-      rows in the rankings for that one more month (then nothing). Key it off the count of the regulation's months.
+- [ ] Panel "New in M-D" (`RegulationNews`?), one per rankings page, of that page's category alone: new Pokémon on
+      the Pokémon rankings, new moves on the moves', new abilities on the abilities', new items on the items' (one
+      component, its `kind` a prop, as `UsageRankingsView`'s `list`). Each entry a `DexRef` to its meta page, what's
+      gone of that category folded under it. Compact (a row of icons/names, unfolding), so the table isn't pushed far
+      down. The home page: a slim strip of all four together.
+- [ ] Its life: shown in the gap; with the first M-D month it becomes "How the newcomers are doing": each new entry's
+      rank and usage in that month, and for moves, abilities and items also the Pokémon whose sets run them most
+      (as their rankings' rows have them). From the second month on, gone, the new entries carrying a "New in M-D"
+      tag on their rows (below) for that one more month, then nothing. Key it off the count of the regulation's
+      months.
+- [ ] Rows tagged "New in M-D" on all four rankings (Pokémon, moves, abilities, items) and on their meta pages' headings,
+      in the gap and the first two months. In the gap, the Pokémon rankings list new Pokémon as rows with no data
+      (2.1); the items', moves' and abilities' rankings list only what sets run, so new items, moves and abilities
+      appear there as rows with no data too, at the end, the same way (a new item no returning Pokémon can use yet is
+      still listed: it's new to the regulation).
+- [ ] Their meta pages in the gap (`MetaEntryView`, moves', abilities' and items'): with no usage, what it does, its
+      heading's tags and numbers, and the Pokémon that can have or learn it (for an ability its holders, a move its
+      learners from the learnsets, an item any Pokémon), the usage parts one line "With M-D's first month of data",
+      as 2.3 does for Pokémon.
 
 ### 2.3 Meta pages without the Pokémon's data (`MetaPokemonView`)
 
