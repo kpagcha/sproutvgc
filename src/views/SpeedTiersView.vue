@@ -42,7 +42,8 @@ import {
   type Ref,
 } from '@/data/dex'
 import { POKEMON, itemBound, splitForme } from '@/data/pokemon'
-import { has, pastRoster, percent, type PokemonMeta, type Share, usageRanks } from '@/data/meta'
+import { has, pastRoster, percent, periodLabel, standInOf, type PokemonMeta, type Share, usageRanks } from '@/data/meta'
+import { newIds } from '@/data/regulationNews'
 import { locale, t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { center, reveal } from '@/lib/scroll'
@@ -145,14 +146,18 @@ const SHOWS = ['top50', 'top100', 'all'] as const
 type Show = (typeof SHOWS)[number]
 const VIEWS = ['charts', 'ladder', 'max'] as const
 type View = (typeof VIEWS)[number]
-const DEFAULTS = { show: 'top50', view: 'charts' } as const
+// While a new regulation has no data of its own (`standIns`), every Pokémon by default: its new ones, with no sets, at
+// their benchmarks, the rest at the regulation before's sets.
+const gap = computed(() => !!snapshot.value?.standIn)
+const DEFAULT_VIEW = { show: 'top50', view: 'charts' } as const
+const defaults = computed(() => (gap.value ? { ...DEFAULT_VIEW, show: 'all' as const } : DEFAULT_VIEW))
 const LEGACY = { show: 'all', view: 'charts' } as const
 /** The charts' name in the URL before they were the charts. */
 const renamed = <T,>(k: string, v: T) => (k === 'view' && v === 'ranges' ? 'charts' : v)
 const legacy = computed(() => flag('all'))
 const pick = <T extends string>(k: 'show' | 'view', list: readonly T[]): T => {
   const v = renamed(k, query.value[k])
-  return (list as readonly unknown[]).includes(v) ? (v as T) : ((legacy.value ? LEGACY : DEFAULTS)[k] as T)
+  return (list as readonly unknown[]).includes(v) ? (v as T) : ((legacy.value ? LEGACY : defaults.value)[k] as T)
 }
 const show = computed<Show>(() => (metaAvailable.value ? pick('show', SHOWS) : 'all'))
 const view = computed<View>(() => pick('view', VIEWS))
@@ -174,7 +179,7 @@ function choose(k: 'show' | 'view', v: string) {
     // Both of them away from their defaults.
     for (const key of ['show', 'view'] as const) q[key] ??= LEGACY[key]
   }
-  q[k] = v === DEFAULTS[k] ? undefined : v
+  q[k] = v === defaults.value[k] ? undefined : v
   void router.replace({ query: q as typeof query.value })
 }
 // The page opened bare (from the menu, nothing in its URL) comes as it was left (`lastTiersQuery`), put in the URL, so
@@ -864,6 +869,20 @@ function removeFound(id: PokemonId) {
   })
 }
 const clearFound = () => void router.replace({ query: { ...query.value, ...findQuery([]), vs: undefined } })
+/** A new regulation's new Pokémon, while it has no data: found in one tap (as many as can be). */
+const newcomers = computed(() => {
+  if (!gap.value) return []
+  const legal = new Set(regulationIds.value)
+  return newIds('pokemon').filter((id) => legal.has(id))
+})
+const gapNote = computed(() => {
+  const base = standInOf(snapshot.value)
+  return (
+    base && t('speed.gapNote', { before: base.regulation, period: periodLabel(base), reg: snapshot.value!.regulation })
+  )
+})
+const findNew = () =>
+  void router.replace({ query: { ...query.value, ...findQuery(newcomers.value.slice(0, MAX_FOUND)) } })
 /** Formes found though they battle as their base species does: Squawkabilly's plumages, which go together (two of
  * them have an ability of their own). */
 const FINDABLE_ALIKE: ReadonlySet<PokemonId> = new Set<PokemonId>(['squawkabillyblue'])
@@ -897,7 +916,9 @@ const beyondTop = (id: PokemonId) =>
 const foundNotes = computed(() => {
   const m = needsData.value ? data.value : undefined
   if (!m || !bySets.value) return []
-  return foundIds.value.flatMap((id) => (m[id] ? [] : [{ id, text: t('speed.findNoData') }]))
+  // A new regulation's new Pokémon, while it has no data, are said to have none all at once (`gapNote`).
+  const told = new Set<string>(newcomers.value)
+  return foundIds.value.flatMap((id) => (m[id] || told.has(id) ? [] : [{ id, text: t('speed.findNoData') }]))
 })
 const isHit = (e: Entry) => !e.mine && isFound(e.id)
 // What finding does: mark its chips among the rest, or show only them (and yours, to compare): marked by default;
@@ -2147,6 +2168,13 @@ const { start: startTour } = useTour(
             </ul>
             <p v-for="n in foundNotes" :key="n.id" class="find-note muted small">
               <PokemonIcon :id="n.id" />{{ n.text }}
+            </p>
+            <!-- A new regulation with no data yet: whose sets these are, and the way to find its new Pokémon. -->
+            <p v-if="gapNote" class="find-note muted small gap-note">
+              {{ gapNote }}
+              <button v-if="newcomers.length" type="button" class="btn small" @click="findNew">
+                {{ t('speed.findNew', { n: Math.min(newcomers.length, MAX_FOUND) }) }}
+              </button>
             </p>
             <!-- Filtering the ladder: by type, ability and item, each a choice of what the Pokémon shown have. -->
             <div

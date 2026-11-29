@@ -1710,6 +1710,9 @@ export const messages = {
     'New in Regulation {reg}: no usage data for {name} yet, which comes with the regulation’s first month.',
   'metaEntry.canLearn': 'Pokémon that can learn it ({n})',
   'metaEntry.canHave': 'Pokémon that can have it ({n})',
+  'speed.gapNote':
+    'Sets from Regulation {before}, {period}: Regulation {reg} has no data yet, and its new Pokémon, with no sets, are at their benchmarks.',
+  'speed.findNew': 'Find the new ones ({n})',
   'news.title': 'New in Regulation {reg}',
   'news.title.pokemon': 'New Pokémon in Regulation {reg}',
   'news.title.move': 'New moves in Regulation {reg}',

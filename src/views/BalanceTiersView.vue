@@ -11,7 +11,8 @@ import {
   type ItemId,
   type PokemonId,
 } from '@/data/dex'
-import { has, pastRoster, percent, usageRanks, type PokemonMeta, type Share } from '@/data/meta'
+import { has, pastRoster, percent, periodLabel, standInOf, usageRanks, type PokemonMeta, type Share } from '@/data/meta'
+import { newIds } from '@/data/regulationNews'
 import { POKEMON, splitForme, type StatId } from '@/data/pokemon'
 import { t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -107,14 +108,18 @@ const SHOWS = ['common', 'all'] as const
 type Show = (typeof SHOWS)[number]
 const VIEWS = ['charts', 'ladder', 'max', 'chart'] as const
 type View = (typeof VIEWS)[number]
-const DEFAULTS = { show: 'common', view: 'charts' } as const
+// While a new regulation has no data of its own (`standIns`), every Pokémon by default: its new ones, with no sets, at
+// their benchmarks, the rest at the regulation before's sets.
+const gap = computed(() => !!snapshot.value?.standIn)
+const DEFAULT_VIEW = { show: 'common', view: 'charts' } as const
+const defaults = computed(() => (gap.value ? { ...DEFAULT_VIEW, show: 'all' as const } : DEFAULT_VIEW))
 /** The least usage of those shown by usage: 1% and up, or any. */
 const COMMON = 0.01
 const pick = <T extends string>(k: 'show' | 'view', list: readonly T[]): T =>
-  (list as readonly unknown[]).includes(query.value[k]) ? (query.value[k] as T) : (DEFAULTS[k] as T)
+  (list as readonly unknown[]).includes(query.value[k]) ? (query.value[k] as T) : (defaults.value[k] as T)
 const show = computed<Show>(() => (metaAvailable.value ? pick('show', SHOWS) : 'all'))
 const view = computed<View>(() => pick('view', VIEWS))
-const choose = (k: 'show' | 'view', v: string) => set({ [k]: v === DEFAULTS[k] ? undefined : v })
+const choose = (k: 'show' | 'view', v: string) => set({ [k]: v === defaults.value[k] ? undefined : v })
 const needsData = computed(() => metaAvailable.value || show.value !== 'all')
 const showLabel = (s: Show) => (s === 'all' ? t('speed.all') : t('tiers.show.common', { pct: percent(COMMON) }))
 const viewOptions = computed(() =>
@@ -215,6 +220,19 @@ function flashRow(el: HTMLElement | undefined) {
 const removeFound = (id: PokemonId) =>
   set({ find: findQuery(foundIds.value.filter((x) => x !== id)), vs: vsQuery(vsIds.value.filter((x) => x !== id)) })
 const clearFound = () => set({ find: undefined, vs: undefined })
+/** A new regulation's new Pokémon, while it has no data: found in one tap (as many as can be). */
+const newcomers = computed(() => {
+  if (!gap.value) return []
+  const legal = new Set(regulationIds.value)
+  return newIds('pokemon').filter((id) => legal.has(id))
+})
+const gapNote = computed(() => {
+  const base = standInOf(snapshot.value)
+  return (
+    base && t('speed.gapNote', { before: base.regulation, period: periodLabel(base), reg: snapshot.value!.regulation })
+  )
+})
+const findNew = () => set({ find: findQuery(newcomers.value.slice(0, MAX_FOUND)) })
 // "/" focuses the find, as on the speed tiers (its hint in the box; the page's own, before the site's search).
 const findPicker = useTemplateRef<InstanceType<typeof PokemonPicker>>('findPicker')
 useSlashFocus(() => {
@@ -814,6 +832,13 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
                 </button>
               </li>
             </ul>
+            <!-- A new regulation with no data yet: whose sets these are, and the way to find its new Pokémon. -->
+            <p v-if="gapNote" class="find-note muted small gap-note">
+              {{ gapNote }}
+              <button v-if="newcomers.length" type="button" class="btn small" @click="findNew">
+                {{ t('speed.findNew', { n: Math.min(newcomers.length, MAX_FOUND) }) }}
+              </button>
+            </p>
             <div class="filters" :class="{ folded: !filtersOpen }" role="group" :aria-label="t('speed.filter')">
               <span class="small filters-label">{{ t('speed.filter') }}</span>
               <FilterSearch v-model:filters="filters" class="filter-search" :kinds="filterKinds" :count="filterCount" />
