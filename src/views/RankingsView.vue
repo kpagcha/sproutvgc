@@ -40,6 +40,7 @@ import RankingTrends from '@/components/RankingTrends.vue'
 import RankingsTabs from '@/components/RankingsTabs.vue'
 import MetaTypes from '@/components/MetaTypes.vue'
 import RegulationNews from '@/components/RegulationNews.vue'
+import LegalTag from '@/components/LegalTag.vue'
 import { usePreviousMeta } from '@/composables/usePreviousMeta'
 
 // The regulation's Pokémon by usage, from the meta snapshot shown (`useMeta`: the one picked, on this page or another,
@@ -183,6 +184,8 @@ const rows = computed(() => [
       name: refName(pokemon(id)),
       fresh_: !!newsPhase.value && isNew('pokemon', id),
       noData: false,
+      // In a family's data, the regulations it was legal in when not all.
+      legalIn: m!.legalIn,
       rank: m!.rank,
       usage: m!.usage,
       to: { name: 'metaPokemon', params: { id } },
@@ -207,6 +210,7 @@ const rows = computed(() => [
       name: refName(pokemon(id)),
       fresh_: true,
       noData: true,
+      legalIn: undefined as string[] | undefined,
       rank: NO_RANK + i,
       usage: undefined as number | undefined,
       to: { name: 'metaPokemon', params: { id } },
@@ -645,6 +649,11 @@ const termRows = useId()
                 </span>
               </AppLink>
               <span v-if="r.fresh_" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span>
+              <LegalTag
+                v-if="r.legalIn && snapshot?.regulations"
+                :legal-in="r.legalIn"
+                :regulations="snapshot.regulations"
+              />
             </div>
             <div role="cell" class="wide-only">
               <span class="types">

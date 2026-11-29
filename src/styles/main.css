@@ -839,7 +839,8 @@ details > summary {
   border: 1px solid currentColor;
   white-space: nowrap;
 }
-[role='cell']:has(> .news-tag) {
+[role='cell']:has(> .news-tag),
+[role='cell']:has(> .legal-tag) {
   display: flex;
   align-items: center;
   gap: 6px;

@@ -65,6 +65,7 @@ import MoveTable from '@/components/MoveTable.vue'
 import DexRef from '@/components/DexRef'
 import DexText from '@/components/DexText'
 import EntryTitle from '@/components/EntryTitle.vue'
+import LegalTag from '@/components/LegalTag.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonChips from '@/components/PokemonChips.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -689,6 +690,11 @@ const sections = computed(() =>
         </p>
         <div v-if="m" class="used">
           <p class="used-row">
+            <LegalTag
+              v-if="m.legalIn && snapshot?.regulations"
+              :legal-in="m.legalIn"
+              :regulations="snapshot.regulations"
+            />
             <span class="used-part"
               ><strong>#{{ m.rank }}</strong>
               <span v-if="climb" class="climb" :class="climb > 0 ? 'up' : 'down'"

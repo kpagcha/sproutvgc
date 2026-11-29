@@ -832,6 +832,10 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
                 </button>
               </li>
             </ul>
+            <!-- A family's data, every regulation of it added up: its builds pooled across them, said so. -->
+            <p v-if="snapshot?.period === 'family'" class="find-note muted small">
+              {{ t('meta.familyNote', { regs: (snapshot.regulations ?? []).join(', ') }) }}
+            </p>
             <!-- A new regulation with no data yet: whose sets these are, and the way to find its new Pokémon. -->
             <p v-if="gapNote" class="find-note muted small gap-note">
               {{ gapNote }}
