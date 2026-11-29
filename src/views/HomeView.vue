@@ -11,6 +11,7 @@ import { useMeta } from '@/composables/useMeta'
 import FavoritesPanel from '@/components/FavoritesPanel.vue'
 import LiveTournaments from '@/components/LiveTournaments.vue'
 import MetaHighlights from '@/components/MetaHighlights.vue'
+import NewsStrip from '@/components/NewsStrip.vue'
 import RecentPanel from '@/components/RecentPanel.vue'
 import { RECENT_ON } from '@/composables/useRecent'
 import SearchResults from '@/components/SearchResults.vue'
@@ -154,6 +155,7 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
     <SearchResults v-if="results" :query :results remember />
     <template v-else>
       <LiveTournaments />
+      <NewsStrip />
       <!-- Under them, the site's areas (where to go), then the meta at a glance (what it's about). -->
       <nav class="explore" :aria-label="t('home.explore')">
         <section
