@@ -1706,6 +1706,10 @@ export const messages = {
   'usageMon.benchFirst': 'moves first against {pct} of the meta',
   'usageMon.benchNote':
     'Its Speed at no points and all of them, with a nature lowering, leaving or raising it, against every Pokémon of the dataset at its sets, by usage.',
+  'metaEntry.noDataNew':
+    'New in Regulation {reg}: no usage data for {name} yet, which comes with the regulation’s first month.',
+  'metaEntry.canLearn': 'Pokémon that can learn it ({n})',
+  'metaEntry.canHave': 'Pokémon that can have it ({n})',
   'news.title': 'New in Regulation {reg}',
   'news.title.pokemon': 'New Pokémon in Regulation {reg}',
   'news.title.move': 'New moves in Regulation {reg}',

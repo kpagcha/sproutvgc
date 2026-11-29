@@ -7,13 +7,15 @@ import {
   item,
   move,
   pokemon,
+  availableIds,
   type AbilityId,
   type ItemId,
   type MoveId,
   type PokemonId,
 } from '@/data/dex'
 import { REGULATION } from '@/data/format'
-import { sinceLabel, has, percent } from '@/data/meta'
+import { sinceLabel, has, newsPhaseOf, percent } from '@/data/meta'
+import { isNew } from '@/data/regulationNews'
 import { MOVES, moveTag, priorityId, priorityLabel, reachOf } from '@/data/moves'
 import { loadLearnsets, movesOf, POKEMON, splitForme } from '@/data/pokemon'
 import { locale, t, typeName, type MessageKey } from '@/i18n'
@@ -194,6 +196,22 @@ const idle = computed(() =>
 /** The most of them shown: a move can have hundreds. */
 const IDLE_MAX = 30
 
+// With no usage in the dataset shown (new to the regulation, before its first month, or run by none): tagged New when
+// it's new, and for an ability or a move, every Pokémon of the regulation that can have or learn it, those in the
+// data first by usage, then the rest; an item, any Pokémon holding any, has none to list.
+const newHere = computed(() => !!newsPhaseOf(snapshot.value) && isNew(props.kind, id.value))
+const unused = computed(() => hasList.value && !!data.value && rank.value === undefined)
+const able = computed(() => {
+  if (!unused.value || props.kind === 'item') return []
+  const d = data.value ?? {}
+  return availableIds('pokemon')
+    .filter(could)
+    .sort((a, b) => (d[a]?.rank ?? Infinity) - (d[b]?.rank ?? Infinity) || a.localeCompare(b))
+})
+/** The most of them shown at first. */
+const ABLE_MAX = 60
+const allAble = shallowRef(false)
+
 useRowColumns(useTemplateRef('head'))
 
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
@@ -236,6 +254,9 @@ const termRows = useId()
             ><MoveTag :tag
           /></AppLink>
           <MoveTag v-else-if="tag" v-tip="moveTagTip(tag)" class="badge-link" :tag />
+          <span v-if="newHere" v-tip="t('news.tagTip', { reg: snapshot?.regulation ?? REGULATION })" class="news-tag">{{
+            t('news.tag')
+          }}</span>
         </h1>
       </div>
       <!-- What it does: a move in full, as its dex entry says it; an ability or item in short. -->
@@ -291,6 +312,9 @@ const termRows = useId()
           ></span
         >
         <span class="used-part muted">{{ tx('runBy', { n: users.length }) }}</span>
+      </p>
+      <p v-else-if="hasList && data && newHere" class="muted">
+        {{ t('metaEntry.noDataNew', { reg: snapshot?.regulation ?? REGULATION, name: refName(ref) }) }}
       </p>
       <p v-else-if="hasList && data" class="muted">{{ tx('none', { name: refName(ref) }) }}</p>
       <p v-else-if="!hasList" class="muted">{{ t('usage.none', { reg: REGULATION }) }}</p>
@@ -379,6 +403,24 @@ const termRows = useId()
         </div>
       </template>
     </div>
+    <!-- With no usage: the Pokémon that can have or learn it, those in the data first. -->
+    <section v-if="able.length" class="panel" :class="{ 'meta-stale': loading }">
+      <h2>{{ t(kind === 'move' ? 'metaEntry.canLearn' : 'metaEntry.canHave', { n: able.length }) }}</h2>
+      <div class="idle">
+        <AppLink
+          v-for="mon in allAble ? able : able.slice(0, ABLE_MAX)"
+          :key="mon"
+          v-tip:group="refName(pokemon(mon))"
+          :to="{ name: 'metaPokemon', params: { id: mon } }"
+          :aria-label="refName(pokemon(mon))"
+        >
+          <PokemonIcon :id="mon" />
+        </AppLink>
+        <button v-if="able.length > ABLE_MAX && !allAble" type="button" class="btn small quiet" @click="allAble = true">
+          +{{ able.length - ABLE_MAX }}
+        </button>
+      </div>
+    </section>
   </template>
   <div v-else class="panel">
     <p>{{ tx('notFound', { id, reg: REGULATION }) }}</p>
