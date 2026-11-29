@@ -106,7 +106,10 @@ export function seoPages(): Plugin {
         .map((id) => id.trim())
         .filter(Boolean)
         .map((p) => new RegExp(`^${p.split('*').map(escape).join('.*')}$`))
-      const shown = Object.values(index).filter((s) => patterns.some((re) => re.test(s.id)))
+      // Months, not months added up (a regulation's or a family's), which are never the default.
+      const shown = Object.values(index).filter(
+        (s) => patterns.some((re) => re.test(s.id)) && s.period !== 'regulation' && s.period !== 'family',
+      )
       const pool = shown.some((s) => s.regulation === reg) ? shown.filter((s) => s.regulation === reg) : shown
       const latest = pool.reduce<Snapshot | undefined>((a, s) => (!a || s.to > a.to ? s : a), undefined)
       const datasetKey = (s: Snapshot) =>
@@ -132,10 +135,17 @@ export function seoPages(): Plugin {
           for (const mv of m.moves ?? []) if (mv.share) movesRun.add(mv.id)
         }
       }
-      const usageIds = dex.availableIds('pokemon').filter((id) => inMeta.has(id))
-      const abilityIds = dex.availableIds('ability').filter((id) => abilitiesRun.has(id))
-      const itemIds = dex.availableIds('item').filter((id) => itemsHeld.has(id))
-      const moveIds = dex.availableIds('move').filter((id) => movesRun.has(id))
+      // And what's new to the regulation (`news.json`), whose meta pages are worth finding before any set runs it.
+      const news = JSON.parse(await readFile(join(root, 'src/data/generated/news.json'), 'utf8').catch(() => '{}')) as {
+        regulation?: string
+        new?: Partial<Record<string, string[]>>
+      }
+      const fresh = (cat: string) => new Set(news.regulation === reg ? (news.new?.[cat] ?? []) : [])
+      const [newMons, newAbilities, newItems, newMoves] = ['pokemon', 'abilities', 'items', 'moves'].map(fresh)
+      const usageIds = dex.availableIds('pokemon').filter((id) => inMeta.has(id) || newMons!.has(id))
+      const abilityIds = dex.availableIds('ability').filter((id) => abilitiesRun.has(id) || newAbilities!.has(id))
+      const itemIds = dex.availableIds('item').filter((id) => itemsHeld.has(id) || newItems!.has(id))
+      const moveIds = dex.availableIds('move').filter((id) => movesRun.has(id) || newMoves!.has(id))
       // Every tournament generated, each with its standings' page, its Pokémon's and its rounds'.
       const events = JSON.parse(
         await readFile(join(root, 'src/data/generated/tournaments/index.json'), 'utf8').catch(() => '{}'),
