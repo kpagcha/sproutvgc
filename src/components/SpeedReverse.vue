@@ -115,6 +115,9 @@ const root = useTemplateRef<HTMLElement>('root')
 const chanceText = computed(() => {
   const r = result.value
   if (!r || !(r.known.a || r.known.b)) return null
+  // Nothing worked out: the order alone, so the line says how often it holds.
+  if (!lines.value.length)
+    return r.chance ? t('reverse.bar.holds', { pct: percent(r.chance) }) : t('reverse.bar.holdsNone')
   return r.chance ? t('reverse.bar.likely', { pct: percent(r.chance) }) : t('reverse.bar.unusual')
 })
 </script>
@@ -156,8 +159,9 @@ const chanceText = computed(() => {
             }}</template
           ></span
         >
-        <span v-if="!lines.length" class="cut">{{ t('reverse.bar.fits') }}</span>
-        <span v-if="chanceText" class="cut muted">{{ chanceText }}</span>
+        <span v-if="!lines.length && chanceText" class="cut">{{ chanceText }}</span>
+        <span v-else-if="!lines.length" class="cut">{{ t('reverse.bar.fits') }}</span>
+        <span v-else-if="chanceText" class="cut muted">{{ chanceText }}</span>
       </template>
     </ResultBar>
     <h2 class="heading">{{ t('reverse.question') }}</h2>
