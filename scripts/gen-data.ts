@@ -337,6 +337,8 @@ interface News {
   new: Record<string, string[]>
   gone: Record<string, string[]>
   names: Record<string, Record<string, Record<string, string>>>
+  /** The gone Pokémon's and items' cells on the icon sheets, drawn after the regulation's own. */
+  icons: { pokemon: Record<string, number>; items: Record<string, number> }
 }
 
 /** A regulation's available entries, by category, and since when it's been the current one (the first generation of
@@ -524,6 +526,23 @@ async function main() {
   const legalItems = byId(dex.items.all().filter((i) => i.num > 0 && itemAvailable(i)))
   const pokemonCell = new Map(byId(roster).map((s, i) => [s.id, i]))
   const itemCell = new Map(legalItems.map((it, i) => [it.id, i]))
+  // What the regulation before had and this one doesn't (`news.json`'s gone) is drawn too, dimmed, so its Pokémon
+  // and items go on the sheets after the regulation's own, their cells in `news.json`'s `icons`.
+  const archives = readArchives()
+  const lastReg = Object.values(archives)
+    .filter((a) => a.regulation !== reg)
+    .sort((a, b) => b.since.localeCompare(a.since))[0]
+  const gonePokemon = byId(
+    (lastReg?.available.pokemon ?? []).filter((id) => !legal.has(id)).map((id) => dex.species.get(id)),
+  ).filter((s) => s.exists)
+  const legalItemIds = new Set(legalItems.map((it) => it.id))
+  const goneItems = byId(
+    (lastReg?.available.items ?? []).filter((id) => !legalItemIds.has(id)).map((id) => dex.items.get(id)),
+  ).filter((it) => it.num > 0)
+  const goneIcons = {
+    pokemon: Object.fromEntries(gonePokemon.map((s, i) => [s.id, roster.length + i])),
+    items: Object.fromEntries(goneItems.map((it, i) => [it.id, legalItems.length + i])),
+  }
   // Each item's category, for the item rankings to filter by (`itemCategories.ts`): every one the regulation has
   // gets one, or the generator stops, to place it there.
   const categoryOf = itemCategorizer(dex as unknown as Parameters<typeof itemCategorizer>[0])
@@ -715,11 +734,14 @@ async function main() {
   const availableIds: Record<string, string[]> = {}
   // What the regulation before had (`regulations/<reg>.json`, each regulation's available entries, written while it's
   // the current one and kept after), for what's new to this one and what it no longer has (`news.json`).
-  const archives = readArchives()
-  const lastReg = Object.values(archives)
-    .filter((a) => a.regulation !== reg)
-    .sort((a, b) => b.since.localeCompare(a.since))[0]
-  const news: News = { regulation: reg, previous: lastReg?.regulation ?? null, new: {}, gone: {}, names: {} }
+  const news: News = {
+    regulation: reg,
+    previous: lastReg?.regulation ?? null,
+    new: {},
+    gone: {},
+    names: {},
+    icons: goneIcons,
+  }
   for (const c of categories) {
     const entries = c.entries().sort((a, b) => a.id.localeCompare(b.id))
     const available = entries.filter((e) => e.available)
@@ -1222,12 +1244,12 @@ async function main() {
   // As Showdown's client finds it (`getPokemonIconNum`): its own index for formes, else the National Dex number.
   const pokemonIcon = (s: Species) => iconIndex.get(s.id) ?? (s.num > 0 && s.num <= 1025 ? s.num : 0)
   mkdirSync(SPRITES_OUT, { recursive: true })
-  const pokemonSheet = await trimSheet(sprites, POKEMON_ICONS, byId(roster).map(pokemonIcon))
+  const pokemonSheet = await trimSheet(sprites, POKEMON_ICONS, [...byId(roster), ...gonePokemon].map(pokemonIcon))
   writeFileSync(join(SPRITES_OUT, 'pokemon.webp'), pokemonSheet)
   const itemSheet = await trimSheet(
     sprites,
     ITEM_ICONS,
-    legalItems.map((i) => i.spritenum),
+    [...legalItems, ...goneItems].map((i) => i.spritenum),
   )
   writeFileSync(join(SPRITES_OUT, 'items.webp'), itemSheet)
   await writeJson('sprites.json', { pokemon: sheetLayout(POKEMON_ICONS), items: sheetLayout(ITEM_ICONS) })

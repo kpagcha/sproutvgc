@@ -9,7 +9,7 @@ import { locale } from '@/i18n'
 
 /** The categories with news, by the dex's kinds. */
 export type NewsKind = 'pokemon' | 'move' | 'ability' | 'item'
-export const NEWS_KINDS: readonly NewsKind[] = ['pokemon', 'move', 'ability', 'item']
+export const NEWS_KINDS: readonly NewsKind[] = ['pokemon', 'item', 'move', 'ability']
 
 interface NewsIds {
   pokemon?: PokemonId[]
@@ -27,6 +27,8 @@ export interface RegulationNews {
   gone: Record<string, string[] | undefined>
   /** The gone ones' names, by locale and category, as the dex has none for them. */
   names: Record<string, Record<string, Record<string, string> | undefined> | undefined>
+  /** The gone Pokémon's and items' cells on the icon sheets, drawn after the regulation's own. */
+  icons?: { pokemon?: Record<string, number>; items?: Record<string, number> }
 }
 
 const FILE = import.meta.glob<RegulationNews>('./generated/news.json', { eager: true, import: 'default' })
@@ -80,6 +82,10 @@ export const goneName = (kind: NewsKind, id: string): string => {
   const cat = CATEGORY[kind]
   return n?.[locale.value]?.[cat]?.[id] ?? n?.en?.[cat]?.[id] ?? id
 }
+
+/** A gone Pokémon's or item's cell on its icon sheet, if it has one. */
+export const goneIcon = (kind: 'pokemon' | 'item', id: string): number | undefined =>
+  news.value?.icons?.[CATEGORY[kind] as 'pokemon' | 'items']?.[id]
 
 /** Whether there's any news at all. */
 export const hasNews = (n: RegulationNews | null): boolean =>

@@ -155,6 +155,7 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
     <SearchResults v-if="results" :query :results remember />
     <template v-else>
       <LiveTournaments />
+      <RegulationNews strip />
       <!-- Under them, the site's areas (where to go), then the meta at a glance (what it's about). -->
       <nav class="explore" :aria-label="t('home.explore')">
         <section
@@ -170,10 +171,7 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
               }}
               <span class="arrow">›</span></RouterLink
             >
-            <span v-if="c.area.id === 'meta'" class="area-end">
-              <RegulationNews />
-              <span class="muted area-reg">{{ t('meta.regulation', shownReg) }}</span>
-            </span>
+            <span v-if="c.area.id === 'meta'" class="muted area-reg">{{ t('meta.regulation', shownReg) }}</span>
           </div>
           <ul v-if="c.sections.length" class="rows">
             <li v-for="sec in c.sections" :key="sec.key">
@@ -330,14 +328,6 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
 }
 .area-reg {
   font-size: 0.9em;
-}
-/* At the Meta card's head, across from its name: a new regulation's news, then the regulation shown. */
-.area-end {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px 12px;
 }
 .arrow {
   color: var(--accent);

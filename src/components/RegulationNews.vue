@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { X } from '@lucide/vue'
-import type { ItemId, MoveId, PokemonId } from '@/data/dex'
+import { available, type ItemId, type MoveId, type PokemonId, type Ref } from '@/data/dex'
 import { REGULATION } from '@/data/format'
 import { loadMeta, newsPhaseOf, percent, selectedSnapshot, type MetaData } from '@/data/meta'
+import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
-import { goneIds, goneName, hasNews, news, newIds, NEWS_KINDS, type NewsKind } from '@/data/regulationNews'
+import { goneIcon, goneIds, goneName, hasNews, news, newIds, NEWS_KINDS, type NewsKind } from '@/data/regulationNews'
 import { t } from '@/i18n'
 import { description, loadDescriptions, type DescribedKind } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { ranksOf, scaleOf, usageOf, usersOf } from '@/lib/entryUsage'
+import { cellStyle } from '@/lib/sprites'
 import AppLink from '@/components/AppLink'
 import CategoryIcon from '@/components/CategoryIcon'
 import DexText from '@/components/DexText'
@@ -22,14 +24,18 @@ import TypeIcon from '@/components/TypeIcon'
 // What's new to the current regulation (`regulationNews.ts`), while it's telling it (`newsPhase`: before its first
 // month and in it): a button, the new Pokémon's icons fanned out and "New", opening a dialog of it all, a tab per
 // kind (`kind` opens on its own), each new entry leading to its meta page, and at the tab's foot what's gone since the
-// regulation before. In its first month each says how it's doing, rank and usage, the most used first.
-const props = defineProps<{ kind?: NewsKind }>()
+// regulation before, their icons dimmed, each leading to its page while the dex still has one. In
+// its first month each says how it's doing, rank and usage, the most used first. On the home page (`strip`), the
+// button is a strip across the page of its own, in the accent: what it is, and up to five of the new Pokémon.
+const props = defineProps<{ kind?: NewsKind; strip?: boolean }>()
 
 // Only on the current regulation's data: another regulation's shown, its news isn't what's on screen.
 const phase = computed(() => newsPhaseOf(selectedSnapshot.value))
 const shown = computed(() => (phase.value === 'gap' || phase.value === 'first') && hasNews(news.value))
 const open = shallowRef(false)
 const fan = computed(() => newIds('pokemon').slice(0, 3))
+/** The strip's parade: the first few new Pokémon. */
+const parade = computed(() => newIds('pokemon').slice(0, 5))
 
 const CATEGORY = { pokemon: 'pokemon', move: 'moves', ability: 'abilities', item: 'items' } as const
 const kinds = computed(() =>
@@ -62,24 +68,70 @@ const statsOf = (kind: NewsKind): Map<string, { rank: number; usage: number }> =
   const scale = kind === 'move' ? scaleOf(d, 'moves') : 1
   return new Map([...by].map(([id, users]) => [id, { rank: ranks.get(id)!, usage: usageOf(users) / scale }]))
 }
-const entries = computed(() => {
-  const k = tab.value
+const entriesOf = (k: NewsKind) => {
   const stats = statsOf(k)
   const list = newIds(k).map((id: string) => ({ id, stat: stats.get(id) }))
   if (data.value) list.sort((a, b) => (a.stat?.rank ?? Infinity) - (b.stat?.rank ?? Infinity))
   return list
-})
-const top = computed(() => Math.max(0, ...entries.value.map((e) => e.stat?.usage ?? 0)))
-const gone = computed(() => goneIds(tab.value))
+}
+// What's gone: its icon (a Pokémon's or an item's, the dex's while it has it, else the sheet's cell kept for it), and
+// its meta page while the dex has it.
+const goneOf = (k: NewsKind) =>
+  goneIds(k).map((id) => {
+    const has = available({ kind: k, id } as Ref)
+    const cell =
+      k === 'pokemon'
+        ? has
+          ? POKEMON[id as PokemonId].icon
+          : goneIcon('pokemon', id)
+        : k === 'item'
+          ? has
+            ? ITEMS[id as ItemId].icon
+            : goneIcon('item', id)
+          : undefined
+    return {
+      id,
+      name: has ? nameOf(k, id) : goneName(k, id),
+      icon: cell === undefined ? null : cellStyle(k === 'pokemon' ? 'pokemon' : 'items', cell),
+      to: has ? { name: metaRoute[k], params: { id } } : null,
+    }
+  })
+
+// Every tab's panel is drawn, one over another, the tab's alone shown: the dialog as tall as the tallest, so changing
+// tabs doesn't change its height. Each opens at its top.
+const panes = computed(() =>
+  kinds.value.map(({ k }) => {
+    const entries = entriesOf(k)
+    return { k, entries, top: Math.max(0, ...entries.map((e) => e.stat?.usage ?? 0)), gone: goneOf(k) }
+  }),
+)
+const body = useTemplateRef('body')
+watch(tab, () => body.value?.scrollTo({ top: 0 }))
 
 const metaRoute = { pokemon: 'metaPokemon', move: 'metaMove', ability: 'metaAbility', item: 'metaItem' } as const
-const nameOf = (id: string) => refName({ kind: tab.value, id } as never)
+const nameOf = (kind: NewsKind, id: string) => refName({ kind, id } as never)
 const label = computed(() => t('news.title', { reg: REGULATION }))
 </script>
 
 <template>
   <template v-if="shown">
     <button
+      v-if="strip"
+      type="button"
+      class="news-strip"
+      aria-haspopup="dialog"
+      :aria-label="label"
+      @click="open = true"
+    >
+      <span class="strip-kicker">{{ t('news.tag') }}</span>
+      <span class="strip-reg font-display">{{ t('meta.regulation', { reg: REGULATION }) }}</span>
+      <span class="parade" aria-hidden="true">
+        <span v-for="(id, i) in parade" :key="id" class="parade-icon" :style="{ '--i': i }"><PokemonIcon :id /></span>
+      </span>
+      <span class="strip-arrow" aria-hidden="true">›</span>
+    </button>
+    <button
+      v-else
       type="button"
       class="btn small quiet news-button"
       aria-haspopup="dialog"
@@ -87,7 +139,7 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
       @click="open = true"
     >
       <span class="fan" aria-hidden="true">
-        <span v-for="id in fan" :key="id" class="fan-icon"><PokemonIcon :id /></span>
+        <span v-for="id in fan" :key="id" class="fan-icon"><PokemonIcon :id :scale="0.8" /></span>
       </span>
       <span class="news-label">{{ t('news.tag') }}</span>
     </button>
@@ -113,47 +165,64 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
             {{ t(`news.kind.${x.k}`) }}<span class="count num">{{ x.n }}</span>
           </button>
         </div>
-        <div class="body" role="tabpanel">
-          <!-- Pokémon: tiles, their icon large, their types under their name. -->
-          <ul v-if="tab === 'pokemon' && entries.length" class="tiles">
-            <li v-for="e in entries" :key="e.id">
-              <AppLink :to="{ name: 'metaPokemon', params: { id: e.id } }" class="tile" @click="open = false">
-                <PokemonIcon :id="e.id as PokemonId" class="tile-icon" />
-                <span class="tile-name">{{ nameOf(e.id) }}</span>
-                <span class="types">
-                  <TypeIcon v-for="ty in POKEMON[e.id as PokemonId].types" :key="ty" :type="ty" />
-                </span>
-                <span v-if="data" class="stat num" :style="{ '--share': (e.stat?.usage ?? 0) / (top || 1) }">{{
-                  e.stat ? `#${e.stat.rank} · ${percent(e.stat.usage)}` : t('news.unused')
-                }}</span>
-              </AppLink>
-            </li>
-          </ul>
-          <!-- Moves, abilities and items: a line each, what it does under its name. -->
-          <ul v-else-if="entries.length" class="lines">
-            <li v-for="e in entries" :key="e.id">
-              <AppLink :to="{ name: metaRoute[tab], params: { id: e.id } }" class="line" @click="open = false">
-                <span class="line-head">
-                  <template v-if="tab === 'move'">
-                    <TypeIcon :type="MOVES[e.id as MoveId].type" />
-                    <CategoryIcon :category="MOVES[e.id as MoveId].category" />
-                  </template>
-                  <ItemIcon v-else-if="tab === 'item'" :id="e.id as ItemId" />
-                  <span class="line-name">{{ nameOf(e.id) }}</span>
-                  <span v-if="data" class="stat num">{{
-                    e.stat ? `#${e.stat.rank} · ${percent(e.stat.usage)}` : t('news.unused')
-                  }}</span>
-                </span>
-                <span class="muted desc"><DexText :text="description(tab as DescribedKind, e.id)?.short ?? ''" /></span>
-              </AppLink>
-            </li>
-          </ul>
-          <p v-else class="muted none">{{ t('news.noneNew') }}</p>
-          <!-- What's gone, a line at the foot, struck through. -->
-          <p v-if="gone.length" class="gone">
-            <span class="gone-label">{{ t('news.gone', { before: news?.previous ?? '' }) }}</span>
-            <s v-for="id in gone" :key="id">{{ goneName(tab, id) }}</s>
-          </p>
+        <div ref="body" class="body">
+          <div class="panes">
+            <div v-for="p in panes" :key="p.k" class="pane" :class="{ on: tab === p.k }" role="tabpanel">
+              <!-- Pokémon: tiles, their icon large, their types under their name. -->
+              <ul v-if="p.k === 'pokemon' && p.entries.length" class="tiles">
+                <li v-for="e in p.entries" :key="e.id">
+                  <AppLink :to="{ name: 'metaPokemon', params: { id: e.id } }" class="tile" @click="open = false">
+                    <PokemonIcon :id="e.id as PokemonId" class="tile-icon" />
+                    <span class="tile-name">{{ nameOf(p.k, e.id) }}</span>
+                    <span class="types">
+                      <TypeIcon v-for="ty in POKEMON[e.id as PokemonId].types" :key="ty" :type="ty" />
+                    </span>
+                    <span v-if="data" class="stat num" :style="{ '--share': (e.stat?.usage ?? 0) / (p.top || 1) }">{{
+                      e.stat ? `#${e.stat.rank} · ${percent(e.stat.usage)}` : t('news.unused')
+                    }}</span>
+                  </AppLink>
+                </li>
+              </ul>
+              <!-- Moves, abilities and items: a line each, what it does under its name. -->
+              <ul v-else-if="p.entries.length" class="lines">
+                <li v-for="e in p.entries" :key="e.id">
+                  <AppLink :to="{ name: metaRoute[p.k], params: { id: e.id } }" class="line" @click="open = false">
+                    <span class="line-head">
+                      <template v-if="p.k === 'move'">
+                        <TypeIcon :type="MOVES[e.id as MoveId].type" />
+                        <CategoryIcon :category="MOVES[e.id as MoveId].category" />
+                      </template>
+                      <ItemIcon v-else-if="p.k === 'item'" :id="e.id as ItemId" />
+                      <span class="line-name">{{ nameOf(p.k, e.id) }}</span>
+                      <span v-if="data" class="stat num">{{
+                        e.stat ? `#${e.stat.rank} · ${percent(e.stat.usage)}` : t('news.unused')
+                      }}</span>
+                    </span>
+                    <span class="muted desc"
+                      ><DexText :text="description(p.k as DescribedKind, e.id)?.short ?? ''"
+                    /></span>
+                  </AppLink>
+                </li>
+              </ul>
+              <p v-else class="muted none">{{ t('news.noneNew') }}</p>
+              <!-- What's gone, at the foot, dimmed. -->
+              <div v-if="p.gone.length" class="gone">
+                <span class="gone-label">{{ t('news.gone', { before: news?.previous ?? '' }) }}</span>
+                <ul class="gone-list">
+                  <li v-for="g in p.gone" :key="g.id">
+                    <AppLink v-if="g.to" :to="g.to" class="gone-entry" @click="open = false">
+                      <span v-if="g.icon" class="gone-icon"><span class="sheet-icon" :style="g.icon"></span></span>
+                      <span>{{ g.name }}</span>
+                    </AppLink>
+                    <span v-else class="gone-entry">
+                      <span v-if="g.icon" class="gone-icon"><span class="sheet-icon" :style="g.icon"></span></span>
+                      <span>{{ g.name }}</span>
+                    </span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </ModalDialog>
@@ -167,6 +236,7 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
   font-weight: bold;
   color: var(--accent);
 }
+/* The icons smaller than the sheet's (32 by 24), so they fit the button. */
 .fan {
   display: inline-flex;
   align-items: center;
@@ -174,7 +244,7 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
 }
 .fan-icon {
   display: inline-flex;
-  margin-right: -14px;
+  margin-right: -11px;
   transition: transform 0.15s;
 }
 .fan-icon:last-child {
@@ -182,6 +252,9 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
 }
 .news-button:hover .fan-icon:nth-child(1) {
   transform: translateX(-3px) rotate(-6deg);
+}
+.news-button:hover .fan-icon:nth-child(2) {
+  transform: rotate(2deg);
 }
 .news-button:hover .fan-icon:nth-child(3) {
   transform: translateX(3px) rotate(6deg);
@@ -262,6 +335,17 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
   padding: 12px var(--panel-pad) 0 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+/* The tabs' panels in one cell, the dialog as tall as the tallest; the others there but unseen. */
+.panes {
+  display: grid;
+}
+.pane {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.pane.on {
+  visibility: visible;
 }
 ul {
   margin: 0;
@@ -364,21 +448,121 @@ ul {
   margin: 0;
 }
 
-/* What's gone: a line at the foot, small, each struck through. */
+/* What's gone: at the foot, small, each a dashed chip, its icon dimmed. */
 .gone {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
   margin: 12px 0 0;
-  padding-top: 8px;
+  padding: 8px 0 4px;
   font-size: 0.85em;
   color: var(--muted);
   border-top: 1px dashed var(--border);
 }
 .gone-label {
+  display: block;
+  margin-bottom: 6px;
   font-size: 0.85em;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+.gone-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gone-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 0 8px 0 4px;
+  color: var(--muted);
+  text-decoration: none;
+  border: 1px dashed var(--border);
+}
+a.gone-entry:hover {
+  color: var(--text);
+  border-color: var(--muted);
+  background: var(--hover);
+}
+.gone-icon {
+  display: inline-flex;
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+a.gone-entry:hover .gone-icon {
+  opacity: 0.75;
+}
+
+/* The home page's strip: a ribbon in the accent, "New in" a tag over it, the regulation, then the new Pokémon in a
+   row and its arrow at the end. */
+.news-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 22px;
+  padding: 6px 14px;
+  font: inherit;
+  text-align: left;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.news-strip:hover {
+  background: color-mix(in srgb, var(--accent) 88%, var(--ink));
+}
+.strip-kicker {
+  padding: 0 6px;
+  font-size: 0.72em;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border: 1.5px solid currentColor;
+}
+.strip-reg {
+  font-weight: bold;
+  font-size: 1.1em;
+  white-space: nowrap;
+}
+.parade {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.parade-icon {
+  display: flex;
+  margin-left: -8px;
+}
+/* On hover, each hops in turn. */
+.news-strip:hover .parade-icon {
+  animation: hop 0.4s ease-out calc(var(--i) * 0.05s);
+}
+@keyframes hop {
+  40% {
+    transform: translateY(-4px);
+  }
+}
+.strip-arrow {
+  font-size: 1.4em;
+  font-weight: bold;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+.news-strip:hover .strip-arrow {
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip-arrow,
+  .news-strip:hover .parade-icon {
+    transition: none;
+    animation: none;
+  }
+}
+/* Narrow: three of them. */
+@media (max-width: 480px) {
+  .parade-icon:nth-child(n + 4) {
+    display: none;
+  }
 }
 </style>
