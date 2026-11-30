@@ -32,7 +32,7 @@ const props = defineProps<{
 }>()
 
 /** How far up the screen the section's top has to come for the band to give way to it: the band's own room. */
-const ROOM = 72
+const ROOM = 56
 const below = ref(false)
 const box = ref({ left: 0, width: 0 })
 watch(
@@ -108,7 +108,7 @@ function onTap() {
   bottom: 0;
   left: 0;
   z-index: 10;
-  height: calc(96px + env(safe-area-inset-bottom));
+  height: calc(72px + env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg) 85%, transparent) 70%);
   pointer-events: none;
 }
@@ -118,7 +118,7 @@ function onTap() {
   /* A set width, not its content's: it doesn't grow and shrink as hits come and go, and a hit or two fill it. */
   --max: 600px;
   position: absolute;
-  bottom: calc(14px + env(safe-area-inset-bottom));
+  bottom: calc(6px + env(safe-area-inset-bottom));
   left: calc(var(--left) + var(--width) / 2);
   translate: -50% 0;
   display: flex;
@@ -179,8 +179,9 @@ function onTap() {
   .go-label {
     display: none;
   }
+  /* As wide as the section, so it lines up with the sides' bands stuck to the top. */
   .result-bar {
-    --inset: 6px;
+    --inset: 0px;
     gap: 6px;
     font-size: 0.875em;
   }
