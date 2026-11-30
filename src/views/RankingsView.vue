@@ -467,18 +467,11 @@ const termRows = useId()
   <div>
     <RankingsTabs current="pokemon" :sections />
     <div id="sec-list" class="panel section">
-      <!-- The data shown, and on its line, where the set columns don't fit (but on phones), the switch that shows sets. -->
+      <!-- The data shown on the title's line; what shapes the list (its search and filters, then its columns and, where
+           the set columns don't fit (but on phones), the switch that shows sets) a toolbar under it. -->
       <RankingsHead :title="t('title.pokemonRankings')">
         <div v-if="snapshot" class="source">
           <MetaDialog news="pokemon" />
-          <SegmentedControl v-model="view" class="soft view-pick" :label="t('usage.columns')" :options="views" />
-          <template v-if="hasSets && !phone">
-            <label class="btn switch sets-switch" :class="{ on: showSets }">
-              <input type="checkbox" :checked="showSets" @change="toggleSets" />
-              {{ t('usage.sets') }}
-            </label>
-            <span class="muted sets-desc">{{ t('usage.setsDesc') }}</span>
-          </template>
         </div>
       </RankingsHead>
       <template v-if="snapshot">
@@ -495,7 +488,18 @@ const termRows = useId()
               :name-count="named"
               :kinds="termKinds"
               :count
-            />
+            >
+              <template #end>
+                <SegmentedControl v-model="view" class="soft view-pick" :label="t('usage.columns')" :options="views" />
+                <template v-if="hasSets && !phone">
+                  <label class="btn switch sets-switch" :class="{ on: showSets }">
+                    <input type="checkbox" :checked="showSets" @change="toggleSets" />
+                    {{ t('usage.sets') }}
+                  </label>
+                  <span class="muted sets-desc">{{ t('usage.setsDesc') }}</span>
+                </template>
+              </template>
+            </FilterSearch>
           </div>
         </div>
       </template>

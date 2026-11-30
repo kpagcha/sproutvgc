@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { Search, SlidersHorizontal } from '@lucide/vue'
+import { useMediaQuery } from '@vueuse/core'
 import type { ItemId, PokemonId } from '@/data/dex'
 import { locale, t } from '@/i18n'
 import { useAdvancedFilters } from '@/composables/useAdvancedFilters'
@@ -44,6 +45,9 @@ import TypeIcon from '@/components/TypeIcon'
 // the box to the list changes nothing, and leaving them puts the highlight, and the list, back where the keys had it.
 // On a list of teams (`details`), a Pokémon's chip, its name tapped, narrows it to a build: the one Pokémon with an
 // item, ability or moves its sets run (`DetailMenu`), its chip then naming them after it.
+// The page's own controls of how the list is shown (its columns) go at the row's end (`end` slot), so what shapes the
+// list is one toolbar, wrapping under the box where they don't fit beside it; on phones a line of their own under the
+// box, its hint and its chips, so the box keeps its hint under it.
 // Without `subject` there's no search by text: it only finds terms. A magnifying glass leads the box, and the key the
 // page focuses it with (`hotkey`) ends it, as the site's search boxes have them. A placeholder too long for the box
 // (on a phone) is a line of text under it instead, rather than cut short; and there the advanced mode's button is its
@@ -271,11 +275,14 @@ watch(
   },
   { flush: 'post', immediate: true },
 )
+
+/** Phones: the list's view controls (`end`) under the box rather than beside it. */
+const phone = useMediaQuery('(max-width: 720px)')
 </script>
 
 <template>
   <div class="filter-search">
-    <div class="search-row">
+    <div class="search-row" :class="{ 'has-end': !!$slots.end && !phone }">
       <!-- The box: the text. Clicking anywhere in it is typing in it. -->
       <div class="box" @click="input?.focus()">
         <Search class="glass" :size="16" :stroke-width="2.5" aria-hidden="true" />
@@ -327,6 +334,7 @@ watch(
           >{{ t('filter.advanced') }}</span
         >
       </button>
+      <div v-if="$slots.end && !phone" class="search-end"><slot name="end" /></div>
     </div>
     <!-- Under the box, or the list's first rows where it has a spot for them. -->
     <Teleport v-if="!floating" :to="rowsEl ?? 'body'" :disabled="!rowsEl">
@@ -370,6 +378,7 @@ watch(
         </button>
       </span>
     </div>
+    <div v-if="$slots.end && phone" class="search-end below"><slot name="end" /></div>
     <FilterGroups v-if="advanced" v-model="filters" class="groups" :kinds :meta :count :details />
   </div>
 </template>
@@ -495,6 +504,25 @@ watch(
 }
 .advanced-toggle {
   flex: none;
+}
+/* The list's own view controls, at the row's end; under the box where it'd be narrower than that. */
+.search-row.has-end {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+.search-row.has-end .box {
+  min-width: min(100%, 280px);
+}
+.search-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-left: auto;
+}
+/* On phones, a line of its own under the rest, at the start, each control its own size. */
+.search-end.below {
+  margin: 8px 0 0;
 }
 /* Its icon on phones, in place of its label. */
 .advanced-icon {
