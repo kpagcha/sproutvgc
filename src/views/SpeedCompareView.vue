@@ -824,6 +824,12 @@ const { start: startSolverTour } = useTour(
         side: 'bottom',
       },
       {
+        el: ['.reverse .goal', '.reverse'],
+        title: 'tour.speedSolver.goalTitle',
+        text: 'tour.speedSolver.goal',
+        side: 'top',
+      },
+      {
         el: ['.reverse .choices', '.reverse'],
         title: 'tour.speedSolver.firstTitle',
         text: 'tour.speedSolver.first',
@@ -846,11 +852,10 @@ const { start: startSolverTour } = useTour(
       },
       // Yours worked out instead, said rather than walked through: the same answer, read the same way.
       {
-        el: ['#compare-a .work-out', '#band-a', '.duel'],
+        el: ['.reverse .goal', '.reverse'],
         title: 'tour.speedSolver.yoursTitle',
-        // On phones its toggles are in its card, folded under its band.
-        text: phone.value ? 'tour.speedSolver.yoursPhone' : 'tour.speedSolver.yours',
-        side: 'bottom',
+        text: 'tour.speedSolver.yours',
+        side: 'top',
       },
       { el: '.head-tour', title: 'tour.againTitle', text: 'tour.again', side: 'bottom' },
     ]

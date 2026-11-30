@@ -1928,6 +1928,9 @@ export const messages = {
   'tour.speedSolver.workTitle': "Mark what you don't know",
   'tour.speedSolver.work':
     "<p>Use the <strong>Work out</strong> toggles to mark what you don't know about a Pokémon: its nature or its Speed points. The solver finds those for you. By default, it finds the opponent's points.</p>",
+  'tour.speedSolver.goalTitle': 'Or choose a goal',
+  'tour.speedSolver.goal':
+    "<p>Choose what to work out in one go: the opponent's Speed points, its whole build, or what yours needs. <strong>Custom</strong> is whatever the toggles are set to.</p>",
   'tour.speedSolver.firstTitle': 'Choose who moved first',
   'tour.speedSolver.first': '<p>Choose which one moved first. Here, {b} moved before your {a}.</p>',
   'tour.speedSolver.linesTitle': 'Read the result',
@@ -1938,9 +1941,7 @@ export const messages = {
     '<p>Check their common builds: each fits, ties or is ruled out against the other. Use sets one.</p>',
   'tour.speedSolver.yoursTitle': 'Work out yours instead',
   'tour.speedSolver.yours':
-    '<p>To find what your Pokémon needs to move first, turn on <strong>Work out</strong> for yours and pick it as the one that moves first. You get its Speed and points the same way.</p>',
-  'tour.speedSolver.yoursPhone':
-    '<p>To find what your Pokémon needs to move first, tap its band, turn on <strong>Work out</strong> for it, and pick it as the one that moves first. You get its Speed and points the same way.</p>',
+    '<p>To find what your Pokémon needs to move first, choose <strong>What yours needs</strong> and pick yours as the one that moves first. You get its Speed and points the same way.</p>',
   'speed.help': 'How to read this',
   'speed.yours': 'Your Pokémon',
   'speed.yoursPick': 'Pick a Pokémon',
