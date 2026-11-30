@@ -108,7 +108,7 @@ const canHover = window.matchMedia('(hover: hover)').matches
   <DefineBuild>
     <template v-if="props.id">
       <!-- Read backwards, what of it is worked out rather than given: its nature, its points. -->
-      <section v-if="props.work" class="part">
+      <section v-if="props.work" class="part" data-part="work">
         <WorkOutToggles
           :options="
             (['nature', 'points'] as const).map((k) => ({
@@ -158,7 +158,7 @@ const canHover = window.matchMedia('(hover: hover)').matches
       <section v-if="sets" class="part">
         <p class="muted small">{{ t('compare.atSetsNote') }}</p>
       </section>
-      <section v-if="!sets && !props.work?.nature" class="part">
+      <section v-if="!sets && !props.work?.nature" class="part" data-part="nature">
         <SegmentedControl
           class="stacked"
           :model-value="props.build.effect"
@@ -177,7 +177,7 @@ const canHover = window.matchMedia('(hover: hover)').matches
         <p class="muted small">{{ naturesOf(props.build.effect) }}</p>
       </section>
 
-      <section v-if="!sets && !props.work?.points" class="part">
+      <section v-if="!sets && !props.work?.points" class="part" data-part="points">
         <!-- The team builder's bar: the Speed its points give, and where its nature's rounding makes a point add 2 or
            nothing. -->
         <div class="field">
@@ -242,7 +242,7 @@ const canHover = window.matchMedia('(hover: hover)').matches
 
       <Build />
 
-      <section class="part">
+      <section class="part" data-part="mods">
         <span class="muted small">{{ t('speed.modifiers') }}</span>
         <div class="mods">
           <button

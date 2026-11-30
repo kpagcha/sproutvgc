@@ -2107,6 +2107,7 @@ export const messages = {
   'compare.mode.reverseShort': 'Solver',
   'reverse.title': 'Speed solver',
   'reverse.span': 'Slowest to fastest it could be',
+  'reverse.bands.worked': 'Worked out from who moves first. Tap to set it yourself',
   'reverse.workOut': 'Work out',
   'reverse.workTip.onLabel': 'On:',
   'reverse.workTip.on': "you don't know it; the answer says what it could be.",

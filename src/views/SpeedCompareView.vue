@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
-import { createReusableTemplate } from '@vueuse/core'
+import { createReusableTemplate, useEventListener } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vue'
 import FlatIcon from '@/components/FlatIcon'
@@ -52,6 +52,7 @@ import SpeedEditor from '@/components/SpeedEditor.vue'
 import SpeedLineup, { type LineupEntry } from '@/components/SpeedLineup.vue'
 import SpeedMatchups from '@/components/SpeedMatchups.vue'
 import SpeedReverse from '@/components/SpeedReverse.vue'
+import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
 import JumpButton from '@/components/JumpButton.vue'
 import type { Unknowns } from '@/lib/speedReverse'
 import SpeedShare from '@/components/SpeedShare.vue'
@@ -210,7 +211,7 @@ function spanOf(s: Side): [number, number] | null {
 }
 const setWork = (s: Side, w: Unknowns) => {
   const d = defaultWork(s)
-  replace({
+  return replace({
     [`${s}work`]:
       w.points === d.points && w.nature === d.nature
         ? undefined
@@ -233,6 +234,43 @@ const reverseTarget = computed(() =>
   mode.value === 'reverse' && sides.value.every((x) => x.id) ? (reversePanel.value?.$el as HTMLElement) : null,
 )
 const sideOf = (s: Side) => sides.value[SIDES.indexOf(s)]!
+
+// Read backwards, on wide screens the two in short as bands stuck to the top, sliding in once the sides' panels' own
+// bands are scrolled past, as the damage solver's (on phones the pair's bands stick of their own): each its Pokémon, its
+// Speed and its build as chips (`SpeedSolverChips`), a tap bringing that part's control into view.
+const solverDock = useTemplateRef<HTMLElement>('solverDock')
+const dockPast = ref(false)
+function checkDock() {
+  const dock = solverDock.value
+  if (!dock) return void (dockPast.value = false)
+  const line = parseFloat(getComputedStyle(dock).top) + 0.5
+  const head = document.querySelector('.reverse-sides .band')
+  dockPast.value = !!head && head.getBoundingClientRect().bottom <= line
+}
+useEventListener(window, 'scroll', checkDock, { passive: true })
+useEventListener(window, 'resize', checkDock)
+watch([mode, () => sides.value.some((x) => x.id)], () => nextTick(checkDock))
+/**
+ * A part tapped on a side's band: its Pokémon, its picker (on phones, its panel, as the band's tap); else its control
+ * brought into view under the bands and lit a moment, set rather than worked out if it was.
+ */
+async function solverPart(s: Side, part: SpeedPart) {
+  if (part === 'pokemon') return phone.value ? tapBand(s) : editors[s]?.openPicker()
+  const w = workOf(s)
+  if ((part === 'nature' || part === 'points') && w[part]) await setWork(s, { ...w, [part]: false })
+  if (phone.value) openKey.value = s
+  await nextTick()
+  const panel = document.getElementById(`compare-${s}`)
+  const el = panel?.querySelector<HTMLElement>(`[data-part="${part}"]`) ?? panel
+  if (!el) return
+  const over = phone.value ? document.getElementById(`band-${s}`) : solverDock.value
+  const bands = phone.value ? over : (over?.firstElementChild as HTMLElement | null)
+  revealBelow(el, over && bands ? parseFloat(getComputedStyle(over).top) + bands.offsetHeight - 2 : 0)
+  el.classList.remove('lit')
+  void el.offsetWidth
+  el.classList.add('lit')
+  setTimeout(() => el.classList.remove('lit'), 900)
+}
 
 /**
  * Who moves first: the faster, or under Trick Room the slower; a tie when they're as fast. With either at its sets, the
@@ -905,7 +943,26 @@ function resetAll() {
             class="side-band"
             :class="{ open: openKey === side.s && !!side.id, theirs: side.s === 'b' }"
           >
-            <button type="button" class="band-main" :aria-controls="`compare-${side.s}`" @click="tapBand(side.s)">
+            <!-- Read backwards, as the damage solver's: its icon, its Speed and its build as chips, each a tap bringing
+                 its control into view. -->
+            <SpeedSolverChips
+              v-if="reverse && side.id"
+              :id="side.id"
+              :build="side.build"
+              :speed="side.speed!"
+              :range="spanOf(side.s)"
+              :work="workOf(side.s)"
+              compact
+              class="band-chips"
+              @part="solverPart(side.s, $event)"
+            />
+            <button
+              v-else
+              type="button"
+              class="band-main"
+              :aria-controls="`compare-${side.s}`"
+              @click="tapBand(side.s)"
+            >
               <span class="visually-hidden">{{ side.s === 'a' ? t('speed.yours') : t('compare.opponent') }}</span>
               <BuildSummary
                 v-if="side.id"
@@ -1071,7 +1128,33 @@ function resetAll() {
          under them which one moves first, and what they could have; a floating button down to it while it's below. -->
     <template v-else-if="mode === 'reverse'">
       <Duel v-if="phone" :reverse="true" />
-      <div v-else class="reverse-sides">
+      <div
+        v-if="!phone && sides.some((x) => x.id)"
+        ref="solverDock"
+        class="solver-dock"
+        :class="{ shown: dockPast }"
+        :inert="!dockPast"
+      >
+        <div class="dock-bands" role="group" :aria-label="t('calc.bands.label')">
+          <div v-for="side in sides" :key="side.s" class="dock-band" :class="[`dock-${side.s}`, { empty: !side.id }]">
+            <SpeedSolverChips
+              v-if="side.id"
+              :id="side.id"
+              :build="side.build"
+              :speed="side.speed!"
+              :range="spanOf(side.s)"
+              :work="workOf(side.s)"
+              @part="solverPart(side.s, $event)"
+            />
+            <button v-else type="button" class="dock-pick" @click="solverPart(side.s, 'pokemon')">
+              <Plus :size="16" aria-hidden="true" />{{
+                t(side.s === 'a' ? 'compare.pickYours' : 'compare.pickOpponent')
+              }}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div v-if="!phone" class="reverse-sides">
         <section
           v-for="side in sides"
           :id="`compare-${side.s}`"
@@ -1525,6 +1608,96 @@ function resetAll() {
   color: var(--accent-text);
   background: var(--accent);
   border: 2px solid var(--ink);
+}
+/* Read backwards, its icon, Speed and build as chips in its place. */
+.band-chips {
+  align-self: stretch;
+  padding: 0 4px 0 8px;
+}
+/* Read backwards on wide screens, the two in short stuck to the top once the panels' bands are past. */
+.solver-dock {
+  position: sticky;
+  top: var(--nav-h, 0px);
+  z-index: 45;
+  height: 0;
+}
+.dock-bands {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 6px 0 10px;
+  background: var(--bg);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+}
+/* Until it slides in, nothing of it there for the pointer: it lies over the sides' panels' bands. */
+.solver-dock:not(.shown) > .dock-bands {
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.15s,
+    transform 0.15s,
+    visibility 0s 0.15s;
+}
+.solver-dock.shown > .dock-bands {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-bands {
+    transition: none;
+  }
+}
+.dock-band {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 44px;
+  padding: 0 8px 0 4px;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.dock-b {
+  color: var(--opponent-text);
+  background: var(--opponent);
+}
+.dock-band.empty {
+  color: var(--muted);
+  background: var(--panel);
+  border-style: dashed;
+  box-shadow: none;
+}
+.dock-band.empty:hover {
+  color: var(--text);
+  border-color: var(--ink);
+}
+.dock-pick {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 0 6px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* A part tapped on a band, lit a moment as it's brought into view. */
+.side :deep([data-part]) {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color 0.4s;
+}
+.side :deep([data-part].lit) {
+  outline-color: var(--side);
+  transition: none;
 }
 /* Its two buttons, the band's whole height: its Pokémon in short, bringing its panel into view, and its arrow, folding
    it. */
