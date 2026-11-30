@@ -407,6 +407,11 @@ function setBuild(key: string, b: Partial<SpeedBuild>) {
       ...(('effect' in b || 'points' in b) && { [`${key}sets`]: undefined }),
     })
 }
+/** A build from the solver's answer used: set, so no longer worked out. */
+async function useBuild(s: Side, b: { effect: NatureEffect; points: number }) {
+  await setWork(s, { nature: false, points: false })
+  setBuild(s, b)
+}
 /**
  * Against the opponents, what a slot's modifiers set does to its teammate's (its build as the URL then keeps it):
  * Tailwind is its whole side's, set or cleared for both. In speed order, each one's modifiers are its own.
@@ -1177,7 +1182,7 @@ function resetAll() {
           />
         </section>
       </div>
-      <SpeedReverse :sides="reverseSides" :first="first" :trick-room="trickRoom" @first="setFirst" />
+      <SpeedReverse :sides="reverseSides" :first="first" :trick-room="trickRoom" @first="setFirst" @use="useBuild" />
     </template>
 
     <template v-else>

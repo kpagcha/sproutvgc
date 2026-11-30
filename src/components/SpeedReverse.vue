@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
-import { Check, ChevronsDown, ChevronsUp, X } from '@lucide/vue'
+import { Check, ChevronsDown, ChevronsUp, Info, X } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
@@ -29,7 +29,7 @@ const props = defineProps<{
   first: Side | null
   trickRoom: boolean
 }>()
-const emit = defineEmits<{ first: [s: Side] }>()
+const emit = defineEmits<{ first: [s: Side]; use: [s: Side, build: { effect: NatureEffect; points: number }] }>()
 
 const [sideA, sideB] = [computed(() => props.sides[0]!), computed(() => props.sides[1]!)]
 const ready = computed(() => !!sideA.value.id && !!sideB.value.id)
@@ -112,6 +112,102 @@ const buildLabel = (b: TableBuild) => t('reverse.build', { n: b.points, speed: b
 // say, or what each one worked out could be (its Speed, its points, or the nature effects that fit with their points),
 // and how often it happens at their sets.
 const root = useTemplateRef<HTMLElement>('root')
+
+const worked = (s: Side) => sideOf(s).work.nature || sideOf(s).work.points
+/** What a side has worked out, in words: its nature, its Speed points or both. */
+function partsOf(s: Side) {
+  const w = sideOf(s).work
+  return w.nature && w.points
+    ? t('reverse.parts.both')
+    : w.nature
+      ? t('reverse.parts.nature')
+      : t('reverse.parts.points')
+}
+/** What the answer finds, in a line, as the damage solver's does. */
+const asksText = computed(() => {
+  const [a, b] = [worked('a'), worked('b')]
+  const names = { a: sideA.value.name ?? '', b: sideB.value.name ?? '' }
+  if (a && b) return t('reverse.asksBoth', { a: names.a, mine: partsOf('a'), b: names.b, theirs: partsOf('b') })
+  if (a) return t('reverse.asksYours', { a: names.a, parts: partsOf('a') })
+  if (b) return t('reverse.asks', { b: names.b, parts: partsOf('b') })
+  return t('reverse.asksNone')
+})
+const speedsOf = (s: Side) => (s === 'a' ? result.value!.candA : result.value!.candB).map((c) => c.speed)
+/** The order out of reach, with the numbers: the one said to move first at its best against the other at its. */
+const impossibleText = computed(() => {
+  const r = result.value
+  if (!r || r.possible || !props.first) return ''
+  const s = props.first
+  const o: Side = s === 'a' ? 'b' : 'a'
+  const mine = speedsOf(s)
+  const theirs = speedsOf(o)
+  const tr = props.trickRoom
+  const n = tr ? Math.min(...mine) : Math.max(...mine)
+  const m = tr ? Math.max(...theirs) : Math.min(...theirs)
+  const fixed = Math.min(...theirs) === Math.max(...theirs)
+  return t(tr ? (fixed ? 'reverse.cant.trExact' : 'reverse.cant.tr') : fixed ? 'reverse.cant.exact' : 'reverse.cant', {
+    mon: sideOf(s).name ?? '',
+    other: sideOf(o).name ?? '',
+    n,
+    m,
+  })
+})
+/** Nothing worked out: the order as it stands. */
+const settledText = computed(() => {
+  const r = result.value
+  if (!r || worked('a') || worked('b') || !props.first) return null
+  const [x, y] = [r.candA[0]!.speed, r.candB[0]!.speed]
+  if (x === y) return t('reverse.settledTie', { n: x })
+  const s = props.first
+  return t('reverse.settled', {
+    mon: sideOf(s).name ?? '',
+    n: s === 'a' ? x : y,
+    m: s === 'a' ? y : x,
+  })
+})
+/** How often the order happens at the meta's builds of those worked out. */
+const chanceLine = computed(() => {
+  const r = result.value
+  if (!r || !(r.known.a || r.known.b)) return null
+  const one = r.known.a && r.known.b ? null : (sideOf(r.known.a ? 'a' : 'b').name ?? '')
+  if (!r.chance) return one === null ? t('reverse.noneRunBoth') : t('reverse.noneRun', { mon: one })
+  return one === null
+    ? t('reverse.chanceBoth', { pct: percent(r.chance) })
+    : t('reverse.chance', { mon: one, pct: percent(r.chance) })
+})
+/** One side's builds alone in the table, the other's being one: the side worked out. */
+const listSide = computed<Side | null>(() => {
+  const r = result.value
+  if (!r) return null
+  const [na, nb] = [r.commonA.length, r.commonB.length]
+  if (worked('a') && !worked('b') && nb === 1) return 'a'
+  if (worked('b') && !worked('a') && na === 1) return 'b'
+  return null
+})
+const otherOf = (s: Side) => sideOf(s === 'a' ? 'b' : 'a')
+/** The other one's Speed, the list's builds set against it. */
+const otherSpeed = computed(() => {
+  const r = result.value
+  const s = listSide.value
+  if (!r || !s) return null
+  return s === 'a' ? r.commonB[0]!.speed : r.commonA[0]!.speed
+})
+const listBuilds = computed(() => {
+  const r = result.value
+  const s = listSide.value
+  if (!r || !s) return []
+  return s === 'a'
+    ? r.commonA.map((build) => ({ build, fit: r.grid[build.i]![r.commonB[0]!.i]! }))
+    : r.commonB.map((build) => ({ build, fit: r.grid[r.commonA[0]!.i]![build.i]! }))
+})
+/** Both worked out: their builds one against the other. */
+const grid = computed(() => !!result.value && worked('a') && worked('b'))
+const buildsHead = (s: Side) =>
+  s === 'a'
+    ? t('reverse.buildsYours', { mon: sideA.value.name ?? '' })
+    : t('reverse.builds', { mon: sideB.value.name ?? '' })
+const useTip = (s: Side) => t(s === 'a' ? 'reverse.useTipYours' : 'reverse.useTip')
+const use = (s: Side, b: TableBuild) => emit('use', s, { effect: b.effect, points: b.points })
 const chanceText = computed(() => {
   const r = result.value
   if (!r || !(r.known.a || r.known.b)) return null
@@ -181,10 +277,19 @@ const chanceText = computed(() => {
           <PokemonIcon :id="side.id!" />{{ side.name }}
         </button>
       </div>
-
-      <template v-if="props.first && result">
-        <p v-if="!result.possible" class="warn" role="status">{{ t('reverse.impossible') }}</p>
+      <!-- The answer, a part of its own under the question, as the damage solver's What fits. -->
+      <div v-if="props.first && result" class="answer">
+        <h3 class="answer-title">
+          {{ t('reverse.fitsTitle')
+          }}<button v-tip="t('reverse.how')" type="button" class="how" :aria-label="t('calc.reverse.howLabel')">
+            <Info :size="14" aria-hidden="true" />
+          </button>
+        </h3>
+        <p class="muted small">{{ asksText }}</p>
+        <p v-if="!result.possible" class="warn" role="status">{{ impossibleText }}</p>
         <template v-else>
+          <!-- Nothing worked out: the order as it stands, the two's Speeds. -->
+          <p v-if="settledText" class="settled" role="status">{{ settledText }}</p>
           <!-- What each one could have, at each nature effect where its nature is worked out. -->
           <ul v-if="lines.length" class="lines" role="status">
             <li v-for="l in lines" :key="l.s" class="line" :class="l.s === 'a' ? 'yours' : 'opponent'">
@@ -210,50 +315,103 @@ const chanceText = computed(() => {
               </dl>
             </li>
           </ul>
-          <p v-if="result.known.a || result.known.b" class="muted small">
-            {{ result.chance ? t('reverse.chance', { pct: percent(result.chance) }) : t('reverse.noneRun') }}
-          </p>
+          <p v-if="chanceLine" class="muted small">{{ chanceLine }}</p>
         </template>
-
-        <!-- Their common builds, one's down, the other's across, each pair marked as fitting, a tie or ruled out. -->
-        <div class="table-wrap">
+        <!-- One side's builds alone (the other's set): a row each, whether it fits against the other's one, and Use. -->
+        <div v-if="listSide" class="table-wrap">
           <table class="builds">
             <thead>
               <tr>
-                <th class="corner" scope="col">
-                  <span class="corner-mon"><PokemonIcon :id="sideA.id!" />↓</span>
-                  <span class="corner-mon"><PokemonIcon :id="sideB.id!" />→</span>
+                <th scope="col" :class="listSide === 'a' ? 'yours' : 'opponent'">
+                  <span class="col-head"><PokemonIcon :id="sideOf(listSide).id!" />{{ buildsHead(listSide) }}</span>
                 </th>
-                <th v-for="cb in result.commonB" :key="cb.i" scope="col" class="opponent">
+                <th scope="col" class="muted">
+                  <span v-tip="t('reverse.againstTip')" class="col-head against"
+                    ><span class="against-word">{{ t('reverse.against') }}</span
+                    ><PokemonIcon :id="otherOf(listSide).id!" />{{ otherSpeed }}</span
+                  >
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="cb in listBuilds" :key="cb.build.i">
+                <th scope="row">
+                  <span class="b-build"
+                    ><component
+                      :is="effectIcon(listSide, cb.build.effect)"
+                      v-if="effectIcon(listSide, cb.build.effect)"
+                      :size="14"
+                    />{{ buildLabel(cb.build) }}</span
+                  >
+                  <span v-if="cb.build.share" v-tip="t('reverse.shareTip')" class="muted share">{{
+                    percent(cb.build.share)
+                  }}</span>
+                  <button v-tip="useTip(listSide)" type="button" class="btn small use" @click="use(listSide, cb.build)">
+                    {{ t('calc.reverse.use') }}
+                  </button>
+                </th>
+                <td class="cell" :class="cb.fit">
+                  <span class="fit"
+                    ><Check v-if="cb.fit === 'fits'" :size="16" aria-hidden="true" /><X
+                      v-else-if="cb.fit === 'no'"
+                      :size="16"
+                      aria-hidden="true"
+                    /><span :class="{ 'fit-word': cb.fit !== 'tie' }">{{ t(`reverse.fit.${cb.fit}`) }}</span></span
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Both worked out: yours' builds down, the opponent's across, each pair fitting, a tie or ruled out. -->
+        <div v-else-if="grid" class="table-wrap">
+          <table class="builds">
+            <thead>
+              <tr>
+                <th scope="col" rowspan="2" class="corner yours">
+                  <span class="col-head"><PokemonIcon :id="sideA.id!" />{{ buildsHead('a') }}</span>
+                </th>
+                <th scope="colgroup" :colspan="result!.commonB.length" class="opponent group">
+                  <span class="col-head"><PokemonIcon :id="sideB.id!" />{{ buildsHead('b') }}</span>
+                </th>
+              </tr>
+              <tr>
+                <th v-for="cb in result!.commonB" :key="cb.i" scope="col">
                   <span class="b-build"
                     ><component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
                       buildLabel(cb)
                     }}</span
                   >
                   <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(cb.share) }}</span>
+                  <button v-tip="useTip('b')" type="button" class="btn small use" @click="use('b', cb)">
+                    {{ t('calc.reverse.use') }}
+                  </button>
                 </th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="ca in result.commonA" :key="ca.i">
-                <th scope="row" class="yours">
+              <tr v-for="ca in result!.commonA" :key="ca.i">
+                <th scope="row">
                   <span class="b-build"
                     ><component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
                       buildLabel(ca)
                     }}</span
                   >
                   <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(ca.share) }}</span>
+                  <button v-tip="useTip('a')" type="button" class="btn small use" @click="use('a', ca)">
+                    {{ t('calc.reverse.use') }}
+                  </button>
                 </th>
-                <td v-for="cb in result.commonB" :key="cb.i" class="cell" :class="result.grid[ca.i]![cb.i]">
-                  <Check v-if="result.grid[ca.i]![cb.i] === 'fits'" :size="16" :aria-label="t('reverse.fit.fits')" />
-                  <span v-else-if="result.grid[ca.i]![cb.i] === 'tie'">{{ t('reverse.fit.tie') }}</span>
+                <td v-for="cb in result!.commonB" :key="cb.i" class="cell" :class="result!.grid[ca.i]![cb.i]">
+                  <Check v-if="result!.grid[ca.i]![cb.i] === 'fits'" :size="16" :aria-label="t('reverse.fit.fits')" />
+                  <span v-else-if="result!.grid[ca.i]![cb.i] === 'tie'">{{ t('reverse.fit.tie') }}</span>
                   <X v-else :size="16" :aria-label="t('reverse.fit.no')" />
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-      </template>
+      </div>
     </template>
   </section>
 </template>
@@ -289,6 +447,64 @@ const chanceText = computed(() => {
 .choice.on.opponent {
   color: var(--opponent-text);
   background: var(--opponent);
+}
+/* The answer, a part of its own under the question, a rule over it. */
+.answer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.answer > p {
+  margin: 0;
+}
+.answer-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 1em;
+}
+.how {
+  display: inline-flex;
+  padding: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: help;
+}
+.settled {
+  font-weight: bold;
+}
+.col-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: bold;
+}
+.builds thead th.group {
+  border-top: 3px solid var(--opponent);
+}
+.builds thead th.yours,
+.builds thead th.corner.yours {
+  border-left: 3px solid var(--accent);
+}
+.builds thead th.opponent:not(.group) {
+  border-top: 3px solid var(--opponent);
+}
+.fit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.against {
+  font-weight: normal;
+}
+.builds .use {
+  display: flex;
+  margin-top: 4px;
 }
 /* The answer in short, on the band at the screen's bottom: each one's a chip in its side's color. */
 .bar-line {
@@ -429,12 +645,6 @@ const chanceText = computed(() => {
   white-space: nowrap;
   text-align: left;
 }
-.builds thead th.opponent {
-  border-top: 3px solid var(--opponent);
-}
-.builds tbody th.yours {
-  border-left: 3px solid var(--accent);
-}
 .b-build {
   display: flex;
   align-items: center;
@@ -474,5 +684,23 @@ const chanceText = computed(() => {
 .cell.no {
   color: var(--m05-fg);
   background: var(--m05-bg);
+}
+/* On phones the fit its icon alone (its word read out still), and the other's Speed without its word, so the row
+   keeps to the screen. */
+@media (max-width: 720px) {
+  .against-word {
+    display: none;
+  }
+  .fit-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .builds .group .col-head,
+  .builds .corner .col-head {
+    white-space: normal;
+  }
 }
 </style>
