@@ -2452,7 +2452,13 @@ const { start: startTour } = useTour(
           <!-- The ladder: at the sets, a row per build or per Pokémon with its sets' Speeds, by the view; with no
                snapshot, at the benchmarks, a row per base Speed. With yours, a tap on a row's Pokémon or on a mark
                measures yours against it (caught before the link follows; the link still opens in a new tab). -->
-          <div v-else ref="ladder" class="ranges-wrap" :class="{ 'meta-stale': loading }" :aria-busy="loading">
+          <div
+            v-else
+            ref="ladder"
+            class="ranges-wrap meta-swap"
+            :class="{ 'meta-stale': loading }"
+            :aria-busy="loading"
+          >
             <SpeedOdds
               v-if="bySets"
               :rows="ladderRows.rows"

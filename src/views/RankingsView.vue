@@ -501,7 +501,12 @@ const termRows = useId()
       </template>
       <p v-else class="muted">{{ t('usage.none', { reg: REGULATION }) }}</p>
     </div>
-    <div v-if="snapshot" class="panel" :class="{ 'meta-stale': loading, previewing: preview }" :aria-busy="loading">
+    <div
+      v-if="snapshot"
+      class="panel meta-swap"
+      :class="{ 'meta-stale': loading, previewing: preview }"
+      :aria-busy="loading"
+    >
       <div :id="termRows" class="term-rows bleed"></div>
       <div
         v-if="!data || shown.length"

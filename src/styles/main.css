@@ -713,11 +713,32 @@ details > summary {
 }
 
 /* What shows another meta snapshot's data than the one just picked, while that one's on its way (`useMeta`'s
-   `loading`): faded, after a moment, so a pick already loaded doesn't flicker. */
+   `loading`): faded, after a moment, so a pick already loaded doesn't flicker, then pulsing as the skeletons do
+   (`SkeletonRows`) while it takes longer; the new data in, fading back in rather than showing at once (`meta-swap`,
+   on whatever can be stale). Opacity alone, off the main thread. */
+.meta-swap {
+  transition: opacity 0.3s ease-out;
+}
 .meta-stale {
   opacity: 0.45;
   pointer-events: none;
   transition: opacity 0.2s ease-out 0.12s;
+  animation: meta-stale 1.2s ease-in-out 0.6s infinite alternate;
+}
+@keyframes meta-stale {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meta-swap,
+  .meta-stale {
+    transition: none;
+    animation: none;
+  }
 }
 /* What says the data's loading (`MetaDialog`'s icon): pulsing. */
 .meta-pulse {

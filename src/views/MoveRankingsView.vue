@@ -324,7 +324,7 @@ const termRows = useId()
     </div>
     <div
       v-if="hasMoves && snapshot"
-      class="panel"
+      class="panel meta-swap"
       :class="{ 'meta-stale': loading, previewing: preview }"
       :aria-busy="loading"
     >
@@ -490,7 +490,7 @@ const termRows = useId()
     <section
       v-if="hasMoves && data"
       id="sec-niche"
-      class="panel banded grey section niche"
+      class="panel banded grey section niche meta-swap"
       :class="{ 'meta-stale': loading, previewing: preview }"
     >
       <h2 class="band">

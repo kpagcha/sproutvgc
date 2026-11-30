@@ -865,7 +865,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
           <div v-if="!entered || (needsData && !data)" class="ladder" aria-hidden="true">
             <div v-for="i in 12" :key="i" class="tier skeleton"><span class="bone"></span></div>
           </div>
-          <div v-else class="ranges-wrap" :class="{ 'meta-stale': loading }" :aria-busy="loading">
+          <div v-else class="ranges-wrap meta-swap" :class="{ 'meta-stale': loading }" :aria-busy="loading">
             <!-- How many the chart shows, in a drop-down over it, as the tournaments' chart. -->
             <div v-if="view === 'chart' && chartable.length > CHART_MIN" class="chart-head">
               <OptionsMenu

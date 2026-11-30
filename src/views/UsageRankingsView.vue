@@ -313,7 +313,7 @@ const termRows = useId()
     </div>
     <div
       v-if="hasList && snapshot"
-      class="panel"
+      class="panel meta-swap"
       :class="{ 'meta-stale': loading, previewing: preview }"
       :aria-busy="loading"
     >

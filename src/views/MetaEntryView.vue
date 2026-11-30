@@ -226,7 +226,7 @@ const termRows = useId()
     </Teleport>
 
     <!-- The heading: its name and the way to its dex entry, what it does, and how much it's used. -->
-    <div class="panel" :class="{ 'meta-stale': loading }">
+    <div class="panel meta-swap" :class="{ 'meta-stale': loading }">
       <div class="title-row">
         <h1 class="entry-name">
           <ItemIcon v-if="kind === 'item'" :id="id as ItemId" />
@@ -321,7 +321,7 @@ const termRows = useId()
     </div>
 
     <!-- The Pokémon whose sets run it. -->
-    <div v-if="hasList && rows.length" class="panel" :class="{ 'meta-stale': loading }" :aria-busy="loading">
+    <div v-if="hasList && rows.length" class="panel meta-swap" :class="{ 'meta-stale': loading }" :aria-busy="loading">
       <div class="table-head">
         <h2>{{ tx('pokemon') }}</h2>
         <div v-if="rows.length > 8" class="table-search">
@@ -404,7 +404,7 @@ const termRows = useId()
       </template>
     </div>
     <!-- With no usage: the Pokémon that can have or learn it, those in the data first. -->
-    <section v-if="able.length" class="panel" :class="{ 'meta-stale': loading }">
+    <section v-if="able.length" class="panel meta-swap" :class="{ 'meta-stale': loading }">
       <h2>{{ t(kind === 'move' ? 'metaEntry.canLearn' : 'metaEntry.canHave', { n: able.length }) }}</h2>
       <div class="idle">
         <AppLink

@@ -652,7 +652,7 @@ const sections = computed(() =>
     <SectionNav v-if="m" :sections="sections" />
     <SectionNav v-else-if="noData" :sections="noDataSections" />
 
-    <div id="sec-stats" class="panel head" :class="{ 'meta-stale': loading }">
+    <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading }">
       <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
       <div class="sprite-col">
         <img
@@ -785,7 +785,7 @@ const sections = computed(() =>
 
     <template v-if="noData">
       <!-- Its Speed at its four benchmarks against the meta's Speeds, how often each moves first. -->
-      <section id="sec-speed" class="panel" :class="{ 'meta-stale': loading }">
+      <section id="sec-speed" class="panel meta-swap" :class="{ 'meta-stale': loading }">
         <h2>{{ t('usageMon.speed') }}</h2>
         <SpeedSpread
           :spread="benchSpread"
@@ -813,7 +813,7 @@ const sections = computed(() =>
         </p>
       </section>
       <!-- Every ability it can have, with what it does. -->
-      <section id="sec-abilities" class="panel abilities-panel" :class="{ 'meta-stale': loading }">
+      <section id="sec-abilities" class="panel abilities-panel meta-swap" :class="{ 'meta-stale': loading }">
         <h2>{{ t('usageMon.abilitiesAll') }}</h2>
         <ul class="abilities">
           <li v-for="a in abilities" :key="a.key">
@@ -825,7 +825,7 @@ const sections = computed(() =>
         </ul>
       </section>
       <!-- Its whole movepool, searched and filtered as the move rankings are. -->
-      <section id="sec-moves" class="panel" :class="{ 'meta-stale': loading }">
+      <section id="sec-moves" class="panel meta-swap" :class="{ 'meta-stale': loading }">
         <h2>{{ t('usageMon.movepool') }}</h2>
         <MoveTable
           v-if="learnset"
@@ -841,7 +841,7 @@ const sections = computed(() =>
 
     <template v-if="m">
       <!-- Its abilities, a panel of their own: each with the share of its sets running it and what it does. -->
-      <section id="sec-abilities" class="panel abilities-panel" :class="{ 'meta-stale': loading }">
+      <section id="sec-abilities" class="panel abilities-panel meta-swap" :class="{ 'meta-stale': loading }">
         <div class="panel-head">
           <h2>{{ t('usageMon.abilities') }}</h2>
           <ListOptions />
@@ -860,7 +860,7 @@ const sections = computed(() =>
         </ul>
       </section>
       <!-- What its sets run: moves, items, abilities. -->
-      <div class="cards" :class="{ 'meta-stale': loading }">
+      <div class="cards meta-swap" :class="{ 'meta-stale': loading }">
         <section v-if="moves.length" id="sec-moves" class="panel card moves-card">
           <div class="panel-head">
             <h2>{{ t('usageMon.moves') }}</h2>
@@ -891,7 +891,7 @@ const sections = computed(() =>
       </div>
 
       <!-- Its most common whole builds, a card each, side by side, wrapping. -->
-      <section v-if="builds.length" id="sec-builds" class="panel" :class="{ 'meta-stale': loading }">
+      <section v-if="builds.length" id="sec-builds" class="panel meta-swap" :class="{ 'meta-stale': loading }">
         <h2>{{ t('usageMon.builds') }}</h2>
         <!-- Its regulation with no events yet: the builds are the one before's, said so first. -->
         <p v-if="buildsFrom.fallback" class="builds-fallback small">
@@ -925,7 +925,7 @@ const sections = computed(() =>
       </section>
 
       <!-- Its Speeds, as the speed tiers draw a row, and the ways to them. -->
-      <section v-if="spread.length" id="sec-speed" class="panel" :class="{ 'meta-stale': loading }">
+      <section v-if="spread.length" id="sec-speed" class="panel meta-swap" :class="{ 'meta-stale': loading }">
         <div class="panel-head">
           <h2>{{ t('usageMon.speed') }}</h2>
           <OptionsMenu :title="t('usageMon.speedOptions')">
@@ -983,7 +983,7 @@ const sections = computed(() =>
       <section
         v-if="spreads.length || natures.length"
         id="sec-spreads"
-        class="panel"
+        class="panel meta-swap"
         :class="{ 'meta-stale': loading }"
       >
         <h2 v-tip="t('usageMon.spreadsTip')" class="tipped-head">{{ t('usageMon.spreads') }}</h2>
@@ -1045,7 +1045,7 @@ const sections = computed(() =>
       </section>
 
       <!-- Its teammates, each a link to its own page here. -->
-      <section v-if="teammates.length" id="sec-teammates" class="panel" :class="{ 'meta-stale': loading }">
+      <section v-if="teammates.length" id="sec-teammates" class="panel meta-swap" :class="{ 'meta-stale': loading }">
         <h2 v-tip="t('usageMon.teammatesTip', { share: percent(TEAMMATE_MIN) })" class="tipped-head">
           {{ t('usageMon.teammates') }}
         </h2>
