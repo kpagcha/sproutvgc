@@ -26,6 +26,8 @@ const props = defineProps<{
   compact?: boolean
 }>()
 const emit = defineEmits<{ part: [part: SpeedPart] }>()
+/** Tooltips only where there's hover: on a touch screen a tap does what it says, no tip popping up over the bands. */
+const canHover = window.matchMedia('(hover: hover)').matches
 
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
 const MOD_ITEMS: Partial<Record<string, 'choicescarf' | 'ironball'>> = { scarf: 'choicescarf', ironball: 'ironball' }
@@ -48,7 +50,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
 <template>
   <span class="speed-chips">
     <button
-      v-tip="monTip"
+      v-tip="canHover && monTip"
       type="button"
       class="mon"
       :aria-label="`${refName(pokemon(id))}. ${monTip}`"
@@ -56,10 +58,10 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
     >
       <PokemonIcon :id /><span v-if="!compact" class="name">{{ refName(pokemon(id)) }}</span>
     </button>
-    <span v-tip="range ? t('reverse.span') : undefined" class="speed">{{ speedText }}</span>
+    <span v-tip="canHover && (range ? t('reverse.span') : undefined)" class="speed">{{ speedText }}</span>
     <ScrollRow class="chips">
       <button
-        v-tip="tipOf('nature')"
+        v-tip="canHover && tipOf('nature')"
         type="button"
         class="chip"
         :class="{ worked: work.nature }"
@@ -73,7 +75,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
         <template v-else>{{ t('speed.effect.neutral') }}</template>
       </button>
       <button
-        v-tip="tipOf('points')"
+        v-tip="canHover && tipOf('points')"
         type="button"
         class="chip"
         :class="{ worked: work.points }"
@@ -84,7 +86,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
       </button>
       <button
         v-if="mods.length || build.stage"
-        v-tip="t('speed.modifiers')"
+        v-tip="canHover && t('speed.modifiers')"
         type="button"
         class="chip"
         @click="emit('part', 'mods')"

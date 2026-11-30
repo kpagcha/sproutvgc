@@ -25,6 +25,8 @@ const props = defineProps<{
   compact?: boolean
 }>()
 const emit = defineEmits<{ part: [field: Field] }>()
+/** Tooltips only where there's hover: on a touch screen a tap does what it says, no tip popping up over the bands. */
+const canHover = window.matchMedia('(hover: hover)').matches
 
 type Chip = {
   field: Field
@@ -77,7 +79,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
 <template>
   <span v-if="id" class="solver-chips">
     <button
-      v-tip="monTip"
+      v-tip="canHover && monTip"
       type="button"
       class="mon"
       :aria-label="`${refName(pokemon(id))}. ${monTip}`"
@@ -89,7 +91,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
       <button
         v-for="c in chips"
         :key="c.field"
-        v-tip="tipOf(c)"
+        v-tip="canHover && tipOf(c)"
         type="button"
         class="chip"
         :class="{ muted: c.muted, worked: c.worked, icon: compactItem(c) }"
