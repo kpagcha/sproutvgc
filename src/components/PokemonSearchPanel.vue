@@ -37,10 +37,15 @@ const props = defineProps<{
   recent?: boolean
   /** Lists them by usage, by these ranks (the meta's), each with its rank, rather than by name. */
   ranks?: Ranks
+  /** A new regulation's new Pokémon, a group of their own while browsing, after Recent, headed `newsLabel`, with a
+   * way to add them all (`addAll`). */
+  news?: readonly PokemonId[]
+  newsLabel?: string
   /** With one picked, a button beside the way out unpicks it. */
   clearable?: boolean
 }>()
-const emit = defineEmits<{ pick: [id: PokemonId]; close: []; clear: [] }>()
+const emit = defineEmits<{ pick: [id: PokemonId]; close: []; clear: []; addAll: [] }>()
+const addAll = () => emit('addAll')
 const takenSpecies = computed(() => new Set((props.taken ?? []).map(speciesOf)))
 const isTaken = (id: PokemonId) => takenSpecies.value.has(speciesOf(id))
 const pick = (id: PokemonId) => !isTaken(id) && emit('pick', id)
@@ -54,6 +59,7 @@ const { results, showsPicked } = usePokemonSearch(
   () => props.ranks,
   () => !!props.recent,
   () => !!props.speed,
+  () => props.news ?? [],
 )
 // Folding a group or showing all of it keeps the list where it is, rather than going back to the one picked.
 const { clearRecent, toggleFold, toggleExpanded } = usePickerGroups()
@@ -70,9 +76,13 @@ const GROUPS = {
   usage: 'picker.byUsage',
 } as const
 const groupLabel = (h: GroupHeading) =>
-  h.group === 'ability' ? t('picker.ability', { name: h.label ?? '' }) : t(GROUPS[h.group])
-/** Recent and Favorites fold away; the rest (All, By usage) is the list itself. */
-const foldable = (g: GroupHeading['group']) => g === 'recent' || g === 'favorites'
+  h.group === 'ability'
+    ? t('picker.ability', { name: h.label ?? '' })
+    : h.group === 'news'
+      ? (props.newsLabel ?? '')
+      : t(GROUPS[h.group])
+/** Recent, the news and Favorites fold away; the rest (All, By usage) is the list itself. */
+const foldable = (g: GroupHeading['group']) => g === 'recent' || g === 'news' || g === 'favorites'
 
 const active = ref(0)
 // Browsing every Pokémon from the one picked: it, in view, centered; else the first.
@@ -199,7 +209,14 @@ const optionId = (i: number) => `${listId}-${i}`
             class="btn quiet small group-clear"
             @click.prevent.stop="regroup(clearRecent)"
           >
-            {{ t('picker.clearRecent') }}
+            {{ t('picker.clearRecent') }}</button
+          ><button
+            v-else-if="h.group === 'news'"
+            type="button"
+            class="btn quiet small group-clear"
+            @click.prevent.stop="addAll"
+          >
+            {{ t('picker.addAll') }}
           </button>
         </li>
         <li

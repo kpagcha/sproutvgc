@@ -39,7 +39,6 @@ import MoreToggle from '@/components/MoreToggle.vue'
 import RankingTrends from '@/components/RankingTrends.vue'
 import RankingsTabs from '@/components/RankingsTabs.vue'
 import MetaTypes from '@/components/MetaTypes.vue'
-import RegulationNews from '@/components/RegulationNews.vue'
 import LegalTag from '@/components/LegalTag.vue'
 import { usePreviousMeta } from '@/composables/usePreviousMeta'
 
@@ -225,10 +224,6 @@ const rows = computed(() => [
   }),
 ])
 type Row = (typeof rows.value)[number]
-/** How each new Pokémon did, for the news' panel. */
-const newsStats = computed(
-  () => new Map(rows.value.filter((r) => r.fresh_ && !r.noData).map((r) => [r.id, { rank: r.rank, usage: r.usage }])),
-)
 type Key = 'rank' | 'name' | 'usage' | 'brought' | StatKey
 
 // Its stats as the game shows them (`gameStats`), worked out once a Pokémon.
@@ -471,12 +466,11 @@ const termRows = useId()
   <!-- The tabs to the other usage lists, stuck to the top, then the controls and the table in panels of their own. -->
   <div>
     <RankingsTabs current="pokemon" :sections />
-    <RegulationNews kind="pokemon" :snapshot :stats="newsStats" />
     <div id="sec-list" class="panel section">
       <!-- The data shown, and on its line, where the set columns don't fit (but on phones), the switch that shows sets. -->
       <RankingsHead :title="t('title.pokemonRankings')">
         <div v-if="snapshot" class="source">
-          <MetaDialog />
+          <MetaDialog news="pokemon" />
           <SegmentedControl v-model="view" class="soft view-pick" :label="t('usage.columns')" :options="views" />
           <template v-if="hasSets && !phone">
             <label class="btn switch sets-switch" :class="{ on: showSets }">

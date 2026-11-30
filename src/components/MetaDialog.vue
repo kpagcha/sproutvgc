@@ -6,6 +6,8 @@ import { t } from '@/i18n'
 import { metaLoading } from '@/composables/useMeta'
 import MetaCard from '@/components/MetaCard.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
+import RegulationNews from '@/components/RegulationNews.vue'
+import type { NewsKind } from '@/data/regulationNews'
 
 // The meta's data shown, as a small button saying its regulation alone ("Regulation M-C") that opens its card (`MetaCard`) to see what it is and pick another, in a dialog over the page, on any
 // screen (`ModalDialog`: closed by a press around it or Escape), its card scrolling when it's taller than the screen.
@@ -13,6 +15,9 @@ import ModalDialog from '@/components/ModalDialog.vue'
 // pulses while the data picked loads. Quiet, whatever's shown: it's beside the page's point. What the data is in full
 // ("Showdown ladder · Sep 2026 · 1760+") is read out. Showing other data than the latest (an earlier month, another
 // regulation's), its border and icon in the warning's color say so.
+// With `news`, a new regulation's news beside it while it's telling it (`RegulationNews`, opening on that kind): what's
+// new is about the regulation, as the button is.
+defineProps<{ news?: NewsKind }>()
 const open = ref(false)
 
 const phoneQuery = window.matchMedia('(max-width: 720px)')
@@ -55,6 +60,7 @@ const dataset = computed(() => (selectedSnapshot.value ? regulationLabel(selecte
       </template>
       <ChevronDown :size="14" class="chevron" :class="{ open }" aria-hidden="true" />
     </button>
+    <RegulationNews v-if="news" :kind="news" />
     <ModalDialog v-model:open="open" :label="t('meta.data')">
       <MetaCard class="meta-dialog-card" @close="open = false" />
     </ModalDialog>
@@ -65,6 +71,8 @@ const dataset = computed(() => (selectedSnapshot.value ? regulationLabel(selecte
 .meta-dialog {
   position: relative;
   display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 /* On one line: the icon, the regulation (cut short when the row's tight), and the arrow. */

@@ -57,7 +57,7 @@ export interface PokemonOption {
 /**
  * The Pokémon a search's text finds, by name, each with the match marked (`parts`, as `split` marks it): every one
  * (of `ids`, else the regulation's) while the text is empty or is the name of the one `picked`, to browse, the ones
- * picked lately first (with `withRecent`), then the reader's favorites (its dex entry starred, or its meta entry), each
+ * picked lately first (with `withRecent`), then those given as `news` (a new regulation's new Pokémon), then the reader's favorites (its dex entry starred, or its meta entry), each
  * group its first `GROUP_CAP` unless asked for all and folding away, then every one in its place; the favorites first
  * among those found while typing; none while it's not `open`. By name, or given `ranks` (the meta's usage ranks), by usage: the ranked first, most used
  * first, then the rest by name. With `bySpeedAbility` (the speed pages'), typing the name of an ability that changes
@@ -72,6 +72,7 @@ export function usePokemonSearch(
   ranks: () => Ranks | undefined = () => undefined,
   withRecent: () => boolean = () => false,
   bySpeedAbility: () => boolean = () => false,
+  news: () => readonly PokemonId[] = () => [],
 ) {
   const { isFavoritePokemon } = useFavorites()
   const { recent, folded, expanded } = usePickerGroups()
@@ -94,6 +95,8 @@ export function usePokemonSearch(
       const groups: { group: PickerGroup; list: (typeof all.value)[number][] }[] = []
       const picks = withRecent() ? recent.value.flatMap((id) => byId.get(id) ?? []) : []
       if (picks.length) groups.push({ group: 'recent', list: picks })
+      const fresh = news().flatMap((id) => byId.get(id) ?? [])
+      if (fresh.length) groups.push({ group: 'news', list: fresh })
       const favs = all.value.filter((m) => m.fav)
       if (favs.length) groups.push({ group: 'favorites', list: favs })
       if (!groups.length) return all.value.map((m) => ({ ...whole(m), key: m.id }))

@@ -29,7 +29,6 @@ import ItemIcon from '@/components/ItemIcon.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import RankingsHead from '@/components/RankingsHead.vue'
-import RegulationNews from '@/components/RegulationNews.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import RankingTrends from '@/components/RankingTrends.vue'
 import RankingsTabs, { type RankingList } from '@/components/RankingsTabs.vue'
@@ -174,15 +173,6 @@ const rows = computed(() => {
   return [...used, ...none]
 })
 type Row = (typeof rows.value)[number]
-/** How each new entry did, for the news' panel, with the two Pokémon running it most. */
-const newsStats = computed(
-  () =>
-    new Map(
-      rows.value
-        .filter((r) => r.isNew && !r.noData)
-        .map((r) => [r.id, { rank: r.rank, usage: r.usage, pokemon: r.users.slice(0, 2).map((u) => u.id) }]),
-    ),
-)
 type Key = 'rank' | 'name' | 'usage'
 
 const { key, desc, toggle, sorted } = useSort<Row, Key>({
@@ -296,11 +286,10 @@ const termRows = useId()
 <template>
   <div>
     <RankingsTabs :current="list" :sections />
-    <RegulationNews :kind="cfg.kind" :snapshot :stats="newsStats" />
     <div id="sec-list" class="panel section">
       <RankingsHead :title="tx('title')">
         <div v-if="hasList && snapshot" class="source">
-          <MetaDialog />
+          <MetaDialog :news="cfg.kind" />
         </div>
       </RankingsHead>
       <template v-if="hasList && snapshot">

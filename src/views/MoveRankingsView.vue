@@ -34,7 +34,6 @@ import RankingsHead from '@/components/RankingsHead.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import RankingTrends from '@/components/RankingTrends.vue'
 import RankingsTabs from '@/components/RankingsTabs.vue'
-import RegulationNews from '@/components/RegulationNews.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
 import SortHeader from '@/components/SortHeader.vue'
 import TypeIcon from '@/components/TypeIcon'
@@ -144,15 +143,6 @@ const rows = computed(() => {
   ]
 })
 type Row = (typeof rows.value)[number]
-/** How each new move did, for the news' panel, with the two Pokémon running it most. */
-const newsStats = computed(
-  () =>
-    new Map(
-      rows.value
-        .filter((r) => r.isNew && !r.noData)
-        .map((r) => [r.id, { rank: r.rank, usage: r.usage, pokemon: r.users.slice(0, 2).map((u) => u.id) }]),
-    ),
-)
 type Key = 'rank' | 'name' | 'usage' | 'power' | 'accuracy' | 'pp'
 const { key, desc, toggle, sorted } = useSort<Row, Key>({
   rows,
@@ -306,11 +296,10 @@ const termRows = useId()
 <template>
   <div>
     <RankingsTabs current="moves" :sections />
-    <RegulationNews kind="move" :snapshot :stats="newsStats" />
     <div id="sec-list" class="panel section">
       <RankingsHead :title="t('title.moveRankings')">
         <div v-if="hasMoves && snapshot" class="source">
-          <MetaDialog />
+          <MetaDialog news="move" />
         </div>
       </RankingsHead>
       <template v-if="hasMoves && snapshot">

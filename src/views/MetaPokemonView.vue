@@ -2,7 +2,7 @@
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useRoute } from 'vue-router'
-import { ChevronsDown, ChevronsUp, Hourglass, Info, Swords, Trophy } from '@lucide/vue'
+import { ChevronsDown, ChevronsUp, Info, Swords, Trophy } from '@lucide/vue'
 import { ability, available, availableIds, move, pokemon, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
@@ -686,7 +686,7 @@ const sections = computed(() =>
         <!-- With no data: new to the regulation (tagged), or not in the dataset. -->
         <p v-if="noData" class="used-row secondary">
           <span v-if="newHere" class="news-tag">{{ t('news.tag') }}</span>
-          <span class="muted">{{ t('usageMon.noDataShort') }}</span>
+          <span class="muted">{{ newHere ? t('usageMon.noDataYet') : t('usageMon.noDataShort') }}</span>
         </p>
         <div v-if="m" class="used">
           <p class="used-row">
@@ -784,15 +784,6 @@ const sections = computed(() =>
     </div>
 
     <template v-if="noData">
-      <!-- What there is and isn't, first: no usage data for it, so what follows is what needs none. -->
-      <p class="no-data-note" role="note">
-        <Hourglass :size="16" class="icon" aria-hidden="true" />
-        <span>{{
-          newHere
-            ? t('usageMon.noDataNew', { reg: snapshot?.regulation ?? '', name: refName(ref_) })
-            : t('usageMon.noDataOther', { name: refName(ref_) })
-        }}</span>
-      </p>
       <!-- Its Speed at its four benchmarks against the meta's Speeds, how often each moves first. -->
       <section id="sec-speed" class="panel" :class="{ 'meta-stale': loading }">
         <h2>{{ t('usageMon.speed') }}</h2>
@@ -846,7 +837,6 @@ const sections = computed(() =>
         />
         <p v-else class="muted">…</p>
       </section>
-      <p class="muted small later">{{ t('usageMon.noDataLater') }}</p>
     </template>
 
     <template v-if="m">
@@ -1574,22 +1564,6 @@ const sections = computed(() =>
 h2 {
   margin-top: 0;
 }
-/* With no data: what there is and isn't, a soft warning's box over the panels. */
-.no-data-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0 0 12px;
-  padding: 8px 12px;
-  font-size: 0.9em;
-  border: 1px dashed var(--warn);
-  background: color-mix(in srgb, var(--warn) 8%, transparent);
-}
-.no-data-note .icon {
-  flex: none;
-  margin-top: 2px;
-  color: var(--warn);
-}
 /* Its four benchmarks, each its Speed and how often it moves first against the meta. */
 .bench-list {
   display: flex;
@@ -1606,9 +1580,6 @@ h2 {
 }
 .bench-name {
   font-weight: bold;
-}
-.later {
-  margin: 0 0 12px;
 }
 /* A list of shares: what, its bar (out of all of its sets), its number. */
 .bar {

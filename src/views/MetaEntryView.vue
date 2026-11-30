@@ -314,7 +314,7 @@ const termRows = useId()
         <span class="used-part muted">{{ tx('runBy', { n: users.length }) }}</span>
       </p>
       <p v-else-if="hasList && data && newHere" class="muted">
-        {{ t('metaEntry.noDataNew', { reg: snapshot?.regulation ?? REGULATION, name: refName(ref) }) }}
+        {{ t('usageMon.noDataYet') }}
       </p>
       <p v-else-if="hasList && data" class="muted">{{ tx('none', { name: refName(ref) }) }}</p>
       <p v-else-if="!hasList" class="muted">{{ t('usage.none', { reg: REGULATION }) }}</p>

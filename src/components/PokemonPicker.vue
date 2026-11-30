@@ -50,8 +50,19 @@ const props = defineProps<{
   hotkey?: string
   /** Lists them by usage, by these ranks (the meta's), each with its rank, rather than by name. */
   ranks?: Ranks
+  /** A new regulation's new Pokémon, a group of their own while browsing, after Recent, headed `newsLabel`, with a
+   * way to add them all (`addAll`). */
+  news?: readonly PokemonId[]
+  newsLabel?: string
 }>()
 const model = defineModel<PokemonId | null>({ required: true })
+const emit = defineEmits<{ addAll: [] }>()
+/** Every new Pokémon added at once: the page adds them, and the list closes (on phones, its dialog). */
+function addAll() {
+  emit('addAll')
+  sheet.value = false
+  field.value?.querySelector('input')?.blur()
+}
 
 const text = ref(nameOf(model.value))
 watch(model, (id) => (text.value = nameOf(id)))
@@ -69,6 +80,7 @@ const { results, showsPicked } = usePokemonSearch(
   () => props.ranks,
   () => !!props.recent,
   () => !!props.speed,
+  () => props.news ?? [],
 )
 // Folding a group or showing all of it keeps the list where it is, rather than going back to the one picked.
 const { recordPick, clearRecent, toggleFold, toggleExpanded } = usePickerGroups()
@@ -85,9 +97,13 @@ const GROUPS = {
   usage: 'picker.byUsage',
 } as const
 const groupLabel = (h: GroupHeading) =>
-  h.group === 'ability' ? t('picker.ability', { name: h.label ?? '' }) : t(GROUPS[h.group])
-/** Recent and Favorites fold away; the rest (All, By usage) is the list itself. */
-const foldable = (g: GroupHeading['group']) => g === 'recent' || g === 'favorites'
+  h.group === 'ability'
+    ? t('picker.ability', { name: h.label ?? '' })
+    : h.group === 'news'
+      ? (props.newsLabel ?? '')
+      : t(GROUPS[h.group])
+/** Recent, the news and Favorites fold away; the rest (All, By usage) is the list itself. */
+const foldable = (g: GroupHeading['group']) => g === 'recent' || g === 'news' || g === 'favorites'
 
 // Browsing every Pokémon from the one picked: it, in view; else the first.
 watch(results, (list) => {
@@ -368,7 +384,14 @@ const optionId = (i: number) => `${listId}-${i}`
               class="btn quiet small group-clear"
               @mousedown.prevent.stop="regroup(clearRecent)"
             >
-              {{ t('picker.clearRecent') }}
+              {{ t('picker.clearRecent') }}</button
+            ><button
+              v-else-if="h.group === 'news'"
+              type="button"
+              class="btn quiet small group-clear"
+              @mousedown.prevent.stop="addAll"
+            >
+              {{ t('picker.addAll') }}
             </button>
           </li>
           <li
@@ -418,10 +441,13 @@ const optionId = (i: number) => `${listId}-${i}`
         :taken="props.taken"
         :recent="props.recent"
         :ranks="props.ranks"
+        :news="props.news"
+        :news-label="props.newsLabel"
         :clearable="props.clearable"
         @pick="pick"
         @close="sheet = false"
         @clear="unpick"
+        @add-all="addAll"
       />
     </ModalDialog>
   </div>

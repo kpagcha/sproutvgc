@@ -11,7 +11,7 @@ import {
   type ItemId,
   type PokemonId,
 } from '@/data/dex'
-import { has, pastRoster, percent, periodLabel, standInOf, usageRanks, type PokemonMeta, type Share } from '@/data/meta'
+import { has, pastRoster, percent, newsPhaseOf, usageRanks, type PokemonMeta, type Share } from '@/data/meta'
 import { newIds } from '@/data/regulationNews'
 import { POKEMON, splitForme, type StatId } from '@/data/pokemon'
 import { t, tSplit } from '@/i18n'
@@ -54,6 +54,7 @@ import ChoiceDialog from '@/components/ChoiceDialog.vue'
 import EffectTag from '@/components/EffectTag'
 import FilterSearch from '@/components/FilterSearch.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
+import FoundStack from '@/components/FoundStack.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import PointsBar from '@/components/PointsBar.vue'
@@ -186,7 +187,9 @@ const filtersOpen = shallowRef(false)
 const clearFilters = () => set({ f: undefined, fm: undefined })
 
 // Finding Pokémon (`?find=`), as many as a team has: marked among the rest (the default) or shown alone (`?findmode=only`).
-const MAX_FOUND = 6
+const MAX_FOUND = 24
+/** The most found shown as chips; past them, one button opening them in a dialog (`FoundStack`). */
+const FOUND_INLINE = 3
 /** The found chips' sprites' scale: small enough to sit inside the chip, the sprite filling its cell. */
 const CHIP_ICON = 0.7
 const foundIds = computed<PokemonId[]>(() =>
@@ -205,6 +208,9 @@ function addFound(id: PokemonId | null) {
     .then(() => nextTick())
     .then(() => flashRow(rowOfFound(id)))
 }
+/** Every new Pokémon of a new regulation found, after those found already (`newcomers`, its news). */
+const addAllNew = () =>
+  set({ find: findQuery([...new Set([...foundIds.value, ...newcomers.value])].slice(0, MAX_FOUND)) })
 const rowOfFound = (id: PokemonId) =>
   [...document.querySelectorAll<HTMLElement>('.tier[data-key]')].find(
     (el) => el.dataset.key === id || el.dataset.key!.startsWith(`${id}:`),
@@ -220,19 +226,13 @@ function flashRow(el: HTMLElement | undefined) {
 const removeFound = (id: PokemonId) =>
   set({ find: findQuery(foundIds.value.filter((x) => x !== id)), vs: vsQuery(vsIds.value.filter((x) => x !== id)) })
 const clearFound = () => set({ find: undefined, vs: undefined })
-/** A new regulation's new Pokémon, while it has no data: found in one tap (as many as can be). */
+/** A new regulation's new Pokémon, while it's telling them (`newsPhase`): a group of the find's, all found at once. */
 const newcomers = computed(() => {
-  if (!gap.value) return []
+  const phase = newsPhaseOf(snapshot.value)
+  if (phase !== 'gap' && phase !== 'first') return []
   const legal = new Set(regulationIds.value)
   return newIds('pokemon').filter((id) => legal.has(id))
 })
-const gapNote = computed(() => {
-  const base = standInOf(snapshot.value)
-  return (
-    base && t('speed.gapNote', { before: base.regulation, period: periodLabel(base), reg: snapshot.value!.regulation })
-  )
-})
-const findNew = () => set({ find: findQuery(newcomers.value.slice(0, MAX_FOUND)) })
 // "/" focuses the find, as on the speed tiers (its hint in the box; the page's own, before the site's search).
 const findPicker = useTemplateRef<InstanceType<typeof PokemonPicker>>('findPicker')
 useSlashFocus(() => {
@@ -687,7 +687,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
         <section class="panel page-head">
           <div class="head">
             <h1>{{ title }}<SetupStar /></h1>
-            <MetaDialog v-if="snapshot" class="head-meta" />
+            <MetaDialog v-if="snapshot" class="head-meta" news="pokemon" />
           </div>
         </section>
         <div class="panel banded soft list">
@@ -783,7 +783,10 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               :title="title"
               list-width-of=".find-row"
               :ranks
+              :news="newcomers"
+              :news-label="t('picker.news', { reg: snapshot?.regulation ?? '' })"
               @update:model-value="addFound"
+              @add-all="addAllNew"
             />
             <button
               type="button"
@@ -814,7 +817,11 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
                 >{{ onlyLabel[1] }}
               </button>
             </div>
-            <ul v-if="finding" class="found-list" :aria-label="t('speed.foundLabel')">
+            <ul
+              v-if="finding && foundIds.length <= FOUND_INLINE"
+              class="found-list"
+              :aria-label="t('speed.foundLabel')"
+            >
               <li v-for="id in foundIds" :key="id" class="found-chip">
                 <span class="found-name"><PokemonIcon :id :scale="CHIP_ICON" />{{ refName(pokemon(id)) }}</span>
                 <button
@@ -832,16 +839,12 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
                 </button>
               </li>
             </ul>
+            <div v-else-if="finding" class="found-list">
+              <FoundStack :ids="foundIds" @remove="removeFound" @clear="clearFound" />
+            </div>
             <!-- A family's data, every regulation of it added up: its builds pooled across them, said so. -->
             <p v-if="snapshot?.period === 'family'" class="find-note muted small">
-              {{ t('meta.familyNote', { regs: (snapshot.regulations ?? []).join(', ') }) }}
-            </p>
-            <!-- A new regulation with no data yet: whose sets these are, and the way to find its new Pokémon. -->
-            <p v-if="gapNote" class="find-note muted small gap-note">
-              {{ gapNote }}
-              <button v-if="newcomers.length" type="button" class="btn small" @click="findNew">
-                {{ t('speed.findNew', { n: Math.min(newcomers.length, MAX_FOUND) }) }}
-              </button>
+              {{ t('meta.familyNote') }}
             </p>
             <div class="filters" :class="{ folded: !filtersOpen }" role="group" :aria-label="t('speed.filter')">
               <span class="small filters-label">{{ t('speed.filter') }}</span>

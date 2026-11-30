@@ -42,7 +42,7 @@ import {
   type Ref,
 } from '@/data/dex'
 import { POKEMON, itemBound, splitForme } from '@/data/pokemon'
-import { has, pastRoster, percent, periodLabel, standInOf, type PokemonMeta, type Share, usageRanks } from '@/data/meta'
+import { has, pastRoster, percent, newsPhaseOf, type PokemonMeta, type Share, usageRanks } from '@/data/meta'
 import { newIds } from '@/data/regulationNews'
 import { locale, t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -94,6 +94,7 @@ import { useSlashFocus } from '@/composables/useSlashFocus'
 import AppLink from '@/components/AppLink'
 import BuildSummary from '@/components/BuildSummary.vue'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
+import FoundStack from '@/components/FoundStack.vue'
 import EffectTag from '@/components/EffectTag'
 import ModalDialog from '@/components/ModalDialog.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
@@ -160,6 +161,8 @@ const pick = <T extends string>(k: 'show' | 'view', list: readonly T[]): T => {
   return (list as readonly unknown[]).includes(v) ? (v as T) : ((legacy.value ? LEGACY : defaults.value)[k] as T)
 }
 const show = computed<Show>(() => (metaAvailable.value ? pick('show', SHOWS) : 'all'))
+/** Whether every Pokémon is shown, none left out for its usage. */
+const everyone = computed(() => show.value === 'all')
 const view = computed<View>(() => pick('view', VIEWS))
 /** Whether the ladder is a row per Pokémon (and per boost), rather than per build. */
 const perMon = computed(() => view.value !== 'ladder')
@@ -169,7 +172,7 @@ const bySets = computed(() => metaAvailable.value)
 /** How many of the most used the view shows (every Pokémon: no top). */
 const topN = computed(() => (show.value === 'top50' ? 50 : show.value === 'top100' ? 100 : Infinity))
 /** Whether the view needs the snapshot's data: for the sets, or to know who's most used. */
-const needsData = computed(() => bySets.value || show.value !== 'all')
+const needsData = computed(() => bySets.value || !everyone.value)
 /** One of the two set (the URL saying so only away from its default), a link from before them made explicit. */
 function choose(k: 'show' | 'view', v: string) {
   const q: Record<string, unknown> = { ...query.value }
@@ -728,7 +731,7 @@ function benchEntry(id: PokemonId, extra?: true): Entry {
     ...named(id),
     speed: benchmark(POKEMON[id].stats[5], bench.value),
     bench: bench.value,
-    rank: show.value === 'all' ? 0 : (data.value?.[id]?.rank ?? Infinity),
+    rank: everyone.value ? 0 : (data.value?.[id]?.rank ?? Infinity),
     extra,
   }
 }
@@ -830,7 +833,9 @@ const ranks = computed(() => (data.value ? usageRanks(data.value) : undefined))
 // Finding Pokémon: those picked from the ladder's (`?find=`, comma-separated, in the order found, as many as a team
 // has), their chips marked and the rest dimmed, or shown alone; on the ladder whether the view leaves them out or not,
 // to compare several of them. Links from before, with Pokémon kept on the ladder (`?keep=`), have them found.
-const MAX_FOUND = 6
+const MAX_FOUND = 24
+/** The most found shown as chips; past them, one button opening them in a dialog (`FoundStack`). */
+const FOUND_INLINE = 3
 /** The found chips' sprites' scale: small enough to sit inside the chip, the sprite filling its cell. */
 const CHIP_ICON = 0.7
 const foundIds = computed<PokemonId[]>((was) => {
@@ -861,6 +866,11 @@ function addFound(id: PokemonId | null) {
     .then(() => nextTick())
     .then(() => locateFound(id))
 }
+/** Every new Pokémon of a new regulation found, after those found already (`newcomers`, its news). */
+function addAllNew() {
+  const ids = [...new Set([...foundIds.value, ...newcomers.value])].slice(0, MAX_FOUND)
+  void router.replace({ query: { ...query.value, ...findQuery(ids) } })
+}
 /** One found no longer, nor measured against. */
 function removeFound(id: PokemonId) {
   const ids = foundIds.value.filter((x) => x !== id)
@@ -869,20 +879,13 @@ function removeFound(id: PokemonId) {
   })
 }
 const clearFound = () => void router.replace({ query: { ...query.value, ...findQuery([]), vs: undefined } })
-/** A new regulation's new Pokémon, while it has no data: found in one tap (as many as can be). */
+/** A new regulation's new Pokémon, while it's telling them (`newsPhase`): a group of the find's, all found at once. */
 const newcomers = computed(() => {
-  if (!gap.value) return []
+  const phase = newsPhaseOf(snapshot.value)
+  if (phase !== 'gap' && phase !== 'first') return []
   const legal = new Set(regulationIds.value)
   return newIds('pokemon').filter((id) => legal.has(id))
 })
-const gapNote = computed(() => {
-  const base = standInOf(snapshot.value)
-  return (
-    base && t('speed.gapNote', { before: base.regulation, period: periodLabel(base), reg: snapshot.value!.regulation })
-  )
-})
-const findNew = () =>
-  void router.replace({ query: { ...query.value, ...findQuery(newcomers.value.slice(0, MAX_FOUND)) } })
 /** Formes found though they battle as their base species does: Squawkabilly's plumages, which go together (two of
  * them have an ability of their own). */
 const FINDABLE_ALIKE: ReadonlySet<PokemonId> = new Set<PokemonId>(['squawkabillyblue'])
@@ -903,15 +906,12 @@ const findableIds = computed<PokemonId[]>(() =>
       !POKEMON[id].cosmetic &&
       megaShown(id) &&
       (!filtering.value || passes(id)) &&
-      (show.value === 'all' ||
-        !!data.value?.[id] ||
-        ((!POKEMON[id].battleOnly || !!POKEMON[id].mega) && !playsAsBase(id))),
+      (everyone.value || !!data.value?.[id] || ((!POKEMON[id].battleOnly || !!POKEMON[id].mega) && !playsAsBase(id))),
   ),
 )
 const findable = computed(() => new Set(findableIds.value))
 /** A Pokémon the view leaves out, showing the most used: below its top, or with no sets in the snapshot. */
-const beyondTop = (id: PokemonId) =>
-  show.value !== 'all' && !!data.value && (data.value[id]?.rank ?? Infinity) > topN.value
+const beyondTop = (id: PokemonId) => !everyone.value && !!data.value && (data.value[id]?.rank ?? Infinity) > topN.value
 /** Each Pokémon found with no sets in the snapshot: why it's at the standard builds, said under the find. */
 const foundNotes = computed(() => {
   const m = needsData.value ? data.value : undefined
@@ -1958,7 +1958,7 @@ const { start: startTour } = useTour(
         <section class="panel page-head">
           <div class="head">
             <h1>{{ t('title.speedTiers') }}<SetupStar /></h1>
-            <MetaDialog v-if="snapshot" class="head-meta" />
+            <MetaDialog v-if="snapshot" class="head-meta" news="pokemon" />
             <TourToggle class="head-tour" @start="startTour" />
           </div>
         </section>
@@ -2108,7 +2108,10 @@ const { start: startTour } = useTour(
               list-width-of=".find-row"
               speed
               :ranks
+              :news="newcomers"
+              :news-label="t('picker.news', { reg: snapshot?.regulation ?? '' })"
               @update:model-value="addFound"
+              @add-all="addAllNew"
             />
             <!-- The filters' fold, beside the find. -->
             <button
@@ -2146,7 +2149,11 @@ const { start: startTour } = useTour(
             </div>
             <!-- The ones found, on a row under the filters: each its chip, which finds its row, and a cross letting it
                  go; with more than one, a way to let them all go. -->
-            <ul v-if="finding" class="found-list" :aria-label="t('speed.foundLabel')">
+            <ul
+              v-if="finding && foundIds.length <= FOUND_INLINE"
+              class="found-list"
+              :aria-label="t('speed.foundLabel')"
+            >
               <li v-for="id in foundIds" :key="id" class="found-chip" :class="{ mine: id === mine }">
                 <button type="button" class="found-name" :aria-label="t('speed.vsLocate')" @click="locateFound(id)">
                   <PokemonIcon :id :scale="CHIP_ICON" />{{ refName(pokemon(id)) }}
@@ -2166,19 +2173,22 @@ const { start: startTour } = useTour(
                 </button>
               </li>
             </ul>
+            <div v-else-if="finding" class="found-list">
+              <FoundStack
+                :ids="foundIds"
+                :mine
+                locate
+                @remove="removeFound"
+                @clear="clearFound"
+                @locate="locateFound"
+              />
+            </div>
             <p v-for="n in foundNotes" :key="n.id" class="find-note muted small">
               <PokemonIcon :id="n.id" />{{ n.text }}
             </p>
             <!-- A family's data, every regulation of it added up: its builds pooled across them, said so. -->
             <p v-if="snapshot?.period === 'family'" class="find-note muted small">
-              {{ t('meta.familyNote', { regs: (snapshot.regulations ?? []).join(', ') }) }}
-            </p>
-            <!-- A new regulation with no data yet: whose sets these are, and the way to find its new Pokémon. -->
-            <p v-if="gapNote" class="find-note muted small gap-note">
-              {{ gapNote }}
-              <button v-if="newcomers.length" type="button" class="btn small" @click="findNew">
-                {{ t('speed.findNew', { n: Math.min(newcomers.length, MAX_FOUND) }) }}
-              </button>
+              {{ t('meta.familyNote') }}
             </p>
             <!-- Filtering the ladder: by type, ability and item, each a choice of what the Pokémon shown have. -->
             <div
