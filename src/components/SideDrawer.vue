@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { drawersOpen } from '@/composables/drawersOpen'
 
 // A drawer over the page from one side of the window, over a backdrop dimming it but for a hole where `anchor` is (the
 // element it's for, which stays as it is to work on: `clip-path`, which lets the pointer through there too), followed
@@ -58,6 +59,15 @@ watch(
   { immediate: true },
 )
 
+// Counted while open, so what floats over the page gives way to it.
+let counted = false
+function count(on: boolean) {
+  if (on === counted) return
+  counted = on
+  drawersOpen.value += on ? 1 : -1
+}
+watch(() => props.open, count, { immediate: true })
+
 const onKey = (e: KeyboardEvent) => {
   if (e.key === 'Escape' && props.open) emit('close')
 }
@@ -67,6 +77,7 @@ onMounted(() => {
   window.addEventListener('keydown', onKey)
 })
 onBeforeUnmount(() => {
+  count(false)
   observer?.disconnect()
   cancelAnimationFrame(frame)
   window.removeEventListener('scroll', measureSoon)
