@@ -38,13 +38,22 @@ const familyOf = (r: string) => datasets.value.find((d) => d.regulation === r)?.
 const isStandIn = (r: string) => datasets.value.some((d) => d.regulation === r && d.snapshots[0]!.standIn)
 /** The regulation shown: its dataset's, or the tournament's shown. */
 const regulation = computed(() => current.value?.regulation ?? selectedSnapshot.value?.regulation)
-/** The regulation's datasets: each month, the latest first, then all of them together, while there are several. */
-const inRegulation = computed(() => {
-  const all = datasets.value.filter((d) => d.regulation === regulation.value)
+/** A regulation's datasets: each month, the latest first, then all of them together, while there are several. */
+const datasetsOf = (r: string | undefined) => {
+  const all = datasets.value.filter((d) => d.regulation === r)
   const months = all.filter((d) => !isAggregate(d.snapshots[0]!))
   const whole = all.filter((d) => d.snapshots[0]!.period === 'regulation')
   return months.length > 1 ? [...months, ...whole] : months
-})
+}
+/** Every regulation's months, each drawn, one over another, the shown one's alone seen: the card as tall whichever
+ * regulation is picked, so picking another doesn't change its height. Those with a single month have nothing to pick. */
+const monthLists = computed(() =>
+  [...new Set([...regulations.value, regulation.value])]
+    .map((r) => ({ r, list: datasetsOf(r) }))
+    .filter((x) => x.list.length > 1),
+)
+/** Whether any regulation has no data of its own yet: its note then has its room whichever is picked. */
+const anyStandIn = computed(() => regulations.value.some(isStandIn))
 
 /** A family's regulations as a span, its first to its last ("M-A–M-D"). */
 const spanOf = (regs: readonly string[]) => {
@@ -91,21 +100,29 @@ function show(d: MetaDataset) {
             <span v-else class="name">{{ r }}</span>
           </label>
         </div>
-        <p v-if="regulation && isStandIn(regulation)" class="note">{{ t('meta.noDataYet') }}</p>
+        <p v-if="anyStandIn" class="note" :class="{ unseen: !regulation || !isStandIn(regulation) }">
+          {{ t('meta.noDataYet') }}
+        </p>
       </section>
-      <section v-if="inRegulation.length > 1" class="section">
-        <h3 :id="`${id}-months`" class="heading">{{ t('meta.month') }}</h3>
-        <div class="options" role="radiogroup" :aria-labelledby="`${id}-months`">
-          <label
-            v-for="d in inRegulation"
-            :key="d.key"
-            v-tip="isAggregate(d.snapshots[0]!) ? t('meta.allMonthsTip') : undefined"
-            class="option"
-            :class="{ on: d === current, whole: isAggregate(d.snapshots[0]!) }"
-          >
-            <input type="radio" :name="`${id}-month`" :checked="d === current" @change="show(d)" />
-            <span class="name">{{ isAggregate(d.snapshots[0]!) ? t('meta.all') : periodLabel(d.snapshots[0]!) }}</span>
-          </label>
+      <section v-if="monthLists.length" class="section">
+        <div class="stack">
+          <div v-for="m in monthLists" :key="m.r" class="months" :class="{ unseen: m.r !== regulation }">
+            <h3 :id="`${id}-months-${m.r}`" class="heading">{{ t('meta.month') }}</h3>
+            <div class="options" role="radiogroup" :aria-labelledby="`${id}-months-${m.r}`">
+              <label
+                v-for="d in m.list"
+                :key="d.key"
+                v-tip="isAggregate(d.snapshots[0]!) ? t('meta.allMonthsTip') : undefined"
+                class="option"
+                :class="{ on: d === current, whole: isAggregate(d.snapshots[0]!) }"
+              >
+                <input type="radio" :name="`${id}-month-${m.r}`" :checked="d === current" @change="show(d)" />
+                <span class="name">{{
+                  isAggregate(d.snapshots[0]!) ? t('meta.all') : periodLabel(d.snapshots[0]!)
+                }}</span>
+              </label>
+            </div>
+          </div>
         </div>
       </section>
       <!-- Last, small, the way to the settings of the data (its source, whose teams count most), closing it. -->
@@ -211,6 +228,16 @@ function show(d: MetaDataset) {
   bottom: 4px;
   left: -7px;
   border-left: 1px solid var(--border);
+}
+/* Every regulation's months in one cell, the shown one's alone seen. */
+.stack {
+  display: grid;
+}
+.months {
+  grid-area: 1 / 1;
+}
+.unseen {
+  visibility: hidden;
 }
 .note {
   margin: 6px 0 0;
