@@ -2109,7 +2109,7 @@ export const messages = {
   'compare.mode.reverseShort': 'Solver',
   'reverse.title': 'Speed solver',
   'reverse.span': 'Slowest to fastest it could be',
-  'reverse.bar.fits': "What's set gives this order",
+  'reverse.bar.fits': 'Your setup gives this order',
   'reverse.bar.likely': '{pct} of meta matchups',
   'reverse.bar.unusual': 'No meta matchup gives this order',
   'reverse.bands.worked': 'Worked out from who moves first. Tap to set it yourself',
