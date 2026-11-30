@@ -499,18 +499,21 @@ const chipText = computed(() =>
 .mega-switch.on {
   color: var(--text);
 }
+/* The knob laid out in the track (flex, centered), 2px clear of its border all round, on even sizes: a 1px gap drew
+   lopsided wherever the track landed on half a pixel. */
 .track {
-  position: relative;
-  width: 24px;
-  height: 12px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 28px;
+  height: 14px;
+  padding: 2px;
   background: var(--panel);
   border: 1px solid var(--muted);
   transition: background-color 0.15s ease;
 }
 .knob {
-  position: absolute;
-  top: 1px;
-  left: 1px;
+  flex: none;
   width: 8px;
   height: 8px;
   background: var(--muted);
@@ -522,7 +525,7 @@ const chipText = computed(() =>
 }
 .mega-switch.on .knob {
   background: var(--accent-text);
-  transform: translateX(12px);
+  transform: translateX(14px);
 }
 @media (prefers-reduced-motion: reduce) {
   .track,
