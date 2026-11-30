@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import { FADE, PAGE } from '@/lib/motion'
 import { pageEntered, pageEntering, pageExited, pageKey, setPageWaits } from '@/lib/pageExit'
 import { compareMode } from '@/lib/tiersState'
+import { arcadeOn } from '@/lib/arcade'
 import { LOCALES, locale, setLocale, t, typeName, type Locale, type MessageKey } from '@/i18n'
 import { isType } from '@/data/types'
 import { generatedName, refName } from '@/i18n/refName'
@@ -240,7 +241,7 @@ window.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu(true))
 watchEffect(() =>
   document.documentElement.classList.toggle(
     'theme-arcade',
-    route.name === 'speedCompare' && compareMode(route.params.view) === 'reverse',
+    (arcadeOn.value = route.name === 'speedCompare' && compareMode(route.params.view) === 'reverse'),
   ),
 )
 const { theme, setMode } = useTheme()

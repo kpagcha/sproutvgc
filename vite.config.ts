@@ -18,8 +18,11 @@ export default defineConfig(({ command, isPreview }) => ({
   // doesn't.
   json: { stringify: true, namedExports: false },
   resolve: {
-    alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url)),
-    },
+    alias: [
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      // Experimental (the arcade theme): Lucide's icons through src/icons/lucide.ts, which swaps them for Flaticon's
+      // while the theme is on.
+      { find: /^@lucide\/vue$/, replacement: fileURLToPath(new URL('./src/icons/lucide.ts', import.meta.url)) },
+    ],
   },
 }))

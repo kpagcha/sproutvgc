@@ -136,6 +136,31 @@ const track = computed(() => {
     })),
   }
 })
+/** The mosaic's columns and rows, each by its share among those shown (alike where there are no shares), as fractions
+ * of the room (tenfold: under one in all, flexible tracks would leave the rest of it empty): a tile's area is how
+ * often its two builds meet. Never thinner than its content. */
+const mosaic = computed(() => {
+  const r = result.value
+  if (!r) return null
+  const weights = (bs: TableBuild[]) => {
+    const total = bs.reduce((n, b) => n + (b.share ?? 0), 0)
+    return bs.map((b) => (total ? (b.share ?? 0) / total : 1 / bs.length))
+  }
+  const cols = weights(r.commonB)
+  const rows = weights(r.commonA)
+  return {
+    style: {
+      gridTemplateColumns: `minmax(132px, max-content) ${cols.map((w) => `minmax(max-content, ${Math.max(w, 0.04) * 10}fr)`).join(' ')}`,
+      gridTemplateRows: `auto ${rows.map((w) => `minmax(44px, ${Math.max(w, 0.04) * 10}fr)`).join(' ')}`,
+      height: `${56 + rows.length * 44 + 160}px`,
+    },
+  }
+})
+/** How far apart a fitting pair's Speeds are. */
+const gapText = (a: TableBuild, b: TableBuild) => t('arcade.by', { n: Math.abs(a.speed - b.speed) })
+/** A tile's tooltip: how often the two meet among their common builds, where both have shares. */
+const meetTip = (a: TableBuild, b: TableBuild) =>
+  a.share && b.share ? t('arcade.meet', { pct: percent(a.share * b.share) }) : null
 const buildLabel = (b: TableBuild) => t('reverse.build', { n: b.points, speed: b.speed })
 
 // Its answer in short at the bottom of the screen while it's below (`ResultBar`), once both are picked: the order to
@@ -204,7 +229,7 @@ const chanceText = computed(() => {
           :aria-pressed="props.first === side.s"
           @click="emit('first', side.s)"
         >
-          <PokemonIcon :id="side.id!" />{{ side.name }}
+          <span class="cursor" aria-hidden="true">▶</span><PokemonIcon :id="side.id!" />{{ side.name }}
         </button>
       </div>
 
@@ -253,50 +278,57 @@ const chanceText = computed(() => {
               </div>
               <span v-for="tk in track.ticks" :key="tk.v" class="tick" :style="{ left: `${tk.p}%` }">{{ tk.v }}</span>
             </div>
-            <p class="muted small track-note">{{ t('arcade.trackNote') }}</p>
           </div>
           <p v-if="result.known.a || result.known.b" class="muted small">
             {{ result.chance ? t('reverse.chance', { pct: percent(result.chance) }) : t('reverse.noneRun') }}
           </p>
         </template>
 
-        <!-- Their common builds, one's down, the other's across, each pair marked as fitting, a tie or ruled out. -->
-        <div class="table-wrap">
-          <table class="builds">
-            <thead>
-              <tr>
-                <th class="corner" scope="col">
-                  <span class="corner-mon"><PokemonIcon :id="sideA.id!" />↓</span>
-                  <span class="corner-mon"><PokemonIcon :id="sideB.id!" />→</span>
-                </th>
-                <th v-for="cb in result.commonB" :key="cb.i" scope="col" class="opponent">
-                  <span class="b-build"
-                    ><component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
-                      buildLabel(cb)
-                    }}</span
-                  >
-                  <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(cb.share) }}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="ca in result.commonA" :key="ca.i">
-                <th scope="row" class="yours">
-                  <span class="b-build"
-                    ><component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
-                      buildLabel(ca)
-                    }}</span
-                  >
-                  <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(ca.share) }}</span>
-                </th>
-                <td v-for="cb in result.commonB" :key="cb.i" class="cell" :class="result.grid[ca.i]![cb.i]">
-                  <Check v-if="result.grid[ca.i]![cb.i] === 'fits'" :size="16" :aria-label="t('reverse.fit.fits')" />
-                  <span v-else-if="result.grid[ca.i]![cb.i] === 'tie'">{{ t('reverse.fit.tie') }}</span>
-                  <X v-else :size="16" :aria-label="t('reverse.fit.no')" />
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <!-- Their common builds as a mosaic: the opponent's across, yours down, each as wide or as tall as it's common
+             among them, so a tile's size is how often the two meet; each lit if the pair gives the order (with the
+             Speed between them), amber on a tie, empty if ruled out. -->
+        <div class="mosaic-wrap">
+          <div class="mosaic" role="table" :aria-label="t('arcade.mosaic')" :style="mosaic!.style">
+            <div role="row" class="m-row">
+              <div role="columnheader" class="m-corner">
+                <span class="corner-mon"><PokemonIcon :id="sideB.id!" />→</span>
+                <span class="corner-mon"><PokemonIcon :id="sideA.id!" />↓</span>
+              </div>
+              <div v-for="cb in result.commonB" :key="cb.i" role="columnheader" class="m-head theirs">
+                <span class="b-build"
+                  ><component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
+                    buildLabel(cb)
+                  }}</span
+                >
+                <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="m-share">{{ percent(cb.share) }}</span>
+              </div>
+            </div>
+            <div v-for="ca in result.commonA" :key="ca.i" role="row" class="m-row">
+              <div role="rowheader" class="m-head yours">
+                <span class="b-build"
+                  ><component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
+                    buildLabel(ca)
+                  }}</span
+                >
+                <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="m-share">{{ percent(ca.share) }}</span>
+              </div>
+              <div
+                v-for="cb in result.commonB"
+                :key="cb.i"
+                v-tip="meetTip(ca, cb)"
+                role="cell"
+                class="m-cell"
+                :class="result.grid[ca.i]![cb.i]"
+              >
+                <template v-if="result.grid[ca.i]![cb.i] === 'fits'">
+                  <Check :size="18" :aria-label="t('reverse.fit.fits')" />
+                  <span class="m-gap">{{ gapText(ca, cb) }}</span>
+                </template>
+                <span v-else-if="result.grid[ca.i]![cb.i] === 'tie'" class="m-gap">{{ t('reverse.fit.tie') }}</span>
+                <X v-else :size="16" :aria-label="t('reverse.fit.no')" />
+              </div>
+            </div>
+          </div>
         </div>
       </template>
     </template>
@@ -422,9 +454,6 @@ const chanceText = computed(() => {
   height: 6px;
   border-left: 1px solid var(--border);
 }
-.track-note {
-  margin: 0;
-}
 /* The answer in short, on the band at the screen's bottom: each one's a chip in its side's color. */
 .bar-line {
   display: inline-flex;
@@ -530,45 +559,38 @@ const chanceText = computed(() => {
   color: var(--muted);
   font-weight: normal;
 }
-/* Scrolling sideways where it doesn't fit, rather than the page. */
-.table-wrap {
+/* The mosaic: a grid, sliding sideways where it doesn't fit; its rows' cells straight in it. */
+.mosaic-wrap {
   max-width: 100%;
   overflow-x: auto;
 }
-/* Its left column stuck as it scrolls sideways: borders drawn per cell (collapsed ones would scroll away from it), its
-   cells opaque over those passing under them. */
-.builds {
-  border-collapse: separate;
-  border-spacing: 0;
+.mosaic {
+  display: grid;
+  gap: 4px;
+  width: 100%;
   font-size: 0.875em;
 }
-.builds th,
-.builds td {
-  padding: 4px 8px;
-  border: 0 solid var(--border);
-  border-right-width: 1px;
-  border-bottom-width: 1px;
+.m-row {
+  display: contents;
 }
-.builds thead th {
-  border-top-width: 1px;
+.m-corner {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
 }
-.builds tr > :first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--panel);
-  border-left-width: 1px;
+.corner-mon {
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
-.builds th {
-  font-weight: normal;
-  white-space: nowrap;
-  text-align: left;
-}
-.builds thead th.opponent {
-  border-top: 3px solid var(--opponent);
-}
-.builds tbody th.yours {
-  border-left: 3px solid var(--accent);
+.m-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 8px;
+  min-width: 0;
 }
 .b-build {
   display: flex;
@@ -576,38 +598,31 @@ const chanceText = computed(() => {
   gap: 2px;
   font-weight: bold;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
-.share {
+/* Its share (its width or height being it too). */
+.m-share {
   display: block;
-  font-size: 0.875em;
+  font-size: 0.85em;
+  color: var(--muted);
 }
-.corner {
-  vertical-align: bottom;
-}
-.corner-mon {
+.m-cell {
   display: flex;
   align-items: center;
-  gap: 2px;
-}
-.cell {
-  min-width: 56px;
-  text-align: center;
-  vertical-align: middle;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
   font-weight: bold;
+  font-variant-numeric: tabular-nums;
 }
-.cell .lucide {
-  display: block;
-  margin-inline: auto;
-}
-.cell.fits {
+.m-cell.fits {
   color: var(--m2-fg);
   background: var(--m2-bg);
 }
-.cell.tie {
+.m-cell.tie {
   background: var(--panel-alt);
 }
-.cell.no {
-  color: var(--m05-fg);
-  background: var(--m05-bg);
+.m-cell.no {
+  color: var(--muted);
 }
 </style>

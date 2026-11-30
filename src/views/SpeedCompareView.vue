@@ -6,6 +6,7 @@ import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vu
 import FlatIcon from '@/components/FlatIcon'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { POKEMON, spriteUrl } from '@/data/pokemon'
+import { spriteFit } from '@/lib/spriteBox'
 import { has, percent } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -208,6 +209,17 @@ function spanOf(s: Side): [number, number] | null {
     at(w.nature ? 'down' : b.effect, w.points ? 0 : b.points),
     at(w.nature ? 'up' : b.effect, w.points ? MAX_POINTS : b.points),
   ]
+}
+/** The data boxes' Speed gauges, on one scale for both: from nothing to a bit past the fastest either could be; a
+ * range from its slowest to its fastest. */
+const gaugeMax = computed(() =>
+  Math.max(1, ...SIDES.map((s) => spanOf(s)?.[1] ?? sideOf(s).speed ?? 0).map((n) => n * 1.12)),
+)
+function gaugeOf(s: Side) {
+  const span = spanOf(s)
+  const [lo, hi] = span ?? [sideOf(s).speed ?? 0, sideOf(s).speed ?? 0]
+  const at = (n: number) => `${Math.min(100, (n / gaugeMax.value) * 100)}%`
+  return { '--lo': at(lo), '--hi': at(hi) }
 }
 const setWork = (s: Side, w: Unknowns) => {
   const d = defaultWork(s)
@@ -863,13 +875,15 @@ function resetAll() {
          the data the common builds come from (a button opening what it is, to pick another; on phones, its icon
          alone). -->
     <section class="page-head" :class="{ hero: mode === 'reverse' }">
-      <p v-if="mode === 'reverse'" class="hero-kicker">{{ t('arcade.kicker') }}</p>
       <div class="head">
         <h1>{{ mode === 'reverse' ? t('reverse.title') : t('title.speedCompare') }}<SetupStar /></h1>
         <TourToggle class="head-tour" @start="startTour" />
         <MetaDialog v-if="metaSpeeds" class="head-meta" />
       </div>
-      <p v-if="mode === 'reverse'" class="hero-tagline">{{ t('arcade.tagline') }}</p>
+      <!-- Read backwards, the page's line as a battle message, its prompt blinking at its end. -->
+      <p v-if="mode === 'reverse'" class="hero-message">
+        {{ t('arcade.tagline') }}<span class="hero-prompt" aria-hidden="true">▼</span>
+      </p>
     </section>
 
     <!-- The view: folder tabs on the toolbar under them, the one shown joined to it. -->
@@ -1159,19 +1173,32 @@ function resetAll() {
           class="panel banded side"
           :class="{ opponent: side.s === 'b' }"
         >
-          <!-- A fighter's nameplate: its player tag, whose it is, its Speed as a readout, and its sprite standing on it,
-               facing the other. -->
+          <!-- A battle's data box: its player tag and its Pokémon's name, its Speed as a gauge (on one scale for both,
+               a range striped) with its number under it; its sprite standing on the band's floor beside it, large, over the card's top, facing the other. -->
           <div class="band fighter-band">
-            <span class="band-tag">{{ side.s === 'a' ? t('arcade.p1') : t('arcade.p2') }}</span>
-            <span class="band-who">{{ side.s === 'a' ? t('speed.yours') : t('compare.opponent') }}</span>
-            <span v-if="side.id" class="band-spe"
-              ><small>{{ t('arcade.spe') }}</small
-              >{{ spanOf(side.s) ? `${spanOf(side.s)![0]}–${spanOf(side.s)![1]}` : side.speed }}</span
-            >
+            <div class="databox">
+              <div class="databox-top">
+                <span class="band-tag">{{ side.s === 'a' ? t('arcade.p1') : t('arcade.p2') }}</span>
+                <span class="band-name">{{
+                  side.name ?? (side.s === 'a' ? t('speed.yours') : t('compare.opponent'))
+                }}</span>
+                <span v-if="side.name" class="band-who">{{
+                  side.s === 'a' ? t('speed.yours') : t('compare.opponent')
+                }}</span>
+              </div>
+              <div v-if="side.id" class="databox-gauge">
+                <span class="gauge-label">{{ t('arcade.spe') }}</span>
+                <span class="gauge" :class="{ range: !!spanOf(side.s) }" :style="gaugeOf(side.s)" />
+              </div>
+              <span v-if="side.id" class="band-spe">{{
+                spanOf(side.s) ? `${spanOf(side.s)![0]}–${spanOf(side.s)![1]}` : side.speed
+              }}</span>
+            </div>
             <img
               v-if="side.id && !POKEMON[side.id].noSprite"
               :key="side.id"
               :src="spriteUrl(side.id)"
+              :style="spriteFit(spriteUrl(side.id), side.s === 'a')"
               alt=""
               class="fighter-art"
               :class="{ flip: side.s === 'a' }"
@@ -1193,7 +1220,6 @@ function resetAll() {
             @clear="clear(side.s)"
           />
         </section>
-        <span class="vs-badge" aria-hidden="true">VS</span>
       </div>
       <SpeedReverse :sides="reverseSides" :first="first" :trick-room="trickRoom" @first="setFirst" />
     </template>
