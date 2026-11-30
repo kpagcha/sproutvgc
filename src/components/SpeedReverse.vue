@@ -106,6 +106,36 @@ const lines = computed(() => {
  * its nature is worked out. */
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
 const effectIcon = (s: Side, e: NatureEffect) => (sideOf(s).work.nature ? EFFECT_ICONS[e] : undefined)
+/** Both on one axis (`track`): each one's Speeds, every one it could have and those fitting the order, in percent of
+ * the axis, with a few round ticks along it. */
+const track = computed(() => {
+  const r = result.value
+  if (!r?.possible) return null
+  const spans = (['a', 'b'] as const).flatMap((s) => {
+    const sp = s === 'a' ? r.speedA : r.speedB
+    return sp ? [{ s, id: sideOf(s).id!, ...sp }] : []
+  })
+  if (!spans.length) return null
+  const lo = Math.min(...spans.map((x) => x.min))
+  const hi = Math.max(...spans.map((x) => x.max))
+  const pad = Math.max(6, (hi - lo) * 0.08)
+  const [a, b] = [lo - pad, hi + pad]
+  const at = (v: number) => ((v - a) / (b - a)) * 100
+  const step = [5, 10, 20, 25, 50, 100].find((n) => (b - a) / n <= 6) ?? 200
+  const ticks = []
+  for (let v = Math.ceil(a / step) * step; v <= b; v += step) ticks.push({ v, p: at(v) })
+  return {
+    ticks,
+    rows: spans.map((x) => ({
+      ...x,
+      l: at(x.min),
+      w: at(x.max) - at(x.min),
+      fl: at(x.from),
+      fw: at(x.to) - at(x.from),
+      dot: x.from === x.to,
+    })),
+  }
+})
 const buildLabel = (b: TableBuild) => t('reverse.build', { n: b.points, speed: b.speed })
 
 // Its answer in short at the bottom of the screen while it's below (`ResultBar`), once both are picked: the order to
@@ -169,7 +199,7 @@ const chanceText = computed(() => {
           v-for="side in props.sides"
           :key="side.s"
           type="button"
-          class="btn choice"
+          class="btn choice big-choice"
           :class="[side.s === 'a' ? 'yours' : 'opponent', { on: props.first === side.s }]"
           :aria-pressed="props.first === side.s"
           @click="emit('first', side.s)"
@@ -206,6 +236,25 @@ const chanceText = computed(() => {
               </dl>
             </li>
           </ul>
+          <!-- The speed track: both on one axis, every Speed each could have faint, what fits the order solid, each
+               one's icon riding the stretch that fits. -->
+          <div v-if="track" class="track">
+            <div class="track-head">
+              <span class="track-title">{{ t('arcade.track') }}</span>
+              <span class="track-dir">{{ props.trickRoom ? t('arcade.trFirst') : `${t('arcade.faster')} →` }}</span>
+            </div>
+            <div class="lanes">
+              <div v-for="x in track.rows" :key="x.s" class="lane" :class="x.s === 'a' ? 'yours' : 'opponent'">
+                <span class="lane-span" :style="{ left: `${x.l}%`, width: `${x.w}%` }" />
+                <span class="lane-fit" :class="{ dot: x.dot }" :style="{ left: `${x.fl}%`, width: `${x.fw}%` }" />
+                <span class="lane-mon" :style="{ left: `${x.fl + x.fw / 2}%` }"><PokemonIcon :id="x.id" /></span>
+                <span class="lane-num" :style="{ left: `${x.fl}%` }">{{ x.from }}</span>
+                <span v-if="!x.dot" class="lane-num" :style="{ left: `${x.fl + x.fw}%` }">{{ x.to }}</span>
+              </div>
+              <span v-for="tk in track.ticks" :key="tk.v" class="tick" :style="{ left: `${tk.p}%` }">{{ tk.v }}</span>
+            </div>
+            <p class="muted small track-note">{{ t('arcade.trackNote') }}</p>
+          </div>
           <p v-if="result.known.a || result.known.b" class="muted small">
             {{ result.chance ? t('reverse.chance', { pct: percent(result.chance) }) : t('reverse.noneRun') }}
           </p>
@@ -285,6 +334,96 @@ const chanceText = computed(() => {
 .choice.on.opponent {
   color: var(--opponent-text);
   background: var(--opponent);
+}
+/* The speed track: lanes over a shared axis, its ticks under them. */
+.track {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.track-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.track-title {
+  font-weight: bold;
+}
+.track-dir {
+  font-size: 0.8em;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.lanes {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 34px;
+  padding: 26px 0 28px;
+}
+.lane {
+  position: relative;
+  height: 12px;
+}
+.lane-span,
+.lane-fit {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 999px;
+}
+.lane-span {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.lane-fit {
+  background: var(--accent);
+}
+.lane.opponent .lane-span {
+  background: color-mix(in srgb, var(--opponent) 18%, transparent);
+}
+.lane.opponent .lane-fit {
+  background: var(--opponent);
+}
+.lane-fit.dot {
+  width: 14px !important;
+  margin-left: -7px;
+}
+.lane-mon {
+  position: absolute;
+  bottom: 8px;
+  transform: translateX(-50%);
+  transition: left 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.lane-num {
+  position: absolute;
+  top: 15px;
+  transform: translateX(-50%);
+  font-size: 0.75em;
+  font-weight: bold;
+  font-family: var(--font-num, inherit);
+  font-variant-numeric: tabular-nums;
+}
+.tick {
+  position: absolute;
+  bottom: 0;
+  transform: translateX(-50%);
+  font-size: 0.7em;
+  color: var(--muted);
+  font-family: var(--font-num, inherit);
+}
+.tick::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  height: 6px;
+  border-left: 1px solid var(--border);
+}
+.track-note {
+  margin: 0;
 }
 /* The answer in short, on the band at the screen's bottom: each one's a chip in its side's color. */
 .bar-line {

@@ -236,6 +236,13 @@ window.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu(true))
 
 // The bar switches the language and the theme too, beside Settings: the language to the next one (while there's more
 // than one: English only for now), the theme to the other of light and dark (from what shows, the device's when on auto).
+// Experimental: the arcade theme, tried on the speed solver alone (src/styles/arcade.css).
+watchEffect(() =>
+  document.documentElement.classList.toggle(
+    'theme-arcade',
+    route.name === 'speedCompare' && compareMode(route.params.view) === 'reverse',
+  ),
+)
 const { theme, setMode } = useTheme()
 const CODES = Object.keys(LOCALES) as Locale[]
 const multilingual = CODES.length > 1

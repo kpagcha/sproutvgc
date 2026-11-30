@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vue'
 import FlatIcon from '@/components/FlatIcon'
 import { pokemon, type PokemonId } from '@/data/dex'
-import { POKEMON } from '@/data/pokemon'
+import { POKEMON, spriteUrl } from '@/data/pokemon'
 import { has, percent } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -862,12 +862,14 @@ function resetAll() {
          builds to the favorites), the way to take the tour again, the page's guide to reading it, and at the row's end
          the data the common builds come from (a button opening what it is, to pick another; on phones, its icon
          alone). -->
-    <section class="page-head">
+    <section class="page-head" :class="{ hero: mode === 'reverse' }">
+      <p v-if="mode === 'reverse'" class="hero-kicker">{{ t('arcade.kicker') }}</p>
       <div class="head">
-        <h1>{{ t('title.speedCompare') }}<SetupStar /></h1>
+        <h1>{{ mode === 'reverse' ? t('reverse.title') : t('title.speedCompare') }}<SetupStar /></h1>
         <TourToggle class="head-tour" @start="startTour" />
         <MetaDialog v-if="metaSpeeds" class="head-meta" />
       </div>
+      <p v-if="mode === 'reverse'" class="hero-tagline">{{ t('arcade.tagline') }}</p>
     </section>
 
     <!-- The view: folder tabs on the toolbar under them, the one shown joined to it. -->
@@ -1157,8 +1159,23 @@ function resetAll() {
           class="panel banded side"
           :class="{ opponent: side.s === 'b' }"
         >
-          <div class="band">
-            <span>{{ side.s === 'a' ? t('speed.yours') : t('compare.opponent') }}</span>
+          <!-- A fighter's nameplate: its player tag, whose it is, its Speed as a readout, and its sprite standing on it,
+               facing the other. -->
+          <div class="band fighter-band">
+            <span class="band-tag">{{ side.s === 'a' ? t('arcade.p1') : t('arcade.p2') }}</span>
+            <span class="band-who">{{ side.s === 'a' ? t('speed.yours') : t('compare.opponent') }}</span>
+            <span v-if="side.id" class="band-spe"
+              ><small>{{ t('arcade.spe') }}</small
+              >{{ spanOf(side.s) ? `${spanOf(side.s)![0]}–${spanOf(side.s)![1]}` : side.speed }}</span
+            >
+            <img
+              v-if="side.id && !POKEMON[side.id].noSprite"
+              :key="side.id"
+              :src="spriteUrl(side.id)"
+              alt=""
+              class="fighter-art"
+              :class="{ flip: side.s === 'a' }"
+            />
           </div>
           <SpeedEditor
             :ref="editorRef(side.s)"
@@ -1176,6 +1193,7 @@ function resetAll() {
             @clear="clear(side.s)"
           />
         </section>
+        <span class="vs-badge" aria-hidden="true">VS</span>
       </div>
       <SpeedReverse :sides="reverseSides" :first="first" :trick-room="trickRoom" @first="setFirst" />
     </template>

@@ -1,0 +1,578 @@
+/* Experimental: the arcade theme. A fun take on a dashboard, half esports broadcast HUD, half handheld game menu:
+   rounded sticker-like cards keeping the site's ink outlines and hard shadows, a deep indigo ink rather than black, a
+   blue (yours) against hot pink-red (the opponent) with an electric yellow for what's picked, a display face for
+   headings and a mono for numbers, and a dotted arena behind it all.
+   Applied while `html` has `theme-arcade` (App.vue sets it on the speed solver alone, to try it out). Its rules start
+   with `:root:root.theme-arcade`, so they win over retro.css's `:root:root` ones. */
+
+/* ---------- Tokens ---------- */
+:root.theme-arcade {
+  --font-display: 'Bricolage Grotesque', 'Rubik', system-ui, sans-serif;
+  --font-body: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-num: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+
+  --ink: #1b1d3a;
+  --hard: 4px 4px 0 var(--ink);
+  --hard-sm: 2px 2px 0 var(--ink);
+  --bg: #eceffb;
+  --panel: #ffffff;
+  --panel-alt: #f2f3fc;
+  --text: #191b36;
+  --muted: #646a92;
+  --border: #d8dbef;
+  --border-strong: #1b1d3a;
+  --link: #2f5cff;
+  --accent: #2f6bff;
+  --accent-2: #8b5cff;
+  --accent-text: #ffffff;
+  --opponent: #ff3d5e;
+  --opponent-2: #ff8a3d;
+  --opponent-text: #ffffff;
+  /* What's picked, and the player tags: electric yellow, always on ink. */
+  --volt: #ffd23f;
+  --volt-ink: #1b1d3a;
+  --hover: #eef2ff;
+  --sel: #ffe27a;
+  --good: #0f9d6a;
+  --bad: #e5294a;
+  --warn: #d97706;
+  --m2-bg: #c6f4dd;
+  --m2-fg: #0b6b47;
+  --m05-bg: #ffe0e6;
+  --m05-fg: #9d1c35;
+
+  --r: 18px;
+  --r-sm: 12px;
+  --dots: color-mix(in srgb, var(--ink) 11%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  :root.theme-arcade:not([data-theme='light']) {
+    --ink: #03040c;
+    --bg: #0b0e22;
+    --panel: #151936;
+    --panel-alt: #1c2147;
+    --text: #eef0ff;
+    --muted: #9298c8;
+    --border: #2a3066;
+    --border-strong: #03040c;
+    --link: #8fb0ff;
+    --accent: #4f86ff;
+    --accent-2: #9d74ff;
+    --opponent: #ff4f6e;
+    --hover: #212654;
+    --sel: #5a4a0c;
+    --good: #3ddc97;
+    --bad: #ff6b85;
+    --m2-bg: #11573b;
+    --m2-fg: #b8f5d6;
+    --m05-bg: #5a1d2b;
+    --m05-fg: #ffc2cf;
+    --dots: rgb(255 255 255 / 0.07);
+  }
+}
+:root.theme-arcade[data-theme='dark'] {
+  --ink: #03040c;
+  --bg: #0b0e22;
+  --panel: #151936;
+  --panel-alt: #1c2147;
+  --text: #eef0ff;
+  --muted: #9298c8;
+  --border: #2a3066;
+  --border-strong: #03040c;
+  --link: #8fb0ff;
+  --accent: #4f86ff;
+  --accent-2: #9d74ff;
+  --opponent: #ff4f6e;
+  --hover: #212654;
+  --sel: #5a4a0c;
+  --good: #3ddc97;
+  --bad: #ff6b85;
+  --m2-bg: #11573b;
+  --m2-fg: #b8f5d6;
+  --m05-bg: #5a1d2b;
+  --m05-fg: #ffc2cf;
+  --dots: rgb(255 255 255 / 0.07);
+}
+
+/* ---------- The arena ---------- */
+/* A dotted floor under two glows, the sides' colors, from the top corners. */
+:root.theme-arcade body {
+  background:
+    radial-gradient(900px 520px at 0% -8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 65%),
+    radial-gradient(900px 520px at 100% -8%, color-mix(in srgb, var(--opponent) 18%, transparent), transparent 65%),
+    radial-gradient(circle at 1px 1px, var(--dots) 1.2px, transparent 1.6px) 0 0 / 20px 20px,
+    var(--bg);
+  background-attachment: fixed;
+}
+:root:root.theme-arcade :is(h1, h2, h3, .font-display) {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+/* ---------- The frame ---------- */
+:root:root.theme-arcade .site-header {
+  background: color-mix(in srgb, var(--panel) 82%, transparent);
+  backdrop-filter: blur(14px) saturate(1.4);
+  border-bottom: 2px solid var(--ink);
+}
+:root:root.theme-arcade .nav .pill {
+  border-radius: 999px !important;
+}
+:root:root.theme-arcade :is(.back, .quick-links .quick) {
+  border-radius: 999px !important;
+}
+
+/* ---------- Surfaces ---------- */
+:root:root.theme-arcade .panel {
+  border-radius: var(--r) !important;
+  border: 2px solid var(--ink);
+  box-shadow: var(--hard);
+}
+:root:root.theme-arcade .panel.banded > :is(summary, .band) {
+  border-radius: calc(var(--r) - 3px) calc(var(--r) - 3px) 0 0 !important;
+}
+:root:root.theme-arcade .tippy-box[data-theme~='sproutvgc'] {
+  border-radius: var(--r-sm) !important;
+}
+
+/* ---------- Controls ---------- */
+/* Buttons as pills; what's on, electric yellow on ink. */
+:root:root.theme-arcade .btn {
+  border-radius: 999px !important;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+:root:root.theme-arcade .btn:is(.mod, .toggle, .switch).on {
+  color: var(--volt-ink);
+  background: var(--volt);
+}
+:root:root.theme-arcade .btn.primary {
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+}
+:root:root.theme-arcade :is(select, textarea, input:not([type='radio'], [type='checkbox'])) {
+  border-radius: 10px !important;
+}
+:root:root.theme-arcade .pick-field {
+  border-radius: var(--r-sm) !important;
+}
+/* Segmented choices: one pill, the picked segment ink with yellow text. */
+:root:root.theme-arcade .segments {
+  overflow: hidden;
+  border-radius: 999px !important;
+}
+:root:root.theme-arcade .segments > .on {
+  color: var(--volt);
+  background: var(--ink);
+}
+:root:root.theme-arcade .stepper {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+:root:root.theme-arcade .points-bar :is(.invest, .invest-bar) {
+  border-radius: 999px !important;
+}
+:root:root.theme-arcade .points-bar .grip {
+  border-radius: 50% !important;
+}
+
+/* ---------- The hero ---------- */
+/* The page's heading as a broadcast banner: the two sides' colors swept across it under racing stripes, giant speed
+   chevrons fading out at its end, a yellow kicker tilted over the title. */
+:root:root.theme-arcade .page-head.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  margin: 4px 0 18px;
+  padding: 20px 24px 22px;
+  color: #ffffff;
+  background:
+    repeating-linear-gradient(-55deg, rgb(255 255 255 / 0.08) 0 14px, transparent 14px 28px),
+    linear-gradient(105deg, var(--accent) 0%, var(--accent-2) 52%, var(--opponent) 100%);
+  border: 2px solid var(--ink);
+  border-radius: 26px !important;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+:root:root.theme-arcade .page-head.hero::after {
+  content: '»»';
+  position: absolute;
+  z-index: -1;
+  right: -12px;
+  bottom: -0.42em;
+  font: 800 190px/1 var(--font-display);
+  letter-spacing: -0.12em;
+  color: rgb(255 255 255 / 0.14);
+  pointer-events: none;
+}
+:root:root.theme-arcade .hero-kicker {
+  display: inline-block;
+  margin: 0 0 8px;
+  padding: 2px 12px;
+  font: 800 0.8em / 1.5 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--volt-ink);
+  background: var(--volt);
+  border: 2px solid var(--ink);
+  border-radius: 999px !important;
+  box-shadow: var(--hard-sm);
+  rotate: -2deg;
+}
+:root:root.theme-arcade .page-head.hero h1 {
+  font: 800 clamp(30px, 5.2vw, 54px) / 1 var(--font-display);
+  letter-spacing: -0.03em;
+  text-shadow: 3px 3px 0 var(--ink);
+}
+:root:root.theme-arcade .hero-tagline {
+  max-width: 48ch;
+  margin: 10px 0 0;
+  font-size: 1.08em;
+  font-weight: 500;
+  opacity: 0.95;
+}
+:root:root.theme-arcade .page-head.hero :is(.tour-toggle, .head-tour) {
+  color: #ffffff;
+}
+
+/* ---------- The view's tabs and toolbar ---------- */
+/* The tabs as a pill switcher sitting on the toolbar rather than folder tabs. */
+:root:root.theme-arcade .folder-tabs {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 4px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  border-radius: 999px !important;
+  box-shadow: var(--hard-sm);
+}
+:root:root.theme-arcade .folder-tabs .tab {
+  margin: 0;
+  padding: 6px 16px;
+  font-family: var(--font-display);
+  border: 0;
+  border-radius: 999px !important;
+}
+:root:root.theme-arcade .folder-tabs .tab.on {
+  color: var(--volt);
+  background: var(--ink);
+}
+:root:root.theme-arcade .folder-tabs .tab.apart:not(.on) {
+  border: 0;
+}
+:root:root.theme-arcade .toolbar {
+  border-radius: 999px !important;
+  padding: 8px 10px;
+}
+:root:root.theme-arcade .toolbar .options {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+:root:root.theme-arcade .toolbar .options > .btn {
+  border-radius: 0 !important;
+}
+
+/* ---------- Fighter cards ---------- */
+/* The two side by side as a versus screen: each card's band a nameplate in its side's colors, its player tag, its
+   Speed as a readout, and its sprite standing on it, popping out over the card's top, facing the other; the opponent's
+   mirrored. A VS badge between them. */
+:root:root.theme-arcade .reverse-sides {
+  position: relative;
+  gap: 44px;
+  margin-top: 46px;
+}
+:root:root.theme-arcade .reverse-sides > .side {
+  overflow: visible;
+}
+:root:root.theme-arcade .fighter-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 10px 14px;
+  font-family: var(--font-display);
+  background:
+    repeating-linear-gradient(-55deg, rgb(255 255 255 / 0.1) 0 10px, transparent 10px 20px),
+    linear-gradient(100deg, var(--accent), var(--accent-2));
+}
+:root:root.theme-arcade .side.opponent .fighter-band {
+  flex-direction: row-reverse;
+  background:
+    repeating-linear-gradient(55deg, rgb(255 255 255 / 0.1) 0 10px, transparent 10px 20px),
+    linear-gradient(260deg, var(--opponent), var(--opponent-2));
+}
+:root:root.theme-arcade .band-tag {
+  padding: 0 10px;
+  font: 800 1.5em / 1.25 var(--font-display);
+  color: var(--volt);
+  background: var(--ink);
+  border-radius: 10px !important;
+  transform: skewX(-10deg);
+}
+:root:root.theme-arcade .band-who {
+  font-weight: 800;
+  font-size: 1.05em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+:root:root.theme-arcade .band-spe {
+  margin: 0 108px 0 auto;
+  padding: 2px 10px;
+  font: 800 1.35em / 1.3 var(--font-num);
+  font-variant-numeric: tabular-nums;
+  background: rgb(0 0 0 / 0.24);
+  border-radius: 10px !important;
+}
+:root:root.theme-arcade .side.opponent .band-spe {
+  margin: 0 auto 0 108px;
+}
+:root:root.theme-arcade .band-spe small {
+  margin-right: 6px;
+  font-size: 0.55em;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+:root:root.theme-arcade .fighter-art {
+  position: absolute;
+  right: 6px;
+  bottom: -2px;
+  width: 96px;
+  height: 96px;
+  image-rendering: pixelated;
+  filter: drop-shadow(3px 3px 0 var(--ink));
+  pointer-events: none;
+  animation: arcade-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+:root:root.theme-arcade .fighter-art.flip {
+  scale: -1 1;
+}
+:root:root.theme-arcade .side.opponent .fighter-art {
+  right: auto;
+  left: 6px;
+}
+:root:root.theme-arcade .vs-badge {
+  position: absolute;
+  top: 30px;
+  left: 50%;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  font: 800 26px / 1 var(--font-display);
+  font-style: italic;
+  color: var(--volt-ink);
+  background: var(--volt);
+  border: 3px solid var(--ink);
+  border-radius: 50% !important;
+  box-shadow: 4px 4px 0 var(--ink);
+  translate: -50% -50%;
+  rotate: -8deg;
+  animation: arcade-throb 2.6s ease-in-out infinite;
+}
+@keyframes arcade-pop {
+  from {
+    transform: translateY(18px) scale(0.6);
+    opacity: 0;
+  }
+}
+@keyframes arcade-throb {
+  50% {
+    scale: 1.08;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root.theme-arcade :is(.fighter-art, .vs-badge) {
+    animation: none;
+  }
+}
+
+/* The editor inside a card: its Speed a big readout in its side's color, its parts' labels small caps. */
+:root:root.theme-arcade .reverse-sides .speed-number {
+  font: 800 2.6em / 1 var(--font-num);
+  letter-spacing: -0.04em;
+  color: var(--accent);
+}
+:root:root.theme-arcade .reverse-sides .side.opponent .speed-number {
+  color: var(--opponent);
+}
+:root:root.theme-arcade .speed-editor :is(.part, .field) > span.muted.small,
+:root:root.theme-arcade .work-label {
+  font: 700 0.72em / 1.4 var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+:root:root.theme-arcade .speed-editor .part {
+  border-top: 2px dashed var(--border);
+}
+
+/* The bands stuck to the top as the page scrolls: rounded HUD pills. */
+:root:root.theme-arcade .dock-band {
+  border-radius: 999px !important;
+  overflow: hidden;
+}
+
+/* ---------- The answer ---------- */
+:root:root.theme-arcade .reverse {
+  gap: 14px;
+  padding: 18px;
+}
+:root:root.theme-arcade .reverse > .heading {
+  font: 800 1.9em / 1.1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+/* Who moved first: two big buttons, as a game's answers, the one picked filled in its side's colors and glowing. */
+:root:root.theme-arcade .big-choice {
+  flex: 1 1 220px;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 64px;
+  padding: 8px 20px 8px 10px;
+  font-size: 1.15em;
+  border-radius: var(--r) !important;
+  background: var(--panel);
+}
+:root:root.theme-arcade .big-choice .sheet-icon {
+  scale: 1.5;
+  margin: 0 8px;
+}
+:root:root.theme-arcade .big-choice.yours:hover:not(.on) {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+}
+:root:root.theme-arcade .big-choice.opponent:hover:not(.on) {
+  background: color-mix(in srgb, var(--opponent) 12%, var(--panel));
+}
+:root:root.theme-arcade .big-choice.on.yours {
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent),
+    var(--hard);
+}
+:root:root.theme-arcade .big-choice.on.opponent {
+  background: linear-gradient(260deg, var(--opponent), var(--opponent-2));
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--opponent) 30%, transparent),
+    var(--hard);
+}
+/* What each could have: a stat tile each, its Speed a readout. */
+:root:root.theme-arcade .reverse .lines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+:root:root.theme-arcade .reverse .line {
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  border: 2px solid var(--ink);
+  border-left: 8px solid var(--accent);
+  border-radius: var(--r-sm) !important;
+  box-shadow: var(--hard-sm);
+}
+:root:root.theme-arcade .reverse .line.opponent {
+  background: color-mix(in srgb, var(--opponent) 8%, var(--panel));
+  border-left-color: var(--opponent);
+}
+:root:root.theme-arcade .reverse .line .verdict {
+  flex-basis: 100%;
+  font: 800 1.35em / 1.2 var(--font-num);
+  letter-spacing: -0.02em;
+}
+:root:root.theme-arcade .reverse .natures dd {
+  font-family: var(--font-num);
+}
+/* The speed track: on a sunken strip of its own. */
+:root:root.theme-arcade .reverse .lanes {
+  padding-inline: 14px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--panel-alt));
+  border-radius: var(--r-sm) !important;
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 14%, transparent);
+  background-image: repeating-linear-gradient(90deg, transparent 0 39px, var(--dots) 39px 40px);
+}
+:root:root.theme-arcade .reverse .lanes .tick {
+  bottom: 6px;
+}
+:root:root.theme-arcade .reverse :is(.track-title) {
+  font: 800 1.1em / 1.2 var(--font-display);
+}
+/* The table of common builds as a heatmap of tiles: what fits lit up, a tie amber, what's ruled out receding. */
+:root:root.theme-arcade .reverse table.builds {
+  border-spacing: 4px;
+}
+:root:root.theme-arcade .reverse table.builds :is(th, td) {
+  border: 0;
+  border-radius: 10px !important;
+}
+:root:root.theme-arcade .reverse table.builds thead th.opponent {
+  background: color-mix(in srgb, var(--opponent) 10%, var(--panel));
+  box-shadow: inset 0 4px 0 var(--opponent);
+}
+:root:root.theme-arcade .reverse table.builds tbody th.yours {
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  box-shadow: inset 4px 0 0 var(--accent);
+}
+:root:root.theme-arcade .reverse table.builds .b-build {
+  font-family: var(--font-num);
+}
+:root:root.theme-arcade .reverse .cell {
+  min-width: 64px;
+  height: 40px;
+}
+:root:root.theme-arcade .reverse .cell.fits {
+  color: #ffffff;
+  background: linear-gradient(135deg, #18c486, #0f9d6a);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+:root:root.theme-arcade .reverse .cell.tie {
+  color: var(--volt-ink);
+  background: var(--volt);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+:root:root.theme-arcade .reverse .cell.no {
+  color: color-mix(in srgb, var(--muted) 60%, transparent);
+  background: color-mix(in srgb, var(--text) 5%, var(--panel));
+}
+
+/* The band at the screen's bottom: a dark HUD pill whatever the theme. */
+:root:root.theme-arcade .result-bar {
+  color: #eef0ff;
+  background: color-mix(in srgb, #0b0e22 88%, transparent);
+  backdrop-filter: blur(10px);
+  border-color: #03040c;
+  border-radius: 999px !important;
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent),
+    0 10px 28px rgb(0 0 0 / 0.4);
+}
+:root:root.theme-arcade .result-bar .bar-line {
+  color: #eef0ff;
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 999px !important;
+}
+:root:root.theme-arcade .result-bar .bar-line.opponent {
+  background: color-mix(in srgb, var(--opponent) 35%, transparent);
+}
+
+/* ---------- Phones ---------- */
+@media (max-width: 720px) {
+  :root:root.theme-arcade .page-head.hero {
+    padding: 16px 16px 18px;
+    border-radius: 20px !important;
+  }
+  :root:root.theme-arcade .page-head.hero::after {
+    font-size: 130px;
+  }
+  :root:root.theme-arcade .side-band {
+    border-radius: 999px !important;
+  }
+  :root:root.theme-arcade .side-band:not(.theirs) {
+    background: linear-gradient(100deg, var(--accent), var(--accent-2));
+  }
+  :root:root.theme-arcade .side-band.theirs {
+    background: linear-gradient(260deg, var(--opponent), var(--opponent-2));
+  }
+  :root:root.theme-arcade .toolbar {
+    border-radius: var(--r) !important;
+  }
+}
