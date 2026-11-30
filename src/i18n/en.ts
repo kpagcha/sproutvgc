@@ -441,6 +441,8 @@ export const messages = {
   'calc.reverse.workExampleYours':
     'E.g. Stat points on, with a hit of yours set to KO: the fewest points that knock it out.',
   'calc.reverse.itemFixed': "Its item can't be another: a Mega Stone or a mask.",
+  'resultBar.close': 'Close',
+  'calc.bar.addHit': 'Add a hit you saw to work out what fits',
   'calc.reverse.working': 'Working out what fits…',
   'calc.reverse.impossible':
     "No spread of the opponent's gives what you entered. Check the field, both sides' HP and stages, and the moves' options.",
@@ -2107,6 +2109,9 @@ export const messages = {
   'compare.mode.reverseShort': 'Solver',
   'reverse.title': 'Speed solver',
   'reverse.span': 'Slowest to fastest it could be',
+  'reverse.bar.fits': "What's set gives this order",
+  'reverse.bar.likely': '{pct} of meta matchups',
+  'reverse.bar.unusual': 'No meta matchup gives this order',
   'reverse.bands.worked': 'Worked out from who moves first. Tap to set it yourself',
   'reverse.workOut': 'Work out',
   'reverse.workTip.onLabel': 'On:',

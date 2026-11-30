@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { Check, ChevronsDown, ChevronsUp, X } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
@@ -10,6 +10,7 @@ import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { NATURE_EFFECTS } from '@/lib/speed'
 import { reverse, type PointsRange, type SpeedRange, type TableBuild, type Unknowns } from '@/lib/speedReverse'
 import PokemonIcon from '@/components/PokemonIcon'
+import ResultBar from '@/components/ResultBar.vue'
 
 // The comparison read backwards ("Who moves first"): the two picked with their modifiers and what's given of them, and
 // which of them moves first, seen or wanted; what's worked out of them (their points, their natures, or both) could
@@ -106,23 +107,71 @@ const lines = computed(() => {
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
 const effectIcon = (s: Side, e: NatureEffect) => (sideOf(s).work.nature ? EFFECT_ICONS[e] : undefined)
 const buildLabel = (b: TableBuild) => t('reverse.build', { n: b.points, speed: b.speed })
+
+// Its answer in short at the bottom of the screen while it's below (`ResultBar`), once both are picked: the order to
+// say, or what each one worked out could be (its Speed, its points, or the nature effects that fit with their points),
+// and how often it happens at their sets.
+const root = useTemplateRef<HTMLElement>('root')
+const chanceText = computed(() => {
+  const r = result.value
+  if (!r || !(r.known.a || r.known.b)) return null
+  return r.chance ? t('reverse.bar.likely', { pct: percent(r.chance) }) : t('reverse.bar.unusual')
+})
 </script>
 
 <template>
-  <section class="panel reverse" :aria-label="t('reverse.title')">
+  <section ref="root" class="panel reverse" :aria-label="t('reverse.title')">
+    <ResultBar
+      name="speedSolver"
+      :target="root"
+      :shown="ready"
+      :label="props.first ? t('matchups.toResults') : undefined"
+    >
+      <!-- The order still to say: the two, a tap saying which moved first, as the panel's choice. -->
+      <template v-if="!props.first">
+        <span class="cut">{{ t('reverse.question') }}</span>
+        <span class="bar-choices" role="group" :aria-label="t('reverse.question')">
+          <button
+            v-for="side in props.sides"
+            :key="side.s"
+            type="button"
+            class="btn choice"
+            :class="side.s === 'a' ? 'yours' : 'opponent'"
+            :aria-pressed="false"
+            :aria-label="side.name ?? undefined"
+            @click="emit('first', side.s)"
+          >
+            <PokemonIcon :id="side.id!" :scale="0.75" />
+          </button>
+        </span>
+      </template>
+      <span v-else-if="result && !result.possible" class="cut warn">{{ t('reverse.impossible') }}</span>
+      <template v-else-if="result">
+        <span v-for="l in lines" :key="l.s" class="bar-line" :class="l.s === 'a' ? 'yours' : 'opponent'"
+          ><PokemonIcon :id="l.id" :scale="0.75" /><b>{{ l.speed }}</b
+          ><template v-if="l.points"> · {{ l.points }}</template
+          ><template v-for="n in l.natures.filter((x) => !x.out)" :key="n.effect"
+            >&nbsp;·&nbsp;<component :is="EFFECT_ICONS[n.effect]" v-if="EFFECT_ICONS[n.effect]" :size="14" />{{
+              EFFECT_ICONS[n.effect] ? n.text : `${t('speed.effect.neutral')} ${n.text}`
+            }}</template
+          ></span
+        >
+        <span v-if="!lines.length" class="cut">{{ t('reverse.bar.fits') }}</span>
+        <span v-if="chanceText" class="cut muted">{{ chanceText }}</span>
+      </template>
+    </ResultBar>
     <h2 class="heading">{{ t('reverse.question') }}</h2>
     <p class="muted small">{{ t(ready ? 'reverse.intro' : 'reverse.introEmpty') }}</p>
     <template v-if="ready">
       <!-- The order: which of the two moves first. -->
-      <div class="choices" role="radiogroup" :aria-label="t('reverse.question')">
+      <div class="choices" role="group" :aria-label="t('reverse.question')">
         <button
           v-for="side in props.sides"
           :key="side.s"
           type="button"
-          role="radio"
           class="btn choice"
           :class="[side.s === 'a' ? 'yours' : 'opponent', { on: props.first === side.s }]"
-          :aria-checked="props.first === side.s"
+          :aria-pressed="props.first === side.s"
           @click="emit('first', side.s)"
         >
           <PokemonIcon :id="side.id!" />{{ side.name }}
@@ -236,6 +285,47 @@ const buildLabel = (b: TableBuild) => t('reverse.build', { n: b.points, speed: b
 .choice.on.opponent {
   color: var(--opponent-text);
   background: var(--opponent);
+}
+/* The answer in short, on the band at the screen's bottom: each one's a chip in its side's color. */
+.bar-line {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px 0 2px;
+  font-size: 0.875em;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.bar-line.opponent {
+  background: color-mix(in srgb, var(--opponent) 14%, var(--panel));
+  border-color: color-mix(in srgb, var(--opponent) 70%, transparent);
+}
+.bar-line :deep(.sheet-icon) {
+  margin: 0 -3px;
+}
+/* Its text as large as the chips'. */
+.cut {
+  font-size: 0.875em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bar-choices {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+/* On the band, outlined in their side's color, no shadow (the band's line clips what spills out). */
+:root:root .bar-choices .choice {
+  min-height: 26px;
+  padding: 0 4px;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+:root:root .bar-choices .choice.opponent {
+  border-color: var(--opponent);
 }
 /* In the bad color alone: bold, it shifts what's around it as it comes and goes. */
 .warn {

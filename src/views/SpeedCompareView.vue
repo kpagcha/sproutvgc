@@ -53,7 +53,6 @@ import SpeedLineup, { type LineupEntry } from '@/components/SpeedLineup.vue'
 import SpeedMatchups from '@/components/SpeedMatchups.vue'
 import SpeedReverse from '@/components/SpeedReverse.vue'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
-import JumpButton from '@/components/JumpButton.vue'
 import type { Unknowns } from '@/lib/speedReverse'
 import SpeedShare from '@/components/SpeedShare.vue'
 import SpeedVersus from '@/components/SpeedVersus.vue'
@@ -187,7 +186,8 @@ const sides = computed(() =>
 
 // Read backwards: which of the two was seen moving first, and each one's builds in the meta to weigh its points by.
 const first = computed(() => (route.query.first === 'a' || route.query.first === 'b' ? route.query.first : null))
-const setFirst = (s: Side) => replace({ first: s })
+/** Which moved first, said; tapped again, unsaid. */
+const setFirst = (s: Side) => replace({ first: first.value === s ? undefined : s })
 /** What of a side is worked out (`awork`, `bwork`: `nat`, `pts`, both comma-separated, or `none`) unless said: of
  * yours nothing, its nature and points being known; of the opponent its points alone. */
 const defaultWork = (s: Side): Unknowns => ({ nature: false, points: s === 'b' })
@@ -227,11 +227,6 @@ const reverseSides = computed(() =>
     work: workOf(x.s),
     builds: x.id ? speedBuilds(data.value?.[x.id]?.speeds ?? []) : [],
   })),
-)
-const reversePanel = useTemplateRef<InstanceType<typeof SpeedReverse>>('reversePanel')
-/** Once both are picked, the way down to what's worked out from them, while it's below the screen. */
-const reverseTarget = computed(() =>
-  mode.value === 'reverse' && sides.value.every((x) => x.id) ? (reversePanel.value?.$el as HTMLElement) : null,
 )
 const sideOf = (s: Side) => sides.value[SIDES.indexOf(s)]!
 
@@ -1135,7 +1130,7 @@ function resetAll() {
         :class="{ shown: dockPast }"
         :inert="!dockPast"
       >
-        <div class="dock-bands" role="group" :aria-label="t('calc.bands.label')">
+        <div class="dock-bands" data-top-bar role="group" :aria-label="t('calc.bands.label')">
           <div v-for="side in sides" :key="side.s" class="dock-band" :class="[`dock-${side.s}`, { empty: !side.id }]">
             <SpeedSolverChips
               v-if="side.id"
@@ -1182,8 +1177,7 @@ function resetAll() {
           />
         </section>
       </div>
-      <SpeedReverse ref="reversePanel" :sides="reverseSides" :first="first" :trick-room="trickRoom" @first="setFirst" />
-      <JumpButton :target="reverseTarget" :label="t('matchups.toResults')" />
+      <SpeedReverse :sides="reverseSides" :first="first" :trick-room="trickRoom" @first="setFirst" />
     </template>
 
     <template v-else>

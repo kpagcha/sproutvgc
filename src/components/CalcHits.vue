@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, useTemplateRef } from 'vue'
 import { ChevronDown, Crosshair, Plus, Trash2, Zap } from '@lucide/vue'
 import { move, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
@@ -10,6 +10,7 @@ import { battlerOf, damaging, statsOf, type Fighter, type HitOptions } from '@/l
 import { inPercent, type Partner, type Saw } from '@/lib/damageReverse'
 import HpBar from '@/components/HpBar.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import ResultBar from '@/components/ResultBar.vue'
 
 // The inverse damage calc's "What you saw": the hits seen, in the order entered, each a row: who hit whom (yours the
 // opponent, or the opponent yours), the move (one of the attacker's), whether it was a critical hit or, for a spread
@@ -38,8 +39,17 @@ const props = defineProps<{
   partners?: Partial<Record<Partner, Fighter>>
   /** Something of yours is worked out: a hit added then has its number as a goal at first. */
   goal?: boolean
+  /** What fits, its section: where the band at the screen's bottom leads once there's something to work out from. */
+  results?: HTMLElement | null
 }>()
-const emit = defineEmits<{ pickMove: [i: number]; next: []; added: [] }>()
+const emit = defineEmits<{
+  pickMove: [i: number]
+  next: []
+  added: []
+  /** Its band at the screen's bottom tapped: down to what fits once there's something to work it out from, else to
+   * the hits. */
+  jump: [to: 'hits' | 'reverse']
+}>()
 const hits = defineModel<HitDraft[]>('hits', { required: true })
 const first = defineModel<'a' | 'b' | null>('first', { default: null })
 /** Which was seen moving first between each partner (`a`) and the opponent (`b`). */
@@ -200,11 +210,54 @@ function setFirst(o: 'a' | Partner, k: 'a' | 'b') {
 const said = computed(
   () => !!first.value || partnerKeys.value.some((k) => !!firsts.value[k]) || hits.value.some((h) => h.move && h.saw),
 )
+
+// What was seen in short at the bottom of the screen while what it leads to is below (`ResultBar`): each hit with its
+// move and what it did, and which moved first; with nothing yet, what to add. Tapped, down to what fits once there's
+// something to work it out from (shown while that's below), else to the hits (while they are).
+const root = useTemplateRef<HTMLElement>('root')
+const barTarget = computed(() => (said.value ? props.results : root.value))
+const barHits = computed(() => hits.value.filter((h) => h.move && h.saw))
+const barFirsts = computed(() =>
+  others.value.flatMap((o) => {
+    const k = firstOf(o)
+    return k ? [{ o, k: k === 'a' ? o : ('b' as Slot) }] : []
+  }),
+)
+/** What a hit did, in short: its number (a goal's "at least" or "at most" as ≥ and ≤), or its outcome. */
+function sawText(h: HitDraft) {
+  const saw = h.saw!
+  if (!('n' in saw)) return t(`calc.hits.outcome.${saw.kind}`)
+  const n = saw.kind === 'pct' ? `${saw.n}%` : `${saw.n} HP`
+  return saw.bound ? `${h.by === 'a' ? '≥' : '≤'}${n}` : n
+}
 const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
 </script>
 
 <template>
-  <section class="hits panel banded">
+  <section ref="root" class="hits panel banded">
+    <ResultBar
+      name="damageSolver"
+      :target="barTarget"
+      :shown="!!idOf('a') && !!idOf('b')"
+      :label="t(said ? 'calc.reverse.title' : 'calc.hits.title')"
+      :go="() => emit('jump', said ? 'reverse' : 'hits')"
+    >
+      <span v-if="!said" class="cut muted">{{ t('calc.bar.addHit') }}</span>
+      <template v-else>
+        <!-- Each a chip in its attacker's side's color: the two, the move, what it did. -->
+        <span v-for="(h, i) in barHits" :key="i" class="bar-item" :class="toneOf(attackerOf(h))"
+          ><span class="bar-who"
+            ><PokemonIcon :id="idOf(attackerOf(h))!" :scale="0.75" /><span class="bar-arrow" aria-hidden="true">→</span
+            ><PokemonIcon :id="idOf(defenderOf(h))!" :scale="0.75" /></span
+          ><span class="bar-move">{{ refName(move(h.move!)) }}</span
+          ><b>{{ sawText(h) }}</b></span
+        >
+        <span v-for="f in barFirsts" :key="f.o" class="bar-item" :class="toneOf(f.k)"
+          ><span class="bar-who"><PokemonIcon :id="idOf(f.k)!" :scale="0.75" /></span
+          >{{ t('calc.reverse.first') }}</span
+        >
+      </template>
+    </ResultBar>
     <h2 class="band">{{ t('calc.hits.title') }}</h2>
     <div class="controls">
       <!-- A hit added, yours on the opponent or its on yours; with partners on the field, theirs too, as icons alone. -->
@@ -394,6 +447,45 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
 </template>
 
 <style scoped>
+/* What was seen in short, on the band at the screen's bottom: each hit a chip in its attacker's side's color. */
+.bar-item {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 8px 0 2px;
+  font-size: 0.875em;
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.bar-item.opponent {
+  background: color-mix(in srgb, var(--opponent) 14%, var(--panel));
+  border-color: color-mix(in srgb, var(--opponent) 70%, transparent);
+}
+/* The two as their icons, close together, a small arrow between them. */
+.bar-who {
+  display: inline-flex;
+  align-items: center;
+}
+.bar-who :deep(.sheet-icon) {
+  margin: 0 -3px;
+}
+.bar-arrow {
+  margin: 0 3px;
+  color: var(--muted);
+  font-size: 0.875em;
+}
+.bar-move {
+  margin-right: -2px;
+}
+/* Its text as large as the chips'. */
+.cut {
+  font-size: 0.875em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 /* Its buttons soft, as many as there are: a thin outline, no hard shadow nor lift; one on filled, outlined in ink. */
 :root:root .hits .btn:not(.primary) {
   border-width: 1px;

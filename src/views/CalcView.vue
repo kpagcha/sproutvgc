@@ -974,6 +974,8 @@ function fillKnown() {
 }
 
 const bandsEl = useTemplateRef<HTMLElement>('bandsEl')
+/** What fits, its section: where the hits' band at the screen's bottom leads. */
+const reverseEl = useTemplateRef<HTMLElement>('reverseEl')
 const { height: bandsH } = useElementSize(bandsEl, undefined, { box: 'border-box' })
 // The two as bands stuck to the top, sliding in once the sides' panels' own bands are scrolled past, on either tab
 // (`SolverBands`, the damage tab's with nothing worked out); on phones, where the panels' bands stick of their own, the
@@ -1875,9 +1877,11 @@ function face(f: Fighter) {
           :goal="yoursWorked"
           @pick-move="pickHitMove"
           @next="toGoal"
+          :results="reverseEl"
           @added="toHits"
+          @jump="scrollToSolver($event === 'hits' ? 'calc-hits' : 'calc-reverse')"
         />
-        <section id="calc-reverse" class="panel results" :class="{ idle: !observations.length }">
+        <section id="calc-reverse" ref="reverseEl" class="panel results" :class="{ idle: !observations.length }">
           <CalcReverse
             :yours="fought.a"
             :theirs="fought.b"
