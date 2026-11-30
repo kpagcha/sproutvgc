@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { Check, ChevronsDown, ChevronsUp, Info, X } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
@@ -8,7 +8,16 @@ import type { SpeedBuild } from '@/lib/speedBuild'
 import type { SpeedBuildShare } from '@/lib/speed'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { NATURE_EFFECTS } from '@/lib/speed'
-import { reverse, type PointsRange, type SpeedRange, type TableBuild, type Unknowns } from '@/lib/speedReverse'
+import {
+  reverse,
+  SPEED_GOAL_OPTIONS,
+  speedGoalOf,
+  type SpeedGoal,
+  type PointsRange,
+  type SpeedRange,
+  type TableBuild,
+  type Unknowns,
+} from '@/lib/speedReverse'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
 
@@ -29,7 +38,11 @@ const props = defineProps<{
   first: Side | null
   trickRoom: boolean
 }>()
-const emit = defineEmits<{ first: [s: Side]; use: [s: Side, build: { effect: NatureEffect; points: number }] }>()
+const emit = defineEmits<{
+  goal: [g: SpeedGoal]
+  first: [s: Side]
+  use: [s: Side, build: { effect: NatureEffect; points: number }]
+}>()
 
 const [sideA, sideB] = [computed(() => props.sides[0]!), computed(() => props.sides[1]!)]
 const ready = computed(() => !!sideA.value.id && !!sideB.value.id)
@@ -113,6 +126,21 @@ const buildLabel = (b: TableBuild) => t('reverse.build', { n: b.points, speed: b
 // and how often it happens at their sets.
 const root = useTemplateRef<HTMLElement>('root')
 
+// What to work out, a card each as the damage solver's goals: the one what's worked out is lit, else Custom; Custom
+// picked stays lit until a goal is, the Work out toggles in the panels then the way to set it.
+const goalId = useId()
+const shownGoal = computed(() => speedGoalOf(sideA.value.work, sideB.value.work))
+const customPicked = ref(false)
+watch(shownGoal, (g) => {
+  if (!g) customPicked.value = false
+})
+const goalOn = (g: SpeedGoal | 'custom') =>
+  g === 'custom' ? customPicked.value || !shownGoal.value : !customPicked.value && shownGoal.value === g
+function pickGoal(g: SpeedGoal | 'custom') {
+  customPicked.value = g === 'custom'
+  if (g !== 'custom') emit('goal', g)
+}
+
 const worked = (s: Side) => sideOf(s).work.nature || sideOf(s).work.points
 /** What a side has worked out, in words: its nature, its Speed points or both. */
 function partsOf(s: Side) {
@@ -173,7 +201,7 @@ const chanceLine = computed(() => {
   if (!r.chance) return one === null ? t('reverse.noneRunBoth') : t('reverse.noneRun', { mon: one })
   return one === null
     ? t('reverse.chanceBoth', { pct: percent(r.chance) })
-    : t('reverse.chance', { mon: one, pct: percent(r.chance) })
+    : t(r.known.a ? 'reverse.chanceYours' : 'reverse.chance', { mon: one, pct: percent(r.chance) })
 })
 /** One side's builds alone in the table, the other's being one: the side worked out. */
 const listSide = computed<Side | null>(() => {
@@ -276,6 +304,21 @@ const chanceText = computed(() => {
         >
           <PokemonIcon :id="side.id!" />{{ side.name }}
         </button>
+      </div>
+      <!-- What to work out, a card each, as the damage solver's. -->
+      <div class="goal" role="radiogroup" :aria-labelledby="goalId">
+        <span :id="goalId" class="muted small">{{ t('calc.goal.label') }}</span>
+        <div class="goal-cards">
+          <label
+            v-for="g in [...SPEED_GOAL_OPTIONS, 'custom' as const]"
+            :key="g"
+            class="goal-card"
+            :class="{ on: goalOn(g) }"
+          >
+            <input :checked="goalOn(g)" type="radio" :name="goalId" :value="g" class="radio" @change="pickGoal(g)" />
+            <span class="goal-title">{{ t(`reverse.goal.${g}`) }}</span>
+          </label>
+        </div>
       </div>
       <!-- The answer, a part of its own under the question, as the damage solver's What fits. -->
       <div v-if="props.first && result" class="answer">
@@ -447,6 +490,45 @@ const chanceText = computed(() => {
 .choice.on.opponent {
   color: var(--opponent-text);
   background: var(--opponent);
+}
+/* The goals, as the damage solver's: a soft card each, the one picked lit. */
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.goal-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.goal-card {
+  position: relative;
+  display: flex;
+  padding: 8px 10px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.goal-card:hover {
+  border-color: var(--accent);
+}
+.goal-card.on {
+  background: var(--sel);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.goal-card:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.radio {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.goal-title {
+  font-weight: bold;
 }
 /* The answer, a part of its own under the question, a rule over it. */
 .answer {
@@ -688,6 +770,9 @@ const chanceText = computed(() => {
 /* On phones the fit its icon alone (its word read out still), and the other's Speed without its word, so the row
    keeps to the screen. */
 @media (max-width: 720px) {
+  .goal-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .against-word {
     display: none;
   }

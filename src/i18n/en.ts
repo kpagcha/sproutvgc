@@ -2135,6 +2135,10 @@ export const messages = {
   'reverse.pts.from': '{n} pts or more',
   'reverse.pts.between': '{from}–{to} pts',
   'reverse.noSets': 'No sets to go by',
+  'reverse.goal.speed': "Opponent's Speed",
+  'reverse.goal.build': "Opponent's build",
+  'reverse.goal.need': 'What yours needs',
+  'reverse.goal.custom': 'Custom',
   'reverse.fitsTitle': 'What fits',
   'reverse.how':
     "Works out the Speed points and natures that give this order. The chances count every build the meta runs, the popular ones more; what you've set yourself is taken as is.",
@@ -2148,6 +2152,7 @@ export const messages = {
   'reverse.settled': '{mon} moves first: {n} against {m}.',
   'reverse.settledTie': 'A speed tie at {n}: each moves first half the time.',
   'reverse.chance': 'This order happens {pct} of the time against a meta {mon}.',
+  'reverse.chanceYours': "{pct} of the meta's {mon} builds give this order.",
   'reverse.chanceBoth': 'This order happens {pct} of the time between their meta builds.',
   'reverse.noneRun': 'No common {mon} build gives this order.',
   'reverse.noneRunBoth': 'None of their common builds give this order.',

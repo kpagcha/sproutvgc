@@ -25,6 +25,27 @@ export interface Unknowns {
 
 /** One side: its Pokémon, its build (what's given of it, and its modifiers), what's worked out of it, and the meta's
  * Speed builds of it. */
+/**
+ * The speed solver's goals, what each works out of each side: the opponent's Speed points (its nature as set; the
+ * default), its whole build (nature and points), or what yours needs (your nature and points, the opponent at its most
+ * common build). Custom, whatever's worked out part by part, is any other.
+ */
+const NONE: Unknowns = { nature: false, points: false }
+const BOTH: Unknowns = { nature: true, points: true }
+export const SPEED_GOALS = {
+  speed: { a: NONE, b: { nature: false, points: true } },
+  build: { a: NONE, b: BOTH },
+  need: { a: BOTH, b: NONE },
+} as const satisfies Record<string, { a: Unknowns; b: Unknowns }>
+export type SpeedGoal = keyof typeof SPEED_GOALS
+export const SPEED_GOAL_OPTIONS = ['speed', 'build', 'need'] as const
+/** The goal what's worked out is, or none: Custom. */
+export const speedGoalOf = (a: Unknowns, b: Unknowns): SpeedGoal | null =>
+  SPEED_GOAL_OPTIONS.find((g) => {
+    const w = SPEED_GOALS[g]
+    return w.a.nature === a.nature && w.a.points === a.points && w.b.nature === b.nature && w.b.points === b.points
+  }) ?? null
+
 export interface ReverseSide {
   id: PokemonId
   build: SpeedBuild

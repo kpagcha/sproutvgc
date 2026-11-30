@@ -52,6 +52,7 @@ import SpeedEditor from '@/components/SpeedEditor.vue'
 import SpeedLineup, { type LineupEntry } from '@/components/SpeedLineup.vue'
 import SpeedMatchups from '@/components/SpeedMatchups.vue'
 import SpeedReverse from '@/components/SpeedReverse.vue'
+import { SPEED_GOALS, type SpeedGoal } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
 import type { Unknowns } from '@/lib/speedReverse'
 import SpeedShare from '@/components/SpeedShare.vue'
@@ -209,13 +210,28 @@ function spanOf(s: Side): [number, number] | null {
     at(w.nature ? 'up' : b.effect, w.points ? MAX_POINTS : b.points),
   ]
 }
-const setWork = (s: Side, w: Unknowns) => {
+const workQuery = (s: Side, w: Unknowns) => {
   const d = defaultWork(s)
-  return replace({
+  return {
     [`${s}work`]:
       w.points === d.points && w.nature === d.nature
         ? undefined
         : [w.nature && 'nat', w.points && 'pts'].filter(Boolean).join(',') || 'none',
+  }
+}
+const setWork = (s: Side, w: Unknowns) => replace(workQuery(s, w))
+/**
+ * A goal picked over the solver's answer: what it works out of each side, at once. What yours needs puts the opponent
+ * at its most common build, what it's set to then, as the damage solver's goals fill in what's now known.
+ */
+function applyGoal(g: SpeedGoal) {
+  const w = SPEED_GOALS[g]
+  const b = idOf('b')
+  const top = w.b.nature || w.b.points ? null : commonBuilds(b)[0]
+  void replace({
+    ...workQuery('a', w.a),
+    ...workQuery('b', w.b),
+    ...(top && { ...buildQuery({ ...slotBuild('b'), effect: top.effect, points: top.points }, 'b'), bsets: undefined }),
   })
 }
 const reverseSides = computed(() =>
@@ -1182,7 +1198,14 @@ function resetAll() {
           />
         </section>
       </div>
-      <SpeedReverse :sides="reverseSides" :first="first" :trick-room="trickRoom" @first="setFirst" @use="useBuild" />
+      <SpeedReverse
+        :sides="reverseSides"
+        :first="first"
+        :trick-room="trickRoom"
+        @first="setFirst"
+        @use="useBuild"
+        @goal="applyGoal"
+      />
     </template>
 
     <template v-else>
