@@ -371,6 +371,36 @@ onUnmounted(() => phoneQuery.removeEventListener('change', onPhone))
 const openKey = ref<string | null>(
   mode.value === 'vs' && stacked.value ? (SLOTS.find((s) => vsSlots.value.includes(s) && !idOf(s)) ?? null) : null,
 )
+// Read backwards on phones, the two's panels apart, so both can be open, as the damage solver's: the one opened last is
+// `openKey`, the other kept open (`kept`) until folded; anything else closing them closing both.
+const alsoOpen = ref(new Set<string>())
+let folding = false
+const isOpen = (key: string) => openKey.value === key || alsoOpen.value.has(key)
+watch(
+  openKey,
+  (now, was) => {
+    if (
+      now &&
+      was &&
+      now !== was &&
+      mode.value === 'reverse' &&
+      phone.value &&
+      (SIDES as readonly string[]).includes(was)
+    )
+      alsoOpen.value.add(was)
+    if (now) alsoOpen.value.delete(now)
+    else if (!folding) alsoOpen.value.clear()
+  },
+  { flush: 'sync' },
+)
+/** One panel folded alone, the other left as it is. */
+function foldOne(key: string) {
+  if (alsoOpen.value.delete(key)) return
+  if (openKey.value !== key) return
+  folding = true
+  openKey.value = null
+  folding = false
+}
 // One with none picked goes straight to picking it, its panel opening once it's picked (`pick`): in a pair's tabs on
 // phones, from its band alone (the picking screen needs no panel under it); in the list, from its editor.
 const editors: Record<string, InstanceType<typeof SpeedEditor> | undefined> = {}
@@ -387,13 +417,14 @@ function tapBand(key: string) {
     return void nextTick(() => editors[key]?.openPicker())
   }
   const panel = document.getElementById(stacked.value ? `editor-${key}` : `compare-${key}`)
-  if (openKey.value === key && underBand(document.getElementById(`band-${key}`), panel)) return foldBand(key)
+  if (isOpen(key) && underBand(document.getElementById(`band-${key}`), panel)) return foldBand(key)
   openKey.value = key
   void nextTick(revealOpen)
 }
 /** A band's arrow: its panel folded, or opened and brought into view. */
 function foldBand(key: string) {
-  openKey.value = openKey.value === key ? null : key
+  if (isOpen(key)) return foldOne(key)
+  openKey.value = key
   if (openKey.value) void nextTick(revealOpen)
 }
 
@@ -474,7 +505,7 @@ const moveSlot = (to: Slot, from: Slot | null) =>
   )
 // One of a team cleared, those after it move up a slot.
 function clear(key: string) {
-  if (openKey.value === key) openKey.value = null
+  foldOne(key)
   if (mode.value === 'order') return setList(list.value.filter((_, i) => i !== listIndex(key)))
   const slots = teamSlots(key)
   const q = Object.assign(
@@ -575,7 +606,7 @@ function confirmRow() {
   if (phone.value) void nextTick(() => toTopOf(lineupEl.value?.root))
 }
 function confirmSide(s: Side) {
-  if (phone.value) openKey.value = null
+  if (phone.value) foldOne(s)
   else folded.value.add(s)
 }
 /** What an empty one picks: in the list, whose it is, as there's no team band over it. */
@@ -962,7 +993,7 @@ function resetAll() {
           <div
             :id="`band-${side.s}`"
             class="side-band"
-            :class="{ open: openKey === side.s && !!side.id, theirs: side.s === 'b' }"
+            :class="{ open: isOpen(side.s) && !!side.id, theirs: side.s === 'b' }"
           >
             <!-- Read backwards, as the damage solver's: its icon, its Speed and its build as chips, each a tap bringing
                  its control into view. -->
@@ -1003,16 +1034,16 @@ function resetAll() {
               v-if="side.id"
               type="button"
               class="band-fold"
-              :aria-expanded="openKey === side.s"
+              :aria-expanded="isOpen(side.s)"
               :aria-controls="`compare-${side.s}`"
-              :aria-label="t(openKey === side.s ? 'band.fold' : 'band.unfold')"
+              :aria-label="t(isOpen(side.s) ? 'band.fold' : 'band.unfold')"
               @click="foldBand(side.s)"
             >
               <ChevronDown :size="16" class="band-chevron" aria-hidden="true" />
             </button>
           </div>
           <section
-            v-show="openKey === side.s && !!side.id"
+            v-show="isOpen(side.s) && !!side.id"
             :id="`compare-${side.s}`"
             class="panel side band-panel"
             :class="{ opponent: side.s === 'b' }"
