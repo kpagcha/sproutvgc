@@ -304,6 +304,12 @@ const naturesOf = (e: NatureEffect) =>
       <section class="part" data-part="mods">
         <span class="part-label">{{ t('speed.modifiers') }}</span>
         <div class="mods part-body">
+          <StageStepper
+            :model-value="props.build.stage"
+            :min="STAGE_MIN"
+            :max="STAGE_MAX"
+            @update:model-value="(n: number) => emit('build', { stage: n })"
+          />
           <button
             v-for="m in mods"
             :key="m.key"
@@ -320,12 +326,6 @@ const naturesOf = (e: NatureEffect) =>
               aria-hidden="true"
             />{{ m.label }}
           </button>
-          <StageStepper
-            :model-value="props.build.stage"
-            :min="STAGE_MIN"
-            :max="STAGE_MAX"
-            @update:model-value="(n: number) => emit('build', { stage: n })"
-          />
         </div>
       </section>
       <slot />
@@ -393,7 +393,9 @@ const naturesOf = (e: NatureEffect) =>
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  margin-top: 20px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
 }
 .part > p {
   margin: 0;
@@ -564,13 +566,15 @@ const naturesOf = (e: NatureEffect) =>
 .points-row :deep(.step:hover:not(:disabled)) {
   border-color: color-mix(in srgb, var(--text) 45%, transparent);
 }
-/* The stage's stepper as a chip: a ghost, filled while it's not 0. */
+/* The stage's stepper first among them, set apart: outlined rather than a ghost, no fill until it's not 0, a little
+   room after it. */
 .mods :deep(.stepper.stepper) {
   min-height: 28px;
+  margin-right: 6px;
   font-weight: normal;
   font-size: 0.875em;
-  background: var(--panel-alt);
-  border: 1px solid transparent;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
   box-shadow: none;
 }
 .mods :deep(.stepper.stepper.on) {
