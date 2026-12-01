@@ -662,9 +662,11 @@ const ladderMine = ref<Slot>('a')
 const ladderLink = computed(() => {
   const q = { ...lastTiersQuery.value }
   for (const k of TIERS_PICKS) delete q[k]
-  const mineId = idOf(ladderMine.value) ? ladderMine.value : 'a'
+  // Read backwards, the two alone: yours and the opponent.
+  const solver = mode.value === 'reverse'
+  const mineId = !solver && idOf(ladderMine.value) ? ladderMine.value : 'a'
   const me = idOf(mineId)
-  const found = slotsOf('b').flatMap((s) => idOf(s) ?? [])
+  const found = (solver ? (['b'] as Slot[]) : slotsOf('b')).flatMap((s) => idOf(s) ?? [])
   const b = slotBuild(mineId)
   return {
     name: 'speedTiers',
@@ -1384,10 +1386,10 @@ function resetAll() {
         />
       </div>
     </template>
-    <!-- Yours against the opponents, once there's one picked: seeing the two on the speed tiers, at the page's end, as
+    <!-- Yours against the opponents (or the solver's two), once there's one picked: seeing them on the speed tiers, at the page's end, as
          the speed tiers' card ends with the way here. -->
-    <div v-if="mode === 'vs' && anyPicked" class="to-ladder">
-      <AppLink v-if="!ladderChoices.length" :to="ladderLink" class="to-ladder-link"
+    <div v-if="(mode === 'vs' || mode === 'reverse') && anyPicked" class="to-ladder">
+      <AppLink v-if="mode === 'reverse' || !ladderChoices.length" :to="ladderLink" class="to-ladder-link"
         >{{ t('title.speedTiers') }} ›</AppLink
       >
       <!-- With a second on either team: which of yours goes there as yours, which opponent it finds. -->
