@@ -168,6 +168,19 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
   left: 0;
   background: var(--side);
 }
+/* Gliding to a new Speed or range. */
+.fill,
+.maybe {
+  transition:
+    left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .fill,
+  .maybe {
+    transition: none;
+  }
+}
 /* What it could be on to its fastest: striped in its color. */
 .maybe {
   background: repeating-linear-gradient(

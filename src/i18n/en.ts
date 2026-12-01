@@ -1927,7 +1927,7 @@ export const messages = {
     '<p>Each one loads with its most common Speed build. Here, your {a} with {pts} points faces {b}.</p><p>Set any modifiers in play too: Tailwind, a Choice Scarf, paralysis, stages.</p>',
   'tour.speedSolver.workTitle': "Mark what you don't know",
   'tour.speedSolver.work':
-    "<p>Use the <strong>Work out</strong> toggles to mark what you don't know about a Pokémon: its nature or its Speed points. The solver finds those for you. By default, it finds the opponent's points.</p>",
+    "<p>Mark what you don't know about a Pokémon with <strong>? Work out</strong> by its Nature or Speed points. The solver finds those for you. By default, it finds the opponent's points.</p>",
   'tour.speedSolver.goalTitle': 'Or choose a goal',
   'tour.speedSolver.goal':
     "<p>Choose what to work out in one go: the opponent's Speed points, its whole build, or what yours needs. <strong>Custom</strong> is whatever the toggles are set to.</p>",
@@ -2115,6 +2115,10 @@ export const messages = {
   'reverse.bar.holdsNone': 'Holds in no meta matchup',
   'reverse.bar.likely': '{pct} of meta matchups',
   'reverse.bar.unusual': 'No meta matchup gives this order',
+  'reverse.workedNature': 'Worked out from who moves first',
+  'reverse.workedPoints': 'Worked out: Speed {from}–{to}',
+  'reverse.workPointsTip': 'Work its Speed points out from who moves first',
+  'reverse.setPointsTip': 'Set its Speed points yourself',
   'reverse.bands.worked': 'Worked out from who moves first. Tap to set it yourself',
   'reverse.workOut': 'Work out',
   'reverse.workTip.onLabel': 'On:',
@@ -2194,7 +2198,6 @@ export const messages = {
   'compare.cell.after': 'After',
   'compare.cell.tie': 'Tie',
   'compare.atSets': 'Every set',
-  'compare.atSetsTip': "Its Speed unknown: at every set the snapshot has, each counting as often as it's run.",
   'compare.atSetsNote': 'Its nature and points are those of its sets: tap a build to set one instead.',
   'compare.setsRange': 'At its sets · most common {speed}',
   'compare.vsSets': '{name} moves first against {other} {pct} of the time',

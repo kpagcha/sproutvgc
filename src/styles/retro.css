@@ -152,6 +152,41 @@
 :root:root .btn.switch.on {
   background: var(--sel);
 }
+/* A tactile control, between the hard-shadowed buttons and flat: a thin ink outline on a hair of the hard shadow,
+   lifting a little on hover and pressing flat, for the many small controls in a panel (a side's modifiers, its
+   nature's choice, a row's arrows) where the full shadow would be too loud. On (`.on`), a wash of the text's color.
+   On a `.btn` too, taking over its outline and shadow. */
+:root:root .tactile {
+  border: 1px solid var(--ink);
+  box-shadow: var(--hard-xs);
+  transition:
+    transform 0.08s ease-out,
+    box-shadow 0.08s ease-out,
+    background-color 0.12s ease-out;
+}
+:root:root .tactile:is(button, label):hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--hard-sm);
+}
+:root:root .tactile:is(button, label):active:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+:root:root .tactile.on {
+  background: color-mix(in srgb, var(--text) 12%, var(--panel));
+}
+:root:root .tactile:disabled {
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root .tactile {
+    transition: none;
+  }
+  :root:root .tactile:is(button, label):hover:not(:disabled),
+  :root:root .tactile:is(button, label):active:not(:disabled) {
+    transform: none;
+  }
+}
 /* A quiet button, for what undoes (clears, resets) or is beside the point: no fill or shadow, muted, so it's pressed
    only on purpose. Flat whatever it's doing: on hover, or holding its drop-down open (`on`), in the text's color and
    outlined in ink over a wash of it; more when pressed. Not red, which the speed tiers keep for opponents. */

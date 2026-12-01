@@ -81,9 +81,35 @@ What of a side is worked out, under its card, as chips drawn as the bands' are: 
 its "Don't know: work it out"), rather than a toggle. The tooltip on "Work out" says what dashed and solid mean.
 
 - **Done:** damage solver (`WorkOutToggles`' `chips`).
-- **Could go:** the speed solver's sides (`SpeedEditor`, which still has toggles).
+- **Could go:** superseded on the speed solver by #9.
 
-## 8. Room to breathe
+## 8. Picked filled, the rest ghosts, in a side's panel
+
+Inside a side's panel, one pattern for every control: what's picked is filled (the text's color behind, the panel's in
+front), the rest are ghosts (plain on a soft background, no outline but on hover). So what's on stands out at a glance,
+and there's no wall of outlined boxes. Never bold when picked, so nothing shifts. The nature's choice one soft strip,
+its options one width; the stage's stepper a chip like the modifiers; shortcuts (common builds) quieter still, no
+background, underlined on hover, their label outside their scrolling row. The points bar the part's main control, as
+tall as its row (30px). No rules between parts, space instead (20px), each headed in small capitals. No side colors, no
+tooltips. Hard shadows stay for what changes the page (the big choice buttons, Clear, primary buttons); the tactile
+variant (`.tactile`: a thin ink outline on `--hard-xs`) for small page-level controls such as `ScrollRow`'s arrows.
+
+- **Done:** the speed comparison's editor, every view (`SpeedEditor`'s `.chip`, `.ghost-seg`); `.tactile` on every
+  `ScrollRow`'s arrows.
+- **Could go:** the damage calculator's sides (`TeamSlot`, `CalcBattle`), the speed tiers' and bulk and power tiers'
+  yours card, the team builder's slots.
+
+## 9. "? Work out" in a part's heading
+
+What's worked out isn't a separate row of toggles but "? Work out" at the end of the heading of the part it replaces,
+outlined and muted, dashed while on. Its control then shows it as unknown: a choice with none picked, a bar turned into
+a dashed, hatched stretch saying what it could be ("Worked out: Speed 105–137"); a tap on it sets it, no longer worked
+out, in the same change. A row's height stays the same either way.
+
+- **Done:** speed solver (`SpeedEditor`).
+- **Could go:** the damage solver's sides, in place of the Work out chips (#7), if it reads better there.
+
+## 10. Room to breathe
 
 Parts of a panel 16px apart; a title and the line under it closer (−6px). Each side's answer a column of its own side
 by side on wide screens (16px × 24px gaps), a 4px edge in its side's color, its rows 6px apart.

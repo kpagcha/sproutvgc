@@ -451,7 +451,8 @@ const listIndex = (key: string) => Number(key.slice(1))
 const setList = (next: readonly ListEntry[]) => replace({ list: listQuery(next) })
 
 // Its nature or points set, one at its sets is at that build instead; its modifiers set, it stays at them.
-function setBuild(key: string, b: Partial<SpeedBuild>) {
+/** A build changed; read backwards, with what's worked out then (`w`), set in the same change. */
+function setBuild(key: string, b: Partial<SpeedBuild>, w?: Unknowns) {
   const e = entryOf(key)
   if (!e) return
   if (mode.value === 'order')
@@ -461,6 +462,7 @@ function setBuild(key: string, b: Partial<SpeedBuild>) {
       ...(b.toggles && sharedToggles(key as Slot, b.toggles)),
       ...buildQuery({ ...e.build, ...b }, key),
       ...(('effect' in b || 'points' in b) && { [`${key}sets`]: undefined }),
+      ...(w && workQuery(key as Side, w)),
     })
 }
 /** A build from the solver's answer used: set, so no longer worked out. */
@@ -860,7 +862,7 @@ const { start: startSolverTour } = useTour(
         stage: stage(true),
       },
       {
-        el: ['#compare-b .work-out', '.duel'],
+        el: ['#compare-b [data-part="points"]', '.duel'],
         title: 'tour.speedSolver.workTitle',
         text: 'tour.speedSolver.work',
         side: 'bottom',
@@ -1075,7 +1077,7 @@ function resetAll() {
               @work="(w: Unknowns) => setWork(side.s, w)"
               @confirm="confirmSide(side.s)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
-              @build="(b: Partial<SpeedBuild>) => setBuild(side.s, b)"
+              @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
               @clear="clear(side.s)"
             />
           </section>
@@ -1257,7 +1259,7 @@ function resetAll() {
             :no-head="!!side.id"
             @work="(w: Unknowns) => setWork(side.s, w)"
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
-            @build="(b: Partial<SpeedBuild>) => setBuild(side.s, b)"
+            @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
             @clear="clear(side.s)"
           />
         </section>
@@ -1376,7 +1378,7 @@ function resetAll() {
               @sets="(on: boolean) => setSets(side.s, on)"
               @confirm="confirmSide(side.s)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
-              @build="(b: Partial<SpeedBuild>) => setBuild(side.s, b)"
+              @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
               @clear="clear(side.s)"
             />
           </section>
