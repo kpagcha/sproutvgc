@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { ArrowUpRight, Check, ChevronsDown, ChevronsUp, Equal, Info, Pencil, Play, X } from '@lucide/vue'
-import { createReusableTemplate } from '@vueuse/core'
+import { createReusableTemplate, useResizeObserver } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
@@ -171,27 +171,30 @@ watch(
 )
 /** The order said on its step; the one already said tapped again unsays it (its step staying open). */
 const chooseFirst = (s: Side) => emit('first', s)
-// A step folding and opening: what it shows changes at once, and each step whose height changes slides from its old
-// height to its new one (measured before and after the change), one smooth move. None with reduced motion.
-const stepsEl = useTemplateRef<HTMLElement>('stepsEl')
+/** A step's tab on the bar tapped: its choices opened under it, or, open and set, folded again. */
+function toggleStep(s: Step) {
+  if (!reached(s)) return
+  openStep.value = openStep.value === s && (s !== 'order' || (ready.value && !!props.first)) ? null : s
+}
+// A step opening and folding: what shows changes at once, and the part under the bar slides from its old height to its
+// new one (measured before and after the change), one smooth move. None with reduced motion.
+const dropEl = useTemplateRef<HTMLElement>('dropEl')
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
 watch(
   openStep,
   async () => {
-    const items = [...(stepsEl.value?.children ?? [])] as HTMLElement[]
-    if (!items.length || reduceMotion.matches) return
-    const before = items.map((el) => el.offsetHeight)
+    const el = dropEl.value
+    if (!el || reduceMotion.matches) return
+    const from = el.offsetHeight
     await nextTick()
-    items.forEach((el, i) => {
-      const to = el.offsetHeight
-      if (!el.isConnected || to === before[i]) return
-      el.style.overflow = 'hidden'
-      const a = el.animate([{ height: `${before[i]}px` }, { height: `${to}px` }], {
-        duration: 260,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-      })
-      a.onfinish = a.oncancel = () => (el.style.overflow = '')
+    const to = el.offsetHeight
+    if (!el.isConnected || to === from) return
+    el.style.overflow = 'hidden'
+    const a = el.animate([{ height: `${from}px` }, { height: `${to}px` }], {
+      duration: 260,
+      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
     })
+    a.onfinish = a.oncancel = () => (el.style.overflow = '')
   },
   { flush: 'pre' },
 )
@@ -221,16 +224,32 @@ function goalParts(g: SpeedGoal | 'custom') {
     return parts.length && id ? [{ s, id, parts }] : []
   })
 }
-const [DefineGoalParts, GoalParts] = createReusableTemplate<{ g: SpeedGoal | 'custom' }>()
+const [DefineGoalParts, GoalParts] = createReusableTemplate<{ g: SpeedGoal | 'custom'; compact?: boolean }>()
 /** The goal picked, or Custom. */
 const currentGoal = computed<SpeedGoal | 'custom'>(() =>
   customPicked.value || !shownGoal.value ? 'custom' : shownGoal.value,
 )
-/** Whose a goal is, for its color picked: the side it works out of, Custom (either) in ink. */
-function goalTone(g: SpeedGoal | 'custom') {
-  if (g === 'custom') return 'ink'
-  return SPEED_GOALS[g].a.nature || SPEED_GOALS[g].a.points ? 'a' : 'b'
+// The bar on one line while its three steps fit, else stacked: measured as it's drawn and as its panel changes width,
+// by what the steps take on one line (each tab's own width and the lines between them) against its width.
+const barEl = useTemplateRef<HTMLElement>('barEl')
+const stacked = ref(false)
+/** The line between two steps, and its margins, as the styles draw it. */
+const LINK = 48
+function measure() {
+  const bar = barEl.value
+  if (!bar) return
+  // Measured as the one line lays them out (stacked, the tabs take the whole width), then put back as it was.
+  const was = bar.classList.contains('stacked')
+  bar.classList.remove('stacked')
+  const tabs = [...bar.querySelectorAll<HTMLElement>('.step-tab')]
+  const need = tabs.reduce((n, el) => n + el.scrollWidth, 0) + LINK * (tabs.length - 1)
+  const css = getComputedStyle(bar)
+  const room = bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
+  if (was) bar.classList.add('stacked')
+  stacked.value = need > room
 }
+useResizeObserver(barEl, measure)
+watch([() => props.first, currentGoal, () => sideA.value.work, () => sideB.value.work, ready], () => nextTick(measure))
 function pickGoal(g: SpeedGoal | 'custom') {
   customPicked.value = g === 'custom'
   openStep.value = null
@@ -343,12 +362,15 @@ const chanceText = computed(() => {
 </script>
 
 <template>
-  <!-- What a goal works out, as the bands' dashed chips: each side's icon and a chip per part. -->
-  <DefineGoalParts v-slot="{ g }">
+  <!-- What a goal works out, as the bands' dashed chips: each side's icon and a chip per part; `compact` (the steps'
+       bar), a side's two parts one chip, "? Both". -->
+  <DefineGoalParts v-slot="{ g, compact }">
     <span class="goal-parts" aria-hidden="true">
       <template v-for="p in goalParts(g)" :key="p.s"
         ><span class="goal-side"
-          ><PokemonIcon :id="p.id" :scale="0.75" /><span v-for="k in p.parts" :key="k" class="q-chip"
+          ><PokemonIcon :id="p.id" :scale="0.75" /><span v-if="compact && p.parts.length > 1" class="q-chip"
+            ><span class="q">?</span>{{ t('reverse.goal.both') }}</span
+          ><span v-for="k in p.parts" v-else :key="k" class="q-chip"
             ><span class="q">?</span>{{ t(`reverse.goal.${k}`) }}</span
           ></span
         ></template
@@ -364,7 +386,7 @@ const chanceText = computed(() => {
       :aria-label="t(`reverse.fit.${fit}`)"
     />
   </DefineFitMark>
-  <section ref="root" class="panel reverse" :aria-label="t('reverse.title')">
+  <section ref="root" class="panel banded grey reverse" :aria-label="t('reverse.title')">
     <ResultBar
       name="speedSolver"
       :target="root"
@@ -405,335 +427,435 @@ const chanceText = computed(() => {
         <span v-else-if="chanceText" class="cut muted">{{ chanceText }}</span>
       </template>
     </ResultBar>
-    <!-- The three steps on a rail, a numbered dot each: the order, what to work out, what fits. Only the one being set
-         open; one set folds to a line saying it (a tap opening it again), one not reached yet dimmed. -->
-    <ol ref="stepsEl" class="steps">
+    <!-- The three steps as a bar across the panel's band, a numbered dot each joined by a line: the order, what to
+         work out, what fits. A step set says what it settled, a tap opening its choices under the bar (and again
+         folding them); one not reached yet faint. Under it, the step open, then the answer: the panel is the answer,
+         its setup its header. -->
+    <ol ref="barEl" class="band steps" :class="{ stacked }">
       <li class="step step-order" :class="stepClass('order')">
-        <span class="dot" aria-hidden="true">1</span>
         <button
-          v-if="folded('order')"
           type="button"
-          class="step-summary"
-          :aria-label="t('reverse.step.edit', { step: t('reverse.question') })"
-          @click="openStep = 'order'"
+          class="step-tab"
+          :aria-expanded="openStep === 'order'"
+          :aria-label="folded('order') ? t('reverse.step.edit', { step: t('reverse.question') }) : undefined"
+          @click="toggleStep('order')"
         >
-          <Play class="summary-play" :size="10" aria-hidden="true" /><PokemonIcon :id="sideOf(props.first!).id!" /><span
-            class="summary-text"
-            >{{ t('compare.first', { name: sideOf(props.first!).name ?? '' }) }}</span
-          ><Pencil class="summary-edit" :size="14" aria-hidden="true" />
+          <span class="dot" aria-hidden="true">1</span>
+          <span class="tab-body">
+            <template v-if="props.first && ready"
+              ><Play class="summary-play" :size="10" aria-hidden="true" /><PokemonIcon
+                :id="sideOf(props.first).id!"
+                class="tab-icon"
+              /><span class="tab-text">{{
+                t('compare.first', { name: sideOf(props.first).name ?? '' })
+              }}</span></template
+            >
+            <span v-else class="tab-text">{{ t('reverse.question') }}</span>
+          </span>
+          <Pencil v-if="folded('order')" class="tab-edit" :size="14" aria-hidden="true" />
         </button>
-        <div v-else class="step-body">
-          <h2 class="step-title">{{ t('reverse.question') }}</h2>
-          <div class="step-panel">
-            <p class="muted small">{{ t(ready ? 'reverse.intro' : 'reverse.introEmpty') }}</p>
-            <!-- The order: which of the two moves first. -->
-            <div v-if="ready" class="choices" role="group" :aria-label="t('reverse.question')">
-              <button
-                v-for="side in props.sides"
-                :key="side.s"
-                type="button"
-                class="btn choice"
-                :class="[side.s === 'a' ? 'yours' : 'opponent', { on: props.first === side.s }]"
-                :aria-pressed="props.first === side.s"
-                @click="chooseFirst(side.s)"
-              >
-                <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon :id="side.id!" /><span
-                  class="choice-name"
-                  >{{ side.name }}</span
-                >
-              </button>
-            </div>
-          </div>
-        </div>
       </li>
       <li class="step step-goal" :class="stepClass('goal')">
-        <span class="dot" aria-hidden="true">2</span>
         <button
-          v-if="folded('goal')"
           type="button"
-          class="step-summary"
-          :aria-label="t('reverse.step.edit', { step: t('reverse.goal.label') })"
-          @click="openStep = 'goal'"
+          class="step-tab"
+          :disabled="!reached('goal')"
+          :aria-expanded="openStep === 'goal'"
+          :aria-label="folded('goal') ? t('reverse.step.edit', { step: t('reverse.goal.label') }) : undefined"
+          @click="toggleStep('goal')"
         >
-          <span class="summary-text">{{ t(`reverse.goal.${currentGoal}`) }}</span
-          ><GoalParts :g="currentGoal" /><Pencil class="summary-edit" :size="14" aria-hidden="true" />
+          <span class="dot" aria-hidden="true">2</span>
+          <span class="tab-body">
+            <template v-if="reached('goal')"
+              ><span class="tab-text">{{ t(`reverse.goal.${currentGoal}`) }}</span
+              ><GoalParts :g="currentGoal" :compact="true"
+            /></template>
+            <span v-else class="tab-text">{{ t('reverse.goal.label') }}</span>
+          </span>
+          <Pencil v-if="folded('goal')" class="tab-edit" :size="14" aria-hidden="true" />
         </button>
-        <div v-else class="step-body">
-          <h2 :id="goalId" class="step-title">{{ t('reverse.goal.label') }}</h2>
-          <!-- What to work out, a card each. -->
-          <div v-if="reached('goal')" class="step-panel goal" role="radiogroup" :aria-labelledby="goalId">
-            <div class="goal-cards">
-              <label
-                v-for="g in [...SPEED_GOAL_OPTIONS, 'custom' as const]"
-                :key="g"
-                class="goal-card"
-                :class="[`tone-${goalTone(g)}`, { on: goalOn(g) }]"
-              >
-                <input :checked="goalOn(g)" type="radio" :name="goalId" :value="g" class="radio" @click="pickGoal(g)" />
-                <span class="goal-head"
-                  ><Play class="goal-play" :size="10" aria-hidden="true" /><span class="goal-title">{{
-                    t(`reverse.goal.${g}`)
-                  }}</span></span
-                >
-                <!-- What it works out, as the bands' dashed chips: each side's icon and a chip per part. -->
-                <GoalParts :g />
-              </label>
-            </div>
-          </div>
-        </div>
       </li>
       <li class="step step-fits" :class="stepClass('fits')">
-        <span class="dot" aria-hidden="true">3</span>
-        <div class="step-body">
-          <h2 class="step-title">
-            {{ t('reverse.fitsTitle')
-            }}<button
-              v-if="reached('fits')"
-              v-tip="t('reverse.how')"
-              type="button"
-              class="how"
-              :aria-label="t('calc.reverse.howLabel')"
-            >
-              <Info :size="14" aria-hidden="true" />
-            </button>
-          </h2>
-          <template v-if="reached('fits') && result">
-            <!-- The answer: what each one could have. -->
-            <div class="step-panel answer">
-              <p class="muted small">{{ asksText }}</p>
-              <p v-if="!result.possible" class="warn" role="status">{{ impossibleText }}</p>
-              <template v-else>
-                <!-- Nothing worked out: the order as it stands, the two's Speeds. -->
-                <p v-if="settledText" class="settled" role="status">{{ settledText }}</p>
-                <!-- What each one could have, at each nature effect where its nature is worked out. -->
-                <ul v-if="lines.length" class="lines" role="status">
-                  <li v-for="l in lines" :key="l.s" class="line" :class="l.s === 'a' ? 'yours' : 'opponent'">
-                    <!-- Its Speed where the order puts it, the headline; its points after it, its nature given. -->
-                    <p class="line-head">
-                      <span class="who"><PokemonIcon :id="l.id" />{{ sideOf(l.s).name }}</span>
-                      <span class="verdict"
-                        >{{ l.speed }}<template v-if="l.points"> · {{ l.points }}</template></span
-                      >
-                      <span v-if="l.tie" class="muted small">{{ l.tie }}</span>
-                      <span v-if="!l.known" class="muted small">{{ t('reverse.noSets') }}</span>
-                    </p>
-                    <!-- Its nature worked out: what that Speed takes at each, a row each. -->
-                    <dl v-if="l.natures.length" class="natures">
-                      <div v-for="n in l.natures" :key="n.effect" class="nature" :class="{ out: n.out }">
-                        <dt>
-                          <component :is="EFFECT_ICONS[n.effect]" v-if="EFFECT_ICONS[n.effect]" :size="14" />{{
-                            t(`speed.effect.${n.effect}`)
-                          }}
-                        </dt>
-                        <dd>{{ n.text }}</dd>
-                      </div>
-                    </dl>
-                  </li>
-                </ul>
-                <p v-if="chanceLine" class="muted small">{{ chanceLine }}</p>
-              </template>
-            </div>
-            <!-- Their common builds, one's against the other's, under the answer. -->
-            <div v-if="listSide || grid" class="step-panel">
-              <!-- One side's builds alone (the other's set): a row each, whether it fits against the other's one; a build tapped, used. -->
-              <div v-if="listSide" class="table-wrap">
-                <table class="builds">
-                  <thead>
-                    <tr>
-                      <th scope="col" :class="listSide === 'a' ? 'yours' : 'opponent'">
-                        <span class="col-head"
-                          ><PokemonIcon :id="sideOf(listSide).id!" />{{ buildsHead(listSide) }}</span
-                        >
-                      </th>
-                      <th scope="col" class="muted">
-                        <span v-tip="t('reverse.againstTip')" class="col-head against"
-                          ><span class="against-word">{{ t('reverse.against') }}</span
-                          ><PokemonIcon :id="otherOf(listSide).id!" />{{ otherSpeed }}</span
-                        >
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="cb in listBuilds" :key="cb.build.i">
-                      <th scope="row">
-                        <button
-                          v-tip="useTip(listSide)"
-                          type="button"
-                          class="b-build use-link"
-                          @click="use(listSide, cb.build)"
-                        >
-                          <component
-                            :is="effectIcon(listSide, cb.build.effect)"
-                            v-if="effectIcon(listSide, cb.build.effect)"
-                            :size="14"
-                          />{{ buildLabel(cb.build) }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
-                        </button>
-                        <span v-if="cb.build.share" v-tip="t('reverse.shareTip')" class="muted share">{{
-                          percent(cb.build.share)
-                        }}</span>
-                      </th>
-                      <td class="cell" :class="cb.fit">
-                        <FitMark :fit="cb.fit" />
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <!-- Both worked out: yours' builds down, the opponent's across, each pair fitting, a tie or ruled out. -->
-              <div v-else-if="grid" class="table-wrap">
-                <table class="builds">
-                  <thead>
-                    <tr>
-                      <th scope="col" rowspan="2" class="corner yours">
-                        <span class="col-head"><PokemonIcon :id="sideA.id!" />{{ buildsHead('a') }}</span>
-                      </th>
-                      <th scope="colgroup" :colspan="result!.commonB.length" class="opponent group">
-                        <span class="col-head"><PokemonIcon :id="sideB.id!" />{{ buildsHead('b') }}</span>
-                      </th>
-                    </tr>
-                    <tr>
-                      <th v-for="cb in result!.commonB" :key="cb.i" scope="col" class="pick">
-                        <button v-tip="useTip('b')" type="button" class="b-build use-link" @click="use('b', cb)">
-                          <component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
-                            buildLabel(cb)
-                          }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
-                        </button>
-                        <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="muted share">{{
-                          percent(cb.share)
-                        }}</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="ca in result!.commonA" :key="ca.i">
-                      <th scope="row">
-                        <button v-tip="useTip('a')" type="button" class="b-build use-link" @click="use('a', ca)">
-                          <component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
-                            buildLabel(ca)
-                          }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
-                        </button>
-                        <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{
-                          percent(ca.share)
-                        }}</span>
-                      </th>
-                      <td v-for="cb in result!.commonB" :key="cb.i" class="cell" :class="result!.grid[ca.i]![cb.i]">
-                        <FitMark :fit="result!.grid[ca.i]![cb.i]!" />
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </template>
-        </div>
+        <span class="step-tab">
+          <span class="dot" aria-hidden="true">3</span
+          ><span class="tab-body"
+            ><span class="tab-text">{{ t('reverse.fitsTitle') }}</span></span
+          ><button
+            v-if="reached('fits')"
+            v-tip="t('reverse.how')"
+            type="button"
+            class="how"
+            :aria-label="t('calc.reverse.howLabel')"
+          >
+            <Info :size="14" aria-hidden="true" />
+          </button>
+        </span>
       </li>
     </ol>
+    <!-- The step open, under the bar, its height sliding as it opens and folds. -->
+    <div ref="dropEl" class="drop">
+      <div v-if="openStep === 'order'" class="step-panel step-drop">
+        <h2 class="drop-title">{{ t('reverse.question') }}</h2>
+        <p class="muted small">{{ t(ready ? 'reverse.intro' : 'reverse.introEmpty') }}</p>
+        <!-- The order: which of the two moves first. -->
+        <div v-if="ready" class="choices" role="group" :aria-label="t('reverse.question')">
+          <button
+            v-for="side in props.sides"
+            :key="side.s"
+            type="button"
+            class="btn choice"
+            :class="[side.s === 'a' ? 'yours' : 'opponent', { on: props.first === side.s }]"
+            :aria-pressed="props.first === side.s"
+            @click="chooseFirst(side.s)"
+          >
+            <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon :id="side.id!" /><span
+              class="choice-name"
+              >{{ side.name }}</span
+            >
+          </button>
+        </div>
+      </div>
+      <div v-else-if="openStep === 'goal' && reached('goal')" class="step-panel step-drop">
+        <h2 :id="goalId" class="drop-title">{{ t('reverse.goal.label') }}</h2>
+        <!-- What to work out, a card each. -->
+        <div v-if="reached('goal')" class="goal" role="radiogroup" :aria-labelledby="goalId">
+          <div class="goal-cards">
+            <label
+              v-for="g in [...SPEED_GOAL_OPTIONS, 'custom' as const]"
+              :key="g"
+              class="goal-card"
+              :class="{ on: goalOn(g) }"
+            >
+              <input :checked="goalOn(g)" type="radio" :name="goalId" :value="g" class="radio" @click="pickGoal(g)" />
+              <span class="goal-head"
+                ><Play class="goal-play" :size="10" aria-hidden="true" /><span class="goal-title">{{
+                  t(`reverse.goal.${g}`)
+                }}</span></span
+              >
+              <!-- What it works out, as the bands' dashed chips: each side's icon and a chip per part. -->
+              <GoalParts :g />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- The answer: what each one could have, their common builds one's against the other's, and the two on one Speed
+         axis. -->
+    <template v-if="reached('fits') && result">
+      <!-- The answer: what each one could have. -->
+      <div class="step-panel answer">
+        <p class="muted small">{{ asksText }}</p>
+        <p v-if="!result.possible" class="warn" role="status">{{ impossibleText }}</p>
+        <template v-else>
+          <!-- Nothing worked out: the order as it stands, the two's Speeds. -->
+          <p v-if="settledText" class="settled" role="status">{{ settledText }}</p>
+          <!-- What each one could have, at each nature effect where its nature is worked out. -->
+          <ul v-if="lines.length" class="lines" role="status">
+            <li v-for="l in lines" :key="l.s" class="line" :class="l.s === 'a' ? 'yours' : 'opponent'">
+              <!-- Its Speed where the order puts it, the headline; its points after it, its nature given. -->
+              <p class="line-head">
+                <span class="who"><PokemonIcon :id="l.id" />{{ sideOf(l.s).name }}</span>
+                <span class="verdict"
+                  >{{ l.speed }}<template v-if="l.points"> · {{ l.points }}</template></span
+                >
+                <span v-if="l.tie" class="muted small">{{ l.tie }}</span>
+                <span v-if="!l.known" class="muted small">{{ t('reverse.noSets') }}</span>
+              </p>
+              <!-- Its nature worked out: what that Speed takes at each, a row each. -->
+              <dl v-if="l.natures.length" class="natures">
+                <div v-for="n in l.natures" :key="n.effect" class="nature" :class="{ out: n.out }">
+                  <dt>
+                    <component :is="EFFECT_ICONS[n.effect]" v-if="EFFECT_ICONS[n.effect]" :size="14" />{{
+                      t(`speed.effect.${n.effect}`)
+                    }}
+                  </dt>
+                  <dd>{{ n.text }}</dd>
+                </div>
+              </dl>
+            </li>
+          </ul>
+          <p v-if="chanceLine" class="muted small">{{ chanceLine }}</p>
+        </template>
+      </div>
+      <!-- Their common builds, one's against the other's, under the answer. -->
+      <div v-if="listSide || grid" class="step-panel">
+        <!-- One side's builds alone (the other's set): a row each, whether it fits against the other's one; a build tapped, used. -->
+        <div v-if="listSide" class="table-wrap">
+          <table class="builds">
+            <thead>
+              <tr>
+                <th scope="col" :class="listSide === 'a' ? 'yours' : 'opponent'">
+                  <span class="col-head"><PokemonIcon :id="sideOf(listSide).id!" />{{ buildsHead(listSide) }}</span>
+                </th>
+                <th scope="col" class="muted">
+                  <span v-tip="t('reverse.againstTip')" class="col-head against"
+                    ><span class="against-word">{{ t('reverse.against') }}</span
+                    ><PokemonIcon :id="otherOf(listSide).id!" />{{ otherSpeed }}</span
+                  >
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="cb in listBuilds" :key="cb.build.i">
+                <th scope="row">
+                  <button
+                    v-tip="useTip(listSide)"
+                    type="button"
+                    class="b-build use-link"
+                    @click="use(listSide, cb.build)"
+                  >
+                    <component
+                      :is="effectIcon(listSide, cb.build.effect)"
+                      v-if="effectIcon(listSide, cb.build.effect)"
+                      :size="14"
+                    />{{ buildLabel(cb.build) }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
+                  </button>
+                  <span v-if="cb.build.share" v-tip="t('reverse.shareTip')" class="muted share">{{
+                    percent(cb.build.share)
+                  }}</span>
+                </th>
+                <td class="cell" :class="cb.fit">
+                  <FitMark :fit="cb.fit" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Both worked out: yours' builds down, the opponent's across, each pair fitting, a tie or ruled out. -->
+        <div v-else-if="grid" class="table-wrap">
+          <table class="builds">
+            <thead>
+              <tr>
+                <th scope="col" rowspan="2" class="corner yours">
+                  <span class="col-head"><PokemonIcon :id="sideA.id!" />{{ buildsHead('a') }}</span>
+                </th>
+                <th scope="colgroup" :colspan="result!.commonB.length" class="opponent group">
+                  <span class="col-head"><PokemonIcon :id="sideB.id!" />{{ buildsHead('b') }}</span>
+                </th>
+              </tr>
+              <tr>
+                <th v-for="cb in result!.commonB" :key="cb.i" scope="col" class="pick">
+                  <button v-tip="useTip('b')" type="button" class="b-build use-link" @click="use('b', cb)">
+                    <component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
+                      buildLabel(cb)
+                    }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
+                  </button>
+                  <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(cb.share) }}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="ca in result!.commonA" :key="ca.i">
+                <th scope="row">
+                  <button v-tip="useTip('a')" type="button" class="b-build use-link" @click="use('a', ca)">
+                    <component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
+                      buildLabel(ca)
+                    }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
+                  </button>
+                  <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(ca.share) }}</span>
+                </th>
+                <td v-for="cb in result!.commonB" :key="cb.i" class="cell" :class="result!.grid[ca.i]![cb.i]">
+                  <FitMark :fit="result!.grid[ca.i]![cb.i]!" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- The two on one Speed axis: each one's whole range, what's set of it leaves and where the order puts it. -->
+      <div class="track-part">
+        <SpeedTrack :rows="trackRows" />
+      </div>
+    </template>
   </section>
-  <!-- Under the solver's panel, once there's an answer: the two on one Speed axis, a panel of its own. -->
-  <template v-if="reached('fits') && result">
-    <!-- The two on one Speed axis: each one's whole range, what's set of it leaves and where the order puts it. -->
-    <section class="panel extra">
-      <SpeedTrack :rows="trackRows" />
-    </section>
-  </template>
 </template>
 
 <style scoped>
 .small {
   font-size: 0.875em;
 }
-/* Its other panels, under it, apart as the page's are. */
-.extra {
-  margin-top: 12px;
-}
-/* The steps on a rail: a numbered square dot each down the left, joined by a line, solid past a step set and dashed
-   on to one not reached. Each step's title level with its dot, its content under it, all in the solver's panel. */
-.steps {
-  margin: 0;
-  padding: 0;
+/* The steps as a bar across the panel's band (its grey one): a numbered square dot each, joined by a line, solid to a
+   step reached and dashed to one not; each a tab saying what it settled, a tap opening its choices under the bar. */
+:root:root .reverse > .steps.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 0;
+  padding-block: 8px;
   list-style: none;
 }
 .step {
-  --dot: 30px;
-  position: relative;
-  display: grid;
-  grid-template-columns: var(--dot) minmax(0, 1fr);
-  column-gap: 14px;
-  padding-bottom: 20px;
+  --dot: 26px;
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
-.step:last-child {
-  padding-bottom: 0;
-}
-.step:not(:last-child)::before {
+.step + .step::before {
   content: '';
-  position: absolute;
-  top: var(--dot);
-  bottom: 0;
-  left: calc(var(--dot) / 2 - 1px);
-  border-left: 2px solid var(--ink);
+  flex: none;
+  width: 28px;
+  margin: 0 10px;
+  border-top: 2px solid var(--ink);
 }
-/* The last step's line, once reached, runs on down beside its answer, ending in a small square: the answer hangs off
-   the rail as the steps before it do. */
-.step:last-child.open::before {
-  content: '';
-  position: absolute;
-  top: var(--dot);
-  bottom: 4px;
-  left: calc(var(--dot) / 2 - 1px);
-  border-left: 2px solid var(--ink);
+.step.ahead::before {
+  border-top-style: dashed;
+  border-top-color: color-mix(in srgb, var(--text) 30%, transparent);
 }
-.step:last-child.open::after {
-  content: '';
-  position: absolute;
-  bottom: 0;
-  left: calc(var(--dot) / 2 - 4px);
-  width: 8px;
-  height: 8px;
-  background: var(--ink);
+.step-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  background: none;
+  border: 0;
 }
-.step:has(+ .step.ahead)::before {
-  border-left: 2px dashed var(--border);
+button.step-tab {
+  cursor: pointer;
+}
+button.step-tab:disabled {
+  cursor: default;
+}
+button.step-tab:not(:disabled):hover .tab-text {
+  text-decoration: underline;
+}
+button.step-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* What a step says, between its dot and its pencil. */
+.tab-body {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tab-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tab-icon {
+  margin: -6px -4px;
+}
+.tab-edit {
+  flex: none;
+  color: var(--muted);
+}
+.step-tab :deep(.goal-parts) {
+  font-weight: normal;
 }
 .dot {
   display: grid;
+  flex: none;
   place-items: center;
   width: var(--dot);
   height: var(--dot);
+  font-size: 0.875em;
   font-weight: bold;
   font-variant-numeric: tabular-nums;
   background: var(--panel);
   border: 2px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: var(--hard-xs);
 }
-/* Set: filled in ink. Being set (or read, the last): outlined in ink, as the rest. Not reached: faint. No colors of
-   their own: the numbers say where you are, not whose. */
-.step.done > .dot {
+/* Set: filled in ink. Being set, or read (the last): outlined in ink. Not reached: faint. No colors of their own: the
+   numbers say where you are, not whose. */
+.step.done .dot {
   color: var(--panel);
   background: var(--text);
 }
-.step.ahead > .dot {
+.step.ahead .dot {
   color: var(--muted);
-  border-color: var(--border);
+  border-color: color-mix(in srgb, var(--text) 30%, transparent);
   box-shadow: none;
 }
-.step-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
+.step.ahead .tab-text {
+  color: var(--muted);
+  font-weight: normal;
 }
-.step-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+/* On phones the steps one under another, joined by short lines down from dot to dot, their text wrapping rather than
+   cut short. */
+/* Stacked, when the three don't fit on one line (measured, `stacked`; phones' always): one under another, joined by
+   short lines down from dot to dot. */
+:root:root .reverse > .steps.band.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.stacked .step {
+  position: relative;
+}
+.stacked .step + .step {
+  margin-top: 10px;
+}
+/* The line runs from under each dot down to the next one, however tall the step is. */
+.stacked .step + .step::before {
+  display: none;
+}
+.stacked .step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: var(--dot);
+  bottom: -10px;
+  left: calc(var(--dot) / 2 - 1px);
+  border-left: 2px solid var(--ink);
+}
+.stacked .step:has(+ .step.ahead)::after {
+  border-left-style: dashed;
+  border-left-color: color-mix(in srgb, var(--text) 30%, transparent);
+}
+/* Stacked, each step two columns: its dot, then what it says, wrapping within its column, never under the dot; its
+   pencil pinned at the end of its first line, so every step's is in the same place; a goal's chips on a line of their
+   own under its name. */
+.stacked .step-tab {
+  display: grid;
+  grid-template-columns: var(--dot) minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 8px;
+  width: 100%;
+}
+.stacked .dot,
+.stacked .tab-edit,
+.stacked .how {
+  align-self: start;
+}
+.stacked .tab-edit {
+  margin-top: calc((var(--dot) - 14px) / 2);
+}
+.stacked .tab-body {
+  flex-wrap: wrap;
+  row-gap: 4px;
   min-height: var(--dot);
-  margin: 0;
+}
+.stacked .tab-body > :deep(.goal-parts) {
+  flex-basis: 100%;
+}
+/* Its text wrapping in place beside its icon, rather than dropping under it whole. */
+.stacked .tab-text {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: normal;
+}
+.summary-play {
+  flex: none;
+  color: var(--text);
+  fill: currentColor;
+}
+/* The step open, under the bar, and the answer under it: the panel's own content. */
+.drop:not(:empty) {
+  margin-bottom: 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+}
+.drop-title {
+  margin: 0 0 -6px;
   font-size: 1.125em;
 }
-.step.ahead .step-title {
-  color: var(--muted);
-}
-/* A step's content, straight on the solver's panel under its title. */
 .step-panel {
   display: flex;
   flex-direction: column;
@@ -742,48 +864,9 @@ const chanceText = computed(() => {
 .step-panel > p {
   margin: 0;
 }
-/* A step set, its line: what it settled, level with its dot, a tap opening it again; a pencil at its end. */
-.step-summary {
-  justify-self: start;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-self: flex-start;
-  gap: 4px 8px;
-  min-height: var(--dot);
-  padding: 0 6px 0 0;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.step-summary :deep(.sheet-icon) {
-  margin-block: -6px;
-}
-.summary-play {
-  flex: none;
-  color: var(--text);
-  fill: currentColor;
-}
-.summary-text {
-  font-size: 1.0625em;
-  font-weight: bold;
-}
-.summary-edit {
-  flex: none;
-  color: var(--muted);
-}
-.step-summary:hover .summary-text {
-  text-decoration: underline;
-}
-.step-summary:hover .summary-edit {
-  color: var(--text);
-}
-.step-summary:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.reverse > .step-panel + .step-panel,
+.track-part {
+  margin-top: 20px;
 }
 /* The order, two large buttons side by side, the one said filled in its side's color with a play mark before it (its
    room kept on the other, so they line up). */
@@ -806,13 +889,28 @@ const chanceText = computed(() => {
 :root:root .choices > .choice.opponent:not(.on):hover {
   border-color: var(--opponent);
 }
+/* Its play mark: there on the one picked; on another hovered, sliding in faintly from the left, saying a tap picks it. */
 .play {
   flex: none;
   fill: currentColor;
-  visibility: hidden;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity 0.18s ease-out,
+    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .choice.on .play {
-  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+.choice:not(.on):hover .play {
+  opacity: 0.45;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .play {
+    transition: none;
+  }
 }
 .choice-name {
   min-width: 0;
@@ -843,7 +941,6 @@ const chanceText = computed(() => {
   border: 1px solid var(--border);
 }
 .goal-card {
-  --tone: var(--opponent);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -858,20 +955,11 @@ const chanceText = computed(() => {
 .goal-card + .goal-card {
   border-left: 1px solid var(--border);
 }
-.goal-card.tone-a {
-  --tone: var(--accent);
-}
-.goal-card.tone-ink {
-  --tone: var(--ink);
-}
 .goal-card:hover {
   background: color-mix(in srgb, var(--text) 6%, var(--panel-alt));
 }
+/* The one picked: a wash of the text's color, outlined in it; no side colors. */
 .goal-card.on {
-  background: color-mix(in srgb, var(--tone) 16%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--tone);
-}
-.goal-card.tone-ink.on {
   background: color-mix(in srgb, var(--text) 10%, var(--panel));
   box-shadow: inset 0 0 0 2px var(--text);
 }
@@ -889,11 +977,8 @@ const chanceText = computed(() => {
 .goal-play {
   display: none;
   flex: none;
-  color: var(--tone);
-  fill: currentColor;
-}
-.goal-card.tone-ink .goal-play {
   color: var(--text);
+  fill: currentColor;
 }
 .goal-card.on .goal-play {
   display: block;

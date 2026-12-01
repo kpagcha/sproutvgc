@@ -449,6 +449,7 @@ const naturesOf = (e: NatureEffect) =>
 }
 .chip.quiet.on {
   text-decoration: none;
+  background: var(--text);
 }
 .share {
   color: var(--muted);

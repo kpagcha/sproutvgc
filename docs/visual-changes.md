@@ -67,8 +67,8 @@ and dimmed, not red: only what fits has a color.
 
 Its heading a question, on its own row, as the answer's ("What do you want to work out?"). The options cells of one
 outlined bar, slim; each its name, then on a row under it what it does in the page's own pieces (the Pokémon's icon and
-the bands' dashed chips, "? Nature" "? Pts", a space after the "?"). The one picked tinted and outlined (2px, inset) in
-the color of whose it is, a small play mark (10px) before its name; one that's either side's (Custom) in ink. Two by two
+the bands' dashed chips, "? Nature" "? Pts", a space after the "?"). The one picked washed and outlined (2px, inset) in
+the text's color, no side colors, a small play mark (10px) before its name. Two by two
 on phones.
 
 - **Done:** speed solver's goals.

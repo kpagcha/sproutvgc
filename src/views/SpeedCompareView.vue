@@ -876,7 +876,7 @@ const { start: startSolverTour } = useTour(
         stage: stage(true, 'b'),
       },
       {
-        el: ['.reverse .step-goal', '.reverse'],
+        el: ['.reverse .goal', '.reverse .step-goal'],
         title: 'tour.speedSolver.goalTitle',
         text: 'tour.speedSolver.goal',
         side: 'top',
@@ -896,7 +896,7 @@ const { start: startSolverTour } = useTour(
       },
       // Yours worked out instead, said rather than walked through: the same answer, read the same way.
       {
-        el: ['.reverse .step-goal', '.reverse'],
+        el: ['.reverse .goal', '.reverse .step-goal'],
         title: 'tour.speedSolver.yoursTitle',
         text: 'tour.speedSolver.yours',
         side: 'top',

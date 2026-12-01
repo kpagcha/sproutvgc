@@ -2151,6 +2151,7 @@ export const messages = {
   'reverse.goal.nature': 'Nature',
   'reverse.goal.points': 'Pts',
   'reverse.goal.nothing': 'Nothing',
+  'reverse.goal.both': 'Both',
   'reverse.fitsTitle': 'What fits',
   'reverse.how':
     "Works out the Speed points and natures that give this order. The chances count every build the meta runs, the popular ones more; what you've set yourself is taken as is.",
