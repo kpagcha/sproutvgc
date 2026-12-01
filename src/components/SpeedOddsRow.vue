@@ -133,12 +133,21 @@ const v = computed(() => {
     }
   }
 
+  // The reach's ends said under them, its slowest at its start and its fastest at its end; not where the Speed said
+  // under its mark is the same (it says it already).
+  const shown = label?.speed
+  const ends = {
+    min: r.reach.min === shown ? null : { speed: r.reach.min, left: at(r.reach.min) },
+    max: r.reach.max === shown ? null : { speed: r.reach.max, left: at(r.reach.max) },
+  }
+
   const name = [r.species, r.forme].filter(Boolean).join(' ')
   return {
     hidden: r.noSets
       ? t('speed.oddsNoSets', { name, list: ALONG.map((b) => `${benchLabel(b)} ${r.bench[b]}`).join(', ') })
       : drawn.map((b) => `${b.speed} ${percent(b.share)}`).join(', '),
     reach: between(r.reach.min, r.reach.max),
+    ends,
     spanStyle,
     marks,
     benches,
@@ -197,6 +206,12 @@ const v = computed(() => {
     <span class="track">
       <span class="visually-hidden">{{ v.hidden }}</span>
       <span class="reach" :style="v.reach" aria-hidden="true"></span>
+      <span v-if="v.ends.min" class="end lo num" :style="{ left: v.ends.min.left }" aria-hidden="true">{{
+        v.ends.min.speed
+      }}</span>
+      <span v-if="v.ends.max" class="end hi num" :style="{ left: v.ends.max.left }" aria-hidden="true">{{
+        v.ends.max.speed
+      }}</span>
       <template v-if="!row.noSets">
         <span class="span" :style="v.spanStyle" aria-hidden="true"></span>
         <span
@@ -559,10 +574,25 @@ const v = computed(() => {
 .mark.own-mine {
   background: var(--accent);
 }
-/* A Speed under its mark (the most common, sorting by another), in its mark's color. */
+/* What it could reach, its two ends under them, quiet: the slowest from its start on, the fastest up to its end. */
+.end {
+  position: absolute;
+  top: calc(var(--bar-y) + 2px);
+  font-size: 0.7em;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: var(--muted);
+  pointer-events: none;
+}
+.end.hi {
+  translate: -100% 0;
+}
+/* A Speed under its mark (the most common, sorting by another), in its mark's color, over the reach's ends where they
+   meet. */
 .value {
   position: absolute;
   z-index: 1;
+  background: var(--panel);
   top: calc(var(--bar-y) + 2px);
   translate: -50% 0;
   padding: 0 2px;

@@ -1377,22 +1377,31 @@ const compareTarget = computed(() => {
   )
 })
 // Picking one finds it too, the find showing as its "Only" switch says; a row per Pokémon, letting it go lets the find
-// go too, the two being one there. Another of its chips picked takes the place of the one it had.
+// go too, the two being one there, but while only those found show (it'd leave the ladder). Another of its chips picked takes the place of the one it had.
 /** Measured against, or no longer if it already was (unless `keep`). */
 function pickVersus(e: Entry, keep = false) {
   const k = chipKey(e)
   const on = vsKeys.value.includes(k)
   if (keep && on) return
   if (on) return closeVersus(e)
+  if (letGo.value.has(e.id)) letGo.value = new Set([...letGo.value].filter((id) => id !== e.id))
   const ids = (isFound(e.id) ? foundIds.value : [...foundIds.value, e.id]).slice(-MAX_FOUND)
   const vs = [...vsKeys.value.filter((x) => chipId(x) !== e.id), k].filter((x) => ids.includes(chipId(x)))
   void router.replace({ query: { ...query.value, vs: vsQuery(vs), ...findQuery(ids) } })
 }
 // A row per Pokémon, those found with none measured against (found before yours was set, or a row per build) are
 // measured against, as finding them there does.
-watch([perMon, mine, foundIds, vsKeys, entries], () => {
+// While only those found show, tapping one lets go of its comparison alone, it staying found: those let go so aren't
+// measured against again until found again, or the ladder shows the rest too.
+const letGo = shallowRef<ReadonlySet<PokemonId>>(new Set())
+watch([onlyFound, foundIds], () => {
+  if (!onlyFound.value) letGo.value = new Set()
+  else if ([...letGo.value].some((id) => !foundIds.value.includes(id)))
+    letGo.value = new Set([...letGo.value].filter((id) => foundIds.value.includes(id)))
+})
+watch([perMon, mine, foundIds, vsKeys, entries, letGo], () => {
   if (!perMon.value || mine.value === null) return
-  const missing = opponentIds.value.filter((id) => !vsKeys.value.some((k) => chipId(k) === id))
+  const missing = opponentIds.value.filter((id) => !letGo.value.has(id) && !vsKeys.value.some((k) => chipId(k) === id))
   const add = missing.flatMap((id) => {
     const e = topEntry(id)
     return e ? [chipKey(e)] : []
@@ -1406,9 +1415,10 @@ const { open: versusOpen, toggle: toggleVersus } = useOpenState('sproutvgc.speed
 const versusOn = (id: PokemonId) => versus.value.filter((v) => v.e.id === id)
 const versusCompare = (e: Entry) => compareLink([{ id: e.id, build: chipBuild(e), sets: perMon.value }])
 const [DefineVersusLine, VersusLineOf] = createReusableTemplate<{ id: PokemonId }>()
-/** Measured against no longer: a row per Pokémon, not found either. */
+/** Measured against no longer: a row per Pokémon, not found either, unless only those found show (where it'd vanish). */
 function closeVersus(e: Entry) {
-  if (perMon.value) return removeFound(e.id)
+  if (perMon.value && !onlyFound.value) return removeFound(e.id)
+  if (perMon.value) letGo.value = new Set([...letGo.value, e.id])
   set('vs', vsQuery(vsKeys.value.filter((k) => k !== chipKey(e))))
 }
 /** The ladder's rows of a Pokémon matching `sel`: by their key, or with every Pokémon at the benchmarks, holding it. */
