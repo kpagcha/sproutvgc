@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
-import { Check, ChevronsDown, ChevronsUp, Info, X } from '@lucide/vue'
+import { ArrowUpRight, Check, ChevronsDown, ChevronsUp, Info, X } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
@@ -389,7 +389,7 @@ const chanceText = computed(() => {
                       :is="effectIcon(listSide, cb.build.effect)"
                       v-if="effectIcon(listSide, cb.build.effect)"
                       :size="14"
-                    />{{ buildLabel(cb.build) }}
+                    />{{ buildLabel(cb.build) }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
                   </button>
                   <span v-if="cb.build.share" v-tip="t('reverse.shareTip')" class="muted share">{{
                     percent(cb.build.share)
@@ -421,11 +421,11 @@ const chanceText = computed(() => {
                 </th>
               </tr>
               <tr>
-                <th v-for="cb in result!.commonB" :key="cb.i" scope="col">
+                <th v-for="cb in result!.commonB" :key="cb.i" scope="col" class="pick">
                   <button v-tip="useTip('b')" type="button" class="b-build use-link" @click="use('b', cb)">
                     <component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
                       buildLabel(cb)
-                    }}
+                    }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
                   </button>
                   <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(cb.share) }}</span>
                 </th>
@@ -437,7 +437,7 @@ const chanceText = computed(() => {
                   <button v-tip="useTip('a')" type="button" class="b-build use-link" @click="use('a', ca)">
                     <component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
                       buildLabel(ca)
-                    }}
+                    }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
                   </button>
                   <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(ca.share) }}</span>
                 </th>
@@ -719,23 +719,46 @@ const chanceText = computed(() => {
   white-space: nowrap;
   text-align: left;
 }
-/* A build, the way to use it: white as the rest, underlined faintly, fully on hover. */
+/* A build, the way to use it: plain white text and a faint arrow after it; its whole cell the target (the button
+   stretched over it), tinted on hover. */
 .use-link {
   padding: 0;
   color: var(--text);
   font: inherit;
   font-weight: bold;
   text-align: left;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
-  text-underline-offset: 3px;
   background: none;
   border: 0;
   cursor: pointer;
 }
-.use-link:hover,
+.use-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.builds th:has(> .use-link):hover,
+.builds th:has(> .use-link:focus-visible) {
+  background: color-mix(in srgb, var(--text) 6%, var(--panel));
+}
 .use-link:focus-visible {
-  text-decoration-color: var(--text);
+  outline: none;
+}
+.builds th.pick {
+  position: relative;
+}
+/* Its share over the stretched button, so its tooltip still shows. */
+.builds th:has(> .use-link) .share {
+  position: relative;
+}
+.use-hint {
+  margin-left: 4px;
+  color: var(--muted);
+  opacity: 0.6;
+}
+.builds th:has(> .use-link):hover .use-hint,
+.use-link:focus-visible .use-hint {
+  color: var(--text);
+  opacity: 1;
 }
 .b-build {
   display: flex;

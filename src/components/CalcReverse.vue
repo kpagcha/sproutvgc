@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, shallowRef, watch, type Directive } from 'vue'
 import { watchDebounced } from '@vueuse/core'
-import { Check, Info, X } from '@lucide/vue'
+import { ArrowUpRight, Check, Info, X } from '@lucide/vue'
 import { item, pokemon, type ItemId } from '@/data/dex'
 import { percent, type MetaData } from '@/data/meta'
 import { STATS } from '@/data/pokemon'
@@ -588,7 +588,11 @@ function use(r: ReverseRow) {
                 <tr v-for="(r, ri) in result.rows" :key="ri">
                   <th scope="row">
                     <button v-tip="t('calc.reverse.useTip')" type="button" class="use-link" @click="use(r)">
-                      <SpreadText class="spread" :parts="spreadOf(r, result.stats)" />
+                      <SpreadText class="spread" :parts="spreadOf(r, result.stats)" /><ArrowUpRight
+                        class="use-hint"
+                        :size="14"
+                        aria-hidden="true"
+                      />
                     </button>
                     <!-- Its share, and the way to set the opponent to it. -->
                     <span class="row-foot">
@@ -685,23 +689,45 @@ function use(r: ReverseRow) {
 .how:focus-visible {
   color: var(--text);
 }
-/* A spread, the way to use it: white as the rest, underlined faintly, fully on hover. */
+/* A spread, the way to use it: plain white text and a faint arrow after it; its whole cell the target (the button
+   stretched over it, the cell being sticky and so placed), tinted on hover. */
 .use-link {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   padding: 0;
   color: var(--text);
   font: inherit;
   text-align: left;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
-  text-underline-offset: 3px;
   background: none;
   border: 0;
   cursor: pointer;
 }
-.use-link:hover,
+.use-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.builds th:has(> .use-link):hover,
+.builds th:has(> .use-link:focus-visible) {
+  background: color-mix(in srgb, var(--text) 6%, var(--panel));
+}
 .use-link:focus-visible {
-  text-decoration-color: var(--text);
+  outline: none;
+}
+/* Its share over the stretched button, so its tooltip still shows. */
+.builds th:has(> .use-link) .row-foot > * {
+  position: relative;
+}
+.use-hint {
+  flex: none;
+  color: var(--muted);
+  opacity: 0.6;
+}
+.builds th:has(> .use-link):hover .use-hint,
+.use-link:focus-visible .use-hint {
+  color: var(--text);
+  opacity: 1;
 }
 .use {
   min-height: 0;
