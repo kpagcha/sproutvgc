@@ -13,6 +13,7 @@ import {
   reverse,
   SPEED_GOAL_OPTIONS,
   speedGoalOf,
+  SPEED_GOALS,
   type SpeedGoal,
   type PointsRange,
   type SpeedRange,
@@ -166,6 +167,20 @@ watch(shownGoal, (g) => {
 })
 const goalOn = (g: SpeedGoal | 'custom') =>
   g === 'custom' ? customPicked.value || !shownGoal.value : !customPicked.value && shownGoal.value === g
+/** What a goal works out of each side, as the parts its chips name (Custom: what's worked out now). */
+function goalParts(g: SpeedGoal | 'custom') {
+  const w = g === 'custom' ? { a: sideA.value.work, b: sideB.value.work } : SPEED_GOALS[g]
+  return (['a', 'b'] as const).flatMap((s) => {
+    const parts = [w[s].nature && 'nature', w[s].points && 'points'].filter((x): x is 'nature' | 'points' => !!x)
+    const id = sideOf(s).id
+    return parts.length && id ? [{ s, id, parts }] : []
+  })
+}
+/** Whose a goal is, for its color picked: the side it works out of, Custom (either) in ink. */
+function goalTone(g: SpeedGoal | 'custom') {
+  if (g === 'custom') return 'ink'
+  return SPEED_GOALS[g].a.nature || SPEED_GOALS[g].a.points ? 'a' : 'b'
+}
 function pickGoal(g: SpeedGoal | 'custom') {
   customPicked.value = g === 'custom'
   if (g !== 'custom') emit('goal', g)
@@ -348,16 +363,30 @@ const chanceText = computed(() => {
       </div>
       <!-- What to work out, a card each, as the damage solver's. -->
       <div class="goal" role="radiogroup" :aria-labelledby="goalId">
-        <span :id="goalId" class="muted small">{{ t('calc.goal.label') }}</span>
+        <h3 :id="goalId" class="answer-title">{{ t('reverse.goal.label') }}</h3>
         <div class="goal-cards">
           <label
             v-for="g in [...SPEED_GOAL_OPTIONS, 'custom' as const]"
             :key="g"
             class="goal-card"
-            :class="{ on: goalOn(g) }"
+            :class="[`tone-${goalTone(g)}`, { on: goalOn(g) }]"
           >
             <input :checked="goalOn(g)" type="radio" :name="goalId" :value="g" class="radio" @change="pickGoal(g)" />
-            <span class="goal-title">{{ t(`reverse.goal.${g}`) }}</span>
+            <span class="goal-head"
+              ><Play class="goal-play" :size="10" aria-hidden="true" /><span class="goal-title">{{
+                t(`reverse.goal.${g}`)
+              }}</span></span
+            >
+            <!-- What it works out, as the bands' dashed chips: each side's icon and a chip per part. -->
+            <span class="goal-parts" aria-hidden="true">
+              <template v-for="p in goalParts(g)" :key="p.s"
+                ><span class="goal-side"
+                  ><PokemonIcon :id="p.id" :scale="0.75" /><span v-for="k in p.parts" :key="k" class="q-chip"
+                    ><span class="q">?</span>{{ t(`reverse.goal.${k}`) }}</span
+                  ></span
+                ></template
+              ><span v-if="!goalParts(g).length" class="muted">{{ t('reverse.goal.nothing') }}</span>
+            </span>
           </label>
         </div>
       </div>
@@ -556,36 +585,99 @@ const chanceText = computed(() => {
   color: var(--opponent-text);
   background: var(--opponent);
 }
-/* The goals, as the damage solver's: a soft card each, the one picked lit. */
+/* The goals: a setting rather than a second big choice, one joined bar under its question, as What fits'. Each
+   cell its name and what it works out as the bands' dashed chips; the one picked tinted and outlined in the color of
+   whose it is (Custom, either, in ink), a play mark before it as the order's. */
 .goal {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 14px;
 }
 .goal-cards {
   display: grid;
+  flex: 1;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  border: 1px solid var(--border);
 }
 .goal-card {
+  --tone: var(--opponent);
   position: relative;
   display: flex;
-  padding: 8px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: 0.9375em;
   background: var(--panel-alt);
-  border: 1px solid var(--border);
   cursor: pointer;
 }
+.goal-card + .goal-card {
+  border-left: 1px solid var(--border);
+}
+.goal-card.tone-a {
+  --tone: var(--accent);
+}
+.goal-card.tone-ink {
+  --tone: var(--ink);
+}
 .goal-card:hover {
-  border-color: var(--accent);
+  background: color-mix(in srgb, var(--text) 6%, var(--panel-alt));
 }
 .goal-card.on {
-  background: var(--sel);
-  border-color: var(--accent);
-  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--tone) 16%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--tone);
+}
+.goal-card.tone-ink.on {
+  background: color-mix(in srgb, var(--text) 10%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--text);
 }
 .goal-card:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+  z-index: 1;
+}
+/* Two rows always: its name, then what it works out. */
+.goal-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.goal-play {
+  display: none;
+  flex: none;
+  color: var(--tone);
+  fill: currentColor;
+}
+.goal-card.tone-ink .goal-play {
+  color: var(--text);
+}
+.goal-card.on .goal-play {
+  display: block;
+}
+.goal-parts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 0.8125em;
+}
+.goal-side {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.goal-side :deep(.sheet-icon) {
+  margin-block: -6px;
+}
+/* Worked out, as the bands' chips: dashed, a question mark before it. */
+.q-chip {
+  display: inline-flex;
+  gap: 3px;
+  padding: 0 5px;
+  line-height: 18px;
+  white-space: nowrap;
+  border: 1px dashed currentColor;
 }
 .radio {
   position: absolute;
@@ -877,6 +969,15 @@ const chanceText = computed(() => {
 @media (max-width: 720px) {
   .goal-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .goal-card + .goal-card {
+    border-left: 0;
+  }
+  .goal-card:nth-child(even) {
+    border-left: 1px solid var(--border);
+  }
+  .goal-card:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
   }
   .against-word {
     display: none;
