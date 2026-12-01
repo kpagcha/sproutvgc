@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
-import { ArrowUpRight, Check, ChevronsDown, ChevronsUp, Info, X } from '@lucide/vue'
+import { ArrowUpRight, Check, ChevronsDown, ChevronsUp, Equal, Info, Play, X } from '@lucide/vue'
+import { createReusableTemplate } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
-import type { SpeedBuild } from '@/lib/speedBuild'
+import { buildSpeed, type SpeedBuild } from '@/lib/speedBuild'
 import type { SpeedBuildShare } from '@/lib/speed'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { NATURE_EFFECTS } from '@/lib/speed'
@@ -15,11 +16,13 @@ import {
   type SpeedGoal,
   type PointsRange,
   type SpeedRange,
+  type Fit,
   type TableBuild,
   type Unknowns,
 } from '@/lib/speedReverse'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
+import SpeedTrack, { type TrackRow } from '@/components/SpeedTrack.vue'
 
 // The comparison read backwards ("Who moves first"): the two picked with their modifiers and what's given of them, and
 // which of them moves first, seen or wanted; what's worked out of them (their points, their natures, or both) could
@@ -115,10 +118,37 @@ const lines = computed(() => {
     ]
   })
 })
+/**
+ * The two on the speed track: each one's whole range at its modifiers whatever's worked out, the Speeds what's set of
+ * it leaves, and where the order puts it (none when it can't be).
+ */
+const trackRows = computed<TrackRow[]>(() => {
+  const r = result.value
+  if (!r) return []
+  return (['a', 'b'] as const).map((s) => {
+    const { id, build, name } = sideOf(s)
+    const cands = (s === 'a' ? r.candA : r.candB).map((c) => c.speed)
+    const fit = s === 'a' ? r.speedA : r.speedB
+    return {
+      s,
+      id: id!,
+      name: name ?? '',
+      whole: [
+        buildSpeed(id!, { ...build, effect: 'down', points: 0 }),
+        buildSpeed(id!, { ...build, effect: 'up', points: MAX_POINTS }),
+      ] as const,
+      span: [Math.min(...cands), Math.max(...cands)] as const,
+      fit: fit ? ([fit.from, fit.to] as const) : null,
+    }
+  })
+})
 /** The nature effects as icons, up and down, neutral none, as the Speed editor's common builds have them; only where
  * its nature is worked out. */
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
 const effectIcon = (s: Side, e: NatureEffect) => (sideOf(s).work.nature ? EFFECT_ICONS[e] : undefined)
+/** How a pair goes with the order, as a mark alone (fits, a tie, ruled out), its word read out and on hover. */
+const [DefineFitMark, FitMark] = createReusableTemplate<{ fit: Fit }>()
+const FIT_ICONS = { fits: Check, tie: Equal, no: X }
 const buildLabel = (b: TableBuild) => t('reverse.build', { n: b.points, speed: b.speed })
 
 // Its answer in short at the bottom of the screen while it's below (`ResultBar`), once both are picked: the order to
@@ -247,6 +277,15 @@ const chanceText = computed(() => {
 </script>
 
 <template>
+  <DefineFitMark v-slot="{ fit }">
+    <component
+      :is="FIT_ICONS[fit]"
+      v-tip="t(`reverse.fit.${fit}`)"
+      :size="16"
+      role="img"
+      :aria-label="t(`reverse.fit.${fit}`)"
+    />
+  </DefineFitMark>
   <section ref="root" class="panel reverse" :aria-label="t('reverse.title')">
     <ResultBar
       name="speedSolver"
@@ -302,7 +341,9 @@ const chanceText = computed(() => {
           :aria-pressed="props.first === side.s"
           @click="emit('first', side.s)"
         >
-          <PokemonIcon :id="side.id!" />{{ side.name }}
+          <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon :id="side.id!" /><span class="choice-name">{{
+            side.name
+          }}</span>
         </button>
       </div>
       <!-- What to work out, a card each, as the damage solver's. -->
@@ -396,13 +437,7 @@ const chanceText = computed(() => {
                   }}</span>
                 </th>
                 <td class="cell" :class="cb.fit">
-                  <span class="fit"
-                    ><Check v-if="cb.fit === 'fits'" :size="16" aria-hidden="true" /><X
-                      v-else-if="cb.fit === 'no'"
-                      :size="16"
-                      aria-hidden="true"
-                    /><span :class="{ 'fit-word': cb.fit !== 'tie' }">{{ t(`reverse.fit.${cb.fit}`) }}</span></span
-                  >
+                  <FitMark :fit="cb.fit" />
                 </td>
               </tr>
             </tbody>
@@ -442,9 +477,7 @@ const chanceText = computed(() => {
                   <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(ca.share) }}</span>
                 </th>
                 <td v-for="cb in result!.commonB" :key="cb.i" class="cell" :class="result!.grid[ca.i]![cb.i]">
-                  <Check v-if="result!.grid[ca.i]![cb.i] === 'fits'" :size="16" :aria-label="t('reverse.fit.fits')" />
-                  <span v-else-if="result!.grid[ca.i]![cb.i] === 'tie'">{{ t('reverse.fit.tie') }}</span>
-                  <X v-else :size="16" :aria-label="t('reverse.fit.no')" />
+                  <FitMark :fit="result!.grid[ca.i]![cb.i]!" />
                 </td>
               </tr>
             </tbody>
@@ -453,31 +486,67 @@ const chanceText = computed(() => {
       </div>
     </template>
   </section>
+  <!-- A panel of its own under it, the two on one Speed axis: each one's whole range, what's set of it leaves and where
+       the order puts it. -->
+  <section v-if="ready && props.first && result" class="panel track-panel">
+    <SpeedTrack :rows="trackRows" />
+  </section>
 </template>
 
 <style scoped>
 .small {
   font-size: 0.875em;
 }
+/* The speed track's panel, under the solver's, apart as the sides' panels are from it. */
+.track-panel {
+  margin-top: 12px;
+}
 .reverse {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 16px;
 }
 .reverse > p {
   margin: 0;
 }
 .heading {
-  margin: 0;
+  margin: 0 0 -6px;
   font-size: 1.125em;
 }
+/* The order, two large buttons side by side, the one said filled in its side's color with a play mark before it (its
+   room kept on the other, so they line up). */
 .choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
-.choice {
-  gap: 6px;
+.choices > .choice {
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  min-height: 52px;
+  padding: 8px 14px;
+  font-size: 1.0625em;
+}
+:root:root .choices > .choice:not(.on):hover {
+  border-color: var(--accent);
+}
+:root:root .choices > .choice.opponent:not(.on):hover {
+  border-color: var(--opponent);
+}
+.play {
+  flex: none;
+  fill: currentColor;
+  visibility: hidden;
+}
+.choice.on .play {
+  visibility: visible;
+}
+.choice-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .choice.on.yours {
   color: var(--accent-text);
@@ -491,7 +560,7 @@ const chanceText = computed(() => {
 .goal {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .goal-cards {
   display: grid;
@@ -530,18 +599,19 @@ const chanceText = computed(() => {
 .answer {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-top: 12px;
+  gap: 14px;
+  padding-top: 18px;
   border-top: 1px solid var(--border);
 }
 .answer > p {
   margin: 0;
 }
+/* Its title and the line under it closer together than the rest, as the question's. */
 .answer-title {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 0;
+  margin: 0 0 -6px;
   font-size: 1em;
 }
 .how {
@@ -570,12 +640,6 @@ const chanceText = computed(() => {
 }
 .builds thead th.opponent:not(.group) {
   border-top: 3px solid var(--opponent);
-}
-.fit {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
 }
 .against {
   font-weight: normal;
@@ -628,7 +692,7 @@ const chanceText = computed(() => {
 .lines {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -636,8 +700,8 @@ const chanceText = computed(() => {
 .line {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-left: 8px;
+  gap: 8px;
+  padding: 2px 0 2px 12px;
   border-left: 4px solid var(--accent);
 }
 .line.opponent {
@@ -663,12 +727,20 @@ const chanceText = computed(() => {
 .natures {
   display: grid;
   grid-template-columns: max-content auto;
-  gap: 2px 16px;
+  gap: 6px 20px;
   margin: 0;
   font-size: 0.875em;
 }
 .nature {
   display: contents;
+}
+/* On wide screens the two side by side, a column each. */
+@media (min-width: 721px) {
+  .lines {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
 }
 .nature dt {
   display: inline-flex;
@@ -796,25 +868,18 @@ const chanceText = computed(() => {
 .cell.tie {
   background: var(--panel-alt);
 }
+/* Ruled out: just muted, no color of its own. */
 .cell.no {
-  color: var(--m05-fg);
-  background: var(--m05-bg);
+  color: var(--muted);
+  opacity: 0.6;
 }
-/* On phones the fit its icon alone (its word read out still), and the other's Speed without its word, so the row
-   keeps to the screen. */
+/* On phones the other's Speed without its word, so the row keeps to the screen. */
 @media (max-width: 720px) {
   .goal-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .against-word {
     display: none;
-  }
-  .fit-word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
   }
   .builds .group .col-head,
   .builds .corner .col-head {
