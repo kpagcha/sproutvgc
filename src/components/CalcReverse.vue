@@ -587,7 +587,9 @@ function use(r: ReverseRow) {
               <tbody>
                 <tr v-for="(r, ri) in result.rows" :key="ri">
                   <th scope="row">
-                    <SpreadText class="spread" :parts="spreadOf(r, result.stats)" />
+                    <button v-tip="t('calc.reverse.useTip')" type="button" class="use-link" @click="use(r)">
+                      <SpreadText class="spread" :parts="spreadOf(r, result.stats)" />
+                    </button>
                     <!-- Its share, and the way to set the opponent to it. -->
                     <span class="row-foot">
                       <span v-if="r.share" v-tip="t('calc.reverse.shareTip')" class="muted">{{
@@ -595,9 +597,6 @@ function use(r: ReverseRow) {
                       }}</span>
                       <span v-else-if="r.nearest" class="muted">{{ t('calc.reverse.nearest') }}</span>
                       <span v-else class="muted">{{ t('calc.reverse.ownSet') }}</span>
-                      <button v-tip="t('calc.reverse.useTip')" type="button" class="btn small use" @click="use(r)">
-                        {{ t('calc.reverse.use') }}
-                      </button>
                     </span>
                   </th>
                   <td
@@ -685,6 +684,24 @@ function use(r: ReverseRow) {
 .how:hover,
 .how:focus-visible {
   color: var(--text);
+}
+/* A spread, the way to use it: white as the rest, underlined faintly, fully on hover. */
+.use-link {
+  display: block;
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.use-link:hover,
+.use-link:focus-visible {
+  text-decoration-color: var(--text);
 }
 .use {
   min-height: 0;

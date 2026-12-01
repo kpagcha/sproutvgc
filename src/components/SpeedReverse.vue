@@ -360,7 +360,7 @@ const chanceText = computed(() => {
           </ul>
           <p v-if="chanceLine" class="muted small">{{ chanceLine }}</p>
         </template>
-        <!-- One side's builds alone (the other's set): a row each, whether it fits against the other's one, and Use. -->
+        <!-- One side's builds alone (the other's set): a row each, whether it fits against the other's one; a build tapped, used. -->
         <div v-if="listSide" class="table-wrap">
           <table class="builds">
             <thead>
@@ -379,19 +379,21 @@ const chanceText = computed(() => {
             <tbody>
               <tr v-for="cb in listBuilds" :key="cb.build.i">
                 <th scope="row">
-                  <span class="b-build"
-                    ><component
+                  <button
+                    v-tip="useTip(listSide)"
+                    type="button"
+                    class="b-build use-link"
+                    @click="use(listSide, cb.build)"
+                  >
+                    <component
                       :is="effectIcon(listSide, cb.build.effect)"
                       v-if="effectIcon(listSide, cb.build.effect)"
                       :size="14"
-                    />{{ buildLabel(cb.build) }}</span
-                  >
+                    />{{ buildLabel(cb.build) }}
+                  </button>
                   <span v-if="cb.build.share" v-tip="t('reverse.shareTip')" class="muted share">{{
                     percent(cb.build.share)
                   }}</span>
-                  <button v-tip="useTip(listSide)" type="button" class="btn small use" @click="use(listSide, cb.build)">
-                    {{ t('calc.reverse.use') }}
-                  </button>
                 </th>
                 <td class="cell" :class="cb.fit">
                   <span class="fit"
@@ -420,30 +422,24 @@ const chanceText = computed(() => {
               </tr>
               <tr>
                 <th v-for="cb in result!.commonB" :key="cb.i" scope="col">
-                  <span class="b-build"
-                    ><component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
+                  <button v-tip="useTip('b')" type="button" class="b-build use-link" @click="use('b', cb)">
+                    <component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
                       buildLabel(cb)
-                    }}</span
-                  >
-                  <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(cb.share) }}</span>
-                  <button v-tip="useTip('b')" type="button" class="btn small use" @click="use('b', cb)">
-                    {{ t('calc.reverse.use') }}
+                    }}
                   </button>
+                  <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(cb.share) }}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="ca in result!.commonA" :key="ca.i">
                 <th scope="row">
-                  <span class="b-build"
-                    ><component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
+                  <button v-tip="useTip('a')" type="button" class="b-build use-link" @click="use('a', ca)">
+                    <component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
                       buildLabel(ca)
-                    }}</span
-                  >
-                  <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(ca.share) }}</span>
-                  <button v-tip="useTip('a')" type="button" class="btn small use" @click="use('a', ca)">
-                    {{ t('calc.reverse.use') }}
+                    }}
                   </button>
+                  <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(ca.share) }}</span>
                 </th>
                 <td v-for="cb in result!.commonB" :key="cb.i" class="cell" :class="result!.grid[ca.i]![cb.i]">
                   <Check v-if="result!.grid[ca.i]![cb.i] === 'fits'" :size="16" :aria-label="t('reverse.fit.fits')" />
@@ -584,10 +580,6 @@ const chanceText = computed(() => {
 .against {
   font-weight: normal;
 }
-.builds .use {
-  display: flex;
-  margin-top: 4px;
-}
 /* The answer in short, on the band at the screen's bottom: each one's a chip in its side's color. */
 .bar-line {
   display: inline-flex;
@@ -726,6 +718,24 @@ const chanceText = computed(() => {
   font-weight: normal;
   white-space: nowrap;
   text-align: left;
+}
+/* A build, the way to use it: white as the rest, underlined faintly, fully on hover. */
+.use-link {
+  padding: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: bold;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--text) 35%, transparent);
+  text-underline-offset: 3px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.use-link:hover,
+.use-link:focus-visible {
+  text-decoration-color: var(--text);
 }
 .b-build {
   display: flex;
