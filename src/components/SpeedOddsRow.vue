@@ -581,7 +581,7 @@ const v = computed(() => {
   font-size: 0.7em;
   line-height: 1.3;
   white-space: nowrap;
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 55%, var(--panel));
   pointer-events: none;
 }
 .end.hi {
