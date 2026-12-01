@@ -868,18 +868,18 @@ const { start: startSolverTour } = useTour(
         side: 'bottom',
       },
       {
-        el: ['.reverse .goal', '.reverse'],
-        title: 'tour.speedSolver.goalTitle',
-        text: 'tour.speedSolver.goal',
-        side: 'top',
-      },
-      {
-        el: ['.reverse .choices', '.reverse'],
+        el: ['.reverse .step-order', '.reverse'],
         title: 'tour.speedSolver.firstTitle',
         text: 'tour.speedSolver.first',
         params,
         side: 'top',
         stage: stage(true, 'b'),
+      },
+      {
+        el: ['.reverse .step-goal', '.reverse'],
+        title: 'tour.speedSolver.goalTitle',
+        text: 'tour.speedSolver.goal',
+        side: 'top',
       },
       {
         el: ['.reverse .lines', '.reverse'],
@@ -889,14 +889,14 @@ const { start: startSolverTour } = useTour(
         side: 'top',
       },
       {
-        el: ['.reverse .table-wrap', '.reverse'],
+        el: ['.table-wrap', '.reverse'],
         title: 'tour.speedSolver.tableTitle',
         text: 'tour.speedSolver.table',
         side: 'top',
       },
       // Yours worked out instead, said rather than walked through: the same answer, read the same way.
       {
-        el: ['.reverse .goal', '.reverse'],
+        el: ['.reverse .step-goal', '.reverse'],
         title: 'tour.speedSolver.yoursTitle',
         text: 'tour.speedSolver.yours',
         side: 'top',

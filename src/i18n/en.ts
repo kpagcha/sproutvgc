@@ -1928,9 +1928,9 @@ export const messages = {
   'tour.speedSolver.workTitle': "Mark what you don't know",
   'tour.speedSolver.work':
     "<p>Mark what you don't know about a Pokémon with <strong>? Work out</strong> by its Nature or Speed points. The solver finds those for you. By default, it finds the opponent's points.</p>",
-  'tour.speedSolver.goalTitle': 'Or choose a goal',
+  'tour.speedSolver.goalTitle': 'Choose what to work out',
   'tour.speedSolver.goal':
-    "<p>Choose what to work out in one go: the opponent's Speed points, its whole build, or what yours needs. <strong>Custom</strong> is whatever the toggles are set to.</p>",
+    "<p>Then choose what to work out: the opponent's Speed points, its whole build, or what yours needs. <strong>Custom</strong> is whatever each <strong>? Work out</strong> is set to.</p>",
   'tour.speedSolver.firstTitle': 'Choose who moved first',
   'tour.speedSolver.first': '<p>Choose which one moved first. Here, {b} moved before your {a}.</p>',
   'tour.speedSolver.linesTitle': 'Read the result',
@@ -2146,6 +2146,7 @@ export const messages = {
   'reverse.goal.build': "Opponent's build",
   'reverse.goal.need': 'What yours needs',
   'reverse.goal.custom': 'Custom',
+  'reverse.step.edit': 'Change: {step}',
   'reverse.goal.label': 'What do you want to work out?',
   'reverse.goal.nature': 'Nature',
   'reverse.goal.points': 'Pts',
