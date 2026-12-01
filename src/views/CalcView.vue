@@ -1768,7 +1768,6 @@ function face(f: Fighter) {
             :alone="against"
             :hide="hidden[k]"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
-            @work="k === 'b' ? (work = $event) : (workYours = $event)"
             @battle-folded="battleFolded[k].value = $event"
             @side-open="sideOpen = $event"
             @battlefield="field = $event"

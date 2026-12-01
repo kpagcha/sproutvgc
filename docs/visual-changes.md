@@ -74,7 +74,16 @@ on phones.
 - **Done:** speed solver's goals.
 - **Could go:** the damage solver's goals (`SolverGoal`).
 
-## 7. Room to breathe
+## 7. Work out as the bands' chips
+
+What of a side is worked out, under its card, as chips drawn as the bands' are: worked out dashed with a question mark
+("? Nature"), set solid, each a tap opening that part's picker step in the drawer (where it's set, or worked out from
+its "Don't know: work it out"), rather than a toggle. The tooltip on "Work out" says what dashed and solid mean.
+
+- **Done:** damage solver (`WorkOutToggles`' `chips`).
+- **Could go:** the speed solver's sides (`SpeedEditor`, which still has toggles).
+
+## 8. Room to breathe
 
 Parts of a panel 16px apart; a title and the line under it closer (−6px). Each side's answer a column of its own side
 by side on wide screens (16px × 24px gaps), a 4px edge in its side's color, its rows 6px apart.

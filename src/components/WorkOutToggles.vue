@@ -6,12 +6,17 @@ import { t } from '@/i18n'
 // The inverse tools' "Work out": what of a side is worked out rather than given, a toggle each (its nature, its points,
 // the opponent's item...), what's on left out of its set and answered. Its label's tooltip says what on and off mean,
 // with an example of the tool's own (`example`). After the toggles, the tool's own (a preset, `slot`). Who moves
-// first's sides and the inverse damage calc's opponent.
+// first's sides and the inverse damage calc's opponent. `chips` (the damage solver's): each part a chip as the bands'
+// have it, what's worked out dashed with a question mark, what's set solid, a tap opening its picker step (`open`),
+// where it's set or worked out, rather than toggling it.
 const props = defineProps<{
   options: readonly { key: K; label: string; on: boolean; disabled?: boolean; tip?: string }[]
   example: string
+  chips?: boolean
 }>()
-const emit = defineEmits<{ toggle: [key: K] }>()
+const emit = defineEmits<{ toggle: [key: K]; open: [key: K] }>()
+const chipTip = (o: (typeof props.options)[number]) =>
+  o.tip ?? (o.on ? t('calc.bands.worked') : t('calc.bands.edit', { part: o.label.toLowerCase() }))
 const tip = useTemplateRef<HTMLElement>('tip')
 </script>
 
@@ -23,15 +28,32 @@ const tip = useTemplateRef<HTMLElement>('tip')
     <div hidden>
       <div ref="tip" class="work-tip">
         <p>
-          <strong>{{ t('reverse.workTip.onLabel') }}</strong> {{ t('reverse.workTip.on') }}
+          <strong>{{ t(props.chips ? 'reverse.workTip.dashedLabel' : 'reverse.workTip.onLabel') }}</strong>
+          {{ t('reverse.workTip.on') }}
         </p>
         <p>
-          <strong>{{ t('reverse.workTip.offLabel') }}</strong> {{ t('reverse.workTip.off') }}
+          <strong>{{ t(props.chips ? 'reverse.workTip.solidLabel' : 'reverse.workTip.offLabel') }}</strong>
+          {{ t('reverse.workTip.off') }}
         </p>
         <p class="work-tip-eg">{{ props.example }}</p>
       </div>
     </div>
-    <div class="toggles">
+    <div v-if="props.chips" class="toggles">
+      <button
+        v-for="o in props.options"
+        :key="o.key"
+        v-tip="chipTip(o)"
+        type="button"
+        class="chip"
+        :class="{ worked: o.on }"
+        :disabled="o.disabled"
+        @click="emit('open', o.key)"
+      >
+        <span v-if="o.on" class="q" aria-hidden="true">?</span>{{ o.label }}
+      </button>
+      <slot />
+    </div>
+    <div v-else class="toggles">
       <button
         v-for="o in props.options"
         :key="o.key"
@@ -97,5 +119,38 @@ const tip = useTemplateRef<HTMLElement>('tip')
 }
 .toggle.on {
   background: var(--sel);
+}
+/* As the bands' chips (`SolverChips`): set solid, worked out dashed with a question mark, on the panel's own colors. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 7px;
+  font: inherit;
+  font-size: 0.8125em;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+}
+.chip:hover:not(:disabled) {
+  background: var(--sel);
+}
+.chip.worked {
+  background: transparent;
+  border: 1px dashed currentColor;
+}
+.chip.worked:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.chip:disabled {
+  color: var(--muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+.q {
+  margin-right: 1px;
 }
 </style>

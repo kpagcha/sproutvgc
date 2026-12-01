@@ -437,9 +437,9 @@ export const messages = {
     'The hits depend on three or more of your stats, too many to try every build. Work out your points from hits that depend on fewer.',
   'calc.reverse.asksNone':
     "Nothing is worked out: this checks whether the opponent's set, as you entered it, fits the hits and the order.",
-  'calc.reverse.workExample': 'Open team sheet? Its nature and item are known: turn them off.',
+  'calc.reverse.workExample': 'Open team sheet? Its nature and item are known: set them.',
   'calc.reverse.workExampleYours':
-    'E.g. Stat points on, with a hit of yours set to KO: the fewest points that knock it out.',
+    'E.g. Stat points worked out, with a hit of yours set to KO: the fewest points that knock it out.',
   'calc.reverse.itemFixed': "Its item can't be another: a Mega Stone or a mask.",
   'resultBar.close': 'Close',
   'calc.bar.addHit': 'Add a hit you saw to work out what fits',
@@ -1882,7 +1882,7 @@ export const messages = {
   'tour.solver.pick': "<p>Pick your Pokémon and the opponent's.</p>",
   'tour.solver.sidesTitle': 'Check their sets',
   'tour.solver.sides':
-    "<p>Each one loads with its most common set. Here, your {a} faces {b}.</p><p>Below each card, use the <strong>Work out</strong> toggles to mark what you don't know about that Pokémon: its nature, item or stat points. The solver finds those for you, so the card stops showing them.</p>",
+    "<p>Each one loads with its most common set. Here, your {a} faces {b}.</p><p>Below each card, the <strong>Work out</strong> chips say what you don't know about that Pokémon: its nature, item or stat points. A dashed one with a question mark is worked out, so the card stops showing it. Tap one to set it, or to work it out instead.</p>",
   'tour.solver.sidesPhone':
     "<p>Each one loads with its most common set. Here, your {a} faces {b}.</p><p>The dashed chips, such as <strong>? Item</strong>, mark what you don't know about that Pokémon. The solver finds those for you. Tap any chip to set it, or to mark it as unknown.</p>",
   'tour.solver.addTitle': 'Add a hit',
@@ -1916,7 +1916,7 @@ export const messages = {
     "<p>For each item, read the fewest stat points that get you the outcome half the time, 9 times in 10, or always, against the opponent's sets in the meta.</p><p>Tap a bar to see its chance, then tap <strong>Use</strong> to apply it.</p>",
   'tour.solver.customTitle': 'Custom',
   'tour.solver.custom':
-    '<p>Pick <em>Custom</em> to choose each part to work out yourself, with the <strong>Work out</strong> toggles or the chips on the bands.</p>',
+    '<p>Pick <em>Custom</em> to choose each part to work out yourself, with the <strong>Work out</strong> chips under each card or on the bands.</p>',
   'tour.speedSolver.introTitle': 'Speed solver',
   'tour.speedSolver.intro':
     "<p>Use the solver to work backwards from who moved first. Enter which one moved first, and it finds the opponent's possible Speed points. Or enter the order you want, and it finds what your Pokémon needs.</p><p>This tour walks you through an example.</p>",
@@ -2120,6 +2120,8 @@ export const messages = {
   'reverse.workTip.onLabel': 'On:',
   'reverse.workTip.on': "you don't know it; the answer says what it could be.",
   'reverse.workTip.offLabel': 'Off:',
+  'reverse.workTip.dashedLabel': 'Dashed, with ?:',
+  'reverse.workTip.solidLabel': 'Solid:',
   'reverse.workTip.off': "you know it; it's taken as set.",
   'reverse.workTip.example': 'E.g. your Speed points on: the points yours needs to move first.',
   'reverse.question': 'Which one moves first?',

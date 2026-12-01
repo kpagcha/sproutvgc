@@ -62,11 +62,11 @@ const props = defineProps<{
   alone?: boolean
   /** What of its set its card leaves out: on the inverse calc, what's worked out of it. */
   hide?: readonly ('points' | 'nature' | 'item')[]
-  /** The inverse calc's: what of its set is worked out, a row of toggles under its card (`WorkOutToggles`). */
+  /** The inverse calc's: what of its set is worked out, a row of chips under its card (`WorkOutToggles`), each opening
+   * its picker step. */
   work?: OpponentUnknowns
 }>()
 const emit = defineEmits<{
-  work: [w: OpponentUnknowns]
   'update:fighter': [f: Fighter]
   field: [f: Field]
   clear: []
@@ -229,7 +229,8 @@ const onSide = computed(() => [
         class="work"
         :options="workOptions"
         :example="t(theirs ? 'calc.reverse.workExample' : 'calc.reverse.workExampleYours')"
-        @toggle="(k: keyof OpponentUnknowns) => emit('work', { ...work!, [k]: !work![k] })"
+        chips
+        @open="(k: keyof OpponentUnknowns) => emit('field', k)"
       />
     </div>
 
