@@ -54,6 +54,7 @@ import SpeedMatchups from '@/components/SpeedMatchups.vue'
 import SpeedReverse from '@/components/SpeedReverse.vue'
 import { SPEED_GOALS, type SpeedGoal } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
+import SpeedPlate from '@/components/SpeedPlate.vue'
 import type { Unknowns } from '@/lib/speedReverse'
 import SpeedShare from '@/components/SpeedShare.vue'
 import SpeedVersus from '@/components/SpeedVersus.vue'
@@ -210,6 +211,14 @@ function spanOf(s: Side): [number, number] | null {
     at(w.nature ? 'up' : b.effect, w.points ? MAX_POINTS : b.points),
   ]
 }
+/** The bands' Speed gauges' one scale: the fastest either could be at its modifiers, rounded up to ten. */
+const plateScale = computed(() => {
+  const tops = SIDES.flatMap((s) => {
+    const id = idOf(s)
+    return id ? [buildSpeed(id, { ...slotBuild(s), effect: 'up', points: MAX_POINTS })] : []
+  })
+  return Math.ceil(Math.max(1, ...tops) / 10) * 10
+})
 const workQuery = (s: Side, w: Unknowns) => {
   const d = defaultWork(s)
   return {
@@ -974,16 +983,14 @@ function resetAll() {
         <Trash2 :size="16" aria-hidden="true" /><span class="clear-label">{{ t('compare.clearList') }}</span>
       </button>
       <button
-        v-else
+        v-else-if="mode !== 'reverse'"
         type="button"
         class="btn inverted clear-all"
-        :aria-label="t(mode === 'reverse' ? 'compare.clearBoth' : 'compare.clearTeams')"
+        :aria-label="t('compare.clearTeams')"
         :disabled="!anyPicked"
         @click="clearTeams"
       >
-        <Trash2 :size="16" aria-hidden="true" /><span class="clear-label">{{
-          t(mode === 'reverse' ? 'compare.clearBoth' : 'compare.clearTeams')
-        }}</span>
+        <Trash2 :size="16" aria-hidden="true" /><span class="clear-label">{{ t('compare.clearTeams') }}</span>
       </button>
     </div>
 
@@ -1216,8 +1223,26 @@ function resetAll() {
           class="panel banded side"
           :class="{ opponent: side.s === 'b' }"
         >
-          <div class="band">
-            <span>{{ side.s === 'a' ? t('speed.yours') : t('compare.opponent') }}</span>
+          <div class="band" :class="{ 'plate-band': side.id }">
+            <!-- Its readout, the way to change or clear its Pokémon: a tap opening its picker. -->
+            <button
+              v-if="side.id"
+              type="button"
+              class="plate-open"
+              :aria-label="`${side.name}. ${t('calc.bands.pokemon')}`"
+              @click="editors[side.s]?.openPicker()"
+            >
+              <SpeedPlate
+                editable
+                :id="side.id"
+                :label="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
+                :speed="side.speed!"
+                :range="spanOf(side.s)"
+                :scale="plateScale"
+                :opponent="side.s === 'b'"
+              />
+            </button>
+            <span v-else>{{ side.s === 'a' ? t('speed.yours') : t('compare.opponent') }}</span>
           </div>
           <SpeedEditor
             :ref="editorRef(side.s)"
@@ -1229,6 +1254,7 @@ function resetAll() {
             :title="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
             :tone="side.s === 'a' ? 'yours' : 'opponent'"
             :work="workOf(side.s)"
+            :no-head="!!side.id"
             @work="(w: Unknowns) => setWork(side.s, w)"
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
             @build="(b: Partial<SpeedBuild>) => setBuild(side.s, b)"
@@ -1638,6 +1664,33 @@ function resetAll() {
 :root:root .side.opponent > .band {
   color: var(--opponent-text);
   background: var(--opponent);
+}
+/* The readout a button, the whole of it: tinted a little on hover. */
+.plate-open {
+  display: flex;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.plate-open:hover :deep(.inner) {
+  background: color-mix(in srgb, var(--text) 6%, var(--panel));
+}
+.plate-open:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* Read backwards, its Pokémon's readout on the band (`SpeedPlate`): the band taller round it, faintly lined across. */
+:root:root .panel.banded > .band.plate-band {
+  padding: 10px var(--panel-pad);
+  background-image: repeating-linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--ink) 14%, transparent) 0 1px,
+    transparent 1px 4px
+  );
 }
 .band > .btn {
   flex: none;

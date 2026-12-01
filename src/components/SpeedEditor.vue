@@ -49,6 +49,9 @@ const props = withDefaults(
     /** Read backwards ("Who moves first"): what of it is worked out, its nature, its points, either or both, toggled on
      * a row of their own; what's worked out has no control, its Speed the range it allows. */
     work?: Unknowns
+    /** Its Pokémon and Speed said elsewhere (the speed solver's band, which opens its picker): no picker field, Clear
+     * nor Speed here, Clear in the picker instead. */
+    noHead?: boolean
   }>(),
   // Unsaid, not `false`: only where it can be at its sets is "Every set" offered (a boolean prop left out is `false`).
   { atSets: undefined },
@@ -195,9 +198,10 @@ const canHover = window.matchMedia('(hover: hover)').matches
       </section>
     </template>
   </DefineBuild>
-  <div ref="root" class="speed-editor">
-    <div class="pick-row">
+  <div ref="root" class="speed-editor" :class="{ bare: props.noHead }">
+    <div class="pick-row" :class="{ bare: props.noHead }">
       <PickField
+        v-if="!props.noHead"
         :id="props.id"
         :placeholder="props.placeholder ?? t('compare.pick')"
         class="picker"
@@ -209,19 +213,22 @@ const canHover = window.matchMedia('(hover: hover)').matches
         :taken="props.taken"
         :anchor
         :speed-title="t(props.work ? 'speedPick.speedWork' : 'speedPick.speed')"
+        :clearable="props.noHead && !!props.id"
+        @clear="emit('clear')"
         @pick="(id: PokemonId) => emit('pick', id)"
         @team="(id: PokemonId, b: SpeedBuild) => emit('pick', id, b)"
       >
         <template #speed><Build /></template>
       </SpeedPickDrawer>
-      <button v-if="props.id" type="button" class="btn inverted pick-clear" @click="emit('clear')">
+      <button v-if="props.id && !props.noHead" type="button" class="btn inverted pick-clear" @click="emit('clear')">
         <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
       </button>
     </div>
     <template v-if="props.id">
       <!-- Its Speed, large, with its stat as built when modifiers change it, and its Speed uninvested (no points, a
            neutral nature: a stat, rather than its base). -->
-      <p v-if="unknown" class="speed">
+      <template v-if="props.noHead" />
+      <p v-else-if="unknown" class="speed">
         <span class="speed-number">{{ span![0] }}–{{ span![1] }}</span>
         <span class="muted small">{{ t('reverse.span') }}</span>
       </p>
@@ -287,6 +294,15 @@ const canHover = window.matchMedia('(hover: hover)').matches
   display: flex;
   align-items: stretch;
   gap: 8px;
+}
+/* With no field nor Clear, the drawer alone: no row taking room, and its first part with no rule over it. */
+.speed-editor.bare > .part:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.pick-row.bare {
+  display: contents;
 }
 /* The field at its usual width (a search box's, 320px) or less where the row is narrower, Clear right after it: the
    two one control, whatever the panel's width. */
