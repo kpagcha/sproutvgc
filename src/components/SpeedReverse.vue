@@ -384,6 +384,12 @@ const asksText = computed(() => {
 })
 const speedsOf = (s: Side) => (s === 'a' ? result.value!.candA : result.value!.candB).map((c) => c.speed)
 /** The order out of reach, with the numbers: the one said to move first at its best against the other at its. */
+/** The order that can't happen, its lead ("Gholdengo can't move first") apart from why, for the callout. */
+const impossibleParts = computed(() => {
+  const text = impossibleText.value ?? ''
+  const at = text.indexOf(': ')
+  return at < 0 ? { lead: text, rest: '' } : { lead: text.slice(0, at + 1), rest: text.slice(at + 1) }
+})
 const impossibleText = computed(() => {
   const r = result.value
   if (!r || r.possible || !props.first) return ''
@@ -651,7 +657,11 @@ const chanceText = computed(() => {
       <!-- The answer: how often the order happens, the headline; then the two on the Speed map, where each one can be;
            then their common builds against each other. -->
       <div class="step-panel answer">
-        <p v-if="!result.possible" class="warn" role="status">{{ impossibleText }}</p>
+        <!-- The order can't happen: a quiet callout, what can't happen in bold, then why. -->
+        <p v-if="!result.possible" class="callout" role="status">
+          <b>{{ impossibleParts.lead }}</b
+          >{{ impossibleParts.rest }}
+        </p>
         <p v-else-if="chanceLine" class="headline" role="status">{{ chanceLine }}</p>
         <p v-if="result.possible && settledText" class="settled" role="status">{{ settledText }}</p>
         <p class="muted small">{{ asksText }}</p>
@@ -1102,6 +1112,18 @@ button.step-tab:focus-visible {
 }
 /* In the bad color alone: bold, it shifts what's around it as it comes and goes. */
 .warn {
+  color: var(--bad);
+}
+/* A callout: set apart, toned down: a light red wash behind it and a thin outline in a softened red, what can't happen
+   in red and bold, why in the text's color. */
+.callout {
+  margin: 0;
+  padding: 12px 16px;
+  line-height: 1.45;
+  background: color-mix(in srgb, var(--bad) 8%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--panel));
+}
+.callout b {
   color: var(--bad);
 }
 /* On phones the other's Speed without its word, so the row keeps to the screen. */
