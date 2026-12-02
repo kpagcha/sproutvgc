@@ -282,10 +282,14 @@ const NOW_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'comp
 .small {
   font-size: 0.875em;
 }
-/* Scrolling sideways where it doesn't fit, rather than the page. */
+/* Scrolling sideways where it doesn't fit, rather than the page; never up and down. Room round it for what spills a
+   pixel or two (a tile grown on hover, the one tapped outlined), so that alone doesn't show a scroll bar. */
 .grid-wrap {
-  max-width: 100%;
+  max-width: calc(100% + 8px);
+  margin: -4px;
+  padding: 4px;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 /* Yours down the left (its color down the heads), the opponents across (its color under their heads), each pair a
    cell with its tile; All apart, past a gap. */

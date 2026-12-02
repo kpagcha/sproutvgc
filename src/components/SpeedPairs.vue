@@ -182,10 +182,15 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
 </template>
 
 <style scoped>
-/* Scrolling sideways where it doesn't fit, rather than the page. */
+/* Scrolling sideways where it doesn't fit, rather than the page; never up and down. Room round it for what spills a
+   pixel or two (the edges between tiles, half outside their cells; a tile grown on hover), so that alone doesn't show
+   a scroll bar. */
 .pairs-wrap {
-  max-width: 100%;
+  max-width: calc(100% + 8px);
+  margin: -4px;
+  padding: 4px;
   overflow-x: auto;
+  overflow-y: hidden;
 }
 /* Yours' heads, a tile per opponent's build, then what yours holds against; its rows a head, the tiles, the totals. */
 .pairs {
