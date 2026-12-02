@@ -233,7 +233,7 @@ const NOW_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'comp
       <div v-for="l in lines" :key="l.y.key" class="line">
         <PokemonIcon :id="l.y.id" class="line-icon" />
         <template v-if="l.sets">
-          <span class="need-speed sets muted">{{ t('compare.all.atSets') }}</span>
+          <span class="need-speed sets muted">{{ t('compare.all.atSets', { name: l.y.name }) }}</span>
           <span class="line-end"
             ><span class="odds-bar" :style="{ '--of': l.sets.chance }" aria-hidden="true" /><b>{{
               l.sets.text
