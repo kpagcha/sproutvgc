@@ -263,10 +263,10 @@ const oppRow = computed(() => {
   const point = b.spread.find((p) => p.speed === speed)
   const builds = [...(point?.builds ?? [])].sort((x, y) => y.share - x.share)
   const head = !point
-    ? t('compare.opp.none', { name: b.name, speed })
+    ? t('compare.opp.none', { speed })
     : read === undefined
-      ? t('compare.opp.common', { name: b.name, speed })
-      : t('compare.opp.at', { name: b.name, speed })
+      ? t('compare.opp.common', { speed })
+      : t('compare.opp.at', { speed })
   return {
     head,
     builds: builds.slice(0, OPP_BUILDS).map((x) => ({
@@ -305,16 +305,12 @@ const probeSaid = computed(() => {
   if (props.b.sets) return said('atMeta', vals)
   return said(p.odds.first ? 'atFirst' : p.odds.tie ? 'atTie' : 'atAfter', vals)
 })
-/**
- * The sentence's sizers, unseen under it: what a Speed read can say at its widest (a three-digit Speed, the widest
- * share), each way it can be worded, so its box is as tall as the tallest of them and reading a Speed moves nothing,
- * however long the names.
- */
-const sizerSaid = computed(() => {
-  const vals = { name: props.a.name, other: props.b.name, speed: 888, pct: '88.8%' }
-  const keys: ReadKey[] = props.b.sets ? ['atMeta'] : ['atFirst', 'atTie', 'atAfter']
-  return keys.map((k) => said(k, vals))
-})
+/** The badge's two sides: your Pokémon's Speed (read, or its own; "meta" at its sets), the opponent's ("meta" at its
+ * sets, else its Speed). */
+const badgeYou = computed(() =>
+  probe.value ? probe.value.speed : props.a.sets ? t('compare.badge.meta') : props.a.speed,
+)
+const badgeThem = computed(() => (props.b.sets ? t('compare.badge.meta') : props.b.speed))
 </script>
 
 <template>
@@ -353,48 +349,32 @@ const sizerSaid = computed(() => {
           <span v-if="oppRow.more" class="muted small">{{ t('compare.opp.more', { n: oppRow.more }) }}</span>
         </span>
       </div>
-      <!-- The headline, your Pokémon's, its side's color on its edge: what it outspeeds now, or at a Speed read on its
-           half (one over the other in the same place, so reading one moves nothing); the share a bar split as the map
-           is colored. -->
-      <div class="headline" role="status">
-        <span class="icon-slot"><PokemonIcon :id="a.id" class="read-icon" /></span>
-        <div class="headline-main">
-          <div class="headline-top">
-            <div class="stack sentence">
-              <p class="read-now" :class="{ hidden: probe }">
-                <template v-for="(w, i) in nowSaid" :key="i"
-                  ><b v-if="w.bold" class="pct">{{ w.text }}</b
-                  ><template v-else>{{ w.text }}</template></template
-                >
-              </p>
-              <p class="read-now" :class="{ hidden: !probe }">
-                <template v-if="probe"
-                  ><template v-for="(w, i) in probeSaid" :key="i"
-                    ><b v-if="w.bold" class="pct">{{ w.text }}</b
-                    ><template v-else>{{ w.text }}</template></template
-                  ></template
-                >
-              </p>
-              <p v-for="(s, k) in sizerSaid" :key="`sizer${k}`" class="read-now sizer" aria-hidden="true">
-                <template v-for="(w, i) in s" :key="i"
-                  ><b v-if="w.bold" class="pct">{{ w.text }}</b
-                  ><template v-else>{{ w.text }}</template></template
-                >
-              </p>
-            </div>
-            <!-- Under it, your Pokémon's build (the points giving a Speed read), a quiet chip over an unseen sizer, the
-               widest it can say, so nothing moves. -->
-            <span class="stack build-slot"
-              ><span class="build-chips"
-                ><span v-for="b in legendBuilds" :key="b.effect" class="build-chip"
-                  ><EffectTag :effect="b.effect" />{{ b.points }}</span
-                ></span
-              ><span class="build-chip sizer" aria-hidden="true"
-                ><EffectTag effect="neutral" />{{ t('reverse.map.pts', { from: 31, to: 32 }) }}</span
-              ></span
-            >
-          </div>
-        </div>
+      <!-- The headline as a badge, a race bib: your Pokémon's sprite and Speed (the one read, else its own; "meta" at
+           its sets) in its color, pointing at the opponent's sprite ("meta" at its sets, else its Speed) in its
+           color, then the share of first moves stamped in a box. Then your Pokémon's build, a chip per nature effect
+           reaching a Speed read, on the same row. Each number over unseen sizers, so reading a Speed moves nothing;
+           read out as the sentence it stands for. -->
+      <div class="headline" role="status" :aria-label="(probe ? probeSaid : nowSaid).map((w) => w.text).join('')">
+        <span class="badge" aria-hidden="true">
+          <span class="b-seg b-you"
+            ><PokemonIcon :id="a.id" class="b-icon" /><span class="stack b-num"
+              ><span>{{ badgeYou }}</span
+              ><span class="sizer">888</span><span class="sizer">{{ t('compare.badge.meta') }}</span></span
+            ></span
+          ><span class="b-seg b-them"
+            ><PokemonIcon :id="b.id" class="b-icon" /><span class="b-num">{{ badgeThem }}</span></span
+          ><span class="b-pct"
+            ><span class="stack"
+              ><b>{{ percent(shown.first) }}</b
+              ><b class="sizer">88.8%</b></span
+            ><span class="b-first">{{ t('compare.badge.first') }}</span></span
+          >
+        </span>
+        <span v-if="legendBuilds.length" class="build-chips">
+          <span v-for="x in legendBuilds" :key="x.effect" class="build-chip"
+            ><EffectTag :effect="x.effect" />{{ x.points }}</span
+          >
+        </span>
       </div>
       <!-- Under the headline's text, lined up with it: what it takes to outspeed the opponent's common Speed and its
            fastest, a tile each, linked with the map; then what would do it. -->
@@ -485,13 +465,80 @@ const sizerSaid = computed(() => {
   gap: 12px;
   min-width: 0;
 }
-/* The headline, its side's color on its edge alone: the rest isn't its Speed now. */
+/* The headline: the badge, then your Pokémon's build on the same row (under it where there's no room). */
 .headline {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding-left: 8px;
-  border-left: 4px solid var(--accent);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+/* The badge, a race bib: your Pokémon's segment in its color pointing into the opponent's (an arrow, notched into the
+   next), then the share, stamped in a soft box the arrow points into. Each part's sprite and number one line. */
+.badge {
+  --arrow: 10px;
+  display: inline-flex;
+  align-items: stretch;
+  height: 34px;
+  font-variant-numeric: tabular-nums;
+}
+.b-seg,
+.b-pct {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.b-seg {
+  gap: 2px;
+  padding: 0 calc(var(--arrow) + 8px) 0 4px;
+  font-weight: bold;
+}
+.b-you {
+  position: relative;
+  z-index: 1;
+  color: var(--accent-text);
+  background: var(--accent);
+  clip-path: polygon(0 0, calc(100% - var(--arrow)) 0, 100% 50%, calc(100% - var(--arrow)) 100%, 0 100%);
+}
+.b-them {
+  margin-left: calc(-1 * var(--arrow) + 2px);
+  padding-left: calc(var(--arrow) + 4px);
+  color: var(--opponent-text);
+  background: color-mix(in srgb, var(--opponent) 85%, var(--panel));
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--arrow)) 0,
+    100% 50%,
+    calc(100% - var(--arrow)) 100%,
+    0 100%,
+    var(--arrow) 50%
+  );
+}
+.b-icon {
+  margin: -6px -2px;
+}
+.b-num {
+  font-size: 1.0625em;
+}
+/* What a segment's number can be, its widest unseen under it: its width never changes. */
+.b-num.stack {
+  justify-items: start;
+}
+.b-pct {
+  gap: 6px;
+  margin-left: calc(-1 * var(--arrow) + 2px);
+  padding: 0 12px 0 calc(var(--arrow) + 8px);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--arrow) 50%);
+}
+.b-pct b {
+  font-size: 1.25em;
+}
+.b-pct .stack {
+  justify-items: end;
+}
+.b-first {
+  font-size: 0.8125em;
+  color: var(--muted);
 }
 /* The opponent's row, mirroring yours: its color on its edge, its icon, what's read, its builds as chips; one line,
    what doesn't fit cut off rather than wrapping, so nothing moves. */
@@ -527,58 +574,21 @@ const sizerSaid = computed(() => {
 .read-icon {
   margin: -4px -6px;
 }
-.headline-main {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  max-width: 660px;
-}
-/* Under the headline, lined up with its text (its edge, padding, icon slot and gap) and as wide. */
+/* Under the headline, as wide at most as the tiles need. */
 .read-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-left: 52px;
 }
 .read-body > * {
   max-width: 660px;
 }
-@media (max-width: 720px) {
-  .read-body {
-    padding-left: 0;
-  }
-}
-/* What it outspeeds now and a Speed read, one over the other: as tall as the taller, so nothing moves. */
+/* A number over its sizers, one over the other: as wide as the widest, so nothing moves. */
 .stack {
-  display: grid;
+  display: inline-grid;
 }
 .stack > * {
   grid-area: 1 / 1;
-}
-.hidden {
-  visibility: hidden;
-}
-/* Whole, wrapping where it must (long names, a narrow screen): its box as tall as its sizers, so nothing moves. */
-.read-now {
-  margin: 0;
-  font-size: 1.0625em;
-  font-variant-numeric: tabular-nums;
-}
-/* The sentence, then your Pokémon's build on a row of its own under it. */
-.headline-top {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.sentence {
-  align-self: stretch;
-  min-width: 0;
-}
-.build-slot {
-  justify-items: start;
 }
 /* Its build, or each nature effect reaching a Speed read, its own first: quiet chips on one row. */
 .build-chips {
@@ -599,9 +609,6 @@ const sizerSaid = computed(() => {
 }
 .sizer {
   visibility: hidden;
-}
-.pct {
-  font-size: 1.125em;
 }
 /* The targets side by side (stacked where narrow): quiet boxes (no hard shadow; they change nothing on the page), each
    a button lighting its Speed on the map. */
