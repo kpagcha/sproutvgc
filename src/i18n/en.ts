@@ -2140,6 +2140,7 @@ export const messages = {
   'reverse.speed.under': '(under {n})',
   'reverse.map.any': 'Any Speed it could have fits',
   'reverse.dial.any': 'any',
+  'reverse.gauge.anySpeed': 'any Speed',
   'reverse.pts.ties': 'ties at {n} pts',
   'reverse.pts.any': 'any points',
   'reverse.pts.exactly': '{n} pts',

@@ -70,6 +70,8 @@ const props = defineProps<{
   lit?: Partial<Record<Side, number>>
   /** The Speed pinned, by side. */
   pinned?: Partial<Record<Side, number>>
+  /** How a pair of Speeds, yours and the opponent's, goes with the order. */
+  pairFit?: (a: number, b: number) => Fit
 }>()
 const emit = defineEmits<{
   pin: [s: Side, speed: number | null]
@@ -211,8 +213,52 @@ function labelsOf(x: MapSide): Label[] {
   }
   return out
 }
+/**
+ * A side as the other's Speed read (hovered, pinned or lit) leaves it: each of its builds, its sets and its Speed known
+ * going with the order against that one Speed alone, what no longer fits muted; where the order holds narrowed to
+ * what's left, and what it needs said again from it. With none read on the other, as it is.
+ */
+function against(x: MapSide): MapSide & { against: boolean } {
+  const other = props.sides.find((y) => y.s !== x.s)
+  const at = other?.candidates.length ? probeOf(other.s) : null
+  if (at === null || !props.pairFit) return { ...x, against: false }
+  const fit = (v: number) => (x.s === 'a' ? props.pairFit!(v, at) : props.pairFit!(at, v))
+  const candidates = x.candidates.map((c) => ({ ...c, fit: fit(c.speed) }))
+  const ok = candidates.filter((c) => c.fit !== 'no').map((c) => c.speed)
+  const all = candidates.map((c) => c.speed)
+  const wins = candidates.filter((c) => c.fit === 'fits').map((c) => c.speed)
+  let need = x.need
+  if (need && all.length) {
+    const base = wins.length ? wins : ok
+    const [min, max] = [Math.min(...all), Math.max(...all)]
+    const [lo, hi] = base.length ? [Math.min(...base), Math.max(...base)] : [null, null]
+    const short =
+      lo === null || hi === null
+        ? '✕'
+        : lo === hi
+          ? `= ${lo}`
+          : lo === min && hi === max
+            ? t('reverse.gauge.anySpeed')
+            : lo === min
+              ? `≤ ${hi}`
+              : hi === max
+                ? `≥ ${lo}`
+                : `${lo}–${hi}`
+    need = { ...need, short, shortNote: base.length && !wins.length ? t('reverse.speed.tieOnly') : null }
+  }
+  return {
+    ...x,
+    against: true,
+    candidates,
+    bars: x.bars.map((b) => ({ ...b, fit: fit(b.speed) })),
+    holds: ok.length ? ([Math.min(...ok), Math.max(...ok)] as const) : null,
+    known: x.known && { ...x.known, fit: fit(x.known.speed) },
+    need,
+  }
+}
 const halves = computed(() =>
-  props.sides.map((x) => {
+  props.sides.map((side) => {
+    const x = against(side)
     const probe = probeOf(x.s)
     const top = Math.max(...x.bars.map((b) => b.share), 0.0001)
     const pin = props.pinned?.[x.s]
@@ -608,6 +654,8 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   translate: -50% 0;
   background: color-mix(in srgb, var(--text) 30%, var(--panel));
   box-shadow: 0 0 0 1px var(--panel);
+  /* Read against the other side's Speed, its color eased from one to the next. */
+  transition: background-color 0.15s ease-out;
 }
 .half.a .bar {
   bottom: 6px;
@@ -932,6 +980,11 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   }
   .probe-end {
     grid-column: 3 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    transition: none;
   }
 }
 </style>

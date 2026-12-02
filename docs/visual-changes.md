@@ -42,7 +42,9 @@ from its rail, outwards, as tall as they're common by the square root of their s
 colored by the verdict: its side's color where they fit, outlined on a tie, muted where ruled out. One at a single value
 a diamond on its rail, a line through the whole chart at it. Anywhere along a half, a click, a finger dragged or the
 arrow keys pin that side's value (snapped to the nearest it can be at), a line across its half and a knob on its rail
-colored as the marks are; a pin kept as it is while another value is hovered, that one a fainter pin of its own.
+colored as the marks are; a pin kept as it is while another value is hovered, that one a fainter pin of its own. A value read on one side redraws
+the other against it alone: what no longer fits muted, the answer's stretch narrowed, what it needs said again; both
+ways.
 Numbers never overlap: the pin first, then the ends, then the answer's ends.
 
 Under the chart a line per side, the two one grid so their columns line up: the value it needs in short ("≤ 148",

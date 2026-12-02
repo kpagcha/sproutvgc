@@ -18,6 +18,7 @@ import {
   type Fit,
   type Unknowns,
 } from '@/lib/speedReverse'
+import { movesBefore } from '@/lib/speedLineup'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
 import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
@@ -69,6 +70,12 @@ function pointsText(r: { from: number; to: number }) {
 }
 /** Each side's builds it could have, with how each goes with the order: it fits where some pair with it does, a tie
  * where only ties do. */
+/** How a pair of Speeds, yours and the opponent's, goes with the order: the map reading one side against a Speed of
+ * the other's. */
+const pairFit = (a: number, b: number): Fit => {
+  const r = movesBefore(a, b, props.trickRoom) * (props.first === 'a' ? 1 : -1)
+  return r > 0 ? 'fits' : r === 0 ? 'tie' : 'no'
+}
 const fitted = computed(() => {
   const r = result.value
   if (!r) return null
@@ -655,7 +662,7 @@ const chanceText = computed(() => {
         <p v-else-if="chanceLine" class="headline" role="status">{{ chanceLine }}</p>
         <p v-if="result.possible && settledText" class="settled" role="status">{{ settledText }}</p>
         <p class="muted small">{{ asksText }}</p>
-        <SpeedMap :sides="mapSides" :lit="lit" :pinned="pinned" @pin="pin" @hover="hover" />
+        <SpeedMap :sides="mapSides" :lit="lit" :pinned="pinned" :pair-fit="pairFit" @pin="pin" @hover="hover" />
       </div>
       <!-- Their common builds, one's against the other's, under the answer. -->
       <div v-if="listSide || grid" class="step-panel">
