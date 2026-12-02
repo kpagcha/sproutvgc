@@ -15,6 +15,7 @@ import AppLink from '@/components/AppLink'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
+import SpeedShare from '@/components/SpeedShare.vue'
 
 // Two of the comparison's Pokémon head on, the speed solver's map read forwards (`SpeedMap`'s `whose`): yours above the
 // axis and the other below, each at one build a diamond with a line through the chart, at its sets its Speeds rising
@@ -294,42 +295,35 @@ const probeSaid = computed(() => {
       <div class="headline" role="status">
         <span class="icon-slot"><PokemonIcon :id="a.id" class="read-icon" /></span>
         <div class="headline-main">
-          <div class="stack">
-            <p class="read-now" :class="{ hidden: probe }">
-              <template v-for="(w, i) in nowSaid" :key="i"
-                ><b v-if="w.bold" class="pct">{{ w.text }}</b
-                ><template v-else>{{ w.text }}</template></template
-              >
-            </p>
-            <p class="read-now" :class="{ hidden: !probe }">
-              <template v-if="probe"
-                ><template v-for="(w, i) in probeSaid" :key="i"
+          <div class="headline-top">
+            <div class="stack sentence">
+              <p class="read-now" :class="{ hidden: probe }">
+                <template v-for="(w, i) in nowSaid" :key="i"
                   ><b v-if="w.bold" class="pct">{{ w.text }}</b
                   ><template v-else>{{ w.text }}</template></template
-                ></template
-              >
-            </p>
-          </div>
-          <div class="split" aria-hidden="true">
-            <span v-if="shown.first" class="first" :style="{ flexGrow: shown.first }" />
-            <span v-if="shown.tie" class="tie" :style="{ flexGrow: shown.tie }" />
-            <span v-if="shown.after" class="after" :style="{ flexGrow: shown.after }" />
-          </div>
-          <!-- Under the bar, always there so nothing moves: your Pokémon's build (the points giving a Speed read), and
-               the ties, the bar's hatched part. Each over unseen sizers, the widest it can say. -->
-          <div class="legend small">
-            <span class="stack"
-              ><span v-if="legendBuild" class="legend-build"
+                >
+              </p>
+              <p class="read-now" :class="{ hidden: !probe }">
+                <template v-if="probe"
+                  ><template v-for="(w, i) in probeSaid" :key="i"
+                    ><b v-if="w.bold" class="pct">{{ w.text }}</b
+                    ><template v-else>{{ w.text }}</template></template
+                  ></template
+                >
+              </p>
+            </div>
+            <!-- At its end, your Pokémon's build (the points giving a Speed read), a quiet chip over an unseen sizer, the
+               widest it can say, so nothing moves. -->
+            <span class="stack build-slot"
+              ><span v-if="legendBuild" class="build-chip"
                 ><EffectTag :effect="legendBuild.effect" />{{ legendBuild.points }}</span
-              ><span v-else /><span class="legend-build sizer" aria-hidden="true"
+              ><span v-else /><span class="build-chip sizer" aria-hidden="true"
                 ><EffectTag effect="neutral" />{{ t('reverse.map.pts', { from: 31, to: 32 }) }}</span
               ></span
             >
-            <span class="stack legend-ties"
-              ><span class="muted">{{ shown.tie ? t('compare.read.ties', { pct: percent(shown.tie) }) : '' }}</span
-              ><span class="sizer" aria-hidden="true">{{ t('compare.read.ties', { pct: '99.9%' }) }}</span></span
-            >
           </div>
+          <!-- Who moves first, as the verdict's bar says it, quieter: it says enough. -->
+          <SpeedShare :odds="shown" :name="a.name" :other="b.name" tone="yours" quiet />
         </div>
       </div>
       <!-- Under the headline's text, lined up with it: what it takes to outspeed the opponent's common Speed and its
@@ -481,55 +475,36 @@ const probeSaid = computed(() => {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-/* Under the bar: your Pokémon's build at its start, the ties at its end. */
-.legend {
+/* The sentence, then your Pokémon's build at the line's end. */
+.headline-top {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
   gap: 12px;
-  margin-top: -2px;
-  font-variant-numeric: tabular-nums;
 }
-.legend-build {
+.sentence {
+  flex: 1;
+  min-width: 0;
+}
+.build-slot {
+  flex: none;
+  justify-items: end;
+}
+/* Its build: a quiet chip, plain on a soft background, as the map's chips. */
+.build-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 1px 8px;
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
-}
-.legend-ties {
-  justify-items: end;
-  white-space: nowrap;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 .sizer {
   visibility: hidden;
 }
 .pct {
   font-size: 1.125em;
-}
-/* The share split as the map is colored: your Pokémon first, a tie hatched, the opponent first. */
-.split {
-  display: flex;
-  height: 8px;
-  overflow: hidden;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-.split > span {
-  flex-basis: 0;
-  transition: flex-grow 0.25s ease-out;
-}
-.split .first {
-  background: color-mix(in srgb, var(--accent) 80%, var(--panel));
-}
-.split .after {
-  background: color-mix(in srgb, var(--opponent) 55%, var(--panel));
-}
-/* A faint fill under its stripes, so it reads as one piece rather than a gap. */
-.split .tie {
-  background-color: color-mix(in srgb, var(--text) 18%, transparent);
-  background-image: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--text) 50%, transparent) 0 1.5px,
-    transparent 1.5px 4px
-  );
 }
 /* The targets side by side (stacked where narrow): quiet boxes (no hard shadow; they change nothing on the page), each
    a button lighting its Speed on the map. */

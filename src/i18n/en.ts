@@ -2219,7 +2219,6 @@ export const messages = {
   'compare.map.vs': 'against {speed}',
   'compare.map.common': '(its most common)',
   'compare.map.toSolver': 'Work it out in the speed solver',
-  'compare.read.ties': 'ties {pct}',
   'compare.read.now': 'Outspeeds a meta {other} {pct} of the time',
   'compare.read.nowTr': 'Moves first against a meta {other} {pct} of the time',
   'compare.read.nowSets': 'A meta {name} outspeeds {other} {pct} of the time',
