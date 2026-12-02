@@ -15,8 +15,6 @@ import {
   speedGoalOf,
   SPEED_GOALS,
   type SpeedGoal,
-  type PointsRange,
-  type SpeedRange,
   type Fit,
   type Unknowns,
 } from '@/lib/speedReverse'
@@ -62,90 +60,124 @@ const result = computed(() =>
 const sideOf = (s: Side) => (s === 'a' ? sideA.value : sideB.value)
 
 /** A side's points at one nature effect, in short: any, a stretch, or one number. */
-function pointsText(r: PointsRange) {
+function pointsText(r: { from: number; to: number }) {
   if (r.from === 0 && r.to === MAX_POINTS) return t('reverse.pts.any')
   if (r.from === r.to) return t('reverse.pts.exactly', { n: r.from })
   if (r.from === 0) return t('reverse.pts.upTo', { n: r.to })
   if (r.to === MAX_POINTS) return t('reverse.pts.from', { n: r.from })
   return t('reverse.pts.between', { from: r.from, to: r.to })
 }
-/** A side's Speed where the order puts it, an end it could be at anyway left open. */
-function speedText(r: SpeedRange) {
-  if (r.from === r.to) return t('reverse.speed.exactly', { n: r.from })
-  if (r.from === r.min) return t('reverse.speed.atMost', { n: r.to })
-  if (r.to === r.max) return t('reverse.speed.atLeast', { n: r.from })
-  return t('reverse.speed.between', { from: r.from, to: r.to })
-}
-/** An end of it reached only as a speed tie, said so. */
-const tieText = (r: SpeedRange) =>
-  r.tieTo && r.to < r.max
-    ? t('reverse.speed.tie', { n: r.to })
-    : r.tieFrom && r.from > r.min
-      ? t('reverse.speed.tie', { n: r.from })
-      : null
+/** Each side's builds it could have, with how each goes with the order: it fits where some pair with it does, a tie
+ * where only ties do. */
+const fitted = computed(() => {
+  const r = result.value
+  if (!r) return null
+  const of = (s: Side) =>
+    (s === 'a' ? r.candA : r.candB).map((c, i) => {
+      const pairs = s === 'a' ? r.grid[i]! : r.grid.map((row) => row[i]!)
+      const fit: Fit = pairs.includes('fits') ? 'fits' : pairs.includes('tie') ? 'tie' : 'no'
+      return { ...c, fit }
+    })
+  return { a: of('a'), b: of('b') }
+})
+/** Points in short, a stretch or one number ("19–20", "32"). */
+const ptsSpan = (pts: number[]) =>
+  pts.length > 1 && pts[0] !== pts[pts.length - 1] ? `${pts[0]}–${pts[pts.length - 1]}` : String(pts[0])
 /**
- * What each one could have, but for one with nothing worked out, or one the order doesn't bind: its Speed where the
- * order puts it, then, its nature worked out, a row per nature effect with its points there (its points given, whether
- * it fits), else its points after its Speed.
+ * What each one worked out could have, but for one the order doesn't bind: its Speed where the order puts it (where it
+ * moves first, a speed tie apart: "Speed 153 or more", "ties at 152"; only a tie, said so), then, its nature worked out,
+ * a row per nature effect with its points there the same way ("20 pts or more · ties at 19 pts"), else its points
+ * after its Speed.
  */
 const lines = computed(() => {
   const r = result.value
-  if (!r) return []
+  const f = fitted.value
+  if (!r || !f) return []
   return (['a', 'b'] as const).flatMap((s) => {
     const { id, work } = sideOf(s)
-    const speed = s === 'a' ? r.speedA : r.speedB
-    const ranges = s === 'a' ? r.rangesA : r.rangesB
-    if (!speed || !(work.nature || work.points)) return []
-    if (speed.from === speed.min && speed.to === speed.max && !tieText(speed)) return []
-    const textOf = (x: PointsRange | undefined) =>
-      !x ? t('reverse.fit.no') : work.points ? pointsText(x) : t('reverse.fit.fits')
+    if (!(work.nature || work.points)) return []
+    const cands = f[s]
+    const all = cands.map((c) => c.speed)
+    const [min, max] = [Math.min(...all), Math.max(...all)]
+    const wins = cands.filter((c) => c.fit === 'fits').map((c) => c.speed)
+    const ties = [...new Set(cands.filter((c) => c.fit === 'tie').map((c) => c.speed))].sort((x, y) => x - y)
+    if (!wins.length && !ties.length) return []
+    const base = wins.length ? wins : ties
+    const [lo, hi] = [Math.min(...base), Math.max(...base)]
+    const tieOut = wins.length ? ties.filter((x) => x < lo || x > hi) : []
+    if (lo === min && hi === max && !tieOut.length) return []
+    const speed =
+      lo === hi
+        ? t('reverse.speed.exactly', { n: lo })
+        : lo === min
+          ? t('reverse.speed.atMost', { n: hi })
+          : hi === max
+            ? t('reverse.speed.atLeast', { n: lo })
+            : t('reverse.speed.between', { from: lo, to: hi })
+    // A tie just past an end it can't reach the next Speed of (a nature's bump steps by 2): said against it, so "154"
+    // reads as "over 152".
+    const over = ties.find((x) => x < lo && lo - x > 1 && x === Math.max(...ties.filter((y) => y < lo)))
+    const under = ties.find((x) => x > hi && x - hi > 1 && x === Math.min(...ties.filter((y) => y > hi)))
+    const bound =
+      wins.length && hi === max && over !== undefined
+        ? t('reverse.speed.over', { n: over })
+        : wins.length && lo === min && under !== undefined
+          ? t('reverse.speed.under', { n: under })
+          : null
+    const tie = !wins.length
+      ? t('reverse.speed.tieOnly')
+      : tieOut.length
+        ? t('reverse.speed.tie', { n: tieOut.join(', ') })
+        : null
+    const effects = work.nature ? NATURE_EFFECTS : [sideOf(s).build.effect]
+    const natures = effects.map((effect) => {
+      const at = cands.filter((c) => c.effect === effect)
+      const w = at.filter((c) => c.fit === 'fits').map((c) => c.points)
+      const tp = at.filter((c) => c.fit === 'tie').map((c) => c.points)
+      const tieNote = tp.length ? t('reverse.pts.ties', { n: ptsSpan(tp) }) : null
+      let text: string
+      if (w.length) text = work.points ? pointsText({ from: w[0]!, to: w[w.length - 1]! }) : t('reverse.fit.fits')
+      else text = tieNote ?? t('reverse.fit.no')
+      return {
+        effect,
+        text,
+        tie: w.length ? tieNote : null,
+        out: !w.length && !tp.length,
+        tieOnly: !w.length && !!tp.length,
+      }
+    })
     return [
       {
         s,
         id: id!,
-        speed: speedText(speed),
-        tie: tieText(speed),
+        // Only a tie: said with its Speed; else its ties are its points' (each nature effect's), not said twice.
+        speed: !wins.length ? `${speed}, ${t('reverse.speed.tieOnly')}` : bound ? `${speed} ${bound}` : speed,
+        tie,
         // Its nature given, its points after its Speed.
-        points: work.nature ? null : textOf(ranges[0]),
-        natures: work.nature
-          ? NATURE_EFFECTS.map((e) => {
-              const x = ranges.find((y) => y.effect === e)
-              return { effect: e, text: textOf(x), out: !x }
-            })
-          : [],
+        points: work.nature ? null : natures[0]!,
+        natures: work.nature ? natures : [],
         known: r.known[s],
       },
     ]
   })
 })
-/** Points as the map says them: "10–32 pts", one number alone, "1 pt". */
-function ptsText(from: number, to: number) {
-  if (from !== to) return t('reverse.map.pts', { from, to })
-  return t(from === 1 ? 'reverse.map.pt' : 'reverse.map.ptsN', { n: from })
-}
 /**
  * The two on the Speed map, on one axis: each one's whole range at its modifiers (any nature, any points); one with
- * nothing worked out at its one Speed; else every build it could have with how it goes with the order (fits where some
- * pair with it does, a tie where only ties do), the Speeds where the order holds, its sets at what's given of it by
- * Speed (its builds at each), and what fits at each nature effect in words. Its headline, its Speed where the order
- * puts it, and when an end is only a speed tie, that.
+ * nothing worked out at its one Speed; else every build it could have with how it goes with the order, the Speeds
+ * where the order holds, and its sets at what's given of it by Speed (its builds at each).
  */
 const mapSides = computed<MapSide[]>(() => {
   const r = result.value
-  if (!r) return []
+  const f = fitted.value
+  if (!r || !f) return []
   return (['a', 'b'] as const).map((s) => {
     const side = sideOf(s)
-    const cands = s === 'a' ? r.candA : r.candB
-    const fitOf = (i: number): Fit => {
-      const pairs = s === 'a' ? r.grid[i]! : r.grid.map((row) => row[i]!)
-      return pairs.includes('fits') ? 'fits' : pairs.includes('tie') ? 'tie' : 'no'
-    }
-    const candidates = cands.map((c, i) => ({ ...c, fit: fitOf(i) }))
+    const candidates = f[s]
     const speed = s === 'a' ? r.speedA : r.speedB
     const w = side.work
     const worked = w.nature || w.points
     // Its sets at what's given of it, by Speed: each Speed's share, its builds there, and the best fit among them.
-    const weights = cands.map((c) =>
+    const weights = candidates.map((c) =>
       side.builds.filter((b) => b.effect === c.effect && b.points === c.points).reduce((n, b) => n + b.share, 0),
     )
     const total = weights.reduce((n, x) => n + x, 0)
@@ -161,32 +193,19 @@ const mapSides = computed<MapSide[]>(() => {
         bar.builds.push({ effect: c.effect, points: c.points, share })
         bySpeed.set(c.speed, bar)
       })
-    const summary = NATURE_EFFECTS.flatMap((effect) => {
-      const at = candidates.filter((c) => c.effect === effect)
-      if (!at.length) return []
-      const ok = at.filter((c) => c.fit !== 'no')
-      const text =
-        at.length === 1
-          ? t(ok.length ? 'reverse.fit.fits' : 'reverse.fit.no')
-          : ok.length
-            ? ptsText(ok[0]!.points, ok[ok.length - 1]!.points)
-            : t('reverse.map.cant')
-      return [{ effect, text, out: !ok.length }]
-    })
     const at = (effect: NatureEffect, points: number) => buildSpeed(side.id!, { ...side.build, effect, points })
     return {
       s,
       id: side.id!,
       name: side.name ?? '',
       range: [at('down', 0), at('up', MAX_POINTS)] as const,
+      benchmarks: [at('down', 0), at('neutral', 0), at('neutral', MAX_POINTS), at('up', MAX_POINTS)] as const,
       known: worked ? null : { speed: candidates[0]!.speed, fit: candidates[0]!.fit },
       holds: worked && speed ? ([speed.from, speed.to] as const) : null,
-      verdict: worked && speed ? speedText(speed) : null,
-      note: worked && speed ? tieText(speed) : null,
       natures: w.nature,
+      need: lines.value.find((l) => l.s === s) ?? null,
       candidates: worked ? candidates : [],
       bars: [...bySpeed.values()].sort((x, y) => x.speed - y.speed),
-      summary: worked ? summary : [],
     }
   })
 })
@@ -201,7 +220,18 @@ const pin = (s: Side, speed: number | null) => {
   else next[s] = speed
   pinned.value = next
 }
-watch(result, () => (pinned.value = {}))
+/** The Speed under the mouse on the map, by side: the table's builds at it lit faintly, under a pin's. */
+const hovered = ref<Partial<Record<Side, number>>>({})
+const hover = (s: Side, speed: number | null) => {
+  const next = { ...hovered.value }
+  if (speed === null) delete next[s]
+  else next[s] = speed
+  hovered.value = next
+}
+watch(result, () => {
+  pinned.value = {}
+  hovered.value = {}
+})
 /** The nature effects as icons, up and down, neutral none, as the Speed editor's common builds have them; only where
  * its nature is worked out. */
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
@@ -477,7 +507,7 @@ const chanceText = computed(() => {
       <template v-else-if="result">
         <span v-for="l in lines" :key="l.s" class="bar-line" :class="l.s === 'a' ? 'yours' : 'opponent'"
           ><PokemonIcon :id="l.id" :scale="0.75" /><b>{{ l.speed }}</b
-          ><template v-if="l.points"> · {{ l.points }}</template
+          ><template v-if="l.points"> · {{ l.points.text }}</template
           ><template v-for="n in l.natures.filter((x) => !x.out)" :key="n.effect"
             >&nbsp;·&nbsp;<component :is="EFFECT_ICONS[n.effect]" v-if="EFFECT_ICONS[n.effect]" :size="14" />{{
               EFFECT_ICONS[n.effect] ? n.text : `${t('speed.effect.neutral')} ${n.text}`
@@ -610,7 +640,7 @@ const chanceText = computed(() => {
         <p v-else-if="chanceLine" class="headline" role="status">{{ chanceLine }}</p>
         <p v-if="result.possible && settledText" class="settled" role="status">{{ settledText }}</p>
         <p class="muted small">{{ asksText }}</p>
-        <SpeedMap :sides="mapSides" :lit="lit" :pinned="pinned" @pin="pin" />
+        <SpeedMap :sides="mapSides" :lit="lit" :pinned="pinned" @pin="pin" @hover="hover" />
       </div>
       <!-- Their common builds, one's against the other's, under the answer. -->
       <div v-if="listSide || grid" class="step-panel">
@@ -634,7 +664,7 @@ const chanceText = computed(() => {
               <tr
                 v-for="cb in listBuilds"
                 :key="cb.build.i"
-                :class="{ picked: pinned[listSide] === cb.build.speed }"
+                :class="{ picked: pinned[listSide] === cb.build.speed, hovered: hovered[listSide] === cb.build.speed }"
                 @pointerenter="lit = { [listSide]: cb.build.speed }"
                 @pointerleave="lit = {}"
               >
@@ -678,7 +708,7 @@ const chanceText = computed(() => {
                   :key="cb.i"
                   scope="col"
                   class="pick"
-                  :class="{ picked: pinned.b === cb.speed }"
+                  :class="{ picked: pinned.b === cb.speed, hovered: hovered.b === cb.speed }"
                   @pointerenter="lit = { b: cb.speed }"
                   @pointerleave="lit = {}"
                 >
@@ -692,7 +722,11 @@ const chanceText = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="ca in result!.commonA" :key="ca.i" :class="{ picked: pinned.a === ca.speed }">
+              <tr
+                v-for="ca in result!.commonA"
+                :key="ca.i"
+                :class="{ picked: pinned.a === ca.speed, hovered: hovered.a === ca.speed }"
+              >
                 <th scope="row" @pointerenter="lit = { a: ca.speed }" @pointerleave="lit = {}">
                   <button v-tip="canHover && useTip('a')" type="button" class="b-build use-link" @click="use('a', ca)">
                     <component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
@@ -705,7 +739,10 @@ const chanceText = computed(() => {
                   v-for="cb in result!.commonB"
                   :key="cb.i"
                   class="cell"
-                  :class="[result!.grid[ca.i]![cb.i], { picked: pinned.b === cb.speed }]"
+                  :class="[
+                    result!.grid[ca.i]![cb.i],
+                    { picked: pinned.b === cb.speed, hovered: hovered.b === cb.speed },
+                  ]"
                   @pointerenter="lit = { a: ca.speed, b: cb.speed }"
                   @pointerleave="lit = {}"
                 >
@@ -1264,6 +1301,14 @@ button.step-tab:focus-visible {
 }
 .cell.tie {
   background: var(--panel-alt);
+}
+/* The builds at a Speed hovered on the map: a fainter wash, no outline, so a pin's stands apart (a pin's drawn over it
+   where both are). */
+.builds tr.hovered > th,
+.builds tr.hovered > td,
+.builds th.hovered,
+.builds td.hovered {
+  box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--accent) 6%, transparent);
 }
 /* The builds at a Speed pinned on the map: their row or column in the table washed, its head outlined in the accent. */
 .builds tr.picked > th,

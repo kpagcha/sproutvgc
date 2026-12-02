@@ -9,15 +9,17 @@ import type { NatureEffect } from '@/lib/stats'
 import PokemonIcon from '@/components/PokemonIcon'
 import EffectTag from '@/components/EffectTag'
 
-// The speed solver's answer as the comparison's Speeds chart (`SpeedSpread`) read backwards: the two on one Speed
-// axis, a row each. Its whole range at its modifiers a thin rail, its two ends always said under it; what's set of it
-// leaves a deeper stretch; the Speeds where the order holds shaded, solid on the axis. Its sets at what's given of it
-// rise from the axis, as tall as they're common (by the square root of their share, so the rare ones still show),
-// colored by how they go with the order (its side's color where they fit, outlined on a tie, muted where ruled out).
-// One with nothing worked out a diamond at its Speed, a line down the map at it. Anywhere along a row worked out, a
-// click, a finger dragged or the arrow keys pin a Speed (the nearest it can be at), a line colored as its marks are:
-// under the row, what gives it at each nature effect, its share of the sets and whether it fits; with none pinned, what
-// fits at each nature effect. Each side's pin is its own, both at once, as are the Speeds the table lights.
+// The speed solver's answer as the comparison's Speeds chart read backwards: the two on one Speed axis, one chart,
+// yours above it and the opponent below, mirrored, each half its icon at its start. Each one's whole range at its
+// modifiers a thin rail along its side of the axis, its two ends always said (yours' numbers over the chart, the
+// opponent's under it); what's set of it leaves a deeper stretch; the Speeds where the order holds shaded across its
+// half, solid on its rail. Its sets rise from its rail (yours up, the opponent's down), as tall as they're common (by
+// the square root of their share, so the rare ones still show), colored by how they go with the order (its side's
+// color where they fit, outlined on a tie, muted where ruled out). One with nothing worked out a diamond on its rail,
+// a line through the chart at it. Anywhere in a half worked out, a click, a finger dragged or the arrow keys pin a
+// Speed (the nearest it can be at), a line across its half colored as its marks are; under the chart, what gives it at
+// each nature effect, its share of the sets and whether it fits. Each side's pin its own, both at once, as are the
+// Speeds the table lights.
 export interface MapCandidate {
   effect: NatureEffect
   points: number
@@ -37,20 +39,26 @@ export interface MapSide {
   name: string
   /** Its whole range: the slowest and fastest it could be at its modifiers, whatever's given. */
   range: readonly [number, number]
+  /** Its four benchmarks at its modifiers: Min−, 0 and Max at a neutral nature, Max+; faint ticks across its rail. */
+  benchmarks: readonly number[]
   /** Nothing of it worked out: its one Speed, and how it goes with the order. */
   known: { speed: number; fit: Fit } | null
   /** The Speeds where the order holds, worked out; none when it can't. */
   holds: readonly [number, number] | null
-  /** Its Speed where the order puts it, in words; and an end of it only as a speed tie. */
-  verdict: string | null
-  note: string | null
+  /** What it needs for the order, in words (none: any Speed it could have fits): its Speed, a tie apart, and its points
+   * at each nature effect (its nature given, after its Speed). */
+  need: MapNeed | null
   /** Its nature worked out: the readout says each nature effect, can't included. */
   natures: boolean
-  /** Every build it could have (worked out), the slowest first within each nature effect. */
+  /** Every build it could have (worked out). */
   candidates: MapCandidate[]
   bars: MapBar[]
-  /** What fits at each nature effect, in words. */
-  summary: { effect: NatureEffect; text: string; out: boolean }[]
+}
+export interface MapNeed {
+  speed: string
+  tie: string | null
+  points: { text: string; tie: string | null } | null
+  natures: { effect: NatureEffect; text: string; tie: string | null; out: boolean; tieOnly: boolean }[]
 }
 type Side = 'a' | 'b'
 const props = defineProps<{
@@ -60,7 +68,11 @@ const props = defineProps<{
   /** The Speed pinned, by side. */
   pinned?: Partial<Record<Side, number>>
 }>()
-const emit = defineEmits<{ pin: [s: Side, speed: number | null] }>()
+const emit = defineEmits<{
+  pin: [s: Side, speed: number | null]
+  /** The Speed under the mouse on a side, or none: the table's builds at it lit faintly. */
+  hover: [s: Side, speed: number | null]
+}>()
 
 const axis = computed(() => {
   const all = props.sides.flatMap((x) => [...x.range, ...(x.known ? [x.known.speed] : [])])
@@ -73,9 +85,9 @@ const frac = (v: number) => (v - axis.value.from) / (axis.value.to - axis.value.
 const pos = (v: number) => `${frac(v) * 100}%`
 const between = (lo: number, hi: number) => ({ left: pos(lo), width: `${(frac(hi) - frac(lo)) * 100}%` })
 
-/** The mark under the mouse, by side, read as a pin is while there. */
+/** The Speed under the mouse, by side, read as a pin is while there. */
 const hovered = ref<Partial<Record<Side, number>>>({})
-/** The Speed read on a side's row: hovered, else pinned, else lit by the table. */
+/** The Speed read on a side: hovered, else pinned, else lit by the table. */
 const probeOf = (s: Side) => hovered.value[s] ?? props.pinned?.[s] ?? props.lit?.[s] ?? null
 
 /** A side's Speeds it can be at, the slowest first. */
@@ -89,9 +101,7 @@ function readout(x: MapSide, speed: number) {
   const natures = effects.map((effect) => {
     const pts = at.filter((c) => c.effect === effect).map((c) => c.points)
     if (!pts.length) return { effect, text: t('reverse.map.cant'), out: true }
-    const lo = Math.min(...pts)
-    const hi = Math.max(...pts)
-    return { effect, text: ptsText(lo, hi), out: false }
+    return { effect, text: ptsText(Math.min(...pts), Math.max(...pts)), out: false }
   })
   const share = x.bars.find((b) => b.speed === speed)?.share ?? null
   return { speed, fit, natures: x.natures ? natures : natures.filter((n) => !n.out), share }
@@ -102,15 +112,13 @@ function ptsText(from: number, to: number) {
 }
 const FIT_WORDS = { fits: 'reverse.fit.fits', tie: 'reverse.fit.tie', no: 'reverse.fit.no' } as const
 
-// Pinning: the nearest Speed it can be at to the pointer along the row; a press pins it, dragging moves it, a press on
-// the one pinned without moving lets it go. With a mouse, hovering reads it meanwhile.
-/** Each row's plot, by side, to read the pointer against. */
-const plots: Partial<Record<Side, HTMLElement | null>> = {}
+// Pinning: the nearest Speed it can be at to the pointer along the chart; a press in a half pins its side's, dragging
+// moves it, a press on the one pinned without moving lets it go. With a mouse, hovering reads it meanwhile.
+const plot = useTemplateRef<HTMLElement>('plot')
 function snap(x: MapSide, e: PointerEvent) {
-  const el = plots[x.s]
   const speeds = speedsOf(x)
-  if (!el || !speeds.length) return null
-  const r = el.getBoundingClientRect()
+  if (!plot.value || !speeds.length) return null
+  const r = plot.value.getBoundingClientRect()
   const v = axis.value.from + ((e.clientX - r.left) / r.width) * (axis.value.to - axis.value.from)
   return speeds.reduce((p, q) => (Math.abs(q - v) < Math.abs(p - v) ? q : p))
 }
@@ -131,7 +139,10 @@ function onMove(x: MapSide, e: PointerEvent) {
       drag.moved = true
       if (props.pinned?.[x.s] !== sp) emit('pin', x.s, sp)
     }
-  } else if (e.pointerType === 'mouse') hovered.value = { ...hovered.value, [x.s]: sp }
+  } else if (e.pointerType === 'mouse' && hovered.value[x.s] !== sp) {
+    hovered.value = { ...hovered.value, [x.s]: sp }
+    emit('hover', x.s, sp)
+  }
 }
 function onUp(x: MapSide) {
   if (drag?.s === x.s && drag.was && !drag.moved) emit('pin', x.s, null)
@@ -142,6 +153,7 @@ function onLeave(x: MapSide, e: PointerEvent) {
   const next = { ...hovered.value }
   delete next[x.s]
   hovered.value = next
+  emit('hover', x.s, null)
 }
 function onCancel() {
   drag = null
@@ -163,18 +175,17 @@ function onKey(x: MapSide, e: KeyboardEvent) {
   emit('pin', x.s, to ?? null)
 }
 
-// The numbers under each row, never overlapping: the Speed read first, then its whole range's ends (always said), its
-// known Speed, then where the order holds; each placed where it clears those placed before it, by its width as drawn
-// (estimated from its characters at the labels' size), kept within the row.
-const sized = useTemplateRef<HTMLElement>('sized')
-const { width } = useElementSize(sized)
+// Each side's numbers, on its own line (yours over the chart, the opponent's under it), never overlapping: the Speed
+// read first, then its whole range's ends (always said), its known Speed, then where the order holds; each placed where
+// it clears those placed before it, by its width as drawn (estimated from its characters), kept within the chart.
+const { width } = useElementSize(plot)
 const LABEL_GAP = 6
 type Label = { speed: number; kind: 'probe' | 'end' | 'known' | 'holds'; left: number }
 function labelsOf(x: MapSide): Label[] {
   const w = width.value
   const wanted: Omit<Label, 'left'>[] = []
   const probe = probeOf(x.s)
-  if (probe !== null) wanted.push({ speed: probe, kind: 'probe' })
+  if (probe !== null && x.candidates.length) wanted.push({ speed: probe, kind: 'probe' })
   wanted.push({ speed: x.range[0], kind: 'end' }, { speed: x.range[1], kind: 'end' })
   if (x.known) wanted.push({ speed: x.known.speed, kind: 'known' })
   if (x.holds) wanted.push({ speed: x.holds[0], kind: 'holds' }, { speed: x.holds[1], kind: 'holds' })
@@ -188,7 +199,7 @@ function labelsOf(x: MapSide): Label[] {
   }
   return out
 }
-const rows = computed(() =>
+const halves = computed(() =>
   props.sides.map((x) => {
     const probe = probeOf(x.s)
     const top = Math.max(...x.bars.map((b) => b.share), 0.0001)
@@ -203,96 +214,114 @@ const rows = computed(() =>
     }
   }),
 )
-/** A line down the whole map at each Speed known. */
-const guides = computed(() => props.sides.flatMap((x) => (x.known ? [{ s: x.s, speed: x.known.speed }] : [])))
+/** A readout line for each side worked out, there whether or not a Speed is read on it, so nothing moves. */
+const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length))
 </script>
 
 <template>
   <figure class="map" :aria-label="t('reverse.map.title')">
     <figcaption class="title">{{ t('reverse.map.title') }}</figcaption>
-    <div class="grid">
-      <!-- A line down the map at each Speed known, its number at the top; the rows' width measured here. -->
-      <div ref="sized" class="overlay" aria-hidden="true">
-        <span v-for="g in guides" :key="g.s" class="guide" :class="g.s" :style="{ left: pos(g.speed) }" />
+    <div class="chart">
+      <!-- Each half's icon at its start. -->
+      <div class="icons" aria-hidden="true">
+        <PokemonIcon v-for="h in halves" :id="h.x.id" :key="h.x.s" class="half-icon" :class="h.x.s" />
       </div>
-      <section
-        v-for="{ x, probe, bars, labels, cands } in rows"
-        :key="x.s"
-        class="side"
-        :class="x.s"
-        :aria-label="x.name"
-      >
-        <header class="side-head">
-          <PokemonIcon :id="x.id" class="head-icon" /><span class="side-name">{{ x.name }}</span
-          ><span v-if="x.verdict" class="verdict">{{ x.verdict }}</span
-          ><span v-if="x.note" class="note">{{ x.note }}</span>
-        </header>
-        <div
-          :ref="(el) => (plots[x.s] = el as HTMLElement | null)"
-          class="plot"
-          :class="{ live: x.candidates.length }"
-          :tabindex="x.candidates.length ? 0 : undefined"
-          :role="x.candidates.length ? 'slider' : undefined"
-          :aria-label="x.candidates.length ? t('reverse.map.pick', { name: x.name }) : undefined"
-          :aria-valuemin="x.candidates.length ? x.range[0] : undefined"
-          :aria-valuemax="x.candidates.length ? x.range[1] : undefined"
-          :aria-valuenow="x.candidates.length ? (pinned?.[x.s] ?? undefined) : undefined"
-          @pointerdown="onDown(x, $event)"
-          @pointermove="onMove(x, $event)"
-          @pointerup="onUp(x)"
-          @pointerleave="onLeave(x, $event)"
-          @pointercancel="onCancel"
-          @keydown="onKey(x, $event)"
-        >
-          <!-- Where the order holds, shaded up the row. -->
-          <span v-if="x.holds" class="holds-zone" :style="between(x.holds[0], x.holds[1])" />
-          <span class="rail" :style="between(x.range[0], x.range[1])" />
-          <span v-if="cands" class="cands" :style="between(cands[0], cands[1])" />
-          <span v-if="x.holds" class="holds" :style="between(x.holds[0], x.holds[1])" />
-          <!-- Its sets by Speed, as tall as they're common. -->
-          <span
-            v-for="b in bars"
-            :key="b.speed"
-            class="bar"
-            :class="[b.fit, { lit: probe?.speed === b.speed }]"
-            :style="{ left: pos(b.speed), '--tall': b.tall }"
-          />
-          <span
-            v-if="x.known"
-            class="diamond"
-            :class="{ hollow: x.known.fit === 'no' }"
-            :style="{ left: pos(x.known.speed) }"
-          />
-          <!-- The Speed read: a line up the row, colored as its marks are. -->
-          <span v-if="probe" class="pin" :class="probe.fit" :style="{ left: pos(probe.speed) }" />
+      <div class="field">
+        <!-- A side's numbers, yours over the chart and the opponent's under it, around the plot. -->
+        <template v-for="h in halves" :key="h.x.s">
+          <div class="labels" :class="h.x.s" :style="{ order: h.x.s === 'a' ? 0 : 2 }" aria-hidden="true">
+            <span
+              v-for="l in h.labels"
+              :key="`${l.kind}${l.speed}`"
+              class="num"
+              :class="[`k-${l.kind}`, l.kind === 'probe' ? h.probe?.fit : '']"
+              :style="{ left: `${l.left}px` }"
+              >{{ l.speed }}</span
+            >
+          </div>
+        </template>
+        <div ref="plot" class="plot">
+          <!-- A side's marks in its half: yours above the axis, the opponent's below. -->
+          <div
+            v-for="{ x, probe, bars, cands } in halves"
+            :key="x.s"
+            class="half"
+            :class="[x.s, { live: x.candidates.length }]"
+            :tabindex="x.candidates.length ? 0 : undefined"
+            :role="x.candidates.length ? 'slider' : undefined"
+            :aria-label="x.candidates.length ? t('reverse.map.pick', { name: x.name }) : x.name"
+            :aria-valuemin="x.candidates.length ? x.range[0] : undefined"
+            :aria-valuemax="x.candidates.length ? x.range[1] : undefined"
+            :aria-valuenow="x.candidates.length ? (pinned?.[x.s] ?? undefined) : undefined"
+            @pointerdown="onDown(x, $event)"
+            @pointermove="onMove(x, $event)"
+            @pointerup="onUp(x)"
+            @pointerleave="onLeave(x, $event)"
+            @pointercancel="onCancel"
+            @keydown="onKey(x, $event)"
+          >
+            <!-- Where the order holds, shaded across its half. -->
+            <span v-if="x.holds" class="holds-zone" :style="between(x.holds[0], x.holds[1])" />
+            <span class="rail" :style="between(x.range[0], x.range[1])" />
+            <span v-for="(b, i) in x.benchmarks" :key="i" class="bench" :style="{ left: pos(b) }" />
+            <span v-if="cands" class="cands" :style="between(cands[0], cands[1])" />
+            <span v-if="x.holds" class="holds" :style="between(x.holds[0], x.holds[1])" />
+            <!-- Its sets by Speed, as tall as they're common. -->
+            <span
+              v-for="b in bars"
+              :key="b.speed"
+              class="bar"
+              :class="[b.fit, { lit: probe?.speed === b.speed }]"
+              :style="{ left: pos(b.speed), '--tall': b.tall }"
+            />
+            <template v-if="x.known">
+              <span class="guide" :style="{ left: pos(x.known.speed) }" />
+              <span class="diamond" :class="{ hollow: x.known.fit === 'no' }" :style="{ left: pos(x.known.speed) }" />
+            </template>
+            <!-- The Speed read: a line across its half, a knob on its rail, colored as its marks are. -->
+            <span v-if="probe" class="pin" :class="probe.fit" :style="{ left: pos(probe.speed) }" />
+          </div>
+          <span class="axis" aria-hidden="true" />
         </div>
-        <div class="labels" aria-hidden="true">
-          <span
-            v-for="l in labels"
-            :key="`${l.kind}${l.speed}`"
-            class="label"
-            :class="[l.kind, probe && l.kind === 'probe' ? probe.fit : '']"
-            :style="{ left: `${l.left}px` }"
-            >{{ l.speed }}</span
-          >
-        </div>
-        <!-- The Speed read in words; with none, what fits at each nature effect. -->
-        <p v-if="probe" class="readout" role="status">
-          <b>{{ t('reverse.map.at', { speed: probe.speed }) }}</b>
-          <span v-for="n in probe.natures" :key="n.effect" class="item" :class="{ out: n.out }"
-            ><EffectTag v-if="x.natures" :effect="n.effect" /> {{ n.text }}</span
-          >
-          <span v-if="probe.share !== null" class="item muted">{{
-            t('reverse.map.ofSets', { pct: percent(probe.share) })
-          }}</span>
-          <span class="item verdict-tag" :class="probe.fit">{{ t(FIT_WORDS[probe.fit]) }}</span>
+      </div>
+    </div>
+    <!-- A line per side worked out: what it needs for the order; a Speed read on it, what gives that Speed at each
+         nature effect, its share of the sets and whether it fits. The two in one cell, the line as tall as the taller,
+         so reading a Speed moves nothing. -->
+    <div v-if="readouts.length" class="readouts">
+      <div v-for="{ x, probe } in readouts" :key="x.s" class="readout" :class="x.s" role="status">
+        <PokemonIcon :id="x.id" class="readout-icon" />
+        <p class="say" :class="{ hidden: probe }">
+          <template v-if="x.need">
+            <b>{{ x.need.speed }}</b>
+            <span v-if="x.need.points" class="item"
+              >{{ x.need.points.text
+              }}<span v-if="x.need.points.tie" class="muted"> · {{ x.need.points.tie }}</span></span
+            >
+            <span
+              v-for="n in x.need.natures"
+              :key="n.effect"
+              class="item"
+              :class="{ out: n.out, 'tie-only': n.tieOnly }"
+              ><EffectTag :effect="n.effect" /> <b>{{ n.text }}</b
+              ><span v-if="n.tie" class="muted"> · {{ n.tie }}</span></span
+            >
+          </template>
+          <span v-else class="item">{{ t('reverse.map.any') }}</span>
         </p>
-        <p v-else-if="x.summary.length" class="readout">
-          <span v-for="n in x.summary" :key="n.effect" class="item" :class="{ out: n.out }"
-            ><EffectTag v-if="x.natures" :effect="n.effect" /> {{ n.text }}</span
-          >
+        <p class="say" :class="{ hidden: !probe }">
+          <template v-if="probe">
+            <b>{{ t('reverse.map.at', { speed: probe.speed }) }}</b>
+            <span v-for="n in probe.natures" :key="n.effect" class="item" :class="{ out: n.out }"
+              ><EffectTag v-if="x.natures" :effect="n.effect" /> {{ n.text }}</span
+            >
+            <span v-if="probe.share !== null" class="item muted">{{
+              t('reverse.map.ofSets', { pct: percent(probe.share) })
+            }}</span>
+            <span class="item verdict-tag" :class="probe.fit">{{ t(FIT_WORDS[probe.fit]) }}</span>
+          </template>
         </p>
-      </section>
+      </div>
     </div>
   </figure>
 </template>
@@ -308,109 +337,105 @@ const guides = computed(() => props.sides.flatMap((x) => (x.known ? [{ s: x.s, s
   font-size: 1.125em;
   font-weight: bold;
 }
-.grid {
+/* The icons' column, then the chart; each half its icon by it. */
+.chart {
+  --half: 52px;
+  --gap: 10px;
+  --labels: 18px;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: 8px;
+}
+.icons {
   position: relative;
+}
+.half-icon {
+  position: absolute;
+  left: 0;
+  translate: 0 -50%;
+}
+.half-icon.a {
+  top: calc(var(--labels) + var(--half) / 2);
+}
+.half-icon.b {
+  top: calc(var(--labels) + var(--half) * 1.5 + var(--gap));
+}
+.field {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  min-width: 0;
 }
-.overlay {
+/* The two halves around the axis, a gap between them for their rails. */
+.plot {
+  position: relative;
+  order: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+.axis {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  top: calc(var(--half) + var(--gap) / 2);
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--text) 15%, transparent);
   pointer-events: none;
 }
-/* A Speed known, a line down the whole map: yours solid, the opponent's dashed. */
-.guide {
-  position: absolute;
-  top: 24px;
-  bottom: 0;
-  border-left: 1px solid var(--accent);
-}
-.guide.b {
-  border-left: 1px dashed var(--opponent);
-}
-.side {
+.half {
   --side: var(--accent);
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.side.b {
-  --side: var(--opponent);
-}
-/* Over the lines down the map, which pass behind its text. */
-.side-head {
+  /* Its rail, along its side of the axis: yours at its foot, the opponent's at its top. */
+  --rail: calc(100% - 1px);
   position: relative;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-self: flex-start;
-  gap: 2px 8px;
-  padding: 0 6px 0 8px;
-  background: var(--panel);
-  border-left: 4px solid var(--side);
-}
-.head-icon {
-  margin: -6px -4px;
-}
-.side-name,
-.verdict {
-  font-weight: bold;
-}
-.note {
-  color: var(--muted);
-  font-size: 0.875em;
-}
-/* The row: its marks rising from the axis at its foot. */
-.plot {
-  --axis: 8px;
-  position: relative;
-  height: 52px;
+  height: var(--half);
   outline: none;
 }
-.plot.live {
+.half.b {
+  --side: var(--opponent);
+  --rail: 1px;
+}
+.half.live {
   cursor: crosshair;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
 }
-.plot.live:focus-visible {
-  box-shadow: 0 0 0 2px var(--accent);
+.half.live:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--side);
+}
+.rail,
+.cands,
+.holds,
+.diamond {
+  position: absolute;
+  top: var(--rail);
 }
 .rail,
 .cands,
 .holds {
-  position: absolute;
-  bottom: var(--axis);
-  translate: 0 50%;
+  translate: 0 -50%;
 }
 .rail {
   height: 2px;
   background: color-mix(in srgb, var(--text) 30%, transparent);
 }
-/* Its ends, short ticks across it. */
-.rail::before,
-.rail::after {
-  content: '';
+/* Its benchmarks (Min−, 0, Max, Max+; the first and last its ends): faint short ticks across it, under what's drawn on
+   it. */
+.bench {
   position: absolute;
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  background: inherit;
-}
-.rail::before {
-  left: 0;
-}
-.rail::after {
-  right: 0;
+  top: var(--rail);
+  width: 1px;
+  height: 10px;
+  translate: -50% -50%;
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+  pointer-events: none;
 }
 .cands {
   height: 4px;
   background: color-mix(in srgb, var(--text) 45%, transparent);
 }
 .holds {
+  z-index: 1;
   height: 8px;
   background: var(--side);
   border: 2px solid var(--ink);
@@ -418,17 +443,23 @@ const guides = computed(() => props.sides.flatMap((x) => (x.known ? [{ s: x.s, s
 .holds-zone {
   position: absolute;
   top: 0;
-  bottom: var(--axis);
+  bottom: 0;
   background: color-mix(in srgb, var(--side) 12%, transparent);
 }
+/* Its sets, rising from its rail: yours up, the opponent's down. */
 .bar {
   position: absolute;
-  bottom: calc(var(--axis) + 4px);
   width: 8px;
-  height: calc(3px + var(--tall) * 36px);
+  height: calc(3px + var(--tall) * (var(--half) - 12px));
   translate: -50% 0;
   background: color-mix(in srgb, var(--text) 30%, var(--panel));
   box-shadow: 0 0 0 1px var(--panel);
+}
+.half.a .bar {
+  bottom: 6px;
+}
+.half.b .bar {
+  top: 6px;
 }
 .bar.fits {
   background: color-mix(in srgb, var(--side) 80%, var(--panel));
@@ -440,31 +471,47 @@ const guides = computed(() => props.sides.flatMap((x) => (x.known ? [{ s: x.s, s
     0 0 0 1px var(--panel);
 }
 .bar.lit {
-  z-index: 1;
+  z-index: 2;
   box-shadow:
     0 0 0 1px var(--panel),
     0 0 0 3px var(--ink);
 }
 .diamond {
-  position: absolute;
-  bottom: var(--axis);
+  z-index: 2;
   width: 14px;
   height: 14px;
   background: var(--side);
   border: 2px solid var(--ink);
-  transform: translate(-50%, 50%) rotate(45deg);
+  transform: translate(-50%, -50%) rotate(45deg);
 }
 .diamond.hollow {
   background: var(--panel);
 }
-/* The Speed read: a line up the row with a knob on the axis, its side's color where it fits, ink on a tie, muted where
-   ruled out. */
+/* A Speed known: a line through the whole chart, across the other half too. */
+.guide {
+  position: absolute;
+  z-index: 1;
+  width: 0;
+  border-left: 1px solid var(--side);
+  pointer-events: none;
+}
+.half.a .guide {
+  top: 0;
+  bottom: calc(-1 * (var(--half) + var(--gap)));
+}
+.half.b .guide {
+  top: calc(-1 * (var(--half) + var(--gap)));
+  bottom: 0;
+  border-left-style: dashed;
+}
+/* The Speed read: a line across its half, a knob on its rail; its side's color where it fits, ink on a tie, muted
+   where ruled out. */
 .pin {
   --pin: color-mix(in srgb, var(--text) 45%, transparent);
   position: absolute;
   top: 0;
-  bottom: calc(var(--axis) - 6px);
-  z-index: 2;
+  bottom: 0;
+  z-index: 3;
   width: 2px;
   translate: -50% 0;
   background: var(--pin);
@@ -473,11 +520,11 @@ const guides = computed(() => props.sides.flatMap((x) => (x.known ? [{ s: x.s, s
 .pin::after {
   content: '';
   position: absolute;
-  bottom: 0;
+  top: var(--rail);
   left: 50%;
-  width: 10px;
-  height: 10px;
-  translate: -50% 0;
+  width: 8px;
+  height: 8px;
+  translate: -50% -50%;
   background: var(--pin);
   border: 2px solid var(--ink);
 }
@@ -487,64 +534,104 @@ const guides = computed(() => props.sides.flatMap((x) => (x.known ? [{ s: x.s, s
 .pin.tie {
   --pin: var(--text);
 }
-/* The numbers under the row. */
+/* A side's numbers on a line of its own: yours over the chart, the opponent's under it. */
 .labels {
+  --side: var(--accent);
+  --side-text: var(--accent-text);
   position: relative;
-  height: 1.25em;
+  height: var(--labels);
   font-size: 0.75em;
   font-variant-numeric: tabular-nums;
-  line-height: 1.25;
 }
-.label {
+.labels.b {
+  --side: var(--opponent);
+  --side-text: var(--opponent-text);
+}
+.num {
   position: absolute;
-  top: 0;
+  bottom: 2px;
   padding: 0 4px;
+  line-height: 1.4;
   white-space: nowrap;
 }
-.label.end {
+.labels.b .num {
+  top: 2px;
+  bottom: auto;
+}
+.num.k-end {
   color: var(--muted);
 }
-.label.holds,
-.label.known {
+.num.k-holds,
+.num.k-known {
   font-weight: bold;
 }
-.label.probe {
+.num.k-probe {
   font-weight: bold;
   color: var(--panel);
   background: color-mix(in srgb, var(--text) 55%, var(--panel));
 }
-.label.probe.fits {
+.num.k-probe.fits {
+  color: var(--side-text);
   background: var(--side);
 }
-.side.b .label.probe.fits {
-  color: var(--opponent-text);
-}
-.side.a .label.probe.fits {
-  color: var(--accent-text);
-}
-.label.probe.tie {
+.num.k-probe.tie {
   background: var(--text);
 }
-/* What the row says in words, its parts apart. */
+.readouts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* A side's line, its side's color on its edge: its icon, then what it needs and the Speed read in one cell, one of
+   them shown. */
 .readout {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding-left: 8px;
+  font-size: 0.875em;
+  border-left: 4px solid var(--accent);
+}
+.readout-icon {
+  grid-row: 1;
+  grid-column: 1;
+  margin: -4px;
+}
+.say {
+  grid-row: 1;
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 2px 12px;
   margin: 0;
-  font-size: 0.875em;
+}
+.say.hidden {
+  visibility: hidden;
+}
+.item.tie-only b {
+  font-weight: normal;
+}
+.readout.b {
+  border-left-color: var(--opponent);
 }
 .item {
   font-variant-numeric: tabular-nums;
 }
-.item.out {
+.item.out,
+.item.out b {
   color: var(--muted);
+  font-weight: normal;
 }
 .verdict-tag {
   font-weight: bold;
 }
-.verdict-tag.fits {
-  color: var(--side);
+.readout.a .verdict-tag.fits {
+  color: var(--accent);
+}
+.readout.b .verdict-tag.fits {
+  color: var(--opponent);
 }
 .verdict-tag.no {
   color: var(--muted);

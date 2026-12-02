@@ -34,19 +34,22 @@ can be tapped; no tooltip.
 
 ## 3. A chart of what it could be
 
-The comparison's Speeds chart read backwards: Pokémon on one value axis, a row each, headed by its icon, name and
-verdict (a 4px edge in its side's color). Its whole range a thin rail with end ticks, its two values always said under
-it; what's set of it leaves a deeper stretch; where the answer puts it shaded up the row and solid on the axis (ink
-outline). Its sets rise from the axis, as tall as they're common by the square root of their share (the rare ones still
-show), colored by the verdict: its side's color where they fit, outlined on a tie, muted where ruled out. One at a
-single value a diamond, a line down the chart at it. Anywhere along a row, a click, a finger dragged or the arrow keys
-pin a value (snapped to the nearest it can be at), a line and a knob colored as the marks are; under the row a readout
-of what gives it (each option and its points, "can't" muted), its share and the verdict; with none pinned, the summary
-of what fits per option. Each side's pin its own, both at once; linked with the table both ways (its builds at the pin
-highlighted, a row, column or cell hovered lighting the values). Numbers under the row never overlap: the pin first,
-then the ends, then the answer's ends.
+The comparison's Speeds chart read backwards, the two on one value axis in one chart: yours above the axis, the
+opponent below, mirrored, each half its icon at its start. Its whole range a thin rail along its side of the axis, its
+benchmarks (Min−, 0, Max, Max+) faint short ticks across it, its two values always said (yours' numbers over the chart, the opponent's under it); what's set of it leaves
+a deeper stretch; where the answer puts it shaded across its half and solid on its rail (ink outline). Its sets grow
+from its rail, outwards, as tall as they're common by the square root of their share (the rare ones still show),
+colored by the verdict: its side's color where they fit, outlined on a tie, muted where ruled out. One at a single value
+a diamond on its rail, a line through the whole chart at it. Anywhere along a half, a click, a finger dragged or the
+arrow keys pin that side's value (snapped to the nearest it can be at), a line across its half and a knob on its rail
+colored as the marks are. Under the chart a line per side worked out, always there: what it needs in words (a tie said
+apart from what wins, "Speed 154 or more (over 152) · ties at 152", and per option the same way), or, a value pinned,
+what gives it (each option and its points, "can't" muted), its share and the verdict; the two in one grid cell, the line
+as tall as the taller, so pinning moves nothing. Each side's pin its own, both at once; linked with the table both ways (a value hovered washes its builds there
+faintly, a pin's wash stronger and outlined, so the two never read alike).
+Numbers never overlap: the pin first, then the ends, then the answer's ends.
 
-- **Done:** speed solver (`SpeedMap`; the earlier track, rows per nature with ticks, replaced).
+- **Done:** speed solver (`SpeedMap`).
 - **Could go:** the damage solver's answer (the opponent's points per stat, its common spreads the bars); the bulk and
   power tiers' yours against one tapped.
 

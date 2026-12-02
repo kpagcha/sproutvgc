@@ -1935,7 +1935,7 @@ export const messages = {
   'tour.speedSolver.first': '<p>Choose which one moved first. Here, {b} moved before your {a}.</p>',
   'tour.speedSolver.linesTitle': 'Read the result',
   'tour.speedSolver.lines':
-    "<p>Read how often that order happens in the meta, then the Speed map: each one's whole range, the Speeds where the order holds shaded, and its sets as bars as tall as they're common, in its color where they fit.</p><p>Tap or drag along a row to read a Speed: what it takes at each nature, and whether it fits. Its builds light up in the table.</p>",
+    "<p>Read how often that order happens in the meta, and the Speed and points each one needs for it at each nature.</p><p>The Speed map shows both on one axis, yours above and the opponent below: its whole range, where the order holds shaded, and its sets as bars as tall as they're common, in its color where they fit. Tap or drag along either half to read a Speed: what it takes at each nature, and whether it fits.</p>",
   'tour.speedSolver.tableTitle': 'Check their common builds',
   'tour.speedSolver.table':
     '<p>Check their common builds: each fits, ties or is ruled out against the other. Use sets one.</p>',
@@ -2134,7 +2134,12 @@ export const messages = {
   'reverse.speed.atMost': 'Speed {n} or less',
   'reverse.speed.atLeast': 'Speed {n} or more',
   'reverse.speed.between': 'Speed {from}–{to}',
-  'reverse.speed.tie': '{n} only as a speed tie',
+  'reverse.speed.tie': 'ties at {n}',
+  'reverse.speed.tieOnly': 'only as a speed tie',
+  'reverse.speed.over': '(over {n})',
+  'reverse.speed.under': '(under {n})',
+  'reverse.map.any': 'Any Speed it could have fits',
+  'reverse.pts.ties': 'ties at {n} pts',
   'reverse.pts.any': 'any points',
   'reverse.pts.exactly': '{n} pts',
   'reverse.pts.upTo': 'up to {n} pts',
