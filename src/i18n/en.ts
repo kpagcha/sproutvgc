@@ -1938,7 +1938,7 @@ export const messages = {
     "<p>Read how often that order happens in the meta, and the Speed and points each one needs for it at each nature.</p><p>The Speed map shows both on one axis, yours above and the opponent below: its whole range, where the order holds shaded, and its sets as bars as tall as they're common, in its color where they fit. Tap or drag along either half to read a Speed: what it takes at each nature, and whether it fits.</p>",
   'tour.speedSolver.tableTitle': 'Check their common builds',
   'tour.speedSolver.table':
-    '<p>Check their common builds: each fits, ties or is ruled out against the other. Use sets one.</p>',
+    "<p>Check their common builds against each other: green where the order holds, hatched on a tie, empty where it can't; each tile as large as the two meet in the meta, and a line where the order stops holding. Past each build, how much of the other's sets it holds against. Tap a build to use it.</p>",
   'tour.speedSolver.yoursTitle': 'Work out yours instead',
   'tour.speedSolver.yours':
     '<p>To find what your Pokémon needs to move first, choose <strong>What yours needs</strong> and pick yours as the one that moves first. You get its Speed and points the same way.</p>',
@@ -2159,6 +2159,7 @@ export const messages = {
   'reverse.goal.nothing': 'Nothing',
   'reverse.goal.both': 'Both',
   'reverse.map.title': 'Speed map',
+  'reverse.pairs.title': 'Head to head',
   'reverse.map.pick': '{name}: a Speed to read',
   'reverse.map.cant': "can't",
   'reverse.map.pts': '{from}–{to} pts',
@@ -2186,8 +2187,6 @@ export const messages = {
   'reverse.cant.exact': "{mon} can't move first: {n} at most, against {other}'s {m}.",
   'reverse.cant.tr': "{mon} can't move first under Trick Room: {n} at least, against {other}'s {m} or less.",
   'reverse.cant.trExact': "{mon} can't move first under Trick Room: {n} at least, against {other}'s {m}.",
-  'reverse.against': 'Against',
-  'reverse.againstTip': "The other one's Speed, as set",
   'reverse.builds': "{mon}'s builds",
   'reverse.buildsYours': "Your {mon}'s builds",
   'reverse.useTip': 'Set the opponent to this build',

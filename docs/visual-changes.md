@@ -82,13 +82,20 @@ outlines in the side's color.
   icon buttons.
 - **Could go:** the damage solver's "which moved first".
 
-## 5. Results as marks
+## 5. Results as tiles
 
-A table's verdicts as a mark alone, ✓ fits, = a tie, ✕ ruled out, the word on hover and read out. Ruled out is muted
-and dimmed, not red: only what fits has a color.
+A grid of one side's options against the other's as tiles rather than a table of marks: sorted along the same axis as
+the chart over it, each pair a tile as large as the two meet (one's share times the other's, by its square root, at least
+a third of its cell), green where it fits (the table's `--m2-bg`), hatched on a tie, an empty outline where it can't;
+each tile a real 1px border, its fill inside it. Where the verdict changes between neighbouring tiles, an ink line on
+their boundary, half in each cell so the lines overlap at a turn: the threshold reads as a staircase. Each option's head
+its value large, its details small, its share a short bar in its side's color over its number; yours' heads edged in
+its color down the left, the opponent's name over a rule in its color. In the margins, how much of the other's whole
+spread each option holds against, a thin green bar and its share. Under its own heading, apart from the chart by a
+rule.
 
-- **Done:** speed solver's builds table.
-- **Could go:** the damage solver's What fits table.
+- **Done:** speed solver's builds (`SpeedPairs`, in place of its ✓ = ✕ table).
+- **Could go:** the damage solver's What fits table (spreads against items).
 
 ## 6. A setting as one joined bar under its question
 

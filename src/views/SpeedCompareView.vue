@@ -901,7 +901,7 @@ const { start: startSolverTour } = useTour(
         side: 'top',
       },
       {
-        el: ['.table-wrap', '.reverse'],
+        el: ['.reverse .pairs', '.reverse'],
         title: 'tour.speedSolver.tableTitle',
         text: 'tour.speedSolver.table',
         side: 'top',
