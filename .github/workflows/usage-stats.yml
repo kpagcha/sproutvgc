@@ -3,11 +3,12 @@ name: Refresh usage stats
 # Smogon publishes a month's usage stats early the next month (September's on 1 October). This pins every month each
 # regulation's format has (`gen-data --update-smogon`, the current regulation's and the past ones in `sources.json`)
 # and, when there's a new one, opens a pull request with the regenerated data and merges it, deploying the site, when
-# it touches only the meta's data (else it stays open for review). The second run of the month catches a late
-# publication; a month already proposed isn't proposed again.
+# it touches only the meta's data (else it stays open for review).
 on:
   schedule:
-    - cron: '0 6 2,9 * *'
+    # Every day of the month's first ten, as GitHub delays and drops scheduled runs (most of all on the hour), and a
+    # month already proposed isn't proposed again.
+    - cron: '17 6 1-10 * *'
   workflow_dispatch:
 
 permissions:
@@ -40,6 +41,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Formatted as the commit hook would, so a file gen-data only wrote differently isn't taken for a change (and
+          # the hook, undoing it, doesn't fail the commit as empty).
+          git ls-files -z -m -o --exclude-standard | xargs -0 -r npx prettier --write --ignore-unknown --log-level warn
           if [ -z "$(git status --porcelain)" ]; then echo 'No new month of stats.'; exit 0; fi
           month=$(node -p "Object.values(require('./scripts/sources.json').smogon).flat().sort().pop()")
           branch="usage-stats/$month"
