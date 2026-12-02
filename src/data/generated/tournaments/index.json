@@ -239,6 +239,30 @@
       "team": ["swampertmega", "archaludon", "politoed", "incineroar", "rillaboom", "gengarmega"]
     }
   },
+  "regional-stuttgart-2026": {
+    "id": "regional-stuttgart-2026",
+    "n": 451,
+    "name": "Regional Stuttgart",
+    "date": "2026-11-28",
+    "country": "DE",
+    "players": 982,
+    "type": "regional",
+    "category": "official",
+    "regulation": "M-C",
+    "provider": { "name": "Limitless VGC", "url": "https://limitlessvgc.com/" },
+    "url": "https://standings.limitlessvgc.com/47/standings",
+    "t": 47,
+    "format": 3,
+    "day2": 141,
+    "topCut": 19,
+    "rounds": 17,
+    "teams": 981,
+    "winner": {
+      "player": "Koen van Cann",
+      "country": "NL",
+      "team": ["sneasler", "salamencemega", "raichumegay", "rillaboom", "kingambit", "arcaninehisui"]
+    }
+  },
   "worlds-2026": {
     "id": "worlds-2026",
     "n": 437,
