@@ -59,6 +59,13 @@ stronger and outlined; a cell tapped pins both its builds' values.
 Words lead, the chart backs them up: a tie said apart from what wins, once.
 
 - **Done:** speed solver (`SpeedMap`).
+- **Next, probably:** the speed comparison's pair, a Speed map variant in place of its track (`SpeedSpread`, "…'s
+  Speeds at its sets"): yours above the axis at its build (a diamond, a line through the chart), the opponent below at
+  its sets, its bars colored by who moves first; pins and hover reading a Speed as here; under it the lines of dial
+  chips, here what yours needs at each nature to move first against its sets (or its most common), the opponent's
+  share at the Speed read; and a link to the solver with the pair as it is ("Work it out", the route's `reverse` view,
+  the URL carried) for further tinkering. Its common Speeds folded under it could become the solver's builds table, or
+  stay. Past a pair (the matchups, speed order), one map per pair tapped.
 - **Could go:** the damage solver's answer (the opponent's points per stat, its common spreads the bars); the bulk and
   power tiers' yours against one tapped.
 
