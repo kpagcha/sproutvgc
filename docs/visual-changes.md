@@ -4,7 +4,59 @@ The substantial visual changes we've made on one page, written down so they can 
 they fit. Each entry says what it is, where it's done, the rules that make it work, and where it could go next. Tick a
 page off once it's carried over; add an entry for every new pattern.
 
-Started on the speed solver (branch `band-readouts`).
+## Handoff
+
+Where things stand, and how to take them on to the other pages.
+
+### State
+
+- **Branch:** `band-readouts`, 21 commits ahead of `main`, not merged. Two fixes made along the way were cherry-picked
+  onto `main` already (`6be8129` folder tabs as links and the comparison's Add another slots; `471607c` the comparison's
+  results full width with either at its sets), so expect those two to come up again when merging.
+- **Done on the speed solver** (`/tools/compare-speeds/solver`): every pattern below marked Done there. Its parts:
+  `SpeedReverse` (the steps, the answer), `SpeedMap` (the chart and the lines of dial chips), `SpeedPairs` (the tiles),
+  `SpeedPlate` (the bands' readouts), `SpeedEditor` (a side's panel), `src/lib/speedReverse.ts` (the logic).
+- **Stashes left** (`git stash list`): `stash@{0}` the nature gauges in aligned columns (option 1, not kept),
+  `stash@{1}` the nature dials (option 3, kept, so this stash is only a backup and can be dropped).
+- **Not checked in a browser by Claude:** everything was built and type-checked; the look was checked from your
+  screenshots. A pass on phones is still due for the map (its halves, its lines of chips on two rows) and the tiles
+  (scrolling sideways).
+
+### What to carry over, in order
+
+1. **The speed comparison's pair** (`/tools/compare-speeds`): a Speed map variant in place of its track (#3's Next),
+   with a way to the solver. The biggest win: the same picture on the page most people use.
+2. **The damage solver** (`/tools/calc/solver`): its flow is the speed solver's, so most patterns map one to one: the
+   steps as a bar across its band (#11), the big choice buttons for which moved first (#4), the goals as one joined bar
+   (#6), What fits as tiles (#5: its spreads against its items), its answer as a map per stat (#3), the callout when
+   nothing fits (#12), room to breathe (#10). Its bands' readouts (#1, an HP gauge) and picking from the band (#2) last.
+3. **The damage calculator's sides** (`TeamSlot`, `CalcBattle`): picked filled, the rest ghosts (#8); the readouts on
+   the bands (#1, #2).
+4. **The speed tiers' and the bulk and power tiers' yours card**: #8, then #1.
+5. **The team builder's slots**: #8.
+
+### How to work it (what we learned)
+
+- **No layout shift, ever.** Anything that changes as the reader hovers, drags or pins (a readout, a label, a share)
+  sits over unseen sizers, the widest it can say (`.stack` and `.sizer` in `SpeedMap`), and both states share the same
+  cells. Rows that could wrap are made short enough not to ("19.5% Fits", not "19.5% of its sets").
+- **Words lead, the picture backs them up.** A chart alone didn't say what's needed as clearly as a sentence did; the
+  answer's line ("≥ 154 (over 152)", "≤15 =16") comes first, the chart under it.
+- **Say a thing once.** A tie said apart from what wins, and only where it's read ("ties at 152" not beside "(over
+  152)").
+- **Decoration stays quiet.** Small dials, softened colors, thin arcs: when something drew more attention than the
+  numbers it was toned down at once.
+- **Colors mean one thing each.** A side's color says whose it is; green (`--good`, the table's `--m2-*`) says it fits;
+  red (`--bad`) says it can't. A verdict isn't drawn in a side's color.
+- **Every control does something visible on the other parts.** Hovering, dragging or pinning on the map lights the
+  tiles and the other side; a tile tapped pins the map. Each side's pin is its own, both at once; a pin keeps its look
+  while another value is hovered.
+- **Clean geometry.** Borders of two colors meet at a slant, so a thicker edge is the same color drawn inside, or none.
+  Lines between cells straddle the boundary so they meet at a turn. A fill goes inside a real border, never under a
+  translucent shadow.
+- **What didn't land:** headings dressed up as match cards, kickers or tabs on a rule (keep the plain titles until
+  there's a better idea); dials at full strength; gauges in columns (stash@{0}); a callout with a thick colored edge;
+  a "Speed" word before every value.
 
 ## 1. A side's readout on its band
 
@@ -151,16 +203,40 @@ by side on wide screens (16px × 24px gaps), a 4px edge in its side's color, its
 - **Done:** speed solver.
 - **Could go:** the damage solver's What fits; any panel of stacked parts.
 
-## Under consideration
+## 11. Steps as a bar across the band
+
+A flow of steps (the order, what to work out, what fits) as one bar across the panel's grey band, its header: a
+numbered square dot each joined by a line, each saying what it settled ("▶ Gholdengo moves first ✎", the goal's name
+and its dashed chips, "What fits ⓘ"); a tap opens its choices under the bar, again folds them, their height sliding. Its
+dot filled in ink once set; one not reached faint, the line dashed to it. On one line while they fit, else stacked, dot
+under dot (measured). Saying the order opens what to work out; a goal picked folds it; a link with the order lands on
+the answer.
+
+- **Done:** speed solver (`SpeedReverse`).
+- **Could go:** the damage solver, whose flow is the same.
+
+## 12. A callout for what can't be
+
+When the answer is that nothing fits ("Gholdengo can't move first: 149 at most, against Dragonite (Mega)'s 152."): a
+light wash of `--bad` (8%) behind it and a thin 1px outline in a softened `--bad`, the same on every side; what can't
+happen in `--bad` and bold, why after it in the text's color. No thick colored edge, no full-strength outline: it
+stands out without shouting.
+
+- **Done:** speed solver (`.callout` in `SpeedReverse`).
+- **Could go:** the damage solver when no build fits; any "nothing matches" state worth more than a muted line.
+
+## 13. Tabs that change the page are links
+
+Folder tabs whose views are pages of their own (each its URL) render as links (`FolderTabs` given an `href` per option):
+a plain click switches as before, carrying the setup; a new tab, a middle click or a copied link work as links do; the
+one shown marked as the current page.
+
+- **Done:** the speed comparison's views, the damage calculator's tabs, the type tools' (on `main` too).
+- **Could go:** any other row of tabs that changes the route.
+
+## Not kept
 
 ### Steps on a rail
 
-The solver as three steps down a line, a numbered square dot each (the order, what to work out, what fits): only the
-one being set open, one set folded to a line saying it ("▶ Basculegion moves first ✎"), a tap opening it again; its dot
-filled in the color of what it settled; one not reached dimmed, the line dashed to it. The answer, the table and the
-track a panel each under the last. Saying the order opens what to work out; a goal picked folds it; a link with the
-order lands on the answer.
-
-- **State:** built, not sold yet; stashed on `band-readouts` as "Speed solver: steps rail (option A), not sold yet"
-  (`git stash list`).
-- **Could go:** the damage solver, whose flow is the same.
+The solver's steps down a line, only the one being set open. Built, then replaced by the bar across the band (#11);
+its stash is gone.
