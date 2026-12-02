@@ -5,7 +5,7 @@ import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots, type MessageKey } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
-import { buildSpeed, moveFirstPlan, pointsText, works, type SpeedBuild } from '@/lib/speedBuild'
+import { buildSpeed, moveFirstKind, moveFirstPlan, pointsText, works, type SpeedBuild } from '@/lib/speedBuild'
 import { NATURE_EFFECTS } from '@/lib/speed'
 import { needOf } from '@/lib/speedDial'
 import { movesBefore, odds, toBeatAll, type SpreadPoint } from '@/lib/speedLineup'
@@ -15,17 +15,17 @@ import AppLink from '@/components/AppLink'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
-import SpeedModChips from '@/components/SpeedModChips.vue'
 
 // Two of the comparison's Pokémon head on, the speed solver's map read forwards (`SpeedMap`'s `whose`): yours above the
 // axis and the other below, each at one build a diamond with a line through the chart, at its sets its Speeds rising
 // from its rail as tall as they're common (its most common named with their share), every mark in the color of
 // whoever moves first at it. Both at one build, a line each under it: what it needs at each nature effect to move first
-// against the other, as the solver's dial chips. Either at its sets, one line, yours', said once: how much of the
-// other it outspeeds now, and what it takes to outspeed the other's most common Speed and all of them (the modifiers
-// that would, when no nature can); a Speed hovered or dragged along its half read the same way, the share it'd
-// outspeed and the points giving it. Then the way to the solver with the two as they are. The pair's, and the matchups'
-// pair tapped.
+// against the other, as the solver's dial chips. Either at its sets, your Pokémon's reading, said once: a headline of
+// how often it outspeeds the opponent now, a bar under it split as the map is colored (a Speed hovered or dragged along
+// its half read the same way, with the points giving it); a tile each for the opponent's common Speed and its fastest,
+// what it takes and a gauge of how far its nature reaches (hovered, lighting that Speed on the map; tapped, pinning
+// it); and, folded, the modifiers that would where no nature can, a row each, a column per target. Then the way to the
+// solver with both Pokémon as they are. The pair's, and the matchups' pair tapped.
 export interface VersusMon {
   id: PokemonId
   name: string
@@ -59,15 +59,33 @@ const atSets = computed(() => props.a.sets || props.b.sets)
 const MARKS = 3
 const MARK_MIN = 0.05
 
+/**
+ * How a Speed goes against the other: at one build, against its Speed; at its sets, against all of its builds, as the
+ * headline counts them: it moves first against more than half, the other moves first against more than half, or
+ * neither (a tie between them).
+ */
+function fitAgainst(speed: number, o: VersusMon): Fit {
+  if (!o.sets) return firstFit(speed, o.speed)
+  const r = odds([{ speed, share: 1, builds: [] }], o.spread, props.trickRoom)
+  return r.first > 0.5 ? 'fits' : r.after > 0.5 ? 'no' : 'tie'
+}
+
 const sides = computed<MapSide[]>(() =>
   (['a', 'b'] as const).map((s) => {
     const m = monOf(s)
     const o = monOf(otherOf(s))
     const at = (effect: NatureEffect, points: number) => buildSpeed(m.id, { ...m.build, effect, points })
+    // Against the other's sets, each Speed counted once (several builds share one).
+    const memo = new Map<number, Fit>()
+    const fit = (speed: number) => {
+      let f = memo.get(speed)
+      if (f === undefined) memo.set(speed, (f = fitAgainst(speed, o)))
+      return f
+    }
     const candidates = NATURE_EFFECTS.flatMap((effect) =>
       POINTS.map((points) => {
         const speed = at(effect, points)
-        return { effect, points, speed, fit: firstFit(speed, o.speed) }
+        return { effect, points, speed, fit: fit(speed) }
       }),
     )
     const wins = candidates.filter((c) => c.fit === 'fits').map((c) => c.speed)
@@ -79,14 +97,14 @@ const sides = computed<MapSide[]>(() =>
       name: m.name,
       range: [at('down', 0), at('up', MAX_POINTS)] as const,
       benchmarks: [at('down', 0), at('neutral', 0), at('neutral', MAX_POINTS), at('up', MAX_POINTS)] as const,
-      known: m.sets ? null : { speed: m.speed, fit: firstFit(m.speed, o.speed) },
+      known: m.sets ? null : { speed: m.speed, fit: fit(m.speed) },
       holds: ok.length ? ([Math.min(...ok), Math.max(...ok)] as const) : null,
       need: need && { speed: '', ...need, tie: null, points: null, natures: [] },
       natures: true,
       candidates,
       bars: m.sets
         ? [...m.spread]
-            .map((p) => ({ speed: p.speed, share: p.share, fit: firstFit(p.speed, o.speed), builds: p.builds }))
+            .map((p) => ({ speed: p.speed, share: p.share, fit: fit(p.speed), builds: p.builds }))
             .sort((x, y) => x.speed - y.speed)
         : [],
       target: { speed: o.speed, note: o.sets ? t('compare.map.common') : null },
@@ -118,6 +136,7 @@ watch(
   () => {
     pinned.value = {}
     hovered.value = {}
+    lit.value = {}
   },
 )
 
@@ -142,18 +161,31 @@ const probe = computed(() => {
   }
 })
 /**
- * What it takes yours, at one build, to outspeed the other's most common Speed and all of them (its fastest; its
- * slowest under Trick Room): at its nature the points (what's to spare), else the nature that would, else out of reach,
- * its fastest (slowest) said; the modifiers that would once, for the first out of reach.
+ * What it takes your Pokémon, at one build, to outspeed the opponent's common Speed and its fastest (its slowest under
+ * Trick Room), a tile each: at its nature the points (what's to spare), else the nature that would, else out of reach;
+ * and a gauge, both tiles on one Speed scale (your Pokémon's whole range, as its rail on the map, and the targets):
+ * its range a faint track, solid to its Speed now, striped on to the most its nature (or the nature that would)
+ * reaches, then, out of reach, the gap to the target hatched in the opponent's color; the target a tick.
  */
 const targets = computed(() => {
   const a = props.a
   const b = props.b
   if (a.sets || !b.sets) return []
-  const list = [{ key: 'common', speed: b.speed }]
+  const list: { key: 'common' | 'all'; speed: number }[] = [{ key: 'common', speed: b.speed }]
   const edge = toBeatAll(b.spread, props.trickRoom)
   if (edge !== b.speed) list.push({ key: 'all', speed: edge })
-  let modsShown = false
+  const best: NatureEffect = props.trickRoom ? 'down' : 'up'
+  const [min, max] = sides.value[0]!.range
+  const lo = Math.min(min, ...list.map((x) => x.speed))
+  const hi = Math.max(max, ...list.map((x) => x.speed))
+  const pad = Math.max(2, (hi - lo) * 0.02)
+  const from = lo - pad
+  const span = hi + pad - from
+  const pos = (v: number) => ((v - from) / span) * 100
+  const seg = (x: number, y: number) => ({
+    left: `${pos(Math.min(x, y))}%`,
+    width: `${Math.abs(pos(y) - pos(x))}%`,
+  })
   return list.map(({ key, speed }) => {
     const plan = moveFirstPlan(a.id, a.build, speed, props.trickRoom)
     const c = plan.current
@@ -162,17 +194,52 @@ const targets = computed(() => {
       : plan.other
         ? { effect: plan.other.effect, text: pointsText(plan.other.result), note: null }
         : null
-    const mods = !way && plan.mods && !modsShown ? plan.mods : null
-    if (mods) modsShown = true
+    // The most it can reach: at its own nature, or at the one that would.
+    const effect = plan.other && !works(c.result) ? best : c.effect
+    const reach = buildSpeed(a.id, { ...a.build, effect, points: props.trickRoom ? 0 : MAX_POINTS })
     return {
       key,
-      label: t(tr(key === 'common' ? 'common' : 'all'), { other: b.name, speed }),
+      speed,
+      head: t(tr(key), { other: b.name, speed }),
       way,
-      out: way ? null : t(props.trickRoom ? 'compare.read.outTr' : 'compare.read.out', { speed: c.reach }),
-      mods,
+      gap: way ? null : t(props.trickRoom ? 'speed.over' : 'speed.short', { n: c.off }),
+      mods: way ? null : plan.mods,
+      gauge: {
+        range: seg(min, max),
+        now: seg(min, a.speed),
+        reach: seg(a.speed, reach),
+        gap: way ? null : seg(reach, speed),
+        target: `${pos(speed)}%`,
+      },
     }
   })
 })
+/** The modifiers that would do it, once for the targets out of reach: a row per modifier, a column per target. */
+const modRows = computed(() => {
+  const cols = targets.value.filter((g) => g.mods?.length)
+  const labels = [...new Set(cols.flatMap((g) => g.mods!.map((m) => m.label)))]
+  return {
+    cols,
+    rows: labels.map((label) => ({
+      label,
+      effect: cols.flatMap((g) => g.mods!.filter((m) => m.label === label))[0]?.effect ?? null,
+      cells: cols.map((g) => g.mods!.find((m) => m.label === label)?.result ?? null),
+    })),
+  }
+})
+/** The share bar under the headline: a Speed read, else now. */
+const shown = computed(() => probe.value?.odds ?? now.value)
+/** Under the bar: the points giving a Speed read, else your Pokémon's build (none at its sets, many builds). */
+const legendBuild = computed(() => {
+  const p = probe.value
+  if (p) return p.effect && p.points ? { effect: p.effect, points: p.points } : null
+  if (props.a.sets) return null
+  return { effect: props.a.build.effect, points: t('speed.points', { n: props.a.build.points }) }
+})
+// A tile hovered lights its Speed on the map, tapped pins it there (again lets it go).
+const lit = ref<Partial<Record<Side, number>>>({})
+const tileLit = (speed: number | null) => (lit.value = speed === null ? {} : { b: speed })
+const tilePin = (speed: number) => set('pinned', 'b', pinned.value.b === speed ? null : speed)
 /** A line's message, its Trick Room wording when there is one. */
 type ReadKey = 'now' | 'nowSets' | 'nowBoth' | 'atMeta' | 'atFirst' | 'atTie' | 'atAfter' | 'common' | 'all'
 const TR_LESS = new Set<ReadKey>(['atTie'])
@@ -204,6 +271,7 @@ const probeSaid = computed(() => {
     <SpeedMap
       :sides
       :pinned
+      :lit
       :pair-fit
       :title="t('compare.map.title')"
       :no-readouts="atSets"
@@ -219,46 +287,117 @@ const probeSaid = computed(() => {
     </SpeedMap>
     <!-- Either at its sets: yours' line. What it outspeeds now, and a Speed read on its half, one over the other in the
          same place, so reading one moves nothing; then what it takes to outspeed the other's most common and all. -->
-    <div v-if="atSets" class="read" role="status">
-      <PokemonIcon :id="a.id" class="read-icon" />
-      <div class="read-main">
-        <div class="stack">
-          <p class="read-now" :class="{ hidden: probe }">
-            <template v-for="(w, i) in nowSaid" :key="i"
-              ><b v-if="w.bold" class="pct">{{ w.text }}</b
-              ><template v-else>{{ w.text }}</template></template
-            ><span v-if="now.tie" class="muted"> · {{ t('compare.read.ties', { pct: percent(now.tie) }) }}</span>
-          </p>
-          <p class="read-now" :class="{ hidden: !probe }">
-            <template v-if="probe"
-              ><template v-for="(w, i) in probeSaid" :key="i"
+    <div v-if="atSets" class="read">
+      <!-- The headline, your Pokémon's, its side's color on its edge: what it outspeeds now, or at a Speed read on its
+           half (one over the other in the same place, so reading one moves nothing); the share a bar split as the map
+           is colored. -->
+      <div class="headline" role="status">
+        <span class="icon-slot"><PokemonIcon :id="a.id" class="read-icon" /></span>
+        <div class="headline-main">
+          <div class="stack">
+            <p class="read-now" :class="{ hidden: probe }">
+              <template v-for="(w, i) in nowSaid" :key="i"
                 ><b v-if="w.bold" class="pct">{{ w.text }}</b
                 ><template v-else>{{ w.text }}</template></template
-              ><span v-if="b.sets && probe.odds.tie" class="muted">
-                · {{ t('compare.read.ties', { pct: percent(probe.odds.tie) }) }}</span
-              ><span v-if="probe.points" class="probe-pts">
-                · <EffectTag v-if="probe.effect" :effect="probe.effect" /> {{ probe.points }}</span
-              ></template
+              >
+            </p>
+            <p class="read-now" :class="{ hidden: !probe }">
+              <template v-if="probe"
+                ><template v-for="(w, i) in probeSaid" :key="i"
+                  ><b v-if="w.bold" class="pct">{{ w.text }}</b
+                  ><template v-else>{{ w.text }}</template></template
+                ></template
+              >
+            </p>
+          </div>
+          <div class="split" aria-hidden="true">
+            <span v-if="shown.first" class="first" :style="{ flexGrow: shown.first }" />
+            <span v-if="shown.tie" class="tie" :style="{ flexGrow: shown.tie }" />
+            <span v-if="shown.after" class="after" :style="{ flexGrow: shown.after }" />
+          </div>
+          <!-- Under the bar, always there so nothing moves: your Pokémon's build (the points giving a Speed read), and
+               the ties, the bar's hatched part. Each over unseen sizers, the widest it can say. -->
+          <div class="legend small">
+            <span class="stack"
+              ><span v-if="legendBuild" class="legend-build"
+                ><EffectTag :effect="legendBuild.effect" />{{ legendBuild.points }}</span
+              ><span v-else /><span class="legend-build sizer" aria-hidden="true"
+                ><EffectTag effect="neutral" />{{ t('reverse.map.pts', { from: 31, to: 32 }) }}</span
+              ></span
             >
-          </p>
+            <span class="stack legend-ties"
+              ><span class="muted">{{ shown.tie ? t('compare.read.ties', { pct: percent(shown.tie) }) : '' }}</span
+              ><span class="sizer" aria-hidden="true">{{ t('compare.read.ties', { pct: '99.9%' }) }}</span></span
+            >
+          </div>
         </div>
-        <ul v-if="targets.length" class="targets">
-          <li v-for="g in targets" :key="g.key" class="target">
-            <span class="muted">{{ g.label }}</span>
-            <span v-if="g.way" class="way"
-              ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
-              ><span v-if="g.way.note" class="muted">{{ g.way.note }}</span></span
-            >
-            <b v-else class="out">{{ g.out }}</b>
-            <details v-if="g.mods" class="would">
-              <summary class="muted">
-                {{ t('speed.wouldDo') }}<template v-if="g.mods.length"> ({{ g.mods.length }})</template
-                ><ChevronDown :size="14" class="chevron" aria-hidden="true" />
-              </summary>
-              <SpeedModChips :mods="g.mods" :effect="a.build.effect" />
-            </details>
-          </li>
-        </ul>
+      </div>
+      <!-- Under the headline's text, lined up with it: what it takes to outspeed the opponent's common Speed and its
+           fastest, a tile each, linked with the map; then what would do it. -->
+      <div class="read-body">
+        <div v-if="targets.length" class="tiles">
+          <button
+            v-for="g in targets"
+            :key="g.key"
+            type="button"
+            class="tile"
+            :class="{ pinned: pinned.b === g.speed }"
+            :aria-pressed="pinned.b === g.speed"
+            @mouseenter="tileLit(g.speed)"
+            @mouseleave="tileLit(null)"
+            @focus="tileLit(g.speed)"
+            @blur="tileLit(null)"
+            @click="tilePin(g.speed)"
+          >
+            <span class="tile-head">{{ g.head }}</span>
+            <span class="tile-answer">
+              <template v-if="g.way"
+                ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
+                ><span v-if="g.way.note" class="muted small">{{ g.way.note }}</span></template
+              >
+              <template v-else
+                ><b>{{ t('compare.read.outOfReach') }}</b
+                ><span class="muted small">{{ g.gap }}</span></template
+              >
+            </span>
+            <span class="gauge" aria-hidden="true">
+              <span class="g-range" :style="g.gauge.range" />
+              <span class="g-now" :style="g.gauge.now" />
+              <span class="g-reach" :style="g.gauge.reach" />
+              <span v-if="g.gauge.gap" class="g-gap" :style="g.gauge.gap" />
+              <span class="g-target" :style="{ left: g.gauge.target }" />
+            </span>
+          </button>
+        </div>
+        <!-- What would do it, once for both: folded, a row per modifier, a column per target out of reach. -->
+        <details v-if="modRows.rows.length" class="would">
+          <summary class="muted">
+            {{ t('speed.wouldDo') }} ({{ modRows.rows.length }})<ChevronDown
+              :size="14"
+              class="chevron"
+              aria-hidden="true"
+            />
+          </summary>
+          <table class="mods">
+            <thead v-if="modRows.cols.length > 1">
+              <tr>
+                <th />
+                <th v-for="g in modRows.cols" :key="g.key" class="muted">{{ g.speed }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="r in modRows.rows" :key="r.label">
+                <th scope="row">
+                  {{ r.label
+                  }}<EffectTag v-if="r.effect && r.effect !== a.build.effect" :effect="r.effect" class="mod-effect" />
+                </th>
+                <td v-for="(c, j) in r.cells" :key="j" :class="c ? moveFirstKind(c) : 'never'">
+                  {{ c ? pointsText(c) : '—' }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </details>
       </div>
     </div>
     <AppLink v-if="solver" :to="solver" class="to-solver">{{ t('compare.map.toSolver') }} ›</AppLink>
@@ -275,23 +414,53 @@ const probeSaid = computed(() => {
 .small {
   font-size: 0.875em;
 }
-/* Yours' line, its color on its edge as the map's lines: its icon, then what it reads. */
+/* Your Pokémon's reading: the headline, the target tiles, what would do it. */
 .read {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* The headline, its side's color on its edge alone: the rest isn't its Speed now. */
+.headline {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   padding-left: 8px;
   border-left: 4px solid var(--accent);
 }
-.read-icon {
-  flex: none;
-  margin: -4px;
-}
-.read-main {
+/* The icon in a slot of a set width, so what's under the headline can line up with its text. */
+.icon-slot {
   display: flex;
+  flex: none;
+  justify-content: center;
+  width: 32px;
+}
+.read-icon {
+  margin: -4px -6px;
+}
+.headline-main {
+  display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  max-width: 660px;
+}
+/* Under the headline, lined up with its text (its edge, padding, icon slot and gap) and as wide. */
+.read-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-left: 52px;
+}
+.read-body > * {
+  max-width: 660px;
+}
+@media (max-width: 720px) {
+  .read-body {
+    padding-left: 0;
+  }
 }
 /* What it outspeeds now and a Speed read, one over the other: as tall as the taller, so nothing moves. */
 .stack {
@@ -303,48 +472,148 @@ const probeSaid = computed(() => {
 .hidden {
   visibility: hidden;
 }
+/* One line, cut short rather than wrapping (a long name on a narrow screen): nothing under it moves. */
 .read-now {
   margin: 0;
+  overflow: hidden;
   font-size: 1.0625em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Under the bar: your Pokémon's build at its start, the ties at its end. */
+.legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -2px;
+  font-variant-numeric: tabular-nums;
+}
+.legend-build {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.legend-ties {
+  justify-items: end;
+  white-space: nowrap;
+}
+.sizer {
+  visibility: hidden;
 }
 .pct {
   font-size: 1.125em;
 }
-.probe-pts {
-  white-space: nowrap;
+/* The share split as the map is colored: your Pokémon first, a tie hatched, the opponent first. */
+.split {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
 }
-/* What it takes, a line each: what it's against, then the way (its nature's points), or out of reach. */
-.targets {
+.split > span {
+  flex-basis: 0;
+  transition: flex-grow 0.25s ease-out;
+}
+.split .first {
+  background: color-mix(in srgb, var(--accent) 80%, var(--panel));
+}
+.split .after {
+  background: color-mix(in srgb, var(--opponent) 55%, var(--panel));
+}
+/* A faint fill under its stripes, so it reads as one piece rather than a gap. */
+.split .tie {
+  background-color: color-mix(in srgb, var(--text) 18%, transparent);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--text) 50%, transparent) 0 1.5px,
+    transparent 1.5px 4px
+  );
+}
+/* The targets side by side (stacked where narrow): quiet boxes (no hard shadow; they change nothing on the page), each
+   a button lighting its Speed on the map. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.tile {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.875em;
+  gap: 6px;
+  padding: 8px 10px 10px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+  cursor: pointer;
 }
-.target {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 8px;
-  font-variant-numeric: tabular-nums;
+.tile:hover {
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }
-.way {
+.tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* Pinned on the map: outlined in ink, inside its border so nothing moves. */
+.tile.pinned {
+  border-color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.tile-head {
+  font-size: 0.8125em;
+  color: var(--muted);
+}
+.tile-answer {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 6px;
+  font-size: 1.0625em;
+  font-variant-numeric: tabular-nums;
 }
-.out {
-  color: var(--opponent);
+/* Its gauge, both tiles on one scale: your Pokémon's range a faint track (as its rail on the map), its Speed now
+   solid, what its nature reaches striped in its color, the gap out of reach striped in the opponent's, the target a
+   tick across in the text's color. */
+.gauge {
+  position: relative;
+  display: block;
+  height: 8px;
+  margin: 3px 0;
 }
+.gauge > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.g-range {
+  background: color-mix(in srgb, var(--text) 12%, transparent);
+}
+.g-now {
+  background: var(--accent);
+}
+.g-reach {
+  background: repeating-linear-gradient(-45deg, var(--accent) 0 2px, transparent 2px 5px);
+}
+.g-gap {
+  background: repeating-linear-gradient(-45deg, var(--opponent) 0 2px, transparent 2px 5px);
+}
+.gauge > .g-target {
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  translate: -50% 0;
+  background: var(--text);
+}
+/* What would do it: folded, then a quiet table, its results colored as text, not filled. */
 .would summary {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   width: fit-content;
+  font-size: 0.875em;
   font-weight: bold;
   list-style: none;
   cursor: pointer;
@@ -352,14 +621,41 @@ const probeSaid = computed(() => {
 .would summary::-webkit-details-marker {
   display: none;
 }
-.would[open] {
-  flex-basis: 100%;
-}
-.would[open] summary {
-  margin-bottom: 6px;
-}
 .would[open] .chevron {
   transform: rotate(180deg);
+}
+.mods {
+  margin-top: 6px;
+  font-size: 0.875em;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.mods th,
+.mods td {
+  padding: 3px 16px 3px 0;
+  font-weight: normal;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+.mod-effect {
+  margin-left: 6px;
+  color: var(--muted);
+}
+.mods td.any,
+.mods td.some {
+  font-weight: bold;
+}
+.mods td.any {
+  color: var(--good);
+}
+.mods td.tie,
+.mods td.never {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .split > span {
+    transition: none;
+  }
 }
 /* The way on, a bold link at its foot, as the way to the speed tiers. */
 .to-solver {
