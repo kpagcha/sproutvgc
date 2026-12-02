@@ -1,15 +1,41 @@
 <script setup lang="ts" generic="T extends string">
+import { computed } from 'vue'
+
 // Views of what's under them, as folder tabs on the page standing on the next panel's top edge: the one shown in
 // `--tab-bg` (the panel's color unless the page says otherwise), outlined as panels are, covering the panel's border
 // under it so the two are one shape; the others plain text on the page. A choice of one, as radio buttons are. On
 // phones, they share the width. One `apart` stands at the far end, outlined dashed while not shown: a view of a
-// different kind from the rest (the whole of what the others split).
-defineProps<{ label: string; options: readonly { value: T; label: string; apart?: boolean }[] }>()
+// different kind from the rest (the whole of what the others split). Tabs that are pages of their own (an `href` each)
+// are links: a plain click picks it as a button does (the page carrying what it carries), any other (a new tab, a
+// copied link) is the link's own; the one shown marked as the current page rather than checked.
+const props = defineProps<{
+  label: string
+  options: readonly { value: T; label: string; apart?: boolean; href?: string }[]
+}>()
 const model = defineModel<T>({ required: true })
+const links = computed(() => props.options.some((o) => o.href))
+function follow(e: MouseEvent, value: T) {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  model.value = value
+}
 </script>
 
 <template>
-  <div class="folder-tabs" role="radiogroup" :aria-label="label">
+  <nav v-if="links" class="folder-tabs" :aria-label="label">
+    <a
+      v-for="o in options"
+      :key="o.value"
+      :href="o.href"
+      class="tab"
+      :class="{ on: model === o.value, apart: o.apart }"
+      :aria-current="model === o.value ? 'page' : undefined"
+      @click="follow($event, o.value)"
+    >
+      {{ o.label }}
+    </a>
+  </nav>
+  <div v-else class="folder-tabs" role="radiogroup" :aria-label="label">
     <button
       v-for="o in options"
       :key="o.value"
@@ -40,6 +66,7 @@ const model = defineModel<T>({ required: true })
   font: inherit;
   font-weight: bold;
   color: var(--muted);
+  text-decoration: none;
   background: none;
   border: 2px solid transparent;
   border-bottom: none;
@@ -65,6 +92,7 @@ const model = defineModel<T>({ required: true })
   .tab {
     flex: 1;
     padding-inline: 8px;
+    text-align: center;
   }
 }
 </style>
