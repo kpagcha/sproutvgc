@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useTemplateRef, watch } from 'vue'
 import { ChevronDown } from '@lucide/vue'
+import { useElementSize } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots, type MessageKey } from '@/i18n'
@@ -272,7 +273,6 @@ const oppRow = computed(() => {
     builds: builds.slice(0, OPP_BUILDS).map((x) => ({
       effect: x.effect,
       points: t('speed.points', { n: x.points }),
-      share: percent(x.share),
     })),
     more: Math.max(0, builds.length - OPP_BUILDS),
   }
@@ -305,12 +305,27 @@ const probeSaid = computed(() => {
   if (props.b.sets) return said('atMeta', vals)
   return said(p.odds.first ? 'atFirst' : p.odds.tie ? 'atTie' : 'atAfter', vals)
 })
-/** The badge's two sides: your Pokémon's Speed (read, or its own; "meta" at its sets), the opponent's ("meta" at its
- * sets, else its Speed). */
-const badgeYou = computed(() =>
-  probe.value ? probe.value.speed : props.a.sets ? t('compare.badge.meta') : props.a.speed,
-)
-const badgeThem = computed(() => (props.b.sets ? t('compare.badge.meta') : props.b.speed))
+/** The badge's two sides' numbers: your Pokémon's Speed (the one read, else its own; none at its sets), the
+ * opponent's (none at its sets). */
+const badgeYou = computed(() => probe.value?.speed ?? (props.a.sets ? null : props.a.speed))
+const badgeThem = computed(() => (props.b.sets ? null : props.b.speed))
+/** Both at one build: who moves first, your Pokémon at its Speed (or the one read) against the opponent's. */
+const order = computed(() => firstFit(probe.value?.speed ?? props.a.speed, props.b.speed))
+const ORDER_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const
+/** The badge read out, as the sentence it stands for. */
+const headlineSaid = computed(() => {
+  if (atSets.value) return (probe.value ? probeSaid.value : nowSaid.value).map((w) => w.text).join('')
+  const vals = { name: props.a.name, other: props.b.name, speed: probe.value?.speed ?? props.a.speed }
+  const key = order.value === 'fits' ? 'atFirst' : order.value === 'tie' ? 'atTie' : 'atAfter'
+  return said(key, vals)
+    .map((w) => w.text)
+    .join('')
+})
+// The footnote starts under the badge's opponent segment, its hook under the segment's notch: past your Pokémon's
+// segment whole (its padding counted, the arrow's room in it), less the overlap they're joined by, plus the notch.
+const youSeg = useTemplateRef<HTMLElement>('youSeg')
+const { width: youWidth } = useElementSize(youSeg, undefined, { box: 'border-box' })
+const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
 </script>
 
 <template>
@@ -334,40 +349,35 @@ const badgeThem = computed(() => (props.b.sets ? t('compare.badge.meta') : props
         <p>{{ t('compare.read.hint') }}</p>
       </template>
     </SpeedMap>
-    <!-- Either at its sets: yours' line. What it outspeeds now, and a Speed read on its half, one over the other in the
-         same place, so reading one moves nothing; then what it takes to outspeed the other's most common and all. -->
-    <div v-if="atSets" class="read">
-      <!-- The opponent at its sets, right under its half: the builds at the Speed read there, else at its most common,
-           each with its share; one line, always there, so reading a Speed moves nothing. -->
-      <div v-if="oppRow" class="opp-row" role="status">
-        <span class="icon-slot"><PokemonIcon :id="b.id" class="read-icon" /></span>
-        <span class="opp-head">{{ oppRow.head }}</span>
-        <span class="build-chips opp-chips">
-          <span v-for="(x, i) in oppRow.builds" :key="i" class="build-chip"
-            ><EffectTag :effect="x.effect" />{{ x.points }}<span class="muted chip-share">{{ x.share }}</span></span
-          >
-          <span v-if="oppRow.more" class="muted small">{{ t('compare.opp.more', { n: oppRow.more }) }}</span>
-        </span>
-      </div>
-      <!-- The headline as a badge, a race bib: your Pokémon's sprite and Speed (the one read, else its own; "meta" at
-           its sets) in its color, pointing at the opponent's sprite ("meta" at its sets, else its Speed) in its
-           color, then the share of first moves stamped in a box. Then your Pokémon's build, a chip per nature effect
-           reaching a Speed read, on the same row. Each number over unseen sizers, so reading a Speed moves nothing;
-           read out as the sentence it stands for. -->
-      <div class="headline" role="status" :aria-label="(probe ? probeSaid : nowSaid).map((w) => w.text).join('')">
+    <!-- Your Pokémon's reading: the badge, then, the opponent at its sets, what its segment stands for; then what it
+         takes to outspeed the opponent's common Speed and its fastest, and what would. -->
+    <div class="read">
+      <!-- The headline as a badge, a race bib: your Pokémon's sprite, with its Speed at one build (the one read, else
+           its own), in its color, pointing at the opponent's sprite (its Speed at one build) in its color, then the
+           share of first moves stamped in a box (both at one build, who moves first, in a word). Then your Pokémon's
+           build, a chip per nature effect reaching a Speed read, on the same row. Each number over unseen sizers, so
+           reading a Speed moves nothing; read out as the sentence it stands for. -->
+      <div class="headline" role="status" :aria-label="headlineSaid">
         <span class="badge" aria-hidden="true">
-          <span class="b-seg b-you"
-            ><PokemonIcon :id="a.id" class="b-icon" /><span class="stack b-num"
+          <span ref="youSeg" class="b-seg b-you"
+            ><PokemonIcon :id="a.id" class="b-icon" /><span v-if="badgeYou !== null" class="stack b-num"
               ><span>{{ badgeYou }}</span
-              ><span class="sizer">888</span><span class="sizer">{{ t('compare.badge.meta') }}</span></span
+              ><span class="sizer">888</span></span
             ></span
           ><span class="b-seg b-them"
-            ><PokemonIcon :id="b.id" class="b-icon" /><span class="b-num">{{ badgeThem }}</span></span
+            ><PokemonIcon :id="b.id" class="b-icon" /><span v-if="badgeThem !== null" class="b-num">{{
+              badgeThem
+            }}</span></span
           ><span class="b-pct"
-            ><span class="stack"
-              ><b>{{ percent(shown.first) }}</b
-              ><b class="sizer">88.8%</b></span
-            ><span class="b-first">{{ t('compare.badge.first') }}</span></span
+            ><template v-if="atSets"
+              ><span class="stack"
+                ><b>{{ percent(shown.first) }}</b
+                ><b class="sizer">88.8%</b></span
+              ><span class="b-first">{{ t('compare.badge.first') }}</span></template
+            ><span v-else class="stack"
+              ><b>{{ t(ORDER_WORDS[order]) }}</b
+              ><b v-for="w in ORDER_WORDS" :key="w" class="sizer">{{ t(w) }}</b></span
+            ></span
           >
         </span>
         <span v-if="legendBuilds.length" class="build-chips">
@@ -376,6 +386,18 @@ const badgeThem = computed(() => (props.b.sets ? t('compare.badge.meta') : props
           >
         </span>
       </div>
+      <!-- The opponent at its sets, a footnote under its segment of the badge, saying what it stands for: its builds
+           at the Speed read on its half (or lit by a target tile), else at its most common, each with its share; one
+           muted line, always there, so reading a Speed moves nothing. -->
+      <p v-if="oppRow" class="footnote" :style="{ paddingLeft: `${footIndent}px` }">
+        <span>{{ oppRow.head }}</span
+        ><template v-for="(x, i) in oppRow.builds" :key="i"
+          ><span class="foot-sep">·</span
+          ><span class="foot-build"><EffectTag :effect="x.effect" />{{ x.points }}</span></template
+        ><template v-if="oppRow.more"
+          ><span class="foot-sep">·</span>{{ t('compare.opp.more', { n: oppRow.more }) }}</template
+        >
+      </p>
       <!-- Under the headline's text, lined up with it: what it takes to outspeed the opponent's common Speed and its
            fastest, a tile each, linked with the map; then what would do it. -->
       <div class="read-body">
@@ -540,39 +562,32 @@ const badgeThem = computed(() => (props.b.sets ? t('compare.badge.meta') : props
   font-size: 0.8125em;
   color: var(--muted);
 }
-/* The opponent's row, mirroring yours: its color on its edge, its icon, what's read, its builds as chips; one line,
-   what doesn't fit cut off rather than wrapping, so nothing moves. */
-.opp-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding-left: 8px;
-  border-left: 4px solid var(--opponent);
+/* The opponent's footnote, under its segment of the badge: small and muted, a hook from the segment down to it; one
+   line, what doesn't fit cut off rather than wrapping, so nothing moves. */
+.footnote {
+  position: relative;
+  margin: -8px 0 0;
+  overflow: hidden;
+  font-size: 0.8125em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.opp-head {
-  flex: none;
-  font-size: 0.875em;
+.footnote::before {
+  content: '└';
+  margin-right: 6px;
+  color: color-mix(in srgb, var(--opponent) 70%, var(--panel));
 }
-.opp-chips {
-  flex-wrap: nowrap;
-  min-width: 0;
-  overflow: hidden;
+.foot-sep {
+  margin: 0 6px;
+  opacity: 0.6;
+}
+.foot-build {
+  display: inline-flex;
   align-items: center;
-}
-.chip-share {
-  margin-left: 6px;
-}
-/* The icon in a slot of a set width, so what's under the headline can line up with its text. */
-.icon-slot {
-  display: flex;
-  flex: none;
-  justify-content: center;
-  width: 32px;
-}
-.read-icon {
-  margin: -4px -6px;
+  gap: 3px;
+  color: var(--text);
 }
 /* Under the headline, as wide at most as the tiles need. */
 .read-body {

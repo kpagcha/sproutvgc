@@ -2215,11 +2215,10 @@ export const messages = {
   'compare.map.finish':
     "The chequered line is your Pokémon's finish line, at its Speed or the one you read: stamped on it, how often it outspeeds a meta opponent there.",
   'compare.map.stamp': '{speed} · {pct} first',
-  'compare.opp.common': 'Most common, {speed}:',
-  'compare.opp.at': 'At {speed}:',
+  'compare.opp.common': 'At {speed} (most common)',
+  'compare.opp.at': 'At {speed}',
   'compare.opp.none': 'No build runs {speed}',
   'compare.opp.more': '+{n} more',
-  'compare.badge.meta': 'meta',
   'compare.badge.first': 'first',
   'compare.map.first': 'Moves first',
   'compare.map.tie': 'Speed tie',
