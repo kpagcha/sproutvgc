@@ -120,6 +120,17 @@ function ptsText(from: number, to: number) {
   if (from !== to) return t('reverse.map.pts', { from, to })
   return t(from === 1 ? 'reverse.map.pt' : 'reverse.map.ptsN', { n: from })
 }
+// The widest each part of a line can say, whatever's read: unseen under it, so no column changes width. A chip's
+// label and tie ("28–29 =30–31", "31–32 pts"); a side's Speed ("Speed 167", "≥ 167 (over 167)", "any Speed").
+const LABEL_SIZERS = [
+  ['28–29', '=30–31'],
+  [t('reverse.map.pts', { from: 31, to: 32 }), ''],
+] as const
+const speedSizers = (x: MapSide) => [
+  [t('reverse.map.at', { speed: x.range[1] }), ''],
+  [`≥ ${x.range[1]}`, t('reverse.speed.over', { n: x.range[1] })],
+  [t('reverse.gauge.anySpeed'), ''],
+]
 const FIT_WORDS = { fits: 'reverse.fit.fits', tie: 'reverse.fit.tie', no: 'reverse.fit.no' } as const
 
 // Pinning: the nearest Speed it can be at to the pointer along the chart; a press in a half pins its side's, dragging
@@ -244,7 +255,7 @@ function against(x: MapSide): MapSide & { against: boolean } {
               : hi === max
                 ? `≥ ${lo}`
                 : `${lo}–${hi}`
-    need = { ...need, short, shortNote: base.length && !wins.length ? t('reverse.speed.tieOnly') : null }
+    need = { ...need, short, shortNote: null }
   }
   return {
     ...x,
@@ -408,9 +419,14 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
         />
       </svg>
       <span class="stack dial-label" aria-hidden="true"
-        ><b>{{ d.label }}</b
-        ><b class="sizer">{{ t('reverse.map.ptsN', { n: MAX_POINTS }) }}</b></span
-      ><span v-if="d.tie" class="muted dial-tie" aria-hidden="true">{{ d.tie }}</span>
+        ><span
+          ><b>{{ d.label }}</b
+          ><span v-if="d.tie" class="muted dial-tie">{{ d.tie }}</span></span
+        ><span v-for="w in LABEL_SIZERS" :key="w[0]" class="sizer"
+          ><b>{{ w[0] }}</b
+          ><span v-if="w[1]" class="dial-tie">{{ w[1] }}</span></span
+        ></span
+      >
     </span>
   </DefineDial>
   <figure class="map" :aria-label="t('reverse.map.title')">
@@ -491,9 +507,14 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
           <template v-if="x.need">
             <span class="need-speed"
               ><span class="stack"
-                ><b>{{ x.need.short }}</b
-                ><b class="sizer" aria-hidden="true">{{ t('reverse.map.at', { speed: x.range[1] }) }}</b></span
-              ><span v-if="x.need.shortNote" class="muted note-small">{{ x.need.shortNote }}</span></span
+                ><span
+                  ><b>{{ x.need.short }}</b
+                  ><span v-if="x.need.shortNote" class="muted note-small">{{ x.need.shortNote }}</span></span
+                ><span v-for="w in speedSizers(x)" :key="w[0]" class="sizer" aria-hidden="true"
+                  ><b>{{ w[0] }}</b
+                  ><span v-if="w[1]" class="note-small">{{ w[1] }}</span></span
+                ></span
+              ></span
             >
             <!-- A chip per nature effect: the points that move it first, its arc. -->
             <DialChip v-for="d in dials" :key="d.effect" :d="d" />
@@ -856,6 +877,7 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   font-variant-numeric: tabular-nums;
 }
 .note-small {
+  margin-left: 6px;
   font-size: 0.75em;
 }
 /* A nature effect's chip, in its own column: a ghost, plain on a soft background, so it's one thing rather than text
@@ -933,6 +955,7 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   font-weight: normal;
 }
 .dial-tie {
+  margin-left: 4px;
   font-size: 0.875em;
 }
 .item.tie-only b {

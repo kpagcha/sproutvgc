@@ -161,7 +161,8 @@ const lines = computed(() => {
         speed: !wins.length ? `${speed}, ${t('reverse.speed.tieOnly')}` : bound ? `${speed} ${bound}` : speed,
         // The same in short, for the map's line: "≤ 148", "≥ 154", "109–148", "= 152"; and what's said after it, muted.
         short: lo === hi ? `= ${lo}` : lo === min ? `≤ ${hi}` : hi === max ? `≥ ${lo}` : `${lo}–${hi}`,
-        shortNote: !wins.length ? t('reverse.speed.tieOnly') : bound,
+        // Only a tie said by its chips ("=152"), not after it: the column would be as wide for good.
+        shortNote: wins.length ? bound : null,
         tie,
         // Its nature given, its points after its Speed.
         points: work.nature ? null : natures[0]!,
