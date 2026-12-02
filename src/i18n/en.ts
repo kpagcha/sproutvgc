@@ -2242,7 +2242,7 @@ export const messages = {
   'compare.grid.all': 'All',
   'compare.grid.allTip': '{name} outspeeds every opponent {pct} of the time',
   'compare.grid.allTipTr': '{name} moves before every opponent {pct} of the time',
-  'compare.all.title': 'Outspeed them all',
+  'compare.all.title': 'Outspeed every opponent',
   'compare.all.lede':
     'What each of your Pokémon needs at each nature to move before every opponent. The Pokémon to beat, the fastest:',
   'compare.all.ledeTr':

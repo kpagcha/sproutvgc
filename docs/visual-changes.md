@@ -25,7 +25,7 @@ Where things stand, and how to take them on to the other pages.
 ### What to carry over, in order
 
 1. ~~**The speed comparison's pair**~~: done (#1, #2, #3, #5). Past a pair, the matchups as tiles, a pair tapped the two
-   head on; Outspeed them all as dial lines.
+   head on; Outspeed every opponent as dial lines.
 2. **The damage solver** (`/tools/calc/solver`): its flow is the speed solver's, so most patterns map one to one: the
    steps as a bar across its band (#11), the big choice buttons for which moved first (#4), the goals as one joined bar
    (#6), What fits as tiles (#5: its spreads against its items), its answer as a map per stat (#3), the callout when
@@ -117,7 +117,7 @@ Words lead, the chart backs them up: a tie said apart from what wins, once.
 - **Done:** speed solver (`SpeedMap`); the speed comparison's pair and its matchups' pair tapped (`SpeedDuel`, the map's
   `whose`: a side's marks in the color of whoever moves first at them, each line what it needs to move first against
   the other's Speed, "against 152 (its most common)"); the dial chips alone, a line per one of yours, in the
-  matchups' Outspeed them all (`SpeedDialChip`, `src/lib/speedDial.ts`).
+  matchups' Outspeed every opponent (`SpeedDialChip`, `src/lib/speedDial.ts`).
 - **Was next:** the speed comparison's pair, a Speed map variant in place of its track (`SpeedSpread`, "…'s
   Speeds at its sets"): yours above the axis at its build (a diamond, a line through the chart), the opponent below at
   its sets, its bars colored by who moves first; pins and hover reading a Speed as here; under it the lines of dial
