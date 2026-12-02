@@ -18,12 +18,11 @@ import {
   type PointsRange,
   type SpeedRange,
   type Fit,
-  type TableBuild,
   type Unknowns,
 } from '@/lib/speedReverse'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
-import SpeedTrack, { type TrackRow } from '@/components/SpeedTrack.vue'
+import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
 
 // The comparison read backwards ("Who moves first"): the two picked with their modifiers and what's given of them, and
 // which of them moves first, seen or wanted; what's worked out of them (their points, their natures, or both) could
@@ -119,30 +118,73 @@ const lines = computed(() => {
     ]
   })
 })
+/** Points as the map says them: "10–32 pts", one number alone, "1 pt". */
+function ptsText(from: number, to: number) {
+  if (from !== to) return t('reverse.map.pts', { from, to })
+  return t(from === 1 ? 'reverse.map.pt' : 'reverse.map.ptsN', { n: from })
+}
 /**
- * The two on the speed track: each one's whole range at its modifiers whatever's worked out, the Speeds what's set of
- * it leaves, and where the order puts it (none when it can't be).
+ * The two on the Speed map: its whole range at its modifiers (any nature, any points), dim behind its rows; each
+ * nature it could have a row (one, its nature given), its Speeds from no points to all of them (one, its points given),
+ * those that fit and what fits in words; and the builds the table has of it, each fitting where some pair with it
+ * does. Its headline, its Speed where the order puts it, and when an end is only a speed tie, that.
  */
-const trackRows = computed<TrackRow[]>(() => {
+const mapSides = computed<MapSide[]>(() => {
   const r = result.value
   if (!r) return []
   return (['a', 'b'] as const).map((s) => {
-    const { id, build, name } = sideOf(s)
-    const cands = (s === 'a' ? r.candA : r.candB).map((c) => c.speed)
-    const fit = s === 'a' ? r.speedA : r.speedB
+    const side = sideOf(s)
+    const cands = s === 'a' ? r.candA : r.candB
+    const fits = s === 'a' ? r.fitsA : r.fitsB
+    const speed = s === 'a' ? r.speedA : r.speedB
+    const rows = NATURE_EFFECTS.flatMap((effect) => {
+      const at = cands.map((c, i) => ({ c, i })).filter((x) => x.c.effect === effect)
+      if (!at.length) return []
+      const ok = at.filter((x) => fits[x.i])
+      const whole = [at[0]!.c.speed, at[at.length - 1]!.c.speed] as const
+      const fit = ok.length ? ([ok[0]!.c.speed, ok[ok.length - 1]!.c.speed] as const) : null
+      const text =
+        at.length === 1
+          ? t(fit ? 'reverse.fit.fits' : 'reverse.fit.no')
+          : ok.length
+            ? ptsText(ok[0]!.c.points, ok[ok.length - 1]!.c.points)
+            : t('reverse.fit.no')
+      return [{ effect, whole, fit, text }]
+    })
+    const w = side.work
+    const worked = w.nature || w.points
+    const table = s === 'a' ? r.commonA : r.commonB
+    const marks = worked
+      ? table.map((b) => ({
+          effect: b.effect,
+          points: b.points,
+          speed: b.speed,
+          share: b.share,
+          fits: !!fits[b.i],
+        }))
+      : []
+    const at = (effect: NatureEffect, points: number) => buildSpeed(side.id!, { ...side.build, effect, points })
     return {
       s,
-      id: id!,
-      name: name ?? '',
-      whole: [
-        buildSpeed(id!, { ...build, effect: 'down', points: 0 }),
-        buildSpeed(id!, { ...build, effect: 'up', points: MAX_POINTS }),
-      ] as const,
-      span: [Math.min(...cands), Math.max(...cands)] as const,
-      fit: fit ? ([fit.from, fit.to] as const) : null,
+      id: side.id!,
+      name: side.name ?? '',
+      range: [at('down', 0), at('up', MAX_POINTS)] as const,
+      verdict: worked && speed ? speedText(speed) : null,
+      note: worked && speed ? tieText(speed) : null,
+      natures: w.nature,
+      rows,
+      marks,
     }
   })
 })
+/** The builds lit on the map, by side, as `effect:points`: a table's row, column or cell hovered. */
+const lit = ref<Partial<Record<Side, string>>>({})
+const keyOf = (b: { effect: NatureEffect; points: number }) => `${b.effect}:${b.points}`
+/** A mark picked on the map, by side: its row (yours) or column (the opponent's) in the table highlighted; picked
+ * again, let go. */
+const picked = ref<Partial<Record<Side, string>>>({})
+const pickMark = (s: Side, key: string) => (picked.value = picked.value[s] === key ? {} : { [s]: key })
+watch(result, () => (picked.value = {}))
 /** The nature effects as icons, up and down, neutral none, as the Speed editor's common builds have them; only where
  * its nature is worked out. */
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
@@ -150,7 +192,7 @@ const effectIcon = (s: Side, e: NatureEffect) => (sideOf(s).work.nature ? EFFECT
 /** How a pair goes with the order, as a mark alone (fits, a tie, ruled out), its word read out and on hover. */
 const [DefineFitMark, FitMark] = createReusableTemplate<{ fit: Fit }>()
 const FIT_ICONS = { fits: Check, tie: Equal, no: X }
-const buildLabel = (b: TableBuild) => t('reverse.build', { n: b.points, speed: b.speed })
+const buildLabel = (b: { points: number; speed: number }) => t('reverse.build', { n: b.points, speed: b.speed })
 
 // Its answer in short at the bottom of the screen while it's below (`ResultBar`), once both are picked: the order to
 // say, or what each one worked out could be (its Speed, its points, or the nature effects that fit with their points),
@@ -349,8 +391,11 @@ const buildsHead = (s: Side) =>
   s === 'a'
     ? t('reverse.buildsYours', { mon: sideA.value.name ?? '' })
     : t('reverse.builds', { mon: sideB.value.name ?? '' })
+/** Tooltips only where there's hover: on a touch screen a tap does what it says. */
+const canHover = window.matchMedia('(hover: hover)').matches
 const useTip = (s: Side) => t(s === 'a' ? 'reverse.useTipYours' : 'reverse.useTip')
-const use = (s: Side, b: TableBuild) => emit('use', s, { effect: b.effect, points: b.points })
+const use = (s: Side, b: { effect: NatureEffect; points: number }) =>
+  emit('use', s, { effect: b.effect, points: b.points })
 const chanceText = computed(() => {
   const r = result.value
   if (!r || !(r.known.a || r.known.b)) return null
@@ -539,43 +584,16 @@ const chanceText = computed(() => {
         </div>
       </div>
     </div>
-    <!-- The answer: what each one could have, their common builds one's against the other's, and the two on one Speed
-         axis. -->
+    <!-- The answer: the headline, the Speed map and their common builds against each other. -->
     <template v-if="reached('fits') && result">
-      <!-- The answer: what each one could have. -->
+      <!-- The answer: how often the order happens, the headline; then the two on the Speed map, where each one can be;
+           then their common builds against each other. -->
       <div class="step-panel answer">
-        <p class="muted small">{{ asksText }}</p>
         <p v-if="!result.possible" class="warn" role="status">{{ impossibleText }}</p>
-        <template v-else>
-          <!-- Nothing worked out: the order as it stands, the two's Speeds. -->
-          <p v-if="settledText" class="settled" role="status">{{ settledText }}</p>
-          <!-- What each one could have, at each nature effect where its nature is worked out. -->
-          <ul v-if="lines.length" class="lines" role="status">
-            <li v-for="l in lines" :key="l.s" class="line" :class="l.s === 'a' ? 'yours' : 'opponent'">
-              <!-- Its Speed where the order puts it, the headline; its points after it, its nature given. -->
-              <p class="line-head">
-                <span class="who"><PokemonIcon :id="l.id" />{{ sideOf(l.s).name }}</span>
-                <span class="verdict"
-                  >{{ l.speed }}<template v-if="l.points"> · {{ l.points }}</template></span
-                >
-                <span v-if="l.tie" class="muted small">{{ l.tie }}</span>
-                <span v-if="!l.known" class="muted small">{{ t('reverse.noSets') }}</span>
-              </p>
-              <!-- Its nature worked out: what that Speed takes at each, a row each. -->
-              <dl v-if="l.natures.length" class="natures">
-                <div v-for="n in l.natures" :key="n.effect" class="nature" :class="{ out: n.out }">
-                  <dt>
-                    <component :is="EFFECT_ICONS[n.effect]" v-if="EFFECT_ICONS[n.effect]" :size="14" />{{
-                      t(`speed.effect.${n.effect}`)
-                    }}
-                  </dt>
-                  <dd>{{ n.text }}</dd>
-                </div>
-              </dl>
-            </li>
-          </ul>
-          <p v-if="chanceLine" class="muted small">{{ chanceLine }}</p>
-        </template>
+        <p v-else-if="chanceLine" class="headline" role="status">{{ chanceLine }}</p>
+        <p v-if="result.possible && settledText" class="settled" role="status">{{ settledText }}</p>
+        <p class="muted small">{{ asksText }}</p>
+        <SpeedMap :sides="mapSides" :lit="lit" :picked="picked" @pick="pickMark" />
       </div>
       <!-- Their common builds, one's against the other's, under the answer. -->
       <div v-if="listSide || grid" class="step-panel">
@@ -596,10 +614,16 @@ const chanceText = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="cb in listBuilds" :key="cb.build.i">
+              <tr
+                v-for="cb in listBuilds"
+                :key="cb.build.i"
+                :class="{ picked: picked[listSide] === keyOf(cb.build) }"
+                @pointerenter="lit = { [listSide]: keyOf(cb.build) }"
+                @pointerleave="lit = {}"
+              >
                 <th scope="row">
                   <button
-                    v-tip="useTip(listSide)"
+                    v-tip="canHover && useTip(listSide)"
                     type="button"
                     class="b-build use-link"
                     @click="use(listSide, cb.build)"
@@ -610,9 +634,7 @@ const chanceText = computed(() => {
                       :size="14"
                     />{{ buildLabel(cb.build) }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
                   </button>
-                  <span v-if="cb.build.share" v-tip="t('reverse.shareTip')" class="muted share">{{
-                    percent(cb.build.share)
-                  }}</span>
+                  <span v-if="cb.build.share" class="muted share">{{ percent(cb.build.share) }}</span>
                 </th>
                 <td class="cell" :class="cb.fit">
                   <FitMark :fit="cb.fit" />
@@ -634,38 +656,48 @@ const chanceText = computed(() => {
                 </th>
               </tr>
               <tr>
-                <th v-for="cb in result!.commonB" :key="cb.i" scope="col" class="pick">
-                  <button v-tip="useTip('b')" type="button" class="b-build use-link" @click="use('b', cb)">
+                <th
+                  v-for="cb in result!.commonB"
+                  :key="cb.i"
+                  scope="col"
+                  class="pick"
+                  :class="{ picked: picked.b === keyOf(cb) }"
+                  @pointerenter="lit = { b: keyOf(cb) }"
+                  @pointerleave="lit = {}"
+                >
+                  <button v-tip="canHover && useTip('b')" type="button" class="b-build use-link" @click="use('b', cb)">
                     <component :is="effectIcon('b', cb.effect)" v-if="effectIcon('b', cb.effect)" :size="14" />{{
                       buildLabel(cb)
                     }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
                   </button>
-                  <span v-if="cb.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(cb.share) }}</span>
+                  <span v-if="cb.share" class="muted share">{{ percent(cb.share) }}</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="ca in result!.commonA" :key="ca.i">
-                <th scope="row">
-                  <button v-tip="useTip('a')" type="button" class="b-build use-link" @click="use('a', ca)">
+              <tr v-for="ca in result!.commonA" :key="ca.i" :class="{ picked: picked.a === keyOf(ca) }">
+                <th scope="row" @pointerenter="lit = { a: keyOf(ca) }" @pointerleave="lit = {}">
+                  <button v-tip="canHover && useTip('a')" type="button" class="b-build use-link" @click="use('a', ca)">
                     <component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
                       buildLabel(ca)
                     }}<ArrowUpRight class="use-hint" :size="14" aria-hidden="true" />
                   </button>
-                  <span v-if="ca.share" v-tip="t('reverse.shareTip')" class="muted share">{{ percent(ca.share) }}</span>
+                  <span v-if="ca.share" class="muted share">{{ percent(ca.share) }}</span>
                 </th>
-                <td v-for="cb in result!.commonB" :key="cb.i" class="cell" :class="result!.grid[ca.i]![cb.i]">
+                <td
+                  v-for="cb in result!.commonB"
+                  :key="cb.i"
+                  class="cell"
+                  :class="[result!.grid[ca.i]![cb.i], { picked: picked.b === keyOf(cb) }]"
+                  @pointerenter="lit = { a: keyOf(ca), b: keyOf(cb) }"
+                  @pointerleave="lit = {}"
+                >
                   <FitMark :fit="result!.grid[ca.i]![cb.i]!" />
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
-
-      <!-- The two on one Speed axis: each one's whole range, what's set of it leaves and where the order puts it. -->
-      <div class="track-part">
-        <SpeedTrack :rows="trackRows" />
       </div>
     </template>
   </section>
@@ -864,8 +896,8 @@ button.step-tab:focus-visible {
 .step-panel > p {
   margin: 0;
 }
-.reverse > .step-panel + .step-panel,
-.track-part {
+/* The table under the answer, apart from it. */
+.reverse > .step-panel + .step-panel {
   margin-top: 20px;
 }
 /* The order, two large buttons side by side, the one said filled in its side's color with a play mark before it (its
@@ -1054,6 +1086,12 @@ button.step-tab:focus-visible {
 .against {
   font-weight: normal;
 }
+/* The answer's headline: how often the order happens. */
+.headline {
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: bold;
+}
 /* The answer in short, on the band at the screen's bottom: each one's a chip in its side's color. */
 .bar-line {
   display: inline-flex;
@@ -1098,74 +1136,6 @@ button.step-tab:focus-visible {
 /* In the bad color alone: bold, it shifts what's around it as it comes and goes. */
 .warn {
   color: var(--bad);
-}
-.lines {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.line {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 2px 0 2px 12px;
-  border-left: 4px solid var(--accent);
-}
-.line.opponent {
-  border-left-color: var(--opponent);
-}
-.line-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 10px;
-  margin: 0;
-}
-.who {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: bold;
-}
-.verdict {
-  font-weight: bold;
-}
-/* A row per nature effect: its name, then its points, in two columns lined up; one ruled out faded. */
-.natures {
-  display: grid;
-  grid-template-columns: max-content auto;
-  gap: 6px 20px;
-  margin: 0;
-  font-size: 0.875em;
-}
-.nature {
-  display: contents;
-}
-/* On wide screens the two side by side, a column each. */
-@media (min-width: 721px) {
-  .lines {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px 24px;
-  }
-}
-.nature dt {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  color: var(--muted);
-}
-.nature dd {
-  margin: 0;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
-}
-.nature.out dd {
-  color: var(--muted);
-  font-weight: normal;
 }
 /* Scrolling sideways where it doesn't fit, rather than the page. */
 .table-wrap {
@@ -1277,6 +1247,18 @@ button.step-tab:focus-visible {
 }
 .cell.tie {
   background: var(--panel-alt);
+}
+/* A build picked on the map: its row or column in the table outlined in the accent. */
+.builds tr.picked > th,
+.builds tr.picked > td,
+.builds th.picked,
+.builds td.picked {
+  box-shadow: inset 0 0 0 9999px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.builds tr.picked > th:first-child,
+.builds th.picked {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 /* Ruled out: just muted, no color of its own. */
 .cell.no {

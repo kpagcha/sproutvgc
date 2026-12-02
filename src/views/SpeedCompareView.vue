@@ -894,7 +894,7 @@ const { start: startSolverTour } = useTour(
         side: 'top',
       },
       {
-        el: ['.reverse .lines', '.reverse'],
+        el: ['.reverse .map', '.reverse .answer'],
         title: 'tour.speedSolver.linesTitle',
         text: 'tour.speedSolver.lines',
         params,

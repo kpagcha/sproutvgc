@@ -1935,7 +1935,7 @@ export const messages = {
   'tour.speedSolver.first': '<p>Choose which one moved first. Here, {b} moved before your {a}.</p>',
   'tour.speedSolver.linesTitle': 'Read the result',
   'tour.speedSolver.lines':
-    '<p>Read the Speed and points the opponent must have for that order, and how often its builds in the meta have them.</p>',
+    '<p>Read how often that order happens in the meta, then the Speed map: a row per nature it could have, solid where the order puts it, with the points that takes. Its common builds are the ticks, filled where they fit; tap one to find it in the table.</p>',
   'tour.speedSolver.tableTitle': 'Check their common builds',
   'tour.speedSolver.table':
     '<p>Check their common builds: each fits, ties or is ruled out against the other. Use sets one.</p>',
@@ -2109,7 +2109,6 @@ export const messages = {
   'compare.mode.reverseShort': 'Solver',
   'reverse.title': 'Speed solver',
   'reverse.span': 'Slowest to fastest it could be',
-  'reverse.track': 'Speed track',
   'reverse.bar.fits': 'Order holds',
   'reverse.bar.holds': 'Holds in {pct} of meta matchups',
   'reverse.bar.holdsNone': 'Holds in no meta matchup',
@@ -2152,6 +2151,11 @@ export const messages = {
   'reverse.goal.points': 'Pts',
   'reverse.goal.nothing': 'Nothing',
   'reverse.goal.both': 'Both',
+  'reverse.map.title': 'Speed map',
+  'reverse.map.mark': '{n} points, Speed {speed}: show it in the table',
+  'reverse.map.pts': '{from}–{to} pts',
+  'reverse.map.pt': '{n} pt',
+  'reverse.map.ptsN': '{n} pts',
   'reverse.fitsTitle': 'What fits',
   'reverse.how':
     "Works out the Speed points and natures that give this order. The chances count every build the meta runs, the popular ones more; what you've set yourself is taken as is.",
@@ -2181,7 +2185,6 @@ export const messages = {
   'reverse.useTip': 'Set the opponent to this build',
   'reverse.useTipYours': 'Set your Pokémon to this build',
   'reverse.build': '{n} pts · {speed}',
-  'reverse.shareTip': 'Of its sets, at what is set of it',
   'reverse.fit.fits': 'Fits',
   'reverse.fit.tie': 'Tie',
   'reverse.fit.no': 'Ruled out',

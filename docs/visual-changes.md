@@ -32,18 +32,21 @@ can be tapped; no tooltip.
   with it.
 - **Could go:** wherever #1 goes.
 
-## 3. A track of ranges
+## 3. A map of ranges
 
-Pokémon on one value axis, a row each, three weights on one line: everything it could be (a thin 2px rail), what's set
-of it leaves (a medium bar, its side's color half-tinted), where the answer puts it (solid, full height, ink outline).
-One at a single value is a diamond. Its icon sits over its mark, not in a column. One row of numbers under the line:
-the solid part's ends bold, the rail's muted and set outward, none said twice (ends too close said once, "98–108"); no
-axis. A line down the track at a single value (yours solid, the opponent's dashed), the other's stretch shaded across
-the rows. A panel of its own, under the table it backs up.
+Pokémon on one value axis, a block each headed by its icon, name and verdict (a 4px edge in its side's color): its
+whole range a dim band in its color behind its rows; a row per option it could be at (a nature), a thin rail of what
+that row could reach, solid (its side's color, ink outline) where the answer puts it, the option a chevron capping the
+rail's start rather than a label, what fits in words at the row's end (on phones a line under it). One at a single value
+is a diamond, with a line down the map at it (yours solid, the opponent's dashed). The table's builds are ticks on their
+row, filled where they fit, hollow where ruled out, their value, points and share under them, staggered onto lines of
+their own rather than overlapping. Linked both ways with the table: a tick tapped marks its row or column there (and a
+line down the map at it), a row, column or cell hovered lights its ticks. In the answer's panel, under its headline.
 
-- **Done:** speed solver (`SpeedTrack`).
+- **Done:** speed solver (`SpeedMap`, in place of `SpeedTrack`, the earlier track of ranges).
 - **Could go:** the speed comparison's pair (in place of, or beside, `SpeedSpread`); the damage solver's answer (the
-  opponent's points per stat); the bulk and power tiers' yours against one tapped.
+  opponent's points per stat, a row per nature, ticks its common spreads); the bulk and power tiers' yours against one
+  tapped.
 
 ## 4. A choice between the two, as two big buttons
 
