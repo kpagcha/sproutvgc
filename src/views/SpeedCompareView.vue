@@ -1683,7 +1683,8 @@ function resetAll() {
     display: flex;
     flex-direction: column;
   }
-  .side > .speed-editor {
+  /* Through :deep: the editor has several roots (its reusable templates), so the page's scope isn't on its own. */
+  .side > :deep(.speed-editor) {
     display: flex;
     flex: 1;
     flex-direction: column;
