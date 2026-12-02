@@ -1361,9 +1361,10 @@ function resetAll() {
               @clear="clear(side.s)"
             />
           </section>
-          <!-- What it takes to move before the other, in panels of their own under its side's, open or folded. -->
+          <!-- What it takes to move before the other, in panels of their own under its side's, open or folded; with
+               either at its sets, full width under both instead (below). -->
           <SpeedVersus
-            v-if="vsPair(side.s)"
+            v-if="!verdict?.shares && vsPair(side.s)"
             v-bind="vsPair(side.s)!"
             class="col-insight"
             :tone="teamOf(side.s)"
@@ -1381,9 +1382,9 @@ function resetAll() {
         </div>
       </div>
 
-      <!-- On phones, what each takes to move first, side by side under who moves first. -->
-      <!-- With either at its sets, one under the other, full width: its Speeds need the room. -->
-      <div v-if="phone && verdict" class="insights" :class="{ wide: verdict.shares }">
+      <!-- On phones, what each takes to move first, side by side under who moves first. With either at its sets, on
+           any screen, one under the other, full width under both sides: its Speeds need the room. -->
+      <div v-if="verdict && (phone || verdict.shares)" class="insights" :class="{ wide: verdict.shares }">
         <SpeedVersus
           v-for="side in sides"
           :key="side.s"
