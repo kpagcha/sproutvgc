@@ -248,6 +248,35 @@ const legendBuilds = computed(() => {
   if (props.a.sets) return []
   return [{ effect: props.a.build.effect, points: t('speed.points', { n: props.a.build.points }) }]
 })
+/** The most builds named on the opponent's row; past them, how many more. */
+const OPP_BUILDS = 3
+/**
+ * The opponent at its sets, its row under the map: the builds its sets run at the Speed read on its half (hovered,
+ * pinned, or lit by a target tile), else at its most common Speed, the most run first, each with its share of all its
+ * builds; a Speed none run said so.
+ */
+const oppRow = computed(() => {
+  const b = props.b
+  if (!b.sets) return null
+  const read = hovered.value.b ?? pinned.value.b ?? lit.value.b
+  const speed = read ?? b.speed
+  const point = b.spread.find((p) => p.speed === speed)
+  const builds = [...(point?.builds ?? [])].sort((x, y) => y.share - x.share)
+  const head = !point
+    ? t('compare.opp.none', { name: b.name, speed })
+    : read === undefined
+      ? t('compare.opp.common', { name: b.name, speed })
+      : t('compare.opp.at', { name: b.name, speed })
+  return {
+    head,
+    builds: builds.slice(0, OPP_BUILDS).map((x) => ({
+      effect: x.effect,
+      points: t('speed.points', { n: x.points }),
+      share: percent(x.share),
+    })),
+    more: Math.max(0, builds.length - OPP_BUILDS),
+  }
+})
 // A tile hovered lights its Speed on the map, tapped pins it there (again lets it go).
 const lit = ref<Partial<Record<Side, number>>>({})
 const tileLit = (speed: number | null) => (lit.value = speed === null ? {} : { b: speed })
@@ -312,6 +341,18 @@ const sizerSaid = computed(() => {
     <!-- Either at its sets: yours' line. What it outspeeds now, and a Speed read on its half, one over the other in the
          same place, so reading one moves nothing; then what it takes to outspeed the other's most common and all. -->
     <div v-if="atSets" class="read">
+      <!-- The opponent at its sets, right under its half: the builds at the Speed read there, else at its most common,
+           each with its share; one line, always there, so reading a Speed moves nothing. -->
+      <div v-if="oppRow" class="opp-row" role="status">
+        <span class="icon-slot"><PokemonIcon :id="b.id" class="read-icon" /></span>
+        <span class="opp-head">{{ oppRow.head }}</span>
+        <span class="build-chips opp-chips">
+          <span v-for="(x, i) in oppRow.builds" :key="i" class="build-chip"
+            ><EffectTag :effect="x.effect" />{{ x.points }}<span class="muted chip-share">{{ x.share }}</span></span
+          >
+          <span v-if="oppRow.more" class="muted small">{{ t('compare.opp.more', { n: oppRow.more }) }}</span>
+        </span>
+      </div>
       <!-- The headline, your Pokémon's, its side's color on its edge: what it outspeeds now, or at a Speed read on its
            half (one over the other in the same place, so reading one moves nothing); the share a bar split as the map
            is colored. -->
@@ -451,6 +492,30 @@ const sizerSaid = computed(() => {
   gap: 8px;
   padding-left: 8px;
   border-left: 4px solid var(--accent);
+}
+/* The opponent's row, mirroring yours: its color on its edge, its icon, what's read, its builds as chips; one line,
+   what doesn't fit cut off rather than wrapping, so nothing moves. */
+.opp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding-left: 8px;
+  border-left: 4px solid var(--opponent);
+  font-variant-numeric: tabular-nums;
+}
+.opp-head {
+  flex: none;
+  font-size: 0.875em;
+}
+.opp-chips {
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  align-items: center;
+}
+.chip-share {
+  margin-left: 6px;
 }
 /* The icon in a slot of a set width, so what's under the headline can line up with its text. */
 .icon-slot {
