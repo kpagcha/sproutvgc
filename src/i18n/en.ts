@@ -1935,7 +1935,7 @@ export const messages = {
   'tour.speedSolver.first': '<p>Choose which one moved first. Here, {b} moved before your {a}.</p>',
   'tour.speedSolver.linesTitle': 'Read the result',
   'tour.speedSolver.lines':
-    '<p>Read how often that order happens in the meta, then the Speed map: a row per nature it could have, solid where the order puts it, with the points that takes. Its common builds are the ticks, filled where they fit; tap one to find it in the table.</p>',
+    "<p>Read how often that order happens in the meta, then the Speed map: each one's whole range, the Speeds where the order holds shaded, and its sets as bars as tall as they're common, in its color where they fit.</p><p>Tap or drag along a row to read a Speed: what it takes at each nature, and whether it fits. Its builds light up in the table.</p>",
   'tour.speedSolver.tableTitle': 'Check their common builds',
   'tour.speedSolver.table':
     '<p>Check their common builds: each fits, ties or is ruled out against the other. Use sets one.</p>',
@@ -2152,7 +2152,10 @@ export const messages = {
   'reverse.goal.nothing': 'Nothing',
   'reverse.goal.both': 'Both',
   'reverse.map.title': 'Speed map',
-  'reverse.map.mark': '{n} points, Speed {speed}: show it in the table',
+  'reverse.map.pick': '{name}: a Speed to read',
+  'reverse.map.at': 'Speed {speed}',
+  'reverse.map.ofSets': '{pct} of its sets',
+  'reverse.map.cant': "can't",
   'reverse.map.pts': '{from}–{to} pts',
   'reverse.map.pt': '{n} pt',
   'reverse.map.ptsN': '{n} pts',

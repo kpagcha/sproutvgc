@@ -124,10 +124,11 @@ function ptsText(from: number, to: number) {
   return t(from === 1 ? 'reverse.map.pt' : 'reverse.map.ptsN', { n: from })
 }
 /**
- * The two on the Speed map: its whole range at its modifiers (any nature, any points), dim behind its rows; each
- * nature it could have a row (one, its nature given), its Speeds from no points to all of them (one, its points given),
- * those that fit and what fits in words; and the builds the table has of it, each fitting where some pair with it
- * does. Its headline, its Speed where the order puts it, and when an end is only a speed tie, that.
+ * The two on the Speed map, on one axis: each one's whole range at its modifiers (any nature, any points); one with
+ * nothing worked out at its one Speed; else every build it could have with how it goes with the order (fits where some
+ * pair with it does, a tie where only ties do), the Speeds where the order holds, its sets at what's given of it by
+ * Speed (its builds at each), and what fits at each nature effect in words. Its headline, its Speed where the order
+ * puts it, and when an end is only a speed tie, that.
  */
 const mapSides = computed<MapSide[]>(() => {
   const r = result.value
@@ -135,56 +136,72 @@ const mapSides = computed<MapSide[]>(() => {
   return (['a', 'b'] as const).map((s) => {
     const side = sideOf(s)
     const cands = s === 'a' ? r.candA : r.candB
-    const fits = s === 'a' ? r.fitsA : r.fitsB
+    const fitOf = (i: number): Fit => {
+      const pairs = s === 'a' ? r.grid[i]! : r.grid.map((row) => row[i]!)
+      return pairs.includes('fits') ? 'fits' : pairs.includes('tie') ? 'tie' : 'no'
+    }
+    const candidates = cands.map((c, i) => ({ ...c, fit: fitOf(i) }))
     const speed = s === 'a' ? r.speedA : r.speedB
-    const rows = NATURE_EFFECTS.flatMap((effect) => {
-      const at = cands.map((c, i) => ({ c, i })).filter((x) => x.c.effect === effect)
-      if (!at.length) return []
-      const ok = at.filter((x) => fits[x.i])
-      const whole = [at[0]!.c.speed, at[at.length - 1]!.c.speed] as const
-      const fit = ok.length ? ([ok[0]!.c.speed, ok[ok.length - 1]!.c.speed] as const) : null
-      const text =
-        at.length === 1
-          ? t(fit ? 'reverse.fit.fits' : 'reverse.fit.no')
-          : ok.length
-            ? ptsText(ok[0]!.c.points, ok[ok.length - 1]!.c.points)
-            : t('reverse.fit.no')
-      return [{ effect, whole, fit, text }]
-    })
     const w = side.work
     const worked = w.nature || w.points
-    const table = s === 'a' ? r.commonA : r.commonB
-    const marks = worked
-      ? table.map((b) => ({
-          effect: b.effect,
-          points: b.points,
-          speed: b.speed,
-          share: b.share,
-          fits: !!fits[b.i],
-        }))
-      : []
+    // Its sets at what's given of it, by Speed: each Speed's share, its builds there, and the best fit among them.
+    const weights = cands.map((c) =>
+      side.builds.filter((b) => b.effect === c.effect && b.points === c.points).reduce((n, b) => n + b.share, 0),
+    )
+    const total = weights.reduce((n, x) => n + x, 0)
+    const RANK: Record<Fit, number> = { fits: 2, tie: 1, no: 0 }
+    const bySpeed = new Map<number, MapSide['bars'][number]>()
+    if (worked && total)
+      candidates.forEach((c, i) => {
+        if (!weights[i]) return
+        const share = weights[i]! / total
+        const bar = bySpeed.get(c.speed) ?? { speed: c.speed, share: 0, fit: c.fit, builds: [] }
+        bar.share += share
+        if (RANK[c.fit] > RANK[bar.fit]) bar.fit = c.fit
+        bar.builds.push({ effect: c.effect, points: c.points, share })
+        bySpeed.set(c.speed, bar)
+      })
+    const summary = NATURE_EFFECTS.flatMap((effect) => {
+      const at = candidates.filter((c) => c.effect === effect)
+      if (!at.length) return []
+      const ok = at.filter((c) => c.fit !== 'no')
+      const text =
+        at.length === 1
+          ? t(ok.length ? 'reverse.fit.fits' : 'reverse.fit.no')
+          : ok.length
+            ? ptsText(ok[0]!.points, ok[ok.length - 1]!.points)
+            : t('reverse.map.cant')
+      return [{ effect, text, out: !ok.length }]
+    })
     const at = (effect: NatureEffect, points: number) => buildSpeed(side.id!, { ...side.build, effect, points })
     return {
       s,
       id: side.id!,
       name: side.name ?? '',
       range: [at('down', 0), at('up', MAX_POINTS)] as const,
+      known: worked ? null : { speed: candidates[0]!.speed, fit: candidates[0]!.fit },
+      holds: worked && speed ? ([speed.from, speed.to] as const) : null,
       verdict: worked && speed ? speedText(speed) : null,
       note: worked && speed ? tieText(speed) : null,
       natures: w.nature,
-      rows,
-      marks,
+      candidates: worked ? candidates : [],
+      bars: [...bySpeed.values()].sort((x, y) => x.speed - y.speed),
+      summary: worked ? summary : [],
     }
   })
 })
-/** The builds lit on the map, by side, as `effect:points`: a table's row, column or cell hovered. */
-const lit = ref<Partial<Record<Side, string>>>({})
-const keyOf = (b: { effect: NatureEffect; points: number }) => `${b.effect}:${b.points}`
-/** A mark picked on the map, by side: its row (yours) or column (the opponent's) in the table highlighted; picked
- * again, let go. */
-const picked = ref<Partial<Record<Side, string>>>({})
-const pickMark = (s: Side, key: string) => (picked.value = picked.value[s] === key ? {} : { [s]: key })
-watch(result, () => (picked.value = {}))
+/** The Speeds lit on the map, by side: a table's row, column or cell hovered (a cell lighting both). */
+const lit = ref<Partial<Record<Side, number>>>({})
+/** The Speed pinned on the map, by side, each apart: the table's builds at it highlighted, its row (yours) or column
+ * (the opponent's). */
+const pinned = ref<Partial<Record<Side, number>>>({})
+const pin = (s: Side, speed: number | null) => {
+  const next = { ...pinned.value }
+  if (speed === null) delete next[s]
+  else next[s] = speed
+  pinned.value = next
+}
+watch(result, () => (pinned.value = {}))
 /** The nature effects as icons, up and down, neutral none, as the Speed editor's common builds have them; only where
  * its nature is worked out. */
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
@@ -593,7 +610,7 @@ const chanceText = computed(() => {
         <p v-else-if="chanceLine" class="headline" role="status">{{ chanceLine }}</p>
         <p v-if="result.possible && settledText" class="settled" role="status">{{ settledText }}</p>
         <p class="muted small">{{ asksText }}</p>
-        <SpeedMap :sides="mapSides" :lit="lit" :picked="picked" @pick="pickMark" />
+        <SpeedMap :sides="mapSides" :lit="lit" :pinned="pinned" @pin="pin" />
       </div>
       <!-- Their common builds, one's against the other's, under the answer. -->
       <div v-if="listSide || grid" class="step-panel">
@@ -617,8 +634,8 @@ const chanceText = computed(() => {
               <tr
                 v-for="cb in listBuilds"
                 :key="cb.build.i"
-                :class="{ picked: picked[listSide] === keyOf(cb.build) }"
-                @pointerenter="lit = { [listSide]: keyOf(cb.build) }"
+                :class="{ picked: pinned[listSide] === cb.build.speed }"
+                @pointerenter="lit = { [listSide]: cb.build.speed }"
                 @pointerleave="lit = {}"
               >
                 <th scope="row">
@@ -661,8 +678,8 @@ const chanceText = computed(() => {
                   :key="cb.i"
                   scope="col"
                   class="pick"
-                  :class="{ picked: picked.b === keyOf(cb) }"
-                  @pointerenter="lit = { b: keyOf(cb) }"
+                  :class="{ picked: pinned.b === cb.speed }"
+                  @pointerenter="lit = { b: cb.speed }"
                   @pointerleave="lit = {}"
                 >
                   <button v-tip="canHover && useTip('b')" type="button" class="b-build use-link" @click="use('b', cb)">
@@ -675,8 +692,8 @@ const chanceText = computed(() => {
               </tr>
             </thead>
             <tbody>
-              <tr v-for="ca in result!.commonA" :key="ca.i" :class="{ picked: picked.a === keyOf(ca) }">
-                <th scope="row" @pointerenter="lit = { a: keyOf(ca) }" @pointerleave="lit = {}">
+              <tr v-for="ca in result!.commonA" :key="ca.i" :class="{ picked: pinned.a === ca.speed }">
+                <th scope="row" @pointerenter="lit = { a: ca.speed }" @pointerleave="lit = {}">
                   <button v-tip="canHover && useTip('a')" type="button" class="b-build use-link" @click="use('a', ca)">
                     <component :is="effectIcon('a', ca.effect)" v-if="effectIcon('a', ca.effect)" :size="14" />{{
                       buildLabel(ca)
@@ -688,8 +705,8 @@ const chanceText = computed(() => {
                   v-for="cb in result!.commonB"
                   :key="cb.i"
                   class="cell"
-                  :class="[result!.grid[ca.i]![cb.i], { picked: picked.b === keyOf(cb) }]"
-                  @pointerenter="lit = { a: keyOf(ca), b: keyOf(cb) }"
+                  :class="[result!.grid[ca.i]![cb.i], { picked: pinned.b === cb.speed }]"
+                  @pointerenter="lit = { a: ca.speed, b: cb.speed }"
                   @pointerleave="lit = {}"
                 >
                   <FitMark :fit="result!.grid[ca.i]![cb.i]!" />
@@ -1248,7 +1265,7 @@ button.step-tab:focus-visible {
 .cell.tie {
   background: var(--panel-alt);
 }
-/* A build picked on the map: its row or column in the table outlined in the accent. */
+/* The builds at a Speed pinned on the map: their row or column in the table washed, its head outlined in the accent. */
 .builds tr.picked > th,
 .builds tr.picked > td,
 .builds th.picked,

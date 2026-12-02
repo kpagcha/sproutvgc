@@ -32,21 +32,23 @@ can be tapped; no tooltip.
   with it.
 - **Could go:** wherever #1 goes.
 
-## 3. A map of ranges
+## 3. A chart of what it could be
 
-Pokémon on one value axis, a block each headed by its icon, name and verdict (a 4px edge in its side's color): its
-whole range a dim band in its color behind its rows; a row per option it could be at (a nature), a thin rail of what
-that row could reach, solid (its side's color, ink outline) where the answer puts it, the option a chevron capping the
-rail's start rather than a label, what fits in words at the row's end (on phones a line under it). One at a single value
-is a diamond, with a line down the map at it (yours solid, the opponent's dashed). The table's builds are ticks on their
-row, filled where they fit, hollow where ruled out, their value, points and share under them, staggered onto lines of
-their own rather than overlapping. Linked both ways with the table: a tick tapped marks its row or column there (and a
-line down the map at it), a row, column or cell hovered lights its ticks. In the answer's panel, under its headline.
+The comparison's Speeds chart read backwards: Pokémon on one value axis, a row each, headed by its icon, name and
+verdict (a 4px edge in its side's color). Its whole range a thin rail with end ticks, its two values always said under
+it; what's set of it leaves a deeper stretch; where the answer puts it shaded up the row and solid on the axis (ink
+outline). Its sets rise from the axis, as tall as they're common by the square root of their share (the rare ones still
+show), colored by the verdict: its side's color where they fit, outlined on a tie, muted where ruled out. One at a
+single value a diamond, a line down the chart at it. Anywhere along a row, a click, a finger dragged or the arrow keys
+pin a value (snapped to the nearest it can be at), a line and a knob colored as the marks are; under the row a readout
+of what gives it (each option and its points, "can't" muted), its share and the verdict; with none pinned, the summary
+of what fits per option. Each side's pin its own, both at once; linked with the table both ways (its builds at the pin
+highlighted, a row, column or cell hovered lighting the values). Numbers under the row never overlap: the pin first,
+then the ends, then the answer's ends.
 
-- **Done:** speed solver (`SpeedMap`, in place of `SpeedTrack`, the earlier track of ranges).
-- **Could go:** the speed comparison's pair (in place of, or beside, `SpeedSpread`); the damage solver's answer (the
-  opponent's points per stat, a row per nature, ticks its common spreads); the bulk and power tiers' yours against one
-  tapped.
+- **Done:** speed solver (`SpeedMap`; the earlier track, rows per nature with ticks, replaced).
+- **Could go:** the damage solver's answer (the opponent's points per stat, its common spreads the bars); the bulk and
+  power tiers' yours against one tapped.
 
 ## 4. A choice between the two, as two big buttons
 
