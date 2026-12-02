@@ -157,9 +157,6 @@ const naturesOf = (e: NatureEffect) =>
         </ScrollRow>
       </section>
 
-      <section v-if="sets" class="part">
-        <p class="muted small">{{ t('compare.atSetsNote') }}</p>
-      </section>
       <!-- Its nature's effect; read backwards, "? Work out" in its heading working it out, none of the three picked then
            (a tap on one setting it). -->
       <section v-if="!sets" class="part" data-part="nature">
@@ -213,7 +210,7 @@ const naturesOf = (e: NatureEffect) =>
   </DefineBuild>
   <!-- A part's heading; read backwards, "? Work out" at its end, dashed while on. -->
   <DefineWorkHead v-slot="{ part, label }">
-    <div class="part-head">
+    <div class="part-head" :class="{ working: props.work }">
       <span class="part-label">{{ label }}</span>
       <button
         v-if="props.work"
@@ -331,7 +328,7 @@ const naturesOf = (e: NatureEffect) =>
       <slot />
       <div v-if="props.confirmable" class="confirm-row">
         <!-- As the speed tiers' Confirm, putting yours away. -->
-        <button type="button" class="btn primary" @click="emit('confirm')">{{ t('compare.confirm') }}</button>
+        <button type="button" class="confirm" @click="emit('confirm')">{{ t('compare.confirm') }}</button>
       </div>
     </template>
   </div>
@@ -368,6 +365,30 @@ const naturesOf = (e: NatureEffect) =>
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
+}
+/* Confirm: flat, as the panel's controls are (no hard shadow; it only folds the panel), outlined in ink, filled on
+   hover. */
+.confirm {
+  height: 30px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 0.875em;
+  font-weight: bold;
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--ink);
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+.confirm:hover {
+  color: var(--panel);
+  background: var(--text);
+}
+.confirm:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .pick-clear {
   flex: none;
@@ -470,6 +491,9 @@ const naturesOf = (e: NatureEffect) =>
   justify-content: space-between;
   gap: 8px;
   align-self: stretch;
+}
+/* Read backwards, as tall as its "? Work out" button; else as tall as the other parts' headings. */
+.part-head.working {
   min-height: 22px;
 }
 .work-toggle {
@@ -608,6 +632,11 @@ const naturesOf = (e: NatureEffect) =>
 .part-body.builds,
 .part-body > .builds {
   align-self: stretch;
+}
+/* The row itself a part's body: its track as wide as the part, scrolling, rather than as wide as all its chips (a body's
+   children start-aligned would take their own width, spilling out of a narrow panel). */
+.part-body.builds {
+  align-items: stretch;
 }
 .mods.part-body {
   flex-direction: row;

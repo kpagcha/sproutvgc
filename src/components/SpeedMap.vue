@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { createReusableTemplate, useElementSize } from '@vueuse/core'
+import { useElementSize } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
 import type { Fit } from '@/lib/speedReverse'
-import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
+import type { NatureEffect } from '@/lib/stats'
+import { dialsOf, needOf, probeDial } from '@/lib/speedDial'
 import PokemonIcon from '@/components/PokemonIcon'
-import EffectTag from '@/components/EffectTag'
+import SpeedDialChip from '@/components/SpeedDialChip.vue'
 
 // The speed solver's answer as the comparison's Speeds chart read backwards: the two on one Speed axis, one chart,
 // yours above it and the opponent below, mirrored, each half its icon at its start. Each one's whole range at its
@@ -20,6 +21,8 @@ import EffectTag from '@/components/EffectTag'
 // Speed (the nearest it can be at), a line across its half colored as its marks are; under the chart, what gives it at
 // each nature effect, its share of the sets and whether it fits. Each side's pin its own, both at once, as are the
 // Speeds the table lights.
+// The comparison draws it too (`whose`): there what "fits" is a side moving first, so each side's marks are in the color
+// of whoever moves first at them, and each line says what it needs to move first against the other's Speed (`target`).
 export interface MapCandidate {
   effect: NatureEffect
   points: number
@@ -53,6 +56,8 @@ export interface MapSide {
   /** Every build it could have (worked out). */
   candidates: MapCandidate[]
   bars: MapBar[]
+  /** The other's Speed its need is against, and what's said after it ("its most common"). */
+  target?: { speed: number; note: string | null }
 }
 export interface MapNeed {
   speed: string
@@ -72,6 +77,9 @@ const props = defineProps<{
   pinned?: Partial<Record<Side, number>>
   /** How a pair of Speeds, yours and the opponent's, goes with the order. */
   pairFit?: (a: number, b: number) => Fit
+  /** The comparison's: a side's fit is it moving first (`pairFit` saying it of yours), its marks colored by who does. */
+  whose?: boolean
+  title?: string
 }>()
 const emit = defineEmits<{
   pin: [s: Side, speed: number | null]
@@ -120,12 +128,8 @@ function ptsText(from: number, to: number) {
   if (from !== to) return t('reverse.map.pts', { from, to })
   return t(from === 1 ? 'reverse.map.pt' : 'reverse.map.ptsN', { n: from })
 }
-// The widest each part of a line can say, whatever's read: unseen under it, so no column changes width. A chip's
-// label and tie ("28–29 =30–31", "31–32 pts"); a side's Speed ("Speed 167", "≥ 167 (over 167)", "any Speed").
-const LABEL_SIZERS = [
-  ['28–29', '=30–31'],
-  [t('reverse.map.pts', { from: 31, to: 32 }), ''],
-] as const
+// The widest each part of a line can say, whatever's read: unseen under it, so no column changes width. A side's
+// Speed ("Speed 167", "≥ 167 (over 167)", "any Speed"); a chip's, `SpeedDialChip`'s own.
 const speedSizers = (x: MapSide) => [
   [String(x.range[1]), t('reverse.speed.over', { n: x.range[1] })],
   [`${x.range[1]}–${x.range[1]}`, ''],
@@ -137,7 +141,12 @@ const opOf = (short: string) => {
   const m = /^([≤≥=]) (.*)$/.exec(short)
   return m ? { op: m[1]!, value: m[2]! } : { op: '', value: short }
 }
-const FIT_WORDS = { fits: 'reverse.fit.fits', tie: 'reverse.fit.tie', no: 'reverse.fit.no' } as const
+const FIT_WORDS = computed(() =>
+  props.whose
+    ? ({ fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const)
+    : ({ fits: 'reverse.fit.fits', tie: 'reverse.fit.tie', no: 'reverse.fit.no' } as const),
+)
+const FLIP: Record<Fit, Fit> = { fits: 'no', tie: 'tie', no: 'fits' }
 
 // Pinning: the nearest Speed it can be at to the pointer along the chart; a press in a half pins its side's, dragging
 // moves it, a press on the one pinned without moving lets it go. With a mouse, hovering reads it meanwhile.
@@ -239,7 +248,8 @@ function against(x: MapSide): MapSide & { against: boolean } {
   const other = props.sides.find((y) => y.s !== x.s)
   const at = other?.candidates.length ? probeOf(other.s) : null
   if (at === null || !props.pairFit) return { ...x, against: false }
-  const fit = (v: number) => (x.s === 'a' ? props.pairFit!(v, at) : props.pairFit!(at, v))
+  const fit = (v: number) =>
+    x.s === 'a' ? props.pairFit!(v, at) : props.whose ? FLIP[props.pairFit!(at, v)] : props.pairFit!(at, v)
   const candidates = x.candidates.map((c) => ({ ...c, fit: fit(c.speed) }))
   const ok = candidates.filter((c) => c.fit !== 'no').map((c) => c.speed)
   const all = candidates.map((c) => c.speed)
@@ -263,6 +273,12 @@ function against(x: MapSide): MapSide & { against: boolean } {
                 : `${lo}–${hi}`
     need = { ...need, short, shortNote: null }
   }
+  // The comparison's, said again from scratch: against the Speed read it may need nothing, or something where it
+  // needed nothing before.
+  if (props.whose) {
+    const n = needOf(candidates)
+    need = n && { speed: '', ...n, tie: null, points: null, natures: [] }
+  }
   return {
     ...x,
     against: true,
@@ -271,6 +287,7 @@ function against(x: MapSide): MapSide & { against: boolean } {
     holds: ok.length ? ([Math.min(...ok), Math.max(...ok)] as const) : null,
     known: x.known && { ...x.known, fit: fit(x.known.speed) },
     need,
+    target: { speed: at, note: null },
   }
 }
 const halves = computed(() =>
@@ -295,148 +312,27 @@ const halves = computed(() =>
     }
   }),
 )
-// What it needs at each nature effect as a dial: a half circle from no points (its left end) to all of them (its
-// right), its arc in its side's color over the points that move it first, a short ink tick straight across the strip
-// at each point that only ties, a faint track under it; its points given, a needle at them in the color of how they go. Beside it, its points in short:
-// "≤15", "≥5", "any", "5–20", one number; only a tie, "=16"; none, "✕"; a tie besides, "=16" after it, muted.
-const DIAL = { r: 13, cx: 16, cy: 16 }
-/** Each nature effect's column on the lines' shared grid (after the icon and the Speed), so the two line up. */
-const NATURE_COLUMNS: Record<NatureEffect, number> = { up: 3, neutral: 4, down: 5 }
-const angleOf = (p: number) => Math.PI - (Math.max(0, Math.min(MAX_POINTS, p)) / MAX_POINTS) * Math.PI
-const dialAt = (p: number, r = DIAL.r) => ({
-  x: +(DIAL.cx + r * Math.cos(angleOf(p))).toFixed(2),
-  y: +(DIAL.cy - r * Math.sin(angleOf(p))).toFixed(2),
-})
-/** The arc over the points from `from` to `to`, each point half a step either side of it. */
-const arc = (from: number, to: number) => {
-  const a = dialAt(from - 0.5)
-  const b = dialAt(to + 0.5)
-  return `M ${a.x} ${a.y} A ${DIAL.r} ${DIAL.r} 0 0 1 ${b.x} ${b.y}`
-}
-const span = (pts: number[]) => {
-  const lo = Math.min(...pts)
-  const hi = Math.max(...pts)
-  return lo === hi ? String(lo) : `${lo}–${hi}`
-}
-function dialsOf(x: MapSide) {
-  const effects = [...new Set(x.candidates.map((c) => c.effect))]
-  return effects.map((effect) => {
-    const at = x.candidates.filter((c) => c.effect === effect).sort((p, q) => p.points - q.points)
-    // Its runs of points alike, an arc each.
-    const runs: { from: number; to: number; fit: Fit }[] = []
-    for (const c of at) {
-      const last = runs[runs.length - 1]
-      if (last && last.fit === c.fit && last.to === c.points - 1) last.to = c.points
-      else runs.push({ from: c.points, to: c.points, fit: c.fit })
-    }
-    const wins = at.filter((c) => c.fit === 'fits').map((c) => c.points)
-    const ties = at.filter((c) => c.fit === 'tie').map((c) => c.points)
-    const one = at.length === 1 ? at[0]! : null
-    let label: string
-    if (one) label = one.fit === 'no' ? '✕' : one.fit === 'tie' ? `=${one.points}` : String(one.points)
-    else if (!wins.length) label = ties.length ? `=${span(ties)}` : '✕'
-    else {
-      const lo = Math.min(...wins)
-      const hi = Math.max(...wins)
-      label =
-        lo === 0 && hi === MAX_POINTS
-          ? t('reverse.dial.any')
-          : lo === 0
-            ? `≤${hi}`
-            : hi === MAX_POINTS
-              ? `≥${lo}`
-              : span(wins)
-    }
-    const words = x.need?.natures.find((n) => n.effect === effect)
-    return {
-      effect,
-      column: NATURE_COLUMNS[effect],
-      runs: one ? [] : runs.filter((r) => r.fit === 'fits'),
-      // A tick across the strip at each point only tying: its inner end and its outer.
-      ties: one ? [] : ties.map((p) => ({ from: dialAt(p, DIAL.r - 3), to: dialAt(p, DIAL.r + 3) })),
-      needle: one ? { tip: dialAt(one.points), fit: one.fit } : null,
-      label,
-      tie: wins.length && ties.length && !one ? `=${span(ties)}` : null,
-      out: !wins.length && !ties.length,
-      aria: words ? `${t(`speed.effect.${effect}`)}: ${words.text}${words.tie ? `, ${words.tie}` : ''}` : label,
-    }
+/** What it needs at each nature effect, as dial chips (`src/lib/speedDial.ts`), worded as its need says them. */
+function needDials(x: MapSide) {
+  return dialsOf(x.candidates, (effect) => {
+    const w = x.need?.natures.find((n) => n.effect === effect)
+    return w ? `${w.text}${w.tie ? `, ${w.tie}` : ''}` : null
   })
 }
-type Dial = ReturnType<typeof dialsOf>[number]
-/** A Speed read on a side as the same chips: at each nature effect, a needle at the points giving it (a stretch, an
- * arc), in the color of how it goes; "11 pts"; none, "can't", muted. */
-function probeDialsOf(x: MapSide, probe: NonNullable<ReturnType<typeof readout>>): Dial[] {
-  return probe.natures.map((n) => {
-    const lo = n.pts.length ? Math.min(...n.pts) : 0
-    const hi = n.pts.length ? Math.max(...n.pts) : 0
-    return {
-      effect: n.effect,
-      column: NATURE_COLUMNS[n.effect],
-      runs: n.pts.length && lo !== hi ? [{ from: lo, to: hi, fit: probe.fit }] : [],
-      ties: [],
-      needle: n.pts.length && lo === hi ? { tip: dialAt(lo), fit: probe.fit } : null,
-      label: n.text,
-      tie: null,
-      out: n.out,
-      aria: `${t(`speed.effect.${n.effect}`)}: ${n.text}`,
-    }
-  })
-}
+/** A Speed read on a side as the same chips: at each nature effect, a dot at the points giving it. */
+const probeDialsOf = (probe: NonNullable<ReturnType<typeof readout>>) =>
+  probe.natures.map((n) => probeDial(n.effect, n.pts, probe.fit, n.text, n.out))
 /** A readout line for each side worked out, there whether or not a Speed is read on it, so nothing moves. */
 const readouts = computed(() =>
   halves.value
     .filter((h) => h.x.candidates.length)
-    .map((h) => ({ ...h, dials: dialsOf(h.x), probeDials: h.probe ? probeDialsOf(h.x, h.probe) : [] })),
+    .map((h) => ({ ...h, dials: needDials(h.x), probeDials: h.probe ? probeDialsOf(h.probe) : [] })),
 )
-/** A nature effect's chip, what it needs and a Speed read drawing it alike. */
-const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
 </script>
 
 <template>
-  <!-- A nature effect's chip: its name, its dial, its points in short. -->
-  <DefineDial v-slot="{ d }">
-    <span
-      class="dial"
-      :class="{ out: d.out }"
-      :style="{ '--col': d.column, '--col-phone': d.column - 1 }"
-      role="img"
-      :aria-label="d.aria"
-    >
-      <EffectTag :effect="d.effect" aria-hidden="true" />
-      <svg :viewBox="`0 0 ${DIAL.cx * 2} ${DIAL.cy + 3}`" class="dial-face" aria-hidden="true">
-        <path :d="arc(0, MAX_POINTS)" class="track" />
-        <path v-for="(r, k) in d.runs" :key="k" :d="arc(r.from, r.to)" :class="r.fit" />
-        <line
-          v-for="(k, j) in d.ties"
-          :key="`t${j}`"
-          :x1="k.from.x"
-          :y1="k.from.y"
-          :x2="k.to.x"
-          :y2="k.to.y"
-          class="tie-tick"
-        />
-        <circle
-          v-if="d.needle"
-          :cx="d.needle.tip.x"
-          :cy="d.needle.tip.y"
-          r="2.75"
-          class="needle"
-          :class="d.needle.fit"
-        />
-      </svg>
-      <span class="stack dial-label" aria-hidden="true"
-        ><span
-          ><b>{{ d.label }}</b
-          ><span v-if="d.tie" class="muted dial-tie">{{ d.tie }}</span></span
-        ><span v-for="w in LABEL_SIZERS" :key="w[0]" class="sizer"
-          ><b>{{ w[0] }}</b
-          ><span v-if="w[1]" class="dial-tie">{{ w[1] }}</span></span
-        ></span
-      >
-    </span>
-  </DefineDial>
-  <figure class="map" :aria-label="t('reverse.map.title')">
-    <figcaption class="title">{{ t('reverse.map.title') }}</figcaption>
+  <figure class="map" :class="{ whose }" :aria-label="title ?? t('reverse.map.title')">
+    <figcaption class="title">{{ title ?? t('reverse.map.title') }}</figcaption>
     <div class="chart">
       <!-- Each half's icon at its start. -->
       <div class="icons" aria-hidden="true">
@@ -524,16 +420,21 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
               ></span
             >
             <!-- A chip per nature effect: the points that move it first, its arc. -->
-            <DialChip v-for="d in dials" :key="d.effect" :d="d" />
+            <SpeedDialChip v-for="d in dials" :key="d.effect" :d="d" />
           </template>
-          <span v-else class="need-any">{{ t('reverse.map.any') }}</span>
+          <span v-else class="need-any">{{ t(whose ? 'compare.map.any' : 'reverse.map.any') }}</span>
+          <!-- The comparison's: the other's Speed it's against. -->
+          <span v-if="x.target" class="target muted"
+            >{{ t('compare.map.vs', { speed: x.target.speed })
+            }}<template v-if="x.target.note"> {{ x.target.note }}</template></span
+          >
         </div>
         <div class="need" :class="{ hidden: !probe }">
           <template v-if="probe">
             <span class="need-speed"
               ><span class="op" /><b>{{ probe.speed }}</b></span
             >
-            <DialChip v-for="d in probeDials" :key="d.effect" :d="d" />
+            <SpeedDialChip v-for="d in probeDials" :key="d.effect" :d="d" />
             <!-- Its share of the sets (a bare percentage; none when no set runs it) and whether it fits, one line. -->
             <span class="probe-end"
               ><span class="stack share-cell"
@@ -700,6 +601,22 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
     inset 0 0 0 1px var(--ink),
     0 0 0 1px var(--panel);
 }
+/* The comparison's: where the other moves first, the other's color, so each half reads by who moves first. */
+.whose .half.a {
+  --other: var(--opponent);
+}
+.whose .half.b {
+  --other: var(--accent);
+}
+.whose .bar.no {
+  background: color-mix(in srgb, var(--other) 55%, var(--panel));
+}
+.whose .pin.no {
+  --pin: color-mix(in srgb, var(--other) 80%, transparent);
+}
+.whose .diamond.hollow {
+  background: color-mix(in srgb, var(--other) 25%, var(--panel));
+}
 .bar.lit {
   z-index: 2;
   box-shadow:
@@ -817,6 +734,18 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
 .num.k-probe.tie {
   background: var(--text);
 }
+.whose .labels.a {
+  --other: var(--opponent);
+  --other-text: var(--opponent-text);
+}
+.whose .labels.b {
+  --other: var(--accent);
+  --other-text: var(--accent-text);
+}
+.whose .num.k-probe.no {
+  color: var(--other-text);
+  background: var(--other);
+}
 .num.k-ghost {
   font-weight: bold;
   color: var(--text);
@@ -856,7 +785,13 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   grid-row: 1;
 }
 .need-any {
-  grid-column: 2 / -1;
+  grid-column: 2 / 6;
+}
+/* The comparison's: the Speed it's against, after the chips. */
+.target {
+  grid-column: 6;
+  margin-left: 4px;
+  white-space: nowrap;
 }
 /* A Speed read: its share of the sets and whether it fits, after the chips. */
 /* One line, short enough never to wrap: its share, then its verdict, each over unseen sizers (the widest shares, every
@@ -894,59 +829,14 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   margin-left: 6px;
   font-size: 0.75em;
 }
-/* A nature effect's chip, in its own column: a ghost, plain on a soft background, so it's one thing rather than text
-   and a drawing loose on the panel. */
-.dial {
-  grid-column: var(--col);
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px 3px 8px;
-  font-variant-numeric: tabular-nums;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
-}
-.dial-face {
-  width: 26px;
-  height: 15px;
-  overflow: visible;
-}
-.readout.a .dial-face {
+/* A side's color, for its chips and how its Speed read goes; the other's, for the comparison's. */
+.readout {
   --side: var(--accent);
+  --other: var(--opponent);
 }
-.readout.b .dial-face {
+.readout.b {
   --side: var(--opponent);
-}
-.dial-face path {
-  fill: none;
-  stroke-width: 3;
-}
-/* Quiet beside the chart: a faint track, what fits in a softened side's color, a tie's tick muted. */
-.dial-face .track {
-  stroke: color-mix(in srgb, var(--text) 10%, transparent);
-}
-/* A Speed read: the points giving it, in the color of how it goes. */
-.dial-face path.tie {
-  stroke: color-mix(in srgb, var(--text) 55%, transparent);
-}
-.dial-face path.no {
-  stroke: color-mix(in srgb, var(--text) 35%, transparent);
-}
-.dial-face .fits {
-  stroke: color-mix(in srgb, var(--side) 65%, var(--panel));
-}
-.dial-face .tie-tick {
-  stroke: color-mix(in srgb, var(--text) 55%, transparent);
-  stroke-width: 1.5;
-}
-/* Its points given, or a Speed read: a dot on the strip at them. */
-.needle {
-  fill: color-mix(in srgb, var(--text) 45%, transparent);
-}
-.needle.fits {
-  fill: var(--side);
-}
-.needle.tie {
-  fill: var(--text);
+  --other: var(--accent);
 }
 /* Its text over an unseen sizer, the widest it can be ("Speed 167", "32 pts"), so its column is as wide whether it says
    what's needed or a Speed read: reading one moves nothing. */
@@ -964,28 +854,6 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   justify-items: end;
   font-variant-numeric: tabular-nums;
 }
-.dial.out .dial-label b {
-  color: var(--muted);
-  font-weight: normal;
-}
-.dial-tie {
-  margin-left: 4px;
-  font-size: 0.875em;
-}
-.item.tie-only b {
-  font-weight: normal;
-}
-.readout.b {
-  border-left-color: var(--opponent);
-}
-.item {
-  font-variant-numeric: tabular-nums;
-}
-.item.out,
-.item.out b {
-  color: var(--muted);
-  font-weight: normal;
-}
 .verdict-tag {
   font-weight: bold;
 }
@@ -995,6 +863,16 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
 }
 .verdict-tag.no {
   color: var(--muted);
+}
+/* The comparison's: who moves first, in their color, as the marks are. */
+.whose .verdict-tag.fits {
+  color: var(--side);
+}
+.whose .verdict-tag.no {
+  color: var(--other);
+}
+.whose .readout {
+  --dial-no: color-mix(in srgb, var(--other) 70%, var(--panel));
 }
 /* On phones the chips on a row of their own under the Speed, sharing its width, still lined up between the two. */
 @media (max-width: 720px) {
@@ -1015,7 +893,8 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   .need-speed {
     grid-column: 2;
   }
-  .probe-end {
+  .probe-end,
+  .target {
     grid-column: 3 / -1;
   }
 }

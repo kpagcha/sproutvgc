@@ -24,8 +24,8 @@ Where things stand, and how to take them on to the other pages.
 
 ### What to carry over, in order
 
-1. **The speed comparison's pair** (`/tools/compare-speeds`): a Speed map variant in place of its track (#3's Next),
-   with a way to the solver. The biggest win: the same picture on the page most people use.
+1. ~~**The speed comparison's pair**~~: done (#3, #5, #14). Past a pair, the matchups as tiles, a pair tapped the two
+   head on; Outspeed them all as dial lines.
 2. **The damage solver** (`/tools/calc/solver`): its flow is the speed solver's, so most patterns map one to one: the
    steps as a bar across its band (#11), the big choice buttons for which moved first (#4), the goals as one joined bar
    (#6), What fits as tiles (#5: its spreads against its items), its answer as a map per stat (#3), the callout when
@@ -65,7 +65,8 @@ mirror each other: the Pokémon's small icon (never a large sprite), its name an
 "Opponent") at the right, a gauge with its stat's tag (`SPE`), then its base stat at the left and its value at the
 right, large (a range, "105–137", while something of it is worked out).
 
-- **Done:** speed solver, wide screens (`SpeedPlate`).
+- **Done:** speed solver, wide screens (`SpeedPlate`); the speed comparison's pair, wide screens (at its sets, the
+  range of its sets' Speeds; a fold arrow at the band's end, `.plate-fold`).
 - **Rules:** the outline follows the cut (the ink a layer under the panel, both clipped alike). The two gauges share one
   scale, so they read against each other. The gauge is solid to the lowest value and striped on to the highest when it's
   a range. Labels in the box, muted; no tooltip.
@@ -81,7 +82,7 @@ a 14px bin), on the row of "Load from your teams", at its end. Where there's no 
 can be tapped; no tooltip.
 
 - **Done:** speed solver (`SpeedEditor`'s `noHead`, `SpeedPickDrawer`'s `clearable`). Its toolbar's "Clear both" went
-  with it.
+  with it. The speed comparison's pair too (folded, the tap unfolds it first).
 - **Could go:** wherever #1 goes.
 
 ## 3. A chart of what it could be
@@ -113,8 +114,11 @@ stronger and outlined; a cell tapped pins both its builds' values.
 
 Words lead, the chart backs them up: a tie said apart from what wins, once.
 
-- **Done:** speed solver (`SpeedMap`).
-- **Next, probably:** the speed comparison's pair, a Speed map variant in place of its track (`SpeedSpread`, "…'s
+- **Done:** speed solver (`SpeedMap`); the speed comparison's pair and its matchups' pair tapped (`SpeedDuel`, the map's
+  `whose`: a side's marks in the color of whoever moves first at them, each line what it needs to move first against
+  the other's Speed, "against 152 (its most common)"); the dial chips alone, a line per one of yours, in the
+  matchups' Outspeed them all (`SpeedDialChip`, `src/lib/speedDial.ts`).
+- **Was next:** the speed comparison's pair, a Speed map variant in place of its track (`SpeedSpread`, "…'s
   Speeds at its sets"): yours above the axis at its build (a diamond, a line through the chart), the opponent below at
   its sets, its bars colored by who moves first; pins and hover reading a Speed as here; under it the lines of dial
   chips, here what yours needs at each nature to move first against its sets (or its most common), the opponent's
@@ -146,7 +150,9 @@ its color down the left, the opponent's name over a rule in its color. In the ma
 spread each option holds against, a thin green bar and its share. Under its own heading, apart from the chart by a
 rule.
 
-- **Done:** speed solver's builds (`SpeedPairs`, in place of its ✓ = ✕ table).
+- **Done:** speed solver's builds (`SpeedPairs`, in place of its ✓ = ✕ table); the comparison's matchups
+  (`SpeedMatchups`: each tile in a faint frame of the whole, as large as how likely yours moves first, its number on it;
+  a last column, All, apart past a gap).
 - **Could go:** the damage solver's What fits table (spreads against items).
 
 ## 6. A setting as one joined bar under its question
@@ -233,6 +239,17 @@ one shown marked as the current page.
 
 - **Done:** the speed comparison's views, the damage calculator's tabs, the type tools' (on `main` too).
 - **Could go:** any other row of tabs that changes the route.
+
+## 14. Common values as cards, linked with the chart
+
+The common Speeds of one at its sets as a row of cards in the chart's order (the slowest at the left): each a quiet box
+(1px, no hard shadow), its Speed large, its share a short bar in its side's color, its builds small; a tag for the one
+to beat them all ("Fastest"); at its foot how the other does, a wash of whoever moves first's color under a 2px rule
+of it (a tie hatched), what it takes in words. A card hovered lights its Speed on the chart, tapped pins it; the Speed
+pinned on the chart outlines its card in ink, inside its border so nothing moves.
+
+- **Done:** the speed comparison's common Speeds (`SpeedCommonSpeeds`, under `SpeedDuel`'s map).
+- **Could go:** the damage solver's common spreads; the meta page's Speeds.
 
 ## Not kept
 

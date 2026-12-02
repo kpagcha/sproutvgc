@@ -20,6 +20,8 @@ const props = defineProps<{
   opponent?: boolean
   /** A tap on it changes the Pokémon: a pencil after its name where there's no hover to show it. */
   editable?: boolean
+  /** The meta's most common Speed of it (at its modifiers), if any: a faint chip after its base. */
+  common?: number | null
 }>()
 
 const lo = computed(() => (props.range ? props.range[0] : props.speed))
@@ -53,7 +55,10 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
         </span>
       </span>
       <span class="bottom">
-        <span class="base">{{ t('compare.base', { n: POKEMON[id].stats[5] }) }}</span>
+        <span class="base"
+          >{{ t('compare.base', { n: POKEMON[id].stats[5] })
+          }}<span v-if="common" class="common-chip">{{ t('compare.plateCommon', { n: common }) }}</span></span
+        >
         <span v-tip="range && range[0] !== range[1] ? t('reverse.span') : undefined" class="value">{{ value }}</span>
       </span>
     </span>
@@ -198,6 +203,14 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
 .base {
   color: var(--muted);
   font-size: 0.8125em;
+}
+/* The meta's most common Speed: a faint chip after its base, plain on a soft background. */
+.common-chip {
+  margin-left: 6px;
+  padding: 0 5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 .value {
   font-size: 1.25em;

@@ -35,6 +35,7 @@ import MoveTable from '@/components/MoveTable.vue'
 import PointsPicker from '@/components/PointsPicker.vue'
 import StepBack from '@/components/StepBack.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import SortHeader from '@/components/SortHeader.vue'
 import TypeIcon from '@/components/TypeIcon'
 
 // What fills one part of a slot in the team builder, searched as the meta's pages search it, each entry with its share
@@ -66,6 +67,8 @@ const props = defineProps<{
   side?: 'yours' | 'opponent'
   /** What would break the rules can't be picked (the damage solver's two of a side), rather than only faded. */
   strict?: boolean
+  /** The speed pages': each Pokémon's base Speed on its row, and the list sorted by it or by usage. */
+  speed?: boolean
 }>()
 const emit = defineEmits<{
   pick: [value: string]
@@ -140,19 +143,48 @@ const q = computed(() => fold(text.value.trim()))
 // Each Pokémon the meta shown has, a Mega apart from the Pokémon it changes from, as the meta counts them, each at its
 // own usage, the most used first; then every other one the regulation has, by name. A Mega picked is that Pokémon
 // holding its stone (`pickedAs`), so one more Mega than the team takes clashes as its stone would.
+// On the speed pages, sorted by a column's heading: usage (the default) or base Speed, either way, the most first
+// until tapped again; as last left. Those with no usage stay after the rest by usage, by name.
+const SORT_KEY = 'sproutvgc.picker.speedSort'
+type MonSort = { by: 'usage' | 'speed'; desc: boolean }
+const readSort = (): MonSort => {
+  try {
+    const [by, dir] = (localStorage.getItem(SORT_KEY) ?? '').split(':')
+    return { by: by === 'speed' ? 'speed' : 'usage', desc: dir !== 'asc' }
+  } catch {
+    return { by: 'usage', desc: true }
+  }
+}
+const monSort = shallowRef<MonSort>(readSort())
+watch(monSort, (v) => {
+  try {
+    localStorage.setItem(SORT_KEY, `${v.by}:${v.desc ? 'desc' : 'asc'}`)
+  } catch {
+    // Not remembered: the list still sorts.
+  }
+})
+/** A heading tapped: sorted by it, the most first; tapped again, the other way. */
+const sortBy = (by: MonSort['by']) =>
+  (monSort.value = { by, desc: monSort.value.by === by ? !monSort.value.desc : true })
+const sort = computed<MonSort>(() => (props.speed ? monSort.value : { by: 'usage', desc: true }))
+const bySpeed = computed(() => sort.value.by === 'speed')
+const baseSpeed = (id: PokemonId) => POKEMON[id].stats[5]
 const monRows = computed(() => {
   const d = props.data
   const listable = (id: PokemonId) => POKEMON[id] && !POKEMON[id].cosmetic
   const row = (id: PokemonId) => ({ id, name: refName(pokemon(id)), usage: d?.[id]?.usage || undefined })
   const ranked = (d ? (Object.keys(d) as PokemonId[]) : [])
     .filter((id) => d![id]?.usage && listable(id))
-    .sort((x, y) => d![y]!.usage! - d![x]!.usage!)
+    .sort((x, y) => (d![y]!.usage! - d![x]!.usage!) * (sort.value.desc ? 1 : -1))
   const seen = new Set(ranked)
   const rest = availableIds('pokemon')
     .filter((id) => !seen.has(id) && listable(id))
     .map(row)
     .sort((x, y) => x.name.localeCompare(y.name))
-  return [...ranked.map(row), ...rest]
+  const all = [...ranked.map(row), ...rest]
+  if (!bySpeed.value) return all
+  const dir = sort.value.desc ? 1 : -1
+  return all.sort((x, y) => (baseSpeed(y.id) - baseSpeed(x.id)) * dir || x.name.localeCompare(y.name))
 })
 const monKinds = computed(() =>
   MON_TERM_KINDS.filter((k) => k === 'type' || k === 'ability' || (props.snapshot && has(props.snapshot, SET_LIST[k]))),
@@ -208,7 +240,7 @@ function pickRow(id: PokemonId) {
 }
 /** A group's heading in the list: the favorites', a toggle folding them, or the rest's. */
 interface Head {
-  group: 'recent' | 'favorites' | 'usage' | 'all'
+  group: 'recent' | 'favorites' | 'usage' | 'speed' | 'all'
   count?: number
   folded?: boolean
 }
@@ -216,6 +248,7 @@ const GROUPS = {
   recent: 'picker.recent',
   favorites: 'favorites.title',
   usage: 'picker.byUsage',
+  speed: 'picker.bySpeed',
   all: 'picker.all',
 } as const
 /** A Pokémon's row: whether it's the one the slot has (`on`: its Mega's while it holds its stone), with the headings
@@ -273,7 +306,7 @@ const monList = computed((): MonRow[] => {
     })
   }
   if (!out.length && !pending.length) return main.map((r) => listed(r, r.id))
-  const rest: Head = { group: props.data ? 'usage' : 'all' }
+  const rest: Head = { group: bySpeed.value ? 'speed' : props.data ? 'usage' : 'all' }
   return [...out, ...main.map((r, i) => listed(r, r.id, i ? undefined : [...pending, rest]))]
 })
 /** How many the text finds by name, with the filters picked: not the preview's, which the options show over it. */
@@ -412,7 +445,27 @@ const termRows = useId()
         :count="monCount"
       />
       <div :id="termRows" class="term-rows"></div>
-      <ul class="rows" :class="{ previewing: preview }">
+      <!-- The speed pages': the columns' headings, base Speed and usage, each sorting the list. -->
+      <div v-if="speed" class="row-heads" role="row">
+        <SortHeader
+          class="head-spe"
+          :label="t('stat.spe')"
+          :tip="t('picker.baseSpeed')"
+          :active="sort.by === 'speed'"
+          :desc="sort.desc"
+          right
+          @sort="sortBy('speed')"
+        />
+        <SortHeader
+          class="head-usage"
+          :label="t('picker.usage')"
+          :active="sort.by === 'usage'"
+          :desc="sort.desc"
+          right
+          @sort="sortBy('usage')"
+        />
+      </div>
+      <ul class="rows" :class="{ previewing: preview, speedy: speed }">
         <li
           v-for="r in monList"
           :key="r.key"
@@ -454,6 +507,10 @@ const termRows = useId()
               ></span
             >
             <span class="types"><TypeIcon v-for="ty in POKEMON[r.id].types" :key="ty" :type="ty" /></span>
+            <span v-if="speed" class="base-spe"
+              ><span class="spe-tag">{{ t('stat.spe') }}</span
+              >{{ baseSpeed(r.id) }}</span
+            >
             <span class="share">{{ r.usage === undefined ? '' : percent(r.usage) }}</span>
           </button>
           <!-- After a group's last shown, when there are more: all of them, or back to the first few. -->
@@ -739,6 +796,51 @@ const termRows = useId()
 .types {
   display: inline-flex;
   gap: 3px;
+}
+/* The speed pages': a column more, each one's base Speed, its stat's tag small and muted. */
+.rows.speedy .row {
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+}
+.base-spe {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 3px;
+  min-width: 3.6em;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.spe-tag {
+  font-size: 0.7em;
+  font-weight: normal;
+  color: var(--muted);
+}
+/* The columns' headings, over the rows' last two columns: the base Speed's, then usage's; as wide as theirs (the same
+   font size, its text alone smaller), so they line up. */
+.row-heads {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 8px;
+  padding: 6px 6px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.row-heads :deep(.sort) {
+  font-size: 0.8125em;
+  font-weight: bold;
+  color: var(--muted);
+}
+.row-heads :deep(.sort.active) {
+  color: var(--text);
+}
+.head-spe {
+  grid-column: 2;
+  min-width: 3.6em;
+  text-align: right;
+}
+.head-usage {
+  grid-column: 3;
+  min-width: 3.4em;
+  text-align: right;
 }
 .share {
   min-width: 3.4em;

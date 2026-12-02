@@ -26,6 +26,7 @@ import {
   type ListEntry,
 } from '@/lib/speedLineup'
 import {
+  COMPARE_VIEWS,
   TIERS_PICKS,
   compareMode,
   compareParams,
@@ -57,7 +58,7 @@ import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.
 import SpeedPlate from '@/components/SpeedPlate.vue'
 import type { Unknowns } from '@/lib/speedReverse'
 import SpeedShare from '@/components/SpeedShare.vue'
-import SpeedVersus from '@/components/SpeedVersus.vue'
+import SpeedDuel from '@/components/SpeedDuel.vue'
 import TourToggle from '@/components/TourToggle.vue'
 
 // Pokémon's Speeds compared, each with a build of its own (its nature's effect, its stat points, its modifiers), in
@@ -211,6 +212,14 @@ function spanOf(s: Side): [number, number] | null {
     at(w.nature ? 'up' : b.effect, w.points ? MAX_POINTS : b.points),
   ]
 }
+/** A side's readout's most common Speed: at its sets, theirs; else the meta's most common build's at its modifiers. */
+function plateCommon(s: Side) {
+  const x = sideOf(s)
+  if (!x.id) return null
+  if (x.sets) return x.speed
+  const top = commonBuilds(x.id)[0]
+  return top ? buildSpeed(x.id, { ...x.build, effect: top.effect, points: top.points }) : null
+}
 /** The bands' Speed gauges' one scale: the fastest either could be at its modifiers, rounded up to ten. */
 const plateScale = computed(() => {
   const tops = SIDES.flatMap((s) => {
@@ -306,25 +315,46 @@ const verdict = computed(() => {
   let text: string
   if (!shares) text = lead ? t('compare.first', { name: lead.name! }) : t('compare.tie')
   else if (a!.sets && b!.sets)
-    text = t('compare.setsVsSets', { name: a!.name!, pct: percent(shares.first), other: b!.name! })
-  else if (a!.sets) text = t('compare.vsSets', { name: b!.name!, pct: percent(shares.after), other: a!.name! })
-  else text = t('compare.vsSets', { name: a!.name!, pct: percent(shares.first), other: b!.name! })
+    text = t(trickRoom.value ? 'compare.setsVsSetsTr' : 'compare.setsVsSets', {
+      name: a!.name!,
+      pct: percent(shares.first),
+      other: b!.name!,
+    })
+  else if (a!.sets)
+    text = t(trickRoom.value ? 'compare.vsSetsTr' : 'compare.vsSets', {
+      name: b!.name!,
+      pct: percent(shares.after),
+      other: a!.name!,
+    })
+  else
+    text = t(trickRoom.value ? 'compare.vsSetsTr' : 'compare.vsSets', {
+      name: a!.name!,
+      pct: percent(shares.first),
+      other: b!.name!,
+    })
   return lead ? { tie: false as const, first: lead.s, text, shares } : { tie: true as const, text, shares }
 })
 /** A side's Speed in short: at its sets, their range. */
 const speedLabel = (m: Mon) =>
   !m.range ? m.speed : m.range[0] === m.range[1] ? m.range[0] : `${m.range[0]}–${m.range[1]}`
 
-/** Both sides, once picked: one against the other, as what it takes to move first reads them. */
-function vsPair(s: Side) {
-  const me = sideOf(s)
-  const them = sideOf(other(s))
-  if (!me.id || !them.id) return null
-  return {
-    me: { ...me, id: me.id, name: me.name!, speed: me.speed! },
-    them: { ...them, id: them.id, name: them.name!, speed: them.speed! },
+/** Both sides, once picked: the two head on (`SpeedDuel`). */
+const duelPair = computed(() => {
+  const [a, b] = sides.value.map((x) => (x.id ? { ...x, id: x.id, name: x.name!, speed: x.speed! } : null))
+  return a && b ? { a, b } : null
+})
+/** The solver with the two as they are: one at its sets at its most common build there, its points worked out. */
+const solverLink = computed(() => {
+  const loc = modeLocation('reverse')
+  const q: Record<string, string | undefined> = { ...(loc.query as Record<string, string | undefined>) }
+  for (const x of sides.value) {
+    if (!x.sets || !x.id) continue
+    const top = commonBuilds(x.id)[0]
+    if (top) Object.assign(q, buildQuery({ ...x.build, effect: top.effect, points: top.points }, x.s))
+    q[`${x.s}sets`] = undefined
   }
-}
+  return { name: loc.name, params: { view: COMPARE_VIEWS.reverse }, query: q }
+})
 
 // Past a pair, each one's place in the move order, and the list in that order (those not picked yet last).
 const picked = computed(() => entries.value.filter((e): e is Mon & { id: PokemonId; speed: number } => !!e.id))
@@ -587,6 +617,12 @@ function toggleFold(s: Side) {
   if (folded.value.has(s)) folded.value.delete(s)
   else folded.value.add(s)
 }
+/** Its readout tapped: its picker opened, its panel unfolded first if it was folded (its editor not there then). */
+async function openPick(s: Side) {
+  if (isFolded(s)) toggleFold(s)
+  await nextTick()
+  editors[s]?.openPicker()
+}
 // In the list, Confirm folds the open one, and the bands move to the order they move in: on phones, the page then goes
 // to the list's top, its first in view at the top of the screen.
 const lineupEl = useTemplateRef<InstanceType<typeof SpeedLineup>>('lineupEl')
@@ -832,7 +868,7 @@ const { start: startCompareTour } = useTour(
       },
       { el: '.verdict', title: 'tour.compare.verdictTitle', text: 'tour.compare.verdict', params, side: 'bottom' },
       {
-        el: ['.col-insight', '.insights'],
+        el: '.head-on',
         title: 'tour.compare.needsTitle',
         text: 'tour.compare.needs',
         params,
@@ -1248,6 +1284,7 @@ function resetAll() {
                 :speed="side.speed!"
                 :range="spanOf(side.s)"
                 :scale="plateScale"
+                :common="plateCommon(side.s)"
                 :opponent="side.s === 'b'"
               />
             </button>
@@ -1344,25 +1381,39 @@ function resetAll() {
           :class="{ folded: isFolded(side.s), empty: !sideOf(side.s).id }"
         >
           <section :id="`compare-${side.s}`" class="panel banded side" :class="{ opponent: side.s === 'b' }">
-            <!-- Yours, and its opponent, red as on the speed tiers. Once picked, it
-                 opens and folds the panel, an arrow at its end saying so. -->
-            <component
-              :is="side.id ? 'button' : 'div'"
-              :type="side.id ? 'button' : undefined"
-              class="band"
-              :class="{ toggle: side.id }"
-              :aria-expanded="side.id ? !isFolded(side.s) : undefined"
-              @click="side.id && toggleFold(side.s)"
-            >
-              <span>{{ side.s === 'a' ? t('speed.yours') : t('compare.opponent') }}</span>
-              <ChevronDown
+            <!-- Yours, and its opponent, red as on the speed tiers. Once picked, its readout, as the solver's
+                 (`SpeedPlate`): a tap opening its picker; and at its end an arrow folding and opening the panel. -->
+            <div class="band" :class="{ 'plate-band': side.id }">
+              <button
                 v-if="side.id"
-                :size="16"
-                class="fold-chevron"
-                :class="{ open: !isFolded(side.s) }"
-                aria-hidden="true"
-              />
-            </component>
+                type="button"
+                class="plate-open"
+                :aria-label="`${side.name}. ${t('calc.bands.pokemon')}`"
+                @click="openPick(side.s)"
+              >
+                <SpeedPlate
+                  editable
+                  :id="side.id"
+                  :label="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
+                  :speed="side.speed!"
+                  :range="side.range"
+                  :scale="plateScale"
+                  :common="plateCommon(side.s)"
+                  :opponent="side.s === 'b'"
+                />
+              </button>
+              <span v-else>{{ side.s === 'a' ? t('speed.yours') : t('compare.opponent') }}</span>
+              <button
+                v-if="side.id"
+                type="button"
+                class="plate-fold"
+                :aria-expanded="!isFolded(side.s)"
+                :aria-label="t(isFolded(side.s) ? 'band.unfold' : 'band.fold')"
+                @click="toggleFold(side.s)"
+              >
+                <ChevronDown :size="16" class="fold-chevron" :class="{ open: !isFolded(side.s) }" aria-hidden="true" />
+              </button>
+            </div>
             <!-- Folded (desktop): its Pokémon in short, opening it when tapped. -->
             <button v-if="isFolded(side.s)" type="button" class="folded-summary" @click="toggleFold(side.s)">
               <BuildSummary :id="side.id!" :speed="side.speed!" :build="side.build" :range="side.range" />
@@ -1381,6 +1432,7 @@ function resetAll() {
               :taken="takenFor(side.s)"
               :at-sets="side.sets"
               :range="side.range"
+              :no-head="!!side.id"
               confirmable
               @sets="(on: boolean) => setSets(side.s, on)"
               @confirm="confirmSide(side.s)"
@@ -1389,15 +1441,6 @@ function resetAll() {
               @clear="clear(side.s)"
             />
           </section>
-          <!-- What it takes to move before the other, in panels of their own under its side's, open or folded; with
-               either at its sets, full width under both instead (below). -->
-          <SpeedVersus
-            v-if="!verdict?.shares && vsPair(side.s)"
-            v-bind="vsPair(side.s)!"
-            class="col-insight"
-            :tone="teamOf(side.s)"
-            :trick-room="trickRoom"
-          />
           <!-- Under its panel, a second for its team, greyed out until its first is picked. -->
           <SpeedAddSecond
             class="col-add"
@@ -1410,17 +1453,9 @@ function resetAll() {
         </div>
       </div>
 
-      <!-- On phones, what each takes to move first, side by side under who moves first. With either at its sets, on
-           any screen, one under the other, full width under both sides: its Speeds need the room. -->
-      <div v-if="verdict && (phone || verdict.shares)" class="insights" :class="{ wide: verdict.shares }">
-        <SpeedVersus
-          v-for="side in sides"
-          :key="side.s"
-          v-bind="vsPair(side.s)!"
-          :tone="teamOf(side.s)"
-          :trick-room="trickRoom"
-        />
-      </div>
+      <!-- The two head on, full width under both: on one Speed axis, what each needs to move first, and the common
+           Speeds of one at its sets; and the way to the solver with them. -->
+      <SpeedDuel v-if="duelPair" v-bind="duelPair" :trick-room :solver="solverLink" class="duel-panel" />
     </template>
     <!-- Yours against the opponents (or the solver's two), once there's one picked: seeing them on the speed tiers, at the page's end, as
          the speed tiers' card ends with the way here. -->
@@ -1897,15 +1932,9 @@ function resetAll() {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* On phones, what each takes to move first, side by side, each topped by its side's color. */
-.insights {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+/* The two head on, under both. */
+.duel-panel {
   margin-top: 12px;
-}
-.insights.wide {
-  grid-template-columns: minmax(0, 1fr);
 }
 .band {
   display: flex;
@@ -2004,15 +2033,27 @@ function resetAll() {
 .ladder-go {
   align-self: flex-start;
 }
-/* The band, once picked, a toggle: the whole strip, its arrow at its end turning as it opens. */
-.band.toggle {
-  width: calc(100% + 2 * var(--panel-pad));
-  border-top: none;
-  border-inline: none;
-  font: inherit;
-  font-weight: bold;
-  text-align: left;
+/* Its readout's fold: a small square at the band's end, in the band's color, its arrow turning as it opens. */
+.plate-fold {
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 8px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
   cursor: pointer;
+}
+.plate-fold:hover {
+  background: color-mix(in srgb, var(--panel) 25%, transparent);
+}
+.plate-fold:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
 }
 .fold-chevron {
   flex: none;
@@ -2034,9 +2075,6 @@ function resetAll() {
   background: none;
   border: none;
   cursor: pointer;
-}
-.col-insight {
-  margin-top: 12px;
 }
 /* A team's second, added: under its panel; on phones, under the two bands; past a pair, under the list. */
 :deep(.col-add) {

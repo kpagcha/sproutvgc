@@ -113,6 +113,7 @@ const label = computed(() =>
       :member
       :others
       field="pokemon"
+      speed
       :data
       :snapshot
       @pick="pick"

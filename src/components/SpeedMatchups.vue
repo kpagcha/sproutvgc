@@ -1,24 +1,28 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { ChevronDown } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
-import { pointsText, toMoveFirst } from '@/lib/speedBuild'
-import { movesBefore, odds } from '@/lib/speedLineup'
+import { buildSpeed, moveFirstPlan } from '@/lib/speedBuild'
+import { NATURE_EFFECTS } from '@/lib/speed'
+import { dialsOf, needOf } from '@/lib/speedDial'
+import { movesBefore, odds, type Odds } from '@/lib/speedLineup'
+import { POINTS, type Fit } from '@/lib/speedReverse'
 import PokemonIcon from '@/components/PokemonIcon'
-import SpeedAgainst from '@/components/SpeedAgainst.vue'
-import SpeedSetsDetail from '@/components/SpeedSetsDetail.vue'
+import SpeedDialChip from '@/components/SpeedDialChip.vue'
+import SpeedDuel, { type VersusMon } from '@/components/SpeedDuel.vue'
+import SpeedModChips from '@/components/SpeedModChips.vue'
 import SpeedShare from '@/components/SpeedShare.vue'
-import SpeedVersus, { type VersusMon } from '@/components/SpeedVersus.vue'
 
-// Past a pair, how yours do against the opponents: a grid of every one of yours against every opponent, each cell
-// saying which moves first (and by how much Speed), with how many your side wins in all; a cell tapped, the two alone
-// (`pair`): which moves first, and what each takes to move before the other. Against two opponents, what each of yours
-// takes to move before both: before the one that moves first of them. One at its sets is at every one of them: a cell
-// says the share of their matchups yours moves first in, colored by who moves first in most; the two alone, the chart of
-// the one at its sets and the opponent's common Speeds (`SpeedSetsDetail`); and to move before both, for each of yours,
-// how often it does (its chances against each, multiplied) and the points it needs at its nature to move before both
-// opponents' most common Speeds.
+// Past a pair, how yours do against the opponents: yours down, the opponents across, each pair a tile as the solver's
+// Head to head draws them, here as large as how likely yours moves first (by its square root, a tie counting half), in
+// a faint frame of the whole: green where yours moves first in most of their matchups, hatched on a speed tie, an empty
+// frame where it never does; its number on it (at one build each, by how much Speed; at sets, the share). Against two
+// opponents or more, a last column, All: how likely each of yours moves before every one of them. A tile tapped, the two
+// alone (`pair`): which moves first, and the two head on (`SpeedDuel`). Then, against two or more, what each of yours
+// needs to outspeed them all: before the one to beat (the fastest at its Speed, its most common at its sets; the
+// slowest under Trick Room), at each nature effect, as the Speed map's dial chips.
 interface Mon extends VersusMon {
   key: string
   id: PokemonId
@@ -34,10 +38,11 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ pair: [pair: [string, string] | null] }>()
 
-// Who moves first, on a cell's hover; on touch screens a tap shows the two alone instead.
 const canHover = window.matchMedia('(hover: hover)').matches
 /** Either at its sets: the shares of their matchups, else none. */
 const shares = (y: Mon, o: Mon) => (y.sets || o.sets ? odds(y.spread, o.spread, props.trickRoom) : null)
+/** How likely yours moves first, a tie counting half. */
+const chanceOf = (s: Odds) => s.first + s.tie / 2
 /** Who moves first: at one build each, by their Speeds; else who does in most of their matchups. */
 function outcome(y: Mon, o: Mon): 1 | 0 | -1 {
   const s = shares(y, o)
@@ -45,32 +50,50 @@ function outcome(y: Mon, o: Mon): 1 | 0 | -1 {
   return s.first > 0.5 ? 1 : s.after > 0.5 ? -1 : 0
 }
 const KIND = { 1: 'first', 0: 'tie', [-1]: 'after' } as const
-const cellText = (y: Mon, o: Mon) => {
+/** A pair's tile: how it goes, its size (the chance yours moves first), its number. */
+function tileOf(y: Mon, o: Mon) {
   const s = shares(y, o)
-  return s ? percent(s.first) : t(`compare.cell.${KIND[outcome(y, o)]}`)
+  const r = outcome(y, o)
+  if (!s) {
+    const d = y.speed - o.speed
+    return { kind: KIND[r], size: r > 0 ? 1 : r === 0 ? 1 : 0, text: d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '±0' }
+  }
+  const c = chanceOf(s)
+  return { kind: KIND[r], size: Math.sqrt(c), text: percent(s.first) }
 }
 /** The one at one build moving first against the other's sets, or both at theirs, in words. */
 function setsText(y: Mon, o: Mon) {
   const s = shares(y, o)!
-  if (y.sets && o.sets) return t('compare.setsVsSets', { name: y.name, pct: percent(s.first), other: o.name })
+  if (y.sets && o.sets)
+    return t(props.trickRoom ? 'compare.setsVsSetsTr' : 'compare.setsVsSets', {
+      name: y.name,
+      pct: percent(s.first),
+      other: o.name,
+    })
   return y.sets
-    ? t('compare.vsSets', { name: o.name, pct: percent(s.after), other: y.name })
-    : t('compare.vsSets', { name: y.name, pct: percent(s.first), other: o.name })
+    ? t(props.trickRoom ? 'compare.vsSetsTr' : 'compare.vsSets', { name: o.name, pct: percent(s.after), other: y.name })
+    : t(props.trickRoom ? 'compare.vsSetsTr' : 'compare.vsSets', { name: y.name, pct: percent(s.first), other: o.name })
 }
 const cellTip = (y: Mon, o: Mon) => {
   if (shares(y, o)) return setsText(y, o)
   const r = outcome(y, o)
   return r === 0 ? t('compare.tie') : t('compare.first', { name: r > 0 ? y.name : o.name })
 }
-const diff = (y: Mon, o: Mon) => {
-  if (y.sets || o.sets) return t(`compare.cell.${KIND[outcome(y, o)]}`)
-  const d = y.speed - o.speed
-  return d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '±0'
-}
 /** Its Speed in a header: at its sets, their range. */
 const speedLabel = (m: Mon) =>
   !m.range ? m.speed : m.range[0] === m.range[1] ? m.range[0] : `${m.range[0]}–${m.range[1]}`
 const won = computed(() => props.yours.flatMap((y) => props.opponents.filter((o) => outcome(y, o) > 0)).length)
+
+/** Against two or more, how likely each of yours moves before every opponent (each a tie counting half). */
+const many = computed(() => props.opponents.length > 1)
+function allOf(y: Mon) {
+  const c = props.opponents.reduce((n, o) => {
+    const s = shares(y, o)
+    const each = s ? chanceOf(s) : [0, 0.5, 1][outcome(y, o) + 1]!
+    return n * each
+  }, 1)
+  return { size: Math.sqrt(c), text: percent(c), kind: c > 0.5 ? 'first' : c === 0.5 ? 'tie' : 'after', chance: c }
+}
 
 const picked = computed(() => {
   if (!props.pair) return null
@@ -81,25 +104,39 @@ const picked = computed(() => {
 const isPicked = (y: Mon, o: Mon) => picked.value?.y === y && picked.value.o === o
 const tap = (y: Mon, o: Mon) => emit('pair', isPicked(y, o) ? null : [y.key, o.key])
 
-/** Against two opponents or more at one build each, the one to beat to move before them all: the one that moves first. */
+// Outspeeding them all: the one to beat (at its Speed, or its most common at its sets), the fastest of them (the
+// slowest under Trick Room); and for each of yours at one build, every build it could have against it, as dial chips,
+// how its own does, and, when no nature can, the modifiers that would.
 const toBeat = computed(() =>
-  props.opponents.length < 2
-    ? null
-    : props.opponents.reduce((a, b) => (movesBefore(b.speed, a.speed, props.trickRoom) > 0 ? b : a)),
+  !many.value ? null : props.opponents.reduce((a, b) => (movesBefore(b.speed, a.speed, props.trickRoom) > 0 ? b : a)),
 )
-/** Either opponent at its sets: for each of yours, how often it moves before both and what it takes. */
-const bySets = computed(() => props.opponents.some((o) => o.sets))
-function beforeBoth(y: Mon) {
-  const chance = props.opponents.reduce((n, o) => n * odds(y.spread, o.spread, props.trickRoom).first, 1)
-  const speeds = props.opponents.map((o) => o.speed)
-  const target = speeds.reduce((a, b) => (movesBefore(b, a, props.trickRoom) > 0 ? b : a))
-  const r = y.sets ? null : against(y, target).find((x) => x.effect === y.build.effect)!.result
-  return {
-    chance: t('compare.bothChance', { name: y.name, pct: percent(chance) }),
-    common: y.sets ? null : t('compare.bothCommon', { speeds: speeds.join(', '), points: pointsText(r) }),
-  }
+const firstFit = (mine: number, theirs: number): Fit => {
+  const r = movesBefore(mine, theirs, props.trickRoom)
+  return r > 0 ? 'fits' : r === 0 ? 'tie' : 'no'
 }
-const against = (me: Mon, speed: number) => toMoveFirst(me.id, me.build, speed, props.trickRoom)
+const lines = computed(() => {
+  const target = toBeat.value
+  if (!target) return []
+  return props.yours.map((y) => {
+    if (y.sets) return { y, sets: allOf(y), need: null, dials: [], now: null, mods: null }
+    const candidates = NATURE_EFFECTS.flatMap((effect) =>
+      POINTS.map((points) => {
+        const speed = buildSpeed(y.id, { ...y.build, effect, points })
+        return { effect, points, speed, fit: firstFit(speed, target.speed) }
+      }),
+    )
+    const need = needOf(candidates)
+    return {
+      y,
+      sets: null,
+      need,
+      dials: dialsOf(candidates),
+      now: firstFit(y.speed, target.speed),
+      mods: need?.short === '✕' ? moveFirstPlan(y.id, y.build, target.speed, props.trickRoom).mods : null,
+    }
+  })
+})
+const NOW_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const
 </script>
 
 <template>
@@ -108,34 +145,53 @@ const against = (me: Mon, speed: number) => toMoveFirst(me.id, me.build, speed, 
       {{ t('compare.matchups') }}
       <span class="muted won">{{ t('compare.won', { n: won, total: yours.length * opponents.length }) }}</span>
     </h2>
-    <div class="grid" :style="{ '--cols': opponents.length }" role="grid">
-      <span class="corner" aria-hidden="true" />
-      <span v-for="o in opponents" :key="o.key" class="head opponent" role="columnheader"
-        ><PokemonIcon :id="o.id" /><span class="visually-hidden">{{ o.name }}</span
-        >{{ speedLabel(o) }}</span
-      >
-      <template v-for="y in yours" :key="y.key">
-        <span class="head yours" role="rowheader"
-          ><PokemonIcon :id="y.id" /><span class="visually-hidden">{{ y.name }}</span
-          >{{ speedLabel(y) }}</span
+    <div class="grid-wrap">
+      <div class="grid" :style="{ '--cols': opponents.length }" role="grid">
+        <span class="corner" aria-hidden="true" />
+        <span v-for="o in opponents" :key="o.key" class="head col" role="columnheader"
+          ><PokemonIcon :id="o.id" /><span class="visually-hidden">{{ o.name }}</span
+          ><span class="head-speed">{{ speedLabel(o) }}</span></span
         >
-        <button
-          v-for="o in opponents"
-          :key="o.key"
-          v-tip="canHover && cellTip(y, o)"
-          type="button"
-          class="cell"
-          :class="[KIND[outcome(y, o)], { on: isPicked(y, o) }]"
-          :aria-pressed="isPicked(y, o)"
-          :aria-label="`${y.name} vs ${o.name}: ${cellTip(y, o)}`"
-          @click="tap(y, o)"
-        >
-          {{ cellText(y, o) }}<span class="diff">{{ diff(y, o) }}</span>
-        </button>
-      </template>
+        <span v-if="many" class="head col all" role="columnheader">{{ t('compare.grid.all') }}</span>
+        <template v-for="y in yours" :key="y.key">
+          <span class="head row" role="rowheader"
+            ><PokemonIcon :id="y.id" /><span class="visually-hidden">{{ y.name }}</span
+            ><span class="head-speed">{{ speedLabel(y) }}</span></span
+          >
+          <button
+            v-for="o in opponents"
+            :key="o.key"
+            v-tip:matchups="canHover && cellTip(y, o)"
+            type="button"
+            class="cell"
+            :class="[tileOf(y, o).kind, { on: isPicked(y, o), lane: picked && (picked.y === y || picked.o === o) }]"
+            :style="{ '--size': tileOf(y, o).size }"
+            :aria-pressed="isPicked(y, o)"
+            :aria-label="`${y.name} vs ${o.name}: ${cellTip(y, o)}`"
+            @click="tap(y, o)"
+          >
+            <span class="frame" aria-hidden="true"><span class="tile" /></span>
+            <span class="cell-text">{{ tileOf(y, o).text }}</span>
+          </button>
+          <!-- How likely it moves before them all. -->
+          <span
+            v-if="many"
+            class="cell all"
+            :class="allOf(y).kind"
+            :style="{ '--size': allOf(y).size }"
+            role="gridcell"
+            :aria-label="
+              t(trickRoom ? 'compare.grid.allTipTr' : 'compare.grid.allTip', { name: y.name, pct: allOf(y).text })
+            "
+          >
+            <span class="frame" aria-hidden="true"><span class="tile" /></span>
+            <span class="cell-text">{{ allOf(y).text }}</span>
+          </span>
+        </template>
+      </div>
     </div>
 
-    <!-- The two tapped, alone. -->
+    <!-- The two tapped, alone: which moves first, then the two head on. -->
     <div v-if="picked" class="pair">
       <div class="verdict" :class="KIND[picked.r]">
         <PokemonIcon v-if="picked.r" :id="picked.r > 0 ? picked.y.id : picked.o.id" />
@@ -158,44 +214,51 @@ const against = (me: Mon, speed: number) => toMoveFirst(me.id, me.build, speed, 
           tone="yours"
         />
       </div>
-      <!-- Either at its sets: the chart and the opponent's common Speeds. -->
-      <SpeedSetsDetail v-if="picked.shares" :yours="picked.y" :opponent="picked.o" :trick-room="trickRoom" />
-      <div v-else class="cards">
-        <section class="card yours">
-          <SpeedVersus :me="picked.y" :them="picked.o" tone="yours" :trick-room="trickRoom" banded />
-        </section>
-        <section class="card opponent">
-          <SpeedVersus :me="picked.o" :them="picked.y" tone="opponent" :trick-room="trickRoom" banded />
-        </section>
-      </div>
+      <SpeedDuel :a="picked.y" :b="picked.o" :trick-room bare />
     </div>
     <p v-else class="muted small hint">{{ t('compare.pairHint') }}</p>
   </section>
 
-  <!-- Against two opponents or more, what each of yours takes to move before them all. -->
-  <section v-if="toBeat" class="panel both">
-    <h2 class="heading">{{ t('compare.both') }}</h2>
-    <!-- Either at its sets: a line per one of yours, how often it moves before both, and what it takes. -->
-    <ul v-if="bySets" class="both-list">
-      <li v-for="y in yours" :key="y.key">
-        <PokemonIcon :id="y.id" />
-        <span class="both-text">
-          <strong>{{ beforeBoth(y).chance }}</strong>
-          <span v-if="beforeBoth(y).common" class="muted small">{{ beforeBoth(y).common }}</span>
-        </span>
-      </li>
-    </ul>
-    <div v-else class="cards">
-      <section v-for="y in yours" :key="y.key" class="card yours">
-        <SpeedAgainst
-          :title="t('compare.bothOf', { name: y.name, other: toBeat.name, speed: toBeat.speed })"
-          :id="y.id"
-          :build="y.build"
-          :target="toBeat.speed"
-          :trick-room="trickRoom"
-          banded
-        />
-      </section>
+  <!-- Against two opponents or more, outspeeding them all. -->
+  <section v-if="toBeat" class="panel all-panel">
+    <h2 class="heading">{{ t('compare.all.title') }}</h2>
+    <p class="muted small lede">
+      {{ t(trickRoom ? 'compare.all.ledeTr' : 'compare.all.lede') }}
+      <span class="beat"
+        ><PokemonIcon :id="toBeat.id" class="beat-icon" /><b>{{ toBeat.name }}</b> {{ toBeat.speed
+        }}<template v-if="toBeat.sets"> {{ t('compare.map.common') }}</template></span
+      >
+    </p>
+    <div class="lines">
+      <div v-for="l in lines" :key="l.y.key" class="line">
+        <PokemonIcon :id="l.y.id" class="line-icon" />
+        <template v-if="l.sets">
+          <span class="need-speed sets muted">{{ t('compare.all.atSets') }}</span>
+          <span class="line-end"
+            ><span class="odds-bar" :style="{ '--of': l.sets.chance }" aria-hidden="true" /><b>{{
+              l.sets.text
+            }}</b></span
+          >
+        </template>
+        <template v-else>
+          <span class="need-speed"
+            ><b>{{ l.need ? l.need.short : t('reverse.gauge.anySpeed') }}</b
+            ><span v-if="l.need?.shortNote" class="muted note-small">{{ l.need.shortNote }}</span></span
+          >
+          <SpeedDialChip v-for="d in l.dials" :key="d.effect" :d="d" />
+          <span class="line-end now" :class="l.now"
+            ><span class="muted">{{ t('compare.all.now', { speed: l.y.speed }) }}</span
+            ><b>{{ t(NOW_WORDS[l.now!]) }}</b></span
+          >
+          <details v-if="l.mods" class="would">
+            <summary class="muted">
+              {{ t('speed.wouldDo') }}<template v-if="l.mods.length"> ({{ l.mods.length }})</template
+              ><ChevronDown :size="14" class="chevron" aria-hidden="true" />
+            </summary>
+            <SpeedModChips :mods="l.mods" :effect="l.y.build.effect" />
+          </details>
+        </template>
+      </div>
     </div>
   </section>
 </template>
@@ -216,84 +279,163 @@ const against = (me: Mon, speed: number) => toMoveFirst(me.id, me.build, speed, 
   font-size: 0.8em;
   font-weight: normal;
 }
-/* Yours down its side, the opponents across its top, each cell one against the other. */
-.grid {
-  display: grid;
-  grid-template-columns: max-content repeat(var(--cols), minmax(0, 1fr));
-  gap: 4px;
-  max-width: 520px;
+.small {
+  font-size: 0.875em;
 }
-/* Each one's icon whole inside its header. */
+/* Scrolling sideways where it doesn't fit, rather than the page. */
+.grid-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* Yours down the left (its color down the heads), the opponents across (its color under their heads), each pair a
+   cell with its tile; All apart, past a gap. */
+.grid {
+  --cell: 60px;
+  display: grid;
+  grid-template-columns: max-content repeat(var(--cols), var(--cell)) auto;
+  width: max-content;
+  font-variant-numeric: tabular-nums;
+}
 .head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 40px;
-  padding: 2px 8px;
   font-weight: bold;
-  font-variant-numeric: tabular-nums;
-  border: 2px solid var(--ink);
+  font-size: 0.875em;
 }
-.head.yours {
-  color: var(--accent-text);
-  background: var(--accent);
-}
-.head.opponent {
-  color: var(--opponent-text);
-  background: var(--opponent);
-}
-.cell {
-  display: flex;
+.head.col {
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 2px 4px;
+  justify-content: flex-end;
+  gap: 0;
+  padding: 0 2px 6px;
+  margin-bottom: 6px;
+  border-bottom: 3px solid var(--opponent);
+}
+.head.col.all {
+  margin-left: 14px;
+  padding-inline: 8px;
+  color: var(--muted);
+  border-bottom-color: color-mix(in srgb, var(--text) 25%, transparent);
+}
+.head.row {
+  gap: 2px;
+  padding: 0 14px 0 8px;
+  border-left: 3px solid var(--accent);
+}
+.head-speed {
+  white-space: nowrap;
+}
+.corner {
+  grid-column: 1;
+}
+/* A pair's cell: a faint frame of the whole, its tile inside as large as how likely yours moves first, its number on
+   it. */
+.cell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: var(--cell);
+  padding: 0;
   font: inherit;
-  font-weight: bold;
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-sm);
+  color: var(--text);
+  background: none;
+  border: none;
   cursor: pointer;
   touch-action: manipulation;
 }
-.cell.first {
+.cell.all {
+  margin-left: 14px;
+  width: var(--cell);
+  cursor: default;
+}
+.frame {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: calc(var(--cell) - 12px);
+  aspect-ratio: 1;
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+}
+/* Its tile: a real border, its fill inside it (a tie's stripes too). */
+.tile {
+  box-sizing: border-box;
+  width: calc(var(--size) * (var(--cell) - 14px));
+  aspect-ratio: 1;
+  background-clip: padding-box;
+  border: 1px solid transparent;
+  transition:
+    transform 0.12s ease-out,
+    width 0.2s ease-out;
+}
+.cell.first .tile,
+.cell.after .tile {
+  background-color: var(--m2-bg);
+  border-color: color-mix(in srgb, var(--m2-fg) 40%, transparent);
+}
+/* Yours moving first in under half: a paler green, the size saying how much. */
+.cell.after .tile {
+  background-color: color-mix(in srgb, var(--m2-bg) 55%, var(--panel));
+}
+.cell.tie .tile {
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--text) 50%, transparent) 0 1.5px,
+    transparent 1.5px 5px
+  );
+  border-color: color-mix(in srgb, var(--text) 50%, transparent);
+}
+.cell-text {
+  position: absolute;
+  font-size: 0.8125em;
+  font-weight: bold;
+}
+.cell.first .cell-text {
   color: var(--m2-fg);
-  background: var(--m2-bg);
 }
-.cell.after {
-  color: var(--m0-fg);
-  background: var(--m0-bg);
+.cell.after .cell-text {
+  color: var(--muted);
 }
-.cell.tie {
-  color: var(--m05-fg);
-  background: var(--m05-bg);
+.cell.tie .cell-text {
+  padding: 0 3px;
+  background: var(--panel);
+}
+button.cell:hover .tile,
+button.cell:focus-visible .tile {
+  transform: scale(1.08);
+}
+button.cell:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+/* The pair tapped: ink round it; its row and column washed. */
+.cell.lane {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
 }
 .cell.on {
-  outline: 3px solid var(--ink);
-  outline-offset: 1px;
-  box-shadow: none;
-  transform: translate(2px, 2px);
-}
-.diff {
-  font-size: 0.8em;
-  font-weight: normal;
-  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .pair {
-  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 16px;
 }
 .verdict {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin: 0 0 10px;
+  max-width: 720px;
   padding: 6px 10px;
   font-weight: bold;
-  border: 2px solid var(--ink);
+  border-left: 4px solid var(--muted);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
 }
-.verdict {
-  flex-wrap: wrap;
+.verdict.first {
+  border-left-color: var(--accent);
+}
+.verdict.after {
+  border-left-color: var(--opponent);
 }
 .verdict-share {
   flex: 1 0 100%;
@@ -308,72 +450,116 @@ const against = (me: Mon, speed: number) => toMoveFirst(me.id, me.build, speed, 
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.verdict.first {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-.verdict.after {
-  outline: 3px solid var(--opponent);
-  outline-offset: 2px;
-}
-.verdict.tie {
-  outline: 3px solid var(--muted);
-  outline-offset: 2px;
-}
-/* At sets, to move before both: a line per one of yours, its icon, how often, and what it takes under it. */
-.both-list {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.both-list li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-}
-.both-list li + li {
-  border-top: 1px solid var(--border);
-}
-.both-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-/* What each takes, side by side, under a band of its team's color. */
-.cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
-  gap: 8px;
-}
-@media (min-width: 721px) {
-  .cards {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    max-width: 720px;
-  }
-  .verdict {
-    max-width: 720px;
-  }
-}
-.card {
-  --side: var(--accent);
-  --side-text: var(--accent-text);
-  display: flex;
-  flex-direction: column;
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-sm);
-}
-.card.opponent {
-  --side: var(--opponent);
-  --side-text: var(--opponent-text);
-}
 .hint {
   margin: 10px 0 0;
 }
-.small {
+/* Outspeeding them all: the one to beat in its lede, then a line each of yours, on one grid so their parts line up:
+   the icon, the Speed it needs, a chip per nature effect, how its own does. */
+.lede {
+  margin: -4px 0 12px;
+}
+.beat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.beat-icon {
+  margin: -8px -2px;
+}
+.lines {
+  display: grid;
+  grid-template-columns: auto auto repeat(3, max-content) minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 8px;
+}
+.line {
+  --side: var(--accent);
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  padding-left: 8px;
   font-size: 0.875em;
+  border-left: 4px solid var(--accent);
+}
+.line > * {
+  grid-row: 1;
+}
+.line-icon {
+  grid-column: 1;
+  margin: -4px;
+}
+.need-speed {
+  grid-column: 2;
+  display: inline-flex;
+  align-items: baseline;
+  min-width: 4.5em;
+  margin-right: 8px;
+  font-size: 1.125em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.need-speed.sets {
+  grid-column: 2 / 6;
+  font-size: 1em;
+}
+.note-small {
+  margin-left: 6px;
+  font-size: 0.75em;
+}
+.line-end {
+  grid-column: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 4px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.now.fits b {
+  color: var(--accent);
+}
+.now.no b {
+  color: var(--opponent);
+}
+/* At its sets: how likely, a thin green bar, as the solver's margins. */
+.odds-bar {
+  position: relative;
+  width: 44px;
+  height: 4px;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+.odds-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--of) * 100%);
+  background: var(--good);
+}
+.would {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  margin-top: 6px;
+}
+.would summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  font-weight: bold;
+  list-style: none;
+  cursor: pointer;
+}
+.would summary::-webkit-details-marker {
+  display: none;
+}
+.would[open] summary {
+  margin-bottom: 6px;
+}
+.would[open] .chevron {
+  transform: rotate(180deg);
 }
 .visually-hidden {
   position: absolute;
@@ -382,5 +568,40 @@ const against = (me: Mon, speed: number) => toMoveFirst(me.id, me.build, speed, 
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* On phones the chips on a row of their own under the Speed, sharing its width, as the Speed map's lines. */
+@media (max-width: 720px) {
+  .grid {
+    --cell: 52px;
+  }
+  .lines {
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  }
+  .line > .dial {
+    grid-row: 2;
+    grid-column: var(--col-phone);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 6px;
+    padding-inline: 4px;
+  }
+  .line-icon {
+    grid-row: 1 / span 2;
+  }
+  .need-speed.sets {
+    grid-column: 2;
+  }
+  .line-end {
+    grid-column: 3 / -1;
+    justify-self: end;
+  }
+  .would {
+    grid-row: 3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
 }
 </style>
