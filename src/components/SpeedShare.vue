@@ -11,13 +11,11 @@ defineProps<{
   name: string
   other: string
   tone: 'yours' | 'opponent'
-  /** A quieter one, under the verdict's (the comparison's Speed map): thinner, softer colors, its shares not bold. */
-  quiet?: boolean
 }>()
 </script>
 
 <template>
-  <div class="share" :class="[tone, { quiet }]">
+  <div class="share" :class="tone">
     <div class="split" aria-hidden="true">
       <span v-if="odds.first" class="first" :style="{ flexGrow: odds.first }"></span>
       <span v-if="odds.tie" class="tie" :style="{ flexGrow: odds.tie }"></span>
@@ -73,41 +71,5 @@ defineProps<{
 .first-text,
 .after-text {
   font-weight: bold;
-}
-/* Quiet: thinner, its colors softened, no ink round it, its shares in the text's weight; its parts gliding as a Speed
-   read changes them. */
-.quiet .split {
-  height: 8px;
-  border: none;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-.quiet .split > span {
-  transition: flex-grow 0.25s ease-out;
-}
-.quiet .split .first {
-  background: color-mix(in srgb, var(--first) 80%, var(--panel));
-}
-.quiet .split .after {
-  background: color-mix(in srgb, var(--after) 55%, var(--panel));
-}
-.quiet .split .tie {
-  background-color: color-mix(in srgb, var(--text) 18%, transparent);
-  background-image: repeating-linear-gradient(
-    135deg,
-    color-mix(in srgb, var(--text) 50%, transparent) 0 1.5px,
-    transparent 1.5px 4px
-  );
-}
-.quiet .first-text,
-.quiet .after-text {
-  font-weight: normal;
-}
-.quiet .legend {
-  margin-top: 3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .quiet .split > span {
-    transition: none;
-  }
 }
 </style>

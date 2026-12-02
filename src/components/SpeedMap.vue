@@ -85,6 +85,12 @@ const props = defineProps<{
   title?: string
   /** No lines under the chart: the page says what's read its own way. */
   noReadouts?: boolean
+  /**
+   * The comparison's photo finish: a finish line through both halves at a Speed of a side (yours' Speed, or the one
+   * read), its share stamped over it on that side's numbers' line ("130 · 94.1% first"), taking the place of its other
+   * numbers there; a Speed known elsewhere on that side faint meanwhile.
+   */
+  finish?: { s: 'a' | 'b'; speed: number; text: string } | null
 }>()
 const emit = defineEmits<{
   pin: [s: Side, speed: number | null]
@@ -224,7 +230,7 @@ const { width } = useElementSize(plot)
 const LABEL_GAP = 6
 type Label = {
   speed: number
-  kind: 'probe' | 'ghost' | 'end' | 'known' | 'mark' | 'holds'
+  kind: 'stamp' | 'probe' | 'ghost' | 'end' | 'known' | 'mark' | 'holds'
   left: number
   text?: string
 }
@@ -233,6 +239,7 @@ function labelsOf(x: MapSide): Label[] {
   const wanted: Omit<Label, 'left'>[] = []
   const pin = props.pinned?.[x.s]
   const ghost = ghostOf(x.s)
+  if (props.finish?.s === x.s) wanted.push({ speed: props.finish.speed, kind: 'stamp', text: props.finish.text })
   if (x.candidates.length) {
     if (pin !== undefined) wanted.push({ speed: pin, kind: 'probe' })
     if (ghost !== null) wanted.push({ speed: ghost, kind: 'ghost' })
@@ -244,7 +251,8 @@ function labelsOf(x: MapSide): Label[] {
   const out: (Label & { right: number })[] = []
   for (const l of wanted) {
     if (out.some((o) => o.speed === l.speed)) continue
-    const lw = (l.text ?? String(l.speed)).length * 7 + 8
+    // A stamp's frame and padding wider still.
+    const lw = (l.text ?? String(l.speed)).length * 7 + (l.kind === 'stamp' ? 20 : 8)
     const left = w ? Math.max(0, Math.min(w - lw, frac(l.speed) * w - lw / 2)) : 0
     if (out.some((o) => left < o.right + LABEL_GAP && left + lw + LABEL_GAP > o.left)) continue
     out.push({ ...l, left, right: left + lw })
@@ -371,7 +379,7 @@ const readouts = computed(() =>
           <div class="labels" :class="h.x.s" :style="{ order: h.x.s === 'a' ? 0 : 2 }" aria-hidden="true">
             <span
               v-for="l in h.labels"
-              :key="`${l.kind}${l.speed}`"
+              :key="l.kind === 'stamp' ? 'stamp' : `${l.kind}${l.speed}`"
               class="num"
               :class="[`k-${l.kind}`, l.kind === 'probe' ? h.pin?.fit : l.kind === 'ghost' ? h.ghost?.fit : '']"
               :style="{ left: `${l.left}px` }"
@@ -414,7 +422,11 @@ const readouts = computed(() =>
               :style="{ left: pos(b.speed), '--tall': b.tall }"
             />
             <template v-if="x.known">
-              <span class="guide" :style="{ left: pos(x.known.speed) }" />
+              <span
+                class="guide"
+                :class="{ faint: finish?.s === x.s && finish.speed !== x.known.speed }"
+                :style="{ left: pos(x.known.speed) }"
+              />
               <span class="diamond" :class="{ hollow: x.known.fit === 'no' }" :style="{ left: pos(x.known.speed) }" />
             </template>
             <!-- The Speed read: a line across its half, a knob on its rail, colored as its marks are. -->
@@ -422,6 +434,8 @@ const readouts = computed(() =>
             <span v-if="ghost" class="pin ghost" :class="ghost.fit" :style="{ left: pos(ghost.speed) }" />
           </div>
           <span class="axis" aria-hidden="true" />
+          <!-- The photo finish's line, through both halves. -->
+          <span v-if="finish" class="finish-line" aria-hidden="true" :style="{ left: pos(finish.speed) }" />
         </div>
       </div>
     </div>
@@ -704,6 +718,27 @@ const readouts = computed(() =>
   bottom: 0;
   border-left-style: dashed;
 }
+/* While the photo finish is at another Speed of its side: faint. */
+.guide.faint {
+  opacity: 0.3;
+}
+/* The photo finish's line: through both halves and no further (the numbers' lines are past them), quietly chequered,
+   under the marks and the diamond, gliding to a Speed read. */
+.finish-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 2px;
+  translate: -50% 0;
+  background: repeating-linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--text) 50%, transparent) 0 3px,
+    transparent 3px 6px
+  );
+  pointer-events: none;
+  transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
 /* The Speed read: a line across its half, a knob on its rail; its side's color where it fits, ink on a tie, muted
    where ruled out. */
 .pin {
@@ -778,6 +813,18 @@ const readouts = computed(() =>
 /* Its most common Speeds, named with their share: quieter than its ends' bold. */
 .num.k-mark {
   color: var(--text);
+}
+/* The photo finish's stamp: its Speed and share, framed in its side's color and tilted, as a race result stamped on
+   the line; gliding with it. */
+.num.k-stamp {
+  z-index: 2;
+  padding: 0 6px;
+  font-weight: bold;
+  color: var(--side);
+  background: var(--panel);
+  border: 1.5px solid var(--side);
+  rotate: -3deg;
+  transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .num.k-probe {
   font-weight: bold;
@@ -956,7 +1003,9 @@ const readouts = computed(() =>
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar {
+  .bar,
+  .finish-line,
+  .num.k-stamp {
     transition: none;
   }
 }

@@ -2212,6 +2212,9 @@ export const messages = {
     'Both Pokémon on one Speed axis: your Pokémon above, the opponent below, each on a rail of every Speed it could reach. A diamond is a Pokémon at one build; bars are the builds players run, taller where more common.',
   'compare.map.colors':
     'Each mark is in the color of the Pokémon that moves first at that Speed; against a meta Pokémon, the one that does more often than not.',
+  'compare.map.finish':
+    "The chequered line is your Pokémon's finish line, at its Speed or the one you read: stamped on it, how often it outspeeds a meta opponent there.",
+  'compare.map.stamp': '{speed} · {pct} first',
   'compare.map.first': 'Moves first',
   'compare.map.tie': 'Speed tie',
   'compare.map.after': 'Moves after',

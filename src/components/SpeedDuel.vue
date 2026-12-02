@@ -15,15 +15,16 @@ import AppLink from '@/components/AppLink'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
-import SpeedShare from '@/components/SpeedShare.vue'
 
 // Two of the comparison's Pokémon head on, the speed solver's map read forwards (`SpeedMap`'s `whose`): yours above the
 // axis and the other below, each at one build a diamond with a line through the chart, at its sets its Speeds rising
 // from its rail as tall as they're common (its most common named with their share), every mark in the color of
 // whoever moves first at it. Both at one build, a line each under it: what it needs at each nature effect to move first
-// against the other, as the solver's dial chips. Either at its sets, your Pokémon's reading, said once: a headline of
-// how often it outspeeds the opponent now, a bar under it split as the map is colored (a Speed hovered or dragged along
-// its half read the same way, with the points giving it); a tile each for the opponent's common Speed and its fastest,
+// against the other, as the solver's dial chips. Either at its sets, a photo finish on the map (a chequered line at your
+// Pokémon's Speed, its share stamped over it, `finish`), and your Pokémon's reading, said once: a headline of how often
+// it outspeeds the opponent now, its build at the line's end (a Speed hovered or dragged along its half read the same
+// way, with the points giving it, the finish line and stamp gliding there); a tile each for the opponent's common Speed
+// and its fastest,
 // what it takes and a gauge of how far its nature reaches (hovered, lighting that Speed on the map; tapped, pinning
 // it); and, folded, the modifiers that would where no nature can, a row each, a column per target. Then the way to the
 // solver with both Pokémon as they are. The pair's, and the matchups' pair tapped.
@@ -149,17 +150,18 @@ const probe = computed(() => {
   const v = hovered.value.a ?? pinned.value.a
   if (v === undefined) return null
   const cands = sides.value[0]!.candidates.filter((c) => c.speed === v)
-  const own = cands.filter((c) => c.effect === props.a.build.effect)
-  const at = own.length ? own : cands
-  const pts = at.map((c) => c.points)
-  const lo = Math.min(...pts)
-  const hi = Math.max(...pts)
-  return {
-    speed: v,
-    odds: share(v),
-    effect: at[0]?.effect ?? null,
-    points: !pts.length ? null : lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi }),
-  }
+  // Every nature effect reaching it, your Pokémon's own first, each with its points there (a stretch where several
+  // give it, a nature's rounding).
+  const own = props.a.build.effect
+  const effects = [own, ...NATURE_EFFECTS.filter((e) => e !== own)]
+  const builds = effects.flatMap((effect) => {
+    const pts = cands.filter((c) => c.effect === effect).map((c) => c.points)
+    if (!pts.length) return []
+    const lo = Math.min(...pts)
+    const hi = Math.max(...pts)
+    return [{ effect, points: lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi }) }]
+  })
+  return { speed: v, odds: share(v), builds }
 })
 /**
  * What it takes your Pokémon, at one build, to outspeed the opponent's common Speed and its fastest (its slowest under
@@ -228,14 +230,23 @@ const modRows = computed(() => {
     })),
   }
 })
-/** The share bar under the headline: a Speed read, else now. */
+/** The share at the Speed read, else now. */
 const shown = computed(() => probe.value?.odds ?? now.value)
+/**
+ * Either at its sets, the photo finish on the map: a finish line at your Pokémon's Speed (the one read, else its own,
+ * its most common at its sets), its share stamped over it.
+ */
+const finish = computed(() => {
+  if (!atSets.value) return null
+  const speed = probe.value?.speed ?? props.a.speed
+  return { s: 'a' as const, speed, text: t('compare.map.stamp', { speed, pct: percent(shown.value.first) }) }
+})
 /** Under the bar: the points giving a Speed read, else your Pokémon's build (none at its sets, many builds). */
-const legendBuild = computed(() => {
+const legendBuilds = computed(() => {
   const p = probe.value
-  if (p) return p.effect && p.points ? { effect: p.effect, points: p.points } : null
-  if (props.a.sets) return null
-  return { effect: props.a.build.effect, points: t('speed.points', { n: props.a.build.points }) }
+  if (p) return p.builds
+  if (props.a.sets) return []
+  return [{ effect: props.a.build.effect, points: t('speed.points', { n: props.a.build.points }) }]
 })
 // A tile hovered lights its Speed on the map, tapped pins it there (again lets it go).
 const lit = ref<Partial<Record<Side, number>>>({})
@@ -265,6 +276,16 @@ const probeSaid = computed(() => {
   if (props.b.sets) return said('atMeta', vals)
   return said(p.odds.first ? 'atFirst' : p.odds.tie ? 'atTie' : 'atAfter', vals)
 })
+/**
+ * The sentence's sizers, unseen under it: what a Speed read can say at its widest (a three-digit Speed, the widest
+ * share), each way it can be worded, so its box is as tall as the tallest of them and reading a Speed moves nothing,
+ * however long the names.
+ */
+const sizerSaid = computed(() => {
+  const vals = { name: props.a.name, other: props.b.name, speed: 888, pct: '88.8%' }
+  const keys: ReadKey[] = props.b.sets ? ['atMeta'] : ['atFirst', 'atTie', 'atAfter']
+  return keys.map((k) => said(k, vals))
+})
 </script>
 
 <template>
@@ -273,6 +294,7 @@ const probeSaid = computed(() => {
       :sides
       :pinned
       :lit
+      :finish
       :pair-fit
       :title="t('compare.map.title')"
       :no-readouts="atSets"
@@ -283,6 +305,7 @@ const probeSaid = computed(() => {
       <template #info>
         <p>{{ t('compare.map.halves') }}</p>
         <p>{{ t('compare.map.colors') }}</p>
+        <p v-if="atSets">{{ t('compare.map.finish') }}</p>
         <p>{{ t('compare.read.hint') }}</p>
       </template>
     </SpeedMap>
@@ -311,19 +334,25 @@ const probeSaid = computed(() => {
                   ></template
                 >
               </p>
+              <p v-for="(s, k) in sizerSaid" :key="`sizer${k}`" class="read-now sizer" aria-hidden="true">
+                <template v-for="(w, i) in s" :key="i"
+                  ><b v-if="w.bold" class="pct">{{ w.text }}</b
+                  ><template v-else>{{ w.text }}</template></template
+                >
+              </p>
             </div>
-            <!-- At its end, your Pokémon's build (the points giving a Speed read), a quiet chip over an unseen sizer, the
+            <!-- Under it, your Pokémon's build (the points giving a Speed read), a quiet chip over an unseen sizer, the
                widest it can say, so nothing moves. -->
             <span class="stack build-slot"
-              ><span v-if="legendBuild" class="build-chip"
-                ><EffectTag :effect="legendBuild.effect" />{{ legendBuild.points }}</span
-              ><span v-else /><span class="build-chip sizer" aria-hidden="true"
+              ><span class="build-chips"
+                ><span v-for="b in legendBuilds" :key="b.effect" class="build-chip"
+                  ><EffectTag :effect="b.effect" />{{ b.points }}</span
+                ></span
+              ><span class="build-chip sizer" aria-hidden="true"
                 ><EffectTag effect="neutral" />{{ t('reverse.map.pts', { from: 31, to: 32 }) }}</span
               ></span
             >
           </div>
-          <!-- Who moves first, as the verdict's bar says it, quieter: it says enough. -->
-          <SpeedShare :odds="shown" :name="a.name" :other="b.name" tone="yours" quiet />
         </div>
       </div>
       <!-- Under the headline's text, lined up with it: what it takes to outspeed the opponent's common Speed and its
@@ -466,30 +495,33 @@ const probeSaid = computed(() => {
 .hidden {
   visibility: hidden;
 }
-/* One line, cut short rather than wrapping (a long name on a narrow screen): nothing under it moves. */
+/* Whole, wrapping where it must (long names, a narrow screen): its box as tall as its sizers, so nothing moves. */
 .read-now {
   margin: 0;
-  overflow: hidden;
   font-size: 1.0625em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
-/* The sentence, then your Pokémon's build at the line's end. */
+/* The sentence, then your Pokémon's build on a row of its own under it. */
 .headline-top {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 .sentence {
-  flex: 1;
+  align-self: stretch;
   min-width: 0;
 }
 .build-slot {
-  flex: none;
-  justify-items: end;
+  justify-items: start;
 }
-/* Its build: a quiet chip, plain on a soft background, as the map's chips. */
+/* Its build, or each nature effect reaching a Speed read, its own first: quiet chips on one row. */
+.build-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* A quiet chip, plain on a soft background, as the map's chips. */
 .build-chip {
   display: inline-flex;
   align-items: center;
