@@ -23,8 +23,8 @@ watch(
   { immediate: true },
 )
 const tabs = computed(() => [
-  { value: 'matchups' as const, label: t('nav.matchups') },
-  { value: 'chart' as const, label: t('title.chart') },
+  { value: 'matchups' as const, label: t('nav.matchups'), href: router.resolve({ name: 'matchups' }).href },
+  { value: 'chart' as const, label: t('title.chart'), href: router.resolve({ name: 'chart' }).href },
 ])
 const toTab = (to: Tab) => {
   if (to !== tab.value) void router.push({ name: to })

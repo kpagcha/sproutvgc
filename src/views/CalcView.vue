@@ -138,11 +138,16 @@ if (!props.inverse && !props.against && route.query.mode === 'reverse') {
 }
 type Tab = 'damage' | 'inverse' | 'meta'
 const tab = computed<Tab>(() => (props.inverse ? 'inverse' : props.against ? 'meta' : 'damage'))
-const tabs = computed(() => [
-  { value: 'damage' as const, label: t('calc.tab.damage') },
-  { value: 'inverse' as const, label: t('calc.tab.inverse') },
-  { value: 'meta' as const, label: t('calc.tab.meta') },
-])
+/** The tabs, each a link to its page carrying the setup, as switching does. */
+const tabs = computed(() => {
+  const q = urlOf(query.value)
+  const href = (to: Tab) => router.resolve({ name: TAB_ROUTES[to], query: q }).href
+  return [
+    { value: 'damage' as const, label: t('calc.tab.damage'), href: href('damage') },
+    { value: 'inverse' as const, label: t('calc.tab.inverse'), href: href('inverse') },
+    { value: 'meta' as const, label: t('calc.tab.meta'), href: href('meta') },
+  ]
+})
 /** Each tab's route. */
 const TAB_ROUTES = { damage: 'calc', inverse: 'calcInverse', meta: 'calcMeta' } as const
 const routeName = computed(() => TAB_ROUTES[tab.value])

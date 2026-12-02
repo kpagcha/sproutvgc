@@ -640,19 +640,31 @@ const adderButton = useTemplateRef<InstanceType<typeof PickField>>('adderButton'
 
 // Another view: its page, the URL carried over. Switching to the speed order with its list empty brings the Pokémon
 // compared over, to go on from them.
-function setMode(m: Mode) {
-  if (m === mode.value) return
-  openKey.value = null
+/** A view's page, carrying the rest of the URL (and, into speed order with no list yet, the picks as its list). */
+function modeLocation(m: Mode) {
   const carried =
     m === 'order' && !list.value.length
       ? listQuery(picked.value.map((e) => ({ id: e.id, build: e.build })))
       : route.query.list
-  void router.push({
+  return {
     name: 'speedCompare',
     params: compareParams(m),
     query: { ...route.query, list: typeof carried === 'string' ? carried : undefined },
-  })
+  }
 }
+function setMode(m: Mode) {
+  if (m === mode.value) return
+  openKey.value = null
+  void router.push(modeLocation(m))
+}
+/** The views as folder tabs, each a link to its page. */
+const modeTabs = computed(() =>
+  MODES.map((m) => ({
+    value: m,
+    label: t(phone.value && m !== 'order' ? `compare.mode.${m}Short` : `compare.mode.${m}`),
+    href: router.resolve(modeLocation(m)).href,
+  })),
+)
 
 /**
  * The speed tiers as they were left, with one of yours as yours (`ladderMine`) and the opponents found on the ladder
@@ -933,12 +945,7 @@ function resetAll() {
     <FolderTabs
       :model-value="mode"
       :label="t('compare.mode')"
-      :options="
-        MODES.map((m) => ({
-          value: m,
-          label: t(phone && m !== 'order' ? `compare.mode.${m}Short` : `compare.mode.${m}`),
-        }))
-      "
+      :options="modeTabs"
       @update:model-value="(m: Mode) => setMode(m)"
     />
     <!-- What applies to every one shown: Trick Room, turning over everything under it; yours against the opponents,
@@ -1594,7 +1601,10 @@ function resetAll() {
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
-  .side-col > .col-add {
+  /* Its own row, the last, level with the other's whatever's over it (yours has no Speeds panel); as tall as its
+     content. `SpeedAddSecond` has two roots (the slot, its drawer), so the page's scope reaches it through :deep. */
+  .side-col > :deep(.col-add) {
+    grid-row: 3;
     align-self: start;
   }
   /* Folded, or with no Pokémon picked yet, its column off the shared rows: its panel as short as what it has (its
@@ -1973,7 +1983,7 @@ function resetAll() {
   margin-top: 12px;
 }
 /* A team's second, added: under its panel; on phones, under the two bands; past a pair, under the list. */
-.col-add {
+:deep(.col-add) {
   margin-top: 8px;
 }
 .side-adds {
@@ -1983,7 +1993,7 @@ function resetAll() {
   margin: 0 0 16px;
   font-size: 0.875em;
 }
-.row-add {
+:deep(.row-add) {
   margin-top: 6px;
 }
 /* In speed order, the field adding one more, how many there are beside it. */
