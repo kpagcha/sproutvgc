@@ -478,6 +478,10 @@ async function main() {
       `Pinned Showdown ${sources.showdown.slice(0, 7)}, PokéAPI ${sources.pokeapi.slice(0, 7)}, ` +
         `Showdown's client ${sources.client.slice(0, 7)}, sprites of ${sources.sprites}`,
     )
+  } else if (process.argv.includes('--update-showdown')) {
+    // Showdown alone, for the upstream check's pull request: its data changes, nothing else moves.
+    sources.showdown = latestCommit(SHOWDOWN_REPO)
+    console.log(`Pinned Showdown ${sources.showdown.slice(0, 7)}`)
   }
 
   const reg = regulation()
