@@ -152,6 +152,9 @@ const lines = computed(() => {
         id: id!,
         // Only a tie: said with its Speed; else its ties are its points' (each nature effect's), not said twice.
         speed: !wins.length ? `${speed}, ${t('reverse.speed.tieOnly')}` : bound ? `${speed} ${bound}` : speed,
+        // The same in short, for the map's line: "≤ 148", "≥ 154", "109–148", "= 152"; and what's said after it, muted.
+        short: lo === hi ? `= ${lo}` : lo === min ? `≤ ${hi}` : hi === max ? `≥ ${lo}` : `${lo}–${hi}`,
+        shortNote: !wins.length ? t('reverse.speed.tieOnly') : bound,
         tie,
         // Its nature given, its points after its Speed.
         points: work.nature ? null : natures[0]!,
@@ -218,6 +221,18 @@ const pin = (s: Side, speed: number | null) => {
   const next = { ...pinned.value }
   if (speed === null) delete next[s]
   else next[s] = speed
+  pinned.value = next
+}
+/** A table cell tapped: its builds' Speeds pinned on the map (both sides' for a pair, its side's alone in a list);
+ * tapped again, let go. */
+function pinCell(at: Partial<Record<Side, number>>) {
+  const sides = Object.keys(at) as Side[]
+  const same = sides.every((s) => pinned.value[s] === at[s])
+  const next = { ...pinned.value }
+  for (const s of sides) {
+    if (same) delete next[s]
+    else next[s] = at[s]!
+  }
   pinned.value = next
 }
 /** The Speed under the mouse on the map, by side: the table's builds at it lit faintly, under a pin's. */
@@ -683,7 +698,7 @@ const chanceText = computed(() => {
                   </button>
                   <span v-if="cb.build.share" class="muted share">{{ percent(cb.build.share) }}</span>
                 </th>
-                <td class="cell" :class="cb.fit">
+                <td class="cell" :class="cb.fit" @click="pinCell({ [listSide]: cb.build.speed })">
                   <FitMark :fit="cb.fit" />
                 </td>
               </tr>
@@ -745,6 +760,7 @@ const chanceText = computed(() => {
                   ]"
                   @pointerenter="lit = { a: ca.speed, b: cb.speed }"
                   @pointerleave="lit = {}"
+                  @click="pinCell({ a: ca.speed, b: cb.speed })"
                 >
                   <FitMark :fit="result!.grid[ca.i]![cb.i]!" />
                 </td>
@@ -1287,6 +1303,7 @@ button.step-tab:focus-visible {
 }
 .cell {
   min-width: 56px;
+  cursor: pointer;
   text-align: center;
   vertical-align: middle;
   font-weight: bold;

@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
-import { useElementSize } from '@vueuse/core'
+import { createReusableTemplate, useElementSize } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
 import type { Fit } from '@/lib/speedReverse'
-import type { NatureEffect } from '@/lib/stats'
+import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import PokemonIcon from '@/components/PokemonIcon'
 import EffectTag from '@/components/EffectTag'
 
@@ -56,6 +56,9 @@ export interface MapSide {
 }
 export interface MapNeed {
   speed: string
+  /** Its Speed in short ("≤ 148"), and what's said after it ("(over 152)"). */
+  short: string
+  shortNote: string | null
   tie: string | null
   points: { text: string; tie: string | null } | null
   natures: { effect: NatureEffect; text: string; tie: string | null; out: boolean; tieOnly: boolean }[]
@@ -89,6 +92,11 @@ const between = (lo: number, hi: number) => ({ left: pos(lo), width: `${(frac(hi
 const hovered = ref<Partial<Record<Side, number>>>({})
 /** The Speed read on a side: hovered, else pinned, else lit by the table. */
 const probeOf = (s: Side) => hovered.value[s] ?? props.pinned?.[s] ?? props.lit?.[s] ?? null
+/** A Speed read that isn't the one pinned (hovered, or lit by the table): a fainter pin of its own, the pinned one kept. */
+const ghostOf = (s: Side) => {
+  const v = hovered.value[s] ?? props.lit?.[s] ?? null
+  return v === null || v === props.pinned?.[s] ? null : v
+}
 
 /** A side's Speeds it can be at, the slowest first. */
 const speedsOf = (x: MapSide) => [...new Set(x.candidates.map((c) => c.speed))].sort((p, q) => p - q)
@@ -100,8 +108,8 @@ function readout(x: MapSide, speed: number) {
   const effects = [...new Set(x.candidates.map((c) => c.effect))]
   const natures = effects.map((effect) => {
     const pts = at.filter((c) => c.effect === effect).map((c) => c.points)
-    if (!pts.length) return { effect, text: t('reverse.map.cant'), out: true }
-    return { effect, text: ptsText(Math.min(...pts), Math.max(...pts)), out: false }
+    if (!pts.length) return { effect, pts, text: t('reverse.map.cant'), out: true }
+    return { effect, pts, text: ptsText(Math.min(...pts), Math.max(...pts)), out: false }
   })
   const share = x.bars.find((b) => b.speed === speed)?.share ?? null
   return { speed, fit, natures: x.natures ? natures : natures.filter((n) => !n.out), share }
@@ -180,12 +188,16 @@ function onKey(x: MapSide, e: KeyboardEvent) {
 // it clears those placed before it, by its width as drawn (estimated from its characters), kept within the chart.
 const { width } = useElementSize(plot)
 const LABEL_GAP = 6
-type Label = { speed: number; kind: 'probe' | 'end' | 'known' | 'holds'; left: number }
+type Label = { speed: number; kind: 'probe' | 'ghost' | 'end' | 'known' | 'holds'; left: number }
 function labelsOf(x: MapSide): Label[] {
   const w = width.value
   const wanted: Omit<Label, 'left'>[] = []
-  const probe = probeOf(x.s)
-  if (probe !== null && x.candidates.length) wanted.push({ speed: probe, kind: 'probe' })
+  const pin = props.pinned?.[x.s]
+  const ghost = ghostOf(x.s)
+  if (x.candidates.length) {
+    if (pin !== undefined) wanted.push({ speed: pin, kind: 'probe' })
+    if (ghost !== null) wanted.push({ speed: ghost, kind: 'ghost' })
+  }
   wanted.push({ speed: x.range[0], kind: 'end' }, { speed: x.range[1], kind: 'end' })
   if (x.known) wanted.push({ speed: x.known.speed, kind: 'known' })
   if (x.holds) wanted.push({ speed: x.holds[0], kind: 'holds' }, { speed: x.holds[1], kind: 'holds' })
@@ -203,9 +215,15 @@ const halves = computed(() =>
   props.sides.map((x) => {
     const probe = probeOf(x.s)
     const top = Math.max(...x.bars.map((b) => b.share), 0.0001)
+    const pin = props.pinned?.[x.s]
+    const ghost = ghostOf(x.s)
+    const live = !!x.candidates.length
     return {
       x,
-      probe: probe === null || !x.candidates.length ? null : readout(x, probe),
+      probe: probe === null || !live ? null : readout(x, probe),
+      /** The Speed pinned and the one read besides it, each with how it goes. */
+      pin: pin === undefined || !live ? null : readout(x, pin),
+      ghost: ghost === null || !live ? null : readout(x, ghost),
       bars: x.bars.map((b) => ({ ...b, tall: Math.sqrt(b.share / top) })),
       labels: labelsOf(x),
       cands: x.candidates.length
@@ -214,11 +232,141 @@ const halves = computed(() =>
     }
   }),
 )
+// What it needs at each nature effect as a dial: a half circle from no points (its left end) to all of them (its
+// right), its arc in its side's color over the points that move it first, a short ink tick straight across the strip
+// at each point that only ties, a faint track under it; its points given, a needle at them in the color of how they go. Beside it, its points in short:
+// "≤15", "≥5", "any", "5–20", one number; only a tie, "=16"; none, "✕"; a tie besides, "=16" after it, muted.
+const DIAL = { r: 13, cx: 16, cy: 16 }
+/** Each nature effect's column on the lines' shared grid (after the icon and the Speed), so the two line up. */
+const NATURE_COLUMNS: Record<NatureEffect, number> = { up: 3, neutral: 4, down: 5 }
+const angleOf = (p: number) => Math.PI - (Math.max(0, Math.min(MAX_POINTS, p)) / MAX_POINTS) * Math.PI
+const dialAt = (p: number, r = DIAL.r) => ({
+  x: +(DIAL.cx + r * Math.cos(angleOf(p))).toFixed(2),
+  y: +(DIAL.cy - r * Math.sin(angleOf(p))).toFixed(2),
+})
+/** The arc over the points from `from` to `to`, each point half a step either side of it. */
+const arc = (from: number, to: number) => {
+  const a = dialAt(from - 0.5)
+  const b = dialAt(to + 0.5)
+  return `M ${a.x} ${a.y} A ${DIAL.r} ${DIAL.r} 0 0 1 ${b.x} ${b.y}`
+}
+const span = (pts: number[]) => {
+  const lo = Math.min(...pts)
+  const hi = Math.max(...pts)
+  return lo === hi ? String(lo) : `${lo}–${hi}`
+}
+function dialsOf(x: MapSide) {
+  const effects = [...new Set(x.candidates.map((c) => c.effect))]
+  return effects.map((effect) => {
+    const at = x.candidates.filter((c) => c.effect === effect).sort((p, q) => p.points - q.points)
+    // Its runs of points alike, an arc each.
+    const runs: { from: number; to: number; fit: Fit }[] = []
+    for (const c of at) {
+      const last = runs[runs.length - 1]
+      if (last && last.fit === c.fit && last.to === c.points - 1) last.to = c.points
+      else runs.push({ from: c.points, to: c.points, fit: c.fit })
+    }
+    const wins = at.filter((c) => c.fit === 'fits').map((c) => c.points)
+    const ties = at.filter((c) => c.fit === 'tie').map((c) => c.points)
+    const one = at.length === 1 ? at[0]! : null
+    let label: string
+    if (one) label = one.fit === 'no' ? '✕' : one.fit === 'tie' ? `=${one.points}` : String(one.points)
+    else if (!wins.length) label = ties.length ? `=${span(ties)}` : '✕'
+    else {
+      const lo = Math.min(...wins)
+      const hi = Math.max(...wins)
+      label =
+        lo === 0 && hi === MAX_POINTS
+          ? t('reverse.dial.any')
+          : lo === 0
+            ? `≤${hi}`
+            : hi === MAX_POINTS
+              ? `≥${lo}`
+              : span(wins)
+    }
+    const words = x.need?.natures.find((n) => n.effect === effect)
+    return {
+      effect,
+      column: NATURE_COLUMNS[effect],
+      runs: one ? [] : runs.filter((r) => r.fit === 'fits'),
+      // A tick across the strip at each point only tying: its inner end and its outer.
+      ties: one ? [] : ties.map((p) => ({ from: dialAt(p, DIAL.r - 3), to: dialAt(p, DIAL.r + 3) })),
+      needle: one ? { tip: dialAt(one.points), fit: one.fit } : null,
+      label,
+      tie: wins.length && ties.length && !one ? `=${span(ties)}` : null,
+      out: !wins.length && !ties.length,
+      aria: words ? `${t(`speed.effect.${effect}`)}: ${words.text}${words.tie ? `, ${words.tie}` : ''}` : label,
+    }
+  })
+}
+type Dial = ReturnType<typeof dialsOf>[number]
+/** A Speed read on a side as the same chips: at each nature effect, a needle at the points giving it (a stretch, an
+ * arc), in the color of how it goes; "11 pts"; none, "can't", muted. */
+function probeDialsOf(x: MapSide, probe: NonNullable<ReturnType<typeof readout>>): Dial[] {
+  return probe.natures.map((n) => {
+    const lo = n.pts.length ? Math.min(...n.pts) : 0
+    const hi = n.pts.length ? Math.max(...n.pts) : 0
+    return {
+      effect: n.effect,
+      column: NATURE_COLUMNS[n.effect],
+      runs: n.pts.length && lo !== hi ? [{ from: lo, to: hi, fit: probe.fit }] : [],
+      ties: [],
+      needle: n.pts.length && lo === hi ? { tip: dialAt(lo), fit: probe.fit } : null,
+      label: n.text,
+      tie: null,
+      out: n.out,
+      aria: `${t(`speed.effect.${n.effect}`)}: ${n.text}`,
+    }
+  })
+}
 /** A readout line for each side worked out, there whether or not a Speed is read on it, so nothing moves. */
-const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length))
+const readouts = computed(() =>
+  halves.value
+    .filter((h) => h.x.candidates.length)
+    .map((h) => ({ ...h, dials: dialsOf(h.x), probeDials: h.probe ? probeDialsOf(h.x, h.probe) : [] })),
+)
+/** A nature effect's chip, what it needs and a Speed read drawing it alike. */
+const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
 </script>
 
 <template>
+  <!-- A nature effect's chip: its name, its dial, its points in short. -->
+  <DefineDial v-slot="{ d }">
+    <span
+      class="dial"
+      :class="{ out: d.out }"
+      :style="{ '--col': d.column, '--col-phone': d.column - 1 }"
+      role="img"
+      :aria-label="d.aria"
+    >
+      <EffectTag :effect="d.effect" aria-hidden="true" />
+      <svg :viewBox="`0 0 ${DIAL.cx * 2} ${DIAL.cy + 3}`" class="dial-face" aria-hidden="true">
+        <path :d="arc(0, MAX_POINTS)" class="track" />
+        <path v-for="(r, k) in d.runs" :key="k" :d="arc(r.from, r.to)" :class="r.fit" />
+        <line
+          v-for="(k, j) in d.ties"
+          :key="`t${j}`"
+          :x1="k.from.x"
+          :y1="k.from.y"
+          :x2="k.to.x"
+          :y2="k.to.y"
+          class="tie-tick"
+        />
+        <circle
+          v-if="d.needle"
+          :cx="d.needle.tip.x"
+          :cy="d.needle.tip.y"
+          r="2.75"
+          class="needle"
+          :class="d.needle.fit"
+        />
+      </svg>
+      <span class="stack dial-label" aria-hidden="true"
+        ><b>{{ d.label }}</b
+        ><b class="sizer">{{ t('reverse.map.ptsN', { n: MAX_POINTS }) }}</b></span
+      ><span v-if="d.tie" class="muted dial-tie" aria-hidden="true">{{ d.tie }}</span>
+    </span>
+  </DefineDial>
   <figure class="map" :aria-label="t('reverse.map.title')">
     <figcaption class="title">{{ t('reverse.map.title') }}</figcaption>
     <div class="chart">
@@ -234,7 +382,7 @@ const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length
               v-for="l in h.labels"
               :key="`${l.kind}${l.speed}`"
               class="num"
-              :class="[`k-${l.kind}`, l.kind === 'probe' ? h.probe?.fit : '']"
+              :class="[`k-${l.kind}`, l.kind === 'probe' ? h.pin?.fit : l.kind === 'ghost' ? h.ghost?.fit : '']"
               :style="{ left: `${l.left}px` }"
               >{{ l.speed }}</span
             >
@@ -243,7 +391,7 @@ const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length
         <div ref="plot" class="plot">
           <!-- A side's marks in its half: yours above the axis, the opponent's below. -->
           <div
-            v-for="{ x, probe, bars, cands } in halves"
+            v-for="{ x, pin, ghost, bars, cands } in halves"
             :key="x.s"
             class="half"
             :class="[x.s, { live: x.candidates.length }]"
@@ -271,7 +419,7 @@ const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length
               v-for="b in bars"
               :key="b.speed"
               class="bar"
-              :class="[b.fit, { lit: probe?.speed === b.speed }]"
+              :class="[b.fit, { lit: pin?.speed === b.speed || ghost?.speed === b.speed }]"
               :style="{ left: pos(b.speed), '--tall': b.tall }"
             />
             <template v-if="x.known">
@@ -279,48 +427,54 @@ const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length
               <span class="diamond" :class="{ hollow: x.known.fit === 'no' }" :style="{ left: pos(x.known.speed) }" />
             </template>
             <!-- The Speed read: a line across its half, a knob on its rail, colored as its marks are. -->
-            <span v-if="probe" class="pin" :class="probe.fit" :style="{ left: pos(probe.speed) }" />
+            <span v-if="pin" class="pin" :class="pin.fit" :style="{ left: pos(pin.speed) }" />
+            <span v-if="ghost" class="pin ghost" :class="ghost.fit" :style="{ left: pos(ghost.speed) }" />
           </div>
           <span class="axis" aria-hidden="true" />
         </div>
       </div>
     </div>
-    <!-- A line per side worked out: what it needs for the order; a Speed read on it, what gives that Speed at each
-         nature effect, its share of the sets and whether it fits. The two in one cell, the line as tall as the taller,
+    <!-- A line per side worked out, the two one grid so their columns line up: what it needs for the order, its Speed
+         in short and a chip per nature effect, each in its column; a Speed read on it, what gives that Speed at each
+         nature effect, its share of the sets and whether it fits, over the same cells, the line as tall as the taller,
          so reading a Speed moves nothing. -->
     <div v-if="readouts.length" class="readouts">
-      <div v-for="{ x, probe } in readouts" :key="x.s" class="readout" :class="x.s" role="status">
+      <div v-for="{ x, probe, dials, probeDials } in readouts" :key="x.s" class="readout" :class="x.s" role="status">
         <PokemonIcon :id="x.id" class="readout-icon" />
-        <p class="say" :class="{ hidden: probe }">
+        <div class="need" :class="{ hidden: probe }">
           <template v-if="x.need">
-            <b>{{ x.need.speed }}</b>
-            <span v-if="x.need.points" class="item"
-              >{{ x.need.points.text
-              }}<span v-if="x.need.points.tie" class="muted"> · {{ x.need.points.tie }}</span></span
+            <span class="need-speed"
+              ><span class="stack"
+                ><b>{{ x.need.short }}</b
+                ><b class="sizer" aria-hidden="true">{{ t('reverse.map.at', { speed: x.range[1] }) }}</b></span
+              ><span v-if="x.need.shortNote" class="muted note-small">{{ x.need.shortNote }}</span></span
             >
-            <span
-              v-for="n in x.need.natures"
-              :key="n.effect"
-              class="item"
-              :class="{ out: n.out, 'tie-only': n.tieOnly }"
-              ><EffectTag :effect="n.effect" /> <b>{{ n.text }}</b
-              ><span v-if="n.tie" class="muted"> · {{ n.tie }}</span></span
-            >
+            <!-- A chip per nature effect: the points that move it first, its arc. -->
+            <DialChip v-for="d in dials" :key="d.effect" :d="d" />
           </template>
-          <span v-else class="item">{{ t('reverse.map.any') }}</span>
-        </p>
-        <p class="say" :class="{ hidden: !probe }">
+          <span v-else class="need-any">{{ t('reverse.map.any') }}</span>
+        </div>
+        <div class="need" :class="{ hidden: !probe }">
           <template v-if="probe">
-            <b>{{ t('reverse.map.at', { speed: probe.speed }) }}</b>
-            <span v-for="n in probe.natures" :key="n.effect" class="item" :class="{ out: n.out }"
-              ><EffectTag v-if="x.natures" :effect="n.effect" /> {{ n.text }}</span
+            <span class="need-speed"
+              ><b>{{ t('reverse.map.at', { speed: probe.speed }) }}</b></span
             >
-            <span v-if="probe.share !== null" class="item muted">{{
-              t('reverse.map.ofSets', { pct: percent(probe.share) })
-            }}</span>
-            <span class="item verdict-tag" :class="probe.fit">{{ t(FIT_WORDS[probe.fit]) }}</span>
+            <DialChip v-for="d in probeDials" :key="d.effect" :d="d" />
+            <!-- Its share of the sets (a bare percentage; none when no set runs it) and whether it fits, one line. -->
+            <span class="probe-end"
+              ><span class="stack share-cell"
+                ><span class="muted">{{ probe.share !== null ? percent(probe.share) : '' }}</span
+                ><span class="sizer" aria-hidden="true">99.9%</span
+                ><span class="sizer" aria-hidden="true">&lt;0.1%</span></span
+              ><span class="stack"
+                ><span class="verdict-tag" :class="probe.fit">{{ t(FIT_WORDS[probe.fit]) }}</span
+                ><span v-for="w in FIT_WORDS" :key="w" class="verdict-tag sizer" aria-hidden="true">{{
+                  t(w)
+                }}</span></span
+              ></span
+            >
           </template>
-        </p>
+        </div>
       </div>
     </div>
   </figure>
@@ -534,6 +688,16 @@ const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length
 .pin.tie {
   --pin: var(--text);
 }
+/* A Speed read besides the one pinned: fainter, its knob smaller, the pinned one kept as it is. */
+.pin.ghost {
+  z-index: 2;
+  opacity: 0.55;
+}
+.pin.ghost::after {
+  width: 6px;
+  height: 6px;
+  border-width: 1px;
+}
 /* A side's numbers on a line of its own: yours over the chart, the opponent's under it. */
 .labels {
   --side: var(--accent);
@@ -577,38 +741,151 @@ const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length
 .num.k-probe.tie {
   background: var(--text);
 }
-.readouts {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.num.k-ghost {
+  font-weight: bold;
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 45%, transparent);
 }
-/* A side's line, its side's color on its edge: its icon, then what it needs and the Speed read in one cell, one of
-   them shown. */
-.readout {
+/* The two lines one grid, their columns shared: the icon, the Speed, then a column per nature effect; the rest of the
+   width last. */
+.readouts {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
+  grid-template-columns: auto auto repeat(3, max-content) minmax(0, 1fr);
   column-gap: 8px;
+  row-gap: 6px;
+}
+/* A side's line, its side's color on its edge, on the shared columns: what it needs and the Speed read over the same
+   cells, one of them shown. */
+.readout {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
   padding-left: 8px;
   font-size: 0.875em;
   border-left: 4px solid var(--accent);
+}
+.readout.b {
+  border-left-color: var(--opponent);
 }
 .readout-icon {
   grid-row: 1;
   grid-column: 1;
   margin: -4px;
 }
-.say {
-  grid-row: 1;
-  grid-column: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
-  margin: 0;
+.need {
+  display: contents;
 }
-.say.hidden {
+.need > * {
+  grid-row: 1;
+}
+.need-any {
+  grid-column: 2 / -1;
+}
+/* A Speed read: its share of the sets and whether it fits, after the chips. */
+/* One line, short enough never to wrap: its share, then its verdict, each over unseen sizers (the widest shares, every
+   verdict) so neither changes width as another Speed is read. */
+.probe-end {
+  grid-column: 6;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+.hidden {
   visibility: hidden;
+}
+/* Its Speed in short, then its dials. */
+.need-speed {
+  grid-column: 2;
+  margin-right: 8px;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 4.5em;
+  font-size: 1.125em;
+  font-variant-numeric: tabular-nums;
+}
+.note-small {
+  font-size: 0.75em;
+}
+/* A nature effect's chip, in its own column: a ghost, plain on a soft background, so it's one thing rather than text
+   and a drawing loose on the panel. */
+.dial {
+  grid-column: var(--col);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+.dial-face {
+  width: 26px;
+  height: 15px;
+  overflow: visible;
+}
+.readout.a .dial-face {
+  --side: var(--accent);
+}
+.readout.b .dial-face {
+  --side: var(--opponent);
+}
+.dial-face path {
+  fill: none;
+  stroke-width: 3;
+}
+/* Quiet beside the chart: a faint track, what fits in a softened side's color, a tie's tick muted. */
+.dial-face .track {
+  stroke: color-mix(in srgb, var(--text) 10%, transparent);
+}
+/* A Speed read: the points giving it, in the color of how it goes. */
+.dial-face path.tie {
+  stroke: color-mix(in srgb, var(--text) 55%, transparent);
+}
+.dial-face path.no {
+  stroke: color-mix(in srgb, var(--text) 35%, transparent);
+}
+.dial-face .fits {
+  stroke: color-mix(in srgb, var(--side) 65%, var(--panel));
+}
+.dial-face .tie-tick {
+  stroke: color-mix(in srgb, var(--text) 55%, transparent);
+  stroke-width: 1.5;
+}
+/* Its points given, or a Speed read: a dot on the strip at them. */
+.needle {
+  fill: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.needle.fits {
+  fill: var(--side);
+}
+.needle.tie {
+  fill: var(--text);
+}
+/* Its text over an unseen sizer, the widest it can be ("Speed 167", "32 pts"), so its column is as wide whether it says
+   what's needed or a Speed read: reading one moves nothing. */
+.stack {
+  display: inline-grid;
+}
+.stack > * {
+  grid-area: 1 / 1;
+}
+.sizer {
+  visibility: hidden;
+}
+/* A share, its digits lined up at its right edge. */
+.share-cell {
+  justify-items: end;
+  font-variant-numeric: tabular-nums;
+}
+.dial.out .dial-label b {
+  color: var(--muted);
+  font-weight: normal;
+}
+.dial-tie {
+  font-size: 0.875em;
 }
 .item.tie-only b {
   font-weight: normal;
@@ -627,13 +904,34 @@ const readouts = computed(() => halves.value.filter((h) => h.x.candidates.length
 .verdict-tag {
   font-weight: bold;
 }
-.readout.a .verdict-tag.fits {
-  color: var(--accent);
-}
-.readout.b .verdict-tag.fits {
-  color: var(--opponent);
+/* It fits: green, as the builds table's cells that fit; not its side's color, which says whose it is. */
+.verdict-tag.fits {
+  color: var(--good);
 }
 .verdict-tag.no {
   color: var(--muted);
+}
+/* On phones the chips on a row of their own under the Speed, sharing its width, still lined up between the two. */
+@media (max-width: 720px) {
+  .readouts {
+    grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  }
+  .need > .dial {
+    grid-row: 2;
+    grid-column: var(--col-phone);
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 6px;
+    padding-inline: 4px;
+  }
+  .readout-icon {
+    grid-row: 1 / span 2;
+  }
+  .need-speed {
+    grid-column: 2;
+  }
+  .probe-end {
+    grid-column: 3 / -1;
+  }
 }
 </style>

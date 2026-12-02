@@ -42,12 +42,21 @@ from its rail, outwards, as tall as they're common by the square root of their s
 colored by the verdict: its side's color where they fit, outlined on a tie, muted where ruled out. One at a single value
 a diamond on its rail, a line through the whole chart at it. Anywhere along a half, a click, a finger dragged or the
 arrow keys pin that side's value (snapped to the nearest it can be at), a line across its half and a knob on its rail
-colored as the marks are. Under the chart a line per side worked out, always there: what it needs in words (a tie said
-apart from what wins, "Speed 154 or more (over 152) · ties at 152", and per option the same way), or, a value pinned,
-what gives it (each option and its points, "can't" muted), its share and the verdict; the two in one grid cell, the line
-as tall as the taller, so pinning moves nothing. Each side's pin its own, both at once; linked with the table both ways (a value hovered washes its builds there
-faintly, a pin's wash stronger and outlined, so the two never read alike).
+colored as the marks are; a pin kept as it is while another value is hovered, that one a fainter pin of its own.
 Numbers never overlap: the pin first, then the ends, then the answer's ends.
+
+Under the chart a line per side, the two one grid so their columns line up: the value it needs in short ("≤ 148",
+"≥ 154 (over 152)"), then a chip per option (a nature) in its own column, a ghost (plain on a soft background, so it's
+one thing rather than text and a drawing loose on the panel): a small half-circle dial from nothing to all of it, the arc
+in a softened side's color over what wins, a short muted tick across the strip at what only ties, a dot where it's one
+value; then its shorthand ("≤15 =16", "≥5", "any", "✕"). Kept quiet beside the chart (26×15px, a 3px arc). A value
+pinned or hovered fills the same cells: "Speed 145", each chip's dot at what gives it ("12 pts", "can't" muted), then its
+share and the verdict on one line ("19.5% Fits", the verdict green as the table's cells). No layout shift, ever: each
+part sits over unseen sizers, the widest it can be ("Speed 167", "32 pts", "99.9%", every verdict), and both states
+share one set of cells. Linked with the table both ways: a value hovered washes its builds there faintly, a pin's wash
+stronger and outlined; a cell tapped pins both its builds' values.
+
+Words lead, the chart backs them up: a tie said apart from what wins, once.
 
 - **Done:** speed solver (`SpeedMap`).
 - **Could go:** the damage solver's answer (the opponent's points per stat, its common spreads the bars); the bulk and
