@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
+import { Info } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
@@ -58,6 +59,8 @@ export interface MapSide {
   bars: MapBar[]
   /** The other's Speed its need is against, and what's said after it ("its most common"). */
   target?: { speed: number; note: string | null }
+  /** Speeds named on its numbers' line with what's said after them ("154 · 38.5%"): its most common sets'. */
+  marks?: readonly { speed: number; text: string }[]
 }
 export interface MapNeed {
   speed: string
@@ -80,6 +83,8 @@ const props = defineProps<{
   /** The comparison's: a side's fit is it moving first (`pairFit` saying it of yours), its marks colored by who does. */
   whose?: boolean
   title?: string
+  /** No lines under the chart: the page says what's read its own way. */
+  noReadouts?: boolean
 }>()
 const emit = defineEmits<{
   pin: [s: Side, speed: number | null]
@@ -151,6 +156,7 @@ const FLIP: Record<Fit, Fit> = { fits: 'no', tie: 'tie', no: 'fits' }
 // Pinning: the nearest Speed it can be at to the pointer along the chart; a press in a half pins its side's, dragging
 // moves it, a press on the one pinned without moving lets it go. With a mouse, hovering reads it meanwhile.
 const plot = useTemplateRef<HTMLElement>('plot')
+const infoBody = useTemplateRef<HTMLElement>('infoBody')
 function snap(x: MapSide, e: PointerEvent) {
   const speeds = speedsOf(x)
   if (!plot.value || !speeds.length) return null
@@ -216,7 +222,12 @@ function onKey(x: MapSide, e: KeyboardEvent) {
 // it clears those placed before it, by its width as drawn (estimated from its characters), kept within the chart.
 const { width } = useElementSize(plot)
 const LABEL_GAP = 6
-type Label = { speed: number; kind: 'probe' | 'ghost' | 'end' | 'known' | 'holds'; left: number }
+type Label = {
+  speed: number
+  kind: 'probe' | 'ghost' | 'end' | 'known' | 'mark' | 'holds'
+  left: number
+  text?: string
+}
 function labelsOf(x: MapSide): Label[] {
   const w = width.value
   const wanted: Omit<Label, 'left'>[] = []
@@ -228,11 +239,12 @@ function labelsOf(x: MapSide): Label[] {
   }
   wanted.push({ speed: x.range[0], kind: 'end' }, { speed: x.range[1], kind: 'end' })
   if (x.known) wanted.push({ speed: x.known.speed, kind: 'known' })
+  for (const m of x.marks ?? []) wanted.push({ speed: m.speed, kind: 'mark', text: m.text })
   if (x.holds) wanted.push({ speed: x.holds[0], kind: 'holds' }, { speed: x.holds[1], kind: 'holds' })
   const out: (Label & { right: number })[] = []
   for (const l of wanted) {
     if (out.some((o) => o.speed === l.speed)) continue
-    const lw = String(l.speed).length * 7.5 + 8
+    const lw = (l.text ?? String(l.speed)).length * 7 + 8
     const left = w ? Math.max(0, Math.min(w - lw, frac(l.speed) * w - lw / 2)) : 0
     if (out.some((o) => left < o.right + LABEL_GAP && left + lw + LABEL_GAP > o.left)) continue
     out.push({ ...l, left, right: left + lw })
@@ -332,7 +344,22 @@ const readouts = computed(() =>
 
 <template>
   <figure class="map" :class="{ whose }" :aria-label="title ?? t('reverse.map.title')">
-    <figcaption class="title">{{ title ?? t('reverse.map.title') }}</figcaption>
+    <figcaption class="title">
+      {{ title ?? t('reverse.map.title')
+      }}<span
+        v-if="$slots.info"
+        v-tip="infoBody ?? false"
+        class="info"
+        tabindex="0"
+        role="img"
+        :aria-label="t('compare.map.how')"
+        ><Info :size="14" aria-hidden="true"
+      /></span>
+      <!-- How to read it (the page's own words, the `info` slot), handed to the icon's tooltip. -->
+      <div v-if="$slots.info" hidden>
+        <div ref="infoBody" class="map-info"><slot name="info" /></div>
+      </div>
+    </figcaption>
     <div class="chart">
       <!-- Each half's icon at its start. -->
       <div class="icons" aria-hidden="true">
@@ -348,7 +375,7 @@ const readouts = computed(() =>
               class="num"
               :class="[`k-${l.kind}`, l.kind === 'probe' ? h.pin?.fit : l.kind === 'ghost' ? h.ghost?.fit : '']"
               :style="{ left: `${l.left}px` }"
-              >{{ l.speed }}</span
+              >{{ l.text ?? l.speed }}</span
             >
           </div>
         </template>
@@ -402,7 +429,7 @@ const readouts = computed(() =>
          in short and a chip per nature effect, each in its column; a Speed read on it, what gives that Speed at each
          nature effect, its share of the sets and whether it fits, over the same cells, the line as tall as the taller,
          so reading a Speed moves nothing. -->
-    <div v-if="readouts.length" class="readouts">
+    <div v-if="readouts.length && !noReadouts" class="readouts">
       <div v-for="{ x, probe, dials, probeDials } in readouts" :key="x.s" class="readout" :class="x.s" role="status">
         <PokemonIcon :id="x.id" class="readout-icon" />
         <div class="need" :class="{ hidden: probe }">
@@ -425,8 +452,7 @@ const readouts = computed(() =>
           <span v-else class="need-any">{{ t(whose ? 'compare.map.any' : 'reverse.map.any') }}</span>
           <!-- The comparison's: the other's Speed it's against. -->
           <span v-if="x.target" class="target muted"
-            >{{ t('compare.map.vs', { speed: x.target.speed })
-            }}<template v-if="x.target.note"> {{ x.target.note }}</template></span
+            >{{ t('compare.map.vs', { speed: x.target.speed }) }}{{ x.target.note ? ` ${x.target.note}` : '' }}</span
           >
         </div>
         <div class="need" :class="{ hidden: !probe }">
@@ -465,6 +491,28 @@ const readouts = computed(() =>
 .title {
   font-size: 1.125em;
   font-weight: bold;
+}
+/* How to read it: a muted icon after the title, its tooltip saying. */
+.info {
+  display: inline-flex;
+  margin-left: 6px;
+  vertical-align: -1px;
+  color: var(--muted);
+  cursor: help;
+}
+.info:hover,
+.info:focus-visible {
+  color: var(--text);
+}
+/* Its tooltip, as the team builder's charts' guides: a few short paragraphs at the tooltip's own size. */
+.map-info {
+  max-width: 22rem;
+}
+.map-info :deep(p) {
+  margin: 0;
+}
+.map-info :deep(p + p) {
+  margin-top: 6px;
 }
 /* The icons' column, then the chart; each half its icon by it. */
 .chart {
@@ -608,6 +656,11 @@ const readouts = computed(() =>
 .whose .half.b {
   --other: var(--accent);
 }
+/* The comparison's: where a side moves first, its rail's stretch slim and without ink, the bars saying the rest. */
+.whose .holds {
+  height: 4px;
+  border: none;
+}
 .whose .bar.no {
   background: color-mix(in srgb, var(--other) 55%, var(--panel));
 }
@@ -721,6 +774,10 @@ const readouts = computed(() =>
 .num.k-holds,
 .num.k-known {
   font-weight: bold;
+}
+/* Its most common Speeds, named with their share: quieter than its ends' bold. */
+.num.k-mark {
+  color: var(--text);
 }
 .num.k-probe {
   font-weight: bold;

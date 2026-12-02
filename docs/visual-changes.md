@@ -24,7 +24,7 @@ Where things stand, and how to take them on to the other pages.
 
 ### What to carry over, in order
 
-1. ~~**The speed comparison's pair**~~: done (#3, #5, #14). Past a pair, the matchups as tiles, a pair tapped the two
+1. ~~**The speed comparison's pair**~~: done (#1, #2, #3, #5). Past a pair, the matchups as tiles, a pair tapped the two
    head on; Outspeed them all as dial lines.
 2. **The damage solver** (`/tools/calc/solver`): its flow is the speed solver's, so most patterns map one to one: the
    steps as a bar across its band (#11), the big choice buttons for which moved first (#4), the goals as one joined bar
@@ -240,18 +240,14 @@ one shown marked as the current page.
 - **Done:** the speed comparison's views, the damage calculator's tabs, the type tools' (on `main` too).
 - **Could go:** any other row of tabs that changes the route.
 
-## 14. Common values as cards, linked with the chart
-
-The common Speeds of one at its sets as a row of cards in the chart's order (the slowest at the left): each a quiet box
-(1px, no hard shadow), its Speed large, its share a short bar in its side's color, its builds small; a tag for the one
-to beat them all ("Fastest"); at its foot how the other does, a wash of whoever moves first's color under a 2px rule
-of it (a tie hatched), what it takes in words. A card hovered lights its Speed on the chart, tapped pins it; the Speed
-pinned on the chart outlines its card in ink, inside its border so nothing moves.
-
-- **Done:** the speed comparison's common Speeds (`SpeedCommonSpeeds`, under `SpeedDuel`'s map).
-- **Could go:** the damage solver's common spreads; the meta page's Speeds.
-
 ## Not kept
+
+### Common values as cards
+
+The comparison's common Speeds as a row of cards under the map, each its Speed, share and builds, its foot what yours
+needs in the color of whoever moves first, linked with the map. Built, then dropped: the cards repeated the map's
+bars, and "what would do it" three times. The map names its most common bars instead ("154 · 38.5%"), and yours' one
+line says what it outspeeds and what it takes, once; a Speed read along its half answers the rest.
 
 ### Steps on a rail
 

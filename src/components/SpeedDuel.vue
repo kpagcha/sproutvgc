@@ -1,27 +1,31 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { t } from '@/i18n'
+import { ChevronDown } from '@lucide/vue'
+import type { PokemonId } from '@/data/dex'
+import { percent } from '@/data/meta'
+import { t, tSlots, type MessageKey } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
-import { buildSpeed } from '@/lib/speedBuild'
+import { buildSpeed, moveFirstPlan, pointsText, works, type SpeedBuild } from '@/lib/speedBuild'
 import { NATURE_EFFECTS } from '@/lib/speed'
 import { needOf } from '@/lib/speedDial'
-import { movesBefore } from '@/lib/speedLineup'
+import { movesBefore, odds, toBeatAll, type SpreadPoint } from '@/lib/speedLineup'
 import { POINTS, type Fit } from '@/lib/speedReverse'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import AppLink from '@/components/AppLink'
-import SpeedCommonSpeeds from '@/components/SpeedCommonSpeeds.vue'
+import EffectTag from '@/components/EffectTag'
+import PokemonIcon from '@/components/PokemonIcon'
 import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
-import type { PokemonId } from '@/data/dex'
-import type { SpeedBuild } from '@/lib/speedBuild'
-import type { SpreadPoint } from '@/lib/speedLineup'
+import SpeedModChips from '@/components/SpeedModChips.vue'
 
 // Two of the comparison's Pokémon head on, the speed solver's map read forwards (`SpeedMap`'s `whose`): yours above the
 // axis and the other below, each at one build a diamond with a line through the chart, at its sets its Speeds rising
-// from its rail as tall as they're common, every mark in the color of whoever moves first at it. Under it a line each:
-// what it needs to move first against the other's Speed (at its sets, its most common), at each nature effect, as the
-// solver's dial chips; a Speed read on one half (hovered, dragged, pinned) redrawing the other against it. Then the
-// common Speeds of the one at its sets, a card each, linked with the map both ways; and the way to the solver with the
-// two as they are. The pair's, and the matchups' pair tapped.
+// from its rail as tall as they're common (its most common named with their share), every mark in the color of
+// whoever moves first at it. Both at one build, a line each under it: what it needs at each nature effect to move first
+// against the other, as the solver's dial chips. Either at its sets, one line, yours', said once: how much of the
+// other it outspeeds now, and what it takes to outspeed the other's most common Speed and all of them (the modifiers
+// that would, when no nature can); a Speed hovered or dragged along its half read the same way, the share it'd
+// outspeed and the points giving it. Then the way to the solver with the two as they are. The pair's, and the matchups'
+// pair tapped.
 export interface VersusMon {
   id: PokemonId
   name: string
@@ -49,6 +53,11 @@ const firstFit = (mine: number, theirs: number): Fit => {
   const r = movesBefore(mine, theirs, props.trickRoom)
   return r > 0 ? 'fits' : r === 0 ? 'tie' : 'no'
 }
+/** Either at its sets: yours' one line in place of the dial chips. */
+const atSets = computed(() => props.a.sets || props.b.sets)
+/** The most common Speeds of one at its sets named on the map: the `MARKS` most, on `MARK_MIN` of its sets or more. */
+const MARKS = 3
+const MARK_MIN = 0.05
 
 const sides = computed<MapSide[]>(() =>
   (['a', 'b'] as const).map((s) => {
@@ -81,16 +90,22 @@ const sides = computed<MapSide[]>(() =>
             .sort((x, y) => x.speed - y.speed)
         : [],
       target: { speed: o.speed, note: o.sets ? t('compare.map.common') : null },
+      marks: m.sets
+        ? [...m.spread]
+            .filter((p) => p.share >= MARK_MIN)
+            .sort((x, y) => y.share - x.share)
+            .slice(0, MARKS)
+            .map((p) => ({ speed: p.speed, text: `${p.speed} · ${percent(p.share)}` }))
+        : [],
     }
   }),
 )
 const pairFit = (a: number, b: number) => firstFit(a, b)
 
-// What's read on the map, by side, and the cards' Speeds lit: as the solver's.
+// What's read on the map, by side: as the solver's.
 const pinned = ref<Partial<Record<Side, number>>>({})
 const hovered = ref<Partial<Record<Side, number>>>({})
-const lit = ref<Partial<Record<Side, number>>>({})
-const REFS = { pinned, hovered, lit }
+const REFS = { pinned, hovered }
 const set = (which: keyof typeof REFS, s: Side, speed: number | null) => {
   const r = REFS[which]
   const next = { ...r.value }
@@ -103,12 +118,85 @@ watch(
   () => {
     pinned.value = {}
     hovered.value = {}
-    lit.value = {}
   },
 )
 
-/** The one whose common Speeds are carded: the opponent at its sets, else yours. */
-const carded = computed<Side | null>(() => (props.b.sets ? 'b' : props.a.sets ? 'a' : null))
+// Yours' line, either at its sets. How much of the other a Speed of yours outspeeds (a tie apart); yours now, at its
+// build or its sets; and a Speed read on its half, with the points giving it at its nature (else at another).
+const share = (speed: number) => odds([{ speed, share: 1, builds: [] }], props.b.spread, props.trickRoom)
+const now = computed(() => odds(props.a.spread, props.b.spread, props.trickRoom))
+const probe = computed(() => {
+  const v = hovered.value.a ?? pinned.value.a
+  if (v === undefined) return null
+  const cands = sides.value[0]!.candidates.filter((c) => c.speed === v)
+  const own = cands.filter((c) => c.effect === props.a.build.effect)
+  const at = own.length ? own : cands
+  const pts = at.map((c) => c.points)
+  const lo = Math.min(...pts)
+  const hi = Math.max(...pts)
+  return {
+    speed: v,
+    odds: share(v),
+    effect: at[0]?.effect ?? null,
+    points: !pts.length ? null : lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi }),
+  }
+})
+/**
+ * What it takes yours, at one build, to outspeed the other's most common Speed and all of them (its fastest; its
+ * slowest under Trick Room): at its nature the points (what's to spare), else the nature that would, else out of reach,
+ * its fastest (slowest) said; the modifiers that would once, for the first out of reach.
+ */
+const targets = computed(() => {
+  const a = props.a
+  const b = props.b
+  if (a.sets || !b.sets) return []
+  const list = [{ key: 'common', speed: b.speed }]
+  const edge = toBeatAll(b.spread, props.trickRoom)
+  if (edge !== b.speed) list.push({ key: 'all', speed: edge })
+  let modsShown = false
+  return list.map(({ key, speed }) => {
+    const plan = moveFirstPlan(a.id, a.build, speed, props.trickRoom)
+    const c = plan.current
+    const way = works(c.result)
+      ? { effect: c.effect, text: pointsText(c.result), note: c.spare ? t('speed.spare', { n: c.spare }) : null }
+      : plan.other
+        ? { effect: plan.other.effect, text: pointsText(plan.other.result), note: null }
+        : null
+    const mods = !way && plan.mods && !modsShown ? plan.mods : null
+    if (mods) modsShown = true
+    return {
+      key,
+      label: t(tr(key === 'common' ? 'common' : 'all'), { other: b.name, speed }),
+      way,
+      out: way ? null : t(props.trickRoom ? 'compare.read.outTr' : 'compare.read.out', { speed: c.reach }),
+      mods,
+    }
+  })
+})
+/** A line's message, its Trick Room wording when there is one. */
+type ReadKey = 'now' | 'nowSets' | 'nowBoth' | 'atMeta' | 'atFirst' | 'atTie' | 'atAfter' | 'common' | 'all'
+const TR_LESS = new Set<ReadKey>(['atTie'])
+const tr = (key: ReadKey) =>
+  (props.trickRoom && !TR_LESS.has(key) ? `compare.read.${key}Tr` : `compare.read.${key}`) as MessageKey
+/** A message in parts, its share bold: each slot filled, `pct` apart so it can be drawn bold. */
+function said(key: ReadKey, vals: Record<string, string | number>) {
+  return tSlots(tr(key)).map((p) =>
+    typeof p === 'string' ? { text: p, bold: false } : { text: String(vals[p.slot] ?? ''), bold: p.slot === 'pct' },
+  )
+}
+/** What yours outspeeds now: at one build against a meta opponent; at its sets against the other's build or sets. */
+const nowSaid = computed(() => {
+  const vals = { name: props.a.name, other: props.b.name, pct: percent(now.value.first) }
+  return said(!props.a.sets ? 'now' : props.b.sets ? 'nowBoth' : 'nowSets', vals)
+})
+/** A Speed read on yours' half: against a meta opponent, the share; against one build, who moves first. */
+const probeSaid = computed(() => {
+  const p = probe.value
+  if (!p) return []
+  const vals = { name: props.a.name, other: props.b.name, speed: p.speed, pct: percent(p.odds.first) }
+  if (props.b.sets) return said('atMeta', vals)
+  return said(p.odds.first ? 'atFirst' : p.odds.tie ? 'atTie' : 'atAfter', vals)
+})
 </script>
 
 <template>
@@ -116,24 +204,63 @@ const carded = computed<Side | null>(() => (props.b.sets ? 'b' : props.a.sets ? 
     <SpeedMap
       :sides
       :pinned
-      :lit
       :pair-fit
       :title="t('compare.map.title')"
+      :no-readouts="atSets"
       whose
       @pin="(s: Side, v: number | null) => set('pinned', s, v)"
       @hover="(s: Side, v: number | null) => set('hovered', s, v)"
-    />
-    <SpeedCommonSpeeds
-      v-if="carded"
-      :of="monOf(carded)"
-      :vs="monOf(otherOf(carded))"
-      :side="carded"
-      :trick-room
-      :pinned="pinned[carded] ?? null"
-      :hovered="hovered[carded] ?? null"
-      @lit="(v: number | null) => set('lit', carded!, v)"
-      @pin="(v: number) => set('pinned', carded!, pinned[carded!] === v ? null : v)"
-    />
+    >
+      <template #info>
+        <p>{{ t('compare.map.halves') }}</p>
+        <p>{{ t('compare.map.colors') }}</p>
+        <p>{{ t('compare.read.hint') }}</p>
+      </template>
+    </SpeedMap>
+    <!-- Either at its sets: yours' line. What it outspeeds now, and a Speed read on its half, one over the other in the
+         same place, so reading one moves nothing; then what it takes to outspeed the other's most common and all. -->
+    <div v-if="atSets" class="read" role="status">
+      <PokemonIcon :id="a.id" class="read-icon" />
+      <div class="read-main">
+        <div class="stack">
+          <p class="read-now" :class="{ hidden: probe }">
+            <template v-for="(w, i) in nowSaid" :key="i"
+              ><b v-if="w.bold" class="pct">{{ w.text }}</b
+              ><template v-else>{{ w.text }}</template></template
+            ><span v-if="now.tie" class="muted"> · {{ t('compare.read.ties', { pct: percent(now.tie) }) }}</span>
+          </p>
+          <p class="read-now" :class="{ hidden: !probe }">
+            <template v-if="probe"
+              ><template v-for="(w, i) in probeSaid" :key="i"
+                ><b v-if="w.bold" class="pct">{{ w.text }}</b
+                ><template v-else>{{ w.text }}</template></template
+              ><span v-if="b.sets && probe.odds.tie" class="muted">
+                · {{ t('compare.read.ties', { pct: percent(probe.odds.tie) }) }}</span
+              ><span v-if="probe.points" class="probe-pts">
+                · <EffectTag v-if="probe.effect" :effect="probe.effect" /> {{ probe.points }}</span
+              ></template
+            >
+          </p>
+        </div>
+        <ul v-if="targets.length" class="targets">
+          <li v-for="g in targets" :key="g.key" class="target">
+            <span class="muted">{{ g.label }}</span>
+            <span v-if="g.way" class="way"
+              ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
+              ><span v-if="g.way.note" class="muted">{{ g.way.note }}</span></span
+            >
+            <b v-else class="out">{{ g.out }}</b>
+            <details v-if="g.mods" class="would">
+              <summary class="muted">
+                {{ t('speed.wouldDo') }}<template v-if="g.mods.length"> ({{ g.mods.length }})</template
+                ><ChevronDown :size="14" class="chevron" aria-hidden="true" />
+              </summary>
+              <SpeedModChips :mods="g.mods" :effect="a.build.effect" />
+            </details>
+          </li>
+        </ul>
+      </div>
+    </div>
     <AppLink v-if="solver" :to="solver" class="to-solver">{{ t('compare.map.toSolver') }} ›</AppLink>
   </section>
 </template>
@@ -142,8 +269,97 @@ const carded = computed<Side | null>(() => (props.b.sets ? 'b' : props.a.sets ? 
 .head-on {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
   min-width: 0;
+}
+.small {
+  font-size: 0.875em;
+}
+/* Yours' line, its color on its edge as the map's lines: its icon, then what it reads. */
+.read {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding-left: 8px;
+  border-left: 4px solid var(--accent);
+}
+.read-icon {
+  flex: none;
+  margin: -4px;
+}
+.read-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+/* What it outspeeds now and a Speed read, one over the other: as tall as the taller, so nothing moves. */
+.stack {
+  display: grid;
+}
+.stack > * {
+  grid-area: 1 / 1;
+}
+.hidden {
+  visibility: hidden;
+}
+.read-now {
+  margin: 0;
+  font-size: 1.0625em;
+  font-variant-numeric: tabular-nums;
+}
+.pct {
+  font-size: 1.125em;
+}
+.probe-pts {
+  white-space: nowrap;
+}
+/* What it takes, a line each: what it's against, then the way (its nature's points), or out of reach. */
+.targets {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875em;
+}
+.target {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-variant-numeric: tabular-nums;
+}
+.way {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+}
+.out {
+  color: var(--opponent);
+}
+.would summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  font-weight: bold;
+  list-style: none;
+  cursor: pointer;
+}
+.would summary::-webkit-details-marker {
+  display: none;
+}
+.would[open] {
+  flex-basis: 100%;
+}
+.would[open] summary {
+  margin-bottom: 6px;
+}
+.would[open] .chevron {
+  transform: rotate(180deg);
 }
 /* The way on, a bold link at its foot, as the way to the speed tiers. */
 .to-solver {
