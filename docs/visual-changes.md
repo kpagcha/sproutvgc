@@ -52,9 +52,10 @@ Under the chart a line per side, the two one grid so their columns line up: the 
 one thing rather than text and a drawing loose on the panel): a small half-circle dial from nothing to all of it, the arc
 in a softened side's color over what wins, a short muted tick across the strip at what only ties, a dot where it's one
 value; then its shorthand ("≤15 =16", "≥5", "any", "✕"). Kept quiet beside the chart (26×15px, a 3px arc). A value
-pinned or hovered fills the same cells: "Speed 145", each chip's dot at what gives it ("12 pts", "can't" muted), then its
+pinned or hovered fills the same cells: its value alone ("145", the symbols of the line saying what's
+needed in a slot of their own so the numbers line up), each chip's dot at what gives it ("12 pts", "can't" muted), then its
 share and the verdict on one line ("19.5% Fits", the verdict green as the table's cells). No layout shift, ever: each
-part sits over unseen sizers, the widest it can be ("Speed 167", "32 pts", "99.9%", every verdict), and both states
+part sits over unseen sizers, the widest it can be ("167 (over 167)", "31–32 pts", "99.9%", every verdict), and both states
 share one set of cells. Linked with the table both ways: a value hovered washes its builds there faintly, a pin's wash
 stronger and outlined; a cell tapped pins both its builds' values.
 

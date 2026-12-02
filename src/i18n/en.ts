@@ -2160,7 +2160,6 @@ export const messages = {
   'reverse.goal.both': 'Both',
   'reverse.map.title': 'Speed map',
   'reverse.map.pick': '{name}: a Speed to read',
-  'reverse.map.at': 'Speed {speed}',
   'reverse.map.cant': "can't",
   'reverse.map.pts': '{from}–{to} pts',
   'reverse.map.pt': '{n} pt',

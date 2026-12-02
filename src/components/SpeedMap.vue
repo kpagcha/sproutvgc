@@ -127,10 +127,16 @@ const LABEL_SIZERS = [
   [t('reverse.map.pts', { from: 31, to: 32 }), ''],
 ] as const
 const speedSizers = (x: MapSide) => [
-  [t('reverse.map.at', { speed: x.range[1] }), ''],
-  [`≥ ${x.range[1]}`, t('reverse.speed.over', { n: x.range[1] })],
+  [String(x.range[1]), t('reverse.speed.over', { n: x.range[1] })],
+  [`${x.range[1]}–${x.range[1]}`, ''],
   [t('reverse.gauge.anySpeed'), ''],
 ]
+/** A Speed in short split into its symbol ("≤", "≥", "="; none for a stretch, a Speed read or a word) and the rest, the
+ * symbol in a slot of its own on every line so the numbers line up. */
+const opOf = (short: string) => {
+  const m = /^([≤≥=]) (.*)$/.exec(short)
+  return m ? { op: m[1]!, value: m[2]! } : { op: '', value: short }
+}
 const FIT_WORDS = { fits: 'reverse.fit.fits', tie: 'reverse.fit.tie', no: 'reverse.fit.no' } as const
 
 // Pinning: the nearest Speed it can be at to the pointer along the chart; a press in a half pins its side's, dragging
@@ -506,9 +512,10 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
         <div class="need" :class="{ hidden: probe }">
           <template v-if="x.need">
             <span class="need-speed"
+              ><span class="op">{{ opOf(x.need.short).op }}</span
               ><span class="stack"
                 ><span
-                  ><b>{{ x.need.short }}</b
+                  ><b>{{ opOf(x.need.short).value }}</b
                   ><span v-if="x.need.shortNote" class="muted note-small">{{ x.need.shortNote }}</span></span
                 ><span v-for="w in speedSizers(x)" :key="w[0]" class="sizer" aria-hidden="true"
                   ><b>{{ w[0] }}</b
@@ -524,7 +531,7 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
         <div class="need" :class="{ hidden: !probe }">
           <template v-if="probe">
             <span class="need-speed"
-              ><b>{{ t('reverse.map.at', { speed: probe.speed }) }}</b></span
+              ><span class="op" /><b>{{ probe.speed }}</b></span
             >
             <DialChip v-for="d in probeDials" :key="d.effect" :d="d" />
             <!-- Its share of the sets (a bare percentage; none when no set runs it) and whether it fits, one line. -->
@@ -875,6 +882,13 @@ const [DefineDial, DialChip] = createReusableTemplate<{ d: Dial }>()
   min-width: 4.5em;
   font-size: 1.125em;
   font-variant-numeric: tabular-nums;
+}
+/* The symbol's slot, as wide on every line, empty or not, so the numbers after it line up. */
+.op {
+  display: inline-block;
+  width: 1em;
+  margin-right: 2px;
+  font-weight: bold;
 }
 .note-small {
   margin-left: 6px;
