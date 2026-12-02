@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { useElementSize } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
@@ -164,63 +164,61 @@ const probe = computed(() => {
   })
   return { speed: v, odds: share(v), builds }
 })
+/** A side's build to work from: at one build its own; at its sets its most run one, with its modifiers. */
+function buildOf(m: VersusMon): SpeedBuild {
+  if (!m.sets) return m.build
+  const top = m.spread.flatMap((p) => p.builds).reduce((x, y) => (y.share > x.share ? y : x))
+  return { ...m.build, effect: top.effect, points: top.points }
+}
 /**
- * What it takes your Pokémon, at one build, to outspeed the opponent's common Speed and its fastest (its slowest under
- * Trick Room), a tile each: at its nature the points (what's to spare), else the nature that would, else out of reach;
- * and a gauge, both tiles on one Speed scale (your Pokémon's whole range, as its rail on the map, and the targets):
- * its range a faint track, solid to its Speed now, striped on to the most its nature (or the nature that would)
- * reaches, then, out of reach, the gap to the target hatched in the opponent's color; the target a tick.
+ * What it takes, a ticket chip each. By default your Pokémon's: to outspeed the opponent's most common Speed and its
+ * fastest (its slowest under Trick Room) when it's at its sets, else its one Speed. A Speed read on either half of the
+ * map (hovered or pinned) turns them to what the other Pokémon needs to outspeed it, a chip each side read. Each's stub
+ * the Pokémon to outspeed (its sprite and color) at the Speed to beat and what that Speed is, then what the other needs
+ * at its nature (its sets' most run, at its sets): the points (what's to spare), else the nature that would, else out
+ * of reach and how far. Your Pokémon's sprite shows on one only when a Speed of its is read, the opponent's to beat.
  */
-const targets = computed(() => {
-  const a = props.a
+const chips = computed(() => {
   const b = props.b
-  if (a.sets || !b.sets) return []
-  const list: { key: 'common' | 'all'; speed: number }[] = [{ key: 'common', speed: b.speed }]
-  const edge = toBeatAll(b.spread, props.trickRoom)
-  if (edge !== b.speed) list.push({ key: 'all', speed: edge })
-  const best: NatureEffect = props.trickRoom ? 'down' : 'up'
-  const [min, max] = sides.value[0]!.range
-  const lo = Math.min(min, ...list.map((x) => x.speed))
-  const hi = Math.max(max, ...list.map((x) => x.speed))
-  const pad = Math.max(2, (hi - lo) * 0.02)
-  const from = lo - pad
-  const span = hi + pad - from
-  const pos = (v: number) => ((v - from) / span) * 100
-  const seg = (x: number, y: number) => ({
-    left: `${pos(Math.min(x, y))}%`,
-    width: `${Math.abs(pos(y) - pos(x))}%`,
-  })
-  return list.map(({ key, speed }) => {
-    const plan = moveFirstPlan(a.id, a.build, speed, props.trickRoom)
+  const readA = hovered.value.a ?? pinned.value.a
+  const readB = hovered.value.b ?? pinned.value.b
+  type Want = { who: Side; speed: number; what: 'common' | 'fastest' | 'slowest' | 'read' | null }
+  let wants: Want[] = []
+  if (readA !== undefined || readB !== undefined) {
+    if (readB !== undefined) wants.push({ who: 'a', speed: readB, what: 'read' })
+    if (readA !== undefined) wants.push({ who: 'b', speed: readA, what: 'read' })
+  } else if (b.sets) {
+    wants = [{ who: 'a', speed: b.speed, what: 'common' }]
+    const edge = toBeatAll(b.spread, props.trickRoom)
+    if (edge !== b.speed) wants.push({ who: 'a', speed: edge, what: props.trickRoom ? 'slowest' : 'fastest' })
+  } else wants = [{ who: 'a', speed: b.speed, what: null }]
+  return wants.map((w) => {
+    const m = monOf(w.who)
+    const plan = moveFirstPlan(m.id, buildOf(m), w.speed, props.trickRoom)
     const c = plan.current
     const way = works(c.result)
       ? { effect: c.effect, text: pointsText(c.result), note: c.spare ? t('speed.spare', { n: c.spare }) : null }
       : plan.other
         ? { effect: plan.other.effect, text: pointsText(plan.other.result), note: null }
         : null
-    // The most it can reach: at its own nature, or at the one that would.
-    const effect = plan.other && !works(c.result) ? best : c.effect
-    const reach = buildSpeed(a.id, { ...a.build, effect, points: props.trickRoom ? 0 : MAX_POINTS })
     return {
-      key,
-      speed,
-      head: t(tr(key), { other: b.name, speed }),
+      key: `${w.who}${w.what}${w.speed}`,
+      who: w.who,
+      /** The Pokémon to outspeed, whose sprite and color the stub has. */
+      target: otherOf(w.who),
+      id: monOf(otherOf(w.who)).id,
+      speed: w.speed,
+      what: w.what && w.what !== 'read' ? t(`compare.chips.${w.what}`) : null,
       way,
-      gap: way ? null : t(props.trickRoom ? 'speed.over' : 'speed.short', { n: c.off }),
+      short: way ? null : t(props.trickRoom ? 'speed.over' : 'speed.short', { n: c.off }),
       mods: way ? null : plan.mods,
-      gauge: {
-        range: seg(min, max),
-        now: seg(min, a.speed),
-        reach: seg(a.speed, reach),
-        gap: way ? null : seg(reach, speed),
-        target: `${pos(speed)}%`,
-      },
+      effect: buildOf(m).effect,
     }
   })
 })
-/** The modifiers that would do it, once for the targets out of reach: a row per modifier, a column per target. */
+/** The modifiers that would do it, once for the chips out of reach: a row per modifier, a column per chip. */
 const modRows = computed(() => {
-  const cols = targets.value.filter((g) => g.mods?.length)
+  const cols = chips.value.filter((g) => g.mods?.length)
   const labels = [...new Set(cols.flatMap((g) => g.mods!.map((m) => m.label)))]
   return {
     cols,
@@ -277,12 +275,23 @@ const oppRow = computed(() => {
     more: Math.max(0, builds.length - OPP_BUILDS),
   }
 })
-// A tile hovered lights its Speed on the map, tapped pins it there (again lets it go).
+// A chip hovered lights the Speed it's against on the map (on the other's half), tapped pins it there (again lets it
+// go). Lit once the pointer has rested on it a moment, and let go a moment after it leaves unless it's on another chip
+// by then: crossing chips, or sliding from one to the next, doesn't flicker the map and the footnote.
 const lit = ref<Partial<Record<Side, number>>>({})
-const tileLit = (speed: number | null) => (lit.value = speed === null ? {} : { b: speed })
-const tilePin = (speed: number) => set('pinned', 'b', pinned.value.b === speed ? null : speed)
+const LIT_DELAY = 140
+let litTimer: ReturnType<typeof setTimeout> | undefined
+const chipLit = (who: Side, speed: number | null) => {
+  clearTimeout(litTimer)
+  litTimer = setTimeout(() => (lit.value = speed === null ? {} : { [otherOf(who)]: speed }), LIT_DELAY)
+}
+onBeforeUnmount(() => clearTimeout(litTimer))
+const chipPin = (who: Side, speed: number) => {
+  const s = otherOf(who)
+  set('pinned', s, pinned.value[s] === speed ? null : speed)
+}
 /** A line's message, its Trick Room wording when there is one. */
-type ReadKey = 'now' | 'nowSets' | 'nowBoth' | 'atMeta' | 'atFirst' | 'atTie' | 'atAfter' | 'common' | 'all'
+type ReadKey = 'now' | 'nowSets' | 'nowBoth' | 'atMeta' | 'atFirst' | 'atTie' | 'atAfter'
 const TR_LESS = new Set<ReadKey>(['atTie'])
 const tr = (key: ReadKey) =>
   (props.trickRoom && !TR_LESS.has(key) ? `compare.read.${key}Tr` : `compare.read.${key}`) as MessageKey
@@ -387,7 +396,7 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
         </span>
       </div>
       <!-- The opponent at its sets, a footnote under its segment of the badge, saying what it stands for: its builds
-           at the Speed read on its half (or lit by a target tile), else at its most common, each with its share; one
+           at the Speed read on its half (or lit by a chip), else at its most common, each with its share; one
            muted line, always there, so reading a Speed moves nothing. -->
       <p v-if="oppRow" class="footnote" :style="{ paddingLeft: `${footIndent}px` }">
         <span>{{ oppRow.head }}</span
@@ -398,43 +407,42 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
           ><span class="foot-sep">·</span>{{ t('compare.opp.more', { n: oppRow.more }) }}</template
         >
       </p>
-      <!-- Under the headline's text, lined up with it: what it takes to outspeed the opponent's common Speed and its
-           fastest, a tile each, linked with the map; then what would do it. -->
+      <!-- What it takes to outspeed, as ticket chips: a stub saying whose it is and the Speed to beat, a perforated
+           edge, then the answer. Linked with the map: a chip hovered lights its Speed there, tapped pins it. -->
       <div class="read-body">
-        <div v-if="targets.length" class="tiles">
+        <div class="tickets">
+          <span class="tickets-lead muted">{{ t('compare.chips.lead') }}</span>
           <button
-            v-for="g in targets"
+            v-for="g in chips"
             :key="g.key"
             type="button"
-            class="tile"
-            :class="{ pinned: pinned.b === g.speed }"
-            :aria-pressed="pinned.b === g.speed"
-            @mouseenter="tileLit(g.speed)"
-            @mouseleave="tileLit(null)"
-            @focus="tileLit(g.speed)"
-            @blur="tileLit(null)"
-            @click="tilePin(g.speed)"
+            class="ticket"
+            :class="[g.target, { out: !g.way, pinned: pinned[g.target] === g.speed }]"
+            :aria-label="`${monOf(g.who).name}: ${t('compare.chips.lead')} ${monOf(g.target).name} ${g.speed}${g.what ? ` (${g.what})` : ''}: ${
+              g.way ? `${g.way.text}` : `${t('compare.read.outOfReach')}, ${g.short}`
+            }`"
+            @mouseenter="chipLit(g.who, g.speed)"
+            @mouseleave="chipLit(g.who, null)"
+            @focus="chipLit(g.who, g.speed)"
+            @blur="chipLit(g.who, null)"
+            @click="chipPin(g.who, g.speed)"
           >
-            <span class="tile-head">{{ g.head }}</span>
-            <span class="tile-answer">
-              <template v-if="g.way"
+            <span class="t-stub" aria-hidden="true"
+              ><PokemonIcon :id="g.id" class="t-icon" /><span class="t-target"
+                ><b>{{ g.speed }}</b
+                ><span v-if="g.what" class="t-what">{{ g.what }}</span></span
+              ></span
+            ><span class="t-answer" aria-hidden="true"
+              ><template v-if="g.way"
                 ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
-                ><span v-if="g.way.note" class="muted small">{{ g.way.note }}</span></template
-              >
-              <template v-else
-                ><b>{{ t('compare.read.outOfReach') }}</b
-                ><span class="muted small">{{ g.gap }}</span></template
-              >
-            </span>
-            <span class="gauge" aria-hidden="true">
-              <span class="g-range" :style="g.gauge.range" />
-              <span class="g-now" :style="g.gauge.now" />
-              <span class="g-reach" :style="g.gauge.reach" />
-              <span v-if="g.gauge.gap" class="g-gap" :style="g.gauge.gap" />
-              <span class="g-target" :style="{ left: g.gauge.target }" />
-            </span>
+                ><span v-if="g.way.note" class="t-note">{{ g.way.note }}</span></template
+              ><template v-else
+                ><span class="t-x">✕</span><span class="t-note">{{ g.short }}</span></template
+              ></span
+            >
           </button>
         </div>
+        <p class="tickets-hint">{{ t('compare.chips.hint') }}</p>
         <!-- What would do it, once for both: folded, a row per modifier, a column per target out of reach. -->
         <details v-if="modRows.rows.length" class="would">
           <summary class="muted">
@@ -625,81 +633,96 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
 .sizer {
   visibility: hidden;
 }
-/* The targets side by side (stacked where narrow): quiet boxes (no hard shadow; they change nothing on the page), each
-   a button lighting its Speed on the map. */
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 10px;
-}
-.tile {
+/* The tickets: "To outspeed" then a chip each, on one row where they fit. */
+.tickets {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 10px 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.tickets-lead {
+  font-size: 0.875em;
+}
+/* A ticket: a stub (whose, in its side's color on its edge, and the Speed to beat), a perforated edge, the answer;
+   quiet (a soft fill, no hard shadow: it changes nothing on the page). */
+.ticket {
+  --side: var(--accent);
+  display: inline-flex;
+  align-items: stretch;
+  padding: 0;
   font: inherit;
   color: var(--text);
   text-align: left;
-  background: none;
-  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border: none;
+  border-left: 3px solid var(--side);
   cursor: pointer;
-}
-.tile:hover {
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-}
-.tile:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-/* Pinned on the map: outlined in ink, inside its border so nothing moves. */
-.tile.pinned {
-  border-color: var(--ink);
-  box-shadow: inset 0 0 0 1px var(--ink);
-}
-.tile-head {
-  font-size: 0.8125em;
-  color: var(--muted);
-}
-.tile-answer {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  font-size: 1.0625em;
   font-variant-numeric: tabular-nums;
 }
-/* Its gauge, both tiles on one scale: your Pokémon's range a faint track (as its rail on the map), its Speed now
-   solid, what its nature reaches striped in its color, the gap out of reach striped in the opponent's, the target a
-   tick across in the text's color. */
-.gauge {
-  position: relative;
-  display: block;
-  height: 8px;
-  margin: 3px 0;
+.ticket.b {
+  --side: var(--opponent);
 }
-.gauge > span {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+.ticket:hover {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
 }
-.g-range {
-  background: color-mix(in srgb, var(--text) 12%, transparent);
+.ticket:focus-visible {
+  outline: 2px solid var(--side);
+  outline-offset: 1px;
 }
-.g-now {
-  background: var(--accent);
+/* Pinned on the map: outlined in ink. */
+.ticket.pinned {
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
-.g-reach {
-  background: repeating-linear-gradient(-45deg, var(--accent) 0 2px, transparent 2px 5px);
+.t-stub {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 10px 2px 2px;
+  border-right: 2px dashed color-mix(in srgb, var(--text) 25%, transparent);
 }
-.g-gap {
-  background: repeating-linear-gradient(-45deg, var(--opponent) 0 2px, transparent 2px 5px);
+.t-icon {
+  margin: -4px -2px;
 }
-.gauge > .g-target {
-  top: -4px;
-  bottom: -4px;
-  width: 2px;
-  translate: -50% 0;
-  background: var(--text);
+.t-target {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.t-target b {
+  font-size: 1.0625em;
+}
+.t-what {
+  font-size: 0.6875em;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.t-answer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px 4px 10px;
+  font-size: 0.9375em;
+  white-space: nowrap;
+}
+.t-note {
+  margin-left: 2px;
+  font-size: 0.875em;
+  color: var(--muted);
+}
+/* Out of reach: a cross in the bad's color, how far muted; the stub as it is. */
+.t-x {
+  font-weight: bold;
+  color: var(--bad);
+}
+.ticket.out .t-answer {
+  color: var(--muted);
+}
+/* How to read other Speeds: small and faint, under them, a help text rather than something to read. */
+.tickets-hint {
+  margin: -6px 0 0;
+  font-size: 0.75em;
+  color: color-mix(in srgb, var(--muted) 70%, transparent);
 }
 /* What would do it: folded, then a quiet table, its results colored as text, not filled. */
 .would summary {
