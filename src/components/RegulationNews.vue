@@ -2,6 +2,7 @@
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { X } from '@lucide/vue'
 import { available, type ItemId, type MoveId, type PokemonId, type Ref } from '@/data/dex'
+import { releaseAnchor } from '@/data/changelog'
 import { REGULATION } from '@/data/format'
 import { loadMeta, newsPhaseOf, percent, selectedSnapshot, type MetaData } from '@/data/meta'
 import { ITEMS } from '@/data/items'
@@ -234,6 +235,15 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
             </div>
           </div>
         </div>
+        <!-- The way to the regulation's entry in the changelog: all of it, and what changed for what stayed. -->
+        <div class="foot">
+          <RouterLink
+            :to="{ name: 'changelog', hash: `#${releaseAnchor(news?.regulation ?? REGULATION)}` }"
+            class="to-changelog"
+            @click="open = false"
+            >{{ t('news.changelog') }} ›</RouterLink
+          >
+        </div>
       </div>
     </ModalDialog>
   </template>
@@ -337,6 +347,17 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
 }
 .tab.on .count {
   background: var(--accent);
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.to-changelog {
+  font-size: 0.9em;
+  font-weight: bold;
 }
 .body {
   min-height: 0;

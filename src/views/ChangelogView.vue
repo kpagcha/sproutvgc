@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
-import { loadChangelog, type ChangelogCategory, type Changes, type Release } from '@/data/changelog'
+import { computed, nextTick, shallowRef } from 'vue'
+import { loadChangelog, releaseAnchor, type ChangelogCategory, type Changes, type Release } from '@/data/changelog'
+import { useRoute } from 'vue-router'
 import { available, type ItemId, type Kind, type MoveId, type PokemonId, type Ref } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON, STATS } from '@/data/pokemon'
@@ -21,7 +22,22 @@ import TypeIcon from '@/components/TypeIcon'
 // dex has it, else its name alone, kept with the release.
 
 const releases = shallowRef<Release[] | null>(null)
-void loadChangelog().then((r) => (releases.value = r))
+// A regulation's entry led to (`#m-d`, the "New in M-D" dialog's way here): scrolled to once drawn, as it isn't there
+// yet when the router would.
+const route = useRoute()
+void loadChangelog().then(async (r) => {
+  releases.value = r
+  await nextTick()
+  const hash = route.hash
+  if (hash) document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView()
+})
+const dateOf = (iso: string) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale.value, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  })
 
 const KIND: Record<ChangelogCategory, Kind> = { pokemon: 'pokemon', moves: 'move', abilities: 'ability', items: 'item' }
 const CATEGORIES: readonly ChangelogCategory[] = ['pokemon', 'items', 'moves', 'abilities']
@@ -197,8 +213,14 @@ const shown = computed(() => (releases.value ?? []).map((r) => ({ r, ...view(r) 
     <h1>{{ t('title.changelog') }}</h1>
   </div>
 
-  <article v-for="{ r, added, changed, removed } in shown" :key="r.regulation" class="panel release">
+  <article
+    v-for="{ r, added, changed, removed } in shown"
+    :id="releaseAnchor(r.regulation)"
+    :key="r.regulation"
+    class="panel release"
+  >
     <h2 class="release-title">{{ t('changelog.release', { reg: r.regulation }) }}</h2>
+    <time class="muted date" :datetime="r.date">{{ dateOf(r.date) }}</time>
 
     <template v-if="added.length">
       <h3 class="list-title added">{{ t('changelog.added') }}</h3>
@@ -275,6 +297,17 @@ const shown = computed(() => (releases.value ?? []).map((r) => ({ r, ...view(r) 
 </template>
 
 <style scoped>
+/* A regulation's entry, led to by its anchor: a little room over it. */
+.release {
+  scroll-margin-top: 12px;
+}
+.release-title {
+  margin-bottom: 0;
+}
+.date {
+  display: block;
+  margin-top: 2px;
+}
 /* Added, Changed and Removed: a small heading over its list, Added in the good news' color, Removed in the bad. */
 .list-title {
   margin: 16px 0 6px;

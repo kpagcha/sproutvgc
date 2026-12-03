@@ -1749,6 +1749,7 @@ export const messages = {
   'news.kind.ability': 'Abilities',
   'news.kind.item': 'Items',
   'news.noneNew': 'Nothing new.',
+  'news.changelog': 'Changelog',
   'news.gone': 'Gone since {before}',
   'news.unused': 'Not used',
   'news.tag': 'New',

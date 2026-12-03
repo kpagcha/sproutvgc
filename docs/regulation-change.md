@@ -12,6 +12,8 @@ Champions mod since the pin; close it once done here.
 - [ ] Stops on "no VGC format for Regulation X": Showdown hasn't added it yet. Wait, or repin later.
 - [ ] Stops on "No Mega limit for Regulation X": add the most Megas a team takes to `scripts/teamRules.ts` (the
       format's other team rules, Species and Item Clause, come from Showdown on their own).
+- [ ] Stops on "No start date for Regulation X": add the day it started, as announced, to `scripts/regulationDates.ts`
+      (the changelog's date for it).
 - [ ] Stops on "Names missing": add them to `scripts/overrides.ts` (official names; Bulbapedia only to check).
 - [ ] Warns "sources agree with overrides": delete those overrides.
 - [ ] Read every other warning; each one is a task below.

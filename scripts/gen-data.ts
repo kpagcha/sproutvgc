@@ -31,6 +31,7 @@ import { ConditionScan } from './conditions.ts'
 import { itemCategorizer } from './itemCategories.ts'
 import { signatureMoves } from './signatures.ts'
 import { MEGAS } from './teamRules.ts'
+import { STARTS } from './regulationDates.ts'
 import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
 import {
@@ -359,8 +360,8 @@ interface News {
 interface Changelog {
   regulation: string
   previous: string
-  /** Since when it's been the current one (its archive's), which orders the changelog. */
-  since: string
+  /** When it started (`regulationDates.ts`), which orders the changelog. */
+  date: string
   new: Record<string, string[]>
   gone: Record<string, string[]>
   changed?: Changes
@@ -958,6 +959,7 @@ async function main() {
   // Item Clause allows, none without it) and the regulation's we keep by hand (`teamRules.ts`).
   const megas = MEGAS[reg]
   if (megas === undefined) throw new Error(`No Mega limit for Regulation ${reg}: add it to scripts/teamRules.ts`)
+  if (!STARTS[reg]) throw new Error(`No start date for Regulation ${reg}: add it to scripts/regulationDates.ts`)
   await writeJson('rules.json', {
     teamSize: rules.maxTeamSize,
     moves: rules.maxMoveCount,
@@ -1027,7 +1029,7 @@ async function main() {
     const changelog: Changelog = {
       regulation: reg,
       previous: lastReg.regulation,
-      since: archives[reg]?.since ?? new Date().toISOString().slice(0, 10),
+      date: STARTS[reg]!,
       new: news.new,
       gone: news.gone,
       ...(changed && anyChanges(changed) && { changed }),

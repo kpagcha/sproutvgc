@@ -26,8 +26,8 @@ export type ChangelogCategory = 'pokemon' | 'moves' | 'abilities' | 'items'
 export interface Release {
   regulation: string
   previous: string
-  /** Since when it's been the current one, which orders them. */
-  since: string
+  /** When it started (ISO), which orders them. */
+  date: string
   new: Partial<Record<ChangelogCategory, string[]>>
   gone: Partial<Record<ChangelogCategory, string[]>>
   changed?: Changes
@@ -40,5 +40,8 @@ const FILES = import.meta.glob<Release>('./generated/changelog/*.json', { import
 /** Every regulation's entry, the latest first. */
 export async function loadChangelog(): Promise<Release[]> {
   const all = await Promise.all(Object.values(FILES).map((load) => load()))
-  return all.sort((a, b) => b.since.localeCompare(a.since))
+  return all.sort((a, b) => b.date.localeCompare(a.date))
 }
+
+/** A regulation's entry's anchor on the changelog page: `m-d`. */
+export const releaseAnchor = (regulation: string) => regulation.toLowerCase()
