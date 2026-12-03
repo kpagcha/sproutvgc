@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { useElementSize } from '@vueuse/core'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots, type MessageKey } from '@/i18n'
@@ -17,7 +16,7 @@ import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
 
 // Two of the comparison's Pokémon head on, the speed solver's map read forwards (`SpeedMap`'s `whose`): yours above the
 // axis and the other below, each at one build a diamond with a line through the chart, at its sets its Speeds rising
-// from its rail as tall as they're common (its most common named with their share), every mark in the color of
+// from its rail as tall as they're common (its most common named, their Speed alone), every mark in the color of
 // whoever moves first at it; none of the solver's dial lines under it. Either at its sets, a photo finish on the map (a
 // chequered line at your Pokémon's Speed, its share stamped over it, `finish`). Under it who moves first, a badge (a
 // share, or one Speed against one a word), and what it takes to outspeed as tickets, a row per side: your Pokémon's,
@@ -111,7 +110,7 @@ const sides = computed<MapSide[]>(() =>
             .filter((p) => p.share >= MARK_MIN)
             .sort((x, y) => y.share - x.share)
             .slice(0, MARKS)
-            .map((p) => ({ speed: p.speed, text: `${p.speed} · ${percent(p.share)}` }))
+            .map((p) => ({ speed: p.speed, text: `${p.speed}` }))
         : [],
     }
   }),
@@ -145,19 +144,7 @@ const now = computed(() => odds(props.a.spread, props.b.spread, props.trickRoom)
 const probe = computed(() => {
   const v = hovered.value.a ?? pinned.value.a
   if (v === undefined) return null
-  const cands = sides.value[0]!.candidates.filter((c) => c.speed === v)
-  // Every nature effect reaching it, your Pokémon's own first, each with its points there (a stretch where several
-  // give it, a nature's rounding).
-  const own = props.a.build.effect
-  const effects = [own, ...NATURE_EFFECTS.filter((e) => e !== own)]
-  const builds = effects.flatMap((effect) => {
-    const pts = cands.filter((c) => c.effect === effect).map((c) => c.points)
-    if (!pts.length) return []
-    const lo = Math.min(...pts)
-    const hi = Math.max(...pts)
-    return [{ effect, points: lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi }) }]
-  })
-  return { speed: v, odds: share(v), builds }
+  return { speed: v, odds: share(v) }
 })
 /** A side's build to work from: at one build its own; at its sets its most run one, with its modifiers. */
 function buildOf(m: VersusMon): SpeedBuild {
@@ -268,44 +255,58 @@ const finish = computed(() => {
     : t('compare.map.stamp', { speed, pct: percent(shown.value.first) })
   return { s: 'a' as const, speed, text }
 })
-/** Under the bar: the points giving a Speed read, else your Pokémon's build (none at its sets, many builds). */
-const legendBuilds = computed(() => {
-  const p = probe.value
-  if (p) return p.builds
-  if (props.a.sets) return []
-  return [{ effect: props.a.build.effect, points: t('speed.points', { n: props.a.build.points }) }]
-})
-/** The most builds named on the opponent's row; past them, how many more. */
-const OPP_BUILDS = 3
+/** The most builds named on a side's row; past them, how many more. */
+const ROW_BUILDS = 3
 /**
- * The opponent at its sets, its row under the map: the builds its sets run at the Speed read on its half (hovered,
- * pinned, or lit by a target tile), else at its most common Speed, the most run first, each with its share of all its
- * builds; a Speed none run said so.
+ * Each side's builds, a row each under the badge, the same way for both: the Speed read on its half (hovered, pinned,
+ * or lit by a ticket), else its own (at its sets its most common), then a chip per build giving it. At its sets, the
+ * builds its sets run there, the most run first, each with its share of its sets (a Speed none run said so); at one
+ * build, its build, or at a Speed read every nature effect reaching it, its own first, with the points there.
  */
-const oppRow = computed(() => {
-  const b = props.b
-  if (!b.sets) return null
-  const read = hovered.value.b ?? pinned.value.b ?? lit.value.b
-  const speed = read ?? b.speed
-  const point = b.spread.find((p) => p.speed === speed)
-  const builds = [...(point?.builds ?? [])].sort((x, y) => y.share - x.share)
-  const head = !point
-    ? t('compare.opp.none', { speed })
-    : read === undefined
-      ? t('compare.opp.common', { speed })
-      : t('compare.opp.at', { speed })
-  return {
-    head,
-    builds: builds.slice(0, OPP_BUILDS).map((x) => ({
-      effect: x.effect,
-      points: t('speed.points', { n: x.points }),
-    })),
-    more: Math.max(0, builds.length - OPP_BUILDS),
+function buildRow(who: Side) {
+  const m = monOf(who)
+  const read = hovered.value[who] ?? pinned.value[who] ?? lit.value[who]
+  const speed = read ?? m.speed
+  if (m.sets) {
+    const point = m.spread.find((p) => p.speed === speed)
+    const builds = [...(point?.builds ?? [])].sort((x, y) => y.share - x.share)
+    const head = !point
+      ? t('compare.opp.none', { speed })
+      : read === undefined
+        ? t('compare.opp.common', { speed })
+        : t('compare.opp.at', { speed })
+    return {
+      who,
+      head,
+      builds: builds.slice(0, ROW_BUILDS).map((x) => ({
+        effect: x.effect,
+        points: t('speed.points', { n: x.points }),
+        share: percent(x.share),
+      })),
+      more: Math.max(0, builds.length - ROW_BUILDS),
+    }
   }
-})
+  const own = m.build.effect
+  const builds =
+    read === undefined || read === m.speed
+      ? [{ effect: own, points: t('speed.points', { n: m.build.points }), share: null }]
+      : [own, ...NATURE_EFFECTS.filter((e) => e !== own)].flatMap((effect) => {
+          const pts = sides.value
+            .find((x) => x.s === who)!
+            .candidates.filter((c) => c.effect === effect && c.speed === read)
+            .map((c) => c.points)
+          if (!pts.length) return []
+          const lo = Math.min(...pts)
+          const hi = Math.max(...pts)
+          const points = lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi })
+          return [{ effect, points, share: null }]
+        })
+  return { who, head: t('compare.opp.at', { speed }), builds, more: 0 }
+}
+const buildRows = computed(() => [buildRow('a'), buildRow('b')])
 // A chip hovered lights the Speed it's against on the map (on the other's half), tapped pins it there (again lets it
 // go). Lit once the pointer has rested on it a moment, and let go a moment after it leaves unless it's on another chip
-// by then: crossing chips, or sliding from one to the next, doesn't flicker the map and the footnote.
+// by then: crossing chips, or sliding from one to the next, doesn't flicker the map and the build rows.
 const lit = ref<Partial<Record<Side, number>>>({})
 const LIT_DELAY = 140
 let litTimer: ReturnType<typeof setTimeout> | undefined
@@ -358,11 +359,6 @@ const headlineSaid = computed(() => {
     .map((w) => w.text)
     .join('')
 })
-// The footnote starts under the badge's opponent segment, its hook under the segment's notch: past your Pokémon's
-// segment whole (its padding counted, the arrow's room in it), less the overlap they're joined by, plus the notch.
-const youSeg = useTemplateRef<HTMLElement>('youSeg')
-const { width: youWidth } = useElementSize(youSeg, undefined, { box: 'border-box' })
-const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
 </script>
 
 <template>
@@ -386,20 +382,18 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
         <p>{{ t('compare.read.hint') }}</p>
       </template>
     </SpeedMap>
-    <!-- Your Pokémon's reading: the badge, then, the opponent at its sets, what its segment stands for; then what it
-         takes to outspeed the opponent's common Speed and its fastest, and what would. -->
+    <!-- The reading: the badge and each side's builds; then what each takes to outspeed the other, and what would. -->
     <div class="read">
-      <!-- Who moves first: the badge and, the opponent at its sets, its footnote; a part headed in small capitals. -->
+      <!-- Who moves first: the badge and each side's builds; a part headed in small capitals. -->
       <section class="part">
         <h3 class="part-label">{{ t('compare.part.first') }}</h3>
         <!-- The headline as a badge, a race bib: your Pokémon's sprite, with its Speed at one build (the one read, else
            its own), in its color, pointing at the opponent's sprite (its Speed at one build) in its color, then the
-           share of first moves stamped in a box (both at one build, who moves first, in a word). Then your Pokémon's
-           build, a chip per nature effect reaching a Speed read, on the same row. Each number over unseen sizers, so
-           reading a Speed moves nothing; read out as the sentence it stands for. -->
+           share of first moves stamped in a box (one Speed against one, who moves first, in a word). Each number over
+           unseen sizers, so reading a Speed moves nothing; read out as the sentence it stands for. -->
         <div class="headline" role="status" :aria-label="headlineSaid">
           <span class="badge" aria-hidden="true">
-            <span ref="youSeg" class="b-seg b-you"
+            <span class="b-seg b-you"
               ><PokemonIcon :id="a.id" class="b-icon" /><span v-if="badgeYou !== null" class="stack b-num"
                 ><span>{{ badgeYou }}</span
                 ><span class="sizer">888</span></span
@@ -423,24 +417,19 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
               ></span
             >
           </span>
-          <span v-if="legendBuilds.length" class="build-chips">
-            <span v-for="x in legendBuilds" :key="x.effect" class="build-chip"
-              ><EffectTag :effect="x.effect" />{{ x.points }}</span
-            >
-          </span>
         </div>
-        <!-- The opponent at its sets, a footnote under its segment of the badge, saying what it stands for: its builds
-           at the Speed read on its half (or lit by a chip), else at its most common, each with its share; one
-           muted line, always there, so reading a Speed moves nothing. -->
-        <p v-if="oppRow" class="footnote" :style="{ paddingLeft: `${footIndent}px` }">
-          <span>{{ oppRow.head }}</span
-          ><template v-for="(x, i) in oppRow.builds" :key="i"
-            ><span class="foot-sep">·</span
-            ><span class="foot-build"><EffectTag :effect="x.effect" />{{ x.points }}</span></template
-          ><template v-if="oppRow.more"
-            ><span class="foot-sep">·</span>{{ t('compare.opp.more', { n: oppRow.more }) }}</template
-          >
-        </p>
+        <!-- Each side's builds, a row each, the same way: its icon, the Speed (read on its half, else its own), then a
+           quiet chip per build giving it, at its sets with its share of them. One line each, always there, what
+           doesn't fit cut off, so reading a Speed moves nothing. -->
+        <div class="build-rows">
+          <p v-for="r in buildRows" :key="r.who" class="build-row" :class="r.who">
+            <PokemonIcon :id="monOf(r.who).id" class="row-icon" /><span class="row-head">{{ r.head }}</span
+            ><span v-for="(x, i) in r.builds" :key="i" class="build-chip"
+              ><EffectTag :effect="x.effect" />{{ x.points
+              }}<span v-if="x.share" class="chip-share">{{ x.share }}</span></span
+            ><span v-if="r.more" class="row-more">{{ t('compare.opp.more', { n: r.more }) }}</span>
+          </p>
+        </div>
       </section>
       <!-- What it takes to outspeed, as ticket chips: a stub of the Pokémon to outspeed at the Speed to beat, a
            perforated edge, then the answer. Linked with the map: a chip hovered lights its Speed there, tapped pins
@@ -623,32 +612,47 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
   font-size: 0.8125em;
   color: var(--muted);
 }
-/* The opponent's footnote, under its segment of the badge: small and muted, a hook from the segment down to it; one
-   line, what doesn't fit cut off rather than wrapping, so nothing moves. */
-.footnote {
-  position: relative;
-  margin: -8px 0 0;
+/* Each side's builds, a row each under the badge: its icon on an edge of its side's color, the Speed muted, then its
+   chips; one line, what doesn't fit cut off rather than wrapping, so nothing moves. */
+.build-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: -4px;
+}
+.build-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding-left: 6px;
   overflow: hidden;
-  font-size: 0.8125em;
+  font-size: 0.875em;
   white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--muted);
+  border-left: 3px solid var(--accent);
   font-variant-numeric: tabular-nums;
 }
-.footnote::before {
-  content: '└';
-  margin-right: 6px;
-  color: color-mix(in srgb, var(--opponent) 70%, var(--panel));
+.build-row.b {
+  border-left-color: var(--opponent);
+}
+.row-icon {
+  flex: none;
+  margin: -6px -2px;
+}
+.row-head {
+  color: var(--muted);
 }
 .foot-sep {
   margin: 0 6px;
   opacity: 0.6;
 }
-.foot-build {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--text);
+.row-more {
+  font-size: 0.875em;
+  color: var(--muted);
+}
+.chip-share {
+  margin-left: 2px;
+  color: var(--muted);
 }
 /* What it takes to outspeed: its lines no wider than reads well. */
 .read-body > * {
@@ -661,19 +665,13 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
 .stack > * {
   grid-area: 1 / 1;
 }
-/* Its build, or each nature effect reaching a Speed read, its own first: quiet chips on one row. */
-.build-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 /* A quiet chip, plain on a soft background, as the map's chips. */
 .build-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 1px 8px;
-  font-size: 0.875em;
+  flex: none;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   background: color-mix(in srgb, var(--text) 7%, transparent);
