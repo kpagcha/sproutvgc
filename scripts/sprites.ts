@@ -1,6 +1,7 @@
 // The sprites `gen-data.ts` takes from Pokémon Showdown's server, trimmed to what the regulation has: its icon sheets
 // (every Pokémon and every item, one sheet each) cut down to the regulation's entries, and its gen5 sprite of each
-// legal Pokémon. Showdown's sprites aren't versioned, so a fetch is cached under the date it was made (`sprites` in
+// legal Pokémon (Smogon's dex's xy sprite, centered as gen5's are, for one Showdown hasn't drawn in gen5 yet: some
+// new Megas). Showdown's sprites aren't versioned, so a fetch is cached under the date it was made (`sprites` in
 // `sources.json`): reruns read the cache, and `--update` fetches them again.
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -8,6 +9,10 @@ import { dirname, join } from 'node:path'
 import sharp from 'sharp'
 
 const SPRITES = 'https://play.pokemonshowdown.com/sprites'
+/** Smogon's dex's sprites: its xy ones (`xy/raichu-mega-x.gif`), stills, drawn for every Mega. */
+export const SMOGON_SPRITES = 'https://www.smogon.com/dex/media/sprites'
+/** Showdown's gen5 sprites' size, which a sprite from elsewhere is centered in. */
+const GEN5_SIZE = 96
 
 /** A cell of a sprite sheet: its size, and how many cells a row has. */
 interface Sheet {
@@ -23,13 +28,15 @@ export const ITEM_ICONS: Sheet = { file: 'itemicons-sheet.png', width: 24, heigh
 /** Ours: rows as long as Showdown's, so the trimmed sheets keep its proportions. */
 const OUT_COLUMNS = 16
 
-/** Fetches Showdown's sprites, through a cache keyed by the date of the fetch. */
+/** Fetches Showdown's sprites (or another server's, from `base`), through a cache keyed by the date of the fetch. */
 export class SpriteSource {
   private cache: string
   private get: (url: string) => Promise<Buffer | null>
-  constructor(cache: string, get: (url: string) => Promise<Buffer | null>) {
+  private base: string
+  constructor(cache: string, get: (url: string) => Promise<Buffer | null>, base = SPRITES) {
     this.cache = cache
     this.get = get
+    this.base = base
   }
 
   /** A sprite (`gen5/garchomp.png`), or null if Showdown has none. */
@@ -38,7 +45,7 @@ export class SpriteSource {
     const missing = `${cached}.missing`
     if (existsSync(cached)) return readFileSync(cached)
     if (existsSync(missing)) return null
-    const body = await this.get(`${SPRITES}/${path}`)
+    const body = await this.get(`${this.base}/${path}`)
     mkdirSync(dirname(cached), { recursive: true })
     if (body) writeFileSync(cached, body)
     else writeFileSync(missing, '')
@@ -52,6 +59,35 @@ export class SpriteSource {
     const { data, info } = await sharp(body).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
     return { data, width: info.width, height: info.height }
   }
+}
+
+/** Smogon's dex's name for a Pokémon's sprites, from its name: `Raichu-Mega-X` is `raichu-mega-x`. */
+export const smogonSlug = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+
+/** A sprite from elsewhere as a gen5 one: a PNG of gen5's size, centered in it (shrunk to fit if bigger). */
+export async function asGen5(body: Buffer): Promise<Buffer> {
+  const img = await sharp(body)
+    .ensureAlpha()
+    .resize(GEN5_SIZE, GEN5_SIZE, { fit: 'inside', withoutEnlargement: true, kernel: 'nearest' })
+    .png()
+    .toBuffer({ resolveWithObject: true })
+  const { width, height } = img.info
+  const left = Math.floor((GEN5_SIZE - width) / 2)
+  const top = Math.floor((GEN5_SIZE - height) / 2)
+  return sharp(img.data)
+    .extend({
+      left,
+      right: GEN5_SIZE - width - left,
+      top,
+      bottom: GEN5_SIZE - height - top,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    })
+    .png({ compressionLevel: 9 })
+    .toBuffer()
 }
 
 /**

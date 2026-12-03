@@ -12,6 +12,8 @@ const OVERRIDES: Record<string, ItemCategory> = {
   leppaberry: 'utility',
   // The binding moves' code checks for it; no handlers of its own.
   bindingband: 'utility',
+  // Raises Speed when its holder is Intimidated: a stat boost after the fact, not a Speed handler.
+  adrenalineorb: 'speed',
 }
 
 /** The handlers that say what an item is for, by category, checked in this order after Mega Stones. */
@@ -36,6 +38,8 @@ const HANDLERS: [ItemCategory, string[]][] = [
     'defense',
     [
       'onSourceModifyDamage',
+      'onModifyDef',
+      'onModifySpD',
       'onDamage',
       'onResidual',
       'onTryHeal',

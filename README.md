@@ -13,6 +13,11 @@ Currently implemented:
 English only for now; translations will come once the rest is done. The i18n stays in place: add a language
 by creating `src/i18n/<code>.ts` (the compiler flags missing keys) and listing it in `src/i18n/index.ts`.
 
+## Keeping the data up to date
+
+Usage stats and tournaments update on their own. When Pokémon Showdown changes the game's data (a new regulation, or a
+change to the current one), GitHub opens an issue: follow [docs/maintenance.md](docs/maintenance.md).
+
 ## Scripts
 
 ```sh

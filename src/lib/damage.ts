@@ -391,9 +391,22 @@ export function hitChoices(move: MoveId): readonly number[] | null {
  * more per ally fainted, Rage Fist's per time hit (to 350), a doubling move's doubled, Spit Up's 100 per Stockpile
  * layer, and Beat Up, which Showdown gives no power of its own: a hit per party member able to fight (the four brought
  * but those fainted, unless said), each at 5 + that member's base Attack / 10, every one here counted as the user's
- * (the calc knows no other), so exact for its own hit alone. */
-function patchOf(f: Fighter, move: MoveId, opts: HitOptions): { basePower?: number; multihit?: number } | null {
+ * (the calc knows no other), so exact for its own hit alone. And those its other generations work out but its
+ * Champions mechanics don't: Crush Grip's power by the target's HP left (to 120), Dragon Energy's by the user's (to
+ * 150), as Showdown's `basePowerCallback`s have them, from the calc's Pokémon (`a`, `d`), whose HP is in points. */
+function patchOf(
+  f: Fighter,
+  move: MoveId,
+  opts: HitOptions,
+  a: Pokemon,
+  d: Pokemon,
+): { basePower?: number; multihit?: number } | null {
   const bp = MOVES[move]?.power ?? 0
+  if (move === 'crushgrip') {
+    const q = 100 * Math.floor((d.curHP() * 4096) / d.maxHP())
+    return { basePower: Math.floor(Math.floor((120 * q + 2048 - 1) / 4096) / 100) || 1 }
+  }
+  if (move === 'dragonenergy') return { basePower: Math.max(1, Math.floor((150 * a.curHP()) / a.maxHP())) }
   if (move === 'lastrespects') return { basePower: 50 + 50 * f.fainted }
   if (move === 'ragefist') return { basePower: Math.min(350, 50 + 50 * f.attacked) }
   if (move === 'spitup') return { basePower: 100 * (opts.stockpile ?? 1) }
@@ -457,7 +470,7 @@ export function hit(
   const d = opts.lean ? cachedPokemon(defender) : pokemonOf(defender)
   if (!a || !d) return null
   return {
-    ...hitOf(a, d, move, field, sideOf(attacker), sideOf(defender), opts, patchOf(attacker, move, opts)),
+    ...hitOf(a, d, move, field, sideOf(attacker), sideOf(defender), opts, patchOf(attacker, move, opts, a, d)),
     order,
     priority: priorityOf(attacker, move, field),
     spread: spreadIn(attacker, move, field),

@@ -53,15 +53,17 @@ export const speedStat = (base: number, points: number, effect: NatureEffect) =>
 
 /**
  * When an item's or ability's effect on Speed applies: always, in a weather or terrain (its condition's ID in the dex),
- * once the holder's item is gone (Unburden), or while it has a status condition (Quick Feet).
+ * once the holder's item is gone (Unburden), while it has a status condition (Quick Feet), or for its first five turns
+ * in (Slow Start).
  */
-export type SpeedWhen = 'always' | 'rain' | 'sun' | 'sandstorm' | 'snow' | 'electricterrain' | 'itemLost' | 'status'
+export type SpeedWhen =
+  'always' | 'rain' | 'sun' | 'sandstorm' | 'snow' | 'electricterrain' | 'itemLost' | 'status' | 'slowStart'
 
 /** An item's or ability's effect on Speed: what it multiplies it by, when, and the modifier that applies it. */
 export interface SpeedEffect {
   factor: number
   when: SpeedWhen
-  mod: 'scarf' | 'ironBall' | 'doubled' | 'quickFeet'
+  mod: 'scarf' | 'ironBall' | 'doubled' | 'quickFeet' | 'slowStart'
 }
 
 /**
@@ -81,6 +83,7 @@ export const SPEED_ABILITIES: Record<string, SpeedEffect> = {
   surgesurfer: { factor: 2, when: 'electricterrain', mod: 'doubled' },
   unburden: { factor: 2, when: 'itemLost', mod: 'doubled' },
   quickfeet: { factor: 1.5, when: 'status', mod: 'quickFeet' },
+  slowstart: { factor: 0.5, when: 'slowStart', mod: 'slowStart' },
 }
 
 /** What changes Speed in battle. */
@@ -96,6 +99,8 @@ export interface SpeedMods {
   doubled?: boolean
   /** Quick Feet at work: it raises Speed by half, and paralysis then doesn't halve it. */
   quickFeet?: boolean
+  /** Slow Start at work, its first five turns in: it halves Speed. */
+  slowStart?: boolean
 }
 
 /**
@@ -109,6 +114,7 @@ export function inBattle(speed: number, mods: SpeedMods): number {
   const factors = [
     mods.doubled && 2,
     mods.quickFeet && 1.5,
+    mods.slowStart && 0.5,
     mods.scarf && 1.5,
     mods.ironBall && 0.5,
     mods.tailwind && 2,

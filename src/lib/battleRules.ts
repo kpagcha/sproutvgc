@@ -30,6 +30,8 @@ export const POWER_HANDLED: readonly string[] = [
   'ficklebeam',
   'spitup',
   'beatup',
+  'crushgrip',
+  'dragonenergy',
 ]
 /** The moves whose power hangs on what the regulation doesn't have, so the calc's is theirs: Water Shuriken's on
  * Greninja-Ash. */

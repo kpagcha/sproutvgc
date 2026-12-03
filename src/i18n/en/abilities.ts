@@ -107,6 +107,16 @@ export const descriptions: Record<string, Description> = {
     short: 'While this Pokémon is active, the effects of weather conditions are disabled.',
     source: '41050bd4',
   },
+  colorchange: {
+    short: "This Pokémon's type changes to the type of a move it's hit by, unless it has the type.",
+    long: "This Pokémon's type changes to match the type of the last move that hit it, unless that type is already one of its types. This effect applies after all hits from a multi-hit move. This effect is prevented if the move had a secondary effect removed by the {ability:sheerforce} Ability.",
+    source: 'd8e33a7c',
+  },
+  commander: {
+    short: "If its ally is {pokemon:dondozo}, this Pokémon can't act or be hit, and Dondozo's stats rise by 2 stages.",
+    long: "If this Pokémon is a {pokemon:tatsugiri} and a {pokemon:dondozo} is an active ally, this Pokémon goes into the Dondozo's mouth. The Dondozo has its Attack, Special Attack, Speed, Defense, and Special Defense raised by 2 stages. During the effect, the Dondozo cannot be switched out, this Pokémon cannot select an action, and attacks targeted at this Pokémon will be avoided but it will still take indirect damage. If this Pokémon faints during the effect, a Pokémon can be switched in as a replacement but the Dondozo remains unable to be switched out. If the Dondozo faints during the effect, this Pokémon regains the ability to select an action.",
+    source: 'd2a70e21',
+  },
   competitive: {
     short: "This Pokémon's Sp. Atk is raised by 2 for each of its stats that is lowered by a foe.",
     long: "This Pokémon's Special Attack is raised by 2 stages for each of its stat stages that is lowered by an opposing Pokémon.",
@@ -123,6 +133,10 @@ export const descriptions: Record<string, Description> = {
   corrosion: {
     short: 'This Pokémon can poison or badly poison a Pokémon regardless of its typing.',
     source: 'ea9e310e',
+  },
+  costar: {
+    short: "On switch-in, this Pokémon copies all of its ally's stat stage changes.",
+    source: '64b5e183',
   },
   cudchew: {
     short: 'If this Pokémon eats a Berry, it will eat that Berry again at the end of the next turn.',
@@ -158,10 +172,19 @@ export const descriptions: Record<string, Description> = {
     long: 'If this Pokémon is a Mimikyu, the first hit it takes in battle deals 0 neutral damage. Its disguise is then broken, it changes to Busted Form, and it loses 1/8 of its max HP. Confusion damage also breaks the disguise.',
     source: '36947bef',
   },
+  download: {
+    short: "On switch-in, Attack or Sp. Atk is raised 1 stage based on the foes' weaker Defense.",
+    long: "On switch-in, this Pokémon's Attack or Special Attack is raised by 1 stage based on the weaker combined defensive stat of all opposing Pokémon. Attack is raised if their Defense is lower, and Special Attack is raised if their Special Defense is the same or lower.",
+    source: 'f62ab1af',
+  },
   dragonize: {
     short: "This Pokémon's {type:normal}-type moves become {type:dragon} type and have 1.2× power.",
     long: "This Pokémon's {type:normal}-type moves become {type:dragon}-type moves and have their power multiplied by 1.2. This effect comes after other effects that change a move's type, but before Ion Deluge and {move:electrify}'s effects.",
     source: '334a3fd0',
+  },
+  dragonsmaw: {
+    short: "This Pokémon's offensive stat is multiplied by 1.5 while using a {type:dragon}-type attack.",
+    source: '08335129',
   },
   drizzle: {
     short: 'On switch-in, this Pokémon summons {condition:rain}.',
@@ -819,6 +842,10 @@ export const descriptions: Record<string, Description> = {
     long: "This Pokémon's multi-hit attacks always hit the maximum number of times. Triple Kick and {move:tripleaxel} do not check accuracy for the second and third hits.",
     source: 'df3aa899',
   },
+  slowstart: {
+    short: "On switch-in, this Pokémon's Attack and Speed are halved for 5 turns.",
+    source: '60eba5e5',
+  },
   slushrush: {
     short: "If {condition:snow} is active, this Pokémon's Speed is doubled.",
     source: 'f421c4fe',
@@ -849,6 +876,10 @@ export const descriptions: Record<string, Description> = {
     short: 'This Pokémon is immune to sound-based moves, unless it used the move.',
     source: 'd703922f',
   },
+  specialorder: {
+    short: "On switch-in, this Pokémon's Sp. Atk is raised by 1 stage.",
+    source: '71b61d2a',
+  },
   speedboost: {
     short: "This Pokémon's Speed is raised 1 stage at the end of each full turn on the field.",
     long: "This Pokémon's Speed is raised by 1 stage at the end of each full turn it has been on the field.",
@@ -867,8 +898,8 @@ export const descriptions: Record<string, Description> = {
     source: '2e3f67ce',
   },
   stalwart: {
-    short: "This Pokémon's moves cannot be redirected to a different target by any effect.",
-    source: 'b6259609',
+    short: "This Pokémon's moves ignore substitutes and cannot be redirected to a different target by any effect.",
+    source: '55201697',
   },
   stamina: {
     short: "This Pokémon's Defense is raised by 1 stage after it is damaged by a move.",
@@ -901,6 +932,11 @@ export const descriptions: Record<string, Description> = {
     short: "This Pokémon cannot lose its held item due to another Pokémon's Ability or attack.",
     long: "This Pokémon cannot lose its held item due to another Pokémon's Ability or attack, unless the attack knocks out this Pokémon. A Sticky Barb will be transferred to other Pokémon regardless of this Ability.",
     source: 'c9f8965a',
+  },
+  stormdrain: {
+    short: 'This Pokémon draws {type:water} moves to itself to raise Sp. Atk by 1; {type:water} immunity.',
+    long: 'This Pokémon is immune to {type:water}-type moves and raises its Special Attack by 1 stage when hit by a {type:water}-type move. If this Pokémon is not the target of a single-target {type:water}-type move used by another Pokémon, this Pokémon redirects that move to itself if it is within the range of that move. If multiple Pokémon could redirect with this Ability, it goes to the one with the highest Speed, or in the case of a tie to the one that has had this Ability active longer.',
+    source: '6f0ead8b',
   },
   strongjaw: {
     short: "This Pokémon's bite-based attacks have 1.5× power. {move:bugbite} is not boosted.",
@@ -990,6 +1026,11 @@ export const descriptions: Record<string, Description> = {
     short: "This Pokémon's contact moves have their power multiplied by 1.3.",
     source: '0c2e3da0',
   },
+  toxicboost: {
+    short: 'While this Pokémon is poisoned, its physical attacks have 2× power.',
+    long: 'While this Pokémon is poisoned, the power of its physical attacks is multiplied by 2.',
+    source: '1e1baa79',
+  },
   toxicdebris: {
     short: 'If this Pokémon is hit by a physical attack, {condition:toxicspikes} are set on the opposing side.',
     source: '4d2c0618',
@@ -998,6 +1039,10 @@ export const descriptions: Record<string, Description> = {
     short: "On switch-in, or when it can, this Pokémon copies a random adjacent foe's Ability.",
     long: "On switch-in, this Pokémon copies a random opposing Pokémon's Ability. Abilities that cannot be copied are As One, {ability:battlebond}, Comatose, Commander, {ability:disguise}, Embody Aspect, Flower Gift, {ability:forecast}, {ability:hungerswitch}, Ice Face, {ability:illusion}, {ability:imposter}, Multitype, Neutralizing Gas, Poison Puppeteer, Power Construct, Power of Alchemy, Protosynthesis, Quark Drive, {ability:receiver}, RKS System, Schooling, Shields Down, {ability:stancechange}, Teraform Zero, Tera Shell, Tera Shift, Trace, Zen Mode, and {ability:zerotohero}. If no opposing Pokémon has an Ability that can be copied, this Ability will activate as soon as one does.",
     source: '07dde57f',
+  },
+  transistor: {
+    short: "This Pokémon's offensive stat is multiplied by 1.3 while using an {type:electric}-type attack.",
+    source: '98b2f36f',
   },
   unaware: {
     short: "This Pokémon ignores other Pokémon's stat stages when taking or doing damage.",
@@ -1041,6 +1086,14 @@ export const descriptions: Record<string, Description> = {
     short: "This Pokémon's {type:water} power is 2×; it can't be burned; {type:fire} power against it is halved.",
     long: "This Pokémon's offensive stat is doubled while using a {type:water}-type attack. If a Pokémon uses a {type:fire}-type attack against this Pokémon, that Pokémon's offensive stat is halved when calculating the damage to this Pokémon. This Pokémon cannot be burned. Gaining this Ability while burned cures it.",
     source: '3323c9ab',
+  },
+  watercompaction: {
+    short: "This Pokémon's Defense is raised 2 stages after it is damaged by a {type:water}-type move.",
+    source: '11e6d586',
+  },
+  waterveil: {
+    short: 'This Pokémon cannot be burned. Gaining this Ability while burned cures it.',
+    source: '8534c19d',
   },
   weakarmor: {
     short: 'If a physical attack hits this Pokémon, Defense is lowered by 1, Speed is raised by 2.',

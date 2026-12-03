@@ -2,4 +2,5 @@
 // writes them into `rules.json` with the format's own (`teamRules` there), and stops on a regulation missing here.
 export const MEGAS: Record<string, number> = {
   'M-C': 2,
+  'M-D': 2,
 }
