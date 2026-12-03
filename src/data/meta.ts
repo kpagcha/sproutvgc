@@ -6,8 +6,7 @@
 // and pages show none. Which snapshots the app shows is `VITE_META_SETS` in `.env`: the generator writes every one
 // it can (Smogon's four cutoffs, for every month of every regulation it's given), so trying another, or another
 // source, is a matter of changing it. The reader picks among them by regulation, dataset and players (`MetaCard`); the
-// default is the current regulation's latest dataset. On the dev server, the settings page overrides which are shown
-// (`setActiveSnapshots`), saved in this browser.
+// default is the current regulation's latest dataset.
 // Tournaments are snapshots too, made on demand for whichever of a regulation's events are picked (`tournaments.ts`).
 // Sources and their formats: notes/usage-stats.md.
 
@@ -217,30 +216,8 @@ if (import.meta.env.DEV) {
   if (missing.length) console.warn(`VITE_META_SETS names snapshots never generated: ${missing.join(', ')}`)
 }
 
-const DEV_KEY = 'sproutvgc.dev.metaSets'
-
-function savedActive(): string[] | null {
-  if (!import.meta.env.DEV) return null
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(DEV_KEY) ?? 'null')
-    return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : null
-  } catch {
-    return null
-  }
-}
-
-const active = ref<readonly string[]>(savedActive() ?? DEFAULT_ACTIVE)
-
-/** Dev only: shows these snapshots instead of `.env`'s, in this browser; null goes back to `.env`'s. */
-export function setActiveSnapshots(ids: readonly string[] | null) {
-  active.value = ids ?? DEFAULT_ACTIVE
-  try {
-    if (ids) localStorage.setItem(DEV_KEY, JSON.stringify(ids))
-    else localStorage.removeItem(DEV_KEY)
-  } catch {
-    // Storage unavailable: the choice lasts until the page reloads.
-  }
-}
+/** The snapshots shown: `.env`'s, and on the dev server those mocked up (`src/dev/mockMeta.ts`). */
+const active = ref<readonly string[]>(DEFAULT_ACTIVE)
 
 /** The snapshots generated that the app shows, in order. */
 const shownGenerated = computed<MetaSnapshot[]>(() => active.value.flatMap((id) => GENERATED[id] ?? []))

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue'
 import { THEME_MODES, useTheme } from '@/composables/useTheme'
 import { LOCALES, locale, setLocale, t, type Locale } from '@/i18n'
 import { confirmDialog } from '@/composables/useConfirm'
@@ -8,7 +7,6 @@ import { cutoffs, metaCutoff, players, setMetaCutoff } from '@/data/meta'
 const { mode, setMode } = useTheme()
 // The language is a choice only while there's more than one (English only for now).
 const multilingual = Object.keys(LOCALES).length > 1
-const MetaDevTools = import.meta.env.DEV ? defineAsyncComponent(() => import('@/dev/MetaDevTools.vue')) : null
 
 // Erases everything the site has saved in this browser (every `sproutvgc.` key: favorites, recently viewed, the quiz's
 // deck, settings and preferences), once confirmed, then reloads so nothing read from it lingers in memory.
@@ -34,7 +32,6 @@ async function clearAll() {
 <template>
   <div class="panel">
     <h1>{{ t('title.settings') }}</h1>
-    <p class="muted">{{ t('settings.intro') }}</p>
     <p>
       <RouterLink to="/changelog">{{ t('title.changelog') }}</RouterLink>
     </p>
@@ -89,8 +86,6 @@ async function clearAll() {
       </label>
     </div>
   </div>
-
-  <component :is="MetaDevTools" v-if="MetaDevTools" />
 
   <div class="panel">
     <h2>{{ t('settings.clearTitle') }}</h2>

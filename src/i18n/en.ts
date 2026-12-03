@@ -77,7 +77,6 @@ export const messages = {
   'nav.close': 'Close menu',
   'nav.settings': 'Settings',
   'title.settings': 'Settings',
-  'settings.intro': 'Saved in this browser.',
   'theme.autoDesc': 'Follows your device.',
   'lang.label': 'Language',
   'settings.clearTitle': 'Clear all data',
