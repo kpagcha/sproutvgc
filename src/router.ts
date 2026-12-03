@@ -771,6 +771,12 @@ export const router = createRouter({
       meta: { titleKey: 'title.settings' },
     },
     {
+      path: '/changelog',
+      name: 'changelog',
+      component: () => import('@/views/ChangelogView.vue'),
+      meta: { titleKey: 'title.changelog', descKey: 'desc.changelog', dexNames: true },
+    },
+    {
       path: '/credits',
       name: 'credits',
       component: () => import('@/views/CreditsView.vue'),

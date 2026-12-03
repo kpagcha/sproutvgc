@@ -35,6 +35,9 @@ async function clearAll() {
   <div class="panel">
     <h1>{{ t('title.settings') }}</h1>
     <p class="muted">{{ t('settings.intro') }}</p>
+    <p>
+      <RouterLink to="/changelog">{{ t('title.changelog') }}</RouterLink>
+    </p>
   </div>
 
   <div v-if="multilingual" class="panel">

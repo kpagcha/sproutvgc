@@ -23,6 +23,7 @@ import * as prettier from 'prettier'
 import { descriptions as ABILITY_DESCRIPTIONS } from '../src/i18n/en/abilities.ts'
 import { descriptions as ITEM_DESCRIPTIONS } from '../src/i18n/en/items.ts'
 import { descriptions as MOVE_DESCRIPTIONS } from '../src/i18n/en/moves.ts'
+import { notes as CHANGE_NOTES } from '../src/i18n/en/changes.ts'
 import { LOCALES, type Locale } from '../src/i18n/locales.ts'
 import { LANGUAGES, type Language } from './languages.ts'
 import { MOVES_EVERYONE_USES, NAMES, type CategoryKey } from './overrides.ts'
@@ -30,6 +31,7 @@ import { ConditionScan } from './conditions.ts'
 import { itemCategorizer } from './itemCategories.ts'
 import { signatureMoves } from './signatures.ts'
 import { MEGAS } from './teamRules.ts'
+import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
 import {
   POWER_HANDLED,
@@ -351,12 +353,28 @@ interface News {
   icons: { pokemon: Record<string, number>; items: Record<string, number> }
 }
 
+/** A regulation's entry in the changelog (`changelog/<reg>.json`, written while it's the current one and kept after):
+ * what's new to it and gone since the one before, what changed for what both have, and the names of every entry it
+ * mentions in every locale (the dex may no longer have them by the time it's read). */
+interface Changelog {
+  regulation: string
+  previous: string
+  /** Since when it's been the current one (its archive's), which orders the changelog. */
+  since: string
+  new: Record<string, string[]>
+  gone: Record<string, string[]>
+  changed?: Changes
+  names: Record<string, Record<string, Record<string, string>>>
+}
+
 /** A regulation's available entries, by category, and since when it's been the current one (the first generation of
  * it), which orders them: the regulation before the current one is the latest before it. */
 interface Archive {
   regulation: string
   since: string
   available: Record<string, string[]>
+  /** Its entries' facts (`regulations/<reg>.facts.json`), for what changed in the regulation after it. */
+  facts?: Facts
 }
 
 const ARCHIVES = join(OUT, 'regulations')
@@ -365,8 +383,10 @@ const ARCHIVES = join(OUT, 'regulations')
 function readArchives(): Record<string, Archive> {
   const all: Record<string, Archive> = {}
   if (!existsSync(ARCHIVES)) return all
-  for (const file of readdirSync(ARCHIVES).filter((f) => f.endsWith('.json'))) {
+  for (const file of readdirSync(ARCHIVES).filter((f) => f.endsWith('.json') && !f.endsWith('.facts.json'))) {
     const a = JSON.parse(readFileSync(join(ARCHIVES, file), 'utf8')) as Archive
+    const facts = join(ARCHIVES, file.replace(/\.json$/, '.facts.json'))
+    if (existsSync(facts)) a.facts = JSON.parse(readFileSync(facts, 'utf8')) as Facts
     all[a.regulation] = a
   }
   return all
@@ -756,6 +776,8 @@ async function main() {
   ]
 
   const availableIds: Record<string, string[]> = {}
+  /** Each category's names, by locale, for the changelog to keep those it mentions. */
+  const namesOf: Record<string, Record<string, Map<string, string>>> = {}
   // What the regulation before had (`regulations/<reg>.json`, each regulation's available entries, written while it's
   // the current one and kept after), for what's new to this one and what it no longer has (`news.json`).
   const news: News = {
@@ -773,6 +795,7 @@ async function main() {
     // Each locale's names: English is Showdown's; the others come from PokéAPI, then the overrides.
     const english = new Map(entries.map((e) => [e.id, e.name]))
     const names: Record<string, Map<string, string>> = { en: c.compose ? c.compose(english) : english }
+    namesOf[c.key] = names
     for (const [locale, language] of languages) {
       names[locale] = await pokeapiNames(sources.pokeapi, language.pokeapi, ...c.pokeapi)
       if (c.compose) names[locale] = c.compose(names[locale])
@@ -853,15 +876,6 @@ async function main() {
     abilities: availableIds.abilities!,
     items: availableIds.items!,
   })
-  // `news.json`: what's new to the regulation and what's gone since the one before, the app's "New in M-D"; none when
-  // there's no regulation before to tell (the first archived).
-  if (lastReg) {
-    const counts = NEWS_CATEGORIES.map(
-      (k) => `${news.new[k]?.length ?? 0} new and ${news.gone[k]?.length ?? 0} gone ${k}`,
-    )
-    console.log(`Since Regulation ${lastReg.regulation}: ${counts.join(', ')}`)
-    await writeJson('news.json', news as unknown as Record<string, unknown>)
-  } else rmSync(join(OUT, 'news.json'), { force: true })
   // Conditions: the ones the regulation's moves, abilities and items cause, with those sources (by Showdown's
   // condition IDs: `sunnyday` for sun). A condition no source causes isn't in the game.
   const scan = new ConditionScan(toId)
@@ -969,6 +983,68 @@ async function main() {
   await writeJson('natures.json', natureNames)
   // Each legal Pokémon's moves, for its page (and the other way round, for a move's).
   await writeJson('pokemon.learnsets.json', Object.fromEntries(byId(roster).map((s) => [s.id, learnset(s.id)])))
+
+  // The regulation's facts, from what's just been written, archived with it (`regulations/<reg>.facts.json`) for the
+  // regulation after it to say what changed; and what changed since the one before, if its facts are archived.
+  const facts = factsFrom((file) => JSON.parse(readFileSync(join(OUT, file), 'utf8')))
+  await writeJson(`regulations/${reg}.facts.json`, facts as unknown as Record<string, unknown>)
+  let changed: Changes | undefined
+  if (lastReg?.facts) {
+    const now = changesBetween(lastReg.facts, facts)
+    changed = now
+    const noted = CHANGE_NOTES[reg] ?? {}
+    const unnoted = textChanged(now).filter((k) => !noted[k])
+    if (unnoted.length)
+      console.warn(
+        `Showdown's text changed since Regulation ${lastReg.regulation}; say how in src/i18n/en/changes.ts: ${unnoted.join(', ')}`,
+      )
+    const stale = Object.keys(noted).filter((k) => !textChanged(now).includes(k))
+    if (stale.length) console.warn(`src/i18n/en/changes.ts notes what didn't change: ${stale.join(', ')}`)
+  }
+  // `news.json`: what's new to the regulation and what's gone since the one before, the app's "New in M-D"; none when
+  // there's no regulation before to tell (the first archived). And the regulation's entry in the changelog
+  // (`changelog/<reg>.json`): the same, with what changed, and the names of all it mentions.
+  if (lastReg) {
+    const counts = NEWS_CATEGORIES.map(
+      (k) => `${news.new[k]?.length ?? 0} new and ${news.gone[k]?.length ?? 0} gone ${k}`,
+    )
+    const changedCount = changed ? Object.values(changed).reduce((n, c) => n + Object.keys(c).length, 0) : 0
+    console.log(`Since Regulation ${lastReg.regulation}: ${counts.join(', ')}, ${changedCount} changed`)
+    await writeJson('news.json', news as unknown as Record<string, unknown>)
+    const mentioned: Record<string, Set<string>> = Object.fromEntries(
+      NEWS_CATEGORIES.map((k) => [k, new Set([...(news.new[k] ?? []), ...(news.gone[k] ?? [])])]),
+    )
+    if (changed) {
+      for (const k of ['pokemon', 'moves', 'abilities', 'items'] as const)
+        for (const id of Object.keys(changed[k])) mentioned[k]!.add(id)
+      for (const c of Object.values(changed.items))
+        for (const m of c.megas ?? []) for (const to of Object.values(m)) mentioned.pokemon!.add(to)
+      for (const [move, c] of Object.entries(changed.learnsets)) {
+        mentioned.moves!.add(move)
+        for (const id of [...(c.gained ?? []), ...(c.lost ?? [])]) mentioned.pokemon!.add(id)
+      }
+    }
+    const changelog: Changelog = {
+      regulation: reg,
+      previous: lastReg.regulation,
+      since: archives[reg]?.since ?? new Date().toISOString().slice(0, 10),
+      new: news.new,
+      gone: news.gone,
+      ...(changed && anyChanges(changed) && { changed }),
+      names: Object.fromEntries(
+        Object.keys(LOCALES).map((locale) => [
+          locale,
+          Object.fromEntries(
+            NEWS_CATEGORIES.map((k) => {
+              const named = namesOf[k]?.[locale] ?? namesOf[k]?.en
+              return [k, Object.fromEntries([...mentioned[k]!].sort().map((id) => [id, named?.get(id) ?? id]))]
+            }),
+          ),
+        ]),
+      ),
+    }
+    await writeJson(`changelog/${reg}.json`, changelog as unknown as Record<string, unknown>)
+  } else rmSync(join(OUT, 'news.json'), { force: true })
 
   // The meta: Smogon's usage stats for every regulation in `sources.json` (the current one always), every month of
   // its format, a snapshot per month and rating cutoff (`meta/<id>.json`, listed in `meta/index.json`, by regulation
