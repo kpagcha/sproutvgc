@@ -2268,6 +2268,8 @@ export const messages = {
   'compare.chips.withMods': 'To outspeed {speed}, out of reach at any nature, with:',
   'compare.chips.hint':
     "Select a Speed on the opponent's half of the map to see what your Pokémon needs to outspeed it.",
+  'compare.chips.hintBoth':
+    "Select a Speed on either Pokémon's half of the map to see what the other one needs to outspeed it.",
   'compare.badge.first': 'first',
   'compare.map.first': 'Moves first',
   'compare.map.tie': 'Speed tie',

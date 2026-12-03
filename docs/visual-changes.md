@@ -115,9 +115,10 @@ stronger and outlined; a cell tapped pins both its builds' values.
 Words lead, the chart backs them up: a tie said apart from what wins, once.
 
 - **Done:** speed solver (`SpeedMap`); the speed comparison's pair and its matchups' pair tapped (`SpeedDuel`, the map's
-  `whose`: a side's marks in the color of whoever moves first at them, each line what it needs to move first against
-  the other's Speed, "against 152 (its most common)"); the dial chips alone, a line per one of yours, in the
-  matchups' Outspeed every opponent (`SpeedDialChip`, `src/lib/speedDial.ts`).
+  `whose`: a side's marks in the color of whoever moves first at them; no dial lines under it, both builds being set:
+  what each needs to outspeed the other is a row of tickets per side, the opponent's while it's at one build); the dial
+  chips alone, a line per one of yours, in the matchups' Outspeed every opponent (`SpeedDialChip`,
+  `src/lib/speedDial.ts`).
 - **Was next:** the speed comparison's pair, a Speed map variant in place of its track (`SpeedSpread`, "…'s
   Speeds at its sets"): yours above the axis at its build (a diamond, a line through the chart), the opponent below at
   its sets, its bars colored by who moves first; pins and hover reading a Speed as here; under it the lines of dial

@@ -7,7 +7,6 @@ import { t, tSlots, type MessageKey } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
 import { buildSpeed, moveFirstPlan, pointsText, works, type SpeedBuild } from '@/lib/speedBuild'
 import { NATURE_EFFECTS } from '@/lib/speed'
-import { needOf } from '@/lib/speedDial'
 import { movesBefore, odds, toBeatAll, type SpreadPoint } from '@/lib/speedLineup'
 import { POINTS, type Fit } from '@/lib/speedReverse'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
@@ -19,14 +18,11 @@ import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
 // Two of the comparison's Pokémon head on, the speed solver's map read forwards (`SpeedMap`'s `whose`): yours above the
 // axis and the other below, each at one build a diamond with a line through the chart, at its sets its Speeds rising
 // from its rail as tall as they're common (its most common named with their share), every mark in the color of
-// whoever moves first at it. Both at one build, a line each under it: what it needs at each nature effect to move first
-// against the other, as the solver's dial chips. Either at its sets, a photo finish on the map (a chequered line at your
-// Pokémon's Speed, its share stamped over it, `finish`), and your Pokémon's reading, said once: a headline of how often
-// it outspeeds the opponent now, its build at the line's end (a Speed hovered or dragged along its half read the same
-// way, with the points giving it, the finish line and stamp gliding there); a tile each for the opponent's common Speed
-// and its fastest,
-// what it takes and a gauge of how far its nature reaches (hovered, lighting that Speed on the map; tapped, pinning
-// it); and, folded, the modifiers that would where no nature can, a row each, a column per target. Then the way to the
+// whoever moves first at it; none of the solver's dial lines under it. Either at its sets, a photo finish on the map (a
+// chequered line at your Pokémon's Speed, its share stamped over it, `finish`). Under it who moves first, a badge (a
+// share, or one Speed against one a word), and what it takes to outspeed as tickets, a row per side: your Pokémon's,
+// and the opponent's while it's at one build, each against the other's Speed (at its sets its most common and its
+// fastest), or the one read on the other's half; the modifiers that would where no nature can. Then the way to the
 // solver with both Pokémon as they are. The pair's, and the matchups' pair tapped.
 export interface VersusMon {
   id: PokemonId
@@ -55,7 +51,7 @@ const firstFit = (mine: number, theirs: number): Fit => {
   const r = movesBefore(mine, theirs, props.trickRoom)
   return r > 0 ? 'fits' : r === 0 ? 'tie' : 'no'
 }
-/** Either at its sets: yours' one line in place of the dial chips. */
+/** Either at its sets: who moves first a share, the map's finish line on. */
 const atSets = computed(() => props.a.sets || props.b.sets)
 /** The most common Speeds of one at its sets named on the map: the `MARKS` most, on `MARK_MIN` of its sets or more. */
 const MARKS = 3
@@ -92,7 +88,6 @@ const sides = computed<MapSide[]>(() =>
     )
     const wins = candidates.filter((c) => c.fit === 'fits').map((c) => c.speed)
     const ok = wins.length ? wins : candidates.filter((c) => c.fit === 'tie').map((c) => c.speed)
-    const need = needOf(candidates)
     return {
       s,
       id: m.id,
@@ -101,7 +96,8 @@ const sides = computed<MapSide[]>(() =>
       benchmarks: [at('down', 0), at('neutral', 0), at('neutral', MAX_POINTS), at('up', MAX_POINTS)] as const,
       known: m.sets ? null : { speed: m.speed, fit: fit(m.speed) },
       holds: ok.length ? ([Math.min(...ok), Math.max(...ok)] as const) : null,
-      need: need && { speed: '', ...need, tie: null, points: null, natures: [] },
+      // What it needs said by the tickets under the map, not the map's dial lines.
+      need: null,
       natures: true,
       candidates,
       bars: m.sets
@@ -170,23 +166,26 @@ function buildOf(m: VersusMon): SpeedBuild {
   return { ...m.build, effect: top.effect, points: top.points }
 }
 /**
- * What your Pokémon needs to outspeed the opponent, a ticket chip each: by default its most common Speed and its
- * fastest (its slowest under Trick Room) when it's at its sets, else its one Speed; a Speed read on the opponent's half
- * of the map (hovered or pinned), that one. Each's stub the opponent (its sprite and color) at the Speed to beat and
- * what that Speed is, then what your Pokémon needs at its nature (its sets' most run, at its sets): the points (what's
- * to spare), else the nature that would, else out of reach and how far.
+ * What each needs to outspeed the other, a ticket chip each, a row per side: your Pokémon's always, the opponent's
+ * while it's at one build (at its sets it's many builds, the badge's share saying how it does). Against the other's
+ * most common Speed and its fastest (its slowest under Trick Room) when it's at its sets, else its one Speed; a Speed
+ * read on the other's half of the map (hovered or pinned), that one. Each's stub the one to outspeed (its sprite and
+ * color) at the Speed to beat and what that Speed is, then what the side needs at its nature (its sets' most run, at
+ * its sets): the points (what's to spare), else the nature that would, else out of reach and how far.
  */
+type Want = { who: Side; speed: number; what: 'common' | 'fastest' | 'slowest' | 'read' | null }
+function wantsOf(who: Side): Want[] {
+  const o = monOf(otherOf(who))
+  const read = hovered.value[otherOf(who)] ?? pinned.value[otherOf(who)]
+  if (read !== undefined) return [{ who, speed: read, what: 'read' }]
+  if (!o.sets) return [{ who, speed: o.speed, what: null }]
+  const wants: Want[] = [{ who, speed: o.speed, what: 'common' }]
+  const edge = toBeatAll(o.spread, props.trickRoom)
+  if (edge !== o.speed) wants.push({ who, speed: edge, what: props.trickRoom ? 'slowest' : 'fastest' })
+  return wants
+}
 const chips = computed(() => {
-  const b = props.b
-  const readB = hovered.value.b ?? pinned.value.b
-  type Want = { who: Side; speed: number; what: 'common' | 'fastest' | 'slowest' | 'read' | null }
-  let wants: Want[] = []
-  if (readB !== undefined) wants = [{ who: 'a', speed: readB, what: 'read' }]
-  else if (b.sets) {
-    wants = [{ who: 'a', speed: b.speed, what: 'common' }]
-    const edge = toBeatAll(b.spread, props.trickRoom)
-    if (edge !== b.speed) wants.push({ who: 'a', speed: edge, what: props.trickRoom ? 'slowest' : 'fastest' })
-  } else wants = [{ who: 'a', speed: b.speed, what: null }]
+  const wants = [...wantsOf('a'), ...(props.b.sets ? [] : wantsOf('b'))]
   return wants.map((w) => {
     const m = monOf(w.who)
     const plan = moveFirstPlan(m.id, buildOf(m), w.speed, props.trickRoom)
@@ -220,6 +219,7 @@ const modLines = computed(() =>
     .filter((g) => g.mods)
     .map((g) => ({
       key: g.key,
+      who: g.who,
       speed: g.speed,
       mods: g
         .mods!.filter((m) => works(m.result))
@@ -229,6 +229,16 @@ const modLines = computed(() =>
           points: pointsText(m.result),
         })),
     })),
+)
+/** The tickets a row per side, yours first, each with its modifiers' lines under it. */
+const ticketRows = computed(() =>
+  (['a', 'b'] as const)
+    .map((who) => ({
+      who,
+      chips: chips.value.filter((g) => g.who === who),
+      mods: modLines.value.filter((l) => l.who === who),
+    }))
+    .filter((r) => r.chips.length),
 )
 /** The opponent's Speed read on its half (hovered or pinned), if any. */
 const readThem = computed(() => hovered.value.b ?? pinned.value.b)
@@ -364,7 +374,7 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
       :finish
       :pair-fit
       :title="t('compare.map.title')"
-      :no-readouts="atSets"
+      :no-readouts="true"
       whose
       @pin="(s: Side, v: number | null) => set('pinned', s, v)"
       @hover="(s: Side, v: number | null) => set('hovered', s, v)"
@@ -437,53 +447,55 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
            it. A part of its own, headed in small capitals. -->
       <section class="part read-body">
         <h3 class="part-label">{{ t('compare.chips.lead') }}</h3>
-        <div class="tickets">
-          <button
-            v-for="g in chips"
-            :key="g.key"
-            type="button"
-            class="ticket"
-            :class="[g.target, { out: !g.way, pinned: pinned[g.target] === g.speed }]"
-            :aria-label="`${monOf(g.who).name}: ${t('compare.chips.lead')} ${monOf(g.target).name} ${g.speed}${g.what ? ` (${g.what})` : ''}: ${
-              g.way ? `${g.way.text}` : `${t('compare.read.outOfReach')}, ${g.short}`
-            }`"
-            @mouseenter="chipLit(g.who, g.speed)"
-            @mouseleave="chipLit(g.who, null)"
-            @focus="chipLit(g.who, g.speed)"
-            @blur="chipLit(g.who, null)"
-            @click="chipPin(g.who, g.speed)"
-          >
-            <span class="t-stub" aria-hidden="true"
-              ><PokemonIcon :id="g.id" class="t-icon" /><span class="t-target"
-                ><b>{{ g.speed }}</b
-                ><span v-if="g.what" class="t-what">({{ g.what }})</span></span
-              ></span
-            ><span class="t-answer" aria-hidden="true"
-              ><PokemonIcon :id="monOf(g.who).id" class="t-icon" /><template v-if="g.way"
-                ><span class="t-needs">{{ t('compare.chips.needs') }}</span
-                ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
-                ><span v-if="g.way.note" class="t-note">{{ g.way.note }}</span></template
-              ><template v-else
-                ><span class="t-x">✕</span><span class="t-note">{{ g.short }}</span></template
-              ></span
+        <div v-for="row in ticketRows" :key="row.who" class="ticket-row">
+          <div class="tickets">
+            <button
+              v-for="g in row.chips"
+              :key="g.key"
+              type="button"
+              class="ticket"
+              :class="[g.target, { out: !g.way, pinned: pinned[g.target] === g.speed }]"
+              :aria-label="`${monOf(g.who).name}: ${t('compare.chips.lead')} ${monOf(g.target).name} ${g.speed}${g.what ? ` (${g.what})` : ''}: ${
+                g.way ? `${g.way.text}` : `${t('compare.read.outOfReach')}, ${g.short}`
+              }`"
+              @mouseenter="chipLit(g.who, g.speed)"
+              @mouseleave="chipLit(g.who, null)"
+              @focus="chipLit(g.who, g.speed)"
+              @blur="chipLit(g.who, null)"
+              @click="chipPin(g.who, g.speed)"
             >
-          </button>
-        </div>
-        <!-- For each chip out of reach, the modifiers that would get there, a line of its own saying which Speed it's
+              <span class="t-stub" aria-hidden="true"
+                ><PokemonIcon :id="g.id" class="t-icon" /><span class="t-target"
+                  ><b>{{ g.speed }}</b
+                  ><span v-if="g.what" class="t-what">({{ g.what }})</span></span
+                ></span
+              ><span class="t-answer" aria-hidden="true"
+                ><PokemonIcon :id="monOf(g.who).id" class="t-icon" /><template v-if="g.way"
+                  ><span class="t-needs">{{ t('compare.chips.needs') }}</span
+                  ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
+                  ><span v-if="g.way.note" class="t-note">{{ g.way.note }}</span></template
+                ><template v-else
+                  ><span class="t-x">✕</span><span class="t-note">{{ g.short }}</span></template
+                ></span
+              >
+            </button>
+          </div>
+          <!-- For each chip out of reach, the modifiers that would get there, a line of its own saying which Speed it's
              for: always there, nothing folding. -->
-        <p v-for="l in modLines" :key="l.key" class="mod-line">
-          <span>{{ t('compare.chips.withMods', { speed: l.speed }) }}</span>
-          <template v-if="l.mods.length"
-            ><template v-for="(m, i) in l.mods" :key="m.label"
-              ><span v-if="i" class="foot-sep">·</span
-              ><span class="mod"
-                >{{ m.label }}<EffectTag v-if="m.effect" :effect="m.effect" /><b>{{ m.points }}</b></span
+          <p v-for="l in row.mods" :key="l.key" class="mod-line">
+            <span>{{ t('compare.chips.withMods', { speed: l.speed }) }}</span>
+            <template v-if="l.mods.length"
+              ><template v-for="(m, i) in l.mods" :key="m.label"
+                ><span v-if="i" class="foot-sep">·</span
+                ><span class="mod"
+                  >{{ m.label }}<EffectTag v-if="m.effect" :effect="m.effect" /><b>{{ m.points }}</b></span
+                ></template
               ></template
-            ></template
-          >
-          <span v-else>{{ t('speed.nothingDoes') }}</span>
-        </p>
-        <p class="tickets-hint">{{ t('compare.chips.hint') }}</p>
+            >
+            <span v-else>{{ t('speed.nothingDoes') }}</span>
+          </p>
+        </div>
+        <p class="tickets-hint">{{ t(b.sets ? 'compare.chips.hint' : 'compare.chips.hintBoth') }}</p>
       </section>
     </div>
     <AppLink v-if="solver" :to="solver" class="to-solver">{{ t('compare.map.toSolver') }} ›</AppLink>
@@ -756,6 +768,11 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
   color: var(--muted);
 }
 /* How to read other Speeds: small and faint, under them, a help text rather than something to read. */
+.ticket-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
 .tickets-hint {
   margin: -6px 0 0;
   font-size: 0.75em;
