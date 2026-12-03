@@ -21,7 +21,7 @@ npm run bench-search  # time the search's matching over every language's names, 
 
 When a regulation changes, or Showdown changes the current one's data, follow `docs/maintenance.md` (the steps, for the owner) and, for the detail behind them, the checklist in `docs/regulation-change.md`.
 
-The substantial visual changes made on one page, to carry over to the others where they fit, are in `docs/visual-changes.md`; add to it with each new one.
+The substantial visual changes made on one page, to carry over to the others where they fit, are in `docs/visual-changes.md`; update it on your own whenever a major visual change lands (a pattern added, replaced or dropped, a lesson learned), not for small tweaks.
 
 The `justfile` wraps these for the user (`just dev`, `just dev-profile`, `just dev-mock` (the meta mocked up: `gap`, `first`, `tagged` or `aggregates`, `src/dev/mockMeta.ts`), `just build`, `just live-tournaments`, `just preview`, which builds and then serves the production site at `http://localhost:4173/sproutvgc/`, `just gen-data`, `just check-text`, `just upstream-check`, `just flaticons`, `just bench-search`); keep it in sync when scripts change.
 

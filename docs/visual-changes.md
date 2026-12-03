@@ -4,6 +4,10 @@ The substantial visual changes we've made on one page, written down so they can 
 they fit. Each entry says what it is, where it's done, the rules that make it work, and where it could go next. Tick a
 page off once it's carried over; add an entry for every new pattern.
 
+**Keeping it up to date:** whoever makes a major visual change (a new pattern, one replaced or dropped, a lesson
+learned) updates this note in the same piece of work, without being asked. Small tweaks (a margin, a size, a word)
+don't go in: the note is for what carries over, not a changelog.
+
 ## Handoff
 
 Where things stand, and how to take them on to the other pages.
@@ -14,10 +18,11 @@ Where things stand, and how to take them on to the other pages.
   changelog), so it's up to date with it as of then. The two fixes cherry-picked onto `main` (`6be8129`, `471607c`) are
   reconciled: the comparison keeps this branch's `SpeedDuel` in place of `main`'s `SpeedVersus` panels.
 - **Done on the speed solver** (`/tools/compare-speeds/solver`): every pattern below marked Done there. Its parts:
-  `SpeedReverse` (the steps, the answer), `SpeedMap` (the chart and the lines of dial chips), `SpeedPairs` (the tiles),
+  `SpeedReverse` (the steps, the answer), `SpeedMap` (the chart and its lines, `SpeedDialChip` their chips),
+  `SpeedPairs` (the tiles),
   `SpeedPlate` (the bands' readouts), `SpeedEditor` (a side's panel), `src/lib/speedReverse.ts` (the logic).
-- **Stashes left** (`git stash list`): `stash@{0}` the nature gauges in aligned columns (option 1, not kept),
-  `stash@{1}` the nature dials (option 3, kept, so this stash is only a backup and can be dropped).
+- **Stashes left** (`git stash list`): `stash@{0}` the nature gauges in aligned columns, `stash@{1}` the half-circle
+  dials; neither is in use any more (the chips are points bars now), so both can be dropped.
 - **Not checked in a browser by Claude:** everything was built and type-checked; the look was checked from your
   screenshots. A pass on phones is still due for the map (its halves, its lines of chips on two rows) and the tiles
   (scrolling sideways).
@@ -39,24 +44,39 @@ Where things stand, and how to take them on to the other pages.
 
 - **No layout shift, ever.** Anything that changes as the reader hovers, drags or pins (a readout, a label, a share)
   sits over unseen sizers, the widest it can say (`.stack` and `.sizer` in `SpeedMap`), and both states share the same
-  cells. Rows that could wrap are made short enough not to ("19.5% Fits", not "19.5% of its sets").
+  cells. A sentence's sizers are whole sentences, so the room it keeps falls at its end, never in its middle. Nothing
+  runs past the panel's edge: a row that could is made shorter, or its parts folded into one sentence.
+- **A sentence over a label and a value.** One row saying it ("needs ≥ 137 to outspeed [icon] 136") read better than a
+  heading row over a bare value, muted or not; a Speed read says it the same way in the same cell ("147 outspeeds
+  [icon] 136 · 12% of its sets", the verdict in its words, green where it does it). Worded by the side's part in the
+  order and Trick Room, never "outspeed" where it's staying slower.
+- **The headline is the largest thing.** What's under it is smaller (sprites at ¾ in its rows and tickets), whole:
+  no sprite clipped by its box nor poking past it.
+- **The same thing said the same way everywhere.** The band at the screen's bottom words the answer as the chips do
+  ("≥ 137 · ⏶ Spe ≥5"); one Speed against one is a word ("Moves first") whether it's two builds or a Speed read on a
+  side at its sets; both sides' builds drawn alike (a row each), not one as chips and the other as a footnote.
+- **Don't answer what rules out little.** With both sides worked out, what each needs against the other's extreme
+  read as a need it wasn't; the lines say it only against a Speed read on the other half, and how to read one until
+  then. Nothing fitting is said as such ("can't outspeed"), never as "any Speed fits".
 - **Words lead, the picture backs them up.** A chart alone didn't say what's needed as clearly as a sentence did; the
   answer's line ("≥ 154 (over 152)", "≤15 =16") comes first, the chart under it.
 - **Say a thing once.** A tie said apart from what wins, and only where it's read ("ties at 152" not beside "(over
   152)").
-- **Decoration stays quiet.** Small dials, softened colors, thin arcs: when something drew more attention than the
+- **Decoration stays quiet.** Thin points bars, softened colors: when something drew more attention than the
   numbers it was toned down at once.
 - **Colors mean one thing each.** A side's color says whose it is; green (`--good`, the table's `--m2-*`) says it fits;
   red (`--bad`) says it can't. A verdict isn't drawn in a side's color.
 - **Every control does something visible on the other parts.** Hovering, dragging or pinning on the map lights the
-  tiles and the other side; a tile tapped pins the map. Each side's pin is its own, both at once; a pin keeps its look
+  tiles and the other side; a tile tapped pins the map; a nature's chip hovered lights its stretch on the map. Each side's pin is its own, both at once; a pin keeps its look
   while another value is hovered.
 - **Clean geometry.** Borders of two colors meet at a slant, so a thicker edge is the same color drawn inside, or none.
   Lines between cells straddle the boundary so they meet at a turn. A fill goes inside a real border, never under a
   translucent shadow.
 - **What didn't land:** headings dressed up as match cards, kickers or tabs on a rule (keep the plain titles until
-  there's a better idea); dials at full strength; gauges in columns (stash@{0}); a callout with a thick colored edge;
-  a "Speed" word before every value.
+  there's a better idea); dials at full strength, then half-circle dials at all (they had to be learned to be read:
+  points bars instead); gauges in columns (stash@{0}); a callout with a thick colored edge; a "Speed" word before every
+  value; the dial lines on the comparison, both builds being set (the tickets say it, a row per side); a heading row
+  over each line (one sentence instead); a share beside a Speed on the map's marks, read as the badge's share.
 
 ## 1. A side's readout on its band
 
@@ -100,16 +120,18 @@ the other against it alone: what no longer fits muted, the answer's stretch narr
 ways.
 Numbers never overlap: the pin first, then the ends, then the answer's ends.
 
-Under the chart a line per side, the two one grid so their columns line up: the value it needs in short ("≤ 148",
-"≥ 154 (over 152)"), then a chip per option (a nature) in its own column, a ghost (plain on a soft background, so it's
+Under the chart a line per side, the two one grid so their columns line up: what it needs as a sentence against the
+other's value ("needs ≥ 137 to outspeed [icon] 136", "can't…", "…at any Speed"; the bare value, "≤ 148", "≥ 154 (over
+152)", where there's no other value), then a chip per option (a nature) in its own column, a ghost (plain on a soft background, so it's
 one thing rather than text and a drawing loose on the panel): its shorthand ("≤15 =16", "≥5", "any", "✕") over a thin
 points bar from nothing to all of it (3px), filled in a softened side's color over what wins, a short muted tick across
 it at what only ties, a dot where it's one value (a half-circle dial before it, which had to be learned to be read). A
 chip hovered lights its stretch on the chart: where it wins washed across its half, where it only ties hatched, what
 that option can reach at all outlined on the rail, the order's own wash dimmed; tapped, pinned. A value
-pinned or hovered fills the same cells: its value alone ("145", the symbols of the line saying what's
-needed in a slot of their own so the numbers line up), each chip's dot at what gives it ("12 pts", "can't" muted), then its
-share and the verdict on one line ("19.5% Fits", the verdict green as the table's cells). No layout shift, ever: each
+pinned or hovered fills the same cells: a sentence again ("147 outspeeds [icon] 136 · 12% of its sets", the verdict in
+its words, green where it does it, muted where it doesn't), each chip's dot at what gives it ("12 pts", "can't" muted).
+Both sides worked out, a line says what it needs only against a value read on the other half, a hint to read one
+until then. No layout shift, ever: each
 part sits over unseen sizers, the widest it can be ("167 (over 167)", "31–32 pts", "99.9%", every verdict), and both states
 share one set of cells. Linked with the table both ways: a value hovered washes its builds there faintly, a pin's wash
 stronger and outlined; a cell tapped pins both its builds' values.
@@ -117,8 +139,10 @@ stronger and outlined; a cell tapped pins both its builds' values.
 Words lead, the chart backs them up: a tie said apart from what wins, once.
 
 - **Done:** speed solver (`SpeedMap`); the speed comparison's pair and its matchups' pair tapped (`SpeedDuel`, the map's
-  `whose`: a side's marks in the color of whoever moves first at them; no dial lines under it, both builds being set:
-  what each needs to outspeed the other is a row of tickets per side, the opponent's while it's at one build); the dial
+  `whose`: a side's marks in the color of whoever moves first at them, its most common named by their Speed alone; no
+  lines under it, both builds being set: what each needs to outspeed the other is a row of tickets per side, the
+  opponent's while it's at one build; under the badge each side's builds a row alike, the natures reaching its Speed,
+  those its sets run with their share); the dial
   chips alone, a line per one of yours, in the matchups' Outspeed every opponent (`SpeedDialChip`,
   `src/lib/speedDial.ts`).
 - **Was next:** the speed comparison's pair, a Speed map variant in place of its track (`SpeedSpread`, "…'s
