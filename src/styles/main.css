@@ -850,6 +850,8 @@ details > summary {
    the accent. A cell holding one lays it on the name's line. */
 .news-tag {
   flex: none;
+  /* Its own height, centered on a flex row's line rather than stretched to it. */
+  align-self: center;
   padding: 0 4px;
   font-size: 0.7em;
   font-weight: bold;
@@ -859,6 +861,14 @@ details > summary {
   color: var(--accent);
   border: 1px solid currentColor;
   white-space: nowrap;
+}
+/* Capitals alone have no descenders: the box trimmed to them, so the word sits in its middle, not high. */
+@supports (text-box: trim-both cap alphabetic) {
+  .news-tag {
+    display: inline-block;
+    padding-block: 0.35em;
+    text-box: trim-both cap alphabetic;
+  }
 }
 [role='cell']:has(> .news-tag),
 [role='cell']:has(> .legal-tag) {
