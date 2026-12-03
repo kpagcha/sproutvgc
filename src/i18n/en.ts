@@ -1723,8 +1723,6 @@ export const messages = {
   'meta.standInUntil': 'standing in until {reg} has data',
   'picker.news': 'New in {reg}',
   'speed.foundCount': '{n} found',
-  'meta.allMonthsTip': 'Every month added up',
-  'meta.familyTip': 'Every regulation of {reg} added up: {regs}',
   'meta.soFar': '{range}, so far',
   'meta.standIn': 'Regulation {reg}, {period}',
   'meta.legalIn': 'Legal in {regs}',
