@@ -10,9 +10,9 @@ Where things stand, and how to take them on to the other pages.
 
 ### State
 
-- **Branch:** `band-readouts`, 21 commits ahead of `main`, not merged. Two fixes made along the way were cherry-picked
-  onto `main` already (`6be8129` folder tabs as links and the comparison's Add another slots; `471607c` the comparison's
-  results full width with either at its sets), so expect those two to come up again when merging.
+- **Branch:** `band-readouts`, not merged into `main`; `main` merged into it on 2026-12-03 (Regulation M-D and the
+  changelog), so it's up to date with it as of then. The two fixes cherry-picked onto `main` (`6be8129`, `471607c`) are
+  reconciled: the comparison keeps this branch's `SpeedDuel` in place of `main`'s `SpeedVersus` panels.
 - **Done on the speed solver** (`/tools/compare-speeds/solver`): every pattern below marked Done there. Its parts:
   `SpeedReverse` (the steps, the answer), `SpeedMap` (the chart and the lines of dial chips), `SpeedPairs` (the tiles),
   `SpeedPlate` (the bands' readouts), `SpeedEditor` (a side's panel), `src/lib/speedReverse.ts` (the logic).
