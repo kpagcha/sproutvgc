@@ -272,33 +272,10 @@ function against(x: MapSide): MapSide & { against: boolean } {
     x.s === 'a' ? props.pairFit!(v, at) : props.whose ? FLIP[props.pairFit!(at, v)] : props.pairFit!(at, v)
   const candidates = x.candidates.map((c) => ({ ...c, fit: fit(c.speed) }))
   const ok = candidates.filter((c) => c.fit !== 'no').map((c) => c.speed)
-  const all = candidates.map((c) => c.speed)
-  const wins = candidates.filter((c) => c.fit === 'fits').map((c) => c.speed)
-  let need = x.need
-  if (need && all.length) {
-    const base = wins.length ? wins : ok
-    const [min, max] = [Math.min(...all), Math.max(...all)]
-    const [lo, hi] = base.length ? [Math.min(...base), Math.max(...base)] : [null, null]
-    const short =
-      lo === null || hi === null
-        ? '✕'
-        : lo === hi
-          ? `= ${lo}`
-          : lo === min && hi === max
-            ? t('reverse.gauge.anySpeed')
-            : lo === min
-              ? `≤ ${hi}`
-              : hi === max
-                ? `≥ ${lo}`
-                : `${lo}–${hi}`
-    need = { ...need, short, shortNote: null }
-  }
-  // The comparison's, said again from scratch: against the Speed read it may need nothing, or something where it
-  // needed nothing before.
-  if (props.whose) {
-    const n = needOf(candidates)
-    need = n && { speed: '', ...n, tie: null, points: null, natures: [] }
-  }
+  // What it needs, said again from scratch against the Speed read: it may need nothing, or something where it needed
+  // nothing before.
+  const n = needOf(candidates)
+  const need = n && { speed: '', ...n, tie: null, points: null, natures: [] }
   return {
     ...x,
     against: true,
@@ -342,11 +319,27 @@ function needDials(x: MapSide) {
 /** A Speed read on a side as the same chips: at each nature effect, a dot at the points giving it. */
 const probeDialsOf = (probe: NonNullable<ReturnType<typeof readout>>) =>
   probe.natures.map((n) => probeDial(n.effect, n.pts, probe.fit, n.text, n.out))
+/**
+ * Both worked out (the solver's), what each could be against the other at its extreme rules out little and reads as a
+ * need it isn't: a side's line says what it needs only against a Speed read on the other's half, else how to get it.
+ */
+const bothWorked = computed(() => !props.whose && props.sides.filter((x) => x.candidates.length).length === 2)
 /** A readout line for each side worked out, there whether or not a Speed is read on it, so nothing moves. */
 const readouts = computed(() =>
   halves.value
     .filter((h) => h.x.candidates.length)
-    .map((h) => ({ ...h, dials: needDials(h.x), probeDials: h.probe ? probeDialsOf(h.probe) : [] })),
+    .map((h) => ({
+      ...h,
+      dials: needDials(h.x),
+      probeDials: h.probe ? probeDialsOf(h.probe) : [],
+      hint:
+        bothWorked.value && !h.x.against
+          ? t('reverse.map.readOther', {
+              name: h.x.name,
+              other: props.sides.find((y) => y.s !== h.x.s)?.name ?? '',
+            })
+          : null,
+    })),
 )
 </script>
 
@@ -444,10 +437,17 @@ const readouts = computed(() =>
          nature effect, its share of the sets and whether it fits, over the same cells, the line as tall as the taller,
          so reading a Speed moves nothing. -->
     <div v-if="readouts.length && !noReadouts" class="readouts">
-      <div v-for="{ x, probe, dials, probeDials } in readouts" :key="x.s" class="readout" :class="x.s" role="status">
+      <div
+        v-for="{ x, probe, dials, probeDials, hint } in readouts"
+        :key="x.s"
+        class="readout"
+        :class="x.s"
+        role="status"
+      >
         <PokemonIcon :id="x.id" class="readout-icon" />
         <div class="need" :class="{ hidden: probe }">
-          <template v-if="x.need">
+          <span v-if="hint" class="need-hint">{{ hint }}</span>
+          <template v-else-if="x.need">
             <span class="need-speed"
               ><span class="op">{{ opOf(x.need.short).op }}</span
               ><span class="stack"
@@ -463,7 +463,7 @@ const readouts = computed(() =>
             <!-- A chip per nature effect: the points that move it first, its arc. -->
             <SpeedDialChip v-for="d in dials" :key="d.effect" :d="d" />
           </template>
-          <span v-else class="need-any">{{ t(whose ? 'compare.map.any' : 'reverse.map.any') }}</span>
+          <span v-else-if="!hint" class="need-any">{{ t(whose ? 'compare.map.any' : 'reverse.map.any') }}</span>
           <!-- The comparison's: the other's Speed it's against. -->
           <span v-if="x.target" class="target muted"
             >{{ t('compare.map.vs', { speed: x.target.speed }) }}{{ x.target.note ? ` ${x.target.note}` : '' }}</span
@@ -890,6 +890,11 @@ const readouts = computed(() =>
 }
 .need-any {
   grid-column: 2 / 6;
+}
+/* Both worked out and nothing read on the other's half: how to read what it needs, muted, across the line. */
+.need-hint {
+  grid-column: 2 / -1;
+  color: var(--muted);
 }
 /* The comparison's: the Speed it's against, after the chips. */
 .target {

@@ -2179,6 +2179,7 @@ export const messages = {
   'reverse.speed.over': '(over {n})',
   'reverse.speed.under': '(under {n})',
   'reverse.map.any': 'Any Speed it could have fits',
+  'reverse.map.readOther': "Select a Speed on {other}'s half to see what {name} needs against it",
   'reverse.dial.any': 'any',
   'reverse.gauge.anySpeed': 'any Speed',
   'reverse.pts.ties': 'ties at {n} pts',
