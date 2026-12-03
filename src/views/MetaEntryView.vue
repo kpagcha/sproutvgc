@@ -187,12 +187,15 @@ const could = (mon: PokemonId) =>
   props.kind === 'ability'
     ? POKEMON[mon].abilities.includes(id.value as AbilityId)
     : props.kind === 'move' && !!learnsets.value && movesOf(learnsets.value, mon).includes(id.value as MoveId)
-const idle = computed(() =>
-  Object.entries(data.value ?? {})
-    .filter(([mon]) => could(mon as PokemonId) && !users.value.some((u) => u.id === mon))
-    .sort((a, b) => a[1]!.rank - b[1]!.rank)
-    .map(([mon]) => mon as PokemonId),
-)
+// Every Pokémon of the regulation that could, not only those in the data (one too rare to be in it can have it too):
+// those in the data first by rank, then the rest by name.
+const idle = computed(() => {
+  const d = data.value ?? {}
+  const using = new Set(users.value.map((u) => u.id))
+  return availableIds('pokemon')
+    .filter((mon) => could(mon) && !using.has(mon))
+    .sort((a, b) => (d[a]?.rank ?? Infinity) - (d[b]?.rank ?? Infinity) || a.localeCompare(b))
+})
 /** The most of them shown: a move can have hundreds. */
 const IDLE_MAX = 30
 
