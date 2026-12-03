@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
-import { ChevronDown } from '@lucide/vue'
 import { useElementSize } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots, type MessageKey } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
-import { buildSpeed, moveFirstKind, moveFirstPlan, pointsText, works, type SpeedBuild } from '@/lib/speedBuild'
+import { buildSpeed, moveFirstPlan, pointsText, works, type SpeedBuild } from '@/lib/speedBuild'
 import { NATURE_EFFECTS } from '@/lib/speed'
 import { needOf } from '@/lib/speedDial'
 import { movesBefore, odds, toBeatAll, type SpreadPoint } from '@/lib/speedLineup'
@@ -171,23 +170,19 @@ function buildOf(m: VersusMon): SpeedBuild {
   return { ...m.build, effect: top.effect, points: top.points }
 }
 /**
- * What it takes, a ticket chip each. By default your Pokémon's: to outspeed the opponent's most common Speed and its
- * fastest (its slowest under Trick Room) when it's at its sets, else its one Speed. A Speed read on either half of the
- * map (hovered or pinned) turns them to what the other Pokémon needs to outspeed it, a chip each side read. Each's stub
- * the Pokémon to outspeed (its sprite and color) at the Speed to beat and what that Speed is, then what the other needs
- * at its nature (its sets' most run, at its sets): the points (what's to spare), else the nature that would, else out
- * of reach and how far. Your Pokémon's sprite shows on one only when a Speed of its is read, the opponent's to beat.
+ * What your Pokémon needs to outspeed the opponent, a ticket chip each: by default its most common Speed and its
+ * fastest (its slowest under Trick Room) when it's at its sets, else its one Speed; a Speed read on the opponent's half
+ * of the map (hovered or pinned), that one. Each's stub the opponent (its sprite and color) at the Speed to beat and
+ * what that Speed is, then what your Pokémon needs at its nature (its sets' most run, at its sets): the points (what's
+ * to spare), else the nature that would, else out of reach and how far.
  */
 const chips = computed(() => {
   const b = props.b
-  const readA = hovered.value.a ?? pinned.value.a
   const readB = hovered.value.b ?? pinned.value.b
   type Want = { who: Side; speed: number; what: 'common' | 'fastest' | 'slowest' | 'read' | null }
   let wants: Want[] = []
-  if (readA !== undefined || readB !== undefined) {
-    if (readB !== undefined) wants.push({ who: 'a', speed: readB, what: 'read' })
-    if (readA !== undefined) wants.push({ who: 'b', speed: readA, what: 'read' })
-  } else if (b.sets) {
+  if (readB !== undefined) wants = [{ who: 'a', speed: readB, what: 'read' }]
+  else if (b.sets) {
     wants = [{ who: 'a', speed: b.speed, what: 'common' }]
     const edge = toBeatAll(b.spread, props.trickRoom)
     if (edge !== b.speed) wants.push({ who: 'a', speed: edge, what: props.trickRoom ? 'slowest' : 'fastest' })
@@ -216,21 +211,38 @@ const chips = computed(() => {
     }
   })
 })
-/** The modifiers that would do it, once for the chips out of reach: a row per modifier, a column per chip. */
-const modRows = computed(() => {
-  const cols = chips.value.filter((g) => g.mods?.length)
-  const labels = [...new Set(cols.flatMap((g) => g.mods!.map((m) => m.label)))]
-  return {
-    cols,
-    rows: labels.map((label) => ({
-      label,
-      effect: cols.flatMap((g) => g.mods!.filter((m) => m.label === label))[0]?.effect ?? null,
-      cells: cols.map((g) => g.mods!.find((m) => m.label === label)?.result ?? null),
+/**
+ * For each chip out of reach, the modifiers that would get there, those that do (a tie isn't), each with the points it
+ * takes and, when it isn't the Pokémon's own, the nature it'd take.
+ */
+const modLines = computed(() =>
+  chips.value
+    .filter((g) => g.mods)
+    .map((g) => ({
+      key: g.key,
+      speed: g.speed,
+      mods: g
+        .mods!.filter((m) => works(m.result))
+        .map((m) => ({
+          label: m.label,
+          effect: m.effect !== g.effect ? m.effect : null,
+          points: pointsText(m.result),
+        })),
     })),
-  }
+)
+/** The opponent's Speed read on its half (hovered or pinned), if any. */
+const readThem = computed(() => hovered.value.b ?? pinned.value.b)
+/**
+ * The share the badge and the stamp say: your Pokémon (at the Speed read on its half, else as it is) against the
+ * opponent (at the Speed read on its half, else as it is), so they follow whatever's read on either half: against a
+ * single opponent Speed, 0% or 100% first (or, your Pokémon at its sets, a share again).
+ */
+const shown = computed(() => {
+  const them = readThem.value
+  if (them === undefined) return probe.value?.odds ?? now.value
+  const one = (speed: number) => [{ speed, share: 1, builds: [] }]
+  return odds(probe.value ? one(probe.value.speed) : props.a.spread, one(them), props.trickRoom)
 })
-/** The share at the Speed read, else now. */
-const shown = computed(() => probe.value?.odds ?? now.value)
 /**
  * Either at its sets, the photo finish on the map: a finish line at your Pokémon's Speed (the one read, else its own,
  * its most common at its sets), its share stamped over it.
@@ -317,9 +329,9 @@ const probeSaid = computed(() => {
 /** The badge's two sides' numbers: your Pokémon's Speed (the one read, else its own; none at its sets), the
  * opponent's (none at its sets). */
 const badgeYou = computed(() => probe.value?.speed ?? (props.a.sets ? null : props.a.speed))
-const badgeThem = computed(() => (props.b.sets ? null : props.b.speed))
+const badgeThem = computed(() => readThem.value ?? (props.b.sets ? null : props.b.speed))
 /** Both at one build: who moves first, your Pokémon at its Speed (or the one read) against the opponent's. */
-const order = computed(() => firstFit(probe.value?.speed ?? props.a.speed, props.b.speed))
+const order = computed(() => firstFit(probe.value?.speed ?? props.a.speed, readThem.value ?? props.b.speed))
 const ORDER_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const
 /** The badge read out, as the sentence it stands for. */
 const headlineSaid = computed(() => {
@@ -361,57 +373,63 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
     <!-- Your Pokémon's reading: the badge, then, the opponent at its sets, what its segment stands for; then what it
          takes to outspeed the opponent's common Speed and its fastest, and what would. -->
     <div class="read">
-      <!-- The headline as a badge, a race bib: your Pokémon's sprite, with its Speed at one build (the one read, else
+      <!-- Who moves first: the badge and, the opponent at its sets, its footnote; a part headed in small capitals. -->
+      <section class="part">
+        <h3 class="part-label">{{ t('compare.part.first') }}</h3>
+        <!-- The headline as a badge, a race bib: your Pokémon's sprite, with its Speed at one build (the one read, else
            its own), in its color, pointing at the opponent's sprite (its Speed at one build) in its color, then the
            share of first moves stamped in a box (both at one build, who moves first, in a word). Then your Pokémon's
            build, a chip per nature effect reaching a Speed read, on the same row. Each number over unseen sizers, so
            reading a Speed moves nothing; read out as the sentence it stands for. -->
-      <div class="headline" role="status" :aria-label="headlineSaid">
-        <span class="badge" aria-hidden="true">
-          <span ref="youSeg" class="b-seg b-you"
-            ><PokemonIcon :id="a.id" class="b-icon" /><span v-if="badgeYou !== null" class="stack b-num"
-              ><span>{{ badgeYou }}</span
-              ><span class="sizer">888</span></span
-            ></span
-          ><span class="b-seg b-them"
-            ><PokemonIcon :id="b.id" class="b-icon" /><span v-if="badgeThem !== null" class="b-num">{{
-              badgeThem
-            }}</span></span
-          ><span class="b-pct"
-            ><template v-if="atSets"
-              ><span class="stack"
-                ><b>{{ percent(shown.first) }}</b
-                ><b class="sizer">88.8%</b></span
-              ><span class="b-first">{{ t('compare.badge.first') }}</span></template
-            ><span v-else class="stack"
-              ><b>{{ t(ORDER_WORDS[order]) }}</b
-              ><b v-for="w in ORDER_WORDS" :key="w" class="sizer">{{ t(w) }}</b></span
-            ></span
-          >
-        </span>
-        <span v-if="legendBuilds.length" class="build-chips">
-          <span v-for="x in legendBuilds" :key="x.effect" class="build-chip"
-            ><EffectTag :effect="x.effect" />{{ x.points }}</span
-          >
-        </span>
-      </div>
-      <!-- The opponent at its sets, a footnote under its segment of the badge, saying what it stands for: its builds
+        <div class="headline" role="status" :aria-label="headlineSaid">
+          <span class="badge" aria-hidden="true">
+            <span ref="youSeg" class="b-seg b-you"
+              ><PokemonIcon :id="a.id" class="b-icon" /><span v-if="badgeYou !== null" class="stack b-num"
+                ><span>{{ badgeYou }}</span
+                ><span class="sizer">888</span></span
+              ></span
+            ><span class="b-seg b-them"
+              ><PokemonIcon :id="b.id" class="b-icon" /><span class="stack b-num"
+                ><span>{{ badgeThem ?? '' }}</span
+                ><span class="sizer">888</span></span
+              ></span
+            ><span class="b-pct"
+              ><template v-if="atSets"
+                ><span class="stack"
+                  ><b>{{ percent(shown.first) }}</b
+                  ><b class="sizer">88.8%</b></span
+                ><span class="b-first">{{ t('compare.badge.first') }}</span></template
+              ><span v-else class="stack"
+                ><b>{{ t(ORDER_WORDS[order]) }}</b
+                ><b v-for="w in ORDER_WORDS" :key="w" class="sizer">{{ t(w) }}</b></span
+              ></span
+            >
+          </span>
+          <span v-if="legendBuilds.length" class="build-chips">
+            <span v-for="x in legendBuilds" :key="x.effect" class="build-chip"
+              ><EffectTag :effect="x.effect" />{{ x.points }}</span
+            >
+          </span>
+        </div>
+        <!-- The opponent at its sets, a footnote under its segment of the badge, saying what it stands for: its builds
            at the Speed read on its half (or lit by a chip), else at its most common, each with its share; one
            muted line, always there, so reading a Speed moves nothing. -->
-      <p v-if="oppRow" class="footnote" :style="{ paddingLeft: `${footIndent}px` }">
-        <span>{{ oppRow.head }}</span
-        ><template v-for="(x, i) in oppRow.builds" :key="i"
-          ><span class="foot-sep">·</span
-          ><span class="foot-build"><EffectTag :effect="x.effect" />{{ x.points }}</span></template
-        ><template v-if="oppRow.more"
-          ><span class="foot-sep">·</span>{{ t('compare.opp.more', { n: oppRow.more }) }}</template
-        >
-      </p>
-      <!-- What it takes to outspeed, as ticket chips: a stub saying whose it is and the Speed to beat, a perforated
-           edge, then the answer. Linked with the map: a chip hovered lights its Speed there, tapped pins it. -->
-      <div class="read-body">
+        <p v-if="oppRow" class="footnote" :style="{ paddingLeft: `${footIndent}px` }">
+          <span>{{ oppRow.head }}</span
+          ><template v-for="(x, i) in oppRow.builds" :key="i"
+            ><span class="foot-sep">·</span
+            ><span class="foot-build"><EffectTag :effect="x.effect" />{{ x.points }}</span></template
+          ><template v-if="oppRow.more"
+            ><span class="foot-sep">·</span>{{ t('compare.opp.more', { n: oppRow.more }) }}</template
+          >
+        </p>
+      </section>
+      <!-- What it takes to outspeed, as ticket chips: a stub of the Pokémon to outspeed at the Speed to beat, a
+           perforated edge, then the answer. Linked with the map: a chip hovered lights its Speed there, tapped pins
+           it. A part of its own, headed in small capitals. -->
+      <section class="part read-body">
+        <h3 class="part-label">{{ t('compare.chips.lead') }}</h3>
         <div class="tickets">
-          <span class="tickets-lead muted">{{ t('compare.chips.lead') }}</span>
           <button
             v-for="g in chips"
             :key="g.key"
@@ -430,10 +448,11 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
             <span class="t-stub" aria-hidden="true"
               ><PokemonIcon :id="g.id" class="t-icon" /><span class="t-target"
                 ><b>{{ g.speed }}</b
-                ><span v-if="g.what" class="t-what">{{ g.what }}</span></span
+                ><span v-if="g.what" class="t-what">({{ g.what }})</span></span
               ></span
             ><span class="t-answer" aria-hidden="true"
-              ><template v-if="g.way"
+              ><PokemonIcon :id="monOf(g.who).id" class="t-icon" /><template v-if="g.way"
+                ><span class="t-needs">{{ t('compare.chips.needs') }}</span
                 ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
                 ><span v-if="g.way.note" class="t-note">{{ g.way.note }}</span></template
               ><template v-else
@@ -442,37 +461,22 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
             >
           </button>
         </div>
+        <!-- For each chip out of reach, the modifiers that would get there, a line of its own saying which Speed it's
+             for: always there, nothing folding. -->
+        <p v-for="l in modLines" :key="l.key" class="mod-line">
+          <span>{{ t('compare.chips.withMods', { speed: l.speed }) }}</span>
+          <template v-if="l.mods.length"
+            ><template v-for="(m, i) in l.mods" :key="m.label"
+              ><span v-if="i" class="foot-sep">·</span
+              ><span class="mod"
+                >{{ m.label }}<EffectTag v-if="m.effect" :effect="m.effect" /><b>{{ m.points }}</b></span
+              ></template
+            ></template
+          >
+          <span v-else>{{ t('speed.nothingDoes') }}</span>
+        </p>
         <p class="tickets-hint">{{ t('compare.chips.hint') }}</p>
-        <!-- What would do it, once for both: folded, a row per modifier, a column per target out of reach. -->
-        <details v-if="modRows.rows.length" class="would">
-          <summary class="muted">
-            {{ t('speed.wouldDo') }} ({{ modRows.rows.length }})<ChevronDown
-              :size="14"
-              class="chevron"
-              aria-hidden="true"
-            />
-          </summary>
-          <table class="mods">
-            <thead v-if="modRows.cols.length > 1">
-              <tr>
-                <th />
-                <th v-for="g in modRows.cols" :key="g.key" class="muted">{{ g.speed }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="r in modRows.rows" :key="r.label">
-                <th scope="row">
-                  {{ r.label
-                  }}<EffectTag v-if="r.effect && r.effect !== a.build.effect" :effect="r.effect" class="mod-effect" />
-                </th>
-                <td v-for="(c, j) in r.cells" :key="j" :class="c ? moveFirstKind(c) : 'never'">
-                  {{ c ? pointsText(c) : '—' }}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </details>
-      </div>
+      </section>
     </div>
     <AppLink v-if="solver" :to="solver" class="to-solver">{{ t('compare.map.toSolver') }} ›</AppLink>
   </section>
@@ -488,12 +492,35 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
 .small {
   font-size: 0.875em;
 }
-/* Your Pokémon's reading: the headline, the target tiles, what would do it. */
+/* Under the map, its two parts, who moves first and what it takes to outspeed, one under the other, each under a
+   divider. */
 .read {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* A part: a divider over it, its heading in small capitals, then what it says. */
+.part {
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.part:first-child {
+  margin-top: 0;
+}
+.part {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+.part-label {
+  margin: 0;
+  font-size: 0.75em;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 /* The headline: the badge, then your Pokémon's build on the same row (under it where there's no room). */
 .headline {
@@ -597,12 +624,7 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
   gap: 3px;
   color: var(--text);
 }
-/* Under the headline, as wide at most as the tiles need. */
-.read-body {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+/* What it takes to outspeed: its lines no wider than reads well. */
 .read-body > * {
   max-width: 660px;
 }
@@ -639,9 +661,6 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 10px;
-}
-.tickets-lead {
-  font-size: 0.875em;
 }
 /* A ticket: a stub (whose, in its side's color on its edge, and the Speed to beat), a perforated edge, the answer;
    quiet (a soft fill, no hard shadow: it changes nothing on the page). */
@@ -683,25 +702,29 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
 .t-icon {
   margin: -4px -2px;
 }
+/* The Speed to beat, what it is after it, on one line: "154 (most common)". */
 .t-target {
   display: inline-flex;
-  flex-direction: column;
-  line-height: 1.1;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
 }
 .t-target b {
   font-size: 1.0625em;
 }
 .t-what {
-  font-size: 0.6875em;
+  font-size: 0.8125em;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+}
+/* "<your Pokémon> needs": whose the answer is. */
+.t-needs {
+  color: var(--muted);
 }
 .t-answer {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 12px 4px 10px;
+  padding: 4px 12px 4px 6px;
   font-size: 0.9375em;
   white-space: nowrap;
 }
@@ -724,55 +747,25 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
   font-size: 0.75em;
   color: color-mix(in srgb, var(--muted) 70%, transparent);
 }
-/* What would do it: folded, then a quiet table, its results colored as text, not filled. */
-.would summary {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  width: fit-content;
-  font-size: 0.875em;
-  font-weight: bold;
-  list-style: none;
-  cursor: pointer;
-}
-.would summary::-webkit-details-marker {
-  display: none;
-}
-.would[open] .chevron {
-  transform: rotate(180deg);
-}
-.mods {
-  margin-top: 6px;
-  font-size: 0.875em;
-  border-collapse: collapse;
+/* A chip out of reach's modifiers: a muted line, each modifier's name, the nature it'd take when not the Pokémon's
+   own, and its points in the text's color. */
+.mod-line {
+  margin: -4px 0 0;
+  font-size: 0.8125em;
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.mods th,
-.mods td {
-  padding: 3px 16px 3px 0;
-  font-weight: normal;
-  text-align: left;
-  border-bottom: 1px solid var(--border);
+.mod-line > span:first-child {
+  margin-right: 6px;
 }
-.mod-effect {
-  margin-left: 6px;
-  color: var(--muted);
+.mod {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
-.mods td.any,
-.mods td.some {
-  font-weight: bold;
-}
-.mods td.any {
-  color: var(--good);
-}
-.mods td.tie,
-.mods td.never {
-  color: var(--muted);
-}
-@media (prefers-reduced-motion: reduce) {
-  .split > span {
-    transition: none;
-  }
+.mod b {
+  color: var(--text);
 }
 /* The way on, a bold link at its foot, as the way to the speed tiers. */
 .to-solver {
