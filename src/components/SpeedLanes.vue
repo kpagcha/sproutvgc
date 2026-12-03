@@ -1,0 +1,426 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import type { PokemonId } from '@/data/dex'
+import { percent } from '@/data/meta'
+import { t } from '@/i18n'
+import { buildSpeed, type SpeedBuild } from '@/lib/speedBuild'
+import { NATURE_EFFECTS } from '@/lib/speed'
+import { movesBefore, odds, type SpreadPoint } from '@/lib/speedLineup'
+import { POINTS } from '@/lib/speedReverse'
+import { MAX_POINTS } from '@/lib/stats'
+import PokemonIcon from '@/components/PokemonIcon'
+
+// The comparison's Speed map past a pair: a lane per Pokémon on one Speed axis, each as a half of the pair's map: its
+// rail (Min− to Max+ at its modifiers, its benchmarks faint ticks), its sets rising from it as tall as they're common,
+// or its one build a diamond with a line down its lane. With several on a side, a mark can't be colored by who moves
+// first, so each lane is in its team's color (in speed order, neutral) until a Speed is read: hovered, dragged or
+// tapped on a lane (snapped to the nearest that lane can be at), a line down every lane at it, every other lane's marks
+// then by whether they move before it (solid), after it (faint) or tie (outlined), each lane's end saying how its sets
+// or its build go against it; tapped again, or Escape, let go. The two tapped among the matchups (`lit`) stand out, the
+// rest dimmed. Those at one Speed with another tagged as tied at their lane's end.
+export interface LaneMon {
+  key: string
+  id: PokemonId
+  name: string
+  team: 'yours' | 'opponent' | null
+  build: SpeedBuild
+  /** At one build its Speed; at its sets, the most common. */
+  speed: number
+  spread: readonly SpreadPoint[]
+  sets: boolean
+}
+const props = defineProps<{
+  mons: readonly LaneMon[]
+  trickRoom: boolean
+  /** The keys of those to bring out, the rest dimmed (the two tapped among the matchups). */
+  lit?: readonly string[] | null
+}>()
+
+const at = (m: LaneMon, effect: (typeof NATURE_EFFECTS)[number], points: number) =>
+  buildSpeed(m.id, { ...m.build, effect, points })
+const lanes = computed(() =>
+  props.mons.map((m) => {
+    // Every Speed it could be at, for a Speed read to snap to.
+    const speeds = [
+      ...new Set([...NATURE_EFFECTS.flatMap((e) => POINTS.map((p) => at(m, e, p))), ...m.spread.map((p) => p.speed)]),
+    ].sort((x, y) => x - y)
+    const tall = Math.max(...m.spread.map((p) => p.share), 0.0001)
+    return {
+      m,
+      range: [at(m, 'down', 0), at(m, 'up', MAX_POINTS)] as const,
+      benchmarks: [at(m, 'neutral', 0), at(m, 'neutral', MAX_POINTS)],
+      speeds,
+      bars: m.sets ? m.spread.map((p) => ({ speed: p.speed, tall: Math.sqrt(p.share / tall) })) : [],
+    }
+  }),
+)
+const axis = computed(() => {
+  const all = lanes.value.flatMap((l) => [...l.range, l.m.speed])
+  const lo = Math.min(...all)
+  const hi = Math.max(...all)
+  const pad = Math.max(2, (hi - lo) * 0.03)
+  return { from: lo - pad, to: hi + pad }
+})
+const frac = (v: number) => (v - axis.value.from) / (axis.value.to - axis.value.from)
+const pos = (v: number) => `${frac(v) * 100}%`
+const between = (lo: number, hi: number) => ({ left: pos(lo), width: `${(frac(hi) - frac(lo)) * 100}%` })
+
+// The Speed read: on a lane, hovered, else pinned.
+type Read = { key: string; speed: number }
+const hovered = ref<Read | null>(null)
+const pinned = ref<Read | null>(null)
+const read = computed(() => hovered.value ?? pinned.value)
+const nearest = (speeds: readonly number[], v: number) =>
+  speeds.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a))
+function speedAt(l: (typeof lanes.value)[number], e: PointerEvent) {
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+  const v = axis.value.from + ((e.clientX - r.left) / r.width) * (axis.value.to - axis.value.from)
+  return nearest(l.speeds, v)
+}
+let dragging = false
+function onDown(l: (typeof lanes.value)[number], e: PointerEvent) {
+  dragging = true
+  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  const speed = speedAt(l, e)
+  const same = pinned.value?.key === l.m.key && pinned.value.speed === speed
+  pinned.value = same && e.pointerType === 'mouse' ? null : { key: l.m.key, speed }
+}
+function onMove(l: (typeof lanes.value)[number], e: PointerEvent) {
+  const speed = speedAt(l, e)
+  if (dragging && e.pointerType !== 'mouse') pinned.value = { key: l.m.key, speed }
+  else if (e.pointerType === 'mouse') hovered.value = { key: l.m.key, speed }
+}
+const onUp = () => (dragging = false)
+const onLeave = () => (hovered.value = null)
+function onKey(l: (typeof lanes.value)[number], e: KeyboardEvent) {
+  if (e.key === 'Escape') return void (pinned.value = null)
+  const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+  if (!step) return
+  e.preventDefault()
+  const now = pinned.value?.key === l.m.key ? pinned.value.speed : l.m.speed
+  const i = l.speeds.indexOf(nearest(l.speeds, now))
+  pinned.value = { key: l.m.key, speed: l.speeds[Math.max(0, Math.min(l.speeds.length - 1, i + step))]! }
+}
+
+/** How a Speed goes against the one read: moving before it, tying, or after it. */
+const kindOf = (speed: number, against: number) => {
+  const r = movesBefore(speed, against, props.trickRoom)
+  return r > 0 ? 'before' : r < 0 ? 'after' : 'tie'
+}
+/** A lane's end: against the Speed read, how its sets or its build go; else its Speed, and a tie with another. */
+function endOf(l: (typeof lanes.value)[number]) {
+  const r = read.value
+  if (r && r.key === l.m.key) return { text: t('compare.lanes.read', { speed: r.speed }), kind: 'read' }
+  if (r) {
+    if (!l.m.sets) {
+      const k = kindOf(l.m.speed, r.speed)
+      return { text: t(`compare.lanes.${k}`), kind: k }
+    }
+    const o = odds(l.m.spread, [{ speed: r.speed, share: 1, builds: [] }], props.trickRoom)
+    return {
+      text: t('compare.lanes.share', { pct: percent(o.first) }),
+      kind: o.first > 0.5 ? 'before' : o.after > 0.5 ? 'after' : 'tie',
+    }
+  }
+  const tied = !l.m.sets && props.mons.some((o) => o !== l.m && !o.sets && o.speed === l.m.speed)
+  return {
+    text: tied
+      ? t('compare.lanes.tied', { speed: l.m.speed })
+      : l.m.sets
+        ? t('compare.lanes.common', { speed: l.m.speed })
+        : String(l.m.speed),
+    kind: tied ? 'tied' : 'own',
+  }
+}
+/** The widest a lane's end can say, unseen under it, so reading a Speed moves nothing. */
+const END_SIZERS = computed(() => [
+  t('compare.lanes.share', { pct: '99.9%' }),
+  t('compare.lanes.before'),
+  t('compare.lanes.after'),
+  t('compare.lanes.tie'),
+  t('compare.lanes.common', { speed: 888 }),
+  t('compare.lanes.tied', { speed: 888 }),
+  t('compare.lanes.read', { speed: 888 }),
+])
+const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
+</script>
+
+<template>
+  <figure class="lanes" :class="{ compact: mons.length > 5 }" :aria-label="t('compare.map.title')">
+    <figcaption class="title">{{ t('compare.map.title') }}</figcaption>
+    <!-- The Speed read, named over the lanes at its place. -->
+    <div class="top" aria-hidden="true">
+      <span class="lane-icon-room" />
+      <div class="top-axis">
+        <span v-if="read" class="read-num" :style="{ left: pos(read.speed) }">{{ read.speed }}</span>
+      </div>
+      <span class="end-room" />
+    </div>
+    <div
+      v-for="l in lanes"
+      :key="l.m.key"
+      class="lane"
+      :class="[l.m.team ?? 'neutral', { dim: dim(l.m.key), reading: read }]"
+    >
+      <PokemonIcon :id="l.m.id" :scale="0.75" class="lane-icon" />
+      <div
+        class="track"
+        tabindex="0"
+        role="slider"
+        :aria-label="t('compare.lanes.pick', { name: l.m.name })"
+        :aria-valuemin="l.range[0]"
+        :aria-valuemax="l.range[1]"
+        :aria-valuenow="read?.key === l.m.key ? read.speed : undefined"
+        @pointerdown="onDown(l, $event)"
+        @pointermove="onMove(l, $event)"
+        @pointerup="onUp"
+        @pointercancel="onUp"
+        @pointerleave="onLeave"
+        @keydown="onKey(l, $event)"
+      >
+        <span class="rail" :style="between(l.range[0], l.range[1])" />
+        <span v-for="b in [l.range[0], ...l.benchmarks, l.range[1]]" :key="b" class="bench" :style="{ left: pos(b) }" />
+        <span
+          v-for="b in l.bars"
+          :key="b.speed"
+          class="bar"
+          :class="read && read.key !== l.m.key ? kindOf(b.speed, read.speed) : ''"
+          :style="{ left: pos(b.speed), '--tall': b.tall }"
+        />
+        <template v-if="!l.m.sets">
+          <span class="guide" :style="{ left: pos(l.m.speed) }" />
+          <span
+            class="diamond"
+            :class="read && read.key !== l.m.key ? kindOf(l.m.speed, read.speed) : ''"
+            :style="{ left: pos(l.m.speed) }"
+          />
+        </template>
+        <!-- The Speed read, a line down every lane at it (each lane's track drawing its part, on the same axis). -->
+        <span v-if="read" class="read-line" :class="{ own: read.key === l.m.key }" :style="{ left: pos(read.speed) }" />
+      </div>
+      <span class="end stack" :class="endOf(l).kind"
+        ><span>{{ endOf(l).text }}</span
+        ><span v-for="w in END_SIZERS" :key="w" class="sizer" aria-hidden="true">{{ w }}</span></span
+      >
+    </div>
+    <!-- The axis's ends under the lanes. -->
+    <div class="foot" aria-hidden="true">
+      <span class="lane-icon-room" />
+      <div class="top-axis">
+        <span class="end-num" :style="{ left: pos(Math.min(...lanes.map((l) => l.range[0]))) }">{{
+          Math.min(...lanes.map((l) => l.range[0]))
+        }}</span>
+        <span class="end-num" :style="{ left: pos(Math.max(...lanes.map((l) => l.range[1]))) }">{{
+          Math.max(...lanes.map((l) => l.range[1]))
+        }}</span>
+      </div>
+      <span class="end-room" />
+    </div>
+    <p class="muted small hint">{{ t('compare.lanes.hint') }}</p>
+  </figure>
+</template>
+
+<style scoped>
+/* A grid of lanes: the icon, the track (the axis), its end; one width for every lane's parts, so their axes line up. */
+.lanes {
+  --lane: 40px;
+  --icon-w: 34px;
+  display: grid;
+  grid-template-columns: var(--icon-w) minmax(0, 1fr) auto;
+  column-gap: 10px;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.lanes.compact {
+  --lane: 28px;
+}
+.title {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+  font-size: 1.125em;
+  font-weight: bold;
+}
+.top,
+.foot,
+.lane {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+.top-axis {
+  position: relative;
+  height: 18px;
+}
+.read-num,
+.end-num {
+  position: absolute;
+  translate: -50% 0;
+  font-size: 0.8125em;
+  white-space: nowrap;
+}
+.read-num {
+  font-weight: bold;
+}
+.end-num {
+  color: var(--muted);
+}
+.lane {
+  --side: color-mix(in srgb, var(--text) 45%, var(--panel));
+  position: relative;
+  height: var(--lane);
+  border-left: 3px solid var(--side);
+  transition: opacity 0.15s;
+}
+.lane.yours {
+  --side: var(--accent);
+}
+.lane.opponent {
+  --side: var(--opponent);
+}
+.lane.dim {
+  opacity: 0.35;
+}
+.lane + .lane {
+  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+}
+.lane-icon {
+  justify-self: center;
+}
+.track {
+  position: relative;
+  height: 100%;
+  outline: none;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.track:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--side);
+}
+/* Its rail at its foot, its benchmarks faint ticks across it. */
+.rail {
+  position: absolute;
+  bottom: 4px;
+  height: 2px;
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+}
+.bench {
+  position: absolute;
+  bottom: 1px;
+  width: 1px;
+  height: 8px;
+  translate: -50% 0;
+  background: color-mix(in srgb, var(--text) 30%, transparent);
+}
+/* Its sets, rising from its rail as tall as they're common, in its team's color; a Speed read, by how each goes. */
+.bar {
+  position: absolute;
+  bottom: 5px;
+  width: 6px;
+  height: calc(2px + var(--tall) * (var(--lane) - 12px));
+  translate: -50% 0;
+  background: color-mix(in srgb, var(--side) 80%, var(--panel));
+  box-shadow: 0 0 0 1px var(--panel);
+  transition: background-color 0.15s;
+}
+.bar.before {
+  background: var(--text);
+}
+.bar.after {
+  background: color-mix(in srgb, var(--text) 18%, var(--panel));
+}
+.bar.tie {
+  background: var(--panel);
+  box-shadow:
+    inset 0 0 0 1px var(--text),
+    0 0 0 1px var(--panel);
+}
+/* Its one build: a diamond on its rail, a faint line up its lane. */
+.guide {
+  position: absolute;
+  top: 2px;
+  bottom: 5px;
+  width: 1px;
+  translate: -50% 0;
+  background: color-mix(in srgb, var(--side) 50%, transparent);
+}
+.diamond {
+  position: absolute;
+  bottom: 5px;
+  width: 11px;
+  height: 11px;
+  translate: -50% 50%;
+  rotate: 45deg;
+  background: var(--side);
+  border: 1.5px solid var(--ink);
+}
+.diamond.before {
+  background: var(--text);
+}
+.diamond.after {
+  background: color-mix(in srgb, var(--text) 18%, var(--panel));
+}
+.diamond.tie {
+  background: var(--panel);
+}
+/* The Speed read: a line down every lane, solid on the lane it's read on. */
+.read-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px dashed var(--text);
+  pointer-events: none;
+}
+.read-line.own {
+  border-left-style: solid;
+  border-left-width: 2px;
+}
+/* Its end: its Speed, or how it goes against the Speed read; over the widest it can say, so nothing moves. */
+.end {
+  padding-left: 4px;
+  font-size: 0.875em;
+  white-space: nowrap;
+}
+.stack {
+  display: inline-grid;
+}
+.stack > * {
+  grid-area: 1 / 1;
+}
+.sizer {
+  visibility: hidden;
+}
+.end.own,
+.end.read {
+  font-weight: bold;
+}
+.end.before {
+  color: var(--text);
+  font-weight: bold;
+}
+.end.after {
+  color: var(--muted);
+}
+.end.tied {
+  color: var(--text);
+}
+.foot .top-axis {
+  height: 16px;
+}
+.hint {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+}
+.small {
+  font-size: 0.8125em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lane,
+  .bar {
+    transition: none;
+  }
+}
+</style>

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
-import { t } from '@/i18n'
+import { t, tSlots } from '@/i18n'
 import { buildSpeed, moveFirstPlan } from '@/lib/speedBuild'
 import { NATURE_EFFECTS } from '@/lib/speed'
 import { dialsOf, needOf } from '@/lib/speedDial'
@@ -50,6 +50,8 @@ function outcome(y: Mon, o: Mon): 1 | 0 | -1 {
   return s.first > 0.5 ? 1 : s.after > 0.5 ? -1 : 0
 }
 const KIND = { 1: 'first', 0: 'tie', [-1]: 'after' } as const
+/** A share on a tile, short enough to fit it: "100%" and "0%" whole. */
+const tilePct = (c: number) => (c >= 0.9995 ? '100%' : c < 0.0005 ? '0%' : percent(c))
 /** A pair's tile: how it goes, its size (the chance yours moves first), its number. */
 function tileOf(y: Mon, o: Mon) {
   const s = shares(y, o)
@@ -59,7 +61,7 @@ function tileOf(y: Mon, o: Mon) {
     return { kind: KIND[r], size: r > 0 ? 1 : r === 0 ? 1 : 0, text: d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '±0' }
   }
   const c = chanceOf(s)
-  return { kind: KIND[r], size: Math.sqrt(c), text: percent(s.first) }
+  return { kind: KIND[r], size: Math.sqrt(c), text: tilePct(s.first) }
 }
 /** The one at one build moving first against the other's sets, or both at theirs, in words. */
 function setsText(y: Mon, o: Mon) {
@@ -79,20 +81,21 @@ const cellTip = (y: Mon, o: Mon) => {
   const r = outcome(y, o)
   return r === 0 ? t('compare.tie') : t('compare.first', { name: r > 0 ? y.name : o.name })
 }
-/** Its Speed in a header: at its sets, their range. */
-const speedLabel = (m: Mon) =>
-  !m.range ? m.speed : m.range[0] === m.range[1] ? m.range[0] : `${m.range[0]}–${m.range[1]}`
+/** Its Speed in a header: at its sets, its most common, as the pair's page leads with (the lanes show their range). */
+const speedLabel = (m: Mon) => m.speed
 const won = computed(() => props.yours.flatMap((y) => props.opponents.filter((o) => outcome(y, o) > 0)).length)
 
 /** Against two or more, how likely each of yours moves before every opponent (each a tie counting half). */
 const many = computed(() => props.opponents.length > 1)
-function allOf(y: Mon) {
-  const c = props.opponents.reduce((n, o) => {
-    const s = shares(y, o)
-    const each = s ? chanceOf(s) : [0, 0.5, 1][outcome(y, o) + 1]!
-    return n * each
-  }, 1)
-  return { size: Math.sqrt(c), text: percent(c), kind: c > 0.5 ? 'first' : c === 0.5 ? 'tie' : 'after', chance: c }
+/** How likely one moves first against another, a tie counting half: at sets by their matchups, else 1, ½ or 0. */
+function chanceAgainst(m: Mon, o: Mon) {
+  if (m.sets || o.sets) return chanceOf(odds(m.spread, o.spread, props.trickRoom))
+  return [0, 0.5, 1][movesBefore(m.speed, o.speed, props.trickRoom) + 1]!
+}
+/** How likely one moves before every one of the others. */
+function allOf(m: Mon, others: readonly Mon[] = props.opponents) {
+  const c = others.reduce((n, o) => n * chanceAgainst(m, o), 1)
+  return { size: Math.sqrt(c), text: tilePct(c), kind: c > 0.5 ? 'first' : c === 0.5 ? 'tie' : 'after', chance: c }
 }
 
 const picked = computed(() => {
@@ -104,39 +107,45 @@ const picked = computed(() => {
 const isPicked = (y: Mon, o: Mon) => picked.value?.y === y && picked.value.o === o
 const tap = (y: Mon, o: Mon) => emit('pair', isPicked(y, o) ? null : [y.key, o.key])
 
-// Outspeeding them all: the one to beat (at its Speed, or its most common at its sets), the fastest of them (the
-// slowest under Trick Room); and for each of yours at one build, every build it could have against it, as dial chips,
-// how its own does, and, when no nature can, the modifiers that would.
-const toBeat = computed(() =>
-  !many.value ? null : props.opponents.reduce((a, b) => (movesBefore(b.speed, a.speed, props.trickRoom) > 0 ? b : a)),
-)
+// Outspeeding the other side: for each one, the one to beat there (at its Speed, or its most common at its sets), the
+// fastest of them (the slowest under Trick Room); yours against two opponents or more, and each opponent at one build
+// against two of yours. At one build, as the pair's lines: a sentence against it ("needs ≥ 137 to outspeed every
+// opponent ([icon] 136)"), then every build it could have as chips, and, when no nature can, the modifiers that would;
+// at its sets, how likely it moves before them all.
+const fastest = (ms: readonly Mon[]) =>
+  ms.reduce((a, b) => (movesBefore(b.speed, a.speed, props.trickRoom) > 0 ? b : a))
 const firstFit = (mine: number, theirs: number): Fit => {
   const r = movesBefore(mine, theirs, props.trickRoom)
   return r > 0 ? 'fits' : r === 0 ? 'tie' : 'no'
 }
-const lines = computed(() => {
-  const target = toBeat.value
-  if (!target) return []
-  return props.yours.map((y) => {
-    if (y.sets) return { y, sets: allOf(y), need: null, dials: [], now: null, mods: null }
-    const candidates = NATURE_EFFECTS.flatMap((effect) =>
-      POINTS.map((points) => {
-        const speed = buildSpeed(y.id, { ...y.build, effect, points })
-        return { effect, points, speed, fit: firstFit(speed, target.speed) }
-      }),
-    )
-    const need = needOf(candidates)
-    return {
-      y,
-      sets: null,
-      need,
-      dials: dialsOf(candidates),
-      now: firstFit(y.speed, target.speed),
-      mods: need?.short === '✕' ? moveFirstPlan(y.id, y.build, target.speed, props.trickRoom).mods : null,
-    }
-  })
-})
-const NOW_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const
+function lineOf(m: Mon, others: readonly Mon[], side: 'yours' | 'opp') {
+  const target = fastest(others)
+  const tr = props.trickRoom ? 'Tr' : ''
+  // Every one on the other side, the one to beat first, the rest in the order they move.
+  const ranked = [...others].sort((a, b) => movesBefore(a.speed, b.speed, props.trickRoom) * -1 || 0)
+  const base = { m, side, target, others: ranked }
+  if (m.sets) return { ...base, sets: allOf(m, others), need: null, dials: [], parts: [], mods: null }
+  const candidates = NATURE_EFFECTS.flatMap((effect) =>
+    POINTS.map((points) => {
+      const speed = buildSpeed(m.id, { ...m.build, effect, points })
+      return { effect, points, speed, fit: firstFit(speed, target.speed) }
+    }),
+  )
+  const need = needOf(candidates)
+  const kind = !need ? 'any' : need.short === '✕' ? 'cant' : 'needs'
+  return {
+    ...base,
+    sets: null,
+    need,
+    dials: dialsOf(candidates),
+    parts: tSlots(`compare.all.${kind}.${side}${tr}` as const),
+    mods: kind === 'cant' ? moveFirstPlan(m.id, m.build, target.speed, props.trickRoom).mods : null,
+  }
+}
+const lines = computed(() => [
+  ...(many.value ? props.yours.map((y) => lineOf(y, props.opponents, 'yours')) : []),
+  ...(props.yours.length > 1 ? props.opponents.filter((o) => !o.sets).map((o) => lineOf(o, props.yours, 'opp')) : []),
+])
 </script>
 
 <template>
@@ -219,43 +228,53 @@ const NOW_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'comp
     <p v-else class="muted small hint">{{ t('compare.pairHint') }}</p>
   </section>
 
-  <!-- Against two opponents or more, outspeeding them all. -->
-  <section v-if="toBeat" class="panel all-panel">
+  <!-- Against two or more on the other side, outspeeding them all, a line each. -->
+  <section v-if="lines.length" class="panel all-panel">
     <h2 class="heading">{{ t('compare.all.title') }}</h2>
-    <p class="muted small lede">
-      {{ t(trickRoom ? 'compare.all.ledeTr' : 'compare.all.lede') }}
-      <span class="beat"
-        ><PokemonIcon :id="toBeat.id" class="beat-icon" /><b>{{ toBeat.name }}</b> {{ toBeat.speed
-        }}<template v-if="toBeat.sets"> {{ t('compare.map.common') }}</template></span
-      >
-    </p>
+    <p class="muted small lede">{{ t(trickRoom ? 'compare.all.ledeTr' : 'compare.all.lede') }}</p>
     <div class="lines">
-      <div v-for="l in lines" :key="l.y.key" class="line">
-        <PokemonIcon :id="l.y.id" class="line-icon" />
+      <div v-for="l in lines" :key="l.m.key" class="line" :class="l.side">
+        <!-- Its side's color down its first row alone: the Pokémon and what it needs. -->
+        <span class="edge" aria-hidden="true" />
+        <PokemonIcon :id="l.m.id" class="line-icon" />
         <template v-if="l.sets">
-          <span class="need-speed sets muted">{{ t('compare.all.atSets', { name: l.y.name }) }}</span>
-          <span class="line-end"
-            ><span class="odds-bar" :style="{ '--of': l.sets.chance }" aria-hidden="true" /><b>{{
-              l.sets.text
-            }}</b></span
+          <span class="need-speed sets"
+            >{{ t(l.side === 'yours' ? 'compare.all.atSets' : 'compare.all.atSetsOpp', { name: l.m.name })
+            }}<span class="line-end"
+              ><span class="odds-bar" :style="{ '--of': l.sets.chance }" aria-hidden="true" /><b>{{
+                l.sets.text
+              }}</b></span
+            ></span
           >
         </template>
         <template v-else>
-          <span class="need-speed"
-            ><b>{{ l.need ? l.need.short : t('reverse.gauge.anySpeed') }}</b
-            ><span v-if="l.need?.shortNote" class="muted note-small">{{ l.need.shortNote }}</span></span
+          <!-- A sentence: "needs ≥ 137 to outspeed every opponent"; under it, every one on the other side at its Speed,
+               the one to beat first; then its chips. -->
+          <span class="need-speed sentence"
+            ><template v-for="(p, i) in l.parts" :key="i"
+              ><template v-if="typeof p === 'string'">{{ p }}</template
+              ><b v-else-if="p.slot === 'need'"
+                >{{ l.need!.short
+                }}<span v-if="l.need!.shortNote" class="muted note-small">{{ l.need!.shortNote }}</span></b
+              ><span v-else class="other"
+                ><PokemonIcon :id="l.target.id" :scale="0.75" class="other-icon" /><b>{{ l.target.speed }}</b
+                ><template v-if="l.target.sets">{{ t('compare.all.common') }}</template></span
+              ></template
+            ></span
+          >
+          <span class="others"
+            ><span v-for="o in l.others" :key="o.key" class="other" :class="{ beat: o === l.target }"
+              ><PokemonIcon :id="o.id" :scale="0.75" class="other-icon" /><b>{{ o.speed }}</b
+              ><span v-if="o.sets" class="muted">{{ t('compare.all.common') }}</span></span
+            ></span
           >
           <SpeedDialChip v-for="d in l.dials" :key="d.effect" :d="d" />
-          <span class="line-end now" :class="l.now"
-            ><span class="muted">{{ t('compare.all.now', { speed: l.y.speed }) }}</span
-            ><b>{{ t(NOW_WORDS[l.now!]) }}</b></span
-          >
           <details v-if="l.mods" class="would">
             <summary class="muted">
               {{ t('speed.wouldDo') }}<template v-if="l.mods.length"> ({{ l.mods.length }})</template
               ><ChevronDown :size="14" class="chevron" aria-hidden="true" />
             </summary>
-            <SpeedModChips :mods="l.mods" :effect="l.y.build.effect" />
+            <SpeedModChips :mods="l.mods" :effect="l.m.build.effect" />
           </details>
         </template>
       </div>
@@ -462,16 +481,6 @@ button.cell:focus-visible {
 .lede {
   margin: -4px 0 12px;
 }
-.beat {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-}
-.beat-icon {
-  margin: -8px -2px;
-}
 .lines {
   display: grid;
   grid-template-columns: auto auto repeat(3, max-content) minmax(0, 1fr);
@@ -484,12 +493,49 @@ button.cell:focus-visible {
   display: grid;
   grid-template-columns: subgrid;
   align-items: center;
-  padding-left: 8px;
+  padding-left: 12px;
   font-size: 0.875em;
-  border-left: 4px solid var(--accent);
 }
 .line > * {
   grid-row: 1;
+}
+.edge {
+  grid-column: 1 / -1;
+  align-self: stretch;
+  margin-left: -12px;
+  border-left: 4px solid var(--side);
+  pointer-events: none;
+}
+/* Every one on the other side under the sentence, the one to beat first and bold, the rest muted. */
+.line > .others {
+  grid-row: 2;
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.others .other {
+  gap: 4px;
+  color: var(--muted);
+}
+.others .other b {
+  font-weight: normal;
+}
+.others .other.beat {
+  color: var(--text);
+}
+.others .other.beat b {
+  font-weight: bold;
+}
+/* The sentence across the line; the chips on a row of their own under it, after the icon. */
+.line > .need-speed {
+  grid-column: 2 / -1;
+}
+.line > .dial {
+  grid-row: 3;
+  margin-top: 6px;
 }
 .line-icon {
   grid-column: 1;
@@ -506,15 +552,14 @@ button.cell:focus-visible {
   white-space: nowrap;
 }
 .need-speed.sets {
-  grid-column: 2 / 6;
   font-size: 1em;
+  white-space: normal;
 }
 .note-small {
   margin-left: 6px;
   font-size: 0.75em;
 }
 .line-end {
-  grid-column: 6;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -522,11 +567,22 @@ button.cell:focus-visible {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.now.fits b {
-  color: var(--accent);
+/* A line as a sentence, as the pair's: the words at the text's size, its need and the other's Speed bold. */
+.need-speed.sentence {
+  align-items: center;
+  font-size: 1.0714em;
+  white-space: pre;
 }
-.now.no b {
-  color: var(--opponent);
+.other {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.other-icon {
+  margin: -6px -2px;
+}
+.line.opp {
+  --side: var(--opponent);
 }
 /* At its sets: how likely, a thin green bar, as the solver's margins. */
 .odds-bar {
@@ -544,7 +600,7 @@ button.cell:focus-visible {
 }
 .would {
   grid-column: 2 / -1;
-  grid-row: 2;
+  grid-row: 4;
   margin-top: 6px;
 }
 .would summary {
@@ -582,7 +638,7 @@ button.cell:focus-visible {
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
   }
   .line > .dial {
-    grid-row: 2;
+    grid-row: 3;
     grid-column: var(--col-phone);
     flex-wrap: wrap;
     justify-content: center;
@@ -590,17 +646,10 @@ button.cell:focus-visible {
     padding-inline: 4px;
   }
   .line-icon {
-    grid-row: 1 / span 2;
+    grid-row: 1;
   }
-  .need-speed.sets {
-    grid-column: 2;
-  }
-  .line-end {
-    grid-column: 3 / -1;
-    justify-self: end;
-  }
-  .would {
-    grid-row: 3;
+  .need-speed.sentence {
+    white-space: normal;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -52,6 +52,7 @@ import SpeedAddSecond from '@/components/SpeedAddSecond.vue'
 import SpeedEditor from '@/components/SpeedEditor.vue'
 import SpeedLineup, { type LineupEntry } from '@/components/SpeedLineup.vue'
 import SpeedMatchups from '@/components/SpeedMatchups.vue'
+import SpeedLanes, { type LaneMon } from '@/components/SpeedLanes.vue'
 import SpeedReverse from '@/components/SpeedReverse.vue'
 import { SPEED_GOALS, type SpeedGoal } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
@@ -376,14 +377,19 @@ const lineup = computed<LineupEntry[]>(() =>
     .sort((x, y) => (x.entry.place?.rank ?? 99) - (y.entry.place?.rank ?? 99) || x.i - y.i)
     .map((x) => x.entry),
 )
-/** In speed order, those as fast as another: by Speed, in the order they move. */
-const ties = computed(() => {
-  const bySpeed = new Map<number, (typeof picked.value)[number][]>()
-  for (const e of picked.value) bySpeed.set(e.speed, [...(bySpeed.get(e.speed) ?? []), e])
-  return [...bySpeed.entries()]
-    .filter(([, list]) => list.length > 1)
-    .sort(([x], [y]) => (trickRoom.value ? x - y : y - x))
-    .map(([speed, list]) => ({ speed, list }))
+/** Past a pair, the Speed map's lanes: yours then the opponents, or in speed order the order they move in. */
+const laneMons = computed<LaneMon[]>(() => {
+  const byKey = new Map(picked.value.map((e) => [e.key, e]))
+  const keys =
+    mode.value === 'order'
+      ? lineup.value.map((e) => e.key)
+      : [...picked.value]
+          .sort((x, y) => (teamOf(x.key) === teamOf(y.key) ? 0 : teamOf(x.key) === 'yours' ? -1 : 1))
+          .map((e) => e.key)
+  return keys.flatMap((k) => {
+    const e = byKey.get(k)
+    return e ? [{ ...e, name: e.name!, team: mode.value === 'vs' ? teamOf(e.key) : null }] : []
+  })
 })
 const team = (tm: 'yours' | 'opponent') =>
   picked.value.filter((e) => teamOf(e.key) === tm).map((e) => ({ ...e, name: e.name! }))
@@ -1203,6 +1209,10 @@ function resetAll() {
         <p v-if="limitShown" id="compare-limit" class="limit" role="alert">{{ t('compare.limit', { n: LIST_MAX }) }}</p>
       </div>
 
+      <!-- Past a pair, every one on one Speed axis, a lane each. -->
+      <section v-if="stacked && laneMons.length > 1" class="panel lanes-panel">
+        <SpeedLanes :mons="laneMons" :trick-room="trickRoom" :lit="mode === 'vs' ? pair : null" />
+      </section>
       <!-- Yours against the opponents: how each does against each, and any two alone. -->
       <SpeedMatchups
         v-if="mode === 'vs' && team('yours').length && team('opponent').length"
@@ -1212,22 +1222,6 @@ function resetAll() {
         :pair="pair"
         @pair="setPair"
       />
-
-      <!-- In speed order, those as fast as another. -->
-      <section v-if="mode === 'order' && ties.length" class="panel ties">
-        <h2 class="ties-heading">{{ t('compare.ties') }}</h2>
-        <ul class="tie-list">
-          <li v-for="g in ties" :key="g.speed">
-            <span class="tie-speed">{{ g.speed }}</span>
-            <span class="tie-mons"
-              ><span v-for="e in g.list" :key="e.key" class="tie-mon"
-                ><PokemonIcon :id="e.id" />{{ e.name }}</span
-              ></span
-            >
-          </li>
-        </ul>
-        <p class="muted small">{{ t('compare.tiesNote') }}</p>
-      </section>
     </template>
 
     <!-- Read backwards: the two with their modifiers and what's given of them (what's worked out has no control), and
@@ -2125,50 +2119,7 @@ function resetAll() {
   background: var(--m0-bg);
   border: 2px solid var(--ink);
 }
-/* In speed order, those as fast as another: each Speed, and the Pokémon at it. */
-.ties {
+.lanes-panel {
   margin-bottom: 12px;
-}
-.ties-heading {
-  margin: 0 0 8px;
-  font-size: 1.1em;
-}
-.tie-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0 0 8px;
-  padding: 0;
-  list-style: none;
-}
-.tie-list li {
-  display: grid;
-  grid-template-columns: 2.5em minmax(0, 1fr);
-  align-items: baseline;
-  gap: 10px;
-}
-.tie-list li + li {
-  padding-top: 6px;
-  border-top: 1px solid var(--border);
-}
-.tie-mons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-.tie-speed {
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
-}
-.tie-mon {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.tie-mon :deep(.sheet-icon) {
-  margin-block: -6px;
-}
-.ties > p {
-  margin: 0;
 }
 </style>

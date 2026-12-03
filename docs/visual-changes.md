@@ -267,6 +267,22 @@ one shown marked as the current page.
 - **Done:** the speed comparison's views, the damage calculator's tabs, the type tools' (on `main` too).
 - **Could go:** any other row of tabs that changes the route.
 
+## 14. Lanes past a pair
+
+The Speed map for more than two: a lane per Pokémon on one Speed axis, each drawn as a half of the pair's map (its
+rail with its benchmarks, its sets as bars as tall as they're common, or its one build a diamond). With several on a
+side a mark can't be colored by who moves first (it can be ahead of one and behind another), so each lane is in its
+team's color until a Speed is read on any lane: a line down every lane at it, every other lane's marks then solid
+where they move before it, faint after, outlined on a tie, and each lane's end saying so ("Moves before", "81%
+before"), over sizers so nothing moves. Those at one Speed are tagged tied at their end, in place of a panel of ties.
+The two tapped among the matchups are brought out, the rest dimmed. Lanes of 40px, 28px past five.
+
+- **Done:** the speed comparison past a pair and in speed order (`SpeedLanes`); with it, its matchups headed by each
+  opponent's Speed as the pair's page leads with it (its most common at its sets), tiles' shares cut to fit ("100%"),
+  and Outspeed the other side as the pair's sentences ("needs ≥ 137 to outspeed every opponent ([icon] 136)"), a
+  line for each of yours and, mirrored, each opponent at one build.
+- **Could go:** the speed tiers' ladder, read the same way (a Speed read lighting who's before and after it).
+
 ## Not kept
 
 ### Common values as cards
