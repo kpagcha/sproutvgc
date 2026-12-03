@@ -69,6 +69,8 @@ item or ability the regulation has whose Showdown code changes Speed (`onModifyS
       one had (`src/data/generated/regulations/<reg>.json`, committed). Check the counts it prints ("Since Regulation
       M-C: …") look right; the meta's "New in M-D" panels, tags and home line come from it, for the regulation's first
       two months of data. To see them before then: `just dev-mock gap` (or `first`, `tagged`).
+- [ ] Pick the new Pokémon the home page's strip and the "New" button show first: `FEATURED` in
+      `src/data/regulationNews.ts` (else the first five by ID).
 - [ ] Each regulation's months added up (`smogon-<reg>-all-*`) and each family's (`smogon-<family>-all-*`) are
       generated with the months: nothing to do.
       `usage-stats.yml` adds each new month once published.

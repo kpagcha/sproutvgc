@@ -7,7 +7,17 @@ import { loadMeta, newsPhaseOf, percent, selectedSnapshot, type MetaData } from 
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
-import { goneIcon, goneIds, goneName, hasNews, news, newIds, NEWS_KINDS, type NewsKind } from '@/data/regulationNews'
+import {
+  featuredNew,
+  goneIcon,
+  goneIds,
+  goneName,
+  hasNews,
+  news,
+  newIds,
+  NEWS_KINDS,
+  type NewsKind,
+} from '@/data/regulationNews'
 import { t } from '@/i18n'
 import { description, loadDescriptions, type DescribedKind } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
@@ -33,9 +43,9 @@ const props = defineProps<{ kind?: NewsKind; strip?: boolean }>()
 const phase = computed(() => newsPhaseOf(selectedSnapshot.value))
 const shown = computed(() => (phase.value === 'gap' || phase.value === 'first') && hasNews(news.value))
 const open = shallowRef(false)
-const fan = computed(() => newIds('pokemon').slice(0, 3))
-/** The strip's parade: the first few new Pokémon. */
-const parade = computed(() => newIds('pokemon').slice(0, 5))
+const fan = computed(() => featuredNew(3))
+/** The strip's parade: the regulation's featured new Pokémon (`featuredNew`). */
+const parade = computed(() => featuredNew(5))
 
 const CATEGORY = { pokemon: 'pokemon', move: 'moves', ability: 'abilities', item: 'items' } as const
 const kinds = computed(() =>
