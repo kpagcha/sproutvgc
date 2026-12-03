@@ -425,6 +425,8 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
   top: 0;
   bottom: 0;
   width: 0;
+  /* Centered on its Speed whatever its width, so the solid line and the dashed ones meet. */
+  translate: -50% 0;
   border-left: 1px dashed var(--text);
   pointer-events: none;
 }
