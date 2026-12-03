@@ -81,7 +81,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
       class="pairs"
       :style="{
         '--cols': cols.length,
-        gridTemplateColumns: `max-content repeat(${cols.length}, var(--cell))${rowOdds ? ' max-content' : ''}`,
+        gridTemplateColumns: `max-content ${cols.length === 1 ? 'minmax(var(--cell), max-content)' : `repeat(${cols.length}, var(--cell))`}${rowOdds ? ' max-content' : ''}`,
       }"
       role="grid"
       :aria-label="`${t('reverse.builds', { mon: b.name })} · ${t('reverse.buildsYours', { mon: a.name })}`"
@@ -90,6 +90,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
       <div class="corner" role="presentation">
         <PokemonIcon :id="a.id" /><span class="axis-name">{{ a.name }}</span>
       </div>
+      <!-- One column has no room for the name past the icon: the column grows to fit both on one line. -->
       <div class="axis-b" role="presentation">
         <PokemonIcon :id="b.id" /><span class="axis-name">{{ b.name }}</span>
       </div>
