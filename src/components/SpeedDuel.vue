@@ -423,7 +423,9 @@ const headlineSaid = computed(() => {
            doesn't fit cut off, so reading a Speed moves nothing. -->
         <div class="build-rows">
           <p v-for="r in buildRows" :key="r.who" class="build-row" :class="r.who">
-            <PokemonIcon :id="monOf(r.who).id" class="row-icon" /><span class="row-head">{{ r.head }}</span
+            <PokemonIcon :id="monOf(r.who).id" :scale="0.75" class="row-icon" /><span class="row-head">{{
+              r.head
+            }}</span
             ><span v-for="(x, i) in r.builds" :key="i" class="build-chip"
               ><EffectTag :effect="x.effect" />{{ x.points
               }}<span v-if="x.share" class="chip-share">{{ x.share }}</span></span
@@ -454,12 +456,12 @@ const headlineSaid = computed(() => {
               @click="chipPin(g.who, g.speed)"
             >
               <span class="t-stub" aria-hidden="true"
-                ><PokemonIcon :id="g.id" class="t-icon" /><span class="t-target"
+                ><PokemonIcon :id="g.id" :scale="0.75" class="t-icon" /><span class="t-target"
                   ><b>{{ g.speed }}</b
                   ><span v-if="g.what" class="t-what">({{ g.what }})</span></span
                 ></span
               ><span class="t-answer" aria-hidden="true"
-                ><PokemonIcon :id="monOf(g.who).id" class="t-icon" /><template v-if="g.way"
+                ><PokemonIcon :id="monOf(g.who).id" :scale="0.75" class="t-icon" /><template v-if="g.way"
                   ><span class="t-needs">{{ t('compare.chips.needs') }}</span
                   ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
                   ><span v-if="g.way.note" class="t-note">{{ g.way.note }}</span></template
@@ -617,16 +619,17 @@ const headlineSaid = computed(() => {
 .build-rows {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
   margin-top: -4px;
 }
 .build-row {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 24px;
   margin: 0;
   padding-left: 6px;
-  overflow: hidden;
+  overflow-x: clip;
   font-size: 0.875em;
   white-space: nowrap;
   border-left: 3px solid var(--accent);
@@ -637,7 +640,7 @@ const headlineSaid = computed(() => {
 }
 .row-icon {
   flex: none;
-  margin: -6px -2px;
+  margin: 0 -2px;
 }
 .row-head {
   color: var(--muted);
@@ -720,11 +723,11 @@ const headlineSaid = computed(() => {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px 10px 2px 2px;
+  padding: 1px 10px 1px 2px;
   border-right: 2px dashed color-mix(in srgb, var(--text) 25%, transparent);
 }
 .t-icon {
-  margin: -4px -2px;
+  margin: 0 -2px;
 }
 /* The Speed to beat, what it is after it, on one line: "154 (most common)". */
 .t-target {
@@ -734,7 +737,7 @@ const headlineSaid = computed(() => {
   white-space: nowrap;
 }
 .t-target b {
-  font-size: 1.0625em;
+  font-size: 1em;
 }
 .t-what {
   font-size: 0.8125em;
@@ -770,6 +773,10 @@ const headlineSaid = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+/* The rows as close as the tickets in one. */
+.ticket-row + .ticket-row {
+  margin-top: -4px;
 }
 .tickets-hint {
   margin: -6px 0 0;
