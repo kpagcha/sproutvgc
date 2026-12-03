@@ -237,6 +237,9 @@ const readThem = computed(() => hovered.value.b ?? pinned.value.b)
  * opponent (at the Speed read on its half, else as it is), so they follow whatever's read on either half: against a
  * single opponent Speed, 0% or 100% first (or, your Pokémon at its sets, a share again).
  */
+/** One Speed against one: the opponent's read on its half, against your Pokémon at one build or a Speed read on
+ * its half, so who moves first is a word rather than 0% or 100%, as both at one build. */
+const single = computed(() => readThem.value !== undefined && (!!probe.value || !props.a.sets))
 const shown = computed(() => {
   const them = readThem.value
   if (them === undefined) return probe.value?.odds ?? now.value
@@ -250,7 +253,10 @@ const shown = computed(() => {
 const finish = computed(() => {
   if (!atSets.value) return null
   const speed = probe.value?.speed ?? props.a.speed
-  return { s: 'a' as const, speed, text: t('compare.map.stamp', { speed, pct: percent(shown.value.first) }) }
+  const text = single.value
+    ? t('compare.map.stampWord', { speed, word: t(ORDER_WORDS[order.value]) })
+    : t('compare.map.stamp', { speed, pct: percent(shown.value.first) })
+  return { s: 'a' as const, speed, text }
 })
 /** Under the bar: the points giving a Speed read, else your Pokémon's build (none at its sets, many builds). */
 const legendBuilds = computed(() => {
@@ -335,7 +341,7 @@ const order = computed(() => firstFit(probe.value?.speed ?? props.a.speed, readT
 const ORDER_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const
 /** The badge read out, as the sentence it stands for. */
 const headlineSaid = computed(() => {
-  if (atSets.value) return (probe.value ? probeSaid.value : nowSaid.value).map((w) => w.text).join('')
+  if (atSets.value && !single.value) return (probe.value ? probeSaid.value : nowSaid.value).map((w) => w.text).join('')
   const vals = { name: props.a.name, other: props.b.name, speed: probe.value?.speed ?? props.a.speed }
   const key = order.value === 'fits' ? 'atFirst' : order.value === 'tie' ? 'atTie' : 'atAfter'
   return said(key, vals)
@@ -394,13 +400,15 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
                 ><span class="sizer">888</span></span
               ></span
             ><span class="b-pct"
-              ><template v-if="atSets"
-                ><span class="stack"
-                  ><b>{{ percent(shown.first) }}</b
-                  ><b class="sizer">88.8%</b></span
-                ><span class="b-first">{{ t('compare.badge.first') }}</span></template
-              ><span v-else class="stack"
-                ><b>{{ t(ORDER_WORDS[order]) }}</b
+              ><span class="stack"
+                ><span v-if="atSets && !single" class="b-share"
+                  ><span class="stack"
+                    ><b>{{ percent(shown.first) }}</b
+                    ><b class="sizer">88.8%</b></span
+                  ><span class="b-first">{{ t('compare.badge.first') }}</span></span
+                ><b v-else>{{ t(ORDER_WORDS[order]) }}</b
+                ><span v-if="atSets" class="b-share sizer"
+                  ><b>88.8%</b><span class="b-first">{{ t('compare.badge.first') }}</span></span
                 ><b v-for="w in ORDER_WORDS" :key="w" class="sizer">{{ t(w) }}</b></span
               ></span
             >
@@ -592,6 +600,12 @@ const footIndent = computed(() => Math.max(0, youWidth.value - 8 + 12))
 }
 .b-pct .stack {
   justify-items: end;
+}
+/* A share and "first", or (one Speed against one) a word, over the sizers of both so switching moves nothing. */
+.b-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .b-first {
   font-size: 0.8125em;
