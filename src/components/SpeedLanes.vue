@@ -9,6 +9,7 @@ import { movesBefore, odds, type SpreadPoint } from '@/lib/speedLineup'
 import { POINTS } from '@/lib/speedReverse'
 import { MAX_POINTS } from '@/lib/stats'
 import PokemonIcon from '@/components/PokemonIcon'
+import EffectTag from '@/components/EffectTag'
 
 // The comparison's Speed map past a pair: a lane per Pokémon on one Speed axis, each as a half of the pair's map: its
 // rail (Min− to Max+ at its modifiers, its benchmarks faint ticks), its sets rising from it as tall as they're common,
@@ -40,15 +41,17 @@ const at = (m: LaneMon, effect: (typeof NATURE_EFFECTS)[number], points: number)
   buildSpeed(m.id, { ...m.build, effect, points })
 const lanes = computed(() =>
   props.mons.map((m) => {
-    // Every Speed it could be at, for a Speed read to snap to.
-    const speeds = [
-      ...new Set([...NATURE_EFFECTS.flatMap((e) => POINTS.map((p) => at(m, e, p))), ...m.spread.map((p) => p.speed)]),
-    ].sort((x, y) => x - y)
+    // Every build it could have, and every Speed it could be at, for a Speed read to snap to.
+    const cands = NATURE_EFFECTS.flatMap((effect) =>
+      POINTS.map((points) => ({ effect, points, speed: at(m, effect, points) })),
+    )
+    const speeds = [...new Set([...cands.map((c) => c.speed), ...m.spread.map((p) => p.speed)])].sort((x, y) => x - y)
     const tall = Math.max(...m.spread.map((p) => p.share), 0.0001)
     return {
       m,
       range: [at(m, 'down', 0), at(m, 'up', MAX_POINTS)] as const,
       benchmarks: [at(m, 'neutral', 0), at(m, 'neutral', MAX_POINTS)],
+      cands,
       speeds,
       bars: m.sets ? m.spread.map((p) => ({ speed: p.speed, tall: Math.sqrt(p.share / tall) })) : [],
     }
@@ -107,10 +110,40 @@ const kindOf = (speed: number, against: number) => {
   const r = movesBefore(speed, against, props.trickRoom)
   return r > 0 ? 'before' : r < 0 ? 'after' : 'tie'
 }
+/**
+ * The builds giving a Speed read on a lane, at its end: every nature effect reaching it with its points there (a
+ * stretch where several give it, a nature's rounding), those its sets run first with their share of its sets, then the
+ * rest, its own nature first among them; whether it's its most common Speed.
+ */
+function readBuilds(l: (typeof lanes.value)[number], speed: number) {
+  const known = l.m.sets ? (l.m.spread.find((p) => p.speed === speed)?.builds ?? []) : []
+  const own = l.m.build.effect
+  return [own, ...NATURE_EFFECTS.filter((e) => e !== own)]
+    .flatMap((effect) => {
+      const pts = l.cands.filter((c) => c.effect === effect && c.speed === speed).map((c) => c.points)
+      if (!pts.length) return []
+      const lo = Math.min(...pts)
+      const hi = Math.max(...pts)
+      const run = known.filter((k) => k.effect === effect).reduce((n, k) => n + k.share, 0)
+      return [
+        {
+          effect,
+          points: lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi }),
+          run,
+          share: run ? percent(run) : null,
+        },
+      ]
+    })
+    .sort((x, y) => y.run - x.run)
+}
 /** A lane's end: against the Speed read, how its sets or its build go; else its Speed, and a tie with another. */
 function endOf(l: (typeof lanes.value)[number]) {
   const r = read.value
-  if (r && r.key === l.m.key) return { text: t('compare.lanes.read', { speed: r.speed }), kind: 'read' }
+  if (r && r.key === l.m.key)
+    return {
+      text: t('compare.lanes.read', { speed: r.speed }),
+      kind: 'read',
+    }
   if (r) {
     if (!l.m.sets) {
       const k = kindOf(l.m.speed, r.speed)
@@ -142,6 +175,13 @@ const END_SIZERS = computed(() => [
   t('compare.lanes.tied', { speed: 888 }),
   t('compare.lanes.read', { speed: 888 }),
 ])
+/** The Speed read and the lane it's read on, for the line under the lanes. */
+const readOut = computed(() => {
+  const r = read.value
+  const l = r && lanes.value.find((x) => x.m.key === r.key)
+  if (!r || !l) return null
+  return { id: l.m.id, speed: r.speed, common: l.m.sets && r.speed === l.m.speed, builds: readBuilds(l, r.speed) }
+})
 const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
 </script>
 
@@ -198,6 +238,7 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
         <!-- The Speed read, a line down every lane at it (each lane's track drawing its part, on the same axis). -->
         <span v-if="read" class="read-line" :class="{ own: read.key === l.m.key }" :style="{ left: pos(read.speed) }" />
       </div>
+      <!-- Its end: its Speed, or how it goes against the Speed read; over the widest it can say, so nothing moves. -->
       <span class="end stack" :class="endOf(l).kind"
         ><span>{{ endOf(l).text }}</span
         ><span v-for="w in END_SIZERS" :key="w" class="sizer" aria-hidden="true">{{ w }}</span></span
@@ -216,7 +257,20 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
       </div>
       <span class="end-room" />
     </div>
-    <p class="muted small hint">{{ t('compare.lanes.hint') }}</p>
+    <!-- Under the lanes, the Speed read on a lane and the builds giving it (its icon, "most common" when it is,
+         a chip per nature effect reaching it, those its sets run with their share); with none read, how to read
+         one. One line, always there. -->
+    <p class="readout" role="status">
+      <template v-if="readOut"
+        ><PokemonIcon :id="readOut.id" :scale="0.75" class="readout-icon" /><b>{{ readOut.speed }}</b
+        ><span v-if="readOut.common" class="muted">{{ t('compare.lanes.mostCommon') }}</span
+        ><span v-for="x in readOut.builds" :key="x.effect" class="build-chip"
+          ><EffectTag :effect="x.effect" />{{ x.points
+          }}<span v-if="x.share" class="chip-share">{{ x.share }}</span></span
+        ></template
+      >
+      <span v-else class="muted">{{ t('compare.lanes.hint') }}</span>
+    </p>
   </figure>
 </template>
 
@@ -397,6 +451,19 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
 .end.read {
   font-weight: bold;
 }
+/* The builds giving the Speed read, as quiet chips, as the pair's rows. */
+.build-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  font-weight: normal;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+.chip-share {
+  margin-left: 2px;
+  color: var(--muted);
+}
 .end.before {
   color: var(--text);
   font-weight: bold;
@@ -410,12 +477,57 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
 .foot .top-axis {
   height: 16px;
 }
-.hint {
+.readout {
   grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
   margin: 6px 0 0;
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow-x: clip;
+}
+.readout-icon {
+  margin: -4px -2px;
 }
 .small {
   font-size: 0.8125em;
+}
+/* On phones a lane in two rows: its icon and its end, then its track across the width. */
+@media (max-width: 720px) {
+  .lanes {
+    grid-template-columns: var(--icon-w) minmax(0, 1fr);
+  }
+  .lane {
+    height: auto;
+    row-gap: 2px;
+    padding-top: 4px;
+  }
+  .lane-icon {
+    grid-row: 1;
+  }
+  .end {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: var(--lane);
+  }
+  .top-axis {
+    grid-column: 1 / -1;
+  }
+  .lane-icon-room,
+  .end-room {
+    display: none;
+  }
+  .readout {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lane,

@@ -2321,6 +2321,7 @@ export const messages = {
   'compare.lanes.share': '{pct} before',
   'compare.lanes.common': '{speed} most common',
   'compare.lanes.tied': '{speed}, tied',
+  'compare.lanes.mostCommon': 'most common',
   'compare.lanes.pick': "Read a Speed on {name}'s lane",
   'compare.lanes.hint': 'Hover, drag or tap a Speed on any lane to see who moves before and after it.',
   'compare.grid.all': 'All',
