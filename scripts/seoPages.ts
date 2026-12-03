@@ -301,6 +301,7 @@ export function seoPages(): Plugin {
         { path: 'quizzes', title: 'title.quizzes', desc: 'desc.quizzes', schema: 'CollectionPage' },
         searched('quizzes/speed', 'speedQuiz'),
         searched('quizzes/types', 'quiz'),
+        { path: 'changelog', title: 'title.changelog', desc: 'desc.changelog', schema: 'WebPage' },
         { path: 'credits', title: 'title.credits', desc: 'desc.credits', schema: 'WebPage' },
       ]
 

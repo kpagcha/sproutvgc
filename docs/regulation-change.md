@@ -1,5 +1,7 @@
 # Regulation change checklist
 
+The steps to follow are in [maintenance.md](maintenance.md); this is the detail behind them, by part of the site.
+
 Written 2026-10-11. Run through this every time a regulation starts (or a patch changes
 one). Most of the dex follows the data; what's below is what doesn't, or what needs a human eye. The weekly upstream
 check (`.github/workflows/upstream-check.yml`) opens an issue when Showdown has a new regulation or changed the
@@ -12,6 +14,8 @@ Champions mod since the pin; close it once done here.
 - [ ] Stops on "no VGC format for Regulation X": Showdown hasn't added it yet. Wait, or repin later.
 - [ ] Stops on "No Mega limit for Regulation X": add the most Megas a team takes to `scripts/teamRules.ts` (the
       format's other team rules, Species and Item Clause, come from Showdown on their own).
+- [ ] Stops on "No start date for Regulation X": add the day it started, as announced, to `scripts/regulationDates.ts`
+      (the changelog's date for it).
 - [ ] Stops on "Names missing": add them to `scripts/overrides.ts` (official names; Bulbapedia only to check).
 - [ ] Warns "sources agree with overrides": delete those overrides.
 - [ ] Read every other warning; each one is a task below.
@@ -32,7 +36,8 @@ item or ability the regulation has whose Showdown code changes Speed (`onModifyS
 
 **Blind spots** (gen-data does not warn; check the regulation's new entries by hand):
 
-- [ ] Effects that live in a condition, not the ability/item (Protosynthesis, Quark Drive, Slow Start).
+- [ ] Effects that live in a condition, not the ability/item (Protosynthesis, Quark Drive). Slow Start's is in the
+      ability itself, so gen-data sees it (modeled since M-D: ×0.5, `slowStart`).
 - [ ] Stage changers (Speed Boost, Steam Engine, Weak Armor, Icy Wind…): not modeled, just the stage control.
 - [ ] Turn order without Speed (priority: Prankster, Gale Wings, Quick Claw, Quash, Room Service): not modeled.
 - [ ] New field moves like Tailwind / Trick Room.
@@ -68,6 +73,15 @@ item or ability the regulation has whose Showdown code changes Speed (`onModifyS
       one had (`src/data/generated/regulations/<reg>.json`, committed). Check the counts it prints ("Since Regulation
       M-C: …") look right; the meta's "New in M-D" panels, tags and home line come from it, for the regulation's first
       two months of data. To see them before then: `just dev-mock gap` (or `first`, `tagged`).
+- [ ] The changelog (`/changelog`, linked from the footer and the settings): gen-data writes the regulation's entry,
+      `changelog/<reg>.json` (what's new, gone and changed, with the names of all it mentions; kept once it's a past
+      one). What changed for what both regulations have: gen-data compares the regulation's facts with the one before's
+      (`regulations/<reg>.facts.json`, written with each archive). It warns "Showdown's text changed since Regulation
+      …" for each move, ability or item whose effect changed: say how in `src/i18n/en/changes.ts`, under the new
+      regulation. A regulation archived before its facts were kept gets them from a commit of ours while it was the
+      current one: `node scripts/archiveFacts.ts M-C fbae4b4`.
+- [ ] Pick the new Pokémon the home page's strip and the "New" button show first: `FEATURED` in
+      `src/data/regulationNews.ts` (else the first five by ID).
 - [ ] Each regulation's months added up (`smogon-<reg>-all-*`) and each family's (`smogon-<family>-all-*`) are
       generated with the months: nothing to do.
       `usage-stats.yml` adds each new month once published.

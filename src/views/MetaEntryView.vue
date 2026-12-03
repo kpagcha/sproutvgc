@@ -506,6 +506,13 @@ const termRows = useId()
 .entry-name > :deep(.category-icon) {
   align-self: center;
 }
+/* New, beside a move's Signature or Exclusive tag: as tall, its text as big, centered on the line as it is. */
+.entry-name > .news-tag {
+  align-self: center;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  border-radius: 3px;
+}
 /* How much it's used: its rank, usage and how many Pokémon run it, on a line. */
 .used {
   display: flex;

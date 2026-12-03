@@ -84,7 +84,7 @@ import { natureTip } from '@/components/natureTip'
 // lowers it; then, smaller, its rank, usage and how often it's brought. Then what its sets run (moves, items,
 // abilities, each with its share of them), its natures and most common exact spreads (each a row of bars: the points in each
 // stat, and the stat they give), its Speeds as the speed tiers draw them, its usage over the months of the dataset's
-// series, and last its teammates. After its moves and items, its whole builds (the same item, ability, nature and moves
+// series as a line chart, its tournaments and its teammates. After its moves and items, its whole builds (the same item, ability, nature and moves
 // together), from tournaments' team lists: the data shown's own when it has them, else every official event of its
 // regulation's. The dex has the rest of it, a link away.
 const route = useRoute()
@@ -411,10 +411,40 @@ const monthRuns = computed(() => {
     if (last?.regulation === x.regulation) last.months.push(x)
     else runs.push({ regulation: x.regulation, months: [x] })
   }
-  // The latest first, at the left: the regulations and each one's months.
-  return runs.reverse().map((r) => ({ ...r, months: r.months.reverse() }))
+  return runs
 })
-// Sliding sideways once it outgrows the panel, the latest at the left: an older month shown brought into view.
+// A line chart, oldest to latest left to right, each regulation's months a line of its own on one scale from 0: a
+// column per month, its point at its usage, the line broken where a month has none.
+const MONTH_W = 56
+const MONTH_PAD = 18
+const MONTH_PLOT = 96
+const monthLines = computed(() =>
+  monthRuns.value.map((run) => {
+    const pts = run.months.map((x, i) => ({
+      x: i * MONTH_W + MONTH_W / 2,
+      y: x.usage === undefined ? null : MONTH_PAD + (1 - x.usage / topMonth.value) * MONTH_PLOT,
+    }))
+    const base = MONTH_PAD + MONTH_PLOT
+    const lines: string[] = []
+    const areas: string[] = []
+    let seg: { x: number; y: number }[] = []
+    const flush = () => {
+      if (seg.length > 1) {
+        const d = seg.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ')
+        lines.push(d)
+        areas.push(`${d} L${seg.at(-1)!.x},${base} L${seg[0]!.x},${base} Z`)
+      }
+      seg = []
+    }
+    for (const p of pts) {
+      if (p.y === null) flush()
+      else seg.push({ x: p.x, y: p.y })
+    }
+    flush()
+    return { ...run, ys: pts.map((p) => p.y), lines, areas, width: run.months.length * MONTH_W }
+  }),
+)
+// Sliding sideways once it outgrows the panel, the latest at the right: the month shown brought into view.
 const monthRunsEl = useTemplateRef<HTMLElement>('monthRunsEl')
 watch([monthRunsEl, months], async () => {
   await nextTick()
@@ -618,6 +648,7 @@ const noDataSections = computed(() => [
   { id: 'sec-speed', label: t('usageMon.speed') },
   { id: 'sec-abilities', label: t('usageMon.abilities') },
   { id: 'sec-moves', label: t('usageMon.moves') },
+  ...(months.value.length > 1 ? [{ id: 'sec-history', label: t('usageMon.secHistory') }] : []),
   ...(tournaments.value.length ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
   { id: 'sec-matchups', label: t('pokemon.defense') },
 ])
@@ -632,9 +663,9 @@ const sections = computed(() =>
     { id: 'sec-builds', label: t('usageMon.secBuilds'), shown: builds.value.length > 0 },
     { id: 'sec-speed', label: t('usageMon.speed'), shown: spread.value.length > 0 },
     { id: 'sec-spreads', label: t('usageMon.secSpreads'), shown: spreads.value.length > 0 || natures.value.length > 0 },
-    { id: 'sec-teammates', label: t('usageMon.teammates'), shown: teammates.value.length > 0 },
-    { id: 'sec-tournaments', label: t('usageMon.secTournaments'), shown: tournaments.value.length > 0 },
     { id: 'sec-history', label: t('usageMon.secHistory'), shown: months.value.length > 1 },
+    { id: 'sec-tournaments', label: t('usageMon.secTournaments'), shown: tournaments.value.length > 0 },
+    { id: 'sec-teammates', label: t('usageMon.teammates'), shown: teammates.value.length > 0 },
     { id: 'sec-matchups', label: t('pokemon.defense'), shown: true },
   ].filter((x) => x.shown),
 )
@@ -1043,15 +1074,63 @@ const sections = computed(() =>
           <AppLink :to="{ name: 'powerTiers', query: powerQuery }">{{ t('usageMon.toPower') }} ›</AppLink>
         </p>
       </section>
-
-      <!-- Its teammates, each a link to its own page here. -->
-      <section v-if="teammates.length" id="sec-teammates" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-        <h2 v-tip="t('usageMon.teammatesTip', { share: percent(TEAMMATE_MIN) })" class="tipped-head">
-          {{ t('usageMon.teammates') }}
-        </h2>
-        <TeammateList :mates="teammates" />
-      </section>
     </template>
+
+    <!-- Its usage over the months of the dataset's series, a line each regulation. -->
+    <section v-if="months.length > 1" id="sec-history" class="panel">
+      <h2>{{ t('usageMon.history') }}</h2>
+      <div ref="monthRunsEl" class="month-runs">
+        <div v-for="run in monthLines" :key="run.regulation" class="month-run">
+          <span v-if="monthLines.length > 1" class="month-reg">{{
+            t('meta.regulation', { reg: run.regulation })
+          }}</span>
+          <div class="month-chart" :style="{ width: `${run.width}px` }">
+            <svg
+              class="month-svg"
+              :width="run.width"
+              :height="MONTH_PAD + MONTH_PLOT + 4"
+              :viewBox="`0 0 ${run.width} ${MONTH_PAD + MONTH_PLOT + 4}`"
+              aria-hidden="true"
+            >
+              <line
+                class="month-base"
+                x1="0"
+                :x2="run.width"
+                :y1="MONTH_PAD + MONTH_PLOT"
+                :y2="MONTH_PAD + MONTH_PLOT"
+              />
+              <path v-for="(d, i) in run.areas" :key="`a${i}`" class="month-area" :d="d" />
+              <path v-for="(d, i) in run.lines" :key="`l${i}`" class="month-line" :d="d" />
+            </svg>
+            <ol
+              class="months"
+              :aria-label="`${t('usageMon.history')}, ${t('meta.regulation', { reg: run.regulation })}`"
+            >
+              <li
+                v-for="(x, i) in run.months"
+                :key="x.id"
+                v-tip="
+                  x.usage === undefined
+                    ? t('usageMon.monthNone', { dates: x.dates })
+                    : t('usageMon.month', { dates: x.dates, usage: percent(x.usage), rank: x.rank ?? '' })
+                "
+                :class="{ current: x.current }"
+              >
+                <span class="month-cell" :style="{ height: `${MONTH_PAD + MONTH_PLOT + 4}px` }">
+                  <template v-if="run.ys[i] != null">
+                    <span class="month-value" :style="{ top: `${run.ys[i]! - 18}px` }">{{ percent(x.usage!) }}</span>
+                    <span class="month-dot" :style="{ top: `${run.ys[i]}px` }"></span>
+                  </template>
+                  <span v-else class="month-value muted" :style="{ top: `${MONTH_PAD + MONTH_PLOT - 18}px` }">—</span>
+                </span>
+                <span class="month-label">{{ x.label }}</span>
+                <span class="month-rank muted">{{ x.rank ? `#${x.rank}` : '' }}</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <!-- Its official tournaments, the latest first, by regulation: each event's share of teams with it against the
          events before's, and the top cut's teams with it, each event leading to its standings narrowed to them. -->
@@ -1167,31 +1246,12 @@ const sections = computed(() =>
       </div>
     </section>
 
-    <!-- Its usage over the months of the dataset's series. -->
-    <section v-if="months.length > 1" id="sec-history" class="panel">
-      <h2>{{ t('usageMon.history') }}</h2>
-      <div ref="monthRunsEl" class="month-runs">
-        <div v-for="run in monthRuns" :key="run.regulation" class="month-run">
-          <span v-if="monthRuns.length > 1" class="month-reg">{{ t('meta.regulation', { reg: run.regulation }) }}</span>
-          <ol class="months" :aria-label="`${t('usageMon.history')}, ${t('meta.regulation', { reg: run.regulation })}`">
-            <li
-              v-for="x in run.months"
-              :key="x.id"
-              v-tip="
-                x.usage === undefined
-                  ? t('usageMon.monthNone', { dates: x.dates })
-                  : t('usageMon.month', { dates: x.dates, usage: percent(x.usage), rank: x.rank ?? '' })
-              "
-              :class="{ current: x.current }"
-            >
-              <span class="month-value">{{ x.usage === undefined ? '—' : percent(x.usage) }}</span>
-              <span class="month-bar" :style="{ '--share': (x.usage ?? 0) / topMonth }"></span>
-              <span class="month-label">{{ x.label }}</span>
-              <span class="month-rank muted">{{ x.rank ? `#${x.rank}` : '' }}</span>
-            </li>
-          </ol>
-        </div>
-      </div>
+    <!-- Its teammates, each a link to its own page here. -->
+    <section v-if="m && teammates.length" id="sec-teammates" class="panel meta-swap" :class="{ 'meta-stale': loading }">
+      <h2 v-tip="t('usageMon.teammatesTip', { share: percent(TEAMMATE_MIN) })" class="tipped-head">
+        {{ t('usageMon.teammates') }}
+      </h2>
+      <TeammateList :mates="teammates" />
     </section>
 
     <!-- Its types' matchups defending, last: not of the meta, so shown with or without its data. -->
@@ -1720,9 +1780,8 @@ h2 {
   margin: 12px 0 0;
   font-weight: bold;
 }
-/* Its usage by month: a bar each, from a common floor, as tall as its usage against its best month's; the month shown
-   marked. Each regulation's months a run under its name, the latest first, side by side, sliding sideways where they
-   don't fit. */
+/* Its usage by month: a line chart, a point per month at its usage on one scale from 0, the month shown marked. Each
+   regulation's months a line under its name, oldest to latest, side by side, sliding sideways where they don't fit. */
 .month-runs {
   display: flex;
   gap: 20px;
@@ -1741,11 +1800,32 @@ h2 {
   font-weight: bold;
   white-space: nowrap;
 }
+.month-chart {
+  position: relative;
+}
+.month-svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.month-base {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.month-area {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.month-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
 .months {
-  flex: 1;
+  position: relative;
   display: flex;
-  gap: 8px;
-  align-items: flex-end;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1758,18 +1838,34 @@ h2 {
   align-items: center;
   gap: 4px;
 }
+.month-cell {
+  position: relative;
+  align-self: stretch;
+}
 .month-value {
-  font-size: 0.85em;
+  position: absolute;
+  left: 0;
+  right: 0;
+  font-size: 0.8em;
+  line-height: 14px;
+  text-align: center;
   font-variant-numeric: tabular-nums;
 }
-.month-bar {
-  width: 60%;
-  height: calc(4px + 96px * var(--share, 0));
-  background: color-mix(in srgb, var(--accent) 45%, transparent);
+.month-dot {
+  position: absolute;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--accent);
+  background: var(--panel);
+  transform: translate(-50%, -50%);
 }
-.current .month-bar {
+.current .month-dot {
+  width: 12px;
+  height: 12px;
   background: var(--accent);
 }
+.current .month-value,
 .current .month-label {
   font-weight: bold;
 }

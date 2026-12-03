@@ -1,0 +1,90 @@
+# Keeping the site up to date
+
+The one page to read after time away. The details behind each step are in
+[regulation-change.md](regulation-change.md); you only need it when a step below sends you there.
+
+## What runs on its own
+
+Nothing to do for these: each opens a pull request, merges it and deploys the site by itself.
+
+- **Usage stats**: Smogon's new month, checked on the 2nd and 9th of each month.
+- **Tournaments**: every Tuesday, and as soon as an event's team lists are all out.
+- **Live tournaments**: read again on every deploy.
+
+If one of those pull requests stays **open**, it changed more than data: open it on GitHub, look at the diff, and merge
+it if it looks right.
+
+## When you have to act
+
+GitHub emails you an **issue labeled `upstream-change`** (a check runs every Monday). It means Pokémon Showdown changed
+the game's data: either a **new regulation** or a **change to the current one** (a move's accuracy, a new Pokémon...).
+The issue says which.
+
+## The steps
+
+Once per computer: install [Node](https://nodejs.org/) 24 and run `npm install`.
+
+1. **Get the latest code.**
+
+   ```sh
+   git checkout main
+   git pull
+   ```
+
+2. **Only for a new regulation**, edit three files (the official announcement has what they need):
+   - `.env`: `VITE_REGULATION=M-E` (the new one), and the dates in the comment above it.
+   - `scripts/teamRules.ts`: how many Megas a team can have, `'M-E': 2`.
+   - `scripts/regulationDates.ts`: the day it started, `'M-E': '2027-03-03'`.
+
+   Optionally, `src/data/regulationNews.ts`, `FEATURED`: the five new Pokémon the home page shows off first.
+
+3. **Pull in the new data.** Takes a few minutes.
+
+   ```sh
+   npm run gen-data -- --update
+   ```
+
+   If it **stops with an error**, the error says which file to edit and what to add. Do it, then run it again.
+
+4. **Do what it printed.** Read the output, top to bottom, and handle each warning:
+
+   | It says                                                                         | Do                                                                                                                                                                                                                                |
+   | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `Not described yet; write them in src/i18n/en/moves.ts` (or abilities, items)   | Add an entry for each, in alphabetical order: copy Showdown's text from `src/data/generated/moves.json`, writing "Pokémon" with its accent, and set `source` to the hash it printed. Look at the entries around it for the style. |
+   | `Showdown's text changed for these moves; revise their descriptions`            | Compare the entry with Showdown's new text in `src/data/generated/moves.json`, fix it, and set `source` to the new hash it printed.                                                                                               |
+   | `Showdown's text changed since Regulation …; say how in src/i18n/en/changes.ts` | Add one line per entry, under the new regulation, saying what changed in plain words: `'move:rockslide': 'Its chance to flinch is 20%, down from 30%.'`. It shows on the changelog.                                               |
+   | `What changes Speed in the regulation, missing from src/lib/speed.ts`           | See section 2 of [regulation-change.md](regulation-change.md).                                                                                                                                                                    |
+   | `Moves whose power or type hangs on the battle`                                 | The damage calculator gets that move wrong. See `patchOf` in `src/lib/damage.ts` and add it to `src/lib/battleRules.ts`.                                                                                                          |
+   | `No gen5 sprite yet` / `Smogon's dex's xy one instead` / `"noability"`          | Nothing.                                                                                                                                                                                                                          |
+
+   Run `npm run gen-data` (without `--update`) again until only the "Nothing" lines are left.
+
+5. **See what changed.**
+
+   ```sh
+   npm run dev
+   ```
+
+   Open <http://localhost:5173/changelog>: the new regulation's entry lists everything added, removed and changed. Then
+   glance at the home page, a new Pokémon's page, the speed tiers and the damage calculator.
+
+6. **Check it builds.** It must end without errors.
+
+   ```sh
+   npm run build
+   ```
+
+7. **Publish.**
+
+   ```sh
+   git add -A
+   git commit -m "Regulation M-E"
+   git push
+   ```
+
+   The site deploys on its own in a few minutes (GitHub, the **Actions** tab, shows it running). Then close the issue.
+
+## If something's off
+
+- The site didn't update: GitHub, **Actions**, the latest run of "Deploy". Its log says what failed.
+- Anything this page doesn't cover: [regulation-change.md](regulation-change.md) has every detail, by part of the site.

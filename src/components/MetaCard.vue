@@ -29,11 +29,10 @@ const current = computed<MetaDataset | undefined>(() => {
   if (s?.kind === 'tournament') return undefined
   return datasets.value.find((d) => s && d.key === datasetKey(s)) ?? datasets.value[0]
 })
-/** The regulations, then the families (every regulation of one added up: "All", its regulations under it), each picked
+/** The regulations, then the families (every regulation of one added up: "All"), each picked
  * as one. */
 const regulations = computed(() => [...new Set(datasets.value.map((d) => d.regulation))])
 const isFamily = (r: string) => datasets.value.some((d) => d.regulation === r && d.snapshots[0]!.period === 'family')
-const familyOf = (r: string) => datasets.value.find((d) => d.regulation === r)?.snapshots[0]?.regulations ?? []
 /** Whether a regulation has no data of its own yet, the one before's standing in (`standIns`). */
 const isStandIn = (r: string) => datasets.value.some((d) => d.regulation === r && d.snapshots[0]!.standIn)
 /** The regulation shown: its dataset's, or the tournament's shown. */
@@ -54,12 +53,6 @@ const monthLists = computed(() =>
 )
 /** Whether any regulation has no data of its own yet: its note then has its room whichever is picked. */
 const anyStandIn = computed(() => regulations.value.some(isStandIn))
-
-/** A family's regulations as a span, its first to its last ("M-A–M-D"). */
-const spanOf = (regs: readonly string[]) => {
-  const sorted = [...regs].sort()
-  return sorted.length > 1 ? `${sorted[0]}–${sorted.at(-1)}` : (sorted[0] ?? '')
-}
 
 /** Another regulation, at its latest month (a family, all of it). */
 function pickRegulation(r: string) {
@@ -89,15 +82,11 @@ function show(d: MetaDataset) {
           <label
             v-for="r in regulations"
             :key="r"
-            v-tip="isFamily(r) ? t('meta.familyTip', { reg: r, regs: familyOf(r).join(', ') }) : undefined"
             class="option"
             :class="{ on: r === regulation, family: isFamily(r) }"
           >
             <input type="radio" :name="`${id}-regulation`" :checked="r === regulation" @change="pickRegulation(r)" />
-            <span v-if="isFamily(r)" class="name"
-              >{{ t('meta.all') }}<small class="span">{{ spanOf(familyOf(r)) }}</small></span
-            >
-            <span v-else class="name">{{ r }}</span>
+            <span class="name">{{ isFamily(r) ? t('meta.all') : r }}</span>
           </label>
         </div>
         <p v-if="anyStandIn" class="note" :class="{ unseen: !regulation || !isStandIn(regulation) }">
@@ -112,7 +101,6 @@ function show(d: MetaDataset) {
               <label
                 v-for="d in m.list"
                 :key="d.key"
-                v-tip="isAggregate(d.snapshots[0]!) ? t('meta.allMonthsTip') : undefined"
                 class="option"
                 :class="{ on: d === current, whole: isAggregate(d.snapshots[0]!) }"
               >
@@ -214,7 +202,8 @@ function show(d: MetaDataset) {
 .option .name {
   font-weight: bold;
 }
-/* All of them added up, at the row's end past a rule: a family's with the regulations it spans under "All". */
+/* All of them added up, at the row's end past a rule; on phones, where the row would wrap and leave the rule at a
+   line's start, on a line of its own under a short rule instead. */
 .option.family,
 .option.whole {
   position: relative;
@@ -229,6 +218,26 @@ function show(d: MetaDataset) {
   left: -7px;
   border-left: 1px solid var(--border);
 }
+@media (max-width: 720px) {
+  .option.family,
+  .option.whole {
+    order: 2;
+    margin-left: 0;
+  }
+  .option.family::before,
+  .option.whole::before {
+    content: none;
+  }
+  /* The break before them, carrying the rule. */
+  .options:has(.family, .whole)::after {
+    content: '';
+    order: 1;
+    flex-basis: 100%;
+    height: 1px;
+    margin: 2px 0;
+    background: linear-gradient(var(--border), var(--border)) left / 32px 1px no-repeat;
+  }
+}
 /* Every regulation's months in one cell, the shown one's alone seen. */
 .stack {
   display: grid;
@@ -242,16 +251,6 @@ function show(d: MetaDataset) {
 .note {
   margin: 6px 0 0;
   font-size: 0.85em;
-  color: var(--muted);
-}
-.option.family .name {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.1;
-}
-.span {
-  font-size: 0.7em;
-  font-weight: normal;
   color: var(--muted);
 }
 /* The one picked, while its data loads (it stays open on another regulation or dataset, over the page). */

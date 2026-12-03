@@ -49,6 +49,10 @@ const TEXT: Record<string, () => Promise<Record<string, Record<string, unknown>>
           .descriptions,
     ]),
 )
+// The notes on what changed in a regulation (`changes.ts`), by regulation and then entry: a note's markers too.
+TEXT['src/i18n/en/changes.ts'] = async () =>
+  ((await jiti.import(join(ROOT, 'src/i18n/en/changes.ts'))) as { notes: Record<string, Record<string, unknown>> })
+    .notes
 
 const problems: string[] = []
 let markers = 0

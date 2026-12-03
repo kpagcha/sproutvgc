@@ -1552,9 +1552,12 @@ const factor = (b: Boost) => b.factor.toLocaleString(locale.value)
 const boostLabel = (b: Boost) => t('speed.boostLabel', { effect: refName(b.ref), factor: factor(b) })
 /** The weather or terrain a boost needs, by name. */
 const field = (b: Boost) =>
-  b.when === 'always' || b.when === 'itemLost' || b.when === 'status' ? undefined : refName(condition(b.when))
+  b.when === 'always' || b.when === 'itemLost' || b.when === 'status' || b.when === 'slowStart'
+    ? undefined
+    : refName(condition(b.when))
 /** When a boost applies, in short, for its chip: the weather or terrain, or what has to happen first. */
-const whenTag = (b: Boost) => (b.when === 'itemLost' || b.when === 'status' ? t(`speed.whenShort.${b.when}`) : field(b))
+const whenTag = (b: Boost) =>
+  b.when === 'itemLost' || b.when === 'status' || b.when === 'slowStart' ? t(`speed.whenShort.${b.when}`) : field(b)
 function boostTip(e: Entry) {
   const b = e.boost!
   if (e.live)
@@ -1569,7 +1572,7 @@ function boostTip(e: Entry) {
   const when =
     b.when === 'always'
       ? ''
-      : ` ${f ? t('speed.when.field', { field: f }) : t(`speed.when.${b.when as 'itemLost' | 'status'}`)}`
+      : ` ${f ? t('speed.when.field', { field: f }) : t(`speed.when.${b.when as 'itemLost' | 'status' | 'slowStart'}`)}`
   if (e.bench)
     return t('speed.boostTipNoSets', { effect: refName(b.ref), factor: factor(b), when, build: benchTip(e.bench) })
   return t('speed.boostTip', {

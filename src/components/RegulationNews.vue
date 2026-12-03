@@ -2,12 +2,23 @@
 import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { X } from '@lucide/vue'
 import { available, type ItemId, type MoveId, type PokemonId, type Ref } from '@/data/dex'
+import { releaseAnchor } from '@/data/changelog'
 import { REGULATION } from '@/data/format'
 import { loadMeta, newsPhaseOf, percent, selectedSnapshot, type MetaData } from '@/data/meta'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
-import { goneIcon, goneIds, goneName, hasNews, news, newIds, NEWS_KINDS, type NewsKind } from '@/data/regulationNews'
+import {
+  featuredNew,
+  goneIcon,
+  goneIds,
+  goneName,
+  hasNews,
+  news,
+  newIds,
+  NEWS_KINDS,
+  type NewsKind,
+} from '@/data/regulationNews'
 import { t } from '@/i18n'
 import { description, loadDescriptions, type DescribedKind } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
@@ -33,9 +44,9 @@ const props = defineProps<{ kind?: NewsKind; strip?: boolean }>()
 const phase = computed(() => newsPhaseOf(selectedSnapshot.value))
 const shown = computed(() => (phase.value === 'gap' || phase.value === 'first') && hasNews(news.value))
 const open = shallowRef(false)
-const fan = computed(() => newIds('pokemon').slice(0, 3))
-/** The strip's parade: the first few new Pokémon. */
-const parade = computed(() => newIds('pokemon').slice(0, 5))
+const fan = computed(() => featuredNew(3))
+/** The strip's parade: the regulation's featured new Pokémon (`featuredNew`). */
+const parade = computed(() => featuredNew(5))
 
 const CATEGORY = { pokemon: 'pokemon', move: 'moves', ability: 'abilities', item: 'items' } as const
 const kinds = computed(() =>
@@ -224,6 +235,15 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
             </div>
           </div>
         </div>
+        <!-- The way to the regulation's entry in the changelog: all of it, and what changed for what stayed. -->
+        <div class="foot">
+          <RouterLink
+            :to="{ name: 'changelog', hash: `#${releaseAnchor(news?.regulation ?? REGULATION)}` }"
+            class="to-changelog"
+            @click="open = false"
+            >{{ t('news.changelog') }} ›</RouterLink
+          >
+        </div>
       </div>
     </ModalDialog>
   </template>
@@ -328,21 +348,38 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
 .tab.on .count {
   background: var(--accent);
 }
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.to-changelog {
+  font-size: 0.9em;
+  font-weight: bold;
+}
 .body {
+  --body-max: min(60vh, 520px);
   min-height: 0;
-  max-height: min(60vh, 520px);
+  max-height: var(--body-max);
   margin-right: calc(-1 * var(--panel-pad));
   padding: 12px var(--panel-pad) 0 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* The tabs' panels in one cell, the dialog as tall as the tallest; the others there but unseen. */
+/* The tabs' panels in one cell, the dialog as tall as the tallest; the others there but unseen, and no taller than the
+   body shows (its height less its padding), so a short tab doesn't scroll on past its end through theirs. */
 .panes {
   display: grid;
 }
 .pane {
   grid-area: 1 / 1;
   visibility: hidden;
+}
+.pane:not(.on) {
+  max-height: calc(var(--body-max) - 12px);
+  overflow: hidden;
 }
 .pane.on {
   visibility: visible;
@@ -369,14 +406,19 @@ ul {
   }
 }
 
-/* Pokémon: tiles side by side, as many as fit. */
+/* Pokémon: tiles side by side, as many as fit, each as tall as its row's tallest (a name on two lines), its types
+   and usage at its foot so a row's line up. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 8px;
 }
+.tiles li {
+  display: flex;
+}
 .tile {
   position: relative;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -403,6 +445,7 @@ ul {
 .types {
   display: flex;
   gap: 2px;
+  margin-top: auto;
 }
 /* Its usage, a bar under it as long as its share of the most used's. */
 .tile .stat {

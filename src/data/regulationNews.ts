@@ -57,6 +57,18 @@ type IdOf<K extends NewsKind> = K extends 'pokemon'
 export const newIds = <K extends NewsKind>(kind: K): readonly IdOf<K>[] =>
   (news.value?.new[CATEGORY[kind]] ?? []) as unknown as readonly IdOf<K>[]
 
+/** The new Pokémon each regulation shows off first, kept by hand: the strip's and the button's icons. */
+const FEATURED: Record<string, readonly PokemonId[]> = {
+  'M-D': ['heatranmega', 'tatsugiricurlymega', 'dondozo', 'regidrago', 'regieleki'],
+}
+
+/** The new Pokémon to show off, `n` at most: the regulation's featured ones that are new, then the rest in order. */
+export function featuredNew(n: number): readonly PokemonId[] {
+  const ids = newIds('pokemon')
+  const picked = (FEATURED[news.value?.regulation ?? ''] ?? []).filter((id) => ids.includes(id))
+  return [...picked, ...ids.filter((id) => !picked.includes(id))].slice(0, n)
+}
+
 /** What's gone of a kind, by Showdown ID. */
 export const goneIds = (kind: NewsKind): readonly string[] => news.value?.gone[CATEGORY[kind]] ?? []
 
