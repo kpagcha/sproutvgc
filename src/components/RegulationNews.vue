@@ -369,14 +369,19 @@ ul {
   }
 }
 
-/* Pokémon: tiles side by side, as many as fit. */
+/* Pokémon: tiles side by side, as many as fit, each as tall as its row's tallest (a name on two lines), its types
+   and usage at its foot so a row's line up. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: 8px;
 }
+.tiles li {
+  display: flex;
+}
 .tile {
   position: relative;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -403,6 +408,7 @@ ul {
 .types {
   display: flex;
   gap: 2px;
+  margin-top: auto;
 }
 /* Its usage, a bar under it as long as its share of the most used's. */
 .tile .stat {
