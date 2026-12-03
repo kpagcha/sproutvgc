@@ -1,19 +1,27 @@
 name: Check Showdown for changes
 
 # The dex is pinned to one commit of Pokémon Showdown (`scripts/sources.json`) and never repinned on its own: a new
-# regulation or a balance patch takes a person running `gen-data --update` and reading what it warns about
-# (`docs/regulation-change.md`). This only tells them it's time: every Monday it checks Showdown for a Champions VGC
-# regulation we don't have and for commits to the Champions mod since the pin (`scripts/upstreamCheck.ts`), and opens an
-# issue assigned to the repository's owner (GitHub emails them) with what changed and what to run. While that issue is
-# open, new findings update it and add a comment (another email); the same findings aren't reported twice.
+# regulation or a balance patch takes a person reading what `gen-data` warns about (`docs/regulation-change.md`). Every
+# six hours this checks Showdown for a Champions VGC regulation we don't have and for commits to the Champions mod since
+# the pin (`scripts/upstreamCheck.ts`), and opens an issue assigned to the repository's owner (GitHub emails them) with
+# what changed and what to run. While that issue is open, new findings update it and add a comment (another email); the
+# same findings aren't reported twice. When only the mod changed, it also repins Showdown alone and regenerates
+# (`gen-data --update-showdown`) into a pull request, linked from the issue and never merged on its own; a new or
+# dropped regulation takes the checklist.
 on:
   schedule:
-    - cron: '0 7 * * 1'
+    # Off the hour, when GitHub, busiest then, delays or drops scheduled runs most.
+    - cron: '23 */6 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   issues: write
+  pull-requests: write
+
+# One at a time, two runs not racing for the same branch or issue.
+concurrency:
+  group: upstream-check
 
 jobs:
   check:
@@ -23,10 +31,72 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+          cache: npm
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/upstreamCheck.ts
+      # A branch per set of findings, so they're regenerated once, however many runs see them (and not tried again
+      # when the issue already reports them, the regeneration having stopped).
+      - id: branch
+        if: steps.check.outputs.regenerate == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ steps.check.outputs.state }}
+        run: |
+          branch="upstream/$STATE"
+          echo "name=$branch" >> "$GITHUB_OUTPUT"
+          reported=$(gh issue list --label upstream-change --state open --json body --jq '.[0].body // ""' || true)
+          if git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null || grep -q "upstream-state: $STATE" <<< "$reported"; then
+            echo "Already regenerated or reported."
+            echo 'new=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'new=true' >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.branch.outputs.new == 'true'
+        run: npm ci
+      # The generator's downloads (Showdown's checkout, PokéAPI's CSVs, the sprites, Smogon's files).
+      - if: steps.branch.outputs.new == 'true'
+        uses: actions/cache@v4
+        with:
+          path: node_modules/.cache
+          key: gen-data-${{ hashFiles('scripts/sources.json') }}
+          restore-keys: gen-data-
+      - name: Regenerate into a pull request
+        if: steps.branch.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.branch.outputs.name }}
+          TITLE: ${{ steps.check.outputs.title }}
+        run: |
+          report() { printf '\n## Regenerated\n\n%s\n' "$1" >> upstream-report.md; }
+          # gen-data's warnings are the to-do list: what to revise, name or place by hand.
+          if ! npm run gen-data -- --update-showdown > gen-data.log 2>&1; then
+            report "\`gen-data -- --update-showdown\` stopped, so there's no pull request: run it locally and work through what it says. Its last lines:
+          \`\`\`
+          $(tail -n 20 gen-data.log)
+          \`\`\`"
+            exit 0
+          fi
+          git ls-files -z -m -o --exclude-standard | xargs -0 -r npx prettier --write --ignore-unknown --log-level warn
+          if [ -z "$(git status --porcelain -- scripts/sources.json src/data/generated)" ]; then
+            report 'Repinned and regenerated: the generated data comes out the same, nothing for VGC to change.'
+            exit 0
+          fi
+          checks='Lint and build passed.'
+          npm run lint > checks.log 2>&1 && npm run build >> checks.log 2>&1 || checks='**Lint or build failed**: see the run.'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$BRANCH"
+          git add -A scripts/sources.json src/data/generated
+          git commit --no-verify -m "data: repin Pokémon Showdown ($TITLE)"
+          git push origin "$BRANCH"
+          { echo "Showdown repinned alone and the data regenerated (\`gen-data -- --update-showdown\`), opened by the upstream check. $checks Not merged on its own: read gen-data's warnings below, revise what they list on this branch, and check the diff."
+            echo; echo '<details><summary>gen-data output</summary>'; echo; echo '```'; tail -n 150 gen-data.log; echo '```'; echo; echo '</details>'
+            echo; sed '1,/^## What to do/!d' upstream-report.md | sed '$d'
+          } > pr-body.md
+          url=$(gh pr create --base main --head "$BRANCH" --title "data: repin Pokémon Showdown ($TITLE)" --body-file pr-body.md)
+          report "Repinned and regenerated in $url: $checks Review it there."
       - name: Open or update the issue
         if: steps.check.outputs.changed == 'true'
         env:

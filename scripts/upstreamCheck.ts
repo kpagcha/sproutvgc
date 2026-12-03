@@ -78,7 +78,7 @@ const short = (sha: string) => sha.slice(0, 7)
 const lines: string[] = []
 lines.push(`<!-- upstream-state: ${state} -->`)
 lines.push(
-  `Weekly check of [Pokémon Showdown](https://github.com/${REPO}) against the commit the dex is pinned to ` +
+  `Check of [Pokémon Showdown](https://github.com/${REPO}) against the commit the dex is pinned to ` +
     `([\`${short(sources.showdown)}\`](https://github.com/${REPO}/commit/${sources.showdown}), ${since.slice(0, 10)}). ` +
     `The site is on Regulation ${current}. Nothing has been regenerated: this only says what changed.`,
 )
@@ -153,5 +153,11 @@ const title = newRegs.length
     : `Showdown's Champions data changed (${commits.length} commit${commits.length === 1 ? '' : 's'})`
 console.log(changed ? title : 'Nothing upstream to update.')
 if (process.env.GITHUB_OUTPUT) {
-  appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\nstate=${state}\ntitle=${title}\n`)
+  // `regenerate`: only the mod changed, so the workflow can repin and regenerate it in a pull request; a new or dropped
+  // regulation takes the checklist.
+  const regenerate = commits.length > 0 && !newRegs.length && !currentDropped
+  appendFileSync(
+    process.env.GITHUB_OUTPUT,
+    `changed=${changed}\nstate=${state}\ntitle=${title}\nregenerate=${regenerate}\n`,
+  )
 }
