@@ -1,26 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useRoute } from 'vue-router'
 import { ChevronDown } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots } from '@/i18n'
-import { buildSpeed, moveFirstPlan } from '@/lib/speedBuild'
+import { buildQuery, buildSpeed, moveFirstPlan } from '@/lib/speedBuild'
 import { NATURE_EFFECTS } from '@/lib/speed'
 import { dialsOf, needOf } from '@/lib/speedDial'
 import { movesBefore, odds, type Odds } from '@/lib/speedLineup'
 import { POINTS, type Fit } from '@/lib/speedReverse'
 import PokemonIcon from '@/components/PokemonIcon'
 import SpeedDialChip from '@/components/SpeedDialChip.vue'
-import SpeedDuel, { type VersusMon } from '@/components/SpeedDuel.vue'
+import type { VersusMon } from '@/components/SpeedDuel.vue'
+import AppLink from '@/components/AppLink'
 import SpeedModChips from '@/components/SpeedModChips.vue'
-import SpeedShare from '@/components/SpeedShare.vue'
 
 // Past a pair, how yours do against the opponents: yours down, the opponents across, each pair a tile as the solver's
 // Head to head draws them, here as large as how likely yours moves first (by its square root, a tie counting half), in
 // a faint frame of the whole: green where yours moves first in most of their matchups, hatched on a speed tie, an empty
 // frame where it never does; its number on it (at one build each, by how much Speed; at sets, the share). Against two
 // opponents or more, a last column, All: how likely each of yours moves before every one of them. A tile tapped, the two
-// alone (`pair`): which moves first, and the two head on (`SpeedDuel`). Then, against two or more, what each of yours
+// brought out on the Speed map's lanes (`pair`), which moves first in a line, and the way to them as a pair. Then, against two or more, what each of yours
 // needs to outspeed them all: before the one to beat (the fastest at its Speed, its most common at its sets; the
 // slowest under Trick Room), at each nature effect, as the Speed map's dial chips.
 interface Mon extends VersusMon {
@@ -103,6 +104,25 @@ const picked = computed(() => {
   const y = props.yours.find((m) => m.key === props.pair![0])
   const o = props.opponents.find((m) => m.key === props.pair![1])
   return y && o ? { y, o, r: outcome(y, o), shares: shares(y, o) } : null
+})
+/** The two tapped as a pair of their own: the comparison with them alone, at their builds or sets, the rest as it is. */
+const route = useRoute()
+const pairLink = computed(() => {
+  const p = picked.value
+  if (!p) return null
+  return {
+    name: 'speedCompare',
+    query: {
+      meta: route.query.meta,
+      trickroom: props.trickRoom ? '1' : undefined,
+      a: p.y.id,
+      ...buildQuery(p.y.build, 'a'),
+      asets: p.y.sets ? '1' : undefined,
+      b: p.o.id,
+      ...buildQuery(p.o.build, 'b'),
+      bsets: p.o.sets ? '1' : undefined,
+    },
+  }
 })
 const isPicked = (y: Mon, o: Mon) => picked.value?.y === y && picked.value.o === o
 const tap = (y: Mon, o: Mon) => emit('pair', isPicked(y, o) ? null : [y.key, o.key])
@@ -200,7 +220,7 @@ const lines = computed(() => [
       </div>
     </div>
 
-    <!-- The two tapped, alone: which moves first, then the two head on. -->
+    <!-- The two tapped: which moves first, in a line, and the way to them as a pair (the lanes bring them out). -->
     <div v-if="picked" class="pair">
       <div class="verdict" :class="KIND[picked.r]">
         <PokemonIcon v-if="picked.r" :id="picked.r > 0 ? picked.y.id : picked.o.id" />
@@ -214,16 +234,9 @@ const lines = computed(() => [
         <span class="verdict-speeds"
           >{{ speedLabel(picked.y) }} <span class="muted">vs</span> {{ speedLabel(picked.o) }}</span
         >
-        <SpeedShare
-          v-if="picked.shares"
-          class="verdict-share"
-          :odds="picked.shares"
-          :name="picked.y.name"
-          :other="picked.o.name"
-          tone="yours"
-        />
       </div>
-      <SpeedDuel :a="picked.y" :b="picked.o" :trick-room bare />
+      <!-- The two alone, on a page of their own: the pair's head on. -->
+      <AppLink v-if="pairLink" :to="pairLink" class="to-pair">{{ t('compare.openPair') }} ›</AppLink>
     </div>
     <p v-else class="muted small hint">{{ t('compare.pairHint') }}</p>
   </section>
@@ -460,10 +473,6 @@ button.cell:focus-visible {
 .verdict.after {
   border-left-color: var(--opponent);
 }
-.verdict-share {
-  flex: 1 0 100%;
-  font-weight: normal;
-}
 .verdict-text {
   flex: 1;
   min-width: 0;
@@ -475,6 +484,10 @@ button.cell:focus-visible {
 }
 .hint {
   margin: 10px 0 0;
+}
+.to-pair {
+  align-self: flex-start;
+  font-weight: bold;
 }
 /* Outspeeding them all: the one to beat in its lede, then a line each of yours, on one grid so their parts line up:
    the icon, the Speed it needs, a chip per nature effect, how its own does. */
