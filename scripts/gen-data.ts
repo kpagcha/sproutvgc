@@ -59,7 +59,17 @@ import {
   type UpcomingEvent,
 } from './limitlessVgc.ts'
 import { playersOf } from './tournamentPlayers.ts'
-import { ITEM_ICONS, POKEMON_ICONS, SpriteSource, iconIndexes, sheetLayout, trimSheet } from './sprites.ts'
+import {
+  ITEM_ICONS,
+  POKEMON_ICONS,
+  SMOGON_SPRITES,
+  SpriteSource,
+  asGen5,
+  iconIndexes,
+  sheetLayout,
+  smogonSlug,
+  trimSheet,
+} from './sprites.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = join(ROOT, 'node_modules/.cache')
@@ -579,15 +589,29 @@ async function main() {
     )
   }
 
-  // Each legal Pokémon's gen5 sprite. Showdown hasn't drawn some new Megas yet: their pages show their icon instead.
+  // Each legal Pokémon's gen5 sprite. Showdown hasn't drawn some new Megas yet: Smogon's dex's xy sprite stands in,
+  // centered as gen5's are; with neither, their pages show their icon instead.
   const sprites = new SpriteSource(join(CACHE, 'sprites', sources.sprites), (url) => getBinary(url, true))
+  const smogonSprites = new SpriteSource(
+    join(CACHE, 'sprites', sources.sprites, 'smogon'),
+    (url) => getBinary(url, true),
+    SMOGON_SPRITES,
+  )
   const ownSprites = new Map<string, Buffer>()
+  const fromSmogon: string[] = []
   for (const s of roster) {
     const sprite = await sprites.file(`gen5/${s.spriteid}.png`)
     if (sprite) ownSprites.set(s.id, sprite)
+    else {
+      const xy = await smogonSprites.file(`xy/${smogonSlug(s.name)}.gif`)
+      if (!xy) continue
+      ownSprites.set(s.id, await asGen5(xy))
+      fromSmogon.push(s.id)
+    }
   }
+  if (fromSmogon.length) console.log(`No gen5 sprite yet, Smogon's dex's xy one instead: ${fromSmogon.join(', ')}`)
   const unsprited = roster.filter((s) => !ownSprites.has(s.id)).map((s) => s.id)
-  if (unsprited.length) console.warn(`No gen5 sprite yet, so their pages show their icon: ${unsprited.join(', ')}`)
+  if (unsprited.length) console.warn(`No sprite yet, so their pages show their icon: ${unsprited.join(', ')}`)
 
   // `num <= 0` leaves out Showdown's placeholders ("No Ability") and its fan-made CAP entries (negative numbers).
   const categories: Category[] = [

@@ -49,7 +49,10 @@ const tournaments = EVENTS[0]?.provider
       </div>
       <div>
         <dt>{{ t('credits.spritesTitle') }}</dt>
-        <dd><a href="https://play.pokemonshowdown.com/sprites/" rel="noopener">Pokémon Showdown</a></dd>
+        <dd>
+          <a href="https://play.pokemonshowdown.com/sprites/" rel="noopener">Pokémon Showdown</a>,
+          <a href="https://www.smogon.com/dex/" rel="noopener">Smogon</a>
+        </dd>
       </div>
       <div>
         <dt>{{ t('credits.iconsTitle') }}</dt>
