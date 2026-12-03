@@ -673,8 +673,8 @@ const chanceText = computed(() => {
         <h3 class="part-title">{{ t('reverse.pairs.title') }}</h3>
         <SpeedPairs
           v-if="pairs"
-          :a="{ id: sideA.id!, name: sideA.name ?? '', natures: sideA.work.nature }"
-          :b="{ id: sideB.id!, name: sideB.name ?? '', natures: sideB.work.nature }"
+          :a="{ id: sideA.id!, name: sideA.name ?? '' }"
+          :b="{ id: sideB.id!, name: sideB.name ?? '' }"
           :rows="pairs.rows"
           :cols="pairs.cols"
           :fit="pairs.fit"

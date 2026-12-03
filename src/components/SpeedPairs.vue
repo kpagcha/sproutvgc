@@ -28,8 +28,8 @@ export interface PairBuild {
 }
 type Side = 'a' | 'b'
 const props = defineProps<{
-  a: { id: PokemonId; name: string; natures: boolean }
-  b: { id: PokemonId; name: string; natures: boolean }
+  a: { id: PokemonId; name: string }
+  b: { id: PokemonId; name: string }
   rows: readonly PairBuild[]
   cols: readonly PairBuild[]
   /** How the pair at their places goes with the order. */
@@ -111,7 +111,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
         @pointerleave="emit('lit', {})"
       >
         <span class="speed">{{ y.speed }}</span>
-        <span class="pts"><EffectTag v-if="b.natures" :effect="y.effect" /> {{ y.points }}</span>
+        <span class="pts"><EffectTag :effect="y.effect" /> {{ y.points }}</span>
         <span v-if="y.share !== null" class="share"
           ><span class="share-bar" :style="{ '--of': y.share / colsTop }" /><span class="share-pct">{{
             percent(y.share)
@@ -133,7 +133,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
           @pointerleave="emit('lit', {})"
         >
           <span class="speed">{{ rows[r]!.speed }}</span>
-          <span class="pts"><EffectTag v-if="a.natures" :effect="rows[r]!.effect" /> {{ rows[r]!.points }}</span>
+          <span class="pts"><EffectTag :effect="rows[r]!.effect" /> {{ rows[r]!.points }}</span>
           <span v-if="rows[r]!.share !== null" class="share"
             ><span class="share-bar" :style="{ '--of': rows[r]!.share! / rowsTop }" /><span class="share-pct">{{
               percent(rows[r]!.share!)
