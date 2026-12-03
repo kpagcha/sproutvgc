@@ -1,5 +1,7 @@
 # Regulation change checklist
 
+The steps to follow are in [maintenance.md](maintenance.md); this is the detail behind them, by part of the site.
+
 Written 2026-10-11. Run through this every time a regulation starts (or a patch changes
 one). Most of the dex follows the data; what's below is what doesn't, or what needs a human eye. The weekly upstream
 check (`.github/workflows/upstream-check.yml`) opens an issue when Showdown has a new regulation or changed the

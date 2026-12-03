@@ -452,7 +452,10 @@ function reportDrift(
   }
   if (gone.length) console.warn(`${file} describes ${key} with nothing to write from: ${gone.join(', ')}`)
   console.log(`${key} descriptions (${locale}): ${writable.length - unwritten.length} of ${writable.length} written`)
-  if (unwritten.length && locale !== 'en') console.log(`  missing: ${unwritten.map((e) => e.id).join(', ')}`)
+  if (unwritten.length) {
+    console.warn(`Not described yet; write them in ${file}, each with its source:`)
+    for (const e of unwritten) console.warn(`  ${e.id}: source ${hash(e)}`)
+  }
 }
 
 /** A dex category the script generates. */

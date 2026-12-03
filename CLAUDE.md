@@ -19,7 +19,7 @@ npm run flaticons   # regenerate the Flaticon UIcons the app draws from the name
 npm run bench-search  # time the search's matching over every language's names, at 1×, 10× and 50× the dex (`-- 1 100` for other scales)
 ```
 
-When a regulation changes, follow the checklist in `docs/regulation-change.md`.
+When a regulation changes, or Showdown changes the current one's data, follow `docs/maintenance.md` (the steps, for the owner) and, for the detail behind them, the checklist in `docs/regulation-change.md`.
 
 The `justfile` wraps these for the user (`just dev`, `just dev-profile`, `just dev-mock` (the meta mocked up: `gap`, `first`, `tagged` or `aggregates`, `src/dev/mockMeta.ts`), `just build`, `just live-tournaments`, `just preview`, which builds and then serves the production site at `http://localhost:4173/sproutvgc/`, `just gen-data`, `just check-text`, `just upstream-check`, `just flaticons`, `just bench-search`); keep it in sync when scripts change.
 
