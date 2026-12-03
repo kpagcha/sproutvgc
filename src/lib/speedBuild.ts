@@ -55,7 +55,7 @@ export function doublerLabel(a: string) {
   const name = refName(ability(a as AbilityId))
   const when = SPEED_ABILITIES[a]!.when
   const need =
-    when === 'itemLost' || when === 'status'
+    when === 'itemLost' || when === 'status' || when === 'slowStart'
       ? t(`speed.when.${when}`)
       : when === 'always'
         ? ''

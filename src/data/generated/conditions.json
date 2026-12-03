@@ -28,12 +28,17 @@
         "willowisp"
       ],
       "ability": ["flamebody", "spicyspray"],
-      "item": []
+      "item": ["flameorb"]
     }
   },
   "charge": { "kind": "volatile", "sources": { "move": ["charge"], "ability": ["electromorphosis"], "item": [] } },
   "chillyreception": { "kind": "volatile", "sources": { "move": ["chillyreception"], "ability": [], "item": [] } },
-  "choicelock": { "kind": "volatile", "sources": { "move": [], "ability": [], "item": ["choicescarf"] } },
+  "choicelock": {
+    "kind": "volatile",
+    "sources": { "move": [], "ability": [], "item": ["choiceband", "choicescarf", "choicespecs"] }
+  },
+  "commanded": { "kind": "volatile", "sources": { "move": [], "ability": ["commander"], "item": [] } },
+  "commanding": { "kind": "volatile", "sources": { "move": [], "ability": ["commander"], "item": [] } },
   "confusion": {
     "kind": "volatile",
     "sources": {
@@ -167,7 +172,17 @@
   "partiallytrapped": {
     "kind": "volatile",
     "sources": {
-      "move": ["bind", "firespin", "infestation", "sandtomb", "snaptrap", "whirlpool", "wrap"],
+      "move": [
+        "bind",
+        "firespin",
+        "infestation",
+        "magmastorm",
+        "sandtomb",
+        "snaptrap",
+        "thundercage",
+        "whirlpool",
+        "wrap"
+      ],
       "ability": [],
       "item": []
     }
@@ -242,7 +257,10 @@
   "taunt": { "kind": "volatile", "sources": { "move": ["taunt"], "ability": [], "item": [] } },
   "throatchop": { "kind": "volatile", "sources": { "move": ["throatchop"], "ability": [], "item": [] } },
   "torment": { "kind": "volatile", "sources": { "move": ["torment"], "ability": [], "item": [] } },
-  "tox": { "kind": "status", "sources": { "move": ["poisonfang", "toxic", "toxicspikes"], "ability": [], "item": [] } },
+  "tox": {
+    "kind": "status",
+    "sources": { "move": ["poisonfang", "toxic", "toxicspikes"], "ability": [], "item": ["toxicorb"] }
+  },
   "toxicspikes": { "kind": "side", "sources": { "move": ["toxicspikes"], "ability": ["toxicdebris"], "item": [] } },
   "trapped": {
     "kind": "volatile",

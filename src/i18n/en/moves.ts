@@ -391,6 +391,16 @@ export const descriptions: Record<string, Description> = {
     long: 'Causes the target to become confused.',
     source: '3ae14425',
   },
+  conversion: {
+    short: "Changes the user's type to match its first move.",
+    long: "The user's type changes to match the original type of the move in its first move slot. Fails if the user cannot change its type, or if the type is one of the user's current types.",
+    source: '92d83f21',
+  },
+  conversion2: {
+    short: "Changes the user's type to resist the target's last move.",
+    long: "The user's type changes to match a type that resists or is immune to the type of the last move used by the target, but not either of its current types. The determined type of the move is used rather than the original type. Fails if the target has not made a move, if the user cannot change its type, or if this move would only be able to select one of the user's current types.",
+    source: 'd8a4b465',
+  },
   copycat: {
     short: 'Uses the last move used in the battle.',
     long: 'The user uses the last move used by any Pokémon, including itself. Fails if no move has been used, or if the last move used was {move:banefulbunker}, {move:beakblast}, {move:belch}, {move:circlethrow}, Copycat, {move:counter}, {move:covet}, {move:destinybond}, {move:detect}, {move:dragontail}, {move:endure}, {move:feint}, {move:focuspunch}, {move:followme}, {move:helpinghand}, {move:kingsshield}, Metronome, {move:protect}, {move:ragepowder}, {move:roar}, {move:sleeptalk}, {move:spikyshield}, {move:switcheroo}, {move:thief}, {move:transform}, {move:trick}, or {move:whirlwind}.',
@@ -456,6 +466,11 @@ export const descriptions: Record<string, Description> = {
     long: "Has a 50% chance to lower the target's Defense by 1 stage.",
     source: '6eaa7666',
   },
+  crushgrip: {
+    short: 'More power the more HP the target has left.',
+    long: "Power is equal to 120 × (target's current HP / target's maximum HP), rounded half down, but not less than 1.",
+    source: '233a27cd',
+  },
   curse: {
     short: 'Curses if {type:ghost}, else -1 Spe, +1 Atk, +1 Def.',
     long: "If the user is not a {type:ghost} type, lowers the user's Speed by 1 stage and raises the user's Attack and Defense by 1 stage. If the user is a {type:ghost} type, the user loses 1/2 of its maximum HP, rounded down and even if it would cause fainting, in exchange for the target losing 1/4 of its maximum HP, rounded down, at the end of each turn while it is active. If the target uses {move:batonpass}, the replacement will continue to be affected. Fails if there is no target or if the target is already affected.",
@@ -520,6 +535,11 @@ export const descriptions: Record<string, Description> = {
     long: 'This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than {move:surf} and {move:whirlpool} but takes double damage from them, and is also unaffected by weather.',
     source: '6fdbc75f',
   },
+  doodle: {
+    short: "The user's and its ally's Abilities become the target's Ability.",
+    long: "The user and its ally's Abilities change to match the target's Ability. Does not change Ability if the user's or its ally's is As One, {ability:battlebond}, Comatose, {ability:disguise}, Gulp Missile, Ice Face, Multitype, Power Construct, RKS System, Schooling, Shields Down, {ability:stancechange}, Tera Shift, Zen Mode, or {ability:zerotohero}, or already matches the target. Fails if both the user and its ally's Ability already matches the target, or if the target's Ability is As One, {ability:battlebond}, Comatose, {ability:commander}, {ability:disguise}, Embody Aspect, Flower Gift, {ability:forecast}, {ability:hungerswitch}, Ice Face, {ability:illusion}, {ability:imposter}, Multitype, Neutralizing Gas, Poison Puppeteer, Power Construct, Power of Alchemy, Protosynthesis, Quark Drive, {ability:receiver}, RKS System, Schooling, Shields Down, {ability:stancechange}, Tera Shell, Tera Shift, Teraform Zero, {ability:trace}, Wonder Guard, Zen Mode, or {ability:zerotohero}.",
+    source: '10bf5505',
+  },
   doubleedge: {
     short: 'Has 33% recoil.',
     long: 'If the target lost HP, the user takes recoil damage equal to 33% the HP lost by the target, rounded half up, but not less than 1 HP.',
@@ -563,6 +583,11 @@ export const descriptions: Record<string, Description> = {
     short: 'Hits twice. Doubles: Tries to hit each foe once.',
     long: "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit. In Double Battles, this move attempts to hit the targeted Pokémon and its ally once each. If hitting one of these Pokémon would be prevented by immunity, protection, semi-invulnerability, an Ability, or accuracy, it attempts to hit the other Pokémon twice instead. If this move is redirected, it hits that target twice.",
     source: 'f4565973',
+  },
+  dragonenergy: {
+    short: "Less power as user's HP decreases. Hits foe(s).",
+    long: "Power is equal to (user's current HP × 150 / user's maximum HP), rounded down, but not less than 1.",
+    source: 'c7990bd0',
   },
   dragonpulse: {
     short: 'No additional effect.',
@@ -1291,6 +1316,11 @@ export const descriptions: Record<string, Description> = {
     long: "Has a 100% chance to lower the target's Attack by 1 stage.",
     source: '4f51a815',
   },
+  lusterpurge: {
+    short: "50% chance to lower the target's Sp. Def by 1.",
+    long: "Has a 50% chance to lower the target's Special Defense by 1 stage.",
+    source: '4a11153d',
+  },
   machpunch: {
     short: 'Usually goes first.',
     source: 'a92f0fe3',
@@ -1304,6 +1334,11 @@ export const descriptions: Record<string, Description> = {
     short: 'For 5 turns, all held items have no effect.',
     long: "For 5 turns, the held items of all active Pokémon have no effect. An item's effect of causing forme changes is unaffected, but any other effects from such items are negated. During the effect, {move:fling} is prevented from being used by all active Pokémon. If this move is used during the effect, the effect ends.",
     source: 'ecd43f59',
+  },
+  magmastorm: {
+    short: 'Traps and damages the target for 4-5 turns.',
+    long: 'Prevents the target from switching for four or five turns. Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding {item:bindingband}), rounded down, at the end of each turn during effect. The target can still switch out if it is holding {item:shedshell} or uses {move:batonpass}, {move:flipturn}, {move:partingshot}, {move:shedtail}, {move:uturn}, or {move:voltswitch}. The effect ends if either the user or the target leaves the field, or if the target uses {move:mortalspin}, {move:rapidspin}, or {move:substitute} successfully. This effect is not stackable or reset by using this or another binding move.',
+    source: '83b9c7de',
   },
   magneticflux: {
     short: 'Raises Def, Sp. Def of allies with {ability:plus}/{ability:minus} by 1.',
@@ -1382,6 +1417,11 @@ export const descriptions: Record<string, Description> = {
     short: 'If hit by special attack, returns double damage.',
     long: "Deals damage to the last opposing Pokémon to hit the user with a special attack this turn equal to twice the HP lost by the user from that attack. If the user did not lose HP from the attack, this move deals 1 HP of damage instead. If that opposing Pokémon's position is no longer in use and there is another opposing Pokémon on the field, the damage is done to it instead. Only the last hit of a multi-hit attack is counted. Fails if the user was not hit by an opposing Pokémon's special attack this turn.",
     source: 'bb2bc30e',
+  },
+  mistball: {
+    short: "50% chance to lower the target's Sp. Atk by 1.",
+    long: "Has a 50% chance to lower the target's Special Attack by 1 stage.",
+    source: '07a21a97',
   },
   mistyexplosion: {
     short: 'User faints. User on {condition:mistyterrain}: 1.5× power.',
@@ -1477,6 +1517,12 @@ export const descriptions: Record<string, Description> = {
     short: 'Traps target, lowers Def and SpD by 1 each turn.',
     long: "Prevents the target from switching out. At the end of each turn during effect, the target's Defense and Special Defense are lowered by 1 stage. The target can still switch out if it is holding {item:shedshell} or uses {move:batonpass}, {move:flipturn}, {move:partingshot}, {move:uturn}, or {move:voltswitch}. The effect ends if either the user or the target leaves the field.",
     source: '892fa709',
+  },
+  orderup: {
+    short:
+      "Raises the user's Attack, Defense or Speed by 1 if an ally Curly, Droopy or Stretchy {pokemon:tatsugiri} is in its mouth.",
+    long: "If an ally {pokemon:tatsugiri} has activated its {ability:commander} Ability, this move raises the user's Attack by 1 stage if the Tatsugiri is Curly Form, Defense by 1 stage if Droopy Form, or Speed by 1 stage if Stretchy Form. The effect happens even if the Tatsugiri that activated the effect has since fainted.",
+    source: '895385fd',
   },
   outrage: {
     short: 'Lasts 2-3 turns. Confuses the user afterwards.',
@@ -1767,9 +1813,9 @@ export const descriptions: Record<string, Description> = {
     source: '7cd16dc0',
   },
   rockslide: {
-    short: '30% chance to make the foe(s) flinch.',
-    long: 'Has a 30% chance to make the target flinch.',
-    source: '25bc1c88',
+    short: '20% chance to make the foe(s) flinch.',
+    long: 'Has a 20% chance to make the target flinch.',
+    source: 'a361e147',
   },
   rocktomb: {
     short: "100% chance to lower the target's Speed by 1.",
@@ -2277,6 +2323,11 @@ export const descriptions: Record<string, Description> = {
     short: '10% chance to paralyze the target.',
     long: 'Has a 10% chance to paralyze the target.',
     source: '3762f758',
+  },
+  thundercage: {
+    short: 'Traps and damages the target for 4-5 turns.',
+    long: 'Prevents the target from switching for four or five turns. Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding {item:bindingband}), rounded down, at the end of each turn during effect. The target can still switch out if it is holding {item:shedshell} or uses {move:batonpass}, {move:flipturn}, {move:partingshot}, {move:shedtail}, {move:uturn}, or {move:voltswitch}. The effect ends if either the user or the target leaves the field, or if the target uses {move:mortalspin}, {move:rapidspin}, or {move:substitute} successfully. This effect is not stackable or reset by using this or another binding move.',
+    source: '83b9c7de',
   },
   thunderfang: {
     short: '10% chance to paralyze. 10% chance to flinch.',

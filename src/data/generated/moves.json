@@ -425,8 +425,16 @@
   "confusion": { "available": false },
   "constrict": { "available": false },
   "continentalcrush": { "available": false },
-  "conversion": { "available": false },
-  "conversion2": { "available": false },
+  "conversion": {
+    "available": true,
+    "short": "Changes user's type to match its first move.",
+    "long": "The user's type changes to match the original type of the move in its first move slot. Fails if the user cannot change its type, or if the type is one of the user's current types."
+  },
+  "conversion2": {
+    "available": true,
+    "short": "Changes user's type to resist target's last move.",
+    "long": "The user's type changes to match a type that resists or is immune to the type of the last move used by the target, but not either of its current types. The determined type of the move is used rather than the original type. Fails if the target has not made a move, if the user cannot change its type, or if this move would only be able to select one of the user's current types."
+  },
   "copycat": {
     "available": true,
     "short": "Uses the last move used in the battle.",
@@ -495,7 +503,11 @@
     "short": "50% chance to lower the target's Defense by 1.",
     "long": "Has a 50% chance to lower the target's Defense by 1 stage."
   },
-  "crushgrip": { "available": false },
+  "crushgrip": {
+    "available": true,
+    "short": "More power the more HP the target has left.",
+    "long": "Power is equal to 120 × (target's current HP / target's maximum HP), rounded half down, but not less than 1."
+  },
   "curse": {
     "available": true,
     "short": "Curses if Ghost, else -1 Spe, +1 Atk, +1 Def.",
@@ -569,7 +581,11 @@
     "long": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Surf and Whirlpool but takes double damage from them, and is also unaffected by weather. If the user is holding a Power Herb, the move completes in one turn."
   },
   "dizzypunch": { "available": false },
-  "doodle": { "available": false },
+  "doodle": {
+    "available": true,
+    "short": "User and ally's Abilities become target's Ability.",
+    "long": "The user and its ally's Abilities change to match the target's Ability. Does not change Ability if the user's or its ally's is As One, Battle Bond, Comatose, Disguise, Gulp Missile, Ice Face, Multitype, Power Construct, RKS System, Schooling, Shields Down, Stance Change, Tera Shift, Zen Mode, Zero to Hero, or already matches the target. Fails if both the user and its ally's Ability already matches the target, or if the target's Ability is As One, Battle Bond, Comatose, Commander, Disguise, Embody Aspect, Flower Gift, Forecast, Hunger Switch, Ice Face, Illusion, Imposter, Multitype, Neutralizing Gas, Poison Puppeteer, Power Construct, Power of Alchemy, Protosynthesis, Quark Drive, Receiver, RKS System, Schooling, Shields Down, Stance Change, Tera Shell, Tera Shift, Teraform Zero, Trace, Wonder Guard, Zen Mode, or Zero to Hero."
+  },
   "doomdesire": { "available": false },
   "doubleedge": {
     "available": true,
@@ -617,7 +633,11 @@
     "short": "Hits twice. Doubles: Tries to hit each foe once.",
     "long": "Hits twice. If the first hit breaks the target's substitute, it will take damage for the second hit. In Double Battles, this move attempts to hit the targeted Pokemon and its ally once each. If hitting one of these Pokemon would be prevented by immunity, protection, semi-invulnerability, an Ability, or accuracy, it attempts to hit the other Pokemon twice instead. If this move is redirected, it hits that target twice."
   },
-  "dragonenergy": { "available": false },
+  "dragonenergy": {
+    "available": true,
+    "short": "Less power as user's HP decreases. Hits foe(s).",
+    "long": "Power is equal to (user's current HP × 150 / user's maximum HP), rounded down, but not less than 1."
+  },
   "dragonhammer": { "available": false },
   "dragonpulse": { "available": true, "short": "No additional effect.", "long": "No additional effect." },
   "dragonrage": { "available": false },
@@ -1455,7 +1475,11 @@
     "short": "100% chance to lower the target's Attack by 1.",
     "long": "Has a 100% chance to lower the target's Attack by 1 stage."
   },
-  "lusterpurge": { "available": false },
+  "lusterpurge": {
+    "available": true,
+    "short": "50% chance to lower the target's Sp. Def by 1.",
+    "long": "Has a 50% chance to lower the target's Special Defense by 1 stage."
+  },
   "machpunch": { "available": true, "short": "Usually goes first.", "long": "No additional effect." },
   "magicalleaf": { "available": false },
   "magicaltorque": { "available": false },
@@ -1470,7 +1494,11 @@
     "short": "For 5 turns, all held items have no effect.",
     "long": "For 5 turns, the held items of all active Pokemon have no effect. An item's effect of causing forme changes is unaffected, but any other effects from such items are negated. During the effect, Fling and Natural Gift are prevented from being used by all active Pokemon. If this move is used during the effect, the effect ends."
   },
-  "magmastorm": { "available": false },
+  "magmastorm": {
+    "available": true,
+    "short": "Traps and damages the target for 4-5 turns.",
+    "long": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move."
+  },
   "magnetbomb": { "available": false },
   "magneticflux": {
     "available": true,
@@ -1582,7 +1610,11 @@
   "mirrormove": { "available": false },
   "mirrorshot": { "available": false },
   "mist": { "available": false },
-  "mistball": { "available": false },
+  "mistball": {
+    "available": true,
+    "short": "50% chance to lower the target's Sp. Atk by 1.",
+    "long": "Has a 50% chance to lower the target's Special Attack by 1 stage."
+  },
   "mistyexplosion": {
     "available": true,
     "short": "User faints. User on Misty Terrain: 1.5× power.",
@@ -1697,7 +1729,11 @@
   },
   "odorsleuth": { "available": false },
   "ominouswind": { "available": false },
-  "orderup": { "available": false },
+  "orderup": {
+    "available": true,
+    "short": "Curly|Droopy|Stretchy eaten: +1 Atk|Def|Spe.",
+    "long": "If an ally Tatsugiri has activated its Commander Ability, this move raises the user's Attack by 1 stage if the Tatsugiri is Curly Form, Defense by 1 stage if Droopy Form, or Speed by 1 stage if Stretchy Form. The effect happens even if the Tatsugiri that activated the effect has since fainted."
+  },
   "originpulse": { "available": false },
   "outrage": {
     "available": true,
@@ -2014,8 +2050,8 @@
   },
   "rockslide": {
     "available": true,
-    "short": "30% chance to make the foe(s) flinch.",
-    "long": "Has a 30% chance to make the target flinch."
+    "short": "20% chance to make the foe(s) flinch.",
+    "long": "Has a 20% chance to make the target flinch."
   },
   "rocksmash": { "available": false },
   "rockthrow": { "available": false },
@@ -2604,7 +2640,11 @@
     "short": "10% chance to paralyze the target.",
     "long": "Has a 10% chance to paralyze the target."
   },
-  "thundercage": { "available": false },
+  "thundercage": {
+    "available": true,
+    "short": "Traps and damages the target for 4-5 turns.",
+    "long": "Prevents the target from switching for four or five turns (seven turns if the user is holding Grip Claw). Causes damage to the target equal to 1/8 of its maximum HP (1/6 if the user is holding Binding Band), rounded down, at the end of each turn during effect. The target can still switch out if it is holding Shed Shell or uses Baton Pass, Flip Turn, Parting Shot, Shed Tail, Teleport, U-turn, or Volt Switch. The effect ends if either the user or the target leaves the field, or if the target uses Mortal Spin, Rapid Spin, or Substitute successfully. This effect is not stackable or reset by using this or another binding move."
+  },
   "thunderclap": { "available": false },
   "thunderfang": {
     "available": true,

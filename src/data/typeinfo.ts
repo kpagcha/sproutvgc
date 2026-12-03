@@ -257,7 +257,7 @@ const TYPE_INFO: Record<TypeId, TypeInfo> = {
     target: [
       { ...x(ability('waterabsorb'), 0), fx: 'info.fx.heals' },
       { ...x(ability('dryskin'), 0), fx: 'info.fx.heals', major: true },
-      up(ability('stormdrain'), 'spa', 1, 0),
+      { ...up(ability('stormdrain'), 'spa', 1, 0), fx: 'info.fx.redirects' },
       up(ability('watercompaction'), 'def', 2),
       up(ability('steamengine'), 'spe', 6),
     ],

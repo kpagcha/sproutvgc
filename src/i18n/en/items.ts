@@ -23,6 +23,10 @@ export const descriptions: Record<string, Description> = {
     short: 'Lets {pokemon:absol} Mega Evolve into {pokemon:absolmegaz}.',
     source: '24492895',
   },
+  adrenalineorb: {
+    short: "Raises the holder's Speed by 1 stage if it's affected by {ability:intimidate}. Single use.",
+    source: 'c6421bc0',
+  },
   aerodactylite: {
     short: 'Lets {pokemon:aerodactyl} Mega Evolve into {pokemon:aerodactylmega}.',
     source: '80fb3ed3',
@@ -50,6 +54,10 @@ export const descriptions: Record<string, Description> = {
   aspearberry: {
     short: 'Holder is cured if it is frozen. Single use.',
     source: '3788f1b9',
+  },
+  assaultvest: {
+    short: "Holder's Sp. Def is 1.5×, but it can only select damaging moves.",
+    source: '23d93fc3',
   },
   audinite: {
     short: 'Lets {pokemon:audino} Mega Evolve into {pokemon:audinomega}.',
@@ -147,9 +155,17 @@ export const descriptions: Record<string, Description> = {
     short: 'Lets {pokemon:chimecho} Mega Evolve into {pokemon:chimechomega}.',
     source: '13281012',
   },
+  choiceband: {
+    short: "Holder's Attack is 1.5×, but it can only select the first move it executes.",
+    source: '825872e0',
+  },
   choicescarf: {
     short: "Holder's Speed is 1.5×, but it can only select the first move it executes.",
     source: 'ea7a8d46',
+  },
+  choicespecs: {
+    short: "Holder's Sp. Atk is 1.5×, but it can only select the first move it executes.",
+    source: '8958164a',
   },
   chopleberry: {
     short: 'Halves damage taken from a super effective {type:fighting}-type attack. Single use.',
@@ -232,6 +248,10 @@ export const descriptions: Record<string, Description> = {
     short: 'Lets {pokemon:feraligatr} Mega Evolve into {pokemon:feraligatrmega}.',
     source: 'e861b6f1',
   },
+  flameorb: {
+    short: 'At the end of every turn, this item attempts to burn the holder.',
+    source: '5d8210e5',
+  },
   floettite: {
     short: 'Lets {pokemon:floetteeternal} Mega Evolve into {pokemon:floettemega}.',
     source: '35b16fd3',
@@ -308,6 +328,10 @@ export const descriptions: Record<string, Description> = {
     short: 'Lets {pokemon:hawlucha} Mega Evolve into {pokemon:hawluchamega}.',
     source: '280e93ce',
   },
+  heatranite: {
+    short: 'Lets {pokemon:heatran} Mega Evolve into {pokemon:heatranmega}.',
+    source: '04be08a4',
+  },
   heatrock: {
     short: "Holder's use of {move:sunnyday} lasts 8 turns instead of 5.",
     source: '4220b2d9',
@@ -344,6 +368,14 @@ export const descriptions: Record<string, Description> = {
     short: "Holder's attacks without a chance to flinch gain a 10% chance to flinch.",
     long: "Holder's attacks without a chance to make the target flinch gain a 10% chance to make the target flinch.",
     source: 'b5fa12ef',
+  },
+  latiasite: {
+    short: 'Lets {pokemon:latias} Mega Evolve into {pokemon:latiasmega}.',
+    source: '3192b7c7',
+  },
+  latiosite: {
+    short: 'Lets {pokemon:latios} Mega Evolve into {pokemon:latiosmega}.',
+    source: '0cadb5ff',
   },
   leek: {
     short: 'If held by a {pokemon:farfetchd} or {pokemon:sirfetchd}, its critical hit ratio is raised by 2 stages.',
@@ -434,6 +466,10 @@ export const descriptions: Record<string, Description> = {
   miracleseed: {
     short: "Holder's {type:grass}-type attacks have 1.2× power.",
     source: 'daaa7fb1',
+  },
+  mirrorherb: {
+    short: 'When an opposing Pokémon raises a stat stage, the holder copies it. Single use.',
+    source: '1a90e865',
   },
   mistyseed: {
     short: "If the terrain is {condition:mistyterrain}, raises holder's Sp. Def by 1 stage. Single use.",
@@ -635,10 +671,19 @@ export const descriptions: Record<string, Description> = {
     short: 'Halves damage taken from a super effective {type:bug}-type attack. Single use.',
     source: '14ee21b3',
   },
+  tatsugirinite: {
+    short:
+      'Lets {pokemon:tatsugiri} Mega Evolve into {pokemon:tatsugiricurlymega}, {pokemon:tatsugiridroopy} into {pokemon:tatsugiridroopymega}, and {pokemon:tatsugiristretchy} into {pokemon:tatsugiristretchymega}.',
+    source: '1c6468c2',
+  },
   terrainextender: {
     short: "Holder's terrains last 8 turns instead of 5.",
     long: 'When the holder sets {condition:electricterrain}, {condition:grassyterrain}, {condition:mistyterrain} or {condition:psychicterrain}, with a move or an Ability, it lasts 8 turns instead of 5.',
     source: '40d2a318',
+  },
+  toxicorb: {
+    short: 'At the end of every turn, this item attempts to badly poison the holder.',
+    source: '6e61be46',
   },
   twistedspoon: {
     short: "Holder's {type:psychic}-type attacks have 1.2× power.",
@@ -659,6 +704,10 @@ export const descriptions: Record<string, Description> = {
   wacanberry: {
     short: 'Halves damage taken from a super effective {type:electric}-type attack. Single use.',
     source: '3fb6d8ad',
+  },
+  weaknesspolicy: {
+    short: 'If the holder is hit super effectively, raises its Attack and Sp. Atk by 2 stages. Single use.',
+    source: '4ee410cb',
   },
   whiteherb: {
     short: 'Restores all lowered stat stages to 0 when one is less than 0. Single use.',

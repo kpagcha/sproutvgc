@@ -32,7 +32,8 @@ item or ability the regulation has whose Showdown code changes Speed (`onModifyS
 
 **Blind spots** (gen-data does not warn; check the regulation's new entries by hand):
 
-- [ ] Effects that live in a condition, not the ability/item (Protosynthesis, Quark Drive, Slow Start).
+- [ ] Effects that live in a condition, not the ability/item (Protosynthesis, Quark Drive). Slow Start's is in the
+      ability itself, so gen-data sees it (modeled since M-D: ×0.5, `slowStart`).
 - [ ] Stage changers (Speed Boost, Steam Engine, Weak Armor, Icy Wind…): not modeled, just the stage control.
 - [ ] Turn order without Speed (priority: Prankster, Gale Wings, Quick Claw, Quash, Room Service): not modeled.
 - [ ] New field moves like Tailwind / Trick Room.
