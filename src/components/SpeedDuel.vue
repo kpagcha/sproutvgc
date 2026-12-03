@@ -255,53 +255,48 @@ const finish = computed(() => {
     : t('compare.map.stamp', { speed, pct: percent(shown.value.first) })
   return { s: 'a' as const, speed, text }
 })
-/** The most builds named on a side's row; past them, how many more. */
-const ROW_BUILDS = 3
 /**
  * Each side's builds, a row each under the badge, the same way for both: the Speed read on its half (hovered, pinned,
- * or lit by a ticket), else its own (at its sets its most common), then a chip per build giving it. At its sets, the
- * builds its sets run there, the most run first, each with its share of its sets (a Speed none run said so); at one
- * build, its build, or at a Speed read every nature effect reaching it, its own first, with the points there.
+ * or lit by a ticket), else its own (at its sets its most common), then a chip per nature effect reaching it, with the
+ * points there (a stretch where several give it, a nature's rounding). At one build, its build alone until another
+ * Speed is read, its own nature first. At its sets, those its sets run there first, the most run first, each with its
+ * share of its sets, then the rest; a Speed it can't reach said so.
  */
 function buildRow(who: Side) {
   const m = monOf(who)
   const read = hovered.value[who] ?? pinned.value[who] ?? lit.value[who]
   const speed = read ?? m.speed
-  if (m.sets) {
-    const point = m.spread.find((p) => p.speed === speed)
-    const builds = [...(point?.builds ?? [])].sort((x, y) => y.share - x.share)
-    const head = !point
-      ? t('compare.opp.none', { speed })
-      : read === undefined
-        ? t('compare.opp.common', { speed })
-        : t('compare.opp.at', { speed })
+  const head = m.sets && read === undefined ? t('compare.opp.common', { speed }) : t('compare.opp.at', { speed })
+  if (!m.sets && (read === undefined || read === m.speed))
     return {
       who,
       head,
-      builds: builds.slice(0, ROW_BUILDS).map((x) => ({
-        effect: x.effect,
-        points: t('speed.points', { n: x.points }),
-        share: percent(x.share),
-      })),
-      more: Math.max(0, builds.length - ROW_BUILDS),
+      builds: [{ effect: m.build.effect, points: t('speed.points', { n: m.build.points }), share: null }],
     }
+  const own = buildOf(m).effect
+  const cands = sides.value.find((x) => x.s === who)!.candidates.filter((c) => c.speed === speed)
+  const known = m.sets ? (m.spread.find((p) => p.speed === speed)?.builds ?? []) : []
+  const builds = [own, ...NATURE_EFFECTS.filter((e) => e !== own)].flatMap((effect) => {
+    const pts = cands.filter((c) => c.effect === effect).map((c) => c.points)
+    if (!pts.length) return []
+    const lo = Math.min(...pts)
+    const hi = Math.max(...pts)
+    const run = known.filter((k) => k.effect === effect).reduce((sum, k) => sum + k.share, 0)
+    return [
+      {
+        effect,
+        points: lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi }),
+        run,
+        share: run ? percent(run) : null,
+      },
+    ]
+  })
+  builds.sort((x, y) => y.run - x.run)
+  return {
+    who,
+    head: builds.length ? head : t('compare.opp.cant', { speed }),
+    builds: builds.map(({ effect, points, share }) => ({ effect, points, share })),
   }
-  const own = m.build.effect
-  const builds =
-    read === undefined || read === m.speed
-      ? [{ effect: own, points: t('speed.points', { n: m.build.points }), share: null }]
-      : [own, ...NATURE_EFFECTS.filter((e) => e !== own)].flatMap((effect) => {
-          const pts = sides.value
-            .find((x) => x.s === who)!
-            .candidates.filter((c) => c.effect === effect && c.speed === read)
-            .map((c) => c.points)
-          if (!pts.length) return []
-          const lo = Math.min(...pts)
-          const hi = Math.max(...pts)
-          const points = lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi })
-          return [{ effect, points, share: null }]
-        })
-  return { who, head: t('compare.opp.at', { speed }), builds, more: 0 }
 }
 const buildRows = computed(() => [buildRow('a'), buildRow('b')])
 // A chip hovered lights the Speed it's against on the map (on the other's half), tapped pins it there (again lets it
@@ -419,7 +414,7 @@ const headlineSaid = computed(() => {
           </span>
         </div>
         <!-- Each side's builds, a row each, the same way: its icon, the Speed (read on its half, else its own), then a
-           quiet chip per build giving it, at its sets with its share of them. One line each, always there, what
+           quiet chip per nature effect reaching it with its points, those its sets run with their share. One line each, always there, what
            doesn't fit cut off, so reading a Speed moves nothing. -->
         <div class="build-rows">
           <p v-for="r in buildRows" :key="r.who" class="build-row" :class="r.who">
@@ -429,7 +424,7 @@ const headlineSaid = computed(() => {
             ><span v-for="(x, i) in r.builds" :key="i" class="build-chip"
               ><EffectTag :effect="x.effect" />{{ x.points
               }}<span v-if="x.share" class="chip-share">{{ x.share }}</span></span
-            ><span v-if="r.more" class="row-more">{{ t('compare.opp.more', { n: r.more }) }}</span>
+            >
           </p>
         </div>
       </section>
@@ -648,10 +643,6 @@ const headlineSaid = computed(() => {
 .foot-sep {
   margin: 0 6px;
   opacity: 0.6;
-}
-.row-more {
-  font-size: 0.875em;
-  color: var(--muted);
 }
 .chip-share {
   margin-left: 2px;
