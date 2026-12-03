@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
-import { ChevronsDown, ChevronsUp, Info, Pencil, Play } from '@lucide/vue'
+import { Info, Pencil, Play } from '@lucide/vue'
 import { createReusableTemplate, useResizeObserver } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
@@ -19,6 +19,8 @@ import {
   type Unknowns,
 } from '@/lib/speedReverse'
 import { movesBefore } from '@/lib/speedLineup'
+import { dialsOf } from '@/lib/speedDial'
+import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
 import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
@@ -257,7 +259,12 @@ watch(result, () => {
   hovered.value = {}
 })
 /** The nature effects as icons, up and down, neutral none, as the Speed editor's common builds have them. */
-const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
+/** The band's answer in short, as the map's chips say it: each nature effect that can, its points ("≥5"), no tie. */
+const barDials = computed(() => {
+  const f = fitted.value
+  const of = (s: Side) => (f ? dialsOf(f[s]).filter((d) => !d.out && d.label !== '✕' && !d.label.startsWith('=')) : [])
+  return { a: of('a'), b: of('b') }
+})
 
 // Its answer in short at the bottom of the screen while it's below (`ResultBar`), once both are picked: the order to
 // say, or what each one worked out could be (its Speed, its points, or the nature effects that fit with their points),
@@ -527,12 +534,9 @@ const chanceText = computed(() => {
       <span v-else-if="result && !result.possible" class="cut warn">{{ t('reverse.impossible') }}</span>
       <template v-else-if="result">
         <span v-for="l in lines" :key="l.s" class="bar-line" :class="l.s === 'a' ? 'yours' : 'opponent'"
-          ><PokemonIcon :id="l.id" :scale="0.75" /><b>{{ l.speed }}</b
-          ><template v-if="l.points"> · {{ l.points.text }}</template
-          ><template v-for="n in l.natures.filter((x) => !x.out)" :key="n.effect"
-            >&nbsp;·&nbsp;<component :is="EFFECT_ICONS[n.effect]" v-if="EFFECT_ICONS[n.effect]" :size="14" />{{
-              EFFECT_ICONS[n.effect] ? n.text : `${t('speed.effect.neutral')} ${n.text}`
-            }}</template
+          ><PokemonIcon :id="l.id" :scale="0.75" /><b>{{ l.short }}</b
+          ><template v-for="d in barDials[l.s]" :key="d.effect"
+            >&nbsp;·&nbsp;<EffectTag :effect="d.effect" />&nbsp;{{ d.label }}</template
           ></span
         >
         <span v-if="!lines.length && chanceText" class="cut">{{ chanceText }}</span>
@@ -665,7 +669,16 @@ const chanceText = computed(() => {
         <p v-else-if="chanceLine" class="headline" role="status">{{ chanceLine }}</p>
         <p v-if="result.possible && settledText" class="settled" role="status">{{ settledText }}</p>
         <p class="muted small">{{ asksText }}</p>
-        <SpeedMap :sides="mapSides" :lit="lit" :pinned="pinned" :pair-fit="pairFit" @pin="pin" @hover="hover" />
+        <SpeedMap
+          :sides="mapSides"
+          :lit="lit"
+          :pinned="pinned"
+          :pair-fit="pairFit"
+          :first
+          :trick-room
+          @pin="pin"
+          @hover="hover"
+        />
       </div>
       <!-- Their common builds, one's against the other's, under the answer. -->
       <div v-if="listSide || grid" class="step-panel pairs-part">

@@ -4,7 +4,7 @@ import { useElementSize } from '@vueuse/core'
 import { Info } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
-import { t } from '@/i18n'
+import { t, tSlots } from '@/i18n'
 import type { Fit } from '@/lib/speedReverse'
 import type { NatureEffect } from '@/lib/stats'
 import { dialsOf, needOf, probeDial } from '@/lib/speedDial'
@@ -85,6 +85,10 @@ const props = defineProps<{
   title?: string
   /** No lines under the chart: the page says what's read its own way. */
   noReadouts?: boolean
+  /** The solver's: which one moved first, and whether under Trick Room, so each line says what it's for ("To outspeed
+   * [icon] 122", "To stay slower than [icon] 152"). */
+  first?: Side | null
+  trickRoom?: boolean
   /**
    * The comparison's photo finish: a finish line through both halves at a Speed of a side (yours' Speed, or the one
    * read), its share stamped over it on that side's numbers' line ("130 · 94.1% first"), taking the place of its other
@@ -353,6 +357,23 @@ const probeDialsOf = (probe: NonNullable<ReturnType<typeof readout>>) =>
  * need it isn't: a side's line says what it needs only against a Speed read on the other's half, else how to get it.
  */
 const bothWorked = computed(() => !props.whose && props.sides.filter((x) => x.candidates.length).length === 2)
+/**
+ * A side's line as a sentence, by its part in the order (moving first, or second; under Trick Room said as moving,
+ * Speed being turned over), against the other's Speed (the one read on its half, else its one Speed known): "needs
+ * {need} to outspeed {other}", "can't…", or "…at any Speed"; none when there's no such Speed (both worked out, nothing
+ * read) or no order, the line its Speed in short alone then.
+ */
+type LeadKind = 'needs' | 'cant' | 'any'
+function leadOf(x: MapSide) {
+  const other = props.sides.find((y) => y.s !== x.s)
+  const speed = x.target?.speed ?? other?.known?.speed
+  if (!props.first || !other || speed === undefined) return null
+  const role = `${props.first === x.s ? 'first' : 'second'}${props.trickRoom ? 'Tr' : ''}` as const
+  const parts = (kind: LeadKind) => tSlots(`reverse.map.lead.${kind}.${role}`)
+  /** A Speed read on it, as the same sentence: "147 outspeeds {other}", the verdict in its words. */
+  const read = (fit: Fit) => tSlots(fit === 'tie' ? 'reverse.map.read.tie' : `reverse.map.read.${fit}.${role}`)
+  return { parts, read, id: other.id, speed }
+}
 /** A readout line for each side worked out, there whether or not a Speed is read on it, so nothing moves. */
 const readouts = computed(() =>
   halves.value
@@ -361,6 +382,13 @@ const readouts = computed(() =>
       ...h,
       dials: needDials(h.x),
       probeDials: h.probe ? probeDialsOf(h.probe) : [],
+      lead: leadOf(h.x),
+      // No need said is any Speed fitting, unless none does: then it can't, every chip ruled out.
+      need:
+        h.x.need ??
+        (h.x.candidates.some((c) => c.fit !== 'no')
+          ? null
+          : { speed: '', short: '✕', shortNote: null, tie: null, points: null, natures: [] }),
       hint:
         bothWorked.value && !h.x.against
           ? t('reverse.map.readOther', {
@@ -473,68 +501,119 @@ const readouts = computed(() =>
          nature effect, its share of the sets and whether it fits, over the same cells, the line as tall as the taller,
          so reading a Speed moves nothing. -->
     <div v-if="readouts.length && !noReadouts" class="readouts">
-      <div
-        v-for="{ x, probe, dials, probeDials, hint } in readouts"
-        :key="x.s"
-        class="readout"
-        :class="x.s"
-        role="status"
-      >
-        <PokemonIcon :id="x.id" class="readout-icon" />
-        <div class="need" :class="{ hidden: probe }">
-          <span v-if="hint" class="need-hint">{{ hint }}</span>
-          <template v-else-if="x.need">
-            <span class="need-speed"
-              ><span class="op">{{ opOf(x.need.short).op }}</span
-              ><span class="stack"
+      <template v-for="{ x, probe, dials, probeDials, hint, lead, need } in readouts" :key="x.s">
+        <div class="readout" :class="x.s" role="status">
+          <PokemonIcon :id="x.id" class="readout-icon" />
+          <div class="need" :class="{ hidden: probe }">
+            <span v-if="hint" class="need-hint">{{ hint }}</span>
+            <template v-else-if="need">
+              <!-- As a sentence against the other's Speed ("needs ≥ 137 to outspeed [icon] 136"), its need over the
+                   widest it can say; else its Speed in short alone. -->
+              <span v-if="lead" class="need-speed stack"
                 ><span
-                  ><b>{{ opOf(x.need.short).value }}</b
-                  ><span v-if="x.need.shortNote" class="muted note-small">{{ x.need.shortNote }}</span></span
-                ><span v-for="w in speedSizers(x)" :key="w[0]" class="sizer" aria-hidden="true"
-                  ><b>{{ w[0] }}</b
-                  ><span v-if="w[1]" class="note-small">{{ w[1] }}</span></span
+                  v-for="(n, k) in [
+                    { short: need.short, note: need.shortNote },
+                    ...speedSizers(x).map((w) => ({ short: `≥ ${w[0]}`, note: w[1] || null })),
+                  ]"
+                  :key="k"
+                  class="sentence"
+                  :class="{ sizer: k > 0 }"
+                  :aria-hidden="k > 0 || undefined"
+                  ><template v-for="(p, i) in lead.parts(need.short === '✕' ? 'cant' : 'needs')" :key="i"
+                    ><template v-if="typeof p === 'string'">{{ p }}</template
+                    ><span v-else-if="p.slot === 'need'" class="need-value"
+                      ><b>{{ n.short }}</b
+                      ><span v-if="n.note" class="muted note-small">{{ n.note }}</span></span
+                    ><span v-else class="other"
+                      ><PokemonIcon :id="lead.id" :scale="0.75" class="lead-icon" /><b>{{ lead.speed }}</b></span
+                    ></template
+                  ></span
                 ></span
+              >
+              <span v-else class="need-speed"
+                ><span class="op">{{ opOf(need.short).op }}</span
+                ><span class="stack"
+                  ><span
+                    ><b>{{ opOf(need.short).value }}</b
+                    ><span v-if="need.shortNote" class="muted note-small">{{ need.shortNote }}</span></span
+                  ><span v-for="w in speedSizers(x)" :key="w[0]" class="sizer" aria-hidden="true"
+                    ><b>{{ w[0] }}</b
+                    ><span v-if="w[1]" class="note-small">{{ w[1] }}</span></span
+                  ></span
+                ></span
+              >
+              <!-- A chip per nature effect: the points that move it first, its arc. -->
+              <SpeedDialChip
+                v-for="d in dials"
+                :key="d.effect"
+                :d="d"
+                interactive
+                :on="isNat(natPinned, x.s, d.effect)"
+                @light="lightNat(x.s, d.effect, $event)"
+                @pin="pinNat(x.s, d.effect)"
+              />
+            </template>
+            <span v-else-if="!hint && lead" class="need-any sentence"
+              ><template v-for="(p, i) in lead.parts('any')" :key="i"
+                ><template v-if="typeof p === 'string'">{{ p }}</template
+                ><span v-else class="other"
+                  ><PokemonIcon :id="lead.id" :scale="0.75" class="lead-icon" /><b>{{ lead.speed }}</b></span
+                ></template
               ></span
             >
-            <!-- A chip per nature effect: the points that move it first, its arc. -->
-            <SpeedDialChip
-              v-for="d in dials"
-              :key="d.effect"
-              :d="d"
-              interactive
-              :on="isNat(natPinned, x.s, d.effect)"
-              @light="lightNat(x.s, d.effect, $event)"
-              @pin="pinNat(x.s, d.effect)"
-            />
-          </template>
-          <span v-else-if="!hint" class="need-any">{{ t(whose ? 'compare.map.any' : 'reverse.map.any') }}</span>
-          <!-- The comparison's: the other's Speed it's against. -->
-          <span v-if="x.target" class="target muted"
-            >{{ t('compare.map.vs', { speed: x.target.speed }) }}{{ x.target.note ? ` ${x.target.note}` : '' }}</span
-          >
-        </div>
-        <div class="need" :class="{ hidden: !probe }">
-          <template v-if="probe">
-            <span class="need-speed"
-              ><span class="op" /><b>{{ probe.speed }}</b></span
-            >
-            <SpeedDialChip v-for="d in probeDials" :key="d.effect" :d="d" />
-            <!-- Its share of the sets (a bare percentage; none when no set runs it) and whether it fits, one line. -->
-            <span class="probe-end"
-              ><span class="stack share-cell"
-                ><span class="muted">{{ probe.share !== null ? percent(probe.share) : '' }}</span
-                ><span class="sizer" aria-hidden="true">99.9%</span
-                ><span class="sizer" aria-hidden="true">&lt;0.1%</span></span
-              ><span class="stack"
-                ><span class="verdict-tag" :class="probe.fit">{{ t(FIT_WORDS[probe.fit]) }}</span
-                ><span v-for="w in FIT_WORDS" :key="w" class="verdict-tag sizer" aria-hidden="true">{{
-                  t(w)
+            <span v-else-if="!hint" class="need-any">{{ t(whose ? 'compare.map.any' : 'reverse.map.any') }}</span>
+          </div>
+          <div class="need" :class="{ hidden: !probe }">
+            <!-- Against the other's Speed, a sentence in the same cell ("147 outspeeds [icon] 136 · 12% of its sets"),
+                 the verdict in its words and colored, over the widest each verdict can say, so a Speed read moves
+                 nothing. -->
+            <span v-if="lead" class="need-speed stack"
+              ><span
+                v-for="(r, k) in [
+                  ...(probe ? [{ speed: String(probe.speed), fit: probe.fit, share: probe.share }] : []),
+                  ...(['fits', 'tie', 'no'] as const).map((fit) => ({
+                    speed: String(x.range[1]),
+                    fit,
+                    share: 0.999 as number | null,
+                  })),
+                ]"
+                :key="k"
+                class="sentence read-sentence"
+                :class="[r.fit, { sizer: k > 0 || !probe }]"
+                :aria-hidden="k > 0 || !probe || undefined"
+                ><template v-for="(p, i) in lead.read(r.fit)" :key="i"
+                  ><span v-if="typeof p === 'string'" class="verb">{{ p }}</span
+                  ><b v-else-if="p.slot === 'speed'">{{ r.speed }}</b
+                  ><span v-else class="other"
+                    ><PokemonIcon :id="lead.id" :scale="0.75" class="lead-icon" /><b>{{ lead.speed }}</b></span
+                  ></template
+                ><span v-if="r.share !== null" class="muted read-share">{{
+                  t('reverse.map.read.share', { pct: percent(r.share) })
                 }}</span></span
               ></span
             >
-          </template>
+            <template v-if="probe">
+              <span v-if="!lead" class="need-speed"
+                ><span class="op" /><b>{{ probe.speed }}</b></span
+              >
+              <SpeedDialChip v-for="d in probeDials" :key="d.effect" :d="d" />
+              <!-- Its share of the sets (a bare percentage; none when no set runs it) and whether it fits, one line. -->
+              <span v-if="!lead" class="probe-end"
+                ><span class="stack share-cell"
+                  ><span class="muted">{{ probe.share !== null ? percent(probe.share) : '' }}</span
+                  ><span class="sizer" aria-hidden="true">99.9%</span
+                  ><span class="sizer" aria-hidden="true">&lt;0.1%</span></span
+                ><span class="stack"
+                  ><span class="verdict-tag" :class="probe.fit">{{ t(FIT_WORDS[probe.fit]) }}</span
+                  ><span v-for="w in FIT_WORDS" :key="w" class="verdict-tag sizer" aria-hidden="true">{{
+                    t(w)
+                  }}</span></span
+                ></span
+              >
+            </template>
+          </div>
         </div>
-      </div>
+      </template>
     </div>
   </figure>
 </template>
@@ -970,12 +1049,6 @@ const readouts = computed(() =>
   grid-column: 2 / -1;
   color: var(--muted);
 }
-/* The comparison's: the Speed it's against, after the chips. */
-.target {
-  grid-column: 6;
-  margin-left: 4px;
-  white-space: nowrap;
-}
 /* A Speed read: its share of the sets and whether it fits, after the chips. */
 /* One line, short enough never to wrap: its share, then its verdict, each over unseen sizers (the widest shares, every
    verdict) so neither changes width as another Speed is read. */
@@ -1002,6 +1075,38 @@ const readouts = computed(() =>
   font-variant-numeric: tabular-nums;
 }
 /* The symbol's slot, as wide on every line, empty or not, so the numbers after it line up. */
+/* What the line is for, a heading on its own row over it: the text's size and color, the other's Speed bold. */
+/* A line as a sentence: the words at the text's size and color, its need and the other's Speed bold, the other's
+   icon small. */
+.sentence {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  font-size: 1.0714em;
+  white-space: pre;
+}
+/* A Speed read's verdict in its words: green where it does it, muted where it doesn't, its share after it muted. */
+.read-sentence.fits .verb {
+  color: var(--good);
+}
+.read-sentence.no .verb {
+  color: var(--muted);
+}
+.read-share {
+  margin-left: 0.5em;
+  font-size: 0.875em;
+}
+.sentence .need-value b {
+  font-size: 1.1em;
+}
+.other {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.lead-icon {
+  margin: -6px -2px;
+}
 .op {
   display: inline-block;
   width: 1em;
@@ -1076,8 +1181,7 @@ const readouts = computed(() =>
   .need-speed {
     grid-column: 2;
   }
-  .probe-end,
-  .target {
+  .probe-end {
     grid-column: 3 / -1;
   }
 }
