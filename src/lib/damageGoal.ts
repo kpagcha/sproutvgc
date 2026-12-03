@@ -78,10 +78,21 @@ export interface GoalRow {
   share: number | null
   cells: (GoalBuild | null)[]
   best: GoalBuild | null
+  /** Its item group, the result's own index of it. */
+  mi?: number
   /** With your points worked out, a strip per stat of yours in play (in `ours` order): at each number of its points,
    * from none to all, the most it covers (the other stat in play, and its nature, at their best for it, the fewest
    * points at a tie), and that build; for the strip drawn along them. */
   curves: GoalBuild[][] | null
+}
+/** Each side read against one of the other's alone, as the speed solver's map and tiles are: what's worked out kept, so
+ * nothing is asked of the calc again. */
+export interface GoalLink {
+  /** The opponent's table's fits (its rows', each of its columns') against one build of yours alone. */
+  theirsAgainst(b: GoalBuild): number[][]
+  /** Your rows' strips (`GoalRow.curves`, in `rows`' order) against the opponent's builds of one of its table's tiles
+   * alone: its row's spreads, at its column's items. */
+  curvesAgainst(row: number, col: number): (GoalBuild[][] | null)[]
 }
 export interface GoalResult {
   /** Your stats the hits hang on, in `STATS` order: what a build's points are shown in. */
@@ -95,6 +106,8 @@ export interface GoalResult {
   theirs: ReverseResult | null
   /** Too many of your stats in play at once (`MAX_OURS`): nothing worked out. */
   tooMany: boolean
+  /** Each side read against one of the other's alone, where both have an answer of builds. */
+  link?: GoalLink
 }
 
 type Build = { nature: string | null; points: readonly number[]; item: ItemId | null }
@@ -423,6 +436,40 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
       return c
     }
 
+    /** A row's strips against the opponent's builds weighed by `w` (all of its sets, or a tile's alone): per stat in
+     * play, at each of its points, the build covering most (the fewest points on a tie). */
+    const curvesFor = (mi: number, w: (j: number) => number): GoalBuild[][] | null => {
+      if (!workYours.points) return null
+      let total = 0
+      for (let j = 0; j < J; j++) total += w(j)
+      if (!total) return null
+      const curves: (GoalBuild | null)[][] = ours.map(() => POINT_VALUES.map(() => null))
+      for (let gi = 0; gi < myGroups.length; gi++)
+        for (const pts of product(ours.map(myPoints))) {
+          const cost = pts.reduce((n, p) => n + p, 0)
+          if (cost > TOTAL_POINTS) continue
+          const points = [...my.points]
+          ours.forEach((s, k) => (points[s] = pts[k]!))
+          fitRow(mi, gi, points, row)
+          let c = 0
+          for (let j = 0; j < J; j++) c += w(j) * row[j]!
+          const coverage = c / total
+          curves.forEach((curve, k) => {
+            const at = curve[pts[k]!]
+            if (!at || coverage > at.coverage + 1e-9 || (Math.abs(coverage - at.coverage) <= 1e-9 && cost < at.cost))
+              curve[pts[k]!] = {
+                nature: pickNature(myGroups[gi]!, my.nature, input.entryYours),
+                points: [...points] as Points,
+                item: myItemList[mi]![0]!,
+                coverage,
+                cost,
+                order: orderOf(mi, gi, points),
+              }
+          })
+        }
+      return curves.every((c) => c.every(Boolean)) ? (curves as GoalBuild[][]) : null
+    }
+
     // Yours: per item group, every nature group and points within the 66, the fewest reaching each threshold.
     const rows: GoalRow[] = []
     for (let mi = 0; mi < myItemList.length; mi++) {
@@ -474,6 +521,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         items,
         share,
         cells,
+        mi,
         best: best && best.coverage > 0 ? best : null,
         curves: curved && curves.every((c) => c.every(Boolean)) ? (curves as GoalBuild[][]) : null,
       })
@@ -485,6 +533,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
     // Theirs, where something of it is worked out: its common builds against your sets (weighed by how often they're
     // run, at what's given of yours).
     let theirsResult: ReverseResult | null = null
+    let link: GoalLink | undefined
     if (againstSets) {
       yield
       const mine = mySets(my, input.entryYours, workYours, myItemPrior)
@@ -505,26 +554,62 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
       // Its spreads alike in what the hits hang on (each stat's nature effect and points) one row, their fits by how
       // often each is run; the most run first.
       const statsTheirs = [...new Set(plans.flatMap((p) => p.theirs.used))].sort()
-      const groups = new Map<string, { s: (typeof theirSpreadsAll)[number]; w: number; fits: number[] }>()
+      const groups = new Map<string, { s: (typeof theirSpreadsAll)[number]; w: number; fits: number[]; si: number[] }>()
       theirSpreadsAll.forEach((sp, si) => {
         const key = statsTheirs.map((st) => `${theirEffect(sp.nature, st)}${sp.points[st]}`).join()
         let g = groups.get(key)
-        if (!g) groups.set(key, (g = { s: sp, w: 0, fits: theirItemPrior.map(() => 0) }))
+        if (!g) groups.set(key, (g = { s: sp, w: 0, fits: theirItemPrior.map(() => 0), si: [] }))
         g.w += sp.w
+        g.si.push(si)
         theirItemPrior.forEach((_, ii) => {
           g.fits[ii]! += sp.w * share[others.findIndex((x) => x.spread === si && x.itemIdx === ii)]!
         })
       })
-      const rowsTheirs: ReverseRow[] = [...groups.values()]
-        .sort((x, y) => y.w - x.w)
-        .slice(0, TABLE_MAX)
-        .map((g) => ({
-          nature: g.s.nature,
-          points: [...g.s.points] as Points,
-          share: workTheirs.points || workTheirs.nature ? g.w : null,
-          fits: g.fits.map((f) => (g.w ? f / g.w : 0)),
-        }))
+      const tableGroups = [...groups.values()].sort((x, y) => y.w - x.w).slice(0, TABLE_MAX)
+      const rowsTheirs: ReverseRow[] = tableGroups.map((g) => ({
+        nature: g.s.nature,
+        points: [...g.s.points] as Points,
+        share: workTheirs.points || workTheirs.nature ? g.w : null,
+        fits: g.fits.map((f) => (g.w ? f / g.w : 0)),
+      }))
       const chance = others.reduce((n, x, j) => n + x.w * share[j]!, 0)
+      const columns = mergeColumns(
+        rowsTheirs,
+        theirItemPrior.map((x) => ({ items: [x.value], share: theirFixed ? null : x.w })),
+      )
+      // A tile's builds: its row's spreads at its column's items, each by how often it's run.
+      const colItems = columns.map((c) => c.items.map((it) => theirItemPrior.findIndex((x) => x.value === it)))
+      const inTile = (r: number, c: number) => {
+        const si = new Set(tableGroups[r]?.si ?? [])
+        const ii = new Set(colItems[c] ?? [])
+        return (j: number) => (si.has(others[j]!.spread) && ii.has(others[j]!.itemIdx) ? others[j]!.w : 0)
+      }
+      link = {
+        theirsAgainst(b) {
+          const mi = Math.max(
+            0,
+            myItemList.findIndex((g) => g.includes(b.item)),
+          )
+          const gi = Math.max(
+            0,
+            myGroups.findIndex((g) => g.natures.includes(b.nature ?? NEUTRAL)),
+          )
+          const at = fitRow(mi, gi, b.points, new Float64Array(J))
+          return tableGroups.map((_, r) =>
+            columns.map((_, c) => {
+              const w = inTile(r, c)
+              let n = 0
+              let d = 0
+              for (let j = 0; j < J; j++) {
+                n += w(j) * at[j]!
+                d += w(j)
+              }
+              return d ? n / d : 0
+            }),
+          )
+        },
+        curvesAgainst: (r, c) => shown.map((x) => curvesFor(x.mi!, inTile(r, c))),
+      }
       theirsResult = {
         stats: statsTheirs,
         ranges: [],
@@ -532,14 +617,19 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         chance: mineTotal ? chance : null,
         rows: rowsTheirs,
         // Its items alike against every row one column, so only those changing what was entered stand apart.
-        columns: mergeColumns(
-          rowsTheirs,
-          theirItemPrior.map((x) => ({ items: [x.value], share: theirFixed ? null : x.w })),
-        ),
+        columns,
         itemsVary: !theirFixed,
       }
     }
-    return { ours, rows: shown, againstSets, itemsVary: !myFixed, theirs: theirsResult, tooMany: false }
+    return {
+      ours,
+      rows: shown,
+      againstSets,
+      itemsVary: !myFixed,
+      theirs: theirsResult,
+      tooMany: false,
+      link: workYours.points ? link : undefined,
+    }
   }
 
   function theirEffect(n: string | null, s: number): NatureEffect {

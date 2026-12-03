@@ -20,7 +20,7 @@ Where things stand, and how to take them on to the other pages.
 - **Done on the speed solver** (`/tools/compare-speeds/solver`): every pattern below marked Done there. Its parts:
   `SpeedReverse` (the steps, the answer), `SpeedMap` (the chart and its lines, `SpeedDialChip` their chips),
   `SpeedPairs` (the tiles),
-  `SpeedPlate` (the bands' readouts), `SpeedEditor` (a side's panel), `src/lib/speedReverse.ts` (the logic).
+  `StatPlate` (the bands' readouts), `SpeedEditor` (a side's panel), `src/lib/speedReverse.ts` (the logic).
 - **Stashes left** (`git stash list`): `stash@{0}` the nature gauges in aligned columns, `stash@{1}` the half-circle
   dials; neither is in use any more (the chips are points bars now), so both can be dropped.
 - **Not checked in a browser by Claude:** everything was built and type-checked; the look was checked from your
@@ -31,10 +31,11 @@ Where things stand, and how to take them on to the other pages.
 
 1. ~~**The speed comparison's pair**~~: done (#1, #2, #3, #5). Past a pair, the matchups as tiles, a pair tapped the two
    head on; Outspeed every opponent as dial lines.
-2. **The damage solver** (`/tools/calc/solver`): its flow is the speed solver's, so most patterns map one to one: the
-   steps as a bar across its band (#11), the big choice buttons for which moved first (#4), the goals as one joined bar
-   (#6), What fits as tiles (#5: its spreads against its items), its answer as a map per stat (#3), the callout when
-   nothing fits (#12), room to breathe (#10). Its bands' readouts (#1, an HP gauge) and picking from the band (#2) last.
+2. **The damage solver** (`/tools/calc/solver`): a first pass, the bands' readouts (#1, an HP gauge) and picking
+   from the band (#2) on wide screens, and the steps as a bar across one panel's band (#11, every part shown under it).
+   the goals as the speed solver's joined bar under a heading (#6). Next: the readout and the whole Pokémon panel.
+   Tried and taken back: In battle folded by default, the steps folding their parts away, which moved first as big
+   buttons (#4).
 3. **The damage calculator's sides** (`TeamSlot`, `CalcBattle`): picked filled, the rest ghosts (#8); the readouts on
    the bands (#1, #2).
 4. **The speed tiers' and the bulk and power tiers' yours card**: #8, then #1.
@@ -85,14 +86,15 @@ mirror each other: the Pokémon's small icon (never a large sprite), its name an
 "Opponent") at the right, a gauge with its stat's tag (`SPE`), then its base stat at the left and its value at the
 right, large (a range, "105–137", while something of it is worked out).
 
-- **Done:** speed solver, wide screens (`SpeedPlate`); the speed comparison's pair, wide screens (at its sets, the
+- **Done:** speed solver, wide screens (`StatPlate`); the speed comparison's pair, wide screens (at its sets, the
   range of its sets' Speeds; a fold arrow at the band's end, `.plate-fold`).
 - **Rules:** the outline follows the cut (the ink a layer under the panel, both clipped alike). The two gauges share one
   scale, so they read against each other. The gauge is solid to the lowest value and striped on to the highest when it's
   a range. Labels in the box, muted; no tooltip.
-- **Could go:** the speed comparison's pair; the damage calculator's and the damage solver's sides (an HP gauge); the
-  speed tiers' yours card; the bulk and power tiers' yours (bulk or power gauge). Phones, in place of the chip bands,
-  is still open.
+- **Done too:** the damage solver, wide screens (`StatPlate` with `stat`, of HP: a range while its points are worked
+  out), through `CalcSide`'s `title` slot.
+- **Could go:** the damage calculator's sides (an HP gauge); the speed tiers' yours card; the bulk and power tiers'
+  yours (bulk or power gauge). Phones, in place of the chip bands, is still open.
 
 ## 2. The band is the way to pick
 
@@ -163,7 +165,9 @@ outlines in the side's color.
 
 - **Done:** speed solver's "Which one moves first?" (`SpeedReverse`). The band at the screen's bottom keeps its small
   icon buttons.
-- **Could go:** the damage solver's "which moved first".
+- **Not for:** the damage solver's "Moves first". Tried as big buttons under the hits and taken back at once: there
+  it's an optional extra for Speed, not a step, and big buttons made it read as one. It stays the small pair of icons
+  on the hits' controls row, no tooltip.
 
 ## 5. Results as tiles
 
@@ -180,7 +184,11 @@ rule.
 - **Done:** speed solver's builds (`SpeedPairs`, in place of its ✓ = ✕ table); the comparison's matchups
   (`SpeedMatchups`: each tile in a faint frame of the whole, as large as how likely yours moves first, its number on it;
   a last column, All, apart past a gap).
-- **Could go:** the damage solver's What fits table (spreads against items).
+- **Done too:** the damage solver's What fits table (`FitTiles`: its spreads down, its items across, as the matchups'
+  cells: a faint frame, the tile inside as large as the share of the damage rolls fitting, its number on it, paler
+  under half, ruled out the frame alone; the heads' shares as bars in the opponent's color). No staircase: its rows go
+  by how common they are, not along an axis. A spread's head is a column per stat in play, named once in the corner,
+  rather than "32 HP / 25 Atk / 9 Def": the numbers line up down the rows and it stays narrow on phones.
 
 ## 6. A setting as one joined bar under its question
 
@@ -191,7 +199,8 @@ the text's color, no side colors, a small play mark (10px) before its name. Two 
 on phones.
 
 - **Done:** speed solver's goals.
-- **Could go:** the damage solver's goals (`SolverGoal`).
+- **Done too:** the damage solver's (`SolverGoal`, its chips `GoalParts` with `each`; in short on the steps' bar),
+  always shown, under the hits.
 
 ## 7. Work out as the bands' chips
 
@@ -246,7 +255,9 @@ under dot (measured). Saying the order opens what to work out; a goal picked fol
 the answer.
 
 - **Done:** speed solver (`SpeedReverse`).
-- **Could go:** the damage solver, whose flow is the same.
+- **Done:** the damage solver (`SolverSteps`: Hits, the goal, What fits), but nothing folding there: the
+  hits are what it's used for and stay in front, the goal and the answer under them, a step tapped bringing its part
+  into view. Folding them behind taps was tried and read as worse.
 
 ## 12. A callout for what can't be
 

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
-import { ChevronDown, Eraser, SlidersHorizontal } from '@lucide/vue'
+import { ChevronDown, Eraser } from '@lucide/vue'
 import { ability, condition } from '@/data/dex'
 import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
@@ -88,7 +88,7 @@ function setHpPoints(e: Event) {
   <div v-if="stats" class="battle-body">
     <!-- Its HP left: the bar, and its HP exactly, typed. -->
     <div v-if="!inverse" class="hp-row">
-      <span class="muted row-label hp-label">{{ t('stat.hp') }}</span>
+      <span class="part-label hp-label">{{ t('stat.hp') }}</span>
       <HpBar
         :model-value="fighter.hp"
         :max="stats.hp"
@@ -110,20 +110,9 @@ function setHpPoints(e: Event) {
         <span class="muted">/ {{ stats.hp }}</span>
       </span>
     </div>
-    <div class="row">
-      <label class="muted row-label" :for="`${uid}-status`">{{ t('calc.statusLabel') }}</label>
-      <select
-        :id="`${uid}-status`"
-        class="status"
-        :value="fighter.status"
-        @change="set({ status: ($event.target as HTMLSelectElement).value as Status })"
-      >
-        <option v-for="s in STATUSES" :key="s" :value="s">{{ statusName(s) }}</option>
-      </select>
-    </div>
     <!-- Its stat stages, a stepper each, as the speed pages' Speed stage, the five on one row. -->
-    <div class="stages-row">
-      <span class="muted">{{ t('calc.stagesShort') }}</span>
+    <div class="part stages-row">
+      <span class="part-label">{{ t('calc.stagesShort') }}</span>
       <span class="stages" role="group" :aria-label="t('calc.stages')">
         <StageStepper
           v-for="(s, i) in BOOSTED"
@@ -139,11 +128,23 @@ function setHpPoints(e: Event) {
         />
       </span>
     </div>
+    <!-- Its status: a drop-down, plain on a soft background (no shadow), under its heading. -->
+    <div class="part">
+      <label class="part-label" :for="`${uid}-status`">{{ t('calc.statusLabel') }}</label>
+      <select
+        :id="`${uid}-status`"
+        class="status"
+        :value="fighter.status"
+        @change="set({ status: ($event.target as HTMLSelectElement).value as Status })"
+      >
+        <option v-for="s in STATUSES" :key="s" :value="s">{{ statusName(s) }}</option>
+      </select>
+    </div>
     <div v-if="conditional || overlord || rageFist" class="mods">
       <button
         v-if="conditional"
         type="button"
-        class="btn quiet mod"
+        class="gchip"
         :class="{ on: fighter.abilityOn }"
         :aria-pressed="fighter.abilityOn"
         @click="set({ abilityOn: !fighter.abilityOn })"
@@ -176,13 +177,11 @@ function setHpPoints(e: Event) {
       <div class="side-box-row">
         <button
           type="button"
-          class="btn side-box-head"
-          :class="{ on: sideOpen }"
+          class="part-label side-box-head"
           :aria-expanded="sideOpen"
           @click="emit('sideOpen', !sideOpen)"
         >
-          <SlidersHorizontal :size="16" aria-hidden="true" />{{ t('calc.sideLabel')
-          }}<span class="on-count" :class="{ none: !onSide.length }">{{ onSide.length }}</span
+          {{ t('calc.sideLabel') }}<span v-if="onSide.length" class="side-count">{{ onSide.length }}</span
           ><ChevronDown :size="14" class="fold-chev" :class="{ open: sideOpen }" aria-hidden="true" />
         </button>
         <template v-if="!sideOpen">
@@ -218,20 +217,84 @@ function setHpPoints(e: Event) {
 </template>
 
 <style scoped>
+/* As the speed solver's panel: no rules between its parts, room instead, each headed in small capitals; what's picked
+   filled, the rest ghosts, no hard shadows. */
 .battle-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
-.row {
+.part {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  font-size: 0.9em;
+  flex-direction: column;
+  gap: 6px;
 }
-.row-label {
-  min-width: 3.4em;
+.part-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75em;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* The status's drop-down: soft, no shadow, as wide as its longest. */
+:root:root .status {
+  align-self: flex-start;
+  min-height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.875em;
+  color: var(--text);
+  background: var(--panel-alt);
+  border: 1px solid transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+:root:root .status:hover {
+  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+/* A ghost: plain on a soft background, outlined on hover; on, filled in the text's color. Never bold, so nothing
+   shifts. */
+.gchip,
+.battle-body :deep(.counter),
+.side-box :deep(.chip) {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.875em;
+  font-weight: normal;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--panel-alt);
+  border: 1px solid transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.gchip:hover,
+.side-box :deep(.chip:hover) {
+  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.gchip.on,
+.battle-body :deep(.counter.on),
+.side-box :deep(.chip.on) {
+  color: var(--panel);
+  background: var(--text);
+  border-color: var(--text);
+}
+.gchip:focus-visible,
+.side-box :deep(.chip:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* A condition's chip filled when on: no checkbox's square needed. */
+.side-box :deep(.chip .mark) {
+  display: none;
+}
+.battle-body :deep(.counter) {
+  cursor: default;
 }
 /* Its HP: what it is on a line, the bar under it across the side, so there's room to drag it. */
 .hp-row {
@@ -271,65 +334,82 @@ function setHpPoints(e: Event) {
   appearance: none;
   -webkit-appearance: none;
 }
-.status {
-  padding: 3px 6px;
-  font: inherit;
-}
-.stages-row {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.9em;
-}
 .stages {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
+/* Its stages as the speed solver's stage: outlined thin, no shadow, no fill until it's not 0. */
+.stages :deep(.stepper.stepper),
+.side-box :deep(.stepper.stepper) {
+  font-size: 0.875em;
+  font-weight: normal;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+  box-shadow: none;
+}
+.stages :deep(.stepper.stepper.on),
+.side-box :deep(.stepper.stepper.on) {
+  color: var(--panel);
+  background: var(--text);
+  border-color: var(--text);
+}
+.stages :deep(.stepper.on .step),
+.stages :deep(.stepper.on .label),
+.side-box :deep(.stepper.on .step),
+.side-box :deep(.stepper.on .label) {
+  color: var(--panel);
+}
 .mods {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-}
-.mod {
-  min-height: 0;
-  gap: 4px;
-  padding: 3px 8px;
-  font-size: 0.875em;
-  line-height: inherit;
-}
-/* Quiet, flat and muted until it's on: then in full, a wash under it (the quiet button's). */
-.mod.on {
-  font-weight: bold;
+  gap: 6px;
 }
 /* What's on its side: at the foot of In battle. */
 .side-box {
   margin-top: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
-/* Its toggle and, folded, those on after it, a row wrapping where they don't fit. */
+/* Its heading, a small-caps toggle folding it, and, folded, those on after it, a row wrapping where they don't fit. */
 .side-box-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
+  /* As tall folded as open with its search and Clear beside it, so folding moves nothing. */
+  min-height: 30px;
 }
 .side-box-head {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  font-family: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.side-box-head:hover,
+.side-box-head:focus-visible {
+  color: var(--text);
+}
+/* How many are on, a small count after its name. */
+.side-count {
+  padding: 0 5px;
+  color: var(--panel);
+  letter-spacing: 0;
+  background: var(--text);
 }
 .side-tools {
   display: flex;
   flex: none;
   align-items: center;
   gap: 8px;
-}
-@media (max-width: 899px) {
-  .side-tools {
-    margin-left: auto;
-  }
+  margin-left: auto;
 }
 .fold-chev {
   flex: none;
@@ -338,10 +418,9 @@ function setHpPoints(e: Event) {
 .fold-chev.open {
   transform: rotate(180deg);
 }
-/* What's on, named: bold, as the field's are beside Battle conditions. */
+/* What's on, named, folded. */
 .side-item {
-  font-size: 0.9em;
-  font-weight: bold;
+  font-size: 0.875em;
   white-space: nowrap;
 }
 </style>

@@ -62,6 +62,8 @@ const props = defineProps<{
   hide?: readonly ('points' | 'item' | 'nature')[]
   /** What its item's placeholder says, when not "Item" (the inverse damage calc's opponent: unknown until set). */
   itemPlaceholder?: string
+  /** Its sprite, name and types left out, shown over it (the damage solver's side's readout, `StatPlate`). */
+  noMon?: boolean
 }>()
 const emit = defineEmits<{
   field: [field: Field]
@@ -135,9 +137,10 @@ const chipText = computed(() =>
 </script>
 
 <template>
-  <li class="set" :class="{ empty: !shown, beckon: hint && !active, flat }">
+  <li class="set" :class="{ empty: !shown, beckon: hint && !active, flat, 'no-mon': noMon && shown }">
     <div class="set-head">
       <button
+        v-if="!(noMon && shown)"
         type="button"
         class="slot-btn sprite-btn"
         :class="{ active: active === 'pokemon' }"
@@ -158,6 +161,7 @@ const chipText = computed(() =>
       </button>
       <span class="set-who">
         <button
+          v-if="!(noMon && shown)"
           v-tip="clashes?.pokemon"
           type="button"
           class="slot-btn set-name"
@@ -167,8 +171,10 @@ const chipText = computed(() =>
           {{ shown ? refName(pokemon(shown)) : t('builder.pokemon') }}
         </button>
         <span class="set-types">
-          <template v-if="shown"><TypeIcon v-for="ty in POKEMON[shown]?.types ?? []" :key="ty" :type="ty" /></template>
-          <span v-else class="type-blank" aria-hidden="true"></span>
+          <template v-if="shown && !noMon"
+            ><TypeIcon v-for="ty in POKEMON[shown]?.types ?? []" :key="ty" :type="ty"
+          /></template>
+          <span v-else-if="!noMon" class="type-blank" aria-hidden="true"></span>
           <!-- Left out (worked out, the inverse calc's), its place kept unseen: the line as tall as with an item, so
                what's under it is level with a set beside it that has one. -->
           <span v-if="hide?.includes('item')" class="slot-btn set-item ghost" aria-hidden="true"
@@ -723,6 +729,16 @@ button.stats-chip:hover .chip-edit {
 }
 .set.flat .set-facts {
   padding: 0;
+}
+/* Its sprite, name and types shown over it: one column, its lines across. */
+.set.flat.no-mon {
+  grid-template-columns: minmax(0, 1fr);
+}
+.set.flat.no-mon .set-who,
+.set.flat.no-mon .set-facts,
+.set.flat.no-mon .stats-line,
+.set.flat.no-mon .stats-chip {
+  grid-column: 1;
 }
 /* At every set, its nature isn't what it battles with. */
 .nature.struck {

@@ -2,19 +2,27 @@
 import { computed } from 'vue'
 import { Pencil } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
-import { POKEMON } from '@/data/pokemon'
+import { POKEMON, spriteUrl, STATS } from '@/data/pokemon'
+import type { TypeId } from '@/data/types'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import PokemonIcon from '@/components/PokemonIcon'
+import TypeIcon from '@/components/TypeIcon'
 
-// A speed solver side's readout, on its panel's band: a box with a corner cut off (the one toward the middle, so the two
-// sides mirror each other), its Pokémon and whose it is, a Speed gauge, its base Speed and its Speed, or the range it
-// could be at while something of it is worked out (the gauge solid to its slowest, striped on to its fastest). The two
-// gauges share one scale, `scale`, so they read against each other.
+// A solver side's readout, on its panel's band: a box with a corner cut off (the one toward the middle, so the two sides
+// mirror each other), its Pokémon and whose it is, a gauge of one stat (`stat`, its index in `STATS`: Speed unless
+// said; the damage solver's HP), its base and its value, or the range it could be at while something of it is worked
+// out (the gauge solid to its lowest, striped on to its highest). The two gauges share one scale, `scale`, so they read
+// against each other. Its large variant (`sprite`): the Pokémon's sprite at its left, beside the three lines, in place
+// of its icon, and its types after its name (`types`), no hard shadows (the panel under it then without its own
+// sprite, name and types: the damage solver's sides).
 const props = defineProps<{
   id: PokemonId
   label: string
+  /** Its stat's value (named for the speed pages', which came first). */
   speed: number
+  /** Which stat, by its index in `STATS`: Speed unless said. */
+  stat?: number
   range: readonly [number, number] | null
   scale: number
   opponent?: boolean
@@ -22,8 +30,13 @@ const props = defineProps<{
   editable?: boolean
   /** The meta's most common Speed of it (at its modifiers), if any: a faint chip after its base. */
   common?: number | null
+  /** Its sprite at its left, large, in place of its icon. */
+  sprite?: boolean
+  /** Its types, after its name. */
+  types?: readonly TypeId[]
 }>()
 
+const statKey = computed(() => STATS[props.stat ?? 5]!)
 const lo = computed(() => (props.range ? props.range[0] : props.speed))
 const hi = computed(() => (props.range ? props.range[1] : props.speed))
 const pct = (n: number) => `${Math.min(100, (n / props.scale) * 100)}%`
@@ -31,20 +44,33 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
 </script>
 
 <template>
-  <span class="plate" :class="{ opponent }">
+  <span class="plate" :class="{ opponent, big: sprite }">
     <span class="inner">
+      <template v-if="sprite"
+        ><img
+          v-if="!POKEMON[id]?.noSprite"
+          class="pixel big-sprite"
+          :src="spriteUrl(id)"
+          alt=""
+          width="96"
+          height="96"
+          draggable="false" /><span v-else class="big-sprite icon-sprite"><PokemonIcon :id /></span
+      ></template>
       <span class="top">
-        <PokemonIcon :id class="icon" />
+        <PokemonIcon v-if="!sprite" :id class="icon" />
         <span class="name">{{ refName(pokemon(id)) }}</span>
+        <span v-if="types?.length" class="types soft-badges"
+          ><TypeIcon v-for="ty in types" :key="ty" :type="ty"
+        /></span>
         <Pencil v-if="editable" class="edit" :size="14" aria-hidden="true" />
         <span class="label">{{ label }}</span>
       </span>
       <span class="gauge-row">
-        <span class="tag">{{ t('stat.spe') }}</span>
+        <span class="tag">{{ t(`stat.${statKey}`) }}</span>
         <span
           class="gauge"
           role="meter"
-          :aria-label="t('stat.spe')"
+          :aria-label="t(`stat.${statKey}`)"
           :aria-valuemin="0"
           :aria-valuemax="scale"
           :aria-valuenow="lo"
@@ -56,7 +82,7 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
       </span>
       <span class="bottom">
         <span class="base"
-          >{{ t('compare.base', { n: POKEMON[id].stats[5] })
+          >{{ t('compare.base', { n: POKEMON[id].stats[stat ?? 5]! })
           }}<span v-if="common" class="common-chip">{{ t('compare.plateCommon', { n: common }) }}</span></span
         >
         <span v-tip="range && range[0] !== range[1] ? t('reverse.span') : undefined" class="value">{{ value }}</span>
@@ -102,6 +128,34 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
 }
 .opponent .inner {
   padding: 6px 8px 6px 12px;
+}
+/* Large: its sprite at its left beside the three lines, which take the rest. */
+.big .inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: center;
+}
+.big .inner > :not(.big-sprite) {
+  grid-column: 2;
+}
+.big-sprite {
+  grid-row: 1 / span 3;
+  grid-column: 1;
+  width: 80px;
+  height: 80px;
+  margin: -8px -4px;
+  object-fit: contain;
+}
+.icon-sprite {
+  display: grid;
+  place-items: center;
+}
+.types {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+  margin-left: 4px;
 }
 .top {
   display: flex;

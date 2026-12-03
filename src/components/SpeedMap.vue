@@ -1167,13 +1167,29 @@ const readouts = computed(() =>
   .readouts {
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
   }
+  /* Its sentence and its chips apart, room above and below each side's line. */
+  .readout {
+    row-gap: 10px;
+    padding-block: 6px;
+  }
   .need > .dial {
     grid-row: 2;
     grid-column: var(--col-phone);
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 2px 6px;
-    padding-inline: 4px;
+    min-width: 0;
+    padding-inline: 6px;
+  }
+  /* What it needs as a sentence: across the line, wrapping as text does (its parts inline, not flex items, so the
+     spaces between them stay), its sizers wrapping alike. */
+  .need-speed.stack {
+    grid-column: 2 / -1;
+    margin-right: 0;
+  }
+  .sentence {
+    display: block;
+    white-space: normal;
+  }
+  .sentence .other {
+    vertical-align: middle;
   }
   .readout-icon {
     grid-row: 1 / span 2;

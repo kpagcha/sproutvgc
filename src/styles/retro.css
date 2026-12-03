@@ -354,6 +354,11 @@
   box-shadow: 1px 1px 0 var(--ink);
   user-select: none;
 }
+:root:root .soft-badges :is(.type-badge, .category-badge) {
+  /* Their soft variant, in a part drawn without hard shadows (the solver's sides, after the speed solver's panel): the
+     frame, no shadow. */
+  box-shadow: none;
+}
 :root:root :is(.type-badge, .category-badge) .glyph {
   /* The glyph image, set inline per type by TypeIcon, per category by CategoryIcon. */
   --glyph: none;

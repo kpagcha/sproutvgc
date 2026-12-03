@@ -11,6 +11,8 @@ import {
   ClipboardPaste,
   Ellipsis,
   Eraser,
+  Info,
+  Play,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -66,6 +68,7 @@ import {
   usesFainted,
   SETS_FIELD,
   SIDE_GROUPS,
+  statsOf,
   type Battlefield,
   type Fighter,
   type Hit,
@@ -102,8 +105,11 @@ import SideDrawer from '@/components/SideDrawer.vue'
 import SolverBands from '@/components/SolverBands.vue'
 import SolverChips from '@/components/SolverChips.vue'
 import SolverGoal from '@/components/SolverGoal.vue'
+import SolverSteps, { type SolverStep } from '@/components/SolverSteps.vue'
+import GoalParts from '@/components/GoalParts.vue'
+import StatPlate from '@/components/StatPlate.vue'
 import { goalDiff, goalOf, GOALS, type Goal } from '@/lib/solverGoal'
-import { MAX_POINTS } from '@/lib/stats'
+import { MAX_POINTS, statValue } from '@/lib/stats'
 import { ORDER_MOVES } from '@/lib/threats'
 import { MOVES } from '@/data/moves'
 import { exampleFor, useTour, warmExample } from '@/composables/useTour'
@@ -258,6 +264,16 @@ const observations = computed<Observation[]>(() => [
   }),
   ...seen.value,
 ])
+// The solver's steps, a bar across its panel's band (`SolverSteps`): what was seen, what to work out, what fits, every
+// one's part shown under it, a step tapped bringing its part into view. What was seen and the goal set once something's
+// said; what fits reached then.
+const said = computed(() => observations.value.length > 0)
+const solverSteps = computed((): SolverStep[] => [
+  { key: 'hits', label: t('calc.steps.hits'), reached: true, set: said.value },
+  { key: 'goal', label: t('calc.goal.label'), reached: hasBoth.value, set: said.value },
+  { key: 'fits', label: t('calc.reverse.title'), reached: said.value, set: false },
+])
+const STEP_PARTS: Record<string, string> = { hits: 'calc-hits', goal: 'calc-goal', fits: 'calc-reverse' }
 sides.value = {
   a: decodeFighter(start.a) ?? emptyFighter(),
   b: decodeFighter(start.b) ?? emptyFighter(),
@@ -443,6 +459,35 @@ const fought = computed(() => ({
   a: atSets(yoursWorked.value ? { ...sides.value.a, sets: false } : sides.value.a, data.value),
   b: atSets(sides.value.b, data.value),
 }))
+/** The solver's readout of each side, on its panel's band (`StatPlate`, wide screens): its HP as it battles (at its sets
+ * pooled, at every set), or the range it could be at while its stat points are worked out; the two on one scale, the
+ * most either could have. */
+const hpTop = (id: PokemonId) => statValue(POKEMON[id].stats[0]!, MAX_POINTS, 'neutral', true)
+const plates = computed(
+  () =>
+    Object.fromEntries(
+      (['a', 'b'] as const).map((k) => {
+        const f = fought.value[k]
+        const id = battlerOf(f)
+        if (!id) return [k, null]
+        const base = POKEMON[id].stats[0]!
+        const worked = (k === 'a' ? workYours.value : work.value).points
+        return [
+          k,
+          {
+            id,
+            hp: statsOf(f)?.hp ?? statValue(base, 0, 'neutral', true),
+            range: worked ? ([statValue(base, 0, 'neutral', true), hpTop(id)] as const) : null,
+          },
+        ]
+      }),
+    ) as Record<SideKey, { id: PokemonId; hp: number; range: readonly [number, number] | null } | null>,
+)
+const plateScale = computed(() => {
+  const tops = (['a', 'b'] as const).flatMap((k) => (plates.value[k] ? [hpTop(plates.value[k]!.id)] : []))
+  // The larger's most exactly, so its gauge fills to the end (rounded up, it'd stop a few points short).
+  return Math.max(1, ...tops)
+})
 /** The partners as they battle: under their side's screens and Tailwind (what's on the whole side, yours' for yours',
  * the opponent's for its), not what's on the Pokémon alone. */
 const TEAM_WIDE = new Set<string>(SIDE_GROUPS.side)
@@ -1770,14 +1815,38 @@ function face(f: Fighter) {
             :moves-folded="movesFolded[k].value"
             :battle-folded="battleFolded[k].value"
             :inverse
+            :plated="inverse && wide && !!plates[k]"
             :alone="against"
             :hide="hidden[k]"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
             @battle-folded="battleFolded[k].value = $event"
             @side-open="sideOpen = $event"
             @battlefield="field = $event"
+            @work="(w: OpponentUnknowns) => (k === 'a' ? (workYours = w) : (work = w))"
             @moves-folded="movesFolded[k].value = $event"
           >
+            <!-- The solver's: its readout in place of whose it is, a tap opening its Pokémon's picker. -->
+            <template v-if="inverse && wide && plates[k]" #title>
+              <button
+                type="button"
+                class="plate-open"
+                :aria-label="`${nameOf(sides[k])}. ${t('calc.bands.pokemon')}`"
+                @click="picking = { side: k, field: 'pokemon' }"
+              >
+                <StatPlate
+                  editable
+                  sprite
+                  :types="POKEMON[plates[k]!.id]!.types"
+                  :id="plates[k]!.id"
+                  :label="labels[k]"
+                  :speed="plates[k]!.hp"
+                  :stat="0"
+                  :range="plates[k]!.range"
+                  :scale="plateScale"
+                  :opponent="k === 'b'"
+                />
+              </button>
+            </template>
             <template #actions>
               <button
                 v-if="k === 'b' && previousId"
@@ -1811,14 +1880,15 @@ function face(f: Fighter) {
       </div>
     </div>
 
-    <template v-if="inverse && hasBoth">
+    <template v-if="inverse">
       <!-- On phones, the two in short, stuck to the top once the sides' panels are past. -->
-      <ReuseDock v-if="!wide" />
-      <!-- Both in: the hits seen, then what fits them. -->
+      <ReuseDock v-if="!wide && hasBoth" />
+      <!-- The hits seen, then what fits them; before both are in, the panel as a preview of what's to come, as the
+           speed solver's. -->
       <div class="solver">
         <!-- The partners on the field, as doubles has them: each a band of its side's color with its set as chips (each
              opening its picker step) and the way to take it off, or, not added yet, a dashed slot adding it. -->
-        <div class="partners">
+        <div v-if="hasBoth" class="partners">
           <template v-for="k in PARTNERS" :key="k">
             <div v-if="partners[k]" class="partner" :class="toneOf(k)">
               <!-- On phones, where a side's panel has no band of its own, whose it is over it. -->
@@ -1870,44 +1940,94 @@ function face(f: Fighter) {
             </button>
           </template>
         </div>
-        <CalcHits
-          id="calc-hits"
-          v-model:hits="hits"
-          v-model:first="first"
-          v-model:firsts="firsts"
-          :yours="fought.a"
-          :theirs="fought.b"
-          :partners="foughtPartners"
-          :goal="yoursWorked"
-          @pick-move="pickHitMove"
-          @next="toGoal"
-          :results="reverseEl"
-          @added="toHits"
-          @jump="scrollToSolver($event === 'hits' ? 'calc-hits' : 'calc-reverse')"
-        />
-        <section id="calc-reverse" ref="reverseEl" class="panel results" :class="{ idle: !observations.length }">
-          <CalcReverse
+        <!-- The hits seen, what to work out and what fits, one panel: its steps a bar across its band, every part
+             shown under it. -->
+        <section class="panel banded grey solver-panel">
+          <SolverSteps
+            :steps="solverSteps"
+            :label="t('calc.steps.label')"
+            @go="(k: string) => scrollToSolver(STEP_PARTS[k]!)"
+          >
+            <template #tab-hits>
+              <span class="tab-text">{{ t('calc.steps.hits') }}</span>
+              <span v-if="seen.length" class="tab-chip">{{
+                t(seen.length === 1 ? 'calc.steps.hitsOne' : 'calc.steps.hitsN', { n: seen.length })
+              }}</span>
+              <span v-if="first && battlerOf(fought[first])" class="tab-chip"
+                ><Play class="tab-play" :size="10" aria-hidden="true" /><PokemonIcon
+                  :id="battlerOf(fought[first])!"
+                  :scale="0.75"
+                />{{ t('calc.reverse.first') }}</span
+              >
+            </template>
+            <template #tab-goal>
+              <span class="tab-text">{{ t(`calc.goal.${goal}`) }}</span>
+              <GoalParts
+                v-if="hasBoth"
+                :work="{ a: workYours, b: work }"
+                :ids="{ a: battlerOf(fought.a), b: battlerOf(fought.b) }"
+                :fixed="{ a: itemFixed('a'), b: itemFixed('b') }"
+              />
+            </template>
+            <template #tab-fits>
+              <span class="tab-text">{{ t('calc.reverse.title') }}</span>
+            </template>
+            <template #end>
+              <span
+                v-tip="yoursWorked ? `${t('calc.reverse.how')} ${t('calc.reverse.howYours')}` : t('calc.reverse.how')"
+                class="how"
+                tabindex="0"
+                role="img"
+                :aria-label="t('calc.reverse.howLabel')"
+                ><Info :size="14" aria-hidden="true"
+              /></span>
+            </template>
+          </SolverSteps>
+          <p v-if="!hasBoth" class="muted solver-empty">{{ t('calc.steps.pickFirst') }}</p>
+          <CalcHits
+            v-else
+            id="calc-hits"
+            v-model:hits="hits"
+            v-model:first="first"
+            v-model:firsts="firsts"
+            bare
             :yours="fought.a"
             :theirs="fought.b"
-            :field
-            :data
-            :obs="observations"
             :partners="foughtPartners"
-            :work
-            :work-yours="yoursWorked ? workYours : null"
-            @use="useBuild"
-            @use-yours="useYours"
-          >
-            <div id="calc-goal" class="goal-step" :class="{ lit: goalLit }">
-              <SolverGoal
-                v-model:goal="goal"
-                v-model:work="work"
-                v-model:work-yours="workYours"
-                @changed="fillKnown"
-                @custom="litParts"
-              />
-            </div>
-          </CalcReverse>
+            :goal="yoursWorked"
+            :results="reverseEl"
+            @pick-move="pickHitMove"
+            @next="toGoal"
+            @added="toHits"
+            @jump="scrollToSolver($event === 'hits' ? 'calc-hits' : 'calc-reverse')"
+          />
+          <div id="calc-reverse" ref="reverseEl" class="results" :class="{ idle: !said }" :inert="!hasBoth">
+            <CalcReverse
+              headless
+              :yours="fought.a"
+              :theirs="fought.b"
+              :field
+              :data
+              :obs="observations"
+              :partners="foughtPartners"
+              :work
+              :work-yours="yoursWorked ? workYours : null"
+              @use="useBuild"
+              @use-yours="useYours"
+            >
+              <div id="calc-goal" class="goal-step" :class="{ lit: goalLit }">
+                <SolverGoal
+                  v-model:goal="goal"
+                  v-model:work="work"
+                  v-model:work-yours="workYours"
+                  :ids="{ a: battlerOf(fought.a), b: battlerOf(fought.b) }"
+                  :fixed="{ a: itemFixed('a'), b: itemFixed('b') }"
+                  @changed="fillKnown"
+                  @custom="litParts"
+                />
+              </div>
+            </CalcReverse>
+          </div>
         </section>
       </div>
     </template>
@@ -2826,6 +2946,64 @@ word, as the common set's offer has. */
   .results > * {
     transition: none;
   }
+}
+/* The solver's readout on a side's band (`StatPlate`), a button the whole of it, opening its Pokémon's picker: tinted a
+   little on hover. */
+.plate-open {
+  display: flex;
+  width: 100%;
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.plate-open:hover :deep(.inner) {
+  background: color-mix(in srgb, var(--text) 6%, var(--panel));
+}
+.plate-open:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+/* The solver's panel: its steps across its band, the hits, then what to work out and what fits under a rule. */
+.solver-panel {
+  margin: 0;
+}
+.solver-panel > .results {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+/* Before both are in, in place of the hits: what to do first. */
+.solver-empty {
+  margin: 0;
+  font-size: 0.875em;
+}
+/* What a step says besides its name: a quiet chip each (how many hits, which moved first). */
+.tab-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  font-size: 0.8125em;
+  font-weight: normal;
+  line-height: 20px;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+.tab-chip :deep(.sheet-icon) {
+  margin-block: -6px;
+}
+.tab-play {
+  flex: none;
+  fill: currentColor;
+}
+.how {
+  display: inline-flex;
+  color: var(--muted);
+  cursor: help;
 }
 /* What fits, its panel its own: no band of the hits' panel to set it apart from. */
 .results > :deep(.reverse) {

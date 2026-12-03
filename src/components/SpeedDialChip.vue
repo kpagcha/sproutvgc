@@ -89,6 +89,13 @@ const light = (on: boolean) => props.interactive && emit('light', on)
   align-items: center;
   gap: 6px;
 }
+/* On phones, a narrow column: its points under its nature's tag where both don't fit on one line. */
+@media (max-width: 720px) {
+  .dial-top {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+}
 /* The points bar: a faint track, 0 to 32 points, what does it in a softened side's color. */
 .strip {
   position: relative;
@@ -147,6 +154,9 @@ const light = (on: boolean) => props.interactive && emit('light', on)
 .dial.out .dial-label b {
   color: var(--muted);
   font-weight: normal;
+}
+.dial-label > * {
+  white-space: nowrap;
 }
 .dial-tie {
   margin-left: 4px;

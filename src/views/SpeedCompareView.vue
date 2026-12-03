@@ -56,7 +56,7 @@ import SpeedLanes, { type LaneMon } from '@/components/SpeedLanes.vue'
 import SpeedReverse from '@/components/SpeedReverse.vue'
 import { SPEED_GOALS, type SpeedGoal } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
-import SpeedPlate from '@/components/SpeedPlate.vue'
+import StatPlate from '@/components/StatPlate.vue'
 import type { Unknowns } from '@/lib/speedReverse'
 import SpeedShare from '@/components/SpeedShare.vue'
 import SpeedDuel from '@/components/SpeedDuel.vue'
@@ -1271,7 +1271,7 @@ function resetAll() {
               :aria-label="`${side.name}. ${t('calc.bands.pokemon')}`"
               @click="editors[side.s]?.openPicker()"
             >
-              <SpeedPlate
+              <StatPlate
                 editable
                 :id="side.id"
                 :label="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
@@ -1376,7 +1376,7 @@ function resetAll() {
         >
           <section :id="`compare-${side.s}`" class="panel banded side" :class="{ opponent: side.s === 'b' }">
             <!-- Yours, and its opponent, red as on the speed tiers. Once picked, its readout, as the solver's
-                 (`SpeedPlate`): a tap opening its picker; and at its end an arrow folding and opening the panel. -->
+                 (`StatPlate`): a tap opening its picker; and at its end an arrow folding and opening the panel. -->
             <div class="band" :class="{ 'plate-band': side.id }">
               <button
                 v-if="side.id"
@@ -1385,7 +1385,7 @@ function resetAll() {
                 :aria-label="`${side.name}. ${t('calc.bands.pokemon')}`"
                 @click="openPick(side.s)"
               >
-                <SpeedPlate
+                <StatPlate
                   editable
                   :id="side.id"
                   :label="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
@@ -1726,7 +1726,7 @@ function resetAll() {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-/* Read backwards, its Pokémon's readout on the band (`SpeedPlate`): the band taller round it, faintly lined across. */
+/* Read backwards, its Pokémon's readout on the band (`StatPlate`): the band taller round it, faintly lined across. */
 :root:root .panel.banded > .band.plate-band {
   padding: 10px var(--panel-pad);
   background-image: repeating-linear-gradient(
