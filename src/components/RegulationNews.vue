@@ -360,20 +360,26 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
   font-weight: bold;
 }
 .body {
+  --body-max: min(60vh, 520px);
   min-height: 0;
-  max-height: min(60vh, 520px);
+  max-height: var(--body-max);
   margin-right: calc(-1 * var(--panel-pad));
   padding: 12px var(--panel-pad) 0 0;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-/* The tabs' panels in one cell, the dialog as tall as the tallest; the others there but unseen. */
+/* The tabs' panels in one cell, the dialog as tall as the tallest; the others there but unseen, and no taller than the
+   body shows (its height less its padding), so a short tab doesn't scroll on past its end through theirs. */
 .panes {
   display: grid;
 }
 .pane {
   grid-area: 1 / 1;
   visibility: hidden;
+}
+.pane:not(.on) {
+  max-height: calc(var(--body-max) - 12px);
+  overflow: hidden;
 }
 .pane.on {
   visibility: visible;
