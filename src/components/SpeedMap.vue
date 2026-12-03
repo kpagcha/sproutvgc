@@ -287,6 +287,34 @@ function against(x: MapSide): MapSide & { against: boolean } {
     target: { speed: at, note: null },
   }
 }
+// A nature effect's chip under the chart hovered or focused lights what it says on its side's half, tapped pins it
+// (again lets it go): where it does it at that nature washed across the half, where it only ties hatched, and what
+// that nature can reach at all outlined on the rail, the order's own wash dimmed meanwhile.
+const natLit = ref<{ s: Side; effect: NatureEffect } | null>(null)
+const natPinned = ref<{ s: Side; effect: NatureEffect } | null>(null)
+const natShown = computed(() => natLit.value ?? natPinned.value)
+const isNat = (n: { s: Side; effect: NatureEffect } | null, s: Side, effect: NatureEffect) =>
+  n?.s === s && n.effect === effect
+function lightNat(s: Side, effect: NatureEffect, on: boolean) {
+  if (on) natLit.value = { s, effect }
+  else if (isNat(natLit.value, s, effect)) natLit.value = null
+}
+function pinNat(s: Side, effect: NatureEffect) {
+  natPinned.value = isNat(natPinned.value, s, effect) ? null : { s, effect }
+}
+/** What a nature effect's chip lights on its half: what it can reach, where it does it, where it only ties. */
+function natOf(x: MapSide) {
+  const n = natShown.value
+  if (n?.s !== x.s) return null
+  const at = x.candidates.filter((c) => c.effect === n.effect)
+  if (!at.length) return null
+  const ends = (vs: number[]) => (vs.length ? ([Math.min(...vs), Math.max(...vs)] as const) : null)
+  const wins = ends(at.filter((c) => c.fit === 'fits').map((c) => c.speed))
+  const ties = [...new Set(at.filter((c) => c.fit === 'tie').map((c) => c.speed))]
+  return { reach: ends(at.map((c) => c.speed))!, wins, ties }
+}
+/** A stretch of Speeds as wide as its values' own room, half a Speed either side, so one value has a width. */
+const around = (lo: number, hi: number) => between(lo - 0.5, hi + 0.5)
 const halves = computed(() =>
   props.sides.map((side) => {
     const x = against(side)
@@ -302,6 +330,7 @@ const halves = computed(() =>
       pin: pin === undefined || !live ? null : readout(x, pin),
       ghost: ghost === null || !live ? null : readout(x, ghost),
       bars: x.bars.map((b) => ({ ...b, tall: Math.sqrt(b.share / top) })),
+      nat: natOf(x),
       labels: labelsOf(x),
       cands: x.candidates.length
         ? ([Math.min(...x.candidates.map((c) => c.speed)), Math.max(...x.candidates.map((c) => c.speed))] as const)
@@ -383,10 +412,10 @@ const readouts = computed(() =>
         <div ref="plot" class="plot">
           <!-- A side's marks in its half: yours above the axis, the opponent's below. -->
           <div
-            v-for="{ x, pin, ghost, bars, cands } in halves"
+            v-for="{ x, pin, ghost, bars, cands, nat } in halves"
             :key="x.s"
             class="half"
-            :class="[x.s, { live: x.candidates.length }]"
+            :class="[x.s, { live: x.candidates.length, 'nat-on': nat }]"
             :tabindex="x.candidates.length ? 0 : undefined"
             :role="x.candidates.length ? 'slider' : undefined"
             :aria-label="x.candidates.length ? t('reverse.map.pick', { name: x.name }) : x.name"
@@ -402,10 +431,17 @@ const readouts = computed(() =>
           >
             <!-- Where the order holds, shaded across its half. -->
             <span v-if="x.holds" class="holds-zone" :style="between(x.holds[0], x.holds[1])" />
+            <!-- A nature's chip lit: where it does it washed, where it only ties hatched. -->
+            <template v-if="nat">
+              <span v-if="nat.wins" class="nat-zone" :style="around(nat.wins[0], nat.wins[1])" />
+              <span v-for="v in nat.ties" :key="v" class="nat-zone tie" :style="around(v, v)" />
+            </template>
             <span class="rail" :style="between(x.range[0], x.range[1])" />
             <span v-for="(b, i) in x.benchmarks" :key="i" class="bench" :style="{ left: pos(b) }" />
             <span v-if="cands" class="cands" :style="between(cands[0], cands[1])" />
             <span v-if="x.holds" class="holds" :style="between(x.holds[0], x.holds[1])" />
+            <!-- A nature's chip lit: what that nature can reach at all, outlined on the rail. -->
+            <span v-if="nat" class="nat-reach" :style="around(nat.reach[0], nat.reach[1])" />
             <!-- Its sets by Speed, as tall as they're common. -->
             <span
               v-for="b in bars"
@@ -461,7 +497,15 @@ const readouts = computed(() =>
               ></span
             >
             <!-- A chip per nature effect: the points that move it first, its arc. -->
-            <SpeedDialChip v-for="d in dials" :key="d.effect" :d="d" />
+            <SpeedDialChip
+              v-for="d in dials"
+              :key="d.effect"
+              :d="d"
+              interactive
+              :on="isNat(natPinned, x.s, d.effect)"
+              @light="lightNat(x.s, d.effect, $event)"
+              @pin="pinNat(x.s, d.effect)"
+            />
           </template>
           <span v-else-if="!hint" class="need-any">{{ t(whose ? 'compare.map.any' : 'reverse.map.any') }}</span>
           <!-- The comparison's: the other's Speed it's against. -->
@@ -636,6 +680,36 @@ const readouts = computed(() =>
   top: 0;
   bottom: 0;
   background: color-mix(in srgb, var(--side) 12%, transparent);
+  transition: opacity 0.15s;
+}
+/* A nature's chip lit: the order's own wash dimmed, the nature's where it does it washed stronger across the half,
+   where it only ties hatched, and its reach outlined on the rail. */
+.nat-on .holds-zone {
+  opacity: 0.3;
+}
+.nat-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  min-width: 2px;
+  background: color-mix(in srgb, var(--side) 24%, transparent);
+  pointer-events: none;
+}
+.nat-zone.tie {
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--text) 30%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+.nat-reach {
+  position: absolute;
+  top: var(--rail);
+  z-index: 2;
+  height: 12px;
+  translate: 0 -50%;
+  border: 1px solid var(--text);
+  pointer-events: none;
 }
 /* Its sets, rising from its rail: yours up, the opponent's down. */
 .bar {

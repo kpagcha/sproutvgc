@@ -102,9 +102,11 @@ Numbers never overlap: the pin first, then the ends, then the answer's ends.
 
 Under the chart a line per side, the two one grid so their columns line up: the value it needs in short ("≤ 148",
 "≥ 154 (over 152)"), then a chip per option (a nature) in its own column, a ghost (plain on a soft background, so it's
-one thing rather than text and a drawing loose on the panel): a small half-circle dial from nothing to all of it, the arc
-in a softened side's color over what wins, a short muted tick across the strip at what only ties, a dot where it's one
-value; then its shorthand ("≤15 =16", "≥5", "any", "✕"). Kept quiet beside the chart (26×15px, a 3px arc). A value
+one thing rather than text and a drawing loose on the panel): its shorthand ("≤15 =16", "≥5", "any", "✕") over a thin
+points bar from nothing to all of it (3px), filled in a softened side's color over what wins, a short muted tick across
+it at what only ties, a dot where it's one value (a half-circle dial before it, which had to be learned to be read). A
+chip hovered lights its stretch on the chart: where it wins washed across its half, where it only ties hatched, what
+that option can reach at all outlined on the rail, the order's own wash dimmed; tapped, pinned. A value
 pinned or hovered fills the same cells: its value alone ("145", the symbols of the line saying what's
 needed in a slot of their own so the numbers line up), each chip's dot at what gives it ("12 pts", "can't" muted), then its
 share and the verdict on one line ("19.5% Fits", the verdict green as the table's cells). No layout shift, ever: each

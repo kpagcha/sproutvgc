@@ -1,27 +1,17 @@
-// What a Pokémon needs at each nature effect, as a small dial: a half circle from no Speed points (its left end) to all
-// of them (its right), its arc over the points that do it, a short tick straight across the strip at each point that
-// only ties; one build alone, a dot at its points. Beside it, its points in short: "≤15", "≥5", "any", "5–20", one
-// number; only a tie, "=16"; none, "✕"; a tie besides, "=16" after it. The speed solver's map draws them, and the
-// comparison's, under their charts, and what each of yours needs to move before every opponent.
+// What a Pokémon needs at each nature effect, as a small points bar: a thin strip from no Speed points (its left end)
+// to all of them (its right), filled over the points that do it, a short tick across it at each point that only ties;
+// one build alone, a dot at its points. Over it, its points in short: "≤15", "≥5", "any", "5–20", one number; only a
+// tie, "=16"; none, "✕"; a tie besides, "=16" after it. The speed solver's map draws them under its chart, and what
+// each of yours needs to move before every opponent.
 
 import { t } from '@/i18n'
 import type { Fit } from './speedReverse'
 import { MAX_POINTS, type NatureEffect } from './stats'
 
-export const DIAL = { r: 13, cx: 16, cy: 16 }
 /** Each nature effect's column on a grid of lines (after an icon and a Speed), so the lines' chips line up. */
 export const NATURE_COLUMNS: Record<NatureEffect, number> = { up: 3, neutral: 4, down: 5 }
-const angleOf = (p: number) => Math.PI - (Math.max(0, Math.min(MAX_POINTS, p)) / MAX_POINTS) * Math.PI
-export const dialAt = (p: number, r = DIAL.r) => ({
-  x: +(DIAL.cx + r * Math.cos(angleOf(p))).toFixed(2),
-  y: +(DIAL.cy - r * Math.sin(angleOf(p))).toFixed(2),
-})
-/** The arc over the points from `from` to `to`, each point half a step either side of it. */
-export const arc = (from: number, to: number) => {
-  const a = dialAt(from - 0.5)
-  const b = dialAt(to + 0.5)
-  return `M ${a.x} ${a.y} A ${DIAL.r} ${DIAL.r} 0 0 1 ${b.x} ${b.y}`
-}
+/** Where a point's slot starts on the strip, and how wide one is, in percent: 0 to 32, each a slot. */
+export const slotAt = (p: number) => (Math.max(0, Math.min(MAX_POINTS + 1, p)) / (MAX_POINTS + 1)) * 100
 const span = (pts: number[]) => {
   const lo = Math.min(...pts)
   const hi = Math.max(...pts)
@@ -32,8 +22,10 @@ export interface Dial {
   effect: NatureEffect
   column: number
   runs: { from: number; to: number; fit: Fit }[]
-  ties: { from: { x: number; y: number }; to: { x: number; y: number } }[]
-  needle: { tip: { x: number; y: number }; fit: Fit } | null
+  /** The points only tying, a tick each. */
+  ties: number[]
+  /** One build alone: a dot at its points. */
+  needle: { at: number; fit: Fit } | null
   label: string
   tie: string | null
   out: boolean
@@ -51,7 +43,7 @@ export function dialsOf(candidates: readonly DialCandidate[], words?: (e: Nature
   const effects = [...new Set(candidates.map((c) => c.effect))]
   return effects.map((effect) => {
     const at = candidates.filter((c) => c.effect === effect).sort((p, q) => p.points - q.points)
-    // Its runs of points alike, an arc each.
+    // Its runs of points alike, a stretch each.
     const runs: Dial['runs'] = []
     for (const c of at) {
       const last = runs[runs.length - 1]
@@ -82,9 +74,9 @@ export function dialsOf(candidates: readonly DialCandidate[], words?: (e: Nature
       effect,
       column: NATURE_COLUMNS[effect],
       runs: one ? [] : runs.filter((r) => r.fit === 'fits'),
-      // A tick across the strip at each point only tying: its inner end and its outer.
-      ties: one ? [] : ties.map((p) => ({ from: dialAt(p, DIAL.r - 3), to: dialAt(p, DIAL.r + 3) })),
-      needle: one ? { tip: dialAt(one.points), fit: one.fit } : null,
+      // A tick across the strip at each point only tying.
+      ties: one ? [] : ties,
+      needle: one ? { at: one.points, fit: one.fit } : null,
       label,
       tie,
       out: !wins.length && !ties.length,
@@ -93,7 +85,7 @@ export function dialsOf(candidates: readonly DialCandidate[], words?: (e: Nature
   })
 }
 
-/** A Speed read as the same chips: at each nature effect, a dot at the points giving it (a stretch, an arc), in the
+/** A Speed read as the same chips: at each nature effect, a dot at the points giving it (a stretch, filled), in the
  * color of how it goes; its text ("11 pts", "can't"). */
 export function probeDial(effect: NatureEffect, pts: readonly number[], fit: Fit, text: string, out: boolean): Dial {
   const lo = pts.length ? Math.min(...pts) : 0
@@ -103,7 +95,7 @@ export function probeDial(effect: NatureEffect, pts: readonly number[], fit: Fit
     column: NATURE_COLUMNS[effect],
     runs: pts.length && lo !== hi ? [{ from: lo, to: hi, fit }] : [],
     ties: [],
-    needle: pts.length && lo === hi ? { tip: dialAt(lo), fit } : null,
+    needle: pts.length && lo === hi ? { at: lo, fit } : null,
     label: text,
     tie: null,
     out,
