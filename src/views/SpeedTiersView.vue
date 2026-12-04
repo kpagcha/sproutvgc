@@ -2632,7 +2632,7 @@ const { start: startTour } = useTour(
               <!-- Its build and modifiers, then what they come to: each a section of its own, labeled above. -->
               <!-- The meta's builds of it, to pick one in a tap, as the comparison has them. -->
               <section v-if="myCommon.length" class="yours-section">
-                <span class="muted small">{{ t('compare.common') }}</span>
+                <span class="part-label">{{ t('compare.common') }}</span>
                 <ScrollRow :key="mine" wrap-on-phones class="builds">
                   <button
                     v-for="b in myCommon"
@@ -2674,7 +2674,7 @@ const { start: startTour } = useTour(
                 <!-- The team builder's bar: the Speed its points give, and where its nature's rounding makes a point
                      add 2 or nothing; dragged, a draft, the URL taking it once let go. -->
                 <div class="yours-field">
-                  <span class="muted small">{{ t('speed.pointsLabel') }}</span>
+                  <span class="part-label">{{ t('speed.pointsLabel') }}</span>
                   <PointsBar
                     :model-value="myPoints"
                     :base="POKEMON[mine].stats[5]"
@@ -3851,6 +3851,63 @@ const { start: startTour } = useTour(
 /* Its modifiers tighter than the ones for everyone, as the panel is narrow (the tray already makes them smaller). */
 .yours .mod {
   padding: 3px 8px;
+}
+/* Its controls as the speed editor's and the damage calculator's (the weather and terrain bar's cells): a 2px ink
+   border on the alternate panel, bold, no hard shadow, what's on in the selection's color; its parts headed in small
+   capitals. Hard shadows stay for what changes the page: Reset build, its Speed's way to the ladder, Compare. */
+.yours .part-label,
+.yours .stacked > :deep(span[id]) {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75em;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root:root .yours :is(.builds .mod, .tray > .mod, .disclosure) {
+  font-weight: bold;
+  background: var(--panel-alt);
+  box-shadow: none;
+}
+:root:root .yours :is(.builds .mod, .tray > .mod, .disclosure):is(:hover, :active):not(:disabled) {
+  background: var(--hover);
+  box-shadow: none;
+  transform: none;
+}
+:root:root .yours :is(.builds .mod, .tray > .mod, .disclosure).on {
+  background: var(--sel);
+}
+/* Open, the disclosure the tray's tab, in its color, whether some are on or it's hovered (weighted over both). */
+:root:root .yours .disclosure.disclosure.disclosure.open {
+  background: var(--tray);
+}
+:root:root .yours .tray {
+  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 15%, transparent);
+}
+:root:root .yours .tray > :deep(.stepper) {
+  font-weight: bold;
+  background: var(--panel-alt);
+}
+:root:root .yours .tray > :deep(.stepper.on) {
+  background: var(--sel);
+}
+/* The nature's joined cells, bold, no shadow. */
+.yours .stacked :deep(.segments) {
+  box-shadow: none;
+}
+.yours .stacked :deep(.segments label) {
+  font-weight: bold;
+}
+/* The points' bar and its steps, still bordered in 2px of ink, without their shadows (its nature's edge kept). */
+.yours-field :deep(.raised .invest),
+.yours-field :deep(.raised .step) {
+  box-shadow: none;
+}
+.yours-field :deep(.raised .invest.up) {
+  box-shadow: inset 0 0 0 1px var(--good);
+}
+.yours-field :deep(.raised .invest.down) {
+  box-shadow: inset 0 0 0 1px var(--bad);
 }
 .link-button {
   padding: 0;
