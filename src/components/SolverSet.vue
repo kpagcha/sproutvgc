@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronsDown, ChevronsUp, Pencil } from '@lucide/vue'
+import { ChevronDown, ChevronsDown, ChevronsUp, Pencil } from '@lucide/vue'
 import { ability, item, type PokemonId } from '@/data/dex'
 import { natureName } from '@/data/natures'
 import { itemBound, POKEMON, STATS } from '@/data/pokemon'
@@ -37,7 +37,9 @@ const mega = computed(() => stoneMega(m.value))
 /** Its item can't be another (a Mega's stone, Ogerpon's mask): never worked out. */
 const itemFixed = computed(() => !!mega.value || (!!m.value.pokemon && itemBound(m.value.pokemon)))
 const atSets = computed(() => !!props.fighter.sets && !!props.pooled)
-const toggle = (part: keyof OpponentUnknowns) => emit('work', { ...props.work, [part]: !props.work[part] })
+/** A part known or worked out, from its heading's switch. */
+const setWork = (part: keyof OpponentUnknowns, on: boolean) =>
+  props.work[part] !== on && emit('work', { ...props.work, [part]: on })
 
 /** What its nature does: the stat it raises and the one it lowers, if any. */
 const natureEffects = computed(() => {
@@ -70,16 +72,14 @@ const cells = computed(() =>
     <div class="part item-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.item') }}</span>
-        <button
-          v-if="!itemFixed"
-          type="button"
-          class="work-toggle"
-          :class="{ on: work.item }"
-          :aria-pressed="work.item"
-          @click="toggle('item')"
-        >
-          <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-        </button>
+        <span v-if="!itemFixed" class="know" role="group" :aria-label="t('builder.item')">
+          <button type="button" :class="{ on: !work.item }" :aria-pressed="!work.item" @click="setWork('item', false)">
+            {{ t('calc.set.known') }}
+          </button>
+          <button type="button" :class="{ on: work.item }" :aria-pressed="work.item" @click="setWork('item', true)">
+            <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
+          </button>
+        </span>
       </span>
       <button
         type="button"
@@ -88,11 +88,11 @@ const cells = computed(() =>
         @click="emit('field', 'item')"
       >
         <template v-if="work.item && !itemFixed"
-          ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedOut') }}</template
+          ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
         >
         <template v-else-if="m.item"><ItemIcon :id="m.item" />{{ refName(item(m.item)) }}</template>
         <span v-else class="muted">{{ t('builder.noItem') }}</span>
-        <Pencil :size="14" class="edit" aria-hidden="true" />
+        <ChevronDown v-if="!work.item || itemFixed" :size="16" class="drop" aria-hidden="true" />
       </button>
     </div>
     <!-- Its ability: never worked out. -->
@@ -103,22 +103,31 @@ const cells = computed(() =>
       <button type="button" class="field" :class="{ active: active === 'ability' }" @click="emit('field', 'ability')">
         <template v-if="m.ability">{{ refName(ability(m.ability)) }}</template>
         <span v-else class="muted">{{ t('builder.ability') }}</span>
-        <Pencil :size="14" class="edit" aria-hidden="true" />
+        <ChevronDown :size="16" class="drop" aria-hidden="true" />
       </button>
     </div>
     <!-- Its nature: worked out, dashed; at every set, crossed out (not what it battles with). -->
     <div class="part nature-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.nature') }}</span>
-        <button
-          type="button"
-          class="work-toggle"
-          :class="{ on: work.nature }"
-          :aria-pressed="work.nature"
-          @click="toggle('nature')"
-        >
-          <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-        </button>
+        <span class="know" role="group" :aria-label="t('builder.nature')">
+          <button
+            type="button"
+            :class="{ on: !work.nature }"
+            :aria-pressed="!work.nature"
+            @click="setWork('nature', false)"
+          >
+            {{ t('calc.set.known') }}
+          </button>
+          <button
+            type="button"
+            :class="{ on: work.nature }"
+            :aria-pressed="work.nature"
+            @click="setWork('nature', true)"
+          >
+            <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
+          </button>
+        </span>
       </span>
       <button
         type="button"
@@ -126,14 +135,16 @@ const cells = computed(() =>
         :class="{ worked: work.nature, active: active === 'nature' }"
         @click="emit('field', 'nature')"
       >
-        <template v-if="work.nature"><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedOut') }}</template>
+        <template v-if="work.nature"
+          ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
+        >
         <template v-else-if="m.nature"
           ><span :class="{ struck: atSets }">{{ natureName(m.nature) }}</span
           ><span v-for="e in natureEffects" :key="e.stat" class="nature-eff"
             ><EffectTag :effect="e.effect" :stat="e.stat" /></span
         ></template>
         <span v-else class="muted">{{ t('builder.nature') }}</span>
-        <Pencil :size="14" class="edit" aria-hidden="true" />
+        <ChevronDown v-if="!work.nature" :size="16" class="drop" aria-hidden="true" />
       </button>
     </div>
     <!-- Its stat points, down the right: a row per stat, its name, a thin bar of its points (none to all, its nature's
@@ -142,15 +153,24 @@ const cells = computed(() =>
     <div class="part points">
       <span class="part-head">
         <span class="part-label">{{ t('builder.points') }}</span>
-        <button
-          type="button"
-          class="work-toggle"
-          :class="{ on: work.points }"
-          :aria-pressed="work.points"
-          @click="toggle('points')"
-        >
-          <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-        </button>
+        <span class="know" role="group" :aria-label="t('builder.points')">
+          <button
+            type="button"
+            :class="{ on: !work.points }"
+            :aria-pressed="!work.points"
+            @click="setWork('points', false)"
+          >
+            {{ t('calc.set.known') }}
+          </button>
+          <button
+            type="button"
+            :class="{ on: work.points }"
+            :aria-pressed="work.points"
+            @click="setWork('points', true)"
+          >
+            <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
+          </button>
+        </span>
       </span>
       <button
         type="button"
@@ -159,7 +179,9 @@ const cells = computed(() =>
         :aria-label="t('builder.editPoints')"
         @click="emit('field', 'points')"
       >
-        <template v-if="work.points"><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedOut') }}</template>
+        <template v-if="work.points"
+          ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
+        >
         <span v-else class="prows">
           <span
             v-for="(c, i) in cells"
@@ -253,6 +275,7 @@ const cells = computed(() =>
   margin-left: 6px;
   color: var(--muted);
   font-size: 0.875em;
+  font-weight: normal;
 }
 .part-head {
   display: flex;
@@ -268,8 +291,13 @@ const cells = computed(() =>
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-/* "? Work out", at its heading's end: outlined, muted; on, dashed in the text's color over a wash. */
-.work-toggle {
+/* Known or worked out, a switch at its heading's end: two cells of one outlined strip, the one picked filled (the
+   text's color behind, the panel's in front), the other a ghost; never bold, so nothing shifts. */
+.know {
+  display: inline-flex;
+  border: 1px solid color-mix(in srgb, var(--text) 45%, transparent);
+}
+.know > button {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -279,22 +307,28 @@ const cells = computed(() =>
   font: inherit;
   font-size: 0.8125em;
   background: none;
-  border: 1px solid color-mix(in srgb, var(--text) 25%, transparent);
+  border: 0;
   cursor: pointer;
 }
-.work-toggle:hover {
+.know > button:hover:not(.on) {
   color: var(--text);
-  border-color: color-mix(in srgb, var(--text) 50%, transparent);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
 }
-.work-toggle.on {
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  border: 1px dashed var(--text);
+.know > button.on {
+  color: var(--panel);
+  background: var(--text);
+  cursor: default;
+}
+.know > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .q {
   font-weight: bold;
 }
-/* A field: a ghost (plain on a soft background), outlined on hover; worked out, dashed; being picked, in the accent. */
+/* A field: it opens a picker, so it's drawn as a form's field, flat: a quiet outline, no fill, in the text's color
+   on hover, item, ability and nature with a drop-down's chevron at their end; worked out, dashed; being picked, in the
+   accent. No hard shadow: eight of them on a panel were too loud. */
 .field {
   display: inline-flex;
   align-items: center;
@@ -305,19 +339,29 @@ const cells = computed(() =>
   color: var(--text);
   font: inherit;
   font-size: 0.9375em;
+  font-weight: bold;
   text-align: left;
-  /* A wash of the text's color, not a grey: it sits on the set's grey, which would hide a grey box. */
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  border: 1px solid transparent;
+  /* No fill: its outline alone, on the set's grey; a wash only on hover. */
+  background: transparent;
+  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
   cursor: pointer;
 }
 .field:hover {
   background: color-mix(in srgb, var(--text) 10%, transparent);
-  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+  border-color: var(--text);
 }
+/* A drop-down's chevron at its end, always: it opens a list. */
+.drop {
+  flex: none;
+  margin-left: auto;
+  color: var(--muted);
+}
+/* Worked out: a quiet placeholder, dashed, its words muted. */
 .field.worked {
+  color: var(--muted);
+  font-weight: normal;
   background: transparent;
-  border: 1px dashed color-mix(in srgb, var(--text) 55%, transparent);
+  border: 1px dashed color-mix(in srgb, var(--text) 40%, transparent);
 }
 .field.active {
   outline: 2px solid var(--accent);
@@ -344,6 +388,8 @@ const cells = computed(() =>
   gap: 3px 8px;
   width: 100%;
   font-size: 0.875em;
+  /* Plain, the totals alone bold, as before. */
+  font-weight: normal;
   font-variant-numeric: tabular-nums;
 }
 .prow {

@@ -229,6 +229,12 @@ variant (`.tactile`: a thin ink outline on `--hard-xs`) for small page-level con
   `ScrollRow`'s arrows.
 - **Could go:** the damage calculator's sides (`TeamSlot`, `CalcBattle`), the speed tiers' and bulk and power tiers'
   yours card, the team builder's slots.
+- **Ghosts are for groups of options.** A field that opens a picker (an item, an ability, a nature, the stat points)
+  isn't a choice among options but a value to change, and as a ghost it read as a label, easy to miss. It's drawn as a
+  form's field instead: a quiet 1px outline (the text's color at 30%), no fill, in the text's color on hover, its value
+  bold; item, ability and nature with a drop-down's chevron at their end, which said "control" more than anything else.
+  Done on the damage solver's sides (`SolverSet`). Tried and dropped: the tactile hard shadow on every field (eight
+  raised boxes on a panel, too loud); a grey fill (with fill meaning "picked" on the switch beside it, two signals).
 
 ## 9. "? Work out" in a part's heading
 
@@ -238,7 +244,11 @@ a dashed, hatched stretch saying what it could be ("Worked out: Speed 105–137"
 out, in the same change. A row's height stays the same either way.
 
 - **Done:** speed solver (`SpeedEditor`).
-- **Could go:** the damage solver's sides, in place of the Work out chips (#7), if it reads better there.
+- **Done differently:** the damage solver's sides (`SolverSet`), a switch, `Known | ? Work out`, at the heading's end:
+  two cells of one outlined strip, the picked one filled (#8), not bold. A lone "? Work out" toggle, dashed while on,
+  read backwards there (dashed looks unset, so on looked weaker than off), and with the field under it dashed too
+  ("? Worked out") said the same thing twice. Worked out, the field is a quiet placeholder: dashed, muted, "? Calculated
+  from the hits", no chevron; a tap still opens its picker. Could go back to the speed solver for the same reasons.
 
 ## 10. Room to breathe
 
