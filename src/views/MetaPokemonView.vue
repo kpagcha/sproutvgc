@@ -47,7 +47,7 @@ import { refName } from '@/i18n/refName'
 import { MIN_SHARE, speedBuilds } from '@/lib/speed'
 import { FASTEST, type SpeedBuild } from '@/lib/speedBuild'
 import { commonSpeed, odds, reachOf, setSpread, type SpreadPoint } from '@/lib/speedLineup'
-import { benchmark, BENCHMARKS, MAX_POINTS, statValue } from '@/lib/stats'
+import { MAX_POINTS, statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
 import { attackOf } from '@/lib/teamBalance'
 import { medalOf, MIN_MATCHES, pooledUsage } from '@/lib/tournamentStats'
@@ -627,8 +627,8 @@ const statsTipBody = useTemplateRef<HTMLElement>('statsTipBody')
 // With no data of its own in the dataset shown (a new regulation's new Pokémon before its first month, or one too rare
 // for it): the panels with data, in their order, but for what needs its usage data, and what needs none in their
 // place: every ability it can have; its whole movepool; its builds and tournaments, when it has teams at them (the
-// tournaments can come in before Smogon's month); its Speed at its four benchmarks against the meta's Speeds, how often
-// each moves first; the ways to the speed, bulk and power tiers with it as yours; and its type matchups.
+// tournaments can come in before Smogon's month); the ways to the speed, bulk and power tiers with it as yours, under its
+// stats (the speed tools say how its Speed fares); and its type matchups.
 const noData = computed(() => !!data.value && !m.value)
 /** It's new to the regulation shown, which is telling what's new (`newsPhase`). */
 const newHere = computed(() => !!newsPhaseOf(snapshot.value) && isNew('pokemon', id.value))
@@ -652,24 +652,11 @@ const noDataMoveGroups = computed(() =>
       ]
     : undefined,
 )
-const benchSpeeds = computed(() =>
-  BENCHMARKS.map((b) => {
-    const speed = benchmark(mon.value.stats[5]!, b)
-    const o = metaSpeeds.value.length ? odds([{ speed, share: 1, builds: [] }], metaSpeeds.value, false) : null
-    return { b, speed, first: o?.first ?? null }
-  }),
-)
-const benchSpread = computed((): SpreadPoint[] => {
-  const by = new Map<number, number>()
-  for (const x of benchSpeeds.value) by.set(x.speed, (by.get(x.speed) ?? 0) + 0.25)
-  return [...by].map(([speed, share]) => ({ speed, share, builds: [] })).sort((a, b) => b.speed - a.speed)
-})
 const noDataSections = computed(() => [
   { id: 'sec-stats', label: t('usageMon.secStats') },
   { id: 'sec-abilities', label: t('usageMon.abilities') },
   { id: 'sec-moves', label: t('usageMon.moves') },
   ...(builds.value.length ? [{ id: 'sec-builds', label: t('usageMon.secBuilds') }] : []),
-  { id: 'sec-speed', label: t('usageMon.speed') },
   ...(months.value.length > 1 ? [{ id: 'sec-history', label: t('usageMon.secHistory') }] : []),
   ...(tournaments.value.length ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
   { id: 'sec-matchups', label: t('pokemon.defense') },
@@ -852,6 +839,8 @@ const sections = computed(() =>
           </tbody>
         </table>
         <p v-if="noData" class="links stat-links small">
+          <AppLink :to="{ name: 'speedTiers', query: { mine: id } }">{{ t('usageMon.toTiers') }} ›</AppLink>
+          <AppLink :to="{ name: 'speedCompare', query: { a: id } }">{{ t('usageMon.toCompare') }} ›</AppLink>
           <AppLink :to="{ name: 'bulkTiers', query: { mine: id } }">{{ t('usageMon.toBulk') }} ›</AppLink>
           <AppLink :to="{ name: 'powerTiers', query: { mine: id } }">{{ t('usageMon.toPower') }} ›</AppLink>
         </p>
@@ -980,44 +969,6 @@ const sections = computed(() =>
         :regulation="buildsFrom.regulation ?? snapshot?.regulation"
         :remember="`builds:${id}`"
       />
-    </section>
-
-    <!-- With no data: its Speed at its four benchmarks against the meta's Speeds, how often each moves first. -->
-    <section v-if="noData" id="sec-speed" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-      <h2>{{ t('usageMon.speed') }}</h2>
-      <p class="muted small field-note top">{{ t('usageMon.benchNote') }}</p>
-      <SpeedSpread
-        :spread="benchSpread"
-        no-note
-        tone="yours"
-        :other="metaSpeeds.length ? { name: t('usageMon.field'), spread: metaSpeeds, sets: true } : null"
-        :reach="reachOf(id, BARE)"
-        :trick-room="false"
-      />
-      <div class="bench-table" role="table">
-        <div class="bench-row bench-head muted small" role="row">
-          <span role="columnheader">{{ t('usageMon.benchBuild') }}</span>
-          <span role="columnheader" class="num">{{ t('usageMon.benchSpeed') }}</span>
-          <span v-if="metaSpeeds.length" role="columnheader" class="bench-first">{{
-            t('usageMon.benchFirstHead')
-          }}</span>
-        </div>
-        <div v-for="x in benchSpeeds" :key="x.b" class="bench-row" role="row">
-          <span role="cell" class="bench-build"
-            ><strong v-tip="t(`speed.benchTip.${x.b}`)" class="tipped">{{ t(`stat.bench.${x.b}`) }}</strong>
-            <span class="muted small bench-desc">{{ t(`speed.benchTip.${x.b}`) }}</span></span
-          >
-          <span role="cell" class="num bench-speed">{{ x.speed }}</span>
-          <span v-if="x.first !== null" role="cell" class="bench-first"
-            ><span class="bar" :style="{ '--share': x.first }"></span
-            ><span class="num">{{ percent(x.first) }}</span></span
-          >
-        </div>
-      </div>
-      <p class="links">
-        <AppLink :to="{ name: 'speedTiers', query: { mine: id } }">{{ t('usageMon.toTiers') }} ›</AppLink>
-        <AppLink :to="{ name: 'speedCompare', query: { a: id } }">{{ t('usageMon.toCompare') }} ›</AppLink>
-      </p>
     </section>
 
     <template v-if="m">
@@ -1691,59 +1642,6 @@ h2 {
   margin-top: 0;
 }
 /* Its four benchmarks, each its Speed and how often it moves first against the meta. */
-/* With no data: its four benchmarks, a row each: the build, its Speed, and how often it moves first against the meta. */
-.bench-table {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(120px, 0.6fr);
-  margin: 14px 0 0;
-}
-.bench-row {
-  display: contents;
-}
-.bench-row > * {
-  padding: 6px 0;
-}
-/* Apart by padding, not the grid's gap, so each row's rule runs on unbroken. */
-.bench-row > :not(:last-child) {
-  padding-right: 16px;
-}
-.bench-row > * {
-  border-top: 1px solid var(--border);
-}
-.bench-head > * {
-  padding-top: 0;
-  border-top: none;
-}
-.bench-build {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 8px;
-  min-width: 0;
-}
-.bench-speed {
-  font-weight: bold;
-}
-/* On phones the build's name alone, what it is on hover or tapped. */
-@media (max-width: 640px) {
-  .bench-desc {
-    display: none;
-  }
-}
-.bench-first {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.bench-first .bar {
-  flex: 1;
-}
-.bench-first .num {
-  min-width: 3.5em;
-}
-.field-note.top {
-  margin: 2px 0 10px;
-}
 .stat-links {
   margin-top: 8px;
 }

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
 import tippy, { type Instance } from 'tippy.js'
+import { useElementSize } from '@vueuse/core'
 import { percent } from '@/data/meta'
 import { locale, t } from '@/i18n'
 import { MARK_SHARE } from '@/lib/speed'
@@ -12,7 +13,7 @@ import EffectTag from '@/components/EffectTag'
 // color, the other's, plain on a tie), over a fainter stretch of what it could reach (Min− to Max+); the other, at one
 // build, a line through with its Speed over it (at its sets too, each mark is colored by who moves first against most
 // of them). Only the Speeds on at least `MARK_SHARE` of its sets are drawn, though every one counts. Under the axis
-// its slowest drawn, most common and fastest Speeds. Each mark says on hover, or a tap, its Speed,
+// its slowest drawn, most common and fastest Speeds, those too close to overlap left out but the most common. Each mark says on hover, or a tap, its Speed,
 // its share of the sets and the builds reaching it (the nearest one's, following the pointer, or a finger, along the
 // chart). In a side's panel, and on phones under the two, where its heading
 // is a band of its side's color (`banded`). With its common Speeds folded under it (`pickable`), a mark clicked or
@@ -65,6 +66,30 @@ const hidden = computed(() => drawn.value.length < props.spread.length)
 const markShare = computed(() => MARK_SHARE.toLocaleString(locale.value, { style: 'percent' }))
 const lo = computed(() => drawn.value[drawn.value.length - 1]!.speed)
 const hi = computed(() => drawn.value[0]!.speed)
+// Its ticks: the most common first, then its slowest and fastest, each left out where it'd overlap one already placed
+// (105 most common and 106 fastest, a point apart), its label's width taken from its digits.
+const ticksEl = useTemplateRef<HTMLElement>('ticksEl')
+const { width: ticksWidth } = useElementSize(ticksEl)
+const TICK_CHAR = 0.62
+const TICK_GAP = 6
+const ticks = computed(() => {
+  const w = ticksWidth.value
+  const em = ticksEl.value ? parseFloat(getComputedStyle(ticksEl.value).fontSize) : 12
+  const wanted = [
+    { speed: common.value.speed, common: true },
+    { speed: lo.value, common: false },
+    { speed: hi.value, common: false },
+  ]
+  const placed: { speed: number; common: boolean; x: number; half: number }[] = []
+  for (const x of wanted) {
+    if (placed.some((p) => p.speed === x.speed)) continue
+    const pos = ((x.speed - axis.value.lo) / axis.value.span) * w
+    const half = (String(x.speed).length * TICK_CHAR * em) / 2
+    if (w && placed.some((p) => Math.abs(p.x - pos) < p.half + half + TICK_GAP)) continue
+    placed.push({ ...x, x: pos, half })
+  }
+  return placed
+})
 
 // The marks' tooltip, one of the chart's own: the nearest mark's, shown hovering over the chart or with a finger on it,
 // following it along (where there's no hovering, it stays once lifted, until a tap elsewhere). Its content is drawn
@@ -182,15 +207,15 @@ onBeforeUnmount(() => markTip?.destroy())
         ></span>
         <span v-if="otherAt !== null" class="line" :style="{ left: at(otherAt) }"></span>
       </div>
-      <div class="ticks" aria-hidden="true">
-        <span class="tick" :style="{ left: at(lo) }">{{ lo }}</span>
+      <div ref="ticksEl" class="ticks" aria-hidden="true">
         <span
-          v-if="common.speed !== lo && common.speed !== hi"
-          class="tick common"
-          :style="{ left: at(common.speed) }"
-          >{{ common.speed }}</span
+          v-for="x in ticks"
+          :key="x.speed"
+          class="tick"
+          :class="{ common: x.common && x.speed !== lo && x.speed !== hi }"
+          :style="{ left: at(x.speed) }"
+          >{{ x.speed }}</span
         >
-        <span v-if="hi !== lo" class="tick" :style="{ left: at(hi) }">{{ hi }}</span>
       </div>
       <!-- The marks' tooltip's content, handed to it. -->
       <div hidden>
