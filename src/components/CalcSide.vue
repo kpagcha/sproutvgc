@@ -20,14 +20,13 @@ import {
   usesAttacked,
   usesFainted,
 } from '@/lib/damage'
-import { stoneMega, type Field, type Member } from '@/lib/team'
+import { stoneMega, type Field } from '@/lib/team'
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
 import CalcConditions from '@/components/CalcConditions.vue'
 import CalcBattle from '@/components/CalcBattle.vue'
 import CalcCounter from '@/components/CalcCounter.vue'
 import DamageRow from '@/components/DamageRow.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import TeamSlot from '@/components/TeamSlot.vue'
 import WorkOutToggles from '@/components/WorkOutToggles.vue'
 import SolverSet from '@/components/SolverSet.vue'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
@@ -107,12 +106,6 @@ const workOptions = computed(() => {
 const [DefineFainted, ReuseFainted] = createReusableTemplate()
 const [DefineAttacked, ReuseAttacked] = createReusableTemplate()
 const set = (patch: Partial<Fighter>) => emit('update:fighter', { ...props.fighter, ...patch })
-// Its nature or points set, it's at its own rather than at every set.
-const change = (patch: Partial<Member>) =>
-  set({
-    member: { ...props.fighter.member, ...patch },
-    ...(('nature' in patch || 'points' in patch) && { sets: false }),
-  })
 
 /** The slot's card, which the picker's drawer leaves clear. */
 const card = shallowRef<HTMLElement | null>(null)
@@ -203,37 +196,21 @@ const onSide = computed(() => [
     </div>
 
     <div class="body">
-      <!-- The solver's: its set a part each, what can be worked out toggled from its heading (`SolverSet`). -->
+      <!-- Its set a part each (`SolverSet`); on the solver, what can be worked out switched from its heading; its
+           Pokémon a field of its own where no readout on its band shows it. -->
       <SolverSet
-        v-if="work && shown"
+        v-if="shown"
         :ref="setCard"
         :fighter
         :battler="shown"
         :work
+        :mon="!plated"
         :active
         :pooled
         @field="emit('field', $event)"
         @work="emit('work', $event)"
         @mega="set({ mega: !fighter.mega })"
       />
-      <ul v-else-if="fighter.member.pokemon" class="slot">
-        <TeamSlot
-          :ref="setCard"
-          :member="fighter.member"
-          :active
-          :evolved="fighter.mega"
-          no-moves
-          flat
-          :hide
-          :no-mon="plated"
-          :at-sets="fighter.sets && !!fighter.pooled"
-          :pooled
-          @mega="set({ mega: !fighter.mega })"
-          @field="emit('field', $event)"
-          @change="change"
-          @clear="emit('clear')"
-        />
-      </ul>
       <!-- With none yet, one button picking it, glowing for yours until its picker opens. -->
       <button
         v-else

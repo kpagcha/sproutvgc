@@ -36,8 +36,9 @@ Where things stand, and how to take them on to the other pages.
    the goals as the speed solver's joined bar under a heading (#6). Next: the readout and the whole Pokémon panel.
    Tried and taken back: In battle folded by default, the steps folding their parts away, which moved first as big
    buttons (#4).
-3. **The damage calculator's sides** (`TeamSlot`, `CalcBattle`): the readouts on the bands (#1, #2) done, on every
-   tab, wide screens. Next: picked filled, the rest ghosts (#8).
+3. ~~**The damage calculator's sides**~~: done. The readouts on the bands (#1, #2) on every tab, wide screens; the
+   set as the solver's (`SolverSet` on every tab, its Pokémon a field of its own where no readout shows it) and In
+   battle in the terrain bar's look (#8).
 4. **The speed tiers' and the bulk and power tiers' yours card**: #8, then #1.
 5. **The team builder's slots**: #8.
 
@@ -225,15 +226,17 @@ tall as its row (30px). No rules between parts, space instead (20px), each heade
 tooltips. Hard shadows stay for what changes the page (the big choice buttons, Clear, primary buttons); the tactile
 variant (`.tactile`: a thin ink outline on `--hard-xs`) for small page-level controls such as `ScrollRow`'s arrows.
 
-- **Done:** the speed comparison's editor, every view (`SpeedEditor`'s `.chip`, `.ghost-seg`); `.tactile` on every
-  `ScrollRow`'s arrows.
-- **Could go:** the damage calculator's sides (`TeamSlot`, `CalcBattle`), the speed tiers' and bulk and power tiers'
-  yours card, the team builder's slots.
+- **Done, then replaced** by the terrain bar's look (below): the speed comparison's editor (`SpeedEditor`); `.tactile`
+  on every `ScrollRow`'s arrows still.
+- **Could go:** the speed tiers' and bulk and power tiers' yours card, the team builder's slots, in the look below.
 - **Ghosts are for groups of options.** A field that opens a picker (an item, an ability, a nature, the stat points)
   isn't a choice among options but a value to change, and as a ghost it read as a label, easy to miss. It's drawn as the
   calc's weather and terrain bar's cells are (`CalcConditions`' `.choice`): a 2px ink border on `--panel-alt`, `--hover`
   on hover, its value bold; item, ability and nature with a drop-down's chevron at their end. One control language for
-  the page. Done on the damage solver's sides (`SolverSet`) and In battle (`CalcBattle`: status, stages, chips and counters, on in `--sel`). Tried and dropped: the tactile hard shadow on every field
+  the page. What's on (a chip, a stage not at 0, the nature picked, the common build it's at) in `--sel`, always bold
+  so nothing shifts; the common builds' shortcuts as the other chips, bordered (quieter, they were missed). Done on every
+  damage calculator side (`SolverSet`; In battle, `CalcBattle`) and the speed pages' editor (`SpeedEditor`: chips, the
+  nature's joined cells, the points bar and its steps, the stage). Tried and dropped: the tactile hard shadow on every field
   (eight raised boxes on a panel, too loud); a quiet 1px outline with no fill (calm, but still easy to miss).
 
 ## 9. "? Work out" in a part's heading
@@ -249,8 +252,9 @@ out, in the same change. A row's height stays the same either way.
   fields, the picked one in `--sel`, the other plain, its words muted. A lone "? Work out" toggle, dashed while on, read
   backwards there (dashed looks unset, so on looked weaker than off), and with the field under it dashed too ("? Worked
   out") said the same thing twice. Worked out, the field is a quiet placeholder: 1px dashed, muted, "? Calculated from
-  the hits", no chevron, its padding a pixel more so switching moves nothing; a tap still opens its picker. Could go
-  back to the speed solver for the same reasons.
+  the hits", no chevron, its padding a pixel more so switching moves nothing; a tap still opens its picker. Switching
+  eases: the field fades out, then the other in, rising 2px (a Vue `Transition`, `swap`), rather than snapping from a
+  bold value in a solid border to muted words in a dashed one. The speed solver's headings have the same switch now.
 
 ## 10. Room to breathe
 

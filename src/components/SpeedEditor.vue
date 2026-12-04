@@ -21,8 +21,7 @@ import StageStepper from '@/components/StageStepper.vue'
 
 // One of the comparison's Pokémon and its Speed build, to change (its buttons as the speed tiers' yours has them):
 // the Pokémon (picked as the damage calculator's are, then its Speed, `SpeedPickDrawer`), with Clear beside it, its
-// Speed, the meta's common builds of it, its nature's effect, its points, its modifiers and its stage; where it folds away
-// (`confirmable`), Confirm at its end, folding it as it is. In a side's panel, and under its band in the comparison's
+// Speed, the meta's common builds of it, its nature's effect, its points, its modifiers and its stage. In a side's panel, and under its band in the comparison's
 // list. Where it can be at its sets (`atSets` given), the first of the common builds is "Every set": on, its Speed is
 // its sets' range, and its nature and points are theirs, their controls giving way to a note.
 const props = withDefaults(
@@ -39,7 +38,6 @@ const props = withDefaults(
     tone?: 'yours' | 'opponent'
     /** The picker's text while none is picked: who it's picking. */
     placeholder?: string
-    confirmable?: boolean
     /** Pokémon already on its team, which it can't be (nor one of their species). */
     taken?: readonly PokemonId[]
     /** Whether it's at its sets, where it can be; and then, its Speeds from the slowest to the fastest. */
@@ -62,7 +60,6 @@ const emit = defineEmits<{
   build: [b: Partial<SpeedBuild>, work?: Unknowns]
   sets: [on: boolean]
   clear: []
-  confirm: []
   work: [w: Unknowns]
 }>()
 const sets = computed(() => !!props.atSets && !!props.range)
@@ -208,21 +205,28 @@ const naturesOf = (e: NatureEffect) =>
       </section>
     </template>
   </DefineBuild>
-  <!-- A part's heading; read backwards, "? Work out" at its end, dashed while on. -->
+  <!-- A part's heading; read backwards, a switch at its end, known or worked out (the damage solver's). -->
   <DefineWorkHead v-slot="{ part, label }">
     <div class="part-head" :class="{ working: props.work }">
       <span class="part-label">{{ label }}</span>
-      <button
-        v-if="props.work"
-        type="button"
-        class="work-toggle"
-        :class="{ on: props.work[part] }"
-        :aria-pressed="props.work[part]"
-        :aria-label="`${t('reverse.workOut')}: ${label}`"
-        @click="emit('work', { ...props.work, [part]: !props.work[part] })"
-      >
-        <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-      </button>
+      <span v-if="props.work" class="know" role="group" :aria-label="label">
+        <button
+          type="button"
+          :class="{ on: !props.work[part] }"
+          :aria-pressed="!props.work[part]"
+          @click="props.work[part] && emit('work', { ...props.work, [part]: false })"
+        >
+          {{ t('calc.set.known') }}
+        </button>
+        <button
+          type="button"
+          :class="{ on: props.work[part] }"
+          :aria-pressed="props.work[part]"
+          @click="!props.work[part] && emit('work', { ...props.work, [part]: true })"
+        >
+          <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
+        </button>
+      </span>
     </div>
   </DefineWorkHead>
   <DefineCommonChips>
@@ -230,7 +234,7 @@ const naturesOf = (e: NatureEffect) =>
       v-for="b in props.common"
       :key="`${b.effect}:${b.points}`"
       type="button"
-      class="chip quiet"
+      class="chip"
       :class="{
         on:
           !sets &&
@@ -326,10 +330,6 @@ const naturesOf = (e: NatureEffect) =>
         </div>
       </section>
       <slot />
-      <div v-if="props.confirmable" class="confirm-row">
-        <!-- As the speed tiers' Confirm, putting yours away. -->
-        <button type="button" class="confirm" @click="emit('confirm')">{{ t('compare.confirm') }}</button>
-      </div>
     </template>
   </div>
 </template>
@@ -357,38 +357,6 @@ const naturesOf = (e: NatureEffect) =>
 .pick-row > .picker {
   flex: 0 1 320px;
   min-width: 0;
-}
-/* At the end, on its right, under a line. */
-.confirm-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-/* Confirm: flat, as the panel's controls are (no hard shadow; it only folds the panel), outlined in ink, filled on
-   hover. */
-.confirm {
-  height: 30px;
-  padding: 0 16px;
-  font: inherit;
-  font-size: 0.875em;
-  font-weight: bold;
-  color: var(--text);
-  background: transparent;
-  border: 1px solid var(--ink);
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-.confirm:hover {
-  color: var(--panel);
-  background: var(--text);
-}
-.confirm:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
 }
 .pick-clear {
   flex: none;
@@ -427,9 +395,9 @@ const naturesOf = (e: NatureEffect) =>
   align-items: center;
   gap: 6px;
 }
-/* Its controls: picked filled (the text's color behind, the panel's in front), the rest ghosts (plain on a soft
-   background, outlined only on hover), so what's on stands out; never bold, so nothing shifts. Hard shadows are for
-   what changes the page, not the controls in a side's panel. */
+/* Its controls as the calc's weather and terrain bar's cells (the damage solver's sides too): a 2px ink border on the
+   alternate panel, bold, no shadow; what's on in the selection's color. Always bold, so nothing shifts. Hard shadows
+   are for what changes the page, not the controls in a side's panel. */
 .chip {
   display: inline-flex;
   flex-shrink: 0;
@@ -440,9 +408,10 @@ const naturesOf = (e: NatureEffect) =>
   color: var(--text);
   font: inherit;
   font-size: 0.875em;
+  font-weight: bold;
   white-space: nowrap;
   background: var(--panel-alt);
-  border: 1px solid transparent;
+  border: 2px solid var(--ink);
   cursor: pointer;
   transition:
     background-color 0.12s,
@@ -450,41 +419,24 @@ const naturesOf = (e: NatureEffect) =>
     color 0.12s;
 }
 .chip:hover {
-  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+  background: var(--hover);
 }
 .chip.on {
-  color: var(--panel);
-  background: var(--text);
-  border-color: var(--text);
+  background: var(--sel);
 }
 .chip:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-/* Shortcuts (the common builds): no background, underlined on hover. */
-.chip.quiet {
-  padding: 0 6px;
-  background: transparent;
-}
-.chip.quiet:hover {
-  border-color: transparent;
-  text-decoration: underline;
-}
-.chip.quiet.on {
-  text-decoration: none;
-  background: var(--text);
-}
+/* The common builds as the other chips, a border each; their share muted. */
 .share {
   color: var(--muted);
-}
-.chip.on .share {
-  color: color-mix(in srgb, var(--panel) 70%, transparent);
 }
 .q {
   margin-right: 3px;
   font-weight: bold;
 }
-/* A part's heading, "? Work out" at its end: outlined, muted; on, dashed in the text's color over a wash. */
+/* A part's heading, known or worked out at its end. */
 .part-head {
   display: flex;
   align-items: center;
@@ -496,34 +448,44 @@ const naturesOf = (e: NatureEffect) =>
 .part-head.working {
   min-height: 22px;
 }
-.work-toggle {
+/* Known or worked out, a switch at its heading's end: joined cells as the chips, a notch smaller, the one picked in the
+   selection's color, the other plain, its words muted. */
+.know {
+  display: inline-flex;
+  padding-left: 2px;
+}
+.know > button {
   display: inline-flex;
   align-items: center;
   height: 22px;
-  padding: 0 8px;
+  margin-left: -2px;
+  padding: 0 7px;
   color: var(--muted);
   font: inherit;
+  /* Its own line, no taller than the room inside its borders, so its words sit in the middle. */
+  line-height: 1;
   font-size: 0.75em;
   white-space: nowrap;
-  background: transparent;
-  border: 1px solid var(--border);
+  background: none;
+  border: 2px solid var(--ink);
   cursor: pointer;
 }
-.work-toggle:hover {
+.know > button:hover:not(.on) {
   color: var(--text);
-  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+  background: var(--hover);
 }
-.work-toggle.on {
+.know > button.on {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 10%, transparent);
-  border: 1px dashed currentColor;
+  background: var(--sel);
+  cursor: default;
 }
-.work-toggle:focus-visible {
+.know > button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
-/* The nature's choice as the chips: one soft strip across the part, its options one width, the picked one filled; its
-   label said by the part's heading. Worked out, none picked, the strip dashed. */
+/* The nature's choice as the terrain bar: joined cells across the part, a 2px ink border each, its options one width,
+   the picked one in the selection's color, bold; its label said by the part's heading. Worked out, none picked, its
+   cells dashed. */
 .ghost-seg > :deep(span[id]) {
   position: absolute;
   width: 1px;
@@ -540,44 +502,33 @@ const naturesOf = (e: NatureEffect) =>
   display: grid;
   grid-auto-columns: 1fr;
   grid-auto-flow: column;
-  gap: 2px;
-  padding: 2px;
-  background: var(--panel-alt);
-  border: 1px solid transparent;
   box-shadow: none;
 }
 .ghost-seg.work-on :deep(.segments) {
-  border: 1px dashed color-mix(in srgb, var(--text) 45%, transparent);
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.ghost-seg.work-on :deep(.segments label + label) {
+  border-left-style: dashed;
+  border-left-color: color-mix(in srgb, var(--text) 45%, transparent);
 }
 .ghost-seg :deep(.segments label) {
   display: inline-flex;
   justify-content: center;
   align-items: center;
   gap: 2px;
-  height: 24px;
+  height: 26px;
   padding: 0 12px;
-  background: transparent;
-  border: 1px solid transparent;
+  font-weight: bold;
   transition:
     background-color 0.12s,
     color 0.12s;
 }
-.ghost-seg :deep(.segments label + label) {
-  border-left: 1px solid transparent;
-}
-.ghost-seg :deep(.segments label:hover) {
-  background: transparent;
-  border-color: color-mix(in srgb, var(--text) 45%, transparent);
-}
-.ghost-seg :deep(.segments label.on) {
-  color: var(--panel);
-  background: var(--text);
-  border-color: var(--text);
-}
-/* The points' bar the part's main control: as tall as its row, filled in the text's color (its nature's effect still
-   its own), its steps ghosts. */
+/* The points' bar the part's main control: as tall as its row, a 2px ink border as the chips', filled in the text's
+   color (its nature's effect still its own), its steps as the chips. */
 .points-row :deep(.invest) {
   height: 30px;
+  border: 2px solid var(--ink);
 }
 .points-row :deep(.invest:not(.up) .invest-bar) {
   background: color-mix(in srgb, var(--text) 26%, transparent);
@@ -585,28 +536,23 @@ const naturesOf = (e: NatureEffect) =>
 .points-row :deep(.step) {
   height: 30px;
   background: var(--panel-alt);
-  border-color: transparent;
+  border: 2px solid var(--ink);
 }
 .points-row :deep(.step:hover:not(:disabled)) {
-  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+  background: var(--hover);
 }
-/* The stage's stepper first among them, set apart: outlined rather than a ghost, no fill until it's not 0, a little
-   room after it. */
+/* The stage's stepper first among them, as the chips, a little room after it; not at 0, in the selection's color. */
 .mods :deep(.stepper.stepper) {
   min-height: 28px;
   margin-right: 6px;
-  font-weight: normal;
+  font-weight: bold;
   font-size: 0.875em;
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
   box-shadow: none;
 }
 .mods :deep(.stepper.stepper.on) {
-  color: var(--panel);
-  background: var(--text);
-}
-.mods :deep(.stepper.on .step) {
-  color: var(--panel);
+  background: var(--sel);
 }
 /* Each part its label on a row of its own over what it sets: small capitals, set apart from the text under it. Its
    points' row one height whether set or worked out (the bar's, as tall as fingers need), so nothing shifts. */

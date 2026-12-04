@@ -2139,7 +2139,6 @@ export const messages = {
   'compare.pick': 'Pick a Pokémon',
   'compare.pickYours': 'Pick your Pokémon',
   'compare.pickOpponent': 'Pick an opponent',
-  'compare.confirm': 'Confirm',
   'compare.opponent': 'Opponent',
   'compare.stat': 'Stat {stat}',
   'compare.base': 'Base {n}',

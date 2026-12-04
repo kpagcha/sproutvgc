@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { ChevronDown, ChevronsDown, ChevronsUp, Pencil } from '@lucide/vue'
-import { ability, item, type PokemonId } from '@/data/dex'
+import { ChevronDown, ChevronsDown, ChevronsUp, CircleAlert, Pencil } from '@lucide/vue'
+import { ability, item, pokemon, type PokemonId } from '@/data/dex'
 import { natureName } from '@/data/natures'
 import { itemBound, POKEMON, STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
@@ -10,21 +10,26 @@ import type { Fighter } from '@/lib/damage'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
 import { natureEffectOn } from '@/data/natures'
 import { MAX_POINTS, statValue } from '@/lib/stats'
-import { stoneMega, type Field } from '@/lib/team'
+import { pointsLeft, stoneMega, type Field } from '@/lib/team'
 import ItemIcon from '@/components/ItemIcon.vue'
+import PokemonIcon from '@/components/PokemonIcon'
+import TypeIcon from '@/components/TypeIcon'
 import EffectTag from '@/components/EffectTag'
 
-// The damage solver's side's set, in the speed solver's panel's style (`SpeedEditor`): a part each, its item, its
-// ability, its nature and its stat points, each headed in small capitals, "? Work out" at the end of the heading of
-// what can be worked out (its item but where it can't be another, its nature, its points): on, dashed, its field then
-// "? Worked out", dashed too. Each field a ghost (plain on a soft background), a tap opening its step in the picker
-// (`field`), where it's set, no longer worked out, or "Don't know: work it out". No hard shadows; nothing hidden.
-// Its Pokémon (sprite, name, types) on its band's readout, over it.
+// A damage calculator's side's set (the damage tab's, the Meta tab's, the solver's and its partners'), in the speed
+// pages' panel's style (`SpeedEditor`): a part each, its item, its ability, its nature and its stat points, each headed
+// in small capitals, each a field drawn as the weather and terrain bar's cells, a tap opening its step in the picker
+// (`field`). On the solver (`work`), a switch at the end of the heading of what can be worked out (its item but where
+// it can't be another, its nature, its points), Known or Work out, its field then a dashed placeholder. Its Pokémon on
+// its band's readout, over it; with none there (`mon`: a partner, a phone), a field of its own first.
 const props = defineProps<{
   fighter: Fighter
   /** The Pokémon it battles as (its Mega while it Mega Evolves). */
   battler: PokemonId
-  work: OpponentUnknowns
+  /** The solver's: what of it is worked out, each switched from its part's heading. Unsaid, nothing, and no switches. */
+  work?: OpponentUnknowns
+  /** Its Pokémon a field of its own, first: where no readout over it shows it. */
+  mon?: boolean
   /** The part being picked, outlined. */
   active: Field | null
   /** At every set, its points and stats pooled. */
@@ -32,14 +37,26 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ field: [f: Field]; work: [w: OpponentUnknowns]; mega: [] }>()
 
+const NOTHING: OpponentUnknowns = { nature: false, item: false, points: false }
+/** What of it is worked out: nothing but on the solver. */
+const w = computed(() => props.work ?? NOTHING)
 const m = computed(() => props.fighter.member)
 const mega = computed(() => stoneMega(m.value))
 /** Its item can't be another (a Mega's stone, Ogerpon's mask): never worked out. */
 const itemFixed = computed(() => !!mega.value || (!!m.value.pokemon && itemBound(m.value.pokemon)))
 const atSets = computed(() => !!props.fighter.sets && !!props.pooled)
+/** How many stat points are left to spend, or over, said in full, as the team builder's slot does; none when all are
+ * spent, at every set or while they're worked out. */
+const left = computed(() => pointsLeft(m.value))
+const leftText = computed(() => {
+  const n = left.value
+  if (!n || atSets.value || w.value.points) return ''
+  if (n > 0) return n === 1 ? t('builder.pointToSpend') : t('builder.pointsToSpend', { n })
+  return n === -1 ? t('builder.pointOver') : t('builder.pointsOver', { n: -n })
+})
 /** A part known or worked out, from its heading's switch. */
 const setWork = (part: keyof OpponentUnknowns, on: boolean) =>
-  props.work[part] !== on && emit('work', { ...props.work, [part]: on })
+  w.value[part] !== on && emit('work', { ...w.value, [part]: on })
 
 /** What its nature does: the stat it raises and the one it lowers, if any. */
 const natureEffects = computed(() => {
@@ -67,33 +84,49 @@ const cells = computed(() =>
 </script>
 
 <template>
-  <div class="set">
+  <div class="set" :class="{ 'with-mon': mon }">
+    <!-- Its Pokémon, where no readout over it shows it: its icon, name and types, a tap opening its picker. -->
+    <div v-if="mon" class="part mon-part">
+      <span class="part-head"
+        ><span class="part-label">{{ t('builder.pokemon') }}</span></span
+      >
+      <button type="button" class="field" :class="{ active: active === 'pokemon' }" @click="emit('field', 'pokemon')">
+        <PokemonIcon :id="battler" class="mon-icon" />{{ refName(pokemon(battler)) }}
+        <span class="mon-types soft-badges"
+          ><TypeIcon v-for="ty in POKEMON[battler]?.types ?? []" :key="ty" :type="ty"
+        /></span>
+        <ChevronDown :size="16" class="drop" aria-hidden="true" />
+      </button>
+    </div>
     <!-- Its item: what it holds, or none; worked out, dashed. -->
     <div class="part item-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.item') }}</span>
-        <span v-if="!itemFixed" class="know" role="group" :aria-label="t('builder.item')">
-          <button type="button" :class="{ on: !work.item }" :aria-pressed="!work.item" @click="setWork('item', false)">
+        <span v-if="work && !itemFixed" class="know" role="group" :aria-label="t('builder.item')">
+          <button type="button" :class="{ on: !w.item }" :aria-pressed="!w.item" @click="setWork('item', false)">
             {{ t('calc.set.known') }}
           </button>
-          <button type="button" :class="{ on: work.item }" :aria-pressed="work.item" @click="setWork('item', true)">
+          <button type="button" :class="{ on: w.item }" :aria-pressed="w.item" @click="setWork('item', true)">
             <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
           </button>
         </span>
       </span>
-      <button
-        type="button"
-        class="field"
-        :class="{ worked: work.item && !itemFixed, active: active === 'item' }"
-        @click="emit('field', 'item')"
-      >
-        <template v-if="work.item && !itemFixed"
-          ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
+      <Transition name="swap" mode="out-in">
+        <button
+          :key="String(w.item && !itemFixed)"
+          type="button"
+          class="field"
+          :class="{ worked: w.item && !itemFixed, active: active === 'item' }"
+          @click="emit('field', 'item')"
         >
-        <template v-else-if="m.item"><ItemIcon :id="m.item" />{{ refName(item(m.item)) }}</template>
-        <span v-else class="muted">{{ t('builder.noItem') }}</span>
-        <ChevronDown v-if="!work.item || itemFixed" :size="16" class="drop" aria-hidden="true" />
-      </button>
+          <template v-if="w.item && !itemFixed"
+            ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
+          >
+          <template v-else-if="m.item"><ItemIcon :id="m.item" />{{ refName(item(m.item)) }}</template>
+          <span v-else class="muted">{{ t('builder.noItem') }}</span>
+          <ChevronDown v-if="!w.item || itemFixed" :size="16" class="drop" aria-hidden="true" />
+        </button>
+      </Transition>
     </div>
     <!-- Its ability: never worked out. -->
     <div class="part ability-part">
@@ -110,42 +143,35 @@ const cells = computed(() =>
     <div class="part nature-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.nature') }}</span>
-        <span class="know" role="group" :aria-label="t('builder.nature')">
-          <button
-            type="button"
-            :class="{ on: !work.nature }"
-            :aria-pressed="!work.nature"
-            @click="setWork('nature', false)"
-          >
+        <span v-if="work" class="know" role="group" :aria-label="t('builder.nature')">
+          <button type="button" :class="{ on: !w.nature }" :aria-pressed="!w.nature" @click="setWork('nature', false)">
             {{ t('calc.set.known') }}
           </button>
-          <button
-            type="button"
-            :class="{ on: work.nature }"
-            :aria-pressed="work.nature"
-            @click="setWork('nature', true)"
-          >
+          <button type="button" :class="{ on: w.nature }" :aria-pressed="w.nature" @click="setWork('nature', true)">
             <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
           </button>
         </span>
       </span>
-      <button
-        type="button"
-        class="field"
-        :class="{ worked: work.nature, active: active === 'nature' }"
-        @click="emit('field', 'nature')"
-      >
-        <template v-if="work.nature"
-          ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
+      <Transition name="swap" mode="out-in">
+        <button
+          :key="String(w.nature)"
+          type="button"
+          class="field"
+          :class="{ worked: w.nature, active: active === 'nature' }"
+          @click="emit('field', 'nature')"
         >
-        <template v-else-if="m.nature"
-          ><span :class="{ struck: atSets }">{{ natureName(m.nature) }}</span
-          ><span v-for="e in natureEffects" :key="e.stat" class="nature-eff"
-            ><EffectTag :effect="e.effect" :stat="e.stat" /></span
-        ></template>
-        <span v-else class="muted">{{ t('builder.nature') }}</span>
-        <ChevronDown v-if="!work.nature" :size="16" class="drop" aria-hidden="true" />
-      </button>
+          <template v-if="w.nature"
+            ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
+          >
+          <template v-else-if="m.nature"
+            ><span :class="{ struck: atSets }">{{ natureName(m.nature) }}</span
+            ><span v-for="e in natureEffects" :key="e.stat" class="nature-eff"
+              ><EffectTag :effect="e.effect" :stat="e.stat" /></span
+          ></template>
+          <span v-else class="muted">{{ t('builder.nature') }}</span>
+          <ChevronDown v-if="!w.nature" :size="16" class="drop" aria-hidden="true" />
+        </button>
+      </Transition>
     </div>
     <!-- Its stat points, down the right: a row per stat, its name, a thin bar of its points (none to all, its nature's
          effect in its color), its points and the stat they give, the editor's bars in short; the whole a tap opening
@@ -153,59 +179,55 @@ const cells = computed(() =>
     <div class="part points">
       <span class="part-head">
         <span class="part-label">{{ t('builder.points') }}</span>
-        <span class="know" role="group" :aria-label="t('builder.points')">
-          <button
-            type="button"
-            :class="{ on: !work.points }"
-            :aria-pressed="!work.points"
-            @click="setWork('points', false)"
-          >
+        <span v-if="leftText" class="left" :class="{ over: left < 0 }"
+          ><CircleAlert :size="14" aria-hidden="true" />{{ leftText }}</span
+        >
+        <span v-if="work" class="know" role="group" :aria-label="t('builder.points')">
+          <button type="button" :class="{ on: !w.points }" :aria-pressed="!w.points" @click="setWork('points', false)">
             {{ t('calc.set.known') }}
           </button>
-          <button
-            type="button"
-            :class="{ on: work.points }"
-            :aria-pressed="work.points"
-            @click="setWork('points', true)"
-          >
+          <button type="button" :class="{ on: w.points }" :aria-pressed="w.points" @click="setWork('points', true)">
             <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
           </button>
         </span>
       </span>
-      <button
-        type="button"
-        class="field points-field"
-        :class="{ worked: work.points, active: active === 'points', derived: atSets && !work.points }"
-        :aria-label="t('builder.editPoints')"
-        @click="emit('field', 'points')"
-      >
-        <template v-if="work.points"
-          ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
+      <Transition name="swap" mode="out-in">
+        <button
+          :key="String(w.points)"
+          type="button"
+          class="field points-field"
+          :class="{ worked: w.points, active: active === 'points', derived: atSets && !w.points }"
+          :aria-label="t('builder.editPoints')"
+          @click="emit('field', 'points')"
         >
-        <span v-else class="prows">
-          <span
-            v-for="(c, i) in cells"
-            :key="c.stat"
-            class="prow"
-            :class="c.effect"
-            :style="{ '--r': (i % 3) + 1, '--c': i < 3 ? 0 : 4, '--r1': i + 1 }"
+          <template v-if="w.points"
+            ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
           >
-            <span class="plabel">{{ t(`stat.${c.stat}`) }}</span>
-            <span class="pbar"><span class="pfill" :style="{ width: `${(c.points / MAX_POINTS) * 100}%` }" /></span>
-            <span class="ppts" :class="{ none: !c.points }">{{ c.points }}</span>
-            <span class="ptotal"
-              ><component
-                :is="c.effect === 'up' ? ChevronsUp : ChevronsDown"
-                v-if="c.effect !== 'neutral'"
-                :size="12"
-                :stroke-width="2.5"
-                class="peff"
-              />{{ c.value }}</span
+          <span v-else class="prows">
+            <span
+              v-for="(c, i) in cells"
+              :key="c.stat"
+              class="prow"
+              :class="c.effect"
+              :style="{ '--r': (i % 3) + 1, '--c': i < 3 ? 0 : 4, '--r1': i + 1 }"
             >
+              <span class="plabel">{{ t(`stat.${c.stat}`) }}</span>
+              <span class="pbar"><span class="pfill" :style="{ width: `${(c.points / MAX_POINTS) * 100}%` }" /></span>
+              <span class="ppts" :class="{ none: !c.points }">{{ c.points }}</span>
+              <span class="ptotal"
+                ><component
+                  :is="c.effect === 'up' ? ChevronsUp : ChevronsDown"
+                  v-if="c.effect !== 'neutral'"
+                  :size="12"
+                  :stroke-width="2.5"
+                  class="peff"
+                />{{ c.value }}</span
+              >
+            </span>
+            <Pencil :size="14" class="edit" aria-hidden="true" />
           </span>
-          <Pencil :size="14" class="edit" aria-hidden="true" />
-        </span>
-      </button>
+        </button>
+      </Transition>
       <button
         v-if="mega"
         type="button"
@@ -232,6 +254,20 @@ const cells = computed(() =>
   align-items: start;
   gap: 16px 20px;
 }
+.set.with-mon {
+  grid-template-areas: 'mon mon' 'item ability' 'nature nature' 'points points';
+}
+.mon-part {
+  grid-area: mon;
+}
+.mon-icon {
+  margin-block: -6px;
+}
+.mon-types {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 4px;
+}
 .item-part {
   grid-area: item;
 }
@@ -256,6 +292,9 @@ const cells = computed(() =>
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: 'item' 'ability' 'nature' 'points';
   }
+  .set.with-mon {
+    grid-template-areas: 'mon' 'item' 'ability' 'nature' 'points';
+  }
 }
 @container set (max-width: 360px) {
   /* Its stats one under another. */
@@ -279,10 +318,25 @@ const cells = computed(() =>
 }
 .part-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
   min-height: 22px;
+}
+/* Stat points left to spend (or over), after the heading's name, in full: the switch kept at the end. */
+.left {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: auto;
+  color: var(--warn);
+  font-size: 0.8125em;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.left.over {
+  color: var(--bad);
 }
 .part-label {
   color: var(--muted);
@@ -291,9 +345,7 @@ const cells = computed(() =>
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-/* Known or worked out, a switch at its heading's end: two cells of one outlined strip, the one picked filled (the
-   text's color behind, the panel's in front), the other a ghost; never bold, so nothing shifts. */
-/* As the calc's weather and terrain bar (`CalcConditions`' `.choice`), a notch smaller so it sits under its heading
+/* Known or worked out, a switch at its heading's end, as the calc's weather and terrain bar (`CalcConditions`' `.choice`), a notch smaller so it sits under its heading
    rather than matching the fields: joined cells, a 2px ink border each, the borders overlapping; the one picked in the
    selection's color, the other plain, its words muted. */
 .know {
@@ -309,6 +361,8 @@ const cells = computed(() =>
   padding: 0 7px;
   color: var(--muted);
   font: inherit;
+  /* Its own line, no taller than the room inside its borders, so its words sit in the middle. */
+  line-height: 1;
   font-size: 0.8125em;
   background: none;
   border: 2px solid var(--ink);
@@ -359,7 +413,7 @@ const cells = computed(() =>
   margin-left: auto;
   color: var(--muted);
 }
-/* Worked out: a quiet placeholder, dashed, its words muted. */
+/* Worked out: a quiet placeholder, dashed, its words muted; in the middle, the points' too. */
 .field.worked {
   color: var(--muted);
   font-weight: normal;
@@ -369,7 +423,31 @@ const cells = computed(() =>
 /* Its border a pixel thinner than a field's, made up in its padding, so switching moves nothing. */
 .field.worked,
 .points-field.worked {
+  align-items: center;
   padding: 3px 11px;
+}
+/* Known and worked out, one giving way to the other: a quick fade out, then in, rising a little, rather than a snap
+   from a bold value in a solid border to muted words in a dashed one. */
+.swap-leave-active {
+  transition: opacity 0.08s ease-in;
+}
+.swap-enter-active {
+  transition:
+    opacity 0.16s ease-out,
+    transform 0.16s ease-out;
+}
+.swap-enter-from,
+.swap-leave-to {
+  opacity: 0;
+}
+.swap-enter-from {
+  transform: translateY(2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .swap-enter-active,
+  .swap-leave-active {
+    transition: none;
+  }
 }
 .field.active {
   outline: 2px solid var(--accent);

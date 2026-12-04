@@ -614,8 +614,8 @@ async function toSpeed(picked: Promise<unknown>, key: string) {
   await nextTick()
   editors[key]?.openPicker('speed')
 }
-// Wider, a side's panel folds to its Pokémon in short (Confirm, or its band), and opens again from either; a side
-// with none picked is always open. On phones, Confirm folds its band's panel instead.
+// Wider, a side's panel folds to its Pokémon in short (from its band's arrow), and opens again from it; a side with
+// none picked is always open.
 const folded = ref(new Set<Side>())
 const isFolded = (s: Side) => !phone.value && folded.value.has(s) && !!idOf(s)
 function toggleFold(s: Side) {
@@ -628,8 +628,8 @@ async function openPick(s: Side) {
   await nextTick()
   editors[s]?.openPicker()
 }
-// In the list, Confirm folds the open one, and the bands move to the order they move in: on phones, the page then goes
-// to the list's top, its first in view at the top of the screen.
+// In the list, the bands move to the order they move in: on phones, once one's picked, the page goes to the list's top,
+// its first in view at the top of the screen.
 const lineupEl = useTemplateRef<InstanceType<typeof SpeedLineup>>('lineupEl')
 /**
  * On phones, once one's picked in the list, the page at the list's top, its first at the top of the screen: after the
@@ -652,14 +652,6 @@ function revealOpen() {
   const band = key && document.getElementById(`band-${key}`)
   if (!band) return
   revealBelow(document.getElementById(`compare-${key}`), parseFloat(getComputedStyle(band).top) + band.offsetHeight - 2)
-}
-function confirmRow() {
-  openKey.value = null
-  if (phone.value) void nextTick(() => toTopOf(lineupEl.value?.root))
-}
-function confirmSide(s: Side) {
-  if (phone.value) foldOne(s)
-  else folded.value.add(s)
 }
 /** What an empty one picks: in the list, whose it is, as there's no team band over it. */
 const pickLabel = (team: 'yours' | 'opponent' | null) =>
@@ -1120,10 +1112,8 @@ function resetAll() {
               :at-sets="reverse ? undefined : side.sets"
               :range="plateRange(side)"
               :work="reverse ? workOf(side.s) : undefined"
-              confirmable
               @sets="(on: boolean) => setSets(side.s, on)"
               @work="(w: Unknowns) => setWork(side.s, w)"
-              @confirm="confirmSide(side.s)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
               @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
               @clear="clear(side.s)"
@@ -1150,9 +1140,7 @@ function resetAll() {
             :placeholder="pickLabel(entry.team)"
             :at-sets="mode === 'vs' ? !!entryOf(entry.key)?.sets : undefined"
             :range="entry.range"
-            confirmable
             @sets="(on: boolean) => setSets(entry.key, on)"
-            @confirm="confirmRow"
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(entry.key, id, b)"
             @build="(b: Partial<SpeedBuild>) => setBuild(entry.key, b)"
             @clear="clear(entry.key)"
@@ -1411,7 +1399,6 @@ function resetAll() {
             <button v-if="isFolded(side.s)" type="button" class="folded-summary" @click="toggleFold(side.s)">
               <BuildSummary :id="side.id!" :speed="side.speed!" :build="side.build" :range="side.range" />
             </button>
-            <!-- Confirm at its end folds it to its short form. -->
             <SpeedEditor
               v-else
               :ref="editorRef(side.s)"
@@ -1426,9 +1413,7 @@ function resetAll() {
               :at-sets="side.sets"
               :range="side.range"
               :no-head="!!side.id"
-              confirmable
               @sets="(on: boolean) => setSets(side.s, on)"
-              @confirm="confirmSide(side.s)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
               @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
               @clear="clear(side.s)"
@@ -1671,7 +1656,7 @@ function resetAll() {
     display: block;
     align-self: start;
   }
-  /* The shorter one's Confirm at its foot, level with the other's: its editor taking the panel's room. */
+  /* Its editor taking the panel's room, the two as tall as the taller. */
   .side {
     display: flex;
     flex-direction: column;
@@ -1681,12 +1666,6 @@ function resetAll() {
     display: flex;
     flex: 1;
     flex-direction: column;
-  }
-  .side :deep(.confirm-row) {
-    margin-top: auto;
-  }
-  .side :deep(.speed-editor > :nth-last-child(2)) {
-    margin-bottom: 12px;
   }
   /* Read backwards, the two as tall as the taller, the shorter one's modifiers at its foot, level with the other's. */
   .reverse-sides {
