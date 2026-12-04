@@ -625,12 +625,33 @@ const teammates = computed(() => (m.value?.teammates ?? []).filter((x) => availa
 const statsTipBody = useTemplateRef<HTMLElement>('statsTipBody')
 
 // With no data of its own in the dataset shown (a new regulation's new Pokémon before its first month, or one too rare
-// for it): what needs none, against the meta shown. Its Speed at its four benchmarks against the meta's Speeds, how
-// often each moves first; its abilities, every one it can have; its whole movepool; the ways to the speed, bulk and
-// power tiers with it as yours; and its type matchups. What needs its sets says it comes with data.
+// for it): the panels with data, in their order, but for what needs its usage data, and what needs none in their
+// place: every ability it can have; its whole movepool; its builds and tournaments, when it has teams at them (the
+// tournaments can come in before Smogon's month); its Speed at its four benchmarks against the meta's Speeds, how often
+// each moves first; the ways to the speed, bulk and power tiers with it as yours; and its type matchups.
 const noData = computed(() => !!data.value && !m.value)
 /** It's new to the regulation shown, which is telling what's new (`newsPhase`). */
 const newHere = computed(() => !!newsPhaseOf(snapshot.value) && isNew('pokemon', id.value))
+// Its moves with no data: those its tournament builds run, when it has some there, folded until "All" adds the rest of
+// its movepool under them; else its whole movepool. Their builds are a few, so no share is said, only which they are.
+const builtMoves = computed(() =>
+  noData.value ? [...new Set(builds.value.flatMap((b) => b.moves))].filter((x) => MOVES[x]) : [],
+)
+const noDataMoveIds = computed(() => {
+  const pool = (learnset.value ?? []).filter((x) => MOVES[x])
+  if (!builtMoves.value.length) return pool
+  if (!movepool.value) return builtMoves.value
+  const built = new Set(builtMoves.value)
+  return [...builtMoves.value, ...pool.filter((x) => !built.has(x))]
+})
+const noDataMoveGroups = computed(() =>
+  builtMoves.value.length
+    ? [
+        { label: t('usageMon.movesBuilt'), ids: builtMoves.value },
+        ...(movepool.value ? [{ label: t('usageMon.movesRest'), ids: noDataMoveIds.value }] : []),
+      ]
+    : undefined,
+)
 const benchSpeeds = computed(() =>
   BENCHMARKS.map((b) => {
     const speed = benchmark(mon.value.stats[5]!, b)
@@ -645,9 +666,10 @@ const benchSpread = computed((): SpreadPoint[] => {
 })
 const noDataSections = computed(() => [
   { id: 'sec-stats', label: t('usageMon.secStats') },
-  { id: 'sec-speed', label: t('usageMon.speed') },
   { id: 'sec-abilities', label: t('usageMon.abilities') },
   { id: 'sec-moves', label: t('usageMon.moves') },
+  ...(builds.value.length ? [{ id: 'sec-builds', label: t('usageMon.secBuilds') }] : []),
+  { id: 'sec-speed', label: t('usageMon.speed') },
   ...(months.value.length > 1 ? [{ id: 'sec-history', label: t('usageMon.secHistory') }] : []),
   ...(tournaments.value.length ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
   { id: 'sec-matchups', label: t('pokemon.defense') },
@@ -715,9 +737,27 @@ const sections = computed(() =>
         <!-- How much it's used, smaller: its rank and usage, with their changes, and under them its teams' win rate and how
              often it's brought. -->
         <!-- With no data: new to the regulation (tagged), or not in the dataset. -->
+        <!-- With no data: new to the regulation (tagged), or not in the dataset; and its teams' win rate at the
+             tournaments, when it has some there. -->
         <p v-if="noData" class="used-row secondary">
-          <span v-if="newHere" class="news-tag">{{ t('news.tag') }}</span>
-          <span class="muted">{{ newHere ? t('usageMon.noDataYet') : t('usageMon.noDataShort') }}</span>
+          <span class="used-part">
+            <span v-if="newHere" class="news-tag">{{ t('news.tag') }}</span>
+            <span class="muted">{{ newHere ? t('usageMon.noDataYet') : t('usageMon.noDataShort') }}</span>
+          </span>
+          <span v-if="winRate" class="used-part"
+            ><Trophy class="used-icon" :size="14" aria-hidden="true" /><strong>{{ percent(winRate.rate) }}</strong>
+            <span
+              v-tip="
+                t('usageMon.winRateTip', {
+                  wins: winRate.wins.toLocaleString(locale),
+                  games: winRate.games.toLocaleString(locale),
+                  regulation: winRate.regulation,
+                })
+              "
+              class="muted tipped"
+              >{{ t('usageMon.winRate') }}</span
+            ></span
+          >
         </p>
         <div v-if="m" class="used">
           <p class="used-row">
@@ -811,62 +851,47 @@ const sections = computed(() =>
             </tr>
           </tbody>
         </table>
-      </div>
-    </div>
-
-    <template v-if="noData">
-      <!-- Its Speed at its four benchmarks against the meta's Speeds, how often each moves first. -->
-      <section id="sec-speed" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-        <h2>{{ t('usageMon.speed') }}</h2>
-        <SpeedSpread
-          :spread="benchSpread"
-          no-note
-          tone="yours"
-          :other="metaSpeeds.length ? { name: t('usageMon.field'), spread: metaSpeeds, sets: true } : null"
-          :reach="reachOf(id, BARE)"
-          :trick-room="false"
-        />
-        <ul class="bench-list">
-          <li v-for="x in benchSpeeds" :key="x.b">
-            <span v-tip="t(`speed.benchTip.${x.b}`)" class="tipped bench-name">{{ t(`stat.bench.${x.b}`) }}</span>
-            <span class="num">{{ x.speed }}</span>
-            <span v-if="x.first !== null" class="muted small">{{
-              t('usageMon.benchFirst', { pct: percent(x.first) })
-            }}</span>
-          </li>
-        </ul>
-        <p class="muted small field-note">{{ t('usageMon.benchNote') }}</p>
-        <p class="links">
-          <AppLink :to="{ name: 'speedTiers', query: { mine: id } }">{{ t('usageMon.toTiers') }} ›</AppLink>
-          <AppLink :to="{ name: 'speedCompare', query: { a: id } }">{{ t('usageMon.toCompare') }} ›</AppLink>
+        <p v-if="noData" class="links stat-links small">
           <AppLink :to="{ name: 'bulkTiers', query: { mine: id } }">{{ t('usageMon.toBulk') }} ›</AppLink>
           <AppLink :to="{ name: 'powerTiers', query: { mine: id } }">{{ t('usageMon.toPower') }} ›</AppLink>
         </p>
-      </section>
-      <!-- Every ability it can have, with what it does. -->
+      </div>
+    </div>
+
+    <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
+    <template v-if="noData">
       <section id="sec-abilities" class="panel abilities-panel meta-swap" :class="{ 'meta-stale': loading }">
-        <h2>{{ t('usageMon.abilitiesAll') }}</h2>
+        <div class="panel-head">
+          <h2>{{ t('usageMon.abilities') }}</h2>
+          <ListOptions />
+        </div>
         <ul class="abilities">
           <li v-for="a in abilities" :key="a.key">
             <span class="ability-head"><DexRef :to="a.ref" meta class="ability-name" /></span>
-            <p class="muted small ability-desc">
+            <p v-if="showDescriptions" class="muted small ability-desc">
               <DexText :text="description('ability', a.key)?.short ?? ''" />
             </p>
           </li>
         </ul>
       </section>
-      <!-- Its whole movepool, searched and filtered as the move rankings are. -->
       <section id="sec-moves" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-        <h2>{{ t('usageMon.movepool') }}</h2>
+        <div class="panel-head">
+          <h2>{{ t('usageMon.moves') }}</h2>
+          <ListOptions class="head-options" />
+        </div>
         <MoveTable
           v-if="learnset"
-          :ids="learnset.filter((x) => MOVES[x])"
+          :key="movepool || !builtMoves.length ? 'pool' : 'built'"
+          :ids="noDataMoveIds"
+          :groups="noDataMoveGroups"
           :kinds="MOVE_KINDS"
+          :descriptions="showDescriptions"
+          :no-filters="!movepool && builtMoves.length > 0"
           no-pp
           stacked
-          descriptions
         />
         <p v-else class="muted">…</p>
+        <MoreToggle v-if="builtMoves.length" v-model:all="movepool" :top="builtMoves.length" />
       </section>
     </template>
 
@@ -920,41 +945,82 @@ const sections = computed(() =>
           <ItemList :items="items" :shares="itemShares" :no-descriptions="!showDescriptions" />
         </section>
       </div>
+    </template>
 
-      <!-- Its most common whole builds, a card each, side by side, wrapping. -->
-      <section v-if="builds.length" id="sec-builds" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-        <h2>{{ t('usageMon.builds') }}</h2>
-        <!-- Its regulation with no events yet: the builds are the one before's, said so first. -->
-        <p v-if="buildsFrom.fallback" class="builds-fallback small">
-          <Info :size="14" aria-hidden="true" />{{
-            t('usageMon.buildsFallback', { regulation: buildsFrom.fallback, previous: buildsFrom.regulation! })
-          }}
-        </p>
-        <p v-if="buildsFrom.events?.length" class="muted small builds-of">
-          <template v-for="(part, i) in tSlots('usageMon.buildsFromEvents')" :key="i">
-            <template v-if="typeof part === 'string'">{{ part }}</template>
-            <template v-else-if="part.slot === 'n'">{{ buildsFrom.sets!.toLocaleString(locale) }}</template>
-            <AppLink
-              v-else-if="buildsFrom.events.length === 1"
-              :to="{ name: 'tournament', params: { id: buildsFrom.events[0]!.id } }"
-              >{{ buildsFrom.events[0]!.name }}</AppLink
-            >
-            <AppLink v-else :to="{ name: 'tournaments' }">{{
-              t('usageMon.buildsEvents', { n: buildsFrom.events.length, regulation: buildsFrom.regulation! })
-            }}</AppLink>
-          </template>
-        </p>
-        <p v-else-if="buildsFrom.sets" class="muted small builds-of">
-          {{ t('usageMon.buildsOf', { n: buildsFrom.sets }) }}
-        </p>
-        <BuildCards
-          :pokemon="id"
-          :builds
-          :regulation="buildsFrom.regulation ?? snapshot?.regulation"
-          :remember="`builds:${id}`"
-        />
-      </section>
+    <!-- Its most common whole builds, a card each, side by side, wrapping: from the tournaments' team lists, so shown
+         with no usage data too. -->
+    <section v-if="builds.length" id="sec-builds" class="panel meta-swap" :class="{ 'meta-stale': loading }">
+      <h2>{{ t('usageMon.builds') }}</h2>
+      <!-- Its regulation with no events yet: the builds are the one before's, said so first. -->
+      <p v-if="buildsFrom.fallback" class="builds-fallback small">
+        <Info :size="14" aria-hidden="true" />{{
+          t('usageMon.buildsFallback', { regulation: buildsFrom.fallback, previous: buildsFrom.regulation! })
+        }}
+      </p>
+      <p v-if="buildsFrom.events?.length" class="muted small builds-of">
+        <template v-for="(part, i) in tSlots('usageMon.buildsFromEvents')" :key="i">
+          <template v-if="typeof part === 'string'">{{ part }}</template>
+          <template v-else-if="part.slot === 'n'">{{ buildsFrom.sets!.toLocaleString(locale) }}</template>
+          <AppLink
+            v-else-if="buildsFrom.events.length === 1"
+            :to="{ name: 'tournament', params: { id: buildsFrom.events[0]!.id } }"
+            >{{ buildsFrom.events[0]!.name }}</AppLink
+          >
+          <AppLink v-else :to="{ name: 'tournaments' }">{{
+            t('usageMon.buildsEvents', { n: buildsFrom.events.length, regulation: buildsFrom.regulation! })
+          }}</AppLink>
+        </template>
+      </p>
+      <p v-else-if="buildsFrom.sets" class="muted small builds-of">
+        {{ t('usageMon.buildsOf', { n: buildsFrom.sets }) }}
+      </p>
+      <BuildCards
+        :pokemon="id"
+        :builds
+        :regulation="buildsFrom.regulation ?? snapshot?.regulation"
+        :remember="`builds:${id}`"
+      />
+    </section>
 
+    <!-- With no data: its Speed at its four benchmarks against the meta's Speeds, how often each moves first. -->
+    <section v-if="noData" id="sec-speed" class="panel meta-swap" :class="{ 'meta-stale': loading }">
+      <h2>{{ t('usageMon.speed') }}</h2>
+      <p class="muted small field-note top">{{ t('usageMon.benchNote') }}</p>
+      <SpeedSpread
+        :spread="benchSpread"
+        no-note
+        tone="yours"
+        :other="metaSpeeds.length ? { name: t('usageMon.field'), spread: metaSpeeds, sets: true } : null"
+        :reach="reachOf(id, BARE)"
+        :trick-room="false"
+      />
+      <div class="bench-table" role="table">
+        <div class="bench-row bench-head muted small" role="row">
+          <span role="columnheader">{{ t('usageMon.benchBuild') }}</span>
+          <span role="columnheader" class="num">{{ t('usageMon.benchSpeed') }}</span>
+          <span v-if="metaSpeeds.length" role="columnheader" class="bench-first">{{
+            t('usageMon.benchFirstHead')
+          }}</span>
+        </div>
+        <div v-for="x in benchSpeeds" :key="x.b" class="bench-row" role="row">
+          <span role="cell" class="bench-build"
+            ><strong v-tip="t(`speed.benchTip.${x.b}`)" class="tipped">{{ t(`stat.bench.${x.b}`) }}</strong>
+            <span class="muted small bench-desc">{{ t(`speed.benchTip.${x.b}`) }}</span></span
+          >
+          <span role="cell" class="num bench-speed">{{ x.speed }}</span>
+          <span v-if="x.first !== null" role="cell" class="bench-first"
+            ><span class="bar" :style="{ '--share': x.first }"></span
+            ><span class="num">{{ percent(x.first) }}</span></span
+          >
+        </div>
+      </div>
+      <p class="links">
+        <AppLink :to="{ name: 'speedTiers', query: { mine: id } }">{{ t('usageMon.toTiers') }} ›</AppLink>
+        <AppLink :to="{ name: 'speedCompare', query: { a: id } }">{{ t('usageMon.toCompare') }} ›</AppLink>
+      </p>
+    </section>
+
+    <template v-if="m">
       <!-- Its Speeds, as the speed tiers draw a row, and the ways to them. -->
       <section v-if="spread.length" id="sec-speed" class="panel meta-swap" :class="{ 'meta-stale': loading }">
         <div class="panel-head">
@@ -1625,21 +1691,61 @@ h2 {
   margin-top: 0;
 }
 /* Its four benchmarks, each its Speed and how often it moves first against the meta. */
-.bench-list {
+/* With no data: its four benchmarks, a row each: the build, its Speed, and how often it moves first against the meta. */
+.bench-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(120px, 0.6fr);
+  margin: 14px 0 0;
+}
+.bench-row {
+  display: contents;
+}
+.bench-row > * {
+  padding: 6px 0;
+}
+/* Apart by padding, not the grid's gap, so each row's rule runs on unbroken. */
+.bench-row > :not(:last-child) {
+  padding-right: 16px;
+}
+.bench-row > * {
+  border-top: 1px solid var(--border);
+}
+.bench-head > * {
+  padding-top: 0;
+  border-top: none;
+}
+.bench-build {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.bench-list li {
-  display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 0 8px;
+  min-width: 0;
 }
-.bench-name {
+.bench-speed {
   font-weight: bold;
+}
+/* On phones the build's name alone, what it is on hover or tapped. */
+@media (max-width: 640px) {
+  .bench-desc {
+    display: none;
+  }
+}
+.bench-first {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bench-first .bar {
+  flex: 1;
+}
+.bench-first .num {
+  min-width: 3.5em;
+}
+.field-note.top {
+  margin: 2px 0 10px;
+}
+.stat-links {
+  margin-top: 8px;
 }
 /* A list of shares: what, its bar (out of all of its sets), its number. */
 .bar {
