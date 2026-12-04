@@ -293,30 +293,34 @@ const cells = computed(() =>
 }
 /* Known or worked out, a switch at its heading's end: two cells of one outlined strip, the one picked filled (the
    text's color behind, the panel's in front), the other a ghost; never bold, so nothing shifts. */
+/* As the calc's weather and terrain bar (`CalcConditions`' `.choice`), a notch smaller so it sits under its heading
+   rather than matching the fields: joined cells, a 2px ink border each, the borders overlapping; the one picked in the
+   selection's color, the other plain, its words muted. */
 .know {
   display: inline-flex;
-  border: 1px solid color-mix(in srgb, var(--text) 45%, transparent);
+  padding-left: 2px;
 }
 .know > button {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   height: 22px;
-  padding: 0 8px;
+  margin-left: -2px;
+  padding: 0 7px;
   color: var(--muted);
   font: inherit;
   font-size: 0.8125em;
   background: none;
-  border: 0;
+  border: 2px solid var(--ink);
   cursor: pointer;
 }
 .know > button:hover:not(.on) {
   color: var(--text);
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--hover);
 }
 .know > button.on {
-  color: var(--panel);
-  background: var(--text);
+  color: var(--text);
+  background: var(--sel);
   cursor: default;
 }
 .know > button:focus-visible {
@@ -341,14 +345,13 @@ const cells = computed(() =>
   font-size: 0.9375em;
   font-weight: bold;
   text-align: left;
-  /* No fill: its outline alone, on the set's grey; a wash only on hover. */
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
+  /* As the calc's weather and terrain bar's cells: a 2px ink border on the alternate panel. */
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
   cursor: pointer;
 }
 .field:hover {
-  background: color-mix(in srgb, var(--text) 10%, transparent);
-  border-color: var(--text);
+  background: var(--hover);
 }
 /* A drop-down's chevron at its end, always: it opens a list. */
 .drop {
@@ -362,6 +365,11 @@ const cells = computed(() =>
   font-weight: normal;
   background: transparent;
   border: 1px dashed color-mix(in srgb, var(--text) 40%, transparent);
+}
+/* Its border a pixel thinner than a field's, made up in its padding, so switching moves nothing. */
+.field.worked,
+.points-field.worked {
+  padding: 3px 11px;
 }
 .field.active {
   outline: 2px solid var(--accent);
@@ -473,8 +481,6 @@ const cells = computed(() =>
   align-self: flex-start;
 }
 .mega.on {
-  color: var(--panel);
-  background: var(--text);
-  border-color: var(--text);
+  background: var(--sel);
 }
 </style>
