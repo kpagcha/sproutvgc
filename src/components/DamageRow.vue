@@ -58,6 +58,8 @@ const status = computed(() => m.value?.category === 'status')
 const damage = computed(() => !status.value && !props.idle)
 // Past its HP as it is, overkill and all (as Showdown's calc says it), whole from 100: "212 – 250%".
 const fmt = (x: number) => (x >= 100 ? String(Math.floor(x)) : x.toFixed(1))
+/** The calc's verdict with a capital, as ours are ("possible 6HKO" beside "Not a KO in 4 hits"). */
+const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 /** The bar's parts, in percent of the defender's whole HP, from the left: lost before, dealt for sure, may be dealt
  * (the rest of the range), what's left. The damage never past what it had left. */
 const bar = computed(() => {
@@ -114,7 +116,6 @@ const blockedText = tSplit('calc.blockedBy', 'what')
     <div class="head" @click="open = !open">
       <span class="name">
         <button
-          v-tip="t('calc.changeMove')"
           type="button"
           class="move-btn"
           :class="{ active }"
@@ -149,7 +150,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
         </span>
         <span v-if="status" class="verdict muted">{{ t('calc.status') }}</span>
         <span v-else-if="hit && !hit.none" class="verdict"
-          ><span class="ko">{{ hit.ko || t('calc.noKo') }}</span></span
+          ><span class="ko">{{ hit.ko ? capital(hit.ko) : t('calc.noKo') }}</span></span
         >
         <span v-else-if="hit?.blocked" class="verdict muted">
           <span v-if="'ref' in hit.blocked"
@@ -298,7 +299,8 @@ const blockedText = tSplit('calc.blockedBy', 'what')
 .fold:focus-visible {
   color: var(--text);
 }
-/* Its name, picking another in its place: a link's color, a pencil after it saying so. */
+/* Its name, picking another in its place: the text's color (blue is for what leads to another page, its Meta ›), a
+   pencil after it saying so. */
 .move-btn {
   display: inline-flex;
   align-items: center;
@@ -306,7 +308,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
   min-width: 0;
   padding: 0;
   font: inherit;
-  color: var(--link);
+  color: var(--text);
   text-align: left;
   background: none;
   border: 1px solid transparent;
@@ -320,7 +322,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
   color: var(--muted);
 }
 .move-btn:hover .edit {
-  color: var(--link);
+  color: var(--text);
 }
 .move-btn.active,
 .pick-move.active {
@@ -427,15 +429,15 @@ const blockedText = tSplit('calc.blockedBy', 'what')
 .ko {
   font-weight: bold;
 }
-/* What the order does to it, a tag at the end of the verdict's line (beside it, not of it). */
+/* What the order does to it, a tag at the end of the verdict's line (beside it, not of it): a soft wash, no border, so
+   it doesn't read as a button among the panel's bordered controls. */
 .note {
   grid-area: note;
   justify-self: end;
-  padding: 0 6px;
+  padding: 1px 6px;
   font-size: 0.8em;
   font-weight: bold;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--text) 10%, transparent);
 }
 .hp {
   margin-left: auto;
@@ -456,6 +458,13 @@ const blockedText = tSplit('calc.blockedBy', 'what')
 }
 .damage.none .move-name {
   color: var(--muted);
+}
+/* Open, the whole of it (its line and what it unfolds) on a faint wash across the panel, so where it ends and the next
+   move starts reads at a glance. */
+.damage.open {
+  margin-inline: calc(-1 * var(--panel-pad));
+  padding-inline: var(--panel-pad);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
 }
 .details {
   min-width: 0;
@@ -494,13 +503,25 @@ const blockedText = tSplit('calc.blockedBy', 'what')
   align-items: center;
   gap: 4px;
 }
-.mod {
+/* Its toggles (a critical hit, one target, doubled, its hits) as the terrain bar's cells over them: a 2px ink border
+   on the alternate panel, bold, no hard shadow; on, in the selection's color. */
+:root:root .damage .mod {
   min-height: 0;
   gap: 4px;
   padding: 2px 8px;
   line-height: inherit;
+  background: var(--panel-alt);
+  box-shadow: none;
 }
-.mod.on {
+:root:root .damage .mod:hover:not(:disabled) {
+  transform: none;
+  background: var(--hover);
+  box-shadow: none;
+}
+:root:root .damage .mod:active:not(:disabled) {
+  transform: none;
+}
+:root:root .damage .mod.on {
   background: var(--sel);
 }
 .rolls {
