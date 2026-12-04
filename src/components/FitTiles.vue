@@ -5,7 +5,7 @@ import { item, type ItemId, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import type { ReverseColumn, ReverseRow } from '@/lib/damageReverse'
+import type { ReverseColumn, ReverseRow, SpreadSource } from '@/lib/damageReverse'
 import { STATS } from '@/data/pokemon'
 import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -31,14 +31,35 @@ const props = defineProps<{
   /** A tile can be pinned (`pin`), your side read against its builds alone; the one pinned, if any. */
   pinnable?: boolean
   pinned?: { r: number; c: number } | null
+  /** Where its spreads came from: at its extremes, its rows have no share, said once over the table. */
+  source?: SpreadSource
+  /** The stone holder's name, its spreads standing in for its Mega's (`source` 'base'): the shares are its. */
+  baseName?: string
 }>()
 const emit = defineEmits<{ use: [row: ReverseRow]; pin: [at: { r: number; c: number } | null] }>()
 const isPinned = (r: number, c: number) => props.pinned?.r === r && props.pinned.c === c
 const tap = (r: number, c: number) => props.pinnable && emit('pin', isPinned(r, c) ? null : { r, c })
 
 const oneCol = computed(() => !props.itemsVary || props.columns.length === 1)
+/** Whether any row has a share: with none (its extremes, or its points as set with no spreads), no column of them. */
+const hasShares = computed(() => props.rows.some((r) => r.share !== null))
+/** Its column: the shares, or, with none, only for the nearest fit's label, unheaded. */
+const shareCol = computed(() => hasShares.value || props.rows.some((r) => r.nearest))
 /** The heads' columns: a stat's each, then its share's; the tiles' after them. */
-const headSpan = computed(() => props.stats.length + 1)
+const headSpan = computed(() => props.stats.length + (shareCol.value ? 1 : 0))
+/** The shares' heading: another Pokémon's sets' where its spreads stand in, named. */
+const shareHead = computed(() =>
+  !hasShares.value
+    ? ''
+    : props.source === 'base'
+      ? t('calc.reverse.basePct', { base: props.baseName ?? '' })
+      : t('calc.reverse.setsPct'),
+)
+const shareHeadTip = computed(() =>
+  props.source === 'base' && hasShares.value
+    ? t('calc.reverse.basePctTip', { base: props.baseName ?? '', mon: props.name })
+    : undefined,
+)
 const tiles = computed(() =>
   props.rows.map((x) =>
     props.columns.map((_, c) => {
@@ -57,6 +78,18 @@ const columnTip = (c: ReverseColumn) =>
   [c.items.map(itemName).join(', '), c.share ? t('calc.reverse.itemTip', { pct: percent(c.share) }) : '']
     .filter(Boolean)
     .join(' · ')
+/** A row's head's tooltip: why it has no share, where it hasn't one, then what tapping it does. */
+const rowTip = (r: ReverseRow) =>
+  [
+    r.share === 0
+      ? t('calc.reverse.notRunTip')
+      : r.share === null && !r.nearest
+        ? t(props.source === 'extremes' ? 'calc.reverse.extremeTip' : 'calc.reverse.noShareTip')
+        : '',
+    t('calc.reverse.useTip'),
+  ]
+    .filter(Boolean)
+    .join(' ')
 const spreadOf = (r: ReverseRow) => spreadParts(r.nature, r.points, props.stats)
 const statName = (s: number) => t(`stat.${STATS[s]!}`)
 /** A spread read out: "32 HP, 25 Atk (raised by its nature), 9 Def". */
@@ -86,7 +119,7 @@ const spreadLabel = (r: ReverseRow) =>
         >
         <!-- The stats in play, named once, over the heads' columns under them; then what the shares are. -->
         <span v-for="st in stats" :key="st" class="stat-name" :class="{ nat: st !== 0 }">{{ statName(st) }}</span>
-        <span class="stat-name share-name">{{ t('calc.reverse.setsPct') }}</span>
+        <span v-if="shareCol" v-tip="shareHeadTip" class="stat-name share-name">{{ shareHead }}</span>
       </div>
       <div class="axis-b" role="presentation" :style="{ gridColumn: `${headSpan + 1} / span ${columns.length}` }">
         <span class="axis-name">{{ oneCol ? t('calc.reverse.fits') : t('builder.item') }}</span>
@@ -124,7 +157,7 @@ const spreadLabel = (r: ReverseRow) =>
       <!-- Its spreads: the head, a tile per item. -->
       <template v-for="(row, ri) in tiles" :key="`r${ri}`">
         <button
-          v-tip="canHover ? t('calc.reverse.useTip') : undefined"
+          v-tip="canHover ? rowTip(rows[ri]!) : undefined"
           type="button"
           class="head row"
           :class="{ lit: pinned?.r === ri }"
@@ -146,9 +179,11 @@ const spreadLabel = (r: ReverseRow) =>
               percent(rows[ri]!.share!)
             }}</span></span
           >
-          <span v-else class="muted note">{{
-            rows[ri]!.nearest ? t('calc.reverse.nearest') : t('calc.reverse.ownSet')
+          <span v-else-if="rows[ri]!.nearest" class="muted note">{{
+            t(source === 'extremes' ? 'calc.reverse.fewest' : 'calc.reverse.nearest')
           }}</span>
+          <span v-else-if="hasShares" class="muted note">—</span>
+          <span v-else-if="shareCol" class="note" />
           <ArrowUpRight class="use-hint" :size="12" aria-hidden="true" />
         </button>
         <span

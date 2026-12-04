@@ -21,7 +21,7 @@ import {
 } from '@/lib/damageReverse'
 import { runSliced } from '@/lib/slices'
 import { MAX_POINTS } from '@/lib/stats'
-import { setsAs, type Points } from '@/lib/team'
+import { setsAs, stoneMega, type Points } from '@/lib/team'
 import ItemIcon from '@/components/ItemIcon.vue'
 import SpreadText from '@/components/SpreadText.vue'
 import { spreadParts } from '@/components/solverText'
@@ -93,6 +93,9 @@ function start() {
     return
   }
   const entryTheirs = props.data?.[setsAs(props.theirs.member) ?? id] ?? undefined
+  // A stone holder's own sets, standing in for its Mega's where the meta has none.
+  const holder = props.theirs.member.pokemon
+  const baseEntry = (stoneMega(props.theirs.member) && holder && props.data?.[holder]) || undefined
   const job = props.workYours
     ? goalDamage({
         yours: props.yours,
@@ -100,6 +103,7 @@ function start() {
         field: props.field,
         entryYours: props.data?.[setsAs(props.yours.member) ?? yourId.value] ?? undefined,
         entryTheirs,
+        baseEntryTheirs: baseEntry,
         workYours: props.workYours,
         workTheirs: props.work,
         obs: props.obs,
@@ -109,6 +113,7 @@ function start() {
         theirs: props.theirs,
         field: props.field,
         entry: entryTheirs,
+        baseEntry,
         partners: props.partners,
         work: props.work,
         obs: props.obs,
@@ -265,6 +270,39 @@ const goalRows = computed(() =>
       ? [...goal.value.rows].sort((x, y) => (y.best?.coverage ?? 0) - (x.best?.coverage ?? 0))
       : goal.value.rows,
 )
+/** The stone holder's name: the Pokémon whose spreads stand in for its Mega's. */
+const baseName = computed(() => {
+  const id = props.theirs.member.pokemon
+  return id ? refName(pokemon(id)) : ''
+})
+/** What the opponent's builds are, by where its spreads came from: the meta's, its base forme's, its extremes; or, with
+ * nothing of it worked out, its set. */
+const againstText = computed(() => {
+  const source = goal.value?.theirs?.source
+  const mon = theirName.value
+  if (!goal.value?.againstSets || !source) return t('calc.goal.against.set', { mon })
+  return t(`calc.goal.against.${source}`, { mon, base: baseName.value })
+})
+/** How likely what was entered is, by where the opponent's spreads came from. */
+function chanceLine(r: ReverseResult) {
+  const vals = { pct: percent(r.chance ?? 0), mon: theirName.value, base: baseName.value }
+  if (r.source === 'extremes') return t(r.chance ? 'calc.reverse.chanceExtremes' : 'calc.reverse.noneRunExtremes', vals)
+  if (r.source === 'base') {
+    if (!r.chance) return t('calc.reverse.noneRunBase', vals)
+    return t(props.work.nature ? 'calc.reverse.chanceBase' : 'calc.reverse.chanceBaseSheet', vals)
+  }
+  if (!r.chance) return t('calc.reverse.noneRun', vals)
+  return t(props.work.nature ? 'calc.reverse.chance' : 'calc.reverse.chanceSheet', vals)
+}
+/** With no spreads of it in the meta, what it's worked out against instead. */
+const sourceNote = computed(() => {
+  const r = result.value
+  if (!r || r.source === 'meta') return null
+  const vals = { mon: theirName.value, base: baseName.value }
+  if (r.source === 'base') return t('calc.reverse.sourceBase', vals)
+  // Its extremes: the table's rows say it, nothing more needed.
+  return props.work.points ? null : t('calc.reverse.sourceSet', vals)
+})
 /** What the rows say, a sentence before them, naming the opponent. */
 /** One row alone: your item as set (its Mega Stone, or one it holds), or none of them changing the hits; then the item
  * has nothing to do with the answer, and goes unsaid. */
@@ -274,7 +312,7 @@ const goalNote = computed(() => {
   const mon = theirName.value
   // With strips (your points worked out, a stat in play but Speed), their bars said; else the fewest points alone.
   const strip = goalRows.value.find((r) => r.curves) && stripStats.value.length
-  if (!strip) return t(oneRow.value ? 'calc.goal.noteFlat' : 'calc.goal.noteFlatItems', { mon })
+  if (!strip) return t(oneRow.value ? 'calc.goal.noteFlat' : 'calc.goal.noteFlatItems', { against: againstText.value })
   const [s0, s1] = stripStats.value.map((k) => statName(goal.value!.ours[k]!))
   if (s1) return t(oneRow.value ? 'calc.goal.noteSetsTwo' : 'calc.goal.noteSetsTwoItems', { mon, a: s0!, b: s1 })
   return t(oneRow.value ? 'calc.goal.noteSetsOne' : 'calc.goal.noteSets', { mon, stat: s0! })
@@ -360,7 +398,12 @@ const againstTheirs = computed(() => tSplit('calc.goal.againstTheirs', 'build'))
 const yoursEl = useTemplateRef<HTMLElement>('yoursEl')
 const theirsEl = useTemplateRef<HTMLElement>('theirsEl')
 const againstBuild = computed(() => tSplit('calc.goal.bar.againstYours', 'build'))
-const againstSets = computed(() => tSplit('calc.goal.againstSets', 'mon'))
+const againstSets = computed(() =>
+  tSplit(
+    goal.value?.theirs && goal.value.theirs.source !== 'meta' ? 'calc.goal.againstAny' : 'calc.goal.againstSets',
+    'mon',
+  ),
+)
 const againstSet = computed(() => tSplit('calc.goal.againstSet', 'mon'))
 /**
  * Your answer's headline, the largest thing in it: how likely what was entered is at your best build (its chance at
@@ -744,21 +787,17 @@ function use(r: ReverseRow) {
                 <b>{{ statName(r.stat) }}</b> {{ rangeText(r) }}
               </span>
             </p>
-            <p v-if="result.chance !== null" class="muted small">
-              {{
-                result.chance
-                  ? t(props.work.nature ? 'calc.reverse.chance' : 'calc.reverse.chanceSheet', {
-                      pct: percent(result.chance),
-                      mon: theirName,
-                    })
-                  : t('calc.reverse.noneRun', { mon: theirName })
-              }}
-            </p>
+            <p v-if="result.chance !== null" class="muted small">{{ chanceLine(result) }}</p>
           </template>
 
+          <!-- No spreads of it in the meta: what it's worked out against instead, said once over the table. -->
+          <p v-if="sourceNote && result.rows.length" class="muted small">{{ sourceNote }}</p>
           <!-- Its common spreads down, its items across (merged where alike), each pair a tile, fitting or not. -->
           <FitTiles
+            v-if="result.rows.length"
             :id="theirId!"
+            :source="result.source"
+            :base-name="baseName"
             :name="theirName"
             :stats="result.stats"
             :rows="tileRows"

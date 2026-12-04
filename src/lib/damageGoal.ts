@@ -22,6 +22,7 @@ import {
   ITEM_MIN,
   mergeColumns,
   NEUTRAL,
+  opponentSpreads,
   POINT_VALUES,
   takenInert,
   takenStats,
@@ -54,6 +55,8 @@ export interface GoalInput {
   /** The meta's entries of the two's battlers (a stone holder's, its Mega's). */
   entryYours: PokemonMeta | undefined
   entryTheirs: PokemonMeta | undefined
+  /** A stone holder's own entry, its spreads standing in for its Mega's where the meta has none. */
+  baseEntryTheirs?: PokemonMeta
   workYours: OpponentUnknowns
   workTheirs: OpponentUnknowns
   obs: readonly Observation[]
@@ -176,7 +179,14 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   const myItems: (ItemId | null)[] = myFixed ? [my.item] : [null, ...myItemPrior.map((x) => x.value)]
 
   // Theirs: its spreads as the meta runs them (at what's given of it), its most run, and its items; or its own set.
-  const theirSpreadsAll = theirSpreads(their, input.entryTheirs, workTheirs)
+  const { spreads: theirSpreadsAll, source: theirSource } = theirSpreads(
+    their,
+    input.entryTheirs,
+    input.baseEntryTheirs,
+    workTheirs,
+    [...new Set(plans.flatMap((p) => p.theirs.used))].sort(),
+    theirBase,
+  )
   const theirFixed = !workTheirs.item || !!stoneMega(their) || itemBound(their.pokemon!)
   let theirItemPrior: Weighted<ItemId | null> = theirFixed
     ? [{ value: their.item, w: 1 }]
@@ -565,11 +575,14 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
           g.fits[ii]! += sp.w * share[others.findIndex((x) => x.spread === si && x.itemIdx === ii)]!
         })
       })
-      const tableGroups = [...groups.values()].sort((x, y) => y.w - x.w).slice(0, TABLE_MAX)
+      const tableGroups =
+        theirSource === 'extremes'
+          ? [...groups.values()]
+          : [...groups.values()].sort((x, y) => y.w - x.w).slice(0, TABLE_MAX)
       const rowsTheirs: ReverseRow[] = tableGroups.map((g) => ({
         nature: g.s.nature,
         points: [...g.s.points] as Points,
-        share: workTheirs.points || workTheirs.nature ? g.w : null,
+        share: (workTheirs.points || workTheirs.nature) && theirSource !== 'extremes' ? g.w : null,
         fits: g.fits.map((f) => (g.w ? f / g.w : 0)),
       }))
       const chance = others.reduce((n, x, j) => n + x.w * share[j]!, 0)
@@ -614,11 +627,13 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         stats: statsTheirs,
         ranges: [],
         possible: chance > 0,
-        chance: mineTotal ? chance : null,
+        // At its benchmarks, alike, no likelihood over them.
+        chance: mineTotal && theirSource !== 'extremes' ? chance : null,
         rows: rowsTheirs,
         // Its items alike against every row one column, so only those changing what was entered stand apart.
         columns,
         itemsVary: !theirFixed,
+        source: theirSource,
       }
     }
     return {
@@ -672,15 +687,22 @@ function hpOf(before: number | undefined, base: readonly number[], points: reado
 }
 
 /** The opponent's spreads tried: its sets' (their nature as given, if it is; their points as given, if they are),
- * merged where alike, its most run; with none, its own set. */
-function theirSpreads(m: Fighter['member'], entry: PokemonMeta | undefined, work: OpponentUnknowns) {
-  const list = (entry?.spreads ?? [])
-    .filter((s) => work.nature || !m.nature || s.nature === m.nature)
-    .map((s) => ({
-      nature: work.nature ? s.nature : m.nature,
-      points: work.points ? s.points : m.points,
-      share: s.share ?? 0,
-    }))
+ * merged where alike, its most run; with none, its base forme's, else its extremes in the stats in play
+ * (`opponentSpreads`). */
+function theirSpreads(
+  m: Fighter['member'],
+  entry: PokemonMeta | undefined,
+  baseEntry: PokemonMeta | undefined,
+  work: OpponentUnknowns,
+  stats: readonly number[],
+  base: readonly number[],
+) {
+  const { spreads, source } = opponentSpreads(entry, baseEntry, m, work, stats, base)
+  const list = spreads.map((s) => ({
+    nature: work.nature ? s.nature : m.nature,
+    points: work.points ? s.points : m.points,
+    share: s.share ?? 0,
+  }))
   const merged = new Map<string, { nature: string | null; points: readonly number[]; share: number }>()
   for (const s of list) {
     const key = `${s.nature}|${s.points.join('.')}`
@@ -688,11 +710,13 @@ function theirSpreads(m: Fighter['member'], entry: PokemonMeta | undefined, work
     if (was) was.share += s.share
     else merged.set(key, { ...s })
   }
-  const top = [...merged.values()].sort((x, y) => y.share - x.share).slice(0, THEIR_SPREADS)
+  // At its benchmarks, every one, in their order (the frailest first).
+  const top =
+    source === 'extremes'
+      ? [...merged.values()]
+      : [...merged.values()].sort((x, y) => y.share - x.share).slice(0, THEIR_SPREADS)
   const w = weighted(top.map((s) => ({ value: s, share: s.share })))
-  return w.length
-    ? w.map((x) => ({ nature: x.value.nature, points: x.value.points, w: x.w }))
-    : [{ nature: m.nature, points: m.points, w: 1 }]
+  return { spreads: w.map((x) => ({ nature: x.value.nature, points: x.value.points, w: x.w })), source }
 }
 
 /** Your sets as the meta runs them, at what's given of yours: to read the opponent's builds against. */

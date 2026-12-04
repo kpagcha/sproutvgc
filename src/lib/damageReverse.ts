@@ -16,7 +16,7 @@
 // opponent's on it its power, and which of the two moved first its Speed. The opponent alone is worked out.
 
 import type { ItemId, MoveId } from '@/data/dex'
-import type { PokemonMeta } from '@/data/meta'
+import type { PokemonMeta, Spread } from '@/data/meta'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
 import { NATURE_IDS, natureEffectOn } from '@/data/natures'
@@ -198,6 +198,79 @@ export function weighted<T>(list: readonly { value: T; share: number }[]): Weigh
   return total ? kept.map((x) => ({ value: x.value, w: x.share / total })) : []
 }
 
+/**
+ * Where the opponent's spreads come from: the meta's of it; with none, its base forme's (a Mega's, the Pokémon holding
+ * its stone: Mega Evolving doesn't change how its points are spent); with neither, its extremes (`extremeSpreads`).
+ */
+export type SpreadSource = 'meta' | 'base' | 'extremes'
+
+/** The opponent's spreads to work its build out against, its nature as given if it is, and where they came from. */
+export function opponentSpreads(
+  entry: PokemonMeta | undefined,
+  baseEntry: PokemonMeta | undefined,
+  m: { nature: string | null; points: readonly number[] },
+  work: OpponentUnknowns,
+  stats: readonly number[],
+  baseStats: readonly number[],
+): { spreads: Spread[]; source: SpreadSource } {
+  const ofNature = (e: PokemonMeta | undefined) =>
+    (e?.spreads ?? []).filter((s) => work.nature || !m.nature || s.nature === m.nature)
+  const own = ofNature(entry)
+  if (own.length) return { spreads: own, source: 'meta' }
+  const fromBase = ofNature(baseEntry)
+  if (fromBase.length) return { spreads: fromBase, source: 'base' }
+  return { spreads: extremeSpreads(m, work, stats, baseStats), source: 'extremes' }
+}
+
+/**
+ * With no spreads to go by, its benchmarks in the stats in play (as the speed tiers' are): HP at no points and all of
+ * them; each other stat at Min− (no points, a nature lowering it), 0 (no points, neutral), Max (all, neutral) and Max+
+ * (all, a nature raising it), what's given of it kept (its points as set, or its nature's effect as set). Every one of
+ * them together a nature can give, each alike, the frailest first (its stats in play multiplied).
+ */
+function extremeSpreads(
+  m: { nature: string | null; points: readonly number[] },
+  work: OpponentUnknowns,
+  stats: readonly number[],
+  base: readonly number[],
+): Spread[] {
+  const own = m.nature ?? NEUTRAL
+  type Pick = { pts: number; effect: NatureEffect }
+  const optionsOf = (s: number): Pick[] => {
+    const given = m.points[s]!
+    if (s === 0) return (work.points ? [0, MAX_POINTS] : [given]).map((pts) => ({ pts, effect: 'neutral' }))
+    if (!work.nature) {
+      const effect = natureEffectOn(own, STATS[s]!)
+      return (work.points ? [0, MAX_POINTS] : [given]).map((pts) => ({ pts, effect }))
+    }
+    if (!work.points) return (['down', 'neutral', 'up'] as const).map((effect) => ({ pts: given, effect }))
+    return [
+      { pts: 0, effect: 'down' },
+      { pts: 0, effect: 'neutral' },
+      { pts: MAX_POINTS, effect: 'neutral' },
+      { pts: MAX_POINTS, effect: 'up' },
+    ]
+  }
+  const rest = stats.filter((s) => s !== 0)
+  // A nature with these effects on the stats in play but HP: neutral for none, else the first that has them.
+  const natureFor = (effects: NatureEffect[]) =>
+    effects.every((e) => e === 'neutral')
+      ? NEUTRAL
+      : NATURE_IDS.find((n) => rest.every((s, k) => natureEffectOn(n, STATS[s]!) === effects[k]))
+  const options = stats.map(optionsOf)
+  const out: { spread: Spread; bulk: number }[] = []
+  for (const at of assignments(options.map((l) => l.map((_, i) => i)))) {
+    const picks = at.map((i, k) => options[k]![i]!)
+    const nature = work.nature ? natureFor(rest.map((s) => picks[stats.indexOf(s)]!.effect)) : own
+    if (!nature) continue
+    const points = [...m.points] as Spread['points']
+    stats.forEach((s, k) => (points[s] = picks[k]!.pts))
+    const bulk = stats.reduce((n, s, k) => n * statValue(base[s]!, picks[k]!.pts, picks[k]!.effect, s === 0), 1)
+    out.push({ spread: { nature, points, share: 1 }, bulk })
+  }
+  return out.sort((x, y) => x.bulk - y.bulk).map((x) => x.spread)
+}
+
 /** The least share of the opponent's sets an item needs to be tried. */
 export const ITEM_MIN = 0.03
 /** The least share of the opponent's sets a spread needs to be in the table, and the most it takes of them. */
@@ -217,6 +290,8 @@ export interface ReverseInput {
   partners?: Partial<Record<Partner, Fighter>>
   /** The meta's entry of the opponent's battler (a stone holder's, its Mega's). */
   entry: PokemonMeta | undefined
+  /** A stone holder's own entry, its spreads standing in for its Mega's where the meta has none (`opponentSpreads`). */
+  baseEntry?: PokemonMeta
   /** What of the opponent's set is worked out; what isn't is as set (no nature, a neutral one; no item, none). */
   work: OpponentUnknowns
   obs: readonly Observation[]
@@ -267,6 +342,9 @@ export interface ReverseResult {
   columns: ReverseColumn[]
   /** Whether its items vary (worked out, and not one it can't be without): the table's columns are items. */
   itemsVary: boolean
+  /** Where the spreads it's worked out against came from (`opponentSpreads`): with its extremes, the rows have no
+   * share. */
+  source: SpreadSource
 }
 
 /**
@@ -353,6 +431,7 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
     return { o, calc, used: calc }
   })
   const S = [...new Set(plans.flatMap((p) => p.used))].sort()
+  const { spreads: theirSpreads, source } = opponentSpreads(entry, input.baseEntry, m, work, S, POKEMON[id].stats)
 
   // Its natures, by what they do to the stats in play: every one, worked out; else its own (none, a neutral one).
   const effectOf = (n: string | null, s: number): NatureEffect => (!s || !n ? 'neutral' : natureEffectOn(n, STATS[s]!))
@@ -584,9 +663,7 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
     }
     // The meta's spreads (its nature given, those of its nature), merged where alike in the stats in play.
     const spreads = weighted(
-      (entry?.spreads ?? [])
-        .filter((s) => work.nature || !m.nature || s.nature === m.nature)
-        .map((s) => ({ value: { nature: s.nature, points: s.points }, share: s.share ?? 0 })),
+      theirSpreads.map((s) => ({ value: { nature: s.nature, points: s.points }, share: s.share ?? 0 })),
     )
     const merged = new Map<string, { nature: string | null; points: Points; w: number }>()
     for (const s of spreads) {
@@ -607,15 +684,21 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
       const like = fits.reduce((n, f, ci) => n + f * columnsOf[ci]!.it.w, 0)
       return { ...s, fits, like }
     })
-    if (all.length) chance = all.reduce((n, s) => n + s.w * s.like, 0)
+    // At its benchmarks, alike, no likelihood over them.
+    if (all.length && source !== 'extremes') chance = all.reduce((n, s) => n + s.w * s.like, 0)
     const byShare = [...all].sort((x, y) => y.w - x.w)
-    const picked = byShare.filter((s) => s.w >= TABLE_MIN).slice(0, TABLE_MAX)
-    if (chance)
+    // At its extremes, none run more than another: those most likely to give what was entered, none if none does.
+    // At its benchmarks, every one, fitting or not, the frailest first: where they stop fitting is the answer.
+    const picked = source === 'extremes' ? all : byShare.filter((s) => s.w >= TABLE_MIN).slice(0, TABLE_MAX)
+    if (chance && source !== 'extremes')
       for (const s of [...all].sort((x, y) => y.w * y.like - x.w * x.like).slice(0, LIKELY_MAX))
         if ((s.w * s.like) / chance >= LIKELY_MIN && !picked.includes(s)) picked.push(s)
-    const rows: ReverseRow[] = picked.map((s) => ({ nature: s.nature, points: s.points, share: s.w, fits: s.fits }))
-    // With no spreads, its own set.
-    if (!rows.length) rows.push({ nature: m.nature, points: m.points, share: null, fits: rowFits(m) })
+    const rows: ReverseRow[] = picked.map((s) => ({
+      nature: s.nature,
+      points: s.points,
+      share: source === 'extremes' ? null : s.w,
+      fits: s.fits,
+    }))
     // The nearest fit to the most common build, for the table when none of its common ones fit (and something does).
     const needNearest = !rows.some((r) => r.fits.some((f) => f > 0))
     const top = topBuild()
@@ -715,7 +798,7 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
       columnsOf.map((c) => ({ items: [c.it.value], share: c.it.w })),
     )
     if (fixedItem) columns.forEach((c) => (c.share = null))
-    return { stats: S, ...rest, rows, columns, itemsVary: !fixedItem }
+    return { stats: S, ...rest, rows, columns, itemsVary: !fixedItem, source }
   }
 
   /** Its points given: a row per nature group at them, by the share of its spreads at each (none, as many as there
@@ -725,8 +808,9 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
     columnsOf: { ii: number; it: Weighted<ItemId | null>[number] }[],
     rowFits: (b: { nature: string | null; points: readonly number[] }) => number[],
   ): ReverseResult {
+    // At its extremes, its natures alike, none run more: no shares.
     const shares = groupList.map(() => 0)
-    for (const s of merged.values()) shares[groupOf(s.nature)]! += s.w
+    if (source !== 'extremes') for (const s of merged.values()) shares[groupOf(s.nature)]! += s.w
     const total = shares.reduce((n, x) => n + x, 0)
     const rows: ReverseRow[] = groupList.map((g, gi) => {
       const nature = m.nature && g.natures.includes(m.nature) ? m.nature : g.rep
@@ -744,13 +828,12 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
     )
   }
 
-  /** The build the nearest is measured from: its most common spread and item, or its own set. */
+  /** The build the nearest is measured from: its most common spread and item; at its extremes, the first, no points
+   * at a neutral nature (the fewest that fit). */
   function topBuild(): Build {
-    const s = [...(entry?.spreads ?? [])]
-      .filter((x) => work.nature || !m.nature || x.nature === m.nature)
-      .sort((x, y) => (y.share ?? 0) - (x.share ?? 0))[0]
+    const s = [...theirSpreads].sort((x, y) => (y.share ?? 0) - (x.share ?? 0))[0]!
     const it = [...itemPrior].sort((x, y) => y.w - x.w)[0]?.value ?? m.item
-    return s ? { nature: s.nature, points: s.points, item: it } : { nature: m.nature, points: m.points, item: m.item }
+    return { nature: s.nature, points: s.points, item: it }
   }
 
   return { total, steps: steps() }
