@@ -74,7 +74,7 @@ import TeamSpeed from '@/components/TeamSpeed.vue'
 // and the pickers mark what the other slots have taken already; nothing's stopped, a paste bringing in what it may.
 // Every team
 // is saved in this browser as it's edited (`useTeams`), listed over the open one, the starred first.
-const { teams, current, open, create, touch, remove, duplicate, star } = useTeams()
+const { teams, current, open, create, touch, remove, removeAll, duplicate, star } = useTeams()
 const { snapshot, data } = useMeta()
 const wide = useMediaQuery('(min-width: 900px)')
 
@@ -376,6 +376,19 @@ async function removeTeam(id: string, label: string) {
   }
 }
 
+/** Every saved team deleted, once confirmed, and a new one started in their place; the dialog listing them closed. */
+async function removeAllTeams() {
+  const ok = await confirmDialog({
+    message: t('builder.deleteAllConfirm', { n: teams.value.length }),
+    confirm: t('builder.deleteAll'),
+    danger: true,
+  })
+  if (!ok) return
+  removeAll()
+  create(defaultName())
+  menuOpen.value = false
+}
+
 // Importing a paste: into the open team when it's empty, else as a new team.
 const importing = shallowRef(false)
 const pasted = shallowRef('')
@@ -619,7 +632,13 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
       </div>
       <ModalDialog v-model:open="menuOpen" :label="t('builder.saved')">
         <div class="panel saved-dialog">
-          <h2>{{ t('builder.saved') }}</h2>
+          <!-- Its heading, and at its end the way to delete them all, quiet, as the site's other clearing is. -->
+          <div class="saved-head">
+            <h2>{{ t('builder.saved') }}</h2>
+            <button type="button" class="btn quiet small" @click="removeAllTeams">
+              <Trash2 :size="14" aria-hidden="true" />{{ t('builder.deleteAll') }}
+            </button>
+          </div>
           <ul class="saved-list" :aria-label="t('builder.saved')">
             <ReuseTeam v-for="team in teams" :key="team.id" :team />
           </ul>
@@ -1016,6 +1035,12 @@ section {
 }
 .saved-dialog h2 {
   margin: 0;
+}
+.saved-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 .saved-list {
   display: flex;

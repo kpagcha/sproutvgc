@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, onUnmounted, shallowRef, watch, type Directive } from 'vue'
+import { computed, onUnmounted, shallowRef, useTemplateRef, watch, type Directive } from 'vue'
 import { watchDebounced } from '@vueuse/core'
-import { ArrowUpRight, Check, Info, X } from '@lucide/vue'
+import { Eraser, Info } from '@lucide/vue'
 import { item, pokemon, type ItemId } from '@/data/dex'
 import { percent, type MetaData } from '@/data/meta'
-import { STATS } from '@/data/pokemon'
-import { locale, t, tSplit } from '@/i18n'
+import { POKEMON, STATS } from '@/data/pokemon'
+import { natureName } from '@/data/natures'
+import { locale, t, tSlots, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { battlerOf, type Battlefield, type Fighter } from '@/lib/damage'
 import { goalDamage, THRESHOLDS, type GoalBuild, type GoalResult, type GoalRow } from '@/lib/damageGoal'
@@ -14,7 +15,6 @@ import {
   type Observation,
   type OpponentUnknowns,
   type Partner,
-  type ReverseColumn,
   type ReverseResult,
   type ReverseRow,
   type StatRange,
@@ -26,6 +26,9 @@ import ItemIcon from '@/components/ItemIcon.vue'
 import SpreadText from '@/components/SpreadText.vue'
 import { spreadParts } from '@/components/solverText'
 import PokemonIcon from '@/components/PokemonIcon'
+import FitTiles from '@/components/FitTiles.vue'
+import { battleChanges } from '@/components/battleChanges'
+import ResultBar from '@/components/ResultBar.vue'
 
 // The inverse damage calc's "What fits": from what was seen (`obs`: the hits and which moved first, `CalcHits`), what
 // the opponent's set could then be (`damageReverse.ts`): each stat in play's points where some build fits, how
@@ -51,6 +54,8 @@ const props = defineProps<{
   work: OpponentUnknowns
   /** What of yours is worked out; null with nothing. */
   workYours: OpponentUnknowns | null
+  /** No title of its own: the last of the solver's steps, its bar naming it. */
+  headless?: boolean
 }>()
 const emit = defineEmits<{
   use: [build: { nature: string | null; points: Points; item?: ItemId | null }]
@@ -60,6 +65,10 @@ const emit = defineEmits<{
 const theirId = computed(() => battlerOf(props.theirs))
 const theirName = computed(() => (theirId.value ? refName(pokemon(theirId.value)) : ''))
 const yourId = computed(() => battlerOf(props.yours))
+const yourName = computed(() => (yourId.value ? refName(pokemon(yourId.value)) : ''))
+/** The opponent's answer's heading: "[icon] Kingambit against your [icon] Rillaboom". */
+const theirsHead = computed(() => tSlots('calc.goal.theirsHead'))
+const canHover = window.matchMedia('(hover: hover)').matches
 
 const result = shallowRef<ReverseResult | null>(null)
 const goal = shallowRef<GoalResult | null>(null)
@@ -148,10 +157,14 @@ const statName = (s: number) => t(`stat.${STATS[s]!}`)
 /** A build's spread in the stats in play, its nature's effect on each (`SpreadText`): "32 HP / 20⏶⏶ Def". */
 const spreadOf = (r: { nature: string | null; points: readonly number[] }, stats: readonly number[]) =>
   spreadParts(r.nature, r.points, stats)
-/** The widest a spread of those stats is written: every point in each, all but HP marked. Unseen in the table's corner,
- * it keeps the spreads' column as wide from one answer to the next. */
-const widestOf = (stats: readonly number[]) =>
-  stats.map((s) => ({ n: MAX_POINTS, stat: s, effect: s ? ('up' as const) : ('neutral' as const) }))
+/** What else the battle changes of each side, as set in its panel: the totals shown aren't all of it (`SpreadText`). */
+const myMods = computed(() => battleChanges(props.yours))
+const theirMods = computed(() => battleChanges(props.theirs))
+/** The same with the stat each gives: yours', or the opponent's. */
+const spreadMine = (r: { nature: string | null; points: readonly number[] }, stats: readonly number[]) =>
+  spreadParts(r.nature, r.points, stats, yourId.value ? POKEMON[yourId.value]!.stats : undefined)
+const spreadTheirs = (r: { nature: string | null; points: readonly number[] }, stats: readonly number[]) =>
+  spreadParts(r.nature, r.points, stats, theirId.value ? POKEMON[theirId.value]!.stats : undefined)
 /** A stat's points where something fits, but for one that can be anything (the table says as much). */
 const shownRanges = computed(() =>
   (result.value?.ranges ?? []).filter(
@@ -181,7 +194,7 @@ const thresholdLabel = (th: (typeof THRESHOLDS)[number]) =>
  * The best only short of always: at the first bar reaching the strip's most.
  */
 function goalsOn(r: GoalRow, k: number): { p: number; name: string }[] {
-  const curve = r.curves?.[k]
+  const curve = curvesOf(r)?.[k]
   if (!curve) return []
   const first = (min: number) => curve.findIndex((c) => c.coverage >= min - 1e-9)
   const out = THRESHOLDS.flatMap((th, ci) => {
@@ -275,7 +288,7 @@ const stripStats = computed(() => (goal.value?.ours ?? []).flatMap((s, k) => (s 
  */
 function speedLine(r: GoalRow) {
   const k = goal.value!.ours.indexOf(5)
-  const curve = k >= 0 ? r.curves?.[k] : null
+  const curve = k >= 0 ? curvesOf(r)?.[k] : null
   if (!curve || !r.best) return null
   const top = Math.max(...curve.map((c) => c.coverage))
   const at = curve.flatMap((c, p) => (c.coverage >= top - 1e-9 ? [p] : []))
@@ -303,11 +316,73 @@ const speedText = computed(() => ({
  * than used at once, so a phone, with no tooltips, can read one. One at a time; gone with a new answer. */
 const pickedBar = shallowRef<{ ri: number; k: number; p: number } | null>(null)
 watch(goal, () => (pickedBar.value = null))
+// Each side read against one of the other's alone, as the speed solver's map and tiles: a bar picked on your strips,
+// the opponent's tiles against that build of yours; a tile tapped (again, let go), your strips against its builds.
+// Each pin its own, both at once; gone with a new answer.
+const pinTile = shallowRef<{ r: number; c: number } | null>(null)
+watch(goal, () => (pinTile.value = null))
+const pinnedCurves = computed(() =>
+  pinTile.value && goal.value?.link ? goal.value.link.curvesAgainst(pinTile.value.r, pinTile.value.c) : null,
+)
+/** A row's strips: against the tile pinned, else the opponent's sets. */
+const curvesOf = (r: GoalRow) =>
+  pinnedCurves.value ? (pinnedCurves.value[goal.value!.rows.indexOf(r)] ?? null) : r.curves
+/** A row's bar picked, on whichever of its strips. */
+const rowPicked = (ri: number) => {
+  const pb = pickedBar.value
+  const r = goalRows.value[ri]
+  return pb?.ri === ri && r ? (curvesOf(r)?.[pb.k]?.[pb.p] ?? null) : null
+}
+/** The build of yours picked on a strip. */
+const pickedBuild = computed(() => {
+  const pb = pickedBar.value
+  const r = pb && goalRows.value[pb.ri]
+  return (r && curvesOf(r)?.[pb.k]?.[pb.p]) ?? null
+})
+/** The opponent's tiles: against the build of yours picked, else your sets. */
+const tileRows = computed(() => {
+  const res = result.value
+  if (!res) return []
+  const b = pickedBuild.value
+  const fits = b && goal.value?.link ? goal.value.link.theirsAgainst(b) : null
+  return fits ? res.rows.map((r, i) => ({ ...r, fits: fits[i] ?? r.fits })) : res.rows
+})
+const pinnedTileText = computed(() => {
+  const p = pinTile.value
+  const res = result.value
+  const row = p && res?.rows[p.r]
+  const col = p && res?.columns[p.c]
+  return row && col ? { row, items: col.items } : null
+})
+const againstTheirs = computed(() => tSplit('calc.goal.againstTheirs', 'build'))
+// Each side changes the other as it's picked, but the two are rarely on screen at once: while the other is off it, the
+// band at the screen's bottom says what it's now against, and leads to it (down to the tiles, or up to the strips).
+const yoursEl = useTemplateRef<HTMLElement>('yoursEl')
+const theirsEl = useTemplateRef<HTMLElement>('theirsEl')
+const againstBuild = computed(() => tSplit('calc.goal.bar.againstYours', 'build'))
+const againstSets = computed(() => tSplit('calc.goal.againstSets', 'mon'))
+const againstSet = computed(() => tSplit('calc.goal.againstSet', 'mon'))
+/**
+ * Your answer's headline, the largest thing in it: how likely what was entered is at your best build (its chance at
+ * the build reaching the most, against the opponent's sets or its set as entered, or a tile pinned), and whether your
+ * points change it at all. None while there's nothing to say (too many stats, or never: said apart).
+ */
+const headline = computed(() => {
+  const g = goal.value
+  if (!g || g.tooMany) return null
+  const rows = goalRows.value.filter((r) => r.best)
+  if (!rows.length) return null
+  const all = rows.flatMap((r) => (curvesOf(r) ?? []).flat())
+  const builds = all.length ? all : rows.map((r) => r.best!)
+  const best = builds.reduce((x, y) =>
+    y.coverage > x.coverage + 1e-9 || (Math.abs(y.coverage - x.coverage) <= 1e-9 && y.cost < x.cost) ? y : x,
+  )
+  const flat = builds.every((b) => Math.abs(b.coverage - best.coverage) <= 1e-9)
+  return { best, flat }
+})
+const headlineBest = computed(() => tSplit('calc.goal.headline.best', 'build'))
 const isPicked = (ri: number, k: number, p: number) =>
   pickedBar.value?.ri === ri && pickedBar.value.k === k && pickedBar.value.p === p
-/** The bar picked on a strip, if it's on that one. */
-const pickedOn = (ri: number, k: number, curve: GoalBuild[]) =>
-  pickedBar.value?.ri === ri && pickedBar.value.k === k ? (curve[pickedBar.value.p] ?? null) : null
 function pickBar(ri: number, k: number, p: number) {
   // A drag along the strip just ended on it: picked already, not unpicked by the click that follows.
   if (dragged) return void (dragged = false)
@@ -351,11 +426,6 @@ const itemTip = (r: GoalRow) =>
     .join(' · ') || undefined
 const useYours = (b: GoalBuild) => emit('useYours', { nature: b.nature, points: b.points, item: b.item })
 const itemName = (id: ItemId | null) => (id ? refName(item(id)) : t('builder.noItem'))
-/** A column's tooltip: its items by name, and how often its Pokémon's sets run them. */
-const columnTip = (c: ReverseColumn) =>
-  [c.items.map(itemName).join(', '), c.share ? t('calc.reverse.itemTip', { pct: percent(c.share) }) : '']
-    .filter(Boolean)
-    .join(' · ')
 const fitTip = (f: number) => t('calc.reverse.fitTip', { pct: percent(f) })
 /** A build used: its nature and points, and its item worked out, the item likeliest to go with it (its fit by the
  * item's share), else its most run. */
@@ -374,10 +444,64 @@ function use(r: ReverseRow) {
 
 <template>
   <section class="reverse">
+    <!-- A bar of yours picked, the tiles below: what they're now against, and the way down to them. -->
+    <ResultBar
+      name="damageSolverTiles"
+      :target="theirsEl"
+      :shown="!!(goal?.link && pickedBuild && result)"
+      :label="t('calc.goal.bar.theirs', { mon: theirName })"
+    >
+      <span v-if="pickedBuild && goal" class="bar-line"
+        ><PokemonIcon :id="theirId!" :scale="0.75" />{{ againstBuild[0]
+        }}<PokemonIcon :id="yourId!" :scale="0.75" /><template v-if="pickedBuild.nature"
+          >{{ natureName(pickedBuild.nature) }} · </template
+        ><SpreadText :mods="myMods" :parts="spreadMine(pickedBuild, goal.ours)" />{{ againstBuild[1] }}</span
+      >
+      <template #actions>
+        <button
+          v-tip="t('calc.goal.bar.clearBar')"
+          type="button"
+          class="bar-clear"
+          :aria-label="t('calc.goal.bar.clearBar')"
+          @click="pickedBar = null"
+        >
+          <Eraser :size="16" aria-hidden="true" />
+        </button>
+      </template>
+    </ResultBar>
+    <!-- A tile pinned, the strips above: what they're now against, and the way up to them. -->
+    <ResultBar
+      name="damageSolverStrips"
+      above
+      :target="yoursEl"
+      :shown="!!(goal?.link && pinnedTileText)"
+      :label="t('calc.goal.yoursHead')"
+    >
+      <span v-if="pinnedTileText && result" class="bar-line"
+        ><PokemonIcon :id="yourId!" :scale="0.75" />{{ againstTheirs[0]
+        }}<PokemonIcon :id="theirId!" :scale="0.75" /><SpreadText
+          :mods="theirMods"
+          :parts="spreadTheirs(pinnedTileText.row, result.stats)"
+        /><template v-for="it in pinnedTileText.items.slice(0, 1)" :key="it ?? '-'"
+          ><ItemIcon v-if="it" :id="it" /></template
+        >{{ againstTheirs[1] }}</span
+      >
+      <template #actions>
+        <button
+          v-tip="t('calc.goal.bar.clearTile')"
+          type="button"
+          class="bar-clear"
+          :aria-label="t('calc.goal.bar.clearTile')"
+          @click="pinTile = null"
+        >
+          <Eraser :size="16" aria-hidden="true" />
+        </button>
+      </template>
+    </ResultBar>
     <div class="reverse-head">
       <!-- How it works, the method behind every answer, on hover of the ⓘ by the heading, so the lines under it can just
            say what they show. -->
-      <h3 class="title">
+      <h3 v-if="!headless" class="title">
         {{ t('calc.reverse.title')
         }}<span
           v-tip="goal ? `${t('calc.reverse.how')} ${t('calc.reverse.howYours')}` : t('calc.reverse.how')"
@@ -408,12 +532,59 @@ function use(r: ReverseRow) {
       <div class="body answers" :class="{ stale: slow, two: goal && result }">
         <!-- Yours: for each of your items, the fewest points getting what the hits say against half, nine in ten and all
              of the opponent, and the most it gets; each a build to use. -->
-        <div v-if="goal" class="answer yours">
+        <div v-if="goal" ref="yoursEl" class="answer yours">
           <h4 class="answer-head"><PokemonIcon :id="yourId!" />{{ t('calc.goal.yoursHead') }}</h4>
+          <!-- The verdict first: how likely what was entered is at your best, or that your points don't change it. -->
+          <!-- Never: the headline, in the bad color. -->
+          <p v-if="!goal.tooMany && !goal.rows.some((r) => r.best)" class="headline never" role="status">
+            {{ t('calc.goal.headline.never') }}
+          </p>
+          <p v-else-if="headline" class="headline" role="status">
+            <template v-if="headline.flat">{{
+              headline.best.coverage >= 1 - 1e-9
+                ? t('calc.goal.headline.always')
+                : t('calc.goal.headline.flat', { pct: percent(headline.best.coverage) })
+            }}</template>
+            <template v-else
+              >{{ headlineBest[0].replace('{pct}', percent(headline.best.coverage))
+              }}<SpreadText :mods="myMods" :parts="spreadMine(headline.best, goal.ours)" />{{
+                headlineBest[1]
+              }}</template
+            >
+          </p>
           <!-- What its rows say, before them. -->
-          <p v-if="!goal.tooMany" class="muted small">{{ goalNote }}</p>
+          <p v-if="!goal.tooMany && goal.rows.some((r) => r.best)" class="muted small">{{ goalNote }}</p>
+          <!-- What the strips are against: the opponent's sets, its set as entered, or a tile of its pinned (tapped
+               again, let go); none when there are no strips to read. -->
+          <p v-if="!goal.tooMany && goal.rows.some((r) => r.best)" class="against" role="status">
+            <template v-if="pinnedTileText"
+              >{{ againstTheirs[0] }}<PokemonIcon :id="theirId!" class="against-icon" /><SpreadText
+                :mods="theirMods"
+                :parts="spreadTheirs(pinnedTileText.row, result!.stats)"
+              /><template v-for="it in pinnedTileText.items.slice(0, 1)" :key="it ?? '-'"
+                ><ItemIcon v-if="it" :id="it" class="against-item" /></template
+              >{{ againstTheirs[1] }}</template
+            >
+            <!-- Nothing of it worked out: its set as entered, not the meta's. -->
+            <template v-else-if="!goal.againstSets"
+              >{{ againstSet[0] }}<PokemonIcon :id="theirId!" class="against-icon" /><span
+                v-tip="theirMods.length ? theirMods.join(' · ') : undefined"
+                :class="{ modded: theirMods.length }"
+                :tabindex="theirMods.length ? 0 : undefined"
+                >{{ theirName }}<template v-if="theirMods.length">*</template></span
+              >{{ againstSet[1] }}</template
+            >
+            <template v-else
+              >{{ againstSets[0] }}<PokemonIcon :id="theirId!" class="against-icon" /><span
+                v-tip="theirMods.length ? theirMods.join(' · ') : undefined"
+                :class="{ modded: theirMods.length }"
+                :tabindex="theirMods.length ? 0 : undefined"
+                >{{ theirName }}<template v-if="theirMods.length">*</template></span
+              >{{ againstSets[1] }}</template
+            >
+          </p>
           <p v-if="goal.tooMany" class="warn" role="status">{{ t('calc.goal.tooMany') }}</p>
-          <p v-else-if="!goal.rows.some((r) => r.best)" class="warn" role="status">{{ t('calc.goal.never') }}</p>
+          <template v-else-if="!goal.rows.some((r) => r.best)" />
           <!-- A line per item: what it reaches of the thresholds and the most, each a build to use. -->
           <ul v-else class="goal-list">
             <li v-for="(r, ri) in goalRows" :key="ri" class="goal-row" :class="{ curved: r.curves }">
@@ -437,7 +608,7 @@ function use(r: ReverseRow) {
                 <!-- Your points worked out: a strip per stat of yours in play, a cell per number of its points, none to
                    all, filled to the best chance there (the other stat at its best for it); tapped or slid to, that
                    build said under it with its Use; the goals' outlined. -->
-                <template v-for="(curve, k) in r.curves ?? []" :key="k">
+                <template v-for="(curve, k) in curvesOf(r) ?? []" :key="k">
                   <span v-if="stripStats.includes(k)" class="strip-wrap">
                     <!-- Its goals as tags over the first of its bars reaching each. -->
                     <span v-stack-ticks class="ticks" aria-hidden="true">
@@ -474,20 +645,6 @@ function use(r: ReverseRow) {
                       ><span>0</span><span>{{ statName(goal.ours[k]!) }}</span
                       ><span>{{ MAX_POINTS }}</span></span
                     >
-                    <!-- The bar tapped: its chance, and the way to set yours to it. -->
-                    <span v-if="pickedOn(ri, k, curve)" class="picked-line" role="status"
-                      >{{ pickedText[0] }}<SpreadText :parts="spreadOf(pickedOn(ri, k, curve)!, goal.ours)" />{{
-                        pickedText[1].replace('{pct}', percent(pickedOn(ri, k, curve)!.coverage))
-                      }}
-                      <button
-                        v-tip="t('calc.goal.useTip', { pct: percent(pickedOn(ri, k, curve)!.coverage) })"
-                        type="button"
-                        class="btn small pick"
-                        @click="useYours(pickedOn(ri, k, curve)!)"
-                      >
-                        {{ t('calc.reverse.use') }}
-                      </button></span
-                    >
                   </span>
                 </template>
                 <!-- Speed in play: not a strip but a line, what the best chance needs of it, if anything. -->
@@ -504,39 +661,80 @@ function use(r: ReverseRow) {
                     }}</span
                   >
                 </template>
-                <span class="goal-picks" :class="{ curved: r.curves }">
-                  <template v-for="(c, ci) in r.cells" :key="ci">
-                    <span v-if="c" class="goal-pick">
-                      <span class="muted">{{ thresholdLabel(THRESHOLDS[ci]!) }}</span>
-                      <button
-                        v-tip="t('calc.goal.useTip', { pct: percent(c.coverage) })"
-                        type="button"
-                        class="btn small pick"
-                        @click="useYours(c)"
-                      >
-                        <SpreadText :parts="spreadOf(c, goal.ours)" />
-                      </button>
-                    </span>
-                  </template>
-                  <span v-if="r.best && !r.cells.at(-1)" class="goal-pick">
-                    <span class="muted">{{ t('calc.goal.mostAt', { pct: percent(r.best.coverage) }) }}</span>
+                <!-- Under the chart, one slot: what reaches each goal, or, a bar picked, its chance and the way to use
+                     it in their place; as tall as the taller, so picking one moves nothing. -->
+                <span class="pick-slot">
+                  <span
+                    v-if="r.curves"
+                    class="picked-line"
+                    :class="{ unseen: !rowPicked(ri) }"
+                    role="status"
+                    :aria-hidden="!rowPicked(ri)"
+                    >{{ pickedText[0]
+                    }}<SpreadText
+                      :mods="myMods"
+                      :parts="spreadMine(rowPicked(ri) ?? r.best ?? r.curves[0]![0]!, goal.ours)"
+                    />{{
+                      pickedText[1].replace('{pct}', percent((rowPicked(ri) ?? r.best ?? r.curves[0]![0]!).coverage))
+                    }}
                     <button
-                      v-tip="t('calc.goal.useTip', { pct: percent(r.best.coverage) })"
+                      v-tip="
+                        rowPicked(ri) ? t('calc.goal.useTip', { pct: percent(rowPicked(ri)!.coverage) }) : undefined
+                      "
                       type="button"
                       class="btn small pick"
-                      @click="useYours(r.best)"
+                      :tabindex="rowPicked(ri) ? undefined : -1"
+                      @click="rowPicked(ri) && useYours(rowPicked(ri)!)"
                     >
-                      <SpreadText :parts="spreadOf(r.best, goal.ours)" />
-                    </button>
+                      {{ t('calc.reverse.use') }}
+                    </button></span
+                  >
+                  <span class="goal-picks" :class="{ curved: r.curves, unseen: !!rowPicked(ri) }">
+                    <template v-for="(c, ci) in r.cells" :key="ci">
+                      <span v-if="c" class="goal-pick">
+                        <span class="muted">{{ thresholdLabel(THRESHOLDS[ci]!) }}</span>
+                        <button
+                          v-tip="t('calc.goal.useTip', { pct: percent(c.coverage) })"
+                          type="button"
+                          class="btn small pick"
+                          @click="useYours(c)"
+                        >
+                          <SpreadText :parts="spreadOf(c, goal.ours)" />
+                        </button>
+                      </span>
+                    </template>
+                    <span v-if="r.best && !r.cells.at(-1)" class="goal-pick">
+                      <span class="muted">{{ t('calc.goal.mostAt', { pct: percent(r.best.coverage) }) }}</span>
+                      <button
+                        v-tip="t('calc.goal.useTip', { pct: percent(r.best.coverage) })"
+                        type="button"
+                        class="btn small pick"
+                        @click="useYours(r.best)"
+                      >
+                        <SpreadText :parts="spreadOf(r.best, goal.ours)" />
+                      </button>
+                    </span>
+                    <span v-else-if="!r.best" class="muted">{{ t('calc.goal.none') }}</span>
                   </span>
-                  <span v-else-if="!r.best" class="muted">{{ t('calc.goal.none') }}</span>
                 </span>
               </span>
             </li>
           </ul>
         </div>
-        <div v-if="result" class="answer theirs">
-          <h4 v-if="goal" class="answer-head"><PokemonIcon :id="theirId!" />{{ t('calc.goal.theirsHead') }}</h4>
+        <div v-if="result" ref="theirsEl" class="answer theirs">
+          <h4 v-if="goal" class="answer-head">
+            <template v-for="(p, pi) in theirsHead" :key="pi"
+              ><template v-if="typeof p === 'string'">{{ p }}</template
+              ><span v-else class="head-mon"
+                ><PokemonIcon :id="p.slot === 'theirs' ? theirId! : yourId!" />{{
+                  p.slot === 'theirs' ? theirName : yourName
+                }}</span
+              ></template
+            ><span v-if="pickedBuild && goal.link" class="head-build"
+              ><template v-if="pickedBuild.nature">{{ natureName(pickedBuild.nature) }} · </template
+              ><SpreadText :mods="myMods" :parts="spreadMine(pickedBuild, goal.ours)"
+            /></span>
+          </h4>
           <p v-if="!result.possible" class="warn" role="status">{{ t('calc.reverse.impossible') }}</p>
           <template v-else>
             <!-- What its points can be, where the hits bind them (none bound, the table says which fit). -->
@@ -558,70 +756,21 @@ function use(r: ReverseRow) {
             </p>
           </template>
 
-          <!-- Its common spreads down, its items across (merged where alike), each pair fitting or not. -->
-          <div class="table-wrap">
-            <table class="builds">
-              <thead>
-                <tr>
-                  <th scope="col" class="corner muted">
-                    {{ t('calc.reverse.spread') }}
-                    <SpreadText class="spread sizer" aria-hidden="true" :parts="widestOf(result.stats)" />
-                  </th>
-                  <th v-for="(c, ci) in result.columns" :key="ci" scope="col" class="col">
-                    <span v-if="!result.itemsVary || result.columns.length === 1" class="muted">{{
-                      t('calc.reverse.fits')
-                    }}</span>
-                    <!-- Its items' icons alone, three or more alike its most common's and how many more; what they
-                         are and how often they're run on hover (a tap on phones), so no number here reads as how
-                         likely what was entered is. -->
-                    <span v-else v-tip="columnTip(c)" class="items" role="img" tabindex="0" :aria-label="columnTip(c)">
-                      <template v-for="it in c.items.length > 2 ? c.items.slice(0, 1) : c.items" :key="it ?? '-'">
-                        <span v-if="it" class="item"><ItemIcon :id="it" /></span>
-                        <span v-else class="muted no-item">{{ itemName(null) }}</span>
-                      </template>
-                      <span v-if="c.items.length > 2" class="more-items">+{{ c.items.length - 1 }}</span>
-                    </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="(r, ri) in result.rows" :key="ri">
-                  <th scope="row">
-                    <button v-tip="t('calc.reverse.useTip')" type="button" class="use-link" @click="use(r)">
-                      <SpreadText class="spread" :parts="spreadOf(r, result.stats)" /><ArrowUpRight
-                        class="use-hint"
-                        :size="14"
-                        aria-hidden="true"
-                      />
-                    </button>
-                    <!-- Its share, and the way to set the opponent to it. -->
-                    <span class="row-foot">
-                      <span v-if="r.share" v-tip="t('calc.reverse.shareTip')" class="muted">{{
-                        percent(r.share)
-                      }}</span>
-                      <span v-else-if="r.nearest" class="muted">{{ t('calc.reverse.nearest') }}</span>
-                      <span v-else class="muted">{{ t('calc.reverse.ownSet') }}</span>
-                    </span>
-                  </th>
-                  <td
-                    v-for="(f, ci) in r.fits"
-                    :key="ci"
-                    v-tip="
-                      f > 0 ? (goal ? t('calc.goal.theirTip', { pct: percent(f) }) : fitTip(f)) : t('reverse.fit.no')
-                    "
-                    class="cell"
-                    :class="f > 0 ? 'fits' : 'no'"
-                  >
-                    <template v-if="f > 0">
-                      <Check :size="16" :aria-label="t('reverse.fit.fits')" />
-                      <span v-if="f < 1" class="part">{{ percent(f) }}</span>
-                    </template>
-                    <X v-else :size="16" :aria-label="t('reverse.fit.no')" />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <!-- Its common spreads down, its items across (merged where alike), each pair a tile, fitting or not. -->
+          <FitTiles
+            :id="theirId!"
+            :name="theirName"
+            :stats="result.stats"
+            :rows="tileRows"
+            :pinned="pinTile"
+            :pinnable="!!goal?.link"
+            @pin="(at: { r: number; c: number } | null) => (pinTile = at)"
+            :columns="result.columns"
+            :items-vary="result.itemsVary"
+            :fit-tip="(f: number) => (goal ? t('calc.goal.theirTip', { pct: percent(f) }) : fitTip(f))"
+            :can-hover="canHover"
+            @use="use"
+          />
           <p v-if="!goal" class="muted small">{{ t('calc.reverse.note') }}</p>
         </div>
       </div>
@@ -666,13 +815,6 @@ function use(r: ReverseRow) {
   align-items: center;
   gap: 6px 12px;
 }
-.row-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 0.875em;
-}
 .title {
   display: inline-flex;
   align-items: center;
@@ -688,46 +830,6 @@ function use(r: ReverseRow) {
 .how:hover,
 .how:focus-visible {
   color: var(--text);
-}
-/* A spread, the way to use it: plain white text and a faint arrow after it; its whole cell the target (the button
-   stretched over it, the cell being sticky and so placed), tinted on hover. */
-.use-link {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.use-link::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.builds th:has(> .use-link):hover,
-.builds th:has(> .use-link:focus-visible) {
-  background: color-mix(in srgb, var(--text) 6%, var(--panel));
-}
-.use-link:focus-visible {
-  outline: none;
-}
-/* Its share over the stretched button, so its tooltip still shows. */
-.builds th:has(> .use-link) .row-foot > * {
-  position: relative;
-}
-.use-hint {
-  flex: none;
-  color: var(--muted);
-  opacity: 0.6;
-}
-.builds th:has(> .use-link):hover .use-hint,
-.use-link:focus-visible .use-hint {
-  color: var(--text);
-  opacity: 1;
 }
 .use {
   min-height: 0;
@@ -780,6 +882,69 @@ function use(r: ReverseRow) {
   flex-direction: column;
   gap: 10px;
   min-width: 0;
+}
+/* Each side read against one of the other's: what it's against, in a line over what changed. */
+.against {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  font-size: 0.875em;
+}
+.against-icon {
+  margin-block: -6px;
+}
+.against .btn {
+  margin-left: 6px;
+}
+/* Your build picked, after your Pokémon's name: quieter than the names. */
+/* A band's way to clear what's picked: a quiet icon button. */
+.bar-clear {
+  display: inline-flex;
+  flex: none;
+  padding: 4px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.bar-clear:hover,
+.bar-clear:focus-visible {
+  color: var(--text);
+}
+/* What a band at the screen's bottom says, on one line. */
+.bar-line {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.875em;
+  white-space: pre;
+}
+.head-build {
+  margin-left: 6px;
+  font-weight: normal;
+}
+.head-mon {
+  display: inline-flex;
+  align-items: center;
+}
+/* Your answer's verdict: the largest thing in it. */
+/* What it's against not as it came in (stages, status, Helping Hand...): an asterisk after its name, underlined
+   dotted, those changes on hover. */
+.modded {
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: help;
+}
+.headline.never {
+  color: var(--bad);
+}
+.headline {
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: bold;
 }
 .answer-head {
   display: flex;
@@ -887,7 +1052,6 @@ function use(r: ReverseRow) {
 }
 .picked-line {
   display: block;
-  margin-top: 4px;
   font-size: 0.875em;
 }
 .picked-line .pick {
@@ -932,6 +1096,17 @@ function use(r: ReverseRow) {
   white-space: nowrap;
   color: var(--accent);
   transform: translateX(calc(var(--at) * -100%));
+}
+/* The picks and a bar picked, one slot under the chart: one shown over the other, the slot as tall as the taller. */
+.pick-slot {
+  display: grid;
+}
+.pick-slot > * {
+  grid-area: 1 / 1;
+  align-self: center;
+}
+.pick-slot > .unseen {
+  visibility: hidden;
 }
 @media (max-width: 720px) {
   /* Phones: the picks under the strip a line each, what it gets beside the build that gets it. */
@@ -991,110 +1166,5 @@ function use(r: ReverseRow) {
 }
 .line {
   white-space: nowrap;
-}
-.table-wrap {
-  max-width: 100%;
-  overflow-x: auto;
-}
-/* Its left column stuck as it scrolls sideways: borders drawn per cell (collapsed ones would scroll away from it), its
-   cells opaque over those passing under them. */
-.builds {
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 0.875em;
-}
-.builds th,
-.builds td {
-  padding: 4px 8px;
-  border: 0 solid var(--border);
-  border-right-width: 1px;
-  border-bottom-width: 1px;
-}
-.builds thead th {
-  border-top-width: 1px;
-}
-.builds tr > :first-child {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  background: var(--panel);
-  border-left-width: 1px;
-}
-.builds th {
-  font-weight: normal;
-  white-space: nowrap;
-  text-align: left;
-}
-/* A spread's cell as wide whatever its row ends with (its share, "Nearest fit"). */
-.builds tbody th {
-  min-width: 10.5em;
-}
-/* An item's column: one width whatever it's of (an icon or two, how many more, its share), its content centered as
-   its cells' is. */
-.builds .col,
-.builds .cell {
-  width: 72px;
-  min-width: 72px;
-  max-width: 72px;
-  text-align: center;
-}
-.corner {
-  vertical-align: bottom;
-}
-.items {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  white-space: normal;
-  cursor: help;
-}
-.item {
-  display: inline-flex;
-}
-.no-item {
-  font-size: 0.875em;
-}
-/* How many more items, alike, after the most common one's icon: a small badge, every one named on hover. */
-.more-items {
-  padding: 0 4px;
-  font-size: 0.8em;
-  font-weight: bold;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  cursor: help;
-}
-.spread {
-  display: block;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
-}
-/* The widest a spread is written, in the corner: taking its width, no height, unseen. */
-.sizer {
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-}
-.cell {
-  vertical-align: middle;
-  font-weight: bold;
-}
-.cell .lucide {
-  display: block;
-  margin-inline: auto;
-}
-.part {
-  display: block;
-  font-size: 0.8em;
-  font-weight: normal;
-}
-.cell.fits {
-  color: var(--m2-fg);
-  background: var(--m2-bg);
-}
-.cell.no {
-  color: var(--m05-fg);
-  background: var(--m05-bg);
 }
 </style>

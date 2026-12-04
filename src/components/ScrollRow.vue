@@ -77,7 +77,7 @@ function onWheel(e: WheelEvent) {
     <button
       v-if="canLeft"
       type="button"
-      class="btn arrow left"
+      class="btn tactile arrow left"
       tabindex="-1"
       :aria-label="t('scroll.back')"
       @click.stop.prevent="step(-1)"
@@ -87,7 +87,7 @@ function onWheel(e: WheelEvent) {
     <button
       v-if="canRight"
       type="button"
-      class="btn arrow right"
+      class="btn tactile arrow right"
       tabindex="-1"
       :aria-label="t('scroll.more')"
       @click.stop.prevent="step(1)"

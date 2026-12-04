@@ -7,7 +7,7 @@ const closed = reactive(new Set<string>())
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { AnimatePresence, motion } from 'motion-v'
-import { ArrowDown, X } from '@lucide/vue'
+import { ArrowDown, ArrowUp, X } from '@lucide/vue'
 import { toTopOf } from '@/lib/scroll'
 import { FADE, PRESS } from '@/lib/motion'
 import { drawersOpen } from '@/composables/drawersOpen'
@@ -29,10 +29,14 @@ const props = defineProps<{
   shown: boolean
   label?: string
   go?: () => void
+  /** The section is above: shown while it's past the screen's top (under what's stuck there), its way up. */
+  above?: boolean
 }>()
 
 /** How far up the screen the section's top has to come for the band to give way to it: the band's own room. */
 const ROOM = 56
+/** Above, how far down the screen its foot has to come: under what's stuck to the top (the bars and bands). */
+const TOP_ROOM = 160
 const below = ref(false)
 const box = ref({ left: 0, width: 0 })
 watch(
@@ -42,7 +46,7 @@ watch(
     if (!el) return
     const check = () => {
       const r = el.getBoundingClientRect()
-      below.value = r.top > window.innerHeight - ROOM
+      below.value = props.above ? r.bottom < TOP_ROOM : r.top > window.innerHeight - ROOM
       box.value = { left: r.left, width: r.width }
     }
     check()
@@ -81,6 +85,8 @@ function onTap() {
       >
         <div class="result-bar" :style="{ '--left': `${box.left}px`, '--width': `${box.width}px` }">
           <ScrollRow class="summary"><slot /></ScrollRow>
+          <!-- What the page adds to it, before its way there (clearing what it says, say). -->
+          <slot name="actions" />
           <motion.button
             v-if="label"
             type="button"
@@ -90,7 +96,7 @@ function onTap() {
             @click="onTap"
           >
             <span class="go-label">{{ label }}</span
-            ><ArrowDown :size="16" aria-hidden="true" />
+            ><component :is="above ? ArrowUp : ArrowDown" :size="16" aria-hidden="true" />
           </motion.button>
           <button type="button" class="close" :aria-label="t('resultBar.close')" @click="closed.add(name)">
             <X :size="16" aria-hidden="true" />

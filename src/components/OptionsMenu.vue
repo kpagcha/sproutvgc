@@ -226,6 +226,14 @@ onBeforeUnmount(() => {
   color: var(--bad);
   background: color-mix(in srgb, var(--bad) 12%, var(--panel));
 }
+/* A rule between groups of its items (`menu-divider`, an `hr`), across the menu. */
+.pop :slotted(.menu-divider) {
+  align-self: stretch;
+  height: 0;
+  margin: 2px 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+}
 .pop :slotted(.menu-item:disabled) {
   color: var(--muted);
   opacity: 0.6;

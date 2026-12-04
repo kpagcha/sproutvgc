@@ -41,6 +41,8 @@ const props = defineProps<{
   goal?: boolean
   /** What fits, its section: where the band at the screen's bottom leads once there's something to work out from. */
   results?: HTMLElement | null
+  /** A part of the solver's panel rather than a panel of its own: no panel nor band. */
+  bare?: boolean
 }>()
 const emit = defineEmits<{
   pickMove: [i: number]
@@ -234,7 +236,7 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
 </script>
 
 <template>
-  <section ref="root" class="hits panel banded">
+  <section ref="root" class="hits" :class="{ panel: !bare, banded: !bare, bare }">
     <ResultBar
       name="damageSolver"
       :target="barTarget"
@@ -258,7 +260,7 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
         >
       </template>
     </ResultBar>
-    <h2 class="band">{{ t('calc.hits.title') }}</h2>
+    <h2 v-if="!bare" class="band">{{ t('calc.hits.title') }}</h2>
     <div class="controls">
       <!-- A hit added, yours on the opponent or its on yours; with partners on the field, theirs too, as icons alone. -->
       <span class="adds" :class="{ needed: !hits.length }">
@@ -281,7 +283,7 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
       <!-- Which moved first, the two as their icons; tapped again, not seen. With partners, a pair each against the
            opponent. -->
       <span class="first" role="group" :aria-label="t('calc.reverse.first')">
-        <span v-tip="t('calc.reverse.firstTip')" class="muted about" tabindex="0">{{ t('calc.reverse.first') }}</span>
+        <span class="muted about">{{ t('calc.reverse.first') }}</span>
         <span v-for="o in others" :key="o" class="pair">
           <button
             v-for="k in ['a', 'b'] as const"
@@ -513,6 +515,12 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
 }
 .hits {
   margin: 0;
+}
+.hits.bare {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 .needs {
   margin: 12px 0 0;
@@ -819,9 +827,6 @@ button.seg:hover {
 }
 .about {
   margin-right: 4px;
-  text-decoration: underline dotted;
-  text-underline-offset: 4px;
-  cursor: help;
 }
 .choice {
   min-height: 0;

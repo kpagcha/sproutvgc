@@ -20,17 +20,15 @@ import {
   usesAttacked,
   usesFainted,
 } from '@/lib/damage'
-import { stoneMega, type Field, type Member } from '@/lib/team'
+import type { Field } from '@/lib/team'
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
 import CalcConditions from '@/components/CalcConditions.vue'
 import CalcBattle from '@/components/CalcBattle.vue'
 import CalcCounter from '@/components/CalcCounter.vue'
 import DamageRow from '@/components/DamageRow.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import TeamSlot from '@/components/TeamSlot.vue'
-import WorkOutToggles from '@/components/WorkOutToggles.vue'
+import SolverSet from '@/components/SolverSet.vue'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
-import { itemBound } from '@/data/pokemon'
 
 // One side of the damage calculator (with no Pokémon yet, one button picking it), a panel in five parts, each on a row the other side's shares on wide screens (so
 // both sides' parts line up whatever each holds): its heading (whose it is, by its color, opening its Pokémon's picker;
@@ -60,53 +58,29 @@ const props = defineProps<{
   inverse?: boolean
   /** The Meta tab's: yours alone, no other side to pick, so no hint to pick it. */
   alone?: boolean
-  /** What of its set its card leaves out: on the inverse calc, what's worked out of it. */
-  hide?: readonly ('points' | 'nature' | 'item')[]
-  /** The inverse calc's: what of its set is worked out, a row of toggles under its card (`WorkOutToggles`). */
+  /** The inverse calc's: what of its set is worked out, each switched from its part's heading (`SolverSet`). */
   work?: OpponentUnknowns
+  /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
+  plated?: boolean
 }>()
 const emit = defineEmits<{
-  work: [w: OpponentUnknowns]
   'update:fighter': [f: Fighter]
   field: [f: Field]
   clear: []
   sideOpen: [open: boolean]
   /** The whole field's weather or terrain set from a move's row. */
   battlefield: [f: Battlefield]
+  /** The solver's: what of its set is worked out, toggled from its parts' headings. */
+  work: [w: OpponentUnknowns]
   movesFolded: [folded: boolean]
   battleFolded: [folded: boolean]
 }>()
-defineSlots<{ actions(): unknown }>()
-
-/** The inverse calc's opponent's Work out toggles: its nature, item and stat points; its item not, one it can't be
- * without (a Mega's stone, Ogerpon's mask). */
-const workOptions = computed(() => {
-  const w = props.work
-  if (!w) return []
-  const m = props.fighter.member
-  const fixed = !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
-  return [
-    { key: 'nature' as const, label: t('builder.nature'), on: w.nature },
-    {
-      key: 'item' as const,
-      label: t('builder.item'),
-      on: w.item && !fixed,
-      disabled: fixed,
-      tip: fixed ? t('calc.reverse.itemFixed') : undefined,
-    },
-    { key: 'points' as const, label: t('builder.points'), on: w.points },
-  ]
-})
+// `title`: in place of whose it is on the band (the solver's readout, `StatPlate`), the band then taller round it.
+const slots = defineSlots<{ actions(): unknown; title?(): unknown }>()
 
 const [DefineFainted, ReuseFainted] = createReusableTemplate()
 const [DefineAttacked, ReuseAttacked] = createReusableTemplate()
 const set = (patch: Partial<Fighter>) => emit('update:fighter', { ...props.fighter, ...patch })
-// Its nature or points set, it's at its own rather than at every set.
-const change = (patch: Partial<Member>) =>
-  set({
-    member: { ...props.fighter.member, ...patch },
-    ...(('nature' in patch || 'points' in patch) && { sets: false }),
-  })
 
 /** The slot's card, which the picker's drawer leaves clear. */
 const card = shallowRef<HTMLElement | null>(null)
@@ -165,7 +139,7 @@ const onSide = computed(() => [
 </script>
 
 <template>
-  <section class="side panel" :class="{ theirs }">
+  <section class="side panel soft-badges" :class="{ theirs }">
     <!-- Its counts of the battle (allies fainted, times hit), in In battle and in the row of the move each changes. -->
     <DefineFainted>
       <CalcCounter
@@ -187,31 +161,31 @@ const onSide = computed(() => [
         @update:model-value="set({ attacked: $event })"
       />
     </DefineAttacked>
-    <div class="side-head">
+    <div class="side-head" :class="{ plated: !!slots.title }">
       <h2>
-        <button type="button" class="side-title" @click="emit('field', 'pokemon')">{{ label }}</button>
+        <slot name="title"
+          ><button type="button" class="side-title" @click="emit('field', 'pokemon')">{{ label }}</button></slot
+        >
       </h2>
       <span class="side-actions"><slot name="actions" /></span>
     </div>
 
     <div class="body">
-      <ul v-if="fighter.member.pokemon" class="slot">
-        <TeamSlot
-          :ref="setCard"
-          :member="fighter.member"
-          :active
-          :evolved="fighter.mega"
-          no-moves
-          flat
-          :hide
-          :at-sets="fighter.sets && !!fighter.pooled"
-          :pooled
-          @mega="set({ mega: !fighter.mega })"
-          @field="emit('field', $event)"
-          @change="change"
-          @clear="emit('clear')"
-        />
-      </ul>
+      <!-- Its set a part each (`SolverSet`); on the solver, what can be worked out switched from its heading; its
+           Pokémon a field of its own where no readout on its band shows it. -->
+      <SolverSet
+        v-if="shown"
+        :ref="setCard"
+        :fighter
+        :battler="shown"
+        :work
+        :mon="!plated"
+        :active
+        :pooled
+        @field="emit('field', $event)"
+        @work="emit('work', $event)"
+        @mega="set({ mega: !fighter.mega })"
+      />
       <!-- With none yet, one button picking it, glowing for yours until its picker opens. -->
       <button
         v-else
@@ -223,18 +197,10 @@ const onSide = computed(() => [
       >
         <Plus :size="18" aria-hidden="true" />{{ t(theirs ? 'compare.pickOpponent' : 'compare.pickYours') }}
       </button>
-      <!-- The inverse calc's: what of its set is worked out. -->
-      <WorkOutToggles
-        v-if="work && fighter.member.pokemon"
-        class="work"
-        :options="workOptions"
-        :example="t(theirs ? 'calc.reverse.workExample' : 'calc.reverse.workExampleYours')"
-        @toggle="(k: keyof OpponentUnknowns) => emit('work', { ...work!, [k]: !work![k] })"
-      />
     </div>
 
     <!-- Its moves against the other side. -->
-    <div class="results">
+    <div class="results" :class="{ folded: movesFolded }">
       <template v-if="shown">
         <!-- Its heading, "Moves against" and the other's icon (its name read out), a band across the panel, the whole
              of it folding them, its arrow at the end. -->
@@ -334,17 +300,12 @@ const onSide = computed(() => [
 </template>
 
 <style scoped>
-/* The inverse calc's Work out, under its card, at the foot of its set's row: level with the other side's, the two
-   sharing their rows. */
-.work {
-  margin-top: auto;
-  padding-top: 10px;
-}
 .side {
   --side: var(--accent);
+  --side-gap: 28px;
   display: flex;
   flex-direction: column;
-  gap: 28px;
+  gap: var(--side-gap);
   min-width: 0;
   margin: 0;
 }
@@ -371,6 +332,22 @@ const onSide = computed(() => [
   margin: 0;
   font-size: 1em;
 }
+/* Its readout in place of whose it is: the band taller round it, faintly lined across, the readout taking the room its
+   actions leave. */
+.side-head.plated {
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding-block: 10px;
+  background-image: repeating-linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--ink) 14%, transparent) 0 1px,
+    transparent 1px 4px
+  );
+}
+.side-head.plated h2 {
+  flex: 1;
+  min-width: 0;
+}
 /* Whose it is, a button opening its Pokémon's picker, as the slot's name does. */
 .side-title {
   padding: 0;
@@ -396,8 +373,8 @@ const onSide = computed(() => [
 @media (max-width: 899px) {
   /* Its parts closer on phones, where the page is short of room. */
   .side {
+    --side-gap: 16px;
     position: relative;
-    gap: 16px;
   }
   .side-head {
     position: absolute;
@@ -517,6 +494,20 @@ const onSide = computed(() => [
 /* The other side's icon in the heading, standing for its name. */
 .against-icon {
   margin: -6px 0 -6px 2px;
+}
+/* Its moves' band right under its set's grey, no strip of the panel between them, their rules one. */
+.body + .results {
+  margin-top: calc(-1 * var(--side-gap));
+}
+.body + .results .part-toggle {
+  border-top: 0;
+}
+/* Its moves folded, their band right over In battle's, no strip between them either. */
+.results.folded + .battle {
+  margin-top: calc(-1 * var(--side-gap));
+}
+.results.folded + .battle .part-toggle {
+  border-top: 0;
 }
 .part-head + .damages,
 .part-head + .hint {

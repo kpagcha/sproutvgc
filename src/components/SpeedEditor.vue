@@ -16,14 +16,12 @@ import PointsBar from '@/components/PointsBar.vue'
 import PickField from '@/components/PickField.vue'
 import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 import ScrollRow from '@/components/ScrollRow.vue'
-import WorkOutToggles from '@/components/WorkOutToggles.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import StageStepper from '@/components/StageStepper.vue'
 
 // One of the comparison's Pokémon and its Speed build, to change (its buttons as the speed tiers' yours has them):
 // the Pokémon (picked as the damage calculator's are, then its Speed, `SpeedPickDrawer`), with Clear beside it, its
-// Speed, the meta's common builds of it, its nature's effect, its points, its modifiers and its stage; where it folds away
-// (`confirmable`), Confirm at its end, folding it as it is. In a side's panel, and under its band in the comparison's
+// Speed, the meta's common builds of it, its nature's effect, its points, its modifiers and its stage. In a side's panel, and under its band in the comparison's
 // list. Where it can be at its sets (`atSets` given), the first of the common builds is "Every set": on, its Speed is
 // its sets' range, and its nature and points are theirs, their controls giving way to a note.
 const props = withDefaults(
@@ -40,15 +38,17 @@ const props = withDefaults(
     tone?: 'yours' | 'opponent'
     /** The picker's text while none is picked: who it's picking. */
     placeholder?: string
-    confirmable?: boolean
     /** Pokémon already on its team, which it can't be (nor one of their species). */
     taken?: readonly PokemonId[]
     /** Whether it's at its sets, where it can be; and then, its Speeds from the slowest to the fastest. */
     atSets?: boolean
     range?: readonly [number, number] | null
-    /** Read backwards ("Who moves first"): what of it is worked out, its nature, its points, either or both, toggled on
-     * a row of their own; what's worked out has no control, its Speed the range it allows. */
+    /** Read backwards (the speed solver): what of it is worked out, its nature, its points, either or both, toggled
+     * by "? Work out" in each one's heading; what's worked out picks nothing or is a dashed stretch of what it could be. */
     work?: Unknowns
+    /** Its Pokémon and Speed said elsewhere (the speed solver's band, which opens its picker): no picker field, Clear
+     * nor Speed here, Clear in the picker instead. */
+    noHead?: boolean
   }>(),
   // Unsaid, not `false`: only where it can be at its sets is "Every set" offered (a boolean prop left out is `false`).
   { atSets: undefined },
@@ -56,10 +56,10 @@ const props = withDefaults(
 const emit = defineEmits<{
   /** A Pokémon picked: at the build given (one of the reader's teams' Pokémon), else as the page picks one. */
   pick: [id: PokemonId, build?: SpeedBuild]
-  build: [b: Partial<SpeedBuild>]
+  /** Its build changed; read backwards, with what's worked out then, set with it in one change. */
+  build: [b: Partial<SpeedBuild>, work?: Unknowns]
   sets: [on: boolean]
   clear: []
-  confirm: []
   work: [w: Unknowns]
 }>()
 const sets = computed(() => !!props.atSets && !!props.range)
@@ -74,7 +74,33 @@ const span = computed(() => {
   const hi = ends(nature ? 'up' : props.build.effect, points ? MAX_POINTS : props.build.points)
   return [lo, hi] as const
 })
-const setWork = (k: keyof Unknowns) => props.work && emit('work', { ...props.work, [k]: !props.work[k] })
+// Read backwards, what's worked out is said by "? Work out" in its part's heading; its control then picks nothing (its
+// nature) or is a dashed stretch (its points), a tap on it setting it, so no longer worked out (in one change, the
+// build and what's worked out together).
+const natureValue = computed(() => (props.work?.nature ? ('' as NatureEffect) : props.build.effect))
+const natureOptions = computed(() =>
+  NATURE_EFFECTS.map((e) => ({
+    value: e,
+    label: t(`speed.effect.${e}`),
+    icon: EFFECT_ICONS[e],
+    short: t('stat.spe'),
+  })),
+)
+function setNature(v: NatureEffect) {
+  emit('build', { effect: v }, props.work?.nature ? { ...props.work, nature: false } : undefined)
+}
+function setPoints(p: number) {
+  emit('build', { points: p }, props.work?.points ? { ...props.work, points: false } : undefined)
+}
+/** A common build used: its nature and points, neither worked out then. */
+function useCommon(b: { effect: NatureEffect; points: number }) {
+  const w = props.work
+  emit(
+    'build',
+    { effect: b.effect, points: b.points },
+    w && (w.nature || w.points) ? { nature: false, points: false } : undefined,
+  )
+}
 const uninvested = computed(() => (props.id ? benchmark(POKEMON[props.id].stats[5], 'none') : 0))
 
 // Its picking, as the damage calculator's: a drawer beside it (a dialog on phones), the Pokémon and then its Speed, the
@@ -84,6 +110,8 @@ const step = shallowRef<'pokemon' | 'speed' | null>(null)
 const root = useTemplateRef<HTMLElement>('root')
 const anchor = computed(() => (step.value ? (root.value?.closest<HTMLElement>('.panel') ?? root.value) : null))
 const [DefineBuild, Build] = createReusableTemplate()
+const [DefineCommonChips, CommonChips] = createReusableTemplate()
+const [DefineWorkHead, WorkHead] = createReusableTemplate<{ part: keyof Unknowns; label: string }>()
 defineExpose({ openPicker: (at: 'pokemon' | 'speed' = 'pokemon') => (step.value = at) })
 
 const toggle = (k: BuildToggle) => emit('build', { toggles: toggled(props.build.toggles, k) })
@@ -99,7 +127,6 @@ const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
 const MOD_ICONS: Partial<Record<string, Component>> = { tailwind: Wind, paralysis: Zap }
 const naturesOf = (e: NatureEffect) =>
   e === 'neutral' ? t('speed.naturesNeutral') : NATURES_BY_EFFECT[e].map(natureName).join(', ')
-const canHover = window.matchMedia('(hover: hover)').matches
 </script>
 
 <template>
@@ -107,97 +134,127 @@ const canHover = window.matchMedia('(hover: hover)').matches
        and in its picking's Speed step. -->
   <DefineBuild>
     <template v-if="props.id">
-      <!-- Read backwards, what of it is worked out rather than given: its nature, its points. -->
-      <section v-if="props.work" class="part" data-part="work">
-        <WorkOutToggles
-          :options="
-            (['nature', 'points'] as const).map((k) => ({
-              key: k,
-              label: t(k === 'nature' ? 'speed.natureLabel' : 'speed.pointsLabel'),
-              on: props.work![k],
-            }))
-          "
-          :example="t('reverse.workTip.example')"
-          @toggle="setWork"
-        />
-      </section>
-
-      <!-- The meta's builds of it, to pick one in a tap. -->
-      <section v-if="props.common.length && !props.work?.points" class="part">
-        <span class="muted small">{{ t('compare.common') }}</span>
+      <!-- The meta's builds of it, to pick one in a tap; read backwards they're under the points instead. -->
+      <section v-if="props.common.length && !props.work" class="part">
+        <span class="part-label">{{ t('compare.common') }}</span>
         <!-- On one line, scrolling sideways when they don't fit; on phones, wrapping. Each Pokémon's from its start,
            not where the last one's was left. -->
-        <ScrollRow :key="props.id" wrap-on-phones class="builds">
+        <ScrollRow :key="props.id" wrap-on-phones class="builds part-body">
           <button
             v-if="props.atSets !== undefined"
-            v-tip="canHover && t('compare.atSetsTip')"
             type="button"
-            class="btn mod"
+            class="chip"
             :class="{ on: sets }"
             :aria-pressed="sets"
             @click="emit('sets', !sets)"
           >
             {{ t('compare.atSets') }}
           </button>
-          <button
-            v-for="b in props.common"
-            :key="`${b.effect}:${b.points}`"
-            type="button"
-            class="btn mod"
-            :class="{ on: !sets && props.build.effect === b.effect && props.build.points === b.points }"
-            @click="emit('build', { effect: b.effect, points: b.points })"
-          >
-            <component :is="EFFECT_ICONS[b.effect]" v-if="EFFECT_ICONS[b.effect]" :size="14" aria-hidden="true" />{{
-              t('speed.points', { n: b.points })
-            }}
-            <span class="muted">{{ percent(b.share) }}</span>
-          </button>
+          <CommonChips />
         </ScrollRow>
       </section>
 
-      <section v-if="sets" class="part">
-        <p class="muted small">{{ t('compare.atSetsNote') }}</p>
-      </section>
-      <section v-if="!sets && !props.work?.nature" class="part" data-part="nature">
-        <SegmentedControl
-          class="stacked"
-          :model-value="props.build.effect"
-          :label="t('speed.natureLabel')"
-          no-tips
-          :options="
-            NATURE_EFFECTS.map((e) => ({
-              value: e,
-              label: t(`speed.effect.${e}`),
-              icon: EFFECT_ICONS[e],
-              short: t('stat.spe'),
-            }))
-          "
-          @update:model-value="(v: string) => emit('build', { effect: v as NatureEffect })"
-        />
-        <p class="muted small">{{ naturesOf(props.build.effect) }}</p>
+      <!-- Its nature's effect; read backwards, "? Work out" in its heading working it out, none of the three picked then
+           (a tap on one setting it). -->
+      <section v-if="!sets" class="part" data-part="nature">
+        <WorkHead part="nature" :label="t('speed.natureLabel')" />
+        <div class="part-body">
+          <SegmentedControl
+            class="ghost-seg"
+            :class="{ 'work-on': props.work?.nature }"
+            :model-value="natureValue"
+            :label="t('speed.natureLabel')"
+            no-tips
+            :options="natureOptions"
+            @update:model-value="setNature"
+          />
+          <p class="muted small">
+            {{ props.work?.nature ? t('reverse.workedNature') : naturesOf(props.build.effect) }}
+          </p>
+        </div>
       </section>
 
-      <section v-if="!sets && !props.work?.points" class="part" data-part="points">
-        <!-- The team builder's bar: the Speed its points give, and where its nature's rounding makes a point add 2 or
-           nothing. -->
-        <div class="field">
-          <span class="muted small">{{ t('speed.pointsLabel') }}</span>
-          <PointsBar
-            :model-value="props.build.points"
-            :base="POKEMON[props.id].stats[5]"
-            :effect="props.build.effect"
-            :limit="MAX_POINTS"
-            :label="t('speed.pointsLabel')"
-            raised
-            @update:model-value="(p: number) => emit('build', { points: p })"
-          />
+      <!-- Its points: the team builder's bar; read backwards, "? Work out" in its heading working them out, the bar then
+           a dashed stretch of the Speeds it could be at, a tap setting them again; and its common builds under it. -->
+      <section v-if="!sets" class="part" data-part="points">
+        <WorkHead part="points" :label="t('speed.pointsLabel')" />
+        <div class="part-body">
+          <div class="points-row">
+            <button v-if="props.work?.points" type="button" class="worked-track" @click="setPoints(props.build.points)">
+              <span class="q" aria-hidden="true">?</span
+              >{{ t('reverse.workedPoints', { from: span![0], to: span![1] }) }}
+            </button>
+            <PointsBar
+              v-else
+              :model-value="props.build.points"
+              :base="POKEMON[props.id].stats[5]"
+              :effect="props.build.effect"
+              :limit="MAX_POINTS"
+              :label="t('speed.pointsLabel')"
+              @update:model-value="setPoints"
+            />
+          </div>
+          <!-- Its common builds, shortcuts under the bar: their label outside the row, so it stays as the row scrolls. -->
+          <div v-if="props.work && props.common.length && !props.work.points" class="commons">
+            <span class="commons-label">{{ t('compare.common') }}</span>
+            <ScrollRow :key="props.id" wrap-on-phones class="builds">
+              <CommonChips />
+            </ScrollRow>
+          </div>
         </div>
       </section>
     </template>
   </DefineBuild>
-  <div ref="root" class="speed-editor">
-    <div class="pick-row">
+  <!-- A part's heading; read backwards, a switch at its end, known or worked out (the damage solver's). -->
+  <DefineWorkHead v-slot="{ part, label }">
+    <div class="part-head" :class="{ working: props.work }">
+      <span class="part-label">{{ label }}</span>
+      <span v-if="props.work" class="know" role="group" :aria-label="label">
+        <button
+          type="button"
+          :class="{ on: !props.work[part] }"
+          :aria-pressed="!props.work[part]"
+          @click="props.work[part] && emit('work', { ...props.work, [part]: false })"
+        >
+          {{ t('calc.set.known') }}
+        </button>
+        <button
+          type="button"
+          :class="{ on: props.work[part] }"
+          :aria-pressed="props.work[part]"
+          @click="!props.work[part] && emit('work', { ...props.work, [part]: true })"
+        >
+          <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
+        </button>
+      </span>
+    </div>
+  </DefineWorkHead>
+  <DefineCommonChips>
+    <button
+      v-for="b in props.common"
+      :key="`${b.effect}:${b.points}`"
+      type="button"
+      class="chip"
+      :class="{
+        on:
+          !sets &&
+          !props.work?.nature &&
+          !props.work?.points &&
+          props.build.effect === b.effect &&
+          props.build.points === b.points,
+      }"
+      @click="useCommon(b)"
+    >
+      <component :is="EFFECT_ICONS[b.effect]" v-if="EFFECT_ICONS[b.effect]" :size="14" aria-hidden="true" />{{
+        t('speed.points', { n: b.points })
+      }}
+      <span class="share">{{ percent(b.share) }}</span>
+    </button>
+  </DefineCommonChips>
+  <div ref="root" class="speed-editor" :class="{ bare: props.noHead }">
+    <div class="pick-row" :class="{ bare: props.noHead }">
       <PickField
+        v-if="!props.noHead"
         :id="props.id"
         :placeholder="props.placeholder ?? t('compare.pick')"
         class="picker"
@@ -209,19 +266,22 @@ const canHover = window.matchMedia('(hover: hover)').matches
         :taken="props.taken"
         :anchor
         :speed-title="t(props.work ? 'speedPick.speedWork' : 'speedPick.speed')"
+        :clearable="props.noHead && !!props.id"
+        @clear="emit('clear')"
         @pick="(id: PokemonId) => emit('pick', id)"
         @team="(id: PokemonId, b: SpeedBuild) => emit('pick', id, b)"
       >
         <template #speed><Build /></template>
       </SpeedPickDrawer>
-      <button v-if="props.id" type="button" class="btn inverted pick-clear" @click="emit('clear')">
+      <button v-if="props.id && !props.noHead" type="button" class="btn inverted pick-clear" @click="emit('clear')">
         <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
       </button>
     </div>
     <template v-if="props.id">
       <!-- Its Speed, large, with its stat as built when modifiers change it, and its Speed uninvested (no points, a
            neutral nature: a stat, rather than its base). -->
-      <p v-if="unknown" class="speed">
+      <template v-if="props.noHead" />
+      <p v-else-if="unknown" class="speed">
         <span class="speed-number">{{ span![0] }}–{{ span![1] }}</span>
         <span class="muted small">{{ t('reverse.span') }}</span>
       </p>
@@ -243,14 +303,19 @@ const canHover = window.matchMedia('(hover: hover)').matches
       <Build />
 
       <section class="part" data-part="mods">
-        <span class="muted small">{{ t('speed.modifiers') }}</span>
-        <div class="mods">
+        <span class="part-label">{{ t('speed.modifiers') }}</span>
+        <div class="mods part-body">
+          <StageStepper
+            :model-value="props.build.stage"
+            :min="STAGE_MIN"
+            :max="STAGE_MAX"
+            @update:model-value="(n: number) => emit('build', { stage: n })"
+          />
           <button
             v-for="m in mods"
             :key="m.key"
-            v-tip="canHover && m.tip"
             type="button"
-            class="btn mod"
+            class="chip"
             :class="{ on: props.build.toggles.includes(m.key) }"
             :aria-pressed="props.build.toggles.includes(m.key)"
             @click="toggle(m.key)"
@@ -262,19 +327,9 @@ const canHover = window.matchMedia('(hover: hover)').matches
               aria-hidden="true"
             />{{ m.label }}
           </button>
-          <StageStepper
-            :model-value="props.build.stage"
-            :min="STAGE_MIN"
-            :max="STAGE_MAX"
-            @update:model-value="(n: number) => emit('build', { stage: n })"
-          />
         </div>
       </section>
       <slot />
-      <div v-if="props.confirmable" class="confirm-row">
-        <!-- As the speed tiers' Confirm, putting yours away. -->
-        <button type="button" class="btn primary" @click="emit('confirm')">{{ t('compare.confirm') }}</button>
-      </div>
     </template>
   </div>
 </template>
@@ -288,19 +343,20 @@ const canHover = window.matchMedia('(hover: hover)').matches
   align-items: stretch;
   gap: 8px;
 }
+/* With no field nor Clear, the drawer alone: no row taking room, and its first part with no rule over it. */
+.speed-editor.bare > .part:first-of-type {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.pick-row.bare {
+  display: contents;
+}
 /* The field at its usual width (a search box's, 320px) or less where the row is narrower, Clear right after it: the
    two one control, whatever the panel's width. */
 .pick-row > .picker {
   flex: 0 1 320px;
   min-width: 0;
-}
-/* At the end, on its right, under a line. */
-.confirm-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 .pick-clear {
   flex: none;
@@ -326,23 +382,12 @@ const canHover = window.matchMedia('(hover: hover)').matches
   flex-direction: column;
   align-items: flex-start;
   gap: 6px;
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 16px;
+  padding-top: 16px;
   border-top: 1px solid var(--border);
 }
 .part > p {
   margin: 0;
-}
-.part > .builds {
-  align-self: stretch;
-}
-.stacked {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-.stacked :deep(.segments label) {
-  white-space: nowrap;
 }
 .mods {
   display: flex;
@@ -350,15 +395,248 @@ const canHover = window.matchMedia('(hover: hover)').matches
   align-items: center;
   gap: 6px;
 }
-.mod {
-  min-height: 0;
+/* Its controls as the calc's weather and terrain bar's cells (the damage solver's sides too): a 2px ink border on the
+   alternate panel, bold, no shadow; what's on in the selection's color. Always bold, so nothing shifts. Hard shadows
+   are for what changes the page, not the controls in a side's panel. */
+.chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
   gap: 4px;
-  padding: 3px 8px;
+  height: 28px;
+  padding: 0 10px;
+  color: var(--text);
+  font: inherit;
   font-size: 0.875em;
-  line-height: inherit;
+  font-weight: bold;
+  white-space: nowrap;
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
 }
-.mod.on {
+.chip:hover {
+  background: var(--hover);
+}
+.chip.on {
   background: var(--sel);
+}
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* The common builds as the other chips, a border each; their share muted. */
+.share {
+  color: var(--muted);
+}
+.q {
+  margin-right: 3px;
+  font-weight: bold;
+}
+/* A part's heading, known or worked out at its end. */
+.part-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  align-self: stretch;
+}
+/* Read backwards, as tall as its "? Work out" button; else as tall as the other parts' headings. */
+.part-head.working {
+  min-height: 22px;
+}
+/* Known or worked out, a switch at its heading's end: joined cells as the chips, a notch smaller, the one picked in the
+   selection's color, the other plain, its words muted. */
+.know {
+  display: inline-flex;
+  padding-left: 2px;
+}
+.know > button {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  margin-left: -2px;
+  padding: 0 7px;
+  color: var(--muted);
+  font: inherit;
+  /* Its own line, no taller than the room inside its borders, so its words sit in the middle. */
+  line-height: 1;
+  font-size: 0.75em;
+  white-space: nowrap;
+  background: none;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.know > button:hover:not(.on) {
+  color: var(--text);
+  background: var(--hover);
+}
+.know > button.on {
+  color: var(--text);
+  background: var(--sel);
+  cursor: default;
+}
+.know > button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* The nature's choice as the terrain bar: joined cells across the part, a 2px ink border each, its options one width,
+   the picked one in the selection's color, bold; its label said by the part's heading. Worked out, none picked, its
+   cells dashed. */
+.ghost-seg > :deep(span[id]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* As wide as its heading, as the points' bar under it is, so the two line up with "? Work out" at their end. */
+.ghost-seg {
+  align-self: stretch;
+}
+.ghost-seg :deep(.segments) {
+  flex: 1;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  box-shadow: none;
+}
+.ghost-seg.work-on :deep(.segments) {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.ghost-seg.work-on :deep(.segments label + label) {
+  border-left-style: dashed;
+  border-left-color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+.ghost-seg :deep(.segments label) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 12px;
+  font-weight: bold;
+  transition:
+    background-color 0.12s,
+    color 0.12s;
+}
+/* The points' bar the part's main control: as tall as its row, a 2px ink border as the chips', filled in the text's
+   color (its nature's effect still its own), its steps as the chips. */
+.points-row :deep(.invest) {
+  height: 30px;
+  border: 2px solid var(--ink);
+}
+.points-row :deep(.invest:not(.up) .invest-bar) {
+  background: color-mix(in srgb, var(--text) 26%, transparent);
+}
+.points-row :deep(.step) {
+  height: 30px;
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
+}
+.points-row :deep(.step:hover:not(:disabled)) {
+  background: var(--hover);
+}
+/* The stage's stepper first among them, as the chips, a little room after it; not at 0, in the selection's color. */
+.mods :deep(.stepper.stepper) {
+  min-height: 28px;
+  margin-right: 6px;
+  font-weight: bold;
+  font-size: 0.875em;
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
+  box-shadow: none;
+}
+.mods :deep(.stepper.stepper.on) {
+  background: var(--sel);
+}
+/* Each part its label on a row of its own over what it sets: small capitals, set apart from the text under it. Its
+   points' row one height whether set or worked out (the bar's, as tall as fingers need), so nothing shifts. */
+.part-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75em;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.part-body {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.part-body > p {
+  margin: 0;
+}
+.part-body.builds,
+.part-body > .builds {
+  align-self: stretch;
+}
+/* The row itself a part's body: its track as wide as the part, scrolling, rather than as wide as all its chips (a body's
+   children start-aligned would take their own width, spilling out of a narrow panel). */
+.part-body.builds {
+  align-items: stretch;
+}
+.mods.part-body {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+/* The common builds under the bar: their label, then the row. */
+.commons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  align-self: stretch;
+  min-width: 0;
+}
+.commons-label {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.875em;
+}
+.commons > .builds {
+  flex: 1;
+}
+.points-row {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  gap: 8px;
+  align-self: stretch;
+}
+.points-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+/* Its points worked out: a dashed stretch where the bar is, the Speeds it could be at, a tap setting them. */
+.worked-track {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  padding: 0 10px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875em;
+  text-align: left;
+  background: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--tone) 8%, transparent) 0 6px,
+    transparent 6px 12px
+  );
+  border: 1px dashed currentColor;
+  cursor: pointer;
+}
+.worked-track:hover {
+  border-style: solid;
 }
 .mod-item {
   margin-block: -2px;

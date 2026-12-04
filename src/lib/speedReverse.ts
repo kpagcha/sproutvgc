@@ -201,6 +201,9 @@ export function reverse(a: ReverseSide, b: ReverseSide, first: 'a' | 'b', trickR
     chance,
     likelyA,
     likelyB,
+    /** Each side's candidates where some pair fits (or ties), by their places. */
+    fitsA,
+    fitsB,
   }
 }
 

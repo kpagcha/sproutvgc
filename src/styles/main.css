@@ -6,6 +6,8 @@
   --ink: #141414;
   --hard: 3px 3px 0 var(--ink);
   --hard-sm: 2px 2px 0 var(--ink);
+  /* The tactile controls' (retro.css's `.tactile`): a hair of the hard shadow. */
+  --hard-xs: 1px 1px 0 var(--ink);
   --bg: #f2eee4;
   --panel: #fffdf7;
   --panel-alt: #f6f1e4;

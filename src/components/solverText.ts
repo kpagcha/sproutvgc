@@ -1,5 +1,5 @@
 import { natureEffectOn } from '@/data/natures'
-import type { NatureEffect } from '@/lib/stats'
+import { statValue, type NatureEffect } from '@/lib/stats'
 import { STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
 import type { Fighter } from '@/lib/damage'
@@ -17,14 +17,22 @@ export interface SpreadPart {
   n: number
   stat: number
   effect: NatureEffect
+  /** The stat it gives, given the base stats. */
+  total?: number
 }
-/** A spread's parts in the stats given, in their order (HP never marked). */
-export const spreadParts = (nature: string | null, points: readonly number[], stats: readonly number[]): SpreadPart[] =>
-  stats.map((s) => ({
-    n: points[s] ?? 0,
-    stat: s,
-    effect: s && nature ? natureEffectOn(nature, STATS[s]!) : 'neutral',
-  }))
+/** A spread's parts in the stats given, in their order (HP never marked); with the base stats (`base`), the stat each
+ * gives too. */
+export const spreadParts = (
+  nature: string | null,
+  points: readonly number[],
+  stats: readonly number[],
+  base?: readonly number[],
+): SpreadPart[] =>
+  stats.map((s) => {
+    const n = points[s] ?? 0
+    const effect: NatureEffect = s && nature ? natureEffectOn(nature, STATS[s]!) : 'neutral'
+    return { n, stat: s, effect, ...(base && { total: statValue(base[s]!, n, effect, !s) }) }
+  })
 /** Its stat points as the bands show them, the stats with some alone; none, null. */
 export function pointsParts(f: Fighter): SpreadPart[] | null {
   const m = f.member

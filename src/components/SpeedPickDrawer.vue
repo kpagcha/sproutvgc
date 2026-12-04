@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, watch } from 'vue'
 import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
-import { Users, X } from '@lucide/vue'
+import { Trash2, Users, X } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { speciesOf } from '@/data/pokemon'
 import { t } from '@/i18n'
@@ -32,11 +32,14 @@ const props = defineProps<{
   anchor?: HTMLElement | null
   /** The Speed step's heading. */
   speedTitle?: string
+  /** Clear offered over the list, for one picked whose page has no Clear of its own beside it. */
+  clearable?: boolean
 }>()
 const emit = defineEmits<{
   pick: [id: PokemonId]
   /** One of the reader's teams' Pokémon, at its build there. */
   team: [id: PokemonId, build: SpeedBuild]
+  clear: []
 }>()
 const step = defineModel<'pokemon' | 'speed' | null>('step', { required: true })
 const slots = defineSlots<{ speed?: () => unknown }>()
@@ -53,6 +56,10 @@ const isTaken = (id: PokemonId) => takenSpecies.value.has(speciesOf(id))
 
 /** On to the Speed step, where there's one (shown once the page has the Pokémon); else closed. Straight on, never
  * closed in between: a dialog closed fires its close event a moment later, which would close it again. */
+function clear() {
+  step.value = null
+  emit('clear')
+}
 function then() {
   step.value = slots.speed ? 'speed' : null
 }
@@ -106,14 +113,21 @@ const label = computed(() =>
       :member
       :others
       field="pokemon"
+      speed
       :data
       :snapshot
       @pick="pick"
       @close="step = null"
     >
-      <div v-if="savedTeams.length" class="quick">
+      <div v-if="savedTeams.length || (props.clearable && props.id)" class="quick">
         <div class="quick-load">
-          <OptionsMenu :title="t('calc.fromTeams')" :label="t('calc.fromTeams')" :icon="Users" align="left">
+          <OptionsMenu
+            v-if="savedTeams.length"
+            :title="t('calc.fromTeams')"
+            :label="t('calc.fromTeams')"
+            :icon="Users"
+            align="left"
+          >
             <template #default="{ close }">
               <div class="load">
                 <div v-for="tm in savedTeams" :key="tm.id" class="load-team">
@@ -137,6 +151,9 @@ const label = computed(() =>
               </div>
             </template>
           </OptionsMenu>
+          <button v-if="props.clearable && props.id" type="button" class="btn quiet small quick-clear" @click="clear">
+            <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
+          </button>
         </div>
         <p class="or muted">{{ t('calc.orPick') }}</p>
       </div>
@@ -182,6 +199,12 @@ const label = computed(() =>
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+/* Clear at the row's end. */
+.quick-clear {
+  gap: 4px;
+  align-self: center;
+  margin-left: auto;
 }
 .quick-load :deep(.options-menu) {
   position: static;
