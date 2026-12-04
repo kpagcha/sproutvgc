@@ -2,7 +2,7 @@
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useRoute } from 'vue-router'
-import { ChevronsDown, ChevronsUp, Info, Swords, Trophy } from '@lucide/vue'
+import { ChevronsDown, ChevronsUp, Ellipsis, Info, Swords, Trophy } from '@lucide/vue'
 import { ability, available, availableIds, move, pokemon, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
@@ -329,7 +329,7 @@ const metaSpeeds = computed((): SpreadPoint[] => {
 const commonBuild = computed(() => m.value?.speeds && speedBuilds(m.value.speeds)[0])
 const tiersQuery = computed(() => {
   const b = commonBuild.value
-  return { mine: id.value, ...(b && { mynat: b.effect, mypts: String(b.points) }) }
+  return { mine: id.value, mynat: b ? b.effect : 'neutral', mypts: String(b ? b.points : 0) }
 })
 // The bulk and power tiers with it as yours (at its most common build there, as picking it there puts it); power on the
 // side its sets attack on more (the page's default, physical, otherwise).
@@ -692,7 +692,7 @@ const sections = computed(() =>
     <SectionNav v-if="m" :sections="sections" />
     <SectionNav v-else-if="noData" :sections="noDataSections" />
 
-    <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading }">
+    <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading, 'with-menu': noData }">
       <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
       <div class="sprite-col">
         <img
@@ -838,13 +838,23 @@ const sections = computed(() =>
             </tr>
           </tbody>
         </table>
-        <p v-if="noData" class="links stat-links small">
-          <AppLink :to="{ name: 'speedTiers', query: { mine: id } }">{{ t('usageMon.toTiers') }} ›</AppLink>
-          <AppLink :to="{ name: 'speedCompare', query: { a: id } }">{{ t('usageMon.toCompare') }} ›</AppLink>
-          <AppLink :to="{ name: 'bulkTiers', query: { mine: id } }">{{ t('usageMon.toBulk') }} ›</AppLink>
-          <AppLink :to="{ name: 'powerTiers', query: { mine: id } }">{{ t('usageMon.toPower') }} ›</AppLink>
-        </p>
       </div>
+      <!-- With no data, the ways to the speed pages and the bulk and power tiers, a drop-down at its top right (the damage
+           calculator's "…"). -->
+      <OptionsMenu v-if="noData" v-slot="{ close }" class="head-menu" :title="t('usageMon.toolsMenu')" :icon="Ellipsis">
+        <AppLink class="menu-item" :to="{ name: 'speedTiers', query: tiersQuery }" @click="close()">{{
+          t('usageMon.toTiers')
+        }}</AppLink>
+        <AppLink class="menu-item" :to="{ name: 'speedCompare', query: { a: id } }" @click="close()">{{
+          t('usageMon.toCompare')
+        }}</AppLink>
+        <AppLink class="menu-item" :to="{ name: 'bulkTiers', query: { mine: id } }" @click="close()">{{
+          t('usageMon.toBulk')
+        }}</AppLink>
+        <AppLink class="menu-item" :to="{ name: 'powerTiers', query: { mine: id } }" @click="close()">{{
+          t('usageMon.toPower')
+        }}</AppLink>
+      </OptionsMenu>
     </div>
 
     <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
@@ -1312,6 +1322,16 @@ const sections = computed(() =>
   align-items: center;
   gap: 16px;
 }
+/* With no data, its drop-down of the tools in its top right corner, the heading kept clear of it. */
+.head.with-menu {
+  position: relative;
+  padding-right: calc(var(--panel-pad) + 24px);
+}
+.head-menu {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
 .sprite {
   flex: none;
   width: 192px;
@@ -1640,10 +1660,6 @@ const sections = computed(() =>
 }
 h2 {
   margin-top: 0;
-}
-/* Its four benchmarks, each its Speed and how often it moves first against the meta. */
-.stat-links {
-  margin-top: 8px;
 }
 /* A list of shares: what, its bar (out of all of its sets), its number. */
 .bar {
@@ -2125,6 +2141,12 @@ h2 {
   .weight {
     grid-column: 1 / -1;
     order: 1;
+  }
+  .head.with-menu {
+    padding-right: var(--panel-pad);
+  }
+  .head.with-menu .entry-title {
+    padding-right: 24px;
   }
   .head {
     display: grid;

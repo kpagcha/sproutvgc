@@ -18,7 +18,6 @@ defineProps<{ state: { pointed: Pointed | null } }>()
   <div class="tip-body">
     <template v-if="state.pointed && 'bench' in state.pointed">
       <div class="tip-head num">{{ state.pointed.speed }} · {{ t(`stat.bench.${state.pointed.bench}`) }}</div>
-      <div>{{ t(`speed.benchTip.${state.pointed.bench}`) }}</div>
     </template>
     <template v-else-if="state.pointed">
       <div class="tip-head num">{{ state.pointed.speed }} · {{ percent(state.pointed.share) }}</div>

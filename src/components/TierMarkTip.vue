@@ -29,7 +29,6 @@ defineProps<{ state: { pointed: TierPointed | null }; stat: StatId; hp: boolean 
   <div class="tip-body">
     <template v-if="state.pointed && 'bench' in state.pointed">
       <div class="tip-head num">{{ state.pointed.label }} · {{ t(`stat.bench.${state.pointed.bench}`) }}</div>
-      <div>{{ t(`tiers.benchTip.${state.pointed.bench}`, { stat: t(`stat.${stat}`) }) }}</div>
     </template>
     <template v-else-if="state.pointed">
       <div class="tip-head num">{{ state.pointed.label }} · {{ percent(state.pointed.share) }}</div>

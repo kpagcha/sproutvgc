@@ -342,10 +342,15 @@ const mine = computed(() => {
   return typeof id === 'string' && id in POKEMON ? (id as PokemonId) : null
 })
 const isEffect = (e: unknown): e is NatureEffect => (NATURE_EFFECTS as readonly unknown[]).includes(e)
-const myNature = computed<NatureEffect>(() => (isEffect(query.value.mynat) ? query.value.mynat : 'up'))
+// Unsaid in the URL, its build as picking it puts it (`buildOf`): the meta's most common, else neutral and no points.
+const myNature = computed<NatureEffect>(() =>
+  isEffect(query.value.mynat) ? query.value.mynat : mine.value ? buildOf(mine.value).mynat : 'neutral',
+)
 const urlPoints = computed(() => {
-  const n = Number(query.value.mypts)
-  return Number.isInteger(n) && n >= 0 && n <= MAX_POINTS ? n : MAX_POINTS
+  const raw = query.value.mypts
+  const n = typeof raw === 'string' && raw !== '' ? Number(raw) : NaN
+  if (Number.isInteger(n) && n >= 0 && n <= MAX_POINTS) return n
+  return mine.value ? Number(buildOf(mine.value).mypts) : 0
 })
 /** Its points while the slider is dragged: the ladder follows them a frame at a time, and the URL takes them once it's
  * let go (`commitMyPoints`), rather than every Pokémon's chips being worked out again at each step. */
@@ -397,7 +402,7 @@ const mySpeed = computed(() =>
 )
 
 /**
- * Picks your Pokémon, at the meta's most common build of it when there is one, else the fastest. The page stays where
+ * Picks your Pokémon, at the meta's most common build of it when there is one, else neutral with no points. The page stays where
  * it is, so the ladder's opponents band is the first of it you see; the Speed's button shows where it landed.
  */
 function pickMine(id: PokemonId | null) {
@@ -413,10 +418,10 @@ function keptMods() {
 }
 /** A Pokémon's Speed builds in the meta, by nature effect and points (what Speed cares about), the most common first. */
 const buildsOf = (id: PokemonId) => speedBuilds(data.value?.[id]?.speeds ?? [])
-/** Its build as picked: the meta's most common one, else the fastest. */
-function buildOf(id: PokemonId) {
+/** Its build as picked: the meta's most common one, else neutral with no points (nothing known of how it's built). */
+function buildOf(id: PokemonId): { mynat: NatureEffect; mypts: string } {
   const build = buildsOf(id)[0]
-  return { mynat: build ? build.effect : 'up', mypts: String(build ? build.points : MAX_POINTS) }
+  return { mynat: build ? build.effect : 'neutral', mypts: String(build ? build.points : 0) }
 }
 // Its build and modifiers back as when it was picked.
 const myChanged = computed(() => {
