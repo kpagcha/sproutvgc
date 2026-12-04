@@ -1458,6 +1458,8 @@ export const messages = {
   'builder.duplicate': 'Duplicate',
   'builder.delete': 'Delete',
   'builder.deleteConfirm': "Delete {name}? This can't be undone.",
+  'builder.deleteAll': 'Delete all',
+  'builder.deleteAllConfirm': "Delete all {n} saved teams, starred ones too? This can't be undone.",
   'builder.pokemon': 'Pokémon',
   'builder.item': 'Item',
   'builder.ability': 'Ability',

@@ -100,6 +100,11 @@ export function useTeams() {
     state.value.teams = state.value.teams.filter((t) => t.id !== id)
     if (state.value.open === id) state.value.open = null
   }
+  /** Every saved team gone, starred or not; none open. */
+  function removeAll() {
+    state.value.teams = []
+    state.value.open = null
+  }
   function duplicate(id: string, name: string) {
     const t = state.value.teams.find((x) => x.id === id)
     if (!t) return
@@ -112,5 +117,5 @@ export function useTeams() {
     if (t) t.starred = !t.starred
   }
 
-  return { teams, current, open, create, touch, remove, duplicate, star }
+  return { teams, current, open, create, touch, remove, removeAll, duplicate, star }
 }
