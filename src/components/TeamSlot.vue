@@ -1,11 +1,21 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
-import { Calculator, ChartNoAxesColumn, CircleAlert, EllipsisVertical, Pencil, Pin, PinOff, X } from '@lucide/vue'
+import {
+  Calculator,
+  ChartNoAxesColumn,
+  ChevronsDown,
+  ChevronsUp,
+  CircleAlert,
+  EllipsisVertical,
+  Pin,
+  PinOff,
+  X,
+} from '@lucide/vue'
 import { ability, item, move, pokemon, type MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { natureEffectOn, natureName } from '@/data/natures'
-import { statValue } from '@/lib/stats'
+import { MAX_POINTS, statValue } from '@/lib/stats'
 import { POKEMON, spriteUrl, STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -159,7 +169,9 @@ const chipText = computed(() =>
             :class="{ active: active === 'item', placeholder: !member.item, clash: clashes?.item }"
             @click="go('item')"
           >
-            <template v-if="member.item"><ItemIcon :id="member.item" />{{ refName(item(member.item)) }}</template>
+            <template v-if="member.item"
+              ><ItemIcon :id="member.item" /><span class="item-name">{{ refName(item(member.item)) }}</span></template
+            >
             <template v-else>{{ t('builder.item') }}</template>
           </button>
         </span>
@@ -174,6 +186,20 @@ const chipText = computed(() =>
         :icon="EllipsisVertical"
         no-tip
       >
+        <!-- Holding its Mega Stone, whether it's the one that Mega Evolves in the team's insights: a switch, the menu
+             kept open to show it turned. -->
+        <button
+          v-if="mega"
+          type="button"
+          role="switch"
+          class="menu-item mega-item"
+          :class="{ on: evolved }"
+          :aria-checked="!!evolved"
+          @click="emit('mega')"
+        >
+          <span class="track" aria-hidden="true"><span class="knob"></span></span>{{ t('builder.mega') }}
+        </button>
+        <hr v-if="mega" class="menu-divider" />
         <button v-if="pinnable" type="button" class="menu-item" @click="(close(), emit('pin'))">
           <component :is="pinned ? PinOff : Pin" :size="14" aria-hidden="true" />{{
             t(pinned ? 'builder.unpin' : 'builder.pinShort')
@@ -238,7 +264,9 @@ const chipText = computed(() =>
         </button>
       </li>
     </ul>
-    <!-- Its stat points in a compact row, a button opening their step in the picker: each stat's shorthand over the stat it gives (its base, points and nature), all alike;
+    <!-- Its stat points, a button opening their step in the picker: the damage solver's box, compact (two groups of
+         three rows, each stat's name, a thin bar of its points, its points and the stat they give, the nature's chevron
+         by it);
          while any are left to spend (or over), an alert's icon and how many; and holding its Mega Stone, whether it Mega
          Evolves, a switch at the row's end. -->
     <div v-if="shown" class="stats-box">
@@ -250,41 +278,48 @@ const chipText = computed(() =>
           :aria-label="`${t('builder.editPoints')}: ${chipText}`"
           @click="go('points')"
         >
-          <span class="cells">
-            <span v-for="c in cells" :key="c.stat" class="cell" aria-hidden="true">
-              <span class="cell-label">{{ t(`stat.${c.stat}`) }}</span>
-              <span class="cell-num">{{ c.value }}</span>
+          <span class="prows" aria-hidden="true">
+            <span
+              v-for="(c, i) in cells"
+              :key="c.stat"
+              class="prow"
+              :style="{ '--r': (i % 3) + 1, '--c': i < 3 ? 0 : 4 }"
+            >
+              <span class="plabel">{{ t(`stat.${c.stat}`) }}</span>
+              <span class="pbar"><span class="pfill" :style="{ width: `${(c.points / MAX_POINTS) * 100}%` }" /></span>
+              <span class="ppts" :class="{ none: !c.points }">{{ c.points }}</span>
+              <span class="ptotal"
+                ><component
+                  :is="c.effect === 'up' ? ChevronsUp : ChevronsDown"
+                  v-if="c.effect !== 'neutral'"
+                  :size="11"
+                  :stroke-width="2.5"
+                />{{ c.value }}</span
+              >
             </span>
           </span>
           <span v-if="leftText" v-tip="leftText" class="chip-left" :class="{ over: left < 0 }" aria-hidden="true"
             ><CircleAlert :size="14" />{{ Math.abs(left) }}</span
           >
-          <Pencil :size="14" class="chip-edit" aria-hidden="true" />
-        </button>
-        <button
-          v-if="mega"
-          type="button"
-          role="switch"
-          class="mega-switch"
-          :class="{ on: evolved }"
-          :aria-checked="!!evolved"
-          @click="emit('mega')"
-        >
-          <span class="switch-label">{{ t('builder.mega') }}</span>
-          <span class="track" aria-hidden="true"><span class="knob"></span></span>
         </button>
       </div>
     </div>
     <div v-else-if="!shown" class="stats-box stats-blank" aria-hidden="true">
       <div class="stats-line">
         <span class="stats-chip">
-          <span class="cells">
-            <span v-for="stat in STATS" :key="stat" class="cell">
-              <span class="cell-label">{{ t(`stat.${stat}`) }}</span>
-              <span class="cell-num">–</span>
+          <span class="prows">
+            <span
+              v-for="(stat, i) in STATS"
+              :key="stat"
+              class="prow"
+              :style="{ '--r': (i % 3) + 1, '--c': i < 3 ? 0 : 4 }"
+            >
+              <span class="plabel">{{ t(`stat.${stat}`) }}</span>
+              <span class="pbar"></span>
+              <span class="ppts none">–</span>
+              <span class="ptotal">–</span>
             </span>
           </span>
-          <Pencil :size="14" class="chip-edit" />
         </span>
       </div>
     </div>
@@ -292,14 +327,20 @@ const chipText = computed(() =>
 </template>
 
 <style scoped>
-/* As a tournament team's set (`TeamSets`), every part a button. */
+/* As a tournament team's set (`TeamSets`), every part a button: a 2px ink border rather than a hard shadow, as the
+   damage calculator's and the speed pages' controls are. */
 .set {
   display: flex;
   flex-direction: column;
   min-width: 0;
   background: var(--panel);
-  border: 1px solid var(--ink);
-  box-shadow: var(--hard-sm);
+  border: 2px solid var(--ink);
+}
+/* Its type badges flat, no shadow, not lifting as what they're in is hovered. */
+:root:root .set :deep(:is(.type-badge, .category-badge)),
+:root:root .set :deep(:is(a, button):hover :is(.type-badge, .category-badge)) {
+  box-shadow: none;
+  transform: none;
 }
 .set.empty {
   border-style: dashed;
@@ -422,10 +463,20 @@ const chipText = computed(() =>
   gap: 4px;
   min-width: 0;
 }
+/* Its item, its name cut short with "…" where the row is narrow. */
 .set-item {
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: 6px;
   font-size: 0.92em;
   white-space: nowrap;
+}
+.set-item > :deep(*) {
+  flex: none;
+}
+.set-item > .item-name {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -445,27 +496,8 @@ const chipText = computed(() =>
 .nature {
   color: var(--muted);
 }
-/* Holding its Mega Stone: whether it's the one that Mega Evolves, a switch (a track and its knob, the knob right and
-   the track filled when on), quiet until it is. */
-.mega-switch {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 5px;
-  padding: 0 8px;
-  font: inherit;
-  font-size: 0.78em;
-  font-weight: bold;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-left: 1px solid var(--border);
-  cursor: pointer;
-}
-.mega-switch:hover,
-.mega-switch.on {
-  color: var(--text);
-}
+/* Holding its Mega Stone, whether it's the one that Mega Evolves: a switch in its menu (a track and its knob, the knob
+   right and the track filled when on). */
 /* The knob laid out in the track (flex, centered), 2px clear of its border all round, on even sizes: a 1px gap drew
    lopsided wherever the track landed on half a pixel. */
 .track {
@@ -486,11 +518,11 @@ const chipText = computed(() =>
   background: var(--muted);
   transition: transform 0.15s ease;
 }
-.mega-switch.on .track {
+.mega-item.on .track {
   background: var(--accent);
   border-color: var(--ink);
 }
-.mega-switch.on .knob {
+.mega-item.on .knob {
   background: var(--accent-text);
   transform: translateX(14px);
 }
@@ -557,7 +589,8 @@ const chipText = computed(() =>
    each stat's shorthand, faint, over its stat; what's left to spend after them, the pencil at its end. */
 .stats-chip {
   display: inline-flex;
-  flex: none;
+  flex: 1;
+  min-width: 0;
   align-items: center;
   gap: 5px;
   padding: 3px 5px;
@@ -576,27 +609,65 @@ button.stats-chip:hover {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
 }
-/* The stats three figures wide, a gap between them so they never run together. */
-.cells {
-  display: inline-flex;
-  gap: 5px;
-}
-.cell {
-  display: inline-flex;
-  flex-direction: column;
+/* Its stats as the damage solver's box, compact: two groups of three rows side by side, a stat's name, a thin bar of
+   its points (none to all, the text's color softened), its points and the stat they give, lined up down the rows. */
+.prows {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(2, auto minmax(0, 1fr) 2ch auto);
   align-items: center;
-  line-height: 1.15;
+  gap: 1px 6px;
+  min-width: 0;
+  font-size: 0.78em;
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
-.cell-label {
-  font-size: 0.62em;
-  letter-spacing: 0.02em;
-  color: var(--muted);
-  opacity: 0.7;
+.prow {
+  display: contents;
 }
-.cell-num {
-  font-size: 0.85em;
-  color: color-mix(in srgb, var(--text) 75%, var(--muted));
+.prow > * {
+  grid-row: var(--r);
+}
+.plabel {
+  grid-column: calc(var(--c) + 1);
+  color: var(--muted);
+}
+.prow > .pbar {
+  grid-column: calc(var(--c) + 2);
+}
+.prow > .ppts {
+  grid-column: calc(var(--c) + 3);
+}
+.prow > .ptotal {
+  grid-column: calc(var(--c) + 4);
+}
+/* The second group set apart from the first. */
+.prow:nth-child(n + 4) > .plabel {
+  margin-left: 10px;
+}
+.pbar {
+  position: relative;
+  height: 4px;
+  background: color-mix(in srgb, var(--border) 40%, transparent);
+}
+.pfill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--text) 55%, transparent);
+}
+.ppts {
+  text-align: right;
+}
+.ppts.none {
+  color: var(--muted);
+}
+.ptotal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1px;
+  min-width: 3.2em;
+  font-weight: bold;
 }
 /* Points left to spend, or over: an alert's icon and how many, in the warm warning (red, over). */
 .chip-left {
@@ -610,19 +681,6 @@ button.stats-chip:hover {
 }
 .chip-left.over {
   color: var(--bad);
-}
-.chip-edit {
-  flex: none;
-  color: var(--muted);
-}
-button.stats-chip:hover .chip-edit {
-  color: var(--text);
-}
-.stats-line .mega-switch {
-  align-self: center;
-  margin-left: auto;
-  padding-right: 0;
-  border-left: 0;
 }
 .editor {
   padding: 0 8px 8px;
