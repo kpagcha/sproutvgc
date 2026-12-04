@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, shallowRef, useTemplateRef, watch, type Directive } from 'vue'
+import { computed, onUnmounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { watchDebounced } from '@vueuse/core'
 import { Eraser, Info } from '@lucide/vue'
 import { item, pokemon, type ItemId } from '@/data/dex'
@@ -16,6 +16,7 @@ import {
   type OpponentUnknowns,
   type Partner,
   type ReverseResult,
+  type TheirBuild,
   type ReverseRow,
   type StatRange,
 } from '@/lib/damageReverse'
@@ -27,6 +28,7 @@ import SpreadText from '@/components/SpreadText.vue'
 import { spreadParts } from '@/components/solverText'
 import PokemonIcon from '@/components/PokemonIcon'
 import FitTiles from '@/components/FitTiles.vue'
+import PointStrip from '@/components/PointStrip.vue'
 import { battleChanges } from '@/components/battleChanges'
 import ResultBar from '@/components/ResultBar.vue'
 
@@ -210,8 +212,6 @@ function goalsOn(r: GoalRow, k: number): { p: number; name: string }[] {
   if (top < 1 - 1e-9 && top > 0) out.push({ p: first(top), name: t('calc.goal.tag.best', { pct: percent(top) }) })
   return out
 }
-/** Whether a strip's cell (its `k`th stat in play's) is one of its goals'. */
-const marked = (r: GoalRow, k: number, p: number) => goalsOn(r, k).some((g) => g.p === p)
 /**
  * A strip's goals as tags over their cells ("50%", "90%", "Always", "Best"), those at one number of points as one
  * ("50% · 90%"). How they're stacked so none overlap is `vStackTicks`', measured as drawn.
@@ -225,40 +225,6 @@ function marksOf(r: GoalRow, k: number) {
     else byP.set(p, { p, names: [name] })
   }
   return [...byP.values()].sort((x, y) => x.p - y.p).map((m) => ({ ...m, label: m.names.join(' · ') }))
-}
-/**
- * The goals' tags stacked as drawn: each on the lowest level where it clears, by a few pixels, those already there,
- * left to right; their widths (a "Best, 98.4%" far wider than a "50%") and how far each is shifted back by its own
- * width being what a count of cells can't tell. Again as the tags change and as the strip is resized.
- */
-const TICK_GAP = 6
-function stackTicks(el: HTMLElement) {
-  const tags = [...el.children] as HTMLElement[]
-  for (const tag of tags) tag.style.setProperty('--lv', '0')
-  const spans = tags
-    .map((tag) => ({ tag, rect: tag.getBoundingClientRect() }))
-    .sort((a, b) => a.rect.left - b.rect.left)
-  const rights: number[] = []
-  for (const { tag, rect } of spans) {
-    let lv = rights.findIndex((right) => rect.left >= right + TICK_GAP)
-    if (lv < 0) lv = rights.length
-    rights[lv] = rect.right
-    tag.style.setProperty('--lv', String(lv))
-  }
-  el.style.setProperty('--levels', String(Math.max(1, rights.length)))
-}
-const tickObservers = new WeakMap<HTMLElement, ResizeObserver>()
-const vStackTicks: Directive<HTMLElement> = {
-  mounted(el) {
-    stackTicks(el)
-    const ro = new ResizeObserver(() => stackTicks(el))
-    ro.observe(el)
-    tickObservers.set(el, ro)
-  },
-  updated: stackTicks,
-  unmounted(el) {
-    tickObservers.get(el)?.disconnect()
-  },
 }
 /** Only your item worked out, its points and nature as set: each item's row how often it gives what was entered, the
  * likeliest first, rather than the points it needs. */
@@ -424,40 +390,6 @@ const headline = computed(() => {
   return { best, flat }
 })
 const headlineBest = computed(() => tSplit('calc.goal.headline.best', 'build'))
-const isPicked = (ri: number, k: number, p: number) =>
-  pickedBar.value?.ri === ri && pickedBar.value.k === k && pickedBar.value.p === p
-function pickBar(ri: number, k: number, p: number) {
-  // A drag along the strip just ended on it: picked already, not unpicked by the click that follows.
-  if (dragged) return void (dragged = false)
-  pickedBar.value = isPicked(ri, k, p) ? null : { ri, k, p }
-}
-/** Dragged along the strip (a finger can't land on a cell a few px wide), the bar under it picked as it goes. It takes
- * over once it's moved sideways a few px; a tap alone is the cell's click, a vertical move the page's scroll
- * (`touch-action: pan-y`). */
-let drag: { ri: number; k: number; x: number; id: number; on: boolean } | null = null
-let dragged = false
-function stripDown(ri: number, k: number, e: PointerEvent) {
-  if (e.button !== 0) return
-  dragged = false
-  drag = { ri, k, x: e.clientX, id: e.pointerId, on: false }
-}
-function stripMove(e: PointerEvent) {
-  if (!drag || e.pointerId !== drag.id) return
-  const strip = e.currentTarget as HTMLElement
-  if (!drag.on) {
-    if (Math.abs(e.clientX - drag.x) < 4) return
-    drag.on = dragged = true
-    strip.setPointerCapture(e.pointerId)
-  }
-  const r = strip.getBoundingClientRect()
-  const p = Math.max(0, Math.min(MAX_POINTS, Math.floor(((e.clientX - r.left) / r.width) * (MAX_POINTS + 1))))
-  if (!isPicked(drag.ri, drag.k, p)) pickedBar.value = { ri: drag.ri, k: drag.k, p }
-}
-function stripUp() {
-  // Its click lands on the strip, not a cell, once captured: nothing to swallow then.
-  if (drag?.on) setTimeout(() => (dragged = false))
-  drag = null
-}
 const pickedText = computed(() => tSplit('calc.goal.picked', 'build'))
 /** An item's row's tooltip: those alike merged into it, and its share of your sets. */
 const itemTip = (r: GoalRow) =>
@@ -467,6 +399,37 @@ const itemTip = (r: GoalRow) =>
   ]
     .filter(Boolean)
     .join(' · ') || undefined
+/** The opponent's strips (its points worked out, your Pokémon known): a row per item, alike ones merged. */
+const theirRows = computed(() => result.value?.curves ?? [])
+/** A bar of the opponent's picked, its row, strip and points; gone with a new answer. */
+const theirPicked = shallowRef<{ ri: number; k: number; p: number } | null>(null)
+watch(result, () => (theirPicked.value = null))
+const theirPickedAt = (ri: number) => {
+  const pb = theirPicked.value
+  return pb?.ri === ri ? (theirRows.value[ri]?.curves[pb.k]?.[pb.p] ?? null) : null
+}
+const theirPickedText = computed(() => tSplit('calc.reverse.picked', 'build'))
+/**
+ * An opponent's strip's tags: where it starts fitting and stops (but at the strip's ends, said by the strip itself),
+ * and where it fits every time, from its first such bar; those at one number of points as one ("Fits from · 100%").
+ */
+function theirMarks(curve: readonly (TheirBuild | null)[]) {
+  const fits = curve.map((b) => b?.fit ?? 0)
+  const from = fits.findIndex((f) => f > 0)
+  if (from < 0) return []
+  const to = MAX_POINTS - [...fits].reverse().findIndex((f) => f > 0)
+  const always = fits.findIndex((f) => f >= 1 - 1e-9)
+  const named: { p: number; name: string }[] = []
+  if (from > 0) named.push({ p: from, name: t('calc.reverse.tag.from') })
+  if (always >= 0) named.push({ p: always, name: t('calc.reverse.tag.always') })
+  if (to < MAX_POINTS) named.push({ p: to, name: t('calc.reverse.tag.to') })
+  const byP = new Map<number, string[]>()
+  for (const { p, name } of named) byP.set(p, [...(byP.get(p) ?? []), name])
+  return [...byP.entries()].sort((x, y) => x[0] - y[0]).map(([p, names]) => ({ p, label: names.join(' · ') }))
+}
+/** An opponent's build from its strips used: its item said only where it's worked out. */
+const useTheirs = (b: TheirBuild) =>
+  emit('use', { nature: b.nature, points: b.points, ...(result.value?.itemsVary && { item: b.item }) })
 const useYours = (b: GoalBuild) => emit('useYours', { nature: b.nature, points: b.points, item: b.item })
 const itemName = (id: ItemId | null) => (id ? refName(item(id)) : t('builder.noItem'))
 const fitTip = (f: number) => t('calc.reverse.fitTip', { pct: percent(f) })
@@ -652,43 +615,16 @@ function use(r: ReverseRow) {
                    all, filled to the best chance there (the other stat at its best for it); tapped or slid to, that
                    build said under it with its Use; the goals' outlined. -->
                 <template v-for="(curve, k) in curvesOf(r) ?? []" :key="k">
-                  <span v-if="stripStats.includes(k)" class="strip-wrap">
-                    <!-- Its goals as tags over the first of its bars reaching each. -->
-                    <span v-stack-ticks class="ticks" aria-hidden="true">
-                      <span
-                        v-for="m in marksOf(r, k)"
-                        :key="m.p"
-                        class="tick"
-                        :style="{ '--at': (m.p + 0.5) / (MAX_POINTS + 1) }"
-                        >{{ m.label }}</span
-                      >
-                    </span>
-                    <span
-                      class="strip"
-                      role="group"
-                      :aria-label="t('calc.goal.stripLabel', { stat: statName(goal.ours[k]!) })"
-                      @pointerdown="stripDown(ri, k, $event)"
-                      @pointermove="stripMove"
-                      @pointerup="stripUp"
-                      @pointercancel="stripUp"
-                    >
-                      <button
-                        v-for="(c, p) in curve"
-                        :key="p"
-                        type="button"
-                        class="strip-cell"
-                        :class="{ mark: marked(r, k, p), picked: isPicked(ri, k, p) }"
-                        :style="{ '--cov': `${Math.round(c.coverage * 100)}%` }"
-                        :aria-label="t('calc.goal.stripTip', { n: p, pct: percent(c.coverage) })"
-                        :aria-pressed="isPicked(ri, k, p)"
-                        @click="pickBar(ri, k, p)"
-                      ></button>
-                    </span>
-                    <span class="strip-ends muted"
-                      ><span>0</span><span>{{ statName(goal.ours[k]!) }}</span
-                      ><span>{{ MAX_POINTS }}</span></span
-                    >
-                  </span>
+                  <PointStrip
+                    v-if="stripStats.includes(k)"
+                    :cells="curve.map((c) => c.coverage)"
+                    :marks="marksOf(r, k)"
+                    :picked="pickedBar?.ri === ri && pickedBar.k === k ? pickedBar.p : null"
+                    :label="t('calc.goal.stripLabel', { stat: statName(goal.ours[k]!) })"
+                    :stat="statName(goal.ours[k]!)"
+                    :cell-label="(p: number, c: number) => t('calc.goal.stripTip', { n: p, pct: percent(c) })"
+                    @pick="(p: number | null) => (pickedBar = p === null ? null : { ri, k, p })"
+                  />
                 </template>
                 <!-- Speed in play: not a strip but a line, what the best chance needs of it, if anything. -->
                 <template v-if="speedLine(r)">
@@ -788,6 +724,63 @@ function use(r: ReverseRow) {
               </span>
             </p>
             <p v-if="result.chance !== null" class="muted small">{{ chanceLine(result) }}</p>
+            <!-- Its points worked out (your Pokémon known): a strip per stat in play, a bar per number of its points,
+                 filled to how often what you entered happens there, the rest at their best; tapped, that build. -->
+            <template v-if="!goal && theirRows.length">
+              <p class="muted small">{{ t('calc.reverse.stripNote') }}</p>
+              <ul class="goal-list">
+                <li v-for="(r, ri) in theirRows" :key="ri" class="goal-row curved">
+                  <span v-if="theirRows.length > 1" class="goal-item">
+                    <ItemIcon v-if="r.items[0]" :id="r.items[0]" />
+                    <span v-else class="no-icon" aria-hidden="true"></span>
+                    <span class="goal-item-name"
+                      >{{ itemName(r.items[0] ?? null)
+                      }}<template v-if="r.items.length > 1"> +{{ r.items.length - 1 }}</template></span
+                    >
+                  </span>
+                  <span class="goal-main" :class="{ whole: theirRows.length === 1 }">
+                    <PointStrip
+                      v-for="(curve, k) in r.curves"
+                      :key="k"
+                      :cells="curve.map((b) => b?.fit ?? 0)"
+                      :marks="theirMarks(curve)"
+                      :picked="theirPicked?.ri === ri && theirPicked.k === k ? theirPicked.p : null"
+                      :label="t('calc.reverse.stripLabel', { stat: statName(result.stats[k]!) })"
+                      :stat="statName(result.stats[k]!)"
+                      :cell-label="(p: number, c: number) => t('calc.reverse.stripTip', { n: p, pct: percent(c) })"
+                      @pick="(p: number | null) => (theirPicked = p === null ? null : { ri, k, p })"
+                    />
+                    <span class="pick-slot">
+                      <span
+                        class="picked-line"
+                        :class="{ unseen: !theirPickedAt(ri) }"
+                        role="status"
+                        :aria-hidden="!theirPickedAt(ri)"
+                      >
+                        <template v-if="theirPickedAt(ri)"
+                          >{{ theirPickedText[0]
+                          }}<SpreadText
+                            :mods="theirMods"
+                            :parts="spreadTheirs(theirPickedAt(ri)!, [result.stats[theirPicked!.k]!])"
+                          />{{ theirPickedText[1].replace('{pct}', percent(theirPickedAt(ri)!.fit)) }}
+                          <button
+                            v-tip="t('calc.reverse.useBuildTip')"
+                            type="button"
+                            class="btn small pick"
+                            @click="useTheirs(theirPickedAt(ri)!)"
+                          >
+                            {{ t('calc.reverse.use') }}
+                          </button></template
+                        >
+                      </span>
+                      <span class="muted small" :class="{ unseen: !!theirPickedAt(ri) }">{{
+                        t('calc.reverse.stripHint')
+                      }}</span>
+                    </span>
+                  </span>
+                </li>
+              </ul>
+            </template>
           </template>
 
           <!-- No spreads of it in the meta: what it's worked out against instead, said once over the table. -->
@@ -1036,58 +1029,13 @@ function use(r: ReverseRow) {
   gap: 6px;
   min-width: 0;
 }
-/* The strip: a cell per point, none to all, filled with the fits' green as far as it gets the opponent. */
-.strip-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-/* A second strip (two of your stats in play) set apart from the first's line under it. */
-.strip-wrap + .strip-wrap {
-  margin-top: 10px;
+/* One row alone, no item named: the strips across the whole row. */
+.goal-main.whole {
+  grid-column: 1 / -1;
 }
 /* What Speed takes, a line under the strips. */
 .speed-line {
   font-size: 0.875em;
-}
-.strip {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(33, minmax(0, 1fr));
-  height: 40px;
-  border: 1px solid var(--border);
-  /* Dragged sideways, the bars picked in turn; vertically, the page scrolls. */
-  touch-action: pan-y;
-  user-select: none;
-}
-/* Each cell a bar filled up to its chance, so the chance is seen rising with the points. */
-.strip-cell {
-  min-width: 0;
-  padding: 0;
-  background: linear-gradient(to top, var(--m2-bg) var(--cov), var(--panel-alt) var(--cov));
-  border: 0;
-  cursor: pointer;
-}
-.strip-cell + .strip-cell {
-  border-left: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
-}
-/* Faint lines across at 50% and 90%, so a tag's bar is seen as the first to cross its line. */
-.strip::after {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  content: '';
-  background:
-    linear-gradient(to top, transparent calc(50% - 1px), var(--guide) calc(50% - 1px) 50%, transparent 50%),
-    linear-gradient(to top, transparent calc(90% - 1px), var(--guide) calc(90% - 1px) 90%, transparent 90%);
-  --guide: color-mix(in srgb, var(--text) 35%, transparent);
-}
-/* Picked, hovered or focused: an outline around the cell, over its neighbours, so a goal's mark inside it stays whole,
-   the two nested rather than drawn over each other. */
-.strip-cell.picked {
-  position: relative;
-  z-index: 1;
-  outline: 2px solid var(--ink);
 }
 .picked-line {
   display: block;
@@ -1095,46 +1043,6 @@ function use(r: ReverseRow) {
 }
 .picked-line .pick {
   margin-left: 8px;
-}
-/* Hover only where there's a pointer that hovers: a tap's would stay on the cell once it's unpicked. */
-@media (hover: hover) {
-  .strip-cell:hover {
-    position: relative;
-    z-index: 1;
-    outline: 2px solid var(--ink);
-  }
-}
-.strip-cell:focus-visible {
-  position: relative;
-  z-index: 1;
-  outline: 2px solid var(--ink);
-}
-.strip-cell.mark {
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
-.strip-ends {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75em;
-}
-/* Its goals' tags over the strip, each over its cell: its place along the strip both where it's anchored and how far
-   it's shifted back by its own width, so the first is flush left, the last flush right, and none past the edges; a tag
-   that would overlap one a level up (`vStackTicks`). A tick under each down to its cell. */
-.ticks {
-  position: relative;
-  height: calc(var(--levels, 1) * 1.5em);
-  font-size: 0.75em;
-}
-.tick {
-  position: absolute;
-  bottom: calc(var(--lv, 0) * 1.5em);
-  left: calc(var(--at) * 100%);
-  padding-bottom: 4px;
-  line-height: 1.2;
-  font-weight: bold;
-  white-space: nowrap;
-  color: var(--accent);
-  transform: translateX(calc(var(--at) * -100%));
 }
 /* The picks and a bar picked, one slot under the chart: one shown over the other, the slot as tall as the taller. */
 .pick-slot {

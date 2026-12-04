@@ -634,6 +634,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         columns,
         itemsVary: !theirFixed,
         source: theirSource,
+        curves: null,
       }
     }
     return {

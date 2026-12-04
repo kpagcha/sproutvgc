@@ -323,6 +323,19 @@ export interface ReverseRow {
   /** It's here as the build nearest the most common that fits, none of the common ones doing. */
   nearest?: boolean
 }
+/** A bar of the opponent's strips: the share of the hits' rolls that fit at its points (`fit`, the rest averaged), and
+ * its likeliest build there. */
+export interface TheirBuild {
+  nature: string | null
+  points: Points
+  item: ItemId | null
+  fit: number
+}
+/** An item's strips (or those alike for every hit), a strip per stat in play. */
+export interface TheirCurveRow {
+  items: (ItemId | null)[]
+  curves: (TheirBuild | null)[][]
+}
 /** A column of the table: the items alike in every row's fit, merged, with their share of the sets. */
 export interface ReverseColumn {
   items: (ItemId | null)[]
@@ -342,6 +355,10 @@ export interface ReverseResult {
   columns: ReverseColumn[]
   /** Whether its items vary (worked out, and not one it can't be without): the table's columns are items. */
   itemsVary: boolean
+  /** Its points worked out, a row per item (those alike for every hit as one; one where its item isn't worked out): a
+   * strip per stat in play (in `stats` order), at each of its points the most of the hits' rolls that fit (the other
+   * stats, and its nature, at their best for it, within the points a set has) and that build; null where none does. */
+  curves: TheirCurveRow[] | null
   /** Where the spreads it's worked out against came from (`opponentSpreads`): with its extremes, the rows have no
    * share. */
   source: SpreadSource
@@ -536,7 +553,8 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
     for (const pts of assignments(calc.map(pointsOf)))
       toHit.add(`${pi}|${ii}|${calc.map((s, k) => valueOf(s, pts[k]!, effectOf(rep, s))).join()}`)
   }
-  total = toHit.size + groupList.length * itemList.length
+  // Then each nature group and item: what fits, and the strips' averages.
+  total = toHit.size + 2 * groupList.length * itemList.length
 
   const otherSpeed = new Map<Partner | 'a', number | null>()
   /** The Speed of the one an order was seen against, as the calc has it. */
@@ -709,20 +727,22 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
         for (const hp of hasHp ? POINT_VALUES : [0]) {
           const points = [...m.points]
           if (hasHp) points[0] = hp
-          // Each group's fitting points, with their cost and distance from the most common build.
-          if (hpPlans.length && !fitAt(gi, ii, points, hpPlans)) continue
+          // Each group's fitting points, with their cost, distance from the most common build and share of the rolls.
+          const hpFit = hpPlans.length ? fitAt(gi, ii, points, hpPlans) : 1
+          if (!hpFit) continue
           const options = comps.map((stats, ci) => {
-            const list: { pts: number[]; cost: number; d: number }[] = []
+            const list: { pts: number[]; cost: number; d: number; fit: number }[] = []
             for (const pts of assignments(stats.map(() => POINT_VALUES))) {
               for (let k = 0; k < stats.length; k++) points[stats[k]!] = pts[k]!
-              if (!fitAt(gi, ii, points, compPlans[ci])) continue
+              const fit = fitAt(gi, ii, points, compPlans[ci])
+              if (!fit) continue
               let cost = 0
               let d = 0
               for (let k = 0; k < stats.length; k++) {
                 cost += pts[k]!
                 d += Math.abs(pts[k]! - top.points[stats[k]!]!)
               }
-              list.push({ pts: [...pts], cost, d })
+              list.push({ pts: [...pts], cost, d, fit })
             }
             return list
           })
@@ -772,6 +792,157 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
           }
         }
       }
+    /**
+     * The strips: per item group and stat in play, at each of its points the share of the hits' rolls that fit,
+     * averaged over what isn't known of it, its other stats' points and its nature, each weighted by how the meta runs
+     * it (its spreads' share of each, taken apart), or alike with none to go by (every number of points, every nature);
+     * builds past the points a set has left out. The rolls fitting are the product of each group of stats' (`comps`)
+     * and HP's, so each group's options are summed by cost and put together within the points left. Each bar also
+     * keeps its likeliest build (its weight times its fit), for its Use.
+     */
+    function* averagedCurves(): Generator<unknown, TheirCurveRow[]> {
+      const R = MAX_POINTS + 1
+      const uniform = source === 'extremes' || !merged.size
+      const groupW = groupList.map((g) => (uniform ? g.natures.length : 0))
+      const ptsW = new Map(S.map((s) => [s, Array<number>(R).fill(uniform ? 1 : 0)]))
+      if (!uniform)
+        for (const sp of merged.values()) {
+          groupW[groupOf(sp.nature)]! += sp.w
+          for (const s of S) ptsW.get(s)![sp.points[s]!]! += sp.w
+        }
+      const placeOf = new Map(S.map((s, i) => [s, i]))
+      // An option of a group: its points, cost, fit, its weight and, for its own stats' strips, its weight but theirs.
+      type Opt = { pts: number[]; cost: number; fit: number; w: number; but: number[] }
+      const out: TheirCurveRow[] = []
+      for (let ii = 0; ii < itemList.length; ii++) {
+        const num = S.map(() => new Float64Array(R))
+        const den = S.map(() => new Float64Array(R))
+        const like = S.map(() => Array<{ score: number; build: Build } | null>(R).fill(null))
+        for (let gi = 0; gi < groupList.length; gi++) {
+          const wg = groupW[gi]!
+          if (!wg) continue
+          yield
+          const g = groupList[gi]!
+          const nature = m.nature && g.natures.includes(m.nature) ? m.nature : g.rep
+          for (const hp of hasHp ? POINT_VALUES : [0]) {
+            const wh = hasHp ? ptsW.get(0)![hp]! : 1
+            const points = [...m.points]
+            if (hasHp) points[0] = hp
+            const hpFit = hpPlans.length ? fitAt(gi, ii, points, hpPlans) : 1
+            const budget = TOTAL_POINTS - hp
+            const opts: Opt[][] = comps.map((stats, ci) => {
+              const list: Opt[] = []
+              for (const pts of assignments(stats.map(() => POINT_VALUES))) {
+                let cost = 0
+                for (let k = 0; k < stats.length; k++) {
+                  points[stats[k]!] = pts[k]!
+                  cost += pts[k]!
+                }
+                if (cost > budget) continue
+                const ws = stats.map((st, k) => ptsW.get(st)![pts[k]!]!)
+                const w = ws.reduce((a, b) => a * b, 1)
+                const but = ws.map((_, k) => ws.reduce((a, b, j) => (j === k ? a : a * b), 1))
+                list.push({ pts: [...pts], cost, fit: fitAt(gi, ii, points, compPlans[ci]), w, but })
+              }
+              return list
+            })
+            // Every group but `skip` put together: its weight times its fit (`A`) and its weight (`B`), by cost, each
+            // summed up to that cost.
+            const conv = (skip: number) => {
+              let A = new Float64Array(budget + 1)
+              let B = new Float64Array(budget + 1)
+              A[0] = 1
+              B[0] = 1
+              opts.forEach((list, ci) => {
+                if (ci === skip) return
+                const nA = new Float64Array(budget + 1)
+                const nB = new Float64Array(budget + 1)
+                for (let c = 0; c <= budget; c++) {
+                  if (!B[c]) continue
+                  for (const x of list) {
+                    const nc = c + x.cost
+                    if (nc > budget) continue
+                    nA[nc] = nA[nc]! + A[c]! * x.w * x.fit
+                    nB[nc] = nB[nc]! + B[c]! * x.w
+                  }
+                }
+                A = nA
+                B = nB
+              })
+              for (let c = 1; c <= budget; c++) {
+                A[c] = A[c]! + A[c - 1]!
+                B[c] = B[c]! + B[c - 1]!
+              }
+              return { A, B }
+            }
+            // The likeliest of every group but `skip` within `room` points, one group after another.
+            const likeliest = (skip: number, room: number) => {
+              const picks: (number[] | null)[] = comps.map(() => null)
+              let score = 1
+              for (let ci = 0; ci < comps.length; ci++) {
+                if (ci === skip) continue
+                let best: Opt | null = null
+                for (const x of opts[ci]!) if (x.cost <= room && (!best || x.w * x.fit > best.w * best.fit)) best = x
+                if (!best) return null
+                picks[ci] = best.pts
+                room -= best.cost
+                score *= best.w * best.fit
+              }
+              return { picks, score }
+            }
+            const offer = (si: number, p: number, score: number, picks: (number[] | null)[]) => {
+              if (!score) return
+              const was = like[si]![p]
+              if (was && was.score >= score) return
+              const pts = [...m.points] as Points
+              if (hasHp) pts[0] = hp
+              comps.forEach((stats, ci) => stats.forEach((st, k) => (pts[st] = picks[ci]![k]!)))
+              like[si]![p] = { score, build: { nature, points: pts, item: itemList[ii]!.rep } }
+            }
+            // HP's own strip: at this HP, the rest averaged.
+            if (hasHp) {
+              const { A, B } = conv(-1)
+              const si = placeOf.get(0)!
+              num[si]![hp] = num[si]![hp]! + wg * hpFit * A[budget]!
+              den[si]![hp] = den[si]![hp]! + wg * B[budget]!
+              const l = likeliest(-1, budget)
+              if (l) offer(si, hp, wg * wh * hpFit * l.score, l.picks)
+            }
+            // Each group's stats' strips: at each of its options, the other groups averaged within the points left.
+            comps.forEach((stats, ci) => {
+              const { A, B } = conv(ci)
+              for (const x of opts[ci]!) {
+                const room = budget - x.cost
+                const l = likeliest(ci, room)
+                stats.forEach((st, k) => {
+                  const si = placeOf.get(st)!
+                  const p = x.pts[k]!
+                  num[si]![p] = num[si]![p]! + wg * wh * hpFit * x.but[k]! * x.fit * A[room]!
+                  den[si]![p] = den[si]![p]! + wg * wh * x.but[k]! * B[room]!
+                  if (l) {
+                    const picks = [...l.picks]
+                    picks[ci] = x.pts
+                    offer(si, p, wg * wh * hpFit * x.w * x.fit * l.score, picks)
+                  }
+                })
+              }
+            })
+          }
+        }
+        out.push({
+          items: itemList[ii]!.items.map((x) => x.value),
+          curves: S.map((_, si) =>
+            Array.from({ length: R }, (_, p) => {
+              const d = den[si]![p]!
+              const l = like[si]![p]
+              return d && l ? { ...l.build, points: l.build.points as Points, fit: num[si]![p]! / d } : null
+            }),
+          ),
+        })
+      }
+      return out
+    }
+
     const ranges: StatRange[] = S.filter((s) => lo.has(s)).map((s) => ({
       stat: s,
       from: lo.get(s)!,
@@ -784,21 +955,22 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
       const b = nearest.build
       rows.push({ nature: b.nature, points: [...b.points] as Points, share: null, fits: rowFits(b), nearest: true })
     }
-    return table(rows, columnsOf, { ranges, chance, possible: ranges.length > 0 })
+    const curveRows = yield* averagedCurves()
+    return table(rows, columnsOf, { ranges, chance, possible: ranges.length > 0, curves: curveRows })
   }
 
   /** The table's columns, the items, those alike in every row merged, the most run first; and the result. */
   function table(
     rows: ReverseRow[],
     columnsOf: { ii: number; it: Weighted<ItemId | null>[number] }[],
-    rest: Pick<ReverseResult, 'ranges' | 'chance' | 'possible'>,
+    rest: Pick<ReverseResult, 'ranges' | 'chance' | 'possible'> & { curves?: TheirCurveRow[] },
   ): ReverseResult {
     const columns = mergeColumns(
       rows,
       columnsOf.map((c) => ({ items: [c.it.value], share: c.it.w })),
     )
     if (fixedItem) columns.forEach((c) => (c.share = null))
-    return { stats: S, ...rest, rows, columns, itemsVary: !fixedItem, source }
+    return { stats: S, curves: null, ...rest, rows, columns, itemsVary: !fixedItem, source }
   }
 
   /** Its points given: a row per nature group at them, by the share of its spreads at each (none, as many as there
