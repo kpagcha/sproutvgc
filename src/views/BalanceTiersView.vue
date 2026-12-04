@@ -1026,7 +1026,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
           </div>
           <template v-if="mine">
             <section v-if="myCommon.length" class="yours-section">
-              <span class="muted small">{{ t('compare.common') }}</span>
+              <span class="part-label">{{ t('compare.common') }}</span>
               <ScrollRow :key="mine" wrap-on-phones class="builds">
                 <button
                   v-for="b in myCommon"
@@ -1066,7 +1066,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
             </section>
             <section class="yours-section">
               <div v-if="isBulk" class="yours-field">
-                <span class="muted small">{{ t('tiers.hpLabel') }}</span>
+                <span class="part-label">{{ t('tiers.hpLabel') }}</span>
                 <PointsBar
                   :model-value="myHp"
                   :base="POKEMON[mine].stats[0]!"
@@ -1079,7 +1079,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
                 />
               </div>
               <div class="yours-field">
-                <span class="muted small">{{ t('tiers.pointsLabel', { stat: t(`stat.${stat}`) }) }}</span>
+                <span class="part-label">{{ t('tiers.pointsLabel', { stat: t(`stat.${stat}`) }) }}</span>
                 <PointsBar
                   :model-value="myPoints"
                   :base="POKEMON[mine].stats[statIndex(measure, side)]!"
@@ -1092,7 +1092,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               </div>
             </section>
             <section v-if="myBoosts.length" class="yours-section">
-              <span class="muted small">{{
+              <span class="part-label">{{
                 t(myBoosts.some((b) => b.kind === 'item') ? 'tiers.myBoosts' : 'tiers.myAbility')
               }}</span>
               <div class="mods">
@@ -1129,7 +1129,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               </p>
             </section>
             <section v-if="versus.length" class="yours-section">
-              <span class="muted small">{{ t('tiers.against') }}</span>
+              <span class="part-label">{{ t('tiers.against') }}</span>
               <ul class="versus-list">
                 <li v-for="v in versus" :key="v.id">
                   <PokemonIcon :id="v.id" />
@@ -2242,6 +2242,49 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 /* Its modifiers tighter than the ones for everyone, as the panel is narrow (the tray already makes them smaller). */
 .yours .mod {
   padding: 3px 8px;
+}
+/* Its controls as the speed tiers' yours card's (the weather and terrain bar's cells): a 2px ink border on the
+   alternate panel, bold, no hard shadow, what's on in the selection's color; its parts headed in small capitals. Hard
+   shadows stay for what changes the page: Reset build, its value's way to the ladder. */
+.yours .part-label,
+.yours .stacked > :deep(span[id]) {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75em;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+:root:root .yours :is(.builds, .mods) .mod {
+  font-weight: bold;
+  background: var(--panel-alt);
+  box-shadow: none;
+}
+:root:root .yours :is(.builds, .mods) .mod:is(:hover, :active):not(:disabled) {
+  background: var(--hover);
+  box-shadow: none;
+  transform: none;
+}
+:root:root .yours :is(.builds, .mods) .mod.on {
+  background: var(--sel);
+}
+/* The nature's joined cells, bold, no shadow. */
+.yours .stacked :deep(.segments) {
+  box-shadow: none;
+}
+.yours .stacked :deep(.segments label) {
+  font-weight: bold;
+}
+/* The points' bars and their steps, still bordered in 2px of ink, without their shadows (the nature's edge kept). */
+.yours-field :deep(.raised .invest),
+.yours-field :deep(.raised .step) {
+  box-shadow: none;
+}
+.yours-field :deep(.raised .invest.up) {
+  box-shadow: inset 0 0 0 1px var(--good);
+}
+.yours-field :deep(.raised .invest.down) {
+  box-shadow: inset 0 0 0 1px var(--bad);
 }
 .link-button {
   padding: 0;

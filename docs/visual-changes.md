@@ -39,9 +39,8 @@ Where things stand, and how to take them on to the other pages.
 3. ~~**The damage calculator's sides**~~: done. The readouts on the bands (#1, #2) on every tab, wide screens; the
    set as the solver's (`SolverSet` on every tab, its Pokémon a field of its own where no readout shows it) and In
    battle in the terrain bar's look (#8).
-4. **The speed tiers' and the bulk and power tiers' yours card**: the speed tiers' in the terrain bar's look (#8) done,
-   its actions (Reset build, its Speed's way to the ladder, Compare) keeping their shadows. Next: the bulk and power
-   tiers', then #1.
+4. **The speed tiers' and the bulk and power tiers' yours card**: both in the terrain bar's look (#8) done, their
+   actions (Reset build, the way to the ladder, Compare) keeping their shadows. Next: #1.
 5. **The team builder's slots**: #8.
 
 ### How to work it (what we learned)
