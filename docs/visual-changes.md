@@ -233,7 +233,7 @@ variant (`.tactile`: a thin ink outline on `--hard-xs`) for small page-level con
   isn't a choice among options but a value to change, and as a ghost it read as a label, easy to miss. It's drawn as the
   calc's weather and terrain bar's cells are (`CalcConditions`' `.choice`): a 2px ink border on `--panel-alt`, `--hover`
   on hover, its value bold; item, ability and nature with a drop-down's chevron at their end. One control language for
-  the page. Done on the damage solver's sides (`SolverSet`). Tried and dropped: the tactile hard shadow on every field
+  the page. Done on the damage solver's sides (`SolverSet`) and In battle (`CalcBattle`: status, stages, chips and counters, on in `--sel`). Tried and dropped: the tactile hard shadow on every field
   (eight raised boxes on a panel, too loud); a quiet 1px outline with no fill (calm, but still easy to miss).
 
 ## 9. "? Work out" in a part's heading

@@ -217,8 +217,9 @@ function setHpPoints(e: Event) {
 </template>
 
 <style scoped>
-/* As the speed solver's panel: no rules between its parts, room instead, each headed in small capitals; what's picked
-   filled, the rest ghosts, no hard shadows. */
+/* As the solver's set (`SolverSet`): no rules between its parts, room instead, each headed in small capitals; its
+   controls drawn as the calc's weather and terrain bar's cells (a 2px ink border on the alternate panel, bold, no
+   shadow), what's on in the selection's color. */
 .battle-body {
   display: flex;
   flex-direction: column;
@@ -237,26 +238,27 @@ function setHpPoints(e: Event) {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-/* The status's drop-down: soft, no shadow, as wide as its longest. */
+/* The status's drop-down, as wide as its longest. */
 :root:root .status {
   align-self: flex-start;
-  min-height: 28px;
+  min-height: 30px;
   padding: 0 8px;
   font: inherit;
   font-size: 0.875em;
+  font-weight: bold;
   color: var(--text);
   background: var(--panel-alt);
-  border: 1px solid transparent;
+  border: 2px solid var(--ink);
   box-shadow: none;
   cursor: pointer;
 }
 :root:root .status:hover {
-  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+  background: var(--hover);
 }
-/* A ghost: plain on a soft background, outlined on hover; on, filled in the text's color. Never bold, so nothing
-   shifts. */
+/* A chip: a cell of the terrain bar's, apart; on, in the selection's color. Always bold, so turning it on moves
+   nothing. */
 .gchip,
-.battle-body :deep(.counter),
+:root:root .battle-body :deep(.counter),
 .side-box :deep(.chip) {
   display: inline-flex;
   align-items: center;
@@ -265,24 +267,24 @@ function setHpPoints(e: Event) {
   padding: 0 10px;
   font: inherit;
   font-size: 0.875em;
-  font-weight: normal;
+  font-weight: bold;
   color: var(--text);
   white-space: nowrap;
   background: var(--panel-alt);
-  border: 1px solid transparent;
+  border: 2px solid var(--ink);
   box-shadow: none;
   cursor: pointer;
 }
 .gchip:hover,
 .side-box :deep(.chip:hover) {
-  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+  background: var(--hover);
 }
 .gchip.on,
-.battle-body :deep(.counter.on),
+:root:root .battle-body :deep(.counter.on),
 .side-box :deep(.chip.on) {
-  color: var(--panel);
-  background: var(--text);
-  border-color: var(--text);
+  color: var(--text);
+  background: var(--sel);
+  border-color: var(--ink);
 }
 .gchip:focus-visible,
 .side-box :deep(.chip:focus-visible) {
@@ -293,7 +295,7 @@ function setHpPoints(e: Event) {
 .side-box :deep(.chip .mark) {
   display: none;
 }
-.battle-body :deep(.counter) {
+:root:root .battle-body :deep(.counter) {
   cursor: default;
 }
 /* Its HP: what it is on a line, the bar under it across the side, so there's room to drag it. */
@@ -324,7 +326,10 @@ function setHpPoints(e: Event) {
   width: 3.6em;
   padding: 2px 6px;
   font: inherit;
+  font-weight: bold;
   text-align: right;
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
   appearance: textfield;
   -moz-appearance: textfield;
 }
@@ -339,26 +344,19 @@ function setHpPoints(e: Event) {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
-/* Its stages as the speed solver's stage: outlined thin, no shadow, no fill until it's not 0. */
+/* Its stages as the chips: a 2px ink border on the alternate panel, bold, no shadow; not at 0, in the selection's
+   color. */
 .stages :deep(.stepper.stepper),
 .side-box :deep(.stepper.stepper) {
   font-size: 0.875em;
-  font-weight: normal;
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+  font-weight: bold;
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
   box-shadow: none;
 }
 .stages :deep(.stepper.stepper.on),
 .side-box :deep(.stepper.stepper.on) {
-  color: var(--panel);
-  background: var(--text);
-  border-color: var(--text);
-}
-.stages :deep(.stepper.on .step),
-.stages :deep(.stepper.on .label),
-.side-box :deep(.stepper.on .step),
-.side-box :deep(.stepper.on .label) {
-  color: var(--panel);
+  background: var(--sel);
 }
 .mods {
   display: flex;
