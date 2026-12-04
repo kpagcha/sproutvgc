@@ -36,8 +36,8 @@ Where things stand, and how to take them on to the other pages.
    the goals as the speed solver's joined bar under a heading (#6). Next: the readout and the whole Pokémon panel.
    Tried and taken back: In battle folded by default, the steps folding their parts away, which moved first as big
    buttons (#4).
-3. **The damage calculator's sides** (`TeamSlot`, `CalcBattle`): picked filled, the rest ghosts (#8); the readouts on
-   the bands (#1, #2).
+3. **The damage calculator's sides** (`TeamSlot`, `CalcBattle`): the readouts on the bands (#1, #2) done, on every
+   tab, wide screens. Next: picked filled, the rest ghosts (#8).
 4. **The speed tiers' and the bulk and power tiers' yours card**: #8, then #1.
 5. **The team builder's slots**: #8.
 
@@ -89,11 +89,14 @@ right, large (a range, "105–137", while something of it is worked out).
 - **Done:** speed solver, wide screens (`StatPlate`); the speed comparison's pair, wide screens (at its sets, the
   range of its sets' Speeds; a fold arrow at the band's end, `.plate-fold`).
 - **Rules:** the outline follows the cut (the ink a layer under the panel, both clipped alike). The two gauges share one
-  scale, so they read against each other. The gauge is solid to the lowest value and striped on to the highest when it's
-  a range. Labels in the box, muted; no tooltip.
+  scale, the larger of the two's highest value, so they read against each other. Each gauge is only as long as its
+  highest value and filled to its end, no empty track past it: the smaller one reads as shorter, not as something
+  missing (an empty track read as HP lost). Solid to the lowest value and striped on to the highest when it's a range.
+  Labels in the box, muted; no tooltip.
 - **Done too:** the damage solver, wide screens (`StatPlate` with `stat`, of HP: a range while its points are worked
-  out), through `CalcSide`'s `title` slot.
-- **Could go:** the damage calculator's sides (an HP gauge); the speed tiers' yours card; the bulk and power tiers'
+  out), through `CalcSide`'s `title` slot; the damage calculator's Damage and Meta tabs the same (its HP as it battles,
+  no range), the card under it without its sprite, name and types (`TeamSlot`'s `noMon`).
+- **Could go:** the speed tiers' yours card; the bulk and power tiers'
   yours (bulk or power gauge). Phones, in place of the chip bands, is still open.
 
 ## 2. The band is the way to pick

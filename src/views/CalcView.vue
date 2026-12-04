@@ -371,18 +371,22 @@ const query = computed(() => ({
   firstd: (partners.value.d && firsts.value.d) || undefined,
 }))
 /** The URL's query with the setup in it, the rest of it kept. */
+const SETUP_KEYS = ['a', 'b', 'f', 'sheet', 'work', 'awork', 'h', 'first', 'c', 'd', 'firstc', 'firstd'] as const
 function urlOf(q: typeof query.value) {
   const next = { ...route.query, ...q }
-  for (const k of ['a', 'b', 'f', 'sheet', 'work', 'awork', 'h', 'first', 'c', 'd', 'firstc', 'firstd'] as const)
-    if (!q[k]) delete next[k]
+  for (const k of SETUP_KEYS) if (!q[k]) delete next[k]
   return next
 }
+/** A query's setup in one string, to tell another setup from the one the page wrote (`written`). */
+const setupOf = (q: Record<string, unknown>) => SETUP_KEYS.map((k) => (typeof q[k] === 'string' ? q[k] : '')).join('|')
+let written = setupOf(urlOf(query.value))
 watchDebounced(
   query,
   (q) => {
     // The tour's example is the tour's, not the reader's.
     if (inExample.value) return
     saveLast(q)
+    written = setupOf(urlOf(q))
     void router.replace({ query: urlOf(q) })
   },
   { debounce: 250, immediate: true },
@@ -459,9 +463,9 @@ const fought = computed(() => ({
   a: atSets(yoursWorked.value ? { ...sides.value.a, sets: false } : sides.value.a, data.value),
   b: atSets(sides.value.b, data.value),
 }))
-/** The solver's readout of each side, on its panel's band (`StatPlate`, wide screens): its HP as it battles (at its sets
- * pooled, at every set), or the range it could be at while its stat points are worked out; the two on one scale, the
- * most either could have. */
+/** Each side's readout, on its panel's band (`StatPlate`, wide screens), on every tab: its HP as it battles (at its sets
+ * pooled, at every set), or, on the solver, the range it could be at while its stat points are worked out; the two on
+ * one scale (`plateScale`). */
 const hpTop = (id: PokemonId) => statValue(POKEMON[id].stats[0]!, MAX_POINTS, 'neutral', true)
 const plates = computed(
   () =>
@@ -471,7 +475,7 @@ const plates = computed(
         const id = battlerOf(f)
         if (!id) return [k, null]
         const base = POKEMON[id].stats[0]!
-        const worked = (k === 'a' ? workYours.value : work.value).points
+        const worked = props.inverse && (k === 'a' ? workYours.value : work.value).points
         return [
           k,
           {
@@ -483,9 +487,13 @@ const plates = computed(
       }),
     ) as Record<SideKey, { id: PokemonId; hp: number; range: readonly [number, number] | null } | null>,
 )
+// The larger of the two as they are, or the top of its range while worked out: the larger's gauge whole, the other's
+// just shorter (`StatPlate`).
 const plateScale = computed(() => {
-  const tops = (['a', 'b'] as const).flatMap((k) => (plates.value[k] ? [hpTop(plates.value[k]!.id)] : []))
-  // The larger's most exactly, so its gauge fills to the end (rounded up, it'd stop a few points short).
+  const tops = (['a', 'b'] as const).flatMap((k) => {
+    const p = plates.value[k]
+    return p ? [p.range ? p.range[1] : p.hp] : []
+  })
   return Math.max(1, ...tops)
 })
 /** The partners as they battle: under their side's screens and Tailwind (what's on the whole side, yours' for yours',
@@ -971,6 +979,34 @@ async function tidyGoal() {
   } else goal.value = goalOf(goalWork())
 }
 /** The hits said: on to what to work out, brought into view and lit a moment. */
+// Another setup arriving in the URL while the page is up (a starred one picked from the favorites, which keeps the
+// page as it is): read in as on opening it, as the tour's example puts the reader's back. What the page wrote itself
+// (`written`) isn't another.
+watch(
+  () => setupOf(route.query),
+  async (now) => {
+    if (now === written || inExample.value || !(route.query.a || route.query.b || route.query.f)) return
+    written = now
+    const q = route.query
+    sheet.value = q.sheet === '1'
+    sides.value = { a: decodeFighter(q.a) ?? emptyFighter(), b: decodeFighter(q.b) ?? emptyFighter() }
+    field.value = decodeField(q.f)
+    partners.value = Object.fromEntries(
+      PARTNERS.flatMap((k) => {
+        const f = decodeFighter(q[k])
+        return f && battlerOf(f) ? [[k, f]] : []
+      }),
+    )
+    work.value = readWork(q.work)
+    workYours.value = typeof q.awork === 'string' ? readWork(q.awork) : NOTHING
+    goal.value = goalOf(goalWork())
+    // Other Pokémon clear what was seen of the two before (its watch, before the next render): the setup's after.
+    await nextTick()
+    hits.value = decodeHits(q.h).map((h) => ('n' in h.saw && h.saw.bound ? { ...h, bound: true } : h))
+    first.value = firstOf(q.first)
+    firsts.value = { c: firstOf(q.firstc), d: firstOf(q.firstd) }
+  },
+)
 const goalLit = shallowRef(false)
 let goalTimer: ReturnType<typeof setTimeout> | undefined
 async function toGoal() {
@@ -1815,7 +1851,7 @@ function face(f: Fighter) {
             :moves-folded="movesFolded[k].value"
             :battle-folded="battleFolded[k].value"
             :inverse
-            :plated="inverse && wide && !!plates[k]"
+            :plated="wide && !!plates[k]"
             :alone="against"
             :hide="hidden[k]"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
@@ -1825,8 +1861,8 @@ function face(f: Fighter) {
             @work="(w: OpponentUnknowns) => (k === 'a' ? (workYours = w) : (work = w))"
             @moves-folded="movesFolded[k].value = $event"
           >
-            <!-- The solver's: its readout in place of whose it is, a tap opening its Pokémon's picker. -->
-            <template v-if="inverse && wide && plates[k]" #title>
+            <!-- Its readout in place of whose it is, a tap opening its Pokémon's picker. -->
+            <template v-if="wide && plates[k]" #title>
               <button
                 type="button"
                 class="plate-open"
@@ -2947,7 +2983,7 @@ word, as the common set's offer has. */
     transition: none;
   }
 }
-/* The solver's readout on a side's band (`StatPlate`), a button the whole of it, opening its Pokémon's picker: tinted a
+/* A side's readout on its band (`StatPlate`), a button the whole of it, opening its Pokémon's picker: tinted a
    little on hover. */
 .plate-open {
   display: flex;

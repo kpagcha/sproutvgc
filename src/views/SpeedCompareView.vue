@@ -221,14 +221,13 @@ function plateCommon(s: Side) {
   const top = commonBuilds(x.id)[0]
   return top ? buildSpeed(x.id, { ...x.build, effect: top.effect, points: top.points }) : null
 }
-/** The bands' Speed gauges' one scale: the fastest either could be at its modifiers, rounded up to ten. */
-const plateScale = computed(() => {
-  const tops = SIDES.flatMap((s) => {
-    const id = idOf(s)
-    return id ? [buildSpeed(id, { ...slotBuild(s), effect: 'up', points: MAX_POINTS })] : []
-  })
-  return Math.ceil(Math.max(1, ...tops) / 10) * 10
-})
+/** A side's readout's range: read backwards, what it could be at while worked out; else at its sets, theirs. */
+const plateRange = (side: (typeof sides.value)[number]) => (mode.value === 'reverse' ? spanOf(side.s) : side.range)
+/** The bands' Speed gauges' one scale: the faster of the two (the top of its range), whose gauge is then whole, the
+ * other's just shorter (`StatPlate`). */
+const plateScale = computed(() =>
+  Math.max(1, ...sides.value.flatMap((x) => (x.id ? [plateRange(x)?.[1] ?? x.speed!] : []))),
+)
 const workQuery = (s: Side, w: Unknowns) => {
   const d = defaultWork(s)
   return {
@@ -1062,7 +1061,7 @@ function resetAll() {
               :id="side.id"
               :build="side.build"
               :speed="side.speed!"
-              :range="spanOf(side.s)"
+              :range="plateRange(side)"
               :work="workOf(side.s)"
               compact
               class="band-chips"
@@ -1119,7 +1118,7 @@ function resetAll() {
               :tone="side.s === 'a' ? 'yours' : 'opponent'"
               :taken="takenFor(side.s)"
               :at-sets="reverse ? undefined : side.sets"
-              :range="side.range"
+              :range="plateRange(side)"
               :work="reverse ? workOf(side.s) : undefined"
               confirmable
               @sets="(on: boolean) => setSets(side.s, on)"

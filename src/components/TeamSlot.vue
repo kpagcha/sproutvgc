@@ -722,6 +722,15 @@ button.stats-chip:hover .chip-edit {
     margin: 0;
     padding: 0;
   }
+  /* No sprite to sit under (shown on the band's readout): after the stat points, at the line's end. */
+  .set.flat.no-mon .stats-line {
+    display: flex;
+  }
+  .set.flat.no-mon .mega-switch {
+    grid-row: auto;
+    justify-self: auto;
+    margin-left: auto;
+  }
 }
 .set.flat .set-sprite {
   width: 64px;

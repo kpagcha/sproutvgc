@@ -40,6 +40,8 @@ const statKey = computed(() => STATS[props.stat ?? 5]!)
 const lo = computed(() => (props.range ? props.range[0] : props.speed))
 const hi = computed(() => (props.range ? props.range[1] : props.speed))
 const pct = (n: number) => `${Math.min(100, (n / props.scale) * 100)}%`
+/** A value's place within the gauge itself, which ends at its highest. */
+const inGauge = (n: number) => `${hi.value > 0 ? (n / hi.value) * 100 : 100}%`
 const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.value}–${hi.value}`))
 </script>
 
@@ -67,17 +69,22 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
       </span>
       <span class="gauge-row">
         <span class="tag">{{ t(`stat.${statKey}`) }}</span>
-        <span
-          class="gauge"
-          role="meter"
-          :aria-label="t(`stat.${statKey}`)"
-          :aria-valuemin="0"
-          :aria-valuemax="scale"
-          :aria-valuenow="lo"
-          :aria-valuetext="value"
-        >
-          <span class="fill" :style="{ width: pct(lo) }" />
-          <span v-if="hi > lo" class="maybe" :style="{ left: pct(lo), width: `calc(${pct(hi)} - ${pct(lo)})` }" />
+        <!-- As long as its highest value on the scale and filled to the end, no empty track past it: a Pokémon whose
+             value is less than the other's has a shorter gauge, not a part of it missing. -->
+        <span class="lane">
+          <span
+            class="gauge"
+            :style="{ width: pct(hi) }"
+            role="meter"
+            :aria-label="t(`stat.${statKey}`)"
+            :aria-valuemin="0"
+            :aria-valuemax="scale"
+            :aria-valuenow="lo"
+            :aria-valuetext="value"
+          >
+            <span class="fill" :style="{ width: inGauge(lo) }" />
+            <span v-if="hi > lo" class="maybe" :style="{ left: inGauge(lo), right: 0 }" />
+          </span>
         </span>
       </span>
       <span class="bottom">
@@ -208,14 +215,23 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
   text-transform: uppercase;
   background: var(--text);
 }
+/* Fitted: only as long as its value, of the room after its tag (its border inside that length). */
+/* The room after its tag, the gauge within it only as long as its value (its border inside that length). */
+.lane {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
 .gauge {
   position: relative;
   display: block;
-  flex: 1;
+  flex: none;
+  box-sizing: border-box;
   height: 10px;
   overflow: hidden;
   background: color-mix(in srgb, var(--ink) 18%, var(--panel));
   border: 2px solid var(--ink);
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .fill,
 .maybe {
@@ -235,6 +251,7 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
     width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
+  .gauge,
   .fill,
   .maybe {
     transition: none;
