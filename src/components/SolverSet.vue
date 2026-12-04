@@ -28,6 +28,8 @@ const props = defineProps<{
   battler: PokemonId
   /** The solver's: what of it is worked out, each switched from its part's heading. Unsaid, nothing, and no switches. */
   work?: OpponentUnknowns
+  /** Its item as set, never worked out: no usage data to guess it from. */
+  itemKnown?: boolean
   /** Its Pokémon a field of its own, first: where no readout over it shows it. */
   mon?: boolean
   /** The part being picked, outlined. */
@@ -102,7 +104,7 @@ const cells = computed(() =>
     <div class="part item-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.item') }}</span>
-        <span v-if="work && !itemFixed" class="know" role="group" :aria-label="t('builder.item')">
+        <span v-if="work && !itemFixed && !itemKnown" class="know" role="group" :aria-label="t('builder.item')">
           <button type="button" :class="{ on: !w.item }" :aria-pressed="!w.item" @click="setWork('item', false)">
             {{ t('calc.set.known') }}
           </button>

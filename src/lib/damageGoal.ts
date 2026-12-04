@@ -624,6 +624,8 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         curvesAgainst: (r, c) => shown.map((x) => curvesFor(x.mi!, inTile(r, c))),
       }
       theirsResult = {
+        // Both sides worked out: the opponent's answer is its table alone.
+        grids: null,
         stats: statsTheirs,
         ranges: [],
         possible: chance > 0,
