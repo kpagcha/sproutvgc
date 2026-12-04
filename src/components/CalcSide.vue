@@ -20,17 +20,15 @@ import {
   usesAttacked,
   usesFainted,
 } from '@/lib/damage'
-import { stoneMega, type Field } from '@/lib/team'
+import type { Field } from '@/lib/team'
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
 import CalcConditions from '@/components/CalcConditions.vue'
 import CalcBattle from '@/components/CalcBattle.vue'
 import CalcCounter from '@/components/CalcCounter.vue'
 import DamageRow from '@/components/DamageRow.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import WorkOutToggles from '@/components/WorkOutToggles.vue'
 import SolverSet from '@/components/SolverSet.vue'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
-import { itemBound } from '@/data/pokemon'
 
 // One side of the damage calculator (with no Pokémon yet, one button picking it), a panel in five parts, each on a row the other side's shares on wide screens (so
 // both sides' parts line up whatever each holds): its heading (whose it is, by its color, opening its Pokémon's picker;
@@ -60,10 +58,7 @@ const props = defineProps<{
   inverse?: boolean
   /** The Meta tab's: yours alone, no other side to pick, so no hint to pick it. */
   alone?: boolean
-  /** What of its set its card leaves out: on the inverse calc, what's worked out of it. */
-  hide?: readonly ('points' | 'nature' | 'item')[]
-  /** The inverse calc's: what of its set is worked out, a row of chips under its card (`WorkOutToggles`), each opening
-   * its picker step. */
+  /** The inverse calc's: what of its set is worked out, each switched from its part's heading (`SolverSet`). */
   work?: OpponentUnknowns
   /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
   plated?: boolean
@@ -82,26 +77,6 @@ const emit = defineEmits<{
 }>()
 // `title`: in place of whose it is on the band (the solver's readout, `StatPlate`), the band then taller round it.
 const slots = defineSlots<{ actions(): unknown; title?(): unknown }>()
-
-/** The inverse calc's opponent's Work out toggles: its nature, item and stat points; its item not, one it can't be
- * without (a Mega's stone, Ogerpon's mask). */
-const workOptions = computed(() => {
-  const w = props.work
-  if (!w) return []
-  const m = props.fighter.member
-  const fixed = !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
-  return [
-    { key: 'nature' as const, label: t('builder.nature'), on: w.nature },
-    {
-      key: 'item' as const,
-      label: t('builder.item'),
-      on: w.item && !fixed,
-      disabled: fixed,
-      tip: fixed ? t('calc.reverse.itemFixed') : undefined,
-    },
-    { key: 'points' as const, label: t('builder.points'), on: w.points },
-  ]
-})
 
 const [DefineFainted, ReuseFainted] = createReusableTemplate()
 const [DefineAttacked, ReuseAttacked] = createReusableTemplate()
@@ -222,15 +197,6 @@ const onSide = computed(() => [
       >
         <Plus :size="18" aria-hidden="true" />{{ t(theirs ? 'compare.pickOpponent' : 'compare.pickYours') }}
       </button>
-      <!-- The inverse calc's: what of its set is worked out. -->
-      <WorkOutToggles
-        v-if="work && fighter.member.pokemon && !shown"
-        class="work"
-        :options="workOptions"
-        :example="t(theirs ? 'calc.reverse.workExample' : 'calc.reverse.workExampleYours')"
-        chips
-        @open="(k: keyof OpponentUnknowns) => emit('field', k)"
-      />
     </div>
 
     <!-- Its moves against the other side. -->
@@ -334,12 +300,6 @@ const onSide = computed(() => [
 </template>
 
 <style scoped>
-/* The inverse calc's Work out, under its card, at the foot of its set's row: level with the other side's, the two
-   sharing their rows. */
-.work {
-  margin-top: auto;
-  padding-top: 10px;
-}
 .side {
   --side: var(--accent);
   --side-gap: 28px;

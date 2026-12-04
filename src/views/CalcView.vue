@@ -309,16 +309,6 @@ const workYours = shallowRef<OpponentUnknowns>(typeof start.awork === 'string' ?
 const yoursWorked = computed(
   () => props.inverse && (workYours.value.nature || workYours.value.item || workYours.value.points),
 )
-/** What of a side's set its card leaves out on the inverse tab: what's worked out (its item not, one it can't be
- * without). */
-const hiddenOf = (k: SideKey) => {
-  if (!props.inverse) return []
-  const m = sides.value[k].member
-  const w = k === 'a' ? workYours.value : work.value
-  const fixed = !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
-  return (['points', 'nature', 'item'] as const).filter((p) => w[p] && !(p === 'item' && fixed))
-}
-const hidden = computed(() => ({ a: hiddenOf('a'), b: hiddenOf('b') }))
 // On phones, the two one under the other, each a band of its side's color with its panel under it, opened or folded
 // apart, so both can be open at once: yours open at first.
 const open = shallowRef<Record<SideKey, boolean>>({ a: true, b: false })
@@ -1853,7 +1843,6 @@ function face(f: Fighter) {
             :inverse
             :plated="wide && !!plates[k]"
             :alone="against"
-            :hide="hidden[k]"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
             @battle-folded="battleFolded[k].value = $event"
             @side-open="sideOpen = $event"

@@ -33,11 +33,8 @@ import { natureTip } from '@/components/natureTip'
 // marked, its tooltip saying why. The first step (`hint`: the team has no Pokémon yet), its Pokémon's placeholders
 // glowing in the accent and back, in a loop, until its picker opens. A menu at its top right
 // (`OptionsMenu`) opens it in the damage calculator or the speed tiers, or clears it; in the team builder (`pinnable`)
-// it also pins it beside the team's insights (`pinned`, `pin`), to edit it there as they follow. In the damage
-// calculator its moves are left out (`noMoves`): its rows of damage are its moves, each picked from there; and it's
-// flat (`flat`): no card of its own, the side's panel being its box, and no menu, the side's own doing that; at
-// every set (`atSets`), its compact row showing its sets' pooled points (`pooled`), dimmed, and its nature crossed out,
-// as it isn't what it battles with.
+// it also pins it beside the team's insights (`pinned`, `pin`), to edit it there as they follow. The team builder's
+// alone: the damage calculator's sides have a set of their own (`SolverSet`).
 const props = defineProps<{
   member: Member
   active: Field | null
@@ -50,20 +47,6 @@ const props = defineProps<{
   pinnable?: boolean
   /** It's pinned beside the team's insights (`pin` toggling it). */
   pinned?: boolean
-  /** Its moves left out, shown where they're used instead (the damage calculator's rows of damage). */
-  noMoves?: boolean
-  /** No card of its own nor clearing: the top of a panel that's its box (the damage calculator's side). */
-  flat?: boolean
-  /** At every set, its sets pooled (the damage calculator's). */
-  atSets?: boolean
-  /** At every set, its points and stats pooled, which its editor shows locked. */
-  pooled?: { points: readonly number[]; stats: readonly number[] }
-  /** Parts left out, being what's worked out (the inverse damage calc's opponent): its stat points, item, nature. */
-  hide?: readonly ('points' | 'item' | 'nature')[]
-  /** What its item's placeholder says, when not "Item" (the inverse damage calc's opponent: unknown until set). */
-  itemPlaceholder?: string
-  /** Its sprite, name and types left out, shown over it (the damage solver's side's readout, `StatPlate`). */
-  noMon?: boolean
 }>()
 const emit = defineEmits<{
   field: [field: Field]
@@ -111,21 +94,19 @@ const tiersLink = computed(() => ({
   },
 }))
 
-/** Each stat's points as the compact row shows them: at every set, the pooled ones, rounded. */
+/** Each stat's points as the compact row shows them, and the stat they give. */
 const cells = computed(() =>
   STATS.map((stat, i) => {
-    const effect = props.member.nature && !props.atSets ? natureEffectOn(props.member.nature, stat) : 'neutral'
-    const pooled = props.atSets ? props.pooled : undefined
-    const points = pooled ? Math.round(pooled.points[i]!) : props.member.points[i]!
+    const effect = props.member.nature ? natureEffectOn(props.member.nature, stat) : 'neutral'
+    const points = props.member.points[i]!
     const base = shown.value ? POKEMON[shown.value]!.stats[i]! : 0
-    const value = pooled ? pooled.stats[i]! : statValue(base, points, effect, i === 0)
-    return { stat, effect, points, value }
+    return { stat, effect, points, value: statValue(base, points, effect, i === 0) }
   }),
 )
-/** How many points are left to spend, or over, said in full; none when all are spent or at every set. */
+/** How many points are left to spend, or over, said in full; none when all are spent. */
 const leftText = computed(() => {
   const n = left.value
-  if (!n || props.atSets) return ''
+  if (!n) return ''
   if (n > 0) return n === 1 ? t('builder.pointToSpend') : t('builder.pointsToSpend', { n })
   return n === -1 ? t('builder.pointOver') : t('builder.pointsOver', { n: -n })
 })
@@ -137,10 +118,9 @@ const chipText = computed(() =>
 </script>
 
 <template>
-  <li class="set" :class="{ empty: !shown, beckon: hint && !active, flat, 'no-mon': noMon && shown }">
+  <li class="set" :class="{ empty: !shown, beckon: hint && !active }">
     <div class="set-head">
       <button
-        v-if="!(noMon && shown)"
         type="button"
         class="slot-btn sprite-btn"
         :class="{ active: active === 'pokemon' }"
@@ -161,7 +141,6 @@ const chipText = computed(() =>
       </button>
       <span class="set-who">
         <button
-          v-if="!(noMon && shown)"
           v-tip="clashes?.pokemon"
           type="button"
           class="slot-btn set-name"
@@ -171,17 +150,9 @@ const chipText = computed(() =>
           {{ shown ? refName(pokemon(shown)) : t('builder.pokemon') }}
         </button>
         <span class="set-types">
-          <template v-if="shown && !noMon"
-            ><TypeIcon v-for="ty in POKEMON[shown]?.types ?? []" :key="ty" :type="ty"
-          /></template>
-          <span v-else-if="!noMon" class="type-blank" aria-hidden="true"></span>
-          <!-- Left out (worked out, the inverse calc's), its place kept unseen: the line as tall as with an item, so
-               what's under it is level with a set beside it that has one. -->
-          <span v-if="hide?.includes('item')" class="slot-btn set-item ghost" aria-hidden="true"
-            ><span class="ghost-icon"></span>{{ t('builder.item') }}</span
-          >
+          <template v-if="shown"><TypeIcon v-for="ty in POKEMON[shown]?.types ?? []" :key="ty" :type="ty" /></template>
+          <span v-else class="type-blank" aria-hidden="true"></span>
           <button
-            v-else
             v-tip="clashes?.item"
             type="button"
             class="slot-btn set-item"
@@ -189,14 +160,14 @@ const chipText = computed(() =>
             @click="go('item')"
           >
             <template v-if="member.item"><ItemIcon :id="member.item" />{{ refName(item(member.item)) }}</template>
-            <template v-else>{{ itemPlaceholder ?? t('builder.item') }}</template>
+            <template v-else>{{ t('builder.item') }}</template>
           </button>
         </span>
       </span>
       <!-- What can be done with it, a menu at its top right: pin it, open it in the damage calculator or the speed
            tiers, clear it. -->
       <OptionsMenu
-        v-if="shown && !flat"
+        v-if="shown"
         v-slot="{ close }"
         class="slot-menu"
         :title="t('builder.slotMenu')"
@@ -237,20 +208,19 @@ const chipText = computed(() =>
         :aria-hidden="!evolved"
         >→ {{ refName(ability(megaAbility)) }}</span
       >
-      <span v-if="!hide?.includes('nature')" ref="dot" class="muted" :class="{ wrapped }" aria-hidden="true">·</span>
+      <span ref="dot" class="muted" :class="{ wrapped }" aria-hidden="true">·</span>
       <button
-        v-if="!hide?.includes('nature')"
         ref="natureBtn"
-        v-tip="member.nature && !flat ? natureTip(member.nature) : undefined"
+        v-tip="member.nature ? natureTip(member.nature) : undefined"
         type="button"
         class="slot-btn nature"
-        :class="{ active: active === 'nature', placeholder: !member.nature, struck: atSets }"
+        :class="{ active: active === 'nature', placeholder: !member.nature }"
         @click="go('nature')"
       >
         {{ member.nature ? natureName(member.nature) : t('builder.nature') }}
       </button>
     </div>
-    <ul v-if="!noMoves" class="set-moves">
+    <ul class="set-moves">
       <li v-for="(mv, i) in member.moves" :key="i">
         <button
           v-tip="mv ? clashes?.moves[mv] : undefined"
@@ -271,13 +241,12 @@ const chipText = computed(() =>
     <!-- Its stat points in a compact row, a button opening their step in the picker: each stat's shorthand over the stat it gives (its base, points and nature), all alike;
          while any are left to spend (or over), an alert's icon and how many; and holding its Mega Stone, whether it Mega
          Evolves, a switch at the row's end. -->
-    <div v-if="shown && (!hide?.includes('points') || mega)" class="stats-box">
+    <div v-if="shown" class="stats-box">
       <div class="stats-line">
         <button
-          v-if="!hide?.includes('points')"
           type="button"
           class="stats-chip"
-          :class="{ active: active === 'points', derived: atSets && pooled }"
+          :class="{ active: active === 'points' }"
           :aria-label="`${t('builder.editPoints')}: ${chipText}`"
           @click="go('points')"
         >
@@ -452,14 +421,6 @@ const chipText = computed(() =>
   align-items: center;
   gap: 4px;
   min-width: 0;
-}
-.set-item.ghost {
-  visibility: hidden;
-}
-/* An item icon's room. */
-.ghost-icon {
-  width: 24px;
-  height: 24px;
 }
 .set-item {
   margin-left: 6px;
@@ -637,10 +598,6 @@ button.stats-chip:hover {
   font-size: 0.85em;
   color: color-mix(in srgb, var(--text) 75%, var(--muted));
 }
-/* At every set, its sets' pooled points: dimmed, as its locked sliders are. */
-.stats-chip.derived .cells {
-  opacity: 0.55;
-}
 /* Points left to spend, or over: an alert's icon and how many, in the warm warning (red, over). */
 .chip-left {
   display: inline-flex;
@@ -669,89 +626,6 @@ button.stats-chip:hover .chip-edit {
 }
 .editor {
   padding: 0 8px 8px;
-}
-/* Flat, the top of the panel it's in: no card, no band, its parts lined up with the panel's other parts. */
-.set.flat {
-  container: slot / inline-size;
-  background: none;
-  border: 0;
-  box-shadow: none;
-}
-/* Its sprite beside the set's three lines (the name, its types and item, the ability and nature: as tall as it), so it
-   takes no height of its own; the stat points' row under them, across, at the panel's edge. */
-.set.flat {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 12px;
-  row-gap: 6px;
-  align-items: center;
-}
-.set.flat .set-head,
-.set.flat .stats-box {
-  display: contents;
-}
-.set.flat .sprite-btn {
-  grid-row: 1 / span 2;
-  grid-column: 1;
-}
-.set.flat .set-who,
-.set.flat .set-facts {
-  grid-column: 2;
-}
-/* The stat points' row under the set's lines, lined up with them (the chip's padding pulled out past their edge). */
-.set.flat .stats-line {
-  grid-column: 2;
-  padding: 0;
-}
-.set.flat .stats-chip {
-  margin-left: -6px;
-}
-/* Narrow, the Mega's switch under the sprite, in the room the row leaves there. */
-@container slot (max-width: 520px) {
-  .set.flat .stats-line {
-    display: contents;
-  }
-  .set.flat .stats-chip {
-    grid-column: 2;
-    justify-self: start;
-  }
-  .set.flat .mega-switch {
-    grid-row: 3;
-    grid-column: 1;
-    justify-self: center;
-    margin: 0;
-    padding: 0;
-  }
-  /* No sprite to sit under (shown on the band's readout): after the stat points, at the line's end. */
-  .set.flat.no-mon .stats-line {
-    display: flex;
-  }
-  .set.flat.no-mon .mega-switch {
-    grid-row: auto;
-    justify-self: auto;
-    margin-left: auto;
-  }
-}
-.set.flat .set-sprite {
-  width: 64px;
-  height: 64px;
-}
-.set.flat .set-facts {
-  padding: 0;
-}
-/* Its sprite, name and types shown over it: one column, its lines across. */
-.set.flat.no-mon {
-  grid-template-columns: minmax(0, 1fr);
-}
-.set.flat.no-mon .set-who,
-.set.flat.no-mon .set-facts,
-.set.flat.no-mon .stats-line,
-.set.flat.no-mon .stats-chip {
-  grid-column: 1;
-}
-/* At every set, its nature isn't what it battles with. */
-.nature.struck {
-  text-decoration: line-through;
 }
 /* Two cards to a row (narrow, `TeamBuilderView`'s), their moves one under another; one to a row, two by two again. */
 @media (max-width: 900px) and (min-width: 521px) {

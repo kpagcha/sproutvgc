@@ -238,6 +238,11 @@ variant (`.tactile`: a thin ink outline on `--hard-xs`) for small page-level con
   damage calculator side (`SolverSet`; In battle, `CalcBattle`) and the speed pages' editor (`SpeedEditor`: chips, the
   nature's joined cells, the points bar and its steps, the stage). Tried and dropped: the tactile hard shadow on every field
   (eight raised boxes on a panel, too loud); a quiet 1px outline with no fill (calm, but still easy to miss).
+- **A border means a control.** With the fields and toggles bordered, anything that only says something (a tag such as
+  "+1 priority", a count) has no border: a soft wash of the text's color at most, so it can't be mistaken for a button.
+  Its link color is for what leads to another page alone (a move's name opening its picker is in the text's color, its
+  pencil saying so; "Meta ›" is blue). Done on the damage rows (`DamageRow`), whose open move sits on a faint wash
+  across the panel so where it ends reads at a glance.
 
 ## 9. "? Work out" in a part's heading
 
