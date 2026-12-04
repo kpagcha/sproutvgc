@@ -1772,7 +1772,7 @@ export const messages = {
   'picker.addAll': 'Add all',
   'meta.noDataYet': 'No usage data yet.',
   'meta.allOf': 'All of Regulation {reg}',
-  'meta.standInUntil': 'standing in until {reg} has data',
+  'meta.standInNote': "No usage data for {reg} yet: showing Regulation {base}'s, from {period}, until it's in.",
   'picker.news': 'New in {reg}',
   'speed.foundCount': '{n} found',
   'meta.soFar': '{range}, so far',

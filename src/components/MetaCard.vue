@@ -10,6 +10,7 @@ import {
   selectSnapshot,
   selectedSnapshot,
   snapshots,
+  standInOf,
   type MetaDataset,
 } from '@/data/meta'
 import { t } from '@/i18n'
@@ -53,6 +54,14 @@ const monthLists = computed(() =>
 )
 /** Whether any regulation has no data of its own yet: its note then has its room whichever is picked. */
 const anyStandIn = computed(() => regulations.value.some(isStandIn))
+/** Its note: whose data stands in, and from when (one regulation at a time has none of its own). */
+const standInNote = computed(() => {
+  const s = datasets.value.find((d) => d.snapshots[0]!.standIn)?.snapshots[0]
+  const base = standInOf(s)
+  return s && base
+    ? t('meta.standInNote', { reg: s.regulation, base: base.regulation, period: periodLabel(base) })
+    : t('meta.noDataYet')
+})
 
 /** Another regulation, at its latest month (a family, all of it). */
 function pickRegulation(r: string) {
@@ -89,8 +98,13 @@ function show(d: MetaDataset) {
             <span class="name">{{ isFamily(r) ? t('meta.all') : r }}</span>
           </label>
         </div>
-        <p v-if="anyStandIn" class="note" :class="{ unseen: !regulation || !isStandIn(regulation) }">
-          {{ t('meta.noDataYet') }}
+        <p
+          v-if="anyStandIn"
+          class="note stand-in"
+          role="note"
+          :class="{ unseen: !regulation || !isStandIn(regulation) }"
+        >
+          {{ standInNote }}
         </p>
       </section>
       <section v-if="monthLists.length" class="section">
@@ -252,6 +266,14 @@ function show(d: MetaDataset) {
   margin: 6px 0 0;
   font-size: 0.85em;
   color: var(--muted);
+}
+/* Whose data stands in: a slim line, a bar of the warning's color at its left. */
+.note.stand-in {
+  margin-top: 8px;
+  padding: 4px 10px;
+  color: inherit;
+  border-left: 4px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
 }
 /* The one picked, while its data loads (it stays open on another regulation or dataset, over the page). */
 .loading .option.on .name {

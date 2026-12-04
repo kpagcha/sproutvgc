@@ -13,7 +13,6 @@ import type { Ref } from '@/data/dex'
 import { GAME_NAME, REGULATION } from '@/data/format'
 import { ChevronDown, Moon, Search, Settings, Sun } from '@lucide/vue'
 import { useTheme } from '@/composables/useTheme'
-import StandInBanner from '@/components/StandInBanner.vue'
 import FavoritesMenu from '@/components/FavoritesMenu.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import NavPill from '@/components/NavPill.vue'
@@ -399,7 +398,6 @@ const fadeVariants = {
                 <FavoritesMenu :page="String(r.name)" />
                 <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
               </div>
-              <StandInBanner v-if="r.meta.area === 'meta' && r.meta.metaData" />
               <component :is="Component" />
             </component>
           </KeepAlive>
@@ -423,7 +421,6 @@ const fadeVariants = {
               <FavoritesMenu :page="String(r.name)" />
               <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
             </div>
-            <StandInBanner v-if="r.meta.area === 'meta' && r.meta.metaData" />
             <component :is="Component" />
           </motion.div>
         </AnimatePresence>
