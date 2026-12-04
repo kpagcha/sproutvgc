@@ -1777,7 +1777,9 @@ export const messages = {
   'speed.view.ladder': 'By build',
   'speed.view.charts': 'By Pokémon',
   'speed.view.max': 'Fastest possible',
+  'speed.view.base': 'By base Speed',
   'speed.view.min': 'Slowest possible',
+  'speed.viewTip.base': 'A row per base Speed, its Pokémon on it, with the Speeds it gives at each benchmark.',
   'speed.viewTip.ladder': 'A row per build run on at least {pct} of its sets, at its Speed.',
   'speed.viewTip.charts':
     'A row per Pokémon at its most common Speed, every build run on at least {pct} of its sets marked on it.',

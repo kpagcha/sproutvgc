@@ -140,12 +140,13 @@ const metaAvailable = computed(() => !!snapshot.value && has(snapshot.value, 'sp
 // Pokémon of the regulation; and what the ladder's rows are (`?view=`): a row per Pokémon at its most common Speed, its
 // builds marked on it (`charts`, the default; `ranges`, their name before, still taken); a row per build its sets run,
 // at its Speed (`ladder`); or a row per Pokémon at the fastest it could be (`max`: Max+, Min− under Trick Room), with every
-// Speed ability it can have among the boosts. Their Speeds are the sets players run; without a snapshot with Speeds,
-// every Pokémon is at the benchmarks, a row per base Speed. A link from before these (`?all=1`) is every Pokémon's
+// Speed ability it can have among the boosts; or a row per base Speed, its Pokémon on it, at the benchmarks whatever their
+// sets (`base`). Their Speeds are the sets players run; without a snapshot with Speeds, every Pokémon is at the
+// benchmarks, a row per base Speed, as `base` is. A link from before these (`?all=1`) is every Pokémon's
 // charts; one from when the charts could be at the benchmarks (`?speeds=bench`) is at the sets.
 const SHOWS = ['top50', 'top100', 'all'] as const
 type Show = (typeof SHOWS)[number]
-const VIEWS = ['charts', 'ladder', 'max'] as const
+const VIEWS = ['charts', 'ladder', 'max', 'base'] as const
 type View = (typeof VIEWS)[number]
 // While a new regulation has no data of its own (`standIns`), every Pokémon by default: its new ones, with no sets, at
 // their benchmarks, the rest at the regulation before's sets.
@@ -166,9 +167,9 @@ const everyone = computed(() => show.value === 'all')
 const view = computed<View>(() => pick('view', VIEWS))
 /** Whether the ladder is a row per Pokémon (and per boost), rather than per build. */
 const perMon = computed(() => view.value !== 'ladder')
-/** Whether the Speeds are the sets players run: with a snapshot that has them (else the benchmarks: a row per base
- * Speed). */
-const bySets = computed(() => metaAvailable.value)
+/** Whether the Speeds are the sets players run: with a snapshot that has them, but by base Speed (else the benchmarks: a
+ * row per base Speed). */
+const bySets = computed(() => metaAvailable.value && view.value !== 'base')
 /** How many of the most used the view shows (every Pokémon: no top). */
 const topN = computed(() => (show.value === 'top50' ? 50 : show.value === 'top100' ? 100 : Infinity))
 /** Whether the view needs the snapshot's data: for the sets, or to know who's most used. */
