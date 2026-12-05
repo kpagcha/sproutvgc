@@ -29,8 +29,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // The official tournaments, as one timeline, the latest first: down a line by month and then by day (the events of one
 // day at one mark), each a card leading to its standings (`TournamentView`): its name, type, country and players, and
 // who won with what. The bigger events (Worlds, the Internationals) have a bigger mark. Each regulation's run of events
-// starts at a divider across the line, with the way to its meta, every one of its events added up. A recent event's
-// winner (`SPOILER_DAYS`) is blurred, so the list doesn't spoil it, until revealed, one event at a time, remembered.
+// starts at a divider across the line, with the way to its meta, every one of its events added up. A recent official
+// event's winner (`SPOILER_DAYS`) is blurred, so the list doesn't spoil it, until revealed, one event at a time, remembered.
 // With `upcoming`, the events still to come instead (its own page, `/meta/tournaments/upcoming`), on the same timeline
 // but the soonest first, each card leading to its official page (else its page on Limitless VGC), those whose
 // regulation isn't announced yet a run of their own. An event under way (`LIVE_EVENTS`) is among the rest, marked live,
@@ -195,8 +195,8 @@ const revealed = ref(
     }),
   ),
 )
-/** Whether an event's winner is hidden: recent, and not revealed. */
-const hidden = (e: TournamentEvent) => recent(e) && !revealed.value.has(e.id)
+/** Whether an event's winner is hidden: an official one's, recent, and not revealed (the other events' never). */
+const hidden = (e: TournamentEvent) => e.category === 'official' && recent(e) && !revealed.value.has(e.id)
 function reveal(e: TournamentEvent) {
   revealed.value = new Set([...revealed.value, e.id])
   try {
