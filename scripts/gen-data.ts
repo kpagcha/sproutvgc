@@ -4,7 +4,8 @@
 // the latest version, `-- --update-smogon` only Smogon's months (what the monthly refresh workflow runs), and
 // `-- --update-tournaments` only the tournaments (the weekly one); `-- --offline-tournaments` makes no requests for
 // tournaments, leaving out any event not already generated or cached whole; `-- --online-max=N` reads at most N online
-// events anew (300 by default; 0, no limit: the whole backfill in one run).
+// events anew (300 by default; 0, no limit: the whole backfill in one run), the latest first, and
+// `-- --online-since=YYYY-MM-DD` none from before that date.
 //
 // Showdown's own code loads the data (through jiti, which runs its TypeScript), so the Champions mod is merged over
 // Gen 9 and the format's rules apply exactly as on Showdown. Availability comes from the regulation's legal Pokémon:
@@ -1385,8 +1386,12 @@ async function main() {
   // Online tournaments (`limitlessOnline.ts`): every Pokémon Champions event on play.limitlesstcg.com, apart from the
   // official ones (`tournaments/online/`, the same files but `skipped.json`, and its players by their Limitless handle),
   // none of which the app adds to the official events'. At most `--online-max` (300 by default; 0, no limit) read anew a
-  // run, the backfill going on over runs.
+  // run, the latest first, the backfill going back over runs; none from before `--online-since`.
   const maxArg = process.argv.find((a) => a.startsWith('--online-max='))
+  // `--online-since=2026-11-07`: no event before it read anew (those kept stay), for a backfill of the latest alone.
+  const onlineSince = process.argv.find((a) => a.startsWith('--online-since='))?.split('=')[1]
+  if (onlineSince !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(onlineSince))
+    throw new Error(`--online-since takes a date, YYYY-MM-DD: ${onlineSince}`)
   const online = new LimitlessOnline(join(CACHE, 'limitless-online'), {
     update: updateTournaments,
     offline: process.argv.includes('--offline-tournaments'),
@@ -1402,6 +1407,7 @@ async function main() {
     known: knownSets,
     rosterOf: (r) => (r === reg ? legal : rosters[r] ? new Set(rosters[r]) : undefined),
     max: maxArg && Number.isFinite(Number(maxArg.split('=')[1])) ? Number(maxArg.split('=')[1]) : 300,
+    since: onlineSince,
   })
   const onlineEvents: Record<string, OnlineEvent> = {}
   const onlineUsage: Usage = {}

@@ -270,10 +270,11 @@ export class LimitlessOnline {
   }
 
   /**
-   * A run: every Pokémon Champions event listed (from `starts`' earliest), those kept from before taken as they are,
-   * those left out before read again while they may yet pass, and at most `max` events read anew (0, no limit), the
-   * oldest first, so the backfill goes on where it stopped and an event's address stays the same when a later one shares
-   * its name. `taken`, the official events' addresses, which none may share. A Pokémon the dex hasn't, or what a
+   * A run: every Pokémon Champions event listed (from `starts`' earliest, or `since` when later), those kept from before
+   * taken as they are, those left out before read again while they may yet pass, and at most `max` events read anew (0,
+   * no limit), the latest first, so a run stopped or capped has the latest in and the backfill goes on back from where
+   * it stopped. The addresses kept are taken before any is given, so an event keeps its address when another, read
+   * later, shares its name. `taken`, the official events' addresses, which none may share. A Pokémon the dex hasn't, or what a
    * regulation hasn't in a team list, is left out, said so, never stopping the run (these aren't ours to fix).
    */
   async run(options: {
@@ -286,11 +287,14 @@ export class LimitlessOnline {
     /** A regulation's legal Pokémon, if known, for the check of a `CUSTOM` event's teams. */
     rosterOf: (regulation: string) => ReadonlySet<string> | undefined
     max: number
+    /** The earliest date (ISO) of the events read anew: those before it aren't requested, those kept stay. */
+    since?: string
     now?: number
   }): Promise<OnlineRun> {
     const { starts, overrides, before, known, rosterOf, max } = options
     const now = options.now ?? Date.now()
-    const since = Object.values(starts).sort()[0]!
+    const earliest = Object.values(starts).sort()[0]!
+    const since = options.since && options.since > earliest ? options.since : earliest
     const skipped: Record<string, Skipped> = {}
     const events: OnlineRun['events'] = []
     const ids = new Set(options.taken)
@@ -311,18 +315,24 @@ export class LimitlessOnline {
     for (const [key, { event }] of before) if (!byKey.has(key)) byKey.set(key, { ...toListed(event) })
     for (const [key, s] of Object.entries(options.skippedBefore)) if (!byKey.has(key)) skipped[key] = s
 
+    for (const { event } of before.values()) {
+      ids.add(event.id)
+      ns.add(event.n)
+    }
     let read = 0
     let waiting = 0
-    for (const e of [...byKey.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
+    for (const e of [...byKey.values()].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))) {
       const key = e.id
       const kept = before.get(key)
       if (kept) {
-        ids.add(kept.event.id)
-        ns.add(kept.event.n)
         events.push({ kept: kept.event, files: kept.files })
         continue
       }
       const date = e.date.slice(0, 10)
+      if (date < since) {
+        if (key in options.skippedBefore) skipped[key] = options.skippedBefore[key]!
+        continue
+      }
       const regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
       if (!regulation || e.players < MIN_PLAYERS) continue
       const was = options.skippedBefore[key]

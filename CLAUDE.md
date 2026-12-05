@@ -11,7 +11,7 @@ npm run dev         # dev server (base path `/`), also on the LAN for testing on
 npm run build       # marker check + vue-tsc type-check + production build, in parallel (base path `/sproutvgc/`)
 npm run lint        # ESLint (lint:fix to autofix)
 npm run format      # Prettier (no semicolons, single quotes, 120 columns)
-npm run gen-data    # regenerate src/data/generated/ (add `-- --update` to repin the sources to their latest commits, `-- --update-smogon` for Smogon's month alone, `-- --update-tournaments` for the tournaments alone, `-- --update-showdown` for Showdown alone, `-- --offline-tournaments` to make no requests for them, leaving out any event not already generated or cached whole, `-- --online-max=N` to read at most N online events anew, 300 by default, 0 no limit)
+npm run gen-data    # regenerate src/data/generated/ (add `-- --update` to repin the sources to their latest commits, `-- --update-smogon` for Smogon's month alone, `-- --update-tournaments` for the tournaments alone, `-- --update-showdown` for Showdown alone, `-- --offline-tournaments` to make no requests for them, leaving out any event not already generated or cached whole, `-- --online-max=N` to read at most N online events anew, the latest first, 300 by default, 0 no limit, `-- --online-since=YYYY-MM-DD` none before that date)
 npm run live-tournaments  # read the official tournaments under way into src/data/generated/live/ (gitignored; the deploy runs it before building)
 npm run check-text  # check the markers in our curated text (also part of `build`)
 npm run upstream-check  # what Showdown changed since the pin (a new regulation, the Champions mod), into upstream-report.md
