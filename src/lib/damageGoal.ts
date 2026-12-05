@@ -87,15 +87,24 @@ export interface GoalRow {
    * from none to all, the most it covers (the other stat in play, and its nature, at their best for it, the fewest
    * points at a tie), and that build; for the strip drawn along them. */
   curves: GoalBuild[][] | null
+  /** With your points worked out and two stats in play, neither Speed (HP and a defense, or both defenses): the whole
+   * plane of them, `grid[p][q]` the most it covers at `p` points in the first (`ours[0]`) and `q` in the second, its
+   * nature at its best for it; what the strips are the edges of, drawn as a heatmap in their place. */
+  grid: GoalBuild[][] | null
+}
+/** A row's strips and, two stats in play, its grid (`GoalRow`'s), against some of the opponent's builds. */
+export interface GoalShape {
+  curves: GoalBuild[][]
+  grid: GoalBuild[][] | null
 }
 /** Each side read against one of the other's alone, as the speed solver's map and tiles are: what's worked out kept, so
  * nothing is asked of the calc again. */
 export interface GoalLink {
   /** The opponent's table's fits (its rows', each of its columns') against one build of yours alone. */
   theirsAgainst(b: GoalBuild): number[][]
-  /** Your rows' strips (`GoalRow.curves`, in `rows`' order) against the opponent's builds of one of its table's tiles
-   * alone: its row's spreads, at its column's items. */
-  curvesAgainst(row: number, col: number): (GoalBuild[][] | null)[]
+  /** Your rows' strips and grids (`GoalRow.curves`, `grid`, in `rows`' order) against the opponent's builds of one of
+   * its table's tiles alone: its row's spreads, at its column's items. */
+  shapesAgainst(row: number, col: number): (GoalShape | null)[]
 }
 export interface GoalResult {
   /** Your stats the hits hang on, in `STATS` order: what a build's points are shown in. */
@@ -446,14 +455,23 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
       return c
     }
 
-    /** A row's strips against the opponent's builds weighed by `w` (all of its sets, or a tile's alone): per stat in
-     * play, at each of its points, the build covering most (the fewest points on a tie). */
-    const curvesFor = (mi: number, w: (j: number) => number): GoalBuild[][] | null => {
+    // Two of your stats in play, neither Speed: the grid of them, every pair of their points (64 at most, within the 66).
+    const gridded = workYours.points && ours.length === 2 && !ours.includes(5)
+    const emptyGrid = (): (GoalBuild | null)[][] => POINT_VALUES.map(() => POINT_VALUES.map(() => null))
+    /** Whether a build covering `coverage` at `cost` takes the place of what a strip's bar or grid's cell has. */
+    const better = (at: GoalBuild | null | undefined, coverage: number, cost: number) =>
+      !at || coverage > at.coverage + 1e-9 || (Math.abs(coverage - at.coverage) <= 1e-9 && cost < at.cost)
+    const whole = <T>(rows: (T | null)[][]) => (rows.every((c) => c.every(Boolean)) ? (rows as T[][]) : null)
+
+    /** A row's strips (and grid) against the opponent's builds weighed by `w` (all of its sets, or a tile's alone): per
+     * stat in play, at each of its points, the build covering most (the fewest points on a tie). */
+    const shapeFor = (mi: number, w: (j: number) => number): GoalShape | null => {
       if (!workYours.points) return null
       let total = 0
       for (let j = 0; j < J; j++) total += w(j)
       if (!total) return null
       const curves: (GoalBuild | null)[][] = ours.map(() => POINT_VALUES.map(() => null))
+      const grid = gridded ? emptyGrid() : null
       for (let gi = 0; gi < myGroups.length; gi++)
         for (const pts of product(ours.map(myPoints))) {
           const cost = pts.reduce((n, p) => n + p, 0)
@@ -464,20 +482,23 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
           let c = 0
           for (let j = 0; j < J; j++) c += w(j) * row[j]!
           const coverage = c / total
+          let b: GoalBuild | null = null
+          const build = () =>
+            (b ??= {
+              nature: pickNature(myGroups[gi]!, my.nature, input.entryYours),
+              points: [...points] as Points,
+              item: myItemList[mi]![0]!,
+              coverage,
+              cost,
+              order: orderOf(mi, gi, points),
+            })
           curves.forEach((curve, k) => {
-            const at = curve[pts[k]!]
-            if (!at || coverage > at.coverage + 1e-9 || (Math.abs(coverage - at.coverage) <= 1e-9 && cost < at.cost))
-              curve[pts[k]!] = {
-                nature: pickNature(myGroups[gi]!, my.nature, input.entryYours),
-                points: [...points] as Points,
-                item: myItemList[mi]![0]!,
-                coverage,
-                cost,
-                order: orderOf(mi, gi, points),
-              }
+            if (better(curve[pts[k]!], coverage, cost)) curve[pts[k]!] = build()
           })
+          if (grid && better(grid[pts[0]!]![pts[1]!], coverage, cost)) grid[pts[0]!]![pts[1]!] = build()
         }
-      return curves.every((c) => c.every(Boolean)) ? (curves as GoalBuild[][]) : null
+      const c = whole(curves)
+      return c && { curves: c, grid: grid && whole(grid) }
     }
 
     // Yours: per item group, every nature group and points within the 66, the fewest reaching each threshold.
@@ -487,6 +508,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
       let best: GoalBuild | null = null
       const curved = workYours.points
       const curves: (GoalBuild | null)[][] = curved ? ours.map(() => POINT_VALUES.map(() => null)) : []
+      const grid = gridded ? emptyGrid() : null
       for (let gi = 0; gi < myGroups.length; gi++) {
         yield
         for (const pts of product(ours.map(myPoints))) {
@@ -519,10 +541,9 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
             best = b()
           if (curved)
             curves.forEach((curve, k) => {
-              const at = curve[pts[k]!]
-              if (!at || coverage > at.coverage + 1e-9 || (Math.abs(coverage - at.coverage) <= 1e-9 && cost < at.cost))
-                curve[pts[k]!] = b()
+              if (better(curve[pts[k]!], coverage, cost)) curve[pts[k]!] = b()
             })
+          if (grid && better(grid[pts[0]!]![pts[1]!], coverage, cost)) grid[pts[0]!]![pts[1]!] = b()
         }
       }
       const items = myItemList[mi]!
@@ -533,7 +554,8 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         cells,
         mi,
         best: best && best.coverage > 0 ? best : null,
-        curves: curved && curves.every((c) => c.every(Boolean)) ? (curves as GoalBuild[][]) : null,
+        curves: curved ? whole(curves) : null,
+        grid: grid && whole(grid),
       })
     }
     // Those your sets run first, then by the most they cover, those covering nothing left out (no item kept).
@@ -621,7 +643,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
             }),
           )
         },
-        curvesAgainst: (r, c) => shown.map((x) => curvesFor(x.mi!, inTile(r, c))),
+        shapesAgainst: (r, c) => shown.map((x) => shapeFor(x.mi!, inTile(r, c))),
       }
       theirsResult = {
         stats: statsTheirs,

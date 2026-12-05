@@ -423,6 +423,12 @@ export const messages = {
     'The chance of the hits you entered: a strip for {a} and one for {b}, each bar the best chance at that many points. Tap or slide along the bars to see one.',
   'calc.goal.noteSetsTwoItems':
     'For each item, the chance of the hits you entered: a strip for {a} and one for {b}, each bar the best chance at that many points. Tap or slide along the bars to see one.',
+  'calc.goal.noteGrid':
+    'The chance of the hits you entered at every pair of {a} and {b} points: {a} up, {b} across, the greener the likelier, with a line where it reaches 50%, 90% and 100%. Tap a square to see one.',
+  'calc.goal.noteGridItems':
+    'For each item, the chance of the hits you entered at every pair of {a} and {b} points: {a} up, {b} across, the greener the likelier, with a line where it reaches 50%, 90% and 100%. Tap a square to see one.',
+  'calc.goal.gridLabel': 'The chance of the hits you entered at each pair of {a} and {b} points',
+  'calc.goal.gridTip': '{p} {a} / {q} {b}: {pct} chance',
   'calc.goal.speed.any': 'Speed doesn’t matter: the order you entered happens at any Spe.',
   'calc.goal.speed.least':
     'The best chance needs at least {build}: the order you entered then happens against {pct} of the {mon} sets.',
@@ -1993,7 +1999,7 @@ export const messages = {
     "<p>Enter the outcome you want. This example has two other Pokémon: here, your {a2} survives {b2}'s {theirMove}.</p>",
   'tour.solver.yoursTitle': 'Your spread: read the result',
   'tour.solver.yours':
-    "<p>For each item, read the fewest stat points that get you the outcome half the time, 9 times in 10, or always, against the opponent's sets in the meta.</p><p>Tap a bar to see its chance, then tap <strong>Use</strong> to apply it.</p>",
+    "<p>For each item, read the fewest stat points that get you the outcome half the time, 9 times in 10, or always, against the opponent's sets in the meta.</p><p>Tap a bar, or a square on the grid, to see its chance, then tap <strong>Use</strong> to apply it.</p>",
   'tour.solver.customTitle': 'Custom',
   'tour.solver.custom':
     '<p>Pick <em>Custom</em> to choose each part to work out yourself, with the <strong>Work out</strong> chips under each card or on the bands.</p>',

@@ -9,7 +9,7 @@ import { natureName } from '@/data/natures'
 import { locale, t, tSlots, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { battlerOf, type Battlefield, type Fighter } from '@/lib/damage'
-import { goalDamage, THRESHOLDS, type GoalBuild, type GoalResult, type GoalRow } from '@/lib/damageGoal'
+import { goalDamage, THRESHOLDS, type GoalBuild, type GoalResult, type GoalRow, type GoalShape } from '@/lib/damageGoal'
 import {
   reverseDamage,
   type Observation,
@@ -29,6 +29,7 @@ import { spreadParts } from '@/components/solverText'
 import PokemonIcon from '@/components/PokemonIcon'
 import FitTiles from '@/components/FitTiles.vue'
 import PointStrip from '@/components/PointStrip.vue'
+import PointGrid from '@/components/PointGrid.vue'
 import { battleChanges } from '@/components/battleChanges'
 import ResultBar from '@/components/ResultBar.vue'
 
@@ -280,6 +281,9 @@ const goalNote = computed(() => {
   const strip = goalRows.value.find((r) => r.curves) && stripStats.value.length
   if (!strip) return t(oneRow.value ? 'calc.goal.noteFlat' : 'calc.goal.noteFlatItems', { against: againstText.value })
   const [s0, s1] = stripStats.value.map((k) => statName(goal.value!.ours[k]!))
+  // Two of them, a grid in their place.
+  if (s1 && goalRows.value.some((r) => r.grid))
+    return t(oneRow.value ? 'calc.goal.noteGrid' : 'calc.goal.noteGridItems', { mon, a: s0!, b: s1 })
   if (s1) return t(oneRow.value ? 'calc.goal.noteSetsTwo' : 'calc.goal.noteSetsTwoItems', { mon, a: s0!, b: s1 })
   return t(oneRow.value ? 'calc.goal.noteSetsOne' : 'calc.goal.noteSets', { mon, stat: s0! })
 })
@@ -316,33 +320,78 @@ const speedText = computed(() => ({
   most: tSplit('calc.goal.speed.most', 'build'),
   exact: tSplit('calc.goal.speed.exact', 'build'),
 }))
-/** A strip's bar tapped (its row, its strip and points): its chance said under it, with the way to use it, rather
- * than used at once, so a phone, with no tooltips, can read one. One at a time; gone with a new answer. */
-const pickedBar = shallowRef<{ ri: number; k: number; p: number } | null>(null)
+/** A strip's bar tapped (its row, its strip and points), or a grid's cell (its row, `k` -1, and `p` and `q`, its
+ * points in the two stats): its chance said under it, with the way to use it, rather than used at once, so a phone,
+ * with no tooltips, can read one. One at a time; gone with a new answer. */
+type Picked = { ri: number; k: number; p: number; q?: number }
+const pickedBar = shallowRef<Picked | null>(null)
 watch(goal, () => (pickedBar.value = null))
 // Each side read against one of the other's alone, as the speed solver's map and tiles: a bar picked on your strips,
 // the opponent's tiles against that build of yours; a tile tapped (again, let go), your strips against its builds.
 // Each pin its own, both at once; gone with a new answer.
 const pinTile = shallowRef<{ r: number; c: number } | null>(null)
 watch(goal, () => (pinTile.value = null))
-const pinnedCurves = computed(() =>
-  pinTile.value && goal.value?.link ? goal.value.link.curvesAgainst(pinTile.value.r, pinTile.value.c) : null,
+const pinnedShapes = computed(() =>
+  pinTile.value && goal.value?.link ? goal.value.link.shapesAgainst(pinTile.value.r, pinTile.value.c) : null,
 )
+const shapeOf = (r: GoalRow): GoalShape | null =>
+  pinnedShapes.value
+    ? (pinnedShapes.value[goal.value!.rows.indexOf(r)] ?? null)
+    : r.curves && { curves: r.curves, grid: r.grid }
 /** A row's strips: against the tile pinned, else the opponent's sets. */
-const curvesOf = (r: GoalRow) =>
-  pinnedCurves.value ? (pinnedCurves.value[goal.value!.rows.indexOf(r)] ?? null) : r.curves
-/** A row's bar picked, on whichever of its strips. */
+const curvesOf = (r: GoalRow) => shapeOf(r)?.curves ?? null
+/** A row's grid, two of your stats in play (neither Speed): drawn in place of their strips. */
+const gridOf = (r: GoalRow) => shapeOf(r)?.grid ?? null
+/** The build at what's picked of a row: a strip's bar or a grid's cell. */
+const buildAt = (r: GoalRow, pb: Picked) =>
+  (pb.q !== undefined ? gridOf(r)?.[pb.p]?.[pb.q] : curvesOf(r)?.[pb.k]?.[pb.p]) ?? null
+/** A row's bar or cell picked. */
 const rowPicked = (ri: number) => {
   const pb = pickedBar.value
   const r = goalRows.value[ri]
-  return pb?.ri === ri && r ? (curvesOf(r)?.[pb.k]?.[pb.p] ?? null) : null
+  return pb?.ri === ri && r ? buildAt(r, pb) : null
 }
-/** The build of yours picked on a strip. */
+/** The build of yours picked on a strip or a grid. */
 const pickedBuild = computed(() => {
   const pb = pickedBar.value
   const r = pb && goalRows.value[pb.ri]
-  return (r && curvesOf(r)?.[pb.k]?.[pb.p]) ?? null
+  return r ? buildAt(r, pb) : null
 })
+/** A grid's cell picked, for the grid to outline. */
+const gridPicked = (ri: number): [number, number] | null => {
+  const pb = pickedBar.value
+  return pb?.ri === ri && pb.q !== undefined ? [pb.p, pb.q] : null
+}
+/** A grid's chances, `[p][q]`. */
+const gridCells = (grid: readonly GoalBuild[][]) => grid.map((row) => row.map((b) => b.coverage))
+/**
+ * A grid's goals, as a strip's (`goalsOn`): the cheapest cell reaching each (the fewest points in all, the most chance
+ * on a tie), and short of always, where the most is first reached; each outlined on the grid.
+ */
+function gridMarks(grid: readonly GoalBuild[][]) {
+  const cheapest = (ok: (b: GoalBuild) => boolean) => {
+    let at: { p: number; q: number; b: GoalBuild } | null = null
+    grid.forEach((row, p) =>
+      row.forEach((b, q) => {
+        if (!ok(b)) return
+        if (!at || p + q < at.p + at.q || (p + q === at.p + at.q && b.coverage > at.b.coverage)) at = { p, q, b }
+      }),
+    )
+    return at as { p: number; q: number; b: GoalBuild } | null
+  }
+  const out = THRESHOLDS.flatMap((th, ci) => {
+    const at = cheapest((b) => b.coverage >= th - 1e-9)
+    return at
+      ? [{ p: at.p, q: at.q, label: t(`calc.goal.tag.${ci === 0 ? '50' : ci === 1 ? '90' : '100'}` as const) }]
+      : []
+  })
+  const top = Math.max(...grid.flat().map((b) => b.coverage))
+  if (top < 1 - 1e-9 && top > 0) {
+    const at = cheapest((b) => b.coverage >= top - 1e-9)
+    if (at) out.push({ p: at.p, q: at.q, label: t('calc.goal.tag.best', { pct: percent(top) }) })
+  }
+  return out
+}
 /** The opponent's tiles: against the build of yours picked, else your sets. */
 const tileRows = computed(() => {
   const res = result.value
@@ -614,7 +663,28 @@ function use(r: ReverseRow) {
                 <!-- Your points worked out: a strip per stat of yours in play, a cell per number of its points, none to
                    all, filled to the best chance there (the other stat at its best for it); tapped or slid to, that
                    build said under it with its Use; the goals' outlined. -->
-                <template v-for="(curve, k) in curvesOf(r) ?? []" :key="k">
+                <!-- Two of them, neither Speed: the plane of both, a cell per pair of their points, in their place. -->
+                <PointGrid
+                  v-if="gridOf(r)"
+                  :cells="gridCells(gridOf(r)!)"
+                  :marks="gridMarks(gridOf(r)!)"
+                  :picked="gridPicked(ri)"
+                  :label="t('calc.goal.gridLabel', { a: statName(goal.ours[0]!), b: statName(goal.ours[1]!) })"
+                  :row-stat="statName(goal.ours[0]!)"
+                  :col-stat="statName(goal.ours[1]!)"
+                  :cell-label="
+                    (p: number, q: number, c: number) =>
+                      t('calc.goal.gridTip', {
+                        p,
+                        q,
+                        a: statName(goal!.ours[0]!),
+                        b: statName(goal!.ours[1]!),
+                        pct: percent(c),
+                      })
+                  "
+                  @pick="(at: [number, number] | null) => (pickedBar = at ? { ri, k: -1, p: at[0], q: at[1] } : null)"
+                />
+                <template v-for="(curve, k) in gridOf(r) ? [] : (curvesOf(r) ?? [])" :key="k">
                   <PointStrip
                     v-if="stripStats.includes(k)"
                     :cells="curve.map((c) => c.coverage)"

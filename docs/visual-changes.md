@@ -319,6 +319,19 @@ The two tapped among the matchups are brought out, the rest dimmed. Lanes of 40p
   line for each of yours and, mirrored, each opponent at one build.
 - **Could go:** the speed tiers' ladder, read the same way (a Speed read lighting who's before and after it).
 
+## 15. A plane for two stats
+
+Where an answer hangs on two stats of one side at once, a grid of both rather than a strip each: the first stat up, the
+second across, a cell per pair of their points (33×33), washed in the fits' green as deep as its chance, so the whole
+trade-off is seen rather than each stat at the other's best. The goals are lines, not tags: an ink line along every
+cell edge where the chance crosses 50%, 90% or 100%, a staircase as the Head to head tiles' boundary, the cheapest
+cell reaching each outlined in the accent (tags would pile up on a plane). Drawn as plain spans under one memo, the
+picked and hovered cells outlines laid over them, so picking redraws none of the 1,089; a tap picks a cell as a strip's
+bar, a mouse drags across it, a finger's vertical drag scrolls the page, the arrow keys move it.
+
+- **Done:** the damage solver's Your spread with two of yours in play, neither Speed (`PointGrid`).
+- **Could go:** the opponent's strips when two of its stats are in play (`TheirBuild` curves), the same plane.
+
 ## Not kept
 
 ### Common values as cards
