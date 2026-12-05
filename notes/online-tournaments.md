@@ -98,8 +98,21 @@ Written 2026-12-05. Decisions so far, taken with the user; open questions at the
 - Volume, rough: about 50 VGC events a week on Limitless before any limit, a 30-player one some 30–40 KB plus its
   rounds; the limits on players and coverage cut that down.
 
+### Requests (no API key)
+
+- We have no key, so it's planned keyless: a key is optional, read from an env var (`LIMITLESS_API_KEY`, a GitHub
+  Actions secret, never a `VITE_` one, those being shipped in the app) and sent as `X-Access-Key` if set; nothing
+  else changes with it.
+- The limits aren't published: the requests follow the rate limit headers each response has (waiting for the reset
+  when none are left), back off on a 429, and are paced as the official ones are otherwise (`limitlessVgc.ts`'s
+  `PARALLEL`, `GAP_MS`), saying who's asking (the generator's User-Agent).
+- Every response cached, as the official ones are; an event once generated kept from its committed files, never
+  requested again (but the skipped ones rechecked, above).
+- The backfill (a few thousand events, M-A on) is resumable: run in pieces, locally or from a manually started
+  workflow, each run going on from what's cached and generated, so hitting the limit only stops it until the next.
+  The weekly run is small after it (about 50 events, each details, standings and pairings).
+
 ## Open questions
 
-8. API key: request one for the higher rate limit (SproutVGC being public-facing)?
 9. Live events: show online events under way (as `liveTournaments.ts` does for official ones), or only once over
    (the webhooks then enough)?
