@@ -510,6 +510,7 @@ export const messages = {
   'calc.reverse.tag.to': 'Fits up to',
   'calc.reverse.tag.always': '100%',
   'calc.reverse.readSets': '{pct} of sets',
+  'calc.reverse.readNone': 'No nature and points give this value',
   'calc.reverse.unreachable': 'No nature and points give {stat} {n}',
   'calc.reverse.useTip': 'Set the opponent to this spread, with the item likeliest to go with it, and see its damage',
   'calc.tabs': 'Damage calculator',

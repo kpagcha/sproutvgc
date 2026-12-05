@@ -10,8 +10,9 @@ import type { StatId } from '@/data/pokemon'
 // from where it is; in a grid, its column `--col`. Its label over unseen sizers, the widest it can say, so a column of
 // them keeps its width whatever it reads. `interactive`: a button, hovered or focused lighting what it says on the
 // map (`light`), tapped pinning it (`pin`); `on` while pinned. `stat`: the stat its nature effect is on, Speed unless given
-// (the damage solver's strips).
-const props = defineProps<{ d: Dial; interactive?: boolean; on?: boolean; stat?: StatId }>()
+// (the damage solver's strips). `compact`: its name and points alone on one line, no points bar nor sizers, a tighter
+// ghost (the damage solver's strips' readout, where the strip over it is the scale).
+const props = defineProps<{ d: Dial; interactive?: boolean; on?: boolean; stat?: StatId; compact?: boolean }>()
 const emit = defineEmits<{ light: [on: boolean]; pin: [] }>()
 const LABEL_SIZERS = [
   ['28–29', '=30–31'],
@@ -27,7 +28,7 @@ const light = (on: boolean) => props.interactive && emit('light', on)
     :is="interactive ? 'button' : 'span'"
     :type="interactive ? 'button' : undefined"
     class="dial"
-    :class="{ out: d.out, interactive, on }"
+    :class="{ out: d.out, interactive, on, compact }"
     :style="{ '--col': d.column, '--col-phone': d.column - 1 }"
     :role="interactive ? undefined : 'img'"
     :aria-label="d.aria"
@@ -43,13 +44,13 @@ const light = (on: boolean) => props.interactive && emit('light', on)
         ><span
           ><b>{{ d.label }}</b
           ><span v-if="d.tie" class="muted dial-tie">{{ d.tie }}</span></span
-        ><span v-for="w in LABEL_SIZERS" :key="w[0]" class="sizer"
+        ><span v-for="w in compact ? [] : LABEL_SIZERS" :key="w[0]" class="sizer"
           ><b>{{ w[0] }}</b
           ><span v-if="w[1]" class="dial-tie">{{ w[1] }}</span></span
         ></span
       ></span
     >
-    <span class="strip" aria-hidden="true">
+    <span v-if="!compact" class="strip" aria-hidden="true">
       <span v-for="(r, k) in d.runs" :key="k" class="run" :class="r.fit" :style="span(r.from, r.to)" />
       <span v-for="p in d.ties" :key="`t${p}`" class="tie-tick" :style="mid(p)" />
       <span v-if="d.needle" class="needle" :class="d.needle.fit" :style="mid(d.needle.at)" />
@@ -74,6 +75,12 @@ const light = (on: boolean) => props.interactive && emit('light', on)
 }
 .dial.interactive {
   cursor: pointer;
+}
+/* Compact: one line, its name and points, a tighter ghost. */
+.dial.compact {
+  display: inline-flex;
+  flex-direction: row;
+  padding: 1px 7px;
 }
 .dial.interactive:hover {
   background: color-mix(in srgb, var(--text) 10%, transparent);

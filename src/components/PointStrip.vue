@@ -12,9 +12,9 @@ import type { NatureEffect } from '@/lib/stats'
 // where nothing's known of it); a value no nature and points can give hatched (`ways` none). Tags over the bars mark
 // what's worth reading (`marks`); tapped, or dragged along (a finger can't land on a cell a few px wide), a bar is
 // picked (`pick`, null tapped again), said by the page under it. The bar hovered, else the one picked, read under the
-// strip as the speed solver's map reads a Speed: the value, a chip per nature effect with the points giving it, its
-// bar's dot at them ("can't" where none do), and the share of the meta's sets at it, where some run it (`shares`). The
-// line there whether or not a bar's read, so reading one moves nothing.
+// strip as the speed solver's map reads a Speed: the value, a compact chip per nature effect reaching it with the
+// points giving it, and the share of the meta's sets at it, where some run it (`shares`). The line there whether or not
+// a bar's read, so reading one moves nothing.
 const props = defineProps<{
   /** Each value's chance, 0 to 1, the lowest first; null where nothing's known of it. */
   cells: readonly (number | null)[]
@@ -27,7 +27,7 @@ const props = defineProps<{
   /** The stat's value at the first bar. */
   from: number
   cellLabel: (value: number, chance: number | null) => string
-  /** Every way to a bar's value: at each nature effect, the points giving it (none, can't). */
+  /** Every way to a bar's value: at each nature effect, the points giving it (none where it can't). */
   ways: (bar: number) => readonly { effect: NatureEffect; points: readonly number[] }[]
   /** Per bar, the share of the sets at its value; null where none run it. */
   shares?: readonly (number | null)[]
@@ -84,13 +84,13 @@ const unreachable = (p: number) => waysAt.value[p]!.every((w) => !w.points.lengt
 const read = computed(() => {
   const p = hovered.value ?? props.picked
   const at = p ?? last.value
-  const chips = waysAt.value[at]!.map(({ effect, points }) => {
-    const text = !points.length
-      ? t('reverse.map.cant')
-      : points.length > 1
+  // Only the nature effects reaching it, a compact chip each; none reaching it, said so.
+  const chips = waysAt.value[at]!.filter((w) => w.points.length).map(({ effect, points }) => {
+    const text =
+      points.length > 1
         ? t('reverse.map.pts', { from: Math.min(...points), to: Math.max(...points) })
         : t(points[0] === 1 ? 'reverse.map.pt' : 'reverse.map.ptsN', { n: points[0]! })
-    return probeDial(effect, points, 'fits', text, !points.length)
+    return probeDial(effect, [...points], 'fits', text, false)
   })
   return { shown: p !== null, value: props.from + at, chips, share: props.shares?.[at] ?? null }
 })
@@ -172,11 +172,13 @@ const vStackTicks: Directive<HTMLElement> = {
     <!-- The bar read: its value, a chip per nature effect with the points giving it, and the sets at it. -->
     <span class="read" :class="[side ?? 'b', { unseen: !read.shown }]" role="status" :aria-hidden="!read.shown"
       ><b class="read-value">{{ read.value }}</b
-      ><SpeedDialChip v-for="d in read.chips" :key="d.effect" :d="d" :stat="statId" /><span
-        v-if="read.share !== null"
-        class="read-share muted"
-        >{{ t('calc.reverse.readSets', { pct: percent(read.share) }) }}</span
-      ></span
+      ><SpeedDialChip v-for="d in read.chips" :key="d.effect" :d="d" :stat="statId" compact /><span
+        v-if="!read.chips.length"
+        class="muted"
+        >{{ t('calc.reverse.readNone') }}</span
+      ><span v-if="read.share !== null" class="read-share muted">{{
+        t('calc.reverse.readSets', { pct: percent(read.share) })
+      }}</span></span
     >
   </span>
 </template>
@@ -262,6 +264,8 @@ const vStackTicks: Directive<HTMLElement> = {
   flex-wrap: wrap;
   gap: 4px 8px;
   align-items: center;
+  /* As tall with no chips as with them, so reading a bar moves nothing. */
+  min-height: 1.75em;
   margin-top: 6px;
   font-size: 0.875em;
 }
