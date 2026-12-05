@@ -1,6 +1,35 @@
 # Plan: online tournaments beside the official ones
 
-Written 2026-12-05. Decisions so far, taken with the user; open questions at the end, still being gone through.
+Written 2026-12-05. Decisions taken with the user.
+
+## Status (2026-12-05)
+
+The generator is written, on `feat/online-tournaments`; the app doesn't read its output yet.
+
+- `scripts/limitlessOnline.ts` (the API, the regulation, the checks, the standings and rounds), run by `gen-data` after
+  the official events, into `src/data/generated/tournaments/online/`: `index.json`, `<id>.json`, `<id>.rounds.json`,
+  `usage.json`, `players.json` (by handle), `builds/<reg>.json` and `skipped.json`. The app's globs over
+  `generated/tournaments/` aren't recursive, so none of it reaches the site until the app side is done.
+- Overrides by hand in `scripts/onlineOverrides.ts`; M-A's and M-B's starts added to `STARTS`.
+- `--online-max=N`: at most N events read anew a run (300 by default, 0 no limit). The weekly workflow runs with 300 and
+  takes another number when started by hand; it passes `LIMITLESS_API_KEY` from the repo's secrets if there is one.
+- Not run against Limitless yet: the workspace it was written in couldn't reach it. Checked on made-up responses
+  (regulations, the SV check, skips and rechecks, rounds and the bracket, a 429), type-checked, linted, built. What
+  the real API returns may differ from its docs (the phases' `type`, a bracket's pairings): check the first run's
+  output, then run the backfill locally, `just gen-data --update-tournaments --online-max=0`.
+- How it turned out where the plan below didn't say:
+  - An online event's `n` (official events' is their Limitless VGC number) is its Limitless ID's time, in seconds,
+    made unique; its address its name's slug, with its ID's end when another event, official or online, has it.
+  - Skipped events aren't dropped from `skipped.json` after the recheck window but marked `final`, so they're never
+    requested again; those whose teams aren't their regulation's are final at once. An override set later reads them
+    again.
+  - Events read a day after they start, and only once every pairing has a result.
+  - The check of a `CUSTOM` event's teams: over half with tera types, or over half with a Pokémon the regulation hasn't
+    (its roster as the generator knows it), leaves it out.
+  - Ties count in neither wins nor losses (official events have none).
+  - The players file is `tournaments/online/players.json`, not `players.online.json`.
+- Next: the app (the `category` union, online events behind their filters, the fallbacks for day 2, type and country),
+  then picking finished events up sooner once the backfill is done.
 
 ## Source
 
@@ -48,7 +77,7 @@ Written 2026-12-05. Decisions so far, taken with the user; open questions at the
   - M-B: 17 June 2026.
   - M-C: 9 September 2026 (`STARTS`; Victory Road gives M-B's end as 2 September, to check).
   - M-D: 2 December 2026.
-  Anything before 8 April 2026 is left out (SV), whatever its format.
+    Anything before 8 April 2026 is left out (SV), whatever its format.
 
 ### Official and online on the site
 

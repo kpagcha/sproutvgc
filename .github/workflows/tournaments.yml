@@ -5,11 +5,17 @@ name: Refresh tournaments
 # again and the list of those to come, and, when anything changed, opens a pull request with the regenerated data and
 # merges it, deploying the site, when it touches only the tournaments' data (else it stays open for review). A week
 # already proposed isn't proposed again (while its pull request is open: merged, its branch is gone). The deploy also
-# starts it as soon as an event it reads live is over with every team list in (`deploy.yml`).
+# starts it as soon as an event it reads live is over with every team list in (`deploy.yml`). It reads the online events
+# too (`limitlessOnline.ts`), at most 300 anew a run, so their backfill goes on over the weeks; started by hand, it can be
+# given another number (0, no limit), to go on with it sooner.
 on:
   schedule:
     - cron: '0 6 * * 2'
   workflow_dispatch:
+    inputs:
+      online-max:
+        description: 'The most online events to read anew (0, no limit)'
+        default: '300'
 
 permissions:
   contents: write
@@ -39,7 +45,11 @@ jobs:
           path: node_modules/.cache
           key: gen-data-${{ hashFiles('scripts/sources.json') }}
           restore-keys: gen-data-
-      - run: npm run gen-data -- --update-tournaments
+      - run: npm run gen-data -- --update-tournaments "--online-max=$ONLINE_MAX"
+        env:
+          ONLINE_MAX: ${{ inputs.online-max || '300' }}
+          # Optional: Limitless's API needs none, a key only raising its rate limit.
+          LIMITLESS_API_KEY: ${{ secrets.LIMITLESS_API_KEY }}
       - run: npm run lint
       - run: npm run build
       - name: Open a pull request if the tournaments changed
@@ -54,9 +64,9 @@ jobs:
           git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
           git add -A scripts/sources.json src/data/generated
-          git commit -m "data: the official tournaments as of $week"
+          git commit -m "data: the tournaments as of $week"
           git push origin "$branch"
-          gh pr create --base main --head "$branch" --title "data: the official tournaments as of $week" --body "The tournaments from Limitless VGC as of $week (\`gen-data --update-tournaments\`), opened by the weekly refresh workflow. Lint and build passed on it.
+          gh pr create --base main --head "$branch" --title "data: the tournaments as of $week" --body "The official tournaments from Limitless VGC and the online ones from Limitless as of $week (\`gen-data --update-tournaments\`), opened by the weekly refresh workflow. Lint and build passed on it.
 
           Check the diff touches only \`src/data/generated/tournaments/\`, \`source.json\` and \`sources.json\`: anything else means a regenerated file changed with the same pins (most likely Showdown's sprites, fetched again when the cache is empty)."
           # Merged at once, and the site deployed, when the diff stays within the data it refreshes; anything else is left
