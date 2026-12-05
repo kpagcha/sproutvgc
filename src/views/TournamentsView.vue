@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Eye } from '@lucide/vue'
+import { ChevronDown, Eye } from '@lucide/vue'
 import { regulationSnapshot } from '@/data/meta'
 import {
   EVENTS,
@@ -21,8 +21,9 @@ import BandTabs from '@/components/BandTabs.vue'
 import TournamentPlayersList from '@/components/TournamentPlayersList.vue'
 import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
-import MoreToggle from '@/components/MoreToggle.vue'
 import CheckChip from '@/components/CheckChip.vue'
+import SearchBox from '@/components/SearchBox.vue'
+import { fold } from '@/lib/search'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The official tournaments, as one timeline, the latest first: down a line by month and then by day (the events of one
@@ -35,7 +36,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // regulation isn't announced yet a run of their own. An event under way (`LIVE_EVENTS`) is among the rest, marked live,
 // with who leads it for now in place of who won.
 // Official events by default; the online ones too, or alone, on asking (`?cat=online`, `?cat=both`), loaded then
-// (`loadOnlineEvents`), as many as there are players at least (`?min=`), the latest `LIMIT` until all are asked for.
+// (`loadOnlineEvents`), as many as there are players at least (`?min=`). Searched by name or organizer (`?q=`) and
+// narrowed to a regulation (`?reg=`) and a month (`?month=`); the latest `STEP` shown, `STEP` more on each asking.
 // With `players`, its Players tab instead of the timeline (`/meta/tournaments/players`): every player across the events
 // (`TournamentPlayersList`), the two tabs heading the page's panel.
 const props = defineProps<{ upcoming?: boolean; players?: boolean }>()
@@ -105,22 +107,57 @@ watch(
   },
   { immediate: true },
 )
-/** How many events show until all are asked for: online, there are thousands. */
-const LIMIT = 200
-const showAll = ref(false)
-watch([category, minPlayers], () => (showAll.value = false))
 /** Every past event of those picked, the latest first. */
-const picked = computed((): Listed[] => {
+const picked = computed((): TournamentEvent[] => {
   const official = category.value !== 'online' ? [...LIVE_EVENTS, ...EVENTS] : []
   const online =
     category.value !== 'official' ? ONLINE_EVENTS.value.filter((e) => e.players >= Number(minPlayers.value)) : []
   return [...official, ...online].sort((a, b) => b.date.localeCompare(a.date))
 })
 
+/** A filter kept in the URL, unsaid at its default. */
+const queried = (key: string, valid: () => readonly string[], fallback: string) =>
+  computed({
+    get: () => {
+      const v = route.query[key]
+      return typeof v === 'string' && valid().includes(v) ? v : fallback
+    },
+    set: (v: string) => void router.replace({ query: { ...route.query, [key]: v === fallback ? undefined : v } }),
+  })
+// The regulation (`?reg=`), of those the events picked have, the latest first; then the month (`?month=2026-04`), of
+// those the regulation's events have: a month picked that the regulation hasn't is no filter.
+const regulations = computed(() => [...new Set(picked.value.map((e) => e.regulation))])
+const regulation = queried('reg', () => regulations.value, 'all')
+const inRegulation = computed(() =>
+  regulation.value === 'all' ? picked.value : picked.value.filter((e) => e.regulation === regulation.value),
+)
+const monthsOf = computed(() => [...new Set(inRegulation.value.map((e) => e.date.slice(0, 7)))])
+const month = queried('month', () => monthsOf.value, 'all')
+// The search (`?q=`): the event's name, or an online one's organizer, accents and case aside.
+const text = ref(typeof route.query.q === 'string' ? route.query.q : '')
+watch(text, (q) => void router.replace({ query: { ...route.query, q: q || undefined } }))
+const searched = (e: TournamentEvent, q: string) =>
+  fold(e.name).includes(q) || (e.category === 'online' && fold(e.organizer.name).includes(q))
+/** The events past every filter, the latest first. */
+const found = computed(() => {
+  const q = fold(text.value.trim())
+  return inRegulation.value.filter(
+    (e) => (month.value === 'all' || e.date.startsWith(month.value)) && (!q || searched(e, q)),
+  )
+})
+const filtering = computed(() => !!text.value.trim() || regulation.value !== 'all' || month.value !== 'all')
+
+/** How many events show at first, and more on each asking: online, there are thousands. Back to the first as the
+ * filters change. */
+const STEP = 100
+const shown = ref(STEP)
+watch([category, minPlayers, regulation, month, text], () => (shown.value = STEP))
+const more = computed(() => Math.min(STEP, found.value.length - shown.value))
+
 // The events by date, cut into each regulation's runs.
 const runs = computed(() => {
   const out: { regulation: string | undefined; events: Listed[] }[] = []
-  const events: Listed[] = props.upcoming ? [...UPCOMING] : showAll.value ? picked.value : picked.value.slice(0, LIMIT)
+  const events: Listed[] = props.upcoming ? [...UPCOMING] : found.value.slice(0, shown.value)
   for (const e of events) {
     const last = out.at(-1)
     if (last && last.regulation === e.regulation) last.events.push(e)
@@ -194,23 +231,58 @@ const count = (n: number) => n.toLocaleString(locale.value)
     </p>
     <section v-else class="panel" :class="{ banded: !upcoming }">
       <BandTabs v-if="!upcoming" :label="t('tournaments.pages')" current="events" :tabs />
-      <div v-if="!upcoming" class="filters">
-        <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
-        <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
-        <select
-          v-if="withOnline"
-          v-model="minPlayers"
-          class="search min-players"
-          :aria-label="t('tournaments.minPlayers')"
-        >
-          <option v-for="n in SIZES" :key="n" :value="n">
-            {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
-          </option>
-        </select>
-      </div>
+      <template v-if="!upcoming">
+        <!-- Which events, and online how big; then the regulation and month, each all of them until one's picked. -->
+        <div class="filters">
+          <span class="cats">
+            <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
+            <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+            <select
+              v-if="withOnline"
+              v-model="minPlayers"
+              class="search compact"
+              :aria-label="t('tournaments.minPlayers')"
+            >
+              <option v-for="n in SIZES" :key="n" :value="n">
+                {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
+              </option>
+            </select>
+          </span>
+          <span v-if="!onlineLoading" class="pickers">
+            <select
+              v-model="regulation"
+              class="search compact"
+              :class="{ picked: regulation !== 'all' }"
+              :aria-label="t('players.regulation')"
+            >
+              <option value="all">{{ t('tournaments.allRegulations') }}</option>
+              <option v-for="r in regulations" :key="r" :value="r">{{ t('meta.regulation', { reg: r }) }}</option>
+            </select>
+            <select
+              v-model="month"
+              class="search compact"
+              :class="{ picked: month !== 'all' }"
+              :aria-label="t('tournaments.month')"
+            >
+              <option value="all">{{ t('tournaments.allMonths') }}</option>
+              <option v-for="m in monthsOf" :key="m" :value="m">{{ monthName(m) }}</option>
+            </select>
+          </span>
+          <!-- The search, the least of the controls, at the row's end. -->
+          <SearchBox v-model="text" icon :placeholder="t('tournaments.search')" :aria-label="t('tournaments.search')" />
+        </div>
+      </template>
       <p v-if="onlineLoading" class="muted">{{ t('tournaments.loading') }}</p>
       <p v-else-if="!runs.length" class="muted">
-        {{ t(category === 'official' ? 'tournaments.none' : 'tournaments.noneOnline') }}
+        {{
+          t(
+            filtering
+              ? 'tournaments.noneFound'
+              : category === 'official'
+                ? 'tournaments.none'
+                : 'tournaments.noneOnline',
+          )
+        }}
       </p>
       <ol class="timeline">
         <li v-for="r in runs" :key="r.key" class="run">
@@ -323,7 +395,15 @@ const count = (n: number) => n.toLocaleString(locale.value)
           </ol>
         </li>
       </ol>
-      <MoreToggle v-if="!upcoming && picked.length > LIMIT" v-model:all="showAll" :top="LIMIT" :n="picked.length" />
+      <!-- How many, at the list's end, and more of them. -->
+      <div v-if="!upcoming && !onlineLoading && found.length" class="list-foot">
+        <p class="muted small count">{{ t('tournaments.count', { n: count(found.length) }) }}</p>
+        <button v-if="more > 0" type="button" class="more" @click="shown += STEP">
+          <ChevronDown :size="14" aria-hidden="true" />{{
+            t('tournaments.more', { n: count(more), left: count(found.length - shown) })
+          }}
+        </button>
+      </div>
     </section>
   </div>
 </template>
@@ -332,23 +412,109 @@ const count = (n: number) => n.toLocaleString(locale.value)
 .small {
   font-size: 0.875em;
 }
-/* Which events, and online how big, over the timeline. */
+/* Which events and online how big, then the regulation and month, over the timeline. */
 .filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 8px 16px;
+  margin-bottom: 12px;
 }
-/* As tall as the chips beside it, outlined as they are (no field's margin under it). */
-.min-players.search {
+.cats,
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+/* The search at the row's end, a small box, wrapping to a line of its own where it doesn't fit. */
+.filters :deep(.search-box) {
+  flex: 0 1 220px;
+  margin: 0 0 0 auto;
+}
+/* Drawn as the drop-downs beside it (`.compact`), its glass and clear button smaller to match. */
+.filters :deep(.search) {
+  padding: 3px 24px 3px 24px;
+  line-height: 1.1;
+  font-size: 0.875em;
+  border-width: 1px;
+  /* A field to type in, not a button: flat. */
+  box-shadow: none;
+}
+.filters :deep(.glass) {
+  left: 7px;
+  width: 13px;
+  height: 13px;
+}
+.filters :deep(.clear) {
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  font-size: 1em;
+}
+@media (max-width: 720px) {
+  .filters :deep(.search-box) {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+}
+/* Under the timeline: how many, and the way to more of them. */
+.list-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 12px;
+}
+.list-foot .more {
+  margin-top: 0;
+}
+.count {
+  margin: 0;
+}
+/* The chips a little harder than the site's tactile controls, as the drop-downs beside them; rising further on hover. */
+:root:root .filters :deep(.check-chip.tactile) {
+  box-shadow: var(--hard-sm);
+}
+:root:root .filters :deep(.check-chip.tactile:hover:not(:disabled)) {
+  box-shadow: 3px 3px 0 var(--ink);
+}
+:root:root .filters :deep(.check-chip.tactile:active:not(:disabled)) {
+  box-shadow: none;
+}
+/* As tall as the chips beside it, outlined as they are (no field's margin under it); in the accent once picked. */
+.compact.search {
   width: auto;
   margin: 0;
   padding: 3px 4px;
   line-height: 1.1;
   font-size: 0.875em;
   border-width: 1px;
-  box-shadow: var(--hard-xs);
+  box-shadow: var(--hard-sm);
+}
+.compact.picked {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+/* More of the list, as the Players tab's. */
+.more {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 2px 6px 2px 2px;
+  font: inherit;
+  font-size: 0.9em;
+  font-weight: bold;
+  color: var(--muted);
+  background: none;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+}
+.more:hover {
+  color: var(--text);
+  background: var(--hover);
 }
 /* Each regulation's run starts at a divider across the line: its name, a rule, and the way to its meta. */
 .regulation {

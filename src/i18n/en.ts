@@ -1325,6 +1325,13 @@ export const messages = {
   'keywords.upcomingTournaments':
     '{game} upcoming tournaments, VGC schedule, upcoming VGC regionals, {game} regionals, VGC {reg} events',
   'tournaments.none': 'No tournaments yet.',
+  'tournaments.noneFound': 'No tournaments match.',
+  'tournaments.search': 'Search tournaments',
+  'tournaments.count': '{n} tournaments',
+  'tournaments.allRegulations': 'All regulations',
+  'tournaments.month': 'Month',
+  'tournaments.allMonths': 'All months',
+  'tournaments.more': 'Show {n} more · {left} left',
   'tournaments.noneUpcoming': 'No upcoming tournaments announced.',
   'tournaments.toUpcoming': 'Upcoming ({n})',
   'tournaments.regulationTba': 'Regulation not announced',
