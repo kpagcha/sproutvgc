@@ -521,8 +521,8 @@ const topMonth = computed(() => Math.max(...months.value.map((x) => x.usage ?? 0
 // Its official tournaments, every regulation's, the latest first, each regulation's a run of its own: how many of each
 // event's teams had it, the whole field's and the top cut's, from every event's few numbers (`loadEventUsage`), so no standings load. Its usage set against the events before each, pooled, as the
 // event's own page sets its movers' (`baselineOf`: its regulation's earlier ones, or for its first the regulation's
-// before), but for the first event of all. A regulation it wasn't legal in is its divider alone. Not of the
-// meta shown, so shown with or without its data, and only when some event had it.
+// before), but for the first event of all and the online events, which have no trends. A regulation it wasn't legal
+// in is its divider alone. Not of the meta shown, so shown with or without its data, and only when some event had it.
 const officialUsage = shallowRef<Record<string, EventUsage> | null>(null)
 void loadEventUsage().then((u) => (officialUsage.value = u))
 /** The few numbers of the events picked (their IDs apart: the generator keeps online events' from official ones'). */
