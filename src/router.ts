@@ -57,6 +57,12 @@ export const stringQuery = (query: LocationQuery, omit: readonly string[] = []) 
     Object.entries(query).filter((e): e is [string, string] => typeof e[1] === 'string' && !omit.includes(e[0])),
   )
 
+/** An event's page waits for the online events to be in when its ID isn't an official one's (they load on demand). */
+async function loadEventFirst(to: RouteLocationNormalized) {
+  const t = await import('@/data/tournaments')
+  await t.ensureEvent(String(to.params.id)).catch(() => undefined)
+}
+
 /** A tournament's data, for its pages to find on its way: its standings and rounds, and on its Pokémon tab its Pokémon's
  * usage at the events before and the ladder's ranks its standouts go by. A failed load is the page's to show. */
 function prefetchEvent(to: RouteLocationNormalized) {
@@ -69,7 +75,7 @@ function prefetchEvent(to: RouteLocationNormalized) {
     quiet(t.loadStandings(id))
     quiet(t.loadRounds(id))
     if (!pokemonTab) return
-    quiet(t.loadEventUsage())
+    quiet(t.loadEventUsage(event.category))
     const m = await import('@/data/meta')
     const ladder = m.regulationSnapshot(event.regulation)
     if (ladder) quiet(m.loadRanks(ladder))
@@ -477,6 +483,7 @@ export const router = createRouter({
       path: '/meta/tournaments/:id/:tab(pokemon|rounds)?',
       name: 'tournament',
       component: () => import('@/views/TournamentView.vue'),
+      beforeEnter: loadEventFirst,
       meta: {
         titleKey: 'title.tournament',
         descKey: 'desc.tournament',
@@ -493,6 +500,7 @@ export const router = createRouter({
       path: '/meta/tournaments/:id/players/:placing(\\d+)',
       name: 'tournamentPlayer',
       component: () => import('@/views/TournamentPlayerView.vue'),
+      beforeEnter: loadEventFirst,
       meta: {
         titleKey: 'title.tournamentPlayer',
         dexNames: true,

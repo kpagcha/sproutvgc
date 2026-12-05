@@ -133,11 +133,15 @@ const stats = computed(() =>
 
 // Each Pokémon's trend: its usage against the events before it (`baselineOf`), pooled, the same day's teams.
 const eventUsage = shallowRef<Record<string, EventUsage> | null>(null)
-// Loaded once the Pokémon tab is shown: the standings don't need it.
+// Loaded once the Pokémon tab is shown: the standings don't need it. Its category's: an online event's against the
+// online events before it.
 watch(
-  tab,
-  (t) => {
-    if (t === 'pokemon' && !eventUsage.value) void loadEventUsage().then((u) => (eventUsage.value = u))
+  [tab, () => event.value?.category],
+  ([t, category]) => {
+    if (t !== 'pokemon' || !category) return
+    void loadEventUsage(category).then((u) => {
+      if (event.value?.category === category) eventUsage.value = u
+    })
   },
   { immediate: true },
 )
@@ -555,6 +559,10 @@ const ordinal = (n: number) => `#${n}`
 
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
 const termRows = useId()
+
+/** An online event's platform by name, as Limitless has it otherwise. */
+const platformName = (p: string) =>
+  p === 'SWITCH' ? t('tournaments.platform.switch') : p === 'SIM' ? t('tournaments.platform.sim') : p
 </script>
 
 <template>
@@ -562,9 +570,17 @@ const termRows = useId()
     <div class="panel">
       <h1>{{ event.name }}</h1>
       <p class="facts">
-        <span>{{ t(`tournaments.type.${event.type}`) }}</span>
-        <span>{{ datasetDates({ from: event.date, to: event.date }) }}</span>
-        <span v-if="event.country"><CountryFlag :code="event.country" /></span>
+        <template v-if="event.category === 'official'">
+          <span>{{ t(`tournaments.type.${event.type}`) }}</span>
+          <span>{{ datasetDates({ from: event.date, to: event.date }) }}</span>
+          <span v-if="event.country"><CountryFlag :code="event.country" /></span>
+        </template>
+        <template v-else>
+          <span>{{ t('tournaments.online') }}</span>
+          <span>{{ datasetDates({ from: event.date, to: event.date }) }}</span>
+          <span v-if="event.organizer.name">{{ t('tournaments.byOrganizer', { name: event.organizer.name }) }}</span>
+          <span v-if="event.platform">{{ platformName(event.platform) }}</span>
+        </template>
         <span>{{ t('meta.regulation', { reg: event.regulation }) }}</span>
         <span>{{ t('tournaments.players', { n: num(event.players) }) }}</span>
       </p>

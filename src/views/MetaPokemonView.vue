@@ -1221,7 +1221,8 @@ const sections = computed(() =>
                 >
                 <span class="muted small"
                   ><time :datetime="x.event.date">{{ eventDate(x.event.date) }}</time> ·
-                  <CountryFlag :code="x.event.country" /> · {{ teamsText(x.teams) }}</span
+                  <template v-if="x.event.category === 'official'"><CountryFlag :code="x.event.country" /> · </template
+                  >{{ teamsText(x.teams) }}</span
                 >
               </span>
               <!-- Its usage there, the row's lead number, its change in points beside it, and under them a thin bar on

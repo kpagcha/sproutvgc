@@ -39,7 +39,7 @@ const tabs = computed((): { value: 'events' | 'players'; label: string; to: Name
 
 type Listed = TournamentEvent | UpcomingEvent
 const MAJOR: readonly (EventType | undefined)[] = ['worlds', 'international']
-const major = (e: Listed) => MAJOR.includes(e.type)
+const major = (e: Listed) => MAJOR.includes('type' in e ? e.type : undefined)
 const past = (e: Listed): e is TournamentEvent => 'id' in e
 
 function months(events: Listed[]) {
@@ -179,8 +179,13 @@ const count = (n: number) => n.toLocaleString(locale.value)
                       >
                         <span class="what">
                           <span class="name">{{ e.name }}</span>
-                          <span class="muted small"
+                          <span v-if="e.category === 'official'" class="muted small"
                             >{{ t(`tournaments.type.${e.type}`) }} · <CountryFlag :code="e.country" /> ·
+                            {{ t('tournaments.players', { n: count(e.players) }) }}</span
+                          >
+                          <span v-else class="muted small"
+                            >{{ t('tournaments.online')
+                            }}<template v-if="e.organizer.name"> · {{ e.organizer.name }}</template> ·
                             {{ t('tournaments.players', { n: count(e.players) }) }}</span
                           >
                           <LiveTag v-if="e.live" :live="e.live" :teams-in="e.teams >= e.players" short class="small" />

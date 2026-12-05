@@ -4,7 +4,12 @@ Written 2026-12-05. Decisions taken with the user.
 
 ## Status (2026-12-05)
 
-The generator is written, on `feat/online-tournaments`; the app doesn't read its output yet.
+The generator is written, on `feat/online-tournaments`, and the site's step 1 (data) is done: `TournamentEvent` a
+union on `category` (`OfficialEvent`, `OnlineEvent`), the online events loaded on demand (`loadOnlineEvents`,
+`ONLINE_EVENTS`, `ensureEvent`, the event routes' `beforeEnter` loading them for an ID that isn't official), their
+standings, rounds and usage found by their own globs, `loadEventUsage(category)`, `baselineOf` against the online
+events before. An online event's page already works (checked on a made-up event in the browser): its header Online, by
+its organizer, on its platform. Steps 2 on (Site plan) are left; the Pokémon tab still offers Day 2 for it.
 
 - `scripts/limitlessOnline.ts` (the API, the regulation, the checks, the standings and rounds), run by `gen-data` after
   the official events, into `src/data/generated/tournaments/online/`: `index.json`, `<id>.json`, `<id>.rounds.json`,
