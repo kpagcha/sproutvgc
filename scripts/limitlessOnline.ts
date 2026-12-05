@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Known, Match, Round, TeamSlot } from './limitlessVgc.ts'
 import { slugOf } from './limitlessVgc.ts'
+import { ALIASES, NO_ITEM } from './onlineAliases.ts'
 
 const SITE = 'https://play.limitlesstcg.com'
 const API = `${SITE}/api`
@@ -31,14 +32,11 @@ export const MIN_PLAYERS = 8
 /** The least share of its field with a team list an event needs: under it, its usage would lean to whoever's lists are
  * out (a top cut's alone, often). */
 export const MIN_COVERAGE = 0.5
-/** Limitless's Pokémon IDs that aren't Showdown's names: Floette Eternal is "floette" there (its Mega "floette-mega"). */
-const POKEMON_ALIASES: Record<string, string> = { floette: 'floetteeternal' }
-/** Team lists are typed by hand: what players write for no item, as IDs. */
-const NO_ITEM = new Set(['', 'n', 'none', 'noitem', 'nothing', 'noobject', 'semitem'])
-/** Items written short or misspelled often enough to count: King's Rock cut at its apostrophe. */
-const ITEM_ALIASES: Record<string, string> = { king: 'kingsrock', kings: 'kingsrock' }
-/** A team list's Pokémon as the dex has it, if it does. */
-const speciesOf = (known: Known, id: string) => known.pokemon(POKEMON_ALIASES[id] ?? id)
+/** A team list's Pokémon as the dex has it, if it does (Limitless's own IDs and players' misspellings mapped by hand,
+ * `onlineAliases.ts`). */
+const speciesOf = (known: Known, id: string) => known.pokemon(ALIASES.pokemon[id] ?? id)
+/** Each kind of name in a team list, as `ALIASES` keeps it. */
+const KINDS = { item: 'items', ability: 'abilities', nature: 'natures', move: 'moves' } as const
 /** How long after an event left out for its team lists it's read again for them: then it's left out for good. */
 export const RECHECK_DAYS = 28
 /** How often one left out for its team lists is read again meanwhile: once a day, however often the runs are. */
@@ -187,6 +185,9 @@ export class LimitlessOnline {
   private update: boolean
   private offline: boolean
   requests = 0
+  /** The names team lists gave that weren't read (misspelled, or what the regulation hasn't), by how many events gave
+   * them, for the run's summary. */
+  unread = new Map<string, number>()
   constructor(
     cache: string,
     options: { update: boolean; offline: boolean; userAgent: string; key?: string; fetch?: Fetch },
@@ -438,6 +439,15 @@ export class LimitlessOnline {
       result.event.n = n
       events.push(result)
     }
+    if (this.unread.size)
+      console.warn(
+        `Online team lists' names left out (by events; the misspellings among them worth an entry in scripts/onlineAliases.ts): ${[
+          ...this.unread,
+        ]
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .map(([slip, n]) => (n > 1 ? `${slip} ×${n}` : slip))
+          .join(', ')}`,
+      )
     if (waiting)
       console.log(
         `${waiting} online events left to read on the next runs (${max && read >= max ? `at most ${max} a run` : 'out of time'})`,
@@ -486,11 +496,17 @@ export class LimitlessOnline {
         )
     }
 
-    const unknown = new Set<string>()
+    // What its team lists name that the dex or the regulation hasn't, once each, for the run's summary (`unread`).
     const slips = new Set<string>()
-    const checkId = (set: ReadonlySet<string>, what: string, name: string | null | undefined) => {
+    /** A name as the dex's ID, through the aliases kept by hand; null, and noted, when it isn't one the regulation has. */
+    const checkId = (
+      set: ReadonlySet<string>,
+      what: 'item' | 'ability' | 'nature' | 'move',
+      name: string | null | undefined,
+    ) => {
       let id = name && !/:\s*$/.test(name) ? toId(name) : null
-      if (id !== null && what === 'item') id = NO_ITEM.has(id) ? null : (ITEM_ALIASES[id] ?? id)
+      if (id !== null && what === 'item' && NO_ITEM.has(id)) id = null
+      if (id !== null) id = ALIASES[KINDS[what]][id] ?? id
       if (id === null || set.has(id)) return id
       slips.add(`${what} "${id}"`)
       return null
@@ -504,10 +520,12 @@ export class LimitlessOnline {
       for (const s of p.decklist ?? []) {
         const pokemon = pokemonOf(s.id)
         if (!pokemon) {
-          unknown.add(s.id)
+          slips.add(`Pokémon "${s.id}"`)
           continue
         }
-        const item = checkId(known.items, 'item', s.item)
+        // A Mega holds its own stone, whatever the list spells it.
+        const stone = known.stone?.(pokemon)
+        const item = stone ?? checkId(known.items, 'item', s.item)
         team.push([
           (item && known.mega(pokemon, item)) || pokemon,
           item,
@@ -532,12 +550,7 @@ export class LimitlessOnline {
     for (const r of cutRounds)
       for (const [a, b] of r.matches) for (const p of [a, b]) if (p !== null && standings[p]) standings[p].topCut = true
 
-    if (unknown.size)
-      console.warn(`Limitless's ${listed.name}: Pokémon the dex hasn't, left out: ${[...unknown].join(', ')}`)
-    if (slips.size)
-      console.warn(
-        `Limitless's ${listed.name}: team lists name what Regulation ${regulation} hasn't, left out: ${[...slips].join(', ')}`,
-      )
+    for (const slip of slips) this.unread.set(slip, (this.unread.get(slip) ?? 0) + 1)
     const first = standings[1]
     const event: OnlineEvent = {
       id: '',

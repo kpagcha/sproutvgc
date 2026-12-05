@@ -145,6 +145,8 @@ export interface Known {
   natures: ReadonlySet<string>
   /** The Mega a Pokémon holding an item becomes, when the item is its Mega Stone. */
   mega: (pokemon: string, item: string) => string | undefined
+  /** A Mega's own stone, the item it must hold (the online events' lists, whose item may be misspelled). */
+  stone?: (pokemon: string) => string | undefined
 }
 
 type Get = (url: string) => Promise<Buffer | null>

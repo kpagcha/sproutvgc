@@ -1197,6 +1197,10 @@ async function main() {
     (url) => getBinary(url, true, { 'User-Agent': USER_AGENT }),
     { update: updateTournaments, offline: process.argv.includes('--offline-tournaments') },
   )
+  // Each Mega's own stone, of the items the regulation has.
+  const stones = new Map<string, string>()
+  for (const item of known.items)
+    for (const to of Object.values(dex.items.get(item).megaStone ?? {})) stones.set(speciesId(to), item)
   const knownSets = {
     ...known,
     natures: new Set(Object.keys(natureNames)),
@@ -1209,6 +1213,7 @@ async function main() {
       )?.[1]
       return to && legal.has(speciesId(to)) ? speciesId(to) : undefined
     },
+    stone: (pokemon: string) => stones.get(pokemon),
   }
   // The events generated before, in this shape, by their number, with their files as they are.
   const before = new Map<number, { event: TournamentEvent; files: Record<string, string> }>()
