@@ -436,6 +436,22 @@ export const router = createRouter({
         ...inArea('meta', 'tournaments'),
       },
     },
+    // The teams brought to the tournaments: their compositions and cores, what pairs with a core, and who ran them.
+    {
+      path: '/meta/teams',
+      name: 'teams',
+      component: () => import('@/views/TeamsView.vue'),
+      meta: {
+        titleKey: 'title.teams',
+        descKey: 'desc.teams',
+        headKey: 'head.teams',
+        keywordsKey: 'keywords.teams',
+        dexNames: true,
+        descriptions: ['ability', 'move', 'item'],
+        recent: once('teams'),
+        ...inArea('meta', 'teams'),
+      },
+    },
     // Every player across the events, the Events' tab beside it; and each player's page, all their events.
     {
       path: '/meta/tournaments/players',

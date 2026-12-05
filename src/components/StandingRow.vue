@@ -52,9 +52,12 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
             <CountryFlag :code="s.country" /></span
           ><span v-if="champion()" class="champion">{{ t('tournaments.champion') }}</span></span
         >
-        <AppLink v-if="showEvent" :to="{ name: 'tournament', params: { id: event } }" class="event-name small">{{
-          eventName()
-        }}</AppLink>
+        <AppLink
+          v-if="showEvent"
+          :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }"
+          class="event-name small"
+          >{{ eventName() }}</AppLink
+        >
       </span>
       <span
         v-tip="s.dropped ? t('tournaments.droppedTip', { round: s.dropped }) : undefined"

@@ -242,6 +242,7 @@ export function seoPages(): Plugin {
         searched('meta/tournaments', 'tournaments', 'CollectionPage'),
         searched('meta/tournaments/upcoming', 'upcomingTournaments', 'CollectionPage'),
         searched('meta/tournaments/players', 'tournamentPlayers', 'CollectionPage'),
+        searched('meta/teams', 'teams', 'CollectionPage'),
         ...Object.entries(events).flatMap(([id, e]): Page[] => [
           {
             path: `meta/tournaments/${id}`,

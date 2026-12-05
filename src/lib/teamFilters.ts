@@ -28,7 +28,7 @@ export function teamHas(team: readonly Slot[], f: Term) {
 
 /** What a Pokémon's sets in the standings run, to narrow its filter by: its items, abilities and moves, the most run
  * first. */
-export function detailsIn(standings: readonly Standing[], pid: PokemonId): Detail[] {
+export function detailsIn(standings: readonly Pick<Standing, 'team'>[], pid: PokemonId): Detail[] {
   const n = new Map<string, { d: Detail; n: number }>()
   const add = (d: Detail) => {
     const key = filterKey(d)

@@ -348,6 +348,18 @@ the line holds its room whether or not a bar's read.
 - **Done:** the damage solver's strips, the opponent's and yours (`PointStrip`).
 - **Could go:** the plane for two stats (#15), along both values rather than both points.
 
+## 17. Slots to build up and black out
+
+The Teams page's cores explorer: a team's six slots as cards (each its sprite, name and a quiet X), the empty ones
+dashed, the next in the accent, and beside them the core's numbers in a card that's dashed while there's no core. What
+pairs with the core is a list under them, each a row with a bar of its share and its count; a pick lands in the next
+slot (a short drop), and the list follows the new core. A slot tapped is blacked out (its sprite a silhouette, its name
+struck through, the card dashed on the alternate panel): kept in place, out of the core, to see the core without it.
+The panel stands out on the accent's shadow, as the home page's Meta and Tools cards do.
+
+- **Done:** the Teams page (`CoreExplorer`).
+- **Could go:** the team builder's gauge, its slots read against the meta the same way.
+
 ## Not kept
 
 ### Common values as cards

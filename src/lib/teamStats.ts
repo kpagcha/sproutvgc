@@ -1,0 +1,154 @@
+// The Teams page's numbers (`TeamsView`): of the teams counted, each Pokémon's share, the teams with a core (the
+// Pokémon picked, any number), what goes with it most, the compositions (the same six, whatever their sets) and the most
+// common cores of a size.
+
+import type { PokemonId } from '@/data/dex'
+import type { TeamEntry } from '@/data/teams'
+
+/** A team's or a group of teams' numbers: how many, their share of all those counted, how many made the top cut, their
+ * matches won and lost, and the best placed. */
+export interface TeamNumbers {
+  n: number
+  share: number
+  cut: number
+  wins: number
+  losses: number
+  best: TeamEntry
+}
+
+/** Win rates only from this many teams up: under it, a few players' runs. */
+export const MIN_TEAMS = 5
+
+/** A group's win rate, its matches won of those played; null with none. */
+export const winRate = (x: Pick<TeamNumbers, 'wins' | 'losses'>) =>
+  x.wins + x.losses ? x.wins / (x.wins + x.losses) : null
+
+/** Whether a team placed better than another: the top cut first, then by placing over the field's size (5th of 1,000
+ * before 5th of 30), then the larger event. */
+export function betterPlaced(a: TeamEntry, b: TeamEntry) {
+  if (a.stage !== b.stage) return a.stage > b.stage
+  const ra = a.placing / Math.max(1, a.event.players)
+  const rb = b.placing / Math.max(1, b.event.players)
+  return ra !== rb ? ra < rb : a.event.players > b.event.players
+}
+
+/** The numbers of some teams, out of `total`. */
+export function numbersOf(teams: readonly TeamEntry[], total: number): TeamNumbers | null {
+  if (!teams.length) return null
+  let cut = 0
+  let wins = 0
+  let losses = 0
+  let best = teams[0]!
+  for (const t of teams) {
+    if (t.stage === 2) cut++
+    wins += t.wins
+    losses += t.losses
+    if (betterPlaced(t, best)) best = t
+  }
+  return { n: teams.length, share: total ? teams.length / total : 0, cut, wins, losses, best }
+}
+
+/** How many teams have each Pokémon, the most first. */
+export function usageOf(teams: readonly TeamEntry[]): Map<PokemonId, number> {
+  const n = new Map<PokemonId, number>()
+  for (const t of teams) for (const p of new Set(t.team.map(([x]) => x))) n.set(p, (n.get(p) ?? 0) + 1)
+  return new Map([...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))
+}
+
+/** The teams with every Pokémon of a core. */
+export const withCore = (teams: readonly TeamEntry[], core: readonly PokemonId[]) =>
+  core.length ? teams.filter((t) => core.every((p) => t.team.some(([x]) => x === p))) : [...teams]
+
+/** What goes with a core: the other Pokémon on its teams, each with how many and their share of them, the most first. */
+export function companionsOf(coreTeams: readonly TeamEntry[], core: readonly PokemonId[]) {
+  const n = coreTeams.length
+  const of = new Set(core)
+  return [...usageOf(coreTeams)].filter(([p]) => !of.has(p)).map(([id, k]) => ({ id, n: k, share: n ? k / n : 0 }))
+}
+
+/** A composition: the same six, a group of teams, its Pokémon in the order given (`order`, the most used first). */
+export interface Composition extends TeamNumbers {
+  key: string
+  mons: PokemonId[]
+  teams: TeamEntry[]
+}
+
+/** The teams grouped by their six, the most common first, each group's teams the best placed first; `order` the
+ * Pokémon's places, for the six to read in one order everywhere. */
+export function compositionsOf(
+  teams: readonly TeamEntry[],
+  total: number,
+  order: ReadonlyMap<PokemonId, number>,
+): Composition[] {
+  const groups = new Map<string, TeamEntry[]>()
+  for (const t of teams) {
+    const g = groups.get(t.key)
+    if (g) g.push(t)
+    else groups.set(t.key, [t])
+  }
+  return [...groups]
+    .map(([key, list]) => {
+      const sorted = [...list].sort((a, b) => (betterPlaced(a, b) ? -1 : betterPlaced(b, a) ? 1 : 0))
+      return {
+        key,
+        mons: sortMons(
+          list[0]!.team.map(([p]) => p),
+          order,
+        ),
+        teams: sorted,
+        ...numbersOf(sorted, total)!,
+      }
+    })
+    .sort((a, b) => b.n - a.n || b.cut - a.cut || a.key.localeCompare(b.key))
+}
+
+/** Pokémon in the order given (the most used first), those not in it last. */
+export const sortMons = (mons: readonly PokemonId[], order: ReadonlyMap<PokemonId, number>) =>
+  [...mons].sort((a, b) => (order.get(a) ?? 1e9) - (order.get(b) ?? 1e9) || a.localeCompare(b))
+
+/** The sizes of core the page offers. */
+export const CORE_SIZES = [2, 3, 4, 5] as const
+
+/** The most common cores of a size among the teams, each with its numbers, the most common first, `top` of them. */
+export function topCores(
+  teams: readonly TeamEntry[],
+  size: number,
+  total: number,
+  order: ReadonlyMap<PokemonId, number>,
+  top = 30,
+): { key: string; mons: PokemonId[]; numbers: TeamNumbers }[] {
+  const counts = new Map<string, TeamEntry[]>()
+  for (const t of teams) {
+    const mons = [...new Set(t.team.map(([p]) => p))].sort()
+    for (const c of subsets(mons, size)) {
+      const key = c.join(',')
+      const g = counts.get(key)
+      if (g) g.push(t)
+      else counts.set(key, [t])
+    }
+  }
+  return [...counts]
+    .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+    .slice(0, top)
+    .map(([key, list]) => ({
+      key,
+      mons: sortMons(key.split(',') as PokemonId[], order),
+      numbers: numbersOf(list, total)!,
+    }))
+}
+
+/** Every subset of a size of a list, in its order. */
+function subsets<T>(list: readonly T[], size: number): T[][] {
+  const out: T[][] = []
+  const pick: T[] = []
+  const go = (from: number) => {
+    if (pick.length === size) return void out.push([...pick])
+    for (let i = from; i <= list.length - (size - pick.length); i++) {
+      pick.push(list[i]!)
+      go(i + 1)
+      pick.pop()
+    }
+  }
+  go(0)
+  return out
+}
