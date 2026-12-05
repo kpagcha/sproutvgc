@@ -59,6 +59,62 @@ Everything is on `feat/online-tournaments` (this file too); `main` has none of i
    The app ignores the online files until its side is done, so merging the generator first is safe.
 6. Then the app (Status's Next, and On the site below).
 
+## Site plan
+
+Written from a read of the app's tournament code (2026-12-05). What it found:
+
+- Official events are `EVENTS` (`src/data/tournaments.ts`, from `tournaments/index.json`, imported eagerly), and
+  everything that adds events up reads it: the snapshots made on demand (`tournamentSnapshot`), `baselineOf`, the
+  rankings' tournament trends (`RankingsView`), a Pokémon's tournaments panel and builds (`MetaPokemonView`,
+  `loadRegulationBuilds`, `buildsRegulation`), build pages (`MetaBuildView`), the players (`tournamentPlayers.ts`).
+  Keeping `EVENTS` official and online events in a list of their own makes "official by default" hold everywhere
+  for free; `category` already exists (`TournamentCategory = 'official'`, `eventsOf(r, category)`, `baselineOf` by
+  category), made for this.
+- There's no event picker for readers: tournament snapshots are left out of `VITE_META_SETS` and `MetaCard` hides
+  them. Tournament usage reaches readers through each event's Pokémon tab, the rankings' trends, a Pokémon's
+  tournaments panel and builds, and build pages. So "online only when explicitly added" needs a place (open question
+  1 below).
+- `seoPages.ts` reads `tournaments/index.json` alone: online events stay out of the pages meant to be found without
+  any change, as decided.
+- Day 2 is assumed in: the standings' parts (`TournamentView`), the Pokémon tab's days (`DAYS` in
+  `src/lib/tournamentStats.ts`, its `MIN_MATCHES`), the standouts ("surely making Day 2"), a player's page at an event
+  (`TournamentPlayerView`'s days), the players list and record (`day2s`). Type and country: the event's header
+  (`TournamentView`), the timeline's cards and its major marks (`TournamentsView`).
+
+The steps, in order:
+
+1. Data (`tournaments.ts`): `TournamentEvent` a union on `category` (official: `day2`, `type`, `country`; online:
+   `organizer`, `platform`, `key`), fixing what the type-check finds. Online events loaded on demand, never eagerly
+   (thousands, about 1 MB of index): `loadOnlineEvents()`, `ONLINE_EVENTS` once in; `eventOf` finding them once
+   loaded, the router loading them for an ID it doesn't know before deciding it's no event. Their standings, rounds and
+   usage by globs of their own (`generated/tournaments/online/`), `loadEventUsage` by category. `EVENTS` stays
+   official.
+2. Event pages: the header marked Online, with its organizer and platform in place of type and country; the standings
+   in two parts (top cut, the rest); the Pokémon tab's days All and Top cut (no Day 2); the standouts by the top cut
+   where official ones go by Day 2; a player's page at an event without its days' split; the movers against the
+   regulation's online events before it (`baselineOf` by category, as written). The way to the regulation's meta as
+   for official events.
+3. The timeline (`TournamentsView`): Official, Online or Both (`?cat=`, official unsaid), online with its size filter
+   (20/50/100 players and more, `?min=`), drawn a chunk at a time (`useGradualRows`), the online index loaded once
+   the switch asks for it. An online card: its name, players, organizer and who won with what.
+4. Players: the Players tab's same switch, online from `tournaments/online/players.json` (by handle, no Day 2s
+   column); an online player's page at an address of its own (open question 2), its runs leading to the online events'
+   player pages.
+5. Online usage beyond its own pages, as open question 1 settles.
+6. Credits (Limitless for the online events), the i18n strings, `CLAUDE.md`, and `docs/visual-changes.md` if a
+   pattern is added.
+
+Checked against real data: the small generator run (Picking it up) before step 2 is checked in the browser.
+
+Open questions:
+
+1. Where online usage shows beyond each online event's own pages. Suggested: a Pokémon's meta page, its tournaments
+   panel and its builds getting an Official / Online / Both switch, official by default (remembered, as the page's
+   other choices are); the rankings' tournament trends and build pages staying official. A tournament dataset in the
+   data picker (`MetaCard`) stays out, as it is for official events.
+2. An online player's address: suggested `/meta/tournaments/online/players/:handle` (handles and official slugs can
+   match), the Players tab's switch `?cat=online`.
+
 ## Source
 
 - Limitless's documented public API (`play.limitlesstcg.com/api`, docs at `docs.limitlesstcg.com/developer.html`),
