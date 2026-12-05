@@ -318,7 +318,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
                         <span class="what">
                           <span class="name">{{ e.name }}</span>
                           <span class="muted small"
-                            ><span class="cat-tag official">{{ t('tournaments.category.official') }}</span
                             ><template v-if="e.type">{{ t(`tournaments.type.${e.type}`) }} · </template
                             ><CountryFlag :code="e.country"
                           /></span>
@@ -336,12 +335,10 @@ const count = (n: number) => n.toLocaleString(locale.value)
                         <span class="what">
                           <span class="name">{{ e.name }}</span>
                           <span v-if="e.category === 'official'" class="muted small"
-                            ><span class="cat-tag official">{{ t('tournaments.category.official') }}</span
                             >{{ t(`tournaments.type.${e.type}`) }} · <CountryFlag :code="e.country" /> ·
                             {{ t('tournaments.players', { n: count(e.players) }) }}</span
                           >
                           <span v-else class="muted small"
-                            ><span class="cat-tag other">{{ t('tournaments.category.online') }}</span
                             ><template v-if="e.organizer.name">{{ e.organizer.name }} · </template
                             >{{ t('tournaments.players', { n: count(e.players) }) }}</span
                           >
@@ -682,27 +679,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
 .name {
   font-weight: bold;
   color: var(--link);
-}
-/* Whose event it is, leading its details line: Official in the accent, Other quiet (as the news tag, small capitals in
-   a 1px box). */
-.cat-tag {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 0 4px;
-  font-size: 0.85em;
-  font-weight: bold;
-  line-height: 1.5;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  vertical-align: baseline;
-  border: 1px solid currentColor;
-}
-.cat-tag.official {
-  color: var(--accent);
-}
-.cat-tag.other {
-  color: var(--muted);
 }
 .winner {
   display: flex;
