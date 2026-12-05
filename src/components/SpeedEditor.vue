@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef, type Component } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
-import { ChevronsDown, ChevronsUp, Trash2, Wind, Zap } from '@lucide/vue'
+import { ChevronsDown, ChevronsUp, Ellipsis, Trash2, Wind, Zap } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { POKEMON } from '@/data/pokemon'
@@ -13,6 +13,7 @@ import type { Unknowns } from '@/lib/speedReverse'
 import { buildSpeed, modButtons, toggled, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
 import ItemIcon from '@/components/ItemIcon.vue'
 import PointsBar from '@/components/PointsBar.vue'
+import OptionsMenu from '@/components/OptionsMenu.vue'
 import PickField from '@/components/PickField.vue'
 import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 import ScrollRow from '@/components/ScrollRow.vue'
@@ -20,7 +21,8 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import StageStepper from '@/components/StageStepper.vue'
 
 // One of the comparison's Pokémon and its Speed build, to change (its buttons as the speed tiers' yours has them):
-// the Pokémon (picked as the damage calculator's are, then its Speed, `SpeedPickDrawer`), with Clear beside it, its
+// the Pokémon (picked as the damage calculator's are, then its Speed, `SpeedPickDrawer`), Clear in a menu at the row's
+// end, the panel's top right, as the damage calculator's "…" (and in its picker, over the list), its
 // Speed, the meta's common builds of it, its nature's effect, its points, its modifiers and its stage. In a side's panel, and under its band in the comparison's
 // list. Where it can be at its sets (`atSets` given), the first of the common builds is "Every set": on, its Speed is
 // its sets' range, and its nature and points are theirs, their controls giving way to a note.
@@ -266,16 +268,25 @@ const naturesOf = (e: NatureEffect) =>
         :taken="props.taken"
         :anchor
         :speed-title="t(props.work ? 'speedPick.speedWork' : 'speedPick.speed')"
-        :clearable="props.noHead && !!props.id"
+        :clearable="!!props.id"
         @clear="emit('clear')"
         @pick="(id: PokemonId) => emit('pick', id)"
         @team="(id: PokemonId, b: SpeedBuild) => emit('pick', id, b)"
       >
         <template #speed><Build /></template>
       </SpeedPickDrawer>
-      <button v-if="props.id && !props.noHead" type="button" class="btn inverted pick-clear" @click="emit('clear')">
-        <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
-      </button>
+      <!-- What can be done with it, a menu at the panel's top right, as the damage calculator's "…": clear it. -->
+      <OptionsMenu
+        v-if="props.id && !props.noHead"
+        v-slot="{ close }"
+        class="pick-menu"
+        :title="t('speed.menu')"
+        :icon="Ellipsis"
+      >
+        <button type="button" class="menu-item danger" @click="(close(), emit('clear'))">
+          <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
+        </button>
+      </OptionsMenu>
     </div>
     <template v-if="props.id">
       <!-- Its Speed, large, with its stat as built when modifiers change it, and its Speed uninvested (no points, a
@@ -352,15 +363,15 @@ const naturesOf = (e: NatureEffect) =>
 .pick-row.bare {
   display: contents;
 }
-/* The field at its usual width (a search box's, 320px) or less where the row is narrower, Clear right after it: the
-   two one control, whatever the panel's width. */
+/* The field at its usual width (a search box's, 320px) or less where the row is narrower. */
 .pick-row > .picker {
   flex: 0 1 320px;
   min-width: 0;
 }
-.pick-clear {
-  flex: none;
-  gap: 4px;
+/* Its menu at the row's end, the panel's top right. */
+.pick-menu {
+  align-self: flex-start;
+  margin-left: auto;
 }
 .speed {
   display: flex;

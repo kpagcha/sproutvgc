@@ -2037,6 +2037,7 @@ export const messages = {
   'speed.yoursIntro':
     'Pick one to see where it lands among the others, with its own modifiers, and what it takes to move before any of them.',
   'speed.clear': 'Clear',
+  'speed.menu': 'What to do with it',
   'speed.confirm': 'Confirm',
   'speed.close': 'Close',
   'speed.yoursTag': 'Yours',

@@ -32,7 +32,7 @@ const props = defineProps<{
   anchor?: HTMLElement | null
   /** The Speed step's heading. */
   speedTitle?: string
-  /** Clear offered over the list, for one picked whose page has no Clear of its own beside it. */
+  /** Clear offered at the top right of the picker, before its close. */
   clearable?: boolean
 }>()
 const emit = defineEmits<{
@@ -119,7 +119,13 @@ const label = computed(() =>
       @pick="pick"
       @close="step = null"
     >
-      <div v-if="savedTeams.length || (props.clearable && props.id)" class="quick">
+      <!-- Clear at the dialog's top right, before its close, as the teams' button is drawn. -->
+      <template v-if="props.clearable && props.id" #actions>
+        <button type="button" class="btn quiet small quick-clear" @click="clear">
+          <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
+        </button>
+      </template>
+      <div v-if="savedTeams.length" class="quick">
         <div class="quick-load">
           <OptionsMenu
             v-if="savedTeams.length"
@@ -151,9 +157,6 @@ const label = computed(() =>
               </div>
             </template>
           </OptionsMenu>
-          <button v-if="props.clearable && props.id" type="button" class="btn quiet small quick-clear" @click="clear">
-            <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
-          </button>
         </div>
         <p class="or muted">{{ t('calc.orPick') }}</p>
       </div>
@@ -200,11 +203,10 @@ const label = computed(() =>
   flex-wrap: wrap;
   gap: 6px;
 }
-/* Clear at the row's end. */
+/* Clear in the head, before its close. */
 .quick-clear {
+  flex: none;
   gap: 4px;
-  align-self: center;
-  margin-left: auto;
 }
 .quick-load :deep(.options-menu) {
   position: static;

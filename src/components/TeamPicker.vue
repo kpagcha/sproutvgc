@@ -413,6 +413,8 @@ const termRows = useId()
     <div class="picker-head" :class="side && `side ${side}`">
       <StepBack v-if="canBack" @back="emit('back')" />
       <h2>{{ title }}</h2>
+      <!-- What its page adds at the top right, before the close (the speed pages' Clear). -->
+      <slot name="actions" />
       <button type="button" class="close" :aria-label="t('builder.closePicker')" @click="emit('close')">
         <X :size="18" aria-hidden="true" />
       </button>

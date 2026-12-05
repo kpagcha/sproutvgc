@@ -1145,6 +1145,14 @@ button.step-tab:focus-visible {
     --dot: 26px;
     column-gap: 10px;
   }
+  /* The order's two buttons one under the other, so neither name is cut short. */
+  .choices {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .choices > .choice {
+    min-height: 46px;
+  }
   .goal-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

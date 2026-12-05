@@ -263,6 +263,21 @@ const cells = computed(() =>
 .mon-icon {
   margin-block: -6px;
 }
+/* Its Pokémon's field set apart a little from the set's under it, as what the rest hangs on: a notch taller and larger,
+   on the panel's own color with a small hard shadow, a touch more room under it. */
+.mon-part {
+  margin-bottom: 4px;
+}
+.mon-part > .field {
+  min-height: 40px;
+  padding-inline: 10px 12px;
+  font-size: 1.0625em;
+  background: var(--panel);
+  box-shadow: var(--hard-sm);
+}
+.mon-part > .field:hover {
+  background: var(--hover);
+}
 .mon-types {
   display: inline-flex;
   gap: 4px;
@@ -296,8 +311,21 @@ const cells = computed(() =>
     grid-template-areas: 'mon' 'item' 'ability' 'nature' 'points';
   }
 }
+/* Narrow (phones), its two groups of three still side by side, tightened: less room between columns, a smaller total. */
 @container set (max-width: 360px) {
-  /* Its stats one under another. */
+  .prows {
+    column-gap: 4px;
+    font-size: 0.8125em;
+  }
+  .ptotal {
+    min-width: 2.6em;
+  }
+  .prow:nth-child(n + 4) > .plabel {
+    margin-left: 10px;
+  }
+}
+@container set (max-width: 240px) {
+  /* Too narrow even so: its stats one under another. */
   .prows {
     grid-template-columns: auto minmax(0, 1fr) 2ch auto;
   }
