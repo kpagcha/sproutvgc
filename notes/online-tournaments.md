@@ -28,8 +28,10 @@ The generator is written, on `feat/online-tournaments`; the app doesn't read its
     (its roster as the generator knows it), leaves it out.
   - Ties count in neither wins nor losses (official events have none).
   - The players file is `tournaments/online/players.json`, not `players.online.json`.
-- Next: the app (the `category` union, online events behind their filters, the fallbacks for day 2, type and country),
-  then picking finished events up sooner once the backfill is done.
+- Next: run it (a small run checked first: an event's rounds and bracket, and the log for M-A events left out as not
+  their regulation's, the roster the check uses being only what the current dex has), then the backfill; the app (the
+  `category` union, the files in `tournaments/online/` loaded, the online choices below, the fallbacks for Day 2, type
+  and country); then picking finished events up sooner once the backfill is done; and M-C's start checked.
 
 ## Source
 
@@ -51,6 +53,8 @@ The generator is written, on `feat/online-tournaments`; the app doesn't read its
 
 - Every size counts for now: the aim is getting the data and building it. The site will filter later (no events under
   20/50/100 players).
+- But for under 8 players (`MIN_PLAYERS`), set before the backfill: two or three rounds among a few, adding nothing to
+  usage and costing requests without a key.
 - A minimum of players is one setting of the generator, so the dataset isn't bloated with events never shown. Applied
   to the list's `players` before any standings are requested: events under it cost nothing. Raising it drops events;
   lowering it fetches the ones skipped (a new request is fine), everything already read staying cached.
@@ -147,6 +151,15 @@ The generator is written, on `feat/online-tournaments`; the app doesn't read its
   the weekly tournaments run.
 - Once the backfill is done: the finished ones picked up sooner, the deploy checking for online events newly over (as
   `complete=` does for official ones) and starting the tournaments run, rather than waiting for Tuesday.
+
+### On the site
+
+- Online events get the same pages as official ones (`/meta/tournaments/:id`: standings, Pokémon, rounds), marked as
+  online, with their organizer and platform, and the fallbacks for Day 2, type and country.
+- Not among the pages meant to be found: no `index.html` of their own nor a place in `sitemap.xml` (`seoPages.ts`),
+  thousands of thin pages; deep links still work through `404.html`. The bigger ones could be added later.
+- The tournaments' timeline official by default, with a switch for Official, Online or Both, as the usage's events and
+  the players are; online, the size filter (20/50/100 players and more) with it.
 
 ## Open questions
 

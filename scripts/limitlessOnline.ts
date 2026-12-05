@@ -25,8 +25,9 @@ export const ONLINE_PROVIDER = { name: 'Limitless', url: `${SITE}/` }
 
 /** The shape of what's generated for an online event: one generated in another is generated again, not kept. */
 export const ONLINE_FORMAT = 1
-/** The fewest players an event needs to be generated: none for now, every size counting (the site filters by size). */
-export const MIN_PLAYERS = 0
+/** The fewest players an event needs to be generated: under 8, two or three rounds among a few, adding nothing to usage
+ * and costing requests (the site filters by size past it). */
+export const MIN_PLAYERS = 8
 /** The least share of its field with a team list an event needs: under it, its usage would lean to whoever's lists are
  * out (a top cut's alone, often). */
 export const MIN_COVERAGE = 0.5
