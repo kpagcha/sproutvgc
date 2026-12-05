@@ -106,14 +106,14 @@ The steps, in order:
 
 Checked against real data: the small generator run (Picking it up) before step 2 is checked in the browser.
 
-Open questions:
+Decided (with the user):
 
-1. Where online usage shows beyond each online event's own pages. Suggested: a Pokémon's meta page, its tournaments
-   panel and its builds getting an Official / Online / Both switch, official by default (remembered, as the page's
-   other choices are); the rankings' tournament trends and build pages staying official. A tournament dataset in the
-   data picker (`MetaCard`) stays out, as it is for official events.
-2. An online player's address: suggested `/meta/tournaments/online/players/:handle` (handles and official slugs can
-   match), the Players tab's switch `?cat=online`.
+- Online usage beyond its own pages: a Pokémon's meta page, its tournaments panel and its builds, get an Official /
+  Online / Both switch, official by default, remembered as the page's other choices are. The rankings' tournament
+  trends and build pages stay official (a build's teams online could run to thousands); the data picker (`MetaCard`)
+  keeps tournament datasets out, as now.
+- An online player's address: `/meta/tournaments/online/players/:handle` (stable across display names, and kept apart
+  from official slugs a handle can match); the Players tab's switch in the URL as `?cat=online`.
 
 ## Source
 
