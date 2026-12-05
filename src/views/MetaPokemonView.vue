@@ -38,6 +38,7 @@ import {
   loadOnlineEvents,
   loadRegulationBuilds,
   loadStandings,
+  playerOf,
   type EventUsage,
   type EventsPicked,
   type RegulationBuilds,
@@ -56,7 +57,7 @@ import { attackOf } from '@/lib/teamBalance'
 import { medalOf, MIN_MATCHES, pooledUsage } from '@/lib/tournamentStats'
 import { useListOptions } from '@/composables/useListOptions'
 import { useMeta } from '@/composables/useMeta'
-import { useUnfolded } from '@/composables/useUnfolded'
+import { isUnfolded, setUnfolded, useUnfolded } from '@/composables/useUnfolded'
 import { createReusableTemplate } from '@vueuse/core'
 import { useSpeedOptions } from '@/composables/useSpeedOptions'
 import AppLink from '@/components/AppLink'
@@ -623,14 +624,11 @@ const shownRuns = computed(() => {
   }
   return out
 })
-/** The regulations whose other events are unfolded; another Pokémon starts over. */
-const openOther = shallowRef(new Set<string>())
-watch(id, () => (openOther.value = new Set()))
-function toggleOther(regulation: string) {
-  const next = new Set(openOther.value)
-  if (!next.delete(regulation)) next.add(regulation)
-  openOther.value = next
-}
+/** Whether a regulation's other events are unfolded, by Pokémon: kept for the visit, as the folded lists are, so they're
+ * as left coming back from an event. */
+const otherKey = (regulation: string) => `metaEventsOther:${id.value}:${regulation}`
+const otherOpen = (regulation: string) => isUnfolded(otherKey(regulation))
+const toggleOther = (regulation: string) => setUnfolded(otherKey(regulation), !otherOpen(regulation))
 // The panel stays once it has had events with it, so that picking other events with none of it there says so rather
 // than taking the panel, and its options, away; another Pokémon starts over.
 const tournamentsKept = shallowRef(false)
@@ -661,25 +659,18 @@ const tournamentsNear = shallowRef(false)
 useIntersectionObserver(tournamentsEl, ([e]) => e?.isIntersecting && (tournamentsNear.value = true), {
   rootMargin: '400px 0px',
 })
-const topTeams = shallowRef<
-  { event: TournamentEvent; placing: number; player: string; country: string; team: PokemonId[] }[]
->([])
+// Drawn from the standings loaded so far (`playerOf`), so that coming back to the page they're there at once, the list
+// not moving under where it's scrolled back to; those not loaded yet loaded once the panel is near the screen.
+const topTeams = computed(() =>
+  topPicks.value.flatMap((x) => {
+    const s = playerOf(x.event.id, x.placing)
+    return s ? [{ ...x, player: s.player, country: s.country, team: s.team.map((slot) => slot[0]) }] : []
+  }),
+)
 watch(
   [topPicks, tournamentsNear],
-  async ([picks, near]) => {
-    if (!near) return
-    const all = await Promise.all(
-      picks.map((x) =>
-        loadStandings(x.event.id)
-          .then((list) => ({ x, s: list.find((s) => s.placing === x.placing) }))
-          .catch(() => ({ x, s: undefined })),
-      ),
-    )
-    // Another Pokémon since: not its teams.
-    if (picks !== topPicks.value) return
-    topTeams.value = all.flatMap(({ x, s }) =>
-      s ? [{ ...x, player: s.player, country: s.country, team: s.team.map((slot) => slot[0]) }] : [],
-    )
+  ([picks, near]) => {
+    if (near) for (const x of picks) loadStandings(x.event.id).catch(() => undefined)
   },
   { immediate: true },
 )
@@ -1370,18 +1361,18 @@ const sections = computed(() =>
                     <button
                       type="button"
                       class="ev-other-toggle"
-                      :aria-expanded="openOther.has(r.regulation)"
+                      :aria-expanded="otherOpen(r.regulation)"
                       @click="toggleOther(r.regulation)"
                     >
                       <component
-                        :is="openOther.has(r.regulation) ? ChevronDown : ChevronRight"
+                        :is="otherOpen(r.regulation) ? ChevronDown : ChevronRight"
                         :size="14"
                         aria-hidden="true"
                       />{{ t('usageMon.evOther') }}
                     </button>
                   </span>
                 </div>
-                <template v-if="openOther.has(r.regulation)">
+                <template v-if="otherOpen(r.regulation)">
                   <ReuseEvRow v-for="x in it.events" :key="x.event.id" :x :sub="true" />
                 </template>
               </template>

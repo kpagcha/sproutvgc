@@ -6,6 +6,15 @@ import { computed, reactive, toValue, type MaybeRefOrGetter } from 'vue'
 // back), but not after a reload.
 const unfolded = reactive(new Set<string>())
 
+/** Whether the list `key` names is unfolded, read where the keys are many (a row per regulation): `useUnfolded`'s for
+ * one. */
+export const isUnfolded = (key: string) => unfolded.has(key)
+/** Unfolds or folds the list `key` names. */
+export function setUnfolded(key: string, on: boolean) {
+  if (on) unfolded.add(key)
+  else unfolded.delete(key)
+}
+
 /** Whether the list `key` names is unfolded, written to fold or unfold it. */
 export function useUnfolded(key: MaybeRefOrGetter<string>) {
   return computed({
