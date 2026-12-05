@@ -58,7 +58,7 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
           <ItemIcon v-else-if="s.kind === 'item'" :id="h.id as ItemId" />
           <span><Marked :p="h.parts" /></span
           ><Star v-if="h.fav" class="fav-star" :size="12" :stroke-width="2.5" aria-hidden="true" />
-          <span class="muted">#{{ h.rank }}</span>
+          <span v-if="h.rank" class="muted">#{{ h.rank }}</span>
         </RouterLink>
       </li>
     </ul>

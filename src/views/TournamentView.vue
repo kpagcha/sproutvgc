@@ -136,17 +136,21 @@ const stats = computed(() =>
 
 // Each Pokémon's trend: its usage against the events before it (`baselineOf`), pooled, the same day's teams.
 const eventUsage = shallowRef<Record<string, EventUsage> | null>(null)
-// Loaded once the Pokémon tab is shown: the standings don't need it. Its category's: an online event's against the
-// online events before it.
+// Loaded once the Pokémon tab is shown: the standings don't need it. An official event's alone: an online one has no
+// trends (`baselineOf`).
 watch(
   [tab, () => event.value?.category],
   ([t, category]) => {
-    if (t !== 'pokemon' || !category) return
-    void loadEventUsage(category).then((u) => {
-      if (event.value?.category === category) eventUsage.value = u
+    if (t !== 'pokemon' || category !== 'official') return
+    void loadEventUsage().then((u) => {
+      if (event.value?.category === 'official') eventUsage.value = u
     })
   },
   { immediate: true },
+)
+/** Whether the movers' panel is shown: an official event's, with its teams in. */
+const moversShown = computed(
+  () => event.value?.category === 'official' && !!standings.value && !!rounds.value && !noTeams.value,
 )
 const baseline = computed(() => (event.value ? baselineOf(event.value) : null))
 const baselineIds = computed(() => baseline.value?.events.map((e) => e.id) ?? [])
@@ -532,7 +536,7 @@ const teamsWith = (pid: PokemonStat['id']) =>
  * shown. */
 const sections = computed(() => [
   { id: 'sec-pokemon', label: t('tournaments.pokemonStatsHead') },
-  ...(standings.value && rounds.value && !noTeams.value ? [{ id: 'sec-movers', label: t('tournaments.movers') }] : []),
+  ...(moversShown.value ? [{ id: 'sec-movers', label: t('tournaments.movers') }] : []),
   ...(standoutList.value.length ? [{ id: 'sec-standouts', label: t('tournaments.standouts') }] : []),
 ])
 
@@ -1001,7 +1005,7 @@ const platformName = (p: string) =>
       </section>
       <!-- The Pokémon whose usage rose and fell the most against the events before, the day's teams: a table each, side
            by side (one under the other on phones). -->
-      <section v-if="standings && rounds && !noTeams" id="sec-movers" class="panel banded section movers">
+      <section v-if="moversShown" id="sec-movers" class="panel banded section movers">
         <h2 class="band">
           <!-- What they're against, to the heading's right on wide screens, over it on phones; with nothing to compare
                with, said under it. -->

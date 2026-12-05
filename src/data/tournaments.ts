@@ -415,10 +415,11 @@ export function loadEventUsage(category: TournamentCategory = 'official'): Promi
 
 /** The events an event's Pokémon are set against: the earlier ones of its regulation (not those on its own dates), or,
  * for its regulation's first, the regulation's before it (the latest whose events were all earlier). Its regulation
- * named when it's another. */
+ * named when it's another. Official events alone: an online one has none, so no trends (many, small and uneven, their
+ * changes would be noise), nor is it ever among the events before. */
 export function baselineOf(event: TournamentEvent): { events: TournamentEvent[]; regulation?: string } {
-  const pool: readonly TournamentEvent[] = event.category === 'online' ? ONLINE_EVENTS.value : EVENTS
-  const before = pool.filter((e) => e.category === event.category && e.date < event.date)
+  if (event.category !== 'official') return { events: [] }
+  const before = EVENTS.filter((e) => e.category === 'official' && e.date < event.date)
   const own = before.filter((e) => e.regulation === event.regulation)
   if (own.length || !before.length) return { events: own }
   const regulation = before[0]!.regulation
