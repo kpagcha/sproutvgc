@@ -39,10 +39,6 @@ const NO_ITEM = new Set(['', 'n', 'none', 'noitem', 'nothing', 'noobject', 'semi
 const ITEM_ALIASES: Record<string, string> = { king: 'kingsrock', kings: 'kingsrock' }
 /** A team list's Pokémon as the dex has it, if it does. */
 const speciesOf = (known: Known, id: string) => known.pokemon(POKEMON_ALIASES[id] ?? id)
-/** The least share of an event's teams bringing a Pokémon new to the regulation in force on its date for it to be that
- * regulation's, its format saying an older one: Limitless lacks a new regulation's format for a while, and organizers
- * pick the latest it has. */
-export const NEWER_SHARE = 0.2
 /** How long after an event left out for its team lists it's read again for them: then it's left out for good. */
 export const RECHECK_DAYS = 28
 /** How long after its start an event is read: one-day events, over by then (and its pairings checked all played). */
@@ -339,7 +335,7 @@ export class LimitlessOnline {
         if (key in options.skippedBefore) skipped[key] = options.skippedBefore[key]!
         continue
       }
-      let regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
+      const regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
       if (!regulation || e.players < MIN_PLAYERS) continue
       const was = options.skippedBefore[key]
       // Left out for good (an override set since reads it again).
@@ -362,18 +358,6 @@ export class LimitlessOnline {
         if (!(error instanceof Offline)) throw error
         if (was) skipped[key] = was
         continue
-      }
-      // Its format an older regulation than the one in force on its date: the newer one's when enough of its teams
-      // bring what only the newer one has.
-      const dated = regulationOf({ format: 'CUSTOM', date: e.date }, starts)
-      if (!(key in overrides) && dated && dated !== regulation && starts[regulation]! < starts[dated]!) {
-        const share = newerShare(got.standings, rosterOf(dated), rosterOf(regulation), known)
-        if (share >= NEWER_SHARE) {
-          console.log(
-            `Limitless's ${e.name} (${key}): its format Regulation ${regulation}'s, ${Math.round(share * 100)}% of its teams with Pokémon new to ${dated}: ${dated}'s`,
-          )
-          regulation = dated
-        }
       }
       const result = this.build(e, regulation, got, known, rosterOf(regulation), !(key in overrides))
       if (result === null) {
@@ -529,24 +513,6 @@ export function regulationOf(e: Pick<ApiListed, 'format' | 'date'>, starts: Read
       .filter(([, start]) => start <= date)
       .sort((a, b) => b[1].localeCompare(a[1]))[0]?.[0] ?? null
   )
-}
-
-/** The share of an event's teams (those with a list) bringing a Pokémon `newer` has and `older` hasn't; 0 without
- * both rosters. */
-function newerShare(
-  standings: readonly ApiStanding[],
-  newer: ReadonlySet<string> | undefined,
-  older: ReadonlySet<string> | undefined,
-  known: Known,
-): number {
-  if (!newer || !older) return 0
-  const teams = standings.filter((p) => p.decklist?.length)
-  if (!teams.length) return 0
-  const isNew = (id: string) => {
-    const species = speciesOf(known, id)
-    return !!species && newer.has(species) && !older.has(species)
-  }
-  return teams.filter((p) => p.decklist!.some((s) => isNew(s.id))).length / teams.length
 }
 
 /** The regulation an event's name names, if any: "(REG M-D)", "Reg MD", "Regulation H". */
