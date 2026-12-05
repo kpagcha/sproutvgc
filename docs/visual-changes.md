@@ -334,6 +334,20 @@ bar, a mouse drags across it, a finger's vertical drag scrolls the page, the arr
 - **Done:** the damage solver's Your spread with two of yours in play, neither Speed (`PointGrid`).
 - **Could go:** the opponent's strips when two of its stats are in play (`TheirBuild` curves), the same plane.
 
+## 16. A strip along the value, read under it
+
+A strip of what a stat could be runs along the stat's values, not the points put in it: a bar per total, from the lowest
+its nature effects give to the highest (`statAxis`), so one bar is one total whatever nature and points give it, and
+nothing averages a +nature's total with a neutral one's at the same points (a bar per point did, which read as two
+totals at once). A total nothing gives (a raising nature skips one every tenth point) is a hatched bar. The bar hovered,
+else the one picked, is read under the strip on one line, as the speed solver's map reads a Speed: the total, a compact
+chip per nature effect that reaches it with its points (`SpeedDialChip`'s `compact`: name and points alone, no points
+bar, the strip over it being the scale; those that can't left out), and the share of the sets at it where some run it;
+the line holds its room whether or not a bar's read.
+
+- **Done:** the damage solver's strips, the opponent's and yours (`PointStrip`).
+- **Could go:** the plane for two stats (#15), along both values rather than both points.
+
 ## Not kept
 
 ### Common values as cards
