@@ -98,9 +98,12 @@ export interface OnlineStanding {
  * (`regulation`: its teams aren't the regulation's; `final`: its lists never came). */
 export interface Skipped {
   date: string
-  reason: 'lists' | 'coverage' | 'regulation'
+  reason: 'lists' | 'coverage' | 'regulation' | 'teams'
   final?: true
 }
+/** Why an event is left out for good at once, never read again (but by an override): its teams aren't its
+ * regulation's, or it's played by teams of players (a 3v3), several sharing each placing. */
+const FOR_GOOD: ReadonlySet<Skipped['reason']> = new Set(['regulation', 'teams'])
 
 /** By hand, by Limitless ID: an event's regulation where its format and date get it wrong, or null to leave it out. */
 export type Overrides = Readonly<Record<string, string | null>>
@@ -339,7 +342,7 @@ export class LimitlessOnline {
       if (!regulation || e.players < MIN_PLAYERS) continue
       const was = options.skippedBefore[key]
       // Left out for good (an override set since reads it again).
-      if (was && !(key in overrides) && (was.final || was.reason === 'regulation')) {
+      if (was && !(key in overrides) && (was.final || FOR_GOOD.has(was.reason))) {
         skipped[key] = was
         continue
       }
@@ -366,12 +369,14 @@ export class LimitlessOnline {
       }
       if ('skip' in result) {
         const reason = result.skip
-        const final = reason !== 'regulation' && now - Date.parse(e.date) > RECHECK_DAYS * 86400_000
+        const final = !FOR_GOOD.has(reason) && now - Date.parse(e.date) > RECHECK_DAYS * 86400_000
         skipped[key] = { date, reason, ...(final ? { final: true as const } : {}) }
-        if (reason === 'regulation' || !was) console.log(`Limitless's ${e.name} (${key}) left out: ${result.why}`)
+        if (FOR_GOOD.has(reason) || !was) console.log(`Limitless's ${e.name} (${key}) left out: ${result.why}`)
         continue
       }
-      let id = slugOf(e.name, date)
+      // Styled letters (𝗡𝗲𝗺𝗲, fullwidth) as plain ones; a name with nothing left (emoji alone) its ID's end.
+      let id = slugOf(e.name.normalize('NFKD'), date)
+      if (id.startsWith('-')) id = `event-${key.slice(-6)}${id}`
       if (ids.has(id)) id = `${id}-${key.slice(-6)}`
       if (ids.has(id)) throw new Error(`Two tournaments would be ${id}: tell them apart in limitlessOnline.ts`)
       ids.add(id)
@@ -402,6 +407,8 @@ export class LimitlessOnline {
     const pokemonOf = (id: string) => speciesOf(known, id)
     const field = all.filter((p): p is ApiStanding & { placing: number } => typeof p.placing === 'number')
     if (!field.length || pairings.some((m) => m.player2 && (m.winner === undefined || m.winner === null))) return null
+    if (new Set(field.map((p) => p.placing)).size < field.length)
+      return { skip: 'teams', why: 'played by teams of players, several sharing a placing' }
     const withLists = field.filter((p) => Array.isArray(p.decklist) && p.decklist.length)
     if (details.decklists === false || !withLists.length) return { skip: 'lists', why: 'no team lists' }
     const coverage = withLists.length / field.length
