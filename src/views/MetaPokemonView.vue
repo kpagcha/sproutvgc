@@ -625,6 +625,12 @@ const tournaments = computed(() =>
     ? allRuns.value
     : allRuns.value.map((r) => ({ ...r, events: r.events.filter((x) => x.usage > 0) })).filter((r) => r.events.length),
 )
+// The panel stays once it has had events with it, so that picking other events with none of it there says so rather
+// than taking the panel, and its options, away; another Pokémon starts over.
+const tournamentsKept = shallowRef(false)
+watch(id, () => (tournamentsKept.value = false))
+watch(tournaments, (r) => r.length && (tournamentsKept.value = true), { immediate: true })
+const tournamentsShown = computed(() => tournaments.value.length > 0 || tournamentsKept.value)
 /** Whether there's an event without it to show: the option to show them, only then. */
 const anyWithout = computed(() => allRuns.value.some((r) => r.events.some((x) => x.usage === 0)))
 const teamsText = (n: number) => (n === 1 ? t('usageMon.evTeam') : t('usageMon.evTeams', { n }))
@@ -730,7 +736,7 @@ const noDataSections = computed(() => [
   { id: 'sec-moves', label: t('usageMon.moves') },
   ...(builds.value.length ? [{ id: 'sec-builds', label: t('usageMon.secBuilds') }] : []),
   ...(months.value.length > 1 ? [{ id: 'sec-history', label: t('usageMon.secHistory') }] : []),
-  ...(tournaments.value.length ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
+  ...(tournamentsShown.value ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
   { id: 'sec-matchups', label: t('pokemon.defense') },
 ])
 
@@ -745,7 +751,7 @@ const sections = computed(() =>
     { id: 'sec-speed', label: t('usageMon.speed'), shown: spread.value.length > 0 },
     { id: 'sec-spreads', label: t('usageMon.secSpreads'), shown: spreads.value.length > 0 || natures.value.length > 0 },
     { id: 'sec-history', label: t('usageMon.secHistory'), shown: months.value.length > 1 },
-    { id: 'sec-tournaments', label: t('usageMon.secTournaments'), shown: tournaments.value.length > 0 },
+    { id: 'sec-tournaments', label: t('usageMon.secTournaments'), shown: tournamentsShown.value },
     { id: 'sec-teammates', label: t('usageMon.teammates'), shown: teammates.value.length > 0 },
     { id: 'sec-matchups', label: t('pokemon.defense'), shown: true },
   ].filter((x) => x.shown),
@@ -1261,7 +1267,7 @@ const sections = computed(() =>
 
     <!-- Its official tournaments, the latest first, by regulation: each event's share of teams with it against the
          events before's, and the top cut's teams with it, each event leading to its standings narrowed to them. -->
-    <section v-if="tournaments.length" id="sec-tournaments" ref="tournamentsEl" class="panel">
+    <section v-if="tournamentsShown" id="sec-tournaments" ref="tournamentsEl" class="panel">
       <div class="panel-head">
         <h2>{{ t('usageMon.tournaments') }}</h2>
         <!-- Which events, and whether those without it show (only when there are some). -->
@@ -1306,7 +1312,8 @@ const sections = computed(() =>
           </li>
         </ol>
       </div>
-      <div class="events-table" role="table" :aria-label="t('usageMon.tournaments')">
+      <p v-if="!tournaments.length" class="muted">{{ t('usageMon.evNone') }}</p>
+      <div v-else class="events-table" role="table" :aria-label="t('usageMon.tournaments')">
         <div class="ev-row ev-head muted small" role="row">
           <!-- Each heading's tooltip on its text, not across its column. -->
           <span role="columnheader">{{ t('usageMon.evEvent') }}</span>

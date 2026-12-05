@@ -2506,6 +2506,7 @@ export const messages = {
   'usageMon.tournaments': 'Tournaments',
   'usageMon.evOptions': 'Tournament options',
   'usageMon.evAll': 'Show the events without it',
+  'usageMon.evNone': 'No tournament data for it at these events.',
   'usageMon.evTeams': '{n} teams',
   'usageMon.evTeam': '1 team',
   'usageMon.topTeams': 'Best placings',
