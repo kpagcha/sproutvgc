@@ -33,6 +33,32 @@ The generator is written, on `feat/online-tournaments`; the app doesn't read its
   `category` union, the files in `tournaments/online/` loaded, the online choices below, the fallbacks for Day 2, type
   and country); then picking finished events up sooner once the backfill is done; and M-C's start checked.
 
+## Picking it up
+
+Everything is on `feat/online-tournaments` (this file too); `main` has none of it. To fetch the data:
+
+1. `git switch feat/online-tournaments`, `npm ci`.
+2. A small run first: `just gen-data --update-tournaments --online-max=20`. It regenerates everything as usual (the
+   official tournaments and the rest from their caches and pins), then reads up to 20 online events, the oldest first
+   (M-A's), into `src/data/generated/tournaments/online/`; Limitless's responses are cached in
+   `node_modules/.cache/limitless-online/` (`lists/`, `events/<ID>/`), to compare with what's written.
+3. Check it:
+   - The log's last line: how many online events, how many left out, how many requests. Each event left out is named
+     with why; "its teams aren't Regulation M-A's" on an event that is M-A's means the check is wrong (see Status).
+   - An event's `<id>.rounds.json`: the Swiss rounds `phase: 1`, the top cut's `phase: 3`, the bracket split into its
+     rounds (Quarterfinals, Semifinals, Final). If the top cut's missing or all in one round, look at that event's
+     `pairings.json` and `details.json` in the cache (the phases' `type`, the bracket's `round` and `match`) and fix
+     `roundsOf` in `limitlessOnline.ts`.
+   - An event's `<id>.json`: teams whole (items, abilities, natures, moves), `topCut` on the right players.
+   - Warnings of names the dex hasn't: Limitless's IDs not matching ours, to map (official events' code does it in
+     `known.pokemon`).
+4. The backfill: `just gen-data --update-tournaments --online-max=0` (every event left, M-A on; it can take hours
+   without a key, and goes on from the cache if stopped and run again). Commit `src/data/generated/` and
+   `scripts/sources.json`.
+5. Merge to `main` once the data looks right: the weekly workflow then keeps it up to date (300 events a run at most).
+   The app ignores the online files until its side is done, so merging the generator first is safe.
+6. Then the app (Status's Next, and On the site below).
+
 ## Source
 
 - Limitless's documented public API (`play.limitlesstcg.com/api`, docs at `docs.limitlesstcg.com/developer.html`),
