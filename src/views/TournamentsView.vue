@@ -338,10 +338,15 @@ const count = (n: number) => n.toLocaleString(locale.value)
   gap: 8px;
   margin-bottom: 16px;
 }
-.min-players {
+/* As tall as the chips beside it, outlined as they are (no field's margin under it). */
+.min-players.search {
   width: auto;
-  padding: 3px 6px;
+  margin: 0;
+  padding: 3px 4px;
+  line-height: 1.1;
   font-size: 0.875em;
+  border-width: 1px;
+  box-shadow: var(--hard-xs);
 }
 /* Each regulation's run starts at a divider across the line: its name, a rule, and the way to its meta. */
 .regulation {
