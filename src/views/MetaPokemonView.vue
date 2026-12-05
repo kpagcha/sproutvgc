@@ -2,7 +2,7 @@
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useRoute } from 'vue-router'
-import { ChevronsDown, ChevronsUp, Ellipsis, Info, Swords, Trophy } from '@lucide/vue'
+import { ChevronDown, ChevronRight, ChevronsDown, ChevronsUp, Ellipsis, Info, Swords, Trophy } from '@lucide/vue'
 import { ability, available, availableIds, move, pokemon, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
@@ -56,6 +56,7 @@ import { medalOf, MIN_MATCHES, pooledUsage } from '@/lib/tournamentStats'
 import { useListOptions } from '@/composables/useListOptions'
 import { useMeta } from '@/composables/useMeta'
 import { useUnfolded } from '@/composables/useUnfolded'
+import { createReusableTemplate } from '@vueuse/core'
 import { useSpeedOptions } from '@/composables/useSpeedOptions'
 import AppLink from '@/components/AppLink'
 import BuildCards from '@/components/BuildCards.vue'
@@ -588,8 +589,9 @@ const allRuns = computed(() => {
   for (const e of pickedEvents.value) {
     const x = u[e.id]
     if (!x) continue
-    let run = runs.at(-1)
-    if (run?.regulation !== e.regulation) runs.push((run = { regulation: e.regulation, legal: false, events: [] }))
+    // A run per regulation, by its latest event: online events of one can go on after the next has started.
+    let run = runs.find((x) => x.regulation === e.regulation)
+    if (!run) runs.push((run = { regulation: e.regulation, legal: false, events: [] }))
     const [all = 0, , cut = 0] = x.pokemon[id.value] ?? []
     const [teams, , cutTeams] = x.teams
     const b = baselineOf(e)
@@ -625,6 +627,121 @@ const tournaments = computed(() =>
     ? allRuns.value
     : allRuns.value.map((r) => ({ ...r, events: r.events.filter((x) => x.usage > 0) })).filter((r) => r.events.length),
 )
+// The online events, many and mostly small, a row per week rather than per event (Monday to Sunday, UTC): its events'
+// teams added up, as a regulation's events are pooled elsewhere, and its events under it on asking. A week of one is
+// that event's row. The official events a row each, as they are, the two in one run by date (a week's its latest event's).
+interface WeekRow {
+  key: string
+  /** Its Monday and Sunday, and its latest event's date, which places it among the rest. */
+  from: string
+  to: string
+  date: string
+  /** Its events of those shown (all of them, or those with it), the latest first. */
+  events: EventRow[]
+  /** How many events, and its teams there; its share of all their teams, and the top cut's teams with it. */
+  count: number
+  teams: number
+  usage: number
+  cut: number
+  cutOf: number
+}
+type EvItem = { kind: 'event'; row: EventRow } | { kind: 'week'; week: WeekRow }
+const DAY_MS = 86400000
+/** The Monday of a date's week, UTC, as a date. */
+const mondayOf = (date: string) => {
+  const d = Date.parse(`${date}T00:00:00Z`)
+  return new Date(d - ((new Date(d).getUTCDay() + 6) % 7) * DAY_MS).toISOString().slice(0, 10)
+}
+const tournamentItems = computed(() => {
+  const u = eventUsage.value
+  return tournaments.value.map((r) => {
+    const items: EvItem[] = []
+    const weeks = new Map<string, WeekRow>()
+    for (const row of r.events) {
+      if (row.event.category !== 'online') {
+        items.push({ kind: 'event', row })
+        continue
+      }
+      const from = mondayOf(row.event.date)
+      let w = weeks.get(from)
+      if (!w) {
+        const to = new Date(Date.parse(`${from}T00:00:00Z`) + 6 * DAY_MS).toISOString().slice(0, 10)
+        weeks.set(
+          from,
+          (w = {
+            key: from,
+            from,
+            to,
+            date: row.event.date,
+            events: [],
+            count: 0,
+            teams: 0,
+            usage: 0,
+            cut: 0,
+            cutOf: 0,
+          }),
+        )
+        items.push({ kind: 'week', week: w })
+      }
+      w.events.push(row)
+    }
+    // Each week's numbers over every one of its events, whether shown or not: its share of all their teams.
+    for (const w of weeks.values()) {
+      let total = 0
+      for (const e of pickedEvents.value) {
+        if (e.category !== 'online' || e.regulation !== r.regulation || mondayOf(e.date) !== w.from) continue
+        const x = u?.[e.id]
+        if (!x) continue
+        const [all = 0, , cut = 0] = x.pokemon[id.value] ?? []
+        total += x.teams[0]
+        w.count++
+        w.teams += all
+        w.cut += cut
+        w.cutOf += x.teams[2]
+      }
+      w.usage = total ? w.teams / total : 0
+    }
+    const flat = items.map((x) =>
+      x.kind === 'week' && x.week.events.length === 1 && x.week.count === 1
+        ? ({ kind: 'event', row: x.week.events[0]! } as EvItem)
+        : x,
+    )
+    return { ...r, items: flat }
+  })
+})
+/** The rows shown until unfolded, across the regulations: the first `EV_TOP`. */
+const EV_TOP = 10
+const [DefineEvRow, ReuseEvRow] = createReusableTemplate<{ x: EventRow; sub: boolean }>()
+const eventsAll = useUnfolded(() => `metaEvents:${id.value}`)
+const itemCount = computed(() => tournamentItems.value.reduce((n, r) => n + (r.legal ? r.items.length : 0), 0))
+const shownRuns = computed(() => {
+  if (eventsAll.value) return tournamentItems.value
+  let left = EV_TOP
+  const out: typeof tournamentItems.value = []
+  for (const r of tournamentItems.value) {
+    if (left <= 0) break
+    if (!r.legal) {
+      out.push(r)
+      continue
+    }
+    out.push({ ...r, items: r.items.slice(0, left) })
+    left -= r.items.length
+  }
+  return out
+})
+/** The weeks unfolded to their events; another Pokémon starts over. */
+const openWeeks = shallowRef(new Set<string>())
+watch(id, () => (openWeeks.value = new Set()))
+function toggleWeek(key: string) {
+  const next = new Set(openWeeks.value)
+  if (!next.delete(key)) next.add(key)
+  openWeeks.value = next
+}
+const weekRange = (w: WeekRow) =>
+  new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(
+    new Date(`${w.from}T00:00:00Z`),
+    new Date(`${w.to}T00:00:00Z`),
+  )
 // The panel stays once it has had events with it, so that picking other events with none of it there says so rather
 // than taking the panel, and its options, away; another Pokémon starts over.
 const tournamentsKept = shallowRef(false)
@@ -682,7 +799,11 @@ watch(
 )
 
 const topEvent = computed(() =>
-  Math.max(...tournaments.value.flatMap((r) => r.events.flatMap((x) => [x.usage, x.before ?? 0])), 0.0001),
+  Math.max(
+    ...tournaments.value.flatMap((r) => r.events.flatMap((x) => [x.usage, x.before ?? 0])),
+    ...tournamentItems.value.flatMap((r) => r.items.map((x) => (x.kind === 'week' ? x.week.usage : 0))),
+    0.0001,
+  ),
 )
 /** Which way its usage went since the events before, for its bar and change. */
 const shiftOf = (x: EventRow) => (x.before === null || x.before === x.usage ? '' : x.usage > x.before ? 'rise' : 'fall')
@@ -1312,6 +1433,66 @@ const sections = computed(() =>
           </li>
         </ol>
       </div>
+      <!-- An event's row: its name, date, place and its teams with it; its usage; its top cut's teams with it. -->
+      <DefineEvRow v-slot="{ x, sub }">
+        <div class="ev-row" :class="{ missed: !x.cut, 'ev-sub': sub }" role="row">
+          <span role="cell" class="ev-what">
+            <AppLink
+              :to="{ name: 'tournament', params: { id: x.event.id }, query: { f: `pokemon:${id}` } }"
+              class="ev-name"
+              >{{ x.event.name }}</AppLink
+            >
+            <span class="muted small"
+              ><time :datetime="x.event.date">{{ eventDate(x.event.date) }}</time> ·
+              <template v-if="x.event.category === 'official'"><CountryFlag :code="x.event.country" /> · </template
+              >{{ teamsText(x.teams) }}</span
+            >
+          </span>
+          <!-- Its usage there, the row's lead number, its change in points beside it, and under them a thin bar on
+                   one scale for every event, what it gained or lost since the events before in the good or bad color. -->
+          <span
+            v-tip="
+              x.before === null
+                ? undefined
+                : t('usageMon.evUsageAt', {
+                    usage: percent(x.usage),
+                    prev: percent(x.before),
+                    before: x.beforeLabel,
+                  })
+            "
+            role="cell"
+            class="ev-usage"
+            :class="shiftOf(x)"
+            :style="{
+              '--lo': Math.min(x.before ?? x.usage, x.usage) / topEvent,
+              '--hi': Math.max(x.before ?? x.usage, x.usage) / topEvent,
+            }"
+          >
+            <span class="ev-pct num">{{ percent(x.usage) }}</span>
+            <span v-if="x.before !== null" class="ev-delta num">{{
+              !x.before && x.usage ? t('usage.new') : points(x.usage - x.before)
+            }}</span>
+            <span class="ev-bar"><span class="ev-kept"></span><span class="ev-moved"></span></span>
+          </span>
+          <!-- The top cut's teams with it, in the text's color when it made it; a faded dash when it didn't. -->
+          <span role="cell" class="num ev-cut"
+            ><span class="ev-label muted">{{ t('tournaments.day.cut') }} </span
+            ><span
+              v-if="x.cut"
+              v-tip="
+                t('usageMon.evCutBadgeTip', {
+                  cut: x.cut,
+                  of: x.cutOf,
+                  share: percent(x.cut / x.cutOf),
+                  usage: percent(x.usage),
+                })
+              "
+              class="cut-made"
+              >{{ x.cut }}/{{ x.cutOf }}</span
+            ><span v-else v-tip="t('usageMon.evCutNone', { of: x.cutOf })" class="muted">—</span></span
+          >
+        </div>
+      </DefineEvRow>
       <p v-if="!tournaments.length" class="muted">{{ t('usageMon.evNone') }}</p>
       <div v-else class="events-table" role="table" :aria-label="t('usageMon.tournaments')">
         <div class="ev-row ev-head muted small" role="row">
@@ -1324,7 +1505,7 @@ const sections = computed(() =>
             ><span v-tip="t('usageMon.evCutTip')" class="tipped">{{ t('tournaments.day.cut') }}</span></span
           >
         </div>
-        <template v-for="r in tournaments" :key="r.regulation">
+        <template v-for="r in shownRuns" :key="r.regulation">
           <div class="ev-reg" role="row">
             <span role="cell"
               >{{ t('meta.regulation', { reg: r.regulation })
@@ -1332,66 +1513,68 @@ const sections = computed(() =>
             >
           </div>
           <template v-if="r.legal">
-            <div v-for="x in r.events" :key="x.event.id" class="ev-row" :class="{ missed: !x.cut }" role="row">
-              <span role="cell" class="ev-what">
-                <AppLink
-                  :to="{ name: 'tournament', params: { id: x.event.id }, query: { f: `pokemon:${id}` } }"
-                  class="ev-name"
-                  >{{ x.event.name }}</AppLink
-                >
-                <span class="muted small"
-                  ><time :datetime="x.event.date">{{ eventDate(x.event.date) }}</time> ·
-                  <template v-if="x.event.category === 'official'"><CountryFlag :code="x.event.country" /> · </template
-                  >{{ teamsText(x.teams) }}</span
-                >
-              </span>
-              <!-- Its usage there, the row's lead number, its change in points beside it, and under them a thin bar on
-                   one scale for every event, what it gained or lost since the events before in the good or bad color. -->
-              <span
-                v-tip="
-                  x.before === null
-                    ? undefined
-                    : t('usageMon.evUsageAt', {
-                        usage: percent(x.usage),
-                        prev: percent(x.before),
-                        before: x.beforeLabel,
-                      })
-                "
-                role="cell"
-                class="ev-usage"
-                :class="shiftOf(x)"
-                :style="{
-                  '--lo': Math.min(x.before ?? x.usage, x.usage) / topEvent,
-                  '--hi': Math.max(x.before ?? x.usage, x.usage) / topEvent,
-                }"
-              >
-                <span class="ev-pct num">{{ percent(x.usage) }}</span>
-                <span v-if="x.before !== null" class="ev-delta num">{{
-                  !x.before && x.usage ? t('usage.new') : points(x.usage - x.before)
-                }}</span>
-                <span class="ev-bar"><span class="ev-kept"></span><span class="ev-moved"></span></span>
-              </span>
-              <!-- The top cut's teams with it, in the text's color when it made it; a faded dash when it didn't. -->
-              <span role="cell" class="num ev-cut"
-                ><span class="ev-label muted">{{ t('tournaments.day.cut') }} </span
-                ><span
-                  v-if="x.cut"
-                  v-tip="
-                    t('usageMon.evCutBadgeTip', {
-                      cut: x.cut,
-                      of: x.cutOf,
-                      share: percent(x.cut / x.cutOf),
-                      usage: percent(x.usage),
-                    })
-                  "
-                  class="cut-made"
-                  >{{ x.cut }}/{{ x.cutOf }}</span
-                ><span v-else v-tip="t('usageMon.evCutNone', { of: x.cutOf })" class="muted">—</span></span
-              >
-            </div>
+            <template v-for="it in r.items" :key="it.kind === 'week' ? `w:${it.week.key}` : it.row.event.id">
+              <ReuseEvRow v-if="it.kind === 'event'" :x="it.row" :sub="false" />
+              <template v-else>
+                <!-- A week of online events: their teams added up, unfolding to its events. -->
+                <div class="ev-row ev-week" :class="{ missed: !it.week.cut }" role="row">
+                  <span role="cell" class="ev-what">
+                    <button
+                      type="button"
+                      class="ev-name ev-week-toggle"
+                      :aria-expanded="openWeeks.has(it.week.key)"
+                      @click="toggleWeek(it.week.key)"
+                    >
+                      <component
+                        :is="openWeeks.has(it.week.key) ? ChevronDown : ChevronRight"
+                        :size="14"
+                        aria-hidden="true"
+                      />{{ t('usageMon.evWeek', { dates: weekRange(it.week) }) }}
+                    </button>
+                    <span class="muted small"
+                      >{{
+                        it.week.count === 1
+                          ? t('usageMon.evWeekEvent')
+                          : t('usageMon.evWeekEvents', { n: it.week.count })
+                      }}
+                      · {{ teamsText(it.week.teams) }}</span
+                    >
+                  </span>
+                  <span
+                    v-tip="t('usageMon.evWeekTip', { usage: percent(it.week.usage) })"
+                    role="cell"
+                    class="ev-usage"
+                    :style="{ '--lo': it.week.usage / topEvent, '--hi': it.week.usage / topEvent }"
+                  >
+                    <span class="ev-pct num">{{ percent(it.week.usage) }}</span>
+                    <span class="ev-bar"><span class="ev-kept"></span><span class="ev-moved"></span></span>
+                  </span>
+                  <span role="cell" class="num ev-cut"
+                    ><span class="ev-label muted">{{ t('tournaments.day.cut') }} </span
+                    ><span
+                      v-if="it.week.cut"
+                      v-tip="
+                        t('usageMon.evCutBadgeTip', {
+                          cut: it.week.cut,
+                          of: it.week.cutOf,
+                          share: percent(it.week.cut / it.week.cutOf),
+                          usage: percent(it.week.usage),
+                        })
+                      "
+                      class="cut-made"
+                      >{{ it.week.cut }}/{{ it.week.cutOf }}</span
+                    ><span v-else v-tip="t('usageMon.evCutNone', { of: it.week.cutOf })" class="muted">—</span></span
+                  >
+                </div>
+                <template v-if="openWeeks.has(it.week.key)">
+                  <ReuseEvRow v-for="x in it.week.events" :key="x.event.id" :x :sub="true" />
+                </template>
+              </template>
+            </template>
           </template>
         </template>
       </div>
+      <MoreToggle v-if="tournaments.length" v-model:all="eventsAll" :n="itemCount" :top="EV_TOP" />
     </section>
 
     <!-- Its teammates, each a link to its own page here. -->
@@ -2189,6 +2372,27 @@ h2 {
 }
 .ev-cut {
   text-align: right;
+}
+/* A week of online events: its name a button unfolding its events, which sit under it, indented. */
+.ev-week-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  margin-left: -2px;
+  font: inherit;
+  color: var(--link);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+.ev-week-toggle:hover {
+  text-decoration: underline;
+}
+.ev-sub > .ev-what {
+  padding-left: 18px;
+  font-size: 0.92em;
 }
 /* Made the top cut: in the text's color, against the faded dash of those that didn't. */
 .cut-made {
