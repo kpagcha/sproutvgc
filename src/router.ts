@@ -836,9 +836,26 @@ export const router = createRouter({
     }
     // A part of the page led to (`#usage-data`, the data dialog's way to its settings): there, a little room over it.
     if (!savedPosition && to.hash) return { el: to.hash, top: 12 }
+    if (savedPosition) await settledFor(savedPosition.top)
     return toMatch ? false : (savedPosition ?? { top: 0 })
   },
 })
+
+/** Until the page is tall enough to be scrolled back to `top` and has stopped growing for a few frames, or a while has
+ * gone by: a page come back to is drawn again, its panels filling in as their data comes (most of it loaded already), and
+ * scrolled before then it'd stop short of where it was left. */
+async function settledFor(top: number) {
+  const until = performance.now() + 1500
+  let last = -1
+  let still = 0
+  while (performance.now() < until) {
+    await new Promise((done) => requestAnimationFrame(done))
+    const height = document.documentElement.scrollHeight
+    still = height === last && height >= top + document.documentElement.clientHeight ? still + 1 : 0
+    if (still >= 3) return
+    last = height
+  }
+}
 
 // The build's pages for search engines are folders (`scripts/seoPages.ts`), which GitHub Pages opens with a trailing
 // slash: the app's own URLs have none.
