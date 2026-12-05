@@ -68,9 +68,13 @@ Written 2026-12-05. Decisions so far, taken with the user; open questions at the
   tournaments run (one details or standings request each), added once they pass, dropped from the file after about
   4 weeks or once their regulation is over. Too small isn't rechecked: an event's players don't change.
 
+### Players
+
+- Online players are kept apart from official ones: keyed by their Limitless handle, never linked to an official
+  player, by hand or by name. A player in both is two entries.
+
 ## Open questions
 
-6. Players across sources: link online handles to official players, or keep them apart?
 7. Backfill and volume: from the current regulation only, or past ones too; how the committed data grows.
 8. API key: request one for the higher rate limit (SproutVGC being public-facing)?
 9. Live events: show online events under way (as `liveTournaments.ts` does for official ones), or only once over
