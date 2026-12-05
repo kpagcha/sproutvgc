@@ -88,8 +88,8 @@ const trendsShown = computed(() => !!(snapshot.value && previous.value && data.v
 // `WEEKEND_DAYS` of it) against the events before it, pooled (the regulation's, or for its first weekend the one
 // before's, `baselineOf`), every player's teams: each Pokémon's share of them, from every event's few numbers
 // (`loadEventUsage`), so no standings load. Of the Pokémon the list's search and filters leave, as the trends' panel.
-// Until the regulation has had an event (a new one's first weeks), the latest regulation's that has, said so
-// (`buildsRegulation`, as the meta page's builds fall back).
+// Until the regulation has had an event (a new one's first weeks), the latest regulation's that has (`buildsRegulation`,
+// as the meta page's builds fall back), the events named saying whose they are.
 const WEEKEND_DAYS = 3
 /** New to the events: on none of the teams before, and on at least this share now (fewer is a team or two). */
 const NEW_MIN = 0.005
@@ -144,11 +144,7 @@ const tournamentTrends = computed(() => {
     : base.events.length === 1
       ? base.events[0]!.name
       : t('tournaments.trendBefore', { n: base.events.length })
-  const about = t('trends.tournamentAbout', { now: named(weekend), before: against })
-  return {
-    rows,
-    about: from.fallback ? `${t('trends.tournamentFallback', { regulation: shown, previous: reg })} ${about}` : about,
-  }
+  return { rows, about: t('trends.tournamentAbout', { now: named(weekend), before: against }) }
 })
 const tournamentTips = computed(() => ({
   points: t('trends.tournamentPointsTip'),
