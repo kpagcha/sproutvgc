@@ -153,7 +153,7 @@ const label = computed(() =>
           </OptionsMenu>
           <!-- Clear on the same row, at its end. -->
           <button v-if="props.clearable && props.id" type="button" class="btn quiet small quick-clear" @click="clear">
-            <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
+            <Trash2 :size="14" aria-hidden="true" /><span>{{ t('speed.clear') }}</span>
           </button>
         </div>
         <p class="or muted">{{ t('calc.orPick') }}</p>
@@ -199,7 +199,16 @@ const label = computed(() =>
   position: relative;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
+}
+/* Its two buttons one height, their words centered by their capitals rather than their line (whose room under the
+   baseline left them sitting high), level with their icons. */
+.quick-load :deep(.btn) {
+  height: 28px;
+}
+.quick-load :deep(.btn > span) {
+  text-box: trim-both cap alphabetic;
 }
 /* Clear at the row's end, on the row of the teams' button. */
 .quick-clear {
