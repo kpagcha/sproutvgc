@@ -7,7 +7,7 @@ import { REGULATION } from '@/data/format'
 import { gameStats, gameTotal, loadLearnsets, POKEMON, splitForme, STATS, type StatId } from '@/data/pokemon'
 import { sinceLabel, has, newsPhaseOf, percent } from '@/data/meta'
 import { isNew, newIds } from '@/data/regulationNews'
-import { baselineOf, eventsOf, loadEventUsage, type EventUsage } from '@/data/tournaments'
+import { baselineOf, buildsRegulation, eventsOf, loadEventUsage, type EventUsage } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { fold, split } from '@/lib/search'
@@ -88,6 +88,8 @@ const trendsShown = computed(() => !!(snapshot.value && previous.value && data.v
 // `WEEKEND_DAYS` of it) against the events before it, pooled (the regulation's, or for its first weekend the one
 // before's, `baselineOf`), every player's teams: each Pokémon's share of them, from every event's few numbers
 // (`loadEventUsage`), so no standings load. Of the Pokémon the list's search and filters leave, as the trends' panel.
+// Until the regulation has had an event (a new one's first weeks), the latest regulation's that has, said so
+// (`buildsRegulation`, as the meta page's builds fall back).
 const WEEKEND_DAYS = 3
 /** New to the events: on none of the teams before, and on at least this share now (fewer is a team or two). */
 const NEW_MIN = 0.005
@@ -95,8 +97,11 @@ const eventUsage = shallowRef<Record<string, EventUsage> | null>(null)
 void loadEventUsage().then((u) => (eventUsage.value = u))
 const tournamentTrends = computed(() => {
   const u = eventUsage.value
-  const reg = snapshot.value?.regulation
-  if (!u || !reg) return null
+  const shown = snapshot.value?.regulation
+  if (!u || !shown) return null
+  const from = buildsRegulation(shown)
+  if (!from) return null
+  const reg = from.regulation
   const events = eventsOf(reg)
   const latest = events[0]
   if (!latest) return null
@@ -139,7 +144,11 @@ const tournamentTrends = computed(() => {
     : base.events.length === 1
       ? base.events[0]!.name
       : t('tournaments.trendBefore', { n: base.events.length })
-  return { rows, about: t('trends.tournamentAbout', { now: named(weekend), before: against }) }
+  const about = t('trends.tournamentAbout', { now: named(weekend), before: against })
+  return {
+    rows,
+    about: from.fallback ? `${t('trends.tournamentFallback', { regulation: shown, previous: reg })} ${about}` : about,
+  }
 })
 const tournamentTips = computed(() => ({
   points: t('trends.tournamentPointsTip'),

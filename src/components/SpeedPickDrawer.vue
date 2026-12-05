@@ -32,7 +32,7 @@ const props = defineProps<{
   anchor?: HTMLElement | null
   /** The Speed step's heading. */
   speedTitle?: string
-  /** Clear offered at the top right of the picker, before its close. */
+  /** Clear offered over the list, at the end of the row of Load from your teams. */
   clearable?: boolean
 }>()
 const emit = defineEmits<{
@@ -119,13 +119,7 @@ const label = computed(() =>
       @pick="pick"
       @close="step = null"
     >
-      <!-- Clear at the dialog's top right, before its close, as the teams' button is drawn. -->
-      <template v-if="props.clearable && props.id" #actions>
-        <button type="button" class="btn quiet small quick-clear" @click="clear">
-          <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
-        </button>
-      </template>
-      <div v-if="savedTeams.length" class="quick">
+      <div v-if="savedTeams.length || (props.clearable && props.id)" class="quick">
         <div class="quick-load">
           <OptionsMenu
             v-if="savedTeams.length"
@@ -157,6 +151,10 @@ const label = computed(() =>
               </div>
             </template>
           </OptionsMenu>
+          <!-- Clear on the same row, at its end. -->
+          <button v-if="props.clearable && props.id" type="button" class="btn quiet small quick-clear" @click="clear">
+            <Trash2 :size="14" aria-hidden="true" /><span>{{ t('speed.clear') }}</span>
+          </button>
         </div>
         <p class="or muted">{{ t('calc.orPick') }}</p>
       </div>
@@ -201,12 +199,22 @@ const label = computed(() =>
   position: relative;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 6px;
 }
-/* Clear in the head, before its close. */
+/* Its two buttons one height, their words centered by their capitals rather than their line (whose room under the
+   baseline left them sitting high), level with their icons. */
+.quick-load :deep(.btn) {
+  height: 28px;
+}
+.quick-load :deep(.btn > span) {
+  text-box: trim-both cap alphabetic;
+}
+/* Clear at the row's end, on the row of the teams' button. */
 .quick-clear {
   flex: none;
   gap: 4px;
+  margin-left: auto;
 }
 .quick-load :deep(.options-menu) {
   position: static;

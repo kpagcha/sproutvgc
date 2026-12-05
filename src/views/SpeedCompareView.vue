@@ -402,41 +402,61 @@ const setPair = (p: [string, string] | null) => replace({ pair: p ? p.join('.') 
 
 // On phones, a pair is two bands one under the other, as the damage calc's sides, each with its Pokémon in short:
 // tapping one opens its panel under it, tapping it again folds it, both folded leaving who moves first and what each
-// takes to move first in view, under them. Past a pair, the
-// same with the bands one under the other, the one tapped opening under its band. At first, the first one without a
-// Pokémon is open, to pick it; with both picked, none.
+// takes to move first in view, under them; both can be open, and stay as left. Past a pair, the same with the bands
+// one under the other, the one tapped opening under its band.
 const phoneQuery = window.matchMedia('(max-width: 720px)')
 const phone = ref(phoneQuery.matches)
 const onPhone = (e: MediaQueryListEvent) => (phone.value = e.matches)
 phoneQuery.addEventListener('change', onPhone)
 onUnmounted(() => phoneQuery.removeEventListener('change', onPhone))
-// Past a pair, the first slot with none picked starts open, to pick it there; a pair's tabs start folded, an empty one
-// picking straight away when tapped.
+// Past a pair, the first slot with none picked starts open, to pick it there; a pair's tabs start as last left (folded
+// at first), an empty one picking straight away when tapped.
 const openKey = ref<string | null>(
   mode.value === 'vs' && stacked.value ? (SLOTS.find((s) => vsSlots.value.includes(s) && !idOf(s)) ?? null) : null,
 )
-// Read backwards on phones, the two's panels apart, so both can be open, as the damage solver's: the one opened last is
-// `openKey`, the other kept open (`kept`) until folded; anything else closing them closing both.
-const alsoOpen = ref(new Set<string>())
+// On phones, a pair's two panels apart, so both can be open, as the damage solver's: the one opened last is `openKey`,
+// the other kept open (`alsoOpen`) until folded, nothing else folding it but clearing the page (`closeAll`). Which are
+// open is remembered (`OPEN_STORE`), so a reload finds them as left.
+const OPEN_STORE = 'sproutvgc.compare.open'
+const FOLDED_STORE = 'sproutvgc.compare.folded'
+function readKeys(key: string): Set<string> {
+  try {
+    const v: unknown = JSON.parse(localStorage.getItem(key) ?? '[]')
+    return new Set(Array.isArray(v) ? v.filter((x): x is string => (SIDES as readonly unknown[]).includes(x)) : [])
+  } catch {
+    return new Set()
+  }
+}
+function saveKeys(key: string, keys: Iterable<string>) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...keys].filter((x) => (SIDES as readonly string[]).includes(x))))
+  } catch {
+    // Not remembered: they start folded next time.
+  }
+}
+const alsoOpen = ref(readKeys(OPEN_STORE))
 let folding = false
 const isOpen = (key: string) => openKey.value === key || alsoOpen.value.has(key)
+const isSide = (key: string | null): key is Side => !!key && (SIDES as readonly string[]).includes(key)
 watch(
   openKey,
   (now, was) => {
-    if (
-      now &&
-      was &&
-      now !== was &&
-      mode.value === 'reverse' &&
-      phone.value &&
-      (SIDES as readonly string[]).includes(was)
-    )
-      alsoOpen.value.add(was)
+    // The one open before stays open, but for a fold or a clearing.
+    if (!folding && was && now !== was && isSide(was)) alsoOpen.value.add(was)
     if (now) alsoOpen.value.delete(now)
-    else if (!folding) alsoOpen.value.clear()
   },
   { flush: 'sync' },
 )
+watch([openKey, alsoOpen], () => saveKeys(OPEN_STORE, [...alsoOpen.value, ...(openKey.value ? [openKey.value] : [])]), {
+  deep: true,
+})
+/** Every panel folded: the page cleared. */
+function closeAll() {
+  folding = true
+  alsoOpen.value.clear()
+  openKey.value = null
+  folding = false
+}
 /** One panel folded alone, the other left as it is. */
 function foldOne(key: string) {
   if (alsoOpen.value.delete(key)) return
@@ -565,7 +585,7 @@ function clear(key: string) {
 }
 /** Every one of the teams cleared, with their builds (and the two tapped among the matchups); the rest stays. */
 function clearTeams() {
-  openKey.value = null
+  closeAll()
   folded.value = new Set()
   replace({ ...Object.assign({}, ...SLOTS.map((s) => moveSlot(s, null))), pair: undefined, first: undefined })
 }
@@ -580,7 +600,7 @@ async function clearList() {
     }))
   )
     return
-  openKey.value = null
+  closeAll()
   setList([])
 }
 function swap() {
@@ -616,7 +636,8 @@ async function toSpeed(picked: Promise<unknown>, key: string) {
 }
 // Wider, a side's panel folds to its Pokémon in short (from its band's arrow), and opens again from it; a side with
 // none picked is always open.
-const folded = ref(new Set<Side>())
+const folded = ref(readKeys(FOLDED_STORE) as Set<Side>)
+watch(folded, (f) => saveKeys(FOLDED_STORE, f), { deep: true })
 const isFolded = (s: Side) => !phone.value && folded.value.has(s) && !!idOf(s)
 function toggleFold(s: Side) {
   if (folded.value.has(s)) folded.value.delete(s)
@@ -958,7 +979,8 @@ const startTour = () => (mode.value === 'reverse' ? startSolverTour() : startCom
 // The data shown (`?meta=`) isn't the page's to reset: it's the reader's choice on every page.
 const allChanged = computed(() => Object.keys(withoutMeta(route.query)).length > 0)
 function resetAll() {
-  openKey.value = null
+  closeAll()
+  folded.value = new Set()
   void router.replace({ query: {} })
 }
 </script>
