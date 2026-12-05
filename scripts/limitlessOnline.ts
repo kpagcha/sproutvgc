@@ -31,6 +31,12 @@ export const MIN_PLAYERS = 8
 /** The least share of its field with a team list an event needs: under it, its usage would lean to whoever's lists are
  * out (a top cut's alone, often). */
 export const MIN_COVERAGE = 0.5
+/** Limitless's Pokémon IDs that aren't Showdown's names: Floette Eternal is "floette" there (its Mega "floette-mega"). */
+const POKEMON_ALIASES: Record<string, string> = { floette: 'floetteeternal' }
+/** Team lists are typed by hand: what players write for no item, as IDs. */
+const NO_ITEM = new Set(['', 'n', 'none', 'noitem', 'nothing', 'noobject', 'semitem'])
+/** Items written short or misspelled often enough to count: King's Rock cut at its apostrophe. */
+const ITEM_ALIASES: Record<string, string> = { king: 'kingsrock', kings: 'kingsrock' }
 /** How long after an event left out for its team lists it's read again for them: then it's left out for good. */
 export const RECHECK_DAYS = 28
 /** How long after its start an event is read: one-day events, over by then (and its pairings checked all played). */
@@ -381,6 +387,7 @@ export class LimitlessOnline {
     roster: ReadonlySet<string> | undefined,
     check: boolean,
   ): OnlineRead | { skip: Skipped['reason']; why: string } | null {
+    const pokemonOf = (id: string) => known.pokemon(POKEMON_ALIASES[id] ?? id)
     const field = all.filter((p): p is ApiStanding & { placing: number } => typeof p.placing === 'number')
     if (!field.length || pairings.some((m) => m.player2 && (m.winner === undefined || m.winner === null))) return null
     const withLists = field.filter((p) => Array.isArray(p.decklist) && p.decklist.length)
@@ -391,7 +398,7 @@ export class LimitlessOnline {
     if (check && (listed.format ?? 'CUSTOM') === 'CUSTOM') {
       const tera = withLists.filter((p) => p.decklist!.some((s) => s.tera)).length / withLists.length
       const foreign = roster
-        ? withLists.filter((p) => p.decklist!.some((s) => !roster.has(known.pokemon(s.id) ?? `?${s.id}`))).length /
+        ? withLists.filter((p) => p.decklist!.some((s) => !roster.has(pokemonOf(s.id) ?? `?${s.id}`))).length /
           withLists.length
         : 0
       if (tera > 0.5 || foreign > 0.5)
@@ -409,7 +416,8 @@ export class LimitlessOnline {
     const unknown = new Set<string>()
     const slips = new Set<string>()
     const checkId = (set: ReadonlySet<string>, what: string, name: string | null | undefined) => {
-      const id = name && !/:\s*$/.test(name) ? toId(name) : null
+      let id = name && !/:\s*$/.test(name) ? toId(name) : null
+      if (id !== null && what === 'item') id = NO_ITEM.has(id) ? null : (ITEM_ALIASES[id] ?? id)
       if (id === null || set.has(id)) return id
       slips.add(`${what} "${id}"`)
       return null
@@ -421,7 +429,7 @@ export class LimitlessOnline {
       placingOf.set(p.player, p.placing)
       const team: TeamSlot[] = []
       for (const s of p.decklist ?? []) {
-        const pokemon = known.pokemon(s.id)
+        const pokemon = pokemonOf(s.id)
         if (!pokemon) {
           unknown.add(s.id)
           continue
@@ -543,17 +551,21 @@ export function roundsOf(
       }
       continue
     }
-    // The bracket: each match a round after its players' last.
-    const last = new Map<string, number>()
-    const byRound: Match[][] = []
-    for (const m of inPhase) {
-      const r = Math.max(last.get(m.player1) ?? 0, m.player2 ? (last.get(m.player2) ?? 0) : 0) + 1
-      last.set(m.player1, r)
-      if (m.player2) last.set(m.player2, r)
-      const match = toMatch(m)
-      if (match) (byRound[r - 1] ??= []).push(match)
+    // The bracket. A SINGLE_BRACKET phase has every match in one round, its stage in its code ("T8-3": the Top 8's
+    // third match): the stages from the widest, each's matches by their number. A SINGLE_ELIMINATION one has no codes
+    // but a round per stage, its matches by table.
+    const code = (m: ApiPairing) => /^T(\d+)-(\d+)$/.exec(m.match ?? '')
+    const coded = inPhase.every((m) => code(m))
+    const stageOf = (m: ApiPairing) => (coded ? -Number(code(m)![1]) : m.round)
+    const slotOf = (m: ApiPairing) => (coded ? Number(code(m)![2]) : (m.table ?? 0))
+    for (const stage of [...new Set(inPhase.map(stageOf))].sort((x, y) => x - y)) {
+      const matches = inPhase
+        .filter((m) => stageOf(m) === stage)
+        .sort((x, y) => slotOf(x) - slotOf(y))
+        .map(toMatch)
+        .filter((m): m is Match => m !== null)
+      if (matches.length) out[next++] = { phase: 3, matches }
     }
-    for (const matches of byRound) if (matches?.length) out[next++] = { phase: 3, matches }
   }
   return out
 }

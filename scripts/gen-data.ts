@@ -1427,6 +1427,13 @@ async function main() {
     addBuilds(onlineBuilds, event.regulation, standings)
     onlinePlayers.push({ n: event.n, date: event.date, standings })
   }
+  // An event's files no longer in the index (a run stopped midway, an event since left out) go.
+  if (existsSync(onlineOut)) {
+    const own = new Set(Object.keys(onlineEvents).flatMap((id) => [`${id}.json`, `${id}.rounds.json`]))
+    const fixed = new Set(['index.json', 'usage.json', 'players.json', 'skipped.json'])
+    for (const f of readdirSync(onlineOut))
+      if (f.endsWith('.json') && !fixed.has(f) && !own.has(f)) rmSync(join(onlineOut, f))
+  }
   await writeJson('tournaments/online/index.json', onlineEvents)
   await writeJson('tournaments/online/usage.json', onlineUsage)
   await writeJson('tournaments/online/players.json', onlinePlayersOf(onlinePlayers))
