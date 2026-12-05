@@ -627,88 +627,19 @@ const tournaments = computed(() =>
     ? allRuns.value
     : allRuns.value.map((r) => ({ ...r, events: r.events.filter((x) => x.usage > 0) })).filter((r) => r.events.length),
 )
-// The online events, many and mostly small, a row per week rather than per event (Monday to Sunday, UTC): its events'
-// teams added up, as a regulation's events are pooled elsewhere, and its events under it on asking. A week of one is
-// that event's row. The official events a row each, as they are, the two in one run by date (a week's its latest event's).
-interface WeekRow {
-  key: string
-  /** Its Monday and Sunday, and its latest event's date, which places it among the rest. */
-  from: string
-  to: string
-  date: string
-  /** Its events of those shown (all of them, or those with it), the latest first. */
-  events: EventRow[]
-  /** How many events, and its teams there; its share of all their teams, and the top cut's teams with it. */
-  count: number
-  teams: number
-  usage: number
-  cut: number
-  cutOf: number
-}
-type EvItem = { kind: 'event'; row: EventRow } | { kind: 'week'; week: WeekRow }
-const DAY_MS = 86400000
-/** The Monday of a date's week, UTC, as a date. */
-const mondayOf = (date: string) => {
-  const d = Date.parse(`${date}T00:00:00Z`)
-  return new Date(d - ((new Date(d).getUTCDay() + 6) % 7) * DAY_MS).toISOString().slice(0, 10)
-}
-const tournamentItems = computed(() => {
-  const u = eventUsage.value
-  return tournaments.value.map((r) => {
-    const items: EvItem[] = []
-    const weeks = new Map<string, WeekRow>()
-    for (const row of r.events) {
-      if (row.event.category !== 'online') {
-        items.push({ kind: 'event', row })
-        continue
-      }
-      const from = mondayOf(row.event.date)
-      let w = weeks.get(from)
-      if (!w) {
-        const to = new Date(Date.parse(`${from}T00:00:00Z`) + 6 * DAY_MS).toISOString().slice(0, 10)
-        weeks.set(
-          from,
-          (w = {
-            key: from,
-            from,
-            to,
-            date: row.event.date,
-            events: [],
-            count: 0,
-            teams: 0,
-            usage: 0,
-            cut: 0,
-            cutOf: 0,
-          }),
-        )
-        items.push({ kind: 'week', week: w })
-      }
-      w.events.push(row)
-    }
-    // Each week's numbers over every one of its events, whether shown or not: its share of all their teams.
-    for (const w of weeks.values()) {
-      let total = 0
-      for (const e of pickedEvents.value) {
-        if (e.category !== 'online' || e.regulation !== r.regulation || mondayOf(e.date) !== w.from) continue
-        const x = u?.[e.id]
-        if (!x) continue
-        const [all = 0, , cut = 0] = x.pokemon[id.value] ?? []
-        total += x.teams[0]
-        w.count++
-        w.teams += all
-        w.cut += cut
-        w.cutOf += x.teams[2]
-      }
-      w.usage = total ? w.teams / total : 0
-    }
-    const flat = items.map((x) =>
-      x.kind === 'week' && x.week.events.length === 1 && x.week.count === 1
-        ? ({ kind: 'event', row: x.week.events[0]! } as EvItem)
-        : x,
-    )
-    return { ...r, items: flat }
-  })
-})
+// The online events, many and mostly small, folded under one row after the regulation's official events, "Other
+// events", unfolding to them. The official events a row each, as they are.
+type EvItem = { kind: 'event'; row: EventRow } | { kind: 'other'; events: EventRow[] }
+const tournamentItems = computed(() =>
+  tournaments.value.map((r) => {
+    const items: EvItem[] = r.events
+      .filter((x) => x.event.category !== 'online')
+      .map((row) => ({ kind: 'event', row }) as EvItem)
+    const other = r.events.filter((x) => x.event.category === 'online')
+    if (other.length) items.push({ kind: 'other', events: other })
+    return { ...r, items }
+  }),
+)
 /** The rows shown until unfolded, across the regulations: the first `EV_TOP`. */
 const EV_TOP = 10
 const [DefineEvRow, ReuseEvRow] = createReusableTemplate<{ x: EventRow; sub: boolean }>()
@@ -729,19 +660,14 @@ const shownRuns = computed(() => {
   }
   return out
 })
-/** The weeks unfolded to their events; another Pokémon starts over. */
-const openWeeks = shallowRef(new Set<string>())
-watch(id, () => (openWeeks.value = new Set()))
-function toggleWeek(key: string) {
-  const next = new Set(openWeeks.value)
-  if (!next.delete(key)) next.add(key)
-  openWeeks.value = next
+/** The regulations whose other events are unfolded; another Pokémon starts over. */
+const openOther = shallowRef(new Set<string>())
+watch(id, () => (openOther.value = new Set()))
+function toggleOther(regulation: string) {
+  const next = new Set(openOther.value)
+  if (!next.delete(regulation)) next.add(regulation)
+  openOther.value = next
 }
-const weekRange = (w: WeekRow) =>
-  new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(
-    new Date(`${w.from}T00:00:00Z`),
-    new Date(`${w.to}T00:00:00Z`),
-  )
 // The panel stays once it has had events with it, so that picking other events with none of it there says so rather
 // than taking the panel, and its options, away; another Pokémon starts over.
 const tournamentsKept = shallowRef(false)
@@ -799,11 +725,7 @@ watch(
 )
 
 const topEvent = computed(() =>
-  Math.max(
-    ...tournaments.value.flatMap((r) => r.events.flatMap((x) => [x.usage, x.before ?? 0])),
-    ...tournamentItems.value.flatMap((r) => r.items.map((x) => (x.kind === 'week' ? x.week.usage : 0))),
-    0.0001,
-  ),
+  Math.max(...tournaments.value.flatMap((r) => r.events.flatMap((x) => [x.usage, x.before ?? 0])), 0.0001),
 )
 /** Which way its usage went since the events before, for its bar and change. */
 const shiftOf = (x: EventRow) => (x.before === null || x.before === x.usage ? '' : x.usage > x.before ? 'rise' : 'fall')
@@ -1513,61 +1435,28 @@ const sections = computed(() =>
             >
           </div>
           <template v-if="r.legal">
-            <template v-for="it in r.items" :key="it.kind === 'week' ? `w:${it.week.key}` : it.row.event.id">
+            <template v-for="it in r.items" :key="it.kind === 'other' ? 'other' : it.row.event.id">
               <ReuseEvRow v-if="it.kind === 'event'" :x="it.row" :sub="false" />
               <template v-else>
-                <!-- A week of online events: their teams added up, unfolding to its events. -->
-                <div class="ev-row ev-week" :class="{ missed: !it.week.cut }" role="row">
-                  <span role="cell" class="ev-what">
+                <!-- The online events, one row folding them. -->
+                <div class="ev-other" role="row">
+                  <span role="cell">
                     <button
                       type="button"
-                      class="ev-name ev-week-toggle"
-                      :aria-expanded="openWeeks.has(it.week.key)"
-                      @click="toggleWeek(it.week.key)"
+                      class="ev-other-toggle"
+                      :aria-expanded="openOther.has(r.regulation)"
+                      @click="toggleOther(r.regulation)"
                     >
                       <component
-                        :is="openWeeks.has(it.week.key) ? ChevronDown : ChevronRight"
+                        :is="openOther.has(r.regulation) ? ChevronDown : ChevronRight"
                         :size="14"
                         aria-hidden="true"
-                      />{{ t('usageMon.evWeek', { dates: weekRange(it.week) }) }}
+                      />{{ t('usageMon.evOther') }}
                     </button>
-                    <span class="muted small"
-                      >{{
-                        it.week.count === 1
-                          ? t('usageMon.evWeekEvent')
-                          : t('usageMon.evWeekEvents', { n: it.week.count })
-                      }}
-                      · {{ teamsText(it.week.teams) }}</span
-                    >
                   </span>
-                  <span
-                    v-tip="t('usageMon.evWeekTip', { usage: percent(it.week.usage) })"
-                    role="cell"
-                    class="ev-usage"
-                    :style="{ '--lo': it.week.usage / topEvent, '--hi': it.week.usage / topEvent }"
-                  >
-                    <span class="ev-pct num">{{ percent(it.week.usage) }}</span>
-                    <span class="ev-bar"><span class="ev-kept"></span><span class="ev-moved"></span></span>
-                  </span>
-                  <span role="cell" class="num ev-cut"
-                    ><span class="ev-label muted">{{ t('tournaments.day.cut') }} </span
-                    ><span
-                      v-if="it.week.cut"
-                      v-tip="
-                        t('usageMon.evCutBadgeTip', {
-                          cut: it.week.cut,
-                          of: it.week.cutOf,
-                          share: percent(it.week.cut / it.week.cutOf),
-                          usage: percent(it.week.usage),
-                        })
-                      "
-                      class="cut-made"
-                      >{{ it.week.cut }}/{{ it.week.cutOf }}</span
-                    ><span v-else v-tip="t('usageMon.evCutNone', { of: it.week.cutOf })" class="muted">—</span></span
-                  >
                 </div>
-                <template v-if="openWeeks.has(it.week.key)">
-                  <ReuseEvRow v-for="x in it.week.events" :key="x.event.id" :x :sub="true" />
+                <template v-if="openOther.has(r.regulation)">
+                  <ReuseEvRow v-for="x in it.events" :key="x.event.id" :x :sub="true" />
                 </template>
               </template>
             </template>
@@ -2373,8 +2262,14 @@ h2 {
 .ev-cut {
   text-align: right;
 }
-/* A week of online events: its name a button unfolding its events, which sit under it, indented. */
-.ev-week-toggle {
+/* The online events' row: its name alone, a button unfolding them under it, indented. */
+.ev-other {
+  display: contents;
+}
+.ev-other > span {
+  grid-column: 1 / -1;
+}
+.ev-other-toggle {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -2387,8 +2282,14 @@ h2 {
   background: none;
   border: 0;
 }
-.ev-week-toggle:hover {
+.ev-other-toggle:hover {
   text-decoration: underline;
+}
+@media (max-width: 560px) {
+  .ev-other > span {
+    display: block;
+    padding: 10px 0;
+  }
 }
 .ev-sub > .ev-what {
   padding-left: 18px;
