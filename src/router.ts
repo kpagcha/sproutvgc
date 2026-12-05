@@ -464,6 +464,19 @@ export const router = createRouter({
         ...inArea('meta', 'tournaments'),
       },
     },
+    // An online events' player, by their Limitless handle: kept apart from the official players, whose slugs it can match.
+    {
+      path: '/meta/tournaments/online/players/:player',
+      name: 'onlinePlayerRecord',
+      component: () => import('@/views/PlayerRecordView.vue'),
+      props: { online: true },
+      meta: {
+        titleKey: 'title.playerRecord',
+        dexNames: true,
+        descriptions: ['ability', 'move', 'item'],
+        ...inArea('meta', 'tournaments'),
+      },
+    },
     // The events still to come.
     {
       path: '/meta/tournaments/upcoming',

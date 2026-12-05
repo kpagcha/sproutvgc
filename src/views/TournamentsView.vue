@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { Eye } from '@lucide/vue'
 import { regulationSnapshot } from '@/data/meta'
 import {
   EVENTS,
   LIVE_EVENTS,
+  ONLINE_EVENTS,
   UPCOMING,
+  eventOf,
+  loadOnlineEvents,
   type EventType,
   type TournamentEvent,
   type UpcomingEvent,
@@ -17,6 +21,8 @@ import BandTabs from '@/components/BandTabs.vue'
 import TournamentPlayersList from '@/components/TournamentPlayersList.vue'
 import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
+import MoreToggle from '@/components/MoreToggle.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The official tournaments, as one timeline, the latest first: down a line by month and then by day (the events of one
@@ -28,6 +34,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // but the soonest first, each card leading to its official page (else its page on Limitless VGC), those whose
 // regulation isn't announced yet a run of their own. An event under way (`LIVE_EVENTS`) is among the rest, marked live,
 // with who leads it for now in place of who won.
+// Official events by default; the online ones too, or alone, on asking (`?cat=online`, `?cat=both`), loaded then
+// (`loadOnlineEvents`), as many as there are players at least (`?min=`), the latest `LIMIT` until all are asked for.
 // With `players`, its Players tab instead of the timeline (`/meta/tournaments/players`): every player across the events
 // (`TournamentPlayersList`), the two tabs heading the page's panel.
 const props = defineProps<{ upcoming?: boolean; players?: boolean }>()
@@ -56,12 +64,52 @@ function months(events: Listed[]) {
   }))
 }
 
+const route = useRoute()
+const router = useRouter()
+/** Which events: the official ones (the default), the online ones, or both, kept in the URL. */
+type Category = 'official' | 'online' | 'both'
+const CATEGORIES: readonly Category[] = ['official', 'online', 'both']
+const category = computed<Category>({
+  get: () => CATEGORIES.find((c) => c === route.query.cat) ?? 'official',
+  set: (c) =>
+    void router.replace({
+      query: { ...route.query, cat: c === 'official' ? undefined : c, ...(c === 'official' && { min: undefined }) },
+    }),
+})
+/** The fewest players an online event shown has (the official ones all shown), kept in the URL. */
+const SIZES = ['0', '20', '50', '100'] as const
+type Size = (typeof SIZES)[number]
+const minPlayers = computed<Size>({
+  get: () => SIZES.find((n) => n === route.query.min) ?? '0',
+  set: (n) => void router.replace({ query: { ...route.query, min: n === '0' ? undefined : n } }),
+})
+/** The online events loading, the first time they're asked for. */
+const onlineLoading = ref(false)
+watch(
+  category,
+  (c) => {
+    if (c === 'official' || props.upcoming || ONLINE_EVENTS.value.length) return
+    onlineLoading.value = true
+    void loadOnlineEvents().finally(() => (onlineLoading.value = false))
+  },
+  { immediate: true },
+)
+/** How many events show until all are asked for: online, there are thousands. */
+const LIMIT = 200
+const showAll = ref(false)
+watch([category, minPlayers], () => (showAll.value = false))
+/** Every past event of those picked, the latest first. */
+const picked = computed((): Listed[] => {
+  const official = category.value !== 'online' ? [...LIVE_EVENTS, ...EVENTS] : []
+  const online =
+    category.value !== 'official' ? ONLINE_EVENTS.value.filter((e) => e.players >= Number(minPlayers.value)) : []
+  return [...official, ...online].sort((a, b) => b.date.localeCompare(a.date))
+})
+
 // The events by date, cut into each regulation's runs.
 const runs = computed(() => {
   const out: { regulation: string | undefined; events: Listed[] }[] = []
-  const events: Listed[] = props.upcoming
-    ? [...UPCOMING]
-    : [...LIVE_EVENTS, ...EVENTS].sort((a, b) => b.date.localeCompare(a.date))
+  const events: Listed[] = props.upcoming ? [...UPCOMING] : showAll.value ? picked.value : picked.value.slice(0, LIMIT)
   for (const e of events) {
     const last = out.at(-1)
     if (last && last.regulation === e.regulation) last.events.push(e)
@@ -90,8 +138,14 @@ function readRevealed(): string[] {
     return []
   }
 }
+// One not known yet may be an online event, not loaded yet: kept.
 const revealed = ref(
-  new Set(readRevealed().filter((id) => [...LIVE_EVENTS, ...EVENTS].some((e) => e.id === id && recent(e)))),
+  new Set(
+    readRevealed().filter((id) => {
+      const e = eventOf(id)
+      return !e || recent(e)
+    }),
+  ),
 )
 /** Whether an event's winner is hidden: recent, and not revealed. */
 const hidden = (e: TournamentEvent) => recent(e) && !revealed.value.has(e.id)
@@ -124,11 +178,33 @@ const count = (n: number) => n.toLocaleString(locale.value)
       <BandTabs :label="t('tournaments.pages')" current="players" :tabs />
       <TournamentPlayersList />
     </section>
-    <p v-else-if="!runs.length" class="panel muted">
-      {{ t(upcoming ? 'tournaments.noneUpcoming' : 'tournaments.none') }}
+    <p v-else-if="!runs.length && upcoming" class="panel muted">
+      {{ t('tournaments.noneUpcoming') }}
     </p>
     <section v-else class="panel" :class="{ banded: !upcoming }">
       <BandTabs v-if="!upcoming" :label="t('tournaments.pages')" current="events" :tabs />
+      <div v-if="!upcoming" class="filters">
+        <SegmentedControl
+          v-model="category"
+          :label="t('tournaments.category')"
+          :options="CATEGORIES.map((c) => ({ value: c, label: t(`tournaments.category.${c}`) }))"
+        />
+        <SegmentedControl
+          v-if="category !== 'official'"
+          v-model="minPlayers"
+          :label="t('tournaments.minPlayers')"
+          :options="
+            SIZES.map((n) => ({
+              value: n,
+              label: n === '0' ? t('tournaments.anySize') : t('tournaments.minPlayersN', { n }),
+            }))
+          "
+        />
+      </div>
+      <p v-if="onlineLoading" class="muted">{{ t('tournaments.loading') }}</p>
+      <p v-else-if="!runs.length" class="muted">
+        {{ t(category === 'official' ? 'tournaments.none' : 'tournaments.noneOnline') }}
+      </p>
       <ol class="timeline">
         <li v-for="r in runs" :key="r.key" class="run">
           <div class="regulation">
@@ -238,6 +314,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
           </ol>
         </li>
       </ol>
+      <MoreToggle v-if="!upcoming && picked.length > LIMIT" v-model:all="showAll" :top="LIMIT" :n="picked.length" />
     </section>
   </div>
 </template>
@@ -245,6 +322,14 @@ const count = (n: number) => n.toLocaleString(locale.value)
 <style scoped>
 .small {
   font-size: 0.875em;
+}
+/* Which events, and online how big, over the timeline. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 16px;
 }
 /* Each regulation's run starts at a divider across the line: its name, a rule, and the way to its meta. */
 .regulation {

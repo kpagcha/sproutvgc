@@ -23,7 +23,7 @@ import AreaMenu from '@/components/AreaMenu.vue'
 import AreaNav from '@/components/AreaNav.vue'
 import { AREAS, type AreaId } from '@/lib/areas'
 import { eventOf, playerOf } from '@/data/tournaments'
-import { loadedPlayers } from '@/data/tournamentPlayers'
+import { loadedOnlinePlayers, loadedPlayers } from '@/data/tournamentPlayers'
 import logoUrl from '@/assets/logo.png'
 import { searchFocus } from '@/composables/useSearch'
 import { useSlashSearch } from '@/composables/useSlashFocus'
@@ -92,7 +92,9 @@ watchEffect(() => {
             ? generatedName('pokemon', id)
             : route.name === 'playerRecord'
               ? loadedPlayers.get(String(route.params.player))?.name
-              : undefined
+              : route.name === 'onlinePlayerRecord'
+                ? loadedOnlinePlayers.get(String(route.params.player))?.name
+                : undefined
   // A tournament's Pokémon and its rounds, a page each of their own.
   const tournamentMons = route.name === 'tournament' && route.params.tab === 'pokemon'
   const tournamentRounds = route.name === 'tournament' && route.params.tab === 'rounds'
@@ -125,7 +127,7 @@ watchEffect(() => {
                     ? 'desc.tournamentPlayer'
                     : route.name === 'metaBuild'
                       ? 'desc.metaBuild'
-                      : route.name === 'playerRecord'
+                      : route.name === 'playerRecord' || route.name === 'onlinePlayerRecord'
                         ? 'desc.playerRecord'
                         : 'desc.condition'),
           {
@@ -180,6 +182,8 @@ function backLink(r: RouteLocationNormalizedLoaded): { to: RouteLocationRaw; lab
     return { to: { name: 'tournament', params: { id: r.params.id } }, label: 'tournaments.standings' }
   // A player's page leads back to every player.
   if (r.name === 'playerRecord') return { to: { name: 'tournamentPlayers' }, label: 'players.allPlayers' }
+  if (r.name === 'onlinePlayerRecord')
+    return { to: { name: 'tournamentPlayers', query: { cat: 'online' } }, label: 'players.allPlayers' }
   // A build leads back to its Pokémon's meta page.
   if (r.name === 'metaBuild')
     return {

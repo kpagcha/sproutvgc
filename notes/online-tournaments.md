@@ -4,12 +4,13 @@ Written 2026-12-05. Decisions taken with the user.
 
 ## Status (2026-12-05)
 
-The generator is written, on `feat/online-tournaments`, and the site's step 1 (data) is done: `TournamentEvent` a
-union on `category` (`OfficialEvent`, `OnlineEvent`), the online events loaded on demand (`loadOnlineEvents`,
-`ONLINE_EVENTS`, `ensureEvent`, the event routes' `beforeEnter` loading them for an ID that isn't official), their
-standings, rounds and usage found by their own globs, `loadEventUsage(category)`, `baselineOf` against the online
-events before. An online event's page already works (checked on a made-up event in the browser): its header Online, by
-its organizer, on its platform. Steps 2 on (Site plan) are left; the Pokémon tab still offers Day 2 for it.
+The generator and the site side are both written, on `feat/online-tournaments` (the site's six steps, Site plan
+below), checked in the browser on made-up online events (three official events' top players made online ones, with
+their usage, players and builds): the timeline's Official / Online / Both switch and size filter, an online event's
+pages (header, standings in top cut and Swiss, Pokémon tab without Day 2, rounds, a player's page there), the online
+Players tab and an online player's page, and a Pokémon's builds and tournaments with Both picked. Not checked on real
+online data yet (Picking it up): the bracket from Limitless's pairings, and how the timeline and a Pokémon's
+tournaments panel read with hundreds of online events (the panel lists every event with it, no limit).
 
 - `scripts/limitlessOnline.ts` (the API, the regulation, the checks, the standings and rounds), run by `gen-data` after
   the official events, into `src/data/generated/tournaments/online/`: `index.json`, `<id>.json`, `<id>.rounds.json`,

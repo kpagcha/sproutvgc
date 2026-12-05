@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { metaProviders } from '@/data/meta'
-import { EVENTS } from '@/data/tournaments'
+import { EVENTS, ONLINE_PROVIDER } from '@/data/tournaments'
 import { t, tSplit } from '@/i18n'
 
 // Where everything comes from, a line each: what it is, then its source and, in small print, its license or a note;
@@ -41,10 +41,15 @@ const tournaments = EVENTS[0]?.provider
           >
         </dd>
       </div>
-      <div v-if="tournaments">
+      <div v-if="tournaments || ONLINE_PROVIDER">
         <dt>{{ t('credits.tournamentsTitle') }}</dt>
         <dd>
-          <a :href="tournaments.url" rel="noopener">{{ tournaments.name }}</a>
+          <a v-if="tournaments" :href="tournaments.url" rel="noopener">{{ tournaments.name }}</a
+          ><template v-if="tournaments && ONLINE_PROVIDER">, </template
+          ><template v-if="ONLINE_PROVIDER"
+            ><a :href="ONLINE_PROVIDER.url" rel="noopener">{{ ONLINE_PROVIDER.name }}</a>
+            {{ t('credits.onlineEvents') }}</template
+          >
         </dd>
       </div>
       <div>
