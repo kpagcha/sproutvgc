@@ -59,6 +59,28 @@ committed; a run from 1 November (`--online-since=2026-11-01`, about 230 events)
 - Official events have overrides by hand too (`scripts/officialOverrides.ts`, by the standings site's number), for one
   limitlessvgc.com hasn't filed: Regional Las Vegas 2026, M-C four days into M-D.
 
+### Automated (2026-12-05)
+
+`.github/workflows/online-tournaments.yml`, every six hours, does both the regular pickup and the backfill: events are
+read the latest first, so a run reads those over since the last one first, then goes back with the backfill until its
+`--online-budget` (300 minutes) is spent, and writes what it read. Once the backfill is done, its runs take minutes.
+
+- `--update-online` reads online events anew; without it (or `--update`) they're kept as generated, no request made.
+  `--update-tournaments` is the official events alone now, and the weekly workflow no longer reads online ones.
+- The list: the whole of it read again once a day (`FULL_LIST_HOURS`, a `lists/full.txt` marker in the cache), to find
+  events Limitless lists late; between those, the latest pages alone, until one has nothing new (kept out of the cache,
+  so a cached page that has moved on loses none of its events), the rest from the cache.
+- Rechecks: an event left out for its team lists is asked again at most once a day (`checked` in `skipped.json`) for four
+  weeks, then, left out for good, once a month while its regulation is current (`LATE_RECHECK_DAYS`). Team events and
+  events whose teams aren't their regulation's are never asked again.
+- Limitless's responses are cached in a cache of their own (`limitless-online-<run>`, saved after every run, failed or
+  not); the generator's other downloads come from the weekly workflow's cache, read only.
+- A run that changed anything opens a pull request with `src/data/generated/tournaments/online/` alone, merges it and
+  starts the deploy. Its own concurrency group: a run due while one is going waits, and never cancels the official
+  refresh's pending runs.
+- Started by hand, it takes another budget and a `since` date.
+- It only runs once `feat/online-tournaments` is on `main` (scheduled workflows run from the default branch).
+
 ## Picking it up
 
 1. The November run's data: check its log (events left out, names the dex hasn't), then commit
@@ -66,12 +88,11 @@ committed; a run from 1 November (`--online-since=2026-11-01`, about 230 events)
 2. In the browser, on real data: a big event's bracket (with byes), the timeline with a few hundred other events (search,
    filters, Show more), and a Pokémon's tournaments panel with Other ticked: it lists every event with it, no limit, so a
    popular Pokémon's may want folding as other long lists do.
-3. Merge to `main`: the weekly tournaments workflow then keeps the events up to date (300 a run at most). The Las Vegas
-   override comes with it (or cherry-pick `693f531` alone).
-4. Later: the rest of the backfill (`--online-since` earlier, in pieces, or with `LIMITLESS_API_KEY`: Limitless grants
-   keys to public-facing projects); picking finished events up sooner (the deploy starting the tournaments run on online
-   events newly over, as `complete=` does for official ones). The regulations' starts in `STARTS` are confirmed (M-A
-   8 April, M-B 17 June, M-C 9 September, M-D 2 December 2026; M-D runs until 3 March 2027).
+3. Merge to `main`: the online workflow then starts on its schedule, picking new events up and backfilling the rest.
+   The Las Vegas override comes with it (or cherry-pick `693f531` alone).
+4. Later: an API key (`LIMITLESS_API_KEY`; Limitless grants keys to public-facing projects), which would make the
+   backfill a run or two. The regulations' starts in `STARTS` are confirmed (M-A 8 April, M-B 17 June, M-C 9 September,
+   M-D 2 December 2026; M-D runs until 3 March 2027).
 
 ## Site plan
 

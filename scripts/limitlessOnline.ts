@@ -41,6 +41,14 @@ const ITEM_ALIASES: Record<string, string> = { king: 'kingsrock', kings: 'kingsr
 const speciesOf = (known: Known, id: string) => known.pokemon(POKEMON_ALIASES[id] ?? id)
 /** How long after an event left out for its team lists it's read again for them: then it's left out for good. */
 export const RECHECK_DAYS = 28
+/** How often one left out for its team lists is read again meanwhile: once a day, however often the runs are. */
+const RECHECK_HOURS = 24
+/** How often one left out for good for its team lists is read again, while its regulation is the current one, in case
+ * they come after all. */
+const LATE_RECHECK_DAYS = 30
+/** How often the whole list of events is read again, to find those Limitless lists late (results published days
+ * after); between those, each run reads the latest pages alone, until one has nothing new. */
+const FULL_LIST_HOURS = 24
 /** How long after its start an event is read: one-day events, over by then (and its pairings checked all played). */
 const SETTLE_HOURS = 24
 /** The least time between two requests, and how many times one is tried on a 429 or a server's error. */
@@ -100,6 +108,8 @@ export interface Skipped {
   date: string
   reason: 'lists' | 'coverage' | 'regulation' | 'teams'
   final?: true
+  /** When it was last read (ISO date): its date until then. */
+  checked?: string
 }
 /** Why an event is left out for good at once, never read again (but by an override): its teams aren't its
  * regulation's, or it's played by teams of players (a 3v3), several sharing each placing. */
@@ -235,25 +245,43 @@ export class LimitlessOnline {
     return JSON.parse(readFileSync(at, 'utf8')) as T
   }
 
-  /** Every VGC event listed from the latest back to `since` (an ISO date), the pages read again when updating, else
-   * through the cache (offline, as far as it goes). */
-  async listed(since: string): Promise<ApiListed[]> {
+  /**
+   * Every VGC event listed from the latest back to `since` (an ISO date). Updating, the whole list is read again once
+   * every `FULL_LIST_HOURS` (the cached pages replaced); between those, the latest pages alone, until one has nothing
+   * that isn't `known` (left out of the cache, so a page there, moved on since, loses none of its events), and the rest
+   * through the cache. Not updating, the cache alone (offline, as far as it goes).
+   */
+  async listed(since: string, known: (e: ApiListed) => boolean): Promise<ApiListed[]> {
     const all: ApiListed[] = []
+    const path = (page: number) => `tournaments?game=VGC&limit=${PAGE}&page=${page}`
+    const done = (list: ApiListed[]) => list.length < PAGE || list.every((e) => e.date.slice(0, 10) < since)
+    const take = (list: ApiListed[]) => all.push(...list.filter((e) => e.game === 'VGC' || !e.game))
+    const online = this.update && !this.offline
+    const marker = join(this.cache, 'lists', 'full.txt')
+    const last = existsSync(marker) ? Date.parse(readFileSync(marker, 'utf8').trim()) : NaN
+    const full = online && !(Date.now() - last < FULL_LIST_HOURS * 3600_000)
+    if (online && !full)
+      for (let page = 1; ; page++) {
+        const list = JSON.parse(await this.fetch(`${API}/${path(page)}`)) as ApiListed[]
+        take(list)
+        if (done(list) || list.every(known)) break
+      }
     for (let page = 1; ; page++) {
       let list: ApiListed[]
       try {
-        list = await this.cached<ApiListed[]>(
-          `tournaments?game=VGC&limit=${PAGE}&page=${page}`,
-          `lists/${page}.json`,
-          this.update,
-        )
+        list = await this.cached<ApiListed[]>(path(page), `lists/${page}.json`, full)
       } catch (error) {
         if (error instanceof Offline) break
         throw error
       }
-      all.push(...list.filter((e) => e.game === 'VGC' || !e.game))
-      if (list.length < PAGE || list.every((e) => e.date.slice(0, 10) < since)) break
+      take(list)
+      if (done(list)) break
     }
+    if (full) {
+      mkdirSync(dirname(marker), { recursive: true })
+      writeFileSync(marker, new Date().toISOString())
+    }
+    console.log(`Limitless's list of events read ${full ? 'whole' : online ? 'from its latest' : 'from the cache'}`)
     // One listed on two pages, as the list moved on while it was read, once.
     return [...new Map(all.map((e) => [e.id, e])).values()].filter((e) => e.date.slice(0, 10) >= since)
   }
@@ -294,10 +322,15 @@ export class LimitlessOnline {
     max: number
     /** The earliest date (ISO) of the events read anew: those before it aren't requested, those kept stay. */
     since?: string
+    /** How long (ms) the run reads events anew: past it, those left wait for the next run, what's read written. */
+    budget?: number
     now?: number
   }): Promise<OnlineRun> {
-    const { starts, overrides, before, known, rosterOf, max } = options
+    const { starts, overrides, before, known, rosterOf, max, budget } = options
     const now = options.now ?? Date.now()
+    const started = Date.now()
+    const today = new Date(now).toISOString().slice(0, 10)
+    const current = regulationOf({ format: 'CUSTOM', date: today }, starts)
     const earliest = Object.values(starts).sort()[0]!
     const since = options.since && options.since > earliest ? options.since : earliest
     const skipped: Record<string, Skipped> = {}
@@ -306,7 +339,15 @@ export class LimitlessOnline {
     const ns = new Set<number>()
     let listed: ApiListed[]
     try {
-      listed = await this.listed(since)
+      // Known: kept, left out before, or never read (too small, Scarlet and Violet's).
+      listed = await this.listed(
+        since,
+        (e) =>
+          before.has(e.id) ||
+          e.id in options.skippedBefore ||
+          e.players < MIN_PLAYERS ||
+          (!(e.id in overrides) && !regulationOf(e, starts)),
+      )
     } catch (error) {
       // Without the list (Limitless down), the events kept stay as they were.
       console.warn(`Limitless's list of events couldn't be read, the online events left as they were: ${error}`)
@@ -341,14 +382,24 @@ export class LimitlessOnline {
       const regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
       if (!regulation || e.players < MIN_PLAYERS) continue
       const was = options.skippedBefore[key]
-      // Left out for good (an override set since reads it again).
-      if (was && !(key in overrides) && (was.final || FOR_GOOD.has(was.reason))) {
-        skipped[key] = was
-        continue
+      // Left out before: read again only when due (an override set since reads it at once). Its teams not its
+      // regulation's, or a team event, never; its team lists not in, once a day within `RECHECK_DAYS`, then once a month
+      // while its regulation is the current one.
+      if (was && !(key in overrides)) {
+        const ago = now - Date.parse(was.checked ?? was.date)
+        const due = FOR_GOOD.has(was.reason)
+          ? false
+          : was.final
+            ? regulation === current && ago >= LATE_RECHECK_DAYS * 86400_000
+            : ago >= RECHECK_HOURS * 3600_000
+        if (!due) {
+          skipped[key] = was
+          continue
+        }
       }
       // Under way, or just over: next run.
       if (Date.parse(e.date) > now - SETTLE_HOURS * 3600_000) continue
-      if (max && read >= max) {
+      if ((max && read >= max) || (budget && Date.now() - started > budget)) {
         waiting++
         if (was) skipped[key] = was
         continue
@@ -370,7 +421,7 @@ export class LimitlessOnline {
       if ('skip' in result) {
         const reason = result.skip
         const final = !FOR_GOOD.has(reason) && now - Date.parse(e.date) > RECHECK_DAYS * 86400_000
-        skipped[key] = { date, reason, ...(final ? { final: true as const } : {}) }
+        skipped[key] = { date, reason, ...(final ? { final: true as const } : {}), checked: today }
         if (FOR_GOOD.has(reason) || !was) console.log(`Limitless's ${e.name} (${key}) left out: ${result.why}`)
         continue
       }
@@ -387,7 +438,10 @@ export class LimitlessOnline {
       result.event.n = n
       events.push(result)
     }
-    if (waiting) console.log(`${waiting} online events left to read on the next runs (at most ${max} a run)`)
+    if (waiting)
+      console.log(
+        `${waiting} online events left to read on the next runs (${max && read >= max ? `at most ${max} a run` : 'out of time'})`,
+      )
     return { events, skipped }
   }
 
