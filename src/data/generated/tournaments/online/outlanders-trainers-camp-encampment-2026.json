@@ -81,7 +81,7 @@
       ["salamencemega", "salamencite", "intimidate", "modest", ["protect", "dracometeor", "hypervoice", "tailwind"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["flareblitz", "helpinghand", "fakeout", "partingshot"]],
       ["floettemega", "floettite", "flowerveil", "modest", ["protect", "moonblast", "dazzlinggleam", "lightofruin"]],
-      ["basculegion", "mysticwater", "adaptability", "jolly", ["aquajet", "wavecrash", "protect"]]
+      ["basculegion", "mysticwater", "adaptability", "jolly", ["aquajet", "wavecrash", "protect", "lastrespects"]]
     ],
     "topCut": true
   },
@@ -150,7 +150,7 @@
       ["staraptor", "choicescarf", "reckless", "jolly", ["closecombat", "bravebird", "finalgambit", "uturn"]],
       ["primarina", "lifeorb", "liquidvoice", "quiet", ["dazzlinggleam", "hypervoice", "moonblast", "protect"]],
       ["charizardmegay", "charizarditey", "solarpower", "timid", ["heatwave", "solarbeam", "weatherball", "protect"]],
-      ["rillaboom", "miracleseed", null, "brave", ["woodhammer", "highhorsepower", "fakeout"]],
+      ["rillaboom", "miracleseed", null, "brave", ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]],
       ["cameruptmega", "cameruptite", "solidrock", "quiet", ["heatwave", "ancientpower", "earthpower", "protect"]]
     ]
   },

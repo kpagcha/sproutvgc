@@ -551,11 +551,11 @@
     [
       ["tyranitarite", "sandstream", "jolly", ["dragondance", "knockoff", "protect", "rockslide"], 0.4375],
       ["tyranitarite", "sandstream", "jolly", ["knockoff", "lowkick", "protect", "rockslide"], 0.25],
+      ["tyranitarite", "sandstream", "adamant", ["crunch", "dragondance", "firepunch", "thunderpunch"], 0.0625],
       ["tyranitarite", "sandstream", "adamant", ["dragondance", "knockoff", "protect", "rockslide"], 0.0625],
       ["tyranitarite", "sandstream", "adamant", ["highhorsepower", "knockoff", "protect", "rockslide"], 0.0625],
       ["tyranitarite", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.0625],
-      ["tyranitarite", "sandstream", "jolly", ["highhorsepower", "knockoff", "protect", "rockslide"], 0.0625],
-      ["tyranitarite", "sandstream", null, ["crunch", "dragondance", "firepunch", "thunderpunch"], 0.0625]
+      ["tyranitarite", "sandstream", "jolly", ["highhorsepower", "knockoff", "protect", "rockslide"], 0.0625]
     ]
   ],
   "ninetalesalola": [

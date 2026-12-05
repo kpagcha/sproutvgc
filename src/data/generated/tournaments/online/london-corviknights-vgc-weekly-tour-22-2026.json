@@ -351,7 +351,7 @@
     "team": [
       ["froslassmega", "froslassite", "cursedbody", "timid", ["blizzard", "shadowball", "auroraveil", "protect"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["flareblitz", "fakeout", "partingshot", "snarl"]],
-      ["basculegion", "choicescarf", "adaptability", "jolly", ["wavecrash", "flipturn", "soak"]],
+      ["basculegion", "choicescarf", "adaptability", "jolly", ["wavecrash", "lastrespects", "flipturn", "soak"]],
       [
         "rillaboom",
         "miracleseed",
@@ -574,7 +574,7 @@
     "losses": 3,
     "dropped": 4,
     "team": [
-      ["staraptor", null, "intimidate", "jolly", ["closecombat", "bravebird", "tailwind", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["closecombat", "bravebird", "tailwind", "protect"]],
       ["volcarona", "grassyseed", "flamebody", "modest", ["heatwave", "strugglebug", "quiverdance", "protect"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "darkestlariat", "partingshot"]],
       [

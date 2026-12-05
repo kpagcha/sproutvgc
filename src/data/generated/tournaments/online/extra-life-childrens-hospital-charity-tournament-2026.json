@@ -265,9 +265,9 @@
     "losses": 3,
     "team": [
       ["whimsicott", "focussash", "prankster", "modest", ["moonblast", "tailwind", "charm", "sunnyday"]],
-      ["pyroarmega", "pyroarite", null, "modest", ["heatwave", "solarbeam", "overheat", "protect"]],
+      ["pyroarmega", "pyroarite", "unnerve", "modest", ["heatwave", "solarbeam", "overheat", "protect"]],
       ["farigiraf", "colburberry", "armortail", "bold", ["trickroom", "psychic", "protect", "helpinghand"]],
-      ["staraptor", null, "intimidate", "adamant", ["bravebird", "closecombat", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "adamant", ["bravebird", "roost", "closecombat", "protect"]],
       ["garchomp", "lifeorb", "roughskin", "adamant", ["protect", "dragonclaw", "earthquake", "stompingtantrum"]],
       ["kingambit", "blackglasses", "defiant", "brave", ["ironhead", "suckerpunch", "kowtowcleave", "protect"]]
     ],

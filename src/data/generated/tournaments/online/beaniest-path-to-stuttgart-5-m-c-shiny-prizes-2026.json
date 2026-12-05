@@ -363,11 +363,17 @@
     "losses": 5,
     "team": [
       ["toxapex", "leftovers", "regenerator", "bold", ["recover", "infestation", "toxic", "banefulbunker"]],
-      ["incineroar", "sitrusberry", "intimidate", "careful", ["flareblitz", "fakeout", "partingshot"]],
+      ["incineroar", "sitrusberry", "intimidate", "careful", ["throatchop", "flareblitz", "fakeout", "partingshot"]],
       ["floettemega", "floettite", "flowerveil", "modest", ["moonblast", "dazzlinggleam", "protect", "calmmind"]],
-      ["garchomp", "rockyhelmet", "armortail", "bold", ["protect", "helpinghand", "trickroom"]],
+      ["garchomp", "rockyhelmet", "armortail", "bold", ["protect", "helpinghand", "trickroom", "psychic"]],
       ["kingambit", "occaberry", "defiant", "adamant", ["kowtowcleave", "ironhead", "suckerpunch", "lowkick"]],
-      ["garchompmega", "garchompite", "roughskin", "adamant", ["stompingtantrum", "dragonclaw", "protect"]]
+      [
+        "garchompmega",
+        "garchompite",
+        "roughskin",
+        "adamant",
+        ["swordsdance", "stompingtantrum", "dragonclaw", "protect"]
+      ]
     ]
   }
 }

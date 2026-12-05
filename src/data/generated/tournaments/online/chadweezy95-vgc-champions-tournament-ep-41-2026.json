@@ -243,7 +243,7 @@
     "losses": 4,
     "team": [
       ["torkoal", "charcoal", "drought", "quiet", ["heatwave", "eruption", "weatherball", "protect"]],
-      ["golisopod", null, "emergencyexit", "adamant", ["leechlife", "ironhead", "suckerpunch", "protect"]],
+      ["golisopodmega", "golisopite", "emergencyexit", "adamant", ["leechlife", "ironhead", "suckerpunch", "protect"]],
       ["sinistcha", "sitrusberry", "hospitality", "relaxed", ["matchagotcha", "ragepowder", "trickroom", "protect"]],
       ["farigiraf", "colburberry", "armortail", "modest", ["psychic", "trickroom", "helpinghand", "thunder"]],
       ["sylveon", "fairyfeather", "pixilate", "modest", ["hypervoice", "quickattack", "hyperbeam", "detect"]],
@@ -383,7 +383,7 @@
     "wins": 0,
     "losses": 7,
     "team": [
-      ["baxcalibur", "salamencite", "intimidate", "adamant", ["iceshard", "glaiverush", "protect"]],
+      ["baxcalibur", "salamencite", "intimidate", "adamant", ["iceshard", "glaiverush", "swordsdance", "protect"]],
       ["volcarona", "grassyseed", "flamebody", "modest", ["heatwave", "protect", "strugglebug", "quiverdance"]],
       ["milotic", "leftovers", "competitive", "calm", ["muddywater", "coil", "hypnosis", "recover"]],
       [

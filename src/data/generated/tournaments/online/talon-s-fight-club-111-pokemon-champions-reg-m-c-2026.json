@@ -408,7 +408,7 @@
       ["sneasler", "psychicseed", "unburden", "jolly", ["direclaw", "closecombat", "taunt", "protect"]],
       ["excadrill", "focussash", "sandrush", "jolly", ["highhorsepower", "ironhead", "earthquake", "protect"]],
       ["sinistcha", "cobaberry", "hospitality", "calm", ["trickroom", "matchagotcha", "ragepowder", "lifedew"]],
-      ["staraptor", null, "intimidate", "adamant", ["roost", "closecombat", "bravebird", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "adamant", ["roost", "closecombat", "bravebird", "protect"]],
       ["indeedee", "choicescarf", "psychicsurge", "timid", ["expandingforce", "futuresight", "trick", "hypervoice"]]
     ]
   },
@@ -473,7 +473,7 @@
       ["primarina", "lifeorb", "liquidvoice", "quiet", ["hypervoice", "calmmind", "moonblast", "protect"]],
       ["rillaboom", "miracleseed", "grassysurge", "brave", ["fakeout", "woodhammer", "grassyglide", "highhorsepower"]],
       ["armarouge", "focussash", "flashfire", "quiet", ["armorcannon", "trickroom", "expandingforce", "wideguard"]],
-      ["kommoo", "dragonfang", "soundproof", "quiet", ["aurasphere", "protect", "flamethrower"]]
+      ["kommoo", "dragonfang", "soundproof", "quiet", ["clangingscales", "aurasphere", "protect", "flamethrower"]]
     ]
   },
   "29": {
@@ -1443,7 +1443,7 @@
       ["floettemega", "floettite", "flowerveil", "modest", ["protect", "moonblast", "dazzlinggleam", "calmmind"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["flareblitz", "helpinghand", "fakeout", "partingshot"]],
       ["rillaboom", "lifeorb", "grassysurge", "adamant", ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]],
-      ["basculegion", "mysticwater", "adaptability", "jolly", ["aquajet", "wavecrash", "protect"]],
+      ["basculegion", "mysticwater", "adaptability", "jolly", ["aquajet", "wavecrash", "protect", "lastrespects"]],
       ["salamencemega", "salamencite", "intimidate", "modest", ["protect", "dracometeor", "hypervoice", "tailwind"]],
       ["sneasler", "whiteherb", "unburden", "adamant", ["protect", "closecombat", "direclaw", "rockslide"]]
     ]
@@ -1483,7 +1483,7 @@
       ["rillaboom", "occaberry", "grassysurge", "adamant", ["grassyglide", "protect", "fakeout", "uturn"]],
       ["kingambit", "focussash", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "swordsdance", "protect"]],
       ["politoed", "sitrusberry", "drizzle", "bold", ["weatherball", "perishsong", "encore", "protect"]],
-      ["scovillain", null, "moody", "calm", ["overheat", "ragepowder", "leechseed", "protect"]]
+      ["scovillainmega", "scovillainite", "moody", "calm", ["overheat", "ragepowder", "leechseed", "protect"]]
     ]
   },
   "84": {

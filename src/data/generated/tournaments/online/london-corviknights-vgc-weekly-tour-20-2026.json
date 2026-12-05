@@ -72,7 +72,7 @@
     "wins": 4,
     "losses": 2,
     "team": [
-      ["glimmora", null, "corrosion", "modest", ["earthpower", "sludgebomb", "powergem", "spikyshield"]],
+      ["glimmoramega", "glimmoranite", "corrosion", "modest", ["earthpower", "sludgebomb", "powergem", "spikyshield"]],
       ["volcarona", "cobaberry", "flamebody", "timid", ["overheat", "strugglebug", "ragepowder", "protect"]],
       ["salamencemega", "salamencite", "intimidate", "timid", ["dracometeor", "hypervoice", "tailwind", "protect"]],
       ["garchomp", "choicescarf", "roughskin", "adamant", ["dragonclaw", "stompingtantrum", "earthquake", "rockslide"]],
@@ -89,7 +89,7 @@
     "team": [
       ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "tickle", "faketears"]],
       ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "protect", "fakeout"]],
-      ["staraptor", null, "intimidate", "jolly", ["bravebird", "roost", "closecombat", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["bravebird", "roost", "closecombat", "protect"]],
       ["gholdengo", "lifeorb", "goodasgold", "timid", ["makeitrain", "shadowball", "nastyplot", "protect"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["throatchop", "taunt", "partingshot", "fakeout"]],
       ["basculegion", "choicescarf", "adaptability", "adamant", ["lastrespects", "wavecrash", "flipturn", "aquajet"]]

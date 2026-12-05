@@ -143,9 +143,9 @@
     "losses": 3,
     "team": [
       ["venusaur", "sitrusberry", "chlorophyll", "modest", ["sleeppowder", "energyball", "earthpower", "sludgebomb"]],
-      ["charizard", null, "blaze", "modest", ["protect", "heatwave", "hurricane"]],
+      ["charizard", null, "blaze", "modest", ["ancientpower", "protect", "heatwave", "hurricane"]],
       ["ninetales", "focussash", "drought", "timid", ["confuseray", "solarbeam", "heatwave", "helpinghand"]],
-      ["pidgeot", null, "keeneye", "modest", ["protect", "hurricane", "tailwind", "heatwave"]],
+      ["pidgeotmega", "pidgeotite", "keeneye", "modest", ["protect", "hurricane", "tailwind", "heatwave"]],
       ["milotic", "leftovers", "competitive", "modest", ["lifedew", "scald", "icebeam", "lightscreen"]],
       ["sableye", "quickclaw", "prankster", "sassy", ["lightscreen", "encore", "disable", "reflect"]]
     ]

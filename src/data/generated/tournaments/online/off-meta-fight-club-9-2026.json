@@ -36,7 +36,7 @@
         "jolly",
         ["rockslide", "dualwingbeat", "tailwind", "wideguard"]
       ],
-      ["oranguru", "mentalherb", "innerfocus", "sassy", ["trickroom", "instruct", "encore"]],
+      ["oranguru", "mentalherb", "innerfocus", "sassy", ["psychicnoise", "trickroom", "instruct", "encore"]],
       ["gardevoirmega", "gardevoirite", "telepathy", "modest", ["hypervoice", "psyshock", "trickroom", "protect"]],
       ["torkoal", "charcoal", "drought", "quiet", ["eruption", "heatwave", "earthpower", "protect"]],
       ["venusaur", "focussash", "chlorophyll", "modest", ["sludgebomb", "energyball", "sleeppowder", "protect"]]
@@ -352,8 +352,8 @@
       ["primarina", "leftovers", "liquidvoice", "modest", ["hypervoice", "protect", "moonblast", "perishsong"]],
       ["rillaboom", "ejectbutton", "grassysurge", "adamant", ["grassyglide", "fakeout", "uturn", "protect"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "partingshot", "protect"]],
-      ["kommoo", "lifeorb", "soundproof", "modest", ["protect", "aurasphere"]],
-      ["scizormega", "scizorite", null, "adamant", ["protect", "bulletpunch", "bugbite", "swordsdance"]]
+      ["kommoo", "lifeorb", "soundproof", "modest", ["protect", "clangingscales", "aurasphere", "vacuumwave"]],
+      ["scizormega", "scizorite", "technician", "adamant", ["protect", "bulletpunch", "bugbite", "swordsdance"]]
     ]
   },
   "21": {
@@ -810,7 +810,7 @@
       ["gourgeist", "occaberry", "frisk", "bold", ["trickortreat", "trickroom", "poltergeist", "rockslide"]],
       ["annihilape", "choicescarf", "defiant", "adamant", ["phantomforce", "gunkshot", "closecombat", "icepunch"]],
       ["wyrdeer", "sitrusberry", "intimidate", "bold", ["trickroom", "helpinghand", "skillswap", "psychic"]],
-      ["milotic", "leftovers", null, "calm", ["protect", "muddywater", "scald", "icebeam"]]
+      ["milotic", "leftovers", "competitive", "calm", ["protect", "muddywater", "scald", "icebeam"]]
     ]
   },
   "48": {

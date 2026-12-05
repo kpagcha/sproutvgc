@@ -636,7 +636,7 @@
     "losses": 2,
     "dropped": 2,
     "team": [
-      ["golisopod", null, "emergencyexit", "careful", ["ironhead", "leechlife", "suckerpunch", "protect"]],
+      ["golisopodmega", "golisopite", "emergencyexit", "careful", ["ironhead", "leechlife", "suckerpunch", "protect"]],
       ["archaludon", "leftovers", "stamina", "modest", ["electroshot", "dragonpulse", "flashcannon", "protect"]],
       ["clefablemega", "clefablite", "unaware", "calm", ["followme", "moonblast", "healpulse", "icywind"]],
       ["blastoise", "whiteherb", "raindish", "modest", ["waterspout", "icebeam", "shellsmash", "protect"]],
@@ -755,7 +755,7 @@
     "team": [
       ["alcremie", "quickclaw", "aromaveil", "timid", ["decorate", "dazzlinggleam", "attract", "protect"]],
       ["glimmoramega", "glimmoranite", "toxicdebris", "timid", ["powergem", "sludgebomb", "spikyshield", "earthpower"]],
-      ["raichumegay", "raichunitey", null, "timid", ["zapcannon", "focusblast", "protect", "surf"]],
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "protect", "surf"]],
       ["gliscor", "focussash", "hypercutter", "jolly", ["highhorsepower", "tailwind", "protect", "feint"]],
       ["typhlosionhisui", "charcoal", "frisk", "timid", ["eruption", "heatwave", "infernalparade", "protect"]],
       ["tauros", "lifeorb", "sheerforce", "jolly", ["wildcharge", "rockslide", "ironhead", "throatchop"]]

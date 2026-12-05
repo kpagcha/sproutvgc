@@ -419,7 +419,7 @@
         ["dazzlinggleam", "moonblast", "freezedry", "blizzard"]
       ],
       ["sneasler", "whiteherb", "unburden", "adamant", ["protect", "fakeout", "closecombat", "direclaw"]],
-      ["dragonite", null, "multiscale", "modest", ["protect", "fireblast", "dracometeor", "tailwind"]],
+      ["dragonitemega", "dragoninite", "multiscale", "modest", ["protect", "fireblast", "dracometeor", "tailwind"]],
       ["lycanrocdusk", "focussash", "toughclaws", "adamant", ["protect", "drillrun", "accelerock", "rockslide"]]
     ]
   },
@@ -513,8 +513,8 @@
       ["rillaboom", "ejectbutton", "grassysurge", "adamant", ["grassyglide", "fakeout", "woodhammer", "uturn"]],
       ["charizardmegay", "charizarditey", "blaze", "timid", ["heatwave", "airslash", "solarbeam", "protect"]],
       ["garchompmegaz", "garchompitez", "roughskin", "adamant", ["earthquake", "protect", "dragonclaw", "rockslide"]],
-      ["venusaur", "lifeorb", null, "modest", ["sludgebomb", "earthpower", "sleeppowder", "protect"]],
-      ["kingambit", "blackglasses", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "ironhead"]],
+      ["venusaur", "lifeorb", "chlorophyll", "modest", ["sludgebomb", "earthpower", "sleeppowder", "protect"]],
+      ["kingambit", "blackglasses", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "ironhead", "swordsdance"]],
       ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "trickroom", "encore"]]
     ]
   },

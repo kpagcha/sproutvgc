@@ -23,11 +23,11 @@
     "losses": 3,
     "team": [
       ["whimsicott", "psychicseed", "prankster", "timid", ["moonblast", "faketears", "tailwind", "protect"]],
-      ["malamar", null, "contrary", "sassy", ["superpower", "psychocut", "protect", "throatchop"]],
+      ["malamar", "leftovers", "contrary", "sassy", ["superpower", "psychocut", "protect", "throatchop"]],
       ["basculegion", "lifeorb", "adaptability", "adamant", ["liquidation", "lastrespects", "aquajet", "protect"]],
       ["indeedee", "focussash", "psychicsurge", "timid", ["expandingforce", "imprison", "hypervoice", "trickroom"]],
       ["salamencemega", "salamencite", "intimidate", "timid", ["hypervoice", "dracometeor", "protect", "flamethrower"]],
-      ["meowscarada", "choicescarf", "protean", null, ["flowertrick", "uturn", "throatchop", "tripleaxel"]]
+      ["meowscarada", "choicescarf", "protean", "adamant", ["flowertrick", "uturn", "throatchop", "tripleaxel"]]
     ],
     "topCut": true
   },

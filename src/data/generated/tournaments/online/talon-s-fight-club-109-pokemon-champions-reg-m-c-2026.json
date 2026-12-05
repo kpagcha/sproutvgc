@@ -126,7 +126,7 @@
     "team": [
       ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "tickle", "faketears"]],
       ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "protect", "fakeout"]],
-      ["staraptor", null, "intimidate", "jolly", ["bravebird", "roost", "closecombat", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["bravebird", "roost", "closecombat", "protect"]],
       ["gholdengo", "lifeorb", "goodasgold", "timid", ["makeitrain", "shadowball", "nastyplot", "protect"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["throatchop", "taunt", "flareblitz", "fakeout"]],
       ["basculegion", "choicescarf", "adaptability", "adamant", ["lastrespects", "wavecrash", "flipturn", "icefang"]]
@@ -649,7 +649,7 @@
       ["incineroar", "sitrusberry", "intimidate", "impish", ["fakeout", "flareblitz", "darkestlariat", "partingshot"]],
       ["gholdengo", "lifeorb", "goodasgold", "modest", ["makeitrain", "shadowball", "protect", "nastyplot"]],
       ["floettemega", "floettite", "flowerveil", "modest", ["dazzlinggleam", "protect", "lightofruin", "moonblast"]],
-      ["sneasler", "focussash", null, "jolly", ["fakeout", "protect", "direclaw", "closecombat"]],
+      ["sneasler", "focussash", "poisontouch", "jolly", ["fakeout", "protect", "direclaw", "closecombat"]],
       ["garchompmegaz", "garchompitez", "roughskin", "modest", ["dragonpulse", "earthpower", "protect", "powergem"]],
       ["rillaboom", "grassyseed", "grassysurge", "adamant", ["fakeout", "grassyglide", "highhorsepower", "woodhammer"]]
     ]

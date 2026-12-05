@@ -133,7 +133,7 @@
       ["floettemega", "floettite", "flowerveil", "modest", ["protect", "moonblast", "dazzlinggleam", "calmmind"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["flareblitz", "helpinghand", "fakeout", "partingshot"]],
       ["rillaboom", "lifeorb", "grassysurge", "adamant", ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]],
-      ["basculegion", "mysticwater", "adaptability", "jolly", ["aquajet", "wavecrash", "protect"]],
+      ["basculegion", "mysticwater", "adaptability", "jolly", ["aquajet", "wavecrash", "protect", "lastrespects"]],
       ["salamencemega", "salamencite", "intimidate", "modest", ["protect", "dracometeor", "hypervoice", "tailwind"]],
       ["sneasler", "whiteherb", "unburden", "adamant", ["protect", "closecombat", "direclaw", "rockslide"]]
     ],
@@ -236,7 +236,7 @@
     "wins": 1,
     "losses": 4,
     "team": [
-      ["indeedee", null, "psychicsurge", "calm", ["terrainpulse", "helpinghand", "followme", "trickroom"]],
+      ["indeedee", "colburberry", "psychicsurge", "calm", ["terrainpulse", "helpinghand", "followme", "trickroom"]],
       ["salamencemega", "salamencite", "intimidate", "naive", ["dracometeor", "doubleedge", "hypervoice", "protect"]],
       ["sylveon", "fairyfeather", "pixilate", "modest", ["protect", "hypervoice", "yawn", "quickattack"]],
       ["persianalola", "focussash", "furcoat", "jolly", ["fakeout", "partingshot", "foulplay", "snarl"]],

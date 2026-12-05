@@ -475,7 +475,7 @@
       ["garchomp", "lifeorb", "roughskin", "adamant", ["stompingtantrum", "swordsdance", "dragonclaw", "protect"]],
       ["kingambit", "blackglasses", "defiant", "jolly", ["ironhead", "suckerpunch", "lowkick", "kowtowcleave"]],
       ["delphoxmega", "delphoxite", "blaze", "timid", ["heatwave", "protect", "psychic", "encore"]],
-      ["staraptor", null, "intimidate", "jolly", ["dualwingbeat", "roost", "closecombat", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["dualwingbeat", "roost", "closecombat", "protect"]],
       ["glimmora", "expertbelt", "toxicdebris", "timid", ["spikyshield", "sludgebomb", "earthpower", "powergem"]],
       ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "charm", "lightscreen"]]
     ]
@@ -1499,7 +1499,7 @@
       ["salamencemega", "salamencite", "intimidate", "modest", ["dracometeor", "hypervoice", "tailwind", "protect"]],
       ["tyranitarmega", "tyranitarite", "sandstream", "adamant", ["rockslide", "protect", "knockoff", "lowkick"]],
       ["excadrill", "focussash", "sandrush", "adamant", ["rockslide", "highhorsepower", "protect", "ironhead"]],
-      ["milotic", null, "competitive", "calm", ["scald", "icywind", "mirrorcoat", "protect"]],
+      ["milotic", "leftovers", "competitive", "calm", ["scald", "icywind", "mirrorcoat", "protect"]],
       ["gholdengo", "lifeorb", "goodasgold", "modest", ["makeitrain", "nastyplot", "shadowball", "protect"]],
       ["rillaboom", "miracleseed", "grassysurge", "adamant", ["grassyglide", "woodhammer", "highhorsepower", "fakeout"]]
     ]

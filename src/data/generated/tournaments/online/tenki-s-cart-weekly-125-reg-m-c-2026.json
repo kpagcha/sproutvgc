@@ -208,11 +208,11 @@
     "losses": 3,
     "team": [
       ["raichumegay", "raichunitey", "lightningrod", "timid", ["fakeout", "zapcannon", "focusblast", "protect"]],
-      ["whimsicott", "focussash", "prankster", null, ["moonblast", "tailwind", "encore", "charm"]],
+      ["whimsicott", "focussash", "prankster", "modest", ["moonblast", "tailwind", "encore", "charm"]],
       ["rillaboom", "miracleseed", "grassysurge", "adamant", ["fakeout", "grassyglide", "woodhammer", "uturn"]],
       ["arcaninehisui", "lifeorb", "intimidate", "jolly", ["flareblitz", "rockslide", "extremespeed", "protect"]],
       ["basculegion", "choicescarf", "adaptability", "jolly", ["lastrespects", "wavecrash", "flipturn", "soak"]],
-      ["staraptor", null, "intimidate", "jolly", ["closecombat", "bravebird", "roost", "protect"]]
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["closecombat", "bravebird", "roost", "protect"]]
     ],
     "topCut": true
   },
@@ -416,7 +416,7 @@
     "team": [
       ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "tickle", "faketears"]],
       ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "protect", "fakeout"]],
-      ["staraptor", null, "intimidate", "jolly", ["bravebird", "roost", "closecombat", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["bravebird", "roost", "closecombat", "protect"]],
       ["gholdengo", "lifeorb", "goodasgold", "timid", ["makeitrain", "shadowball", "nastyplot", "protect"]],
       ["incineroar", "sitrusberry", "intimidate", "careful", ["throatchop", "taunt", "partingshot", "fakeout"]],
       ["basculegion", "choicescarf", "adaptability", "adamant", ["lastrespects", "wavecrash", "flipturn", "aquajet"]]
@@ -615,7 +615,7 @@
         "adamant",
         ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]
       ],
-      ["garchompmegaz", "garchompitez", null, "timid", ["protect", "dragonpulse", "earthpower", "powergem"]],
+      ["garchompmegaz", "garchompitez", "roughskin", "timid", ["protect", "dragonpulse", "earthpower", "powergem"]],
       ["kingambit", "lifeorb", "defiant", "adamant", ["protect", "suckerpunch", "kowtowcleave", "swordsdance"]]
     ]
   },

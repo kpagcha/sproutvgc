@@ -518,7 +518,7 @@
       ["garchomp", "choicescarf", "roughskin", "jolly", ["dragonclaw", "earthquake", "rockslide", "stompingtantrum"]],
       ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "protect", "fakeout"]],
       ["gholdengo", "lifeorb", "goodasgold", "modest", ["makeitrain", "shadowball", "nastyplot", "protect"]],
-      ["staraptor", null, "intimidate", "jolly", ["bravebird", "roost", "closecombat", "protect"]]
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["bravebird", "roost", "closecombat", "protect"]]
     ]
   },
   "31": {
@@ -718,11 +718,11 @@
     "wins": 4,
     "losses": 4,
     "team": [
-      ["floetteeternal", null, "flowerveil", "bold", ["dazzlinggleam", "drainingkiss", "calmmind", "protect"]],
+      ["floettemega", "floettite", "flowerveil", "bold", ["dazzlinggleam", "drainingkiss", "calmmind", "protect"]],
       ["rillaboom", "lifeorb", "grassysurge", "adamant", ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]],
       ["incineroar", "sitrusberry", "intimidate", "impish", ["flareblitz", "helpinghand", "partingshot", "fakeout"]],
-      ["dragonite", null, "innerfocus", "modest", ["dragonpulse", "heatwave", "tailwind", "protect"]],
-      ["gholdengo", "focussash", "goodasgold", "timid", ["makeitrain", "shadowball", "protect"]],
+      ["dragonitemega", "dragoninite", "innerfocus", "modest", ["dragonpulse", "heatwave", "tailwind", "protect"]],
+      ["gholdengo", "focussash", "goodasgold", "timid", ["makeitrain", "shadowball", "nastyplot", "protect"]],
       ["sneasler", "whiteherb", "unburden", "adamant", ["direclaw", "closecombat", "fakeout", "protect"]]
     ]
   },
@@ -2257,10 +2257,10 @@
         "careful",
         ["ironhead", "psychicfangs", "steelroller", "thunderpunch"]
       ],
-      ["rillaboom", "lifeorb", "grassysurge", "bold", ["fakeout", "highhorsepower", "woodhammer"]],
+      ["rillaboom", "lifeorb", "grassysurge", "bold", ["fakeout", "grassyglide", "highhorsepower", "woodhammer"]],
       ["annihilape", "choicescarf", "defiant", "adamant", ["phantomforce", "rockslide", "closecombat", "icepunch"]],
       ["indeedee", "sitrusberry", "psychicsurge", "bold", ["trickroom", "imprison", "followme", "psychic"]],
-      ["milotic", "leftovers", null, "calm", ["protect", "muddywater", "scald", "icebeam"]]
+      ["milotic", "leftovers", "competitive", "calm", ["protect", "muddywater", "scald", "icebeam"]]
     ]
   },
   "129": {
@@ -2622,7 +2622,7 @@
         "adamant",
         ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]
       ],
-      ["garchompmegaz", "garchompitez", null, "timid", ["protect", "dragonpulse", "earthpower", "powergem"]],
+      ["garchompmegaz", "garchompitez", "roughskin", "timid", ["protect", "dragonpulse", "earthpower", "powergem"]],
       ["kingambit", "lifeorb", "defiant", "adamant", ["protect", "suckerpunch", "kowtowcleave", "swordsdance"]]
     ]
   },
@@ -2822,7 +2822,7 @@
     "wins": 0,
     "losses": 8,
     "team": [
-      ["dragonite", null, "multiscale", "modest", ["heatwave", "tailwind", "dragonpulse", "protect"]],
+      ["dragonitemega", "dragoninite", "multiscale", "modest", ["heatwave", "tailwind", "dragonpulse", "protect"]],
       ["raichumegax", "raichunitex", "lightningrod", "jolly", ["feint", "fakeout", "voltswitch", "volttackle"]],
       ["kingambit", "lifeorb", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "swordsdance", "protect"]],
       ["primarina", "leftovers", "liquidvoice", "bold", ["moonblast", "calmmind", "hypervoice", "protect"]],

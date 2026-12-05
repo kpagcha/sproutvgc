@@ -603,8 +603,14 @@
       ["whimsicott", "fairyfeather", "prankster", "modest", ["tailwind", "encore", "charm", "moonblast"]],
       ["aegislash", "lifeorb", "stancechange", "adamant", ["kingsshield", "ironhead", "poltergeist", "wideguard"]],
       ["kingambit", "focussash", "defiant", "adamant", ["ironhead", "lowkick", "suckerpunch", "kowtowcleave"]],
-      ["glimmora", null, "toxicdebris", "modest", ["spikyshield", "earthpower", "powergem", "sludgebomb"]],
-      ["staraptor", null, "intimidate", "jolly", ["protect", "closecombat", "bravebird", "roost"]],
+      [
+        "glimmoramega",
+        "glimmoranite",
+        "toxicdebris",
+        "modest",
+        ["spikyshield", "earthpower", "powergem", "sludgebomb"]
+      ],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["protect", "closecombat", "bravebird", "roost"]],
       ["hippowdon", "leftovers", "sandstream", "adamant", ["protect", "yawn", "stoneedge", "highhorsepower"]]
     ]
   },

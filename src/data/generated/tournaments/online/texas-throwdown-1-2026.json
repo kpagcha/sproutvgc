@@ -227,9 +227,9 @@
     "wins": 1,
     "losses": 3,
     "team": [
-      ["raichumegay", "raichunitey", null, "modest", ["zapcannon", "protect", "fakeout", "focusblast"]],
+      ["raichumegay", "raichunitey", "lightningrod", "modest", ["zapcannon", "protect", "fakeout", "focusblast"]],
       ["politoed", "mysticwater", "drizzle", "modest", ["protect", "weatherball", "muddywater", "helpinghand"]],
-      ["staraptor", null, "intimidate", null, ["closecombat", "tailwind", "bravebird", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "adamant", ["closecombat", "tailwind", "bravebird", "protect"]],
       ["farigiraf", "lifeorb", "armortail", "modest", ["hypervoice", "nastyplot", "imprison", "trickroom"]],
       ["grimmsnarl", "fairyfeather", "prankster", "adamant", ["playrough", "faketears", "scaryface", "fakeout"]],
       ["basculegion", "focussash", "adaptability", "jolly", ["lastrespects", "protect", "liquidation", "aquajet"]]
@@ -253,7 +253,7 @@
         "modest",
         ["dracometeor", "flamethrower", "protect", "hypervoice"]
       ],
-      ["basculegion", "lifeorb", "adaptability", "jolly", ["aquajet", "wavecrash", "protect"]],
+      ["basculegion", "lifeorb", "adaptability", "jolly", ["aquajet", "wavecrash", "protect", "lastrespects"]],
       ["whimsicott", "focussash", "prankster", "jolly", ["tailwind", "encore", "protect", "moonblast"]]
     ]
   },

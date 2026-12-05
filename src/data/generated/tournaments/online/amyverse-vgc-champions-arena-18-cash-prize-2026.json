@@ -520,7 +520,7 @@
       ["excadrill", "focussash", "sandrush", "jolly", ["highhorsepower", "ironhead", "rockslide", "protect"]],
       ["milotic", "sitrusberry", "competitive", "modest", ["scald", "icebeam", "icywind", "protect"]],
       ["sinistcha", "leftovers", "hospitality", "bold", ["matchagotcha", "powerwhip", "ragepowder", "protect"]],
-      ["staraptor", null, "intimidate", "jolly", ["bravebird", "closecombat", "tailwind", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["bravebird", "closecombat", "tailwind", "protect"]],
       ["gholdengo", "lifeorb", "goodasgold", "timid", ["shadowball", "makeitrain", "nastyplot", "protect"]]
     ]
   },
@@ -885,7 +885,7 @@
     "team": [
       ["swampertmega", "swampertite", "torrent", "jolly", ["earthquake", "protect", "icepunch", "liquidation"]],
       ["pelipper", "sitrusberry", "drizzle", "modest", ["weatherball", "hurricane", "tailwind", "wideguard"]],
-      ["staraptor", null, "intimidate", "jolly", ["bravebird", "closecombat", "tailwind", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["bravebird", "closecombat", "tailwind", "protect"]],
       ["gholdengo", "lifeorb", "goodasgold", "modest", ["makeitrain", "nastyplot", "psyshock", "recover"]],
       ["sinistcha", "sitrusberry", "hospitality", "modest", ["matchagotcha", "ragepowder", "trickroom", "protect"]],
       ["archaludon", "leftovers", "stamina", "modest", ["dragonpulse", "electroshot", "flashcannon", "protect"]]
@@ -971,7 +971,7 @@
       ["garchomp", "choicescarf", "roughskin", "jolly", ["stompingtantrum", "earthquake", "dragonclaw", "rockslide"]],
       ["kingambit", "blackglasses", "defiant", "jolly", ["ironhead", "suckerpunch", "protect", "kowtowcleave"]],
       ["delphoxmega", "delphoxite", "blaze", "timid", ["heatwave", "protect", "psychic", "encore"]],
-      ["staraptor", null, "intimidate", "jolly", ["dualwingbeat", "roost", "closecombat", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["dualwingbeat", "roost", "closecombat", "protect"]],
       ["glimmora", "lifeorb", "toxicdebris", "timid", ["spikyshield", "sludgebomb", "earthpower", "powergem"]],
       ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "charm", "lightscreen"]]
     ]

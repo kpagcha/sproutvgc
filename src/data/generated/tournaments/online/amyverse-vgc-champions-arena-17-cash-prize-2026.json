@@ -495,7 +495,7 @@
       ["kingambit", "chopleberry", "defiant", "adamant", ["suckerpunch", "ironhead", "kowtowcleave", "lowkick"]],
       ["garchomp", "lifeorb", "roughskin", "jolly", ["rockslide", "earthquake", "dragonclaw", "protect"]],
       ["floettemega", "floettite", "flowerveil", "modest", ["moonblast", "dazzlinggleam", "lightofruin", "protect"]],
-      ["basculegion", "rindoberry", "adaptability", "adamant", ["wavecrash", "aquajet", "protect"]]
+      ["basculegion", "rindoberry", "adaptability", "adamant", ["lastrespects", "wavecrash", "aquajet", "protect"]]
     ]
   },
   "29": {
@@ -689,11 +689,11 @@
     "losses": 4,
     "team": [
       ["sneasler", "whiteherb", "unburden", "adamant", ["fakeout", "closecombat", "direclaw", "protect"]],
-      ["froslass", null, "cursedbody", "modest", ["blizzard", "shadowball", "auroraveil", "protect"]],
+      ["froslassmega", "froslassite", "cursedbody", "modest", ["blizzard", "shadowball", "auroraveil", "protect"]],
       ["volcarona", "chartiberry", "flamebody", "timid", ["strugglebug", "protect", "ragepowder", "overheat"]],
       ["basculegion", "focussash", "adaptability", "adamant", ["liquidation", "lastrespects", "aquajet", "protect"]],
       ["kingambit", "lifeorb", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "swordsdance", "protect"]],
-      ["salamence", null, "intimidate", "modest", ["hypervoice", "flamethrower", "tailwind", "protect"]]
+      ["salamencemega", "salamencite", "intimidate", "modest", ["hypervoice", "flamethrower", "tailwind", "protect"]]
     ]
   },
   "41": {

@@ -570,7 +570,7 @@
     "team": [
       ["farigiraf", "sitrusberry", "armortail", "calm", ["psychic", "trickroom", "helpinghand", "protect"]],
       ["sneasler", "whiteherb", "unburden", "adamant", ["direclaw", "closecombat", "rockslide", "protect"]],
-      ["garchomp", null, "roughskin", "modest", ["dracometeor", "earthpower", "powergem", "protect"]],
+      ["garchompmega", "garchompite", "roughskin", "modest", ["dracometeor", "earthpower", "powergem", "protect"]],
       ["pelipper", "focussash", "drizzle", "timid", ["weatherball", "hurricane", "tailwind", "protect"]],
       ["golisopodmega", "golisopite", "emergencyexit", "adamant", ["ironhead", "leechlife", "suckerpunch", "protect"]],
       ["archaludon", "leftovers", "stamina", "calm", ["dragonpulse", "electroshot", "snarl", "protect"]]
@@ -1181,7 +1181,7 @@
       ],
       ["primarina", "sitrusberry", "liquidvoice", "modest", ["hypervoice", "moonblast", "calmmind", "protect"]],
       ["kingambit", "chopleberry", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "ironhead", "protect"]],
-      ["raichumegay", "raichunitey", null, "timid", ["zapcannon", "focusblast", "fakeout", "protect"]]
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "fakeout", "protect"]]
     ]
   },
   "71": {

@@ -217,7 +217,7 @@
     "losses": 3,
     "team": [
       ["raichumegax", "raichunitex", "lightningrod", "jolly", ["fakeout", "volttackle", "voltswitch", "feint"]],
-      ["golisopod", null, "emergencyexit", "adamant", ["leechlife", "ironhead", "liquidation", "protect"]],
+      ["golisopodmega", "golisopite", "emergencyexit", "adamant", ["leechlife", "ironhead", "liquidation", "protect"]],
       ["archaludon", "leftovers", "stamina", "calm", ["electroshot", "dragonpulse", "flashcannon", "protect"]],
       ["pelipper", "damprock", "drizzle", "bold", ["weatherball", "hurricane", "tailwind", "wideguard"]],
       ["basculegion", "lifeorb", "swiftswim", "adamant", ["wavecrash", "lastrespects", "aquajet", "protect"]],
@@ -404,7 +404,7 @@
     "team": [
       ["kingambit", "expertbelt", "defiant", "jolly", ["ironhead", "suckerpunch", "lowkick", "kowtowcleave"]],
       ["delphoxmega", "delphoxite", "blaze", "timid", ["heatwave", "protect", "psychic", "nastyplot"]],
-      ["staraptor", null, "intimidate", "jolly", ["dualwingbeat", "roost", "closecombat", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["dualwingbeat", "roost", "closecombat", "protect"]],
       ["garchomp", "lifeorb", "roughskin", "jolly", ["protect", "earthquake", "dragonclaw", "rockslide"]],
       ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "charm", "encore"]],
       ["primarina", "leftovers", "liquidvoice", "modest", ["hypervoice", "moonblast", "icebeam", "protect"]]
@@ -428,7 +428,7 @@
       ["kingambit", "blackglasses", "defiant", "adamant", ["suckerpunch", "kowtowcleave", "swordsdance", "protect"]],
       ["sneasler", "grassyseed", "unburden", "adamant", ["rockslide", "closecombat", "direclaw", "protect"]],
       ["primarina", "leftovers", "liquidvoice", "modest", ["protect", "calmmind", "hypervoice", "moonblast"]],
-      ["raichu", null, "lightningrod", "timid", ["fakeout", "zapcannon", "focusblast", "protect"]]
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["fakeout", "zapcannon", "focusblast", "protect"]]
     ]
   },
   "26": {
@@ -457,8 +457,8 @@
     "team": [
       ["farigiraf", "sitrusberry", "armortail", "bold", ["trickroom", "imprison", "psychic", "allyswitch"]],
       ["charizardmegay", "charizarditey", "blaze", "timid", ["heatwave", "airslash", "ancientpower", "protect"]],
-      ["garchomp", null, "roughskin", "modest", ["powergem", "protect", "dracometeor", "flamethrower"]],
-      ["venusaur", "lifeorb", null, "modest", ["sludgebomb", "earthpower", "sleeppowder", "leafstorm"]],
+      ["garchompmegaz", "garchompitez", "roughskin", "modest", ["powergem", "protect", "dracometeor", "flamethrower"]],
+      ["venusaur", "lifeorb", "chlorophyll", "modest", ["sludgebomb", "earthpower", "sleeppowder", "leafstorm"]],
       ["kingambit", "occaberry", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "ironhead", "reversal"]],
       ["whimsicott", "focussash", "chlorophyll", "timid", ["moonblast", "tailwind", "protect", "encore"]]
     ]
