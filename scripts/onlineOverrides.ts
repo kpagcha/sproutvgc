@@ -4,4 +4,7 @@
 // whose name names another regulation than its date's, to look at here.
 import type { Overrides } from './limitlessOnline.ts'
 
-export const ONLINE_OVERRIDES: Overrides = {}
+export const ONLINE_OVERRIDES: Overrides = {
+  // Cusca Champions Weekly #19 (2026-11-22): its format set to M-B, played on M-C (Rillaboom, Salamence, Indeedee).
+  '6ae2177222fd412b92a4ea35': 'M-C',
+}
