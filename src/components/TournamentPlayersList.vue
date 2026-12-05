@@ -2,8 +2,8 @@
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ChevronDown, ListFilter } from '@lucide/vue'
-import { EVENTS, ONLINE_EVENTS, type TournamentCategory } from '@/data/tournaments'
-import { loadPlayersOf, type PlayerRun, type TournamentPlayer } from '@/data/tournamentPlayers'
+import { EVENTS, ONLINE_EVENTS } from '@/data/tournaments'
+import { loadOnlinePlayers, loadPlayers, type PlayerRun, type TournamentPlayer } from '@/data/tournamentPlayers'
 import { locale, t } from '@/i18n'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useSort } from '@/composables/useSort'
@@ -16,44 +16,84 @@ import ChoiceCard from '@/components/ChoiceCard.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import SortHeader from '@/components/SortHeader.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import CheckChip from '@/components/CheckChip.vue'
 
 // The official tournaments' players, across every event generated (`tournamentPlayers.ts`): each a row with their name
 // and country (the way to their page, `PlayerRecordView`), their events, top cuts, Day 2s, record over them and best
 // placing, and the six they brought to their latest; sorted by any of those (by top cuts first, then Day 2s, then
 // matches won over lost), searched by name (`?q=`) and narrowed to one regulation's events (`?reg=`), the numbers then
-// that regulation's alone. The first `PAGE` rows, more on asking. The official events' players, or the online ones'
-// (`?cat=online`, by their Limitless handle, kept apart: no Day 2s, their pages at an address of their own).
+// that regulation's alone. The first `PAGE` rows, more on asking. The official events' players by default; the online
+// ones' too, or alone, on asking (`?cat=online`, `?cat=both`, two chips on and off, one always on), each their own row,
+// by their Limitless handle (never matched to an official player: no Day 2s, their pages at an address of their own),
+// their numbers over the online events of `?min=` players or more (20 by default).
 const PAGE = 50
 
 const router = useRouter()
 const query = useActiveQuery()
 
-/** Whose players: the official events' (the default) or the online ones', kept in the URL. */
-const CATEGORIES: readonly TournamentCategory[] = ['official', 'online']
-const category = computed<TournamentCategory>({
-  get: () => (query.value.cat === 'online' ? 'online' : 'official'),
-  set: (c) => void router.replace({ query: { ...query.value, cat: c === 'online' ? c : undefined, reg: undefined } }),
+/** Whose players: the official events' (the default), the online ones', or both, kept in the URL. */
+type Category = 'official' | 'online' | 'both'
+const category = computed<Category>(() =>
+  query.value.cat === 'online' || query.value.cat === 'both' ? query.value.cat : 'official',
+)
+const setCategory = (official: boolean, online: boolean) => {
+  const c: Category = official && online ? 'both' : online ? 'online' : 'official'
+  void router.replace({
+    query: {
+      ...query.value,
+      cat: c === 'official' ? undefined : c,
+      reg: undefined,
+      ...(!online && { min: undefined }),
+    },
+  })
+}
+const withOfficial = computed({
+  get: () => category.value !== 'online',
+  set: (on) => setCategory(on, withOnline.value),
 })
-const online = computed(() => category.value === 'online')
+const withOnline = computed({
+  get: () => category.value !== 'official',
+  set: (on) => setCategory(withOfficial.value, on),
+})
+/** The fewest players of the online events counted, 20 by default (`?min=`, `0` any). */
+const SIZES = ['0', '20', '50', '100'] as const
+type Size = (typeof SIZES)[number]
+const minPlayers = computed<Size>({
+  get: () => SIZES.find((n) => n === query.value.min) ?? '20',
+  set: (n) => void router.replace({ query: { ...query.value, min: n === '20' ? undefined : n } }),
+})
 
-const all = shallowRef<Map<string, TournamentPlayer> | null>(null)
+// Each category's players, loaded once asked for.
+const officialAll = shallowRef<Map<string, TournamentPlayer> | null>(null)
+const onlineAll = shallowRef<Map<string, TournamentPlayer> | null>(null)
 const failed = shallowRef(false)
 watch(
-  category,
-  (c) => {
-    all.value = null
-    failed.value = false
-    loadPlayersOf(c).then(
-      (p) => category.value === c && (all.value = p),
-      () => category.value === c && (failed.value = true),
-    )
+  [withOfficial, withOnline],
+  ([official, online]) => {
+    if (official && !officialAll.value)
+      loadPlayers().then(
+        (p) => (officialAll.value = p),
+        () => (failed.value = true),
+      )
+    if (online && !onlineAll.value)
+      loadOnlinePlayers().then(
+        (p) => (onlineAll.value = p),
+        () => (failed.value = true),
+      )
   },
   { immediate: true },
 )
+/** Every category picked is in. */
+const all = computed(() => (!withOfficial.value || !!officialAll.value) && (!withOnline.value || !!onlineAll.value))
 
 // The regulations with events, the latest first, and the one picked (all of them by default).
-const REGULATIONS = computed(() => [...new Set((online.value ? ONLINE_EVENTS.value : EVENTS).map((e) => e.regulation))])
+const REGULATIONS = computed(() => [
+  ...new Set(
+    [...(withOfficial.value ? EVENTS : []), ...(withOnline.value ? ONLINE_EVENTS.value : [])]
+      .sort((a, b) => b.date.localeCompare(a.date))
+      .map((e) => e.regulation),
+  ),
+])
 const regulation = computed({
   get: () => {
     const r = query.value.reg
@@ -82,6 +122,10 @@ const text = shallowRef(typeof query.value.q === 'string' ? query.value.q : '')
 watch(text, (q) => void router.replace({ query: { ...query.value, q: q || undefined } }))
 
 interface Row {
+  /** Unique across both: an official player's slug and an online player's handle can match. */
+  key: string
+  /** An online player's (no Day 2s, their page at an address of their own). */
+  online: boolean
   slug: string
   name: string
   country: string
@@ -102,9 +146,16 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
 const rows = computed((): Row[] => {
   if (!all.value) return []
   const reg = regulation.value
+  const min = Number(minPlayers.value)
   const out: Row[] = []
-  for (const p of all.value.values()) {
-    const runs = reg === 'all' ? p.runs : p.runs.filter((r) => r.event.regulation === reg)
+  const players = [
+    ...(withOfficial.value ? [...officialAll.value!.values()].map((p) => [p, false] as const) : []),
+    ...(withOnline.value ? [...onlineAll.value!.values()].map((p) => [p, true] as const) : []),
+  ]
+  for (const [p, online] of players) {
+    const runs = p.runs.filter(
+      (r) => (reg === 'all' || r.event.regulation === reg) && (!online || r.event.players >= min),
+    )
     if (!runs.length) continue
     let wins = 0
     let losses = 0
@@ -119,6 +170,8 @@ const rows = computed((): Row[] => {
       if (r.placing < best.placing) best = r
     }
     out.push({
+      key: `${online ? 'online' : 'official'}:${p.slug}`,
+      online,
       slug: p.slug,
       name: p.name,
       country: p.country,
@@ -179,7 +232,7 @@ const headers = computed(() => [
   header('name', t('players.col.player'), false),
   header('events', t('players.col.events')),
   header('topCuts', t('players.col.topCuts')),
-  ...(online.value ? [] : [header('day2s', t('players.col.day2s'))]),
+  ...(withOfficial.value ? [header('day2s', t('players.col.day2s'))] : []),
   header('record', t('players.col.record')),
   header('best', t('players.col.best')),
 ])
@@ -189,11 +242,20 @@ const headers = computed(() => [
   <div class="players">
     <div class="controls">
       <SearchBox v-model="text" icon :placeholder="t('players.search')" :aria-label="t('players.search')" />
-      <SegmentedControl
-        v-model="category"
-        :label="t('tournaments.category')"
-        :options="CATEGORIES.map((c) => ({ value: c, label: t(`tournaments.category.${c}`) }))"
-      />
+      <span class="cats">
+        <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
+        <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+        <select
+          v-if="withOnline"
+          v-model="minPlayers"
+          class="search min-players"
+          :aria-label="t('tournaments.minPlayers')"
+        >
+          <option v-for="n in SIZES" :key="n" :value="n">
+            {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
+          </option>
+        </select>
+      </span>
     </div>
     <p v-if="failed" class="muted">{{ t('players.none') }}</p>
     <p v-else-if="!all" class="muted">{{ t('players.loading') }}</p>
@@ -252,7 +314,13 @@ const headers = computed(() => [
         </OptionsMenu>
       </div>
       <p v-if="!found.length" class="muted">{{ t('players.none') }}</p>
-      <div v-else role="table" class="dex-table" :class="{ online }" :aria-label="t('title.tournamentPlayers')">
+      <div
+        v-else
+        role="table"
+        class="dex-table"
+        :class="{ online: !withOfficial }"
+        :aria-label="t('title.tournamentPlayers')"
+      >
         <div role="row" class="row head">
           <SortHeader
             v-for="h in headers"
@@ -271,20 +339,24 @@ const headers = computed(() => [
         </div>
         <AppLink
           v-for="r in visible"
-          :key="r.slug"
-          v-memo="[r, locale, online]"
+          :key="r.key"
+          v-memo="[r, locale, withOfficial]"
           role="row"
           class="row"
-          :to="{ name: online ? 'onlinePlayerRecord' : 'playerRecord', params: { player: r.slug } }"
+          :to="{ name: r.online ? 'onlinePlayerRecord' : 'playerRecord', params: { player: r.slug } }"
         >
           <span role="cell" class="col-name"
             ><span class="name">{{ r.name }}</span> <CountryFlag :code="r.country"
           /></span>
           <span role="cell" class="col-events num wide-only">{{ r.events }}</span>
           <span role="cell" class="col-topCuts num wide-only" :class="{ zero: !r.topCuts }">{{ r.topCuts }}</span>
-          <span v-if="!online" role="cell" class="col-day2s num wide-only" :class="{ zero: !r.day2s }">{{
-            r.day2s
-          }}</span>
+          <span
+            v-if="withOfficial"
+            role="cell"
+            class="col-day2s num wide-only"
+            :class="{ zero: r.online || !r.day2s }"
+            >{{ r.online ? '–' : r.day2s }}</span
+          >
           <span role="cell" class="col-record num"
             >{{ r.wins }}–{{ r.losses }} <span class="muted small pct">{{ pct(r) }}</span></span
           >
@@ -429,5 +501,17 @@ a.row:hover {
   .dex-table .row > * {
     padding-inline: 3px;
   }
+}
+/* Whose players, after the search. */
+.cats {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.min-players {
+  width: auto;
+  padding: 3px 6px;
+  font-size: 0.875em;
 }
 </style>

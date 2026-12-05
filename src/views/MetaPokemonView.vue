@@ -73,7 +73,6 @@ import PokemonChips from '@/components/PokemonChips.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import ListOptions from '@/components/ListOptions.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import ShareSplit from '@/components/ShareSplit.vue'
 import SpeedShare from '@/components/SpeedShare.vue'
@@ -248,27 +247,24 @@ const spreads = computed(() =>
 // `loadRegulationBuilds`): the most sets there are under one set of rules, a regulation lasting a couple of months, so
 // a Pokémon's builds aren't scattered thin as they would be at an event or two, nor at Day 2's teams alone.
 // Until its regulation has had an event, those of the regulation before it, said so over them (`buildsRegulation`).
-// Which events count for its builds and its tournaments: the official ones (the default), the online ones, or both, a
-// choice over each of the two panels, the one choice, remembered.
-const PICKED_KEY = 'sproutvgc.metaPokemon.events'
-const PICKS: readonly EventsPicked[] = ['official', 'online', 'both']
-const eventsPicked = shallowRef<EventsPicked>(
-  (() => {
-    try {
-      return PICKS.find((p) => p === localStorage.getItem(PICKED_KEY)) ?? 'official'
-    } catch {
-      return 'official'
-    }
-  })(),
+// Which events count for its builds and its tournaments: the official ones alone by default, or, while the regulation
+// shown has had none yet (a new one), the online ones alone; any together from the options at each panel's top right
+// (one always on), the one choice for both, back to the default when the regulation shown changes.
+const withOfficial = shallowRef(true)
+const withOnline = shallowRef(false)
+watch(
+  () => snapshot.value?.regulation,
+  (r) => {
+    // A regulation (M-D), not a family of them (M): one with no official event yet.
+    const none = !!r && /^[A-Z]-[A-Z]$/.test(r) && !EVENTS.some((e) => e.regulation === r)
+    withOfficial.value = !none
+    withOnline.value = none
+  },
+  { immediate: true },
 )
-watch(eventsPicked, (p) => {
-  try {
-    localStorage.setItem(PICKED_KEY, p)
-  } catch {
-    // Storage unavailable: the choice lasts until the page reloads.
-  }
-})
-const pickOptions = computed(() => PICKS.map((p) => ({ value: p, label: t(`tournaments.category.${p}`) })))
+const eventsPicked = computed<EventsPicked>(() =>
+  withOfficial.value && withOnline.value ? 'both' : withOnline.value ? 'online' : 'official',
+)
 // The online events and their few numbers, loaded once they're asked for.
 const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
 watch(
@@ -291,8 +287,10 @@ const pickedEvents = computed(() =>
 const pickedOf = (r: string) => pickedEvents.value.filter((e) => e.regulation === r)
 
 const regulationBuilds = shallowRef<{
-  /** The regulation shown, and the one the builds are of, and the events picked. */
+  /** The regulation shown, and the one the builds are of; the events picked, and those the builds are of (the official
+   * ones before, while online events have none yet). */
   picked: EventsPicked
+  used: EventsPicked
   shown: string
   regulation: string
   fallback: boolean
@@ -311,13 +309,21 @@ watch(
   ],
   async ([shown, picked]) => {
     if (!shown || (regulationBuilds.value?.shown === shown && regulationBuilds.value.picked === picked)) return
-    // Online, the regulation's own (no fallback: online events start with it).
-    const from =
+    // Online, the regulation's own; with none yet, the official ones' as with no online events picked (the regulation
+    // before's while it has had none).
+    let used: EventsPicked = picked
+    let from =
       picked === 'online' ? { regulation: shown, fallback: false } : buildsRegulation(shown, regulationStart(shown))
-    const b = from ? await loadRegulationBuilds(from.regulation, picked) : {}
+    let b = from ? await loadRegulationBuilds(from.regulation, picked) : {}
+    if (picked === 'online' && !Object.keys(b).length) {
+      used = 'official'
+      from = buildsRegulation(shown, regulationStart(shown))
+      b = from ? await loadRegulationBuilds(from.regulation) : {}
+    }
     if (snapshot.value?.regulation === shown && eventsPicked.value === picked)
       regulationBuilds.value = {
         picked,
+        used,
         shown,
         regulation: from?.regulation ?? shown,
         fallback: !!from?.fallback,
@@ -334,7 +340,11 @@ const buildsFrom = computed(() => {
     ? {
         builds: own.builds,
         sets: own.sets,
-        events: pickedOf(r!.regulation),
+        events: [
+          ...(r!.used !== 'online' ? EVENTS : []),
+          ...(r!.used !== 'official' ? ONLINE_EVENTS.value : []),
+        ].filter((e) => e.regulation === r!.regulation),
+        used: r!.used,
         regulation: r!.regulation,
         fallback: r!.fallback ? r!.shown : undefined,
       }
@@ -1013,13 +1023,21 @@ const sections = computed(() =>
     <section v-if="builds.length" id="sec-builds" class="panel meta-swap" :class="{ 'meta-stale': loading }">
       <div class="panel-head">
         <h2>{{ t('usageMon.builds') }}</h2>
-        <SegmentedControl
-          v-if="!m?.builds"
-          v-model="eventsPicked"
-          class="events-picked"
-          :label="t('tournaments.category')"
-          :options="pickOptions"
-        />
+        <OptionsMenu v-if="!m?.builds" :title="t('usageMon.eventsOptions')">
+          <fieldset>
+            <legend>{{ t('usageMon.eventsLegend') }}</legend>
+            <label
+              ><input v-model="withOfficial" type="checkbox" :disabled="!withOnline" />{{
+                t('tournaments.category.official')
+              }}</label
+            >
+            <label
+              ><input v-model="withOnline" type="checkbox" :disabled="!withOfficial" />{{
+                t('tournaments.category.online')
+              }}</label
+            >
+          </fieldset>
+        </OptionsMenu>
       </div>
       <!-- Its regulation with no events yet: the builds are the one before's, said so first. -->
       <p v-if="buildsFrom.fallback" class="builds-fallback small">
@@ -1038,12 +1056,12 @@ const sections = computed(() =>
           >
           <AppLink
             v-else
-            :to="{ name: 'tournaments', query: eventsPicked === 'official' ? {} : { cat: eventsPicked } }"
+            :to="{ name: 'tournaments', query: buildsFrom.used === 'official' ? {} : { cat: buildsFrom.used } }"
             >{{
               t(
-                eventsPicked === 'online'
+                buildsFrom.used === 'online'
                   ? 'usageMon.buildsEventsOnline'
-                  : eventsPicked === 'both'
+                  : buildsFrom.used === 'both'
                     ? 'usageMon.buildsEventsBoth'
                     : 'usageMon.buildsEvents',
                 { n: buildsFrom.events.length, regulation: buildsFrom.regulation! },
@@ -1246,15 +1264,22 @@ const sections = computed(() =>
     <section v-if="tournaments.length" id="sec-tournaments" ref="tournamentsEl" class="panel">
       <div class="panel-head">
         <h2>{{ t('usageMon.tournaments') }}</h2>
-        <SegmentedControl
-          v-model="eventsPicked"
-          class="events-picked"
-          :label="t('tournaments.category')"
-          :options="pickOptions"
-        />
-        <!-- Its one option, only when there are events without it to show. -->
-        <OptionsMenu v-if="anyWithout" :title="t('usageMon.evOptions')">
-          <label><input v-model="allEvents" type="checkbox" />{{ t('usageMon.evAll') }}</label>
+        <!-- Which events, and whether those without it show (only when there are some). -->
+        <OptionsMenu :title="t('usageMon.evOptions')">
+          <fieldset>
+            <legend>{{ t('usageMon.eventsLegend') }}</legend>
+            <label
+              ><input v-model="withOfficial" type="checkbox" :disabled="!withOnline" />{{
+                t('tournaments.category.official')
+              }}</label
+            >
+            <label
+              ><input v-model="withOnline" type="checkbox" :disabled="!withOfficial" />{{
+                t('tournaments.category.online')
+              }}</label
+            >
+          </fieldset>
+          <label v-if="anyWithout"><input v-model="allEvents" type="checkbox" />{{ t('usageMon.evAll') }}</label>
         </OptionsMenu>
       </div>
       <!-- Its top teams, the latest first: a line each, its placing, the player, the event and their six, leading to
@@ -1741,12 +1766,6 @@ const sections = computed(() =>
   margin-bottom: 0;
 }
 /* Which events count, over the builds and the tournaments, past the heading. */
-.panel-head {
-  flex-wrap: wrap;
-}
-.events-picked {
-  margin-left: auto;
-}
 .panel-head h2,
 .head-options {
   flex: none;

@@ -22,7 +22,7 @@ import TournamentPlayersList from '@/components/TournamentPlayersList.vue'
 import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import CheckChip from '@/components/CheckChip.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The official tournaments, as one timeline, the latest first: down a line by month and then by day (the events of one
@@ -66,22 +66,33 @@ function months(events: Listed[]) {
 
 const route = useRoute()
 const router = useRouter()
-/** Which events: the official ones (the default), the online ones, or both, kept in the URL. */
+/** Which events: the official ones (the default), the online ones, or both, two chips on and off (one always on), kept in
+ * the URL (`?cat=online`, `?cat=both`). */
 type Category = 'official' | 'online' | 'both'
-const CATEGORIES: readonly Category[] = ['official', 'online', 'both']
-const category = computed<Category>({
-  get: () => CATEGORIES.find((c) => c === route.query.cat) ?? 'official',
-  set: (c) =>
-    void router.replace({
-      query: { ...route.query, cat: c === 'official' ? undefined : c, ...(c === 'official' && { min: undefined }) },
-    }),
+const category = computed<Category>(() =>
+  route.query.cat === 'online' || route.query.cat === 'both' ? route.query.cat : 'official',
+)
+const setCategory = (official: boolean, online: boolean) => {
+  const c: Category = official && online ? 'both' : online ? 'online' : 'official'
+  void router.replace({
+    query: { ...route.query, cat: c === 'official' ? undefined : c, ...(c === 'official' && { min: undefined }) },
+  })
+}
+const withOfficial = computed({
+  get: () => category.value !== 'online',
+  set: (on) => setCategory(on, withOnline.value),
 })
-/** The fewest players an online event shown has (the official ones all shown), kept in the URL. */
+const withOnline = computed({
+  get: () => category.value !== 'official',
+  set: (on) => setCategory(withOfficial.value, on),
+})
+/** The fewest players an online event shown has, 20 by default (the official ones all shown, whatever their size),
+ * kept in the URL (`?min=`, `0` any). */
 const SIZES = ['0', '20', '50', '100'] as const
 type Size = (typeof SIZES)[number]
 const minPlayers = computed<Size>({
-  get: () => SIZES.find((n) => n === route.query.min) ?? '0',
-  set: (n) => void router.replace({ query: { ...route.query, min: n === '0' ? undefined : n } }),
+  get: () => SIZES.find((n) => n === route.query.min) ?? '20',
+  set: (n) => void router.replace({ query: { ...route.query, min: n === '20' ? undefined : n } }),
 })
 /** The online events loading, the first time they're asked for. */
 const onlineLoading = ref(false)
@@ -184,22 +195,18 @@ const count = (n: number) => n.toLocaleString(locale.value)
     <section v-else class="panel" :class="{ banded: !upcoming }">
       <BandTabs v-if="!upcoming" :label="t('tournaments.pages')" current="events" :tabs />
       <div v-if="!upcoming" class="filters">
-        <SegmentedControl
-          v-model="category"
-          :label="t('tournaments.category')"
-          :options="CATEGORIES.map((c) => ({ value: c, label: t(`tournaments.category.${c}`) }))"
-        />
-        <SegmentedControl
-          v-if="category !== 'official'"
+        <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
+        <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+        <select
+          v-if="withOnline"
           v-model="minPlayers"
-          :label="t('tournaments.minPlayers')"
-          :options="
-            SIZES.map((n) => ({
-              value: n,
-              label: n === '0' ? t('tournaments.anySize') : t('tournaments.minPlayersN', { n }),
-            }))
-          "
-        />
+          class="search min-players"
+          :aria-label="t('tournaments.minPlayers')"
+        >
+          <option v-for="n in SIZES" :key="n" :value="n">
+            {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
+          </option>
+        </select>
       </div>
       <p v-if="onlineLoading" class="muted">{{ t('tournaments.loading') }}</p>
       <p v-else-if="!runs.length" class="muted">
@@ -328,8 +335,13 @@ const count = (n: number) => n.toLocaleString(locale.value)
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px;
   margin-bottom: 16px;
+}
+.min-players {
+  width: auto;
+  padding: 3px 6px;
+  font-size: 0.875em;
 }
 /* Each regulation's run starts at a divider across the line: its name, a rule, and the way to its meta. */
 .regulation {

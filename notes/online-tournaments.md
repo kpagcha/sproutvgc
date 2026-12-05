@@ -242,6 +242,13 @@ Decided (with the user):
 
 ### On the site
 
+- Revised after seeing it (2026-12-05): no switches in the panels. On the timeline and the Players tab, two chips on and
+  off, Official and Online (one always on; both together allowed, an online player their own row); the size, a small
+  drop-down, only while Online is on, 20 players or more by default (official events have no minimum). Panels using
+  tournament data (a Pokémon's builds and tournaments) have the choice in their options at the top right, as
+  checkboxes: the official events alone by default, unless the regulation shown has had no official event yet, then the
+  online ones alone; not remembered.
+
 - Online events get the same pages as official ones (`/meta/tournaments/:id`: standings, Pokémon, rounds), marked as
   online, with their organizer and platform, and the fallbacks for Day 2, type and country.
 - Not among the pages meant to be found: no `index.html` of their own nor a place in `sitemap.xml` (`seoPages.ts`),
