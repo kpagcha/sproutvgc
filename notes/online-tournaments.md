@@ -1,0 +1,77 @@
+# Plan: online tournaments beside the official ones
+
+Written 2026-12-05. Decisions so far, taken with the user; open questions at the end, still being gone through.
+
+## Source
+
+- Limitless's documented public API (`play.limitlesstcg.com/api`, docs at `docs.limitlesstcg.com/developer.html`),
+  not scraping, and not the undocumented `mew.limitlesstcg.com/labs/data/vgc` the official events use
+  (`scripts/limitlessVgc.ts`), which stays as it is for those.
+  - `GET /tournaments?game=VGC&limit=N`: id, name, date, format, players, organizerId.
+  - `GET /tournaments/{id}/details`: organizer, platform, format, whether team lists are published, its phases (Swiss
+    rounds, top cut bracket).
+  - `GET /tournaments/{id}/standings`: each player's name, country, placing, record, drop, and their team in the same
+    standings response (item, ability, nature, tera, moves): no request per player, unlike the official events.
+  - No key needed for tournament data; one raises the rate limit, granted to public-facing projects. Webhooks exist for
+    finished tournaments.
+- Teams map to the official events' sets (Pokémon, item, ability, nature, moves), so the mapping should mostly carry over.
+
+## Decisions
+
+### What's generated (events' size)
+
+- Every size counts for now: the aim is getting the data and building it. The site will filter later (no events under
+  20/50/100 players).
+- A minimum of players is one setting of the generator, so the dataset isn't bloated with events never shown. Applied
+  to the list's `players` before any standings are requested: events under it cost nothing. Raising it drops events;
+  lowering it fetches the ones skipped (a new request is fine), everything already read staying cached.
+
+### Regulation
+
+- Online events are grouped by regulation as the official ones are (official ones: limitlessvgc.com's lists, else by
+  date, `STARTS` in `scripts/regulationDates.ts`).
+- An online event's regulation is the one in force on its date (`STARTS`). The API's `format` is often `CUSTOM`, so
+  it's no help.
+- Overrides kept by hand, event ID → regulation, for an event played on another regulation within the window of the
+  current one (likely in the days after a change, organizers keeping the old one a while).
+- The generator warns when an event's name names a regulation other than its date's ("(REG M-D)"), to add an override.
+  Names never decide on their own: they're inconsistent.
+
+### Official and online on the site
+
+- Tournament usage (the meta snapshots made on demand from the events picked, `src/data/tournaments.ts`): official
+  events by default, always. Online ones only when the reader adds or selects them explicitly.
+- The players index and player pages: official only by default; online results only through an explicit filter.
+  (Online names are Limitless handles, not real names; matching them to official players is open, below.)
+
+### Event fields
+
+- `category: 'official' | 'online'`, the event's type a union on it, so the type-check finds every place assuming an
+  event is official.
+- `day2`: optional, left out for online events (single day). Their players reach Day 1 or the top cut in the players
+  index (stage 0 or 2, never 1).
+- `topCut`: the size of the bracket phase, 0 with none.
+- `country`: optional, left out for online events (no venue; each player still has their own).
+- `type`: official only, left out for online events (`category` says it; a circuit or series can be a field later).
+- New: `organizer` (`{ id, name }`, for filters and links) and `platform` (Limitless's value as is, Switch, Showdown…;
+  a filter later maybe, Showdown teams being unchecked).
+- The UI needs a fallback wherever it shows `type`, `country` or Day 2.
+
+### Team lists
+
+- An event with no team lists published is skipped: pointless without them.
+- `teams` as the official events have it (players with a team list); usage counts only those.
+- A minimum coverage, `teams / players` (about 50% to start), a setting beside the minimum of players: an event under
+  it (e.g. top cut only, which would skew usage toward winning teams) is skipped. Each event's coverage is kept, for
+  the site to filter by later.
+- Skipped events are kept in a small file (ID, date, why: no lists, low coverage) and rechecked by the weekly
+  tournaments run (one details or standings request each), added once they pass, dropped from the file after about
+  4 weeks or once their regulation is over. Too small isn't rechecked: an event's players don't change.
+
+## Open questions
+
+6. Players across sources: link online handles to official players, or keep them apart?
+7. Backfill and volume: from the current regulation only, or past ones too; how the committed data grows.
+8. API key: request one for the higher rate limit (SproutVGC being public-facing)?
+9. Live events: show online events under way (as `liveTournaments.ts` does for official ones), or only once over
+   (the webhooks then enough)?
