@@ -73,9 +73,21 @@ Written 2026-12-05. Decisions so far, taken with the user; open questions at the
 - Online players are kept apart from official ones: keyed by their Limitless handle, never linked to an official
   player, by hand or by name. A player in both is two entries.
 
+### Backfill and volume
+
+- Backfilled for the whole of Pokémon Champions: every regulation of the M family (M-A on), not just the current one.
+  `STARTS` (`scripts/regulationDates.ts`) has only M-C and M-D so far; M-A's and M-B's go there for the date rule.
+- The API lists every VGC event Limitless has, Scarlet and Violet's (Reg H…) too (page 60 of 50 is September 2025):
+  anything before M-A's start is left out.
+- Rounds too: each online event's matches, as the official ones' `<id>.rounds.json`, for its rounds and bracket tab and
+  win rates.
+- Online players in a file of their own (`players.online.json` beside `players.json`), loaded only once the reader's
+  filter takes online events in.
+- Volume, rough: about 50 VGC events a week on Limitless before any limit, a 30-player one some 30–40 KB plus its
+  rounds; the limits on players and coverage cut that down.
+
 ## Open questions
 
-7. Backfill and volume: from the current regulation only, or past ones too; how the committed data grows.
 8. API key: request one for the higher rate limit (SproutVGC being public-facing)?
 9. Live events: show online events under way (as `liveTournaments.ts` does for official ones), or only once over
    (the webhooks then enough)?
