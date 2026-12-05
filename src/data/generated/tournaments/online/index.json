@@ -183,8 +183,8 @@
       "team": ["floettemega", "regidrago", "sneasler", "kingambit", "whimsicott", "rillaboom"]
     }
   },
-  "-2026": {
-    "id": "-2026",
+  "neme-weekly-m-d-tour-78-2026": {
+    "id": "neme-weekly-m-d-tour-78-2026",
     "n": 1796130399,
     "key": "6b0ec65fe0b5cca158bc192c",
     "format": 1,
@@ -1804,7 +1804,7 @@
     "topCut": 0,
     "rounds": 3,
     "category": "online",
-    "regulation": "M-B",
+    "regulation": "M-C",
     "organizer": { "id": 2512, "name": "Cusca eSports" },
     "platform": "SWITCH",
     "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
