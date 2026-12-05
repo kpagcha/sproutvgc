@@ -722,19 +722,23 @@ function use(r: ReverseRow) {
             <!-- Nothing of it worked out: its set as entered, not the meta's. -->
             <template v-else-if="!goal.againstSets"
               >{{ againstSet[0] }}<PokemonIcon :id="theirId!" class="against-icon" /><span
-                v-tip="theirMods.length ? theirMods.join(' · ') : undefined"
-                :class="{ modded: theirMods.length }"
-                :tabindex="theirMods.length ? 0 : undefined"
-                >{{ theirName }}<template v-if="theirMods.length">*</template></span
-              >{{ againstSet[1] }}</template
+                ><span
+                  v-tip="theirMods.length ? theirMods.join(' · ') : undefined"
+                  :class="{ modded: theirMods.length }"
+                  :tabindex="theirMods.length ? 0 : undefined"
+                  >{{ theirName }}<template v-if="theirMods.length">*</template></span
+                >{{ againstSet[1] }}</span
+              ></template
             >
             <template v-else
               >{{ againstSets[0] }}<PokemonIcon :id="theirId!" class="against-icon" /><span
-                v-tip="theirMods.length ? theirMods.join(' · ') : undefined"
-                :class="{ modded: theirMods.length }"
-                :tabindex="theirMods.length ? 0 : undefined"
-                >{{ theirName }}<template v-if="theirMods.length">*</template></span
-              >{{ againstSets[1] }}</template
+                ><span
+                  v-tip="theirMods.length ? theirMods.join(' · ') : undefined"
+                  :class="{ modded: theirMods.length }"
+                  :tabindex="theirMods.length ? 0 : undefined"
+                  >{{ theirName }}<template v-if="theirMods.length">*</template></span
+                >{{ againstSets[1] }}</span
+              ></template
             >
           </p>
           <p v-if="goal.tooMany" class="warn" role="status">{{ t('calc.goal.tooMany') }}</p>
