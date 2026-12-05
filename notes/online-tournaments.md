@@ -30,12 +30,25 @@ Written 2026-12-05. Decisions so far, taken with the user; open questions at the
 
 - Online events are grouped by regulation as the official ones are (official ones: limitlessvgc.com's lists, else by
   date, `STARTS` in `scripts/regulationDates.ts`).
-- An online event's regulation is the one in force on its date (`STARTS`). The API's `format` is often `CUSTOM`, so
-  it's no help.
-- Overrides kept by hand, event ID → regulation, for an event played on another regulation within the window of the
-  current one (likely in the days after a change, organizers keeping the old one a while).
-- The generator warns when an event's name names a regulation other than its date's ("(REG M-D)"), to add an override.
-  Names never decide on their own: they're inconsistent.
+- No Scarlet and Violet events, ever. Limitless's VGC game covers both games, and SV Regulation I ran online alongside
+  M-A (from 1 April 2026 until the Indianapolis Regional, 29–31 May 2026), so a date alone can't tell them apart.
+- First, the event's `format`, set by the organizer from Limitless's list (`GET /games`): `M-A`, `M-B`, `M-C` (no
+  `M-D` yet), the SV ones (`SVI`, `SVH`… `VGC22`) and `CUSTOM`.
+  - An M format: that regulation.
+  - An SV format: left out.
+  - `CUSTOM` (what every M-D event is until Limitless adds it, and some organizers' choice anyway): the regulation in
+    force on its date (`STARTS`), and then its teams checked against that regulation: an event most of whose teams
+    aren't legal in it (Pokémon it hasn't, tera types, no Mega Stones where they'd be expected) is left out, said so.
+    The generator also warns on a name naming another regulation, SV's ("Reg H", "Reg I") or an M one, to look at.
+- Overrides kept by hand, event ID → regulation, or → left out, for whatever the above gets wrong (an event played on
+  another regulation within the window of the current one, likely in the days after a change).
+- Names never decide on their own: they're inconsistent.
+- The regulations' starts (`STARTS` has only M-C and M-D so far; M-A's and M-B's go there):
+  - M-A: 8 April 2026 (Pokémon Champions' release; in person from the Indianapolis Regional, 29–31 May).
+  - M-B: 17 June 2026.
+  - M-C: 9 September 2026 (`STARTS`; Victory Road gives M-B's end as 2 September, to check).
+  - M-D: 2 December 2026.
+  Anything before 8 April 2026 is left out (SV), whatever its format.
 
 ### Official and online on the site
 
@@ -76,9 +89,8 @@ Written 2026-12-05. Decisions so far, taken with the user; open questions at the
 ### Backfill and volume
 
 - Backfilled for the whole of Pokémon Champions: every regulation of the M family (M-A on), not just the current one.
-  `STARTS` (`scripts/regulationDates.ts`) has only M-C and M-D so far; M-A's and M-B's go there for the date rule.
-- The API lists every VGC event Limitless has, Scarlet and Violet's (Reg H…) too (page 60 of 50 is September 2025):
-  anything before M-A's start is left out.
+- The API lists every VGC event Limitless has, Scarlet and Violet's too (page 60 of 50 is September 2025): paged back
+  until M-A's start, then stops; SV events after it left out as under Regulation.
 - Rounds too: each online event's matches, as the official ones' `<id>.rounds.json`, for its rounds and bracket tab and
   win rates.
 - Online players in a file of their own (`players.online.json` beside `players.json`), loaded only once the reader's
