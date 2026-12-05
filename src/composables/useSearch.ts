@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { locale, t, typeName, type MessageKey } from '@/i18n'
 import { available, availableIds, type ItemId, type PokemonId, type Ref } from '@/data/dex'
@@ -10,6 +10,7 @@ import { fold, split, type Marks } from '@/lib/search'
 import { useFavorites } from '@/composables/useFavorites'
 import { AREAS } from '@/lib/areas'
 import type { MetaData } from '@/data/meta'
+import { loadEventUsage } from '@/data/tournaments'
 import { ranksOf, usersOf, type UsageField } from '@/lib/entryUsage'
 import type { RecentIcon, RecentResult } from '@/composables/useRecentSearches'
 
@@ -57,9 +58,24 @@ export interface PageHit {
 }
 
 /** A meta page found by its name: a Pokémon in the meta snapshot shown, or a move, ability or item its sets run, with
- * its usage rank. */
+ * its usage rank; or a Pokémon with no usage data there but some from the tournaments, with none. */
 export interface MetaHit extends Hit {
-  rank: number
+  rank?: number
+}
+
+/** The Pokémon some tournament (official or online) has data of, whatever its regulation: their meta pages have it
+ * (builds, tournaments) even with no usage data in the meta shown. Empty until loaded (`preloadSearch`). */
+const tournamentPokemon = shallowRef<ReadonlySet<string>>(new Set())
+let tournamentsLoading: Promise<void> | undefined
+function loadTournamentPokemon() {
+  tournamentsLoading ??= Promise.all([loadEventUsage('official'), loadEventUsage('online')])
+    .then((all) => {
+      const ids = new Set<string>()
+      for (const events of all) for (const e of Object.values(events)) for (const id in e.pokemon) ids.add(id)
+      tournamentPokemon.value = ids
+    })
+    .catch(() => {})
+  return tournamentsLoading
 }
 
 export type MetaKind = 'pokemon' | 'move' | 'ability' | 'item'
@@ -127,9 +143,11 @@ export const foundType = (id: TypeId): Found => ({
   icon: { kind: 'type', id },
 })
 
-/** Loads what searching needs, in the background: every category's names and descriptions. */
+/** Loads what searching needs, in the background: every category's names and descriptions, and which Pokémon the
+ * tournaments have. */
 export function preloadSearch() {
   void loadDexNames()
+  void loadTournamentPokemon()
   void loadDescriptions(['ability', 'move', 'item', 'condition'])
 }
 
@@ -187,13 +205,17 @@ export function useSearch(
 ) {
   const { isFavorite, isMetaFavorite } = useFavorites()
   /** The meta snapshot's entries matching the folded query `q`, by category: the starred Pokémon meta entries first,
-   * then by usage. */
+   * then by usage; the Pokémon with no usage data there but some from the tournaments after those with. */
   function searchMeta(q: string): SearchResults['meta'] {
     const d = meta?.()
     if (!d) return []
     const ranks = ranksIn(d)
     return META_SECTIONS.map((section) => {
-      const hits = [...ranks.get(section.kind)!]
+      const ranked = ranks.get(section.kind)!
+      const entries: [string, number | undefined][] = [...ranked]
+      if (section.kind === 'pokemon')
+        for (const id of tournamentPokemon.value) if (!ranked.has(id)) entries.push([id, undefined])
+      const hits = entries
         .flatMap(([id, rank]): MetaHit[] => {
           const ref = { kind: section.kind, id } as Ref
           if (!available(ref)) return []
@@ -203,7 +225,7 @@ export function useSearch(
           const fav = section.kind === 'pokemon' && isMetaFavorite(id)
           return parts ? [{ id, name, parts, to, fav, rank }] : []
         })
-        .sort(byRelevance((a, b) => a.rank - b.rank))
+        .sort(byRelevance((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name)))
       return { ...section, hits: hits.slice(0, LIMIT), more: Math.max(0, hits.length - LIMIT) }
     }).filter((s) => s.hits.length)
   }
