@@ -362,6 +362,13 @@ const gridPicked = (ri: number): [number, number] | null => {
   const pb = pickedBar.value
   return pb?.ri === ri && pb.q !== undefined ? [pb.p, pb.q] : null
 }
+/** A grid's goal lines, named as the strips' tags. */
+const gridLines = computed(() =>
+  THRESHOLDS.map((th, ci) => ({
+    at: th,
+    label: t(`calc.goal.tag.${ci === 0 ? '50' : ci === 1 ? '90' : '100'}` as const),
+  })),
+)
 /** A grid's chances, `[p][q]`. */
 const gridCells = (grid: readonly GoalBuild[][]) => grid.map((row) => row.map((b) => b.coverage))
 /**
@@ -668,6 +675,7 @@ function use(r: ReverseRow) {
                   v-if="gridOf(r)"
                   :cells="gridCells(gridOf(r)!)"
                   :marks="gridMarks(gridOf(r)!)"
+                  :lines="gridLines"
                   :picked="gridPicked(ri)"
                   :label="t('calc.goal.gridLabel', { a: statName(goal.ours[0]!), b: statName(goal.ours[1]!) })"
                   :row-stat="statName(goal.ours[0]!)"
