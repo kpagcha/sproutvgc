@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import type { Known, Match, Round, TeamSlot } from './limitlessVgc.ts'
 import { slugOf } from './limitlessVgc.ts'
+import { ALIASES, NO_ITEM } from './onlineAliases.ts'
 
 const SITE = 'https://play.limitlesstcg.com'
 const API = `${SITE}/api`
@@ -31,8 +32,21 @@ export const MIN_PLAYERS = 8
 /** The least share of its field with a team list an event needs: under it, its usage would lean to whoever's lists are
  * out (a top cut's alone, often). */
 export const MIN_COVERAGE = 0.5
+/** A team list's Pokémon as the dex has it, if it does (Limitless's own IDs and players' misspellings mapped by hand,
+ * `onlineAliases.ts`). */
+const speciesOf = (known: Known, id: string) => known.pokemon(ALIASES.pokemon[id] ?? id)
+/** Each kind of name in a team list, as `ALIASES` keeps it. */
+const KINDS = { item: 'items', ability: 'abilities', nature: 'natures', move: 'moves' } as const
 /** How long after an event left out for its team lists it's read again for them: then it's left out for good. */
 export const RECHECK_DAYS = 28
+/** How often one left out for its team lists is read again meanwhile: once a day, however often the runs are. */
+const RECHECK_HOURS = 24
+/** How often one left out for good for its team lists is read again, while its regulation is the current one, in case
+ * they come after all. */
+const LATE_RECHECK_DAYS = 30
+/** How often the whole list of events is read again, to find those Limitless lists late (results published days
+ * after); between those, each run reads the latest pages alone, until one has nothing new. */
+const FULL_LIST_HOURS = 24
 /** How long after its start an event is read: one-day events, over by then (and its pairings checked all played). */
 const SETTLE_HOURS = 24
 /** The least time between two requests, and how many times one is tried on a 429 or a server's error. */
@@ -90,9 +104,14 @@ export interface OnlineStanding {
  * (`regulation`: its teams aren't the regulation's; `final`: its lists never came). */
 export interface Skipped {
   date: string
-  reason: 'lists' | 'coverage' | 'regulation'
+  reason: 'lists' | 'coverage' | 'regulation' | 'teams'
   final?: true
+  /** When it was last read (ISO date): its date until then. */
+  checked?: string
 }
+/** Why an event is left out for good at once, never read again (but by an override): its teams aren't its
+ * regulation's, or it's played by teams of players (a 3v3), several sharing each placing. */
+const FOR_GOOD: ReadonlySet<Skipped['reason']> = new Set(['regulation', 'teams'])
 
 /** By hand, by Limitless ID: an event's regulation where its format and date get it wrong, or null to leave it out. */
 export type Overrides = Readonly<Record<string, string | null>>
@@ -166,6 +185,9 @@ export class LimitlessOnline {
   private update: boolean
   private offline: boolean
   requests = 0
+  /** The names team lists gave that weren't read (misspelled, or what the regulation hasn't), by how many events gave
+   * them, for the run's summary. */
+  unread = new Map<string, number>()
   constructor(
     cache: string,
     options: { update: boolean; offline: boolean; userAgent: string; key?: string; fetch?: Fetch },
@@ -224,25 +246,43 @@ export class LimitlessOnline {
     return JSON.parse(readFileSync(at, 'utf8')) as T
   }
 
-  /** Every VGC event listed from the latest back to `since` (an ISO date), the pages read again when updating, else
-   * through the cache (offline, as far as it goes). */
-  async listed(since: string): Promise<ApiListed[]> {
+  /**
+   * Every VGC event listed from the latest back to `since` (an ISO date). Updating, the whole list is read again once
+   * every `FULL_LIST_HOURS` (the cached pages replaced); between those, the latest pages alone, until one has nothing
+   * that isn't `known` (left out of the cache, so a page there, moved on since, loses none of its events), and the rest
+   * through the cache. Not updating, the cache alone (offline, as far as it goes).
+   */
+  async listed(since: string, known: (e: ApiListed) => boolean): Promise<ApiListed[]> {
     const all: ApiListed[] = []
+    const path = (page: number) => `tournaments?game=VGC&limit=${PAGE}&page=${page}`
+    const done = (list: ApiListed[]) => list.length < PAGE || list.every((e) => e.date.slice(0, 10) < since)
+    const take = (list: ApiListed[]) => all.push(...list.filter((e) => e.game === 'VGC' || !e.game))
+    const online = this.update && !this.offline
+    const marker = join(this.cache, 'lists', 'full.txt')
+    const last = existsSync(marker) ? Date.parse(readFileSync(marker, 'utf8').trim()) : NaN
+    const full = online && !(Date.now() - last < FULL_LIST_HOURS * 3600_000)
+    if (online && !full)
+      for (let page = 1; ; page++) {
+        const list = JSON.parse(await this.fetch(`${API}/${path(page)}`)) as ApiListed[]
+        take(list)
+        if (done(list) || list.every(known)) break
+      }
     for (let page = 1; ; page++) {
       let list: ApiListed[]
       try {
-        list = await this.cached<ApiListed[]>(
-          `tournaments?game=VGC&limit=${PAGE}&page=${page}`,
-          `lists/${page}.json`,
-          this.update,
-        )
+        list = await this.cached<ApiListed[]>(path(page), `lists/${page}.json`, full)
       } catch (error) {
         if (error instanceof Offline) break
         throw error
       }
-      all.push(...list.filter((e) => e.game === 'VGC' || !e.game))
-      if (list.length < PAGE || list.every((e) => e.date.slice(0, 10) < since)) break
+      take(list)
+      if (done(list)) break
     }
+    if (full) {
+      mkdirSync(dirname(marker), { recursive: true })
+      writeFileSync(marker, new Date().toISOString())
+    }
+    console.log(`Limitless's list of events read ${full ? 'whole' : online ? 'from its latest' : 'from the cache'}`)
     // One listed on two pages, as the list moved on while it was read, once.
     return [...new Map(all.map((e) => [e.id, e])).values()].filter((e) => e.date.slice(0, 10) >= since)
   }
@@ -264,10 +304,11 @@ export class LimitlessOnline {
   }
 
   /**
-   * A run: every Pokémon Champions event listed (from `starts`' earliest), those kept from before taken as they are,
-   * those left out before read again while they may yet pass, and at most `max` events read anew (0, no limit), the
-   * oldest first, so the backfill goes on where it stopped and an event's address stays the same when a later one shares
-   * its name. `taken`, the official events' addresses, which none may share. A Pokémon the dex hasn't, or what a
+   * A run: every Pokémon Champions event listed (from `starts`' earliest, or `since` when later), those kept from before
+   * taken as they are, those left out before read again while they may yet pass, and at most `max` events read anew (0,
+   * no limit), the latest first, so a run stopped or capped has the latest in and the backfill goes on back from where
+   * it stopped. The addresses kept are taken before any is given, so an event keeps its address when another, read
+   * later, shares its name. `taken`, the official events' addresses, which none may share. A Pokémon the dex hasn't, or what a
    * regulation hasn't in a team list, is left out, said so, never stopping the run (these aren't ours to fix).
    */
   async run(options: {
@@ -280,18 +321,34 @@ export class LimitlessOnline {
     /** A regulation's legal Pokémon, if known, for the check of a `CUSTOM` event's teams. */
     rosterOf: (regulation: string) => ReadonlySet<string> | undefined
     max: number
+    /** The earliest date (ISO) of the events read anew: those before it aren't requested, those kept stay. */
+    since?: string
+    /** How long (ms) the run reads events anew: past it, those left wait for the next run, what's read written. */
+    budget?: number
     now?: number
   }): Promise<OnlineRun> {
-    const { starts, overrides, before, known, rosterOf, max } = options
+    const { starts, overrides, before, known, rosterOf, max, budget } = options
     const now = options.now ?? Date.now()
-    const since = Object.values(starts).sort()[0]!
+    const started = Date.now()
+    const today = new Date(now).toISOString().slice(0, 10)
+    const current = regulationOf({ format: 'CUSTOM', date: today }, starts)
+    const earliest = Object.values(starts).sort()[0]!
+    const since = options.since && options.since > earliest ? options.since : earliest
     const skipped: Record<string, Skipped> = {}
     const events: OnlineRun['events'] = []
     const ids = new Set(options.taken)
     const ns = new Set<number>()
     let listed: ApiListed[]
     try {
-      listed = await this.listed(since)
+      // Known: kept, left out before, or never read (too small, Scarlet and Violet's).
+      listed = await this.listed(
+        since,
+        (e) =>
+          before.has(e.id) ||
+          e.id in options.skippedBefore ||
+          e.players < MIN_PLAYERS ||
+          (!(e.id in overrides) && !regulationOf(e, starts)),
+      )
     } catch (error) {
       // Without the list (Limitless down), the events kept stay as they were.
       console.warn(`Limitless's list of events couldn't be read, the online events left as they were: ${error}`)
@@ -305,29 +362,45 @@ export class LimitlessOnline {
     for (const [key, { event }] of before) if (!byKey.has(key)) byKey.set(key, { ...toListed(event) })
     for (const [key, s] of Object.entries(options.skippedBefore)) if (!byKey.has(key)) skipped[key] = s
 
+    for (const { event } of before.values()) {
+      ids.add(event.id)
+      ns.add(event.n)
+    }
     let read = 0
     let waiting = 0
-    for (const e of [...byKey.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))) {
+    for (const e of [...byKey.values()].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))) {
       const key = e.id
       const kept = before.get(key)
       if (kept) {
-        ids.add(kept.event.id)
-        ns.add(kept.event.n)
         events.push({ kept: kept.event, files: kept.files })
         continue
       }
       const date = e.date.slice(0, 10)
+      if (date < since) {
+        if (key in options.skippedBefore) skipped[key] = options.skippedBefore[key]!
+        continue
+      }
       const regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
       if (!regulation || e.players < MIN_PLAYERS) continue
       const was = options.skippedBefore[key]
-      // Left out for good (an override set since reads it again).
-      if (was && !(key in overrides) && (was.final || was.reason === 'regulation')) {
-        skipped[key] = was
-        continue
+      // Left out before: read again only when due (an override set since reads it at once). Its teams not its
+      // regulation's, or a team event, never; its team lists not in, once a day within `RECHECK_DAYS`, then once a month
+      // while its regulation is the current one.
+      if (was && !(key in overrides)) {
+        const ago = now - Date.parse(was.checked ?? was.date)
+        const due = FOR_GOOD.has(was.reason)
+          ? false
+          : was.final
+            ? regulation === current && ago >= LATE_RECHECK_DAYS * 86400_000
+            : ago >= RECHECK_HOURS * 3600_000
+        if (!due) {
+          skipped[key] = was
+          continue
+        }
       }
       // Under way, or just over: next run.
       if (Date.parse(e.date) > now - SETTLE_HOURS * 3600_000) continue
-      if (max && read >= max) {
+      if ((max && read >= max) || (budget && Date.now() - started > budget)) {
         waiting++
         if (was) skipped[key] = was
         continue
@@ -348,12 +421,14 @@ export class LimitlessOnline {
       }
       if ('skip' in result) {
         const reason = result.skip
-        const final = reason !== 'regulation' && now - Date.parse(e.date) > RECHECK_DAYS * 86400_000
-        skipped[key] = { date, reason, ...(final ? { final: true as const } : {}) }
-        if (reason === 'regulation' || !was) console.log(`Limitless's ${e.name} (${key}) left out: ${result.why}`)
+        const final = !FOR_GOOD.has(reason) && now - Date.parse(e.date) > RECHECK_DAYS * 86400_000
+        skipped[key] = { date, reason, ...(final ? { final: true as const } : {}), checked: today }
+        if (FOR_GOOD.has(reason) || !was) console.log(`Limitless's ${e.name} (${key}) left out: ${result.why}`)
         continue
       }
-      let id = slugOf(e.name, date)
+      // Styled letters (𝗡𝗲𝗺𝗲, fullwidth) as plain ones; a name with nothing left (emoji alone) its ID's end.
+      let id = slugOf(e.name.normalize('NFKD'), date)
+      if (id.startsWith('-')) id = `event-${key.slice(-6)}${id}`
       if (ids.has(id)) id = `${id}-${key.slice(-6)}`
       if (ids.has(id)) throw new Error(`Two tournaments would be ${id}: tell them apart in limitlessOnline.ts`)
       ids.add(id)
@@ -364,7 +439,19 @@ export class LimitlessOnline {
       result.event.n = n
       events.push(result)
     }
-    if (waiting) console.log(`${waiting} online events left to read on the next runs (at most ${max} a run)`)
+    if (this.unread.size)
+      console.warn(
+        `Online team lists' names left out (by events; the misspellings among them worth an entry in scripts/onlineAliases.ts): ${[
+          ...this.unread,
+        ]
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+          .map(([slip, n]) => (n > 1 ? `${slip} ×${n}` : slip))
+          .join(', ')}`,
+      )
+    if (waiting)
+      console.log(
+        `${waiting} online events left to read on the next runs (${max && read >= max ? `at most ${max} a run` : 'out of time'})`,
+      )
     return { events, skipped }
   }
 
@@ -381,8 +468,11 @@ export class LimitlessOnline {
     roster: ReadonlySet<string> | undefined,
     check: boolean,
   ): OnlineRead | { skip: Skipped['reason']; why: string } | null {
+    const pokemonOf = (id: string) => speciesOf(known, id)
     const field = all.filter((p): p is ApiStanding & { placing: number } => typeof p.placing === 'number')
     if (!field.length || pairings.some((m) => m.player2 && (m.winner === undefined || m.winner === null))) return null
+    if (new Set(field.map((p) => p.placing)).size < field.length)
+      return { skip: 'teams', why: 'played by teams of players, several sharing a placing' }
     const withLists = field.filter((p) => Array.isArray(p.decklist) && p.decklist.length)
     if (details.decklists === false || !withLists.length) return { skip: 'lists', why: 'no team lists' }
     const coverage = withLists.length / field.length
@@ -391,7 +481,7 @@ export class LimitlessOnline {
     if (check && (listed.format ?? 'CUSTOM') === 'CUSTOM') {
       const tera = withLists.filter((p) => p.decklist!.some((s) => s.tera)).length / withLists.length
       const foreign = roster
-        ? withLists.filter((p) => p.decklist!.some((s) => !roster.has(known.pokemon(s.id) ?? `?${s.id}`))).length /
+        ? withLists.filter((p) => p.decklist!.some((s) => !roster.has(pokemonOf(s.id) ?? `?${s.id}`))).length /
           withLists.length
         : 0
       if (tera > 0.5 || foreign > 0.5)
@@ -406,10 +496,17 @@ export class LimitlessOnline {
         )
     }
 
-    const unknown = new Set<string>()
+    // What its team lists name that the dex or the regulation hasn't, once each, for the run's summary (`unread`).
     const slips = new Set<string>()
-    const checkId = (set: ReadonlySet<string>, what: string, name: string | null | undefined) => {
-      const id = name && !/:\s*$/.test(name) ? toId(name) : null
+    /** A name as the dex's ID, through the aliases kept by hand; null, and noted, when it isn't one the regulation has. */
+    const checkId = (
+      set: ReadonlySet<string>,
+      what: 'item' | 'ability' | 'nature' | 'move',
+      name: string | null | undefined,
+    ) => {
+      let id = name && !/:\s*$/.test(name) ? toId(name) : null
+      if (id !== null && what === 'item' && NO_ITEM.has(id)) id = null
+      if (id !== null) id = ALIASES[KINDS[what]][id] ?? id
       if (id === null || set.has(id)) return id
       slips.add(`${what} "${id}"`)
       return null
@@ -421,12 +518,14 @@ export class LimitlessOnline {
       placingOf.set(p.player, p.placing)
       const team: TeamSlot[] = []
       for (const s of p.decklist ?? []) {
-        const pokemon = known.pokemon(s.id)
+        const pokemon = pokemonOf(s.id)
         if (!pokemon) {
-          unknown.add(s.id)
+          slips.add(`Pokémon "${s.id}"`)
           continue
         }
-        const item = checkId(known.items, 'item', s.item)
+        // A Mega holds its own stone, whatever the list spells it.
+        const stone = known.stone?.(pokemon)
+        const item = stone ?? checkId(known.items, 'item', s.item)
         team.push([
           (item && known.mega(pokemon, item)) || pokemon,
           item,
@@ -451,12 +550,7 @@ export class LimitlessOnline {
     for (const r of cutRounds)
       for (const [a, b] of r.matches) for (const p of [a, b]) if (p !== null && standings[p]) standings[p].topCut = true
 
-    if (unknown.size)
-      console.warn(`Limitless's ${listed.name}: Pokémon the dex hasn't, left out: ${[...unknown].join(', ')}`)
-    if (slips.size)
-      console.warn(
-        `Limitless's ${listed.name}: team lists name what Regulation ${regulation} hasn't, left out: ${[...slips].join(', ')}`,
-      )
+    for (const slip of slips) this.unread.set(slip, (this.unread.get(slip) ?? 0) + 1)
     const first = standings[1]
     const event: OnlineEvent = {
       id: '',
@@ -543,17 +637,21 @@ export function roundsOf(
       }
       continue
     }
-    // The bracket: each match a round after its players' last.
-    const last = new Map<string, number>()
-    const byRound: Match[][] = []
-    for (const m of inPhase) {
-      const r = Math.max(last.get(m.player1) ?? 0, m.player2 ? (last.get(m.player2) ?? 0) : 0) + 1
-      last.set(m.player1, r)
-      if (m.player2) last.set(m.player2, r)
-      const match = toMatch(m)
-      if (match) (byRound[r - 1] ??= []).push(match)
+    // The bracket. A SINGLE_BRACKET phase has every match in one round, its stage in its code ("T8-3": the Top 8's
+    // third match): the stages from the widest, each's matches by their number. A SINGLE_ELIMINATION one has no codes
+    // but a round per stage, its matches by table.
+    const code = (m: ApiPairing) => /^T(\d+)-(\d+)$/.exec(m.match ?? '')
+    const coded = inPhase.every((m) => code(m))
+    const stageOf = (m: ApiPairing) => (coded ? -Number(code(m)![1]) : m.round)
+    const slotOf = (m: ApiPairing) => (coded ? Number(code(m)![2]) : (m.table ?? 0))
+    for (const stage of [...new Set(inPhase.map(stageOf))].sort((x, y) => x - y)) {
+      const matches = inPhase
+        .filter((m) => stageOf(m) === stage)
+        .sort((x, y) => slotOf(x) - slotOf(y))
+        .map(toMatch)
+        .filter((m): m is Match => m !== null)
+      if (matches.length) out[next++] = { phase: 3, matches }
     }
-    for (const matches of byRound) if (matches?.length) out[next++] = { phase: 3, matches }
   }
   return out
 }

@@ -51,6 +51,15 @@ watch(sort, (s) => {
 })
 /** At its team sheet: the page's, in its URL (`?sheet=1`). */
 const sheet = defineModel<boolean>('sheet', { default: false })
+/** Its likely builds, or this build (its team sheet), as Spreads' choice reads. */
+const buildOptions = computed(() => [
+  { value: 'likely' as const, label: t('calc.builds.likely') },
+  { value: 'this' as const, label: t('calc.builds.this') },
+])
+const buildChoice = computed({
+  get: () => (sheet.value ? 'this' : 'likely'),
+  set: (v: 'likely' | 'this') => (sheet.value = v === 'this'),
+})
 const sorts = computed(() => [
   { value: 'threat' as const, label: t('calc.threats.byThreat') },
   { value: 'usage' as const, label: t('calc.threats.byUsage') },
@@ -217,17 +226,14 @@ const all = shallowRef(false)
           <span :style="{ width: `${progress * 100}%` }"></span>
         </div>
         <span class="controls">
-          <!-- At its team sheet: its item, ability, nature and moves as set on the calc. -->
-          <button
-            v-tip="t('calc.threats.sheetTip')"
-            type="button"
-            class="btn switch sheet"
-            :class="{ on: sheet }"
-            :aria-pressed="sheet"
-            @click="sheet = !sheet"
-          >
-            {{ t('calc.threats.sheet') }}
-          </button>
+          <!-- Its likely builds, or this build: its item, ability, nature and moves as set on the calc. -->
+          <SegmentedControl
+            v-model="buildChoice"
+            class="soft"
+            :label="t('calc.builds.label')"
+            :tip="t('calc.threats.sheetTip')"
+            :options="buildOptions"
+          />
           <SegmentedControl v-model="sort" class="soft" :label="t('calc.threats.sort')" :options="sorts" />
         </span>
       </div>
@@ -328,9 +334,6 @@ const all = shallowRef(false)
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-}
-.sheet.on {
-  background: var(--sel);
 }
 .counted {
   display: flex;

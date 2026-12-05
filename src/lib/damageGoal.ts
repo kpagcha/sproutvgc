@@ -504,6 +504,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
           if (cost > TOTAL_POINTS) continue
           const points = [...my.points]
           ours.forEach((s, k) => (points[s] = pts[k]!))
+          withinTotal(points, ours)
           fitRow(mi, gi, points, row)
           let c = 0
           for (let j = 0; j < J; j++) c += w(j) * row[j]!
@@ -543,6 +544,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
           if (workYours.points && cost > TOTAL_POINTS) continue
           const points = [...my.points]
           ours.forEach((s, k) => (points[s] = pts[k]!))
+          if (workYours.points) withinTotal(points, ours)
           const coverage = coverageOf(mi, gi, points)
           const b = (): GoalBuild => ({
             nature: pickNature(myGroups[gi]!, my.nature, input.entryYours),
@@ -674,6 +676,8 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         shapesAgainst: (r, c) => shown.map((x) => shapeFor(x.mi!, inTile(r, c))),
       }
       theirsResult = {
+        // Both sides worked out: the opponent's answer is its table alone.
+        grids: null,
         stats: statsTheirs,
         ranges: [],
         possible: chance > 0,
@@ -709,6 +713,24 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
 }
 
 /** Natures grouped by what they do to the stats in play, a representative each. */
+/**
+ * A build of yours within the points a set has: the stats in play (`keep`) at the points worked out, the others as they
+ * were set but taken down where the two together go over, a point at a time off the one with the most, Speed last (the
+ * order can hang on it).
+ */
+function withinTotal(points: number[], keep: readonly number[]) {
+  let over = points.reduce((n, p) => n + p, 0) - TOTAL_POINTS
+  const free = [0, 1, 2, 3, 4].filter((s) => !keep.includes(s))
+  for (const pool of [free, keep.includes(5) ? [] : [5]])
+    while (over > 0) {
+      let at = -1
+      for (const s of pool) if (points[s]! > 0 && (at < 0 || points[s]! > points[at]!)) at = s
+      if (at < 0) break
+      points[at]!--
+      over--
+    }
+}
+
 function groupNatures(
   natures: readonly string[],
   stats: readonly number[],

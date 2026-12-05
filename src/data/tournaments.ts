@@ -186,6 +186,10 @@ const ONLINE_INDEX = import.meta.glob<Record<string, OnlineEvent>>('./generated/
   import: 'default',
 })
 const ONLINE_BY_ID = shallowReactive(new Map<string, OnlineEvent>())
+/** Where the online events come from, when there are some (generated), without loading them. */
+export const ONLINE_PROVIDER = Object.keys(ONLINE_INDEX).length
+  ? { name: 'Limitless', url: 'https://play.limitlesstcg.com/' }
+  : undefined
 /** The online events once loaded (`loadOnlineEvents`), the latest first; none until then. */
 export const ONLINE_EVENTS = shallowRef<readonly OnlineEvent[]>([])
 let onlineLoad: Promise<readonly OnlineEvent[]> | undefined
@@ -241,40 +245,93 @@ export interface RegulationBuilds {
   builds: Build[]
 }
 
-const BUILDS_FILES = import.meta.glob<
-  Record<string, [sets: number, builds: [ItemId | null, AbilityId | null, string | null, MoveId[], number][]]>
->('./generated/tournaments/builds/*.json', { import: 'default' })
+/** Which events count where a reader can pick (a Pokémon's tournaments and builds): the official ones by default, the
+ * online ones, or both. */
+export type EventsPicked = TournamentCategory | 'both'
 
-/** Each regulation's builds, by Pokémon, loaded once (`tournaments/builds/<regulation>.json`, generated from every
- * event's teams): for a Pokémon's meta page to show them whatever data it shows, without loading the standings. Empty
- * for a regulation with no events. */
+type BuildsFile = Record<
+  string,
+  [sets: number, builds: [ItemId | null, AbilityId | null, string | null, MoveId[], number][]]
+>
+const BUILDS_FILES = import.meta.glob<BuildsFile>(
+  ['./generated/tournaments/builds/*.json', './generated/tournaments/online/builds/*.json'],
+  { import: 'default' },
+)
+
+/** Each regulation's builds, by Pokémon, loaded once per category (`tournaments/builds/<regulation>.json`, the online
+ * ones' under `online/`, generated from every event's teams): for a Pokémon's meta page to show them whatever data it
+ * shows, without loading the standings. Empty for a regulation with no events. Both: the two added up, each build's
+ * share over the sets of both (of each one's most common builds, those kept). */
 const regulationBuilds = new Map<string, Promise<Partial<Record<PokemonId, RegulationBuilds>>>>()
-export function loadRegulationBuilds(regulation: string): Promise<Partial<Record<PokemonId, RegulationBuilds>>> {
-  let p = regulationBuilds.get(regulation)
+export function loadRegulationBuilds(
+  regulation: string,
+  picked: EventsPicked = 'official',
+): Promise<Partial<Record<PokemonId, RegulationBuilds>>> {
+  const key = `${picked}:${regulation}`
+  let p = regulationBuilds.get(key)
   if (!p) {
-    const file = BUILDS_FILES[`./generated/tournaments/builds/${regulationKey(regulation)}.json`]
-    p = file
-      ? file().then((f) =>
-          Object.fromEntries(
-            Object.entries(f).map(([id, [sets, builds]]) => [
-              id,
-              {
-                sets,
-                builds: builds.map(([item, ability, nature, moves, share]) => ({
-                  item,
-                  ability,
-                  nature,
-                  moves,
-                  share,
-                })),
-              },
-            ]),
-          ),
-        )
-      : Promise.resolve({})
-    regulationBuilds.set(regulation, p)
+    if (picked === 'both')
+      p = Promise.all([loadRegulationBuilds(regulation), loadRegulationBuilds(regulation, 'online')]).then(([a, b]) =>
+        addBuilds(a, b),
+      )
+    else {
+      const dir = picked === 'online' ? 'online/' : ''
+      const file = BUILDS_FILES[`./generated/tournaments/${dir}builds/${regulationKey(regulation)}.json`]
+      p = file
+        ? file().then((f) =>
+            Object.fromEntries(
+              Object.entries(f).map(([id, [sets, builds]]) => [
+                id,
+                {
+                  sets,
+                  builds: builds.map(([item, ability, nature, moves, share]) => ({
+                    item,
+                    ability,
+                    nature,
+                    moves,
+                    share,
+                  })),
+                },
+              ]),
+            ),
+          )
+        : Promise.resolve({})
+    }
+    regulationBuilds.set(key, p)
   }
   return p
+}
+
+/** Two sets of builds added up: each Pokémon's sets together, each build's share of them. */
+function addBuilds(
+  a: Partial<Record<PokemonId, RegulationBuilds>>,
+  b: Partial<Record<PokemonId, RegulationBuilds>>,
+): Partial<Record<PokemonId, RegulationBuilds>> {
+  const out: Partial<Record<PokemonId, RegulationBuilds>> = {}
+  for (const id of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<PokemonId>) {
+    const x = a[id]
+    const y = b[id]
+    const sets = (x?.sets ?? 0) + (y?.sets ?? 0)
+    const counts = new Map<string, { build: Build; n: number }>()
+    for (const [r, of] of [
+      [x, x?.sets ?? 0],
+      [y, y?.sets ?? 0],
+    ] as const)
+      for (const build of r?.builds ?? []) {
+        const k = buildParam(build)
+        const c = counts.get(k) ?? { build, n: 0 }
+        c.n += build.share * of
+        counts.set(k, c)
+      }
+    out[id] = {
+      sets,
+      builds: [...counts.values()]
+        .sort((p, q) => q.n - p.n)
+        .slice(0, BUILDS)
+        .map(({ build, n }) => ({ ...build, share: sets ? Math.round((n / sets) * 1e4) / 1e4 : 0 })),
+    }
+  }
+  return out
 }
 
 /** A build in a link (its page's `?b=`): item, ability, nature and moves, by `~`, its moves by `.`, sorted, each

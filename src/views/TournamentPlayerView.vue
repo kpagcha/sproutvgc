@@ -55,12 +55,21 @@ void loadPlayers().then(
   () => (playersIn.value = true),
   () => {},
 )
-const allEvents = computed(() =>
-  playersIn.value && player.value ? slugOfPlayer(player.value.player, player.value.country) : undefined,
-)
+const allEvents = computed(() => {
+  const p = player.value
+  if (!p) return undefined
+  // An online event's player, by their handle: their page needs nothing loaded.
+  if (event.value?.category === 'online')
+    return p.handle && { name: 'onlinePlayerRecord' as const, params: { player: p.handle.toLowerCase() } }
+  const slug = playersIn.value ? slugOfPlayer(p.player, p.country) : undefined
+  return slug && { name: 'playerRecord' as const, params: { player: slug } }
+})
 
 /** How far they made it: the top cut, Day 2, or Day 1. */
-const reached = computed(() => (player.value?.topCut ? 'topCut' : player.value?.day2 ? 'day2' : 'day1'))
+const online = computed(() => event.value?.category === 'online')
+const reached = computed(() =>
+  player.value?.topCut ? 'topCut' : player.value?.day2 ? 'day2' : online.value ? 'swiss' : 'day1',
+)
 
 const PARTS = [
   { phase: 1, key: 'day1' },
@@ -93,7 +102,7 @@ const swiss = computed(() => {
  * out of reach. */
 const marks = computed(() =>
   rounds.value && standings.value
-    ? cutMarks(rounds.value, standings.value, placing.value)
+    ? cutMarks(rounds.value, standings.value, placing.value, online.value)
     : new Map<number, CutMark[]>(),
 )
 
@@ -148,9 +157,7 @@ const record = (w: number, l: number, ties = 0) => `${w}–${l}${ties ? `–${ti
           <h1>{{ player.player }}</h1>
           <CountryFlag :code="player.country" />
           <span v-if="player.placing === 1 && !underWay(id)" class="champion">{{ t('tournaments.champion') }}</span>
-          <AppLink v-if="allEvents" :to="{ name: 'playerRecord', params: { player: allEvents } }" class="all-events"
-            >{{ t('players.allTheirEvents') }} ›</AppLink
-          >
+          <AppLink v-if="allEvents" :to="allEvents" class="all-events">{{ t('players.allTheirEvents') }} ›</AppLink>
         </div>
         <p class="facts">
           <span class="record num">{{ record(player.wins, player.losses) }}</span>
@@ -206,7 +213,7 @@ const record = (w: number, l: number, ties = 0) => `${w}–${l}${ties ? `–${ti
           <li class="part-head">
             <!-- Leading to that day's rounds: its first, or the top cut's bracket. -->
             <AppLink v-tip="t('tournaments.dayRoundsTip')" :to="roundsOf(d)">{{
-              t(`tournaments.part.${d.key}`)
+              t(`tournaments.part.${online && d.key === 'day1' ? 'swiss' : d.key}`)
             }}</AppLink>
             <span class="num">{{ record(d.wins, d.losses, d.ties) }}</span>
           </li>

@@ -261,6 +261,8 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
       </template>
     </ResultBar>
     <h2 v-if="!bare" class="band">{{ t('calc.hits.title') }}</h2>
+    <!-- A part of the solver's panel: headed as the question over it is. -->
+    <h3 v-else class="title">{{ t('calc.hits.title') }}</h3>
     <div class="controls">
       <!-- A hit added, yours on the opponent or its on yours; with partners on the field, theirs too, as icons alone. -->
       <span class="adds" :class="{ needed: !hits.length }">
@@ -521,6 +523,10 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
   background: none;
   border: 0;
   box-shadow: none;
+}
+.hits.bare > .title {
+  margin: 0 0 14px;
+  font-size: 1.125em;
 }
 .needs {
   margin: 12px 0 0;

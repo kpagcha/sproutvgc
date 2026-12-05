@@ -13,6 +13,7 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { OFFICIAL_OVERRIDES } from './officialOverrides.ts'
 
 const SITE = 'https://limitlessvgc.com'
 const STANDINGS = 'https://standings.limitlessvgc.com'
@@ -144,6 +145,8 @@ export interface Known {
   natures: ReadonlySet<string>
   /** The Mega a Pokémon holding an item becomes, when the item is its Mega Stone. */
   mega: (pokemon: string, item: string) => string | undefined
+  /** A Mega's own stone, the item it must hold (the online events' lists, whose item may be misspelled). */
+  stone?: (pokemon: string) => string | undefined
 }
 
 type Get = (url: string) => Promise<Buffer | null>
@@ -263,7 +266,8 @@ export class LimitlessVgc {
    * Every event of a regulation, oldest first: those limitlessvgc.com lists under it, by their number there, and those
    * over on the standings site that it lists under none of `regulations` (theirs told by the standings their pages
    * link: `generated`'s, by their number there, else read from the page), by their number there negated, each under
-   * the regulation of `regulations` started last by its start (each one's first listed event).
+   * the regulation of `regulations` started last by its start (each one's first listed event), or the one set by hand
+   * (`OFFICIAL_OVERRIDES`).
    */
   async events(
     regulation: string,
@@ -286,8 +290,11 @@ export class LimitlessVgc {
       .sort((a, b) => b[1].localeCompare(a[1]))
     const unlisted = (await this.standingsList())
       .filter((l) => l.completed && !covered.has(l.id) && TYPE_OF[l.type])
+      .filter((l) => {
+        const date = standingsInfo(l, regulation).date
+        return (OFFICIAL_OVERRIDES[l.id] ?? starts.find(([, start]) => start <= date)?.[0]) === regulation
+      })
       .map((l) => standingsInfo(l, regulation))
-      .filter((info) => starts.find(([, start]) => start <= info.date)?.[0] === regulation)
     for (const info of unlisted)
       console.log(`Limitless VGC's ${info.name} is on the standings site alone: taken from there`)
     return [...lists.get(regulation)!.values(), ...unlisted]

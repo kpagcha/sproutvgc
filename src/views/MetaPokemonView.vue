@@ -32,11 +32,13 @@ import {
   baselineOf,
   buildsRegulation,
   EVENTS,
-  eventsOf,
+  ONLINE_EVENTS,
   loadEventUsage,
+  loadOnlineEvents,
   loadRegulationBuilds,
   loadStandings,
   type EventUsage,
+  type EventsPicked,
   type RegulationBuilds,
   type TournamentEvent,
 } from '@/data/tournaments'
@@ -245,8 +247,50 @@ const spreads = computed(() =>
 // `loadRegulationBuilds`): the most sets there are under one set of rules, a regulation lasting a couple of months, so
 // a Pokémon's builds aren't scattered thin as they would be at an event or two, nor at Day 2's teams alone.
 // Until its regulation has had an event, those of the regulation before it, said so over them (`buildsRegulation`).
+// Which events count for its builds and its tournaments: the official ones alone by default, or, while the regulation
+// shown has had none yet (a new one), the online ones alone; any together from the options at each panel's top right
+// (one always on), the one choice for both, back to the default when the regulation shown changes.
+const withOfficial = shallowRef(true)
+const withOnline = shallowRef(false)
+watch(
+  () => snapshot.value?.regulation,
+  (r) => {
+    // A regulation (M-D), not a family of them (M): one with no official event yet.
+    const none = !!r && /^[A-Z]-[A-Z]$/.test(r) && !EVENTS.some((e) => e.regulation === r)
+    withOfficial.value = !none
+    withOnline.value = none
+  },
+  { immediate: true },
+)
+const eventsPicked = computed<EventsPicked>(() =>
+  withOfficial.value && withOnline.value ? 'both' : withOnline.value ? 'online' : 'official',
+)
+// The online events and their few numbers, loaded once they're asked for.
+const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
+watch(
+  eventsPicked,
+  (p) => {
+    if (p === 'official') return
+    void loadOnlineEvents()
+    if (!onlineUsage.value) void loadEventUsage('online').then((u) => (onlineUsage.value = u))
+  },
+  { immediate: true },
+)
+/** The events picked, the latest first. */
+const pickedEvents = computed(() =>
+  [
+    ...(eventsPicked.value !== 'online' ? EVENTS : []),
+    ...(eventsPicked.value !== 'official' ? ONLINE_EVENTS.value : []),
+  ].sort((a, b) => b.date.localeCompare(a.date)),
+)
+/** A regulation's events picked. */
+const pickedOf = (r: string) => pickedEvents.value.filter((e) => e.regulation === r)
+
 const regulationBuilds = shallowRef<{
-  /** The regulation shown, and the one the builds are of. */
+  /** The regulation shown, and the one the builds are of; the events picked, and those the builds are of (the official
+   * ones before, while online events have none yet). */
+  picked: EventsPicked
+  used: EventsPicked
   shown: string
   regulation: string
   fallback: boolean
@@ -259,13 +303,27 @@ const regulationStart = (r: string) =>
     undefined,
   )
 watch(
-  () => (snapshot.value && !snapshot.value.capabilities.includes('builds') ? snapshot.value.regulation : undefined),
-  async (shown) => {
-    if (!shown || regulationBuilds.value?.shown === shown) return
-    const from = buildsRegulation(shown, regulationStart(shown))
-    const b = from ? await loadRegulationBuilds(from.regulation) : {}
-    if (snapshot.value?.regulation === shown)
+  [
+    () => (snapshot.value && !snapshot.value.capabilities.includes('builds') ? snapshot.value.regulation : undefined),
+    eventsPicked,
+  ],
+  async ([shown, picked]) => {
+    if (!shown || (regulationBuilds.value?.shown === shown && regulationBuilds.value.picked === picked)) return
+    // Online, the regulation's own; with none yet, the official ones' as with no online events picked (the regulation
+    // before's while it has had none).
+    let used: EventsPicked = picked
+    let from =
+      picked === 'online' ? { regulation: shown, fallback: false } : buildsRegulation(shown, regulationStart(shown))
+    let b = from ? await loadRegulationBuilds(from.regulation, picked) : {}
+    if (picked === 'online' && !Object.keys(b).length) {
+      used = 'official'
+      from = buildsRegulation(shown, regulationStart(shown))
+      b = from ? await loadRegulationBuilds(from.regulation) : {}
+    }
+    if (snapshot.value?.regulation === shown && eventsPicked.value === picked)
       regulationBuilds.value = {
+        picked,
+        used,
         shown,
         regulation: from?.regulation ?? shown,
         fallback: !!from?.fallback,
@@ -282,7 +340,11 @@ const buildsFrom = computed(() => {
     ? {
         builds: own.builds,
         sets: own.sets,
-        events: eventsOf(r!.regulation),
+        events: [
+          ...(r!.used !== 'online' ? EVENTS : []),
+          ...(r!.used !== 'official' ? ONLINE_EVENTS.value : []),
+        ].filter((e) => e.regulation === r!.regulation),
+        used: r!.used,
         regulation: r!.regulation,
         fallback: r!.fallback ? r!.shown : undefined,
       }
@@ -461,8 +523,17 @@ const topMonth = computed(() => Math.max(...months.value.map((x) => x.usage ?? 0
 // event's own page sets its movers' (`baselineOf`: its regulation's earlier ones, or for its first the regulation's
 // before), but for the first event of all. A regulation it wasn't legal in is its divider alone. Not of the
 // meta shown, so shown with or without its data, and only when some event had it.
-const eventUsage = shallowRef<Record<string, EventUsage> | null>(null)
-void loadEventUsage().then((u) => (eventUsage.value = u))
+const officialUsage = shallowRef<Record<string, EventUsage> | null>(null)
+void loadEventUsage().then((u) => (officialUsage.value = u))
+/** The few numbers of the events picked (their IDs apart: the generator keeps online events' from official ones'). */
+const eventUsage = computed(() => {
+  const o = officialUsage.value
+  const n = onlineUsage.value
+  const p = eventsPicked.value
+  if (p === 'official') return o
+  if (p === 'online') return n
+  return o && n ? { ...o, ...n } : null
+})
 // Its teams' win rate at the official tournaments of the regulation shown, every event's matches added up (as each
 // event's Pokémon tab counts them), from the same few numbers; none under the whole field's minimum of matches.
 const winRate = computed(() => {
@@ -471,7 +542,7 @@ const winRate = computed(() => {
   if (!u || !r) return null
   let wins = 0
   let losses = 0
-  for (const e of eventsOf(r)) {
+  for (const e of pickedOf(r)) {
     const [, , , , w = 0, l = 0] = u[e.id]?.pokemon[id.value] ?? []
     wins += w
     losses += l
@@ -514,9 +585,9 @@ const allRuns = computed(() => {
   const u = eventUsage.value
   if (!u) return []
   const runs: { regulation: string; legal: boolean; events: EventRow[] }[] = []
-  for (const e of EVENTS) {
+  for (const e of pickedEvents.value) {
     const x = u[e.id]
-    if (e.category !== 'official' || !x) continue
+    if (!x) continue
     let run = runs.at(-1)
     if (run?.regulation !== e.regulation) runs.push((run = { regulation: e.regulation, legal: false, events: [] }))
     const [all = 0, , cut = 0] = x.pokemon[id.value] ?? []
@@ -567,10 +638,11 @@ const topPicks = computed(() => {
   const u = eventUsage.value
   if (!u) return []
   // `EVENTS` is the latest first, and the sort keeps that order among those placed alike.
-  return EVENTS.flatMap((e) => {
-    const best = e.category === 'official' ? u[e.id]?.pokemon[id.value]?.[3] : undefined
-    return best ? [{ event: e, placing: best }] : []
-  })
+  return pickedEvents.value
+    .flatMap((e) => {
+      const best = u[e.id]?.pokemon[id.value]?.[3]
+      return best ? [{ event: e, placing: best }] : []
+    })
     .sort((a, b) => a.placing - b.placing)
     .slice(0, TOP_TEAMS)
     .sort((a, b) => b.event.date.localeCompare(a.event.date))
@@ -949,7 +1021,24 @@ const sections = computed(() =>
     <!-- Its most common whole builds, a card each, side by side, wrapping: from the tournaments' team lists, so shown
          with no usage data too. -->
     <section v-if="builds.length" id="sec-builds" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-      <h2>{{ t('usageMon.builds') }}</h2>
+      <div class="panel-head">
+        <h2>{{ t('usageMon.builds') }}</h2>
+        <OptionsMenu v-if="!m?.builds" :title="t('usageMon.eventsOptions')">
+          <fieldset>
+            <legend>{{ t('usageMon.eventsLegend') }}</legend>
+            <label
+              ><input v-model="withOfficial" type="checkbox" :disabled="!withOnline" />{{
+                t('tournaments.category.official')
+              }}</label
+            >
+            <label
+              ><input v-model="withOnline" type="checkbox" :disabled="!withOfficial" />{{
+                t('tournaments.category.online')
+              }}</label
+            >
+          </fieldset>
+        </OptionsMenu>
+      </div>
       <!-- Its regulation with no events yet: the builds are the one before's, said so first. -->
       <p v-if="buildsFrom.fallback" class="builds-fallback small">
         <Info :size="14" aria-hidden="true" />{{
@@ -965,9 +1054,20 @@ const sections = computed(() =>
             :to="{ name: 'tournament', params: { id: buildsFrom.events[0]!.id } }"
             >{{ buildsFrom.events[0]!.name }}</AppLink
           >
-          <AppLink v-else :to="{ name: 'tournaments' }">{{
-            t('usageMon.buildsEvents', { n: buildsFrom.events.length, regulation: buildsFrom.regulation! })
-          }}</AppLink>
+          <AppLink
+            v-else
+            :to="{ name: 'tournaments', query: buildsFrom.used === 'official' ? {} : { cat: buildsFrom.used } }"
+            >{{
+              t(
+                buildsFrom.used === 'online'
+                  ? 'usageMon.buildsEventsOnline'
+                  : buildsFrom.used === 'both'
+                    ? 'usageMon.buildsEventsBoth'
+                    : 'usageMon.buildsEvents',
+                { n: buildsFrom.events.length, regulation: buildsFrom.regulation! },
+              )
+            }}</AppLink
+          >
         </template>
       </p>
       <p v-else-if="buildsFrom.sets" class="muted small builds-of">
@@ -1164,9 +1264,22 @@ const sections = computed(() =>
     <section v-if="tournaments.length" id="sec-tournaments" ref="tournamentsEl" class="panel">
       <div class="panel-head">
         <h2>{{ t('usageMon.tournaments') }}</h2>
-        <!-- Its one option, only when there are events without it to show. -->
-        <OptionsMenu v-if="anyWithout" :title="t('usageMon.evOptions')">
-          <label><input v-model="allEvents" type="checkbox" />{{ t('usageMon.evAll') }}</label>
+        <!-- Which events, and whether those without it show (only when there are some). -->
+        <OptionsMenu :title="t('usageMon.evOptions')">
+          <fieldset>
+            <legend>{{ t('usageMon.eventsLegend') }}</legend>
+            <label
+              ><input v-model="withOfficial" type="checkbox" :disabled="!withOnline" />{{
+                t('tournaments.category.official')
+              }}</label
+            >
+            <label
+              ><input v-model="withOnline" type="checkbox" :disabled="!withOfficial" />{{
+                t('tournaments.category.online')
+              }}</label
+            >
+          </fieldset>
+          <label v-if="anyWithout"><input v-model="allEvents" type="checkbox" />{{ t('usageMon.evAll') }}</label>
         </OptionsMenu>
       </div>
       <!-- Its top teams, the latest first: a line each, its placing, the player, the event and their six, leading to
@@ -1652,6 +1765,7 @@ const sections = computed(() =>
 .panel-head h2 {
   margin-bottom: 0;
 }
+/* Which events count, over the builds and the tournaments, past the heading. */
 .panel-head h2,
 .head-options {
   flex: none;

@@ -1,11 +1,13 @@
 // The official tournaments' players across every event generated (`generated/tournaments/players.json`, written by
 // `scripts/tournamentPlayers.ts`): each one by a slug of their name, with their name and country as their latest event
 // has them and their events, the latest first: placing, record, how far they made it and their six's Pokémon. Events
-// under way aren't in it, as nothing that adds events up counts them until they're generated for good.
+// under way aren't in it, as nothing that adds events up counts them until they're generated for good. The online
+// events' players apart (`generated/tournaments/online/players.json`), by their Limitless handle (lowercased) rather than
+// a slug, never matched to official players: loaded with the online events, on asking (`loadOnlinePlayers`).
 
 import { shallowReactive } from 'vue'
 import type { PokemonId } from '@/data/dex'
-import { EVENTS, type TournamentEvent } from '@/data/tournaments'
+import { EVENTS, loadOnlineEvents, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
 
 type Row = [name: string, country: string, events: [number, number, number, number, 0 | 1 | 2, PokemonId[]][]]
 
@@ -38,11 +40,15 @@ export interface TournamentPlayer {
   best: PlayerRun
 }
 
-const BY_N = new Map(EVENTS.map((e) => [e.n, e]))
+const BY_N: ReadonlyMap<number, TournamentEvent> = new Map(EVENTS.map((e) => [e.n, e]))
 
-function playerOf(slug: string, [name, country, events]: Row): TournamentPlayer | undefined {
+function playerOf(
+  slug: string,
+  [name, country, events]: Row,
+  byN: ReadonlyMap<number, TournamentEvent> = BY_N,
+): TournamentPlayer | undefined {
   const runs = events.flatMap(([n, placing, wins, losses, stage, team]): PlayerRun[] => {
-    const event = BY_N.get(n)
+    const event = byN.get(n)
     return event ? [{ event, placing, wins, losses, stage: STAGES[stage]!, team }] : []
   })
   if (!runs.length) return undefined
@@ -74,6 +80,29 @@ export function loadPlayers(): Promise<Map<string, TournamentPlayer>> {
     return loadedPlayers
   }))
 }
+
+const ONLINE_FILE = import.meta.glob<Record<string, Row>>('./generated/tournaments/online/players.json', {
+  import: 'default',
+})
+/** Every online player, by handle, loaded once with the online events. */
+export const loadedOnlinePlayers = shallowReactive(new Map<string, TournamentPlayer>())
+let onlinePlayers: Promise<Map<string, TournamentPlayer>> | undefined
+export function loadOnlinePlayers(): Promise<Map<string, TournamentPlayer>> {
+  return (onlinePlayers ??= Promise.all([
+    loadOnlineEvents(),
+    Object.values(ONLINE_FILE)[0]?.() ?? Promise.resolve<Record<string, Row>>({}),
+  ]).then(([events, rows]) => {
+    const byN = new Map(events.map((e) => [e.n, e]))
+    for (const [handle, row] of Object.entries(rows)) {
+      const p = playerOf(handle, row, byN)
+      if (p) loadedOnlinePlayers.set(handle, p)
+    }
+    return loadedOnlinePlayers
+  }))
+}
+/** A category's players. */
+export const loadPlayersOf = (category: TournamentCategory) =>
+  category === 'online' ? loadOnlinePlayers() : loadPlayers()
 
 /** A player's key: their name, its case and spacing aside, and their country, as the generator tells players apart. */
 const keyOf = (name: string, country: string) => `${name.trim().replace(/\s+/g, ' ').toLowerCase()}\u0000${country}`

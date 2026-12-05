@@ -24,7 +24,12 @@ import PokemonIcon from '@/components/PokemonIcon'
 // its side marked). Each match its two players, their placing, name (the way to their page), country and six as icons,
 // the winner's in bold, a bye's second side saying so ("Bye" in the bracket).
 type Placed = Standing & { placing: number }
-const props = defineProps<{ id: string; standings: readonly Placed[]; rounds: Record<number, Round> }>()
+const props = defineProps<{
+  id: string
+  standings: readonly Placed[]
+  rounds: Record<number, Round>
+  online?: boolean
+}>()
 
 const route = useRoute()
 const router = useRouter()
@@ -251,7 +256,7 @@ const termRows = useId()
   <!-- The rounds, by day, then the top cut. -->
   <nav class="round-picker" :aria-label="t('tournaments.roundsPick')">
     <div v-for="g in groups" :key="g.key" class="round-group">
-      <span class="group-label">{{ t(`tournaments.part.${g.key}`) }}</span>
+      <span class="group-label">{{ t(`tournaments.part.${online && g.key === 'day1' ? 'swiss' : g.key}`) }}</span>
       <span class="segments">
         <button
           v-for="n in g.rounds"

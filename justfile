@@ -27,7 +27,7 @@ build:
 preview: build
     npm run preview
 
-# Regenerate src/data/generated/ from Pokémon Showdown and PokéAPI at the pinned commits (`just gen-data --update` repins to the latest)
+# Regenerate src/data/generated/ from Pokémon Showdown and PokéAPI at the pinned commits (`just gen-data --update` repins to the latest; `--update-online --online-since=YYYY-MM-DD` reads the online tournaments from a date)
 gen-data *args:
     npm run gen-data -- {{args}}
 

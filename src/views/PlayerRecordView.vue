@@ -5,7 +5,7 @@ import { ChevronDown, ChevronUp, X } from '@lucide/vue'
 import { pokemon as pokemonRef, type PokemonId } from '@/data/dex'
 import { datasetDates } from '@/data/meta'
 import { loadStandings, type Slot } from '@/data/tournaments'
-import { loadPlayers, type PlayerRun, type TournamentPlayer } from '@/data/tournamentPlayers'
+import { loadPlayersOf, type PlayerRun, type TournamentPlayer } from '@/data/tournamentPlayers'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { medalOf } from '@/lib/tournamentStats'
@@ -25,7 +25,9 @@ import TeamSets from '@/components/TeamSets.vue'
 // the ways to copy them as a paste and open them in the team builder; and, after them, the Pokémon they brought, their
 // icons alone on shelves by how many of their events (`shelves`), a tap narrowing the tournaments to those they brought
 // it to (`?mon=`, one at a time: tapped again, or another, undoing it; the filter named atop the tournaments, its chip
-// undoing it too). Its two sections a row of links stuck to the top (`SectionNav`).
+// undoing it too). Its two sections a row of links stuck to the top (`SectionNav`). With `online`, an online events'
+// player (`/meta/tournaments/online/players/:handle`): no Day 2s, those outside the top cut in the Swiss.
+const props = defineProps<{ online?: boolean }>()
 const route = useRoute()
 const router = useRouter()
 const slug = computed(() => String(route.params.player))
@@ -37,7 +39,9 @@ watch(
   async (current) => {
     player.value = null
     missing.value = false
-    const all = await loadPlayers().catch(() => new Map<string, TournamentPlayer>())
+    const all = await loadPlayersOf(props.online ? 'online' : 'official').catch(
+      () => new Map<string, TournamentPlayer>(),
+    )
     if (slug.value !== current) return
     player.value = all.get(current) ?? null
     missing.value = !player.value
@@ -105,7 +109,9 @@ const dateOf = (r: PlayerRun) => datasetDates({ from: r.event.date, to: r.event.
 <template>
   <div v-if="missing" class="panel">
     <p class="muted">{{ t('players.notFound') }}</p>
-    <AppLink :to="{ name: 'tournamentPlayers' }">{{ t('players.allPlayers') }} ›</AppLink>
+    <AppLink :to="{ name: 'tournamentPlayers', query: online ? { cat: 'online' } : {} }"
+      >{{ t('players.allPlayers') }} ›</AppLink
+    >
   </div>
   <div v-else-if="!player" class="panel">
     <p class="muted">{{ t('players.loading') }}</p>
@@ -125,7 +131,7 @@ const dateOf = (r: PlayerRun) => datasetDates({ from: r.event.date, to: r.event.
           <strong class="num">{{ player.wins }}–{{ player.losses }}</strong>
           <span class="muted"> ({{ pct(rate) }})</span>
         </li>
-        <li>
+        <li v-if="!online">
           <strong class="num">{{ num(player.day2s) }}</strong> {{ t('players.col.day2s') }}
         </li>
         <li>
@@ -170,7 +176,9 @@ const dateOf = (r: PlayerRun) => datasetDates({ from: r.event.date, to: r.event.
                 {{ t('tournaments.players', { n: num(r.event.players) }) }}</span
               >
             </span>
-            <span class="stage small" :class="r.stage">{{ t(`tournaments.reached.${r.stage}`) }}</span>
+            <span class="stage small" :class="r.stage">{{
+              t(`tournaments.reached.${online && r.stage === 'day1' ? 'swiss' : r.stage}`)
+            }}</span>
             <span class="record num">{{ r.wins }}–{{ r.losses }}</span>
             <span class="team" :aria-label="t('players.eventRow', { event: r.event.name })">
               <PokemonIcon v-for="(p, i) in r.team" :id="p" :key="i" />

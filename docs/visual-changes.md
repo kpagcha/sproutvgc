@@ -348,7 +348,28 @@ the line holds its room whether or not a bar's read.
 - **Done:** the damage solver's strips, the opponent's and yours (`PointStrip`).
 - **Could go:** the plane for two stats (#15), along both values rather than both points.
 
-## 17. Slots to build up and black out
+## 17. A grid where two numbers decide together
+
+When an answer hangs on two stats at once (the opponent's HP and Def against your hits), a grid of the two rather
+than a strip per stat: a strip can only average the other stat away, hiding the trade-off (more HP needs less Def).
+Each pair of points a square, filled in `--good` as far as the hits' rolls fit there (faint to full), so the
+staircase of what fits shows whole; a line in the text's color where it starts fitting and a dashed one where it
+always does (not ink, black in the dark theme); the spreads players run as dots on it, as large as they're common,
+hollow where they don't fit. Two such grids (physical and special hits) side by side, sharing HP: the HP picked a band
+across both, what the other's pick leaves over the points a set has hatched, and picking in one moving the other to
+its cheapest square that fits best, so what's read is always a whole build. Beside it (under it on phones) a readout
+card: the share fitting large, the spread on its own line, nature and item under it, whether players run it, and Use
+for the pick alone (a hovered square says how to pick it instead). Over it, chips for the choices that change it
+(item groups, natures), each with how likely it is. SVG, a cell per square with `crispEdges` so no seams show,
+padded so the dots on the edges show whole; on phones two grids still side by side; on a touch screen, a finger picks the square under it and then slides
+the pick square by square as it moves (14px a square), a cross following it, the grid not scrolling the page, since
+its squares are too small to tap one by one.
+
+- **Done:** the damage solver's opponent's points (`FitGrid`), its strips kept only for any other stat in play, its
+  table of tiles dropped where the grid shows (the readout comparing the build read across the item groups instead).
+- **Could go:** the bulk tiers' "what survives what". (Your spread's HP × Def went its own way: `PointGrid`, 15.)
+
+## 18. Slots to build up and black out
 
 The Teams page's cores explorer: a team's six slots as cards (each its sprite, name and a quiet X), the empty ones
 dashed, the next in the accent, and beside them the core's numbers in a card that's dashed while there's no core. What

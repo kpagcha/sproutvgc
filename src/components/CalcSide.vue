@@ -60,6 +60,8 @@ const props = defineProps<{
   alone?: boolean
   /** The inverse calc's: what of its set is worked out, each switched from its part's heading (`SolverSet`). */
   work?: OpponentUnknowns
+  /** Its item as set, never worked out: no usage data to guess it from (`SolverSet`'s). */
+  itemKnown?: boolean
   /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
   plated?: boolean
 }>()
@@ -179,6 +181,7 @@ const onSide = computed(() => [
         :fighter
         :battler="shown"
         :work
+        :item-known
         :mon="!plated"
         :active
         :pooled

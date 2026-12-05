@@ -108,7 +108,7 @@ import SolverGoal from '@/components/SolverGoal.vue'
 import SolverSteps, { type SolverStep } from '@/components/SolverSteps.vue'
 import GoalParts from '@/components/GoalParts.vue'
 import StatPlate from '@/components/StatPlate.vue'
-import { goalDiff, goalOf, GOALS, type Goal } from '@/lib/solverGoal'
+import { goalOf, GOALS, type BuildSource } from '@/lib/solverGoal'
 import { MAX_POINTS, statValue } from '@/lib/stats'
 import { ORDER_MOVES } from '@/lib/threats'
 import { MOVES } from '@/data/moves'
@@ -175,7 +175,8 @@ const sections = computed(() => [
         ...(hasBoth.value
           ? [
               { id: 'calc-duel', label: t('calc.section.pokemon') },
-              { id: 'calc-hits', label: t('calc.hits.title') },
+              { id: 'calc-goal', label: t('calc.steps.goal') },
+              { id: 'calc-hits', label: hitsLabel.value },
               { id: 'calc-reverse', label: t('calc.reverse.title') },
             ]
           : []),
@@ -268,11 +269,15 @@ const observations = computed<Observation[]>(() => [
 // one's part shown under it, a step tapped bringing its part into view. What was seen and the goal set once something's
 // said; what fits reached then.
 const said = computed(() => observations.value.length > 0)
+// The question first (what to work out), then what was seen or is wanted, then what fits: the hits read as what's
+// asked of them.
 const solverSteps = computed((): SolverStep[] => [
-  { key: 'hits', label: t('calc.steps.hits'), reached: true, set: said.value },
-  { key: 'goal', label: t('calc.goal.label'), reached: hasBoth.value, set: said.value },
+  { key: 'goal', label: t('calc.goal.label'), reached: hasBoth.value, set: hasBoth.value },
+  { key: 'hits', label: hitsLabel.value, reached: hasBoth.value, set: said.value },
   { key: 'fits', label: t('calc.reverse.title'), reached: said.value, set: false },
 ])
+/** The hits' name: outcomes wanted while something of yours is worked out, else hits seen. */
+const hitsLabel = computed(() => t(yoursWorked.value ? 'calc.steps.outcomes' : 'calc.steps.hits'))
 const STEP_PARTS: Record<string, string> = { hits: 'calc-hits', goal: 'calc-goal', fits: 'calc-reverse' }
 sides.value = {
   a: decodeFighter(start.a) ?? emptyFighter(),
@@ -923,7 +928,7 @@ function partnerPart(k: Partner, f: Field) {
 /** Both in: the page taken down to the hits, the next thing to say. */
 watch(hasBoth, (now, before) => {
   // Not for the tour's example: the tour places each step itself.
-  if (props.inverse && now && !before && !inExample.value) void nextTick(() => scrollToSolver('calc-hits'))
+  if (props.inverse && now && !before && !inExample.value) void nextTick(() => scrollToSolver('calc-goal'))
 })
 /** One of the solver's parts brought under what's stuck to the top (the row of links, the field's bar on wide screens,
  * the bands). */
@@ -940,35 +945,38 @@ const itemFixed = (k: SideKey) => {
   const m = sides.value[k].member
   return !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
 }
-/** What's worked out of each side as the goal reads it. */
-const goalWork = () => ({ a: workYours.value, b: work.value, fixed: { a: itemFixed('a'), b: itemFixed('b') } })
-/** The goal picked, what it is at first: it stays as parts are set or worked out from the bands and panels, which
- * moving on to what fits then asks to tidy up (`tidyGoal`). */
-const goal = shallowRef<Goal>(goalOf(goalWork()))
-/** Moving on to what fits with what's worked out not the goal's: what differs said, then either the goal's put back
- * (Tidy up) or the goal taken to be what's worked out (Continue as is). */
-async function tidyGoal() {
-  const g = goal.value
-  if (g === 'custom') return
-  const diff = goalDiff(g, goalWork())
-  if (!diff.length) return
-  const tidy = await confirmDialog({
-    message: t('calc.goal.tidy', { goal: t(`calc.goal.${g}`) }),
-    details: diff.map((d) =>
-      t(d.worked ? 'calc.goal.diffWorked' : 'calc.goal.diffSet', {
-        part: t(`calc.goal.part.${d.side}.${d.part}`),
-      }),
-    ),
-    confirm: t('calc.goal.tidyUp'),
-    cancel: t('calc.goal.asIs'),
-  })
-  if (tidy) {
-    workYours.value = { ...GOALS[g].a }
-    work.value = { ...GOALS[g].b }
-    fillKnown()
-  } else goal.value = goalOf(goalWork())
+/** The question asked, from what's worked out (`goalOf`): anything of yours, your spread; else the opponent's build.
+ * What's unknown is set in one place, under the question (`SolverGoal`). */
+const goal = computed(() => goalOf({ a: workYours.value, b: work.value }))
+/** Where a side's builds come from: its usage data, its base forme's (a Mega with none of its own), or none (no data
+ * shown, or too rare to be in it). With none, its item can't be guessed (no items to try): kept as set. */
+function sourceOf(k: SideKey): BuildSource {
+  const f = sides.value[k]
+  const id = battlerOf(f)
+  // Not picked yet, or the data still loading: nothing to say.
+  if (!id || (snapshot.value && !data.value)) return 'meta'
+  const m = f.member
+  if (data.value?.[setsAs(m) ?? id]?.spreads?.length) return 'meta'
+  if (stoneMega(m) && m.pokemon && data.value?.[m.pokemon]?.spreads?.length) return 'base'
+  return 'none'
 }
-/** The hits said: on to what to work out, brought into view and lit a moment. */
+const sources = computed(() => ({ a: sourceOf('a'), b: sourceOf('b') }))
+/** A part known or worked out from its panel's switch, as from the question's rows: the same state, so the two agree;
+ * an item with no data to guess it from stays as set. */
+function panelWork(k: SideKey, w: OpponentUnknowns) {
+  const next = sources.value[k] === 'none' ? { ...w, item: false } : w
+  if (k === 'a') workYours.value = next
+  else work.value = next
+}
+if (props.inverse)
+  watch(
+    sources,
+    (s) => {
+      if (s.a === 'none' && workYours.value.item) workYours.value = { ...workYours.value, item: false }
+      if (s.b === 'none' && work.value.item) work.value = { ...work.value, item: false }
+    },
+    { immediate: true },
+  )
 // Another setup arriving in the URL while the page is up (a starred one picked from the favorites, which keeps the
 // page as it is): read in as on opening it, as the tour's example puts the reader's back. What the page wrote itself
 // (`written`) isn't another.
@@ -989,7 +997,6 @@ watch(
     )
     work.value = readWork(q.work)
     workYours.value = typeof q.awork === 'string' ? readWork(q.awork) : NOTHING
-    goal.value = goalOf(goalWork())
     // Other Pokémon clear what was seen of the two before (its watch, before the next render): the setup's after.
     await nextTick()
     hits.value = decodeHits(q.h).map((h) => ('n' in h.saw && h.saw.bound ? { ...h, bound: true } : h))
@@ -997,31 +1004,10 @@ watch(
     firsts.value = { c: firstOf(q.firstc), d: firstOf(q.firstd) }
   },
 )
-const goalLit = shallowRef(false)
-let goalTimer: ReturnType<typeof setTimeout> | undefined
-async function toGoal() {
-  await tidyGoal()
-  scrollToSolver('calc-goal')
-  goalLit.value = false
-  void nextTick(() => {
-    goalLit.value = true
-    clearTimeout(goalTimer)
-    goalTimer = setTimeout(() => (goalLit.value = false), 1600)
-  })
-}
+/** Continue from the hits: on to what fits. */
+const toAnswer = () => scrollToSolver('calc-reverse')
 /** A hit added: the Hits panel brought to the top, its new row under it. */
 const toHits = () => nextTick(() => scrollToSolver('calc-hits'))
-/** Custom picked: the parts that can be set or worked out, on the bands and the panels, lit a moment. */
-const partsLit = shallowRef(false)
-let partsTimer: ReturnType<typeof setTimeout> | undefined
-function litParts() {
-  partsLit.value = false
-  void nextTick(() => {
-    partsLit.value = true
-    clearTimeout(partsTimer)
-    partsTimer = setTimeout(() => (partsLit.value = false), 1400)
-  })
-}
 /** What's left to set of each side, once the goal changes: what's missing of it filled in from its most common set,
  * never a Mega Stone (a Pokémon picked as itself stays itself), nothing worked out. */
 function fillKnown() {
@@ -1277,7 +1263,6 @@ let kept: {
   firsts: Partial<Record<Partner, 'a' | 'b' | null>>
   work: OpponentUnknowns
   workYours: OpponentUnknowns
-  goal: Goal
   open: Record<SideKey, boolean>
   folded: { moves: Record<SideKey, boolean>; battle: Record<SideKey, boolean> }
 } | null = null
@@ -1292,7 +1277,6 @@ function keepPage() {
     firsts: firsts.value,
     work: work.value,
     workYours: workYours.value,
-    goal: goal.value,
     open: open.value,
     folded: {
       moves: { a: movesFolded.a.value, b: movesFolded.b.value },
@@ -1325,7 +1309,6 @@ async function stageExample(o: {
   field.value = emptyField()
   work.value = { ...GOALS[g].b }
   workYours.value = { ...GOALS[g].a }
-  goal.value = g
   // On phones the two folded to their bands, which the steps point at; on wide screens their cards are always shown.
   open.value = { a: wide.value, b: wide.value }
   // Other Pokémon clear what was seen of the two before (its watch, before the next render): the example's after.
@@ -1342,7 +1325,6 @@ async function leaveExample() {
   field.value = k.field
   work.value = k.work
   workYours.value = k.workYours
-  goal.value = k.goal
   open.value = k.open
   for (const s of ['a', 'b'] as const) {
     movesFolded[s].value = k.folded.moves[s]
@@ -1399,6 +1381,15 @@ const { start: startTour } = props.inverse
             side: 'top',
             stage: () => stageExample({ sides: true }),
           },
+          // The question first, as the page has it: what to know, then what's unknown.
+          { el: '#calc-goal .question', title: 'tour.solver.goalTitle', text: 'tour.solver.goal', side: 'bottom' },
+          {
+            el: '#calc-goal .rows',
+            title: 'tour.solver.customTitle',
+            text: 'tour.solver.custom',
+            params,
+            side: 'bottom',
+          },
           { el: '#calc-hits .adds', title: 'tour.solver.addTitle', text: 'tour.solver.add', side: 'bottom' },
           {
             el: '#calc-hits .hit',
@@ -1440,7 +1431,6 @@ const { start: startTour } = props.inverse
                 },
               ]
             : []),
-          { el: '#calc-goal', title: 'tour.solver.goalTitle', text: 'tour.solver.goal', side: 'top' },
           {
             el: ['#calc-reverse .answer.theirs', '#calc-reverse'],
             title: 'tour.solver.theirsTitle',
@@ -1450,11 +1440,18 @@ const { start: startTour } = props.inverse
           ...(wanted
             ? [
                 {
-                  el: '#calc-goal',
+                  el: '#calc-goal .question',
                   title: 'tour.solver.needGoalTitle' as const,
                   text: 'tour.solver.needGoal' as const,
-                  side: 'top' as const,
+                  side: 'bottom' as const,
                   stage: () => stageExample({ sides: true, hits: [wanted], goal: 'need' }),
+                },
+                {
+                  el: '#calc-goal .rows',
+                  title: 'tour.solver.findTitle' as const,
+                  text: 'tour.solver.find' as const,
+                  params,
+                  side: 'bottom' as const,
                 },
                 {
                   el: '#calc-hits .hit',
@@ -1471,12 +1468,6 @@ const { start: startTour } = props.inverse
                 },
               ]
             : []),
-          {
-            el: '#calc-goal .card:last-child',
-            title: 'tour.solver.customTitle',
-            text: 'tour.solver.custom',
-            side: 'top',
-          },
           { el: '.head-tour', title: 'tour.againTitle', text: 'tour.again', side: 'bottom' },
         ]
       },
@@ -1643,7 +1634,6 @@ function face(f: Fighter) {
 <template>
   <div
     class="calc"
-    :class="{ 'parts-lit': partsLit }"
     :style="{
       '--nav-h': `${navH}px`,
       '--bar-h': `${fieldOpen && !fieldCompact ? 0 : barH}px`,
@@ -1846,10 +1836,11 @@ function face(f: Fighter) {
             :plated="wide && !!plates[k]"
             :alone="against"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
+            :item-known="inverse && sources[k] === 'none'"
+            @work="(w: OpponentUnknowns) => panelWork(k, w)"
             @battle-folded="battleFolded[k].value = $event"
             @side-open="sideOpen = $event"
             @battlefield="field = $event"
-            @work="(w: OpponentUnknowns) => (k === 'a' ? (workYours = w) : (work = w))"
             @moves-folded="movesFolded[k].value = $event"
           >
             <!-- Its readout in place of whose it is, a tap opening its Pokémon's picker. -->
@@ -1976,7 +1967,7 @@ function face(f: Fighter) {
             @go="(k: string) => scrollToSolver(STEP_PARTS[k]!)"
           >
             <template #tab-hits>
-              <span class="tab-text">{{ t('calc.steps.hits') }}</span>
+              <span class="tab-text">{{ hitsLabel }}</span>
               <span v-if="seen.length" class="tab-chip">{{
                 t(seen.length === 1 ? 'calc.steps.hitsOne' : 'calc.steps.hitsN', { n: seen.length })
               }}</span>
@@ -2010,6 +2001,19 @@ function face(f: Fighter) {
               /></span>
             </template>
           </SolverSteps>
+          <!-- The question first: what to work out, so the hits under it read as seen or wanted. -->
+          <div id="calc-goal" class="goal-step" :class="{ idle: !hasBoth }" :inert="!hasBoth">
+            <SolverGoal
+              v-model:work="work"
+              v-model:work-yours="workYours"
+              :ids="{ a: battlerOf(fought.a), b: battlerOf(fought.b) }"
+              :fixed="{ a: itemFixed('a'), b: itemFixed('b') }"
+              :sources
+              :bases="{ a: sides.a.member.pokemon, b: sides.b.member.pokemon }"
+              :idle="!hasBoth"
+              @changed="fillKnown"
+            />
+          </div>
           <p v-if="!hasBoth" class="muted solver-empty">{{ t('calc.steps.pickFirst') }}</p>
           <CalcHits
             v-else
@@ -2024,7 +2028,7 @@ function face(f: Fighter) {
             :goal="yoursWorked"
             :results="reverseEl"
             @pick-move="pickHitMove"
-            @next="toGoal"
+            @next="toAnswer"
             @added="toHits"
             @jump="scrollToSolver($event === 'hits' ? 'calc-hits' : 'calc-reverse')"
           />
@@ -2041,19 +2045,7 @@ function face(f: Fighter) {
               :work-yours="yoursWorked ? workYours : null"
               @use="useBuild"
               @use-yours="useYours"
-            >
-              <div id="calc-goal" class="goal-step" :class="{ lit: goalLit }">
-                <SolverGoal
-                  v-model:goal="goal"
-                  v-model:work="work"
-                  v-model:work-yours="workYours"
-                  :ids="{ a: battlerOf(fought.a), b: battlerOf(fought.b) }"
-                  :fixed="{ a: itemFixed('a'), b: itemFixed('b') }"
-                  @changed="fillKnown"
-                  @custom="litParts"
-                />
-              </div>
-            </CalcReverse>
+            />
           </div>
         </section>
       </div>
@@ -2772,22 +2764,6 @@ word, as the common set's offer has. */
   font-size: 1.1em;
   font-weight: bold;
 }
-/* Custom picked: the parts that can be set or worked out lit a moment, on the bands and the panels' Work out. */
-.parts-lit :deep(.solver-chips .chip),
-.parts-lit :deep(.work-out .toggle) {
-  animation: part-lit 0.7s ease-in-out 2;
-}
-@keyframes part-lit {
-  50% {
-    background: var(--sel);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .parts-lit :deep(.solver-chips .chip),
-  .parts-lit :deep(.work-out .toggle) {
-    animation: none;
-  }
-}
 /* Over the most common set's offer, apart from it. */
 .work-step:has(+ *) {
   margin-bottom: 10px;
@@ -2953,14 +2929,14 @@ word, as the common set's offer has. */
 }
 /* What to work out, lit a moment as the hits lead on to it. */
 .goal-step {
-  margin: 14px 0 2px;
-  outline: 2px solid transparent;
-  outline-offset: 4px;
-  transition: outline-color 0.4s;
+  margin: 0 0 20px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
+  transition: opacity 0.2s;
 }
-.goal-step.lit {
-  outline-color: var(--accent);
-  transition: none;
+/* Before both are in, a preview: dimmed and inert, as what fits is. */
+.goal-step.idle {
+  opacity: 0.45;
 }
 /* What fits, dimmed until there's a hit or an order to work from. */
 .results > * {

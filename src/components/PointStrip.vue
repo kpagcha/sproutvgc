@@ -35,6 +35,9 @@ const props = defineProps<{
   statId?: StatId
   /** Whose stat it is, for the chips' color: yours (`a`) or the opponent's (`b`, the default). */
   side?: 'a' | 'b'
+  /** Drawn as the opponent's grid (`FitGrid`) is, a row of it: each number of points a square as green as its share
+   * fits, no 50% and 90% lines (what fits, not thresholds to reach). */
+  heat?: boolean
 }>()
 const emit = defineEmits<{ pick: [p: number | null] }>()
 const last = computed(() => props.cells.length - 1)
@@ -133,7 +136,7 @@ const vStackTicks: Directive<HTMLElement> = {
 </script>
 
 <template>
-  <span class="strip-wrap">
+  <span class="strip-wrap" :class="{ heat }">
     <!-- Its tags over their bars. -->
     <span v-stack-ticks class="ticks" aria-hidden="true">
       <span v-for="m in marks" :key="m.p" class="tick" :style="{ '--at': (m.p + 0.5) / cells.length }">{{
@@ -157,12 +160,20 @@ const vStackTicks: Directive<HTMLElement> = {
         type="button"
         class="strip-cell"
         :class="{ mark: markedAt(p), picked: picked === p, unreachable: unreachable(p) }"
-        :style="{ '--cov': `${Math.round((c ?? 0) * 100)}%` }"
+        :style="{
+          '--cov': `${Math.round((c ?? 0) * 100)}%`,
+          '--heat': c ? `${Math.round(16 + 64 * c)}%` : '0%',
+        }"
         :aria-label="unreachable(p) ? t('calc.reverse.unreachable', { stat, n: from + p }) : cellLabel(from + p, c)"
         :aria-pressed="picked === p"
         @click="tap(p)"
         @pointerenter="hover($event, p)"
       ></button>
+      <!-- The 50% and 90% lines named at their right end, past the strip. -->
+      <template v-if="!heat">
+        <span class="guide-label" style="top: 10%" aria-hidden="true">90%</span>
+        <span class="guide-label" style="top: 50%" aria-hidden="true">50%</span>
+      </template>
     </span>
     <span class="strip-ends muted"
       ><span>{{ from }}</span
@@ -188,6 +199,8 @@ const vStackTicks: Directive<HTMLElement> = {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  /* Room at the right for the lines' names. */
+  padding-right: 2.4em;
 }
 /* A second strip (two stats in play) set apart from the first's line under it. */
 .strip-wrap + .strip-wrap {
@@ -196,6 +209,7 @@ const vStackTicks: Directive<HTMLElement> = {
 .strip {
   position: relative;
   display: grid;
+  background: var(--panel-alt);
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   height: 40px;
   border: 1px solid var(--border);
@@ -203,11 +217,14 @@ const vStackTicks: Directive<HTMLElement> = {
   touch-action: pan-y;
   user-select: none;
 }
-/* Each cell a bar filled up to its chance, so the chance is seen rising with the stat. */
+/* Each cell a bar filled up to its chance, so the chance is seen rising with the stat; over the lines, which show
+   only where a bar doesn't reach. */
 .strip-cell {
+  position: relative;
+  z-index: 1;
   min-width: 0;
   padding: 0;
-  background: linear-gradient(to top, var(--m2-bg) var(--cov), var(--panel-alt) var(--cov));
+  background: linear-gradient(to top, var(--m2-bg) var(--cov), transparent var(--cov));
   border: 0;
   cursor: pointer;
 }
@@ -222,35 +239,52 @@ const vStackTicks: Directive<HTMLElement> = {
 .strip-cell + .strip-cell {
   border-left: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
 }
-/* Faint lines across at 50% and 90%, so a tag's bar is seen as the first to cross its line. */
+/* Faint dashed lines across at 50% and 90%, behind the bars, named at their right end, so a tag's bar is seen as the
+   first to cross its line. */
+.strip::before,
 .strip::after {
   position: absolute;
-  inset: 0;
+  right: 0;
+  left: 0;
   pointer-events: none;
   content: '';
-  background:
-    linear-gradient(to top, transparent calc(50% - 1px), var(--guide) calc(50% - 1px) 50%, transparent 50%),
-    linear-gradient(to top, transparent calc(90% - 1px), var(--guide) calc(90% - 1px) 90%, transparent 90%);
-  --guide: color-mix(in srgb, var(--text) 35%, transparent);
+  border-top: 1px dashed color-mix(in srgb, var(--text) 35%, transparent);
+}
+.strip::before {
+  top: 10%;
+}
+.strip::after {
+  top: 50%;
+}
+.guide-label {
+  position: absolute;
+  left: 100%;
+  padding-left: 4px;
+  font-size: 0.6875em;
+  line-height: 1;
+  color: var(--muted);
+  white-space: nowrap;
+  translate: 0 -50%;
+  pointer-events: none;
 }
 /* Picked, hovered or focused: an outline around the cell, over its neighbours, so a tag's mark inside it stays whole,
    the two nested rather than drawn over each other. */
 .strip-cell.picked {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   outline: 2px solid var(--ink);
 }
 /* Hover only where there's a pointer that hovers: a tap's would stay on the cell once it's unpicked. */
 @media (hover: hover) {
   .strip-cell:hover {
     position: relative;
-    z-index: 1;
+    z-index: 2;
     outline: 2px solid var(--ink);
   }
 }
 .strip-cell:focus-visible {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   outline: 2px solid var(--ink);
 }
 .strip-cell.mark {
@@ -305,5 +339,24 @@ const vStackTicks: Directive<HTMLElement> = {
   white-space: nowrap;
   color: var(--accent);
   transform: translateX(calc(var(--at) * -100%));
+}
+/* As the grid: each square full height, green as far as it fits, on the grid's ground and frame; no threshold lines,
+   nor room for their names. */
+.strip-wrap.heat {
+  padding-right: 0;
+}
+.heat .strip {
+  height: 26px;
+  border: 2px solid var(--border);
+}
+.heat .strip::before,
+.heat .strip::after {
+  display: none;
+}
+.heat .strip-cell {
+  background: color-mix(in srgb, var(--good) var(--heat), var(--panel-alt));
+}
+.heat .strip-cell + .strip-cell {
+  border-left-color: color-mix(in srgb, var(--text) 6%, transparent);
 }
 </style>

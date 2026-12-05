@@ -2,67 +2,97 @@
 
 Written 2026-12-05. Decisions taken with the user.
 
-## Status (2026-12-05)
+## Status (2026-12-05, evening)
 
-The generator is written, on `feat/online-tournaments`, and the site's step 1 (data) is done: `TournamentEvent` a
-union on `category` (`OfficialEvent`, `OnlineEvent`), the online events loaded on demand (`loadOnlineEvents`,
-`ONLINE_EVENTS`, `ensureEvent`, the event routes' `beforeEnter` loading them for an ID that isn't official), their
-standings, rounds and usage found by their own globs, `loadEventUsage(category)`, `baselineOf` against the online
-events before. An online event's page already works (checked on a made-up event in the browser): its header Online, by
-its organizer, on its platform. Steps 2 on (Site plan) are left; the Pokémon tab still offers Day 2 for it.
+The generator and the site side are written, on `feat/online-tournaments` (`main` has none of it but the notes). The
+generator has now run against Limitless's real API: December's events (since 1 December, 23 kept, 1 left out) are
+committed; a run from 1 November (`--online-since=2026-11-01`, about 230 events) was under way. The rest of the backfill
+(October back to M-A's start, about 1,500 events) is left for later runs or an API key.
 
 - `scripts/limitlessOnline.ts` (the API, the regulation, the checks, the standings and rounds), run by `gen-data` after
   the official events, into `src/data/generated/tournaments/online/`: `index.json`, `<id>.json`, `<id>.rounds.json`,
-  `usage.json`, `players.json` (by handle), `builds/<reg>.json` and `skipped.json`. The app's globs over
-  `generated/tournaments/` aren't recursive, so none of it reaches the site until the app side is done.
-- Overrides by hand in `scripts/onlineOverrides.ts`; M-A's and M-B's starts added to `STARTS`.
-- `--online-max=N`: at most N events read anew a run (300 by default, 0 no limit). The weekly workflow runs with 300 and
-  takes another number when started by hand; it passes `LIMITLESS_API_KEY` from the repo's secrets if there is one.
-- Not run against Limitless yet: the workspace it was written in couldn't reach it. Checked on made-up responses
-  (regulations, the SV check, skips and rechecks, rounds and the bracket, a 429), type-checked, linted, built. What
-  the real API returns may differ from its docs (the phases' `type`, a bracket's pairings): check the first run's
-  output, then run the backfill locally, `just gen-data --update-tournaments --online-max=0`.
-- How it turned out where the plan below didn't say:
-  - An online event's `n` (official events' is their Limitless VGC number) is its Limitless ID's time, in seconds,
-    made unique; its address its name's slug, with its ID's end when another event, official or online, has it.
-  - Skipped events aren't dropped from `skipped.json` after the recheck window but marked `final`, so they're never
-    requested again; those whose teams aren't their regulation's are final at once. An override set later reads them
-    again.
-  - Events read a day after they start, and only once every pairing has a result.
-  - The check of a `CUSTOM` event's teams: over half with tera types, or over half with a Pokémon the regulation hasn't
-    (its roster as the generator knows it), leaves it out.
-  - Ties count in neither wins nor losses (official events have none).
-  - The players file is `tournaments/online/players.json`, not `players.online.json`.
-- Next: run it (a small run checked first: an event's rounds and bracket, and the log for M-A events left out as not
-  their regulation's, the roster the check uses being only what the current dex has), then the backfill; the app (the
-  `category` union, the files in `tournaments/online/` loaded, the online choices below, the fallbacks for Day 2, type
-  and country); then picking finished events up sooner once the backfill is done; and M-C's start checked.
+  `usage.json`, `players.json` (by handle), `builds/<reg>.json` and `skipped.json`. Overrides by hand in
+  `scripts/onlineOverrides.ts`.
+- Options: `--online-max=N`, at most N events read anew a run (300 by default, 0 no limit); `--online-since=YYYY-MM-DD`,
+  none read from before that date (those kept stay, and the list is paged back only that far). Events are read the
+  latest first, so a run stopped or capped has the latest in; the addresses kept are reserved before any is given.
+- What a run writes: every response goes to `node_modules/.cache/limitless-online/` as it arrives (`lists/`,
+  `events/<ID>/`), so a stopped run goes on from there with no requests for what it read. The online folder is cleared
+  and written whole only at the run's end: while a run is going (or after one crashed) the site shows no online events,
+  and `git status` shows them deleted. `git restore src/data/generated` puts them back; an event's files no longer in
+  the index are removed at the end of a run.
+- Pace without a key: about 100–130 events an hour (three requests each, then the rate limit's waits of up to a few
+  minutes). The keyless limit looks like a burst of about 40 requests, then a wait.
+
+### What the real API turned out to be
+
+- Brackets: a `SINGLE_BRACKET` phase has every top-cut match in one round, its stage only in the match's code (`T8-3`,
+  the Top 8's third); a `SINGLE_ELIMINATION` phase has no codes but a round per stage, its matches by table. `roundsOf`
+  reads both. Some events have two Swiss phases before the bracket (a Day 2 of sorts), read as Swiss.
+- Byes in the bracket are matches with no second player. A player in the bracket with no placing (dropped or
+  disqualified) makes their opponent's match read as a bye.
+- Team lists are typed by hand: typos and Scarlet and Violet items are dropped and logged; "none", "no item", "nothing",
+  "sem item" and the like are read as no item; "King" (King's Rock cut at its apostrophe) is mapped. Floette Eternal is
+  `floette` on Limitless (its Mega `floette-mega`), mapped.
+- Natures: missing from Limitless's sets in Pokémon Champions' first days (early April), present since (all but 2 of
+  December's ~5,000 sets).
+- Team events (a 3v3, several players sharing each placing) are left out for good (`teams` in `skipped.json`).
+- A name in styled Unicode letters (𝗡𝗲𝗺𝗲, fullwidth) is read as plain ones for its address; one with nothing left
+  (emoji alone) takes its ID's end.
+- Ties count in neither wins nor losses (official events have none). Events read a day after they start, and only once
+  every pairing has a result.
+- An online event's `n` is its Limitless ID's time, in seconds, made unique; its address its name's slug, with its ID's
+  end when another event, official or online, has it.
+
+### Decided today (2026-12-05)
+
+- The category is "Other" on the site, not "Online" (some are in person); the code, data and URLs keep `online`.
+- An event's regulation: its format when it names an M regulation, else (`CUSTOM`) the regulation in force on its date.
+  Nothing more: an event set to M-C while Limitless has no M-D format stays M-C, as its organizer set it (an override
+  fixes one). A check of the teams moving events to the newer regulation was tried and dropped as too clever.
+- The `CUSTOM` check of teams only leaves events out (over half with tera types, or with Pokémon the regulation hasn't),
+  never moves them.
+- No category badge nor any other mark telling official and other events apart on the timeline. Only official events
+  hide a recent winner.
+- The timeline: a search by name or organizer (`?q=`), a regulation and a month filter (`?reg=`, `?month=`), 100 events
+  at a time with "Show 100 more · N left", the count at the list's end; the filters first, the search last on their row.
+- Official events have overrides by hand too (`scripts/officialOverrides.ts`, by the standings site's number), for one
+  limitlessvgc.com hasn't filed: Regional Las Vegas 2026, M-C four days into M-D.
+
+### Automated (2026-12-05)
+
+`.github/workflows/online-tournaments.yml`, every six hours, does both the regular pickup and the backfill: events are
+read the latest first, so a run reads those over since the last one first, then goes back with the backfill until its
+`--online-budget` (300 minutes) is spent, and writes what it read. Once the backfill is done, its runs take minutes.
+
+- `--update-online` reads online events anew; without it (or `--update`) they're kept as generated, no request made.
+  `--update-tournaments` is the official events alone now, and the weekly workflow no longer reads online ones.
+- The list: the whole of it read again once a day (`FULL_LIST_HOURS`, a `lists/full.txt` marker in the cache), to find
+  events Limitless lists late; between those, the latest pages alone, until one has nothing new (kept out of the cache,
+  so a cached page that has moved on loses none of its events), the rest from the cache.
+- Rechecks: an event left out for its team lists is asked again at most once a day (`checked` in `skipped.json`) for four
+  weeks, then, left out for good, once a month while its regulation is current (`LATE_RECHECK_DAYS`). Team events and
+  events whose teams aren't their regulation's are never asked again.
+- Limitless's responses are cached in a cache of their own (`limitless-online-<run>`, saved after every run, failed or
+  not); the generator's other downloads come from the weekly workflow's cache, read only.
+- A run that changed anything opens a pull request with `src/data/generated/tournaments/online/` alone, merges it and
+  starts the deploy. Its own concurrency group: a run due while one is going waits, and never cancels the official
+  refresh's pending runs.
+- Started by hand, it takes another budget and a `since` date.
+- It only runs once `feat/online-tournaments` is on `main` (scheduled workflows run from the default branch).
 
 ## Picking it up
 
-Everything is on `feat/online-tournaments` (this file too); `main` has none of it. To fetch the data:
-
-1. `git switch feat/online-tournaments`, `npm ci`.
-2. A small run first: `just gen-data --update-tournaments --online-max=20`. It regenerates everything as usual (the
-   official tournaments and the rest from their caches and pins), then reads up to 20 online events, the oldest first
-   (M-A's), into `src/data/generated/tournaments/online/`; Limitless's responses are cached in
-   `node_modules/.cache/limitless-online/` (`lists/`, `events/<ID>/`), to compare with what's written.
-3. Check it:
-   - The log's last line: how many online events, how many left out, how many requests. Each event left out is named
-     with why; "its teams aren't Regulation M-A's" on an event that is M-A's means the check is wrong (see Status).
-   - An event's `<id>.rounds.json`: the Swiss rounds `phase: 1`, the top cut's `phase: 3`, the bracket split into its
-     rounds (Quarterfinals, Semifinals, Final). If the top cut's missing or all in one round, look at that event's
-     `pairings.json` and `details.json` in the cache (the phases' `type`, the bracket's `round` and `match`) and fix
-     `roundsOf` in `limitlessOnline.ts`.
-   - An event's `<id>.json`: teams whole (items, abilities, natures, moves), `topCut` on the right players.
-   - Warnings of names the dex hasn't: Limitless's IDs not matching ours, to map (official events' code does it in
-     `known.pokemon`).
-4. The backfill: `just gen-data --update-tournaments --online-max=0` (every event left, M-A on; it can take hours
-   without a key, and goes on from the cache if stopped and run again). Commit `src/data/generated/` and
-   `scripts/sources.json`.
-5. Merge to `main` once the data looks right: the weekly workflow then keeps it up to date (300 events a run at most).
-   The app ignores the online files until its side is done, so merging the generator first is safe.
-6. Then the app (Status's Next, and On the site below).
+1. The November run's data: check its log (events left out, names the dex hasn't), then commit
+   `src/data/generated/tournaments/online/` with `scripts/sources.json`.
+2. In the browser, on real data: a big event's bracket (with byes), the timeline with a few hundred other events (search,
+   filters, Show more), and a Pokémon's tournaments panel with Other ticked: it lists every event with it, no limit, so a
+   popular Pokémon's may want folding as other long lists do.
+3. Merge to `main`: the online workflow then starts on its schedule, picking new events up and backfilling the rest.
+   The Las Vegas override comes with it (or cherry-pick `693f531` alone).
+4. Later: an API key (`LIMITLESS_API_KEY`; Limitless grants keys to public-facing projects), which would make the
+   backfill a run or two. The regulations' starts in `STARTS` are confirmed (M-A 8 April, M-B 17 June, M-C 9 September,
+   M-D 2 December 2026; M-D runs until 3 March 2027).
 
 ## Site plan
 
@@ -166,8 +196,8 @@ Decided (with the user):
 - The regulations' starts (`STARTS` has only M-C and M-D so far; M-A's and M-B's go there):
   - M-A: 8 April 2026 (Pokémon Champions' release; in person from the Indianapolis Regional, 29–31 May).
   - M-B: 17 June 2026.
-  - M-C: 9 September 2026 (`STARTS`; Victory Road gives M-B's end as 2 September, to check).
-  - M-D: 2 December 2026.
+  - M-C: 9 September 2026 (confirmed; not 2 September, as Victory Road gave M-B's end).
+  - M-D: 2 December 2026, until 3 March 2027.
     Anything before 8 April 2026 is left out (SV), whatever its format.
 
 ### Official and online on the site
@@ -240,6 +270,13 @@ Decided (with the user):
   `complete=` does for official ones) and starting the tournaments run, rather than waiting for Tuesday.
 
 ### On the site
+
+- Revised after seeing it (2026-12-05): no switches in the panels. On the timeline and the Players tab, two chips on and
+  off, Official and Other (named Online at first; one always on; both together allowed, an online player their own row); the size, a small
+  drop-down, only while Online is on, 20 players or more by default (official events have no minimum). Panels using
+  tournament data (a Pokémon's builds and tournaments) have the choice in their options at the top right, as
+  checkboxes: the official events alone by default, unless the regulation shown has had no official event yet, then the
+  online ones alone; not remembered.
 
 - Online events get the same pages as official ones (`/meta/tournaments/:id`: standings, Pokémon, rounds), marked as
   online, with their organizer and platform, and the fallbacks for Day 2, type and country.
