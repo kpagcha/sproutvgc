@@ -112,7 +112,13 @@ Written 2026-12-05. Decisions so far, taken with the user; open questions at the
   workflow, each run going on from what's cached and generated, so hitting the limit only stops it until the next.
   The weekly run is small after it (about 50 events, each details, standings and pairings).
 
+### Live events
+
+- No online events under way on the site (`liveTournaments.ts` stays official only): they're generated once over, by
+  the weekly tournaments run.
+- Once the backfill is done: the finished ones picked up sooner, the deploy checking for online events newly over (as
+  `complete=` does for official ones) and starting the tournaments run, rather than waiting for Tuesday.
+
 ## Open questions
 
-9. Live events: show online events under way (as `liveTournaments.ts` does for official ones), or only once over
-   (the webhooks then enough)?
+None left; next, implementing it.
