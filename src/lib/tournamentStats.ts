@@ -9,6 +9,8 @@ import { pending, type EventUsage, type Round, type Slot, type Standing } from '
 export type Day = 'all' | 'day2' | 'cut'
 /** The days, as their choice goes: the whole event, the default, then Day 2 and the top cut. */
 export const DAYS: readonly Day[] = ['all', 'day2', 'cut']
+/** An online event's: no Day 2. */
+export const ONLINE_DAYS: readonly Day[] = ['all', 'cut']
 
 const PHASES: Record<Day, readonly number[]> = { all: [1, 2, 3], day2: [2], cut: [3] }
 
@@ -270,7 +272,8 @@ export function playerMatches(rounds: Record<number, Round>, placing: number): P
     })
 }
 
-/** The Swiss' two cuts: to Day 2, after Day 1's rounds, and to the top cut, after Day 2's. */
+/** The Swiss' two cuts: to Day 2, after Day 1's rounds, and to the top cut, after Day 2's (an online event's one cut, to
+ * the top cut, after its Swiss: no Day 2). */
 export type Cut = 'day2' | 'topCut'
 /** A match that settled a cut for a player: the win that clinched it, or the loss that put it out of reach. */
 export interface CutMark {
@@ -283,7 +286,7 @@ export interface CutMark {
  * won, a round not played none). What the event's standings say each cut ended up taking, not its rules: Day 2's is a
  * line of points, so it's the rule's; the top cut's is by placing, those on its last record split by tiebreakers. Day 2
  * a player made, its top cut too; one who missed it, Day 2's alone. */
-export function cutMarks(rounds: Record<number, Round>, standings: readonly Placed[], placing: number) {
+export function cutMarks(rounds: Record<number, Round>, standings: readonly Placed[], placing: number, online = false) {
   const marks = new Map<number, CutMark[]>()
   const set = (round: number, mark: CutMark) => marks.set(round, [...(marks.get(round) ?? []), mark])
   const me = standings.find((s) => s.placing === placing)
@@ -291,10 +294,12 @@ export function cutMarks(rounds: Record<number, Round>, standings: readonly Plac
   const numbered = Object.entries(rounds)
     .map(([n, r]) => ({ round: Number(n), r }))
     .sort((x, y) => x.round - y.round)
-  const cuts = [
-    { cut: 'day2' as const, phases: [1], made: (s: Placed) => !!s.day2, among: () => true },
-    { cut: 'topCut' as const, phases: [1, 2], made: (s: Placed) => !!s.topCut, among: (s: Placed) => !!s.day2 },
-  ]
+  const cuts = online
+    ? [{ cut: 'topCut' as const, phases: [1], made: (s: Placed) => !!s.topCut, among: () => true }]
+    : [
+        { cut: 'day2' as const, phases: [1], made: (s: Placed) => !!s.day2, among: () => true },
+        { cut: 'topCut' as const, phases: [1, 2], made: (s: Placed) => !!s.topCut, among: (s: Placed) => !!s.day2 },
+      ]
   for (const { cut, phases, made, among } of cuts) {
     if (!among(me)) continue
     const stage = numbered.filter(({ r }) => phases.includes(r.phase))

@@ -1,0 +1,91 @@
+name: Refresh online tournaments
+
+# The online events on play.limitlesstcg.com (`limitlessOnline.ts`): grassroots events run every day, so every six hours
+# this reads those over since (`gen-data --update-online`), the latest first, and with the time left goes on back with
+# the backfill, every one of Pokémon Champions' events not generated yet, until none is left; each run stops reading
+# after `--online-budget` minutes and writes what it read, so GitHub's time limit never loses a run's work. It also finds
+# those Limitless lists late (the whole list read again once a day) and asks again after those whose team lists weren't
+# in (once a day for four weeks, then once a month while their regulation is current). When anything changed, it opens
+# a pull request with the online events alone, merges it and deploys the site. Limitless's responses are cached between
+# runs, so nothing read is requested again. The weekly refresh of the official events (`tournaments.yml`) keeps the
+# online ones as generated and this one stages them alone, so the two never write the same files.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      budget:
+        description: 'Minutes to read events anew before writing what was read'
+        default: '300'
+      since:
+        description: "Read no event from before this date (YYYY-MM-DD; empty, back to Pokémon Champions' start)"
+        default: ''
+
+permissions:
+  contents: write
+  pull-requests: write
+  # To start the deploy: a merge pushed with the workflow's own token doesn't trigger it on its own.
+  actions: write
+
+# One at a time: a run still going when the next is due, the next waits (a group of its own, so a run waiting never
+# cancels the official events' refresh waiting in theirs).
+concurrency:
+  group: online-tournaments
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    # The budget, plus the rest of the generator, lint and build.
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # The generator's other downloads (Showdown's checkout, PokéAPI's CSVs, the sprites, Smogon's files), as the weekly
+      # refresh saves them: read only here.
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache
+          key: gen-data-${{ hashFiles('scripts/sources.json') }}
+          restore-keys: gen-data-
+      # Limitless's responses, saved after every run (a new entry each, the latest restored), so the backfill and the
+      # rechecks never request again what a run before read.
+      - uses: actions/cache/restore@v4
+        with:
+          path: node_modules/.cache/limitless-online
+          key: limitless-online-${{ github.run_id }}
+          restore-keys: limitless-online-
+      - run: npm run gen-data -- --update-online --online-max=0 "--online-budget=$BUDGET" ${SINCE:+"--online-since=$SINCE"}
+        env:
+          BUDGET: ${{ inputs.budget || '300' }}
+          SINCE: ${{ inputs.since }}
+          # Optional: Limitless's API needs none, a key only raising its rate limit.
+          LIMITLESS_API_KEY: ${{ secrets.LIMITLESS_API_KEY }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: node_modules/.cache/limitless-online
+          key: limitless-online-${{ github.run_id }}
+      - run: npm run lint
+      - run: npm run build
+      - name: Open a pull request if the online tournaments changed, and merge it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The online events alone: anything else the generator wrote again (a sprite fetched anew) isn't this run's.
+          git add -A src/data/generated/tournaments/online
+          if git diff --cached --quiet; then echo 'No new online tournaments.'; exit 0; fi
+          when=$(date -u +%Y-%m-%dT%H%M)
+          branch="online-tournaments/$when"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$branch"
+          git commit -m "data: the online tournaments as of $when"
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title "data: the online tournaments as of $when" --body "The online tournaments from Limitless as of $when (\`gen-data --update-online\`), opened by the online refresh workflow. Lint and build passed on it. It touches \`src/data/generated/tournaments/online/\` alone, so it's merged at once and the site deployed."
+          gh pr merge "$branch" --merge --delete-branch
+          gh workflow run deploy.yml --ref main

@@ -34,7 +34,7 @@ Once per computer: install [Node](https://nodejs.org/) 24 and run `npm install`.
 2. **Only for a new regulation**, edit three files (the official announcement has what they need):
    - `.env`: `VITE_REGULATION=M-E` (the new one), and the dates in the comment above it.
    - `scripts/teamRules.ts`: how many Megas a team can have, `'M-E': 2`.
-   - `scripts/regulationDates.ts`: the day it started, `'M-E': '2027-03-03'`.
+   - `src/data/regulationDates.ts`: the day it started, `'M-E': '2027-03-03'`.
 
    Optionally, `src/data/regulationNews.ts`, `FEATURED`: the five new Pokémon the home page shows off first.
 

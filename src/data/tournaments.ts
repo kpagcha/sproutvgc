@@ -6,7 +6,7 @@
 // each is a snapshot made on demand, its ID naming them (`tournaments-mc` every event of M-C and every player,
 // `tournaments-mc~445.446@day2` those two's Day 2). Their sets have no stat points: no spreads nor Speeds.
 
-import { shallowReactive } from 'vue'
+import { shallowReactive, shallowRef } from 'vue'
 import type { AbilityId, ItemId, MoveId, PokemonId } from '@/data/dex'
 import type { Build, MetaData, MetaSnapshot, PokemonMeta, Share, TournamentPlayers } from '@/data/meta'
 
@@ -14,37 +14,58 @@ import type { Build, MetaData, MetaSnapshot, PokemonMeta, Share, TournamentPlaye
 export type EventType =
   'regional' | 'international' | 'worlds' | 'special' | 'national' | 'playersCup' | 'masterBallLeague'
 
-/** What kind of tournament, a dataset each: official ones for now; online ones may follow. */
-export type TournamentCategory = 'official'
+/** What kind of tournament, a dataset each: official ones (Limitless VGC's), and the online ones run on Limitless
+ * (`scripts/limitlessOnline.ts`), never added to the official ones' unless picked. */
+export type TournamentCategory = 'official' | 'online'
 
-export interface TournamentEvent {
+/** What every event has, official or online. */
+interface EventBase {
   /** Its name as a slug, with its year: its page's address (`regional-nice-2026`). */
   id: string
-  /** Its number on Limitless VGC, short, for the IDs of several events picked together. */
+  /** A number for it, short, for the IDs of several events picked together: its number on Limitless VGC, or an online
+   * one's ID's time. */
   n: number
   name: string
   /** The day it started, as an ISO date. */
   date: string
-  country: string
-  /** Every player in its standings, those who made Day 2, and the top cut's. */
+  /** Every player in its standings, and the top cut's (0 with none). */
   players: number
-  day2: number
   topCut: number
-  /** Its rounds: Swiss on Day 1 and Day 2, then the top cut's. */
+  /** Its rounds: Swiss (Day 1 and Day 2 for an official one), then the top cut's. */
   rounds: number
-  type: EventType
-  category: TournamentCategory
   regulation: string
   provider: { name: string; url: string }
-  /** Its standings on Limitless VGC. */
+  /** Its standings on Limitless VGC, or on Limitless. */
   url: string
   /** The players whose team lists are there. */
   teams: number
   /** Who won, and the Pokémon they brought. */
   winner?: { player: string; country: string; team: PokemonId[] }
+}
+
+/** An official event: two days, of a type, where it's held. */
+export interface OfficialEvent extends EventBase {
+  category: 'official'
+  country: string
+  /** Those who made Day 2. */
+  day2: number
+  type: EventType
   /** An event under way, or over but not generated for good yet (`LIVE_EVENTS`): how far it's got, as last read. */
   live?: LiveState
 }
+
+/** An online event: one day, run by an organizer on a platform, nowhere in particular. */
+export interface OnlineEvent extends EventBase {
+  category: 'online'
+  /** Its ID on Limitless. */
+  key: string
+  organizer: { id: number; name: string }
+  /** As Limitless has it: `SWITCH`, `SIM`… */
+  platform: string
+  live?: never
+}
+
+export type TournamentEvent = OfficialEvent | OnlineEvent
 
 /** How far an event under way has got: the rounds played or being played, of all its rounds; when its standings last
  * changed, as an ISO time; and whether it's over, its team lists maybe still coming in. */
@@ -76,6 +97,8 @@ export interface Standing {
   /** The round they dropped in, if they did. */
   dropped?: number
   team: Slot[]
+  /** At an online event, their handle on Limitless (theirs across events; `player` is the name they go by). */
+  handle?: string
 }
 
 /** A round's matches, each its two players by placing (the second null for a bye) and who won: 1 the first, 2 the
@@ -97,7 +120,7 @@ const among = (s: Standing, players: TournamentPlayers) =>
   players === 'all' || (players === 'day2' ? !!s.day2 : !!s.topCut)
 
 /** An event by its ID. */
-export const eventOf = (id: string): TournamentEvent | undefined => BY_ID.get(id)
+export const eventOf = (id: string): TournamentEvent | undefined => BY_ID.get(id) ?? ONLINE_BY_ID.get(id)
 
 /** Whether an event is under way: its first placing only leads it, no one has won it yet. */
 export const underWay = (id: string) => {
@@ -118,6 +141,12 @@ const LIVE_INDEX = import.meta.glob<Record<string, TournamentEvent>>('./generate
 const FILES = import.meta.glob<Record<string, Standing>>(
   [
     './generated/tournaments/*.json',
+    './generated/tournaments/online/*.json',
+    '!./generated/tournaments/online/index.json',
+    '!./generated/tournaments/online/usage.json',
+    '!./generated/tournaments/online/players.json',
+    '!./generated/tournaments/online/skipped.json',
+    '!./generated/tournaments/online/*.rounds.json',
     '!./generated/tournaments/index.json',
     '!./generated/tournaments/usage.json',
     '!./generated/tournaments/upcoming.json',
@@ -129,8 +158,11 @@ const FILES = import.meta.glob<Record<string, Standing>>(
   ],
   { import: 'default' },
 )
-/** An event's standings file, generated or live. */
-const fileOf = (id: string) => FILES[`./generated/tournaments/${id}.json`] ?? FILES[`./generated/live/${id}.json`]
+/** An event's standings file, generated (official or online) or live. */
+const fileOf = (id: string) =>
+  FILES[`./generated/tournaments/${id}.json`] ??
+  FILES[`./generated/tournaments/online/${id}.json`] ??
+  FILES[`./generated/live/${id}.json`]
 
 /** Every event generated, the latest first: what's added up, set against each other and trended. */
 export const EVENTS: readonly TournamentEvent[] = Object.values(Object.values(INDEX)[0] ?? {}).sort((a, b) =>
@@ -147,6 +179,35 @@ export const LIVE_EVENTS: readonly (TournamentEvent & { live: LiveState })[] = O
   .filter((e): e is TournamentEvent & { live: LiveState } => !!e.live && !BY_N.has(e.n) && !GENERATED_IDS.has(e.id))
   .sort((a, b) => b.date.localeCompare(a.date))
 const BY_ID = new Map([...EVENTS, ...LIVE_EVENTS].map((e) => [e.id, e]))
+
+// The online events (`generated/tournaments/online/`), thousands of them, loaded only when asked for: never among
+// `EVENTS`, so nothing that adds the official ones up counts them unless it asks for them too.
+const ONLINE_INDEX = import.meta.glob<Record<string, OnlineEvent>>('./generated/tournaments/online/index.json', {
+  import: 'default',
+})
+const ONLINE_BY_ID = shallowReactive(new Map<string, OnlineEvent>())
+/** Where the online events come from, when there are some (generated), without loading them. */
+export const ONLINE_PROVIDER = Object.keys(ONLINE_INDEX).length
+  ? { name: 'Limitless', url: 'https://play.limitlesstcg.com/' }
+  : undefined
+/** The online events once loaded (`loadOnlineEvents`), the latest first; none until then. */
+export const ONLINE_EVENTS = shallowRef<readonly OnlineEvent[]>([])
+let onlineLoad: Promise<readonly OnlineEvent[]> | undefined
+/** Every online event, loaded once. */
+export function loadOnlineEvents(): Promise<readonly OnlineEvent[]> {
+  return (onlineLoad ??= (Object.values(ONLINE_INDEX)[0]?.() ?? Promise.resolve<Record<string, OnlineEvent>>({})).then(
+    (index) => {
+      const list = Object.values(index).sort((a, b) => b.date.localeCompare(a.date) || b.n - a.n)
+      for (const e of list) if (!BY_ID.has(e.id)) ONLINE_BY_ID.set(e.id, e)
+      ONLINE_EVENTS.value = list
+      return list
+    },
+  ))
+}
+/** An event by its ID, the online ones loaded first if it isn't an official one: for a route to an event's page. */
+export async function ensureEvent(id: string): Promise<TournamentEvent | undefined> {
+  return eventOf(id) ?? (await loadOnlineEvents(), eventOf(id))
+}
 
 /** An event still to come, as Limitless VGC lists it: its type told by its name, its regulation once announced, and
  * its page there and the official one (venue, registration) when listed. */
@@ -184,40 +245,93 @@ export interface RegulationBuilds {
   builds: Build[]
 }
 
-const BUILDS_FILES = import.meta.glob<
-  Record<string, [sets: number, builds: [ItemId | null, AbilityId | null, string | null, MoveId[], number][]]>
->('./generated/tournaments/builds/*.json', { import: 'default' })
+/** Which events count where a reader can pick (a Pokémon's tournaments and builds): the official ones by default, the
+ * online ones, or both. */
+export type EventsPicked = TournamentCategory | 'both'
 
-/** Each regulation's builds, by Pokémon, loaded once (`tournaments/builds/<regulation>.json`, generated from every
- * event's teams): for a Pokémon's meta page to show them whatever data it shows, without loading the standings. Empty
- * for a regulation with no events. */
+type BuildsFile = Record<
+  string,
+  [sets: number, builds: [ItemId | null, AbilityId | null, string | null, MoveId[], number][]]
+>
+const BUILDS_FILES = import.meta.glob<BuildsFile>(
+  ['./generated/tournaments/builds/*.json', './generated/tournaments/online/builds/*.json'],
+  { import: 'default' },
+)
+
+/** Each regulation's builds, by Pokémon, loaded once per category (`tournaments/builds/<regulation>.json`, the online
+ * ones' under `online/`, generated from every event's teams): for a Pokémon's meta page to show them whatever data it
+ * shows, without loading the standings. Empty for a regulation with no events. Both: the two added up, each build's
+ * share over the sets of both (of each one's most common builds, those kept). */
 const regulationBuilds = new Map<string, Promise<Partial<Record<PokemonId, RegulationBuilds>>>>()
-export function loadRegulationBuilds(regulation: string): Promise<Partial<Record<PokemonId, RegulationBuilds>>> {
-  let p = regulationBuilds.get(regulation)
+export function loadRegulationBuilds(
+  regulation: string,
+  picked: EventsPicked = 'official',
+): Promise<Partial<Record<PokemonId, RegulationBuilds>>> {
+  const key = `${picked}:${regulation}`
+  let p = regulationBuilds.get(key)
   if (!p) {
-    const file = BUILDS_FILES[`./generated/tournaments/builds/${regulationKey(regulation)}.json`]
-    p = file
-      ? file().then((f) =>
-          Object.fromEntries(
-            Object.entries(f).map(([id, [sets, builds]]) => [
-              id,
-              {
-                sets,
-                builds: builds.map(([item, ability, nature, moves, share]) => ({
-                  item,
-                  ability,
-                  nature,
-                  moves,
-                  share,
-                })),
-              },
-            ]),
-          ),
-        )
-      : Promise.resolve({})
-    regulationBuilds.set(regulation, p)
+    if (picked === 'both')
+      p = Promise.all([loadRegulationBuilds(regulation), loadRegulationBuilds(regulation, 'online')]).then(([a, b]) =>
+        addBuilds(a, b),
+      )
+    else {
+      const dir = picked === 'online' ? 'online/' : ''
+      const file = BUILDS_FILES[`./generated/tournaments/${dir}builds/${regulationKey(regulation)}.json`]
+      p = file
+        ? file().then((f) =>
+            Object.fromEntries(
+              Object.entries(f).map(([id, [sets, builds]]) => [
+                id,
+                {
+                  sets,
+                  builds: builds.map(([item, ability, nature, moves, share]) => ({
+                    item,
+                    ability,
+                    nature,
+                    moves,
+                    share,
+                  })),
+                },
+              ]),
+            ),
+          )
+        : Promise.resolve({})
+    }
+    regulationBuilds.set(key, p)
   }
   return p
+}
+
+/** Two sets of builds added up: each Pokémon's sets together, each build's share of them. */
+function addBuilds(
+  a: Partial<Record<PokemonId, RegulationBuilds>>,
+  b: Partial<Record<PokemonId, RegulationBuilds>>,
+): Partial<Record<PokemonId, RegulationBuilds>> {
+  const out: Partial<Record<PokemonId, RegulationBuilds>> = {}
+  for (const id of new Set([...Object.keys(a), ...Object.keys(b)]) as Set<PokemonId>) {
+    const x = a[id]
+    const y = b[id]
+    const sets = (x?.sets ?? 0) + (y?.sets ?? 0)
+    const counts = new Map<string, { build: Build; n: number }>()
+    for (const [r, of] of [
+      [x, x?.sets ?? 0],
+      [y, y?.sets ?? 0],
+    ] as const)
+      for (const build of r?.builds ?? []) {
+        const k = buildParam(build)
+        const c = counts.get(k) ?? { build, n: 0 }
+        c.n += build.share * of
+        counts.set(k, c)
+      }
+    out[id] = {
+      sets,
+      builds: [...counts.values()]
+        .sort((p, q) => q.n - p.n)
+        .slice(0, BUILDS)
+        .map(({ build, n }) => ({ ...build, share: sets ? Math.round((n / sets) * 1e4) / 1e4 : 0 })),
+    }
+  }
+  return out
 }
 
 /** A build in a link (its page's `?b=`): item, ability, nature and moves, by `~`, its moves by `.`, sorted, each
@@ -249,7 +363,11 @@ export const isSetOf = (slot: Slot, pokemon: PokemonId, b: Omit<Build, 'share'>)
     buildParam({ item: null, ability: null, nature: null, moves: b.moves })
 
 const ROUNDS = import.meta.glob<Record<number, Round>>(
-  ['./generated/tournaments/*.rounds.json', './generated/live/*.rounds.json'],
+  [
+    './generated/tournaments/*.rounds.json',
+    './generated/tournaments/online/*.rounds.json',
+    './generated/live/*.rounds.json',
+  ],
   { import: 'default' },
 )
 
@@ -258,7 +376,10 @@ const rounds = new Map<string, Promise<Record<number, Round>>>()
 export function loadRounds(id: string): Promise<Record<number, Round>> {
   let p = rounds.get(id)
   if (!p) {
-    const file = ROUNDS[`./generated/tournaments/${id}.rounds.json`] ?? ROUNDS[`./generated/live/${id}.rounds.json`]
+    const file =
+      ROUNDS[`./generated/tournaments/${id}.rounds.json`] ??
+      ROUNDS[`./generated/tournaments/online/${id}.rounds.json`] ??
+      ROUNDS[`./generated/live/${id}.rounds.json`]
     if (!file) return Promise.reject(new Error(`No rounds for the event "${id}"`))
     rounds.set(id, (p = file()))
   }
@@ -277,17 +398,27 @@ export interface EventUsage {
 
 /** Every event's Pokémon in a few numbers, by event, loaded once: for an event's to be set against those before it
  * without loading their standings. */
-const USAGE = import.meta.glob<Record<string, EventUsage>>('./generated/tournaments/usage.json', {
-  import: 'default',
-})
-let usage: Promise<Record<string, EventUsage>> | undefined
-export const loadEventUsage = () => (usage ??= Object.values(USAGE)[0]?.() ?? Promise.resolve({}))
+const USAGE = import.meta.glob<Record<string, EventUsage>>(
+  ['./generated/tournaments/usage.json', './generated/tournaments/online/usage.json'],
+  { import: 'default' },
+)
+const usage = new Map<TournamentCategory, Promise<Record<string, EventUsage>>>()
+/** Every event's of a category (official by default). */
+export function loadEventUsage(category: TournamentCategory = 'official'): Promise<Record<string, EventUsage>> {
+  let p = usage.get(category)
+  if (!p) {
+    const file = USAGE[`./generated/tournaments/${category === 'online' ? 'online/' : ''}usage.json`]
+    usage.set(category, (p = file?.() ?? Promise.resolve({})))
+  }
+  return p
+}
 
 /** The events an event's Pokémon are set against: the earlier ones of its regulation (not those on its own dates), or,
  * for its regulation's first, the regulation's before it (the latest whose events were all earlier). Its regulation
  * named when it's another. */
 export function baselineOf(event: TournamentEvent): { events: TournamentEvent[]; regulation?: string } {
-  const before = EVENTS.filter((e) => e.category === event.category && e.date < event.date)
+  const pool: readonly TournamentEvent[] = event.category === 'online' ? ONLINE_EVENTS.value : EVENTS
+  const before = pool.filter((e) => e.category === event.category && e.date < event.date)
   const own = before.filter((e) => e.regulation === event.regulation)
   if (own.length || !before.length) return { events: own }
   const regulation = before[0]!.regulation
@@ -378,7 +509,12 @@ export function tournamentSnapshot(
       from: picked.at(-1)!.date,
       to: picked[0]!.date,
       period: 'event',
-      teams: picked.reduce((n, e) => n + (players === 'all' ? e.players : players === 'day2' ? e.day2 : e.topCut), 0),
+      teams: picked.reduce(
+        (n, e) =>
+          n +
+          (players === 'all' ? e.players : players === 'day2' ? (e.category === 'official' ? e.day2 : 0) : e.topCut),
+        0,
+      ),
       events: picked.map((e) => e.id),
       players,
       capabilities: ['usage', 'moves', 'items', 'abilities', 'teammates', 'natures', 'builds'],

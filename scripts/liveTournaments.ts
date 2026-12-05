@@ -28,6 +28,7 @@ import {
   type TournamentEvent,
   type UpcomingEvent,
 } from './limitlessVgc.ts'
+import { OFFICIAL_OVERRIDES } from './officialOverrides.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const GENERATED = join(ROOT, 'src/data/generated')
@@ -77,8 +78,9 @@ function known(): Known {
 
 /** What's known of an event on the standings site before its standings: from the list of those to come (generated
  * before it started, which has its name, number and regulation), matched by its city and start, else from the standings
- * site alone (`standingsInfo`), of the current regulation. */
-function infoOf(l: ApiListed, upcoming: UpcomingEvent[], regulation: string) {
+ * site alone (`standingsInfo`), of the current regulation; one set by hand (`OFFICIAL_OVERRIDES`) of that. */
+function infoOf(l: ApiListed, upcoming: UpcomingEvent[], current: string) {
+  const regulation = OFFICIAL_OVERRIDES[l.id] ?? current
   const alone = standingsInfo(l, regulation)
   const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86400000
   const city = toId(l.city)
@@ -92,7 +94,7 @@ function infoOf(l: ApiListed, upcoming: UpcomingEvent[], regulation: string) {
     date: u.date,
     country: l.country ?? u.country,
     type: u.type ?? TYPE_OF[l.type] ?? 'regional',
-    regulation: u.regulation ?? regulation,
+    regulation: OFFICIAL_OVERRIDES[l.id] ?? u.regulation ?? regulation,
   }
 }
 

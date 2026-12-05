@@ -2,8 +2,12 @@
 // names in every locale from PokéAPI's data (`languages.ts` says where) and `overrides.ts`, which fills in what
 // PokéAPI lacks or has outdated. The regulation is `VITE_REGULATION` in `.env`. Run with `npm run gen-data`; `npm run gen-data -- --update` first moves every pin to
 // the latest version, `-- --update-smogon` only Smogon's months (what the monthly refresh workflow runs), and
-// `-- --update-tournaments` only the tournaments (the weekly one); `-- --offline-tournaments` makes no requests for
-// tournaments, leaving out any event not already generated or cached whole.
+// `-- --update-tournaments` only the official tournaments (the weekly one), `-- --update-online` only the online ones
+// (the six-hourly one); `-- --offline-tournaments` makes no requests for the official tournaments, leaving out any event
+// not already generated or cached whole. The online ones are read anew only with `--update-online` (or `--update`),
+// else kept as generated: `-- --online-max=N` reads at most N of them anew (300 by default; 0, no limit: the whole
+// backfill in one run), the latest first, `-- --online-since=YYYY-MM-DD` none from before that date, and
+// `-- --online-budget=MINUTES` none once that long has gone by, writing what's read (a run on a time limit).
 //
 // Showdown's own code loads the data (through jiti, which runs its TypeScript), so the Champions mod is merged over
 // Gen 9 and the format's rules apply exactly as on Showdown. Availability comes from the regulation's legal Pokémon:
@@ -11,7 +15,7 @@
 //
 // Sprites come from Showdown's server, trimmed to the regulation's entries (`sprites.ts`), and the meta from Smogon's
 // usage stats for each regulation's format, every month of them, past regulations' too (`smogon.ts`), and the official
-// tournaments' teams from Limitless VGC (`limitlessVgc.ts`).
+// tournaments' teams from Limitless VGC (`limitlessVgc.ts`), and the online ones' from Limitless (`limitlessOnline.ts`).
 
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -31,7 +35,7 @@ import { ConditionScan } from './conditions.ts'
 import { itemCategorizer } from './itemCategories.ts'
 import { signatureMoves } from './signatures.ts'
 import { MEGAS } from './teamRules.ts'
-import { STARTS } from './regulationDates.ts'
+import { STARTS } from '../src/data/regulationDates.ts'
 import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
 import {
@@ -62,6 +66,15 @@ import {
   type UpcomingEvent,
 } from './limitlessVgc.ts'
 import { playersOf } from './tournamentPlayers.ts'
+import {
+  LimitlessOnline,
+  ONLINE_FORMAT,
+  onlinePlayersOf,
+  type OnlineEvent,
+  type OnlineStanding,
+  type Skipped,
+} from './limitlessOnline.ts'
+import { ONLINE_OVERRIDES } from './onlineOverrides.ts'
 import {
   ITEM_ICONS,
   POKEMON_ICONS,
@@ -966,7 +979,7 @@ async function main() {
   // Item Clause allows, none without it) and the regulation's we keep by hand (`teamRules.ts`).
   const megas = MEGAS[reg]
   if (megas === undefined) throw new Error(`No Mega limit for Regulation ${reg}: add it to scripts/teamRules.ts`)
-  if (!STARTS[reg]) throw new Error(`No start date for Regulation ${reg}: add it to scripts/regulationDates.ts`)
+  if (!STARTS[reg]) throw new Error(`No start date for Regulation ${reg}: add it to src/data/regulationDates.ts`)
   await writeJson('rules.json', {
     teamSize: rules.maxTeamSize,
     moves: rules.maxMoveCount,
@@ -1184,6 +1197,10 @@ async function main() {
     (url) => getBinary(url, true, { 'User-Agent': USER_AGENT }),
     { update: updateTournaments, offline: process.argv.includes('--offline-tournaments') },
   )
+  // Each Mega's own stone, of the items the regulation has.
+  const stones = new Map<string, string>()
+  for (const item of known.items)
+    for (const to of Object.values(dex.items.get(item).megaStone ?? {})) stones.set(speciesId(to), item)
   const knownSets = {
     ...known,
     natures: new Set(Object.keys(natureNames)),
@@ -1196,6 +1213,7 @@ async function main() {
       )?.[1]
       return to && legal.has(speciesId(to)) ? speciesId(to) : undefined
     },
+    stone: (pokemon: string) => stones.get(pokemon),
   }
   // The events generated before, in this shape, by their number, with their files as they are.
   const before = new Map<number, { event: TournamentEvent; files: Record<string, string> }>()
@@ -1214,6 +1232,24 @@ async function main() {
       })
     }
   }
+  // The online events generated before, in this shape, by their Limitless ID, with their files as they are, and those
+  // left out (`tournaments/online/skipped.json`), read again while they may yet pass.
+  const onlineOut = join(tournamentsOut, 'online')
+  const onlineBefore = new Map<string, { event: OnlineEvent; files: Record<string, string> }>()
+  if (existsSync(join(onlineOut, 'index.json'))) {
+    const index = JSON.parse(readFileSync(join(onlineOut, 'index.json'), 'utf8')) as Record<string, OnlineEvent>
+    for (const e of Object.values(index)) {
+      const names = [`${e.id}.json`, `${e.id}.rounds.json`]
+      if (e.format !== ONLINE_FORMAT || !names.every((f) => existsSync(join(onlineOut, f)))) continue
+      onlineBefore.set(e.key, {
+        event: e,
+        files: Object.fromEntries(names.map((f) => [f, readFileSync(join(onlineOut, f), 'utf8')])),
+      })
+    }
+  }
+  const skippedBefore = existsSync(join(onlineOut, 'skipped.json'))
+    ? (JSON.parse(readFileSync(join(onlineOut, 'skipped.json'), 'utf8')) as Record<string, Skipped>)
+    : {}
   // The events to come, as generated before: kept when offline with Limitless VGC's list of them not cached.
   const upcomingBefore = existsSync(join(tournamentsOut, 'upcoming.json'))
     ? Object.values(
@@ -1226,8 +1262,10 @@ async function main() {
   // events before it without loading their whole standings: the teams of the whole field, Day 2 and the top cut (those
   // with a Pokémon known), and for each Pokémon how many of each had it, its best placing, and its teams' matches won and
   // lost over the whole event (as its Pokémon tab counts them: no byes, nor matches neither won).
-  const usage: Record<string, { teams: number[]; pokemon: Record<string, number[]> }> = {}
+  type Usage = Record<string, { teams: number[]; pokemon: Record<string, number[]> }>
+  const usage: Usage = {}
   const addUsage = (
+    into: Usage,
     id: string,
     standings: Record<string, Pick<Standing, 'day2' | 'topCut' | 'team'>>,
     rounds: Record<string, Round>,
@@ -1251,15 +1289,16 @@ async function main() {
         for (const p of mons(won === 1 ? a : b)) if (pokemon[p]) pokemon[p][4]!++
         for (const p of mons(won === 1 ? b : a)) if (pokemon[p]) pokemon[p][5]!++
       }
-    usage[id] = { teams, pokemon }
+    into[id] = { teams, pokemon }
   }
   // Each regulation's builds (`tournaments/builds/<regulation>.json`, `mc`), every event's teams of it added up: for
   // each Pokémon its sets from team lists and its most common whole builds (item, ability, nature and moves together),
   // each with its share of those sets, for its meta page whatever data it shows, without loading every standings.
-  const builds = new Map<string, Map<string, { sets: number; builds: Map<string, number> }>>()
-  const addBuilds = (r: string, standings: Record<string, Pick<Standing, 'team'>>) => {
-    let byMon = builds.get(r)
-    if (!byMon) builds.set(r, (byMon = new Map()))
+  type Builds = Map<string, Map<string, { sets: number; builds: Map<string, number> }>>
+  const builds: Builds = new Map()
+  const addBuilds = (into: Builds, r: string, standings: Record<string, Pick<Standing, 'team'>>) => {
+    let byMon = into.get(r)
+    if (!byMon) into.set(r, (byMon = new Map()))
     for (const s of Object.values(standings)) {
       for (const [mon, item, ability, nature, moves] of s.team) {
         if (!item && !ability && !nature && !moves.length) continue
@@ -1294,11 +1333,12 @@ async function main() {
         for (const [file, text] of Object.entries(kept.files)) writeFileSync(join(tournamentsOut, file), text)
         const standings = JSON.parse(kept.files[`${kept.event.id}.json`]!) as Record<string, Standing>
         addUsage(
+          usage,
           kept.event.id,
           standings,
           JSON.parse(kept.files[`${kept.event.id}.rounds.json`]!) as Record<string, Round>,
         )
-        addBuilds(r, standings)
+        addBuilds(builds, r, standings)
         playerEvents.push({ n: kept.event.n, date: kept.event.date, standings })
         continue
       }
@@ -1313,8 +1353,8 @@ async function main() {
         Object.fromEntries(standings.map(({ placing, ...s }) => [placing, s])),
       )
       await writeJson(`tournaments/${event.id}.rounds.json`, rounds)
-      addUsage(event.id, Object.fromEntries(standings.map((s) => [s.placing, s])), rounds)
-      addBuilds(r, Object.fromEntries(standings.map((s) => [s.placing, s])))
+      addUsage(usage, event.id, Object.fromEntries(standings.map((s) => [s.placing, s])), rounds)
+      addBuilds(builds, r, Object.fromEntries(standings.map((s) => [s.placing, s])))
       playerEvents.push({
         n: event.n,
         date: event.date,
@@ -1327,8 +1367,8 @@ async function main() {
   await writeJson('tournaments/players.json', playersOf(playerEvents))
   // Its most common builds, as many as a tournament snapshot keeps (`BUILDS` in `tournaments.ts`), those on under 1% of
   // its sets left out: `[sets, [[item, ability, nature, moves, share], …]]`, the Pokémon by their sets.
-  for (const [r, byMon] of builds) {
-    const rows = [...byMon]
+  const buildRows = (byMon: Map<string, { sets: number; builds: Map<string, number> }>) =>
+    [...byMon]
       .sort((a, b) => b[1].sets - a[1].sets || a[0].localeCompare(b[0]))
       .map(([mon, c]) => {
         const top = [...c.builds]
@@ -1338,14 +1378,98 @@ async function main() {
           .slice(0, 10)
         return [mon, [c.sets, top]]
       })
-    await writeJson(`tournaments/builds/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`, Object.fromEntries(rows))
-  }
+  for (const [r, byMon] of builds)
+    await writeJson(
+      `tournaments/builds/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`,
+      Object.fromEntries(buildRows(byMon)),
+    )
   // The official events still to come (`tournaments/upcoming.json`, by their number), those generated already left
   // out (over, though the list may not have caught up).
   const generated = new Set(Object.values(events).map((e) => e.n))
   const upcoming = ((await limitless.upcoming()) ?? upcomingBefore).filter((e) => !generated.has(e.n))
   await writeJson('tournaments/upcoming.json', Object.fromEntries(upcoming.map((e) => [e.n, e])))
   if (limitless.requests) console.log(`Made ${limitless.requests} requests to Limitless VGC`)
+
+  // Online tournaments (`limitlessOnline.ts`): every Pokémon Champions event on play.limitlesstcg.com, apart from the
+  // official ones (`tournaments/online/`, the same files but `skipped.json`, and its players by their Limitless handle),
+  // none of which the app adds to the official events'. Read anew only with `--update-online` (or `--update`), else
+  // kept as generated, no request made. At most `--online-max` (300 by default; 0, no limit) read anew a run, the latest
+  // first, the backfill going back over runs; none from before `--online-since`, nor once `--online-budget` minutes
+  // have gone by.
+  const maxArg = process.argv.find((a) => a.startsWith('--online-max='))
+  // `--online-since=2026-11-07`: no event before it read anew (those kept stay), for a backfill of the latest alone.
+  const onlineSince = process.argv.find((a) => a.startsWith('--online-since='))?.split('=')[1]
+  if (onlineSince !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(onlineSince))
+    throw new Error(`--online-since takes a date, YYYY-MM-DD: ${onlineSince}`)
+  const updateOnline = process.argv.includes('--update') || process.argv.includes('--update-online')
+  const budgetArg = process.argv.find((a) => a.startsWith('--online-budget='))?.split('=')[1]
+  const budget = budgetArg === undefined ? undefined : Number(budgetArg)
+  if (budget !== undefined && !(budget > 0)) throw new Error(`--online-budget takes minutes: ${budgetArg}`)
+  const online = new LimitlessOnline(join(CACHE, 'limitless-online'), {
+    update: updateOnline,
+    offline: !updateOnline,
+    userAgent: USER_AGENT,
+    key: process.env.LIMITLESS_API_KEY || undefined,
+  })
+  const onlineRun = await online.run({
+    starts: STARTS,
+    overrides: ONLINE_OVERRIDES,
+    before: onlineBefore,
+    skippedBefore,
+    taken: new Set(Object.keys(events)),
+    known: knownSets,
+    rosterOf: (r) => (r === reg ? legal : rosters[r] ? new Set(rosters[r]) : undefined),
+    max: maxArg && Number.isFinite(Number(maxArg.split('=')[1])) ? Number(maxArg.split('=')[1]) : 300,
+    since: onlineSince,
+    budget: budget && budget * 60_000,
+  })
+  const onlineEvents: Record<string, OnlineEvent> = {}
+  const onlineUsage: Usage = {}
+  const onlineBuilds: Builds = new Map()
+  const onlinePlayers: { n: number; date: string; standings: Record<string, OnlineStanding> }[] = []
+  for (const got of onlineRun.events) {
+    let event: OnlineEvent
+    let standings: Record<string, OnlineStanding>
+    let rounds: Record<string, Round>
+    if ('kept' in got) {
+      event = got.kept
+      mkdirSync(onlineOut, { recursive: true })
+      for (const [file, text] of Object.entries(got.files)) writeFileSync(join(onlineOut, file), text)
+      standings = JSON.parse(got.files[`${event.id}.json`]!) as Record<string, OnlineStanding>
+      rounds = JSON.parse(got.files[`${event.id}.rounds.json`]!) as Record<string, Round>
+    } else {
+      ;({ event, standings, rounds } = got)
+      await writeJson(`tournaments/online/${event.id}.json`, standings)
+      await writeJson(`tournaments/online/${event.id}.rounds.json`, rounds)
+    }
+    onlineEvents[event.id] = event
+    addUsage(onlineUsage, event.id, standings, rounds)
+    addBuilds(onlineBuilds, event.regulation, standings)
+    onlinePlayers.push({ n: event.n, date: event.date, standings })
+  }
+  // An event's files no longer in the index (a run stopped midway, an event since left out) go.
+  if (existsSync(onlineOut)) {
+    const own = new Set(Object.keys(onlineEvents).flatMap((id) => [`${id}.json`, `${id}.rounds.json`]))
+    const fixed = new Set(['index.json', 'usage.json', 'players.json', 'skipped.json'])
+    for (const f of readdirSync(onlineOut))
+      if (f.endsWith('.json') && !fixed.has(f) && !own.has(f)) rmSync(join(onlineOut, f))
+  }
+  await writeJson('tournaments/online/index.json', onlineEvents)
+  await writeJson('tournaments/online/usage.json', onlineUsage)
+  await writeJson('tournaments/online/players.json', onlinePlayersOf(onlinePlayers))
+  await writeJson(
+    'tournaments/online/skipped.json',
+    Object.fromEntries(Object.entries(onlineRun.skipped).sort((a, b) => a[0].localeCompare(b[0]))),
+  )
+  for (const [r, byMon] of onlineBuilds)
+    await writeJson(
+      `tournaments/online/builds/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`,
+      Object.fromEntries(buildRows(byMon)),
+    )
+  console.log(
+    `${Object.keys(onlineEvents).length} online events, ${Object.keys(onlineRun.skipped).length} left out (no team lists, too few, or not their regulation's)` +
+      (online.requests ? `; made ${online.requests} requests to Limitless` : ''),
+  )
 
   // Sprites: the icon sheets cut down to the regulation's entries, in ID order, and each legal Pokémon's own sprite.
   const clientData = await get(`${CLIENT_RAW}/${sources.client}/play.pokemonshowdown.com/src/battle-dex-data.ts`)
