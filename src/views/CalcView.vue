@@ -1249,8 +1249,10 @@ async function needExample(until: number) {
         await idle()
         const g = needAnswer(a, b, wanted)
         // Strips going from unlikely to sure: all of them, else, kept in case none does, one.
-        const rises = (c: GoalBuild[]) =>
-          Math.min(...c.map((x) => x.coverage)) < 0.35 && Math.max(...c.map((x) => x.coverage)) >= 0.9
+        const rises = (c: (GoalBuild | null)[]) => {
+          const cov = c.flatMap((x) => (x ? [x.coverage] : []))
+          return Math.min(...cov) < 0.35 && Math.max(...cov) >= 0.9
+        }
         const curves = g?.rows.flatMap((row) => row.curves ?? []) ?? []
         if (g?.theirs?.possible === false || !curves.some(rises)) break
         if (curves.every(rises)) return { a, b, wanted }

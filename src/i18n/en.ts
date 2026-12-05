@@ -411,18 +411,18 @@ export const messages = {
   'calc.goal.mostAt': 'Best chance, {pct}:',
   'calc.goal.none': 'Never',
   'calc.goal.useItem': 'Hold it',
-  'calc.goal.stripLabel': 'The chance of the hits you entered at each number of {stat} points',
-  'calc.goal.stripTip': '{n} points: {pct} chance',
+  'calc.goal.stripLabel': 'The chance of the hits you entered at each {stat} value',
+  'calc.goal.stripTip': '{stat} {n}: {pct} chance',
   'calc.goal.useTip': '{pct} chance of the hits you entered. Set yours to this build and see its damage',
   'calc.goal.theirTip': "Gives what you entered against {pct} of your Pokémon's likely sets",
   'calc.goal.noteSets':
-    'For each item, the chance of the hits you entered at each {stat} point. Tap or slide along the bars to see one.',
+    'For each item, the chance of the hits you entered at each {stat} value. Tap or slide along the bars to see one.',
   'calc.goal.noteSetsOne':
-    'The chance of the hits you entered at each {stat} point. Tap or slide along the bars to see one.',
+    'The chance of the hits you entered at each {stat} value. Tap or slide along the bars to see one.',
   'calc.goal.noteSetsTwo':
-    'The chance of the hits you entered: a strip for {a} and one for {b}, each bar the best chance at that many points. Tap or slide along the bars to see one.',
+    'The chance of the hits you entered: a strip for {a} and one for {b}, each bar the best chance at that value. Tap or slide along the bars to see one.',
   'calc.goal.noteSetsTwoItems':
-    'For each item, the chance of the hits you entered: a strip for {a} and one for {b}, each bar the best chance at that many points. Tap or slide along the bars to see one.',
+    'For each item, the chance of the hits you entered: a strip for {a} and one for {b}, each bar the best chance at that value. Tap or slide along the bars to see one.',
   'calc.goal.noteGrid':
     'The chance of the hits you entered at every pair of {a} and {b} points: {a} up, {b} across, the greener the likelier, with a line where it reaches 50%, 90% and 100%. Tap a square to see one.',
   'calc.goal.noteGridItems':
@@ -501,14 +501,16 @@ export const messages = {
   'calc.reverse.use': 'Use',
   'calc.reverse.useBuildTip': 'Set the opponent to its likeliest build with these points and see its damage',
   'calc.reverse.stripNote':
-    'How often what you entered happens at each number of its points, averaged over its other stats and nature as the meta runs them, or every one alike with no data.',
+    'How often what you entered happens at each value of its stat, averaged over its other stats and the natures and points giving that value as the meta runs them, or every one alike with no data.',
   'calc.reverse.stripHint': 'Tap or slide along the bars to see one.',
-  'calc.reverse.stripLabel': 'How often what you entered happens at each number of {stat} points',
-  'calc.reverse.stripTip': '{n} points: {pct} of the damage rolls',
+  'calc.reverse.stripLabel': 'How often what you entered happens at each {stat} value',
+  'calc.reverse.stripTip': '{stat} {n}: {pct} of the damage rolls',
   'calc.reverse.picked': 'With {build}: {pct} of the damage rolls',
   'calc.reverse.tag.from': 'Fits from',
   'calc.reverse.tag.to': 'Fits up to',
   'calc.reverse.tag.always': '100%',
+  'calc.reverse.readSets': '{pct} of sets',
+  'calc.reverse.unreachable': 'No nature and points give {stat} {n}',
   'calc.reverse.useTip': 'Set the opponent to this spread, with the item likeliest to go with it, and see its damage',
   'calc.tabs': 'Damage calculator',
   'calc.tab.damage': 'Damage',

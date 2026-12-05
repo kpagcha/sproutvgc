@@ -2,14 +2,16 @@
 import { t } from '@/i18n'
 import { slotAt, type Dial } from '@/lib/speedDial'
 import EffectTag from '@/components/EffectTag'
+import type { StatId } from '@/data/pokemon'
 
 // A nature effect's chip (`src/lib/speedDial.ts`): its name and its points in short over a thin points bar, 0 to 32
 // (filled over what does it, a tick at each point only tying, a dot at one build's points), a ghost (plain on a soft
 // background) so it's one thing rather than text and a drawing loose on the panel. Its color is its side's, `--side`,
 // from where it is; in a grid, its column `--col`. Its label over unseen sizers, the widest it can say, so a column of
 // them keeps its width whatever it reads. `interactive`: a button, hovered or focused lighting what it says on the
-// map (`light`), tapped pinning it (`pin`); `on` while pinned.
-const props = defineProps<{ d: Dial; interactive?: boolean; on?: boolean }>()
+// map (`light`), tapped pinning it (`pin`); `on` while pinned. `stat`: the stat its nature effect is on, Speed unless given
+// (the damage solver's strips).
+const props = defineProps<{ d: Dial; interactive?: boolean; on?: boolean; stat?: StatId }>()
 const emit = defineEmits<{ light: [on: boolean]; pin: [] }>()
 const LABEL_SIZERS = [
   ['28–29', '=30–31'],
@@ -37,7 +39,7 @@ const light = (on: boolean) => props.interactive && emit('light', on)
     @click="interactive && emit('pin')"
   >
     <span class="dial-top" aria-hidden="true"
-      ><EffectTag :effect="d.effect" /><span class="stack dial-label"
+      ><EffectTag :effect="d.effect" :stat="stat" /><span class="stack dial-label"
         ><span
           ><b>{{ d.label }}</b
           ><span v-if="d.tie" class="muted dial-tie">{{ d.tie }}</span></span

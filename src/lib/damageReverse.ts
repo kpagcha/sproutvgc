@@ -21,6 +21,7 @@ import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
 import { NATURE_IDS, natureEffectOn } from '@/data/natures'
 import { itemBound, POKEMON, STATS } from '@/data/pokemon'
+import { barsOf, statAxis, type StatAxis } from '@/lib/statAxis'
 import { MAX_POINTS, statValue, TOTAL_POINTS, type NatureEffect } from '@/lib/stats'
 import { stoneMega, type Points } from '@/lib/team'
 import {
@@ -323,7 +324,7 @@ export interface ReverseRow {
   /** It's here as the build nearest the most common that fits, none of the common ones doing. */
   nearest?: boolean
 }
-/** A bar of the opponent's strips: the share of the hits' rolls that fit at its points (`fit`, the rest averaged), and
+/** A bar of the opponent's strips: the share of the hits' rolls that fit at its value (`fit`, the rest averaged), and
  * its likeliest build there. */
 export interface TheirBuild {
   nature: string | null
@@ -356,9 +357,14 @@ export interface ReverseResult {
   /** Whether its items vary (worked out, and not one it can't be without): the table's columns are items. */
   itemsVary: boolean
   /** Its points worked out, a row per item (those alike for every hit as one; one where its item isn't worked out): a
-   * strip per stat in play (in `stats` order), at each of its points the most of the hits' rolls that fit (the other
-   * stats, and its nature, at their best for it, within the points a set has) and that build; null where none does. */
+   * strip per stat in play (in `stats` order), at each of its values (a bar each, `axes`) the share of the hits' rolls
+   * that fit (the other stats, and its nature, averaged as the meta runs them, within the points a set has) and its
+   * likeliest build there; null where none does, or no build has that value. */
   curves: TheirCurveRow[] | null
+  /** Its points worked out, the strips' axes, per stat in play (in `stats` order): a bar per value (`statAxis`). */
+  axes: StatAxis[] | null
+  /** Per strip and bar, the share of the opponent's sets at that value; null where none run it, or with none to go by. */
+  shares: (number | null)[][] | null
   /** Where the spreads it's worked out against came from (`opponentSpreads`): with its extremes, the rows have no
    * share. */
   source: SpreadSource
@@ -792,8 +798,27 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
           }
         }
       }
+    // The strips' axes: a bar per value of the stat, over the nature effects it's drawn for (its nature given, its own;
+    // worked out, one raising it and a neutral one, and one lowering it where the meta runs one). A build at an effect
+    // its strip isn't drawn for is left out of it.
+    const uniform = source === 'extremes' || !merged.size
+    const axes = S.map((s) => {
+      const effects = new Set<NatureEffect>()
+      if (!work.nature) effects.add(effectOf(m.nature ?? NEUTRAL, s))
+      else {
+        effects.add('up').add('neutral')
+        if (!uniform && [...merged.values()].some((sp) => sp.w > 0 && effectOf(sp.nature, s) === 'down'))
+          effects.add('down')
+      }
+      return statAxis(base[s]!, s, effects)
+    })
+    /** A build's bar on a strip, by its stat's points and nature effect; -1 where the strip isn't drawn for it. */
+    const barAt = (si: number, p: number, effect: NatureEffect) => {
+      const axis = axes[si]!
+      return axis.effects.includes(effect) ? valueOf(axis.stat, p, effect) - axis.from : -1
+    }
     /**
-     * The strips: per item group and stat in play, at each of its points the share of the hits' rolls that fit,
+     * The strips: per item group and stat in play, at each of its values the share of the hits' rolls that fit,
      * averaged over what isn't known of it, its other stats' points and its nature, each weighted by how the meta runs
      * it (its spreads' share of each, taken apart), or alike with none to go by (every number of points, every nature);
      * builds past the points a set has left out. The rolls fitting are the product of each group of stats' (`comps`)
@@ -802,7 +827,6 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
      */
     function* averagedCurves(): Generator<unknown, TheirCurveRow[]> {
       const R = MAX_POINTS + 1
-      const uniform = source === 'extremes' || !merged.size
       const groupW = groupList.map((g) => (uniform ? g.natures.length : 0))
       const ptsW = new Map(S.map((s) => [s, Array<number>(R).fill(uniform ? 1 : 0)]))
       if (!uniform)
@@ -815,9 +839,9 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
       type Opt = { pts: number[]; cost: number; fit: number; w: number; but: number[] }
       const out: TheirCurveRow[] = []
       for (let ii = 0; ii < itemList.length; ii++) {
-        const num = S.map(() => new Float64Array(R))
-        const den = S.map(() => new Float64Array(R))
-        const like = S.map(() => Array<{ score: number; build: Build } | null>(R).fill(null))
+        const num = axes.map((a) => new Float64Array(barsOf(a)))
+        const den = axes.map((a) => new Float64Array(barsOf(a)))
+        const like = axes.map((a) => Array<{ score: number; build: Build } | null>(barsOf(a)).fill(null))
         for (let gi = 0; gi < groupList.length; gi++) {
           const wg = groupW[gi]!
           if (!wg) continue
@@ -891,7 +915,7 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
               return { picks, score }
             }
             const offer = (si: number, p: number, score: number, picks: (number[] | null)[]) => {
-              if (!score) return
+              if (!score || p < 0) return
               const was = like[si]![p]
               if (was && was.score >= score) return
               const pts = [...m.points] as Points
@@ -903,10 +927,11 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
             if (hasHp) {
               const { A, B } = conv(-1)
               const si = placeOf.get(0)!
-              num[si]![hp] = num[si]![hp]! + wg * hpFit * A[budget]!
-              den[si]![hp] = den[si]![hp]! + wg * B[budget]!
+              const bar = barAt(si, hp, 'neutral')
+              num[si]![bar] = num[si]![bar]! + wg * hpFit * A[budget]!
+              den[si]![bar] = den[si]![bar]! + wg * B[budget]!
               const l = likeliest(-1, budget)
-              if (l) offer(si, hp, wg * wh * hpFit * l.score, l.picks)
+              if (l) offer(si, bar, wg * wh * hpFit * l.score, l.picks)
             }
             // Each group's stats' strips: at each of its options, the other groups averaged within the points left.
             comps.forEach((stats, ci) => {
@@ -916,7 +941,9 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
                 const l = likeliest(ci, room)
                 stats.forEach((st, k) => {
                   const si = placeOf.get(st)!
-                  const p = x.pts[k]!
+                  // Its bar: the value its points give at the group's nature effect, if the strip's drawn for it.
+                  const p = barAt(si, x.pts[k]!, effectOf(g.rep, st))
+                  if (p < 0) return
                   num[si]![p] = num[si]![p]! + wg * wh * hpFit * x.but[k]! * x.fit * A[room]!
                   den[si]![p] = den[si]![p]! + wg * wh * x.but[k]! * B[room]!
                   if (l) {
@@ -931,8 +958,8 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
         }
         out.push({
           items: itemList[ii]!.items.map((x) => x.value),
-          curves: S.map((_, si) =>
-            Array.from({ length: R }, (_, p) => {
+          curves: axes.map((axis, si) =>
+            Array.from({ length: barsOf(axis) }, (_, p) => {
               const d = den[si]![p]!
               const l = like[si]![p]
               return d && l ? { ...l.build, points: l.build.points as Points, fit: num[si]![p]! / d } : null
@@ -956,21 +983,46 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
       rows.push({ nature: b.nature, points: [...b.points] as Points, share: null, fits: rowFits(b), nearest: true })
     }
     const curveRows = yield* averagedCurves()
-    return table(rows, columnsOf, { ranges, chance, possible: ranges.length > 0, curves: curveRows })
+    return table(rows, columnsOf, {
+      ranges,
+      chance,
+      possible: ranges.length > 0,
+      curves: curveRows,
+      axes,
+      shares: barShares(),
+    })
+
+    /** Per strip and bar, the share of the meta's sets at its value (`ReverseResult.shares`). */
+    function barShares(): (number | null)[][] {
+      const total = [...merged.values()].reduce((n, sp) => n + sp.w, 0)
+      return axes.map((axis) => {
+        const at = Array<number | null>(barsOf(axis)).fill(null)
+        if (!uniform && total)
+          for (const sp of merged.values()) {
+            const bar = valueOf(axis.stat, sp.points[axis.stat]!, effectOf(sp.nature, axis.stat)) - axis.from
+            if (bar >= 0 && bar < at.length) at[bar] = (at[bar] ?? 0) + sp.w / total
+          }
+        return at
+      })
+    }
   }
 
   /** The table's columns, the items, those alike in every row merged, the most run first; and the result. */
   function table(
     rows: ReverseRow[],
     columnsOf: { ii: number; it: Weighted<ItemId | null>[number] }[],
-    rest: Pick<ReverseResult, 'ranges' | 'chance' | 'possible'> & { curves?: TheirCurveRow[] },
+    rest: Pick<ReverseResult, 'ranges' | 'chance' | 'possible'> & {
+      curves?: TheirCurveRow[]
+      axes?: StatAxis[]
+      shares?: (number | null)[][]
+    },
   ): ReverseResult {
     const columns = mergeColumns(
       rows,
       columnsOf.map((c) => ({ items: [c.it.value], share: c.it.w })),
     )
     if (fixedItem) columns.forEach((c) => (c.share = null))
-    return { stats: S, curves: null, ...rest, rows, columns, itemsVary: !fixedItem, source }
+    return { stats: S, curves: null, axes: null, shares: null, ...rest, rows, columns, itemsVary: !fixedItem, source }
   }
 
   /** Its points given: a row per nature group at them, by the share of its spreads at each (none, as many as there

@@ -22,6 +22,7 @@ import {
 } from '@/lib/damageReverse'
 import { runSliced } from '@/lib/slices'
 import { MAX_POINTS } from '@/lib/stats'
+import { waysTo, type StatAxis } from '@/lib/statAxis'
 import { setsAs, stoneMega, type Points } from '@/lib/team'
 import ItemIcon from '@/components/ItemIcon.vue'
 import SpreadText from '@/components/SpreadText.vue'
@@ -204,12 +205,12 @@ const thresholdLabel = (th: (typeof THRESHOLDS)[number]) =>
 function goalsOn(r: GoalRow, k: number): { p: number; name: string }[] {
   const curve = curvesOf(r)?.[k]
   if (!curve) return []
-  const first = (min: number) => curve.findIndex((c) => c.coverage >= min - 1e-9)
+  const first = (min: number) => curve.findIndex((c) => !!c && c.coverage >= min - 1e-9)
   const out = THRESHOLDS.flatMap((th, ci) => {
     const p = first(th)
     return p < 0 ? [] : [{ p, name: t(`calc.goal.tag.${ci === 0 ? '50' : ci === 1 ? '90' : '100'}` as const) }]
   })
-  const top = Math.max(...curve.map((c) => c.coverage))
+  const top = Math.max(...curve.map((c) => c?.coverage ?? 0))
   if (top < 1 - 1e-9 && top > 0) out.push({ p: first(top), name: t('calc.goal.tag.best', { pct: percent(top) }) })
   return out
 }
@@ -298,8 +299,8 @@ function speedLine(r: GoalRow) {
   const k = goal.value!.ours.indexOf(5)
   const curve = k >= 0 ? curvesOf(r)?.[k] : null
   if (!curve || !r.best) return null
-  const top = Math.max(...curve.map((c) => c.coverage))
-  const at = curve.flatMap((c, p) => (c.coverage >= top - 1e-9 ? [p] : []))
+  const top = Math.max(...curve.map((c) => c?.coverage ?? 0))
+  const at = curve.flatMap((c, p) => (c && c.coverage >= top - 1e-9 ? [p] : []))
   const lo = at[0]!
   const hi = at.at(-1)!
   if (lo === 0 && hi === MAX_POINTS) return { kind: 'any' as const }
@@ -345,6 +346,11 @@ const gridOf = (r: GoalRow) => shapeOf(r)?.grid ?? null
 /** The build at what's picked of a row: a strip's bar or a grid's cell. */
 const buildAt = (r: GoalRow, pb: Picked) =>
   (pb.q !== undefined ? gridOf(r)?.[pb.p]?.[pb.q] : curvesOf(r)?.[pb.k]?.[pb.p]) ?? null
+/** A row's first build on its strips, holding the line under them its room before anything's picked. */
+const firstBuild = (curves: readonly (readonly (GoalBuild | null)[])[]) => curves.flat().find(Boolean)!
+/** Every way to a strip's bar's value, for its reading under it (`waysTo`). */
+const waysOn = (id: keyof typeof POKEMON | null | undefined, axis: StatAxis | null | undefined, bar: number) =>
+  id && axis ? waysTo(POKEMON[id].stats[axis.stat]!, axis, axis.from + bar) : []
 /** A row's bar or cell picked. */
 const rowPicked = (ri: number) => {
   const pb = pickedBar.value
@@ -437,7 +443,7 @@ const headline = computed(() => {
   if (!g || g.tooMany) return null
   const rows = goalRows.value.filter((r) => r.best)
   if (!rows.length) return null
-  const all = rows.flatMap((r) => (curvesOf(r) ?? []).flat())
+  const all = rows.flatMap((r) => (curvesOf(r) ?? []).flat().filter((b): b is GoalBuild => !!b))
   const builds = all.length ? all : rows.map((r) => r.best!)
   const best = builds.reduce((x, y) =>
     y.coverage > x.coverage + 1e-9 || (Math.abs(y.coverage - x.coverage) <= 1e-9 && y.cost < x.cost) ? y : x,
@@ -473,12 +479,13 @@ function theirMarks(curve: readonly (TheirBuild | null)[]) {
   const fits = curve.map((b) => b?.fit ?? 0)
   const from = fits.findIndex((f) => f > 0)
   if (from < 0) return []
-  const to = MAX_POINTS - [...fits].reverse().findIndex((f) => f > 0)
+  const end = fits.length - 1
+  const to = end - [...fits].reverse().findIndex((f) => f > 0)
   const always = fits.findIndex((f) => f >= 1 - 1e-9)
   const named: { p: number; name: string }[] = []
   if (from > 0) named.push({ p: from, name: t('calc.reverse.tag.from') })
   if (always >= 0) named.push({ p: always, name: t('calc.reverse.tag.always') })
-  if (to < MAX_POINTS) named.push({ p: to, name: t('calc.reverse.tag.to') })
+  if (to < end) named.push({ p: to, name: t('calc.reverse.tag.to') })
   const byP = new Map<number, string[]>()
   for (const { p, name } of named) byP.set(p, [...(byP.get(p) ?? []), name])
   return [...byP.entries()].sort((x, y) => x[0] - y[0]).map(([p, names]) => ({ p, label: names.join(' · ') }))
@@ -695,12 +702,19 @@ function use(r: ReverseRow) {
                 <template v-for="(curve, k) in gridOf(r) ? [] : (curvesOf(r) ?? [])" :key="k">
                   <PointStrip
                     v-if="stripStats.includes(k)"
-                    :cells="curve.map((c) => c.coverage)"
+                    :cells="curve.map((c) => c?.coverage ?? null)"
                     :marks="marksOf(r, k)"
                     :picked="pickedBar?.ri === ri && pickedBar.k === k ? pickedBar.p : null"
                     :label="t('calc.goal.stripLabel', { stat: statName(goal.ours[k]!) })"
                     :stat="statName(goal.ours[k]!)"
-                    :cell-label="(p: number, c: number) => t('calc.goal.stripTip', { n: p, pct: percent(c) })"
+                    :from="goal.axes?.[k]?.from ?? 0"
+                    :ways="(bar: number) => waysOn(yourId, goal!.axes?.[k], bar)"
+                    :stat-id="STATS[goal.ours[k]!]"
+                    side="a"
+                    :cell-label="
+                      (n: number, c: number | null) =>
+                        t('calc.goal.stripTip', { stat: statName(goal!.ours[k]!), n, pct: percent(c ?? 0) })
+                    "
                     @pick="(p: number | null) => (pickedBar = p === null ? null : { ri, k, p })"
                   />
                 </template>
@@ -730,9 +744,12 @@ function use(r: ReverseRow) {
                     >{{ pickedText[0]
                     }}<SpreadText
                       :mods="myMods"
-                      :parts="spreadMine(rowPicked(ri) ?? r.best ?? r.curves[0]![0]!, goal.ours)"
+                      :parts="spreadMine(rowPicked(ri) ?? r.best ?? firstBuild(r.curves), goal.ours)"
                     />{{
-                      pickedText[1].replace('{pct}', percent((rowPicked(ri) ?? r.best ?? r.curves[0]![0]!).coverage))
+                      pickedText[1].replace(
+                        '{pct}',
+                        percent((rowPicked(ri) ?? r.best ?? firstBuild(r.curves)).coverage),
+                      )
                     }}
                     <button
                       v-tip="
@@ -820,12 +837,19 @@ function use(r: ReverseRow) {
                     <PointStrip
                       v-for="(curve, k) in r.curves"
                       :key="k"
-                      :cells="curve.map((b) => b?.fit ?? 0)"
+                      :cells="curve.map((b) => b?.fit ?? null)"
                       :marks="theirMarks(curve)"
                       :picked="theirPicked?.ri === ri && theirPicked.k === k ? theirPicked.p : null"
                       :label="t('calc.reverse.stripLabel', { stat: statName(result.stats[k]!) })"
                       :stat="statName(result.stats[k]!)"
-                      :cell-label="(p: number, c: number) => t('calc.reverse.stripTip', { n: p, pct: percent(c) })"
+                      :from="result.axes?.[k]?.from ?? 0"
+                      :ways="(bar: number) => waysOn(theirId, result!.axes?.[k], bar)"
+                      :shares="result.shares?.[k]"
+                      :stat-id="STATS[result.stats[k]!]"
+                      :cell-label="
+                        (n: number, c: number | null) =>
+                          t('calc.reverse.stripTip', { stat: statName(result!.stats[k]!), n, pct: percent(c ?? 0) })
+                      "
                       @pick="(p: number | null) => (theirPicked = p === null ? null : { ri, k, p })"
                     />
                     <span class="pick-slot">

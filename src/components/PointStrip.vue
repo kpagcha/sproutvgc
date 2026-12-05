@@ -1,22 +1,43 @@
 <script setup lang="ts">
-import type { Directive } from 'vue'
-import { MAX_POINTS } from '@/lib/stats'
+import { computed, shallowRef, type Directive } from 'vue'
+import SpeedDialChip from '@/components/SpeedDialChip.vue'
+import { percent } from '@/data/meta'
+import type { StatId } from '@/data/pokemon'
+import { t } from '@/i18n'
+import { probeDial } from '@/lib/speedDial'
+import type { NatureEffect } from '@/lib/stats'
 
-// One stat's strip on the damage solver: a bar per number of its points, none to all, filled with the fits' green up
-// to its chance there; tags over the bars marking what's worth reading (`marks`); tapped, or dragged along (a finger
-// can't land on a cell a few px wide), a bar is picked (`pick`, null tapped again), said by the page under it.
+// One stat's strip on the damage solver: a bar per value of the stat, its lowest to its highest (`from` the first), so
+// a bar is one total whatever nature and points give it, filled with the fits' green up to its chance there (none
+// where nothing's known of it); a value no nature and points can give hatched (`ways` none). Tags over the bars mark
+// what's worth reading (`marks`); tapped, or dragged along (a finger can't land on a cell a few px wide), a bar is
+// picked (`pick`, null tapped again), said by the page under it. The bar hovered, else the one picked, read under the
+// strip as the speed solver's map reads a Speed: the value, a chip per nature effect with the points giving it, its
+// bar's dot at them ("can't" where none do), and the share of the meta's sets at it, where some run it (`shares`). The
+// line there whether or not a bar's read, so reading one moves nothing.
 const props = defineProps<{
-  /** Each number of points' chance, 0 to 1, none to all. */
-  cells: readonly number[]
+  /** Each value's chance, 0 to 1, the lowest first; null where nothing's known of it. */
+  cells: readonly (number | null)[]
   marks: readonly { p: number; label: string }[]
   picked: number | null
   /** The strip's name, for a screen reader. */
   label: string
   /** The stat's short name, under the strip between its ends. */
   stat: string
-  cellLabel: (p: number, chance: number) => string
+  /** The stat's value at the first bar. */
+  from: number
+  cellLabel: (value: number, chance: number | null) => string
+  /** Every way to a bar's value: at each nature effect, the points giving it (none, can't). */
+  ways: (bar: number) => readonly { effect: NatureEffect; points: readonly number[] }[]
+  /** Per bar, the share of the sets at its value; null where none run it. */
+  shares?: readonly (number | null)[]
+  /** The stat, for the chips' nature effects. */
+  statId?: StatId
+  /** Whose stat it is, for the chips' color: yours (`a`) or the opponent's (`b`, the default). */
+  side?: 'a' | 'b'
 }>()
 const emit = defineEmits<{ pick: [p: number | null] }>()
+const last = computed(() => props.cells.length - 1)
 
 function tap(p: number) {
   // A drag along the strip just ended on it: picked already, not unpicked by the click that follows.
@@ -41,7 +62,8 @@ function move(e: PointerEvent) {
     strip.setPointerCapture(e.pointerId)
   }
   const r = strip.getBoundingClientRect()
-  const p = Math.max(0, Math.min(MAX_POINTS, Math.floor(((e.clientX - r.left) / r.width) * (MAX_POINTS + 1))))
+  const n = props.cells.length
+  const p = Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n)))
   if (props.picked !== p) emit('pick', p)
 }
 function up() {
@@ -49,6 +71,29 @@ function up() {
   if (drag?.on) setTimeout(() => (dragged = false))
   drag = null
 }
+
+/** The bar under the pointer, read in place of the one picked while it's there. */
+const hovered = shallowRef<number | null>(null)
+function hover(e: PointerEvent, p: number | null) {
+  if (e.pointerType === 'mouse') hovered.value = p
+}
+/** Each bar's ways, worked out once per strip. */
+const waysAt = computed(() => props.cells.map((_, p) => props.ways(p)))
+const unreachable = (p: number) => waysAt.value[p]!.every((w) => !w.points.length)
+/** What's read under the strip: the bar read (hovered, else picked), else the last bar, unseen, holding its room. */
+const read = computed(() => {
+  const p = hovered.value ?? props.picked
+  const at = p ?? last.value
+  const chips = waysAt.value[at]!.map(({ effect, points }) => {
+    const text = !points.length
+      ? t('reverse.map.cant')
+      : points.length > 1
+        ? t('reverse.map.pts', { from: Math.min(...points), to: Math.max(...points) })
+        : t(points[0] === 1 ? 'reverse.map.pt' : 'reverse.map.ptsN', { n: points[0]! })
+    return probeDial(effect, points, 'fits', text, !points.length)
+  })
+  return { shown: p !== null, value: props.from + at, chips, share: props.shares?.[at] ?? null }
+})
 
 const markedAt = (p: number) => props.marks.some((m) => m.p === p)
 /**
@@ -91,34 +136,47 @@ const vStackTicks: Directive<HTMLElement> = {
   <span class="strip-wrap">
     <!-- Its tags over their bars. -->
     <span v-stack-ticks class="ticks" aria-hidden="true">
-      <span v-for="m in marks" :key="m.p" class="tick" :style="{ '--at': (m.p + 0.5) / (MAX_POINTS + 1) }">{{
+      <span v-for="m in marks" :key="m.p" class="tick" :style="{ '--at': (m.p + 0.5) / cells.length }">{{
         m.label
       }}</span>
     </span>
     <span
       class="strip"
+      :style="{ '--n': cells.length }"
       role="group"
       :aria-label="label"
       @pointerdown="down"
       @pointermove="move"
       @pointerup="up"
       @pointercancel="up"
+      @pointerleave="hover($event, null)"
     >
       <button
         v-for="(c, p) in cells"
         :key="p"
         type="button"
         class="strip-cell"
-        :class="{ mark: markedAt(p), picked: picked === p }"
-        :style="{ '--cov': `${Math.round(c * 100)}%` }"
-        :aria-label="cellLabel(p, c)"
+        :class="{ mark: markedAt(p), picked: picked === p, unreachable: unreachable(p) }"
+        :style="{ '--cov': `${Math.round((c ?? 0) * 100)}%` }"
+        :aria-label="unreachable(p) ? t('calc.reverse.unreachable', { stat, n: from + p }) : cellLabel(from + p, c)"
         :aria-pressed="picked === p"
         @click="tap(p)"
+        @pointerenter="hover($event, p)"
       ></button>
     </span>
     <span class="strip-ends muted"
-      ><span>0</span><span>{{ stat }}</span
-      ><span>{{ MAX_POINTS }}</span></span
+      ><span>{{ from }}</span
+      ><span>{{ stat }}</span
+      ><span>{{ from + last }}</span></span
+    >
+    <!-- The bar read: its value, a chip per nature effect with the points giving it, and the sets at it. -->
+    <span class="read" :class="[side ?? 'b', { unseen: !read.shown }]" role="status" :aria-hidden="!read.shown"
+      ><b class="read-value">{{ read.value }}</b
+      ><SpeedDialChip v-for="d in read.chips" :key="d.effect" :d="d" :stat="statId" /><span
+        v-if="read.share !== null"
+        class="read-share muted"
+        >{{ t('calc.reverse.readSets', { pct: percent(read.share) }) }}</span
+      ></span
     >
   </span>
 </template>
@@ -136,20 +194,28 @@ const vStackTicks: Directive<HTMLElement> = {
 .strip {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(33, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   height: 40px;
   border: 1px solid var(--border);
   /* Dragged sideways, the bars picked in turn; vertically, the page scrolls. */
   touch-action: pan-y;
   user-select: none;
 }
-/* Each cell a bar filled up to its chance, so the chance is seen rising with the points. */
+/* Each cell a bar filled up to its chance, so the chance is seen rising with the stat. */
 .strip-cell {
   min-width: 0;
   padding: 0;
   background: linear-gradient(to top, var(--m2-bg) var(--cov), var(--panel-alt) var(--cov));
   border: 0;
   cursor: pointer;
+}
+/* A value no nature and points give: hatched, nothing to fill. */
+.strip-cell.unreachable {
+  background: repeating-linear-gradient(
+    -45deg,
+    transparent 0 3px,
+    color-mix(in srgb, var(--text) 14%, transparent) 3px 4px
+  );
 }
 .strip-cell + .strip-cell {
   border-left: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
@@ -187,6 +253,30 @@ const vStackTicks: Directive<HTMLElement> = {
 }
 .strip-cell.mark {
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+/* The bar read: its values a line each, the value, its chips and the sets at it, columns lined up; unseen with none
+   read, holding its room. */
+.read {
+  --side: var(--opponent);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 0.875em;
+}
+.read.a {
+  --side: var(--accent);
+}
+.read.unseen {
+  visibility: hidden;
+}
+.read-value {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+}
+.read-share {
+  white-space: nowrap;
 }
 .strip-ends {
   display: flex;
