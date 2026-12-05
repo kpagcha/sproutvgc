@@ -2602,6 +2602,8 @@ export const messages = {
   'trends.title': 'Trends',
   'trends.tournamentTitle': 'Tournament trends',
   'trends.tournamentAbout': '{now} against {before}.',
+  'trends.tournamentFallback':
+    "Regulation {regulation} hasn't had an official tournament yet, so these are Regulation {previous}'s latest events.",
   'trends.tournamentEvents': 'the latest {n} events',
   'trends.tournamentPointsTip':
     'The biggest changes in the share of teams at the latest official events against the events before, in percentage points',
