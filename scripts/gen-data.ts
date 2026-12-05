@@ -35,7 +35,7 @@ import { ConditionScan } from './conditions.ts'
 import { itemCategorizer } from './itemCategories.ts'
 import { signatureMoves } from './signatures.ts'
 import { MEGAS } from './teamRules.ts'
-import { STARTS } from './regulationDates.ts'
+import { STARTS } from '../src/data/regulationDates.ts'
 import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
 import {
@@ -979,7 +979,7 @@ async function main() {
   // Item Clause allows, none without it) and the regulation's we keep by hand (`teamRules.ts`).
   const megas = MEGAS[reg]
   if (megas === undefined) throw new Error(`No Mega limit for Regulation ${reg}: add it to scripts/teamRules.ts`)
-  if (!STARTS[reg]) throw new Error(`No start date for Regulation ${reg}: add it to scripts/regulationDates.ts`)
+  if (!STARTS[reg]) throw new Error(`No start date for Regulation ${reg}: add it to src/data/regulationDates.ts`)
   await writeJson('rules.json', {
     teamSize: rules.maxTeamSize,
     moves: rules.maxMoveCount,

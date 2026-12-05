@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ChevronDown, Eye } from '@lucide/vue'
 import { regulationSnapshot } from '@/data/meta'
+import { regulationOn } from '@/data/regulationDates'
 import {
   EVENTS,
   LIVE_EVENTS,
@@ -121,9 +122,15 @@ const queried = (key: string, valid: () => readonly string[], fallback: string) 
     },
     set: (v: string) => void router.replace({ query: { ...route.query, [key]: v === fallback ? undefined : v } }),
   })
-// The regulation (`?reg=`), of those the events picked have, the latest first; then the month (`?month=2026-04`), of
-// those the regulation's events have: a month picked that the regulation hasn't is no filter.
-const regulations = computed(() => [...new Set(picked.value.map((e) => e.regulation))])
+// The regulation (`?reg=`), of those the events picked have, the latest started first (by its first event: one played
+// on a regulation after the next one started, Regional Las Vegas on M-C, doesn't move it up); then the month
+// (`?month=2026-04`), of those the regulation's events have: a month picked that the regulation hasn't is no filter.
+const regulations = computed(() => {
+  const first = new Map<string, string>()
+  // The events are the latest first, so the last seen of each regulation is its first.
+  for (const e of picked.value) first.set(e.regulation, e.date)
+  return [...first].sort((a, b) => b[1].localeCompare(a[1])).map(([r]) => r)
+})
 const regulation = queried('reg', () => regulations.value, 'all')
 const inRegulation = computed(() =>
   regulation.value === 'all' ? picked.value : picked.value.filter((e) => e.regulation === regulation.value),
@@ -156,13 +163,20 @@ watch([category, minPlayers, regulation, month, text], () => (shown.value = STEP
 const more = computed(() => Math.min(STEP, found.value.length - shown.value))
 
 // The events by date, cut into each regulation's runs.
+// A past event under the regulation in force on its date (one run on another, a badge on its card says which, `ranOther`);
+// one to come, under the one it's announced for.
+const timelineRegulation = (e: Listed) => (past(e) ? (regulationOn(e.date) ?? e.regulation) : e.regulation)
+/** The regulation a past event ran, when it isn't the one in force on its date: Regional Las Vegas 2026 on M-C, after
+ * M-D started. */
+const ranOther = (e: Listed) => (past(e) && e.regulation !== timelineRegulation(e) ? e.regulation : undefined)
 const runs = computed(() => {
   const out: { regulation: string | undefined; events: Listed[] }[] = []
   const events: Listed[] = props.upcoming ? [...UPCOMING] : found.value.slice(0, shown.value)
   for (const e of events) {
     const last = out.at(-1)
-    if (last && last.regulation === e.regulation) last.events.push(e)
-    else out.push({ regulation: e.regulation, events: [e] })
+    const regulation = timelineRegulation(e)
+    if (last && last.regulation === regulation) last.events.push(e)
+    else out.push({ regulation, events: [e] })
   }
   return out.map(({ regulation, events }, i) => ({
     key: `${regulation ?? '?'}-${i}`,
@@ -334,7 +348,12 @@ const count = (n: number) => n.toLocaleString(locale.value)
                         :class="{ major: major(e) }"
                       >
                         <span class="what">
-                          <span class="name">{{ e.name }}</span>
+                          <span class="title"
+                            ><span class="name">{{ e.name }}</span
+                            ><span v-if="ranOther(e)" class="reg-tag">{{
+                              t('meta.regulation', { reg: ranOther(e)! })
+                            }}</span></span
+                          >
                           <span v-if="e.category === 'official'" class="muted small"
                             >{{ t(`tournaments.type.${e.type}`) }} · <CountryFlag :code="e.country" /> ·
                             {{ t('tournaments.players', { n: count(e.players) }) }}</span
@@ -680,6 +699,26 @@ const count = (n: number) => n.toLocaleString(locale.value)
 .name {
   font-weight: bold;
   color: var(--link);
+}
+/* The name, and a badge after it when the event ran another regulation than the one in force on its date. */
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+/* Small capitals in a 1px box, muted. */
+.reg-tag {
+  flex: none;
+  padding: 0 4px;
+  font-size: 0.75em;
+  font-weight: bold;
+  line-height: 1.5;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--muted);
+  border: 1px solid currentColor;
 }
 .winner {
   display: flex;
