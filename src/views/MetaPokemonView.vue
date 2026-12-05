@@ -30,6 +30,7 @@ import {
 import { isNew } from '@/data/regulationNews'
 import {
   baselineOf,
+  eventsOf,
   buildsRegulation,
   EVENTS,
   ONLINE_EVENTS,
@@ -248,50 +249,26 @@ const spreads = computed(() =>
 // `loadRegulationBuilds`): the most sets there are under one set of rules, a regulation lasting a couple of months, so
 // a Pokémon's builds aren't scattered thin as they would be at an event or two, nor at Day 2's teams alone.
 // Until its regulation has had an event, those of the regulation before it, said so over them (`buildsRegulation`).
-// Which events count for its builds and its tournaments: the official ones alone by default, or, while the regulation
-// shown has had none yet (a new one), the online ones alone; any together from the options at each panel's top right
-// (one always on), the one choice for both, back to the default when the regulation shown changes.
-const withOfficial = shallowRef(true)
-const withOnline = shallowRef(false)
-watch(
-  () => snapshot.value?.regulation,
-  (r) => {
-    // A regulation (M-D), not a family of them (M): one with no official event yet.
-    const none = !!r && /^[A-Z]-[A-Z]$/.test(r) && !EVENTS.some((e) => e.regulation === r)
-    withOfficial.value = !none
-    withOnline.value = none
-  },
-  { immediate: true },
-)
-const eventsPicked = computed<EventsPicked>(() =>
-  withOfficial.value && withOnline.value ? 'both' : withOnline.value ? 'online' : 'official',
-)
-// The online events and their few numbers, loaded once they're asked for.
+// Which events count for its builds: the official ones always, and the online ones too while the Pokémon has no usage
+// data in the dataset shown (new to the regulation, or too rare), their teams the most there is of it then. Its
+// tournaments are the official events, its online ones folded under a row of their own (`tournamentItems`).
+/** No data of its own in the dataset shown: a new regulation's new Pokémon before its first month, or one too rare. */
+const noData = computed(() => !!data.value && !m.value)
+const eventsPicked = computed<EventsPicked>(() => (noData.value ? 'both' : 'official'))
+// The online events and their few numbers, loaded once: the tournaments' row of them.
 const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
-watch(
-  eventsPicked,
-  (p) => {
-    if (p === 'official') return
-    void loadOnlineEvents()
-    if (!onlineUsage.value) void loadEventUsage('online').then((u) => (onlineUsage.value = u))
-  },
-  { immediate: true },
-)
-/** The events picked, the latest first. */
-const pickedEvents = computed(() =>
-  [
-    ...(eventsPicked.value !== 'online' ? EVENTS : []),
-    ...(eventsPicked.value !== 'official' ? ONLINE_EVENTS.value : []),
-  ].sort((a, b) => b.date.localeCompare(a.date)),
-)
-/** A regulation's events picked. */
-const pickedOf = (r: string) => pickedEvents.value.filter((e) => e.regulation === r)
+void loadOnlineEvents()
+void loadEventUsage('online').then((u) => (onlineUsage.value = u))
+/** Every event, official and online, the latest first. */
+const pickedEvents = computed(() => [...EVENTS, ...ONLINE_EVENTS.value].sort((a, b) => b.date.localeCompare(a.date)))
 
 const regulationBuilds = shallowRef<{
   /** The regulation shown, and the one the builds are of; the events picked, and those the builds are of (the official
    * ones before, while online events have none yet). */
   picked: EventsPicked
   used: EventsPicked
+  /** The Pokémon it was loaded for. */
+  id: PokemonId
   shown: string
   regulation: string
   fallback: boolean
@@ -307,24 +284,32 @@ watch(
   [
     () => (snapshot.value && !snapshot.value.capabilities.includes('builds') ? snapshot.value.regulation : undefined),
     eventsPicked,
+    id,
   ],
-  async ([shown, picked]) => {
-    if (!shown || (regulationBuilds.value?.shown === shown && regulationBuilds.value.picked === picked)) return
-    // Online, the regulation's own; with none yet, the official ones' as with no online events picked (the regulation
-    // before's while it has had none).
-    let used: EventsPicked = picked
-    let from =
-      picked === 'online' ? { regulation: shown, fallback: false } : buildsRegulation(shown, regulationStart(shown))
-    let b = from ? await loadRegulationBuilds(from.regulation, picked) : {}
-    if (picked === 'online' && !Object.keys(b).length) {
-      used = 'official'
-      from = buildsRegulation(shown, regulationStart(shown))
-      b = from ? await loadRegulationBuilds(from.regulation) : {}
+  async ([shown, picked, pid]) => {
+    // Its online builds or not hangs on the Pokémon: loaded again for another (each set of builds loaded once).
+    const r = regulationBuilds.value
+    if (!shown || (r?.shown === shown && r.picked === picked && (picked === 'official' || r.id === pid))) return
+    // Official, the regulation's own, or the one before's while it has had none (`buildsRegulation`). Online too, the
+    // regulation's own, with its official ones if it has any, else alone; with no online builds of it either, the
+    // official ones alone as above.
+    let used: EventsPicked = 'official'
+    let from = buildsRegulation(shown, regulationStart(shown))
+    let b = from ? await loadRegulationBuilds(from.regulation) : {}
+    if (picked === 'both') {
+      const own = !from?.fallback
+      const online = await loadRegulationBuilds(shown, own ? 'both' : 'online')
+      if (online[pid]) {
+        used = own ? 'both' : 'online'
+        from = { regulation: shown, fallback: false }
+        b = online
+      }
     }
-    if (snapshot.value?.regulation === shown && eventsPicked.value === picked)
+    if (snapshot.value?.regulation === shown && eventsPicked.value === picked && id.value === pid)
       regulationBuilds.value = {
         picked,
         used,
+        id: pid,
         shown,
         regulation: from?.regulation ?? shown,
         fallback: !!from?.fallback,
@@ -526,24 +511,22 @@ const topMonth = computed(() => Math.max(...months.value.map((x) => x.usage ?? 0
 // in is its divider alone. Not of the meta shown, so shown with or without its data, and only when some event had it.
 const officialUsage = shallowRef<Record<string, EventUsage> | null>(null)
 void loadEventUsage().then((u) => (officialUsage.value = u))
-/** The few numbers of the events picked (their IDs apart: the generator keeps online events' from official ones'). */
+/** Every event's few numbers, official and online (their IDs apart: the generator keeps online events' from official
+ * ones'); the official ones' until the online ones are in. */
 const eventUsage = computed(() => {
   const o = officialUsage.value
   const n = onlineUsage.value
-  const p = eventsPicked.value
-  if (p === 'official') return o
-  if (p === 'online') return n
-  return o && n ? { ...o, ...n } : null
+  return o && n ? { ...o, ...n } : o
 })
 // Its teams' win rate at the official tournaments of the regulation shown, every event's matches added up (as each
 // event's Pokémon tab counts them), from the same few numbers; none under the whole field's minimum of matches.
 const winRate = computed(() => {
-  const u = eventUsage.value
+  const u = officialUsage.value
   const r = snapshot.value?.regulation
   if (!u || !r) return null
   let wins = 0
   let losses = 0
-  for (const e of pickedOf(r)) {
+  for (const e of eventsOf(r)) {
     const [, , , , w = 0, l = 0] = u[e.id]?.pokemon[id.value] ?? []
     wins += w
     losses += l
@@ -563,25 +546,6 @@ interface EventRow {
   /** Its teams there, whole field. */
   teams: number
 }
-// Whether events where none of its teams had it are listed too (the panel's options, remembered); by default only those
-// with it, and a regulation with none of them left out.
-const ALL_EVENTS_KEY = 'sproutvgc.metaPokemon.allEvents'
-const allEvents = shallowRef(
-  (() => {
-    try {
-      return localStorage.getItem(ALL_EVENTS_KEY) === '1'
-    } catch {
-      return false
-    }
-  })(),
-)
-watch(allEvents, (on) => {
-  try {
-    localStorage.setItem(ALL_EVENTS_KEY, on ? '1' : '0')
-  } catch {
-    // Storage unavailable: the choice lasts until the page reloads.
-  }
-})
 const allRuns = computed(() => {
   const u = eventUsage.value
   if (!u) return []
@@ -622,10 +586,9 @@ const allRuns = computed(() => {
   }
   return runs.some((r) => r.events.some((x) => x.usage > 0)) ? runs : []
 })
+/** Its runs, the events with it alone. */
 const tournaments = computed(() =>
-  allEvents.value
-    ? allRuns.value
-    : allRuns.value.map((r) => ({ ...r, events: r.events.filter((x) => x.usage > 0) })).filter((r) => r.events.length),
+  allRuns.value.map((r) => ({ ...r, events: r.events.filter((x) => x.usage > 0) })).filter((r) => r.events.length),
 )
 // The online events, many and mostly small, folded under one row after the regulation's official events, "Other
 // events", unfolding to them. The official events a row each, as they are.
@@ -674,8 +637,6 @@ const tournamentsKept = shallowRef(false)
 watch(id, () => (tournamentsKept.value = false))
 watch(tournaments, (r) => r.length && (tournamentsKept.value = true), { immediate: true })
 const tournamentsShown = computed(() => tournaments.value.length > 0 || tournamentsKept.value)
-/** Whether there's an event without it to show: the option to show them, only then. */
-const anyWithout = computed(() => allRuns.value.some((r) => r.events.some((x) => x.usage === 0)))
 const teamsText = (n: number) => (n === 1 ? t('usageMon.evTeam') : t('usageMon.evTeams', { n }))
 
 // Its top teams, leading the panel: its best-placed team at each event (its placing from every event's few numbers,
@@ -684,14 +645,13 @@ const teamsText = (n: number) => (n === 1 ? t('usageMon.evTeam') : t('usageMon.e
 // the player's page there.
 const TOP_TEAMS = 3
 const topPicks = computed(() => {
-  const u = eventUsage.value
+  const u = officialUsage.value
   if (!u) return []
   // `EVENTS` is the latest first, and the sort keeps that order among those placed alike.
-  return pickedEvents.value
-    .flatMap((e) => {
-      const best = u[e.id]?.pokemon[id.value]?.[3]
-      return best ? [{ event: e, placing: best }] : []
-    })
+  return EVENTS.flatMap((e) => {
+    const best = u[e.id]?.pokemon[id.value]?.[3]
+    return best ? [{ event: e, placing: best }] : []
+  })
     .sort((a, b) => a.placing - b.placing)
     .slice(0, TOP_TEAMS)
     .sort((a, b) => b.event.date.localeCompare(a.event.date))
@@ -745,12 +705,10 @@ const teammates = computed(() => (m.value?.teammates ?? []).filter((x) => availa
 // hidden in the page and handed to it.
 const statsTipBody = useTemplateRef<HTMLElement>('statsTipBody')
 
-// With no data of its own in the dataset shown (a new regulation's new Pokémon before its first month, or one too rare
-// for it): the panels with data, in their order, but for what needs its usage data, and what needs none in their
-// place: every ability it can have; its whole movepool; its builds and tournaments, when it has teams at them (the
-// tournaments can come in before Smogon's month); the ways to the speed, bulk and power tiers with it as yours, under its
-// stats (the speed tools say how its Speed fares); and its type matchups.
-const noData = computed(() => !!data.value && !m.value)
+// With no data of its own in the dataset shown (`noData`): the panels with data, in their order, but for what needs its
+// usage data, and what needs none in their place: every ability it can have; its whole movepool; its builds and
+// tournaments, when it has teams at them (the tournaments can come in before Smogon's month); the ways to the speed, bulk
+// and power tiers with it as yours, under its stats (the speed tools say how its Speed fares); and its type matchups.
 /** It's new to the regulation shown, which is telling what's new (`newsPhase`). */
 const newHere = computed(() => !!newsPhaseOf(snapshot.value) && isNew('pokemon', id.value))
 // Its moves with no data: those its tournament builds run, when it has some there, folded until "All" adds the rest of
@@ -1072,21 +1030,6 @@ const sections = computed(() =>
     <section v-if="builds.length" id="sec-builds" class="panel meta-swap" :class="{ 'meta-stale': loading }">
       <div class="panel-head">
         <h2>{{ t('usageMon.builds') }}</h2>
-        <OptionsMenu v-if="!m?.builds" :title="t('usageMon.eventsOptions')">
-          <fieldset>
-            <legend>{{ t('usageMon.eventsLegend') }}</legend>
-            <label
-              ><input v-model="withOfficial" type="checkbox" :disabled="!withOnline" />{{
-                t('tournaments.category.official')
-              }}</label
-            >
-            <label
-              ><input v-model="withOnline" type="checkbox" :disabled="!withOfficial" />{{
-                t('tournaments.category.online')
-              }}</label
-            >
-          </fieldset>
-        </OptionsMenu>
       </div>
       <!-- Its regulation with no events yet: the builds are the one before's, said so first. -->
       <p v-if="buildsFrom.fallback" class="builds-fallback small">
@@ -1313,23 +1256,6 @@ const sections = computed(() =>
     <section v-if="tournamentsShown" id="sec-tournaments" ref="tournamentsEl" class="panel">
       <div class="panel-head">
         <h2>{{ t('usageMon.tournaments') }}</h2>
-        <!-- Which events, and whether those without it show (only when there are some). -->
-        <OptionsMenu :title="t('usageMon.evOptions')">
-          <fieldset>
-            <legend>{{ t('usageMon.eventsLegend') }}</legend>
-            <label
-              ><input v-model="withOfficial" type="checkbox" :disabled="!withOnline" />{{
-                t('tournaments.category.official')
-              }}</label
-            >
-            <label
-              ><input v-model="withOnline" type="checkbox" :disabled="!withOfficial" />{{
-                t('tournaments.category.online')
-              }}</label
-            >
-          </fieldset>
-          <label v-if="anyWithout"><input v-model="allEvents" type="checkbox" />{{ t('usageMon.evAll') }}</label>
-        </OptionsMenu>
       </div>
       <!-- Its top teams, the latest first: a line each, its placing, the player, the event and their six, leading to
            the player's page there. -->
