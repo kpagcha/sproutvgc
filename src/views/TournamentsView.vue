@@ -96,17 +96,14 @@ const minPlayers = computed<Size>({
   get: () => SIZES.find((n) => n === route.query.min) ?? '20',
   set: (n) => void router.replace({ query: { ...route.query, min: n === '20' ? undefined : n } }),
 })
-/** The online events loading, the first time they're asked for. */
+/** The online events loading, the first time they're asked for (picked, or a search, which looks through them all). */
 const onlineLoading = ref(false)
-watch(
-  category,
-  (c) => {
-    if (c === 'official' || props.upcoming || ONLINE_EVENTS.value.length) return
-    onlineLoading.value = true
-    void loadOnlineEvents().finally(() => (onlineLoading.value = false))
-  },
-  { immediate: true },
-)
+function loadOnline() {
+  if (props.upcoming || ONLINE_EVENTS.value.length || onlineLoading.value) return
+  onlineLoading.value = true
+  void loadOnlineEvents().finally(() => (onlineLoading.value = false))
+}
+watch(category, (c) => c !== 'official' && loadOnline(), { immediate: true })
 /** Every past event of those picked, the latest first. */
 const picked = computed((): TournamentEvent[] => {
   const official = category.value !== 'online' ? [...LIVE_EVENTS, ...EVENTS] : []
@@ -133,17 +130,21 @@ const inRegulation = computed(() =>
 )
 const monthsOf = computed(() => [...new Set(inRegulation.value.map((e) => e.date.slice(0, 7)))])
 const month = queried('month', () => monthsOf.value, 'all')
-// The search (`?q=`): the event's name, or an online one's organizer, accents and case aside.
+// The search (`?q=`): the event's name, or an online one's organizer, accents and case aside, through every event,
+// whatever the filters (someone typing a name is after that event, whatever its size or category).
 const text = ref(typeof route.query.q === 'string' ? route.query.q : '')
 watch(text, (q) => void router.replace({ query: { ...route.query, q: q || undefined } }))
+watch(text, (q) => q.trim() && loadOnline(), { immediate: true })
 const searched = (e: TournamentEvent, q: string) =>
   fold(e.name).includes(q) || (e.category === 'online' && fold(e.organizer.name).includes(q))
-/** The events past every filter, the latest first. */
+/** The events shown: those a search finds among them all, else those past every filter, the latest first. */
 const found = computed(() => {
   const q = fold(text.value.trim())
-  return inRegulation.value.filter(
-    (e) => (month.value === 'all' || e.date.startsWith(month.value)) && (!q || searched(e, q)),
-  )
+  if (q)
+    return [...LIVE_EVENTS, ...EVENTS, ...ONLINE_EVENTS.value]
+      .filter((e) => searched(e, q))
+      .sort((a, b) => b.date.localeCompare(a.date))
+  return inRegulation.value.filter((e) => month.value === 'all' || e.date.startsWith(month.value))
 })
 const filtering = computed(() => !!text.value.trim() || regulation.value !== 'all' || month.value !== 'all')
 
