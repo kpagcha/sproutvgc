@@ -2282,6 +2282,13 @@ h2 {
     display: inline;
     margin-right: 6px;
   }
+  /* An online event under its row: the whole row indented, its top cut's line too. */
+  .ev-row.ev-sub {
+    padding-left: 18px;
+  }
+  .ev-sub > .ev-what {
+    padding-left: 0;
+  }
 }
 /* Phones, as its dex entry: the name and types beside the sprite, then its use and the stats below, at the left. */
 @media (max-width: 560px) {
