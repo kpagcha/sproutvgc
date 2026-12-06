@@ -85,7 +85,35 @@ jobs:
           git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
           git switch -c "$branch"
           git commit -m "data: the online tournaments as of $when"
-          git push origin "$branch"
-          gh pr create --base main --head "$branch" --title "data: the online tournaments as of $when" --body "The online tournaments from Limitless as of $when (\`gen-data --update-online\`), opened by the online refresh workflow. Lint and build passed on it. It touches \`src/data/generated/tournaments/online/\` alone, so it's merged at once and the site deployed."
-          gh pr merge "$branch" --merge --delete-branch
-          gh workflow run deploy.yml --ref main
+          mine=$(git rev-parse HEAD)
+          # A run can take hours, and main can change under it meanwhile (a repin regenerating the online index and
+          # usage, say), so before each try at merging, main is merged in: the run's online events taken whole, and the
+          # files built from them (index, usage, players, builds) rebuilt by the generator offline on the merged tree.
+          opened=
+          for try in 1 2 3; do
+            git fetch --quiet origin main
+            if ! git merge-base --is-ancestor origin/main HEAD; then
+              # What else the generator wrote (a sprite fetched anew) isn't this run's, and mustn't stop the merge.
+              git reset --quiet --hard
+              git clean -fdq -- src public
+              git merge --no-edit -X ours origin/main
+              git checkout "$mine" -- src/data/generated/tournaments/online
+              npm run gen-data
+              git add -A src/data/generated/tournaments/online
+              git diff --cached --quiet || git commit -m "data: the online tournaments rebuilt on main"
+              npm run build
+            fi
+            git push origin "$branch"
+            if [ -z "$opened" ]; then
+              gh pr create --base main --head "$branch" --title "data: the online tournaments as of $when" --body "The online tournaments from Limitless as of $when (\`gen-data --update-online\`), opened by the online refresh workflow. Lint and build passed on it. It touches \`src/data/generated/tournaments/online/\` alone, so it's merged at once and the site deployed."
+              opened=1
+            fi
+            # GitHub works out whether it can merge a moment after a push.
+            sleep 10
+            if gh pr merge "$branch" --merge --delete-branch; then
+              gh workflow run deploy.yml --ref main
+              exit 0
+            fi
+          done
+          echo "::error::Couldn't merge $branch after 3 tries: main kept changing under it."
+          exit 1
