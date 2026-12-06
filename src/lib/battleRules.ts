@@ -19,7 +19,8 @@ export const PRIORITY_UNMODELLED: readonly string[] = [
  * Starstorm's as Terapagos-Stellar; Curse's, a status move's. */
 export const TARGET_HANDLED: readonly string[] = ['expandingforce', 'terastarstorm', 'curse']
 /** The damaging moves whose power or type hangs on the battle (`basePowerCallback`, `onBasePower`, `onModifyType`)
- * and that the calc doesn't work out: ours, by `patchOf`. Those it does are found in its own code by the generator. */
+ * and that the calc doesn't work out: ours, by `patchOf`. Those it does are found in its own code by the generator,
+ * which stops on any the regulation has that's in neither (`DAMAGE_KEYS` there). */
 export const POWER_HANDLED: readonly string[] = [
   'lastrespects',
   'ragefist',
@@ -36,3 +37,20 @@ export const POWER_HANDLED: readonly string[] = [
 /** The moves whose power hangs on what the regulation doesn't have, so the calc's is theirs: Water Shuriken's on
  * Greninja-Ash. */
 export const POWER_UNAFFECTED: readonly string[] = ['watershuriken']
+/** The damaging moves whose damage is set rather than rolled, which the calc doesn't work out: ours, by `fixedHit`
+ * (Super Fang's and Endeavor's from the HP of the two; Counter's and the like's from the other's move they answer). */
+export const DAMAGE_FIXED: readonly string[] = [
+  'counter',
+  'mirrorcoat',
+  'metalburst',
+  'comeuppance',
+  'superfang',
+  'endeavor',
+]
+/** The abilities and items whose code the generator finds changing a hit's damage that the calc's code doesn't name,
+ * checked by hand: worked out by us (Fairy Aura, the field's `isFairyAura`), or changing no damage the calc shows (Good
+ * as Gold blocks status moves alone; Ice Body's immunity is to the weather's damage). */
+export const DAMAGE_HANDLED: readonly string[] = ['fairyaura', 'goodasgold', 'icebody']
+/** The species the calc knows a Pokémon by where it has none of its own nor its base species' (Aegislash, by its
+ * Shield Forme). */
+export const SPECIES_AS: Readonly<Partial<Record<string, string>>> = { aegislash: 'aegislashshield' }

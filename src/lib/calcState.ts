@@ -57,7 +57,7 @@ const FIELD_CODES: Record<FieldEffect, string> = {
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 
 // Each move's options, `heatwave-cs.beatup-h3`: its ID, then `c` a critical hit, `s` one target alone, `d` doubled,
-// `h<n>` its hits, `p<n>` Spit Up's Stockpile layers. Only its set's moves', and only what's set.
+// `h<n>` its hits, `p<n>` Spit Up's Stockpile layers, `a<move>` the other's move a retaliation answers, last. Only its set's moves', and only what's set.
 function encodeHitOpts(f: Fighter): string {
   return f.member.moves
     .filter((mv, i, all): mv is MoveId => !!mv && all.indexOf(mv) === i)
@@ -70,6 +70,8 @@ function encodeHitOpts(f: Fighter): string {
         o.doubled && 'd',
         o.hits != null && `h${o.hits}`,
         o.stockpile != null && `p${o.stockpile}`,
+        // Last, as it runs to the end: the move it answers.
+        o.answers && `a${o.answers}`,
       ]
         .filter(Boolean)
         .join('')
@@ -85,8 +87,9 @@ function decodeHitOpts(s: string | undefined, moves: readonly (MoveId | null)[])
     const [mv, code] = tok.split('-') as [MoveId, string | undefined]
     if (!code || !moves.includes(mv)) continue
     const o: HitOptions = {}
-    for (const [, flag, key, n] of code.matchAll(/([csd])|([hp])(\d+)/g)) {
-      if (flag === 'c') o.crit = true
+    for (const [, flag, key, n, ans] of code.matchAll(/([csd])|([hp])(\d+)|a([a-z0-9]+)$/g)) {
+      if (ans) o.answers = ans as MoveId
+      else if (flag === 'c') o.crit = true
       else if (flag === 's') o.single = true
       else if (flag === 'd') o.doubled = true
       else if (key === 'h') o.hits = clamp(Number(n), 1, 10)

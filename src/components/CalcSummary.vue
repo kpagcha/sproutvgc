@@ -45,7 +45,8 @@ const verdict = computed(() => {
   if (props.noVerdict) return ''
   const h = best.value
   if (!h) return ''
-  if (!h.koHits) return `${h.maxPct.toFixed(0)}%`
+  // No knockout, or one the calc puts no chance on ("possible 5HKO"): the most it deals.
+  if (!h.koHits || !h.koChance) return `${h.maxPct.toFixed(0)}%`
   const n = h.koHits === 1 ? 'OHKO' : `${h.koHits}HKO`
   return h.koChance >= 1 ? n : `${Math.round(h.koChance * 100)}% ${n}`
 })
