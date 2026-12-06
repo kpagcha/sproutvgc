@@ -227,24 +227,17 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
   ]
 }
 
-/** A Pokémon's meta page's: what its sets run there that they don't in the data shown, a column per kind; for one with
- * no data shown, only what's new to the regulation, and a line saying it's new to the meta itself. */
-export function pokemonColumns(
-  s: OnlineSets,
-  d: MetaData,
-  id: PokemonId,
-): { lead?: string; columns: NewcomerColumn[] } {
-  const known = !!d[id]
-  const pairs = newPairs(s, d, { pokemon: id }).filter((p) => known || p.fresh)
-  const mon = newPokemon(s, d).some((n) => n.id === id)
-  return {
-    lead: mon ? t('newcomers.monLead', { name: refName({ kind: 'pokemon', id }) }) : undefined,
-    columns: FIELDS.map(({ kind }) => ({
-      key: kind,
-      title: t(ENTRY_TITLES[kind]),
-      rows: pairs.filter((p) => p.kind === kind).map((p) => pairRow(s, p, 'entry')),
-    })),
-  }
+/** A Pokémon's meta page's: what its sets run there that they don't in the data shown, a column per kind; none for one
+ * with no data shown. */
+export function pokemonColumns(s: OnlineSets, d: MetaData, id: PokemonId): NewcomerColumn[] {
+  // A Pokémon with no data here (new to the meta) has nothing to be new against: everything it runs would be.
+  if (!d[id]) return []
+  const pairs = newPairs(s, d, { pokemon: id })
+  return FIELDS.map(({ kind }) => ({
+    key: kind,
+    title: t(ENTRY_TITLES[kind]),
+    rows: pairs.filter((p) => p.kind === kind).map((p) => pairRow(s, p, 'entry')),
+  }))
 }
 
 /** A move's, item's or ability's meta page's: the Pokémon running it there that don't in the data shown, and a line

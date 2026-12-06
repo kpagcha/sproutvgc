@@ -2662,7 +2662,6 @@ export const messages = {
   'newcomers.tip': 'Played there, rare or absent before',
   'newcomers.teamsTip': 'On {n} of the {teams} teams',
   'newcomers.setsTip': 'On {n} of its {sets} sets',
-  'newcomers.monLead': '{name} is new to the meta.',
   'newcomers.entryLead': '{name} is new to the meta.',
   'usageMon.recentBuilds': 'Recent builds',
   'usageMon.recentBuildsOf': 'From {n} teams at {events}',
