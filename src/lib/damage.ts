@@ -20,8 +20,11 @@ import {
   type PokemonId,
   type Ref,
 } from '@/data/dex'
+import ABILITY_NAMES from '@/data/generated/abilities.names.en.json'
+import ITEM_NAMES from '@/data/generated/items.names.en.json'
 import type { MetaData } from '@/data/meta'
 import { isSpread, MOVES } from '@/data/moves'
+import { DAMAGE_UNMODELLED, SPECIES_AS } from '@/lib/battleRules'
 import { POKEMON, STATS } from '@/data/pokemon'
 import { chart, TYPES, type TypeId } from '@/data/types'
 import { commonMember, isMega } from '@/lib/commonSet'
@@ -149,13 +152,17 @@ export function abilityOf(f: Fighter): AbilityId | null {
 
 // The calc's names: it reads Showdown's IDs, which ours are, but names entries in its descriptions by what it's given.
 // The formes it lacks are cosmetic (their species') or Aegislash's, which battles in its Shield Forme until it attacks.
-const SPECIES_AS: Partial<Record<string, string>> = { aegislash: 'aegislashshield' }
 function speciesName(id: PokemonId): string {
   const as = SPECIES_AS[id] ?? (GEN.species.get(id as never) ? id : (POKEMON[id].base ?? id))
   return GEN.species.get(as as never)?.name ?? as
 }
 const named = <T extends { name: string }>(get: (id: never) => T | undefined, id: string) =>
   get(id as never)?.name ?? id
+/** An ability's or item's name as the calc's code checks it by: Showdown's, ours in English, whether or not the calc's
+ * data has it (its mechanics name what they work out; `gen-data` checks they cover the regulation). */
+const abilityName = (id: AbilityId) =>
+  (ABILITY_NAMES as Record<string, string>)[id] ?? named((x) => GEN.abilities.get(x), id)
+const itemName = (id: ItemId) => (ITEM_NAMES as Record<string, string>)[id] ?? named((x) => GEN.items.get(x), id)
 
 function pokemonOf(f: Fighter): Pokemon | null {
   const id = battlerOf(f)
@@ -172,10 +179,10 @@ function pokemonOf(f: Fighter): Pokemon | null {
     },
     ability: (() => {
       const a = abilityOf(f)
-      return a ? named((x) => GEN.abilities.get(x), a) : undefined
+      return a ? abilityName(a) : undefined
     })(),
     abilityOn: f.abilityOn,
-    item: m.item ? named((x) => GEN.items.get(x), m.item) : undefined,
+    item: m.item ? itemName(m.item) : undefined,
     nature: pooled ? undefined : m.nature ? named((x) => GEN.natures.get(x), m.nature) : undefined,
     evs: Object.fromEntries(STATS.map((s, i) => [s, pooled ? pooled[i]! - p.stats[i]! - (i ? 20 : 75) : m.points[i]!])),
     boosts: Object.fromEntries(BOOSTED.map((s, i) => [s, f.boosts[i]!])),
@@ -313,6 +320,9 @@ export interface Hit {
   extra: string
   /** It does nothing: a status move, or the defender's immune. */
   none: boolean
+  /** A damaging move whose damage the calc can't know (Counter, Super Fang: `DAMAGE_UNMODELLED`), so not worked out:
+   * `none` too, so nothing counts it. */
+  unmodelled?: true
   /** Why a damaging move does nothing, when it's known: what blocks it (the terrain, the defender's ability or item),
    * or the defender's type it doesn't affect. */
   blocked: { ref: Ref } | { type: TypeId } | null
@@ -461,6 +471,22 @@ function pinnedSingle(mv: Move): Move {
   return mv
 }
 
+/** A hit of nothing, for a move not worked out. */
+const NOTHING = {
+  min: 0,
+  max: 0,
+  minPct: 0,
+  maxPct: 0,
+  rolls: [0],
+  ko: '',
+  koHits: 0,
+  koChance: 0,
+  desc: '',
+  extra: '',
+  none: true,
+  blocked: null,
+}
+
 /** What one side's move does to the other, on this field. */
 export function hit(
   attacker: Fighter,
@@ -470,6 +496,22 @@ export function hit(
   opts: HitOptions = {},
 ): Hit | null {
   if (!MOVES[move]) return null
+  if (DAMAGE_UNMODELLED.includes(move)) {
+    const a = pokemonOf(attacker)
+    const d = pokemonOf(defender)
+    if (!a || !d) return null
+    return {
+      ...NOTHING,
+      move,
+      maxHp: d.maxHP(),
+      hp: d.curHP(),
+      hits: 1,
+      unmodelled: true,
+      order: null,
+      priority: priorityOf(attacker, move, field),
+      spread: spreadIn(attacker, move, field),
+    }
+  }
   // A move whose power hangs on the order, at the order the battle has (Trick Room, priority): the calc reads it off
   // the two Speeds, so where they'd say otherwise, they're set apart by Speed stages (which nothing else here reads).
   let order: Hit['order'] = null
@@ -516,7 +558,6 @@ function hitOf(
     ...((patch || unknown) && { overrides: { ...unknown, ...patch } }),
     ability: a.ability,
     item: a.item,
-    species: a.name,
   })
   const r = calculate(GEN, a, d, opts.single ? pinnedSingle(mv) : mv, calcField(field, atkSide, defSide))
   const maxHp = r.defender.maxHP()

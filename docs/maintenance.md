@@ -46,6 +46,14 @@ Once per computer: install [Node](https://nodejs.org/) 24 and run `npm install`.
 
    If it **stops with an error**, the error says which file to edit and what to add. Do it, then run it again.
 
+   One of them is about the damage calculator: `What changes damage in the regulation, worked out neither by the damage
+calc …`. Smogon's damage calc (built from its GitHub repo, pinned in `scripts/sources.json`) doesn't handle those
+   moves, items or abilities yet, so its numbers would ignore them. First try a newer calc: `npm run gen-data --
+--update-calc`. If it still stops, work the effect out in `src/lib/damage.ts` (moves' power: `patchOf`) and list it in
+   `src/lib/battleRules.ts`, or, if it changes no damage the calculator shows, list it there as checked.
+
+   `--update` also repins the calc, which changes `vendor/`, `package.json` and `package-lock.json`: commit them too.
+
 4. **Do what it printed.** Read the output, top to bottom, and handle each warning:
 
    | It says                                                                         | Do                                                                                                                                                                                                                                |
@@ -54,7 +62,6 @@ Once per computer: install [Node](https://nodejs.org/) 24 and run `npm install`.
    | `Showdown's text changed for these moves; revise their descriptions`            | Compare the entry with Showdown's new text in `src/data/generated/moves.json`, fix it, and set `source` to the new hash it printed.                                                                                               |
    | `Showdown's text changed since Regulation …; say how in src/i18n/en/changes.ts` | Add one line per entry, under the new regulation, saying what changed in plain words: `'move:rockslide': 'Its chance to flinch is 20%, down from 30%.'`. It shows on the changelog.                                               |
    | `What changes Speed in the regulation, missing from src/lib/speed.ts`           | See section 2 of [regulation-change.md](regulation-change.md).                                                                                                                                                                    |
-   | `Moves whose power or type hangs on the battle`                                 | The damage calculator gets that move wrong. See `patchOf` in `src/lib/damage.ts` and add it to `src/lib/battleRules.ts`.                                                                                                          |
    | `No gen5 sprite yet` / `Smogon's dex's xy one instead` / `"noability"`          | Nothing.                                                                                                                                                                                                                          |
 
    Run `npm run gen-data` (without `--update`) again until only the "Nothing" lines are left.

@@ -132,6 +132,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
         <span v-if="doubling && doubled" class="crit-mark doubled-mark" :aria-label="t('calc.doubled')">×2</span>
       </span>
       <span v-if="status || idle" class="range"></span>
+      <span v-else-if="hit?.unmodelled" class="range muted">{{ t('calc.notWorkedOut') }}</span>
       <span v-else-if="!hit || hit.none" class="range muted">{{ t('calc.noEffect') }}</span>
       <span v-else class="range"
         ><span class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span></span

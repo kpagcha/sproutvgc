@@ -303,6 +303,7 @@ export const messages = {
   'calc.changeMove': 'Change move',
   'calc.status': 'Status move',
   'calc.noEffect': 'No effect',
+  'calc.notWorkedOut': 'Not worked out',
   'calc.blockedBy': 'Blocked by {what}',
   'calc.immuneType': '{type}-type Pokémon are immune',
   'calc.noKo': 'Not a KO in 4 hits',
