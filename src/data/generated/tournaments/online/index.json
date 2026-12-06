@@ -183,6 +183,52 @@
       "team": ["gardevoirmega", "indeedeef", "archaludon", "pelipper", "regidrago", "talonflame"]
     }
   },
+  "torre-lotta-cup-5-50-amazon-gift-cards-2026": {
+    "id": "torre-lotta-cup-5-50-amazon-gift-cards-2026",
+    "n": 1795641976,
+    "key": "6b075278ada8eea1c94d2a21",
+    "format": 1,
+    "name": "⚔️Torre Lotta Cup #5⚔️ 🏆50€ Amazon Gift Cards🏆",
+    "date": "2026-12-05",
+    "players": 138,
+    "topCut": 32,
+    "rounds": 13,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2815, "name": "LaggerVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b075278ada8eea1c94d2a21/standings",
+    "teams": 138,
+    "winner": {
+      "player": "Evan Dos santos",
+      "country": "BR",
+      "team": ["rillaboom", "regieleki", "basculegion", "farigiraf", "cameruptmega", "floettemega"]
+    }
+  },
+  "rookideevgc-qualifier-prize-shiny-tyranitar-2026": {
+    "id": "rookideevgc-qualifier-prize-shiny-tyranitar-2026",
+    "n": 1795208494,
+    "key": "6b00b52ee0b5cca158bb9f46",
+    "format": 1,
+    "name": "RookideeVGC Qualifier| Prize Shiny Tyranitar",
+    "date": "2026-12-05",
+    "players": 16,
+    "topCut": 10,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2513, "name": "RookideeVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b00b52ee0b5cca158bb9f46/standings",
+    "teams": 16,
+    "winner": {
+      "player": "PokeReplay",
+      "country": "GB",
+      "team": ["farigiraf", "primarina", "incineroar", "rillaboom", "raichumegay", "cameruptmega"]
+    }
+  },
   "valkrixvgc-league-2026": {
     "id": "valkrixvgc-league-2026",
     "n": 1796379573,
