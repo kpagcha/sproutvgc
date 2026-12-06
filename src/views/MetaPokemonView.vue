@@ -981,6 +981,7 @@ const sections = computed(() =>
       :sets="newcomerSets"
       :columns="newcomers.columns"
       :lead="newcomers.lead"
+      :title="t('newcomers.inSets')"
       :remember="`newcomers:pokemon:${id}`"
     />
 

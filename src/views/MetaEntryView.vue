@@ -341,6 +341,7 @@ const termRows = useId()
       :sets="newcomerSets"
       :columns="newcomers.columns"
       :lead="newcomers.lead"
+      :title="t(kind === 'item' ? 'newcomers.holders' : 'newcomers.users')"
       :remember="`newcomers:${kind}:${id}`"
     />
 

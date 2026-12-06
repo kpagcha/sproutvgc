@@ -18,12 +18,15 @@ import TypeIcon from '@/components/TypeIcon'
 // said, in the order of how much (a row's tooltip saying on how many teams or sets, for the curious). A column each
 // (`columns`): its rows a Pokémon, an entry, or the two (a Pokémon's new pick), an entry's Pokémon running it most after
 // it, and New for what's new to the regulation. A line leading them (`lead`) for what the page is of, when it's itself
-// a newcomer. Each column's first `TOP` until unfolded, up to `ALL`.
+// a newcomer. Each column's first `TOP` until unfolded, up to `ALL`. On the rankings a banded panel; on a meta page
+// (`title`) a plain one as the page's others, named for what it lists there, a column with no title unheaded.
 const props = defineProps<{
   regulation: string
   sets: OnlineSets
   columns: readonly NewcomerColumn[]
   lead?: string
+  /** A meta page's panel: its heading, the panel plain. */
+  title?: string
   /** What its unfolding is remembered under, for the visit (`useUnfolded`). */
   remember: string
 }>()
@@ -38,10 +41,10 @@ const typeOf = (id: string) => MOVES[id as MoveId]?.type
 </script>
 
 <template>
-  <section class="panel banded newcomers">
-    <h2 class="band">{{ t('newcomers.title') }}</h2>
+  <section class="panel newcomers" :class="{ banded: !title }">
+    <h2 :class="title ? 'plain-head' : 'band'">{{ title ?? t('newcomers.title') }}</h2>
     <p class="muted about">
-      <template v-for="(part, i) in tSlots('newcomers.about')" :key="i">
+      <template v-for="(part, i) in tSlots(title ? 'newcomers.aboutAt' : 'newcomers.about')" :key="i">
         <template v-if="typeof part === 'string'">{{ part }}</template>
         <AppLink
           v-else-if="part.slot === 'events'"
@@ -53,7 +56,7 @@ const typeOf = (id: string) => MOVES[id as MoveId]?.type
     <p v-if="lead" class="lead">{{ lead }}</p>
     <div v-if="shown.length" class="groups" :style="{ '--cols': Math.min(shown.length, 3) }">
       <section v-for="c in shown" :key="c.key">
-        <h3 v-tip="c.tip" :class="{ tipped: c.tip }">{{ c.title }}</h3>
+        <h3 v-if="c.title" v-tip="c.tip" :class="{ tipped: c.tip }">{{ c.title }}</h3>
         <ol class="list">
           <li v-for="r in all ? c.rows.slice(0, ALL) : c.rows.slice(0, TOP)" :key="r.key">
             <AppLink v-tip:group="r.tip" :to="r.to" class="entry">
@@ -85,6 +88,9 @@ const typeOf = (id: string) => MOVES[id as MoveId]?.type
 <style scoped>
 .band {
   font-size: 1rem;
+}
+.plain-head {
+  margin: 0 0 4px;
 }
 .about {
   margin: 0 0 10px;

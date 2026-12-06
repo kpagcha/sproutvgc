@@ -261,8 +261,7 @@ export function entryColumns(
     columns: [
       {
         key: 'users',
-        title: t(kind === 'item' ? 'newcomers.holders' : 'newcomers.users'),
-        tip: t('newcomers.tip'),
+        title: '',
         rows: newPairs(s, d, { kind, id }).map((p) => pairRow(s, p, 'mon')),
       },
     ],
