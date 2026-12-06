@@ -21,8 +21,14 @@ const props = defineProps<{
 
 const active = shallowRef<string | null>(null)
 const row = useTemplateRef<HTMLElement>('row')
+// The section a glide is headed to, marked until it lands (below).
+let heading: string | null = null
 
 function update() {
+  if (heading) {
+    active.value = heading
+    return
+  }
   const line = window.innerHeight / 3
   let current: string | null = props.sections[0]?.id ?? null
   for (const s of props.sections) {
@@ -72,14 +78,64 @@ watch(active, async (id) => {
 })
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-// Smooth only to a section within about a screen: what the page skips laying out until it's near the screen (a long
-// table's rows, `content-visibility`) takes its real height as a smooth scroll passes it, moving the section from where
-// the scroll was headed. Further, a jump, which lays out none of what it skips, so the section is where it was aimed.
+
+// Where the page has to be for the section's top to sit under what's stuck to the top (its `scroll-margin-top`),
+// within what the page can scroll to.
+function targetOf(el: HTMLElement): number {
+  const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0
+  const max = document.documentElement.scrollHeight - window.innerHeight
+  return Math.max(0, Math.min(max, el.getBoundingClientRect().top + window.scrollY - margin))
+}
+
+// A glide of our own rather than the browser's smooth scroll: what the page skips laying out until it's near the screen
+// (a long table's rows, `content-visibility`; panels filling in as they come near) takes its real height as the scroll
+// passes it, moving the section from where a smooth scroll was headed, so it'd stop short or, past a screen or so, the
+// browser's would be a jump. The target is read again every frame, so the glide lands on the section wherever it ends
+// up. The reader scrolling meanwhile (a wheel, a touch, a key) stops it there. While it glides, the section it's
+// headed to is the one marked, not each one it passes.
+let glide = 0
+const STOP_EVENTS = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const
+function stopGlide() {
+  if (glide) cancelAnimationFrame(glide)
+  glide = 0
+  heading = null
+  for (const e of STOP_EVENTS) window.removeEventListener(e, stopGlide)
+}
+onBeforeUnmount(stopGlide)
+
+const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2)
+
 function go(id: string) {
   const el = document.getElementById(id)
   if (!el) return
-  const near = Math.abs(el.getBoundingClientRect().top) < window.innerHeight
-  el.scrollIntoView({ behavior: near && !reduced.matches ? 'smooth' : 'auto', block: 'start' })
+  stopGlide()
+  const from = window.scrollY
+  const distance = Math.abs(targetOf(el) - from)
+  if (reduced.matches || distance < 2) {
+    window.scrollTo({ top: targetOf(el), behavior: 'instant' })
+    return
+  }
+  // Longer the further it goes, but never slow: a third of a second to under a second.
+  const duration = Math.min(900, 300 + Math.sqrt(distance) * 8)
+  const start = performance.now()
+  heading = id
+  active.value = id
+  for (const e of STOP_EVENTS) window.addEventListener(e, stopGlide, { passive: true })
+  const step = (now: number) => {
+    const p = Math.min(1, (now - start) / duration)
+    const to = targetOf(el)
+    window.scrollTo({ top: from + (to - from) * ease(p), behavior: 'instant' })
+    if (p < 1) glide = requestAnimationFrame(step)
+    else {
+      // Once more on the next frame, for what laid out as it landed.
+      glide = requestAnimationFrame(() => {
+        window.scrollTo({ top: targetOf(el), behavior: 'instant' })
+        stopGlide()
+        update()
+      })
+    }
+  }
+  glide = requestAnimationFrame(step)
 }
 </script>
 
