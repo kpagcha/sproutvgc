@@ -1,0 +1,66 @@
+{
+  "1": {
+    "handle": "mrbear21",
+    "player": "MrBear21",
+    "country": "US",
+    "wins": 5,
+    "losses": 4,
+    "team": [
+      ["indeedeef", "psychicseed", "psychicsurge", "relaxed", ["psychic", "trickroom", "helpinghand", "followme"]],
+      ["rillaboom", "miracleseed", "grassysurge", "jolly", ["fakeout", "woodhammer", "grassyglide", "highhorsepower"]],
+      ["sneasler", "grassyseed", "unburden", "jolly", ["fakeout", "rocktomb", "direclaw", "closecombat"]],
+      ["floettemega", "floettite", "flowerveil", "modest", ["dazzlinggleam", "drainingkiss", "calmmind", "protect"]],
+      ["incineroar", "sitrusberry", "intimidate", "careful", ["fakeout", "partingshot", "flareblitz", "throatchop"]],
+      ["blastoisemega", "blastoisinite", "torrent", "modest", ["waterspout", "terrainpulse", "shellsmash", "protect"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "begonia17",
+    "player": "Begonia17",
+    "country": "ES",
+    "wins": 4,
+    "losses": 3,
+    "team": [
+      ["charizardmegay", "charizarditey", "blaze", "timid", ["heatwave", "weatherball", "hurricane", "protect"]],
+      ["pelipper", "sitrusberry", "drizzle", "bold", ["hurricane", "weatherball", "tailwind", "wideguard"]],
+      ["archaludon", "leftovers", "stamina", "calm", ["protect", "electroshot", "dragonpulse", "flashcannon"]],
+      ["venusaur", "focussash", "chlorophyll", "modest", ["protect", "sleeppowder", "sludgebomb", "leafstorm"]],
+      ["grimmsnarl", "lightclay", "prankster", "careful", ["spiritbreak", "reflect", "lightscreen", "partingshot"]],
+      ["garchompmegaz", "garchompitez", "roughskin", "modest", ["dracometeor", "earthpower", "powergem", "protect"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "viejomoss",
+    "player": "Viejomoss",
+    "country": "US",
+    "wins": 5,
+    "losses": 1,
+    "team": [
+      ["salamencemega", "salamencite", "intimidate", "timid", ["hypervoice", "protect", "dracometeor", "flamethrower"]],
+      ["sneasler", "psychicseed", "unburden", "adamant", ["direclaw", "shadowclaw", "protect", "closecombat"]],
+      ["indeedee", "choicescarf", "psychicsurge", "modest", ["expandingforce", "mysticalfire", "trick", "protect"]],
+      ["tyranitarmega", "tyranitarite", "sandstream", "jolly", ["rockslide", "knockoff", "lowkick", "protect"]],
+      ["excadrill", "focussash", "sandrush", "jolly", ["ironhead", "highhorsepower", "rockslide", "protect"]],
+      ["milotic", "leftovers", "competitive", "modest", ["scald", "icywind", "lifedew", "protect"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "bighunt18",
+    "player": "Hunter S",
+    "country": "US",
+    "wins": 3,
+    "losses": 3,
+    "team": [
+      ["floettemega", "floettite", "flowerveil", "modest", ["protect", "dazzlinggleam", "drainingkiss", "calmmind"]],
+      ["delphoxmega", "delphoxite", "blaze", "timid", ["protect", "heatwave", "psychic", "nastyplot"]],
+      ["sneasler", "focussash", "poisontouch", "jolly", ["fakeout", "quickguard", "poisonjab", "closecombat"]],
+      ["kingambit", "lifeorb", "defiant", "adamant", ["protect", "swordsdance", "kowtowcleave", "suckerpunch"]],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["fakeout", "partingshot", "throatchop", "flareblitz"]],
+      ["sinistcha", "colburberry", "hospitality", "bold", ["matchagotcha", "ragepowder", "trickroom", "protect"]]
+    ],
+    "topCut": true
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "1": {
+    "handle": "losandy",
+    "player": "Losandy",
+    "country": "DO",
+    "wins": 5,
+    "losses": 1,
+    "team": [
+      ["klefki", "sitrusberry", "prankster", "modest", ["reflect", "lightscreen", "dazzlinggleam", "thunderwave"]],
+      ["vivillon", "focussash", "compoundeyes", "timid", ["sleeppowder", "hurricane", "pollenpuff", "protect"]],
+      ["machamp", "quickclaw", "noguard", "adamant", ["dynamicpunch", "stoneedge", "protect", "bulldoze"]],
+      ["typhlosion", "choicescarf", "blaze", "modest", ["eruption", "heatwave", "firespin", "overheat"]],
+      ["serperior", "leftovers", "contrary", "bold", ["leechseed", "leafstorm", "protect", "breakingswipe"]],
+      ["gyaradosmega", "gyaradosite", "intimidate", "adamant", ["waterfall", "crunch", "dragondance", "protect"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "ronaldxt7",
+    "player": "RonaldxT7",
+    "country": "DO",
+    "wins": 4,
+    "losses": 2,
+    "team": [
+      ["meowstic", "focussash", "prankster", "sassy", ["expandingforce", "trickroom", "psychicterrain", "fakeout"]],
+      [
+        "alakazammega",
+        "alakazite",
+        "magicguard",
+        "timid",
+        ["expandingforce", "shadowball", "dazzlinggleam", "protect"]
+      ],
+      ["umbreon", "leftovers", "synchronize", "bold", ["toxic", "moonlight", "snarl", "protect"]],
+      ["tsareena", "miracleseed", "queenlymajesty", "careful", ["tropkick", "protect", "lowkick", "helpinghand"]],
+      ["emboarmega", "emboarite", "blaze", "adamant", ["bulkup", "drainpunch", "heatcrash", "protect"]],
+      ["araquanid", "mysticwater", "waterbubble", "adamant", ["liquidation", "leechlife", "wideguard", "protect"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "slytherisgaming",
+    "player": "SlytherisGaming",
+    "country": "DO",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["infernape", "blackbelt", "ironfist", "jolly", ["fakeout", "drainpunch", "taunt", "firepunch"]],
+      ["jolteon", "focussash", "voltabsorb", "timid", ["protect", "alluringvoice", "thunderbolt", "helpinghand"]],
+      ["gallademega", "galladite", "sharpness", "adamant", ["protect", "psychocut", "sacredsword", "swordsdance"]],
+      ["toxapex", "leftovers", "regenerator", "impish", ["banefulbunker", "infestation", "toxic", "liquidation"]],
+      ["serperior", "sitrusberry", "contrary", "timid", ["protect", "leafstorm", "glare", "gigadrain"]],
+      ["sharpedomega", "sharpedonite", "speedboost", "adamant", ["protect", "liquidation", "icefang", "crunch"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "jeanlopez25",
+    "player": "jeanlopez25",
+    "country": "DO",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["klefki", "sitrusberry", "prankster", "bold", ["reflect", "mistyterrain", "lightscreen", "dazzlinggleam"]],
+      ["azumarill", "mysticwater", "hugepower", "adamant", ["liquidation", "playrough", "aquajet", "protect"]],
+      [
+        "crabominablemega",
+        "crabominite",
+        "ironfist",
+        "adamant",
+        ["drainpunch", "icehammer", "thunderpunch", "protect"]
+      ],
+      ["mimikyu", "mentalherb", "disguise", "adamant", ["playrough", "trickroom", "shadowclaw", "protect"]],
+      ["cameruptmega", "cameruptite", "solidrock", "modest", ["heatwave", "earthpower", "ancientpower", "protect"]],
+      ["hatterene", "fairyfeather", "magicbounce", "modest", ["dazzlinggleam", "psychic", "lifedew", "protect"]]
+    ],
+    "topCut": true
+  },
+  "5": {
+    "handle": "humi",
+    "player": "Humi",
+    "country": "DO",
+    "wins": 1,
+    "losses": 3,
+    "team": [
+      ["politoed", "sitrusberry", "drizzle", "quiet", ["protect", "weatherball", "perishsong", "encore"]],
+      ["ampharosmega", "ampharosite", "static", "quiet", ["dragonpulse", "protect", "thunder", "voltswitch"]],
+      ["gyaradosmega", "gyaradosite", "intimidate", "jolly", ["waterfall", "protect", "crunch", "dragondance"]],
+      ["hatterene", "fairyfeather", "magicbounce", "quiet", ["dazzlinggleam", "protect", "psychic", "trickroom"]],
+      ["weavile", "focussash", "pressure", "jolly", ["fakeout", "knockoff", "tripleaxel", "protect"]],
+      ["beartic", "nevermeltice", "swiftswim", "adamant", ["iciclecrash", "protect", "closecombat", "liquidation"]]
+    ]
+  }
+}

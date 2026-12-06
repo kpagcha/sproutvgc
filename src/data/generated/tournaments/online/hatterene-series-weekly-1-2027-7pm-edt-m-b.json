@@ -1,0 +1,72 @@
+{
+  "1": {
+    "handle": "maya24490",
+    "player": "maya24490",
+    "country": "GB",
+    "wins": 5,
+    "losses": 1,
+    "team": [
+      ["vanilluxe", "nevermeltice", "snowwarning", "quiet", ["iceshard", "freezedry", "blizzard", "protect"]],
+      ["farigiraf", "sitrusberry", "armortail", "relaxed", ["thunderbolt", "twinbeam", "helpinghand", "trickroom"]],
+      ["cameruptmega", "cameruptite", "solidrock", "quiet", ["heatwave", "earthpower", "ancientpower", "protect"]],
+      ["scraftymega", "scraftinite", "intimidate", "brave", ["fakeout", "knockoff", "drainpunch", "rockslide"]],
+      ["maushold", "widelens", "technician", "jolly", ["populationbomb", "followme", "afteryou", "protect"]],
+      ["sneasler", "ironball", "poisontouch", "brave", ["direclaw", "closecombat", "protect", "fakeout"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "meganvgc",
+    "player": "MeganVGC",
+    "country": "US",
+    "wins": 5,
+    "losses": 1,
+    "team": [
+      [
+        "glimmoramega",
+        "glimmoranite",
+        "toxicdebris",
+        "modest",
+        ["sludgebomb", "powergem", "earthpower", "spikyshield"]
+      ],
+      ["staraptormega", "staraptite", "intimidate", "adamant", ["bravebird", "closecombat", "roost", "protect"]],
+      ["hydreigon", "lifeorb", "levitate", "modest", ["dragonpulse", "darkpulse", "earthpower", "protect"]],
+      ["gholdengo", "wiseglasses", "goodasgold", "timid", ["flashcannon", "shadowball", "nastyplot", "protect"]],
+      ["milotic", "leftovers", "competitive", "bold", ["scald", "icebeam", "recover", "protect"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "encore", "protect"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "victoriaisbored",
+    "player": "victoriaisbored",
+    "country": "",
+    "wins": 1,
+    "losses": 4,
+    "team": [
+      ["tyranitarmega", "tyranitarite", "sandstream", "jolly", ["knockoff", "earthquake", "rockslide", "protect"]],
+      ["houndstone", "lifeorb", "sandrush", "jolly", ["lastrespects", "protect", "shadowsneak", "psychicfangs"]],
+      ["meganiummega", "meganiumite", "leafguard", "modest", ["weatherball", "dazzlinggleam", "solarbeam", "protect"]],
+      ["tinkaton", "occaberry", "moldbreaker", "jolly", ["gigatonhammer", "fakeout", "playrough", "encore"]],
+      ["empoleon", "focussash", "competitive", "modest", ["flashcannon", "vacuumwave", "surf", "protect"]],
+      ["noivern", "habanberry", "telepathy", "timid", ["tailwind", "dracometeor", "psychic", "taunt"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "flyerblem",
+    "player": "Ophelia C",
+    "country": "GB",
+    "wins": 1,
+    "losses": 4,
+    "team": [
+      ["mawilemega", "mawilite", "hypercutter", "adamant", ["swordsdance", "playrough", "suckerpunch", "protect"]],
+      ["sneasler", "whiteherb", "unburden", "jolly", ["fakeout", "direclaw", "closecombat", "coaching"]],
+      ["farigiraf", "sitrusberry", "armortail", "modest", ["psychic", "thunderbolt", "trickroom", "helpinghand"]],
+      ["hydreigon", "choicescarf", "levitate", "modest", ["dracometeor", "darkpulse", "snarl", "earthpower"]],
+      ["tyranitarmega", "tyranitarite", "sandstream", "jolly", ["dragondance", "rockslide", "knockoff", "protect"]],
+      ["sinistcha", "colburberry", "hospitality", "bold", ["matchagotcha", "trickroom", "ragepowder", "lifedew"]]
+    ],
+    "topCut": true
+  }
+}
