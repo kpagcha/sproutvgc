@@ -9,7 +9,9 @@ import {
   eventsOf,
   isSetOf,
   listed,
+  loadOnlineEvents,
   loadStandings,
+  type EventsPicked,
   type Slot,
   type Standing,
   type TournamentEvent,
@@ -44,6 +46,12 @@ const regulation = computed(() =>
   typeof route.query.reg === 'string' && route.query.reg ? route.query.reg : (snapshot.value?.regulation ?? REGULATION),
 )
 
+// The events its builds were counted from (`?cat=`, as its meta page's were: the online ones too for a Pokémon with no
+// usage data there), official unless said.
+const picked = computed<EventsPicked>(() =>
+  route.query.cat === 'online' || route.query.cat === 'both' ? route.query.cat : 'official',
+)
+
 // Its links to meta pages open on the regulation's data, the one its teams were played on.
 provide(META_LINKS, () => regulationSnapshot(regulation.value)?.id)
 
@@ -53,12 +61,13 @@ const loaded = shallowRef<{ regulation: string; events: { event: TournamentEvent
   null,
 )
 watch(
-  regulation,
-  async (r) => {
+  [regulation, picked],
+  async ([r, cat]) => {
     loaded.value = null
-    const events = eventsOf(r)
+    const online = cat === 'official' ? [] : (await loadOnlineEvents()).filter((e) => e.regulation === r)
+    const events = [...(cat === 'online' ? [] : eventsOf(r)), ...online]
     const standings = await Promise.all(events.map((e) => loadStandings(e.id)))
-    if (regulation.value === r)
+    if (regulation.value === r && picked.value === cat)
       loaded.value = { regulation: r, events: events.map((event, i) => ({ event, standings: standings[i]! })) }
   },
   { immediate: true },
@@ -168,7 +177,13 @@ function toggle(key: string) {
           ></span
         >
       </h1>
-      <p class="muted">{{ t('metaBuild.of', { regulation }) }}</p>
+      <p class="muted">
+        {{
+          t(picked === 'online' ? 'metaBuild.ofOnline' : picked === 'both' ? 'metaBuild.ofBoth' : 'metaBuild.of', {
+            regulation,
+          })
+        }}
+      </p>
       <div class="build-head">
         <div class="build-card"><TeamSets v-if="slot" :team="[slot]" /></div>
         <p v-if="!loaded" class="muted">{{ t('metaBuild.loading') }}</p>

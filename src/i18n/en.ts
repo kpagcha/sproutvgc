@@ -2489,6 +2489,8 @@ export const messages = {
   'metaBuild.back': 'Meta page',
   'metaBuild.title': "{name}'s build",
   'metaBuild.of': 'At the official tournaments of Regulation {regulation}',
+  'metaBuild.ofOnline': 'At the unofficial tournaments of Regulation {regulation}',
+  'metaBuild.ofBoth': 'At the official and unofficial tournaments of Regulation {regulation}',
   'metaBuild.loading': 'Loading the teams…',
   'metaBuild.none': 'No team ran this build.',
   'metaBuild.teams': 'Teams',

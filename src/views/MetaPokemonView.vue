@@ -1060,6 +1060,7 @@ const sections = computed(() =>
         :pokemon="id"
         :builds
         :regulation="buildsFrom.regulation ?? snapshot?.regulation"
+        :events="buildsFrom.used"
         :remember="`builds:${id}`"
       />
     </section>
