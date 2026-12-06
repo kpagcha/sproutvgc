@@ -1426,6 +1426,42 @@ async function main() {
   const onlineEvents: Record<string, OnlineEvent> = {}
   const onlineUsage: Usage = {}
   const onlineBuilds: Builds = new Map()
+  // Each regulation's online sets in parts (`tournaments/online/sets/<regulation>.json`, `md`): its events and teams
+  // (`$`), and for each Pokémon the teams with it, its sets from team lists and how many of them run each item, ability
+  // and move. For what's new in play at a new regulation's online events while it has had no official one (the app's
+  // `newcomers.ts`), set against the data shown entry by entry, which whole builds alone can't be.
+  type Parts = Map<
+    string,
+    {
+      events: number
+      teams: number
+      mons: Map<
+        string,
+        { teams: number; sets: number; parts: [Map<string, number>, Map<string, number>, Map<string, number>] }
+      >
+    }
+  >
+  const onlineParts: Parts = new Map()
+  const addParts = (r: string, standings: Record<string, Pick<Standing, 'team'>>) => {
+    let of = onlineParts.get(r)
+    if (!of) onlineParts.set(r, (of = { events: 0, teams: 0, mons: new Map() }))
+    of.events++
+    for (const s of Object.values(standings)) {
+      if (!s.team.length) continue
+      of.teams++
+      for (const [mon, item, ability, , moves] of s.team) {
+        let c = of.mons.get(mon)
+        if (!c) of.mons.set(mon, (c = { teams: 0, sets: 0, parts: [new Map(), new Map(), new Map()] }))
+        c.teams++
+        if (!item && !ability && !moves.length) continue
+        c.sets++
+        const add = (m: Map<string, number>, id: string | null) => id && m.set(id, (m.get(id) ?? 0) + 1)
+        add(c.parts[0], item)
+        add(c.parts[1], ability)
+        for (const x of new Set(moves)) add(c.parts[2], x)
+      }
+    }
+  }
   const onlinePlayers: { n: number; date: string; standings: Record<string, OnlineStanding> }[] = []
   for (const got of onlineRun.events) {
     let event: OnlineEvent
@@ -1445,6 +1481,7 @@ async function main() {
     onlineEvents[event.id] = event
     addUsage(onlineUsage, event.id, standings, rounds)
     addBuilds(onlineBuilds, event.regulation, standings)
+    addParts(event.regulation, standings)
     onlinePlayers.push({ n: event.n, date: event.date, standings })
   }
   // An event's files no longer in the index (a run stopped midway, an event since left out) go.
@@ -1466,6 +1503,18 @@ async function main() {
       `tournaments/online/builds/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`,
       Object.fromEntries(buildRows(byMon)),
     )
+  // `[teams, sets, items, abilities, moves]`, each part's entries by how many sets run them, the Pokémon by their teams.
+  const byCount = (m: Map<string, number>) =>
+    Object.fromEntries([...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))
+  for (const [r, of] of onlineParts)
+    await writeJson(`tournaments/online/sets/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`, {
+      $: [of.teams, of.events],
+      ...Object.fromEntries(
+        [...of.mons]
+          .sort((a, b) => b[1].teams - a[1].teams || a[0].localeCompare(b[0]))
+          .map(([mon, c]) => [mon, [c.teams, c.sets, ...c.parts.map(byCount)]]),
+      ),
+    })
   console.log(
     `${Object.keys(onlineEvents).length} online events, ${Object.keys(onlineRun.skipped).length} left out (no team lists, too few, or not their regulation's)` +
       (online.requests ? `; made ${online.requests} requests to Limitless` : ''),
