@@ -114,8 +114,8 @@ export const descriptions: Record<string, Description> = {
   },
   commander: {
     short: "If its ally is {pokemon:dondozo}, this Pokémon can't act or be hit, and Dondozo's stats rise by 2 stages.",
-    long: "If this Pokémon is a {pokemon:tatsugiri} and a {pokemon:dondozo} is an active ally, this Pokémon goes into the Dondozo's mouth. The Dondozo has its Attack, Special Attack, Speed, Defense, and Special Defense raised by 2 stages. During the effect, the Dondozo cannot be switched out, this Pokémon cannot select an action, and attacks targeted at this Pokémon will be avoided but it will still take indirect damage. If this Pokémon faints during the effect, a Pokémon can be switched in as a replacement but the Dondozo remains unable to be switched out. If the Dondozo faints during the effect, this Pokémon regains the ability to select an action.",
-    source: 'd2a70e21',
+    long: "If this Pokémon is a {pokemon:tatsugiri} and a {pokemon:dondozo} is an active ally, this Pokémon goes into the Dondozo's mouth. The Dondozo has its Attack, Special Attack, Speed, Defense, and Special Defense raised by 2 stages. During the effect, the Dondozo cannot be switched out, this Pokémon cannot select an action, and attacks targeted at this Pokémon will be redirected to the Dondozo, but it will still take indirect damage. If this Pokémon faints during the effect, a Pokémon can be switched in as a replacement but the Dondozo remains unable to be switched out. If the Dondozo faints during the effect, this Pokémon regains the ability to select an action.",
+    source: 'ebbcf649',
   },
   competitive: {
     short: "This Pokémon's Sp. Atk is raised by 2 for each of its stats that is lowered by a foe.",
