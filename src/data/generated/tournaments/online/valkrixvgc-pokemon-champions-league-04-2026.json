@@ -1,0 +1,418 @@
+{
+  "1": {
+    "handle": "carsonlame",
+    "player": "CarsonLame",
+    "country": "US",
+    "wins": 7,
+    "losses": 1,
+    "team": [
+      ["garchompmegaz", "garchompitez", "roughskin", "modest", ["dragonpulse", "earthpower", "powergem", "protect"]],
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["fakeout", "zapcannon", "focusblast", "protect"]],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["fakeout", "flareblitz", "throatchop", "partingshot"]],
+      ["volcarona", "rockyhelmet", "flamebody", "timid", ["overheat", "strugglebug", "ragepowder", "tailwind"]],
+      [
+        "rillaboom",
+        "miracleseed",
+        "grassysurge",
+        "adamant",
+        ["grassyglide", "woodhammer", "highhorsepower", "protect"]
+      ],
+      ["gholdengo", "lifeorb", "goodasgold", "modest", ["makeitrain", "shadowball", "nastyplot", "protect"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "pokeopposition",
+    "player": "PokeOpposition",
+    "country": "US",
+    "wins": 6,
+    "losses": 2,
+    "team": [
+      ["baxcaliburmega", "baxcalibrite", "icebody", "jolly", ["glaiverush", "iciclecrash", "dragondance", "protect"]],
+      ["froslassmega", "froslassite", "cursedbody", "timid", ["auroraveil", "blizzard", "shadowball", "protect"]],
+      ["sneasler", "whiteherb", "unburden", "adamant", ["fakeout", "closecombat", "poisonjab", "protect"]],
+      [
+        "rillaboom",
+        "sitrusberry",
+        "grassysurge",
+        "adamant",
+        ["fakeout", "highhorsepower", "grassyglide", "woodhammer"]
+      ],
+      ["arcaninehisui", "choicescarf", "rockhead", "jolly", ["headsmash", "rockslide", "wildcharge", "flareblitz"]],
+      ["kingambit", "lifeorb", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "ironhead", "lowkick"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "viophire",
+    "player": "Viophire",
+    "country": "HK",
+    "wins": 5,
+    "losses": 2,
+    "team": [
+      ["charizardmegax", "charizarditex", "blaze", "adamant", ["flareblitz", "dragonclaw", "dragondance", "protect"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["hyperbeam", "hypervoice", "calmmind", "detect"]],
+      [
+        "rillaboom",
+        "miracleseed",
+        "grassysurge",
+        "adamant",
+        ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]
+      ],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["flareblitz", "throatchop", "partingshot", "fakeout"]],
+      ["gholdengo", "lifeorb", "goodasgold", "timid", ["makeitrain", "shadowball", "nastyplot", "protect"]],
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "fakeout", "protect"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "enrivgc",
+    "player": "enrivgc",
+    "country": "IT",
+    "wins": 4,
+    "losses": 3,
+    "team": [
+      ["floettemega", "floettite", "flowerveil", "modest", ["dazzlinggleam", "drainingkiss", "calmmind", "protect"]],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["flareblitz", "taunt", "partingshot", "fakeout"]],
+      ["gholdengo", "lifeorb", "goodasgold", "modest", ["makeitrain", "shadowball", "nastyplot", "protect"]],
+      ["sneasler", "whiteherb", "unburden", "adamant", ["rocktomb", "protect", "closecombat", "direclaw"]],
+      [
+        "rillaboom",
+        "miracleseed",
+        "grassysurge",
+        "adamant",
+        ["woodhammer", "highhorsepower", "grassyglide", "fakeout"]
+      ],
+      ["dragonitemega", "dragoninite", "innerfocus", "modest", ["dragonpulse", "heatwave", "tailwind", "protect"]]
+    ],
+    "topCut": true
+  },
+  "5": {
+    "handle": "dulceyy",
+    "player": "dulceyy",
+    "country": "",
+    "wins": 5,
+    "losses": 1,
+    "team": [
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["throatchop", "fakeout", "partingshot", "flareblitz"]],
+      ["gholdengo", "lifeorb", "goodasgold", "timid", ["protect", "nastyplot", "makeitrain", "shadowball"]],
+      ["pelipper", "focussash", "drizzle", "calm", ["protect", "hurricane", "chillingwater", "tailwind"]],
+      ["archaludon", "leftovers", "stamina", "modest", ["dragonpulse", "electroshot", "protect", "aurasphere"]],
+      ["swampertmega", "swampertite", "damp", "adamant", ["protect", "stompingtantrum", "wavecrash", "knockoff"]],
+      [
+        "golisopodmega",
+        "golisopite",
+        "emergencyexit",
+        "adamant",
+        ["suckerpunch", "leechlife", "ironhead", "closecombat"]
+      ]
+    ],
+    "topCut": true
+  },
+  "6": {
+    "handle": "impdamato",
+    "player": "IMPDamato",
+    "country": "FR",
+    "wins": 4,
+    "losses": 2,
+    "team": [
+      ["floettemega", "floettite", "flowerveil", "modest", ["protect", "moonblast", "dazzlinggleam", "calmmind"]],
+      ["rillaboom", "miracleseed", "grassysurge", "adamant", ["fakeout", "grassyglide", "woodhammer", "protect"]],
+      ["salamencemega", "salamencite", "intimidate", "timid", ["protect", "flamethrower", "tailwind", "hypervoice"]],
+      ["tyranitar", "chopleberry", "sandstream", "adamant", ["rockslide", "knockoff", "lowkick", "highhorsepower"]],
+      ["gholdengo", "lifeorb", "goodasgold", "modest", ["shadowball", "makeitrain", "nastyplot", "protect"]],
+      ["sneasler", "whiteherb", "unburden", "adamant", ["fakeout", "direclaw", "rocktomb", "closecombat"]]
+    ],
+    "topCut": true
+  },
+  "7": {
+    "handle": "lawrencevgc",
+    "player": "LawrenceVGC",
+    "country": "PH",
+    "wins": 4,
+    "losses": 2,
+    "team": [
+      ["garchompmegaz", "garchompitez", "roughskin", "modest", ["dracometeor", "earthpower", "powergem", "protect"]],
+      ["charizardmegay", "charizarditey", "blaze", "timid", ["heatwave", "weatherball", "solarbeam", "protect"]],
+      ["sylveon", null, "pixilate", "modest", ["hypervoice", "hyperbeam", "quickattack", "detect"]],
+      ["farigiraf", "colburberry", "armortail", "relaxed", ["psychic", "trickroom", "imprison", "protect"]],
+      ["incineroar", "sitrusberry", "intimidate", "careful", ["flareblitz", "snarl", "partingshot", "fakeout"]],
+      ["milotic", "leftovers", "competitive", "calm", ["scald", "icebeam", "lightscreen", "protect"]]
+    ],
+    "topCut": true
+  },
+  "8": {
+    "handle": "breadknifetwo",
+    "player": "breadknifetwo",
+    "country": "US",
+    "wins": 4,
+    "losses": 2,
+    "team": [
+      ["salamencemega", "salamencite", "intimidate", "naive", ["hypervoice", "doubleedge", "tailwind", "protect"]],
+      ["rillaboom", "sitrusberry", "grassysurge", "adamant", ["woodhammer", "grassyglide", "uturn", "fakeout"]],
+      ["sneasler", "grassyseed", "unburden", "adamant", ["direclaw", "closecombat", "fakeout", "protect"]],
+      ["arcaninehisui", "focussash", "rockhead", "jolly", ["flareblitz", "headsmash", "extremespeed", "protect"]],
+      ["kingambit", "chopleberry", "defiant", "adamant", ["kowtowcleave", "ironhead", "lowkick", "suckerpunch"]],
+      ["basculegion", "mysticwater", "adaptability", "adamant", ["wavecrash", "lastrespects", "aquajet", "protect"]]
+    ],
+    "topCut": true
+  },
+  "9": {
+    "handle": "andrewcips",
+    "player": "AndrewCips",
+    "country": "IT",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "fakeout", "protect"]],
+      ["gholdengo", "lifeorb", "goodasgold", "modest", ["makeitrain", "shadowball", "nastyplot", "protect"]],
+      ["rillaboom", "miracleseed", "grassysurge", "adamant", ["woodhammer", "fakeout", "grassyglide", "uturn"]],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["flareblitz", "fakeout", "throatchop", "partingshot"]],
+      ["volcarona", "rockyhelmet", "flamebody", "timid", ["overheat", "strugglebug", "ragepowder", "tailwind"]],
+      ["garchompmegaz", "garchompitez", "roughskin", "modest", ["dragonpulse", "earthpower", "powergem", "protect"]]
+    ]
+  },
+  "10": {
+    "handle": "zashoriginal",
+    "player": "ZashOriginal",
+    "country": "BR",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["golisopodmega", "golisopite", "emergencyexit", "adamant", ["leechlife", "ironhead", "swordsdance", "protect"]],
+      ["indeedeef", "colburberry", "psychicsurge", "relaxed", ["trickroom", "healpulse", "psychic", "followme"]],
+      ["pelipper", "sitrusberry", "drizzle", "modest", ["weatherball", "hurricane", "wideguard", "tailwind"]],
+      ["salamencemega", "salamencite", "intimidate", "timid", ["dragonpulse", "hurricane", "hypervoice", "protect"]],
+      ["archaludon", "psychicseed", "stamina", "modest", ["electroshot", "dragonpulse", "flashcannon", "protect"]],
+      ["mudsdale", "leftovers", "innerfocus", "brave", ["highhorsepower", "rockslide", "earthquake", "protect"]]
+    ]
+  },
+  "11": {
+    "handle": "d4zzr",
+    "player": "D4ZZR",
+    "country": "CL",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "protect", "fakeout", "focusblast"]],
+      ["delphoxmega", "delphoxite", "blaze", "timid", ["shadowball", "protect", "heatwave", "psychic"]],
+      ["rillaboom", "sitrusberry", "grassysurge", "adamant", ["fakeout", "uturn", "grassyglide", "woodhammer"]],
+      ["incineroar", "chopleberry", "intimidate", "adamant", ["fakeout", "partingshot", "flareblitz", "darkestlariat"]],
+      ["sneasler", "grassyseed", "unburden", "adamant", ["closecombat", "fakeout", "direclaw", "rockslide"]],
+      ["gholdengo", "lifeorb", "goodasgold", "modest", ["nastyplot", "protect", "shadowball", "makeitrain"]]
+    ]
+  },
+  "12": {
+    "handle": "duckwithahat",
+    "player": "duckwithahat",
+    "country": "IT",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["floettemega", "floettite", "flowerveil", "modest", ["moonblast", "protect", "calmmind", "dazzlinggleam"]],
+      ["rillaboom", "lifeorb", "grassysurge", "brave", ["grassyglide", "woodhammer", "fakeout", "highhorsepower"]],
+      ["sneasler", "grassyseed", "unburden", "adamant", ["fakeout", "direclaw", "closecombat", "protect"]],
+      ["basculegion", "choicescarf", "adaptability", "adamant", ["wavecrash", "flipturn", "aquajet", "lastrespects"]],
+      ["armarouge", "focussash", "weakarmor", "modest", ["armorcannon", "protect", "wideguard", "expandingforce"]],
+      ["whimsicott", "occaberry", "prankster", "timid", ["tailwind", "protect", "encore", "moonblast"]]
+    ]
+  },
+  "13": {
+    "handle": "mrphonoodle",
+    "player": "MrPhoNoodle",
+    "country": "GB",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["rillaboom", "miracleseed", "grassysurge", "adamant", ["fakeout", "uturn", "woodhammer", "grassyglide"]],
+      ["volcarona", "grassyseed", "flamebody", "bold", ["bugbuzz", "heatwave", "quiverdance", "protect"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["yawn", "hyperbeam", "hypervoice", "detect"]],
+      ["annihilape", "choicescarf", "defiant", "jolly", ["phantomforce", "shadowclaw", "closecombat", "icepunch"]],
+      ["garchompmegaz", "garchompitez", "roughskin", "timid", ["powergem", "dragonpulse", "flamethrower", "protect"]],
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "fakeout", "protect"]]
+    ]
+  },
+  "14": {
+    "handle": "rotatedno",
+    "player": "rotatedno",
+    "country": "",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["salamencemega", "salamencite", "intimidate", "naive", ["doubleedge", "dracometeor", "roost", "protect"]],
+      ["kingambit", "blackglasses", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "ironhead", "protect"]],
+      ["rillaboom", "miracleseed", "grassysurge", "adamant", ["grassyglide", "woodhammer", "uturn", "fakeout"]],
+      ["volcarona", "leftovers", "flamebody", "timid", ["overheat", "tailwind", "ragepowder", "strugglebug"]],
+      ["primarina", "lifeorb", "liquidvoice", "modest", ["hypervoice", "moonblast", "icebeam", "protect"]],
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["zapcannon", "focusblast", "fakeout", "protect"]]
+    ]
+  },
+  "15": {
+    "handle": "octane618",
+    "player": "Octane618",
+    "country": "GB",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["rillaboom", "miracleseed", "grassysurge", "brave", ["woodhammer", "uturn", "fakeout", "grassknot"]],
+      ["lopunnymega", "lopunnite", "limber", "jolly", ["closecombat", "fakeout", "tripleaxel", "protect"]],
+      ["grimmsnarl", "lightclay", "prankster", "careful", ["spiritbreak", "reflect", "partingshot", "lightscreen"]],
+      ["farigiraf", "colburberry", "armortail", "calm", ["expandingforce", "trickroom", "hypervoice", "imprison"]],
+      ["salamencemega", "salamencite", "intimidate", "modest", ["dracometeor", "hypervoice", "protect", "tailwind"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["detect", "mysticalfire", "quickattack", "hypervoice"]]
+    ]
+  },
+  "16": {
+    "handle": "morfhious",
+    "player": "Morfhious",
+    "country": "PH",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["archaludon", "leftovers", "stamina", "bold", ["snarl", "dragonpulse", "electroshot", "protect"]],
+      ["froslassmega", "froslassite", "cursedbody", "timid", ["auroraveil", "blizzard", "raindance", "protect"]],
+      ["gengarmega", "gengarite", "cursedbody", "modest", ["shadowball", "sludgebomb", "perishsong", "protect"]],
+      ["incineroar", "brightpowder", "intimidate", "sassy", ["partingshot", "flareblitz", "fakeout", "protect"]],
+      ["politoed", "sitrusberry", "drizzle", "calm", ["weatherball", "encore", "perishsong", "protect"]],
+      ["rillaboom", "ejectbutton", "grassysurge", "sassy", ["grassyglide", "uturn", "fakeout", "protect"]]
+    ]
+  },
+  "17": {
+    "handle": "jobotvgc",
+    "player": "JobotVGC",
+    "country": "GB",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["ditto", "brightpowder", "imposter", "jolly", ["transform"]],
+      ["maushold", "widelens", "friendguard", "adamant", ["followme", "helpinghand", "populationbomb", "protect"]],
+      ["sneasler", "grassyseed", "unburden", "adamant", ["closecombat", "direclaw", "fakeout", "firepunch"]],
+      ["whimsicott", "focussash", "prankster", "modest", ["tailwind", "dazzlinggleam", "energyball", "encore"]],
+      ["gholdengo", "leftovers", "goodasgold", "modest", ["makeitrain", "shadowball", "thunderbolt", "protect"]],
+      ["blastoisemega", "blastoisinite", "raindish", "modest", ["waterspout", "darkpulse", "protect", "icebeam"]]
+    ]
+  },
+  "18": {
+    "handle": "barler",
+    "player": "Barler",
+    "country": "NL",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["delphoxmega", "delphoxite", "blaze", "timid", ["heatwave", "psyshock", "nastyplot", "protect"]],
+      ["floettemega", "floettite", "flowerveil", "modest", ["dazzlinggleam", "drainingkiss", "calmmind", "protect"]],
+      ["gholdengo", "lifeorb", "goodasgold", "timid", ["makeitrain", "shadowball", "nastyplot", "protect"]],
+      ["incineroar", "sitrusberry", "intimidate", "careful", ["flareblitz", "helpinghand", "partingshot", "fakeout"]],
+      [
+        "rillaboom",
+        "miracleseed",
+        "grassysurge",
+        "adamant",
+        ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]
+      ],
+      ["sneasler", "grassyseed", "poisontouch", "adamant", ["closecombat", "direclaw", "rocktomb", "protect"]]
+    ]
+  },
+  "19": {
+    "handle": "alonsootarola25",
+    "player": "alonsootarola25",
+    "country": "ES",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["salamencemega", "salamencite", "intimidate", "timid", ["hypervoice", "dracometeor", "tailwind", "protect"]],
+      [
+        "metagrossmega",
+        "metagrossite",
+        "clearbody",
+        "adamant",
+        ["psychicfangs", "ironhead", "stompingtantrum", "protect"]
+      ],
+      ["primarina", "lifeorb", "liquidvoice", "modest", ["hypervoice", "moonblast", "calmmind", "protect"]],
+      [
+        "rillaboom",
+        "miracleseed",
+        "grassysurge",
+        "adamant",
+        ["fakeout", "grassyglide", "woodhammer", "highhorsepower"]
+      ],
+      ["arcaninehisui", "focussash", "rockhead", "jolly", ["flareblitz", "headsmash", "extremespeed", "protect"]],
+      ["kingambit", "chopleberry", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "ironhead", "protect"]]
+    ]
+  },
+  "20": {
+    "handle": "tonkyb",
+    "player": "tonkyb",
+    "country": "",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["pelipper", "focussash", "drizzle", "timid", ["tailwind", "weatherball", "protect", "hurricane"]],
+      ["swampertmega", "swampertite", "damp", "adamant", ["protect", "wavecrash", "highhorsepower", "icepunch"]],
+      ["oranguru", "leftovers", "symbiosis", "relaxed", ["trickroom", "instruct", "raindance", "protect"]],
+      ["houndoommega", "houndoominite", "unnerve", "timid", ["heatwave", "snarl", "darkpulse", "protect"]],
+      ["archaludon", "chopleberry", "stamina", "calm", ["electroshot", "dragonpulse", "snarl", "protect"]],
+      ["torkoal", "charcoal", "drought", "quiet", ["eruption", "weatherball", "earthpower", "protect"]]
+    ]
+  },
+  "21": {
+    "handle": "dbacks2001",
+    "player": "Dbacks2001",
+    "country": "US",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["vivillon", "focussash", "compoundeyes", "timid", ["sleeppowder", "hurricane", "protect", "pollenpuff"]],
+      ["archaludon", "leftovers", "stamina", "modest", ["electroshot", "flashcannon", "dragonpulse", "protect"]],
+      ["gengarmega", "gengarite", "cursedbody", "calm", ["perishsong", "substitute", "shadowball", "protect"]],
+      ["incineroar", "passhoberry", "intimidate", "sassy", ["protect", "partingshot", "fakeout", "flareblitz"]],
+      ["lopunnymega", "lopunnite", "klutz", "jolly", ["protect", "closecombat", "fakeout", "uturn"]],
+      ["politoed", "sitrusberry", "drizzle", "calm", ["hypnosis", "perishsong", "protect", "weatherball"]]
+    ]
+  },
+  "22": {
+    "handle": "jadeliberte",
+    "player": "JadeLiberte",
+    "country": "US",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["bravebird", "closecombat", "roost", "protect"]],
+      ["tyranitarmega", "tyranitarite", "sandstream", "jolly", ["rockslide", "knockoff", "lowkick", "protect"]],
+      ["excadrill", "focussash", "sandrush", "adamant", ["ironhead", "highhorsepower", "rockslide", "protect"]],
+      ["milotic", "psychicseed", "competitive", "calm", ["muddywater", "coil", "hypnosis", "recover"]],
+      ["gholdengo", "choicescarf", "goodasgold", "timid", ["makeitrain", "shadowball", "thunderbolt", "powergem"]],
+      ["indeedeef", "rockyhelmet", "psychicsurge", "bold", ["followme", "trick", "helpinghand", "psychic"]]
+    ]
+  },
+  "23": {
+    "handle": "dudeidontcare",
+    "player": "dudeidontcare",
+    "country": "",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["charizardmegay", "charizarditey", "blaze", "modest", ["heatwave", "weatherball", "ancientpower", "protect"]],
+      ["floettemega", "floettite", "flowerveil", "modest", ["moonblast", "dazzlinggleam", "lightofruin", "protect"]],
+      ["kingambit", "chopleberry", "defiant", "adamant", ["kowtowcleave", "ironhead", "lowkick", "suckerpunch"]],
+      ["garchomp", "lifeorb", "roughskin", "jolly", ["earthquake", "dragonclaw", "stompingtantrum", "protect"]],
+      ["basculegion", "mysticwater", "adaptability", "adamant", ["wavecrash", "lastrespects", "aquajet", "protect"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "mistyterrain", "protect"]]
+    ]
+  },
+  "24": {
+    "handle": "crescent1337",
+    "player": "crescent1337",
+    "country": "",
+    "wins": 1,
+    "losses": 4,
+    "team": [
+      ["meganiummega", "meganiumite", "leafguard", "modest", ["solarbeam", "dazzlinggleam", "protect", "weatherball"]],
+      ["dragonitemega", "dragoninite", "multiscale", "modest", ["dracometeor", "hurricane", "roost", "protect"]],
+      ["sableye", "damprock", "prankster", "impish", ["fakeout", "encore", "disable", "raindance"]],
+      ["archaludon", "leftovers", "stamina", "modest", ["electroshot", "protect", "dragonpulse", "flashcannon"]],
+      ["basculegion", "lifeorb", "adaptability", "adamant", ["aquajet", "liquidation", "protect", "lastrespects"]],
+      ["aerodactyl", "focussash", "unnerve", "jolly", ["tailwind", "ironhead", "wideguard", "rockslide"]]
+    ]
+  }
+}

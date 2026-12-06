@@ -1,0 +1,87 @@
+{
+  "1": {
+    "handle": "katiclus",
+    "player": "Katiclus",
+    "country": "DE",
+    "wins": 6,
+    "losses": 0,
+    "team": [
+      ["torkoal", "charcoal", "drought", "quiet", ["eruption", "heatwave", "weatherball", "protect"]],
+      ["farigiraf", "sitrusberry", "armortail", "relaxed", ["hypervoice", "psychic", "trickroom", "protect"]],
+      ["sylveon", "lifeorb", "pixilate", "quiet", ["hypervoice", "hyperbeam", "quickattack", "protect"]],
+      ["kingambit", "occaberry", "defiant", "brave", ["kowtowcleave", "suckerpunch", "lowkick", "ironhead"]],
+      ["appletun", "dragonfang", "thickfat", "sassy", ["appleacid", "dragonpulse", "recover", "protect"]],
+      ["kangaskhanmega", "kangaskhanite", "scrappy", "adamant", ["fakeout", "doubleedge", "lowkick", "suckerpunch"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "katatatat",
+    "player": "katatatat",
+    "country": "US",
+    "wins": 4,
+    "losses": 2,
+    "team": [
+      ["vanilluxe", "choicescarf", "snowwarning", "timid", ["freezedry", "blizzard", "icywind", "sheercold"]],
+      ["blazikenmega", "blazikenite", "speedboost", "adamant", ["closecombat", "flareblitz", "protect", "rockslide"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "protect", "encore"]],
+      ["dragonitemega", "dragoninite", "innerfocus", "modest", ["dracometeor", "thunderbolt", "tailwind", "protect"]],
+      ["basculegion", "lifeorb", "adaptability", "adamant", ["wavecrash", "aquajet", "lastrespects", "protect"]],
+      ["kingambit", "blackglasses", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "ironhead", "protect"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "eduyam112",
+    "player": "Eduyam112",
+    "country": "BR",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["archaludon", "leftovers", "stamina", "serious", ["electroshot", "dragonpulse", "flashcannon", "protect"]],
+      ["sableye", "lightclay", "prankster", "calm", ["reflect", "lightscreen", "disable", "raindance"]],
+      ["greninja", "lifeorb", "protean", "hasty", ["icebeam", "grassknot", "smackdown", "protect"]],
+      ["dragonitemega", "dragoninite", "innerfocus", "modest", ["tailwind", "icebeam", "airslash", "roost"]],
+      ["maushold", "widelens", "friendguard", "jolly", ["followme", "populationbomb", "protect", "encore"]],
+      ["glimmoramega", "glimmoranite", "toxicdebris", "modest", ["spikyshield", "earthpower", "sludgebomb", "powergem"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "alexermon",
+    "player": "Alexermon",
+    "country": "PR",
+    "wins": 2,
+    "losses": 3,
+    "team": [
+      ["charizardmegay", "charizarditey", "solarpower", "timid", ["heatwave", "weatherball", "solarbeam", "protect"]],
+      ["venusaur", "poisonbarb", "chlorophyll", "timid", ["sludgebomb", "leafstorm", "protect", "sleeppowder"]],
+      ["staraptormega", "staraptite", "intimidate", "adamant", ["bravebird", "closecombat", "roost", "protect"]],
+      ["whimsicott", "focussash", "prankster", "calm", ["moonblast", "encore", "tickle", "tailwind"]],
+      ["garchomp", "lifeorb", "roughskin", "adamant", ["earthquake", "rockslide", "dragonclaw", "protect"]],
+      ["incineroar", "sitrusberry", "intimidate", "adamant", ["darkestlariat", "flareblitz", "fakeout", "taunt"]]
+    ],
+    "topCut": true
+  },
+  "5": {
+    "handle": "nirvana",
+    "player": "NIRVANA",
+    "country": "BR",
+    "wins": 0,
+    "losses": 4,
+    "team": [
+      ["grimmsnarl", "lightclay", "prankster", "impish", ["reflect", "lightscreen", "spiritbreak", "partingshot"]],
+      ["dragonite", "dragalgite", "multiscale", "modest", ["dracometeor", "icebeam", "fireblast", "extremespeed"]],
+      ["steelixmega", "steelixite", "sheerforce", "impish", ["earthquake", "selfdestruct", "gyroball", "wideguard"]],
+      [
+        "taurospaldeaaqua",
+        "lifeorb",
+        "intimidate",
+        "adamant",
+        ["ragingbull", "trailblaze", "closecombat", "liquidation"]
+      ],
+      ["whimsicott", "mentalherb", "prankster", "modest", ["moonblast", "lightscreen", "encore", "tailwind"]],
+      ["politoed", "damprock", "drizzle", "modest", ["weatherball", "hypnosis", "helpinghand", "protect"]]
+    ]
+  }
+}

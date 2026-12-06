@@ -1,0 +1,98 @@
+{
+  "1": {
+    "handle": "jcbdada11",
+    "player": "Jacobo Dada",
+    "country": "SV",
+    "wins": 3,
+    "losses": 0,
+    "team": [
+      ["charizardmegay", "charizarditey", "blaze", "jolly", ["airslash", "heatwave", "weatherball", "protect"]],
+      ["garchomp", "lifeorb", "roughskin", "jolly", ["earthquake", "dragonclaw", "protect", "rockslide"]],
+      ["kingambit", "blackglasses", "defiant", "brave", ["brickbreak", "ironhead", "kowtowcleave", "suckerpunch"]],
+      ["sylveon", "fairyfeather", "pixilate", "quiet", ["hypervoice", "quickattack", "protect", "hyperbeam"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["encore", "moonblast", "energyball", "tailwind"]],
+      ["farigiraf", "sitrusberry", "armortail", "relaxed", ["trickroom", "thunderbolt", "psychic", "helpinghand"]]
+    ]
+  },
+  "2": {
+    "handle": "leaq",
+    "player": "Luis Arias",
+    "country": "US",
+    "wins": 2,
+    "losses": 1,
+    "team": [
+      ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "encore", "charm"]],
+      ["staraptormega", "staraptite", null, "jolly", ["protect", "closecombat", "bravebird", "roost"]],
+      ["charizardmegay", "charizarditey", "blaze", "timid", ["heatwave", "solarbeam", "weatherball", "protect"]],
+      ["basculegion", "choicescarf", "adaptability", "jolly", ["lastrespects", "flipturn", "wavecrash", "aquajet"]],
+      ["garchomp", "lifeorb", "roughskin", "jolly", ["dragonclaw", "protect", "rockslide", "earthquake"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["hypervoice", "quickattack", "hyperbeam", "protect"]]
+    ]
+  },
+  "3": {
+    "handle": "noobly320",
+    "player": "Kevin David Vivero",
+    "country": "MX",
+    "wins": 2,
+    "losses": 1,
+    "team": [
+      ["pyroarmega", "pyroarite", "unnerve", "timid", ["heatwave", "solarbeam", "overheat", "protect"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "protect", "taunt", "tailwind"]],
+      ["farigiraf", "sitrusberry", "armortail", "bold", ["twinbeam", "thunderbolt", "trickroom", "helpinghand"]],
+      ["basculegion", "lifeorb", "adaptability", "adamant", ["aquajet", "lastrespects", "wavecrash", "protect"]],
+      [
+        "raichumegay",
+        "raichunitey",
+        "lightningrod",
+        "timid",
+        ["zapcannon", "alluringvoice", "focusblast", "voltswitch"]
+      ],
+      ["torkoal", "heatrock", "drought", "quiet", ["solarbeam", "helpinghand", "protect", "eruption"]]
+    ]
+  },
+  "4": {
+    "handle": "nanobros",
+    "player": "Fernando villalon",
+    "country": "CL",
+    "wins": 2,
+    "losses": 1,
+    "team": [
+      ["kingambit", "focussash", "defiant", "adamant", ["kowtowcleave", "ironhead", "suckerpunch", "lowkick"]],
+      ["aerodactylmega", "aerodactylite", "unnerve", "jolly", ["rockslide", "dualwingbeat", "tailwind", "icefang"]],
+      ["charizardmegay", "charizarditey", "blaze", "timid", ["protect", "heatwave", "solarbeam", "weatherball"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["hypervoice", "protect", "hyperbeam", "quickattack"]],
+      ["farigiraf", "sitrusberry", "cudchew", "calm", ["twinbeam", "thunderbolt", "trickroom", "grassknot"]],
+      ["garchomp", "lifeorb", "roughskin", "jolly", ["protect", "stompingtantrum", "dragonclaw", "earthquake"]]
+    ]
+  },
+  "5": {
+    "handle": "prfafi_poke",
+    "player": "Ened Perez",
+    "country": "PR",
+    "wins": 1,
+    "losses": 2,
+    "team": [
+      ["charizardmegay", "charizarditey", "blaze", "modest", ["heatwave", "weatherball", "solarbeam", "protect"]],
+      ["basculegion", "mysticwater", "adaptability", "adamant", ["wavecrash", "lastrespects", "aquajet", "protect"]],
+      ["kingambit", "occaberry", "defiant", "adamant", ["kowtowcleave", "ironhead", "suckerpunch", "protect"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "encore", "protect"]],
+      ["garchomp", "lifeorb", "roughskin", "jolly", ["rockslide", "dragonclaw", "protect", "earthquake"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["detect", "quickattack", "hypervoice", "hyperbeam"]]
+    ]
+  },
+  "6": {
+    "handle": "lokeres",
+    "player": "Jesus toscano",
+    "country": "MX",
+    "wins": 1,
+    "losses": 2,
+    "team": [
+      ["sneasler", "whiteherb", "unburden", "adamant", ["direclaw", "closecombat", "protect", "fakeout"]],
+      ["incineroar", "sitrusberry", "intimidate", "adamant", ["flareblitz", "fakeout", "darkestlariat", "partingshot"]],
+      ["charizardmegay", "charizarditey", "solarpower", "hasty", ["heatwave", "flareblitz", "solarbeam", "protect"]],
+      ["whimsicott", "focussash", "prankster", "bold", ["moonblast", "tailwind", "sunnyday", "encore"]],
+      ["gallade", "quickclaw", "sharpness", "jolly", ["solarblade", "sacredsword", "tripleaxel", "wideguard"]],
+      ["ditto", "lifeorb", "imposter", "brave", ["transform"]]
+    ]
+  }
+}

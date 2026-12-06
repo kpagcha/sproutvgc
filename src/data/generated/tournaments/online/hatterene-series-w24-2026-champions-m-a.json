@@ -1,0 +1,96 @@
+{
+  "1": {
+    "handle": "aceemerald",
+    "player": "AceEmerald",
+    "country": "",
+    "wins": 4,
+    "losses": 2,
+    "team": [
+      ["garchomp", "dragonfang", "roughskin", "adamant", ["earthquake", "rockslide", "scaleshot", "protect"]],
+      ["gyaradosmega", "gyaradosite", "intimidate", "adamant", ["waterfall", "lashout", "dragondance", "protect"]],
+      ["sinistcha", "sitrusberry", "hospitality", "bold", ["matchagotcha", "ragepowder", "trickroom", "protect"]],
+      ["charizardmegay", "charizarditey", "solarpower", "modest", ["heatwave", "weatherball", "solarbeam", "protect"]],
+      ["sneasler", "whiteherb", "unburden", "adamant", ["direclaw", "closecombat", "coaching", "fakeout"]],
+      ["venusaur", "focussash", "chlorophyll", "modest", ["sleeppowder", "sludgebomb", "earthpower", "protect"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "picofarad",
+    "player": "picofarad",
+    "country": "US",
+    "wins": 3,
+    "losses": 3,
+    "team": [
+      ["scovillainmega", "scovillainite", "moody", "calm", ["overheat", "leechseed", "ragepowder", "protect"]],
+      ["politoed", "mysticwater", "drizzle", "modest", ["protect", "muddywater", "weatherball", "icebeam"]],
+      ["espathra", "sitrusberry", "speedboost", "timid", ["calmmind", "protect", "luminacrash", "batonpass"]],
+      ["archaludon", "leftovers", "stamina", "modest", ["electroshot", "dragonpulse", "flashcannon", "protect"]],
+      ["sneasler", "focussash", "unburden", "jolly", ["fakeout", "direclaw", "closecombat", "protect"]],
+      ["dragonitemega", "dragoninite", "multiscale", "timid", ["protect", "dragonpulse", "hurricane", "extremespeed"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "merrypasta",
+    "player": "merrypasta",
+    "country": "CA",
+    "wins": 4,
+    "losses": 1,
+    "team": [
+      ["gardevoirmega", "gardevoirite", "trace", "modest", ["hypervoice", "psyshock", "protect", "vacuumwave"]],
+      ["sneasler", "whiteherb", "unburden", "adamant", ["closecombat", "direclaw", "protect", "fakeout"]],
+      ["maushold", "focussash", "friendguard", "timid", ["superfang", "followme", "protect", "raindance"]],
+      ["basculegion", "choicescarf", "adaptability", "jolly", ["wavecrash", "lastrespects", "aquajet", "flipturn"]],
+      ["archaludon", "leftovers", "stamina", "modest", ["electroshot", "dragonpulse", "protect", "flashcannon"]],
+      ["pelipper", "sitrusberry", "drizzle", "modest", ["weatherball", "hurricane", "wideguard", "tailwind"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "flyerblem",
+    "player": "Ophelia C",
+    "country": "GB",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["chimechomega", "chimechite", "levitate", "modest", ["psychic", "trickroom", "protect", "healpulse"]],
+      ["kingambit", "chopleberry", "defiant", "adamant", ["ironhead", "kowtowcleave", "suckerpunch", "protect"]],
+      ["archaludon", "leftovers", "stamina", "modest", ["electroshot", "dragonpulse", "aurasphere", "protect"]],
+      ["pelipper", "focussash", "drizzle", "timid", ["hurricane", "weatherball", "protect", "tailwind"]],
+      ["volcarona", "sitrusberry", "flamebody", "modest", ["ragepowder", "strugglebug", "heatwave", "protect"]],
+      ["heliolisk", "magnet", "solarpower", "modest", ["thunderbolt", "voltswitch", "hypervoice", "protect"]]
+    ],
+    "topCut": true
+  },
+  "5": {
+    "handle": "catgaelle",
+    "player": "Gaëlle Coe",
+    "country": "GB",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["venusaurmega", "venusaurite", "chlorophyll", "modest", ["sludgebomb", "gigadrain", "protect", "earthpower"]],
+      ["primarina", "sitrusberry", "liquidvoice", "modest", ["hypervoice", "moonblast", "protect", "psychic"]],
+      ["corviknight", "leftovers", "mirrorarmor", "careful", ["ironhead", "bodypress", "roost", "bulkup"]],
+      ["garchomp", "brightpowder", "sandveil", "jolly", ["earthquake", "rockslide", "protect", "dragonclaw"]],
+      ["tyranitar", "focussash", "sandstream", "jolly", ["rockslide", "knockoff", "protect", "dragondance"]],
+      ["rotomheat", "choicescarf", "levitate", "timid", ["overheat", "thunderbolt", "voltswitch", "electroweb"]]
+    ]
+  },
+  "6": {
+    "handle": "meganvgc",
+    "player": "MeganVGC",
+    "country": "US",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["glimmoramega", "glimmoranite", "toxicdebris", "timid", ["sludgebomb", "powergem", "earthpower", "spikyshield"]],
+      ["volcarona", "charcoal", "flamebody", "timid", ["fierydance", "gigadrain", "quiverdance", "protect"]],
+      ["hydreigon", "scopelens", "levitate", "modest", ["dracometeor", "darkpulse", "focusenergy", "protect"]],
+      ["milotic", "leftovers", "competitive", "bold", ["scald", "icebeam", "recover", "protect"]],
+      ["sinistcha", "sitrusberry", "hospitality", "calm", ["matchagotcha", "strengthsap", "ragepowder", "protect"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["moonblast", "tailwind", "encore", "protect"]]
+    ]
+  }
+}
