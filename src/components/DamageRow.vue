@@ -7,7 +7,7 @@ import { t, tSplit, typeName } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { copy } from '@/lib/clipboard'
 import { follow, metaHref } from '@/lib/links'
-import { DOUBLING, hitChoices, koKind, MAX_STOCKPILE, type Hit } from '@/lib/damage'
+import { DOUBLING, hitChoices, isFixed, koKind, MAX_STOCKPILE, type Hit } from '@/lib/damage'
 import CategoryIcon from '@/components/CategoryIcon'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -35,6 +35,8 @@ const props = defineProps<{
   single: boolean
   doubled: boolean
   stockpile: number | undefined
+  /** For a move returning the damage its user took, the other's moves it can answer. */
+  answerable?: readonly MoveId[]
 }>()
 const emit = defineEmits<{
   pick: []
@@ -43,6 +45,7 @@ const emit = defineEmits<{
   single: [on: boolean]
   doubled: [on: boolean]
   stockpile: [n: number]
+  answers: [mv: MoveId]
 }>()
 const doubling = computed(() => (props.id ? DOUBLING[props.id] : undefined))
 // It hits both foes in this battle (Expanding Force in Psychic Terrain too), so it can hit one alone.
@@ -89,9 +92,11 @@ const note = computed(() => {
   const h = props.hit
   const mv = m.value
   if (!mv || mv.category === 'status' || h?.none) return ''
-  // Its priority in the battle (Grassy Glide's in Grassy Terrain), else its own.
+  // Its priority in the battle (Grassy Glide's in Grassy Terrain), else its own; a retaliation's, the move it answers.
   const p = h ? h.priority : mv.priority
-  if (p) return t('calc.priority', { n: p > 0 ? `+${p}` : `−${-p}` })
+  const prio = p ? t('calc.priority', { n: p > 0 ? `+${p}` : `−${-p}` }) : ''
+  if (h?.answers) return [prio, t('calc.answering', { move: refName(move(h.answers)) })].filter(Boolean).join(' · ')
+  if (prio) return prio
   if (!h?.order || h.none) return ''
   const kind =
     props.id === 'payback'
@@ -132,6 +137,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
         <span v-if="doubling && doubled" class="crit-mark doubled-mark" :aria-label="t('calc.doubled')">×2</span>
       </span>
       <span v-if="status || idle" class="range"></span>
+      <span v-else-if="hit?.answers === null" class="range muted">{{ t('calc.nothingToAnswer') }}</span>
       <span v-else-if="!hit || hit.none" class="range muted">{{ t('calc.noEffect') }}</span>
       <span v-else class="range"
         ><span class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span></span
@@ -169,7 +175,14 @@ const blockedText = tSplit('calc.blockedBy', 'what')
            battle, the weather or terrain), so it's at hand where it's read. -->
       <div v-if="$slots.extra" class="extra-controls"><slot name="extra" /></div>
       <div v-if="damage" class="toggles">
-        <button type="button" class="btn mod" :class="{ on: crit }" :aria-pressed="crit" @click="emit('crit', !crit)">
+        <button
+          v-if="!id || !isFixed(id)"
+          type="button"
+          class="btn mod"
+          :class="{ on: crit }"
+          :aria-pressed="crit"
+          @click="emit('crit', !crit)"
+        >
           <Zap :size="14" aria-hidden="true" />{{ t('calc.crit') }}
         </button>
         <button
@@ -221,6 +234,21 @@ const blockedText = tSplit('calc.blockedBy', 'what')
             @click="emit('stockpile', n)"
           >
             {{ n }}
+          </button>
+        </span>
+        <!-- A retaliation's answer: which of the other's moves hit it, one of them at a time. -->
+        <span v-if="answerable && answerable.length > 1" class="hits" role="group" :aria-label="t('calc.answers')">
+          <span class="muted">{{ t('calc.answers') }}</span>
+          <button
+            v-for="a in answerable"
+            :key="a"
+            type="button"
+            class="btn mod"
+            :class="{ on: hit?.answers === a }"
+            :aria-pressed="hit?.answers === a"
+            @click="emit('answers', a)"
+          >
+            {{ refName(move(a)) }}
           </button>
         </span>
         <!-- Its HP numbers at the row's end, on a row of their own where they don't fit. -->

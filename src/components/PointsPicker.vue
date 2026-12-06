@@ -129,7 +129,7 @@ const points = computed({
       <p class="sets-note muted">{{ t('calc.sets.tip') }}</p>
     </section>
 
-    <button type="button" class="btn done" @click="emit('done')">{{ t('picker.done') }}</button>
+    <button type="button" class="done" @click="emit('done')">{{ t('picker.done') }}</button>
   </div>
 </template>
 
@@ -174,10 +174,29 @@ const points = computed({
   opacity: 0.4;
   cursor: default;
 }
-/* Closing the drawer, its points kept as they are: at its foot's end, as wide as its label. */
+/* Closing the drawer, its points kept as they are: at its foot's end, as wide as its label, drawn as the Pokémon
+   panel's fields (`SolverSet`'s `.field`): a 2px ink border on the alternate panel, bold, no hard shadow. */
 .done {
   align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
   margin-top: 4px;
+  padding: 2px 14px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375em;
+  font-weight: bold;
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.done:hover {
+  background: var(--hover);
+}
+.done:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 .part {
   display: flex;

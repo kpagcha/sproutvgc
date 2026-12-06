@@ -35,14 +35,18 @@ import { ConditionScan } from './conditions.ts'
 import { itemCategorizer } from './itemCategories.ts'
 import { signatureMoves } from './signatures.ts'
 import { MEGAS } from './teamRules.ts'
+import { CALC_REPO, ensureCalc } from './damageCalc.ts'
 import { STARTS } from '../src/data/regulationDates.ts'
 import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
 import {
+  DAMAGE_HANDLED,
+  DAMAGE_FIXED,
   POWER_HANDLED,
   POWER_UNAFFECTED,
   PRIORITY_HANDLED,
   PRIORITY_UNMODELLED,
+  SPECIES_AS,
   TARGET_HANDLED,
 } from '../src/lib/battleRules.ts'
 import {
@@ -110,6 +114,8 @@ interface Sources {
   pokeapi: string
   /** Showdown's client, for its table of where each Pokémon's icon is on the sheet. */
   client: string
+  /** Smogon's damage calc (`damageCalc.ts`): the commit of its repo it's built from, into `vendor/`. */
+  calc: string
   /** The day Showdown's sprites were fetched: they aren't versioned, so this keys their cache. */
   sprites: string
   /**
@@ -512,6 +518,7 @@ async function main() {
     showdown: parsed.showdown!,
     pokeapi: parsed.pokeapi!,
     client: parsed.client ?? latestCommit(CLIENT_REPO),
+    calc: parsed.calc ?? latestCommit(CALC_REPO),
     sprites: parsed.sprites ?? today,
     smogon: typeof parsed.smogon === 'object' ? parsed.smogon : {},
     limitlessvgc: typeof parsed.limitlessvgc === 'object' ? parsed.limitlessvgc : {},
@@ -520,16 +527,24 @@ async function main() {
     sources.showdown = latestCommit(SHOWDOWN_REPO)
     sources.pokeapi = latestCommit('https://github.com/PokeAPI/pokeapi.git')
     sources.client = latestCommit(CLIENT_REPO)
+    sources.calc = latestCommit(CALC_REPO)
     sources.sprites = today
     console.log(
       `Pinned Showdown ${sources.showdown.slice(0, 7)}, PokéAPI ${sources.pokeapi.slice(0, 7)}, ` +
-        `Showdown's client ${sources.client.slice(0, 7)}, sprites of ${sources.sprites}`,
+        `Showdown's client ${sources.client.slice(0, 7)}, the damage calc ${sources.calc.slice(0, 7)}, ` +
+        `sprites of ${sources.sprites}`,
     )
   } else if (process.argv.includes('--update-showdown')) {
     // Showdown alone, for the upstream check's pull request: its data changes, nothing else moves.
     sources.showdown = latestCommit(SHOWDOWN_REPO)
     console.log(`Pinned Showdown ${sources.showdown.slice(0, 7)}`)
   }
+  if (process.argv.includes('--update-calc')) {
+    sources.calc = latestCommit(CALC_REPO)
+    console.log(`Pinned the damage calc ${sources.calc.slice(0, 7)}`)
+  }
+  // The damage calc at its pin, built and installed if it isn't: what it covers is checked against the regulation below.
+  ensureCalc(ROOT, CACHE, sources.calc)
 
   const reg = regulation()
   const languages = Object.entries(LANGUAGES) as [Exclude<Locale, 'en'>, Language][]
@@ -927,6 +942,10 @@ async function main() {
   // The same for what the damage calculator adds by hand to Smogon's calc (`src/lib/battleRules.ts`): what changes a
   // move's priority or target, and the damaging moves whose power or type hangs on the battle that the calc's own code
   // doesn't name (its Champions mechanics, where it works them out).
+  /** The handlers that change a hit's damage: its power, type, the stats it reads, the damage itself, the
+   * effectiveness and immunities (an ability's or item's `onTryHit`: Storm Drain), critical hits, weight, STAB. */
+  const DAMAGE_KEYS =
+    /^(basePowerCallback|damageCallback|on(Any|Ally|Source|Foe)?(BasePower|ModifyAtk|ModifySpA|ModifyDef|ModifySpD|ModifyDamage|ModifyType|Effectiveness|Immunity|CriticalHit|ModifyWeight|TryHit|ModifySTAB))$/
   const handlers = (e: object) =>
     Object.entries(e).flatMap(([k, v]) => (typeof v === 'function' ? [[k, String(v)] as const] : []))
   const has = (e: object, ...keys: string[]) => handlers(e).some(([k]) => keys.includes(k))
@@ -953,20 +972,48 @@ async function main() {
     console.warn(
       `What changes a move's target in the regulation, missing from src/lib/battleRules.ts: ${targetGaps.join(', ')}`,
     )
-  const calcCode = readFileSync(join(ROOT, 'node_modules/@smogon/calc/dist/mechanics/champions.js'), 'utf8')
-  const powerGaps = availableIds.moves!.filter((id) => {
-    const m = movesById.get(id)!
-    return (
-      m.category !== 'Status' &&
-      has(m, 'basePowerCallback', 'onBasePower', 'onModifyType') &&
-      !calcCode.includes(`'${m.name}'`) &&
-      !POWER_HANDLED.includes(id) &&
-      !POWER_UNAFFECTED.includes(id)
+  // What the damage calc works out, checked against the regulation (the calc built from its pin, `damageCalc.ts`): it
+  // stops on anything the regulation has whose code changes a hit's damage (`DAMAGE_KEYS`) and that the calc's code
+  // doesn't name, where it works them out, nor `src/lib/battleRules.ts`, ours or checked by hand; and on a legal
+  // Pokémon the calc has no species for (its weight, which some moves' power hangs on, is its data's). The calc names
+  // them in its Champions mechanics and the code they share with its other generations. A new regulation, or Showdown
+  // or the calc repinned, can't leave the calc silently ignoring one: it's for the calc's next commit (`--update-calc`)
+  // or for us to work out and list there.
+  const calcDist = join(ROOT, 'node_modules/@smogon/calc/dist')
+  const calcCode = ['mechanics/champions.js', 'mechanics/util.js', 'items.js', 'move.js', 'pokemon.js', 'field.js']
+    .map((f) => readFileSync(join(calcDist, f), 'utf8'))
+    .join('\n')
+  const calcNames = (name: string) =>
+    calcCode.includes(`'${name.replace(/'/g, "\\'")}'`) || calcCode.includes(`"${name}"`)
+  const calcKnown = new Set([...POWER_HANDLED, ...POWER_UNAFFECTED, ...DAMAGE_FIXED, ...DAMAGE_HANDLED])
+  const damageGaps = battleSources
+    .filter(([kind, id, e]) => {
+      if (kind === 'move' && (e as { category: string }).category === 'Status') return false
+      const keys = handlers(e)
+        .map(([k]) => k)
+        .filter((k) => DAMAGE_KEYS.test(k) && !(kind === 'move' && k === 'onTryHit'))
+      return keys.length > 0 && !calcNames((e as { name: string }).name) && !calcKnown.has(id)
+    })
+    .map(([kind, id]) => `${kind} ${id}`)
+  const { Generations } = (await import('@smogon/calc')) as typeof import('@smogon/calc')
+  const calcGen = Generations.get(0)
+  const speciesGaps = roster
+    .filter(
+      (sp) => ![sp.id, toId(sp.baseSpecies), SPECIES_AS[sp.id]].some((id) => id && calcGen.species.get(id as never)),
     )
-  })
-  if (powerGaps.length)
-    console.warn(
-      `Moves whose power or type hangs on the battle, worked out neither by the calc nor in src/lib/battleRules.ts: ${powerGaps.join(', ')}`,
+    .map((sp) => sp.id)
+  if (damageGaps.length || speciesGaps.length)
+    throw new Error(
+      [
+        damageGaps.length &&
+          `What changes damage in the regulation, worked out neither by the damage calc (${sources.calc.slice(0, 7)}) ` +
+            `nor in src/lib/battleRules.ts: ${damageGaps.join(', ')}`,
+        speciesGaps.length && `Legal Pokémon the damage calc has no species for: ${speciesGaps.join(', ')}`,
+        'Repin the calc (--update-calc) if its latest commit has them, else work them out in src/lib/damage.ts or, ' +
+          'checked to change no damage it shows, list them in src/lib/battleRules.ts.',
+      ]
+        .filter(Boolean)
+        .join('\n'),
     )
   availableIds.conditions = Object.keys(conditions)
   console.log(`${availableIds.conditions.length} conditions caused by what the regulation has`)

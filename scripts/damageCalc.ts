@@ -1,0 +1,125 @@
+// Smogon's damage calculator, `@smogon/calc`, built from its GitHub repo at the commit pinned in `sources.json`
+// (`calc`) rather than taken from npm, whose releases lag the game by months: a regulation's new moves, items and
+// abilities reach the repo's Champions mechanics long before a release (0.12.0 had no Choice Band, Assault Vest nor
+// Dragon Energy in its Champions data). Its `calc/` folder is compiled as its own build does (`tsc`, CommonJS) and packed
+// into `vendor/`, a tarball the app's `package.json` depends on, so the app imports it as it would the npm package.
+// Run by `gen-data`; `--update` and `--update-calc` repin it.
+
+import { execFileSync } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+export const CALC_REPO = 'https://github.com/smogon/damage-calc.git'
+
+const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+
+/** The tarball's name, by the commit, in `vendor/`. */
+export const calcTarball = (commit: string) => `smogon-calc-${commit.slice(0, 10)}.tgz`
+/** What `package.json` depends on it as. */
+export const calcSpec = (commit: string) => `file:vendor/${calcTarball(commit)}`
+
+/**
+ * The calc at `commit`, packed into `vendor/` and installed, if it isn't already: the tarball built (the repo's `calc/`
+ * checked out into the cache, compiled, packed), the others there removed, `package.json` pointed at it and
+ * `npm install` run. Returns whether anything changed.
+ */
+export function ensureCalc(root: string, cache: string, commit: string): boolean {
+  const vendor = join(root, 'vendor')
+  const tarball = join(vendor, calcTarball(commit))
+  const pkgFile = join(root, 'package.json')
+  const pkg = JSON.parse(readFileSync(pkgFile, 'utf8')) as { dependencies: Record<string, string> }
+  const installed = join(root, 'node_modules/@smogon/calc/package.json')
+  const upToDate =
+    existsSync(tarball) &&
+    pkg.dependencies['@smogon/calc'] === calcSpec(commit) &&
+    existsSync(installed) &&
+    (JSON.parse(readFileSync(installed, 'utf8')) as { description?: string }).description?.includes(commit)
+  if (upToDate) return false
+
+  if (!existsSync(tarball)) {
+    const dir = join(cache, 'damage-calc', commit)
+    if (!existsSync(join(dir, 'calc/src/index.ts'))) {
+      console.log(`Fetching Smogon's damage calc ${commit.slice(0, 7)}…`)
+      rmSync(dir, { recursive: true, force: true })
+      mkdirSync(dir, { recursive: true })
+      git(dir, 'init', '-q')
+      git(dir, 'remote', 'add', 'origin', CALC_REPO)
+      git(dir, 'sparse-checkout', 'set', '--no-cone', '/calc/src/', '/calc/package.json', '/LICENSE')
+      git(dir, 'fetch', '-q', '--depth', '1', '--filter=blob:none', 'origin', commit)
+      git(dir, 'checkout', '-q', 'FETCH_HEAD')
+    }
+    // The repo's own version, tagged with the commit.
+    const own = (JSON.parse(readFileSync(join(dir, 'calc/package.json'), 'utf8')) as { version: string }).version
+    const version = `${own}-git.${commit.slice(0, 10)}`
+    const out = join(cache, 'damage-calc', `${commit}-package`)
+    rmSync(out, { recursive: true, force: true })
+    mkdirSync(out, { recursive: true })
+    // Its own build's settings (its `tsconfig.json` and the root one it extends), but for an ES3 target, which this
+    // TypeScript no longer takes, and its tests, left out.
+    const tsconfig = join(dir, 'calc/tsconfig.vendor.json')
+    writeFileSync(
+      tsconfig,
+      JSON.stringify({
+        compilerOptions: {
+          rootDir: './src',
+          outDir: join(out, 'dist'),
+          module: 'commonjs',
+          target: 'es2019',
+          lib: ['es2019', 'dom'],
+          declaration: true,
+          strict: true,
+          esModuleInterop: true,
+          skipLibCheck: true,
+          removeComments: true,
+          typeRoots: [join(root, 'node_modules/@types')],
+          types: ['node'],
+        },
+        include: ['src'],
+        exclude: ['src/test'],
+      }),
+    )
+    console.log('Compiling it…')
+    execFileSync(join(root, 'node_modules/.bin/tsc'), ['-p', tsconfig], { stdio: 'inherit' })
+    // Its entry saves `exports.calculate` before defining its own, for loading without a bundler; this TypeScript
+    // hoists that export to the top, so what it saves is its own and it'd call itself forever. With a bundler it falls
+    // back to the mechanics' own, as it means to.
+    const index = join(out, 'dist/index.js')
+    const code = readFileSync(index, 'utf8')
+    const shim = 'const Acalculate = exports.calculate;'
+    if (code.split(shim).length !== 2) throw new Error(`The calc's entry no longer has "${shim}": check its build`)
+    writeFileSync(index, code.replace(shim, 'const Acalculate = undefined;'))
+    writeFileSync(
+      join(out, 'package.json'),
+      JSON.stringify(
+        {
+          name: '@smogon/calc',
+          version,
+          description: `Smogon's damage calc, built from smogon/damage-calc at ${commit}`,
+          license: 'MIT',
+          main: 'dist/index.js',
+          types: 'dist/index.d.ts',
+          files: ['dist', 'LICENSE'],
+        },
+        null,
+        2,
+      ) + '\n',
+    )
+    writeFileSync(join(out, 'LICENSE'), readFileSync(join(dir, 'LICENSE')))
+    mkdirSync(vendor, { recursive: true })
+    for (const f of readdirSync(vendor)) if (/^smogon-calc-.*\.tgz$/.test(f)) rmSync(join(vendor, f))
+    const packed = execFileSync('npm', ['pack', '--silent', '--pack-destination', vendor], {
+      cwd: out,
+      encoding: 'utf8',
+    })
+      .trim()
+      .split('\n')
+      .pop()!
+    execFileSync('mv', [join(vendor, packed), tarball])
+  }
+  console.log(`Installing Smogon's damage calc ${commit.slice(0, 7)}…`)
+  execFileSync('npm', ['install', '--no-audit', '--no-fund', `@smogon/calc@${calcSpec(commit)}`], {
+    cwd: root,
+    stdio: 'inherit',
+  })
+  return true
+}
