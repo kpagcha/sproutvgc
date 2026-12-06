@@ -41,7 +41,7 @@ import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type 
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
 import {
   DAMAGE_HANDLED,
-  DAMAGE_UNMODELLED,
+  DAMAGE_FIXED,
   POWER_HANDLED,
   POWER_UNAFFECTED,
   PRIORITY_HANDLED,
@@ -985,7 +985,7 @@ async function main() {
     .join('\n')
   const calcNames = (name: string) =>
     calcCode.includes(`'${name.replace(/'/g, "\\'")}'`) || calcCode.includes(`"${name}"`)
-  const calcKnown = new Set([...POWER_HANDLED, ...POWER_UNAFFECTED, ...DAMAGE_UNMODELLED, ...DAMAGE_HANDLED])
+  const calcKnown = new Set([...POWER_HANDLED, ...POWER_UNAFFECTED, ...DAMAGE_FIXED, ...DAMAGE_HANDLED])
   const damageGaps = battleSources
     .filter(([kind, id, e]) => {
       if (kind === 'move' && (e as { category: string }).category === 'Status') return false

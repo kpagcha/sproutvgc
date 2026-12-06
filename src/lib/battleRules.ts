@@ -37,9 +37,9 @@ export const POWER_HANDLED: readonly string[] = [
 /** The moves whose power hangs on what the regulation doesn't have, so the calc's is theirs: Water Shuriken's on
  * Greninja-Ash. */
 export const POWER_UNAFFECTED: readonly string[] = ['watershuriken']
-/** The damaging moves whose damage hangs on what the calc can't know, the damage the user took or the HP the two have
- * against each other, so their rows say they aren't worked out (`Hit.unmodelled`) rather than a number. */
-export const DAMAGE_UNMODELLED: readonly string[] = [
+/** The damaging moves whose damage is set rather than rolled, which the calc doesn't work out: ours, by `fixedHit`
+ * (Super Fang's and Endeavor's from the HP of the two; Counter's and the like's from the other's move they answer). */
+export const DAMAGE_FIXED: readonly string[] = [
   'counter',
   'mirrorcoat',
   'metalburst',
