@@ -347,8 +347,8 @@ const buildsFrom = computed(() => {
 const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
 const newcomers = computed(() => {
   if (!newcomerSets.value || !data.value) return null
-  const n = pokemonColumns(newcomerSets.value, data.value, id.value)
-  return n.lead || n.columns.some((c) => c.rows.length) ? n : null
+  const columns = pokemonColumns(newcomerSets.value, data.value, id.value)
+  return columns.some((c) => c.rows.length) ? columns : null
 })
 const onlineBuilds = shallowRef<{ regulation: string; builds: Partial<Record<PokemonId, RegulationBuilds>> }>()
 watch(
@@ -1068,8 +1068,7 @@ const sections = computed(() =>
       id="sec-newcomers"
       :regulation="newcomersReg"
       :sets="newcomerSets"
-      :columns="newcomers.columns"
-      :lead="newcomers.lead"
+      :columns="newcomers"
       :title="t('newcomers.inSets')"
       :remember="`newcomers:pokemon:${id}`"
     />
