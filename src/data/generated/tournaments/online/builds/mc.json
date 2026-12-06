@@ -1,11 +1,11 @@
 {
   "rillaboom": [
-    9683,
+    9665,
     [
-      ["miracleseed", "grassysurge", "adamant", ["fakeout", "grassyglide", "highhorsepower", "woodhammer"], 0.352],
-      ["miracleseed", "grassysurge", "adamant", ["fakeout", "grassyglide", "uturn", "woodhammer"], 0.2207],
-      ["lifeorb", "grassysurge", "adamant", ["fakeout", "grassyglide", "highhorsepower", "woodhammer"], 0.063],
-      ["lifeorb", "grassysurge", "adamant", ["fakeout", "grassyglide", "uturn", "woodhammer"], 0.0277],
+      ["miracleseed", "grassysurge", "adamant", ["fakeout", "grassyglide", "highhorsepower", "woodhammer"], 0.3522],
+      ["miracleseed", "grassysurge", "adamant", ["fakeout", "grassyglide", "uturn", "woodhammer"], 0.221],
+      ["lifeorb", "grassysurge", "adamant", ["fakeout", "grassyglide", "highhorsepower", "woodhammer"], 0.0625],
+      ["lifeorb", "grassysurge", "adamant", ["fakeout", "grassyglide", "uturn", "woodhammer"], 0.0275],
       ["sitrusberry", "grassysurge", "adamant", ["fakeout", "grassyglide", "uturn", "woodhammer"], 0.0269],
       ["ejectbutton", "grassysurge", "sassy", ["fakeout", "grassyglide", "protect", "uturn"], 0.0206],
       ["sitrusberry", "grassysurge", "adamant", ["fakeout", "grassyglide", "highhorsepower", "woodhammer"], 0.0187],
@@ -14,103 +14,103 @@
     ]
   ],
   "sneasler": [
-    8365,
+    8351,
     [
       ["whiteherb", "unburden", "adamant", ["closecombat", "direclaw", "fakeout", "protect"], 0.0765],
-      ["psychicseed", "unburden", "adamant", ["closecombat", "direclaw", "protect", "rockslide"], 0.0643],
-      ["grassyseed", "unburden", "adamant", ["closecombat", "direclaw", "protect", "rockslide"], 0.052],
+      ["psychicseed", "unburden", "adamant", ["closecombat", "direclaw", "protect", "rockslide"], 0.0644],
+      ["grassyseed", "unburden", "adamant", ["closecombat", "direclaw", "protect", "rockslide"], 0.0521],
       ["whiteherb", "unburden", "adamant", ["closecombat", "direclaw", "protect", "rocktomb"], 0.0469],
-      ["grassyseed", "unburden", "adamant", ["closecombat", "direclaw", "fakeout", "protect"], 0.0435],
-      ["whiteherb", "unburden", "jolly", ["closecombat", "direclaw", "fakeout", "protect"], 0.0387],
+      ["grassyseed", "unburden", "adamant", ["closecombat", "direclaw", "fakeout", "protect"], 0.0436],
+      ["whiteherb", "unburden", "jolly", ["closecombat", "direclaw", "fakeout", "protect"], 0.0388],
       ["focussash", "poisontouch", "jolly", ["closecombat", "fakeout", "poisonjab", "quickguard"], 0.0366],
       ["whiteherb", "unburden", "adamant", ["closecombat", "direclaw", "protect", "rockslide"], 0.0323],
-      ["psychicseed", "unburden", "adamant", ["closecombat", "direclaw", "protect", "throatchop"], 0.0276],
+      ["psychicseed", "unburden", "adamant", ["closecombat", "direclaw", "protect", "throatchop"], 0.0277],
       ["electricseed", "unburden", "adamant", ["closecombat", "poisonjab", "protect", "swordsdance"], 0.0262]
     ]
   ],
   "incineroar": [
-    7094,
+    7082,
     [
-      ["sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "partingshot", "throatchop"], 0.1298],
+      ["sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "partingshot", "throatchop"], 0.1296],
       ["sitrusberry", "intimidate", "impish", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0983],
-      ["sitrusberry", "intimidate", "impish", ["fakeout", "flareblitz", "partingshot", "throatchop"], 0.0973],
-      ["sitrusberry", "intimidate", "careful", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0679],
+      ["sitrusberry", "intimidate", "impish", ["fakeout", "flareblitz", "partingshot", "throatchop"], 0.0974],
+      ["sitrusberry", "intimidate", "careful", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0681],
       ["sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "helpinghand", "partingshot"], 0.0367],
       ["chopleberry", "intimidate", "adamant", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0299],
-      ["sitrusberry", "intimidate", "adamant", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0283],
+      ["sitrusberry", "intimidate", "adamant", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0282],
       ["sitrusberry", "intimidate", "adamant", ["fakeout", "flareblitz", "partingshot", "throatchop"], 0.022],
-      ["sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "partingshot", "snarl"], 0.0211],
+      ["sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "partingshot", "snarl"], 0.0212],
       ["whiteherb", "intimidate", "brave", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0189]
     ]
   ],
   "kingambit": [
-    5316,
+    5310,
     [
       ["chopleberry", "defiant", "adamant", ["ironhead", "kowtowcleave", "lowkick", "suckerpunch"], 0.2058],
-      ["lifeorb", "defiant", "adamant", ["kowtowcleave", "protect", "suckerpunch", "swordsdance"], 0.1885],
-      ["chopleberry", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0899],
-      ["lifeorb", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0715],
-      ["blackglasses", "defiant", "adamant", ["kowtowcleave", "protect", "suckerpunch", "swordsdance"], 0.0713],
-      ["focussash", "defiant", "adamant", ["ironhead", "kowtowcleave", "lowkick", "suckerpunch"], 0.0658],
-      ["blackglasses", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0419],
-      ["focussash", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.029],
+      ["lifeorb", "defiant", "adamant", ["kowtowcleave", "protect", "suckerpunch", "swordsdance"], 0.1881],
+      ["chopleberry", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.09],
+      ["lifeorb", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0716],
+      ["blackglasses", "defiant", "adamant", ["kowtowcleave", "protect", "suckerpunch", "swordsdance"], 0.0712],
+      ["focussash", "defiant", "adamant", ["ironhead", "kowtowcleave", "lowkick", "suckerpunch"], 0.0659],
+      ["blackglasses", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.042],
+      ["focussash", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0288],
       ["chopleberry", "defiant", "adamant", ["kowtowcleave", "lowkick", "protect", "suckerpunch"], 0.0194],
       ["occaberry", "defiant", "adamant", ["ironhead", "kowtowcleave", "lowkick", "suckerpunch"], 0.0169]
     ]
   ],
   "gholdengo": [
-    4270,
+    4269,
     [
-      ["lifeorb", "goodasgold", "modest", ["makeitrain", "nastyplot", "protect", "shadowball"], 0.5691],
-      ["lifeorb", "goodasgold", "timid", ["makeitrain", "nastyplot", "protect", "shadowball"], 0.2667],
+      ["lifeorb", "goodasgold", "modest", ["makeitrain", "nastyplot", "protect", "shadowball"], 0.569],
+      ["lifeorb", "goodasgold", "timid", ["makeitrain", "nastyplot", "protect", "shadowball"], 0.2668],
       ["grassyseed", "goodasgold", "modest", ["makeitrain", "nastyplot", "protect", "shadowball"], 0.0255],
       ["lifeorb", "goodasgold", "timid", ["makeitrain", "powergem", "protect", "shadowball"], 0.023]
     ]
   ],
   "raichumegay": [
-    4119,
+    4111,
     [
-      ["raichunitey", "lightningrod", "timid", ["fakeout", "focusblast", "protect", "zapcannon"], 0.7638],
-      ["raichunitey", "lightningrod", "timid", ["encore", "focusblast", "protect", "zapcannon"], 0.1226],
-      ["raichunitey", "noguard", "timid", ["fakeout", "focusblast", "protect", "zapcannon"], 0.0155],
+      ["raichunitey", "lightningrod", "timid", ["fakeout", "focusblast", "protect", "zapcannon"], 0.7636],
+      ["raichunitey", "lightningrod", "timid", ["encore", "focusblast", "protect", "zapcannon"], 0.1228],
+      ["raichunitey", "noguard", "timid", ["fakeout", "focusblast", "protect", "zapcannon"], 0.0153],
       ["raichunitey", "lightningrod", "modest", ["fakeout", "focusblast", "protect", "zapcannon"], 0.0109]
     ]
   ],
   "salamencemega": [
-    3944,
+    3935,
     [
-      ["salamencite", "intimidate", "timid", ["dracometeor", "hypervoice", "protect", "tailwind"], 0.2977],
+      ["salamencite", "intimidate", "timid", ["dracometeor", "hypervoice", "protect", "tailwind"], 0.2971],
       ["salamencite", "intimidate", "modest", ["dracometeor", "hypervoice", "protect", "tailwind"], 0.1014],
-      ["salamencite", "intimidate", "timid", ["dracometeor", "flamethrower", "hypervoice", "protect"], 0.0923],
-      ["salamencite", "intimidate", "modest", ["dracometeor", "flamethrower", "hypervoice", "protect"], 0.0573],
-      ["salamencite", "intimidate", "timid", ["flamethrower", "hypervoice", "protect", "tailwind"], 0.0522],
-      ["salamencite", "intimidate", "naive", ["doubleedge", "hypervoice", "protect", "tailwind"], 0.0456],
-      ["salamencite", "intimidate", "hasty", ["doubleedge", "hypervoice", "protect", "tailwind"], 0.0454],
-      ["salamencite", "intimidate", "timid", ["dragonpulse", "hypervoice", "protect", "tailwind"], 0.0309],
-      ["salamencite", "intimidate", "modest", ["flamethrower", "hypervoice", "protect", "tailwind"], 0.0243],
-      ["salamencite", "intimidate", "timid", ["dracometeor", "heatwave", "hypervoice", "protect"], 0.021]
+      ["salamencite", "intimidate", "timid", ["dracometeor", "flamethrower", "hypervoice", "protect"], 0.0922],
+      ["salamencite", "intimidate", "modest", ["dracometeor", "flamethrower", "hypervoice", "protect"], 0.0574],
+      ["salamencite", "intimidate", "timid", ["flamethrower", "hypervoice", "protect", "tailwind"], 0.0524],
+      ["salamencite", "intimidate", "naive", ["doubleedge", "hypervoice", "protect", "tailwind"], 0.0457],
+      ["salamencite", "intimidate", "hasty", ["doubleedge", "hypervoice", "protect", "tailwind"], 0.0455],
+      ["salamencite", "intimidate", "timid", ["dragonpulse", "hypervoice", "protect", "tailwind"], 0.031],
+      ["salamencite", "intimidate", "modest", ["flamethrower", "hypervoice", "protect", "tailwind"], 0.0244],
+      ["salamencite", "intimidate", "timid", ["dracometeor", "heatwave", "hypervoice", "protect"], 0.0211]
     ]
   ],
   "basculegion": [
-    3849,
+    3844,
     [
-      ["choicescarf", "adaptability", "jolly", ["aquajet", "flipturn", "lastrespects", "wavecrash"], 0.2325],
-      ["lifeorb", "adaptability", "adamant", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.1746],
-      ["mysticwater", "adaptability", "adamant", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.1335],
-      ["lifeorb", "adaptability", "jolly", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.0818],
-      ["focussash", "adaptability", "adamant", ["aquajet", "lastrespects", "liquidation", "protect"], 0.0769],
-      ["choicescarf", "adaptability", "adamant", ["aquajet", "flipturn", "lastrespects", "wavecrash"], 0.0569],
+      ["choicescarf", "adaptability", "jolly", ["aquajet", "flipturn", "lastrespects", "wavecrash"], 0.2323],
+      ["lifeorb", "adaptability", "adamant", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.1748],
+      ["mysticwater", "adaptability", "adamant", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.1337],
+      ["lifeorb", "adaptability", "jolly", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.0819],
+      ["focussash", "adaptability", "adamant", ["aquajet", "lastrespects", "liquidation", "protect"], 0.0765],
+      ["choicescarf", "adaptability", "adamant", ["aquajet", "flipturn", "lastrespects", "wavecrash"], 0.057],
       ["choicescarf", "adaptability", "jolly", ["flipturn", "lastrespects", "soak", "wavecrash"], 0.0281],
       ["colburberry", "adaptability", "adamant", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.02],
       ["mysticwater", "adaptability", "jolly", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.0177],
-      ["sitrusberry", "adaptability", "adamant", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.0166]
+      ["sitrusberry", "adaptability", "adamant", ["aquajet", "lastrespects", "protect", "wavecrash"], 0.0164]
     ]
   ],
   "charizardmegay": [
-    3461,
+    3460,
     [
-      ["charizarditey", "blaze", "modest", ["heatwave", "protect", "solarbeam", "weatherball"], 0.2941],
-      ["charizarditey", "blaze", "modest", ["ancientpower", "heatwave", "protect", "weatherball"], 0.1635],
+      ["charizarditey", "blaze", "modest", ["heatwave", "protect", "solarbeam", "weatherball"], 0.2939],
+      ["charizarditey", "blaze", "modest", ["ancientpower", "heatwave", "protect", "weatherball"], 0.1636],
       ["charizarditey", "blaze", "timid", ["ancientpower", "heatwave", "protect", "weatherball"], 0.1078],
       ["charizarditey", "blaze", "timid", ["heatwave", "hurricane", "protect", "weatherball"], 0.0997],
       ["charizarditey", "blaze", "modest", ["heatwave", "hurricane", "protect", "weatherball"], 0.0595],
@@ -122,13 +122,13 @@
     ]
   ],
   "archaludon": [
-    3273,
+    3271,
     [
-      ["leftovers", "stamina", "calm", ["dragonpulse", "electroshot", "flashcannon", "protect"], 0.172],
-      ["leftovers", "stamina", "calm", ["dragonpulse", "electroshot", "protect", "snarl"], 0.1696],
-      ["leftovers", "stamina", "modest", ["dragonpulse", "electroshot", "flashcannon", "protect"], 0.1552],
-      ["leftovers", "stamina", "bold", ["dragonpulse", "electroshot", "protect", "snarl"], 0.0797],
-      ["leftovers", "stamina", "bold", ["dragonpulse", "electroshot", "flashcannon", "protect"], 0.0785],
+      ["leftovers", "stamina", "calm", ["dragonpulse", "electroshot", "flashcannon", "protect"], 0.1721],
+      ["leftovers", "stamina", "calm", ["dragonpulse", "electroshot", "protect", "snarl"], 0.1697],
+      ["leftovers", "stamina", "modest", ["dragonpulse", "electroshot", "flashcannon", "protect"], 0.1553],
+      ["leftovers", "stamina", "bold", ["dragonpulse", "electroshot", "protect", "snarl"], 0.0798],
+      ["leftovers", "stamina", "bold", ["dragonpulse", "electroshot", "flashcannon", "protect"], 0.0786],
       ["leftovers", "stamina", "modest", ["dragonpulse", "electroshot", "protect", "snarl"], 0.0526],
       ["leftovers", "stamina", "modest", ["aurasphere", "dragonpulse", "electroshot", "protect"], 0.0321],
       ["leftovers", "stamina", "bold", ["aurasphere", "dragonpulse", "electroshot", "protect"], 0.0315],
@@ -137,28 +137,28 @@
     ]
   ],
   "farigiraf": [
-    3060,
+    3057,
     [
       ["sitrusberry", "armortail", "bold", ["helpinghand", "protect", "psychic", "trickroom"], 0.0824],
-      ["sitrusberry", "armortail", "calm", ["helpinghand", "protect", "psychic", "trickroom"], 0.0487],
-      ["sitrusberry", "armortail", "bold", ["protect", "psychic", "thunderbolt", "trickroom"], 0.0444],
+      ["sitrusberry", "armortail", "calm", ["helpinghand", "protect", "psychic", "trickroom"], 0.0484],
+      ["sitrusberry", "armortail", "bold", ["protect", "psychic", "thunderbolt", "trickroom"], 0.0445],
       ["sitrusberry", "armortail", "quiet", ["helpinghand", "psychic", "thunderbolt", "trickroom"], 0.0438],
       ["sitrusberry", "armortail", "bold", ["helpinghand", "psychic", "thunderbolt", "trickroom"], 0.0363],
       ["sitrusberry", "armortail", "sassy", ["helpinghand", "protect", "psychic", "trickroom"], 0.0363],
-      ["sitrusberry", "armortail", "relaxed", ["protect", "psychic", "thunderbolt", "trickroom"], 0.0212],
+      ["sitrusberry", "armortail", "relaxed", ["protect", "psychic", "thunderbolt", "trickroom"], 0.0213],
       ["sitrusberry", "armortail", "relaxed", ["helpinghand", "protect", "psychic", "trickroom"], 0.019],
       ["sitrusberry", "armortail", "bold", ["grassknot", "protect", "psychic", "trickroom"], 0.0147],
       ["sitrusberry", "armortail", "bold", ["helpinghand", "protect", "trickroom", "twinbeam"], 0.0147]
     ]
   ],
   "indeedeef": [
-    2937,
+    2936,
     [
       ["rockyhelmet", "psychicsurge", "relaxed", ["followme", "helpinghand", "psychic", "trickroom"], 0.1052],
-      ["rockyhelmet", "psychicsurge", "bold", ["followme", "helpinghand", "psychic", "trickroom"], 0.081],
+      ["rockyhelmet", "psychicsurge", "bold", ["followme", "helpinghand", "psychic", "trickroom"], 0.0807],
       ["colburberry", "psychicsurge", "relaxed", ["followme", "helpinghand", "psychic", "trickroom"], 0.0521],
       ["psychicseed", "psychicsurge", "relaxed", ["followme", "helpinghand", "psychic", "trickroom"], 0.0463],
-      ["rockyhelmet", "psychicsurge", "bold", ["followme", "helpinghand", "protect", "psychic"], 0.0449],
+      ["rockyhelmet", "psychicsurge", "bold", ["followme", "helpinghand", "protect", "psychic"], 0.045],
       ["colburberry", "psychicsurge", "bold", ["followme", "helpinghand", "psychic", "trickroom"], 0.0436],
       ["colburberry", "psychicsurge", "calm", ["followme", "helpinghand", "psychic", "trickroom"], 0.0303],
       ["psychicseed", "psychicsurge", "bold", ["followme", "helpinghand", "psychic", "trickroom"], 0.0242],
@@ -182,29 +182,29 @@
     ]
   ],
   "garchomp": [
-    2829,
+    2826,
     [
       ["choicescarf", "roughskin", "adamant", ["dragonclaw", "earthquake", "rockslide", "stompingtantrum"], 0.3634],
-      ["lifeorb", "roughskin", "jolly", ["dragonclaw", "earthquake", "protect", "rockslide"], 0.1555],
-      ["lifeorb", "roughskin", "jolly", ["dragonclaw", "protect", "rockslide", "stompingtantrum"], 0.0855],
+      ["lifeorb", "roughskin", "jolly", ["dragonclaw", "earthquake", "protect", "rockslide"], 0.1557],
+      ["lifeorb", "roughskin", "jolly", ["dragonclaw", "protect", "rockslide", "stompingtantrum"], 0.0856],
       ["lifeorb", "roughskin", "jolly", ["dragonclaw", "earthquake", "protect", "stompingtantrum"], 0.035],
       ["choicescarf", "roughskin", "jolly", ["dragonclaw", "earthquake", "rockslide", "stompingtantrum"], 0.0336],
-      ["choicescarf", "roughskin", "adamant", ["dragonclaw", "rockslide", "rocktomb", "stompingtantrum"], 0.0237],
-      ["lifeorb", "roughskin", "adamant", ["dragonclaw", "earthquake", "protect", "rockslide"], 0.0194],
+      ["choicescarf", "roughskin", "adamant", ["dragonclaw", "rockslide", "rocktomb", "stompingtantrum"], 0.023],
+      ["lifeorb", "roughskin", "adamant", ["dragonclaw", "earthquake", "protect", "rockslide"], 0.0195],
       ["lifeorb", "roughskin", "adamant", ["dragonclaw", "protect", "rockslide", "stompingtantrum"], 0.0191],
       ["choicescarf", "roughskin", "adamant", ["dragonclaw", "poisonjab", "rockslide", "stompingtantrum"], 0.0166],
       ["lifeorb", "roughskin", "jolly", ["earthquake", "protect", "rockslide", "stompingtantrum"], 0.0117]
     ]
   ],
   "floettemega": [
-    2750,
+    2747,
     [
-      ["floettite", "flowerveil", "modest", ["calmmind", "dazzlinggleam", "moonblast", "protect"], 0.3295],
-      ["floettite", "flowerveil", "modest", ["calmmind", "dazzlinggleam", "drainingkiss", "protect"], 0.1865],
-      ["floettite", "flowerveil", "modest", ["dazzlinggleam", "lightofruin", "moonblast", "protect"], 0.1273],
-      ["floettite", "flowerveil", "modest", ["calmmind", "drainingkiss", "moonblast", "protect"], 0.064],
-      ["floettite", "flowerveil", "timid", ["dazzlinggleam", "lightofruin", "moonblast", "protect"], 0.0549],
-      ["floettite", "flowerveil", "timid", ["calmmind", "dazzlinggleam", "moonblast", "protect"], 0.0527],
+      ["floettite", "flowerveil", "modest", ["calmmind", "dazzlinggleam", "moonblast", "protect"], 0.3298],
+      ["floettite", "flowerveil", "modest", ["calmmind", "dazzlinggleam", "drainingkiss", "protect"], 0.1867],
+      ["floettite", "flowerveil", "modest", ["dazzlinggleam", "lightofruin", "moonblast", "protect"], 0.1274],
+      ["floettite", "flowerveil", "modest", ["calmmind", "drainingkiss", "moonblast", "protect"], 0.063],
+      ["floettite", "flowerveil", "timid", ["dazzlinggleam", "lightofruin", "moonblast", "protect"], 0.055],
+      ["floettite", "flowerveil", "timid", ["calmmind", "dazzlinggleam", "moonblast", "protect"], 0.0528],
       ["floettite", "flowerveil", "bold", ["calmmind", "dazzlinggleam", "drainingkiss", "protect"], 0.0462],
       ["floettite", "flowerveil", "timid", ["calmmind", "dazzlinggleam", "drainingkiss", "protect"], 0.044],
       ["floettite", "fairyaura", "modest", ["calmmind", "dazzlinggleam", "moonblast", "protect"], 0.0116],
@@ -226,13 +226,13 @@
     ]
   ],
   "golisopodmega": [
-    2492,
+    2490,
     [
-      ["golisopite", "emergencyexit", "adamant", ["ironhead", "leechlife", "protect", "suckerpunch"], 0.262],
-      ["golisopite", "emergencyexit", "adamant", ["ironhead", "leechlife", "protect", "swordsdance"], 0.1091],
-      ["golisopite", "emergencyexit", "adamant", ["drillrun", "ironhead", "leechlife", "protect"], 0.1059],
+      ["golisopite", "emergencyexit", "adamant", ["ironhead", "leechlife", "protect", "suckerpunch"], 0.2622],
+      ["golisopite", "emergencyexit", "adamant", ["ironhead", "leechlife", "protect", "swordsdance"], 0.1092],
+      ["golisopite", "emergencyexit", "adamant", ["drillrun", "ironhead", "leechlife", "protect"], 0.1056],
       ["golisopite", "emergencyexit", "adamant", ["leechlife", "protect", "suckerpunch", "swordsdance"], 0.0478],
-      ["golisopite", "emergencyexit", "brave", ["ironhead", "leechlife", "protect", "swordsdance"], 0.0401],
+      ["golisopite", "emergencyexit", "brave", ["ironhead", "leechlife", "protect", "swordsdance"], 0.0398],
       ["golisopite", "emergencyexit", "adamant", ["ironhead", "leechlife", "liquidation", "protect"], 0.0297],
       ["golisopite", "emergencyexit", "brave", ["ironhead", "leechlife", "liquidation", "protect"], 0.0241],
       ["golisopite", "emergencyexit", "brave", ["ironhead", "leechlife", "protect", "suckerpunch"], 0.0241],
@@ -241,62 +241,62 @@
     ]
   ],
   "sylveon": [
-    2310,
+    2308,
     [
-      ["fairyfeather", "pixilate", "modest", ["detect", "hyperbeam", "hypervoice", "quickattack"], 0.3186],
-      ["fairyfeather", "pixilate", "modest", ["hyperbeam", "hypervoice", "protect", "quickattack"], 0.1074],
-      ["fairyfeather", "pixilate", "modest", ["calmmind", "detect", "hypervoice", "moonblast"], 0.0688],
-      ["fairyfeather", "pixilate", "modest", ["detect", "hypervoice", "quickattack", "yawn"], 0.0645],
+      ["fairyfeather", "pixilate", "modest", ["detect", "hyperbeam", "hypervoice", "quickattack"], 0.3189],
+      ["fairyfeather", "pixilate", "modest", ["hyperbeam", "hypervoice", "protect", "quickattack"], 0.1075],
+      ["fairyfeather", "pixilate", "modest", ["calmmind", "detect", "hypervoice", "moonblast"], 0.0685],
+      ["fairyfeather", "pixilate", "modest", ["detect", "hypervoice", "quickattack", "yawn"], 0.0646],
       ["fairyfeather", "pixilate", "modest", ["detect", "hyperbeam", "hypervoice", "yawn"], 0.0511],
       ["fairyfeather", "pixilate", "modest", ["detect", "hypervoice", "moonblast", "yawn"], 0.0407],
-      ["fairyfeather", "pixilate", "modest", ["hypervoice", "moonblast", "protect", "yawn"], 0.0312],
+      ["fairyfeather", "pixilate", "modest", ["hypervoice", "moonblast", "protect", "yawn"], 0.0308],
       ["fairyfeather", "pixilate", "modest", ["hypervoice", "protect", "quickattack", "yawn"], 0.0247],
-      ["fairyfeather", "pixilate", "quiet", ["detect", "hyperbeam", "hypervoice", "quickattack"], 0.0216],
+      ["fairyfeather", "pixilate", "quiet", ["detect", "hyperbeam", "hypervoice", "quickattack"], 0.0217],
       ["fairyfeather", "pixilate", "modest", ["hyperbeam", "hypervoice", "protect", "yawn"], 0.0173]
     ]
   ],
   "arcaninehisui": [
-    2281,
+    2277,
     [
-      ["focussash", "rockhead", "jolly", ["extremespeed", "flareblitz", "headsmash", "protect"], 0.7242],
-      ["focussash", "rockhead", "adamant", ["extremespeed", "flareblitz", "headsmash", "protect"], 0.1004],
-      ["focussash", "rockhead", "jolly", ["flareblitz", "headsmash", "protect", "rockslide"], 0.053],
-      ["focussash", "rockhead", "jolly", ["extremespeed", "flareblitz", "protect", "rockslide"], 0.0267],
+      ["focussash", "rockhead", "jolly", ["extremespeed", "flareblitz", "headsmash", "protect"], 0.7246],
+      ["focussash", "rockhead", "adamant", ["extremespeed", "flareblitz", "headsmash", "protect"], 0.0997],
+      ["focussash", "rockhead", "jolly", ["flareblitz", "headsmash", "protect", "rockslide"], 0.0531],
+      ["focussash", "rockhead", "jolly", ["extremespeed", "flareblitz", "protect", "rockslide"], 0.0268],
       ["focussash", "intimidate", "jolly", ["extremespeed", "flareblitz", "headsmash", "protect"], 0.0136]
     ]
   ],
   "milotic": [
-    2197,
+    2194,
     [
-      ["sitrusberry", "competitive", "calm", ["icebeam", "icywind", "protect", "scald"], 0.1434],
-      ["leftovers", "competitive", "calm", ["coil", "hypnosis", "muddywater", "protect"], 0.091],
-      ["sitrusberry", "competitive", "modest", ["icebeam", "icywind", "protect", "scald"], 0.0724],
-      ["leftovers", "competitive", "modest", ["icebeam", "icywind", "protect", "scald"], 0.0437],
-      ["sitrusberry", "competitive", "calm", ["coil", "hypnosis", "icebeam", "muddywater"], 0.0423],
+      ["sitrusberry", "competitive", "calm", ["icebeam", "icywind", "protect", "scald"], 0.1436],
+      ["leftovers", "competitive", "calm", ["coil", "hypnosis", "muddywater", "protect"], 0.0907],
+      ["sitrusberry", "competitive", "modest", ["icebeam", "icywind", "protect", "scald"], 0.0725],
+      ["leftovers", "competitive", "modest", ["icebeam", "icywind", "protect", "scald"], 0.0438],
+      ["sitrusberry", "competitive", "calm", ["coil", "hypnosis", "icebeam", "muddywater"], 0.0424],
       ["leftovers", "competitive", "calm", ["coil", "hypnosis", "muddywater", "recover"], 0.0378],
       ["psychicseed", "competitive", "calm", ["coil", "hypnosis", "muddywater", "recover"], 0.0305],
-      ["leftovers", "competitive", "calm", ["icebeam", "icywind", "protect", "scald"], 0.0218],
+      ["leftovers", "competitive", "calm", ["icebeam", "icywind", "protect", "scald"], 0.0219],
       ["leftovers", "competitive", "bold", ["icebeam", "icywind", "protect", "scald"], 0.0214],
-      ["sitrusberry", "competitive", "bold", ["icebeam", "icywind", "protect", "scald"], 0.02]
+      ["sitrusberry", "competitive", "bold", ["icebeam", "icywind", "protect", "scald"], 0.0201]
     ]
   ],
   "staraptormega": [
-    2184,
+    2182,
     [
-      ["staraptite", "intimidate", "jolly", ["bravebird", "closecombat", "protect", "tailwind"], 0.6534],
-      ["staraptite", "intimidate", "jolly", ["bravebird", "closecombat", "protect", "roost"], 0.1479],
-      ["staraptite", "intimidate", "adamant", ["bravebird", "closecombat", "protect", "roost"], 0.0614],
+      ["staraptite", "intimidate", "jolly", ["bravebird", "closecombat", "protect", "tailwind"], 0.6535],
+      ["staraptite", "intimidate", "jolly", ["bravebird", "closecombat", "protect", "roost"], 0.148],
+      ["staraptite", "intimidate", "adamant", ["bravebird", "closecombat", "protect", "roost"], 0.061],
       ["staraptite", "intimidate", "adamant", ["bravebird", "closecombat", "protect", "tailwind"], 0.022],
       ["staraptite", "intimidate", "jolly", ["closecombat", "dualwingbeat", "protect", "tailwind"], 0.016],
       ["staraptite", "intimidate", "jolly", ["closecombat", "dualwingbeat", "protect", "roost"], 0.0133]
     ]
   ],
   "volcarona": [
-    2131,
+    2130,
     [
-      ["rockyhelmet", "flamebody", "timid", ["overheat", "ragepowder", "strugglebug", "tailwind"], 0.1816],
+      ["rockyhelmet", "flamebody", "timid", ["overheat", "ragepowder", "strugglebug", "tailwind"], 0.1817],
       ["grassyseed", "flamebody", "modest", ["gigadrain", "heatwave", "protect", "quiverdance"], 0.1258],
-      ["grassyseed", "flamebody", "modest", ["bugbuzz", "heatwave", "protect", "quiverdance"], 0.0436],
+      ["grassyseed", "flamebody", "modest", ["bugbuzz", "heatwave", "protect", "quiverdance"], 0.0437],
       ["grassyseed", "flamebody", "modest", ["flamethrower", "gigadrain", "protect", "quiverdance"], 0.0277],
       ["leftovers", "flamebody", "modest", ["heatwave", "protect", "quiverdance", "strugglebug"], 0.0244],
       ["rockyhelmet", "flamebody", "bold", ["overheat", "protect", "ragepowder", "tailwind"], 0.0211],
@@ -307,11 +307,11 @@
     ]
   ],
   "whimsicott": [
-    2033,
+    2031,
     [
       ["focussash", "prankster", "timid", ["encore", "moonblast", "protect", "tailwind"], 0.4697],
       ["focussash", "prankster", "timid", ["moonblast", "protect", "sunnyday", "tailwind"], 0.0438],
-      ["focussash", "prankster", "modest", ["encore", "moonblast", "protect", "tailwind"], 0.0275],
+      ["focussash", "prankster", "modest", ["encore", "moonblast", "protect", "tailwind"], 0.0276],
       ["focussash", "prankster", "timid", ["charm", "encore", "moonblast", "tailwind"], 0.0236],
       ["occaberry", "prankster", "timid", ["charm", "encore", "moonblast", "tailwind"], 0.0231],
       ["focussash", "prankster", "timid", ["encore", "moonblast", "sunnyday", "tailwind"], 0.0226],
@@ -322,53 +322,53 @@
     ]
   ],
   "sinistcha": [
-    1856,
+    1854,
     [
-      ["rockyhelmet", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "strengthsap"], 0.1228],
-      ["colburberry", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.1126],
-      ["occaberry", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0668],
-      ["colburberry", "hospitality", "calm", ["lifedew", "matchagotcha", "ragepowder", "trickroom"], 0.0463],
+      ["rockyhelmet", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "strengthsap"], 0.123],
+      ["colburberry", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.1127],
+      ["occaberry", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0669],
+      ["colburberry", "hospitality", "calm", ["lifedew", "matchagotcha", "ragepowder", "trickroom"], 0.0464],
       ["kasibberry", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0356],
       ["colburberry", "hospitality", "relaxed", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0264],
       ["sitrusberry", "hospitality", "calm", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0232],
       ["sitrusberry", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0216],
-      ["colburberry", "hospitality", "bold", ["lifedew", "matchagotcha", "protect", "ragepowder"], 0.0172],
-      ["cobaberry", "hospitality", "bold", ["lifedew", "matchagotcha", "protect", "ragepowder"], 0.0156]
+      ["colburberry", "hospitality", "bold", ["lifedew", "matchagotcha", "protect", "ragepowder"], 0.0173],
+      ["sitrusberry", "hospitality", "relaxed", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0156]
     ]
   ],
   "tyranitarmega": [
-    1706,
+    1704,
     [
-      ["tyranitarite", "sandstream", "jolly", ["knockoff", "lowkick", "protect", "rockslide"], 0.3159],
-      ["tyranitarite", "sandstream", "jolly", ["dragondance", "knockoff", "protect", "rockslide"], 0.2632],
-      ["tyranitarite", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.1952],
-      ["tyranitarite", "sandstream", "adamant", ["dragondance", "knockoff", "protect", "rockslide"], 0.0862],
+      ["tyranitarite", "sandstream", "jolly", ["knockoff", "lowkick", "protect", "rockslide"], 0.3157],
+      ["tyranitarite", "sandstream", "jolly", ["dragondance", "knockoff", "protect", "rockslide"], 0.2635],
+      ["tyranitarite", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.1948],
+      ["tyranitarite", "sandstream", "adamant", ["dragondance", "knockoff", "protect", "rockslide"], 0.0863],
       ["tyranitarite", "sandstream", "adamant", ["highhorsepower", "knockoff", "protect", "rockslide"], 0.0141],
       ["tyranitarite", "sandstream", "adamant", ["icepunch", "knockoff", "protect", "rockslide"], 0.0141],
-      ["tyranitarite", "sandstream", "jolly", ["icepunch", "knockoff", "protect", "rockslide"], 0.0111]
+      ["tyranitarite", "sandstream", "jolly", ["icepunch", "knockoff", "protect", "rockslide"], 0.0112]
     ]
   ],
   "excadrill": [
-    1478,
+    1475,
     [
-      ["focussash", "sandrush", "adamant", ["highhorsepower", "ironhead", "protect", "rockslide"], 0.546],
-      ["focussash", "sandrush", "jolly", ["highhorsepower", "ironhead", "protect", "rockslide"], 0.2327],
-      ["focussash", "sandrush", "adamant", ["earthquake", "highhorsepower", "ironhead", "protect"], 0.0717],
+      ["focussash", "sandrush", "adamant", ["highhorsepower", "ironhead", "protect", "rockslide"], 0.5458],
+      ["focussash", "sandrush", "jolly", ["highhorsepower", "ironhead", "protect", "rockslide"], 0.2325],
+      ["focussash", "sandrush", "adamant", ["earthquake", "highhorsepower", "ironhead", "protect"], 0.0719],
       ["focussash", "sandrush", "adamant", ["highhorsepower", "ironhead", "protect", "rocktomb"], 0.0217],
-      ["lifeorb", "sandrush", "adamant", ["highhorsepower", "ironhead", "protect", "rockslide"], 0.0189],
+      ["lifeorb", "sandrush", "adamant", ["highhorsepower", "ironhead", "protect", "rockslide"], 0.019],
       ["focussash", "sandrush", "adamant", ["earthquake", "ironhead", "protect", "rockslide"], 0.0169],
-      ["focussash", "sandrush", "jolly", ["earthquake", "highhorsepower", "ironhead", "protect"], 0.0101]
+      ["focussash", "sandrush", "jolly", ["earthquake", "highhorsepower", "ironhead", "protect"], 0.0102]
     ]
   ],
   "primarina": [
-    1406,
+    1404,
     [
       ["leftovers", "liquidvoice", "modest", ["calmmind", "hypervoice", "moonblast", "protect"], 0.4886],
-      ["grassyseed", "liquidvoice", "modest", ["calmmind", "hypervoice", "moonblast", "protect"], 0.0583],
+      ["grassyseed", "liquidvoice", "modest", ["calmmind", "hypervoice", "moonblast", "protect"], 0.0584],
       ["lifeorb", "liquidvoice", "quiet", ["aquajet", "hypervoice", "moonblast", "protect"], 0.0299],
       ["lifeorb", "liquidvoice", "modest", ["calmmind", "hypervoice", "moonblast", "protect"], 0.0292],
-      ["sitrusberry", "liquidvoice", "quiet", ["hypervoice", "moonblast", "perishsong", "protect"], 0.0277],
-      ["lifeorb", "liquidvoice", "modest", ["dazzlinggleam", "hypervoice", "moonblast", "protect"], 0.027],
+      ["sitrusberry", "liquidvoice", "quiet", ["hypervoice", "moonblast", "perishsong", "protect"], 0.0278],
+      ["lifeorb", "liquidvoice", "modest", ["dazzlinggleam", "hypervoice", "moonblast", "protect"], 0.0271],
       ["leftovers", "liquidvoice", "quiet", ["calmmind", "hypervoice", "moonblast", "protect"], 0.0185],
       ["mysticwater", "liquidvoice", "modest", ["calmmind", "hypervoice", "moonblast", "protect"], 0.0185],
       ["leftovers", "liquidvoice", "bold", ["calmmind", "hypervoice", "moonblast", "protect"], 0.0178],
@@ -389,14 +389,14 @@
     ]
   ],
   "froslassmega": [
-    1360,
+    1355,
     [
-      ["froslassite", "cursedbody", "timid", ["auroraveil", "blizzard", "protect", "shadowball"], 0.525],
-      ["froslassite", "cursedbody", "modest", ["auroraveil", "blizzard", "protect", "shadowball"], 0.1684],
-      ["froslassite", "snowcloak", "timid", ["auroraveil", "blizzard", "protect", "shadowball"], 0.0544],
-      ["froslassite", "cursedbody", "timid", ["auroraveil", "blizzard", "protect", "raindance"], 0.0456],
-      ["froslassite", "snowcloak", "modest", ["auroraveil", "blizzard", "protect", "shadowball"], 0.0279],
-      ["froslassite", "snowwarning", "timid", ["auroraveil", "blizzard", "protect", "shadowball"], 0.0176],
+      ["froslassite", "cursedbody", "timid", ["auroraveil", "blizzard", "protect", "shadowball"], 0.5232],
+      ["froslassite", "cursedbody", "modest", ["auroraveil", "blizzard", "protect", "shadowball"], 0.169],
+      ["froslassite", "snowcloak", "timid", ["auroraveil", "blizzard", "protect", "shadowball"], 0.0546],
+      ["froslassite", "cursedbody", "timid", ["auroraveil", "blizzard", "protect", "raindance"], 0.0458],
+      ["froslassite", "snowcloak", "modest", ["auroraveil", "blizzard", "protect", "shadowball"], 0.028],
+      ["froslassite", "snowwarning", "timid", ["auroraveil", "blizzard", "protect", "shadowball"], 0.0177],
       ["froslassite", "cursedbody", "timid", ["blizzard", "nastyplot", "protect", "shadowball"], 0.0162]
     ]
   ],
@@ -416,15 +416,15 @@
     ]
   ],
   "gardevoirmega": [
-    1265,
+    1264,
     [
-      ["gardevoirite", "trace", "modest", ["expandingforce", "hypervoice", "protect", "trickroom"], 0.1708],
-      ["gardevoirite", "trace", "modest", ["expandingforce", "hypervoice", "protect", "thunderbolt"], 0.0917],
-      ["gardevoirite", "trace", "modest", ["expandingforce", "hypervoice", "mysticalfire", "protect"], 0.0735],
-      ["gardevoirite", "trace", "modest", ["calmmind", "expandingforce", "hypervoice", "protect"], 0.0727],
-      ["gardevoirite", "synchronize", "modest", ["expandingforce", "hypervoice", "protect", "trickroom"], 0.0395],
-      ["gardevoirite", "trace", "quiet", ["expandingforce", "hypervoice", "protect", "trickroom"], 0.0308],
-      ["gardevoirite", "trace", "modest", ["aurasphere", "expandingforce", "hypervoice", "protect"], 0.03],
+      ["gardevoirite", "trace", "modest", ["expandingforce", "hypervoice", "protect", "trickroom"], 0.1709],
+      ["gardevoirite", "trace", "modest", ["expandingforce", "hypervoice", "protect", "thunderbolt"], 0.0918],
+      ["gardevoirite", "trace", "modest", ["expandingforce", "hypervoice", "mysticalfire", "protect"], 0.0736],
+      ["gardevoirite", "trace", "modest", ["calmmind", "expandingforce", "hypervoice", "protect"], 0.0728],
+      ["gardevoirite", "synchronize", "modest", ["expandingforce", "hypervoice", "protect", "trickroom"], 0.0396],
+      ["gardevoirite", "trace", "quiet", ["expandingforce", "hypervoice", "protect", "trickroom"], 0.0309],
+      ["gardevoirite", "trace", "modest", ["aurasphere", "expandingforce", "hypervoice", "protect"], 0.0301],
       ["gardevoirite", "synchronize", "modest", ["expandingforce", "hypervoice", "protect", "thunderbolt"], 0.0285],
       ["gardevoirite", "trace", "timid", ["expandingforce", "hypervoice", "protect", "thunderbolt"], 0.0245],
       ["gardevoirite", "synchronize", "modest", ["calmmind", "expandingforce", "hypervoice", "protect"], 0.0198]
@@ -445,28 +445,28 @@
     ]
   ],
   "gengarmega": [
-    1212,
+    1208,
     [
-      ["gengarite", "cursedbody", "modest", ["perishsong", "protect", "shadowball", "sludgebomb"], 0.4505],
-      ["gengarite", "cursedbody", "timid", ["perishsong", "protect", "shadowball", "sludgebomb"], 0.1064],
-      ["gengarite", "cursedbody", "timid", ["protect", "shadowball", "sludgebomb", "substitute"], 0.0569],
-      ["gengarite", "cursedbody", "timid", ["disable", "perishsong", "protect", "shadowball"], 0.0536],
-      ["gengarite", "cursedbody", "timid", ["icywind", "protect", "shadowball", "sludgebomb"], 0.0338],
+      ["gengarite", "cursedbody", "modest", ["perishsong", "protect", "shadowball", "sludgebomb"], 0.4495],
+      ["gengarite", "cursedbody", "timid", ["perishsong", "protect", "shadowball", "sludgebomb"], 0.1068],
+      ["gengarite", "cursedbody", "timid", ["protect", "shadowball", "sludgebomb", "substitute"], 0.0571],
+      ["gengarite", "cursedbody", "timid", ["disable", "perishsong", "protect", "shadowball"], 0.0538],
+      ["gengarite", "cursedbody", "timid", ["icywind", "protect", "shadowball", "sludgebomb"], 0.0339],
       ["gengarite", "shadowtag", "modest", ["perishsong", "protect", "shadowball", "sludgebomb"], 0.0281],
-      ["gengarite", "cursedbody", "timid", ["focusblast", "protect", "shadowball", "sludgebomb"], 0.0264],
+      ["gengarite", "cursedbody", "timid", ["focusblast", "protect", "shadowball", "sludgebomb"], 0.0265],
       ["gengarite", "cursedbody", "modest", ["focusblast", "protect", "shadowball", "sludgebomb"], 0.019],
       ["gengarite", "cursedbody", "modest", ["disable", "perishsong", "protect", "shadowball"], 0.0182],
       ["gengarite", "cursedbody", "modest", ["protect", "shadowball", "sludgebomb", "substitute"], 0.0182]
     ]
   ],
   "indeedee": [
-    1178,
+    1177,
     [
-      ["choicescarf", "psychicsurge", "modest", ["expandingforce", "mysticalfire", "protect", "trick"], 0.1681],
-      ["focussash", "psychicsurge", "timid", ["expandingforce", "hypervoice", "imprison", "trickroom"], 0.073],
-      ["focussash", "psychicsurge", "timid", ["expandingforce", "imprison", "protect", "trickroom"], 0.0577],
+      ["choicescarf", "psychicsurge", "modest", ["expandingforce", "mysticalfire", "protect", "trick"], 0.1682],
+      ["focussash", "psychicsurge", "timid", ["expandingforce", "hypervoice", "imprison", "trickroom"], 0.0731],
+      ["focussash", "psychicsurge", "timid", ["expandingforce", "imprison", "protect", "trickroom"], 0.0569],
       ["focussash", "psychicsurge", "timid", ["energyball", "expandingforce", "imprison", "trickroom"], 0.0484],
-      ["choicescarf", "psychicsurge", "timid", ["expandingforce", "mysticalfire", "protect", "trick"], 0.039],
+      ["choicescarf", "psychicsurge", "timid", ["expandingforce", "mysticalfire", "protect", "trick"], 0.0391],
       ["choicescarf", "psychicsurge", "modest", ["dazzlinggleam", "expandingforce", "mysticalfire", "trick"], 0.0297],
       ["choicescarf", "psychicsurge", "modest", ["expandingforce", "imprison", "trick", "trickroom"], 0.0161],
       ["choicescarf", "psychicsurge", "timid", ["dazzlinggleam", "expandingforce", "mysticalfire", "trick"], 0.0161],
@@ -475,17 +475,17 @@
     ]
   ],
   "politoed": [
-    1078,
+    1074,
     [
-      ["sitrusberry", "drizzle", "calm", ["encore", "perishsong", "protect", "weatherball"], 0.2347],
-      ["mysticwater", "drizzle", "modest", ["icebeam", "muddywater", "protect", "weatherball"], 0.1707],
-      ["lifeorb", "drizzle", "modest", ["icebeam", "muddywater", "protect", "weatherball"], 0.039],
-      ["lifeorb", "drizzle", "quiet", ["icebeam", "muddywater", "protect", "weatherball"], 0.0288],
-      ["sitrusberry", "drizzle", "calm", ["hypnosis", "perishsong", "protect", "weatherball"], 0.0269],
-      ["sitrusberry", "drizzle", "calm", ["icebeam", "perishsong", "protect", "weatherball"], 0.0176],
-      ["sitrusberry", "drizzle", "bold", ["encore", "perishsong", "protect", "weatherball"], 0.0167],
+      ["sitrusberry", "drizzle", "calm", ["encore", "perishsong", "protect", "weatherball"], 0.2356],
+      ["mysticwater", "drizzle", "modest", ["icebeam", "muddywater", "protect", "weatherball"], 0.1713],
+      ["lifeorb", "drizzle", "modest", ["icebeam", "muddywater", "protect", "weatherball"], 0.0391],
+      ["lifeorb", "drizzle", "quiet", ["icebeam", "muddywater", "protect", "weatherball"], 0.0289],
+      ["sitrusberry", "drizzle", "calm", ["hypnosis", "perishsong", "protect", "weatherball"], 0.027],
+      ["sitrusberry", "drizzle", "calm", ["icebeam", "perishsong", "protect", "weatherball"], 0.0177],
+      ["sitrusberry", "drizzle", "bold", ["encore", "perishsong", "protect", "weatherball"], 0.0158],
       ["sitrusberry", "drizzle", "calm", ["helpinghand", "perishsong", "protect", "weatherball"], 0.0158],
-      ["sitrusberry", "drizzle", "bold", ["hypnosis", "perishsong", "protect", "weatherball"], 0.0148],
+      ["sitrusberry", "drizzle", "bold", ["hypnosis", "perishsong", "protect", "weatherball"], 0.0149],
       ["sitrusberry", "drizzle", "bold", ["icebeam", "perishsong", "protect", "weatherball"], 0.0121]
     ]
   ],
@@ -520,15 +520,15 @@
     ]
   ],
   "dragonitemega": [
-    903,
+    902,
     [
-      ["dragoninite", "innerfocus", "modest", ["dragonpulse", "heatwave", "protect", "tailwind"], 0.3754],
-      ["dragoninite", "multiscale", "modest", ["dragonpulse", "heatwave", "protect", "tailwind"], 0.1717],
-      ["dragoninite", "innerfocus", "modest", ["dragonpulse", "flamethrower", "protect", "tailwind"], 0.0819],
-      ["dragoninite", "multiscale", "modest", ["dragonpulse", "extremespeed", "heatwave", "protect"], 0.0476],
+      ["dragoninite", "innerfocus", "modest", ["dragonpulse", "heatwave", "protect", "tailwind"], 0.3747],
+      ["dragoninite", "multiscale", "modest", ["dragonpulse", "heatwave", "protect", "tailwind"], 0.1718],
+      ["dragoninite", "innerfocus", "modest", ["dragonpulse", "flamethrower", "protect", "tailwind"], 0.082],
+      ["dragoninite", "multiscale", "modest", ["dragonpulse", "extremespeed", "heatwave", "protect"], 0.0477],
       ["dragoninite", "multiscale", "timid", ["dragonpulse", "heatwave", "protect", "tailwind"], 0.0255],
       ["dragoninite", "innerfocus", "modest", ["dragonpulse", "extremespeed", "heatwave", "protect"], 0.0233],
-      ["dragoninite", "multiscale", "modest", ["dragonpulse", "flamethrower", "protect", "tailwind"], 0.0199],
+      ["dragoninite", "multiscale", "modest", ["dragonpulse", "flamethrower", "protect", "tailwind"], 0.02],
       ["dragoninite", "innerfocus", "timid", ["dragonpulse", "heatwave", "protect", "tailwind"], 0.0177],
       ["dragoninite", "innerfocus", "modest", ["dragonpulse", "heatwave", "protect", "thunderbolt"], 0.0166],
       ["dragoninite", "multiscale", "modest", ["dragonpulse", "heatwave", "protect", "thunderbolt"], 0.0122]
@@ -546,18 +546,18 @@
     ]
   ],
   "swampertmega": [
-    822,
+    821,
     [
-      ["swampertite", "torrent", "adamant", ["earthquake", "icepunch", "protect", "wavecrash"], 0.2956],
-      ["swampertite", "torrent", "adamant", ["highhorsepower", "icepunch", "protect", "wavecrash"], 0.2555],
-      ["swampertite", "damp", "adamant", ["earthquake", "icepunch", "protect", "wavecrash"], 0.1241],
-      ["swampertite", "damp", "adamant", ["highhorsepower", "icepunch", "protect", "wavecrash"], 0.0827],
+      ["swampertite", "torrent", "adamant", ["earthquake", "icepunch", "protect", "wavecrash"], 0.296],
+      ["swampertite", "torrent", "adamant", ["highhorsepower", "icepunch", "protect", "wavecrash"], 0.2546],
+      ["swampertite", "damp", "adamant", ["earthquake", "icepunch", "protect", "wavecrash"], 0.1242],
+      ["swampertite", "damp", "adamant", ["highhorsepower", "icepunch", "protect", "wavecrash"], 0.0828],
       ["swampertite", "swiftswim", "adamant", ["earthquake", "icepunch", "protect", "wavecrash"], 0.0146],
       ["swampertite", "damp", "jolly", ["earthquake", "icepunch", "protect", "wavecrash"], 0.0122],
       ["swampertite", "torrent", "adamant", ["earthquake", "highhorsepower", "protect", "wavecrash"], 0.0122],
       ["swampertite", "torrent", "jolly", ["earthquake", "icepunch", "protect", "wavecrash"], 0.0122],
-      ["swampertite", "torrent", "adamant", ["earthquake", "protect", "rockslide", "wavecrash"], 0.0109],
-      ["swampertite", "torrent", "adamant", ["highhorsepower", "protect", "wavecrash", "yawn"], 0.0109]
+      ["swampertite", "torrent", "adamant", ["earthquake", "protect", "rockslide", "wavecrash"], 0.011],
+      ["swampertite", "torrent", "adamant", ["highhorsepower", "protect", "wavecrash", "yawn"], 0.011]
     ]
   ],
   "metagrossmega": [
@@ -576,16 +576,16 @@
     ]
   ],
   "kommoo": [
-    749,
+    748,
     [
-      ["leftovers", "soundproof", "modest", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.3939],
-      ["lifeorb", "soundproof", "modest", ["aurasphere", "clangingscales", "flamethrower", "protect"], 0.1375],
-      ["leftovers", "bulletproof", "modest", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.0641],
-      ["leftovers", "soundproof", "timid", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.0547],
+      ["leftovers", "soundproof", "modest", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.393],
+      ["lifeorb", "soundproof", "modest", ["aurasphere", "clangingscales", "flamethrower", "protect"], 0.1377],
+      ["leftovers", "bulletproof", "modest", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.0642],
+      ["leftovers", "soundproof", "timid", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.0548],
       ["dragonfang", "soundproof", "modest", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.0374],
       ["lifeorb", "soundproof", "modest", ["aurasphere", "clangingscales", "protect", "vacuumwave"], 0.0254],
       ["lifeorb", "soundproof", "modest", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.0214],
-      ["lifeorb", "soundproof", "timid", ["aurasphere", "clangingscales", "protect", "vacuumwave"], 0.02],
+      ["lifeorb", "soundproof", "timid", ["aurasphere", "clangingscales", "protect", "vacuumwave"], 0.0201],
       ["leftovers", "overcoat", "modest", ["aurasphere", "clangingscales", "clangoroussoul", "protect"], 0.0174],
       ["lifeorb", "bulletproof", "modest", ["aurasphere", "clangingscales", "flamethrower", "protect"], 0.0134]
     ]
@@ -606,13 +606,13 @@
     ]
   ],
   "cameruptmega": [
-    651,
+    650,
     [
-      ["cameruptite", "solidrock", "quiet", ["ancientpower", "earthpower", "heatwave", "protect"], 0.679],
+      ["cameruptite", "solidrock", "quiet", ["ancientpower", "earthpower", "heatwave", "protect"], 0.6785],
       ["cameruptite", "magmaarmor", "quiet", ["ancientpower", "earthpower", "heatwave", "protect"], 0.0538],
       ["cameruptite", "solidrock", "quiet", ["ancientpower", "earthpower", "eruption", "protect"], 0.0492],
       ["cameruptite", "solidrock", "modest", ["ancientpower", "earthpower", "heatwave", "protect"], 0.0338],
-      ["cameruptite", "solidrock", "quiet", ["earthpower", "eruption", "heatwave", "protect"], 0.023],
+      ["cameruptite", "solidrock", "quiet", ["earthpower", "eruption", "heatwave", "protect"], 0.0231],
       ["cameruptite", "solidrock", "quiet", ["earthpower", "eruption", "overheat", "protect"], 0.0154],
       ["cameruptite", "solidrock", "quiet", ["earthpower", "flamethrower", "heatwave", "protect"], 0.0154],
       ["cameruptite", "angerpoint", "quiet", ["ancientpower", "earthpower", "heatwave", "protect"], 0.0108],
@@ -703,13 +703,13 @@
     ]
   ],
   "vivillon": [
-    465,
+    464,
     [
-      ["focussash", "compoundeyes", "timid", ["hurricane", "protect", "ragepowder", "sleeppowder"], 0.5548],
-      ["choicescarf", "compoundeyes", "timid", ["hurricane", "ragepowder", "raindance", "sleeppowder"], 0.0903],
-      ["focussash", "compoundeyes", "timid", ["pollenpuff", "protect", "ragepowder", "sleeppowder"], 0.0581],
-      ["focussash", "compoundeyes", "timid", ["hurricane", "protect", "sleeppowder", "tailwind"], 0.0538],
-      ["choicescarf", "compoundeyes", "timid", ["hurricane", "pollenpuff", "ragepowder", "sleeppowder"], 0.0344],
+      ["focussash", "compoundeyes", "timid", ["hurricane", "protect", "ragepowder", "sleeppowder"], 0.5539],
+      ["choicescarf", "compoundeyes", "timid", ["hurricane", "ragepowder", "raindance", "sleeppowder"], 0.0905],
+      ["focussash", "compoundeyes", "timid", ["pollenpuff", "protect", "ragepowder", "sleeppowder"], 0.0582],
+      ["focussash", "compoundeyes", "timid", ["hurricane", "protect", "sleeppowder", "tailwind"], 0.0539],
+      ["choicescarf", "compoundeyes", "timid", ["hurricane", "pollenpuff", "ragepowder", "sleeppowder"], 0.0345],
       ["focussash", "compoundeyes", "timid", ["hurricane", "ragepowder", "sleeppowder", "stringshot"], 0.0151],
       ["focussash", "compoundeyes", "timid", ["hurricane", "ragepowder", "sleeppowder", "tailwind"], 0.0151],
       ["focussash", "compoundeyes", "timid", ["hurricane", "pollenpuff", "protect", "sleeppowder"], 0.0129],
@@ -718,15 +718,15 @@
     ]
   ],
   "blastoisemega": [
-    427,
+    426,
     [
-      ["blastoisinite", "raindish", "modest", ["darkpulse", "protect", "shellsmash", "waterspout"], 0.2365],
-      ["blastoisinite", "raindish", "modest", ["protect", "shellsmash", "terrainpulse", "waterspout"], 0.1475],
-      ["blastoisinite", "raindish", "modest", ["darkpulse", "fakeout", "shellsmash", "waterspout"], 0.1101],
-      ["blastoisinite", "torrent", "modest", ["darkpulse", "protect", "shellsmash", "waterspout"], 0.0585],
-      ["blastoisinite", "torrent", "modest", ["protect", "shellsmash", "terrainpulse", "waterspout"], 0.0422],
-      ["blastoisinite", "raindish", "quiet", ["aurasphere", "darkpulse", "fakeout", "waterspout"], 0.0304],
-      ["blastoisinite", "raindish", "timid", ["darkpulse", "protect", "shellsmash", "waterspout"], 0.0187],
+      ["blastoisinite", "raindish", "modest", ["darkpulse", "protect", "shellsmash", "waterspout"], 0.2371],
+      ["blastoisinite", "raindish", "modest", ["protect", "shellsmash", "terrainpulse", "waterspout"], 0.1455],
+      ["blastoisinite", "raindish", "modest", ["darkpulse", "fakeout", "shellsmash", "waterspout"], 0.1103],
+      ["blastoisinite", "torrent", "modest", ["darkpulse", "protect", "shellsmash", "waterspout"], 0.0587],
+      ["blastoisinite", "torrent", "modest", ["protect", "shellsmash", "terrainpulse", "waterspout"], 0.0423],
+      ["blastoisinite", "raindish", "quiet", ["aurasphere", "darkpulse", "fakeout", "waterspout"], 0.0305],
+      ["blastoisinite", "raindish", "timid", ["darkpulse", "protect", "shellsmash", "waterspout"], 0.0188],
       ["blastoisinite", "raindish", "modest", ["aurasphere", "darkpulse", "protect", "waterspout"], 0.0141],
       ["blastoisinite", "raindish", "modest", ["aurasphere", "protect", "shellsmash", "waterspout"], 0.0141],
       ["blastoisinite", "raindish", "timid", ["protect", "shellsmash", "terrainpulse", "waterspout"], 0.0141]
@@ -885,17 +885,17 @@
     ]
   ],
   "toxapex": [
-    344,
+    343,
     [
-      ["leftovers", "regenerator", "bold", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.314],
-      ["leftovers", "regenerator", "relaxed", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.2907],
-      ["leftovers", "regenerator", "calm", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.0814],
-      ["leftovers", "regenerator", "careful", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.0407],
+      ["leftovers", "regenerator", "bold", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.3149],
+      ["leftovers", "regenerator", "relaxed", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.2915],
+      ["leftovers", "regenerator", "calm", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.0787],
+      ["leftovers", "regenerator", "careful", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.0408],
       ["leftovers", "regenerator", "impish", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.0262],
       ["leftovers", "regenerator", "sassy", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.0262],
-      ["leftovers", "regenerator", "bold", ["banefulbunker", "infestation", "recover", "toxic"], 0.0174],
-      ["leftovers", "merciless", "bold", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.0116],
-      ["leftovers", "regenerator", "sassy", ["banefulbunker", "infestation", "recover", "toxic"], 0.0116]
+      ["leftovers", "regenerator", "bold", ["banefulbunker", "infestation", "recover", "toxic"], 0.0175],
+      ["leftovers", "merciless", "bold", ["banefulbunker", "infestation", "toxic", "wideguard"], 0.0117],
+      ["leftovers", "regenerator", "sassy", ["banefulbunker", "infestation", "recover", "toxic"], 0.0117]
     ]
   ],
   "blazikenmega": [
@@ -941,17 +941,17 @@
     ]
   ],
   "scovillainmega": [
-    299,
+    298,
     [
-      ["scovillainite", "moody", "bold", ["gigadrain", "overheat", "protect", "ragepowder"], 0.311],
-      ["scovillainite", "moody", "bold", ["leechseed", "overheat", "protect", "ragepowder"], 0.1204],
-      ["scovillainite", "chlorophyll", "bold", ["leechseed", "overheat", "protect", "ragepowder"], 0.0569],
-      ["scovillainite", "moody", "calm", ["leechseed", "overheat", "protect", "ragepowder"], 0.0535],
-      ["scovillainite", "moody", "bold", ["flamethrower", "gigadrain", "protect", "ragepowder"], 0.0435],
-      ["scovillainite", "moody", "calm", ["gigadrain", "overheat", "protect", "ragepowder"], 0.0368],
+      ["scovillainite", "moody", "bold", ["gigadrain", "overheat", "protect", "ragepowder"], 0.3087],
+      ["scovillainite", "moody", "bold", ["leechseed", "overheat", "protect", "ragepowder"], 0.1208],
+      ["scovillainite", "chlorophyll", "bold", ["leechseed", "overheat", "protect", "ragepowder"], 0.057],
+      ["scovillainite", "moody", "calm", ["leechseed", "overheat", "protect", "ragepowder"], 0.0537],
+      ["scovillainite", "moody", "bold", ["flamethrower", "gigadrain", "protect", "ragepowder"], 0.0436],
+      ["scovillainite", "moody", "calm", ["gigadrain", "overheat", "protect", "ragepowder"], 0.0369],
       ["scovillainite", "chlorophyll", "calm", ["flamethrower", "leechseed", "protect", "ragepowder"], 0.0268],
-      ["scovillainite", "chlorophyll", "bold", ["gigadrain", "overheat", "protect", "ragepowder"], 0.0234],
-      ["scovillainite", "moody", "bold", ["overheat", "protect", "ragepowder", "superfang"], 0.0234],
+      ["scovillainite", "chlorophyll", "bold", ["gigadrain", "overheat", "protect", "ragepowder"], 0.0235],
+      ["scovillainite", "moody", "bold", ["overheat", "protect", "ragepowder", "superfang"], 0.0235],
       ["scovillainite", "moody", "bold", ["flamethrower", "leechseed", "protect", "ragepowder"], 0.0201]
     ]
   ],
@@ -971,18 +971,18 @@
     ]
   ],
   "tyranitar": [
-    284,
+    283,
     [
-      ["chopleberry", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.1408],
-      ["choicescarf", "sandstream", "jolly", ["icepunch", "knockoff", "lowkick", "rockslide"], 0.0775],
-      ["chopleberry", "sandstream", "jolly", ["knockoff", "lowkick", "protect", "rockslide"], 0.0458],
-      ["focussash", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.0317],
-      ["passhoberry", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.0317],
-      ["choicescarf", "sandstream", "jolly", ["icepunch", "knockoff", "rockslide", "superpower"], 0.0282],
-      ["focussash", "sandstream", "jolly", ["knockoff", "lowkick", "protect", "rockslide"], 0.0282],
-      ["chopleberry", "sandstream", "adamant", ["highhorsepower", "knockoff", "protect", "rockslide"], 0.0246],
-      ["choicescarf", "sandstream", "adamant", ["icepunch", "knockoff", "lowkick", "rockslide"], 0.0211],
-      ["chopleberry", "sandstream", "adamant", ["icepunch", "knockoff", "protect", "rockslide"], 0.0211]
+      ["chopleberry", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.1413],
+      ["choicescarf", "sandstream", "jolly", ["icepunch", "knockoff", "lowkick", "rockslide"], 0.0777],
+      ["chopleberry", "sandstream", "jolly", ["knockoff", "lowkick", "protect", "rockslide"], 0.0459],
+      ["focussash", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.0318],
+      ["passhoberry", "sandstream", "adamant", ["knockoff", "lowkick", "protect", "rockslide"], 0.0318],
+      ["choicescarf", "sandstream", "jolly", ["icepunch", "knockoff", "rockslide", "superpower"], 0.0283],
+      ["focussash", "sandstream", "jolly", ["knockoff", "lowkick", "protect", "rockslide"], 0.0283],
+      ["chopleberry", "sandstream", "adamant", ["highhorsepower", "knockoff", "protect", "rockslide"], 0.0247],
+      ["choicescarf", "sandstream", "adamant", ["icepunch", "knockoff", "lowkick", "rockslide"], 0.0212],
+      ["chopleberry", "sandstream", "adamant", ["icepunch", "knockoff", "protect", "rockslide"], 0.0212]
     ]
   ],
   "rotomwash": [
@@ -1015,21 +1015,6 @@
       ["pyroarite", "unnerve", "modest", ["heatwave", "hypervoice", "overheat", "protect"], 0.0151]
     ]
   ],
-  "aegislash": [
-    195,
-    [
-      ["focussash", "stancechange", "adamant", ["closecombat", "poltergeist", "shadowsneak", "wideguard"], 0.0615],
-      ["lifeorb", "stancechange", "adamant", ["ironhead", "kingsshield", "poltergeist", "wideguard"], 0.0615],
-      ["spelltag", "stancechange", "adamant", ["kingsshield", "poltergeist", "sacredsword", "shadowsneak"], 0.0513],
-      ["focussash", "stancechange", "adamant", ["closecombat", "ironhead", "poltergeist", "wideguard"], 0.041],
-      ["spelltag", "stancechange", "brave", ["ironhead", "kingsshield", "poltergeist", "shadowsneak"], 0.0359],
-      ["focussash", "stancechange", "adamant", ["closecombat", "ironhead", "kingsshield", "poltergeist"], 0.0256],
-      ["lifeorb", "stancechange", "adamant", ["ironhead", "kingsshield", "poltergeist", "shadowsneak"], 0.0256],
-      ["lifeorb", "stancechange", "modest", ["flashcannon", "kingsshield", "shadowball", "wideguard"], 0.0256],
-      ["colburberry", "stancechange", "adamant", ["ironhead", "kingsshield", "poltergeist", "sacredsword"], 0.0205],
-      ["focussash", "stancechange", "adamant", ["closecombat", "kingsshield", "poltergeist", "shadowsneak"], 0.0205]
-    ]
-  ],
   "gallade": [
     195,
     [
@@ -1060,18 +1045,33 @@
       ["charcoal", "blaze", "modest", ["eruption", "heatwave", "protect", "shadowball"], 0.0205]
     ]
   ],
-  "lycanrocdusk": [
-    192,
+  "aegislash": [
+    194,
     [
-      ["focussash", "toughclaws", "adamant", ["accelerock", "closecombat", "protect", "rockslide"], 0.6615],
-      ["focussash", "toughclaws", "jolly", ["accelerock", "closecombat", "protect", "rockslide"], 0.1042],
-      ["focussash", "toughclaws", "adamant", ["accelerock", "protect", "psychicfangs", "rockslide"], 0.0208],
-      ["focussash", "toughclaws", "jolly", ["accelerock", "protect", "psychicfangs", "rockslide"], 0.0156],
-      ["brightpowder", "toughclaws", "jolly", ["accelerock", "playrough", "rockslide", "suckerpunch"], 0.0104],
-      ["focusband", "toughclaws", "adamant", ["accelerock", "closecombat", "protect", "rockslide"], 0.0104],
-      ["focussash", "toughclaws", "jolly", ["accelerock", "drillrun", "protect", "rockslide"], 0.0104],
-      ["hardstone", "toughclaws", "adamant", ["accelerock", "closecombat", "protect", "rockslide"], 0.0104],
-      ["lifeorb", "toughclaws", "adamant", ["accelerock", "closecombat", "protect", "rockslide"], 0.0104]
+      ["focussash", "stancechange", "adamant", ["closecombat", "poltergeist", "shadowsneak", "wideguard"], 0.0619],
+      ["lifeorb", "stancechange", "adamant", ["ironhead", "kingsshield", "poltergeist", "wideguard"], 0.0619],
+      ["spelltag", "stancechange", "adamant", ["kingsshield", "poltergeist", "sacredsword", "shadowsneak"], 0.0515],
+      ["focussash", "stancechange", "adamant", ["closecombat", "ironhead", "poltergeist", "wideguard"], 0.0412],
+      ["spelltag", "stancechange", "brave", ["ironhead", "kingsshield", "poltergeist", "shadowsneak"], 0.0361],
+      ["focussash", "stancechange", "adamant", ["closecombat", "ironhead", "kingsshield", "poltergeist"], 0.0258],
+      ["lifeorb", "stancechange", "adamant", ["ironhead", "kingsshield", "poltergeist", "shadowsneak"], 0.0258],
+      ["lifeorb", "stancechange", "modest", ["flashcannon", "kingsshield", "shadowball", "wideguard"], 0.0258],
+      ["colburberry", "stancechange", "adamant", ["ironhead", "kingsshield", "poltergeist", "sacredsword"], 0.0206],
+      ["focussash", "stancechange", "adamant", ["closecombat", "kingsshield", "poltergeist", "shadowsneak"], 0.0206]
+    ]
+  ],
+  "lycanrocdusk": [
+    191,
+    [
+      ["focussash", "toughclaws", "adamant", ["accelerock", "closecombat", "protect", "rockslide"], 0.6597],
+      ["focussash", "toughclaws", "jolly", ["accelerock", "closecombat", "protect", "rockslide"], 0.1047],
+      ["focussash", "toughclaws", "adamant", ["accelerock", "protect", "psychicfangs", "rockslide"], 0.0209],
+      ["focussash", "toughclaws", "jolly", ["accelerock", "protect", "psychicfangs", "rockslide"], 0.0157],
+      ["brightpowder", "toughclaws", "jolly", ["accelerock", "playrough", "rockslide", "suckerpunch"], 0.0105],
+      ["focusband", "toughclaws", "adamant", ["accelerock", "closecombat", "protect", "rockslide"], 0.0105],
+      ["focussash", "toughclaws", "jolly", ["accelerock", "drillrun", "protect", "rockslide"], 0.0105],
+      ["hardstone", "toughclaws", "adamant", ["accelerock", "closecombat", "protect", "rockslide"], 0.0105],
+      ["lifeorb", "toughclaws", "adamant", ["accelerock", "closecombat", "protect", "rockslide"], 0.0105]
     ]
   ],
   "garchompmega": [
@@ -1134,21 +1134,6 @@
       ["fairyfeather", "disguise", "brave", ["playrough", "protect", "trickroom", "willowisp"], 0.012]
     ]
   ],
-  "venusaurmega": [
-    167,
-    [
-      ["venusaurite", "chlorophyll", "modest", ["earthpower", "gigadrain", "protect", "sludgebomb"], 0.3533],
-      ["venusaurite", "chlorophyll", "modest", ["earthpower", "gigadrain", "sleeppowder", "sludgebomb"], 0.1138],
-      ["venusaurite", "chlorophyll", "modest", ["gigadrain", "protect", "sleeppowder", "sludgebomb"], 0.0898],
-      ["venusaurite", "chlorophyll", "modest", ["earthpower", "leafstorm", "protect", "sludgebomb"], 0.0719],
-      ["venusaurite", "chlorophyll", "modest", ["earthpower", "protect", "sleeppowder", "sludgebomb"], 0.0479],
-      ["venusaurite", "chlorophyll", "bold", ["gigadrain", "growth", "protect", "sludgebomb"], 0.0299],
-      ["venusaurite", "chlorophyll", "modest", ["earthpower", "energyball", "protect", "sleeppowder"], 0.0299],
-      ["venusaurite", "chlorophyll", "modest", ["earthpower", "energyball", "protect", "sludgebomb"], 0.0299],
-      ["venusaurite", "overgrow", "modest", ["earthpower", "gigadrain", "protect", "sludgebomb"], 0.0299],
-      ["venusaurite", "chlorophyll", "calm", ["earthpower", "leechseed", "protect", "sludgebomb"], 0.024]
-    ]
-  ],
   "kleavor": [
     166,
     [
@@ -1162,6 +1147,21 @@
       ["focussash", "sharpness", "adamant", ["protect", "stoneaxe", "tailwind", "xscissor"], 0.0482],
       ["choicescarf", "sharpness", "jolly", ["nightslash", "stoneaxe", "uturn", "xscissor"], 0.0361],
       ["focussash", "sharpness", "adamant", ["nightslash", "protect", "stoneaxe", "xscissor"], 0.0301]
+    ]
+  ],
+  "venusaurmega": [
+    166,
+    [
+      ["venusaurite", "chlorophyll", "modest", ["earthpower", "gigadrain", "protect", "sludgebomb"], 0.3554],
+      ["venusaurite", "chlorophyll", "modest", ["earthpower", "gigadrain", "sleeppowder", "sludgebomb"], 0.1145],
+      ["venusaurite", "chlorophyll", "modest", ["gigadrain", "protect", "sleeppowder", "sludgebomb"], 0.0904],
+      ["venusaurite", "chlorophyll", "modest", ["earthpower", "leafstorm", "protect", "sludgebomb"], 0.0723],
+      ["venusaurite", "chlorophyll", "modest", ["earthpower", "protect", "sleeppowder", "sludgebomb"], 0.0482],
+      ["venusaurite", "chlorophyll", "bold", ["gigadrain", "growth", "protect", "sludgebomb"], 0.0301],
+      ["venusaurite", "chlorophyll", "modest", ["earthpower", "energyball", "protect", "sleeppowder"], 0.0301],
+      ["venusaurite", "chlorophyll", "modest", ["earthpower", "energyball", "protect", "sludgebomb"], 0.0301],
+      ["venusaurite", "overgrow", "modest", ["earthpower", "gigadrain", "protect", "sludgebomb"], 0.0301],
+      ["venusaurite", "chlorophyll", "calm", ["earthpower", "leechseed", "protect", "sludgebomb"], 0.0241]
     ]
   ],
   "meganiummega": [
@@ -1225,17 +1225,17 @@
     ]
   ],
   "sceptilemega": [
-    163,
+    162,
     [
-      ["sceptilite", "overgrow", "timid", ["detect", "dragonpulse", "earthpower", "energyball"], 0.3681],
-      ["sceptilite", "overgrow", "timid", ["dragonpulse", "earthpower", "energyball", "protect"], 0.1718],
-      ["sceptilite", "overgrow", "timid", ["detect", "dragonpulse", "earthpower", "leafstorm"], 0.0982],
-      ["sceptilite", "overgrow", "modest", ["dragonpulse", "earthpower", "energyball", "protect"], 0.0368],
-      ["sceptilite", "overgrow", "timid", ["dragonpulse", "earthpower", "leafstorm", "protect"], 0.0368],
-      ["sceptilite", "overgrow", "modest", ["detect", "dragonpulse", "earthpower", "energyball"], 0.0307],
-      ["sceptilite", "overgrow", "modest", ["detect", "dragonpulse", "earthpower", "leafstorm"], 0.0245],
-      ["sceptilite", "lightningrod", "modest", ["detect", "dragonpulse", "earthpower", "gigadrain"], 0.0184],
-      ["sceptilite", "lightningrod", "timid", ["dragonpulse", "earthpower", "energyball", "protect"], 0.0184],
+      ["sceptilite", "overgrow", "timid", ["detect", "dragonpulse", "earthpower", "energyball"], 0.3704],
+      ["sceptilite", "overgrow", "timid", ["dragonpulse", "earthpower", "energyball", "protect"], 0.1728],
+      ["sceptilite", "overgrow", "timid", ["detect", "dragonpulse", "earthpower", "leafstorm"], 0.0988],
+      ["sceptilite", "overgrow", "modest", ["dragonpulse", "earthpower", "energyball", "protect"], 0.037],
+      ["sceptilite", "overgrow", "modest", ["detect", "dragonpulse", "earthpower", "energyball"], 0.0309],
+      ["sceptilite", "overgrow", "timid", ["dragonpulse", "earthpower", "leafstorm", "protect"], 0.0309],
+      ["sceptilite", "overgrow", "modest", ["detect", "dragonpulse", "earthpower", "leafstorm"], 0.0247],
+      ["sceptilite", "lightningrod", "modest", ["detect", "dragonpulse", "earthpower", "gigadrain"], 0.0185],
+      ["sceptilite", "lightningrod", "timid", ["dragonpulse", "earthpower", "energyball", "protect"], 0.0185],
       ["sceptilite", "lightningrod", "timid", ["detect", "dragonpulse", "earthpower", "energyball"], 0.0123]
     ]
   ],
@@ -1447,21 +1447,6 @@
       ["blackbelt", "technician", "brave", ["detect", "machpunch", "stormthrow", "topsyturvy"], 0.0177]
     ]
   ],
-  "mamoswine": [
-    113,
-    [
-      ["focussash", "oblivious", "adamant", ["highhorsepower", "iceshard", "iciclecrash", "protect"], 0.3274],
-      ["focussash", "oblivious", "adamant", ["earthquake", "iceshard", "iciclecrash", "protect"], 0.0708],
-      ["choicescarf", "thickfat", "jolly", ["earthquake", "iciclecrash", "stoneedge", "superpower"], 0.0531],
-      ["focussash", "oblivious", "jolly", ["highhorsepower", "iceshard", "iciclecrash", "protect"], 0.0442],
-      ["focussash", "oblivious", "adamant", ["highhorsepower", "iceshard", "protect", "rockslide"], 0.0265],
-      ["choicescarf", "oblivious", "adamant", ["earthquake", "highhorsepower", "iceshard", "iciclecrash"], 0.0177],
-      ["choicescarf", "oblivious", "adamant", ["earthquake", "highhorsepower", "iciclecrash", "rockslide"], 0.0177],
-      ["expertbelt", "oblivious", "jolly", ["highhorsepower", "iceshard", "protect", "rockslide"], 0.0177],
-      ["focussash", "oblivious", "adamant", ["earthquake", "highhorsepower", "iceshard", "protect"], 0.0177],
-      ["focussash", "oblivious", "adamant", ["haze", "highhorsepower", "iceshard", "protect"], 0.0177]
-    ]
-  ],
   "inteleon": [
     112,
     [
@@ -1475,6 +1460,21 @@
       ["lifeorb", "sniper", "timid", ["focusenergy", "icebeam", "protect", "snipeshot"], 0.0268],
       ["scopelens", "sniper", "timid", ["darkpulse", "icebeam", "snipeshot", "substitute"], 0.0268],
       ["scopelens", "sniper", "timid", ["flipturn", "icywind", "protect", "snipeshot"], 0.0268]
+    ]
+  ],
+  "mamoswine": [
+    112,
+    [
+      ["focussash", "oblivious", "adamant", ["highhorsepower", "iceshard", "iciclecrash", "protect"], 0.3304],
+      ["focussash", "oblivious", "adamant", ["earthquake", "iceshard", "iciclecrash", "protect"], 0.0714],
+      ["choicescarf", "thickfat", "jolly", ["earthquake", "iciclecrash", "stoneedge", "superpower"], 0.0536],
+      ["focussash", "oblivious", "jolly", ["highhorsepower", "iceshard", "iciclecrash", "protect"], 0.0446],
+      ["choicescarf", "oblivious", "adamant", ["earthquake", "highhorsepower", "iceshard", "iciclecrash"], 0.0179],
+      ["choicescarf", "oblivious", "adamant", ["earthquake", "highhorsepower", "iciclecrash", "rockslide"], 0.0179],
+      ["expertbelt", "oblivious", "jolly", ["highhorsepower", "iceshard", "protect", "rockslide"], 0.0179],
+      ["focussash", "oblivious", "adamant", ["earthquake", "highhorsepower", "iceshard", "protect"], 0.0179],
+      ["focussash", "oblivious", "adamant", ["haze", "highhorsepower", "iceshard", "protect"], 0.0179],
+      ["focussash", "oblivious", "adamant", ["highhorsepower", "iceshard", "iciclespear", "protect"], 0.0179]
     ]
   ],
   "charizardmegax": [
@@ -1562,21 +1562,6 @@
       ["slowbronite", "regenerator", "relaxed", ["muddywater", "protect", "psychic", "trickroom"], 0.0194]
     ]
   ],
-  "greninjamega": [
-    100,
-    [
-      ["greninjite", "protean", "mild", ["darkpulse", "gunkshot", "icebeam", "rockslide"], 0.08],
-      ["greninjite", "protean", "timid", ["darkpulse", "icebeam", "protect", "weatherball"], 0.08],
-      ["greninjite", "protean", "timid", ["darkpulse", "extrasensory", "icebeam", "protect"], 0.06],
-      ["greninjite", "protean", "modest", ["darkpulse", "hydrocannon", "icywind", "protect"], 0.04],
-      ["greninjite", "protean", "timid", ["darkpulse", "hydropump", "icebeam", "protect"], 0.04],
-      ["greninjite", "protean", "adamant", ["gunkshot", "icepunch", "liquidation", "nightslash"], 0.03],
-      ["greninjite", "protean", "modest", ["darkpulse", "icebeam", "protect", "watershuriken"], 0.03],
-      ["greninjite", "protean", "timid", ["blizzard", "darkpulse", "hydropump", "protect"], 0.03],
-      ["greninjite", "protean", "timid", ["darkpulse", "extrasensory", "icebeam", "watershuriken"], 0.03],
-      ["greninjite", "protean", "modest", ["blizzard", "brickbreak", "protect", "watershuriken"], 0.02]
-    ]
-  ],
   "krookodile": [
     100,
     [
@@ -1590,6 +1575,21 @@
       ["focussash", "intimidate", "adamant", ["earthquake", "knockoff", "protect", "taunt"], 0.02],
       ["focussash", "moxie", "jolly", ["highhorsepower", "knockoff", "protect", "rockslide"], 0.02],
       ["lifeorb", "intimidate", "adamant", ["earthquake", "gunkshot", "knockoff", "protect"], 0.02]
+    ]
+  ],
+  "greninjamega": [
+    99,
+    [
+      ["greninjite", "protean", "mild", ["darkpulse", "gunkshot", "icebeam", "rockslide"], 0.0808],
+      ["greninjite", "protean", "timid", ["darkpulse", "icebeam", "protect", "weatherball"], 0.0707],
+      ["greninjite", "protean", "timid", ["darkpulse", "extrasensory", "icebeam", "protect"], 0.0606],
+      ["greninjite", "protean", "modest", ["darkpulse", "hydrocannon", "icywind", "protect"], 0.0404],
+      ["greninjite", "protean", "timid", ["darkpulse", "hydropump", "icebeam", "protect"], 0.0404],
+      ["greninjite", "protean", "adamant", ["gunkshot", "icepunch", "liquidation", "nightslash"], 0.0303],
+      ["greninjite", "protean", "modest", ["darkpulse", "icebeam", "protect", "watershuriken"], 0.0303],
+      ["greninjite", "protean", "timid", ["blizzard", "darkpulse", "hydropump", "protect"], 0.0303],
+      ["greninjite", "protean", "timid", ["darkpulse", "extrasensory", "icebeam", "watershuriken"], 0.0303],
+      ["greninjite", "protean", "modest", ["blizzard", "brickbreak", "protect", "watershuriken"], 0.0202]
     ]
   ],
   "klefki": [
@@ -1847,21 +1847,6 @@
       ["sitrusberry", "innerfocus", "bold", ["encore", "instruct", "protect", "trickroom"], 0.0282]
     ]
   ],
-  "cinderace": [
-    69,
-    [
-      ["lifeorb", "libero", "adamant", ["protect", "pyroball", "suckerpunch", "uturn"], 0.087],
-      ["focussash", "blaze", "jolly", ["coaching", "feint", "protect", "pyroball"], 0.058],
-      ["lifeorb", "libero", "jolly", ["highjumpkick", "protect", "pyroball", "suckerpunch"], 0.0435],
-      ["brightpowder", "libero", "adamant", ["courtchange", "pyroball", "swordsdance", "trailblaze"], 0.029],
-      ["choicescarf", "libero", "adamant", ["highjumpkick", "ironhead", "pyroball", "uturn"], 0.029],
-      ["choicescarf", "libero", "adamant", ["highjumpkick", "pyroball", "suckerpunch", "uturn"], 0.029],
-      ["choicescarf", "libero", "jolly", ["gunkshot", "highjumpkick", "ironhead", "pyroball"], 0.029],
-      ["expertbelt", "libero", "jolly", ["gunkshot", "protect", "pyroball", "trailblaze"], 0.029],
-      ["whiteherb", "libero", "jolly", ["gunkshot", "protect", "pyroball", "suckerpunch"], 0.029],
-      ["widelens", "libero", "jolly", ["highjumpkick", "protect", "pyroball", "suckerpunch"], 0.029]
-    ]
-  ],
   "vileplume": [
     69,
     [
@@ -1875,6 +1860,21 @@
       ["focussash", "chlorophyll", "timid", ["afteryou", "protect", "sleeppowder", "solarbeam"], 0.0435],
       ["focussash", "chlorophyll", "modest", ["afteryou", "leafstorm", "protect", "sleeppowder"], 0.029],
       ["focussash", "chlorophyll", "modest", ["sleeppowder", "sludgebomb", "strengthsap", "toxic"], 0.0145]
+    ]
+  ],
+  "cinderace": [
+    68,
+    [
+      ["lifeorb", "libero", "adamant", ["protect", "pyroball", "suckerpunch", "uturn"], 0.0735],
+      ["focussash", "blaze", "jolly", ["coaching", "feint", "protect", "pyroball"], 0.0588],
+      ["lifeorb", "libero", "jolly", ["highjumpkick", "protect", "pyroball", "suckerpunch"], 0.0441],
+      ["brightpowder", "libero", "adamant", ["courtchange", "pyroball", "swordsdance", "trailblaze"], 0.0294],
+      ["choicescarf", "libero", "adamant", ["highjumpkick", "ironhead", "pyroball", "uturn"], 0.0294],
+      ["choicescarf", "libero", "adamant", ["highjumpkick", "pyroball", "suckerpunch", "uturn"], 0.0294],
+      ["choicescarf", "libero", "jolly", ["gunkshot", "highjumpkick", "ironhead", "pyroball"], 0.0294],
+      ["expertbelt", "libero", "jolly", ["gunkshot", "protect", "pyroball", "trailblaze"], 0.0294],
+      ["whiteherb", "libero", "jolly", ["gunkshot", "protect", "pyroball", "suckerpunch"], 0.0294],
+      ["widelens", "libero", "jolly", ["highjumpkick", "protect", "pyroball", "suckerpunch"], 0.0294]
     ]
   ],
   "alcremie": [
@@ -2147,21 +2147,6 @@
       ["beedrillite", "adaptability", "jolly", ["knockoff", "lunge", "poisonjab", "protect"], 0.0185]
     ]
   ],
-  "skeledirge": [
-    54,
-    [
-      ["leftovers", "blaze", "gentle", ["earthpower", "sunnyday", "torchsong", "willowisp"], 0.0741],
-      ["leftovers", "unaware", "bold", ["protect", "shadowball", "slackoff", "torchsong"], 0.0741],
-      ["leftovers", "unaware", "calm", ["protect", "shadowball", "slackoff", "torchsong"], 0.0556],
-      ["leftovers", "unaware", "modest", ["earthpower", "protect", "shadowball", "torchsong"], 0.0556],
-      ["charcoal", "unaware", "sassy", ["heatwave", "protect", "shadowball", "torchsong"], 0.037],
-      ["colburberry", "unaware", "quiet", ["earthpower", "protect", "shadowball", "torchsong"], 0.037],
-      ["grassyseed", "unaware", "bold", ["shadowball", "slackoff", "torchsong", "willowisp"], 0.037],
-      ["leftovers", "unaware", "bold", ["shadowball", "slackoff", "snarl", "torchsong"], 0.037],
-      ["charcoal", "unaware", "modest", ["trickortreat", "trickortreat", "trickortreat", "trickortreat"], 0.0185],
-      ["charcoal", "unaware", "quiet", ["shadowball", "torchsong", "willowisp", "yawn"], 0.0185]
-    ]
-  ],
   "slowkinggalar": [
     54,
     [
@@ -2228,25 +2213,19 @@
       ["expertbelt", "technician", "adamant", ["bugbite", "bulletpunch", "closecombat"], 0.0192]
     ]
   ],
-  "jolteon": [
-    51,
+  "skeledirge": [
+    52,
     [
-      ["focussash", "voltabsorb", "naive", ["detect", "discharge", "hypervoice", "thunderbolt"], 0.2157],
-      ["focussash", "voltabsorb", "naive", ["detect", "discharge", "focusenergy", "risingvoltage"], 0.0588],
-      ["lifeorb", "voltabsorb", "timid", ["protect", "risingvoltage", "voltswitch", "weatherball"], 0.0588],
-      ["focussash", "voltabsorb", "naive", ["detect", "discharge", "helpinghand", "thunderbolt"], 0.0392],
-      ["lifeorb", "voltabsorb", "modest", ["detect", "risingvoltage", "voltswitch", "weatherball"], 0.0392],
-      ["lifeorb", "voltabsorb", "modest", ["protect", "risingvoltage", "voltswitch", "weatherball"], 0.0392],
-      ["magnet", "voltabsorb", "timid", ["calmmind", "shadowball", "thunderbolt", "voltswitch"], 0.0392],
-      [
-        "airballoon",
-        "voltabsorb",
-        "mild",
-        ["alluringvoice", "electricterrain", "risingvoltage", "thunderbolt"],
-        0.0196
-      ],
-      ["airballoon", "voltabsorb", "mild", ["alluringvoice", "sunnyday", "thunderbolt", "weatherball"], 0.0196],
-      ["choicescarf", "voltabsorb", "modest", ["alluringvoice", "discharge", "electroweb", "weatherball"], 0.0196]
+      ["leftovers", "blaze", "gentle", ["earthpower", "sunnyday", "torchsong", "willowisp"], 0.0769],
+      ["leftovers", "unaware", "bold", ["protect", "shadowball", "slackoff", "torchsong"], 0.0769],
+      ["leftovers", "unaware", "modest", ["earthpower", "protect", "shadowball", "torchsong"], 0.0577],
+      ["charcoal", "unaware", "sassy", ["heatwave", "protect", "shadowball", "torchsong"], 0.0385],
+      ["colburberry", "unaware", "quiet", ["earthpower", "protect", "shadowball", "torchsong"], 0.0385],
+      ["leftovers", "unaware", "bold", ["shadowball", "slackoff", "snarl", "torchsong"], 0.0385],
+      ["leftovers", "unaware", "calm", ["protect", "shadowball", "slackoff", "torchsong"], 0.0385],
+      ["charcoal", "unaware", "modest", ["trickortreat", "trickortreat", "trickortreat", "trickortreat"], 0.0192],
+      ["charcoal", "unaware", "quiet", ["shadowball", "torchsong", "willowisp", "yawn"], 0.0192],
+      ["choicescarf", "unaware", "timid", ["alluringvoice", "heatwave", "shadowball", "torchsong"], 0.0192]
     ]
   ],
   "malamarmega": [
@@ -2277,6 +2256,21 @@
       ["expertbelt", "scrappy", "adamant", ["coaching", "leafblade", "tailwind", "triplearrows"], 0.02],
       ["focussash", "scrappy", "adamant", ["bulkup", "dualwingbeat", "leafblade", "triplearrows"], 0.02],
       ["focussash", "scrappy", "adamant", ["coaching", "shadowsneak", "tailwind", "triplearrows"], 0.02]
+    ]
+  ],
+  "jolteon": [
+    50,
+    [
+      ["focussash", "voltabsorb", "naive", ["detect", "discharge", "hypervoice", "thunderbolt"], 0.22],
+      ["focussash", "voltabsorb", "naive", ["detect", "discharge", "focusenergy", "risingvoltage"], 0.06],
+      ["lifeorb", "voltabsorb", "timid", ["protect", "risingvoltage", "voltswitch", "weatherball"], 0.06],
+      ["focussash", "voltabsorb", "naive", ["detect", "discharge", "helpinghand", "thunderbolt"], 0.04],
+      ["lifeorb", "voltabsorb", "modest", ["detect", "risingvoltage", "voltswitch", "weatherball"], 0.04],
+      ["lifeorb", "voltabsorb", "modest", ["protect", "risingvoltage", "voltswitch", "weatherball"], 0.04],
+      ["magnet", "voltabsorb", "timid", ["calmmind", "shadowball", "thunderbolt", "voltswitch"], 0.04],
+      ["airballoon", "voltabsorb", "mild", ["alluringvoice", "electricterrain", "risingvoltage", "thunderbolt"], 0.02],
+      ["airballoon", "voltabsorb", "mild", ["alluringvoice", "sunnyday", "thunderbolt", "weatherball"], 0.02],
+      ["choicescarf", "voltabsorb", "modest", ["alluringvoice", "discharge", "electroweb", "weatherball"], 0.02]
     ]
   ],
   "salazzle": [
@@ -2474,21 +2468,6 @@
       ["expertbelt", "sheerforce", "brave", ["closecombat", "firepunch", "rockslide", "wideguard"], 0.0233]
     ]
   ],
-  "rhyperior": [
-    43,
-    [
-      ["lifeorb", "solidrock", "brave", ["highhorsepower", "protect", "rockslide", "rockwrecker"], 0.2093],
-      ["lifeorb", "solidrock", "brave", ["highhorsepower", "icepunch", "protect", "rockslide"], 0.1395],
-      ["lifeorb", "lightningrod", "brave", ["highhorsepower", "icepunch", "protect", "rockslide"], 0.0698],
-      ["lifeorb", "solidrock", "adamant", ["icepunch", "protect", "rockslide", "stompingtantrum"], 0.0698],
-      ["lifeorb", "solidrock", "brave", ["heatcrash", "highhorsepower", "protect", "rockslide"], 0.0465],
-      ["chopleberry", "lightningrod", "adamant", ["earthquake", "heavyslam", "protect", "rockslide"], 0.0233],
-      ["chopleberry", "solidrock", "brave", ["bodypress", "earthquake", "protect", "rockslide"], 0.0233],
-      ["expertbelt", "lightningrod", "adamant", ["protect", "rockslide", "stompingtantrum", "temperflare"], 0.0233],
-      ["expertbelt", "lightningrod", "brave", ["highhorsepower", "icepunch", "protect", "rockslide"], 0.0233],
-      ["focussash", "lightningrod", "brave", ["dragontail", "earthquake", "ironhead", "rockslide"], 0.0233]
-    ]
-  ],
   "serperior": [
     43,
     [
@@ -2517,6 +2496,21 @@
       ["focusband", "pressure", "serious", ["darkpulse", "nastyplot", "shadowball", "willowisp"], 0.0233],
       ["focussash", "infiltrator", "adamant", ["poltergeist", "protect", "rocktomb", "trickroom"], 0.0233],
       ["leftovers", "infiltrator", "modest", ["darkpulse", "imprison", "psychic", "trickroom"], 0.0233]
+    ]
+  ],
+  "rhyperior": [
+    42,
+    [
+      ["lifeorb", "solidrock", "brave", ["highhorsepower", "protect", "rockslide", "rockwrecker"], 0.1905],
+      ["lifeorb", "solidrock", "brave", ["highhorsepower", "icepunch", "protect", "rockslide"], 0.1429],
+      ["lifeorb", "lightningrod", "brave", ["highhorsepower", "icepunch", "protect", "rockslide"], 0.0714],
+      ["lifeorb", "solidrock", "adamant", ["icepunch", "protect", "rockslide", "stompingtantrum"], 0.0714],
+      ["lifeorb", "solidrock", "brave", ["heatcrash", "highhorsepower", "protect", "rockslide"], 0.0476],
+      ["chopleberry", "lightningrod", "adamant", ["earthquake", "heavyslam", "protect", "rockslide"], 0.0238],
+      ["chopleberry", "solidrock", "brave", ["bodypress", "earthquake", "protect", "rockslide"], 0.0238],
+      ["expertbelt", "lightningrod", "adamant", ["protect", "rockslide", "stompingtantrum", "temperflare"], 0.0238],
+      ["expertbelt", "lightningrod", "brave", ["highhorsepower", "icepunch", "protect", "rockslide"], 0.0238],
+      ["focussash", "lightningrod", "brave", ["dragontail", "earthquake", "ironhead", "rockslide"], 0.0238]
     ]
   ],
   "excadrillmega": [
@@ -2594,21 +2588,6 @@
       ["clefablite", "magicguard", "bold", ["followme", "helpinghand", "moonblast", "protect"], 0.0256]
     ]
   ],
-  "squawkabilly": [
-    39,
-    [
-      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "partingshot", "tailwind"], 0.2564],
-      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "partingshot", "taunt"], 0.1538],
-      ["choicescarf", "intimidate", "jolly", ["bravebird", "faketears", "finalgambit", "partingshot"], 0.0513],
-      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "partingshot", "uturn"], 0.0513],
-      ["leftovers", "intimidate", "impish", ["bravebird", "partingshot", "roost", "tailwind"], 0.0513],
-      ["chartiberry", "intimidate", "impish", ["foulplay", "helpinghand", "protect", "tailwind"], 0.0256],
-      ["choicescarf", "intimidate", "jolly", ["bravebird", "featherdance", "finalgambit", "partingshot"], 0.0256],
-      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "helpinghand", "partingshot"], 0.0256],
-      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "partingshot", "seedbomb"], 0.0256],
-      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "taunt", "uturn"], 0.0256]
-    ]
-  ],
   "ampharosmega": [
     38,
     [
@@ -2639,6 +2618,21 @@
       ["focussash", "ironfist", "adamant", ["closecombat", "fakeout", "feint", "firepunch"], 0.0263]
     ]
   ],
+  "squawkabilly": [
+    38,
+    [
+      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "partingshot", "tailwind"], 0.2632],
+      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "partingshot", "taunt"], 0.1579],
+      ["choicescarf", "intimidate", "jolly", ["bravebird", "faketears", "finalgambit", "partingshot"], 0.0526],
+      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "partingshot", "uturn"], 0.0526],
+      ["leftovers", "intimidate", "impish", ["bravebird", "partingshot", "roost", "tailwind"], 0.0526],
+      ["chartiberry", "intimidate", "impish", ["foulplay", "helpinghand", "protect", "tailwind"], 0.0263],
+      ["choicescarf", "intimidate", "jolly", ["bravebird", "featherdance", "finalgambit", "partingshot"], 0.0263],
+      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "helpinghand", "partingshot"], 0.0263],
+      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "partingshot", "seedbomb"], 0.0263],
+      ["choicescarf", "intimidate", "jolly", ["bravebird", "finalgambit", "taunt", "uturn"], 0.0263]
+    ]
+  ],
   "metagross": [
     37,
     [
@@ -2652,21 +2646,6 @@
       ["leftovers", "clearbody", "adamant", ["icepunch", "ironhead", "protect", "psychicfangs"], 0.027],
       ["leftovers", "clearbody", "jolly", ["bulletpunch", "ironhead", "psychicfangs", "thunderpunch"], 0.027],
       ["lifeorb", "clearbody", "adamant", ["bodypress", "ironhead", "protect", "psychicfangs"], 0.027]
-    ]
-  ],
-  "heatran": [
-    36,
-    [
-      ["shucaberry", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "protect"], 0.3611],
-      ["lifeorb", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "protect"], 0.1111],
-      ["assaultvest", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "magmastorm"], 0.0556],
-      ["assaultvest", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "powergem"], 0.0556],
-      ["leftovers", "flashfire", "modest", ["earthpower", "heatwave", "protect", "substitute"], 0.0556],
-      ["shucaberry", "flashfire", "modest", ["earthpower", "magmastorm", "protect", "substitute"], 0.0556],
-      ["grassyseed", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "protect"], 0.0278],
-      ["leftovers", "flashfire", "modest", ["earthpower", "magmastorm", "protect", "substitute"], 0.0278],
-      ["lifeorb", "flashfire", "modest", ["earthpower", "heatwave", "protect", "substitute"], 0.0278],
-      ["lifeorb", "flashfire", "modest", ["flashcannon", "heatwave", "powergem", "protect"], 0.0278]
     ]
   ],
   "manectricmega": [
@@ -2727,6 +2706,21 @@
       ["choicescarf", "flashfire", "timid", ["energyball", "heatwave", "shadowball", "willowisp"], 0.0286],
       ["colburberry", "flashfire", "modest", ["calmmind", "heatwave", "protect", "shadowball"], 0.0286],
       ["colburberry", "flashfire", "modest", ["nightshade", "overheat", "trickroom", "willowisp"], 0.0286]
+    ]
+  ],
+  "heatran": [
+    35,
+    [
+      ["shucaberry", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "protect"], 0.3714],
+      ["lifeorb", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "protect"], 0.1143],
+      ["assaultvest", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "magmastorm"], 0.0571],
+      ["assaultvest", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "powergem"], 0.0571],
+      ["shucaberry", "flashfire", "modest", ["earthpower", "magmastorm", "protect", "substitute"], 0.0571],
+      ["grassyseed", "flashfire", "modest", ["earthpower", "flashcannon", "heatwave", "protect"], 0.0286],
+      ["leftovers", "flashfire", "modest", ["earthpower", "heatwave", "protect", "substitute"], 0.0286],
+      ["leftovers", "flashfire", "modest", ["earthpower", "magmastorm", "protect", "substitute"], 0.0286],
+      ["lifeorb", "flashfire", "modest", ["earthpower", "heatwave", "protect", "substitute"], 0.0286],
+      ["lifeorb", "flashfire", "modest", ["flashcannon", "heatwave", "powergem", "protect"], 0.0286]
     ]
   ],
   "lucariomega": [
@@ -3222,20 +3216,6 @@
       ["kasibberry", "frisk", "relaxed", ["allyswitch", "poltergeist", "trickortreat", "trickroom"], 0.0455]
     ]
   ],
-  "regidrago": [
-    22,
-    [
-      ["dragonfang", "dragonsmaw", "modest", ["dracometeor", "dragonenergy", "earthpower", "protect"], 0.3182],
-      ["lifeorb", "dragonsmaw", "timid", ["dracometeor", "dragonenergy", "earthpower", "protect"], 0.1818],
-      ["choicespecs", "dragonsmaw", "timid", ["dracometeor", "dragonenergy", "dragonpulse", "earthpower"], 0.1364],
-      ["choicescarf", "dragonsmaw", "timid", ["dracometeor", "dragonenergy", "dragonpulse", "earthpower"], 0.0909],
-      ["lifeorb", "dragonsmaw", "modest", ["dracometeor", "dragonenergy", "earthpower", "protect"], 0.0909],
-      ["choicespecs", "dragonsmaw", "timid", ["ancientpower", "dracometeor", "dragonenergy", "earthpower"], 0.0455],
-      ["dragonfang", "dragonsmaw", "modest", ["dragonenergy", "dragonpulse", "earthpower", "protect"], 0.0455],
-      ["lifeorb", "dragonsmaw", "modest", ["dragonenergy", "dragonpulse", "earthpower", "protect"], 0.0455],
-      ["lifeorb", "dragonsmaw", "timid", ["ancientpower", "dragonenergy", "earthpower", "protect"], 0.0455]
-    ]
-  ],
   "blastoise": [
     21,
     [
@@ -3309,6 +3289,20 @@
       ["focussash", "hungerswitch", "jolly", ["aurawheel", "endeavor", "fakeout", "partingshot"], 0.0476],
       ["focussash", "hungerswitch", "jolly", ["aurawheel", "endeavor", "protect", "psychicfangs"], 0.0476],
       ["focussash", "hungerswitch", "jolly", ["aurawheel", "partingshot", "protect", "reversal"], 0.0476]
+    ]
+  ],
+  "regidrago": [
+    21,
+    [
+      ["dragonfang", "dragonsmaw", "modest", ["dracometeor", "dragonenergy", "earthpower", "protect"], 0.2857],
+      ["lifeorb", "dragonsmaw", "timid", ["dracometeor", "dragonenergy", "earthpower", "protect"], 0.1905],
+      ["choicespecs", "dragonsmaw", "timid", ["dracometeor", "dragonenergy", "dragonpulse", "earthpower"], 0.1429],
+      ["choicescarf", "dragonsmaw", "timid", ["dracometeor", "dragonenergy", "dragonpulse", "earthpower"], 0.0952],
+      ["lifeorb", "dragonsmaw", "modest", ["dracometeor", "dragonenergy", "earthpower", "protect"], 0.0952],
+      ["choicespecs", "dragonsmaw", "timid", ["ancientpower", "dracometeor", "dragonenergy", "earthpower"], 0.0476],
+      ["dragonfang", "dragonsmaw", "modest", ["dragonenergy", "dragonpulse", "earthpower", "protect"], 0.0476],
+      ["lifeorb", "dragonsmaw", "modest", ["dragonenergy", "dragonpulse", "earthpower", "protect"], 0.0476],
+      ["lifeorb", "dragonsmaw", "timid", ["ancientpower", "dragonenergy", "earthpower", "protect"], 0.0476]
     ]
   ],
   "torterra": [
@@ -4666,7 +4660,6 @@
   ],
   "qwilfish": [1, [["sitrusberry", "intimidate", "bold", ["acupressure", "icywind", "raindance", "taunt"], 1]]],
   "regice": [1, [["assaultvest", "icebody", "bold", ["ancientpower", "blizzard", "chargebeam", "focusblast"], 1]]],
-  "regirock": [1, [["grassyseed", "clearbody", "impish", ["bodypress", "irondefense", "protect", "rockslide"], 1]]],
   "simisear": [1, [["charizarditey", "blaze", "jolly", ["fakeout", "flareblitz", "willowisp", "yawn"], 1]]],
   "virizion": [1, [["lifeorb", "justified", "jolly", ["closecombat", "leafblade", "protect", "stoneedge"], 1]]]
 }

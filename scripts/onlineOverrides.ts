@@ -12,4 +12,6 @@ export const ONLINE_OVERRIDES: Overrides = {
   '6ad7442e8a8383117e3efee1': 'M-D', // London Corviknights VGC Weekly Tour 24! (Reg M-D), 2026-12-03
   '6b0ccc55ada8eea1c94d5c33': 'M-D', // Off Meta Fight Club #13 (No restrictions) M-D, 2026-12-03
   '6b0e3e53ada8eea1c94d6b0f': 'M-D', // Chadweezy95 VGC | Battle of Mega Heatran TM43!, 2026-12-04
+  // Named M-C, played on M-D.
+  '6b102398e0b5cca158bc21ff': 'M-D', // Pre-Vegas Reg MC #2, 2026-12-04
 }

@@ -327,7 +327,14 @@ export class LimitlessOnline {
     budget?: number
     now?: number
   }): Promise<OnlineRun> {
-    const { starts, overrides, before, known, rosterOf, max, budget } = options
+    const { starts, overrides, known, rosterOf, max, budget } = options
+    // Those kept follow the overrides too, one set since they were generated changing their regulation (or, null,
+    // leaving them out) without reading them again.
+    const before = new Map<string, { event: OnlineEvent; files: Record<string, string> }>()
+    for (const [key, kept] of options.before) {
+      const regulation = key in overrides ? overrides[key] : kept.event.regulation
+      if (regulation) before.set(key, { ...kept, event: { ...kept.event, regulation } })
+    }
     const now = options.now ?? Date.now()
     const started = Date.now()
     const today = new Date(now).toISOString().slice(0, 10)
