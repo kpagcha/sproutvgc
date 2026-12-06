@@ -1,0 +1,80 @@
+{
+  "1": {
+    "handle": "nerlu",
+    "player": "Nerlu",
+    "country": "ES",
+    "wins": 4,
+    "losses": 1,
+    "team": [
+      ["gardevoirmega", "gardevoirite", "trace", "timid", ["protect", "hypervoice", "psyshock", "calmmind"]],
+      ["kingambit", "lifeorb", "defiant", "adamant", ["protect", "kowtowcleave", "suckerpunch", "lowkick"]],
+      ["pelipper", "focussash", "drizzle", "modest", ["wideguard", "tailwind", "hurricane", "weatherball"]],
+      ["archaludon", "leftovers", "stamina", "modest", ["protect", "electroshot", "flashcannon", "dragonpulse"]],
+      ["sinistcha", "cobaberry", "hospitality", "calm", ["protect", "matchagotcha", "ragepowder", "lifedew"]],
+      ["swampertmega", "swampertite", "damp", "adamant", ["protect", "highhorsepower", "icepunch", "wavecrash"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "pokereplay",
+    "player": "PokeReplay",
+    "country": "GB",
+    "wins": 4,
+    "losses": 1,
+    "team": [
+      ["charizardmegay", "charizarditey", "blaze", "modest", ["heatwave", "weatherball", "ancientpower", "protect"]],
+      ["garchomp", "choicescarf", "roughskin", "adamant", ["earthquake", "dragonclaw", "stompingtantrum", "rockslide"]],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["flareblitz", "darkestlariat", "fakeout", "partingshot"]],
+      ["venusaur", "lifeorb", "chlorophyll", "modest", ["leafstorm", "sludgebomb", "earthpower", "protect"]],
+      ["toxapex", "leftovers", "regenerator", "bold", ["infestation", "toxic", "wideguard", "banefulbunker"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["hypervoice", "quickattack", "yawn", "detect"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "jony_vgc",
+    "player": "Jony_VGC",
+    "country": "ES",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["whimsicott", "focussash", "prankster", "timid", ["protect", "moonblast", "encore", "tailwind"]],
+      ["kingambit", "blackglasses", "defiant", "adamant", ["protect", "suckerpunch", "lowkick", "kowtowcleave"]],
+      ["charizardmegay", "charizarditey", "drought", "modest", ["protect", "heatwave", "helpinghand", "solarbeam"]],
+      ["basculegion", "lifeorb", "adaptability", "adamant", ["protect", "wavecrash", "lastrespects", "aquajet"]],
+      ["floettemega", "floettite", "flowerveil", "modest", ["protect", "moonblast", "dazzlinggleam", "calmmind"]],
+      ["garchomp", "sitrusberry", "roughskin", "adamant", ["poisonjab", "dragonclaw", "rockslide", "earthquake"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "marangoni",
+    "player": "MARANGONI",
+    "country": "BR",
+    "wins": 2,
+    "losses": 1,
+    "team": [
+      ["charizardmegay", "charizarditey", "blaze", "modest", ["heatwave", "solarbeam", "weatherball", "protect"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["hyperbeam", "hypervoice", "quickattack", "protect"]],
+      ["garchomp", "sitrusberry", "roughskin", "adamant", ["earthquake", "dragonclaw", "rocktomb", "protect"]],
+      ["aerodactylmega", "aerodactylite", "unnerve", "jolly", ["rockslide", "dualwingbeat", "tailwind", "protect"]],
+      ["gholdengo", "lifeorb", "goodasgold", "modest", ["protect", "shadowball", "makeitrain", "nastyplot"]],
+      ["basculegion", "focussash", "adaptability", "jolly", ["liquidation", "lastrespects", "aquajet", "protect"]]
+    ]
+  },
+  "5": {
+    "handle": "arteguarema",
+    "player": "Arteguarema",
+    "country": "MX",
+    "wins": 1,
+    "losses": 2,
+    "team": [
+      ["delphoxmega", "delphoxite", "blaze", "timid", ["psyshock", "heatwave", "nastyplot", "protect"]],
+      ["basculegion", "choicescarf", "adaptability", "adamant", ["wavecrash", "flipturn", "aquajet", "lastrespects"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["closecombat", "roost", "bravebird", "protect"]],
+      ["whimsicott", "occaberry", "prankster", "calm", ["moonblast", "tickle", "faketears", "tailwind"]],
+      ["sneasler", "whiteherb", "unburden", "adamant", ["fakeout", "closecombat", "direclaw", "protect"]],
+      ["maushold", "widelens", "friendguard", "jolly", ["protect", "followme", "populationbomb", "taunt"]]
+    ]
+  }
+}

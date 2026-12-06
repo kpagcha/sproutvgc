@@ -1,0 +1,56 @@
+{
+  "1": {
+    "handle": "fabssteell",
+    "player": "Fabssteell",
+    "country": "MX",
+    "wins": 6,
+    "losses": 1,
+    "team": [
+      ["garchomp", "lifeorb", "roughskin", "jolly", ["protect", "rockslide", "earthpower", "dragonclaw"]],
+      ["charizardmegay", "charizarditey", "blaze", "modest", ["weatherball", "heatwave", "protect", "ancientpower"]],
+      ["farigiraf", "colburberry", "armortail", "quiet", ["protect", "psychic", "trickroom", "thunderbolt"]],
+      ["archaludon", "leftovers", "stamina", "modest", ["snarl", "electroshot", "dragonpulse", "protect"]],
+      ["grimmsnarl", "lightclay", "prankster", "careful", ["partingshot", "spiritbreak", "lightscreen", "reflect"]],
+      ["pelipper", "sitrusberry", "drizzle", "modest", ["tailwind", "protect", "weatherball", "hurricane"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "serturbodv313",
+    "player": "SerTurboDv313",
+    "country": "MX",
+    "wins": 4,
+    "losses": 2,
+    "team": [
+      ["garchompmegaz", "garchompitez", "roughskin", "timid", ["dragonpulse", "earthpower", "powergem", "protect"]],
+      [
+        "golisopodmega",
+        "golisopite",
+        "emergencyexit",
+        "adamant",
+        ["leechlife", "suckerpunch", "swordsdance", "protect"]
+      ],
+      ["basculegionf", "focussash", "swiftswim", "modest", ["muddywater", "shadowball", "icebeam", "protect"]],
+      ["pelipper", "damprock", "drizzle", "bold", ["tailwind", "weatherball", "wideguard", "helpinghand"]],
+      ["archaludon", "leftovers", "stamina", "timid", ["aurasphere", "electroshot", "protect", "dragonpulse"]],
+      ["sneasler", "whiteherb", "unburden", "adamant", ["direclaw", "protect", "closecombat", "rockslide"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "arqadesergge",
+    "player": "ArqadeSergge",
+    "country": "MX",
+    "wins": 3,
+    "losses": 3,
+    "team": [
+      ["charizardmegay", "charizarditey", "blaze", "timid", ["heatwave", "ancientpower", "weatherball", "protect"]],
+      ["garchomp", "choicescarf", "roughskin", "adamant", ["earthquake", "dragonclaw", "stompingtantrum", "rockslide"]],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["flareblitz", "throatchop", "fakeout", "partingshot"]],
+      ["sylveon", "fairyfeather", "pixilate", "modest", ["hypervoice", "quickattack", "yawn", "detect"]],
+      ["venusaur", "lifeorb", "chlorophyll", "modest", ["solarbeam", "sludgebomb", "earthpower", "protect"]],
+      ["toxapex", "leftovers", "regenerator", "relaxed", ["infestation", "toxic", "banefulbunker", "wideguard"]]
+    ],
+    "topCut": true
+  }
+}
