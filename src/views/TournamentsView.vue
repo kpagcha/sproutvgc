@@ -75,11 +75,13 @@ type Category = 'official' | 'online' | 'both'
 const category = computed<Category>(() =>
   route.query.cat === 'online' || route.query.cat === 'both' ? route.query.cat : 'official',
 )
+/** The size picked, put away while the online events are off (the URL then leaving it out) and back as they're on. */
+let keptMin: string | undefined
 const setCategory = (official: boolean, online: boolean) => {
   const c: Category = official && online ? 'both' : online ? 'online' : 'official'
-  void router.replace({
-    query: { ...route.query, cat: c === 'official' ? undefined : c, ...(c === 'official' && { min: undefined }) },
-  })
+  if (c === 'official') keptMin = typeof route.query.min === 'string' ? route.query.min : undefined
+  const min = c === 'official' ? undefined : (route.query.min ?? keptMin)
+  void router.replace({ query: { ...route.query, cat: c === 'official' ? undefined : c, min } })
 }
 const withOfficial = computed({
   get: () => category.value !== 'online',
