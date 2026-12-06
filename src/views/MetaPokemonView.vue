@@ -587,8 +587,15 @@ const allRuns = computed(() => {
   return runs.some((r) => r.events.some((x) => x.usage > 0)) ? runs : []
 })
 /** Its runs, the events with it alone. */
+/** The fewest players an online event has to be listed, as the timeline's default. */
+const ONLINE_MIN = 20
 const tournaments = computed(() =>
-  allRuns.value.map((r) => ({ ...r, events: r.events.filter((x) => x.usage > 0) })).filter((r) => r.events.length),
+  allRuns.value
+    .map((r) => ({
+      ...r,
+      events: r.events.filter((x) => x.usage > 0 && (x.event.category !== 'online' || x.event.players >= ONLINE_MIN)),
+    }))
+    .filter((r) => r.events.length),
 )
 // The online events, many and mostly small, folded under one row after the regulation's official events, "Other
 // events", unfolding to them. The official events a row each, as they are.
