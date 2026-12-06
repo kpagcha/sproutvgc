@@ -28,6 +28,8 @@ import { commonMember, isMega } from '@/lib/commonSet'
 import { emptyMember, setsAs, stoneMega, type Member } from '@/lib/team'
 
 const GEN = Generations.get(0)
+/** The calc's Gen 9 data, for the moves its Champions data lacks (`unknownMove`). */
+const GEN9 = Generations.get(9)
 
 export const STATUSES = ['', 'brn', 'par', 'psn', 'tox', 'slp', 'frz'] as const
 export type Status = (typeof STATUSES)[number]
@@ -419,6 +421,26 @@ function patchOf(
   return null
 }
 
+/** A move the calc's Champions data lacks though the regulation has it (Dragon Energy, Crush Grip, Thunder Cage…): its
+ * Gen 9 data, with our numbers over it, given to the calc whole as overrides (which its copies keep); without them it'd
+ * have no type, and the calc nothing to go on. */
+function unknownMove(move: MoveId): Record<string, unknown> | undefined {
+  if (GEN.moves.get(move as never)) return undefined
+  const m = MOVES[move]
+  if (!m) return undefined
+  const old = GEN9.moves.get(move as never)
+  return {
+    ...old,
+    name: old?.name ?? move,
+    type: m.type[0]!.toUpperCase() + m.type.slice(1),
+    category: m.category[0]!.toUpperCase() + m.category.slice(1),
+    basePower: m.power,
+    target: m.target,
+    priority: m.priority,
+    flags: { ...old?.flags, ...Object.fromEntries(m.flags.map((f) => [f, 1])) },
+  }
+}
+
 /** Whether a move hits both foes in the battle: a spread move (Earthquake, Heat Wave…), or Expanding Force in Psychic
  * Terrain from a grounded user (its target `allAdjacentFoes` there, as Showdown's `onModifyMove` and the calc have it). */
 export function spreadIn(f: Fighter, move: MoveId, field: Battlefield): boolean {
@@ -487,18 +509,15 @@ function hitOf(
   opts: HitOptions,
   patch: ReturnType<typeof patchOf>,
 ): Omit<Hit, 'order' | 'priority' | 'spread'> {
-  const mv = new Move(
-    GEN,
-    named((x) => GEN.moves.get(x), move),
-    {
-      isCrit: !!opts.crit,
-      ...(opts.hits && { hits: opts.hits }),
-      ...(patch && { overrides: patch }),
-      ability: a.ability,
-      item: a.item,
-      species: a.name,
-    },
-  )
+  const unknown = unknownMove(move)
+  const mv = new Move(GEN, (unknown?.name as string | undefined) ?? named((x) => GEN.moves.get(x), move), {
+    isCrit: !!opts.crit,
+    ...(opts.hits && { hits: opts.hits }),
+    ...((patch || unknown) && { overrides: { ...unknown, ...patch } }),
+    ability: a.ability,
+    item: a.item,
+    species: a.name,
+  })
   const r = calculate(GEN, a, d, opts.single ? pinnedSingle(mv) : mv, calcField(field, atkSide, defSide))
   const maxHp = r.defender.maxHP()
   const hp = r.defender.curHP()
@@ -555,7 +574,7 @@ function hitOf(
   }
 }
 
-const toId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+const toId = (s: string | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
 /** What the calc says kept a damaging move from doing anything, as it returns early on it: the defender's ability or
  * item, Psychic Terrain against priority, or else the defender's type. */
 function blockedBy(
