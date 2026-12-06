@@ -781,10 +781,10 @@ const noDataSections = computed(() => [
 const sections = computed(() =>
   [
     { id: 'sec-stats', label: t('usageMon.secStats'), shown: true },
-    { id: 'sec-newcomers', label: t('usageMon.secNewcomers'), shown: !!newcomers.value },
     { id: 'sec-abilities', label: t('usageMon.abilities'), shown: true },
     { id: 'sec-moves', label: t('usageMon.moves'), shown: moves.value.length > 0 },
     { id: 'sec-items', label: t('usageMon.items'), shown: items.value.length > 0 },
+    { id: 'sec-newcomers', label: t('usageMon.secNewcomers'), shown: !!newcomers.value },
     { id: 'sec-builds', label: t('usageMon.secBuilds'), shown: builds.value.length + recentBuilds.value.length > 0 },
     { id: 'sec-speed', label: t('usageMon.speed'), shown: spread.value.length > 0 },
     { id: 'sec-spreads', label: t('usageMon.secSpreads'), shown: spreads.value.length > 0 || natures.value.length > 0 },
@@ -973,18 +973,6 @@ const sections = computed(() =>
       </OptionsMenu>
     </div>
 
-    <!-- What's new to a new regulation's meta: what its sets run at the unofficial tournaments that they don't here. -->
-    <NewcomersPanel
-      v-if="newcomers && newcomerSets && newcomersReg"
-      id="sec-newcomers"
-      :regulation="newcomersReg"
-      :sets="newcomerSets"
-      :columns="newcomers.columns"
-      :lead="newcomers.lead"
-      :title="t('newcomers.inSets')"
-      :remember="`newcomers:pokemon:${id}`"
-    />
-
     <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
     <template v-if="noData">
       <section id="sec-abilities" class="panel abilities-panel meta-swap" :class="{ 'meta-stale': loading }">
@@ -1073,6 +1061,18 @@ const sections = computed(() =>
         </section>
       </div>
     </template>
+
+    <!-- What's new to a new regulation's meta: what its sets run at the unofficial tournaments that they don't here. -->
+    <NewcomersPanel
+      v-if="newcomers && newcomerSets && newcomersReg"
+      id="sec-newcomers"
+      :regulation="newcomersReg"
+      :sets="newcomerSets"
+      :columns="newcomers.columns"
+      :lead="newcomers.lead"
+      :title="t('newcomers.inSets')"
+      :remember="`newcomers:pokemon:${id}`"
+    />
 
     <!-- Its most common whole builds, a card each, side by side, wrapping: from the tournaments' team lists, so shown
          with no usage data too. -->
