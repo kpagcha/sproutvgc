@@ -189,13 +189,13 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
       {
         key: 'pokemon',
         title: t('newcomers.pokemon'),
-        tip: t('newcomers.pokemonTip'),
+        tip: t('newcomers.tip'),
         rows: newPokemon(s, d).map((n) => monRow(s, n)),
       },
       {
         key: 'picks',
         title: t('newcomers.picks'),
-        tip: t('newcomers.picksTip'),
+        tip: t('newcomers.tip'),
         rows: newPairs(s, d)
           .filter((p) => p.known)
           .map((p) => pairRow(s, p, 'both')),
@@ -207,7 +207,7 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
     {
       key: 'entries',
       title: t(ENTRY_TITLES[list]),
-      tip: t('newcomers.entriesTip'),
+      tip: t('newcomers.tip'),
       rows: entries.map((e) => ({
         key: e.id,
         to: toEntry(list, e.id),
@@ -219,7 +219,7 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
     {
       key: 'picks',
       title: t(list === 'item' ? 'newcomers.holders' : 'newcomers.users'),
-      tip: t('newcomers.usersTip'),
+      tip: t('newcomers.tip'),
       rows: newPairs(s, d, { kind: list })
         .filter((p) => p.known && !own.has(p.id))
         .map((p) => pairRow(s, p, 'both')),
@@ -262,7 +262,7 @@ export function entryColumns(
       {
         key: 'users',
         title: t(kind === 'item' ? 'newcomers.holders' : 'newcomers.users'),
-        tip: t('newcomers.usersTip'),
+        tip: t('newcomers.tip'),
         rows: newPairs(s, d, { kind, id }).map((p) => pairRow(s, p, 'mon')),
       },
     ],
