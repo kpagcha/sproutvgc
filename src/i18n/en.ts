@@ -2479,8 +2479,6 @@ export const messages = {
   'usageMon.secBuilds': 'Builds',
   'usageMon.builds': 'Builds',
   'usageMon.buildsOf': 'Out of its {n} sets',
-  'usageMon.buildsFallback':
-    "Regulation {regulation} hasn't had an official tournament yet: these builds are from Regulation {previous}'s, and some may not fit its rules.",
   'usageMon.buildsFromEvents': 'Out of its {n} sets at {events}',
   'usageMon.buildsEvents': 'the {n} official tournaments of Regulation {regulation}',
   'usageMon.buildsEventsOnline': 'the {n} unofficial tournaments of Regulation {regulation}',
