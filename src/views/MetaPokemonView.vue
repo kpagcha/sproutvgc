@@ -333,7 +333,6 @@ const buildsFrom = computed(() => {
         ].filter((e) => e.regulation === r!.regulation),
         used: r!.used,
         regulation: r!.regulation,
-        fallback: r!.fallback ? r!.shown : undefined,
       }
     : { builds: [], sets: undefined, events: undefined }
 })
@@ -1022,12 +1021,6 @@ const sections = computed(() =>
       <div class="panel-head">
         <h2>{{ t('usageMon.builds') }}</h2>
       </div>
-      <!-- Its regulation with no events yet: the builds are the one before's, said so first. -->
-      <p v-if="buildsFrom.fallback" class="builds-fallback small">
-        <Info :size="14" aria-hidden="true" />{{
-          t('usageMon.buildsFallback', { regulation: buildsFrom.fallback, previous: buildsFrom.regulation! })
-        }}
-      </p>
       <p v-if="buildsFrom.events?.length" class="muted small builds-of">
         <template v-for="(part, i) in tSlots('usageMon.buildsFromEvents')" :key="i">
           <template v-if="typeof part === 'string'">{{ part }}</template>
@@ -1731,20 +1724,6 @@ const sections = computed(() =>
   width: calc(100% * var(--share, 0));
   height: 3px;
   background: var(--accent);
-}
-/* Its builds from the regulation before, said in a strip over them. */
-.builds-fallback {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: -4px 0 8px;
-  padding: 6px 8px;
-  background: var(--panel-alt);
-  border-left: 3px solid var(--accent);
-}
-.builds-fallback .lucide {
-  flex: none;
-  margin-top: 0.2em;
 }
 /* Its builds, a card each, as many to a row as fit: five on wide screens, its ten in two even rows. */
 .builds-of {
