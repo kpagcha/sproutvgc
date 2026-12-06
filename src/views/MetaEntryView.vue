@@ -112,7 +112,7 @@ const { snapshot, data, loading } = useMeta()
 const hasList = computed(() => !!snapshot.value && has(snapshot.value, cfg.value.field))
 const { previous, prevData } = usePreviousMeta(snapshot)
 
-// A new regulation's rising newcomers, while it has had no official tournament (`newcomers.ts`): the Pokémon running it
+// What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`): the Pokémon running it
 // at its unofficial ones that don't in the data shown, and whether it's new to the meta itself. Not shown when empty.
 const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
 const newcomers = computed(() => {

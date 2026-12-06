@@ -13,7 +13,7 @@ import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
 
-// A new regulation's rising newcomers (`newcomers.ts`): what's in play at its unofficial tournaments while it has had no
+// What's new to a new regulation's meta (`newcomers.ts`): what's in play at its unofficial tournaments while it has had no
 // official one, and not in the data shown. No numbers: they're many small, uneven events, so only that it's there is
 // said, in the order of how much (a row's tooltip saying on how many teams or sets, for the curious). A column each
 // (`columns`): its rows a Pokémon, an entry, or the two (a Pokémon's new pick), an entry's Pokémon running it most after

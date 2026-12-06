@@ -156,7 +156,7 @@ const tournamentTips = computed(() => ({
 }))
 /** The Types panel: how the meta leans by type, from the data shown, whatever the list's search and filters. */
 const typesShown = computed(() => !!(snapshot.value && data.value && has(snapshot.value, 'usage')))
-// A new regulation's rising newcomers, while it has had no official tournament (`newcomers.ts`): what's in play at its
+// What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`): what's in play at its
 // unofficial ones and not in the data shown, the Pokémon and the new picks of those already there.
 const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
 const newcomers = computed(() =>

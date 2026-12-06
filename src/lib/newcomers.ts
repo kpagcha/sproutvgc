@@ -1,4 +1,4 @@
-// A new regulation's newcomers: what's in play at its online events while it has had no official one, and what the
+// What's new to a new regulation's meta: what's in play at its online events while it has had no official one, and what the
 // data shown (the regulation before's, standing in, or its own first month) doesn't have. The only data of the new
 // regulation then, kept apart from the trends (many small, uneven events: no "how much" is read from them, only that
 // it's there). Once its first official event is in, its teams make the tournaments' trends, and this goes.

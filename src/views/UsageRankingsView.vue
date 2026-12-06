@@ -105,7 +105,7 @@ const { previous, prevData } = usePreviousMeta(snapshot)
 const before = computed(() => (prevData.value ? standings(prevData.value, cfg.value.field) : null))
 /** The trends' panel, once the data before is in. */
 const trendsShown = computed(() => !!(hasList.value && previous.value && prevData.value && data.value))
-// A new regulation's rising newcomers, while it has had no official tournament (`newcomers.ts`), as the Pokémon
+// What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`), as the Pokémon
 // rankings': what's in play at its unofficial ones and not in the data shown, and the new picks of those already there.
 const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
 const newcomers = computed(() =>

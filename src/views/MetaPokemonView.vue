@@ -339,7 +339,7 @@ const buildsFrom = computed(() => {
       }
     : { builds: [], sets: undefined, events: undefined }
 })
-// A new regulation's rising newcomers, while it has had no official tournament (`newcomers.ts`): what its sets run at
+// What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`): what its sets run at
 // the regulation's unofficial ones that they don't in the data shown (with no data shown, what's new to the regulation
 // alone, and a line saying it's new to the meta itself), a panel after the heading's, left out when empty. Its builds
 // there too, its recent builds (`recentBuilds`), over those of the regulation before's official tournaments, which its
@@ -973,7 +973,7 @@ const sections = computed(() =>
       </OptionsMenu>
     </div>
 
-    <!-- A new regulation's rising newcomers: what its sets run at the unofficial tournaments that they don't here. -->
+    <!-- What's new to a new regulation's meta: what its sets run at the unofficial tournaments that they don't here. -->
     <NewcomersPanel
       v-if="newcomers && newcomerSets && newcomersReg"
       id="sec-newcomers"
