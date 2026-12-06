@@ -368,7 +368,10 @@ export class LimitlessOnline {
     }
     let read = 0
     let waiting = 0
-    for (const e of [...byKey.values()].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))) {
+    // By day, not time: an event kept knows only its day, so a run that keeps them all (`--update-showdown`) writes the
+    // index in the same order as one that reads them anew, and the two don't conflict.
+    const day = (e: ApiListed) => e.date.slice(0, 10)
+    for (const e of [...byKey.values()].sort((a, b) => day(b).localeCompare(day(a)) || b.id.localeCompare(a.id))) {
       const key = e.id
       const kept = before.get(key)
       if (kept) {
