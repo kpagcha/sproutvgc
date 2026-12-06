@@ -390,7 +390,7 @@ export class LimitlessOnline {
         if (key in options.skippedBefore) skipped[key] = options.skippedBefore[key]!
         continue
       }
-      const regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
+      let regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
       if (!regulation || e.players < MIN_PLAYERS) continue
       const was = options.skippedBefore[key]
       // Left out before: read again only when due (an override set since reads it at once). Its teams not its
@@ -423,6 +423,21 @@ export class LimitlessOnline {
         if (!(error instanceof Offline)) throw error
         if (was) skipped[key] = was
         continue
+      }
+      // An M format older than the regulation in force on its date (one set to M-C while Limitless had no M-D): the
+      // dated one, when most of its teams have Pokémon the format's hasn't and the dated one has.
+      const dated = regulationOf({ format: 'CUSTOM', date }, starts)
+      if (!(key in overrides) && dated && regulation !== dated && (starts[regulation] ?? '') < (starts[dated] ?? '')) {
+        const lists = got.standings.filter((p) => Array.isArray(p.decklist) && p.decklist.length)
+        const share = (roster: ReadonlySet<string> | undefined) =>
+          roster && lists.length
+            ? lists.filter((p) => p.decklist!.some((x) => !roster.has(speciesOf(known, x.id) ?? `?${x.id}`))).length /
+              lists.length
+            : 0
+        if (share(rosterOf(regulation)) > 0.5 && share(rosterOf(dated)) <= 0.5) {
+          console.log(`Limitless's ${e.name} (${key}) set to Regulation ${regulation}, its teams ${dated}'s: ${dated}`)
+          regulation = dated
+        }
       }
       const result = this.build(e, regulation, got, known, rosterOf(regulation), !(key in overrides))
       if (result === null) {

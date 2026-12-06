@@ -1,13 +1,13 @@
 {
-  "$": [949, 27],
+  "$": [1035, 30],
   "rillaboom": [
-    589,
-    589,
+    647,
+    647,
     {
-      "assaultvest": 476,
-      "miracleseed": 56,
-      "lifeorb": 42,
-      "occaberry": 6,
+      "assaultvest": 525,
+      "miracleseed": 61,
+      "lifeorb": 44,
+      "occaberry": 8,
       "ejectbutton": 2,
       "choiceband": 1,
       "choicescarf": 1,
@@ -16,85 +16,87 @@
       "rockyhelmet": 1,
       "sitrusberry": 1
     },
-    { "grassysurge": 579, "overgrow": 10 },
+    { "grassysurge": 637, "overgrow": 10 },
     {
-      "grassyglide": 584,
-      "fakeout": 580,
-      "woodhammer": 568,
-      "highhorsepower": 407,
-      "uturn": 173,
-      "protect": 21,
+      "grassyglide": 642,
+      "fakeout": 638,
+      "woodhammer": 623,
+      "highhorsepower": 442,
+      "uturn": 195,
+      "protect": 23,
       "knockoff": 7,
+      "drumbeating": 6,
       "stompingtantrum": 6,
-      "drumbeating": 5,
+      "superpower": 2,
       "facade": 1,
       "grassknot": 1,
       "hammerarm": 1,
-      "supercellslam": 1,
-      "superpower": 1
+      "supercellslam": 1
     }
   ],
   "sneasler": [
-    351,
-    351,
+    381,
+    381,
     {
-      "whiteherb": 186,
-      "grassyseed": 102,
-      "focussash": 27,
-      "psychicseed": 24,
+      "whiteherb": 203,
+      "grassyseed": 112,
+      "focussash": 28,
+      "psychicseed": 25,
       "electricseed": 4,
       "mentalherb": 3,
       "lifeorb": 2,
       "expertbelt": 1,
-      "greninjite": 1
+      "greninjite": 1,
+      "leftovers": 1
     },
-    { "unburden": 326, "poisontouch": 19, "pressure": 6 },
+    { "unburden": 353, "poisontouch": 21, "pressure": 7 },
     {
-      "closecombat": 350,
-      "protect": 301,
-      "direclaw": 264,
-      "fakeout": 183,
-      "gunkshot": 77,
-      "rocktomb": 76,
-      "rockslide": 47,
-      "acrobatics": 35,
-      "coaching": 22,
+      "closecombat": 380,
+      "protect": 325,
+      "direclaw": 289,
+      "fakeout": 197,
+      "rocktomb": 85,
+      "gunkshot": 80,
+      "rockslide": 52,
+      "acrobatics": 38,
+      "coaching": 24,
       "swordsdance": 18,
-      "throatchop": 15,
-      "poisonjab": 6,
+      "throatchop": 17,
+      "poisonjab": 7,
       "quickguard": 5,
       "feint": 3,
+      "taunt": 2,
       "focusblast": 1
     }
   ],
   "heatran": [
-    286,
-    286,
+    321,
+    321,
     {
-      "shucaberry": 120,
-      "lifeorb": 85,
-      "leftovers": 56,
-      "assaultvest": 7,
+      "shucaberry": 140,
+      "lifeorb": 92,
+      "leftovers": 58,
+      "assaultvest": 11,
+      "grassyseed": 6,
       "chopleberry": 5,
-      "grassyseed": 5,
       "airballoon": 2,
       "choicespecs": 2,
+      "sitrusberry": 2,
       "expertbelt": 1,
       "meganiumite": 1,
-      "sitrusberry": 1,
       "zoomlens": 1
     },
-    { "flashfire": 283, "flamebody": 3 },
+    { "flashfire": 318, "flamebody": 3 },
     {
-      "earthpower": 281,
-      "protect": 276,
-      "heatwave": 236,
-      "flashcannon": 192,
-      "substitute": 69,
-      "magmastorm": 50,
-      "powergem": 21,
+      "earthpower": 313,
+      "protect": 307,
+      "heatwave": 265,
+      "flashcannon": 220,
+      "substitute": 74,
+      "magmastorm": 56,
+      "powergem": 28,
+      "flamethrower": 5,
       "heavyslam": 4,
-      "flamethrower": 3,
       "willowisp": 3,
       "ancientpower": 2,
       "overheat": 2,
@@ -105,30 +107,30 @@
     }
   ],
   "whimsicott": [
-    257,
-    257,
+    280,
+    280,
     {
-      "focussash": 243,
-      "occaberry": 5,
+      "focussash": 264,
+      "occaberry": 6,
       "babiriberry": 3,
       "fairyfeather": 2,
+      "sitrusberry": 2,
       "kebiaberry": 1,
       "mentalherb": 1,
-      "sitrusberry": 1,
       "yacheberry": 1
     },
-    { "prankster": 257 },
+    { "prankster": 280 },
     {
-      "tailwind": 255,
-      "moonblast": 249,
-      "protect": 211,
-      "encore": 205,
-      "beatup": 25,
-      "charm": 21,
+      "tailwind": 278,
+      "moonblast": 272,
+      "protect": 227,
+      "encore": 226,
+      "beatup": 30,
+      "charm": 23,
       "faketears": 15,
+      "helpinghand": 10,
+      "lightscreen": 10,
       "sunnyday": 10,
-      "helpinghand": 9,
-      "lightscreen": 9,
       "worryseed": 5,
       "energyball": 3,
       "taunt": 3,
@@ -139,17 +141,17 @@
     }
   ],
   "regidrago": [
-    246,
-    246,
-    { "lifeorb": 108, "dragonfang": 75, "choicescarf": 40, "choicespecs": 21, "roseliberry": 1, "scopelens": 1 },
-    { "dragonsmaw": 243 },
+    267,
+    267,
+    { "lifeorb": 116, "dragonfang": 82, "choicescarf": 42, "choicespecs": 25, "roseliberry": 1, "scopelens": 1 },
+    { "dragonsmaw": 264 },
     {
-      "dragonenergy": 246,
-      "earthpower": 243,
-      "dracometeor": 224,
-      "protect": 184,
-      "dragonpulse": 61,
-      "ancientpower": 15,
+      "dragonenergy": 267,
+      "earthpower": 264,
+      "dracometeor": 242,
+      "protect": 199,
+      "dragonpulse": 68,
+      "ancientpower": 17,
       "hyperbeam": 4,
       "breakingswipe": 3,
       "earthquake": 1,
@@ -158,17 +160,55 @@
       "sleeptalk": 1
     }
   ],
-  "incineroar": [
-    184,
-    184,
+  "primarina": [
+    205,
+    205,
     {
-      "sitrusberry": 120,
-      "mirrorherb": 18,
-      "chopleberry": 17,
+      "leftovers": 126,
+      "sitrusberry": 34,
+      "lifeorb": 24,
+      "mysticwater": 8,
+      "grassyseed": 4,
+      "assaultvest": 3,
+      "choicespecs": 3,
+      "fairyfeather": 1,
+      "focussash": 1,
+      "kebiaberry": 1
+    },
+    { "liquidvoice": 203, "torrent": 2 },
+    {
+      "hypervoice": 204,
+      "moonblast": 202,
+      "protect": 198,
+      "calmmind": 113,
+      "haze": 68,
+      "aquajet": 10,
+      "helpinghand": 5,
+      "dazzlinggleam": 3,
+      "drainingkiss": 2,
+      "encore": 2,
+      "energyball": 2,
+      "icebeam": 2,
+      "perishsong": 2,
+      "flipturn": 1,
+      "hydrocannon": 1,
+      "hydropump": 1,
+      "icywind": 1,
+      "psychic": 1,
+      "sparklingaria": 1
+    }
+  ],
+  "incineroar": [
+    202,
+    202,
+    {
+      "sitrusberry": 134,
+      "chopleberry": 19,
+      "mirrorherb": 19,
       "assaultvest": 12,
       "lifeorb": 4,
+      "charcoal": 3,
       "whiteherb": 3,
-      "charcoal": 2,
       "passhoberry": 2,
       "rockyhelmet": 2,
       "ejectbutton": 1,
@@ -176,18 +216,18 @@
       "lumberry": 1,
       "shucaberry": 1
     },
-    { "intimidate": 184 },
+    { "intimidate": 202 },
     {
-      "fakeout": 183,
-      "flareblitz": 174,
-      "partingshot": 165,
-      "darkestlariat": 82,
-      "throatchop": 60,
-      "protect": 20,
+      "fakeout": 201,
+      "flareblitz": 191,
+      "partingshot": 182,
+      "darkestlariat": 90,
+      "throatchop": 66,
+      "protect": 24,
       "snarl": 17,
       "helpinghand": 10,
       "closecombat": 9,
-      "taunt": 7,
+      "taunt": 9,
       "burningjealousy": 2,
       "willowisp": 2,
       "heatcrash": 1,
@@ -197,72 +237,35 @@
     }
   ],
   "froslassmega": [
-    182,
-    182,
-    { "froslassite": 182 },
-    { "cursedbody": 148, "snowcloak": 25, "snowwarning": 9 },
+    200,
+    200,
+    { "froslassite": 200 },
+    { "cursedbody": 164, "snowcloak": 26, "snowwarning": 10 },
     {
-      "blizzard": 182,
-      "shadowball": 182,
-      "protect": 180,
-      "auroraveil": 173,
+      "blizzard": 200,
+      "shadowball": 200,
+      "protect": 198,
+      "auroraveil": 190,
       "haze": 4,
       "icywind": 2,
       "nastyplot": 2,
+      "aurasphere": 1,
       "frostbreath": 1,
       "helpinghand": 1,
       "taunt": 1
     }
   ],
-  "primarina": [
-    181,
-    181,
-    {
-      "leftovers": 108,
-      "sitrusberry": 33,
-      "lifeorb": 21,
-      "mysticwater": 7,
-      "assaultvest": 3,
-      "choicespecs": 3,
-      "grassyseed": 3,
-      "fairyfeather": 1,
-      "focussash": 1,
-      "kebiaberry": 1
-    },
-    { "liquidvoice": 179, "torrent": 2 },
-    {
-      "hypervoice": 180,
-      "moonblast": 178,
-      "protect": 174,
-      "calmmind": 94,
-      "haze": 65,
-      "aquajet": 10,
-      "helpinghand": 4,
-      "dazzlinggleam": 3,
-      "drainingkiss": 2,
-      "energyball": 2,
-      "icebeam": 2,
-      "perishsong": 2,
-      "encore": 1,
-      "flipturn": 1,
-      "hydrocannon": 1,
-      "hydropump": 1,
-      "icywind": 1,
-      "psychic": 1,
-      "sparklingaria": 1
-    }
-  ],
   "raichumegay": [
-    177,
-    177,
-    { "raichunitey": 177 },
-    { "lightningrod": 170, "noguard": 4, "static": 2 },
+    197,
+    197,
+    { "raichunitey": 197 },
+    { "lightningrod": 189, "noguard": 5, "static": 2 },
     {
-      "focusblast": 177,
-      "zapcannon": 177,
-      "protect": 175,
-      "fakeout": 162,
-      "encore": 11,
+      "focusblast": 197,
+      "zapcannon": 197,
+      "protect": 195,
+      "fakeout": 180,
+      "encore": 13,
       "dazzlinggleam": 2,
       "voltswitch": 2,
       "discharge": 1,
@@ -270,34 +273,34 @@
     }
   ],
   "regieleki": [
-    176,
-    176,
+    192,
+    192,
     {
-      "focussash": 111,
-      "magnet": 27,
-      "lifeorb": 16,
-      "choicespecs": 14,
+      "focussash": 121,
+      "magnet": 29,
+      "lifeorb": 18,
+      "choicespecs": 16,
       "lightclay": 3,
       "choicescarf": 2,
       "choiceband": 1,
       "expertbelt": 1,
       "widelens": 1
     },
-    { "transistor": 176 },
+    { "transistor": 192 },
     {
-      "electroweb": 168,
-      "voltswitch": 157,
-      "protect": 152,
-      "thunderbolt": 148,
-      "thundercage": 15,
+      "electroweb": 183,
+      "voltswitch": 173,
+      "protect": 165,
+      "thunderbolt": 164,
+      "thundercage": 17,
       "lightscreen": 9,
       "reflect": 8,
+      "risingvoltage": 7,
       "ancientpower": 6,
       "electroball": 6,
-      "risingvoltage": 6,
       "raindance": 5,
+      "extremespeed": 4,
       "thunder": 4,
-      "extremespeed": 3,
       "hyperbeam": 3,
       "screech": 3,
       "eerieimpulse": 2,
@@ -312,27 +315,27 @@
     }
   ],
   "basculegion": [
-    170,
-    170,
+    188,
+    188,
     {
-      "choicescarf": 57,
-      "choiceband": 35,
-      "lifeorb": 26,
-      "mysticwater": 24,
-      "focussash": 21,
+      "choicescarf": 64,
+      "choiceband": 39,
+      "lifeorb": 28,
+      "mysticwater": 26,
+      "focussash": 23,
       "sitrusberry": 3,
       "colburberry": 2,
-      "assaultvest": 1,
-      "grassyseed": 1
+      "grassyseed": 2,
+      "assaultvest": 1
     },
-    { "adaptability": 153, "swiftswim": 17 },
+    { "adaptability": 171, "swiftswim": 17 },
     {
-      "lastrespects": 170,
-      "aquajet": 165,
-      "wavecrash": 147,
-      "flipturn": 91,
-      "protect": 77,
-      "liquidation": 23,
+      "lastrespects": 188,
+      "aquajet": 183,
+      "wavecrash": 163,
+      "flipturn": 102,
+      "protect": 84,
+      "liquidation": 25,
       "psychicfangs": 2,
       "soak": 2,
       "headsmash": 1,
@@ -341,48 +344,48 @@
     }
   ],
   "gholdengo": [
-    152,
-    152,
+    163,
+    163,
     {
-      "choicespecs": 81,
-      "lifeorb": 52,
+      "choicespecs": 86,
+      "lifeorb": 57,
       "metalcoat": 10,
-      "choicescarf": 6,
+      "choicescarf": 7,
       "focusband": 1,
       "leftovers": 1,
       "occaberry": 1
     },
-    { "goodasgold": 152 },
+    { "goodasgold": 163 },
     {
-      "shadowball": 152,
-      "makeitrain": 151,
-      "powergem": 80,
-      "protect": 64,
-      "nastyplot": 63,
-      "trick": 63,
-      "thunderbolt": 16,
+      "shadowball": 163,
+      "makeitrain": 162,
+      "powergem": 86,
+      "protect": 69,
+      "nastyplot": 68,
+      "trick": 67,
+      "thunderbolt": 17,
       "dazzlinggleam": 5,
       "thunder": 4,
       "flashcannon": 3,
+      "steelbeam": 3,
       "focusblast": 2,
-      "steelbeam": 2,
       "electroball": 1,
       "psychic": 1,
       "recover": 1
     }
   ],
   "charizardmegay": [
-    147,
-    147,
-    { "charizarditey": 147 },
-    { "blaze": 120, "solarpower": 17, "drought": 10 },
+    156,
+    156,
+    { "charizarditey": 156 },
+    { "blaze": 128, "solarpower": 17, "drought": 11 },
     {
-      "protect": 147,
-      "heatwave": 146,
-      "weatherball": 143,
-      "solarbeam": 77,
-      "scorchingsands": 43,
-      "ancientpower": 13,
+      "protect": 156,
+      "heatwave": 155,
+      "weatherball": 152,
+      "solarbeam": 80,
+      "scorchingsands": 48,
+      "ancientpower": 14,
       "hurricane": 8,
       "helpinghand": 5,
       "dragonpulse": 3,
@@ -391,26 +394,26 @@
     }
   ],
   "floettemega": [
-    130,
-    130,
-    { "floettite": 130 },
-    { "flowerveil": 123, "fairyaura": 7 },
+    144,
+    144,
+    { "floettite": 144 },
+    { "flowerveil": 136, "fairyaura": 8 },
     {
-      "protect": 130,
-      "dazzlinggleam": 109,
-      "moonblast": 109,
-      "calmmind": 99,
-      "drainingkiss": 40,
-      "lightofruin": 28,
+      "protect": 144,
+      "dazzlinggleam": 122,
+      "moonblast": 120,
+      "calmmind": 109,
+      "drainingkiss": 44,
+      "lightofruin": 32,
       "tearfullook": 4,
       "psychic": 1
     }
   ],
   "farigiraf": [
-    126,
-    126,
+    137,
+    137,
     {
-      "sitrusberry": 102,
+      "sitrusberry": 113,
       "colburberry": 15,
       "grassyseed": 4,
       "leftovers": 2,
@@ -418,21 +421,21 @@
       "rockyhelmet": 1,
       "whiteherb": 1
     },
-    { "armortail": 126 },
+    { "armortail": 137 },
     {
-      "trickroom": 123,
-      "helpinghand": 92,
-      "psychic": 92,
-      "protect": 84,
-      "thunderbolt": 36,
-      "hypervoice": 14,
-      "imprison": 13,
-      "expandingforce": 12,
+      "trickroom": 134,
+      "helpinghand": 102,
+      "psychic": 100,
+      "protect": 91,
+      "thunderbolt": 37,
+      "hypervoice": 15,
+      "imprison": 15,
+      "expandingforce": 14,
+      "twinbeam": 10,
       "psychicnoise": 9,
-      "twinbeam": 9,
+      "roar": 5,
       "allyswitch": 4,
       "raindance": 4,
-      "roar": 4,
       "beatup": 3,
       "dazzlinggleam": 2,
       "lightscreen": 1,
@@ -440,44 +443,28 @@
       "skillswap": 1
     }
   ],
-  "kingambit": [
-    118,
-    118,
-    { "assaultvest": 34, "lifeorb": 30, "chopleberry": 20, "blackglasses": 17, "occaberry": 10, "focussash": 7 },
-    { "defiant": 116, "supremeoverlord": 2 },
-    {
-      "suckerpunch": 117,
-      "kowtowcleave": 114,
-      "ironhead": 83,
-      "lowkick": 61,
-      "protect": 58,
-      "swordsdance": 33,
-      "assurance": 4,
-      "guillotine": 1,
-      "nightslash": 1
-    }
-  ],
   "garchomp": [
-    110,
-    110,
+    129,
+    129,
     {
-      "choicescarf": 48,
-      "lifeorb": 46,
-      "choiceband": 9,
+      "lifeorb": 56,
+      "choicescarf": 55,
+      "choiceband": 10,
       "habanberry": 3,
       "sitrusberry": 2,
       "assaultvest": 1,
-      "rockyhelmet": 1
+      "rockyhelmet": 1,
+      "softsand": 1
     },
-    { "roughskin": 106, "sandveil": 4 },
+    { "roughskin": 125, "sandveil": 4 },
     {
-      "dragonclaw": 106,
-      "rockslide": 103,
-      "stompingtantrum": 97,
-      "protect": 50,
-      "earthquake": 48,
-      "poisonjab": 17,
-      "rocktomb": 6,
+      "dragonclaw": 125,
+      "rockslide": 120,
+      "stompingtantrum": 115,
+      "protect": 61,
+      "earthquake": 56,
+      "poisonjab": 19,
+      "rocktomb": 7,
       "earthpower": 3,
       "brickbreak": 2,
       "dracometeor": 2,
@@ -487,19 +474,36 @@
       "ironhead": 1
     }
   ],
-  "heatranmega": [
-    107,
-    107,
-    { "heatranite": 107 },
-    { "flashfire": 106, "watercompaction": 1 },
+  "kingambit": [
+    129,
+    129,
+    { "assaultvest": 39, "lifeorb": 33, "chopleberry": 20, "blackglasses": 18, "occaberry": 11, "focussash": 8 },
+    { "defiant": 127, "supremeoverlord": 2 },
     {
-      "protect": 104,
-      "earthpower": 96,
-      "heatwave": 96,
-      "flashcannon": 74,
-      "heavyslam": 15,
+      "suckerpunch": 128,
+      "kowtowcleave": 125,
+      "ironhead": 92,
+      "lowkick": 68,
+      "protect": 62,
+      "swordsdance": 35,
+      "assurance": 4,
+      "guillotine": 1,
+      "nightslash": 1
+    }
+  ],
+  "heatranmega": [
+    117,
+    117,
+    { "heatranite": 117 },
+    { "flashfire": 116, "watercompaction": 1 },
+    {
+      "protect": 114,
+      "earthpower": 105,
+      "heatwave": 105,
+      "flashcannon": 80,
+      "heavyslam": 19,
       "magmastorm": 12,
-      "powergem": 11,
+      "powergem": 12,
       "substitute": 7,
       "overheat": 2,
       "scorchingsands": 2,
@@ -507,6 +511,7 @@
       "bodypress": 1,
       "burningjealousy": 1,
       "dragonpulse": 1,
+      "flamethrower": 1,
       "irondefense": 1,
       "lavaplume": 1,
       "rest": 1,
@@ -514,18 +519,18 @@
     }
   ],
   "salamencemega": [
-    96,
-    96,
-    { "salamencite": 96 },
-    { "intimidate": 95, "aerilate": 1 },
+    105,
+    105,
+    { "salamencite": 105 },
+    { "intimidate": 104, "aerilate": 1 },
     {
-      "protect": 95,
-      "hypervoice": 92,
-      "tailwind": 87,
-      "dracometeor": 83,
+      "protect": 104,
+      "hypervoice": 101,
+      "tailwind": 95,
+      "dracometeor": 92,
       "doubleedge": 7,
       "dragonpulse": 5,
-      "flamethrower": 4,
+      "flamethrower": 5,
       "earthquake": 2,
       "heatwave": 2,
       "breakingswipe": 1,
@@ -537,21 +542,28 @@
       "roost": 1
     }
   ],
+  "staraptormega": [
+    98,
+    98,
+    { "staraptite": 98 },
+    { "intimidate": 95, "contrary": 3 },
+    { "closecombat": 98, "protect": 97, "bravebird": 92, "tailwind": 55, "roost": 43, "dualwingbeat": 7 }
+  ],
   "tatsugiricurlymega": [
-    90,
-    90,
-    { "tatsugirinite": 90 },
-    { "commander": 59, "stormdrain": 29, "specialorder": 1 },
+    97,
+    97,
+    { "tatsugirinite": 97 },
+    { "commander": 64, "stormdrain": 31, "specialorder": 1 },
     {
-      "protect": 87,
-      "muddywater": 75,
-      "dracometeor": 69,
-      "icywind": 47,
-      "dragonpulse": 37,
-      "nastyplot": 13,
+      "protect": 94,
+      "muddywater": 82,
+      "dracometeor": 75,
+      "icywind": 49,
+      "dragonpulse": 40,
+      "nastyplot": 15,
       "hydropump": 12,
       "surf": 8,
-      "helpinghand": 4,
+      "helpinghand": 5,
       "batonpass": 2,
       "mirrorcoat": 2,
       "taunt": 2,
@@ -559,54 +571,72 @@
       "soak": 1
     }
   ],
-  "staraptormega": [
-    88,
-    88,
-    { "staraptite": 88 },
-    { "intimidate": 85, "contrary": 3 },
-    { "closecombat": 88, "protect": 88, "bravebird": 82, "tailwind": 47, "roost": 40, "dualwingbeat": 7 }
-  ],
   "dondozo": [
-    75,
-    75,
-    { "leftovers": 59, "sitrusberry": 6, "assaultvest": 4, "lifeorb": 4, "lumberry": 1, "rockyhelmet": 1 },
-    { "unaware": 63, "oblivious": 11, "waterveil": 1 },
+    79,
+    79,
+    { "leftovers": 63, "sitrusberry": 6, "assaultvest": 4, "lifeorb": 4, "lumberry": 1, "rockyhelmet": 1 },
+    { "unaware": 67, "oblivious": 11, "waterveil": 1 },
     {
-      "orderup": 71,
-      "protect": 67,
-      "wavecrash": 63,
-      "earthquake": 53,
-      "bodypress": 14,
+      "orderup": 75,
+      "protect": 71,
+      "wavecrash": 65,
+      "earthquake": 57,
+      "bodypress": 15,
       "liquidation": 7,
       "rockslide": 6,
       "substitute": 5,
       "avalanche": 3,
       "icefang": 3,
       "stompingtantrum": 3,
-      "waterfall": 2,
+      "waterfall": 3,
       "curse": 1,
       "heavyslam": 1,
       "rest": 1
     }
   ],
-  "pelipper": [
-    65,
-    65,
+  "indeedeef": [
+    67,
+    67,
+    { "rockyhelmet": 36, "sitrusberry": 14, "psychicseed": 13, "choicescarf": 2, "colburberry": 1, "focussash": 1 },
+    { "psychicsurge": 66, "owntempo": 1 },
     {
-      "sitrusberry": 26,
-      "focussash": 19,
+      "followme": 65,
+      "helpinghand": 58,
+      "psychic": 53,
+      "trickroom": 53,
+      "protect": 12,
+      "imprison": 4,
+      "terrainpulse": 4,
+      "dazzlinggleam": 3,
+      "healpulse": 3,
+      "charm": 2,
+      "mysticalfire": 2,
+      "psychicterrain": 2,
+      "psyshock": 2,
+      "trick": 2,
+      "batonpass": 1,
+      "drainingkiss": 1,
+      "psychup": 1
+    }
+  ],
+  "pelipper": [
+    67,
+    67,
+    {
+      "sitrusberry": 27,
+      "focussash": 20,
       "damprock": 12,
       "choicescarf": 4,
       "assaultvest": 2,
       "choicespecs": 1,
       "lifeorb": 1
     },
-    { "drizzle": 65 },
+    { "drizzle": 67 },
     {
-      "hurricane": 64,
-      "weatherball": 56,
-      "tailwind": 48,
-      "wideguard": 43,
+      "hurricane": 66,
+      "weatherball": 58,
+      "tailwind": 50,
+      "wideguard": 45,
       "protect": 17,
       "helpinghand": 11,
       "muddywater": 8,
@@ -618,115 +648,151 @@
       "roost": 1
     }
   ],
-  "indeedeef": [
-    63,
-    63,
-    { "rockyhelmet": 35, "sitrusberry": 13, "psychicseed": 12, "choicescarf": 1, "colburberry": 1, "focussash": 1 },
-    { "psychicsurge": 62, "owntempo": 1 },
-    {
-      "followme": 62,
-      "helpinghand": 55,
-      "trickroom": 51,
-      "psychic": 49,
-      "protect": 10,
-      "imprison": 4,
-      "terrainpulse": 4,
-      "dazzlinggleam": 3,
-      "healpulse": 3,
-      "charm": 2,
-      "psychicterrain": 2,
-      "psyshock": 2,
-      "batonpass": 1,
-      "drainingkiss": 1,
-      "mysticalfire": 1,
-      "psychup": 1,
-      "trick": 1
-    }
-  ],
   "archaludon": [
-    61,
-    61,
-    { "assaultvest": 36, "leftovers": 24, "sitrusberry": 1 },
-    { "stamina": 61 },
+    63,
+    63,
+    { "assaultvest": 37, "leftovers": 24, "rockyhelmet": 1, "sitrusberry": 1 },
+    { "stamina": 62, "sturdy": 1 },
     {
-      "electroshot": 61,
-      "flashcannon": 42,
-      "snarl": 42,
-      "dragonpulse": 41,
-      "protect": 26,
-      "dracometeor": 16,
+      "electroshot": 63,
+      "dragonpulse": 43,
+      "flashcannon": 43,
+      "snarl": 43,
+      "protect": 27,
+      "dracometeor": 17,
       "aurasphere": 15,
       "roar": 1
     }
   ],
+  "milotic": [
+    56,
+    56,
+    {
+      "leftovers": 28,
+      "sitrusberry": 17,
+      "adrenalineorb": 3,
+      "flameorb": 2,
+      "rindoberry": 2,
+      "assaultvest": 1,
+      "lifeorb": 1,
+      "psychicseed": 1,
+      "weaknesspolicy": 1
+    },
+    { "competitive": 54, "marvelscale": 2 },
+    {
+      "protect": 46,
+      "scald": 39,
+      "haze": 30,
+      "icebeam": 27,
+      "icywind": 22,
+      "muddywater": 19,
+      "coil": 13,
+      "hypnosis": 12,
+      "recover": 7,
+      "lifedew": 4,
+      "dragonpulse": 2,
+      "mirrorcoat": 1,
+      "surf": 1,
+      "wrap": 1
+    }
+  ],
   "sinistcha": [
-    52,
-    52,
+    53,
+    53,
     {
       "sitrusberry": 15,
       "rockyhelmet": 14,
+      "kasibberry": 8,
       "occaberry": 8,
-      "kasibberry": 7,
       "colburberry": 4,
       "leftovers": 3,
       "cobaberry": 1
     },
-    { "hospitality": 52 },
+    { "hospitality": 53 },
     {
-      "matchagotcha": 52,
-      "ragepowder": 52,
+      "matchagotcha": 53,
+      "ragepowder": 53,
       "protect": 35,
-      "trickroom": 31,
-      "lifedew": 23,
+      "trickroom": 32,
+      "lifedew": 24,
       "strengthsap": 10,
       "shadowball": 4,
       "imprison": 1
     }
   ],
-  "milotic": [
+  "latiasmega": [
+    51,
+    51,
+    { "latiasite": 51 },
+    { "levitate": 51 },
+    {
+      "mistball": 50,
+      "protect": 45,
+      "tailwind": 28,
+      "dracometeor": 27,
+      "dragonpulse": 21,
+      "calmmind": 17,
+      "aurasphere": 4,
+      "recover": 3,
+      "icywind": 2,
+      "mysticalfire": 2,
+      "drainingkiss": 1,
+      "healpulse": 1,
+      "icebeam": 1,
+      "psyshock": 1,
+      "shadowball": 1
+    }
+  ],
+  "terrakion": [
     51,
     51,
     {
-      "leftovers": 25,
-      "sitrusberry": 16,
-      "adrenalineorb": 3,
-      "rindoberry": 2,
-      "assaultvest": 1,
-      "flameorb": 1,
-      "lifeorb": 1,
-      "psychicseed": 1,
-      "weaknesspolicy": 1
+      "lifeorb": 25,
+      "focussash": 8,
+      "choiceband": 7,
+      "choicescarf": 4,
+      "expertbelt": 2,
+      "whiteherb": 2,
+      "grassyseed": 1,
+      "hardstone": 1,
+      "ironball": 1
     },
-    { "competitive": 50, "marvelscale": 1 },
+    { "justified": 51 },
     {
-      "protect": 41,
-      "scald": 37,
-      "haze": 26,
-      "icebeam": 25,
-      "icywind": 21,
-      "muddywater": 17,
-      "coil": 12,
-      "hypnosis": 11,
-      "recover": 7,
-      "lifedew": 3,
-      "dragonpulse": 2,
-      "mirrorcoat": 1,
-      "surf": 1
+      "rockslide": 50,
+      "protect": 40,
+      "closecombat": 33,
+      "highhorsepower": 21,
+      "sacredsword": 20,
+      "poisonjab": 13,
+      "upperhand": 6,
+      "ironhead": 4,
+      "headsmash": 3,
+      "stompingtantrum": 3,
+      "earthquake": 2,
+      "quickguard": 2,
+      "coaching": 1,
+      "quickattack": 1,
+      "rockblast": 1,
+      "stoneedge": 1,
+      "swordsdance": 1,
+      "taunt": 1,
+      "zenheadbutt": 1
     }
   ],
   "sylveon": [
-    49,
-    49,
-    { "fairyfeather": 35, "choicespecs": 9, "leftovers": 3, "lifeorb": 2 },
-    { "pixilate": 48, "cutecharm": 1 },
+    50,
+    50,
+    { "fairyfeather": 36, "choicespecs": 9, "leftovers": 3, "lifeorb": 2 },
+    { "pixilate": 49, "cutecharm": 1 },
     {
-      "hypervoice": 49,
+      "hypervoice": 50,
       "hyperbeam": 28,
       "detect": 24,
-      "quickattack": 22,
+      "quickattack": 23,
       "moonblast": 21,
-      "protect": 16,
-      "yawn": 13,
+      "protect": 17,
+      "yawn": 14,
       "calmmind": 7,
       "mysticalfire": 6,
       "psyshock": 2,
@@ -738,83 +804,46 @@
       "psychic": 1
     }
   ],
-  "latiasmega": [
-    48,
-    48,
-    { "latiasite": 48 },
-    { "levitate": 48 },
-    {
-      "mistball": 47,
-      "protect": 43,
-      "dracometeor": 26,
-      "tailwind": 26,
-      "dragonpulse": 19,
-      "calmmind": 16,
-      "aurasphere": 4,
-      "icywind": 2,
-      "mysticalfire": 2,
-      "recover": 2,
-      "drainingkiss": 1,
-      "healpulse": 1,
-      "icebeam": 1,
-      "psyshock": 1,
-      "shadowball": 1
-    }
-  ],
-  "terrakion": [
-    46,
-    46,
-    {
-      "lifeorb": 21,
-      "focussash": 8,
-      "choiceband": 7,
-      "choicescarf": 4,
-      "whiteherb": 2,
-      "expertbelt": 1,
-      "grassyseed": 1,
-      "hardstone": 1,
-      "ironball": 1
-    },
-    { "justified": 46 },
-    {
-      "rockslide": 45,
-      "protect": 35,
-      "closecombat": 31,
-      "highhorsepower": 20,
-      "sacredsword": 17,
-      "poisonjab": 10,
-      "upperhand": 6,
-      "ironhead": 4,
-      "headsmash": 3,
-      "stompingtantrum": 3,
-      "earthquake": 2,
-      "quickguard": 2,
-      "coaching": 1,
-      "rockblast": 1,
-      "stoneedge": 1,
-      "swordsdance": 1,
-      "taunt": 1,
-      "zenheadbutt": 1
-    }
-  ],
   "garchompmegaz": [
-    42,
-    42,
-    { "garchompitez": 42 },
-    { "roughskin": 41, "levitate": 1 },
-    { "earthpower": 42, "protect": 42, "powergem": 37, "dracometeor": 24, "dragonpulse": 21, "flamethrower": 2 }
+    44,
+    44,
+    { "garchompitez": 44 },
+    { "roughskin": 43, "levitate": 1 },
+    { "earthpower": 44, "protect": 44, "powergem": 38, "dracometeor": 26, "dragonpulse": 22, "flamethrower": 2 }
+  ],
+  "gardevoirmega": [
+    39,
+    39,
+    { "gardevoirite": 39 },
+    { "trace": 31, "synchronize": 5, "telepathy": 2, "pixilate": 1 },
+    {
+      "protect": 39,
+      "hypervoice": 38,
+      "expandingforce": 35,
+      "thunderbolt": 11,
+      "moonblast": 6,
+      "trickroom": 6,
+      "aurasphere": 4,
+      "calmmind": 4,
+      "psychic": 4,
+      "hyperbeam": 3,
+      "mysticalfire": 3,
+      "dazzlinggleam": 1,
+      "focusblast": 1,
+      "psychup": 1
+    }
   ],
   "zangoose": [
-    37,
-    37,
-    { "toxicorb": 36, "focussash": 1 },
-    { "toxicboost": 35, "immunity": 2 },
+    39,
+    39,
+    { "toxicorb": 38, "focussash": 1 },
+    { "toxicboost": 37, "immunity": 2 },
     {
-      "facade": 35,
-      "fakeout": 32,
-      "closecombat": 23,
-      "knockoff": 21,
-      "protect": 16,
+      "facade": 37,
+      "fakeout": 34,
+      "closecombat": 24,
+      "knockoff": 22,
+      "protect": 18,
       "quickattack": 4,
       "detect": 3,
       "feint": 3,
@@ -829,38 +858,24 @@
       "xscissor": 1
     }
   ],
-  "gardevoirmega": [
-    36,
-    36,
-    { "gardevoirite": 36 },
-    { "trace": 28, "synchronize": 5, "telepathy": 2, "pixilate": 1 },
-    {
-      "protect": 36,
-      "hypervoice": 35,
-      "expandingforce": 32,
-      "thunderbolt": 11,
-      "moonblast": 5,
-      "trickroom": 5,
-      "aurasphere": 4,
-      "psychic": 4,
-      "calmmind": 3,
-      "hyperbeam": 3,
-      "mysticalfire": 3,
-      "dazzlinggleam": 1,
-      "focusblast": 1,
-      "psychup": 1
-    }
-  ],
   "latios": [
-    35,
-    35,
-    { "lifeorb": 22, "choicescarf": 6, "choicespecs": 4, "assaultvest": 1, "colburberry": 1, "leftovers": 1 },
-    { "levitate": 35 },
+    38,
+    38,
     {
-      "lusterpurge": 35,
-      "dracometeor": 26,
-      "protect": 23,
-      "tailwind": 15,
+      "lifeorb": 24,
+      "choicescarf": 6,
+      "choicespecs": 4,
+      "assaultvest": 1,
+      "colburberry": 1,
+      "habanberry": 1,
+      "leftovers": 1
+    },
+    { "levitate": 38 },
+    {
+      "lusterpurge": 38,
+      "dracometeor": 29,
+      "protect": 26,
+      "tailwind": 18,
       "aurasphere": 14,
       "dragonpulse": 9,
       "calmmind": 5,
@@ -872,6 +887,59 @@
       "flipturn": 1,
       "icebeam": 1,
       "shadowball": 1
+    }
+  ],
+  "gengarmega": [
+    37,
+    37,
+    { "gengarite": 37 },
+    { "cursedbody": 35, "shadowtag": 2 },
+    {
+      "protect": 37,
+      "shadowball": 37,
+      "sludgebomb": 33,
+      "perishsong": 23,
+      "disable": 9,
+      "substitute": 5,
+      "icywind": 2,
+      "destinybond": 1,
+      "focusblast": 1
+    }
+  ],
+  "tyranitarmega": [
+    34,
+    34,
+    { "tyranitarite": 34 },
+    { "sandstream": 34 },
+    {
+      "knockoff": 33,
+      "protect": 33,
+      "rockslide": 33,
+      "lowkick": 16,
+      "dragondance": 15,
+      "highhorsepower": 3,
+      "crunch": 1,
+      "firepunch": 1,
+      "thunderpunch": 1
+    }
+  ],
+  "ninetalesalola": [
+    33,
+    33,
+    { "lightclay": 19, "focussash": 7, "nevermeltice": 3, "assaultvest": 2, "choicescarf": 1, "choicespecs": 1 },
+    { "snowwarning": 30, "snowcloak": 3 },
+    {
+      "blizzard": 30,
+      "auroraveil": 28,
+      "freezedry": 20,
+      "protect": 18,
+      "encore": 11,
+      "moonblast": 10,
+      "disable": 5,
+      "icywind": 4,
+      "hypnosis": 3,
+      "dazzlinggleam": 2,
+      "helpinghand": 1
     }
   ],
   "golisopodmega": [
@@ -890,118 +958,47 @@
       "throatchop": 2
     }
   ],
-  "tyranitarmega": [
-    30,
-    30,
-    { "tyranitarite": 30 },
-    { "sandstream": 30 },
-    {
-      "knockoff": 29,
-      "protect": 29,
-      "rockslide": 29,
-      "lowkick": 14,
-      "dragondance": 13,
-      "highhorsepower": 3,
-      "crunch": 1,
-      "firepunch": 1,
-      "thunderpunch": 1
-    }
-  ],
-  "gengarmega": [
-    29,
-    29,
-    { "gengarite": 29 },
-    { "cursedbody": 27, "shadowtag": 2 },
-    {
-      "protect": 29,
-      "shadowball": 29,
-      "sludgebomb": 26,
-      "perishsong": 18,
-      "disable": 6,
-      "substitute": 5,
-      "icywind": 2,
-      "focusblast": 1
-    }
-  ],
   "grimmsnarl": [
-    29,
-    29,
-    { "lightclay": 29 },
-    { "prankster": 29 },
+    30,
+    30,
+    { "lightclay": 30 },
+    { "prankster": 30 },
     {
-      "lightscreen": 29,
-      "reflect": 29,
-      "partingshot": 28,
-      "spiritbreak": 25,
+      "lightscreen": 30,
+      "reflect": 30,
+      "partingshot": 29,
+      "spiritbreak": 26,
       "fakeout": 2,
       "suckerpunch": 2,
       "foulplay": 1
     }
   ],
-  "ninetalesalola": [
-    28,
-    28,
-    { "lightclay": 14, "focussash": 7, "nevermeltice": 3, "assaultvest": 2, "choicescarf": 1, "choicespecs": 1 },
-    { "snowwarning": 25, "snowcloak": 3 },
-    {
-      "blizzard": 25,
-      "auroraveil": 23,
-      "freezedry": 17,
-      "protect": 16,
-      "encore": 10,
-      "moonblast": 10,
-      "disable": 4,
-      "icywind": 3,
-      "dazzlinggleam": 2,
-      "helpinghand": 1,
-      "hypnosis": 1
-    }
-  ],
   "excadrill": [
-    26,
-    26,
-    { "focussash": 25, "lifeorb": 1 },
-    { "sandrush": 25, "moldbreaker": 1 },
+    29,
+    29,
+    { "focussash": 28, "lifeorb": 1 },
+    { "sandrush": 28, "moldbreaker": 1 },
     {
-      "ironhead": 26,
-      "protect": 26,
-      "highhorsepower": 25,
-      "rockslide": 23,
-      "earthquake": 2,
+      "ironhead": 29,
+      "protect": 29,
+      "highhorsepower": 28,
+      "rockslide": 24,
+      "earthquake": 4,
       "drillrun": 1,
       "rocktomb": 1
     }
   ],
-  "latias": [
-    26,
-    26,
-    { "habanberry": 13, "rockyhelmet": 5, "sitrusberry": 4, "leftovers": 2, "electricseed": 1, "lifeorb": 1 },
-    { "levitate": 26 },
-    {
-      "mistball": 25,
-      "tailwind": 24,
-      "dracometeor": 17,
-      "protect": 9,
-      "recover": 9,
-      "icywind": 8,
-      "dragonpulse": 5,
-      "aurasphere": 3,
-      "icebeam": 2,
-      "calmmind": 1,
-      "psychic": 1
-    }
-  ],
   "venusaur": [
-    25,
-    25,
-    { "focussash": 17, "lifeorb": 6, "sitrusberry": 1, "widelens": 1 },
-    { "chlorophyll": 25 },
+    28,
+    28,
+    { "focussash": 17, "lifeorb": 9, "sitrusberry": 1, "widelens": 1 },
+    { "chlorophyll": 28 },
     {
-      "sludgebomb": 25,
-      "protect": 21,
-      "sleeppowder": 18,
-      "leafstorm": 14,
-      "earthpower": 12,
+      "sludgebomb": 28,
+      "protect": 24,
+      "sleeppowder": 19,
+      "leafstorm": 16,
+      "earthpower": 15,
       "solarbeam": 4,
       "energyball": 3,
       "gigadrain": 1,
@@ -1009,27 +1006,71 @@
       "weatherball": 1
     }
   ],
+  "latias": [
+    27,
+    27,
+    { "habanberry": 14, "rockyhelmet": 5, "sitrusberry": 4, "leftovers": 2, "electricseed": 1, "lifeorb": 1 },
+    { "levitate": 27 },
+    {
+      "mistball": 26,
+      "tailwind": 25,
+      "dracometeor": 17,
+      "recover": 10,
+      "protect": 9,
+      "icywind": 8,
+      "dragonpulse": 6,
+      "aurasphere": 3,
+      "icebeam": 2,
+      "calmmind": 1,
+      "psychic": 1
+    }
+  ],
   "arcaninehisui": [
-    24,
-    24,
-    { "focussash": 17, "choiceband": 5, "choicescarf": 2 },
-    { "rockhead": 22, "intimidate": 2 },
-    { "extremespeed": 24, "flareblitz": 24, "headsmash": 23, "protect": 17, "rockslide": 8 }
+    25,
+    25,
+    { "focussash": 18, "choiceband": 5, "choicescarf": 2 },
+    { "rockhead": 23, "intimidate": 2 },
+    { "extremespeed": 25, "flareblitz": 25, "headsmash": 24, "protect": 18, "rockslide": 8 }
   ],
   "glimmoramega": [
-    23,
-    23,
-    { "glimmoranite": 23 },
-    { "toxicdebris": 21, "adaptability": 2 },
+    25,
+    25,
+    { "glimmoranite": 25 },
+    { "toxicdebris": 23, "adaptability": 2 },
     {
-      "powergem": 23,
-      "earthpower": 22,
-      "spikyshield": 22,
-      "sludgebomb": 20,
-      "sludgewave": 2,
+      "powergem": 25,
+      "earthpower": 24,
+      "spikyshield": 24,
+      "sludgebomb": 21,
+      "sludgewave": 3,
       "acidarmor": 1,
       "mortalspin": 1,
       "protect": 1
+    }
+  ],
+  "cameruptmega": [
+    22,
+    22,
+    { "cameruptite": 22 },
+    { "solidrock": 17, "magmaarmor": 4, "sheerforce": 1 },
+    { "earthpower": 22, "heatwave": 22, "protect": 22, "ancientpower": 21, "roar": 1 }
+  ],
+  "registeel": [
+    22,
+    22,
+    { "leftovers": 20, "assaultvest": 1, "psychicseed": 1 },
+    { "clearbody": 22 },
+    {
+      "bodypress": 22,
+      "irondefense": 20,
+      "heavyslam": 18,
+      "protect": 18,
+      "ironhead": 3,
+      "amnesia": 2,
+      "explosion": 2,
+      "curse": 1,
+      "steelroller": 1,
+      "stompingtantrum": 1
     }
   ],
   "flamigo": [
@@ -1053,27 +1094,21 @@
       "roost": 1
     }
   ],
-  "cameruptmega": [
+  "swampertmega": [
     20,
     20,
-    { "cameruptite": 20 },
-    { "solidrock": 17, "magmaarmor": 2, "sheerforce": 1 },
-    { "earthpower": 20, "heatwave": 20, "protect": 20, "ancientpower": 19, "roar": 1 }
-  ],
-  "registeel": [
-    20,
-    20,
-    { "leftovers": 19, "psychicseed": 1 },
-    { "clearbody": 20 },
+    { "swampertite": 20 },
+    { "torrent": 15, "damp": 4, "swiftswim": 1 },
     {
-      "bodypress": 20,
-      "irondefense": 19,
-      "heavyslam": 17,
-      "protect": 17,
-      "amnesia": 2,
-      "explosion": 2,
-      "ironhead": 2,
-      "curse": 1
+      "protect": 19,
+      "wavecrash": 19,
+      "icepunch": 16,
+      "highhorsepower": 12,
+      "earthquake": 10,
+      "bulkup": 1,
+      "knockoff": 1,
+      "liquidation": 1,
+      "substitute": 1
     }
   ],
   "volcarona": [
@@ -1105,68 +1140,17 @@
       "willowisp": 1
     }
   ],
-  "glimmora": [
-    18,
-    18,
-    { "focussash": 10, "lifeorb": 6, "assaultvest": 1, "choicescarf": 1 },
-    { "toxicdebris": 18 },
-    {
-      "powergem": 18,
-      "earthpower": 17,
-      "sludgebomb": 16,
-      "spikyshield": 14,
-      "mortalspin": 4,
-      "protect": 2,
-      "gunkshot": 1
-    }
-  ],
-  "swampertmega": [
-    18,
-    18,
-    { "swampertite": 18 },
-    { "torrent": 13, "damp": 4, "swiftswim": 1 },
-    {
-      "protect": 17,
-      "wavecrash": 17,
-      "icepunch": 16,
-      "highhorsepower": 10,
-      "earthquake": 8,
-      "bulkup": 1,
-      "knockoff": 1,
-      "liquidation": 1,
-      "substitute": 1
-    }
-  ],
-  "armarouge": [
-    17,
-    17,
-    { "weaknesspolicy": 8, "lifeorb": 6, "focussash": 2, "psychicseed": 1 },
-    { "weakarmor": 9, "flashfire": 8 },
-    {
-      "expandingforce": 17,
-      "armorcannon": 13,
-      "protect": 11,
-      "wideguard": 7,
-      "aurasphere": 5,
-      "endure": 4,
-      "heatwave": 4,
-      "trickroom": 4,
-      "energyball": 1,
-      "focusblast": 1,
-      "storedpower": 1
-    }
-  ],
   "annihilape": [
-    16,
-    16,
-    { "choicescarf": 5, "sitrusberry": 5, "assaultvest": 2, "focussash": 2, "kasibberry": 1, "leftovers": 1 },
-    { "defiant": 16 },
+    19,
+    19,
+    { "sitrusberry": 7, "choicescarf": 5, "assaultvest": 2, "focussash": 2, "leftovers": 2, "kasibberry": 1 },
+    { "defiant": 19 },
     {
+      "protect": 12,
+      "ragefist": 12,
+      "drainpunch": 10,
       "closecombat": 9,
-      "protect": 9,
-      "ragefist": 9,
-      "drainpunch": 7,
-      "bulkup": 5,
+      "bulkup": 8,
       "rocktomb": 5,
       "icepunch": 4,
       "phantomforce": 4,
@@ -1178,6 +1162,41 @@
       "rockslide": 1,
       "stormthrow": 1,
       "taunt": 1
+    }
+  ],
+  "glimmora": [
+    19,
+    19,
+    { "focussash": 11, "lifeorb": 6, "assaultvest": 1, "choicescarf": 1 },
+    { "toxicdebris": 19 },
+    {
+      "powergem": 19,
+      "earthpower": 17,
+      "sludgebomb": 17,
+      "spikyshield": 15,
+      "mortalspin": 5,
+      "protect": 2,
+      "gunkshot": 1
+    }
+  ],
+  "armarouge": [
+    18,
+    18,
+    { "weaknesspolicy": 8, "lifeorb": 6, "focussash": 3, "psychicseed": 1 },
+    { "weakarmor": 10, "flashfire": 8 },
+    {
+      "expandingforce": 18,
+      "armorcannon": 14,
+      "protect": 12,
+      "wideguard": 7,
+      "aurasphere": 5,
+      "endure": 4,
+      "heatwave": 4,
+      "trickroom": 4,
+      "clearsmog": 1,
+      "energyball": 1,
+      "focusblast": 1,
+      "storedpower": 1
     }
   ],
   "dragapult": [
@@ -1204,24 +1223,60 @@
     }
   ],
   "indeedee": [
-    15,
-    15,
-    { "choicescarf": 5, "focussash": 3, "rockyhelmet": 3, "terrainextender": 3, "choicespecs": 1 },
-    { "psychicsurge": 15 },
+    16,
+    16,
+    { "choicescarf": 5, "focussash": 4, "rockyhelmet": 3, "terrainextender": 3, "choicespecs": 1 },
+    { "psychicsurge": 16 },
     {
-      "expandingforce": 14,
+      "expandingforce": 15,
       "protect": 9,
-      "hypervoice": 7,
+      "hypervoice": 8,
       "helpinghand": 6,
+      "trickroom": 6,
       "mysticalfire": 5,
-      "trickroom": 5,
+      "imprison": 4,
       "trick": 4,
-      "imprison": 3,
       "energyball": 2,
       "psychic": 2,
       "dazzlinggleam": 1,
       "fakeout": 1,
       "followme": 1
+    }
+  ],
+  "politoed": [
+    16,
+    16,
+    { "sitrusberry": 7, "leftovers": 4, "mysticwater": 4, "lifeorb": 1 },
+    { "drizzle": 16 },
+    {
+      "protect": 16,
+      "weatherball": 12,
+      "perishsong": 9,
+      "muddywater": 8,
+      "icebeam": 6,
+      "helpinghand": 4,
+      "encore": 3,
+      "icywind": 3,
+      "haze": 2,
+      "hypnosis": 1
+    }
+  ],
+  "delphoxmega": [
+    15,
+    15,
+    { "delphoxite": 15 },
+    { "blaze": 11, "magician": 3, "levitate": 1 },
+    {
+      "heatwave": 15,
+      "protect": 15,
+      "nastyplot": 11,
+      "psychic": 10,
+      "psyshock": 4,
+      "calmmind": 1,
+      "dazzlinggleam": 1,
+      "encore": 1,
+      "expandingforce": 1,
+      "substitute": 1
     }
   ],
   "meganiummega": [
@@ -1231,22 +1286,64 @@
     { "overgrow": 11, "leafguard": 4 },
     { "dazzlinggleam": 15, "protect": 15, "solarbeam": 15, "weatherball": 11, "earthpower": 4 }
   ],
-  "politoed": [
-    15,
-    15,
-    { "sitrusberry": 7, "mysticwater": 4, "leftovers": 3, "lifeorb": 1 },
-    { "drizzle": 15 },
+  "dragonite": [
+    14,
+    14,
+    { "choiceband": 6, "lifeorb": 5, "assaultvest": 1, "expertbelt": 1, "silkscarf": 1 },
+    { "innerfocus": 12, "multiscale": 2 },
     {
-      "protect": 15,
-      "weatherball": 12,
-      "perishsong": 8,
-      "muddywater": 7,
-      "icebeam": 6,
-      "helpinghand": 4,
-      "icywind": 3,
-      "encore": 2,
-      "haze": 2,
-      "hypnosis": 1
+      "extremespeed": 9,
+      "dragonclaw": 8,
+      "haze": 6,
+      "lowkick": 6,
+      "icespinner": 5,
+      "scaleshot": 4,
+      "stompingtantrum": 4,
+      "outrage": 3,
+      "aerialace": 2,
+      "protect": 2,
+      "superpower": 2,
+      "icepunch": 1,
+      "ironhead": 1,
+      "stoneedge": 1,
+      "tailwind": 1,
+      "thunderbolt": 1
+    }
+  ],
+  "latiosmega": [
+    14,
+    14,
+    { "latiosite": 14 },
+    { "levitate": 14 },
+    {
+      "lusterpurge": 14,
+      "protect": 13,
+      "dracometeor": 9,
+      "tailwind": 6,
+      "dragonpulse": 4,
+      "aurasphere": 3,
+      "calmmind": 2,
+      "icebeam": 2,
+      "simplebeam": 2,
+      "icywind": 1
+    }
+  ],
+  "metagrossmega": [
+    14,
+    14,
+    { "metagrossite": 14 },
+    { "clearbody": 12, "toughclaws": 2 },
+    {
+      "psychicfangs": 14,
+      "protect": 13,
+      "stompingtantrum": 9,
+      "ironhead": 8,
+      "icepunch": 4,
+      "steelroller": 3,
+      "bulletpunch": 2,
+      "grassknot": 1,
+      "meteormash": 1,
+      "thunderpunch": 1
     }
   ],
   "regigigas": [
@@ -1271,63 +1368,48 @@
       "thunder": 1
     }
   ],
-  "delphoxmega": [
-    13,
-    13,
-    { "delphoxite": 13 },
-    { "blaze": 9, "magician": 3, "levitate": 1 },
+  "torkoal": [
+    14,
+    14,
+    { "charcoal": 10, "choicespecs": 1, "passhoberry": 1, "whiteherb": 1, "wiseglasses": 1 },
+    { "drought": 14 },
     {
-      "heatwave": 13,
-      "protect": 13,
-      "nastyplot": 9,
-      "psychic": 8,
-      "psyshock": 4,
-      "calmmind": 1,
-      "dazzlinggleam": 1,
-      "encore": 1,
-      "expandingforce": 1,
-      "substitute": 1
-    }
-  ],
-  "dragonite": [
-    13,
-    13,
-    { "choiceband": 5, "lifeorb": 5, "assaultvest": 1, "expertbelt": 1, "silkscarf": 1 },
-    { "innerfocus": 11, "multiscale": 2 },
-    {
-      "extremespeed": 8,
-      "dragonclaw": 7,
-      "haze": 6,
-      "lowkick": 6,
-      "icespinner": 5,
-      "scaleshot": 4,
-      "outrage": 3,
-      "stompingtantrum": 3,
-      "aerialace": 2,
-      "protect": 2,
-      "superpower": 2,
-      "icepunch": 1,
-      "stoneedge": 1,
-      "tailwind": 1,
-      "thunderbolt": 1
-    }
-  ],
-  "latiosmega": [
-    13,
-    13,
-    { "latiosite": 13 },
-    { "levitate": 13 },
-    {
-      "lusterpurge": 13,
+      "eruption": 12,
       "protect": 12,
-      "dracometeor": 8,
-      "tailwind": 5,
-      "dragonpulse": 4,
-      "aurasphere": 3,
-      "calmmind": 2,
-      "icebeam": 2,
-      "simplebeam": 2,
-      "icywind": 1
+      "weatherball": 11,
+      "heatwave": 9,
+      "earthpower": 6,
+      "solarbeam": 2,
+      "ancientpower": 1,
+      "clearsmog": 1,
+      "helpinghand": 1,
+      "lavaplume": 1
+    }
+  ],
+  "toxapex": [
+    14,
+    14,
+    { "leftovers": 14 },
+    { "regenerator": 13, "merciless": 1 },
+    { "infestation": 14, "toxic": 14, "banefulbunker": 13, "wideguard": 12, "recover": 2, "haze": 1 }
+  ],
+  "raichumegax": [
+    13,
+    13,
+    { "raichunitex": 13 },
+    { "lightningrod": 12, "static": 1 },
+    {
+      "fakeout": 13,
+      "volttackle": 13,
+      "voltswitch": 7,
+      "protect": 6,
+      "feint": 5,
+      "charm": 2,
+      "encore": 2,
+      "helpinghand": 1,
+      "knockoff": 1,
+      "playrough": 1,
+      "raindance": 1
     }
   ],
   "scovillainmega": [
@@ -1337,66 +1419,71 @@
     { "moody": 11, "chlorophyll": 2 },
     { "protect": 13, "ragepowder": 13, "overheat": 12, "leechseed": 8, "gigadrain": 5, "firespin": 1 }
   ],
-  "torkoal": [
-    13,
-    13,
-    { "charcoal": 9, "choicespecs": 1, "passhoberry": 1, "whiteherb": 1, "wiseglasses": 1 },
-    { "drought": 13 },
+  "dragonitemega": [
+    12,
+    12,
+    { "dragoninite": 12 },
+    { "innerfocus": 7, "multiscale": 5 },
     {
-      "eruption": 11,
       "protect": 11,
-      "weatherball": 11,
-      "heatwave": 8,
-      "earthpower": 5,
-      "solarbeam": 2,
-      "ancientpower": 1,
-      "clearsmog": 1,
-      "helpinghand": 1,
-      "lavaplume": 1
+      "dragonpulse": 9,
+      "haze": 5,
+      "tailwind": 5,
+      "heatwave": 4,
+      "hurricane": 3,
+      "dracometeor": 2,
+      "flamethrower": 2,
+      "aerialace": 1,
+      "extremespeed": 1,
+      "hydropump": 1,
+      "icywind": 1,
+      "outrage": 1,
+      "stompingtantrum": 1,
+      "weatherball": 1
     }
   ],
-  "toxapex": [
-    13,
-    13,
-    { "leftovers": 13 },
-    { "regenerator": 12, "merciless": 1 },
-    { "infestation": 13, "toxic": 13, "banefulbunker": 12, "wideguard": 11, "recover": 2, "haze": 1 }
-  ],
-  "metagrossmega": [
+  "regice": [
     12,
     12,
-    { "metagrossite": 12 },
-    { "clearbody": 10, "toughclaws": 2 },
     {
-      "psychicfangs": 12,
-      "protect": 11,
-      "stompingtantrum": 7,
-      "ironhead": 6,
-      "icepunch": 4,
-      "steelroller": 3,
-      "bulletpunch": 2,
-      "grassknot": 1,
-      "meteormash": 1,
-      "thunderpunch": 1
+      "assaultvest": 4,
+      "choicespecs": 2,
+      "sitrusberry": 2,
+      "chopleberry": 1,
+      "focussash": 1,
+      "leftovers": 1,
+      "lifeorb": 1
+    },
+    { "icebody": 7, "clearbody": 5 },
+    {
+      "icebeam": 10,
+      "blizzard": 7,
+      "ancientpower": 5,
+      "focusblast": 5,
+      "thunderbolt": 5,
+      "chargebeam": 4,
+      "icywind": 4,
+      "protect": 3,
+      "substitute": 2,
+      "flashcannon": 1,
+      "mirrorcoat": 1,
+      "psychup": 1
     }
   ],
-  "raichumegax": [
+  "talonflame": [
     12,
     12,
-    { "raichunitex": 12 },
-    { "lightningrod": 11, "static": 1 },
+    { "sharpbeak": 5, "focussash": 3, "expertbelt": 2, "lifeorb": 1 },
+    { "galewings": 12 },
     {
-      "fakeout": 12,
-      "volttackle": 12,
-      "voltswitch": 7,
-      "protect": 6,
-      "feint": 4,
-      "encore": 2,
-      "charm": 1,
-      "helpinghand": 1,
-      "knockoff": 1,
-      "playrough": 1,
-      "raindance": 1
+      "flareblitz": 12,
+      "tailwind": 12,
+      "protect": 10,
+      "bravebird": 6,
+      "dualwingbeat": 5,
+      "acrobatics": 1,
+      "quickguard": 1,
+      "taunt": 1
     }
   ],
   "tatsugiri": [
@@ -1455,67 +1542,36 @@
       "thunderpunch": 1
     }
   ],
-  "dragonitemega": [
-    11,
-    11,
-    { "dragoninite": 11 },
-    { "innerfocus": 6, "multiscale": 5 },
-    {
-      "protect": 11,
-      "dragonpulse": 9,
-      "haze": 5,
-      "tailwind": 5,
-      "heatwave": 4,
-      "hurricane": 3,
-      "dracometeor": 2,
-      "flamethrower": 2,
-      "hydropump": 1,
-      "icywind": 1,
-      "weatherball": 1
-    }
-  ],
-  "regice": [
+  "sableye": [
     11,
     11,
     {
-      "assaultvest": 3,
-      "choicespecs": 2,
+      "lightclay": 3,
+      "roseliberry": 2,
       "sitrusberry": 2,
-      "chopleberry": 1,
-      "focussash": 1,
-      "leftovers": 1,
-      "lifeorb": 1
+      "grassyseed": 1,
+      "lightball": 1,
+      "mentalherb": 1,
+      "widelens": 1
     },
-    { "icebody": 6, "clearbody": 5 },
+    { "prankster": 11 },
     {
-      "icebeam": 10,
-      "blizzard": 6,
-      "thunderbolt": 5,
-      "ancientpower": 4,
-      "focusblast": 4,
-      "icywind": 4,
-      "chargebeam": 3,
-      "protect": 3,
-      "substitute": 2,
-      "flashcannon": 1,
-      "mirrorcoat": 1,
-      "psychup": 1
-    }
-  ],
-  "talonflame": [
-    11,
-    11,
-    { "sharpbeak": 5, "focussash": 3, "expertbelt": 2 },
-    { "galewings": 11 },
-    {
-      "flareblitz": 11,
-      "tailwind": 11,
-      "protect": 10,
-      "bravebird": 5,
-      "dualwingbeat": 4,
-      "acrobatics": 1,
-      "quickguard": 1,
-      "taunt": 1
+      "foulplay": 6,
+      "encore": 4,
+      "fakeout": 4,
+      "lightscreen": 4,
+      "raindance": 4,
+      "reflect": 4,
+      "willowisp": 4,
+      "quash": 3,
+      "disable": 2,
+      "snarl": 2,
+      "sunnyday": 2,
+      "detect": 1,
+      "hex": 1,
+      "painsplit": 1,
+      "recover": 1,
+      "thunderwave": 1
     }
   ],
   "typhlosionhisui": [
@@ -1571,28 +1627,38 @@
       "superpower": 1
     }
   ],
-  "sableye": [
+  "venusaurmega": [
     10,
     10,
-    { "lightclay": 3, "roseliberry": 2, "sitrusberry": 2, "grassyseed": 1, "mentalherb": 1, "widelens": 1 },
-    { "prankster": 10 },
+    { "venusaurite": 10 },
+    { "chlorophyll": 10 },
+    { "gigadrain": 9, "protect": 9, "earthpower": 7, "sludgebomb": 7, "leechseed": 3, "sleeppowder": 3, "toxic": 2 }
+  ],
+  "sceptilemega": [
+    9,
+    9,
+    { "sceptilite": 9 },
+    { "overgrow": 8, "unburden": 1 },
+    { "dragonpulse": 9, "earthpower": 9, "protect": 6, "leafstorm": 5, "energyball": 4, "detect": 3 }
+  ],
+  "tsareena": [
+    9,
+    9,
+    { "choicescarf": 3, "widelens": 3, "assaultvest": 1, "choiceband": 1, "focussash": 1 },
+    { "queenlymajesty": 9 },
     {
-      "foulplay": 5,
-      "encore": 4,
-      "fakeout": 4,
-      "raindance": 4,
-      "willowisp": 4,
-      "lightscreen": 3,
-      "quash": 3,
-      "reflect": 3,
-      "disable": 2,
-      "snarl": 2,
-      "detect": 1,
-      "hex": 1,
-      "painsplit": 1,
-      "recover": 1,
-      "sunnyday": 1,
-      "thunderwave": 1
+      "tripleaxel": 8,
+      "powerwhip": 7,
+      "lowkick": 4,
+      "taunt": 3,
+      "helpinghand": 2,
+      "highjumpkick": 2,
+      "protect": 2,
+      "tropkick": 2,
+      "uturn": 2,
+      "zenheadbutt": 2,
+      "lowsweep": 1,
+      "payback": 1
     }
   ],
   "aerodactylmega": [
@@ -1602,31 +1668,54 @@
     { "unnerve": 7, "toughclaws": 1 },
     { "rockslide": 8, "tailwind": 8, "dualwingbeat": 7, "icefang": 3, "protect": 3, "wideguard": 3 }
   ],
-  "sceptilemega": [
+  "greninja": [
     8,
     8,
-    { "sceptilite": 8 },
-    { "overgrow": 7, "unburden": 1 },
-    { "dragonpulse": 8, "earthpower": 8, "protect": 6, "leafstorm": 5, "energyball": 3, "detect": 2 }
-  ],
-  "tsareena": [
-    8,
-    8,
-    { "choicescarf": 3, "widelens": 3, "assaultvest": 1, "focussash": 1 },
-    { "queenlymajesty": 8 },
+    { "focussash": 4, "lifeorb": 2, "choicespecs": 1, "mirrorherb": 1 },
+    { "battlebond": 3, "protean": 3, "torrent": 2 },
     {
-      "tripleaxel": 7,
-      "powerwhip": 6,
-      "lowkick": 4,
-      "taunt": 3,
-      "helpinghand": 2,
-      "protect": 2,
-      "tropkick": 2,
-      "zenheadbutt": 2,
-      "highjumpkick": 1,
-      "lowsweep": 1,
-      "payback": 1,
-      "uturn": 1
+      "protect": 8,
+      "darkpulse": 7,
+      "icebeam": 5,
+      "watershuriken": 4,
+      "blizzard": 2,
+      "hydropump": 2,
+      "surf": 2,
+      "icywind": 1,
+      "rockslide": 1
+    }
+  ],
+  "mamoswine": [
+    8,
+    8,
+    { "expertbelt": 2, "focussash": 2, "lifeorb": 2, "adrenalineorb": 1, "choiceband": 1 },
+    { "oblivious": 8 },
+    {
+      "iceshard": 8,
+      "highhorsepower": 7,
+      "protect": 6,
+      "iciclecrash": 4,
+      "rockslide": 4,
+      "earthquake": 2,
+      "heavyslam": 1
+    }
+  ],
+  "maushold": [
+    8,
+    8,
+    { "widelens": 4, "chopleberry": 2, "focussash": 1, "rockyhelmet": 1 },
+    { "friendguard": 5, "technician": 3 },
+    {
+      "followme": 7,
+      "protect": 6,
+      "superfang": 5,
+      "helpinghand": 4,
+      "populationbomb": 4,
+      "beatup": 2,
+      "bite": 1,
+      "encore": 1,
+      "feint": 1,
+      "taunt": 1
     }
   ],
   "tyranitar": [
@@ -1645,28 +1734,21 @@
       "heavyslam": 1
     }
   ],
-  "venusaurmega": [
-    8,
-    8,
-    { "venusaurite": 8 },
-    { "chlorophyll": 8 },
-    { "gigadrain": 8, "protect": 7, "earthpower": 6, "sludgebomb": 6, "sleeppowder": 3, "leechseed": 1, "toxic": 1 }
-  ],
-  "greninja": [
+  "jolteon": [
     7,
     7,
-    { "focussash": 3, "lifeorb": 2, "choicespecs": 1, "mirrorherb": 1 },
-    { "protean": 3, "battlebond": 2, "torrent": 2 },
+    { "focussash": 4, "flameorb": 2, "choicespecs": 1 },
+    { "voltabsorb": 5, "quickfeet": 2 },
     {
-      "protect": 7,
-      "darkpulse": 6,
-      "icebeam": 4,
-      "watershuriken": 3,
-      "blizzard": 2,
-      "hydropump": 2,
-      "surf": 2,
-      "icywind": 1,
-      "rockslide": 1
+      "discharge": 6,
+      "thunderbolt": 6,
+      "helpinghand": 5,
+      "protect": 4,
+      "detect": 2,
+      "electroweb": 2,
+      "charm": 1,
+      "faketears": 1,
+      "shadowball": 1
     }
   ],
   "kangaskhanmega": [
@@ -1685,6 +1767,28 @@
       "protect": 1
     }
   ],
+  "pawmot": [
+    7,
+    7,
+    { "focussash": 7 },
+    { "ironfist": 7 },
+    {
+      "doubleshock": 7,
+      "closecombat": 6,
+      "fakeout": 6,
+      "revivalblessing": 6,
+      "coaching": 1,
+      "machpunch": 1,
+      "protect": 1
+    }
+  ],
+  "cinderace": [
+    6,
+    6,
+    { "lifeorb": 6 },
+    { "libero": 6 },
+    { "pyroball": 6, "suckerpunch": 6, "protect": 4, "uturn": 4, "ironhead": 2, "courtchange": 1, "highjumpkick": 1 }
+  ],
   "greninjamega": [
     6,
     6,
@@ -1701,61 +1805,21 @@
       "grassknot": 1
     }
   ],
-  "jolteon": [
+  "meowscarada": [
     6,
     6,
-    { "focussash": 4, "choicespecs": 1, "flameorb": 1 },
-    { "voltabsorb": 5, "quickfeet": 1 },
+    { "choiceband": 3, "choicescarf": 2, "focussash": 1 },
+    { "protean": 6 },
     {
-      "discharge": 6,
-      "thunderbolt": 5,
-      "helpinghand": 4,
-      "protect": 4,
-      "charm": 1,
-      "detect": 1,
-      "electroweb": 1,
-      "faketears": 1,
-      "shadowball": 1
+      "flowertrick": 6,
+      "knockoff": 5,
+      "uturn": 4,
+      "playrough": 3,
+      "tripleaxel": 3,
+      "lowkick": 1,
+      "nightslash": 1,
+      "thunderpunch": 1
     }
-  ],
-  "mamoswine": [
-    6,
-    6,
-    { "lifeorb": 2, "adrenalineorb": 1, "choiceband": 1, "expertbelt": 1, "focussash": 1 },
-    { "oblivious": 6 },
-    {
-      "iceshard": 6,
-      "highhorsepower": 5,
-      "protect": 4,
-      "iciclecrash": 3,
-      "rockslide": 3,
-      "earthquake": 2,
-      "heavyslam": 1
-    }
-  ],
-  "maushold": [
-    6,
-    6,
-    { "widelens": 3, "chopleberry": 1, "focussash": 1, "rockyhelmet": 1 },
-    { "friendguard": 4, "technician": 2 },
-    {
-      "followme": 5,
-      "protect": 5,
-      "superfang": 5,
-      "populationbomb": 3,
-      "helpinghand": 2,
-      "beatup": 1,
-      "bite": 1,
-      "feint": 1,
-      "taunt": 1
-    }
-  ],
-  "pawmot": [
-    6,
-    6,
-    { "focussash": 6 },
-    { "ironfist": 6 },
-    { "doubleshock": 6, "revivalblessing": 6, "closecombat": 5, "fakeout": 5, "machpunch": 1, "protect": 1 }
   ],
   "pyroarmega": [
     6,
@@ -1771,12 +1835,36 @@
     { "naturalcure": 5, "illuminate": 1 },
     { "protect": 6, "liquidation": 5, "skillswap": 5, "icespinner": 3, "psychocut": 3, "aquajet": 1, "waterfall": 1 }
   ],
-  "cinderace": [
+  "vivillon": [
+    6,
+    6,
+    { "choicescarf": 3, "focussash": 3 },
+    { "compoundeyes": 6 },
+    { "hurricane": 6, "sleeppowder": 6, "ragepowder": 4, "protect": 3, "raindance": 3, "bugbuzz": 1, "tailwind": 1 }
+  ],
+  "corviknight": [
     5,
     5,
-    { "lifeorb": 5 },
-    { "libero": 5 },
-    { "pyroball": 5, "suckerpunch": 5, "protect": 4, "uturn": 4, "highjumpkick": 1, "ironhead": 1 }
+    { "grassyseed": 2, "psychicseed": 2, "rockyhelmet": 1 },
+    { "mirrorarmor": 5 },
+    {
+      "bravebird": 4,
+      "ironhead": 3,
+      "roost": 3,
+      "bulkup": 2,
+      "powertrip": 2,
+      "protect": 2,
+      "tailwind": 2,
+      "bodypress": 1,
+      "irondefense": 1
+    }
+  ],
+  "garchompmega": [
+    5,
+    5,
+    { "garchompite": 5 },
+    { "roughskin": 5 },
+    { "rockslide": 5, "stompingtantrum": 5, "protect": 4, "scaleshot": 4, "dragonclaw": 1, "poisonjab": 1 }
   ],
   "lucariomegaz": [
     5,
@@ -1791,13 +1879,6 @@
     { "mawilite": 5 },
     { "hypercutter": 3, "intimidate": 2 },
     { "playrough": 5, "protect": 5, "suckerpunch": 5, "brickbreak": 2, "ironhead": 1, "rockslide": 1, "swordsdance": 1 }
-  ],
-  "meowscarada": [
-    5,
-    5,
-    { "choiceband": 3, "choicescarf": 2 },
-    { "protean": 5 },
-    { "flowertrick": 5, "knockoff": 5, "uturn": 4, "tripleaxel": 3, "playrough": 2, "lowkick": 1 }
   ],
   "snorlax": [
     5,
@@ -1834,12 +1915,22 @@
       "taunt": 1
     }
   ],
-  "vivillon": [
+  "virizion": [
     5,
     5,
-    { "choicescarf": 3, "focussash": 2 },
-    { "compoundeyes": 5 },
-    { "hurricane": 5, "sleeppowder": 5, "ragepowder": 3, "raindance": 3, "protect": 2, "bugbuzz": 1, "tailwind": 1 }
+    { "lifeorb": 4, "choiceband": 1 },
+    { "justified": 5 },
+    {
+      "protect": 4,
+      "leafblade": 3,
+      "sacredsword": 3,
+      "closecombat": 2,
+      "hornleech": 2,
+      "stoneedge": 2,
+      "swordsdance": 2,
+      "xscissor": 1,
+      "zenheadbutt": 1
+    }
   ],
   "aerodactyl": [
     4,
@@ -1854,6 +1945,13 @@
     { "mirrorherb": 3, "focussash": 1 },
     { "intimidate": 3, "rockhead": 1 },
     { "extremespeed": 4, "flareblitz": 4, "protect": 4, "willowisp": 3, "headsmash": 1 }
+  ],
+  "charizardmegax": [
+    4,
+    4,
+    { "charizarditex": 4 },
+    { "blaze": 2, "solarpower": 2 },
+    { "dragonclaw": 4, "protect": 4, "dragondance": 2, "firepunch": 2, "flareblitz": 2, "flamecharge": 1 }
   ],
   "chesnaughtmega": [
     4,
@@ -1894,30 +1992,6 @@
       "zenheadbutt": 1
     }
   ],
-  "corviknight": [
-    4,
-    4,
-    { "grassyseed": 2, "psychicseed": 1, "rockyhelmet": 1 },
-    { "mirrorarmor": 4 },
-    {
-      "bravebird": 3,
-      "ironhead": 3,
-      "protect": 2,
-      "roost": 2,
-      "tailwind": 2,
-      "bodypress": 1,
-      "bulkup": 1,
-      "irondefense": 1,
-      "powertrip": 1
-    }
-  ],
-  "garchompmega": [
-    4,
-    4,
-    { "garchompite": 4 },
-    { "roughskin": 4 },
-    { "rockslide": 4, "stompingtantrum": 4, "protect": 3, "scaleshot": 3, "dragonclaw": 1, "poisonjab": 1 }
-  ],
   "gliscor": [
     4,
     4,
@@ -1952,6 +2026,13 @@
       "payback": 1,
       "topsyturvy": 1
     }
+  ],
+  "hydreigon": [
+    4,
+    4,
+    { "choicescarf": 2, "assaultvest": 1, "focussash": 1 },
+    { "levitate": 4 },
+    { "darkpulse": 4, "dracometeor": 4, "earthpower": 3, "snarl": 2, "flashcannon": 1, "protect": 1, "tailwind": 1 }
   ],
   "lucariomega": [
     4,
@@ -2010,22 +2091,12 @@
     { "intimidate": 3, "reckless": 1 },
     { "bravebird": 4, "finalgambit": 3, "tailwind": 3, "uturn": 3, "closecombat": 2, "blazekick": 1 }
   ],
-  "virizion": [
-    4,
-    4,
-    { "lifeorb": 3, "choiceband": 1 },
-    { "justified": 4 },
-    {
-      "protect": 3,
-      "sacredsword": 3,
-      "hornleech": 2,
-      "leafblade": 2,
-      "swordsdance": 2,
-      "closecombat": 1,
-      "stoneedge": 1,
-      "xscissor": 1,
-      "zenheadbutt": 1
-    }
+  "abomasnow": [
+    3,
+    3,
+    { "choicescarf": 2, "lightclay": 1 },
+    { "snowwarning": 3 },
+    { "blizzard": 3, "earthpower": 2, "gigadrain": 2, "sheercold": 2, "auroraveil": 1, "iceshard": 1, "leafstorm": 1 }
   ],
   "aggronmega": [
     3,
@@ -2034,19 +2105,19 @@
     { "sturdy": 3 },
     { "bodypress": 3, "heavyslam": 3, "irondefense": 3, "protect": 2, "icywind": 1 }
   ],
+  "beartic": [
+    3,
+    3,
+    { "lifeorb": 2, "focussash": 1 },
+    { "slushrush": 2, "swiftswim": 1 },
+    { "iciclecrash": 3, "protect": 3, "lowkick": 2, "rockslide": 2, "frostbreath": 1, "taunt": 1 }
+  ],
   "chandeluremega": [
     3,
     3,
     { "chandelurite": 3 },
     { "flashfire": 3 },
     { "heatwave": 3, "shadowball": 3, "protect": 2, "energyball": 1, "psychic": 1, "psychup": 1, "trickroom": 1 }
-  ],
-  "charizardmegax": [
-    3,
-    3,
-    { "charizarditex": 3 },
-    { "solarpower": 2, "blaze": 1 },
-    { "dragonclaw": 3, "protect": 3, "firepunch": 2, "dragondance": 1, "flamecharge": 1, "flareblitz": 1 }
   ],
   "conkeldurr": [
     3,
@@ -2071,12 +2142,35 @@
     { "speedboost": 3 },
     { "luminacrash": 3, "protect": 3, "batonpass": 2, "calmmind": 1, "helpinghand": 1, "hypnosis": 1, "skillswap": 1 }
   ],
-  "hydreigon": [
+  "gallade": [
     3,
     3,
-    { "assaultvest": 1, "choicescarf": 1, "focussash": 1 },
-    { "levitate": 3 },
-    { "darkpulse": 3, "dracometeor": 3, "earthpower": 2, "flashcannon": 1, "protect": 1, "snarl": 1, "tailwind": 1 }
+    { "lifeorb": 2, "ironball": 1 },
+    { "sharpness": 3 },
+    { "psychocut": 3, "sacredsword": 3, "nightslash": 2, "protect": 2, "trickroom": 1, "wideguard": 1 }
+  ],
+  "glaceon": [
+    3,
+    3,
+    { "brightpowder": 2, "choicespecs": 1 },
+    { "snowcloak": 3 },
+    { "blizzard": 3, "freezedry": 3, "detect": 1, "haze": 1, "icebeam": 1, "iceshard": 1, "mudshot": 1, "protect": 1 }
+  ],
+  "houndstone": [
+    3,
+    3,
+    { "focussash": 1, "lifeorb": 1, "spelltag": 1 },
+    { "sandrush": 3 },
+    {
+      "lastrespects": 3,
+      "allyswitch": 2,
+      "willowisp": 2,
+      "destinybond": 1,
+      "howl": 1,
+      "poltergeist": 1,
+      "protect": 1,
+      "stompingtantrum": 1
+    }
   ],
   "kommoo": [
     3,
@@ -2126,6 +2220,22 @@
     { "lifeorb": 3 },
     { "solidrock": 3 },
     { "highhorsepower": 3, "protect": 3, "rockslide": 3, "rockwrecker": 2, "icepunch": 1 }
+  ],
+  "rotomwash": [
+    3,
+    3,
+    { "leftovers": 2, "sitrusberry": 1 },
+    { "levitate": 3 },
+    {
+      "willowisp": 3,
+      "hydropump": 2,
+      "thunderbolt": 2,
+      "electroweb": 1,
+      "helpinghand": 1,
+      "nastyplot": 1,
+      "protect": 1,
+      "voltswitch": 1
+    }
   ],
   "skeledirge": [
     3,
@@ -2215,13 +2325,7 @@
     { "thermalexchange": 2 },
     { "glaiverush": 2, "highhorsepower": 2, "protect": 2, "iceshard": 1, "iciclecrash": 1 }
   ],
-  "beartic": [
-    2,
-    2,
-    { "focussash": 1, "lifeorb": 1 },
-    { "slushrush": 1, "swiftswim": 1 },
-    { "iciclecrash": 2, "protect": 2, "frostbreath": 1, "lowkick": 1, "rockslide": 1, "taunt": 1 }
-  ],
+  "charizard": [2, 2, {}, { "blaze": 2 }, { "heatwave": 2, "protect": 2, "solarbeam": 2, "weatherball": 2 }],
   "ditto": [2, 2, { "choicescarf": 1, "sitrusberry": 1 }, { "imposter": 2 }, { "transform": 2 }],
   "flygon": [
     2,
@@ -2237,20 +2341,6 @@
       "superpower": 1,
       "thunderpunch": 1
     }
-  ],
-  "gallade": [
-    2,
-    2,
-    { "ironball": 1, "lifeorb": 1 },
-    { "sharpness": 2 },
-    { "psychocut": 2, "sacredsword": 2, "nightslash": 1, "protect": 1, "trickroom": 1, "wideguard": 1 }
-  ],
-  "glaceon": [
-    2,
-    2,
-    { "brightpowder": 1, "choicespecs": 1 },
-    { "snowcloak": 2 },
-    { "blizzard": 2, "freezedry": 2, "detect": 1, "icebeam": 1, "iceshard": 1, "mudshot": 1 }
   ],
   "golurk": [
     2,
@@ -2310,13 +2400,6 @@
     { "sandstream": 2 },
     { "highhorsepower": 2, "protect": 2, "stoneedge": 2, "yawn": 2 }
   ],
-  "houndstone": [
-    2,
-    2,
-    { "focussash": 1, "lifeorb": 1 },
-    { "sandrush": 2 },
-    { "lastrespects": 2, "willowisp": 2, "allyswitch": 1, "poltergeist": 1, "protect": 1, "stompingtantrum": 1 }
-  ],
   "kangaskhan": [
     2,
     2,
@@ -2330,6 +2413,13 @@
     { "lightclay": 1, "sitrusberry": 1 },
     { "prankster": 2 },
     { "dazzlinggleam": 2, "lightscreen": 2, "reflect": 2, "metalsound": 1, "thunderwave": 1 }
+  ],
+  "metagross": [
+    2,
+    2,
+    { "assaultvest": 1, "weaknesspolicy": 1 },
+    { "clearbody": 2 },
+    { "meteormash": 2, "psychicfangs": 2, "bulletpunch": 1, "icepunch": 1, "protect": 1, "stompingtantrum": 1 }
   ],
   "mrmime": [
     2,
@@ -2352,19 +2442,19 @@
     { "innerfocus": 1, "telepathy": 1 },
     { "instruct": 2, "trickroom": 2, "protect": 1, "psychic": 1, "psychicnoise": 1, "reflect": 1 }
   ],
+  "persianalola": [
+    2,
+    2,
+    { "lifeorb": 1, "sitrusberry": 1 },
+    { "furcoat": 1, "technician": 1 },
+    { "fakeout": 2, "icywind": 2, "foulplay": 1, "powergem": 1, "snarl": 1, "taunt": 1 }
+  ],
   "pidgeotmega": [
     2,
     2,
     { "pidgeotite": 2 },
     { "keeneye": 2 },
     { "heatwave": 2, "hurricane": 2, "protect": 2, "tailwind": 2 }
-  ],
-  "rotomwash": [
-    2,
-    2,
-    { "leftovers": 1, "sitrusberry": 1 },
-    { "levitate": 2 },
-    { "hydropump": 2, "thunderbolt": 2, "willowisp": 2, "nastyplot": 1, "protect": 1 }
   ],
   "sceptile": [
     2,
@@ -2379,6 +2469,13 @@
     { "leftovers": 1, "shellbell": 1 },
     { "contrary": 2 },
     { "gigadrain": 2, "leafstorm": 2, "protect": 2, "dragonpulse": 1, "glare": 1 }
+  ],
+  "spiritomb": [
+    2,
+    2,
+    { "roseliberry": 1, "sitrusberry": 1 },
+    { "infiltrator": 2 },
+    { "trickroom": 2, "darkpulse": 1, "destinybond": 1, "hex": 1, "protect": 1, "toxic": 1, "willowisp": 1 }
   ],
   "squawkabilly": [
     2,
@@ -2422,13 +2519,6 @@
       "sludgebomb": 1,
       "suckerpunch": 1
     }
-  ],
-  "abomasnow": [
-    1,
-    1,
-    { "choicescarf": 1 },
-    { "snowwarning": 1 },
-    { "blizzard": 1, "earthpower": 1, "gigadrain": 1, "sheercold": 1 }
   ],
   "abomasnowmega": [
     1,
@@ -2493,7 +2583,6 @@
     { "flashfire": 1 },
     { "flamethrower": 1, "shadowball": 1, "taunt": 1, "trickroom": 1 }
   ],
-  "charizard": [1, 1, {}, { "blaze": 1 }, { "heatwave": 1, "protect": 1, "solarbeam": 1, "weatherball": 1 }],
   "clefablemega": [
     1,
     1,
@@ -2551,6 +2640,13 @@
     { "moldbreaker": 1 },
     { "highhorsepower": 1, "ironhead": 1, "protect": 1, "rockslide": 1 }
   ],
+  "florges": [
+    1,
+    1,
+    { "leftovers": 1 },
+    { "flowerveil": 1 },
+    { "moonblast": 1, "pollenpuff": 1, "protect": 1, "wish": 1 }
+  ],
   "gallademega": [
     1,
     1,
@@ -2572,6 +2668,13 @@
     { "leftovers": 1 },
     { "sapsipper": 1 },
     { "dragonpulse": 1, "flamethrower": 1, "flashcannon": 1, "protect": 1 }
+  ],
+  "gyarados": [
+    1,
+    1,
+    { "leftovers": 1 },
+    { "intimidate": 1 },
+    { "protect": 1, "taunt": 1, "thunderwave": 1, "waterfall": 1 }
   ],
   "houndoommega": [
     1,
@@ -2629,13 +2732,6 @@
     { "competitive": 1 },
     { "expandingforce": 1, "fakeout": 1, "protect": 1, "thunderbolt": 1 }
   ],
-  "metagross": [
-    1,
-    1,
-    { "weaknesspolicy": 1 },
-    { "clearbody": 1 },
-    { "icepunch": 1, "meteormash": 1, "protect": 1, "psychicfangs": 1 }
-  ],
   "noivern": [
     1,
     1,
@@ -2656,13 +2752,6 @@
     { "lifeorb": 1 },
     { "toughclaws": 1 },
     { "closecombat": 1, "fakeout": 1, "ironhead": 1, "knockoff": 1 }
-  ],
-  "persianalola": [
-    1,
-    1,
-    { "lifeorb": 1 },
-    { "technician": 1 },
-    { "fakeout": 1, "icywind": 1, "powergem": 1, "snarl": 1 }
   ],
   "pincurchin": [
     1,
@@ -2749,12 +2838,12 @@
     { "owntempo": 1 },
     { "expandingforce": 1, "scald": 1, "skillswap": 1, "trickroom": 1 }
   ],
-  "spiritomb": [
+  "swampert": [
     1,
     1,
-    { "roseliberry": 1 },
-    { "infiltrator": 1 },
-    { "darkpulse": 1, "destinybond": 1, "trickroom": 1, "willowisp": 1 }
+    { "leftovers": 1 },
+    { "damp": 1 },
+    { "flipturn": 1, "highhorsepower": 1, "protect": 1, "yawn": 1 }
   ],
   "toucannon": [
     1,
