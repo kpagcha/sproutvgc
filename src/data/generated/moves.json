@@ -1732,7 +1732,7 @@
   "orderup": {
     "available": true,
     "short": "Curly|Droopy|Stretchy eaten: +1 Atk|Def|Spe.",
-    "long": "If an ally Tatsugiri has activated its Commander Ability, this move raises the user's Attack by 1 stage if the Tatsugiri is Curly Form, Defense by 1 stage if Droopy Form, or Speed by 1 stage if Stretchy Form. The effect does not happen if the Tatsugiri that activated the effect has since fainted."
+    "long": "If an ally Tatsugiri has activated its Commander Ability, this move raises the user's Attack by 1 stage if the Tatsugiri is Curly Form, Defense by 1 stage if Droopy Form, or Speed by 1 stage if Stretchy Form. The effect happens even if the Tatsugiri that activated the effect has since fainted."
   },
   "originpulse": { "available": false },
   "outrage": {

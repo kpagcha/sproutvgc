@@ -1521,8 +1521,8 @@ export const descriptions: Record<string, Description> = {
   orderup: {
     short:
       "Raises the user's Attack, Defense or Speed by 1 if an ally Curly, Droopy or Stretchy {pokemon:tatsugiri} is in its mouth.",
-    long: "If an ally {pokemon:tatsugiri} has activated its {ability:commander} Ability, this move raises the user's Attack by 1 stage if the Tatsugiri is Curly Form, Defense by 1 stage if Droopy Form, or Speed by 1 stage if Stretchy Form. The effect does not happen if the Tatsugiri that activated the effect has since fainted.",
-    source: '35bd618c',
+    long: "If an ally {pokemon:tatsugiri} has activated its {ability:commander} Ability, this move raises the user's Attack by 1 stage if the Tatsugiri is Curly Form, Defense by 1 stage if Droopy Form, or Speed by 1 stage if Stretchy Form. The effect happens even if the Tatsugiri that activated the effect has since fainted.",
+    source: '895385fd',
   },
   outrage: {
     short: 'Lasts 2-3 turns. Confuses the user afterwards.',
