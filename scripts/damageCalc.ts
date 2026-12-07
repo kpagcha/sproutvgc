@@ -5,13 +5,20 @@
 // into `vendor/`, a tarball the app's `package.json` depends on, so the app imports it as it would the npm package.
 // Run by `gen-data`; `--update` and `--update-calc` repin it.
 
-import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { execFileSync, type ExecFileSyncOptions } from 'node:child_process'
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const CALC_REPO = 'https://github.com/smogon/damage-calc.git'
 
 const git = (cwd: string, ...args: string[]) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+
+// npm run through Node itself, as `npm run` gives its own CLI's path: on Windows `npm` is `npm.cmd`, which isn't spawned
+// without a shell.
+const npm = (args: string[], options: ExecFileSyncOptions) =>
+  process.env.npm_execpath
+    ? execFileSync(process.execPath, [process.env.npm_execpath, ...args], options)
+    : execFileSync('npm', args, options)
 
 /** The tarball's name, by the commit, in `vendor/`. */
 export const calcTarball = (commit: string) => `smogon-calc-${commit.slice(0, 10)}.tgz`
@@ -79,7 +86,9 @@ export function ensureCalc(root: string, cache: string, commit: string): boolean
       }),
     )
     console.log('Compiling it…')
-    execFileSync(join(root, 'node_modules/.bin/tsc'), ['-p', tsconfig], { stdio: 'inherit' })
+    execFileSync(process.execPath, [join(root, 'node_modules/typescript/bin/tsc'), '-p', tsconfig], {
+      stdio: 'inherit',
+    })
     // Its entry saves `exports.calculate` before defining its own, for loading without a bundler; this TypeScript
     // hoists that export to the top, so what it saves is its own and it'd call itself forever. With a bundler it falls
     // back to the mechanics' own, as it means to.
@@ -107,17 +116,19 @@ export function ensureCalc(root: string, cache: string, commit: string): boolean
     writeFileSync(join(out, 'LICENSE'), readFileSync(join(dir, 'LICENSE')))
     mkdirSync(vendor, { recursive: true })
     for (const f of readdirSync(vendor)) if (/^smogon-calc-.*\.tgz$/.test(f)) rmSync(join(vendor, f))
-    const packed = execFileSync('npm', ['pack', '--silent', '--pack-destination', vendor], {
-      cwd: out,
-      encoding: 'utf8',
-    })
+    const packed = String(
+      npm(['pack', '--silent', '--pack-destination', vendor], {
+        cwd: out,
+        encoding: 'utf8',
+      }),
+    )
       .trim()
       .split('\n')
       .pop()!
-    execFileSync('mv', [join(vendor, packed), tarball])
+    renameSync(join(vendor, packed), tarball)
   }
   console.log(`Installing Smogon's damage calc ${commit.slice(0, 7)}…`)
-  execFileSync('npm', ['install', '--no-audit', '--no-fund', `@smogon/calc@${calcSpec(commit)}`], {
+  npm(['install', '--no-audit', '--no-fund', `@smogon/calc@${calcSpec(commit)}`], {
     cwd: root,
     stdio: 'inherit',
   })
