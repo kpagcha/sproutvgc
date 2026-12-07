@@ -650,6 +650,7 @@ const platformName = (p: string) =>
           v-model:preview="preview"
           class="standings-search"
           :subject="t('filter.subject.players')"
+          players
           :name-count="nameCount"
           :kinds="KINDS"
           :count

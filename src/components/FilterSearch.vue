@@ -71,6 +71,8 @@ const props = withDefaults(
     match?: readonly TextMatch[]
     /** How many of the list the text finds. */
     nameCount?: number
+    /** The text searches players' names: its lead option says so ("Player names with “za”"). */
+    players?: boolean
     /** The key the page focuses it with, hinted at in it while there's nothing to clear (`SearchBox`'s). */
     hotkey?: string
     /** Filters of dex entries link to their meta pages. */
@@ -140,6 +142,7 @@ const lead = computed(() => {
   const q = text.value.trim()
   if (!props.subject || !q || !props.nameCount) return []
   const what = props.subject.charAt(0).toLocaleUpperCase(locale.value) + props.subject.slice(1)
+  if (props.players) return [{ label: t('filter.playerNames', { text: q }), n: props.nameCount }]
   const key = props.match.includes('effect')
     ? 'filter.namedOrDoing'
     : props.match.includes('player')

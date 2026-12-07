@@ -33,52 +33,54 @@ const spread = (i: number) =>
 </script>
 
 <template>
-  <ul class="sets">
-    <li
-      v-for="([mon, it, ab, nature, moves], i) in team"
-      :key="i"
-      class="set"
-      :class="{ marked: marked?.([mon, it, ab, nature, moves]) }"
-    >
-      <div class="set-head">
-        <img
-          v-if="!POKEMON[mon]?.noSprite"
-          class="pixel set-sprite"
-          :src="spriteUrl(mon)"
-          alt=""
-          width="96"
-          height="96"
-          :loading="still ? 'eager' : 'lazy'"
-          draggable="false"
-        />
-        <span v-else class="set-sprite icon-sprite"><PokemonIcon :id="mon" /></span>
-        <span class="set-who">
-          <DexRef :to="pokemon(mon)" meta class="set-name" />
-          <span class="set-types">
-            <TypeIcon v-for="ty in POKEMON[mon]?.types ?? []" :key="ty" :type="ty" />
-            <span v-if="listed([mon, it, ab, nature, moves])" class="set-item">
-              <template v-if="it"><ItemIcon :id="it" /><DexRef :to="item(it)" meta /></template>
-              <span v-else class="muted">{{ t('usageMon.noItem') }}</span>
+  <div class="team-sets">
+    <ul class="sets">
+      <li
+        v-for="([mon, it, ab, nature, moves], i) in team"
+        :key="i"
+        class="set"
+        :class="{ marked: marked?.([mon, it, ab, nature, moves]) }"
+      >
+        <div class="set-head">
+          <img
+            v-if="!POKEMON[mon]?.noSprite"
+            class="pixel set-sprite"
+            :src="spriteUrl(mon)"
+            alt=""
+            width="96"
+            height="96"
+            :loading="still ? 'eager' : 'lazy'"
+            draggable="false"
+          />
+          <span v-else class="set-sprite icon-sprite"><PokemonIcon :id="mon" /></span>
+          <span class="set-who">
+            <DexRef :to="pokemon(mon)" meta class="set-name" />
+            <span class="set-types">
+              <TypeIcon v-for="ty in POKEMON[mon]?.types ?? []" :key="ty" :type="ty" />
+              <span v-if="listed([mon, it, ab, nature, moves])" class="set-item">
+                <template v-if="it"><ItemIcon :id="it" /><DexRef :to="item(it)" meta /></template>
+                <span v-else class="muted">{{ t('usageMon.noItem') }}</span>
+              </span>
             </span>
           </span>
-        </span>
-      </div>
-      <p v-if="!listed([mon, it, ab, nature, moves])" class="muted small no-list">
-        {{ t('tournaments.noList') }}
-      </p>
-      <div v-else-if="ab || nature" class="set-facts">
-        <DexRef v-if="ab" :to="ability(ab)" meta />
-        <span v-if="ab && nature" class="muted" aria-hidden="true">·</span>
-        <span v-if="nature" v-tip:group="natureTip(nature)" class="muted">{{ natureName(nature) }}</span>
-      </div>
-      <div v-if="spread(i)" class="set-points">{{ spread(i) }}</div>
-      <ul v-if="moves.length" class="set-moves">
-        <li v-for="mv in moves" :key="mv" class="set-move">
-          <TypeIcon v-if="MOVES[mv]" :type="MOVES[mv].type" /><DexRef :to="move(mv)" meta />
-        </li>
-      </ul>
-    </li>
-  </ul>
+        </div>
+        <p v-if="!listed([mon, it, ab, nature, moves])" class="muted small no-list">
+          {{ t('tournaments.noList') }}
+        </p>
+        <div v-else-if="ab || nature" class="set-facts">
+          <DexRef v-if="ab" :to="ability(ab)" meta />
+          <span v-if="ab && nature" class="muted" aria-hidden="true">·</span>
+          <span v-if="nature" v-tip:group="natureTip(nature)" class="muted">{{ natureName(nature) }}</span>
+        </div>
+        <div v-if="spread(i)" class="set-points">{{ spread(i) }}</div>
+        <ul v-if="moves.length" class="set-moves">
+          <li v-for="mv in moves" :key="mv" class="set-move">
+            <TypeIcon v-if="MOVES[mv]" :type="MOVES[mv].type" /><DexRef :to="move(mv)" meta />
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
 </template>
 
 <style scoped>
@@ -89,10 +91,14 @@ const spread = (i: number) =>
   margin: 0;
   padding: 8px 10px;
 }
-/* Its whole sets, a card each: three to a row, a team in two even rows; two, then one, on narrower screens. */
+/* Its whole sets, a card each: three to a row, a team in two even rows, where they fit; two, then one, narrower, by
+the room it has (container queries), not the screen's. */
+.team-sets {
+  container: team-sets / inline-size;
+}
 .sets {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   margin: 0;
   padding: 4px 4px 12px;
@@ -100,6 +106,7 @@ const spread = (i: number) =>
 }
 /* A set: an ink-framed card with a hard shadow. */
 .set {
+  container: set / inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -187,11 +194,11 @@ const spread = (i: number) =>
   font-size: 0.8em;
   color: var(--muted);
 }
-/* Its moves, two by two: each a chip, its type's badge and its name. */
+/* Its moves, two by two where the card has room, else one under another: each a chip, its type's badge and its name. */
 .set-moves {
   --icon-scale: 1;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 0;
   padding: 4px 8px 8px;
@@ -212,18 +219,19 @@ const spread = (i: number) =>
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 720px) {
+@container team-sets (min-width: 480px) {
   .sets {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* Its moves one under another, the cards being narrow. */
-  .set-moves {
-    grid-template-columns: minmax(0, 1fr);
+}
+@container team-sets (min-width: 960px) {
+  .sets {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-@media (max-width: 420px) {
-  .sets {
-    grid-template-columns: minmax(0, 1fr);
+@container set (min-width: 300px) {
+  .set-moves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 </style>

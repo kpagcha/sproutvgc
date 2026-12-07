@@ -1194,6 +1194,7 @@ export const messages = {
   'filter.placeholderBy': 'Search by {by}',
   'filter.placeholderTermsShort': 'Filter',
   'filter.named': '{what} named “{text}”',
+  'filter.playerNames': 'Player names with “{text}”',
   'filter.namedOrDoing': '{what} named or doing “{text}”',
   'filter.namedOrPlayed': '{what} named or played by “{text}”',
   'stat.hp': 'HP',

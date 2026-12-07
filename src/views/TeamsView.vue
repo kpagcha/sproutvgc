@@ -131,15 +131,13 @@ const preview = shallowRef<TermFilters | null>(null)
 const text = ref('')
 const named = (x: TeamEntry, q: string) => !q || fold(x.player).includes(q)
 const passes = (x: TeamEntry, f: TermFilters) => passesGroups(f, (term) => teamHas(x.team, term))
+// A term previewed or picked takes the text's place, so neither it nor the options' counts search players by it.
 const counted = computed(() => {
   const f = preview.value ?? filters.value
-  const q = fold(text.value.trim())
+  const q = preview.value ? '' : fold(text.value.trim())
   return windowTeams.value.filter((x) => named(x, q) && passes(x, f))
 })
-const count = (f: TermFilters) => {
-  const q = fold(text.value.trim())
-  return windowTeams.value.filter((x) => named(x, q) && passes(x, f)).length
-}
+const count = (f: TermFilters) => windowTeams.value.filter((x) => passes(x, f)).length
 const nameCount = computed(() => {
   const q = fold(text.value.trim())
   return q ? windowTeams.value.filter((x) => named(x, q) && passes(x, filters.value)).length : 0
@@ -344,6 +342,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
           v-model:preview="preview"
           class="teams-search"
           :subject="t('filter.subject.players')"
+          players
           :name-count
           :kinds="KINDS"
           :count
