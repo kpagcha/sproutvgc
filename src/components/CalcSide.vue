@@ -8,6 +8,7 @@ import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import {
+  answerable,
   battlerOf,
   pooledView,
   FIELD_MOVES,
@@ -240,6 +241,7 @@ const onSide = computed(() => [
             :single="!!(h.mv && opts[h.mv]?.single)"
             :doubled="!!(h.mv && opts[h.mv]?.doubled)"
             :stockpile="h.mv ? opts[h.mv]?.stockpile : undefined"
+            :answerable="h.mv ? answerable(h.mv, other) : undefined"
             :open="!!h.mv && !!unfolded[h.mv]"
             @update:open="h.mv && (unfolded = { ...unfolded, [h.mv]: $event })"
             @pick="emit('field', h.i)"
@@ -248,6 +250,7 @@ const onSide = computed(() => [
             @single="h.mv && setOpt(h.mv, { single: $event })"
             @doubled="h.mv && setOpt(h.mv, { doubled: $event })"
             @stockpile="h.mv && setOpt(h.mv, { stockpile: $event })"
+            @answers="h.mv && setOpt(h.mv, { answers: $event })"
           >
             <!-- The side's count or the field's weather or terrain its damage hangs on, the same as where it's kept. -->
             <template v-if="h.mv && (usesFainted(h.mv) || usesAttacked(h.mv) || FIELD_MOVES[h.mv])" #extra>

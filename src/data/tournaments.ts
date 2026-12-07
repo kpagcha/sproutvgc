@@ -302,6 +302,125 @@ export function loadRegulationBuilds(
   return p
 }
 
+/** A Pokémon's sets at a regulation's online events, in parts: the teams with it, its sets from team lists, and how many
+ * of them run each item, ability and move (by ID). */
+export interface OnlineParts {
+  teams: number
+  sets: number
+  items: Partial<Record<ItemId, number>>
+  abilities: Partial<Record<AbilityId, number>>
+  moves: Partial<Record<MoveId, number>>
+}
+/** A regulation's online sets in parts: its events and teams, and each Pokémon's (`OnlineParts`). */
+export interface OnlineSets {
+  events: number
+  teams: number
+  pokemon: Partial<Record<PokemonId, OnlineParts>>
+}
+type SetsFile = Record<string, [number, number, ...Record<string, number>[]]>
+const SETS_FILES = import.meta.glob<SetsFile>('./generated/tournaments/online/sets/*.json', { import: 'default' })
+/** Whether a regulation has online sets in parts, with no load. */
+export const hasOnlineSets = (regulation: string) =>
+  !!SETS_FILES[`./generated/tournaments/online/sets/${regulationKey(regulation)}.json`]
+/** A regulation's online sets in parts (`tournaments/online/sets/<regulation>.json`, generated from every online
+ * event's teams), loaded once: null for a regulation with none. */
+const onlineSets = new Map<string, Promise<OnlineSets | null>>()
+export function loadOnlineSets(regulation: string): Promise<OnlineSets | null> {
+  let p = onlineSets.get(regulation)
+  if (!p) {
+    const file = SETS_FILES[`./generated/tournaments/online/sets/${regulationKey(regulation)}.json`]
+    p = file
+      ? file().then(({ $, ...mons }) => ({
+          teams: $![0],
+          events: $![1],
+          pokemon: Object.fromEntries(
+            Object.entries(mons).map(([id, [teams, sets, items = {}, abilities = {}, moves = {}]]) => [
+              id,
+              { teams, sets, items, abilities, moves },
+            ]),
+          ),
+        }))
+      : Promise.resolve(null)
+    onlineSets.set(regulation, p)
+  }
+  return p
+}
+
+/** A player of an event in short, for the timeline's search: their placing, name, record, how far they made it (0 Day 1
+ * or the Swiss, 1 Day 2, 2 the top cut) and their six (no nature, which no filter is of). */
+export interface Entrant {
+  placing: number
+  player: string
+  wins: number
+  losses: number
+  made: 0 | 1 | 2
+  team: Slot[]
+}
+/** A regulation's events' players in short (`loadEntrants`): every set its teams run, once, and each event's players,
+ * by ID, their sets also by their place in `sets` (`ids`), to index them by without looking each up. */
+export interface EntrantsFile {
+  sets: readonly Slot[]
+  events: Record<string, (Entrant & { ids: readonly number[] })[]>
+}
+type SearchFile = { $words: string[]; $sets: number[][] } & Record<string, (string | number)[][]>
+const SEARCH_FILES = import.meta.glob<SearchFile>(
+  ['./generated/tournaments/search/*.json', './generated/tournaments/online/search/*.json'],
+  { import: 'default' },
+)
+/** A regulation's events of a category, their players in short, by event ID (`tournaments/search/<regulation>.json`,
+ * `tournaments/online/search/`, written by `scripts/tournamentSearch.ts`), loaded once: none for one with no events. */
+const searchLoads = new Map<string, Promise<EntrantsFile>>()
+export function loadEntrants(regulation: string, category: TournamentCategory): Promise<EntrantsFile> {
+  const path = `./generated/tournaments/${category === 'online' ? 'online/' : ''}search/${regulationKey(regulation)}.json`
+  let p = searchLoads.get(path)
+  if (!p) {
+    const file = SEARCH_FILES[path]
+    p = file
+      ? file().then(({ $words, $sets, ...events }) => {
+          const word = (i: number) => (i ? $words[i - 1]! : null)
+          const sets = $sets.map(([mon, item, ability, ...moves]): Slot => [
+            word(mon!) as PokemonId,
+            word(item!) as ItemId | null,
+            word(ability!) as AbilityId | null,
+            null,
+            moves.map((m) => word(m) as MoveId),
+          ])
+          return {
+            sets,
+            events: Object.fromEntries(
+              Object.entries(events).map(([id, rows]) => [
+                id,
+                rows.map(([placing, player, wins, losses, made, ...team]) => ({
+                  placing: placing as number,
+                  player: player as string,
+                  wins: wins as number,
+                  losses: losses as number,
+                  made: made as 0 | 1 | 2,
+                  team: (team as number[]).map((i) => sets[i]!),
+                  ids: team as number[],
+                })),
+              ]),
+            ),
+          }
+        })
+      : Promise.resolve({ sets: [], events: {} })
+    searchLoads.set(path, p)
+  }
+  return p
+}
+/** An event under way's players in short, from its standings so far. */
+export const liveEntrants = (id: string): Promise<Entrant[]> =>
+  loadStandings(id).then((all) =>
+    all.map((s) => ({
+      placing: s.placing,
+      player: s.player,
+      wins: s.wins,
+      losses: s.losses,
+      made: s.topCut ? 2 : s.day2 ? 1 : 0,
+      team: s.team,
+    })),
+  )
+
 /** Two sets of builds added up: each Pokémon's sets together, each build's share of them. */
 function addBuilds(
   a: Partial<Record<PokemonId, RegulationBuilds>>,

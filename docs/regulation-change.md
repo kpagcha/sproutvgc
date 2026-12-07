@@ -10,7 +10,7 @@ Champions mod since the pin; close it once done here.
 ## 1. Repin and regenerate
 
 - [ ] `.env`: `VITE_REGULATION` to the new one; update the dates in its comment.
-- [ ] `npm run gen-data -- --update` (Showdown, PokéAPI, client, sprites, Smogon month).
+- [ ] `npm run gen-data -- --update` (Showdown, PokéAPI, client, the damage calc, sprites, Smogon month).
 - [ ] Stops on "no VGC format for Regulation X": Showdown hasn't added it yet. Wait, or repin later.
 - [ ] Stops on "No Mega limit for Regulation X": add the most Megas a team takes to `scripts/teamRules.ts` (the
       format's other team rules, Species and Item Clause, come from Showdown on their own).

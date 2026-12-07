@@ -20,14 +20,19 @@ import {
   type PokemonId,
   type Ref,
 } from '@/data/dex'
+import ABILITY_NAMES from '@/data/generated/abilities.names.en.json'
+import ITEM_NAMES from '@/data/generated/items.names.en.json'
 import type { MetaData } from '@/data/meta'
 import { isSpread, MOVES } from '@/data/moves'
+import { DAMAGE_FIXED, SPECIES_AS } from '@/lib/battleRules'
 import { POKEMON, STATS } from '@/data/pokemon'
 import { chart, TYPES, type TypeId } from '@/data/types'
 import { commonMember, isMega } from '@/lib/commonSet'
 import { emptyMember, setsAs, stoneMega, type Member } from '@/lib/team'
 
 const GEN = Generations.get(0)
+/** The calc's Gen 9 data, for the moves its Champions data lacks (`unknownMove`). */
+const GEN9 = Generations.get(9)
 
 export const STATUSES = ['', 'brn', 'par', 'psn', 'tox', 'slp', 'frz'] as const
 export type Status = (typeof STATUSES)[number]
@@ -147,13 +152,17 @@ export function abilityOf(f: Fighter): AbilityId | null {
 
 // The calc's names: it reads Showdown's IDs, which ours are, but names entries in its descriptions by what it's given.
 // The formes it lacks are cosmetic (their species') or Aegislash's, which battles in its Shield Forme until it attacks.
-const SPECIES_AS: Partial<Record<string, string>> = { aegislash: 'aegislashshield' }
 function speciesName(id: PokemonId): string {
   const as = SPECIES_AS[id] ?? (GEN.species.get(id as never) ? id : (POKEMON[id].base ?? id))
   return GEN.species.get(as as never)?.name ?? as
 }
 const named = <T extends { name: string }>(get: (id: never) => T | undefined, id: string) =>
   get(id as never)?.name ?? id
+/** An ability's or item's name as the calc's code checks it by: Showdown's, ours in English, whether or not the calc's
+ * data has it (its mechanics name what they work out; `gen-data` checks they cover the regulation). */
+const abilityName = (id: AbilityId) =>
+  (ABILITY_NAMES as Record<string, string>)[id] ?? named((x) => GEN.abilities.get(x), id)
+const itemName = (id: ItemId) => (ITEM_NAMES as Record<string, string>)[id] ?? named((x) => GEN.items.get(x), id)
 
 function pokemonOf(f: Fighter): Pokemon | null {
   const id = battlerOf(f)
@@ -170,10 +179,10 @@ function pokemonOf(f: Fighter): Pokemon | null {
     },
     ability: (() => {
       const a = abilityOf(f)
-      return a ? named((x) => GEN.abilities.get(x), a) : undefined
+      return a ? abilityName(a) : undefined
     })(),
     abilityOn: f.abilityOn,
-    item: m.item ? named((x) => GEN.items.get(x), m.item) : undefined,
+    item: m.item ? itemName(m.item) : undefined,
     nature: pooled ? undefined : m.nature ? named((x) => GEN.natures.get(x), m.nature) : undefined,
     evs: Object.fromEntries(STATS.map((s, i) => [s, pooled ? pooled[i]! - p.stats[i]! - (i ? 20 : 75) : m.points[i]!])),
     boosts: Object.fromEntries(BOOSTED.map((s, i) => [s, f.boosts[i]!])),
@@ -311,6 +320,9 @@ export interface Hit {
   extra: string
   /** It does nothing: a status move, or the defender's immune. */
   none: boolean
+  /** For a move returning the damage its user took (`RETALIATION`), the other's move it answers (`HitOptions.answers`,
+   * else its hardest of the kind), or null where the other has none to answer, `none` then. */
+  answers?: MoveId | null
   /** Why a damaging move does nothing, when it's known: what blocks it (the terrain, the defender's ability or item),
    * or the defender's type it doesn't affect. */
   blocked: { ref: Ref } | { type: TypeId } | null
@@ -336,6 +348,8 @@ export interface HitOptions {
   doubled?: boolean
   /** Spit Up's Stockpile layers, 1 unless said. */
   stockpile?: number
+  /** For a move returning the damage its user took (`RETALIATION`), the other's move it answers. */
+  answers?: MoveId
   /** Its numbers alone, without the calc's one-line account nor its recoil's (`desc`, `extra` empty), and the calc's
    * Pokémon made once per side object (`cachedPokemon`): time saved for what works out thousands of hits with the same
    * few sides (the threats, `threats.ts`). */
@@ -419,6 +433,26 @@ function patchOf(
   return null
 }
 
+/** A move the calc's Champions data lacks though the regulation has it (Dragon Energy, Crush Grip, Thunder Cage…): its
+ * Gen 9 data, with our numbers over it, given to the calc whole as overrides (which its copies keep); without them it'd
+ * have no type, and the calc nothing to go on. */
+function unknownMove(move: MoveId): Record<string, unknown> | undefined {
+  if (GEN.moves.get(move as never)) return undefined
+  const m = MOVES[move]
+  if (!m) return undefined
+  const old = GEN9.moves.get(move as never)
+  return {
+    ...old,
+    name: old?.name ?? move,
+    type: m.type[0]!.toUpperCase() + m.type.slice(1),
+    category: m.category[0]!.toUpperCase() + m.category.slice(1),
+    basePower: m.power,
+    target: m.target,
+    priority: m.priority,
+    flags: { ...old?.flags, ...Object.fromEntries(m.flags.map((f) => [f, 1])) },
+  }
+}
+
 /** Whether a move hits both foes in the battle: a spread move (Earthquake, Heat Wave…), or Expanding Force in Psychic
  * Terrain from a grounded user (its target `allAdjacentFoes` there, as Showdown's `onModifyMove` and the calc have it). */
 export function spreadIn(f: Fighter, move: MoveId, field: Battlefield): boolean {
@@ -439,6 +473,125 @@ function pinnedSingle(mv: Move): Move {
   return mv
 }
 
+/** The moves returning the damage their user took this turn, as Showdown's `damageCallback`s have them: Counter twice a
+ * physical hit's, Mirror Coat twice a special one's, Metal Burst and Comeuppance 1.5 times either's. */
+export const RETALIATION = {
+  counter: { category: 'physical', by: 2 },
+  mirrorcoat: { category: 'special', by: 2 },
+  metalburst: { category: null, by: 1.5 },
+  comeuppance: { category: null, by: 1.5 },
+} as Partial<Record<MoveId, { category: 'physical' | 'special' | null; by: number }>>
+/** The damaging moves whose damage is set rather than rolled, which the calc doesn't work out (`fixedHit`): those above,
+ * Super Fang's half the target's HP left, Endeavor's the target's HP left down to the user's. */
+const FIXED = new Set<string>(DAMAGE_FIXED)
+/** Whether a move's damage is set rather than rolled (`fixedHit`): no critical hit changes it. */
+export const isFixed = (move: MoveId) => FIXED.has(move)
+
+/** The other's moves a move returning the damage its user took can answer: its damaging ones of the kind, but those
+ * returning damage themselves. */
+export function answerable(move: MoveId, other: Fighter): MoveId[] {
+  const r = RETALIATION[move]
+  if (!r) return []
+  return other.member.moves.filter(
+    (mv, i, all): mv is MoveId =>
+      !!mv &&
+      all.indexOf(mv) === i &&
+      MOVES[mv]?.category !== 'status' &&
+      // Not another retaliation: two answering each other would have nothing to start from.
+      !RETALIATION[mv] &&
+      (!r.category || MOVES[mv]?.category === r.category),
+  )
+}
+
+/** Set damage, worked out from the HP of the two (Super Fang, Endeavor) or from the hit the user took (Counter and the
+ * like: each roll of the other's move, as much as the user had left, times the move's own), the defender's type immune
+ * to the move's still doing nothing. Its verdict ours, as the calc's reads it. */
+function fixedHit(
+  attacker: Fighter,
+  defender: Fighter,
+  move: MoveId,
+  field: Battlefield,
+  opts: HitOptions,
+): Hit | null {
+  const a = pokemonOf(attacker)
+  const d = pokemonOf(defender)
+  if (!a || !d) return null
+  const maxHp = d.maxHP()
+  const hp = d.curHP()
+  const base = {
+    move,
+    maxHp,
+    hp,
+    hits: 1,
+    desc: '',
+    extra: '',
+    order: null,
+    priority: priorityOf(attacker, move, field),
+    spread: spreadIn(attacker, move, field),
+  }
+  const nothing = { min: 0, max: 0, minPct: 0, maxPct: 0, rolls: [0], ko: '', koHits: 0, koChance: 0, none: true }
+  const type = MOVES[move]!.type
+  const immune = d.types.map((x) => toId(x) as TypeId).find((x) => TYPES.includes(x) && chart(type, x) === 0)
+  if (immune) return { ...base, ...nothing, blocked: { type: immune } }
+  let rolls: number[]
+  let answers: MoveId | null | undefined
+  const r = RETALIATION[move]
+  if (r) {
+    const can = answerable(move, defender)
+    const taken = (mv: MoveId) => hit(defender, attacker, mv, field)
+    answers = opts.answers && can.includes(opts.answers) ? opts.answers : (bestHit(can.map(taken))?.move ?? null)
+    const h = answers ? taken(answers) : null
+    if (!h || h.none) return { ...base, ...nothing, blocked: null, answers: null }
+    const left = a.curHP()
+    rolls = h.rolls.map((x) => Math.floor(Math.min(x, left) * r.by))
+  } else if (move === 'superfang') rolls = [Math.max(1, Math.floor(hp / 2))]
+  else rolls = [Math.max(0, hp - a.curHP())]
+  const min = Math.min(...rolls)
+  const max = Math.max(...rolls)
+  if (max === 0) return { ...base, ...nothing, blocked: null, answers }
+  // Its knockout: in one hit, or for a retaliation, the same hit answered again turn after turn.
+  let ko = ''
+  let koHits = 0
+  let koChance = 0
+  for (let n = 1; n <= (r ? 4 : 1) && !koHits; n++) {
+    const c = chanceOver(rolls, n, hp)
+    if (!c) continue
+    koHits = n
+    koChance = c
+    const what = n === 1 ? 'OHKO' : `${n}HKO`
+    ko = c >= 1 ? `guaranteed ${what}` : `${(c * 100).toFixed(1)}% chance to ${what}`
+  }
+  return {
+    ...base,
+    min,
+    max,
+    minPct: Math.floor((min * 1000) / maxHp) / 10,
+    maxPct: Math.floor((max * 1000) / maxHp) / 10,
+    rolls,
+    ko,
+    koHits,
+    koChance,
+    none: false,
+    blocked: null,
+    answers,
+  }
+}
+
+/** The chance `n` hits, each any of its rolls alike, add up to `hp` or more. */
+function chanceOver(rolls: readonly number[], n: number, hp: number): number {
+  let sums = new Map<number, number>([[0, 1]])
+  for (let i = 0; i < n; i++) {
+    const next = new Map<number, number>()
+    for (const [s, p] of sums)
+      for (const x of rolls) {
+        const t = Math.min(hp, s + x)
+        next.set(t, (next.get(t) ?? 0) + p / rolls.length)
+      }
+    sums = next
+  }
+  return sums.get(hp) ?? 0
+}
+
 /** What one side's move does to the other, on this field. */
 export function hit(
   attacker: Fighter,
@@ -448,6 +601,7 @@ export function hit(
   opts: HitOptions = {},
 ): Hit | null {
   if (!MOVES[move]) return null
+  if (FIXED.has(move)) return fixedHit(attacker, defender, move, field, opts)
   // A move whose power hangs on the order, at the order the battle has (Trick Room, priority): the calc reads it off
   // the two Speeds, so where they'd say otherwise, they're set apart by Speed stages (which nothing else here reads).
   let order: Hit['order'] = null
@@ -487,18 +641,14 @@ function hitOf(
   opts: HitOptions,
   patch: ReturnType<typeof patchOf>,
 ): Omit<Hit, 'order' | 'priority' | 'spread'> {
-  const mv = new Move(
-    GEN,
-    named((x) => GEN.moves.get(x), move),
-    {
-      isCrit: !!opts.crit,
-      ...(opts.hits && { hits: opts.hits }),
-      ...(patch && { overrides: patch }),
-      ability: a.ability,
-      item: a.item,
-      species: a.name,
-    },
-  )
+  const unknown = unknownMove(move)
+  const mv = new Move(GEN, (unknown?.name as string | undefined) ?? named((x) => GEN.moves.get(x), move), {
+    isCrit: !!opts.crit,
+    ...(opts.hits && { hits: opts.hits }),
+    ...((patch || unknown) && { overrides: { ...unknown, ...patch } }),
+    ability: a.ability,
+    item: a.item,
+  })
   const r = calculate(GEN, a, d, opts.single ? pinnedSingle(mv) : mv, calcField(field, atkSide, defSide))
   const maxHp = r.defender.maxHP()
   const hp = r.defender.curHP()
@@ -555,7 +705,7 @@ function hitOf(
   }
 }
 
-const toId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+const toId = (s: string | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
 /** What the calc says kept a damaging move from doing anything, as it returns early on it: the defender's ability or
  * item, Psychic Terrain against priority, or else the defender's type. */
 function blockedBy(

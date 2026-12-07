@@ -1,0 +1,293 @@
+{
+  "1": {
+    "handle": "volcaronavgc",
+    "player": "volcaronavgc",
+    "country": "GB",
+    "wins": 4,
+    "losses": 0,
+    "team": [
+      ["sneasler", "whiteherb", "unburden", null, ["direclaw", "closecombat", "fakeout", "protect"]],
+      ["floettemega", "floettite", "fairyaura", null, ["dazzlinggleam", "drainingkiss", "calmmind", "protect"]],
+      ["garchomp", "sitrusberry", "roughskin", null, ["earthquake", "stompingtantrum", "rockslide", "protect"]],
+      ["basculegion", "focussash", "adaptability", null, ["liquidation", "lastrespects", "aquajet", "protect"]],
+      ["delphoxmega", "delphoxite", "levitate", null, ["heatwave", "psychic", "encore", "protect"]],
+      ["kingambit", "chopleberry", "defiant", null, ["ironhead", "lowkick", "suckerpunch", "protect"]]
+    ]
+  },
+  "2": {
+    "handle": "kcvgc",
+    "player": "KCVGC",
+    "country": "AT",
+    "wins": 4,
+    "losses": 0,
+    "team": [
+      ["basculegion", "choicescarf", "adaptability", null, ["wavecrash", "flipturn", "lastrespects", "aquajet"]],
+      ["ninetalesalola", "focussash", "snowwarning", null, ["blizzard", "icywind", "encore", "protect"]],
+      ["clefable", "sitrusberry", "unaware", null, ["moonblast", "lifedew", "followme", "protect"]],
+      ["volcarona", "leftovers", "flamebody", null, ["heatwave", "bugbuzz", "quiverdance", "protect"]],
+      ["sneasler", "whiteherb", "unburden", null, ["closecombat", "direclaw", "coaching", "fakeout"]],
+      ["kangaskhanmega", "kangaskhanite", "parentalbond", null, ["fakeout", "doubleedge", "drainpunch", "suckerpunch"]]
+    ]
+  },
+  "3": {
+    "handle": "lastofthemojito",
+    "player": "LastOfTheMojito",
+    "country": "US",
+    "wins": 3,
+    "losses": 1,
+    "team": [
+      ["aegislash", "occaberry", "stancechange", null, ["shadowsneak", "kingsshield", "sacredsword", "ironhead"]],
+      ["starmiemega", "starminite", "naturalcure", null, ["liquidation", "psychocut", "icespinner", "protect"]],
+      ["clefable", "sitrusberry", "unaware", null, ["followme", "protect", "moonblast", "lifedew"]],
+      ["sneasler", "whiteherb", "unburden", null, ["direclaw", "coaching", "fakeout", "closecombat"]],
+      ["archaludon", "leftovers", "stamina", null, ["dracometeor", "protect", "electroshot", "flashcannon"]],
+      ["pelipper", "focussash", "drizzle", null, ["protect", "tailwind", "hurricane", "weatherball"]]
+    ]
+  },
+  "4": {
+    "handle": "almostgoodgamer",
+    "player": "AlmostGoodGamer",
+    "country": "US",
+    "wins": 3,
+    "losses": 1,
+    "team": [
+      ["milotic", "leftovers", "competitive", null, ["scald", "coil", "hypnosis", "lifedew"]],
+      ["kangaskhanmega", "kangaskhanite", "scrappy", null, ["doubleedge", "suckerpunch", "drainpunch", "fakeout"]],
+      ["incineroar", "chopleberry", "intimidate", null, ["flareblitz", "throatchop", "fakeout", "partingshot"]],
+      ["sinistcha", "sitrusberry", "hospitality", null, ["matchagotcha", "ragepowder", "lifedew", "trickroom"]],
+      ["klefki", "mentalherb", "prankster", null, ["dazzlinggleam", "lightscreen", "reflect", "trickroom"]],
+      ["kommoo", "habanberry", "overcoat", null, ["clangingscales", "aurasphere", "clangoroussoul", "protect"]]
+    ]
+  },
+  "5": {
+    "handle": "gelignite16",
+    "player": "Gelignite16",
+    "country": "GB",
+    "wins": 3,
+    "losses": 1,
+    "team": [
+      ["floettemega", "floettite", "flowerveil", null, ["dazzlinggleam", "energyball", "lightofruin", "psychic"]],
+      ["talonflame", "focussash", "galewings", null, ["tailwind", "uturn", "bravebird", "flareblitz"]],
+      ["milotic", "leftovers", "competitive", null, ["scald", "icebeam", "protect", "drainingkiss"]],
+      ["sneasler", "whiteherb", "poisontouch", null, ["direclaw", "lashout", "closecombat", "fakeout"]],
+      ["kingambit", "chopleberry", "defiant", null, ["kowtowcleave", "suckerpunch", "ironhead", "airslash"]],
+      ["victreebelmega", "victreebelite", "chlorophyll", null, ["leafstorm", "poisonjab", "suckerpunch", "toxic"]]
+    ]
+  },
+  "6": {
+    "handle": "mizukiiii",
+    "player": "Mizukiiii",
+    "country": "NL",
+    "wins": 3,
+    "losses": 1,
+    "team": [
+      ["floettemega", "floettite", "fairyaura", null, ["calmmind", "dazzlinggleam", "moonblast", "protect"]],
+      ["maushold", "focussash", "friendguard", null, ["followme", "taunt", "superfang", "protect"]],
+      ["garchomp", "softsand", "roughskin", null, ["earthquake", "stompingtantrum", "rockslide", "protect"]],
+      ["rotomwash", "sitrusberry", "levitate", null, ["hydropump", "voltswitch", "thunderbolt", "helpinghand"]],
+      ["sneasler", "whiteherb", "unburden", null, ["fakeout", "protect", "closecombat", "direclaw"]],
+      ["talonflame", null, "galewings", null, ["acrobatics", "tailwind", "flareblitz", "protect"]]
+    ]
+  },
+  "7": {
+    "handle": "sungjevwooo",
+    "player": "Sungjevwooo",
+    "country": "GB",
+    "wins": 3,
+    "losses": 1,
+    "team": [
+      ["incineroar", "chopleberry", "intimidate", null, ["partingshot", "flareblitz", "darkestlariat", "fakeout"]],
+      ["aerodactyl", "focussash", "unnerve", null, ["tailwind", "rockslide", "crunch", "protect"]],
+      ["farigiraf", "sitrusberry", "armortail", null, ["hypervoice", "shadowball", "psychic", "trickroom"]],
+      ["scizormega", "scizorite", "technician", null, ["swordsdance", "bugbite", "bulletpunch", "closecombat"]],
+      ["kingambit", "blackglasses", "defiant", null, ["protect", "suckerpunch", "ironhead", "kowtowcleave"]],
+      ["basculegion", "choicescarf", "adaptability", null, ["aquajet", "flipturn", "lastrespects", "wavecrash"]]
+    ]
+  },
+  "8": {
+    "handle": "lourinho",
+    "player": "Lourinho",
+    "country": "PT",
+    "wins": 3,
+    "losses": 1,
+    "team": [
+      ["torkoal", "charcoal", "drought", null, ["eruption", "heatwave", "protect", "earthpower"]],
+      ["charizardmegay", "charizarditey", "solarpower", null, ["heatwave", "weatherball", "airslash", "protect"]],
+      ["mimikyu", "whiteherb", "disguise", null, ["playrough", "trickroom", "substitute", "shadowsneak"]],
+      ["incineroar", "sitrusberry", "intimidate", null, ["darkestlariat", "flareblitz", "fakeout", "closecombat"]],
+      ["garchomp", "choicescarf", "roughskin", null, ["dragonclaw", "earthquake", "rockslide", "poisonjab"]],
+      ["venusaur", "focussash", "chlorophyll", null, ["sludgebomb", "gigadrain", "protect", "sleeppowder"]]
+    ]
+  },
+  "9": {
+    "handle": "m00njunk",
+    "player": "m00njunk",
+    "country": "US",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["incineroar", "sitrusberry", "intimidate", null, ["flareblitz", "throatchop", "partingshot", "fakeout"]],
+      ["hatterene", "fairyfeather", "magicbounce", null, ["trickroom", "dazzlinggleam", "psychic", "protect"]],
+      ["drampamega", "drampanite", "cloudnine", null, ["calmmind", "earthpower", "dragonpulse", "hypervoice"]],
+      ["sinistcha", "occaberry", "hospitality", null, ["lifedew", "ragepowder", "matchagotcha", "trickroom"]],
+      ["corviknight", "leftovers", "mirrorarmor", null, ["bulkup", "bravebird", "bodypress", "roost"]],
+      ["kingambit", "blackglasses", "defiant", null, ["kowtowcleave", "swordsdance", "protect", "suckerpunch"]]
+    ]
+  },
+  "10": {
+    "handle": "owlee",
+    "player": "Owlee",
+    "country": "GB",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["lucario", "focussash", "innerfocus", null, ["aurasphere", "flashcannon", "protect", "vacuumwave"]],
+      ["incineroar", "sitrusberry", "intimidate", null, ["fakeout", "flareblitz", "darkestlariat", "protect"]],
+      [
+        "bellibolt",
+        "leftovers",
+        "electromorphosis",
+        null,
+        ["paraboliccharge", "protect", "weatherball", "thunderbolt"]
+      ],
+      ["gyarados", "lumberry", "intimidate", null, ["waterfall", "icefang", "crunch", "protect"]],
+      ["serperior", "choicescarf", "contrary", null, ["leafstorm", "gigadrain", "glare", "gastroacid"]],
+      ["froslassmega", "froslassite", "cursedbody", null, ["blizzard", "protect", "faketears", "auroraveil"]]
+    ]
+  },
+  "11": {
+    "handle": "dean26",
+    "player": "Dean26",
+    "country": "IL",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["aerodactyl", "focussash", "unnerve", null, ["rockslide", "dualwingbeat", "protect", "tailwind"]],
+      ["incineroar", "sitrusberry", "intimidate", null, ["fakeout", "helpinghand", "partingshot", "flareblitz"]],
+      ["floettemega", "floettite", "flowerveil", null, ["dazzlinggleam", "moonblast", "lightofruin", "protect"]],
+      ["basculegion", "choicescarf", "adaptability", null, ["lastrespects", "flipturn", "liquidation", "wavecrash"]],
+      ["garchomp", "habanberry", "roughskin", null, ["earthquake", "dragonclaw", "rockslide", "protect"]],
+      ["sneasler", "whiteherb", "unburden", null, ["closecombat", "direclaw", "fakeout", "protect"]]
+    ]
+  },
+  "12": {
+    "handle": "watermelonsnow",
+    "player": "watermelonsnow",
+    "country": "US",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["dragonitemega", "dragoninite", "innerfocus", null, ["hurricane", "protect", "thunder", "dragonpulse"]],
+      ["politoed", "wacanberry", "drizzle", null, ["icywind", "muddywater", "protect", "earthpower"]],
+      ["tyrantrum", "nevermeltice", "strongjaw", null, ["icefang", "protect", "rockslide", "closecombat"]],
+      ["heliolisk", "focussash", "dryskin", null, ["thunderbolt", "electroweb", "focusblast", "protect"]],
+      ["quaquaval", "whiteherb", "moxie", null, ["aquastep", "protect", "closecombat", "icespinner"]],
+      ["aegislash", "sitrusberry", "stancechange", null, ["ironhead", "kingsshield", "shadowball", "sacredsword"]]
+    ]
+  },
+  "13": {
+    "handle": "omerl580",
+    "player": "omerl580",
+    "country": "IL",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["sinistcha", "sitrusberry", "hospitality", null, ["matchagotcha", "ragepowder", "strengthsap", "trickroom"]],
+      ["incineroar", "shucaberry", "intimidate", null, ["partingshot", "darkestlariat", "fakeout", "flareblitz"]],
+      ["corviknight", "leftovers", "mirrorarmor", null, ["roost", "bulkup", "bravebird", "tailwind"]],
+      ["tyranitarmega", "tyranitarite", "sandstream", null, ["rockslide", "lowkick", "crunch", "protect"]],
+      ["primarina", "fairyfeather", "liquidvoice", null, ["calmmind", "hypervoice", "moonblast", "protect"]],
+      ["excadrill", "focussash", "sandrush", null, ["ironhead", "highhorsepower", "earthquake", "protect"]]
+    ]
+  },
+  "14": {
+    "handle": "whoismaniu",
+    "player": "WhoisManiu",
+    "country": "ES",
+    "wins": 1,
+    "losses": 3,
+    "team": [
+      ["kingambit", "chopleberry", "defiant", null, ["kowtowcleave", "suckerpunch", "swordsdance", "protect"]],
+      ["venusaurmega", "venusaurite", "chlorophyll", null, ["protect", "sludgebomb", "earthpower", "leechseed"]],
+      ["incineroar", "sitrusberry", "intimidate", null, ["fakeout", "partingshot", "throatchop", "flareblitz"]],
+      ["dragonitemega", "dragoninite", "multiscale", null, ["dragonpulse", "hurricane", "protect", "roost"]],
+      ["primarina", "fairyfeather", "liquidvoice", null, ["dazzlinggleam", "hypervoice", "protect", "moonblast"]],
+      ["sneasler", "mentalherb", "unburden", null, ["direclaw", "rockslide", "protect", "closecombat"]]
+    ]
+  },
+  "15": {
+    "handle": "carlosp",
+    "player": "CArlosP",
+    "country": "CO",
+    "wins": 1,
+    "losses": 3,
+    "team": [
+      ["tyranitarmega", "tyranitarite", "sandstream", null, ["knockoff", "rockslide", "protect", "earthquake"]],
+      ["excadrill", "focussash", "sandrush", null, ["highhorsepower", "ironhead", "protect", "rockslide"]],
+      ["farigiraf", "mentalherb", "armortail", null, ["psychic", "helpinghand", "hypervoice", "trickroom"]],
+      ["sinistcha", "sitrusberry", "hospitality", null, ["shadowball", "matchagotcha", "trickroom", "lifedew"]],
+      ["milotic", "leftovers", "competitive", null, ["scald", "recover", "icebeam", "icywind"]],
+      ["rotomheat", "passhoberry", "levitate", null, ["overheat", "thunderbolt", "eerieimpulse", "protect"]]
+    ]
+  },
+  "16": {
+    "handle": "greyfoxe36",
+    "player": "GreyFoxE36",
+    "country": "GB",
+    "wins": 1,
+    "losses": 3,
+    "team": [
+      ["incineroar", "sitrusberry", "intimidate", null, ["darkestlariat", "flareblitz", "fakeout", "partingshot"]],
+      ["garchompmega", "garchompite", "roughskin", null, ["earthquake", "dragonclaw", "ironhead", "protect"]],
+      ["sneasler", "whiteherb", "unburden", null, ["direclaw", "closecombat", "fakeout", "protect"]],
+      ["kingambit", "blackglasses", "defiant", null, ["kowtowcleave", "suckerpunch", "ironhead", "protect"]],
+      ["whimsicott", "focussash", "prankster", null, ["tailwind", "moonblast", "encore", "protect"]],
+      ["meganiummega", "meganiumite", "overgrow", null, ["solarbeam", "dazzlinggleam", "synthesis", "weatherball"]]
+    ]
+  },
+  "17": {
+    "handle": "zachsmash",
+    "player": "ZachSmash",
+    "country": "GB",
+    "wins": 1,
+    "losses": 3,
+    "team": [
+      ["meganiummega", "meganiumite", "overgrow", null, ["solarblade", "dragontail", "gigadrain", "solarbeam"]],
+      ["tyranitar", "quickclaw", "sandstream", null, ["flamethrower", "earthquake", "stoneedge", "facade"]],
+      ["dragonite", "sitrusberry", "multiscale", null, ["dracometeor", "aquajet", "icebeam", "extremespeed"]],
+      ["arcanine", "leftovers", "intimidate", null, ["flareblitz", "playrough", "extremespeed", "bulldoze"]],
+      ["sneasler", "focussash", "unburden", null, ["closecombat", "direclaw", "toxicspikes", "fakeout"]],
+      ["excadrillmega", "excadrite", "sandrush", null, ["throatchop", "drillrun", "earthquake", "ironhead"]]
+    ]
+  },
+  "18": {
+    "handle": "learningtosam",
+    "player": "LearningtoSam",
+    "country": "GB",
+    "wins": 1,
+    "losses": 3,
+    "team": [
+      ["pelipper", "focussash", "drizzle", null, ["tailwind", "weatherball", "hurricane", "protect"]],
+      ["meganiummega", "meganiumite", "overgrow", null, ["dazzlinggleam", "protect", "weatherball", "solarbeam"]],
+      ["incineroar", "sitrusberry", "intimidate", null, ["darkestlariat", "partingshot", "flareblitz", "protect"]],
+      ["sneasler", "whiteherb", "unburden", null, ["direclaw", "closecombat", "protect", "fakeout"]],
+      ["dragonitemega", "dragoninite", "multiscale", null, ["hurricane", "dracometeor", "thunder", "protect"]],
+      ["basculegion", "choicescarf", "adaptability", null, ["lastrespects", "wavecrash", "flipturn", "aquajet"]]
+    ]
+  },
+  "19": {
+    "handle": "evo_gooner",
+    "player": "Evo_Gooner",
+    "country": "GB",
+    "wins": 1,
+    "losses": 3,
+    "team": [
+      ["gengarmega", "gengarite", "cursedbody", null, ["shadowball", "perishsong", "substitute", "protect"]],
+      ["incineroar", "passhoberry", "intimidate", null, ["fakeout", "throatchop", "partingshot", "protect"]],
+      ["blastoise", "rindoberry", "raindish", null, ["fakeout", "flipturn", "lifedew", "protect"]],
+      ["kingambit", "chopleberry", "defiant", null, ["suckerpunch", "ironhead", "lowkick", "protect"]],
+      ["primarina", "lumberry", "liquidvoice", null, ["hypervoice", "perishsong", "protect", "flipturn"]],
+      ["kommoo", "leftovers", "soundproof", null, ["bodypress", "dracometeor", "irondefense", "protect"]]
+    ]
+  }
+}

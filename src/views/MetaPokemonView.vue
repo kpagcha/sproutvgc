@@ -62,6 +62,9 @@ import { createReusableTemplate } from '@vueuse/core'
 import { useSpeedOptions } from '@/composables/useSpeedOptions'
 import AppLink from '@/components/AppLink'
 import BuildCards from '@/components/BuildCards.vue'
+import NewcomersPanel from '@/components/NewcomersPanel.vue'
+import { useNewcomers } from '@/composables/useNewcomers'
+import { pokemonColumns } from '@/lib/newcomers'
 import CountryFlag from '@/components/CountryFlag'
 import MoreToggle from '@/components/MoreToggle.vue'
 import DefenseResults from '@/components/DefenseResults.vue'
@@ -336,6 +339,41 @@ const buildsFrom = computed(() => {
       }
     : { builds: [], sets: undefined, events: undefined }
 })
+// What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`): what its sets run at
+// the regulation's unofficial ones that they don't in the data shown (with no data shown, what's new to the regulation
+// alone, and a line saying it's new to the meta itself), a panel after the heading's, left out when empty. Its builds
+// there too, its recent builds (`recentBuilds`), over those of the regulation before's official tournaments, which its
+// builds fall back to until then and still tell most; unless those are its builds already (no official ones of it).
+const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
+const newcomers = computed(() => {
+  if (!newcomerSets.value || !data.value) return null
+  const columns = pokemonColumns(newcomerSets.value, data.value, id.value)
+  return columns.some((c) => c.rows.length) ? columns : null
+})
+const onlineBuilds = shallowRef<{ regulation: string; builds: Partial<Record<PokemonId, RegulationBuilds>> }>()
+watch(
+  newcomersReg,
+  async (r) => {
+    if (!r || onlineBuilds.value?.regulation === r) return
+    const b = await loadRegulationBuilds(r, 'online')
+    if (newcomersReg.value === r) onlineBuilds.value = { regulation: r, builds: b }
+  },
+  { immediate: true },
+)
+const recentFrom = computed(() => {
+  const r = newcomersReg.value
+  const own = r && onlineBuilds.value?.regulation === r ? onlineBuilds.value.builds[id.value] : undefined
+  if (!own || m.value?.builds || buildsFrom.value.regulation === r) return undefined
+  return { ...own, regulation: r!, events: ONLINE_EVENTS.value.filter((e) => e.regulation === r) }
+})
+const recentBuilds = computed(() =>
+  (recentFrom.value?.builds ?? []).map((b) => ({
+    ...b,
+    moves: [...b.moves].sort((x, y) => (moveShares.value[y] ?? 0) - (moveShares.value[x] ?? 0)),
+    teams: Math.round(b.share * (recentFrom.value?.sets ?? 0)),
+  })),
+)
+
 const builds = computed(() =>
   buildsFrom.value.builds.map((b) => ({
     ...b,
@@ -732,7 +770,8 @@ const noDataSections = computed(() => [
   { id: 'sec-stats', label: t('usageMon.secStats') },
   { id: 'sec-abilities', label: t('usageMon.abilities') },
   { id: 'sec-moves', label: t('usageMon.moves') },
-  ...(builds.value.length ? [{ id: 'sec-builds', label: t('usageMon.secBuilds') }] : []),
+  ...(newcomers.value ? [{ id: 'sec-newcomers', label: t('usageMon.secNewcomers') }] : []),
+  ...(builds.value.length || recentBuilds.value.length ? [{ id: 'sec-builds', label: t('usageMon.secBuilds') }] : []),
   ...(months.value.length > 1 ? [{ id: 'sec-history', label: t('usageMon.secHistory') }] : []),
   ...(tournamentsShown.value ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
   { id: 'sec-matchups', label: t('pokemon.defense') },
@@ -745,7 +784,8 @@ const sections = computed(() =>
     { id: 'sec-abilities', label: t('usageMon.abilities'), shown: true },
     { id: 'sec-moves', label: t('usageMon.moves'), shown: moves.value.length > 0 },
     { id: 'sec-items', label: t('usageMon.items'), shown: items.value.length > 0 },
-    { id: 'sec-builds', label: t('usageMon.secBuilds'), shown: builds.value.length > 0 },
+    { id: 'sec-newcomers', label: t('usageMon.secNewcomers'), shown: !!newcomers.value },
+    { id: 'sec-builds', label: t('usageMon.secBuilds'), shown: builds.value.length + recentBuilds.value.length > 0 },
     { id: 'sec-speed', label: t('usageMon.speed'), shown: spread.value.length > 0 },
     { id: 'sec-spreads', label: t('usageMon.secSpreads'), shown: spreads.value.length > 0 || natures.value.length > 0 },
     { id: 'sec-history', label: t('usageMon.secHistory'), shown: months.value.length > 1 },
@@ -1022,12 +1062,51 @@ const sections = computed(() =>
       </div>
     </template>
 
+    <!-- What's new to a new regulation's meta: what its sets run at the unofficial tournaments that they don't here. -->
+    <NewcomersPanel
+      v-if="newcomers && newcomerSets && newcomersReg"
+      id="sec-newcomers"
+      :regulation="newcomersReg"
+      :sets="newcomerSets"
+      :columns="newcomers"
+      :title="t('newcomers.inSets')"
+      :remember="`newcomers:pokemon:${id}`"
+    />
+
     <!-- Its most common whole builds, a card each, side by side, wrapping: from the tournaments' team lists, so shown
          with no usage data too. -->
-    <section v-if="builds.length" id="sec-builds" class="panel meta-swap" :class="{ 'meta-stale': loading }">
+    <section
+      v-if="builds.length || recentBuilds.length"
+      id="sec-builds"
+      class="panel meta-swap"
+      :class="{ 'meta-stale': loading }"
+    >
       <div class="panel-head">
         <h2>{{ t('usageMon.builds') }}</h2>
       </div>
+      <!-- A new regulation's recent builds, from its unofficial tournaments, while it has had no official one. -->
+      <template v-if="recentFrom && recentBuilds.length">
+        <h3 class="builds-sub">{{ t('usageMon.recentBuilds') }}</h3>
+        <p class="muted small builds-of">
+          <template v-for="(part, i) in tSlots('usageMon.recentBuildsOf')" :key="i">
+            <template v-if="typeof part === 'string'">{{ part }}</template>
+            <template v-else-if="part.slot === 'n'">{{ recentFrom.sets.toLocaleString(locale) }}</template>
+            <AppLink v-else :to="{ name: 'tournaments', query: { cat: 'online', reg: recentFrom.regulation } }">{{
+              t('usageMon.buildsEventsOnline', { n: recentFrom.events.length, regulation: recentFrom.regulation })
+            }}</AppLink>
+          </template>
+        </p>
+        <BuildCards
+          :pokemon="id"
+          :builds="recentBuilds"
+          :regulation="recentFrom.regulation"
+          events="online"
+          :remember="`recentBuilds:${id}`"
+        />
+        <h3 v-if="builds.length" class="builds-sub">
+          {{ t('usageMon.pastBuilds', { reg: buildsFrom.regulation ?? '' }) }}
+        </h3>
+      </template>
       <p v-if="buildsFrom.events?.length" class="muted small builds-of">
         <template v-for="(part, i) in tSlots('usageMon.buildsFromEvents')" :key="i">
           <template v-if="typeof part === 'string'">{{ part }}</template>
@@ -1060,6 +1139,7 @@ const sections = computed(() =>
         :pokemon="id"
         :builds
         :regulation="buildsFrom.regulation ?? snapshot?.regulation"
+        :events="buildsFrom.used"
         :remember="`builds:${id}`"
       />
     </section>
@@ -1735,6 +1815,14 @@ const sections = computed(() =>
 /* Its builds, a card each, as many to a row as fit: five on wide screens, its ten in two even rows. */
 .builds-of {
   margin: -4px 0 8px;
+}
+/* Recent builds and the regulation before's, a part each of the panel. */
+.builds-sub {
+  margin: 4px 0 8px;
+  font-size: 1em;
+}
+.builds-sub:not(:first-of-type) {
+  margin-top: 16px;
 }
 /* A list's heading, its options at the right (`ListOptions`): whether the short descriptions show. */
 .panel-head {

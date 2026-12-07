@@ -6,13 +6,16 @@ import { GENERATED_SNAPSHOTS, has, percent } from '@/data/meta'
 import { locale, t } from '@/i18n'
 import { loadDexNames, refName } from '@/i18n/refName'
 import { useMeta } from '@/composables/useMeta'
+import { useUnfolded } from '@/composables/useUnfolded'
 import AppLink from '@/components/AppLink'
+import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The meta at a glance, on the home page under the areas, the page's width: the most used Pokémon as the rankings show
 // them (a `.dex-table` of their rank, name and usage with its bar, with no header), and beside them (under them on
 // narrower screens) those whose usage rose or fell the most since the dataset before (none for a series' first), each leading to its meta page with a bar of its change (one scale for both lists), and the way to the whole
-// rankings. The data shown is every page's (`useMeta`), not named here. The home page doesn't wait for the dex's
+// rankings. Folded, the first `TOP` and `MOVERS`; unfolded (one toggle for the three, remembered for the visit), every
+// Pokémon on `USED` of teams or more and every mover by `MOVED` or more, the folded ones kept whatever. The data shown is every page's (`useMeta`), not named here. The home page doesn't wait for the dex's
 // names, so the panel holds its place until they're in, with the data.
 const { snapshot, data } = useMeta()
 const named = shallowRef(false)
@@ -22,6 +25,13 @@ const TOP = 10
 const MOVERS = 5
 /** Changes in usage under this read as noise (as on the rankings), so they don't make a mover. */
 const STEADY = 0.005
+/** Unfolded, the most used down to this usage, and the movers down to this change. */
+const USED = 0.01
+const MOVED = 0.01
+const all = useUnfolded('home:meta')
+/** A list as shown: its first `n`, or unfolded, those passing `keep` too. */
+const fold = <T,>(list: T[], n: number, keep: (r: T) => boolean) =>
+  all.value ? list.filter((r, i) => i < n || keep(r)) : list.slice(0, n)
 
 const previous = computed(() => GENERATED_SNAPSHOTS.find((s) => s.id === snapshot.value?.previous))
 const rows = computed(() =>
@@ -39,22 +49,23 @@ const rows = computed(() =>
   }),
 )
 type Row = (typeof rows.value)[number]
-const top = computed(() => [...rows.value].sort((a, b) => a.rank - b.rank).slice(0, TOP))
+const byRank = computed(() => [...rows.value].sort((a, b) => a.rank - b.rank))
+const top = computed(() => fold(byRank.value, TOP, (r) => (r.usage ?? 0) >= USED))
 /** The bars' full length: the most used's usage, as on the rankings. */
 const most = computed(() => Math.max(0, ...top.value.map((r) => r.usage ?? 0)))
 const withUsage = computed(() => !!snapshot.value && has(snapshot.value, 'usage'))
 const changed = computed(() => rows.value.filter((r): r is Row & { change: number } => r.change !== undefined))
-const rising = computed(() =>
-  changed.value
-    .filter((r) => r.change >= STEADY)
-    .sort((a, b) => b.change - a.change)
-    .slice(0, MOVERS),
-)
-const falling = computed(() =>
-  changed.value
-    .filter((r) => r.change <= -STEADY)
-    .sort((a, b) => a.change - b.change)
-    .slice(0, MOVERS),
+const risers = computed(() => changed.value.filter((r) => r.change >= STEADY).sort((a, b) => b.change - a.change))
+const fallers = computed(() => changed.value.filter((r) => r.change <= -STEADY).sort((a, b) => a.change - b.change))
+const rising = computed(() => fold(risers.value, MOVERS, (r) => r.change >= MOVED))
+const falling = computed(() => fold(fallers.value, MOVERS, (r) => r.change <= -MOVED))
+/** Whether unfolding shows more than folded does. */
+const more = computed(
+  () =>
+    byRank.value.filter((r, i) => i >= TOP && (r.usage ?? 0) >= USED).length > 0 ||
+    (movers.value &&
+      (risers.value.filter((r, i) => i >= MOVERS && r.change >= MOVED).length > 0 ||
+        fallers.value.filter((r, i) => i >= MOVERS && r.change <= -MOVED).length > 0)),
 )
 /** The movers' bars' full length: the biggest change either way, one scale for both lists. */
 const moved = computed(() => Math.max(0, ...[...rising.value, ...falling.value].map((r) => Math.abs(r.change))))
@@ -153,7 +164,8 @@ const ready = computed(() => named.value && !!data.value)
         </div>
       </div>
     </div>
-    <div v-else class="waiting" aria-hidden="true"></div>
+    <MoreToggle v-if="ready && more" v-model:all="all" :top="TOP" />
+    <div v-else-if="!ready" class="waiting" aria-hidden="true"></div>
   </section>
 </template>
 

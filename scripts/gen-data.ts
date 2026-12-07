@@ -35,14 +35,18 @@ import { ConditionScan } from './conditions.ts'
 import { itemCategorizer } from './itemCategories.ts'
 import { signatureMoves } from './signatures.ts'
 import { MEGAS } from './teamRules.ts'
+import { CALC_REPO, ensureCalc } from './damageCalc.ts'
 import { STARTS } from '../src/data/regulationDates.ts'
 import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
 import {
+  DAMAGE_HANDLED,
+  DAMAGE_FIXED,
   POWER_HANDLED,
   POWER_UNAFFECTED,
   PRIORITY_HANDLED,
   PRIORITY_UNMODELLED,
+  SPECIES_AS,
   TARGET_HANDLED,
 } from '../src/lib/battleRules.ts'
 import {
@@ -67,6 +71,7 @@ import {
 } from './limitlessVgc.ts'
 import { playersOf } from './tournamentPlayers.ts'
 import { teamIndexOf } from './teamIndex.ts'
+import { SearchIndex } from './tournamentSearch.ts'
 import {
   LimitlessOnline,
   ONLINE_FORMAT,
@@ -111,6 +116,8 @@ interface Sources {
   pokeapi: string
   /** Showdown's client, for its table of where each Pokémon's icon is on the sheet. */
   client: string
+  /** Smogon's damage calc (`damageCalc.ts`): the commit of its repo it's built from, into `vendor/`. */
+  calc: string
   /** The day Showdown's sprites were fetched: they aren't versioned, so this keys their cache. */
   sprites: string
   /**
@@ -527,6 +534,7 @@ async function main() {
     showdown: parsed.showdown!,
     pokeapi: parsed.pokeapi!,
     client: parsed.client ?? latestCommit(CLIENT_REPO),
+    calc: parsed.calc ?? latestCommit(CALC_REPO),
     sprites: parsed.sprites ?? today,
     smogon: typeof parsed.smogon === 'object' ? parsed.smogon : {},
     limitlessvgc: typeof parsed.limitlessvgc === 'object' ? parsed.limitlessvgc : {},
@@ -535,16 +543,24 @@ async function main() {
     sources.showdown = latestCommit(SHOWDOWN_REPO)
     sources.pokeapi = latestCommit('https://github.com/PokeAPI/pokeapi.git')
     sources.client = latestCommit(CLIENT_REPO)
+    sources.calc = latestCommit(CALC_REPO)
     sources.sprites = today
     console.log(
       `Pinned Showdown ${sources.showdown.slice(0, 7)}, PokéAPI ${sources.pokeapi.slice(0, 7)}, ` +
-        `Showdown's client ${sources.client.slice(0, 7)}, sprites of ${sources.sprites}`,
+        `Showdown's client ${sources.client.slice(0, 7)}, the damage calc ${sources.calc.slice(0, 7)}, ` +
+        `sprites of ${sources.sprites}`,
     )
   } else if (process.argv.includes('--update-showdown')) {
     // Showdown alone, for the upstream check's pull request: its data changes, nothing else moves.
     sources.showdown = latestCommit(SHOWDOWN_REPO)
     console.log(`Pinned Showdown ${sources.showdown.slice(0, 7)}`)
   }
+  if (process.argv.includes('--update-calc')) {
+    sources.calc = latestCommit(CALC_REPO)
+    console.log(`Pinned the damage calc ${sources.calc.slice(0, 7)}`)
+  }
+  // The damage calc at its pin, built and installed if it isn't: what it covers is checked against the regulation below.
+  ensureCalc(ROOT, CACHE, sources.calc)
 
   const reg = regulation()
   const languages = Object.entries(LANGUAGES) as [Exclude<Locale, 'en'>, Language][]
@@ -942,6 +958,10 @@ async function main() {
   // The same for what the damage calculator adds by hand to Smogon's calc (`src/lib/battleRules.ts`): what changes a
   // move's priority or target, and the damaging moves whose power or type hangs on the battle that the calc's own code
   // doesn't name (its Champions mechanics, where it works them out).
+  /** The handlers that change a hit's damage: its power, type, the stats it reads, the damage itself, the
+   * effectiveness and immunities (an ability's or item's `onTryHit`: Storm Drain), critical hits, weight, STAB. */
+  const DAMAGE_KEYS =
+    /^(basePowerCallback|damageCallback|on(Any|Ally|Source|Foe)?(BasePower|ModifyAtk|ModifySpA|ModifyDef|ModifySpD|ModifyDamage|ModifyType|Effectiveness|Immunity|CriticalHit|ModifyWeight|TryHit|ModifySTAB))$/
   const handlers = (e: object) =>
     Object.entries(e).flatMap(([k, v]) => (typeof v === 'function' ? [[k, String(v)] as const] : []))
   const has = (e: object, ...keys: string[]) => handlers(e).some(([k]) => keys.includes(k))
@@ -968,20 +988,48 @@ async function main() {
     console.warn(
       `What changes a move's target in the regulation, missing from src/lib/battleRules.ts: ${targetGaps.join(', ')}`,
     )
-  const calcCode = readFileSync(join(ROOT, 'node_modules/@smogon/calc/dist/mechanics/champions.js'), 'utf8')
-  const powerGaps = availableIds.moves!.filter((id) => {
-    const m = movesById.get(id)!
-    return (
-      m.category !== 'Status' &&
-      has(m, 'basePowerCallback', 'onBasePower', 'onModifyType') &&
-      !calcCode.includes(`'${m.name}'`) &&
-      !POWER_HANDLED.includes(id) &&
-      !POWER_UNAFFECTED.includes(id)
+  // What the damage calc works out, checked against the regulation (the calc built from its pin, `damageCalc.ts`): it
+  // stops on anything the regulation has whose code changes a hit's damage (`DAMAGE_KEYS`) and that the calc's code
+  // doesn't name, where it works them out, nor `src/lib/battleRules.ts`, ours or checked by hand; and on a legal
+  // Pokémon the calc has no species for (its weight, which some moves' power hangs on, is its data's). The calc names
+  // them in its Champions mechanics and the code they share with its other generations. A new regulation, or Showdown
+  // or the calc repinned, can't leave the calc silently ignoring one: it's for the calc's next commit (`--update-calc`)
+  // or for us to work out and list there.
+  const calcDist = join(ROOT, 'node_modules/@smogon/calc/dist')
+  const calcCode = ['mechanics/champions.js', 'mechanics/util.js', 'items.js', 'move.js', 'pokemon.js', 'field.js']
+    .map((f) => readFileSync(join(calcDist, f), 'utf8'))
+    .join('\n')
+  const calcNames = (name: string) =>
+    calcCode.includes(`'${name.replace(/'/g, "\\'")}'`) || calcCode.includes(`"${name}"`)
+  const calcKnown = new Set([...POWER_HANDLED, ...POWER_UNAFFECTED, ...DAMAGE_FIXED, ...DAMAGE_HANDLED])
+  const damageGaps = battleSources
+    .filter(([kind, id, e]) => {
+      if (kind === 'move' && (e as { category: string }).category === 'Status') return false
+      const keys = handlers(e)
+        .map(([k]) => k)
+        .filter((k) => DAMAGE_KEYS.test(k) && !(kind === 'move' && k === 'onTryHit'))
+      return keys.length > 0 && !calcNames((e as { name: string }).name) && !calcKnown.has(id)
+    })
+    .map(([kind, id]) => `${kind} ${id}`)
+  const { Generations } = (await import('@smogon/calc')) as typeof import('@smogon/calc')
+  const calcGen = Generations.get(0)
+  const speciesGaps = roster
+    .filter(
+      (sp) => ![sp.id, toId(sp.baseSpecies), SPECIES_AS[sp.id]].some((id) => id && calcGen.species.get(id as never)),
     )
-  })
-  if (powerGaps.length)
-    console.warn(
-      `Moves whose power or type hangs on the battle, worked out neither by the calc nor in src/lib/battleRules.ts: ${powerGaps.join(', ')}`,
+    .map((sp) => sp.id)
+  if (damageGaps.length || speciesGaps.length)
+    throw new Error(
+      [
+        damageGaps.length &&
+          `What changes damage in the regulation, worked out neither by the damage calc (${sources.calc.slice(0, 7)}) ` +
+            `nor in src/lib/battleRules.ts: ${damageGaps.join(', ')}`,
+        speciesGaps.length && `Legal Pokémon the damage calc has no species for: ${speciesGaps.join(', ')}`,
+        'Repin the calc (--update-calc) if its latest commit has them, else work them out in src/lib/damage.ts or, ' +
+          'checked to change no damage it shows, list them in src/lib/battleRules.ts.',
+      ]
+        .filter(Boolean)
+        .join('\n'),
     )
   availableIds.conditions = Object.keys(conditions)
   console.log(`${availableIds.conditions.length} conditions caused by what the regulation has`)
@@ -1325,6 +1373,9 @@ async function main() {
       }
     }
   }
+  // Every event's teams in short, to search them all at once (`tournaments/search/<regulation>.json`,
+  // `tournamentSearch.ts`).
+  const search = new SearchIndex()
   // Every event's standings, for its players across them (`tournaments/players.json`, `tournamentPlayers.ts`).
   const playerEvents: Parameters<typeof playersOf>[0][number][] = []
   // Every team of each regulation's events, for the Teams page (`teamIndex.ts`), the oldest event first.
@@ -1356,6 +1407,7 @@ async function main() {
           JSON.parse(kept.files[`${kept.event.id}.rounds.json`]!) as Record<string, Round>,
         )
         addBuilds(builds, r, standings)
+        search.add(r, kept.event.id, standings)
         playerEvents.push({ n: kept.event.n, date: kept.event.date, standings })
         teamEvents.push({ id: kept.event.id, regulation: r, standings })
         continue
@@ -1373,6 +1425,7 @@ async function main() {
       await writeJson(`tournaments/${event.id}.rounds.json`, rounds)
       addUsage(usage, event.id, Object.fromEntries(standings.map((s) => [s.placing, s])), rounds)
       addBuilds(builds, r, Object.fromEntries(standings.map((s) => [s.placing, s])))
+      search.add(r, event.id, Object.fromEntries(standings.map((s) => [s.placing, s])))
       playerEvents.push({
         n: event.n,
         date: event.date,
@@ -1389,6 +1442,7 @@ async function main() {
   await writeJson('tournaments/usage.json', usage)
   await writeJson('tournaments/players.json', playersOf(playerEvents))
   await writeTeamIndexes('tournaments/teams', teamEvents)
+  for (const [key, file] of search.files()) await writeJson(`tournaments/search/${key}.json`, file)
   // Its most common builds, as many as a tournament snapshot keeps (`BUILDS` in `tournaments.ts`), those on under 1% of
   // its sets left out: `[sets, [[item, ability, nature, moves, share], …]]`, the Pokémon by their sets.
   const buildRows = (byMon: Map<string, { sets: number; builds: Map<string, number> }>) =>
@@ -1450,6 +1504,43 @@ async function main() {
   const onlineEvents: Record<string, OnlineEvent> = {}
   const onlineUsage: Usage = {}
   const onlineBuilds: Builds = new Map()
+  // Each regulation's online sets in parts (`tournaments/online/sets/<regulation>.json`, `md`): its events and teams
+  // (`$`), and for each Pokémon the teams with it, its sets from team lists and how many of them run each item, ability
+  // and move. For what's new in play at a new regulation's online events while it has had no official one (the app's
+  // `newcomers.ts`), set against the data shown entry by entry, which whole builds alone can't be.
+  type Parts = Map<
+    string,
+    {
+      events: number
+      teams: number
+      mons: Map<
+        string,
+        { teams: number; sets: number; parts: [Map<string, number>, Map<string, number>, Map<string, number>] }
+      >
+    }
+  >
+  const onlineParts: Parts = new Map()
+  const addParts = (r: string, standings: Record<string, Pick<Standing, 'team'>>) => {
+    let of = onlineParts.get(r)
+    if (!of) onlineParts.set(r, (of = { events: 0, teams: 0, mons: new Map() }))
+    of.events++
+    for (const s of Object.values(standings)) {
+      if (!s.team.length) continue
+      of.teams++
+      for (const [mon, item, ability, , moves] of s.team) {
+        let c = of.mons.get(mon)
+        if (!c) of.mons.set(mon, (c = { teams: 0, sets: 0, parts: [new Map(), new Map(), new Map()] }))
+        c.teams++
+        if (!item && !ability && !moves.length) continue
+        c.sets++
+        const add = (m: Map<string, number>, id: string | null) => id && m.set(id, (m.get(id) ?? 0) + 1)
+        add(c.parts[0], item)
+        add(c.parts[1], ability)
+        for (const x of new Set(moves)) add(c.parts[2], x)
+      }
+    }
+  }
+  const onlineSearch = new SearchIndex()
   const onlinePlayers: { n: number; date: string; standings: Record<string, OnlineStanding> }[] = []
   const onlineTeamEvents: TeamEvent[] = []
   for (const got of onlineRun.events) {
@@ -1470,6 +1561,8 @@ async function main() {
     onlineEvents[event.id] = event
     addUsage(onlineUsage, event.id, standings, rounds)
     addBuilds(onlineBuilds, event.regulation, standings)
+    onlineSearch.add(event.regulation, event.id, standings)
+    addParts(event.regulation, standings)
     onlinePlayers.push({ n: event.n, date: event.date, standings })
     onlineTeamEvents.push({ id: event.id, regulation: event.regulation, standings })
   }
@@ -1484,6 +1577,7 @@ async function main() {
   await writeJson('tournaments/online/usage.json', onlineUsage)
   await writeJson('tournaments/online/players.json', onlinePlayersOf(onlinePlayers))
   await writeTeamIndexes('tournaments/online/teams', onlineTeamEvents)
+  for (const [key, file] of onlineSearch.files()) await writeJson(`tournaments/online/search/${key}.json`, file)
   await writeJson(
     'tournaments/online/skipped.json',
     Object.fromEntries(Object.entries(onlineRun.skipped).sort((a, b) => a[0].localeCompare(b[0]))),
@@ -1493,6 +1587,18 @@ async function main() {
       `tournaments/online/builds/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`,
       Object.fromEntries(buildRows(byMon)),
     )
+  // `[teams, sets, items, abilities, moves]`, each part's entries by how many sets run them, the Pokémon by their teams.
+  const byCount = (m: Map<string, number>) =>
+    Object.fromEntries([...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))
+  for (const [r, of] of onlineParts)
+    await writeJson(`tournaments/online/sets/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`, {
+      $: [of.teams, of.events],
+      ...Object.fromEntries(
+        [...of.mons]
+          .sort((a, b) => b[1].teams - a[1].teams || a[0].localeCompare(b[0]))
+          .map(([mon, c]) => [mon, [c.teams, c.sets, ...c.parts.map(byCount)]]),
+      ),
+    })
   console.log(
     `${Object.keys(onlineEvents).length} online events, ${Object.keys(onlineRun.skipped).length} left out (no team lists, too few, or not their regulation's)` +
       (online.requests ? `; made ${online.requests} requests to Limitless` : ''),

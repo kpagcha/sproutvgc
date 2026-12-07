@@ -3,7 +3,7 @@
 // item, an ability or a move.
 
 import { ability, item, move, type PokemonId } from '@/data/dex'
-import type { Slot, Standing } from '@/data/tournaments'
+import type { Slot } from '@/data/tournaments'
 import { filterKey } from '@/lib/filterGroups'
 import type { Detail, Term } from '@/lib/searchTerms'
 
@@ -26,9 +26,9 @@ export function teamHas(team: readonly Slot[], f: Term) {
   return false
 }
 
-/** What a Pokémon's sets in the standings run, to narrow its filter by: its items, abilities and moves, the most run
+/** What a Pokémon's sets in the teams given (an event's standings, or every event's) run, to narrow its filter by: its items, abilities and moves, the most run
  * first. */
-export function detailsIn(standings: readonly Pick<Standing, 'team'>[], pid: PokemonId): Detail[] {
+export function detailsIn(standings: readonly { team: readonly Slot[] }[], pid: PokemonId): Detail[] {
   const n = new Map<string, { d: Detail; n: number }>()
   const add = (d: Detail) => {
     const key = filterKey(d)

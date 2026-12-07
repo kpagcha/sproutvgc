@@ -38,6 +38,9 @@ import FilterSearch from '@/components/FilterSearch.vue'
 import RankingsHead from '@/components/RankingsHead.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import RankingTrends from '@/components/RankingTrends.vue'
+import NewcomersPanel from '@/components/NewcomersPanel.vue'
+import { useNewcomers } from '@/composables/useNewcomers'
+import { rankingColumns } from '@/lib/newcomers'
 import RankingsTabs from '@/components/RankingsTabs.vue'
 import MetaTypes from '@/components/MetaTypes.vue'
 import LegalTag from '@/components/LegalTag.vue'
@@ -154,9 +157,16 @@ const tournamentTips = computed(() => ({
 }))
 /** The Types panel: how the meta leans by type, from the data shown, whatever the list's search and filters. */
 const typesShown = computed(() => !!(snapshot.value && data.value && has(snapshot.value, 'usage')))
+// What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`): what's in play at its
+// unofficial ones and not in the data shown, the Pokémon and the new picks of those already there.
+const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
+const newcomers = computed(() =>
+  newcomerSets.value && data.value ? rankingColumns(newcomerSets.value, data.value, 'pokemon') : null,
+)
 /** The page's panels, as the row of links under the tabs lists them. */
 const sections = computed(() => [
   { id: 'sec-list', label: t('trends.list') },
+  ...(newcomers.value ? [{ id: 'sec-newcomers', label: t('newcomers.title') }] : []),
   ...(trendsShown.value ? [{ id: 'sec-trends', label: t('trends.title') }] : []),
   ...(tournamentTrends.value ? [{ id: 'sec-tournament-trends', label: t('trends.tournamentTitle') }] : []),
   ...(typesShown.value ? [{ id: 'sec-types', label: t('metaTypes.title') }] : []),
@@ -813,6 +823,15 @@ const termRows = useId()
         <template v-if="termSets">{{ t('usage.termSets', { share: percent(MIN_SHARE) }) }}</template>
       </p>
     </div>
+    <NewcomersPanel
+      v-if="newcomers && newcomerSets && newcomersReg"
+      id="sec-newcomers"
+      class="section"
+      :regulation="newcomersReg"
+      :sets="newcomerSets"
+      :columns="newcomers"
+      remember="newcomers:pokemon"
+    />
     <RankingTrends v-if="trendsShown" id="sec-trends" class="section" :rows="shown" :since remember="trends:pokemon">
       <template #entry="{ row }"
         ><PokemonIcon :id="row.id" /><span>{{ row.species }}</span

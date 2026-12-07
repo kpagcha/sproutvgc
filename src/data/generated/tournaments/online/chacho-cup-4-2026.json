@@ -1,0 +1,135 @@
+{
+  "1": {
+    "handle": "mrsidi",
+    "player": "Sidi Ismael Haidala González",
+    "country": "ES",
+    "wins": 5,
+    "losses": 1,
+    "team": [
+      ["froslassmega", "froslassite", "cursedbody", "timid", ["blizzard", "shadowball", "auroraveil", "protect"]],
+      ["garchompmegaz", "garchompitez", "roughskin", "modest", ["dragonpulse", "earthpower", "powergem", "protect"]],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["flareblitz", "darkestlariat", "fakeout", "partingshot"]],
+      [
+        "rillaboom",
+        "miracleseed",
+        "grassysurge",
+        "adamant",
+        ["grassyglide", "woodhammer", "fakeout", "highhorsepower"]
+      ],
+      ["basculegion", "choicescarf", "adaptability", "jolly", ["wavecrash", "lastrespects", "flipturn", "soak"]],
+      ["volcarona", "grassyseed", "flamebody", "modest", ["heatwave", "gigadrain", "quiverdance", "protect"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "charmanditoabm",
+    "player": "Armando Barreda Martín",
+    "country": "",
+    "wins": 4,
+    "losses": 2,
+    "team": [
+      ["salamencemega", "salamencite", "intimidate", "timid", ["hypervoice", "dracometeor", "tailwind", "protect"]],
+      ["gholdengo", "choicescarf", "goodasgold", "timid", ["makeitrain", "powergem", "shadowball", "trick"]],
+      ["floettemega", "floettite", "flowerveil", "modest", ["calmmind", "dazzlinggleam", "moonblast", "protect"]],
+      ["rillaboom", "miracleseed", "grassysurge", "jolly", ["woodhammer", "grassyglide", "highhorsepower", "fakeout"]],
+      ["basculegion", "lifeorb", "adaptability", "jolly", ["wavecrash", "aquajet", "lastrespects", "protect"]],
+      ["volcarona", "grassyseed", "flamebody", "modest", ["quiverdance", "fierydance", "gigadrain", "protect"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "drewew",
+    "player": "Diego Rollón Voces",
+    "country": "ES",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["kommoo", "leftovers", "bulletproof", "modest", ["clangingscales", "aurasphere", "clangoroussoul", "protect"]],
+      ["incineroar", "chopleberry", "intimidate", "sassy", ["fakeout", "partingshot", "flareblitz", "protect"]],
+      ["sneasler", "grassyseed", "unburden", "adamant", ["closecombat", "direclaw", "rockslide", "protect"]],
+      ["kingambit", "lifeorb", "defiant", "adamant", ["kowtowcleave", "suckerpunch", "swordsdance", "protect"]],
+      ["rillaboom", "ejectbutton", "grassysurge", "sassy", ["fakeout", "grassyglide", "uturn", "protect"]],
+      ["gengarmega", "gengarite", "cursedbody", "modest", ["shadowball", "sludgebomb", "perishsong", "protect"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "jun91",
+    "player": "Daniel González Viñas",
+    "country": "ES",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["focusblast", "zapcannon", "fakeout", "protect"]],
+      ["staraptormega", "staraptite", "intimidate", "jolly", ["closecombat", "bravebird", "tailwind", "protect"]],
+      ["dragapult", "lifeorb", "infiltrator", "timid", ["shadowball", "dracometeor", "willowisp", "protect"]],
+      ["primarina", "leftovers", "liquidvoice", "modest", ["hypervoice", "moonblast", "calmmind", "protect"]],
+      [
+        "rillaboom",
+        "miracleseed",
+        "grassysurge",
+        "adamant",
+        ["grassyglide", "woodhammer", "fakeout", "highhorsepower"]
+      ],
+      ["arcaninehisui", "focussash", "rockhead", "jolly", ["flareblitz", "headsmash", "extremespeed", "protect"]]
+    ],
+    "topCut": true
+  },
+  "5": {
+    "handle": "starrry",
+    "player": "Gabriel Díaz González",
+    "country": "ES",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["lopunnymega", "lopunnite", "limber", "jolly", ["closecombat", "fakeout", "tripleaxel", "thunderpunch"]],
+      ["indeedeef", "colburberry", "psychicsurge", "relaxed", ["mysticalfire", "psychic", "trickroom", "followme"]],
+      [
+        "gardevoirmega",
+        "gardevoirite",
+        "synchronize",
+        "modest",
+        ["hypervoice", "expandingforce", "calmmind", "protect"]
+      ],
+      ["ceruledge", "focussash", "flashfire", "jolly", ["bitterblade", "poltergeist", "closecombat", "swordsdance"]],
+      ["sneasler", "psychicseed", "unburden", "adamant", ["fakeout", "direclaw", "throatchop", "closecombat"]],
+      ["dragonite", "sitrusberry", "multiscale", "adamant", ["rockslide", "dragondance", "scaleshot", "extremespeed"]]
+    ]
+  },
+  "6": {
+    "handle": "peyoteasesino",
+    "player": "Sandro Soto Sánchez",
+    "country": "ES",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      [
+        "golisopodmega",
+        "golisopite",
+        "emergencyexit",
+        "adamant",
+        ["leechlife", "firstimpression", "suckerpunch", "protect"]
+      ],
+      ["salamencemega", "salamencite", "intimidate", "modest", ["hypervoice", "dracometeor", "tailwind", "protect"]],
+      ["politoed", "mysticwater", "drizzle", "modest", ["weatherball", "muddywater", "icebeam", "protect"]],
+      ["archaludon", "leftovers", "stamina", "bold", ["dragonpulse", "snarl", "electroshot", "protect"]],
+      ["farigiraf", "sitrusberry", "armortail", "bold", ["psychic", "thunderbolt", "helpinghand", "trickroom"]],
+      ["glimmora", "lifeorb", "toxicdebris", "timid", ["powergem", "sludgebomb", "earthpower", "spikyshield"]]
+    ]
+  },
+  "7": {
+    "handle": "drakengor",
+    "player": "David Santos Delgado",
+    "country": "ES",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["gholdengo", "lifeorb", "goodasgold", "modest", ["protect", "shadowball", "nastyplot", "makeitrain"]],
+      ["volcarona", "rockyhelmet", "flamebody", "timid", ["overheat", "strugglebug", "ragepowder", "tailwind"]],
+      ["garchompmegaz", "garchompitez", "sandveil", "modest", ["protect", "dracometeor", "earthpower", "powergem"]],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["partingshot", "fakeout", "flareblitz", "darkestlariat"]],
+      ["rillaboom", "miracleseed", "grassysurge", "adamant", ["grassyglide", "woodhammer", "fakeout", "uturn"]],
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["protect", "fakeout", "zapcannon", "focusblast"]]
+    ]
+  }
+}

@@ -11,6 +11,10 @@ import { useMeta } from '@/composables/useMeta'
 import FavoritesPanel from '@/components/FavoritesPanel.vue'
 import LiveTournaments from '@/components/LiveTournaments.vue'
 import MetaHighlights from '@/components/MetaHighlights.vue'
+import NewcomersPanel from '@/components/NewcomersPanel.vue'
+import { useNewcomers } from '@/composables/useNewcomers'
+import { rankingColumns } from '@/lib/newcomers'
+import { loadDexNames } from '@/i18n/refName'
 import RegulationNews from '@/components/RegulationNews.vue'
 import RecentPanel from '@/components/RecentPanel.vue'
 import { RECENT_ON } from '@/composables/useRecent'
@@ -24,7 +28,8 @@ import logoUrl from '@/assets/logo.png'
 // way a slim line under it (`LiveTournaments`), when there are some, and under them the areas, a card each, all alike:
 // its name over its sections, a row each (Usage's row with its four lists' links as chips, its name leading to the
 // Pokémon's, so its moves, abilities and items aren't missed); Meta and Tools first, on the accent's shadow, the
-// quizzes and the dex under them, their names alone; then the meta at a glance (`MetaHighlights`), the reader's favorites and recently viewed.
+// quizzes and the dex under them, their names alone; then, while a new regulation has had no official tournament, what's new to its meta (`NewcomersPanel`: its Pokémon and
+// items), the meta at a glance (`MetaHighlights`), the reader's favorites and recently viewed.
 // While searching, the results take the place of all but the search.
 
 const areaById = (id: AreaId) => AREAS.find((a) => a.id === id)!
@@ -76,6 +81,18 @@ useSlashFocus(() => box.value?.focus({ preventScroll: true }))
 // The site's search: its pages, the meta pages of the Pokémon in the meta shown (first, as the site leads with it),
 // and the dex.
 const { data: meta, snapshot } = useMeta()
+// What's new to a new regulation's meta, over the meta at a glance, while it has had no official tournament
+// (`newcomers.ts`, as on the rankings): the Pokémon and the items in play at its online events and not in the data shown.
+// The home page doesn't wait for the dex's names, so it shows once they're in, as `MetaHighlights` does.
+const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
+const named = shallowRef(false)
+onMounted(() => void loadDexNames().then(() => (named.value = true)))
+const newcomers = computed(() => {
+  const s = newcomerSets.value
+  const d = meta.value
+  if (!s || !d || !named.value) return null
+  return [rankingColumns(s, d, 'pokemon')[0]!, rankingColumns(s, d, 'item')[0]!]
+})
 const { results, only } = useSearch(() => query.value, undefined, { pages: true, meta: () => meta.value })
 function openOnly() {
   if (!only.value) return
@@ -198,6 +215,14 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
           </ul>
         </section>
       </nav>
+      <NewcomersPanel
+        v-if="newcomers && newcomerSets && newcomersReg"
+        class="highlights"
+        :regulation="newcomersReg"
+        :sets="newcomerSets"
+        :columns="newcomers"
+        remember="newcomers:home"
+      />
       <MetaHighlights class="highlights" />
       <FavoritesPanel />
       <RecentPanel v-if="RECENT_ON" />

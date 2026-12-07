@@ -153,7 +153,6 @@ const v = computed(() => {
     benches,
     ticks,
     label,
-    noSetsLeft: at((r.reach.min + r.reach.max) / 2),
     past,
     probeLeft: probe === null ? null : at(probe),
     mineLeft: mine === null ? null : at(mine),
@@ -243,7 +242,6 @@ const v = computed(() => {
           :style="{ left: b.left }"
           aria-hidden="true"
         ></span>
-        <span class="value num no-sets" :style="{ left: v.noSetsLeft }">{{ t('speed.noSets') }}</span>
       </template>
       <span
         v-for="b in v.ticks"
@@ -605,11 +603,6 @@ const v = computed(() => {
 }
 .value.theirs {
   color: var(--opponent);
-}
-.value.no-sets {
-  top: calc(var(--bar-y) + 2px);
-  font-weight: normal;
-  color: var(--muted);
 }
 .line {
   position: absolute;

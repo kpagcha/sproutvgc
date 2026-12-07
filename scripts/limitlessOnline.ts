@@ -327,7 +327,14 @@ export class LimitlessOnline {
     budget?: number
     now?: number
   }): Promise<OnlineRun> {
-    const { starts, overrides, before, known, rosterOf, max, budget } = options
+    const { starts, overrides, known, rosterOf, max, budget } = options
+    // Those kept follow the overrides too, one set since they were generated changing their regulation (or, null,
+    // leaving them out) without reading them again.
+    const before = new Map<string, { event: OnlineEvent; files: Record<string, string> }>()
+    for (const [key, kept] of options.before) {
+      const regulation = key in overrides ? overrides[key] : kept.event.regulation
+      if (regulation) before.set(key, { ...kept, event: { ...kept.event, regulation } })
+    }
     const now = options.now ?? Date.now()
     const started = Date.now()
     const today = new Date(now).toISOString().slice(0, 10)
@@ -368,7 +375,10 @@ export class LimitlessOnline {
     }
     let read = 0
     let waiting = 0
-    for (const e of [...byKey.values()].sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))) {
+    // By day, not time: an event kept knows only its day, so a run that keeps them all (`--update-showdown`) writes the
+    // index in the same order as one that reads them anew, and the two don't conflict.
+    const day = (e: ApiListed) => e.date.slice(0, 10)
+    for (const e of [...byKey.values()].sort((a, b) => day(b).localeCompare(day(a)) || b.id.localeCompare(a.id))) {
       const key = e.id
       const kept = before.get(key)
       if (kept) {
@@ -380,7 +390,7 @@ export class LimitlessOnline {
         if (key in options.skippedBefore) skipped[key] = options.skippedBefore[key]!
         continue
       }
-      const regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
+      let regulation = key in overrides ? overrides[key]! : regulationOf(e, starts)
       if (!regulation || e.players < MIN_PLAYERS) continue
       const was = options.skippedBefore[key]
       // Left out before: read again only when due (an override set since reads it at once). Its teams not its
@@ -413,6 +423,21 @@ export class LimitlessOnline {
         if (!(error instanceof Offline)) throw error
         if (was) skipped[key] = was
         continue
+      }
+      // An M format older than the regulation in force on its date (one set to M-C while Limitless had no M-D): the
+      // dated one, when most of its teams have Pokémon the format's hasn't and the dated one has.
+      const dated = regulationOf({ format: 'CUSTOM', date }, starts)
+      if (!(key in overrides) && dated && regulation !== dated && (starts[regulation] ?? '') < (starts[dated] ?? '')) {
+        const lists = got.standings.filter((p) => Array.isArray(p.decklist) && p.decklist.length)
+        const share = (roster: ReadonlySet<string> | undefined) =>
+          roster && lists.length
+            ? lists.filter((p) => p.decklist!.some((x) => !roster.has(speciesOf(known, x.id) ?? `?${x.id}`))).length /
+              lists.length
+            : 0
+        if (share(rosterOf(regulation)) > 0.5 && share(rosterOf(dated)) <= 0.5) {
+          console.log(`Limitless's ${e.name} (${key}) set to Regulation ${regulation}, its teams ${dated}'s: ${dated}`)
+          regulation = dated
+        }
       }
       const result = this.build(e, regulation, got, known, rosterOf(regulation), !(key in overrides))
       if (result === null) {

@@ -123,7 +123,7 @@ export function toggledDetail(term: Term, detail: Detail): Term {
 export const formatTermFilters = (filters: TermFilters) => formatGroups(filters)
 
 /** What a search box's text is matched against besides its terms: names, or names and what they do. */
-export type TextMatch = 'name' | 'effect'
+export type TextMatch = 'name' | 'effect' | 'player'
 
 /** What a search box searches by, for its placeholder: "name, type, ability or move". */
 export function searchedBy(text: readonly TextMatch[], kinds: readonly TermKind[]): string {

@@ -41,6 +41,9 @@ import PokemonIcon from '@/components/PokemonIcon'
 import FilterSearch from '@/components/FilterSearch.vue'
 import TypeIcon from '@/components/TypeIcon'
 import SortHeader from '@/components/SortHeader.vue'
+import NewcomersPanel from '@/components/NewcomersPanel.vue'
+import { useNewcomers } from '@/composables/useNewcomers'
+import { entryColumns } from '@/lib/newcomers'
 
 // An ability's, item's or move's meta page (`kind`), its dex entry's sibling (which links here): how it's used
 // in the meta snapshot shown (`useMeta`): its rank among its kind and its usage (`entryUsage.ts`, as its rankings count
@@ -108,6 +111,15 @@ const text = computed(() => description(props.kind, id.value))
 const { snapshot, data, loading } = useMeta()
 const hasList = computed(() => !!snapshot.value && has(snapshot.value, cfg.value.field))
 const { previous, prevData } = usePreviousMeta(snapshot)
+
+// What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`): the Pokémon running it
+// at its unofficial ones that don't in the data shown, and whether it's new to the meta itself. Not shown when empty.
+const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
+const newcomers = computed(() => {
+  if (!newcomerSets.value || !data.value) return null
+  const n = entryColumns(newcomerSets.value, data.value, props.kind, id.value)
+  return n.lead || n.columns.some((c) => c.rows.length) ? n : null
+})
 
 const all = computed(() => usersOf(data.value ?? {}, cfg.value.field))
 const users = computed(() => all.value.get(id.value) ?? [])
@@ -322,6 +334,16 @@ const termRows = useId()
       <p v-else-if="hasList && data" class="muted">{{ tx('none', { name: refName(ref) }) }}</p>
       <p v-else-if="!hasList" class="muted">{{ t('usage.none', { reg: REGULATION }) }}</p>
     </div>
+
+    <NewcomersPanel
+      v-if="newcomers && newcomerSets && newcomersReg"
+      :regulation="newcomersReg"
+      :sets="newcomerSets"
+      :columns="newcomers.columns"
+      :lead="newcomers.lead"
+      :title="t(kind === 'item' ? 'newcomers.holders' : 'newcomers.users')"
+      :remember="`newcomers:${kind}:${id}`"
+    />
 
     <!-- The Pokémon whose sets run it. -->
     <div v-if="hasList && rows.length" class="panel meta-swap" :class="{ 'meta-stale': loading }" :aria-busy="loading">
