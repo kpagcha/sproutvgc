@@ -29,9 +29,10 @@ import CheckChip from '@/components/CheckChip.vue'
 import FilterSearch from '@/components/FilterSearch.vue'
 import { fold } from '@/lib/search'
 import type { PokemonId } from '@/data/dex'
-import { passesGroups, positiveFilters } from '@/lib/filterGroups'
+import { positiveFilters } from '@/lib/filterGroups'
 import { formatTermFilters, type TermFilters } from '@/lib/searchTerms'
-import { detailsIn, isBuild, teamHas, TEAM_KINDS } from '@/lib/teamFilters'
+import { isBuild, TEAM_KINDS } from '@/lib/teamFilters'
+import { TeamIndex } from '@/lib/teamIndex'
 import { medalOf } from '@/lib/tournamentStats'
 import { useUrlFilters } from '@/composables/useUrlFilters'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -182,8 +183,10 @@ const filters = computed<TermFilters>({
   set: (f) => patchQuery(formatTermFilters(f)),
 })
 const preview = shallowRef<TermFilters | null>(null)
-/** Every event's players in short loaded so far, by event ID. */
-const entrants = shallowRef(new Map<string, readonly Entrant[]>())
+/** Every event's teams loaded so far, indexed (`TeamIndex`); `indexed` counting its additions, for what reads it to
+ * follow. */
+const index = new TeamIndex()
+const indexed = ref(0)
 /** How many loads are still on their way. */
 const searching = ref(0)
 const asked = new Set<string>()
@@ -193,7 +196,10 @@ function ask(key: string, load: () => Promise<Record<string, readonly Entrant[]>
   asked.add(key)
   searching.value++
   void load()
-    .then((got) => (entrants.value = new Map([...entrants.value, ...Object.entries(got)])))
+    .then((got) => {
+      for (const [id, list] of Object.entries(got)) index.add(id, list)
+      indexed.value++
+    })
     .finally(() => searching.value--)
 }
 watch(
@@ -206,29 +212,35 @@ watch(
   },
   { immediate: true },
 )
-const passes = (s: Entrant, f: TermFilters) => passesGroups(f, (x) => teamHas(s.team, x))
-const named = (s: Entrant, q: string) => fold(s.player).includes(q)
-/** The players of an event found, with the filters given and the text (a player's name; when it names the event, its
- * players are those the filters find alone): null when it isn't found, none listed when found by its name alone. */
-function playersFound(e: TournamentEvent, f: TermFilters, q: string, inPool: boolean): readonly Entrant[] | null {
-  const byName = !!q && searched(e, q)
-  const filtered = f.groups.length > 0
-  if (!filtered && byName) return []
-  if (!inPool) return null
-  const all = entrants.value.get(e.id) ?? []
-  const rows = all.filter((s) => (!filtered || passes(s, f)) && (byName || !q || named(s, q)))
-  return rows.length ? rows : null
-}
-/** The events found by the text and the filters, each with its players found, the latest first; null with neither. */
+/** The events past every filter, by ID. */
+const inPool = computed(() => new Set(pool.value.map((e) => e.id)))
+/** The events found by the text and the filters, each with its players found, the latest first; null with neither. The
+ * text finds any event by its name (its players then those the filters find alone), and those past the filters by a
+ * player's name. */
 function findEvents(f: TermFilters, q: string) {
   if (!q && !f.groups.length) return null
-  const inPool = new Set(pool.value.map((e) => e.id))
-  // Found by its name, any event; by its players or teams, those past the filters alone.
-  const candidates = q && !f.groups.length ? [...LIVE_EVENTS, ...EVENTS, ...ONLINE_EVENTS.value] : pool.value
+  void indexed.value
+  const filtered = f.groups.length > 0
+  const byName = (e: TournamentEvent) => !!q && searched(e, q)
   const out: { e: TournamentEvent; players: readonly Entrant[] }[] = []
-  for (const e of candidates) {
-    const players = playersFound(e, f, q, inPool.has(e.id))
-    if (players) out.push({ e, players })
+  if (!filtered) {
+    // By name, any event; by a player's, those past the filters.
+    const players = index.passing(f, inPool.value, q)
+    for (const e of [...LIVE_EVENTS, ...EVENTS, ...ONLINE_EVENTS.value]) {
+      if (byName(e)) out.push({ e, players: [] })
+      else {
+        const ns = players.get(e.id)
+        if (ns) out.push({ e, players: ns.map((n) => index.teams[n]!) })
+      }
+    }
+  } else {
+    const teams = index.passing(f, inPool.value)
+    for (const e of pool.value) {
+      const ns = teams.get(e.id)
+      if (!ns) continue
+      const rows = byName(e) || !q ? ns : ns.filter((n) => index.names[n]!.includes(q))
+      if (rows.length) out.push({ e, players: rows.map((n) => index.teams[n]!) })
+    }
   }
   return out.sort((a, b) => b.e.date.localeCompare(a.e.date))
 }
@@ -246,19 +258,15 @@ const filtering = computed(
   () => !!text.value.trim() || filters.value.groups.length > 0 || regulation.value !== 'all' || month.value !== 'all',
 )
 /** How many events past the filters a team filter would leave, for its option. */
-const teamCount = (f: TermFilters) =>
-  pool.value.filter((e) => (entrants.value.get(e.id) ?? []).some((s) => passes(s, f))).length
-/** How many events the text finds, with the filters. */
+const teamCount = (f: TermFilters) => (void indexed.value, index.eventsPassing(f, inPool.value))
+/** How many events the text finds, with the filters: what's shown, unless a term's previewed. */
 const nameCount = computed(() => {
   const q = fold(text.value.trim())
-  return q ? (findEvents(filters.value, q)?.length ?? 0) : 0
+  if (!q) return 0
+  return preview.value ? (findEvents(filters.value, q)?.length ?? 0) : (results.value?.length ?? 0)
 })
 /** What a Pokémon's sets run in the events past the filters, to narrow its filter to a build by. */
-const detailsOf = (pid: PokemonId) =>
-  detailsIn(
-    pool.value.flatMap((e) => entrants.value.get(e.id) ?? []),
-    pid,
-  )
+const detailsOf = (pid: PokemonId) => (void indexed.value, index.detailsOf(pid, inPool.value))
 
 /** The Pokémon filtered by, whose sets are marked on the teams found (the rest of each team faded). */
 const monFilters = computed(() => positiveFilters(filters.value).filter((f) => f.kind === 'pokemon'))
