@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "raichu-rivalry-2026-4d71f9": {
+    "id": "raichu-rivalry-2026-4d71f9",
+    "n": 1796162789,
+    "key": "6b0f44e5ada8eea1c94d71f9",
+    "format": 1,
+    "name": "Raichu Rivalry",
+    "date": "2026-12-06",
+    "players": 21,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2798, "name": "Raichu Rivalry VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0f44e5ada8eea1c94d71f9/standings",
+    "teams": 21,
+    "winner": {
+      "player": "Enenin",
+      "country": "ES",
+      "team": ["farigiraf", "rillaboom", "heatranmega", "regidrago", "primarina", "staraptormega"]
+    }
+  },
   "5-hammerlocke-challengers-2026": {
     "id": "5-hammerlocke-challengers-2026",
     "n": 1796387211,
@@ -43,6 +66,29 @@
       "player": "jwy",
       "country": "KR",
       "team": ["farigiraf", "incineroar", "rillaboom", "sylveon", "regieleki", "cameruptmega"]
+    }
+  },
+  "thavorian-trials-15-m-d-2026": {
+    "id": "thavorian-trials-15-m-d-2026",
+    "n": 1796309952,
+    "key": "6b1183c0ada8eea1c94d81da",
+    "format": 1,
+    "name": "Thavorian Trials 15 (M-D)",
+    "date": "2026-12-05",
+    "players": 14,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2614, "name": "Thavorian Skies" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1183c0ada8eea1c94d81da/standings",
+    "teams": 14,
+    "winner": {
+      "player": "Buizom",
+      "country": "",
+      "team": ["raichumegay", "arcaninehisui", "gholdengo", "staraptormega", "rillaboom", "primarina"]
     }
   },
   "synchronized-worlds-3-2026": {
@@ -204,6 +250,29 @@
       "player": "Evan Dos santos",
       "country": "BR",
       "team": ["rillaboom", "regieleki", "basculegion", "farigiraf", "cameruptmega", "floettemega"]
+    }
+  },
+  "80-donuts-grand-championship-qualifier-1-2026": {
+    "id": "80-donuts-grand-championship-qualifier-1-2026",
+    "n": 1795296461,
+    "key": "6b020ccde0b5cca158bbacdc",
+    "format": 1,
+    "name": "[$80] Donuts Grand Championship Qualifier #1",
+    "date": "2026-12-05",
+    "players": 152,
+    "topCut": 43,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2859, "name": "Donut's Bakery" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b020ccde0b5cca158bbacdc/standings",
+    "teams": 152,
+    "winner": {
+      "player": "Shishio_Ax",
+      "country": "ES",
+      "team": ["raichumegay", "salamencemega", "rillaboom", "heatran", "sneasler", "basculegion"]
     }
   },
   "rookideevgc-qualifier-prize-shiny-tyranitar-2026": {
@@ -15938,6 +16007,29 @@
       "team": ["indeedeef", "gardevoirmega", "rotomheat", "sneasler", "salamencemega", "basculegion"]
     }
   },
+  "ingage-frontier-series-4-25-prize-reg-m-c-2026": {
+    "id": "ingage-frontier-series-4-25-prize-reg-m-c-2026",
+    "n": 1788220860,
+    "key": "6a9615bcabb94822375050ed",
+    "format": 1,
+    "name": "INGAGE FRONTIER SERIES #4 | $25 PRIZE | Reg M-C",
+    "date": "2026-09-12",
+    "players": 46,
+    "topCut": 32,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-C",
+    "organizer": { "id": 2719, "name": "INGAGE" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6a9615bcabb94822375050ed/standings",
+    "teams": 46,
+    "winner": {
+      "player": "Force_India",
+      "country": "IN",
+      "team": ["swampertmega", "pelipper", "archaludon", "grimmsnarl", "charizardmegay", "venusaur"]
+    }
+  },
   "unknown-territory-2026": {
     "id": "unknown-territory-2026",
     "n": 1788138702,
@@ -27804,6 +27896,29 @@
       "player": "ColeAmity",
       "country": "US",
       "team": ["blazikenmega", "floettemega", "whimsicott", "garchomp", "basculegion", "kingambit"]
+    }
+  },
+  "championmads-singles-battle-arena-7-50-usd-2026": {
+    "id": "championmads-singles-battle-arena-7-50-usd-2026",
+    "n": 1782748869,
+    "key": "6a4296c583fd320299bd3f9b",
+    "format": 1,
+    "name": "ChampionMads SINGLES Battle Arena #7 - $50 USD",
+    "date": "2026-07-05",
+    "players": 24,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-B",
+    "organizer": { "id": 13, "name": "PocketMads" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6a4296c583fd320299bd3f9b/standings",
+    "teams": 24,
+    "winner": {
+      "player": "Gabuu",
+      "country": "PA",
+      "team": ["starmiemega", "hippowdon", "archaludon", "mimikyu", "blazikenmega", "glimmora"]
     }
   },
   "la-coupe-canicule-2026": {
