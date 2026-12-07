@@ -1894,7 +1894,6 @@ export const messages = {
   'speed.oddsReach.always': 'Always',
   'speed.oddsReach.never': 'Never',
   'speed.oddsReach.depends': 'Depends',
-  'speed.noSets': 'No sets',
   'speed.oddsTies': '+{pct} tie',
   'speed.mod.trickroom': 'Trick Room',
   'speed.modTip.trickroom': 'The slowest move first: the ladder turns over.',
