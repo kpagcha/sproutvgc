@@ -23,6 +23,7 @@ import { usePageEntered } from '@/composables/usePageEntered'
 import { useRowColumns } from '@/composables/useRowColumns'
 import { useSort } from '@/composables/useSort'
 import { useSlashFocus } from '@/composables/useSlashFocus'
+import { UsersRound } from '@lucide/vue'
 import AppLink from '@/components/AppLink'
 import DexRef from '@/components/DexRef'
 import ItemIcon from '@/components/ItemIcon.vue'
@@ -487,6 +488,12 @@ const termRows = useId()
       <RankingsHead :title="t('title.pokemonRankings')">
         <div v-if="snapshot" class="source">
           <MetaDialog news="pokemon" />
+          <!-- The way to the teams those Pokémon are brought on at tournaments: the Teams page. -->
+          <AppLink :to="{ name: 'teams' }" class="btn small quiet teams-link" v-tip="t('usage.teamsTip')"
+            ><UsersRound :size="16" aria-hidden="true" /><span class="teams-label">{{
+              t('usage.teams')
+            }}</span></AppLink
+          >
         </div>
       </RankingsHead>
       <template v-if="snapshot">
@@ -1043,6 +1050,18 @@ const termRows = useId()
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 16px;
+}
+/* The way to the Teams page, beside the data shown: a quiet button, its label gone on phones. */
+.teams-link {
+  gap: 6px;
+  font-weight: normal;
+  text-decoration: none;
+  color: inherit;
+}
+@media (max-width: 720px) {
+  .teams-label {
+    display: none;
+  }
 }
 /* Every row as tall as one with its item (its icon and the bar under it, the tallest of a row's cells), so the rows keep
    their height from the set's columns to the stats'. */

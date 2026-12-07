@@ -69,6 +69,13 @@ const props = defineProps<{
   strict?: boolean
   /** The speed pages': each Pokémon's base Speed on its row, and the list sorted by it or by usage. */
   speed?: boolean
+  /** The Teams page's: each Pokémon's teams among those counted there (how many, and their share), the list by them
+   * rather than by the meta's usage, the rest after them by name. */
+  counts?: ReadonlyMap<PokemonId, { n: number; share: number }>
+  /** The heading of the list by them, for By usage. */
+  countsLabel?: string
+  /** What a Pokémon already in `others` is said to be, for On the team. */
+  takenLabel?: string
 }>()
 const emit = defineEmits<{
   pick: [value: string]
@@ -96,7 +103,7 @@ const shareMap = <T extends string>(list: readonly { id: T; share?: number }[] |
 const clash = computed(() => clashesOf(props.others))
 /** Why a Pokémon would clash with the team, if it would: its species is on it, or it's a Mega past the most Megas. */
 const monClash = (id: PokemonId): string | undefined => {
-  if (clash.value.species(id)) return t('builder.taken')
+  if (clash.value.species(id)) return props.takenLabel ?? t('builder.taken')
   if (clash.value.megasFull && pickedAs(id).item) return t('builder.megasFull', { max: RULES.megas })
 }
 /** Why an item would clash with the team, if it would: another holds it, or it's a Mega Stone past the most Megas. */
@@ -172,10 +179,16 @@ const baseSpeed = (id: PokemonId) => POKEMON[id].stats[5]
 const monRows = computed(() => {
   const d = props.data
   const listable = (id: PokemonId) => POKEMON[id] && !POKEMON[id].cosmetic
-  const row = (id: PokemonId) => ({ id, name: refName(pokemon(id)), usage: d?.[id]?.usage || undefined })
-  const ranked = (d ? (Object.keys(d) as PokemonId[]) : [])
-    .filter((id) => d![id]?.usage && listable(id))
-    .sort((x, y) => (d![y]!.usage! - d![x]!.usage!) * (sort.value.desc ? 1 : -1))
+  const c = props.counts
+  const row = (id: PokemonId) =>
+    c
+      ? { id, name: refName(pokemon(id)), usage: c.get(id)?.share, n: c.get(id)?.n }
+      : { id, name: refName(pokemon(id)), usage: d?.[id]?.usage || undefined, n: undefined }
+  const ranked = c
+    ? [...c.keys()].filter(listable).sort((x, y) => c.get(y)!.share - c.get(x)!.share)
+    : (d ? (Object.keys(d) as PokemonId[]) : [])
+        .filter((id) => d![id]?.usage && listable(id))
+        .sort((x, y) => (d![y]!.usage! - d![x]!.usage!) * (sort.value.desc ? 1 : -1))
   const seen = new Set(ranked)
   const rest = availableIds('pokemon')
     .filter((id) => !seen.has(id) && listable(id))
@@ -258,6 +271,8 @@ interface MonRow {
   id: PokemonId
   name: string
   usage: number | undefined
+  /** Its teams, where the list is by `counts`. */
+  n: number | undefined
   parts: Marks | null
   clash: string | undefined
   fav: boolean
@@ -269,7 +284,7 @@ interface MonRow {
 }
 const monList = computed((): MonRow[] => {
   const listed = (
-    r: Pick<MonRow, 'id' | 'name' | 'usage' | 'parts'>,
+    r: Pick<MonRow, 'id' | 'name' | 'usage' | 'n' | 'parts'>,
     key: string,
     heads?: Head[],
     more?: MonRow['more'],
@@ -305,9 +320,16 @@ const monList = computed((): MonRow[] => {
       out.push(listed(r, `${group}:${r.id}`, heads, i === led.length - 1 ? more : undefined))
     })
   }
-  if (!out.length && !pending.length) return main.map((r) => listed(r, r.id))
-  const rest: Head = { group: bySpeed.value ? 'speed' : props.data ? 'usage' : 'all' }
-  return [...out, ...main.map((r, i) => listed(r, r.id, i ? undefined : [...pending, rest]))]
+  // By `counts`: those counted under their heading, then the rest under All Pokémon's (with none counted, it alone).
+  const counted = props.counts
+  const firstRest = counted ? main.findIndex((r) => r.n === undefined) : -1
+  const restHeads = (i: number): Head[] | undefined => (i && i === firstRest ? [{ group: 'all' }] : undefined)
+  if (!out.length && !pending.length)
+    return main.map((r, i) => listed(r, r.id, counted && !i ? [{ group: firstRest ? 'usage' : 'all' }] : restHeads(i)))
+  const rest: Head = {
+    group: bySpeed.value ? 'speed' : counted ? (firstRest ? 'usage' : 'all') : props.data ? 'usage' : 'all',
+  }
+  return [...out, ...main.map((r, i) => listed(r, r.id, i ? restHeads(i) : [...pending, rest]))]
 })
 /** How many the text finds by name, with the filters picked: not the preview's, which the options show over it. */
 const monNamed = computed(() =>
@@ -465,11 +487,16 @@ const termRows = useId()
           @sort="sortBy('usage')"
         />
       </div>
-      <ul class="rows" :class="{ previewing: preview, speedy: speed }">
+      <!-- The Teams page's: the columns' headings, each one's share of the teams counted and how many. -->
+      <div v-if="counts?.size" class="row-heads counted" role="row">
+        <span class="head-usage">{{ t('picker.teamsShare') }}</span>
+        <span class="head-n">{{ t('picker.teamsCount') }}</span>
+      </div>
+      <ul class="rows" :class="{ previewing: preview, speedy: speed, counted: counts }">
         <li
           v-for="r in monList"
           :key="r.key"
-          v-memo="[r.id, r.name, r.parts?.join(' '), r.usage, r.clash, r.fav, r.on, r.mark]"
+          v-memo="[r.id, r.name, r.parts?.join(' '), r.usage, r.n, r.clash, r.fav, r.on, r.mark]"
         >
           <!-- Its group's heading (Recent's and the favorites' fold them away when tapped, with how many they are),
                and before it those of the groups folded. -->
@@ -488,7 +515,9 @@ const termRows = useId()
                 {{ t('picker.clearRecent') }}
               </button>
             </div>
-            <div v-else class="group">{{ t(GROUPS[h.group]) }}</div>
+            <div v-else class="group">
+              {{ h.group === 'usage' && counts && countsLabel ? countsLabel : t(GROUPS[h.group]) }}
+            </div>
           </template>
           <button
             type="button"
@@ -512,6 +541,7 @@ const termRows = useId()
               >{{ baseSpeed(r.id) }}</span
             >
             <span class="share">{{ r.usage === undefined ? '' : percent(r.usage) }}</span>
+            <span v-if="counts" class="count-n">{{ r.n === undefined ? '' : r.n.toLocaleString() }}</span>
           </button>
           <!-- After a group's last shown, when there are more: all of them, or back to the first few. -->
           <button v-if="r.more" type="button" class="more-link" @click="toggleExpanded(r.more.group)">
@@ -800,6 +830,29 @@ const termRows = useId()
 /* The speed pages': a column more, each one's base Speed, its stat's tag small and muted. */
 .rows.speedy .row {
   grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+}
+/* The Teams page's: a column more, each one's teams, muted. */
+.rows.counted .row {
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+}
+.count-n {
+  min-width: 3.6em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--muted);
+}
+.row-heads.counted {
+  font-size: 0.8125em;
+  font-weight: bold;
+  color: var(--muted);
+}
+.row-heads.counted .head-usage {
+  grid-column: 2;
+}
+.head-n {
+  grid-column: 3;
+  min-width: 3.6em;
+  text-align: right;
 }
 .base-spe {
   display: inline-flex;

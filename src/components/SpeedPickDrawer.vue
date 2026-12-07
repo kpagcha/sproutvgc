@@ -34,6 +34,10 @@ const props = defineProps<{
   speedTitle?: string
   /** Clear offered over the list, at the end of the row of Load from your teams. */
   clearable?: boolean
+  /** The Teams page's cores: the list by each Pokémon's teams counted there (`TeamPicker`'s `counts`), no Speed. */
+  counts?: ReadonlyMap<PokemonId, { n: number; share: number }>
+  countsLabel?: string
+  takenLabel?: string
 }>()
 const emit = defineEmits<{
   pick: [id: PokemonId]
@@ -113,7 +117,10 @@ const label = computed(() =>
       :member
       :others
       field="pokemon"
-      speed
+      :speed="!props.counts"
+      :counts="props.counts"
+      :counts-label="props.countsLabel"
+      :taken-label="props.takenLabel"
       :data
       :snapshot
       @pick="pick"

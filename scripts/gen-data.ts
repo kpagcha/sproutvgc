@@ -70,6 +70,7 @@ import {
   type UpcomingEvent,
 } from './limitlessVgc.ts'
 import { playersOf } from './tournamentPlayers.ts'
+import { teamIndexOf } from './teamIndex.ts'
 import { SearchIndex } from './tournamentSearch.ts'
 import {
   LimitlessOnline,
@@ -420,6 +421,20 @@ async function writeArchive(regulation: string, since: string, available: Record
 
 /** A JSON object with one entry per line (so diffs are one line per change), formatted with the project's Prettier
  * settings. */
+/** An event's teams for the Teams page's index, with its regulation. */
+type TeamEvent = { id: string; regulation: string; standings: Parameters<typeof teamIndexOf>[0][number]['standings'] }
+
+/** Each regulation's teams index, `<folder>/<reg>.json` (`mc`), the files of regulations no longer listed removed. */
+async function writeTeamIndexes(folder: string, events: readonly TeamEvent[]) {
+  const regs = [...new Set(events.map((e) => e.regulation))]
+  rmSync(join(OUT, folder), { recursive: true, force: true })
+  for (const r of regs)
+    await writeJson(
+      `${folder}/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`,
+      teamIndexOf(events.filter((e) => e.regulation === r)),
+    )
+}
+
 async function writeJson(file: string, data: Record<string, unknown>) {
   const path = join(OUT, file)
   const lines = Object.entries(data).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`)
@@ -1363,6 +1378,8 @@ async function main() {
   const search = new SearchIndex()
   // Every event's standings, for its players across them (`tournaments/players.json`, `tournamentPlayers.ts`).
   const playerEvents: Parameters<typeof playersOf>[0][number][] = []
+  // Every team of each regulation's events, for the Teams page (`teamIndex.ts`), the oldest event first.
+  const teamEvents: TeamEvent[] = []
   const regulations = new Set([reg, ...Object.keys(sources.smogon), ...Object.keys(sources.limitlessvgc)])
   for (const r of regulations) {
     if (!sources.limitlessvgc[r] || updateTournaments) {
@@ -1392,6 +1409,7 @@ async function main() {
         addBuilds(builds, r, standings)
         search.add(r, kept.event.id, standings)
         playerEvents.push({ n: kept.event.n, date: kept.event.date, standings })
+        teamEvents.push({ id: kept.event.id, regulation: r, standings })
         continue
       }
       const found = await limitless.event(n, r, knownSets, r === reg)
@@ -1413,11 +1431,17 @@ async function main() {
         date: event.date,
         standings: Object.fromEntries(standings.map(({ placing, ...s }) => [placing, s])),
       })
+      teamEvents.push({
+        id: event.id,
+        regulation: r,
+        standings: Object.fromEntries(standings.map(({ placing, ...s }) => [placing, s])),
+      })
     }
   }
   await writeJson('tournaments/index.json', events)
   await writeJson('tournaments/usage.json', usage)
   await writeJson('tournaments/players.json', playersOf(playerEvents))
+  await writeTeamIndexes('tournaments/teams', teamEvents)
   for (const [key, file] of search.files()) await writeJson(`tournaments/search/${key}.json`, file)
   // Its most common builds, as many as a tournament snapshot keeps (`BUILDS` in `tournaments.ts`), those on under 1% of
   // its sets left out: `[sets, [[item, ability, nature, moves, share], …]]`, the Pokémon by their sets.
@@ -1518,6 +1542,7 @@ async function main() {
   }
   const onlineSearch = new SearchIndex()
   const onlinePlayers: { n: number; date: string; standings: Record<string, OnlineStanding> }[] = []
+  const onlineTeamEvents: TeamEvent[] = []
   for (const got of onlineRun.events) {
     let event: OnlineEvent
     let standings: Record<string, OnlineStanding>
@@ -1539,6 +1564,7 @@ async function main() {
     onlineSearch.add(event.regulation, event.id, standings)
     addParts(event.regulation, standings)
     onlinePlayers.push({ n: event.n, date: event.date, standings })
+    onlineTeamEvents.push({ id: event.id, regulation: event.regulation, standings })
   }
   // An event's files no longer in the index (a run stopped midway, an event since left out) go.
   if (existsSync(onlineOut)) {
@@ -1550,6 +1576,7 @@ async function main() {
   await writeJson('tournaments/online/index.json', onlineEvents)
   await writeJson('tournaments/online/usage.json', onlineUsage)
   await writeJson('tournaments/online/players.json', onlinePlayersOf(onlinePlayers))
+  await writeTeamIndexes('tournaments/online/teams', onlineTeamEvents)
   for (const [key, file] of onlineSearch.files()) await writeJson(`tournaments/online/search/${key}.json`, file)
   await writeJson(
     'tournaments/online/skipped.json',

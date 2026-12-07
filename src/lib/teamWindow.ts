@@ -1,0 +1,93 @@
+// Which events the Teams page counts (`TeamsView`, `?w=`): by default the recent ones, the 4 weeks up to the latest event
+// within its regulation (so the window never comes up empty between events, nor mixes two rosters); or a regulation's,
+// those since one event, those picked one by one, or those between two dates. Of the categories picked (`?cat=`):
+// official, online or both.
+
+import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
+
+export type TeamWindow =
+  | { kind: 'recent'; days: number }
+  | { kind: 'regulation'; regulation: string }
+  | { kind: 'since'; event: string }
+  | { kind: 'events'; events: string[] }
+  | { kind: 'dates'; from: string; to: string }
+
+/** The default window's span, in days. */
+export const RECENT_DAYS = 28
+/** The spans offered for the recent events, in days. */
+export const RECENT_SPANS = [7, 14, 28, 56, 91] as const
+
+export const DEFAULT_WINDOW: TeamWindow = { kind: 'recent', days: RECENT_DAYS }
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** A window from the URL (`recent`, `recent-56`, `reg-M-C`, `since-<id>`, `events-<id>.<id>`, `dates-<from>~<to>`). */
+export function parseWindow(raw: unknown): TeamWindow {
+  const s = typeof raw === 'string' ? raw : ''
+  const [kind, ...rest] = s.split('-')
+  const arg = rest.join('-')
+  if (kind === 'recent') {
+    const days = Number(arg)
+    return { kind: 'recent', days: Number.isInteger(days) && days > 0 ? days : RECENT_DAYS }
+  }
+  if (kind === 'reg' && arg) return { kind: 'regulation', regulation: arg }
+  if (kind === 'since' && arg) return { kind: 'since', event: arg }
+  if (kind === 'events' && arg) return { kind: 'events', events: arg.split('.').filter(Boolean) }
+  if (kind === 'dates') {
+    const [from = '', to = ''] = arg.split('~')
+    if (DATE.test(from) && DATE.test(to)) return from <= to ? { kind, from, to } : { kind, from: to, to: from }
+  }
+  return DEFAULT_WINDOW
+}
+
+/** A window for the URL: nothing for the default. */
+export function formatWindow(w: TeamWindow): string | undefined {
+  switch (w.kind) {
+    case 'recent':
+      return w.days === RECENT_DAYS ? undefined : `recent-${w.days}`
+    case 'regulation':
+      return `reg-${w.regulation}`
+    case 'since':
+      return `since-${w.event}`
+    case 'events':
+      return `events-${w.events.join('.')}`
+    case 'dates':
+      return `dates-${w.from}~${w.to}`
+  }
+}
+
+const dayOf = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400000
+
+/** The events a window takes of those given (the latest first), the latest first. */
+export function eventsOfWindow(w: TeamWindow, events: readonly TournamentEvent[]): TournamentEvent[] {
+  switch (w.kind) {
+    case 'recent': {
+      const latest = events[0]
+      if (!latest) return []
+      const end = dayOf(latest.date)
+      return events.filter((e) => e.regulation === latest.regulation && end - dayOf(e.date) <= w.days)
+    }
+    case 'regulation':
+      return events.filter((e) => e.regulation === w.regulation)
+    case 'since': {
+      const from = events.find((e) => e.id === w.event)
+      return from ? events.filter((e) => e.date >= from.date) : []
+    }
+    case 'events': {
+      const ids = new Set(w.events)
+      return events.filter((e) => ids.has(e.id))
+    }
+    case 'dates':
+      return events.filter((e) => e.date >= w.from && e.date <= w.to)
+  }
+}
+
+/** The categories from the URL (`?cat=official`, `online`, `both`): official alone by default. */
+export const parseCategories = (raw: unknown): TournamentCategory[] =>
+  raw === 'online' ? ['online'] : raw === 'both' ? ['official', 'online'] : ['official']
+export const formatCategories = (c: readonly TournamentCategory[]) =>
+  c.length === 2 ? 'both' : c[0] === 'online' ? 'online' : undefined
+
+/** Whose teams count (`?who=`): everyone, those who made Day 2 (official events'), the top cut. */
+export type TeamsWho = 'all' | 'day2' | 'topcut'
+export const parseWho = (raw: unknown): TeamsWho => (raw === 'day2' || raw === 'topcut' ? raw : 'all')
