@@ -1358,7 +1358,6 @@ export const messages = {
   'tournaments.none': 'No tournaments yet.',
   'tournaments.noneFound': 'No tournaments match.',
   'tournaments.search': 'Search tournaments',
-  'tournaments.searching': 'Searching the teams…',
   'tournaments.allFound': 'All {n} ›',
   'tournaments.foundTeams': '{n} teams',
   'tournaments.count': '{n} tournaments',

@@ -356,6 +356,12 @@ export interface Entrant {
   made: 0 | 1 | 2
   team: Slot[]
 }
+/** A regulation's events' players in short (`loadEntrants`): every set its teams run, once, and each event's players,
+ * by ID, their sets also by their place in `sets` (`ids`), to index them by without looking each up. */
+export interface EntrantsFile {
+  sets: readonly Slot[]
+  events: Record<string, (Entrant & { ids: readonly number[] })[]>
+}
 type SearchFile = { $words: string[]; $sets: number[][] } & Record<string, (string | number)[][]>
 const SEARCH_FILES = import.meta.glob<SearchFile>(
   ['./generated/tournaments/search/*.json', './generated/tournaments/online/search/*.json'],
@@ -363,8 +369,8 @@ const SEARCH_FILES = import.meta.glob<SearchFile>(
 )
 /** A regulation's events of a category, their players in short, by event ID (`tournaments/search/<regulation>.json`,
  * `tournaments/online/search/`, written by `scripts/tournamentSearch.ts`), loaded once: none for one with no events. */
-const searchLoads = new Map<string, Promise<Record<string, Entrant[]>>>()
-export function loadEntrants(regulation: string, category: TournamentCategory): Promise<Record<string, Entrant[]>> {
+const searchLoads = new Map<string, Promise<EntrantsFile>>()
+export function loadEntrants(regulation: string, category: TournamentCategory): Promise<EntrantsFile> {
   const path = `./generated/tournaments/${category === 'online' ? 'online/' : ''}search/${regulationKey(regulation)}.json`
   let p = searchLoads.get(path)
   if (!p) {
@@ -379,21 +385,25 @@ export function loadEntrants(regulation: string, category: TournamentCategory): 
             null,
             moves.map((m) => word(m) as MoveId),
           ])
-          return Object.fromEntries(
-            Object.entries(events).map(([id, rows]) => [
-              id,
-              rows.map(([placing, player, wins, losses, made, ...team]) => ({
-                placing: placing as number,
-                player: player as string,
-                wins: wins as number,
-                losses: losses as number,
-                made: made as 0 | 1 | 2,
-                team: (team as number[]).map((i) => sets[i]!),
-              })),
-            ]),
-          )
+          return {
+            sets,
+            events: Object.fromEntries(
+              Object.entries(events).map(([id, rows]) => [
+                id,
+                rows.map(([placing, player, wins, losses, made, ...team]) => ({
+                  placing: placing as number,
+                  player: player as string,
+                  wins: wins as number,
+                  losses: losses as number,
+                  made: made as 0 | 1 | 2,
+                  team: (team as number[]).map((i) => sets[i]!),
+                  ids: team as number[],
+                })),
+              ]),
+            ),
+          }
         })
-      : Promise.resolve({})
+      : Promise.resolve({ sets: [], events: {} })
     searchLoads.set(path, p)
   }
   return p

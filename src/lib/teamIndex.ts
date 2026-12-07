@@ -6,7 +6,7 @@
 // term; any other at every team, each term a lookup.
 
 import { ability, item, move, type PokemonId } from '@/data/dex'
-import type { Entrant, Slot } from '@/data/tournaments'
+import type { Entrant, EntrantsFile, Slot } from '@/data/tournaments'
 import { filterKey, isPlain, passesGroups, positiveFilters } from '@/lib/filterGroups'
 import { fold } from '@/lib/search'
 import type { Detail, Term, TermFilters } from '@/lib/searchTerms'
@@ -34,9 +34,10 @@ interface Matched {
 export class TeamIndex {
   /** Every team, by its number here. */
   readonly teams: Entrant[] = []
-  /** Each team's event's ID, and its player's name folded for the search. */
+  /** Each team's event's ID. */
   readonly eventOf: string[] = []
-  readonly names: string[] = []
+  /** Each team's player's name folded for the search, once one's searched for. */
+  private readonly names: string[] = []
   /** Each event's teams, by their numbers, by placing. */
   readonly byEvent = new Map<string, number[]>()
   private readonly sets: Slot[] = []
@@ -47,7 +48,33 @@ export class TeamIndex {
   private readonly byWord = new Map<string, number[]>()
   private memo = new Map<string, Matched>()
 
-  /** An event's teams, once. */
+  /** Whether team `n`'s player's name has `q` (folded). */
+  named(n: number, q: string) {
+    return (this.names[n] ??= fold(this.teams[n]!.player)).includes(q)
+  }
+
+  /** A regulation's events' teams (`loadEntrants`), its sets added as they are, in one go: the fast way, for the
+   * tens of thousands of a regulation's online events. */
+  addFile(file: EntrantsFile) {
+    const offset = this.sets.length
+    for (const slot of file.sets) this.addSet(slot)
+    for (const [event, entrants] of Object.entries(file.events)) {
+      if (this.byEvent.has(event)) continue
+      const ids: number[] = []
+      for (const s of entrants) {
+        const n = this.teams.length
+        this.teams.push(s)
+        this.eventOf.push(event)
+        ids.push(n)
+        // A team's sets are each another Pokémon's (Species Clause), so none twice.
+        for (const id of s.ids) this.setTeams[offset + id]!.push(n)
+      }
+      this.byEvent.set(event, ids)
+    }
+    this.memo.clear()
+  }
+
+  /** An event's teams, once (an event under way's, from its standings). */
   add(event: string, entrants: readonly Entrant[]) {
     if (this.byEvent.has(event)) return
     const ids: number[] = []
@@ -55,29 +82,30 @@ export class TeamIndex {
       const n = this.teams.length
       this.teams.push(s)
       this.eventOf.push(event)
-      this.names.push(fold(s.player))
       ids.push(n)
-      for (const slot of new Set(s.team)) this.setTeams[this.setOf(slot)]!.push(n)
+      for (const slot of new Set(s.team)) this.setTeams[this.setIds.get(slot) ?? this.addSet(slot)]!.push(n)
     }
     this.byEvent.set(event, ids)
     this.memo.clear()
   }
 
-  private setOf(slot: Slot) {
-    let id = this.setIds.get(slot)
-    if (id !== undefined) return id
-    id = this.sets.length
+  /** A set, filed under its Pokémon, item, ability and moves (none of them the same ID). */
+  private addSet(slot: Slot) {
+    const id = this.sets.length
     this.setIds.set(slot, id)
     this.sets.push(slot)
     this.setTeams.push([])
     const [mon, it, ab, , moves] = slot
-    for (const w of new Set([mon, it, ab, ...moves]))
-      if (w) {
-        const list = this.byWord.get(w)
-        if (list) list.push(id)
-        else this.byWord.set(w, [id])
-      }
+    this.file(mon, id)
+    if (it) this.file(it, id)
+    if (ab) this.file(ab, id)
+    for (const m of moves) this.file(m, id)
     return id
+  }
+  private file(word: string, id: number) {
+    const list = this.byWord.get(word)
+    if (list) list.push(id)
+    else this.byWord.set(word, [id])
   }
 
   /** The teams with a term. */
@@ -119,7 +147,7 @@ export class TeamIndex {
     const out = new Map<string, number[]>()
     const take = (n: number) => {
       const e = this.eventOf[n]!
-      if (!events.has(e) || (q && !this.names[n]!.includes(q)) || !this.passes(f, n)) return
+      if (!events.has(e) || (q && !this.named(n, q)) || !this.passes(f, n)) return
       const list = out.get(e)
       if (list) list.push(n)
       else out.set(e, [n])

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter, type LocationQueryValue } from 'vue-router'
 import { ChevronDown, Eye } from '@lucide/vue'
 import { regulationSnapshot } from '@/data/meta'
@@ -50,7 +50,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // (`loadOnlineEvents`), as many as there are players at least (`?min=`). Searched by name or organizer, or by a player
 // (`?q=`), and filtered by what a team had, as an event's standings are (`?f=`: a Pokémon, one narrowed to a build, an
 // item, an ability or a move), each event found listing its players found under its card; narrowed to a regulation
-// (`?reg=`) and a month (`?month=`); the latest `STEP` shown, `STEP` more on each asking.
+// (`?reg=`) and a month (`?month=`); the latest `STEP` shown (of those a search finds, `FOUND_STEP`), as many more on
+// each asking.
 // With `players`, its Players tab instead of the timeline (`/meta/tournaments/players`): every player across the events
 // (`TournamentPlayersList`), the two tabs heading the page's panel.
 const props = defineProps<{ upcoming?: boolean; players?: boolean }>()
@@ -182,7 +183,19 @@ const filters = computed<TermFilters>({
   get: () => urlFilters.value,
   set: (f) => patchQuery(formatTermFilters(f)),
 })
+/** The filters with the option highlighted added, as the search has them (`FilterSearch`'s `preview`); the timeline
+ * follows them once the highlight rests a moment (`PREVIEW_DWELL`), so going through the options with the keys doesn't
+ * draw it again at each, and at once as it goes. */
+const highlighted = shallowRef<TermFilters | null>(null)
 const preview = shallowRef<TermFilters | null>(null)
+const PREVIEW_DWELL = 150
+let dwelling: ReturnType<typeof setTimeout> | undefined
+watch(highlighted, (f) => {
+  clearTimeout(dwelling)
+  if (!f) preview.value = null
+  else dwelling = setTimeout(() => (preview.value = f), PREVIEW_DWELL)
+})
+onBeforeUnmount(() => clearTimeout(dwelling))
 /** Every event's teams loaded so far, indexed (`TeamIndex`); `indexed` counting its additions, for what reads it to
  * follow. */
 const index = new TeamIndex()
@@ -191,15 +204,12 @@ const indexed = ref(0)
 const searching = ref(0)
 const asked = new Set<string>()
 const needsEntrants = computed(() => !!text.value.trim() || filters.value.groups.length > 0 || !!preview.value)
-function ask(key: string, load: () => Promise<Record<string, readonly Entrant[]>>) {
+function ask(key: string, load: () => Promise<unknown>) {
   if (asked.has(key)) return
   asked.add(key)
   searching.value++
   void load()
-    .then((got) => {
-      for (const [id, list] of Object.entries(got)) index.add(id, list)
-      indexed.value++
-    })
+    .then(() => indexed.value++)
     .finally(() => searching.value--)
 }
 watch(
@@ -207,8 +217,9 @@ watch(
   ([need, events]) => {
     if (!need) return
     for (const e of events)
-      if (e.live) ask(`live:${e.id}`, () => liveEntrants(e.id).then((all) => ({ [e.id]: all })))
-      else ask(`${e.category}:${e.regulation}`, () => loadEntrants(e.regulation, e.category))
+      if (e.live) ask(`live:${e.id}`, () => liveEntrants(e.id).then((all) => index.add(e.id, all)))
+      else
+        ask(`${e.category}:${e.regulation}`, () => loadEntrants(e.regulation, e.category).then((f) => index.addFile(f)))
   },
   { immediate: true },
 )
@@ -238,18 +249,40 @@ function findEvents(f: TermFilters, q: string) {
     for (const e of pool.value) {
       const ns = teams.get(e.id)
       if (!ns) continue
-      const rows = byName(e) || !q ? ns : ns.filter((n) => index.names[n]!.includes(q))
+      const rows = byName(e) || !q ? ns : ns.filter((n) => index.named(n, q))
       if (rows.length) out.push({ e, players: rows.map((n) => index.teams[n]!) })
     }
   }
   return out.sort((a, b) => b.e.date.localeCompare(a.e.date))
 }
-/** What's found, with the term highlighted added while the options are open (`preview`, the text then the term's, not
- * a player's). */
-const results = computed(() => {
-  const q = preview.value ? '' : fold(text.value.trim())
-  return findEvents(preview.value ?? filters.value, q)
+/** The search as it is: the filters, with the term highlighted added while the options are open (`preview`, the text
+ * then the term's, not a player's), and the text. */
+const wanted = computed(() => {
+  void indexed.value
+  return { f: preview.value ?? filters.value, q: preview.value ? '' : fold(text.value.trim()) }
 })
+// The search the timeline's drawn from (`applied`): the one wanted, once the teams it needs are in and a frame has
+// drawn the timeline as stale (`busy`), so it says it's on its way while the next is worked out and drawn, rather than
+// the page freezing on the last. Until the first teams are in, skeletons (`skeleton`).
+const applied = shallowRef(wanted.value)
+const busy = ref(false)
+let applying = 0
+function apply() {
+  const token = ++applying
+  busy.value = true
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      if (token !== applying || searching.value) return
+      applied.value = wanted.value
+      busy.value = false
+    }),
+  )
+}
+watch([wanted, searching], apply)
+/** While the teams a search needs load with none to show yet, placeholders of the timeline's cards. */
+const skeleton = computed(() => busy.value && searching.value > 0 && !indexed.value)
+/** What's found, by the search applied. */
+const results = computed(() => findEvents(applied.value.f, applied.value.q))
 /** Each event found's players, by ID. */
 const playersOf = computed(() => new Map((results.value ?? []).map(({ e, players }) => [e.id, players])))
 /** The events shown: those found, else those past every filter, the latest first. */
@@ -280,12 +313,14 @@ const standingsOf = (e: TournamentEvent) => ({
   query: filters.value.groups.length ? formatTermFilters(filters.value) : {},
 })
 
-/** How many events show at first, and more on each asking: online, there are thousands. Back to the first as the
- * filters change. */
+/** How many events show at first, and more on each asking: online, there are thousands; fewer of those a search
+ * finds, each with its players found under it. Back to the first as the filters change. */
 const STEP = 100
-const shown = ref(STEP)
-watch([category, minPlayers, regulation, month, text, filters], () => (shown.value = STEP))
-const more = computed(() => Math.min(STEP, found.value.length - shown.value))
+const FOUND_STEP = 30
+const step = computed(() => (results.value ? FOUND_STEP : STEP))
+const shown = ref(step.value)
+watch([category, minPlayers, regulation, month, text, filters], () => (shown.value = step.value))
+const more = computed(() => Math.min(step.value, found.value.length - shown.value))
 
 // The events by date, cut into each regulation's runs.
 // A past event under the regulation in force on its date (one run on another, a badge on its card says which, `ranOther`);
@@ -346,11 +381,20 @@ function reveal(e: TournamentEvent) {
   }
 }
 
-const format = (date: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(locale.value, { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
-const monthName = (month: string) => format(`${month}-01`, { month: 'long', year: 'numeric' })
-const weekday = (date: string) => format(date, { weekday: 'short' })
-const dayOf = (date: string) => format(date, { day: 'numeric' })
+/** The dates' formats, made once per language: making one each time is most of drawing the timeline's dates. */
+const formats = computed(() => {
+  const of = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale.value, { ...options, timeZone: 'UTC' })
+  return {
+    month: of({ month: 'long', year: 'numeric' }),
+    weekday: of({ weekday: 'short' }),
+    day: of({ day: 'numeric' }),
+  }
+})
+const utc = (date: string) => new Date(`${date}T00:00:00Z`)
+const monthName = (month: string) => formats.value.month.format(utc(`${month}-01`))
+const weekday = (date: string) => formats.value.weekday.format(utc(date))
+const dayOf = (date: string) => formats.value.day.format(utc(date))
 const count = (n: number) => n.toLocaleString(locale.value)
 </script>
 
@@ -379,7 +423,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
           <FilterSearch
             v-model:text="text"
             v-model:filters="filters"
-            v-model:preview="preview"
+            v-model:preview="highlighted"
             compact
             floating
             :subject="t('filter.subject.tournaments')"
@@ -430,8 +474,30 @@ const count = (n: number) => n.toLocaleString(locale.value)
         </div>
       </template>
       <p v-if="onlineLoading" class="muted">{{ t('tournaments.loading') }}</p>
-      <p v-else-if="searching && needsEntrants" class="muted">{{ t('tournaments.searching') }}</p>
-      <p v-else-if="!runs.length" class="muted">
+      <!-- The teams a search needs on their way, with none to show yet: placeholders of the timeline's cards. -->
+      <ol v-else-if="skeleton" class="timeline skeleton" aria-hidden="true">
+        <li class="run">
+          <span class="bone regulation-bone" />
+          <ol class="months">
+            <li class="month">
+              <span class="bone month-bone" />
+              <ol class="days">
+                <li v-for="i in 4" :key="i" class="day">
+                  <span class="mark" />
+                  <span class="when"><span class="bone date-bone" /></span>
+                  <div class="events">
+                    <div class="event">
+                      <span class="what"><span class="bone name-bone" /><span class="bone line-bone" /></span>
+                      <span class="bone team-bone" />
+                    </div>
+                  </div>
+                </li>
+              </ol>
+            </li>
+          </ol>
+        </li>
+      </ol>
+      <p v-else-if="!runs.length && !busy" class="muted">
         {{
           t(
             filtering
@@ -442,7 +508,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
           )
         }}
       </p>
-      <ol class="timeline">
+      <ol v-if="!skeleton" class="timeline meta-swap" :class="{ 'meta-stale': busy }">
         <li v-for="r in runs" :key="r.key" class="run">
           <div class="regulation">
             <h2 class="regulation-name">
@@ -588,7 +654,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
       <!-- How many, at the list's end, and more of them. -->
       <div v-if="!upcoming && !onlineLoading && found.length" class="list-foot">
         <p class="muted small count">{{ t('tournaments.count', { n: count(found.length) }) }}</p>
-        <button v-if="more > 0" type="button" class="more" @click="shown += STEP">
+        <button v-if="more > 0" type="button" class="more" @click="shown += step">
           <ChevronDown :size="14" aria-hidden="true" />{{
             t('tournaments.more', { n: count(more), left: count(found.length - shown) })
           }}
@@ -954,6 +1020,58 @@ const count = (n: number) => n.toLocaleString(locale.value)
   align-self: flex-start;
   margin-top: 2px;
   font-weight: bold;
+}
+/* The timeline's placeholders while a search's teams load: bars where the cards' text would be, pulsing as the site's
+   skeletons do. */
+.bone {
+  display: block;
+  height: 0.8em;
+  background: var(--border);
+  border-radius: 2px;
+  opacity: 0.6;
+  animation: bone-pulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes bone-pulse {
+  to {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bone {
+    animation: none;
+  }
+}
+.skeleton .regulation-bone {
+  width: 8em;
+  height: 1em;
+  margin: 4px 0 12px;
+}
+.skeleton .month-bone {
+  width: 7em;
+  height: 1em;
+  margin: 0 0 8px var(--rail);
+}
+.skeleton .date-bone {
+  width: 1.5em;
+  height: 1.4em;
+}
+.skeleton .event {
+  pointer-events: none;
+}
+.skeleton .what {
+  gap: 8px;
+}
+.skeleton .name-bone {
+  width: 12em;
+  max-width: 100%;
+}
+.skeleton .line-bone {
+  width: 8em;
+  height: 0.6em;
+}
+.skeleton .team-bone {
+  width: 12em;
+  height: 1.6em;
 }
 /* Narrower: who won under the event's name, its team first. */
 @media (max-width: 720px) {
