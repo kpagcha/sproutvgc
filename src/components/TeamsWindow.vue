@@ -6,7 +6,7 @@ import { t } from '@/i18n'
 import { fold } from '@/lib/search'
 import { DEFAULT_WINDOW, RECENT_SPANS, type TeamWindow, type TeamsWho } from '@/lib/teamWindow'
 import ModalDialog from '@/components/ModalDialog.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import CheckChip from '@/components/CheckChip.vue'
 
 // Which teams the Teams page counts, a button saying it in short opening a dialog of it all: the tournaments' category
 // (official, online or both), whose teams (everyone, Day 2, the top cut) and the window (`teamWindow.ts`): the recent
@@ -27,15 +27,16 @@ const who = defineModel<TeamsWho>('who', { required: true })
 
 const open = ref(false)
 
-const category = computed({
-  get: () => (categories.value.length === 2 ? 'both' : categories.value[0]!),
-  set: (c: 'official' | 'online' | 'both') => (categories.value = c === 'both' ? ['official', 'online'] : [c]),
+const category = computed(() => (categories.value.length === 2 ? 'both' : categories.value[0]!))
+// Official and other events, each on or off as the tournaments' timeline has them, one always on.
+const withOfficial = computed({
+  get: () => categories.value.includes('official'),
+  set: (on: boolean) => (categories.value = on ? ['official', 'online'] : ['online']),
 })
-const categoryOptions = computed(() => [
-  { value: 'official' as const, label: t('teams.cat.official') },
-  { value: 'online' as const, label: t('teams.cat.online') },
-  { value: 'both' as const, label: t('teams.cat.both') },
-])
+const withOnline = computed({
+  get: () => categories.value.includes('online'),
+  set: (on: boolean) => (categories.value = on ? ['official', 'online'] : ['official']),
+})
 const whoOptions = computed(() => [
   { value: 'all' as const, label: t('teams.who.all') },
   { value: 'day2' as const, label: t('teams.who.day2') },
@@ -44,13 +45,15 @@ const whoOptions = computed(() => [
 
 const regulations = computed(() => [...new Set(props.events.map((e) => e.regulation))])
 const weeks = (days: number) => Math.round(days / 7)
+const weeksLabel = (days: number) =>
+  weeks(days) === 1 ? t('teams.window.week') : t('teams.window.weeks', { n: weeks(days) })
 
 /** The window, in a few words. */
 const summary = computed(() => {
   const w = window.value
   switch (w.kind) {
     case 'recent':
-      return t('teams.window.recentShort', { n: weeks(w.days) })
+      return weeks(w.days) === 1 ? t('teams.window.recentWeek') : t('teams.window.recentShort', { n: weeks(w.days) })
     case 'regulation':
       return t('teams.window.regShort', { reg: w.regulation })
     case 'since':
@@ -140,112 +143,112 @@ const shortDate = (d: string) =>
           </button>
         </div>
         <div class="body">
-          <div class="row">
-            <SegmentedControl
-              v-model="category"
-              class="soft"
-              :label="t('teams.cat.label')"
-              :options="categoryOptions"
-            />
-            <SegmentedControl v-model="who" class="soft" :label="t('teams.who.label')" :options="whoOptions" />
-          </div>
+          <div class="fields">
+            <span class="label">{{ t('teams.cat.label') }}</span>
+            <span class="controls">
+              <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
+              <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+            </span>
 
-          <div class="kinds" role="radiogroup" :aria-label="t('teams.window.label')">
-            <div v-for="k in kinds" :key="k.kind" class="kind" :class="{ on: window.kind === k.kind }">
-              <label class="kind-head">
-                <input type="radio" name="teams-window" :checked="window.kind === k.kind" @change="pick(k.kind)" />
-                <span class="text">
-                  <span class="name">{{ k.label }}</span>
-                  <span class="desc muted">{{ k.desc }}</span>
-                </span>
-              </label>
-              <!-- Its settings, under it while it's picked. -->
-              <div v-if="window.kind === k.kind && window.kind === 'recent'" class="kind-body chips">
-                <button
-                  v-for="d in RECENT_SPANS"
-                  :key="d"
-                  type="button"
-                  class="chip tactile"
-                  :class="{ on: window.days === d }"
-                  @click="window = { kind: 'recent', days: d }"
-                >
-                  {{ t('teams.window.weeks', { n: weeks(d) }) }}
-                </button>
-              </div>
-              <div v-else-if="window.kind === k.kind && window.kind === 'regulation'" class="kind-body chips">
-                <button
-                  v-for="r in regulations"
-                  :key="r"
-                  type="button"
-                  class="chip tactile"
-                  :class="{ on: window.regulation === r }"
-                  @click="window = { kind: 'regulation', regulation: r }"
-                >
-                  {{ r }}
-                </button>
-              </div>
-              <div v-else-if="window.kind === k.kind && window.kind === 'dates'" class="kind-body dates">
-                <label
-                  >{{ t('teams.window.from') }}
-                  <input
-                    type="date"
-                    :value="window.from"
-                    @change="
-                      window = {
-                        kind: 'dates',
-                        from: ($event.target as HTMLInputElement).value,
-                        to: window.kind === 'dates' ? window.to : '',
-                      }
-                    "
-                /></label>
-                <label
-                  >{{ t('teams.window.to') }}
-                  <input
-                    type="date"
-                    :value="window.to"
-                    @change="
-                      window = {
-                        kind: 'dates',
-                        from: window.kind === 'dates' ? window.from : '',
-                        to: ($event.target as HTMLInputElement).value,
-                      }
-                    "
-                /></label>
-              </div>
-              <div
-                v-else-if="window.kind === k.kind && (window.kind === 'since' || window.kind === 'events')"
-                class="kind-body"
+            <label class="label" for="teams-who">{{ t('teams.who.label') }}</label>
+            <span class="controls">
+              <select id="teams-who" v-model="who" class="search compact" :class="{ picked: who !== 'all' }">
+                <option v-for="o in whoOptions" :key="o.value" :value="o.value">{{ o.label }}</option>
+              </select>
+            </span>
+
+            <label class="label" for="teams-kind">{{ t('teams.window.kind') }}</label>
+            <span class="controls">
+              <select
+                id="teams-kind"
+                :value="window.kind"
+                class="search compact"
+                @change="pick(($event.target as HTMLSelectElement).value as TeamWindow['kind'])"
               >
-                <label class="event-search">
-                  <Search :size="14" aria-hidden="true" />
-                  <input v-model="query" type="search" :placeholder="t('teams.window.searchEvents')" />
+                <option v-for="k in kinds" :key="k.kind" :value="k.kind">{{ k.label }}</option>
+              </select>
+              <!-- Its settings, beside it. -->
+              <select
+                v-if="window.kind === 'recent'"
+                :value="window.days"
+                class="search compact"
+                :aria-label="t('teams.window.recent')"
+                @change="window = { kind: 'recent', days: Number(($event.target as HTMLSelectElement).value) }"
+              >
+                <option v-for="d in RECENT_SPANS" :key="d" :value="d">{{ weeksLabel(d) }}</option>
+              </select>
+              <select
+                v-else-if="window.kind === 'regulation'"
+                :value="window.regulation"
+                class="search compact"
+                :aria-label="t('teams.window.reg')"
+                @change="window = { kind: 'regulation', regulation: ($event.target as HTMLSelectElement).value }"
+              >
+                <option v-for="r in regulations" :key="r" :value="r">{{ t('meta.regulation', { reg: r }) }}</option>
+              </select>
+              <template v-else-if="window.kind === 'dates'">
+                <input
+                  type="date"
+                  class="search compact"
+                  :aria-label="t('teams.window.from')"
+                  :value="window.from"
+                  @change="
+                    window = {
+                      kind: 'dates',
+                      from: ($event.target as HTMLInputElement).value,
+                      to: window.kind === 'dates' ? window.to : '',
+                    }
+                  "
+                />
+                <span class="muted">–</span>
+                <input
+                  type="date"
+                  class="search compact"
+                  :aria-label="t('teams.window.to')"
+                  :value="window.to"
+                  @change="
+                    window = {
+                      kind: 'dates',
+                      from: window.kind === 'dates' ? window.from : '',
+                      to: ($event.target as HTMLInputElement).value,
+                    }
+                  "
+                />
+              </template>
+            </span>
+          </div>
+          <p class="desc muted small">{{ kinds.find((k) => k.kind === window.kind)?.desc }}</p>
+
+          <!-- The events to pick from: since one, or one by one. -->
+          <div v-if="window.kind === 'since' || window.kind === 'events'" class="events">
+            <label class="event-search">
+              <Search :size="14" aria-hidden="true" />
+              <input v-model="query" type="text" :placeholder="t('teams.window.searchEvents')" />
+            </label>
+            <ul class="event-list">
+              <li v-for="e in listed.slice(0, LIST_CAP)" :key="e.id">
+                <label
+                  class="event"
+                  :class="{ on: window.kind === 'since' ? window.event === e.id : picked.has(e.id) }"
+                >
+                  <input
+                    v-if="window.kind === 'since'"
+                    type="radio"
+                    name="teams-since"
+                    :checked="window.event === e.id"
+                    @change="window = { kind: 'since', event: e.id }"
+                  />
+                  <input v-else type="checkbox" :checked="picked.has(e.id)" @change="toggleEvent(e.id)" />
+                  <span class="ev-date num muted">{{ shortDate(e.date) }}</span>
+                  <span class="ev-name">{{ e.name }}</span>
+                  <span class="ev-tag">{{ e.regulation }}</span>
+                  <span class="ev-players num muted">{{ e.players.toLocaleString() }}</span>
                 </label>
-                <ul class="event-list">
-                  <li v-for="e in listed.slice(0, LIST_CAP)" :key="e.id">
-                    <label
-                      class="event"
-                      :class="{ on: window.kind === 'since' ? window.event === e.id : picked.has(e.id) }"
-                    >
-                      <input
-                        v-if="window.kind === 'since'"
-                        type="radio"
-                        name="teams-since"
-                        :checked="window.event === e.id"
-                        @change="window = { kind: 'since', event: e.id }"
-                      />
-                      <input v-else type="checkbox" :checked="picked.has(e.id)" @change="toggleEvent(e.id)" />
-                      <span class="ev-date num muted">{{ shortDate(e.date) }}</span>
-                      <span class="ev-name">{{ e.name }}</span>
-                      <span class="ev-tag">{{ e.regulation }}</span>
-                      <span class="ev-players num muted">{{ e.players.toLocaleString() }}</span>
-                    </label>
-                  </li>
-                </ul>
-                <p v-if="listed.length > LIST_CAP" class="muted small">
-                  {{ t('teams.window.moreEvents', { n: listed.length - LIST_CAP }) }}
-                </p>
-              </div>
-            </div>
+              </li>
+            </ul>
+            <p v-if="listed.length > LIST_CAP" class="muted small">
+              {{ t('teams.window.moreEvents', { n: listed.length - LIST_CAP }) }}
+            </p>
           </div>
           <p class="foot muted small">
             {{ t('teams.window.foot', { events: shown.length, teams: teams.toLocaleString() }) }}
@@ -292,81 +295,59 @@ const shortDate = (d: string) =>
 .body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
-.row {
+/* Each setting a row: its name, then its controls, as the tournaments' timeline has them. */
+.fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 14px;
+}
+.label {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 18px;
+  align-items: center;
+  gap: 8px;
 }
-.kinds {
-  display: flex;
-  flex-direction: column;
-  border: 1px solid var(--border-strong);
+/* As tall as the chips beside it, outlined as they are; in the accent once picked away from the default. */
+.compact.search {
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 3px 4px;
+  line-height: 1.1;
+  font-size: 0.875em;
+  border-width: 1px;
+  box-shadow: var(--hard-sm);
 }
-.kind + .kind {
-  border-top: 1px solid var(--border);
-}
-.kind.on {
-  background: color-mix(in srgb, var(--sel) 35%, transparent);
-}
-.kind-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 8px 10px;
-  cursor: pointer;
-}
-.kind-head input {
-  margin-top: 3px;
-}
-.text {
-  display: flex;
-  flex-direction: column;
-}
-.name {
-  font-weight: 700;
+.compact.picked {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 .desc {
-  font-size: 0.85em;
-}
-.kind-body {
-  padding: 0 10px 10px 34px;
-}
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.chip {
-  padding: 2px 10px;
-  font: inherit;
-  font-size: 0.9em;
-  cursor: pointer;
-}
-.dates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-.dates label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.9em;
+  margin: -4px 0 0;
 }
 .event-search {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 6px;
-  padding: 3px 8px;
-  border: 1px solid var(--border-strong);
+  padding: 4px 8px;
+  border: 1px solid var(--ink);
   background: var(--panel);
   color: var(--muted);
 }
+.event-search:focus-within {
+  border-color: var(--accent);
+}
 .event-search input {
   flex: 1;
+  padding: 0;
   border: 0;
   outline: 0;
   background: none;

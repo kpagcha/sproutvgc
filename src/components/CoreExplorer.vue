@@ -1,22 +1,23 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
-import { Eye, EyeOff, Plus, Search, X, RotateCcw } from '@lucide/vue'
+import { Eye, EyeOff, Plus, X, RotateCcw } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { POKEMON, spriteUrl, splitForme } from '@/data/pokemon'
 import { percent } from '@/data/meta'
 import type { TeamEntry } from '@/data/teams'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { fold } from '@/lib/search'
 import { companionsOf, MIN_TEAMS, numbersOf, usageOf, winRate, withCore } from '@/lib/teamStats'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
+import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 
 // The cores explorer (the Teams page's first panel): a team's six slots, each a Pokémon or empty. The Pokémon in them
 // that are on make the core, any number of them, and its numbers among the teams counted are beside them; one blacked
 // out (tapped) stays in its slot but out of the core, to see the core without it; one taken out leaves its slot empty.
-// Under them, what pairs with the core, the most often on its teams first: each picked goes in the next empty slot,
-// and what pairs with the new core follows, until the six are filled. With no core, the most used Pokémon.
+// An empty slot opens the calc's picker (`SpeedPickDrawer`, a drawer beside the panel, a dialog on phones): searched
+// and filtered, Recent and the favorites over the list, the reader's teams to load from, its list by each Pokémon's
+// teams among those counted, or with a core, by what pairs with it, the most often on its teams first.
 
 export interface CoreSlot {
   id: PokemonId
@@ -40,36 +41,13 @@ const full = computed(() => slots.value.length >= SIX)
 
 const nameOf = (id: PokemonId) => splitForme(id, refName(pokemon(id)))
 
-// What pairs with the core: its teams' other Pokémon, by how often; with no core, every Pokémon by its teams. Searched
-// by name, any Pokémon of the teams counted shows, at its share with the core (none, 0).
-const query = ref('')
-const LIMIT = 12
-const showAll = ref(false)
 const inSlots = computed(() => new Set(slots.value.map((s) => s.id)))
-const suggestions = computed(() => {
-  const list = core.value.length
-    ? companionsOf(coreTeams.value, core.value)
-    : [...usageOf(props.teams)].map(([id, n]) => ({ id, n, share: props.teams.length ? n / props.teams.length : 0 }))
-  const free = list.filter((x) => !inSlots.value.has(x.id))
-  const q = fold(query.value.trim())
-  if (!q) return free
-  const shown = new Set(free.map((x) => x.id))
-  const rest = [...usageOf(props.teams).keys()]
-    .filter((id) => !shown.has(id) && !inSlots.value.has(id))
-    .map((id) => ({ id, n: 0, share: 0 }))
-  return [...free, ...rest].filter((x) => fold(refName(pokemon(x.id))).includes(q))
-})
-const drawn = computed(() => (showAll.value ? suggestions.value : suggestions.value.slice(0, LIMIT)))
-/** The bars' scale: the top suggestion's share a full bar. */
-const scale = computed(() => Math.max(0.0001, suggestions.value[0]?.share ?? 0))
 
 const lastAdded = shallowRef<PokemonId>()
 function add(id: PokemonId) {
   if (full.value || inSlots.value.has(id)) return
   slots.value = [...slots.value, { id, on: true }]
   lastAdded.value = id
-  query.value = ''
-  showAll.value = false
 }
 function toggle(i: number) {
   slots.value = slots.value.map((s, j) => (j === i ? { ...s, on: !s.on } : s))
@@ -77,8 +55,17 @@ function toggle(i: number) {
 function remove(i: number) {
   slots.value = slots.value.filter((_, j) => j !== i)
 }
-const search = useTemplateRef<HTMLInputElement>('search')
-const focusSearch = () => search.value?.focus()
+// The picker: what pairs with the core, each one's share of its teams and how many; with no core, each Pokémon's
+// teams among those counted.
+const step = ref<'pokemon' | 'speed' | null>(null)
+const slotsEl = useTemplateRef<HTMLElement>('slotsEl')
+const counts = computed(() => {
+  if (core.value.length) return new Map(companionsOf(coreTeams.value, core.value).map((x) => [x.id, x]))
+  const n = props.teams.length
+  return new Map([...usageOf(props.teams)].map(([id, k]) => [id, { n: k, share: n ? k / n : 0 }]))
+})
+const inSlotsList = computed(() => slots.value.map((s) => s.id))
+const openPicker = () => (step.value = 'pokemon')
 
 const title = computed(() => {
   const n = core.value.length
@@ -92,14 +79,13 @@ const title = computed(() => {
   <div class="core-explorer">
     <div class="core-top">
       <!-- The six slots, a team sheet's: a Pokémon in or blacked out, or empty, the next empty one waiting. -->
-      <ol class="slots" :aria-label="t('teams.core.slots')">
+      <ol ref="slotsEl" class="slots" :aria-label="t('teams.core.slots')">
         <li v-for="(s, i) in slots" :key="s.id" class="slot filled" :class="{ off: !s.on, fresh: s.id === lastAdded }">
           <button
             type="button"
             class="slot-face"
             :aria-pressed="s.on"
             :aria-label="t(s.on ? 'teams.core.blackOut' : 'teams.core.bringBack', { name: refName(pokemon(s.id)) })"
-            v-tip="t(s.on ? 'teams.core.blackOutTip' : 'teams.core.bringBackTip')"
             @click="toggle(i)"
           >
             <img
@@ -116,10 +102,11 @@ const title = computed(() => {
               >{{ nameOf(s.id).species
               }}<span v-if="nameOf(s.id).forme" class="forme">{{ nameOf(s.id).forme }}</span></span
             >
-            <span class="slot-state" aria-hidden="true">
-              <component :is="s.on ? Eye : EyeOff" :size="13" />
-            </span>
           </button>
+          <!-- Outside the card, as the × is, so it stays put as the card lifts. -->
+          <span class="slot-state" aria-hidden="true">
+            <component :is="s.on ? Eye : EyeOff" :size="13" />
+          </span>
           <button
             type="button"
             class="slot-x"
@@ -130,7 +117,7 @@ const title = computed(() => {
           </button>
         </li>
         <li v-for="i in SIX - slots.length" :key="`empty-${i}`" class="slot empty" :class="{ next: i === 1 }">
-          <button type="button" class="slot-face" :aria-label="t('teams.core.addHere')" @click="focusSearch">
+          <button type="button" class="slot-face" :aria-label="t('teams.core.addHere')" @click="openPicker">
             <span class="sprite placeholder" aria-hidden="true"><Plus :size="22" /></span>
             <span class="slot-name muted">{{ i === 1 ? t('teams.core.next') : '' }}</span>
           </button>
@@ -158,7 +145,7 @@ const title = computed(() => {
               <dd class="num sub">{{ t('teams.ofTeams', { n: numbers.cut }) }}</dd>
             </div>
             <div>
-              <dt v-tip="t('teams.col.winRateTip')" class="tipped">{{ t('teams.col.winRate') }}</dt>
+              <dt>{{ t('teams.col.winRate') }}</dt>
               <dd class="num big" :class="rate === null ? 'muted' : rate >= 0.5 ? 'good' : 'bad'">
                 {{ rate === null ? '—' : percent(rate) }}
               </dd>
@@ -191,49 +178,27 @@ const title = computed(() => {
       </div>
     </div>
 
-    <!-- What pairs with the core, the most often first: picked, into the next empty slot. -->
-    <div v-if="!full" class="pairs">
-      <div class="pairs-head">
-        <span class="pairs-title">{{ core.length ? t('teams.core.pairs') : t('teams.core.start') }}</span>
-        <label class="pairs-search">
-          <Search :size="14" aria-hidden="true" />
-          <input
-            ref="search"
-            v-model="query"
-            type="search"
-            :placeholder="t('teams.core.search')"
-            :aria-label="t('teams.core.search')"
-          />
-        </label>
-      </div>
-      <ul v-if="drawn.length" class="pair-list">
-        <li v-for="x in drawn" :key="x.id">
-          <button type="button" class="pair" @click="add(x.id)">
-            <PokemonIcon :id="x.id" />
-            <span class="pair-name"
-              >{{ nameOf(x.id).species
-              }}<span v-if="nameOf(x.id).forme" class="forme">{{ nameOf(x.id).forme }}</span></span
-            >
-            <span class="pair-bar" aria-hidden="true"
-              ><span :style="{ width: `${Math.max(2, (x.share / scale) * 100)}%` }"
-            /></span>
-            <span class="pair-share num">{{ percent(x.share) }}</span>
-            <span class="pair-n num muted">{{ x.n.toLocaleString() }}</span>
-            <Plus :size="14" class="pair-add" aria-hidden="true" />
-          </button>
-        </li>
-      </ul>
-      <p v-else class="muted small">{{ t('teams.core.noPairs') }}</p>
-      <button v-if="suggestions.length > LIMIT" type="button" class="more-toggle" @click="showAll = !showAll">
-        {{ showAll ? t('teams.core.fewer') : t('teams.core.more', { n: suggestions.length - LIMIT }) }}
-      </button>
-    </div>
+    <SpeedPickDrawer
+      v-model:step="step"
+      :id="null"
+      :taken="inSlotsList"
+      :anchor="slotsEl"
+      :counts
+      :counts-label="core.length ? t('teams.core.pairs') : undefined"
+      :taken-label="t('teams.core.inCore')"
+      @pick="add"
+      @team="(id) => add(id)"
+    />
   </div>
 </template>
 
 <style scoped>
 .small {
   font-size: 0.875em;
+}
+/* Laid out by its own width: a side column beside the teams, or the page's width above them. */
+.core-explorer {
+  container-type: inline-size;
 }
 .core-top {
   display: grid;
@@ -271,12 +236,12 @@ const title = computed(() => {
   font: inherit;
   cursor: pointer;
   transition:
-    transform 0.12s,
-    box-shadow 0.12s,
+    border-color 0.15s,
     background 0.15s;
 }
+/* Hovered: a faint wash, nothing moving. */
 .slot.filled .slot-face:hover {
-  transform: translate(-1px, -1px);
+  background: color-mix(in srgb, var(--panel) 93%, var(--text));
 }
 .sprite {
   width: 84px;
@@ -312,6 +277,7 @@ const title = computed(() => {
   left: 6px;
   top: 6px;
   color: var(--muted);
+  pointer-events: none;
 }
 .slot-x {
   position: absolute;
@@ -328,9 +294,7 @@ const title = computed(() => {
   cursor: pointer;
 }
 .slot-x:hover {
-  border-color: var(--ink);
   color: var(--text);
-  background: var(--panel-alt);
 }
 /* Blacked out: in its slot, out of the core, a silhouette on the alternate panel. */
 .slot.off .slot-face {
@@ -344,7 +308,6 @@ const title = computed(() => {
 }
 .slot.off .slot-name {
   color: var(--muted);
-  text-decoration: line-through;
 }
 /* Empty: a dashed outline, the next one in the accent, waiting. */
 .slot.empty .slot-face {
@@ -353,10 +316,18 @@ const title = computed(() => {
   box-shadow: none;
   color: var(--muted);
 }
+.slot.empty .slot-face:hover {
+  border-color: var(--muted);
+  color: var(--text);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
 .slot.empty.next .slot-face {
   border-color: var(--accent);
   color: var(--accent-text);
   background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.slot.empty.next .slot-face:hover {
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
 }
 .placeholder {
   width: 84px;
@@ -435,10 +406,6 @@ const title = computed(() => {
 .bad {
   color: var(--bad);
 }
-.tipped {
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
-}
 .cn-best {
   margin: 0;
   min-width: 0;
@@ -452,111 +419,10 @@ const title = computed(() => {
 .muted-link {
   color: var(--muted);
 }
-/* What pairs with the core: a list to pick from, each its share of the core's teams as a bar. */
-.pairs {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
-.pairs-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 8px;
-}
-.pairs-title {
-  font-weight: 800;
-}
-.pairs-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 8px;
-  border: 1px solid var(--border-strong);
-  background: var(--panel);
-  color: var(--muted);
-}
-.pairs-search input {
-  width: 12rem;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--text);
-  font: inherit;
-  font-size: 0.9em;
-}
-.pairs-search:focus-within {
-  border-color: var(--ink);
-  box-shadow: var(--hard-xs);
-}
-.pair-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
-  gap: 2px 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.pair {
-  display: grid;
-  grid-template-columns: auto minmax(0, 9.5rem) minmax(0, 1fr) 3.4em 3.6em 16px;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 3px 4px;
-  border: 1px solid transparent;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.pair:hover,
-.pair:focus-visible {
-  border-color: var(--ink);
-  background: var(--panel-alt);
-}
-.pair-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-weight: 600;
-}
-.pair-name .forme {
-  margin-left: 4px;
-}
-.pair-bar {
-  height: 8px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-.pair-bar > span {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-  transition: width 0.25s ease-out;
-}
-.pair-share,
-.pair-n {
-  text-align: right;
-  font-size: 0.9em;
-}
-.pair-add {
-  color: var(--muted);
-  opacity: 0;
-}
-.pair:hover .pair-add,
-.pair:focus-visible .pair-add {
-  opacity: 1;
-  color: var(--accent-text);
-}
-@media (max-width: 900px) {
+@container (max-width: 44rem) {
   .core-top {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-@media (max-width: 720px) {
   .slots {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -567,29 +433,6 @@ const title = computed(() => {
   .placeholder {
     width: 64px;
     height: 64px;
-  }
-  .pairs-head {
-    flex-wrap: wrap;
-  }
-  .pairs-search,
-  .pairs-search input {
-    width: 100%;
-  }
-  .pair {
-    grid-template-columns: auto minmax(0, 1fr) 3rem 3.4em 3em;
-  }
-  .pair-add {
-    display: none;
-  }
-  /* Its forme under its name, so neither is cut short. */
-  .pair-name {
-    display: flex;
-    flex-direction: column;
-    white-space: normal;
-    line-height: 1.1;
-  }
-  .pair-name .forme {
-    margin-left: 0;
   }
 }
 </style>

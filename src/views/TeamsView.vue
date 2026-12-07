@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ChevronDown, ChevronUp, Crosshair } from '@lucide/vue'
+import { ChevronDown, ChevronUp, ScanSearch } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { POKEMON } from '@/data/pokemon'
 import { percent } from '@/data/meta'
@@ -35,6 +35,7 @@ import {
   type TeamsWho,
 } from '@/lib/teamWindow'
 import { useActiveQuery } from '@/composables/useActiveQuery'
+import { useSort } from '@/composables/useSort'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { useUrlFilters } from '@/composables/useUrlFilters'
 import CoreExplorer, { type CoreSlot } from '@/components/CoreExplorer.vue'
@@ -43,6 +44,7 @@ import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import RankingsHead from '@/components/RankingsHead.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import SortHeader from '@/components/SortHeader.vue'
 import StandingRow from '@/components/StandingRow.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
 
@@ -188,10 +190,37 @@ const cores = computed(() =>
       ),
 )
 
+// Both lists sorted by a column: how many teams (the default), their top cut's share, their win rate (those too few to
+// have one last) or their best placing.
+type SortKey = 'teams' | 'cut' | 'rate' | 'best'
+type Numbers = { n: number; cut: number; wins: number; losses: number; best: { placing: number } }
+const sortValue = (x: Numbers, k: SortKey) =>
+  k === 'teams' ? x.n : k === 'cut' ? x.cut / x.n : k === 'rate' ? (rateOf(x) ?? -1) : x.best.placing
+const {
+  key: sortKey,
+  desc: sortDesc,
+  toggle: sortBy,
+  sorted: sortedCompositions,
+} = useSort({
+  rows: compositions,
+  value: sortValue,
+  initial: 'teams' as SortKey,
+  startsDesc: (k) => k !== 'best',
+  locale,
+  remember: 'teams',
+})
+const sortedCores = computed(() => {
+  const dir = sortDesc.value ? -1 : 1
+  return cores.value
+    .map((c, i) => ({ c, i, v: sortValue(c.numbers, sortKey.value) }))
+    .sort((a, b) => (a.v - b.v) * dir || a.i - b.i)
+    .map((x) => x.c)
+})
+
 const TOP = 25
 const showAll = useUnfolded(() => `teams:${view.value}:${String(query.value.w ?? '')}`)
-const drawn = computed(() => (showAll.value ? compositions.value : compositions.value.slice(0, TOP)))
-const drawnCores = computed(() => (showAll.value ? cores.value : cores.value.slice(0, TOP)))
+const drawn = computed(() => (showAll.value ? sortedCompositions.value : sortedCompositions.value.slice(0, TOP)))
+const drawnCores = computed(() => (showAll.value ? sortedCores.value : sortedCores.value.slice(0, TOP)))
 
 // A composition unfolds to its players, their first few until asked for more.
 const open = ref(new Set<string>())
@@ -202,8 +231,11 @@ function toggle(key: string) {
 }
 const PLAYERS = 8
 const morePlayers = ref(new Set<string>())
-function showPlayers(key: string) {
-  morePlayers.value = new Set([...morePlayers.value, key])
+function showPlayers(key: string, all: boolean) {
+  const next = new Set(morePlayers.value)
+  if (all) next.add(key)
+  else next.delete(key)
+  morePlayers.value = next
 }
 const playersOf = (c: Composition) => (morePlayers.value.has(c.key) ? c.teams : c.teams.slice(0, PLAYERS))
 const openRow = ref(new Set<string>())
@@ -224,16 +256,15 @@ const standingOf = (x: TeamEntry): Standing & { placing: number } => ({
   team: x.team,
 })
 
-/** A group's six (or core) as the core explorer's slots. */
+/** A group's six (or core) as the core explorer's slots, the explorer brought into view where it's above the list. */
+const sideCol = useTemplateRef<HTMLElement>('sideCol')
 function explore(mons: readonly PokemonId[]) {
   slots.value = sortMons(mons, order.value).map((id) => ({ id, on: true }))
-  globalThis.scrollTo?.({ top: 0, behavior: 'smooth' })
+  const el = sideCol.value
+  if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
 const rateOf = (x: { n: number; wins: number; losses: number }) => (x.n >= MIN_TEAMS ? winRate(x) : null)
-const shareScale = computed(() =>
-  Math.max(0.0001, compositions.value[0]?.share ?? 0, cores.value[0]?.numbers.share ?? 0),
-)
 
 // The window in a line: its events, teams, dates and regulations.
 const span = computed(() => {
@@ -283,199 +314,243 @@ const monName = (p: PokemonId) => refName(pokemon(p))
       <p v-else class="muted">{{ t('teams.noEvents') }}</p>
     </div>
 
-    <!-- The cores explorer. -->
-    <section class="panel banded hero" :class="{ 'meta-stale': loading }">
-      <div class="band">
-        <span>{{ t('teams.core.title') }}</span>
-      </div>
-      <CoreExplorer v-model="slots" :teams="counted" :total />
-    </section>
+    <div class="teams-layout">
+      <!-- The cores explorer: beside the teams from 1100px, stuck as they scroll; narrower, above them. -->
+      <aside ref="sideCol" class="side-col">
+        <section class="panel banded" :class="{ 'meta-stale': loading }">
+          <div class="band">
+            <span>{{ t('teams.core.title') }}</span>
+          </div>
+          <CoreExplorer v-model="slots" :teams="counted" :total />
+        </section>
+      </aside>
 
-    <!-- The teams: found by what they run, with the core, as compositions or cores. -->
-    <section class="panel list-panel" :class="{ 'meta-stale': loading }">
-      <div class="list-head">
-        <h2>{{ t('teams.list.title') }}</h2>
-        <SegmentedControl v-model="view" class="soft" :label="t('teams.view.label')" :options="views" />
-        <SegmentedControl
-          v-if="view === 'cores'"
-          v-model="sizePick"
-          class="soft"
-          :label="t('teams.view.size')"
-          :options="sizes"
+      <!-- The teams: found by what they run, with the core, as compositions or cores. -->
+      <section class="panel list-panel" :class="{ 'meta-stale': loading }">
+        <div class="list-head">
+          <h2>{{ t('teams.list.title') }}</h2>
+          <SegmentedControl v-model="view" class="soft" :label="t('teams.view.label')" :options="views" />
+          <SegmentedControl
+            v-if="view === 'cores'"
+            v-model="sizePick"
+            class="soft"
+            :label="t('teams.view.size')"
+            :options="sizes"
+          />
+        </div>
+        <FilterSearch
+          v-model:text="text"
+          v-model:filters="filters"
+          v-model:preview="preview"
+          class="teams-search"
+          :subject="t('filter.subject.players')"
+          :name-count
+          :kinds="KINDS"
+          :count
+          :details="detailsOf"
+          meta
         />
-      </div>
-      <FilterSearch
-        v-model:text="text"
-        v-model:filters="filters"
-        v-model:preview="preview"
-        class="teams-search"
-        :subject="t('filter.subject.players')"
-        :name-count
-        :kinds="KINDS"
-        :count
-        :details="detailsOf"
-        meta
-      />
-      <p v-if="core.length" class="core-note small">
-        <span class="muted">{{ t('teams.list.withCore') }}</span>
-        <span class="core-icons"><PokemonIcon v-for="p in core" :key="p" :id="p" /></span>
-        <span class="muted num">{{ t('teams.list.found', { n: listed.length.toLocaleString() }) }}</span>
-      </p>
-
-      <p v-if="loading && !total" class="muted">{{ t('teams.loading') }}</p>
-
-      <!-- The compositions: the same six, the most common first. -->
-      <template v-else-if="view === 'compositions'">
-        <div v-if="compositions.length" class="table" role="table" :aria-label="t('teams.view.compositions')">
-          <div class="trow thead" role="row">
-            <span role="columnheader" class="r">#</span>
-            <span role="columnheader">{{ t('teams.col.team') }}</span>
-            <span role="columnheader" class="r">{{ t('teams.col.teams') }}</span>
-            <span role="columnheader" class="r wide">{{ t('teams.col.topCut') }}</span>
-            <span role="columnheader" class="r"
-              ><span v-tip="t('teams.col.winRateTip')" class="tipped">{{ t('teams.col.winRate') }}</span></span
-            >
-            <span role="columnheader" class="wide">{{ t('teams.col.best') }}</span>
-            <span role="columnheader" />
-          </div>
-          <div v-for="(c, i) in drawn" :key="c.key" class="group" :class="{ open: open.has(c.key) }" role="rowgroup">
-            <div class="trow" role="row" @click="toggle(c.key)">
-              <span role="cell" class="r num muted">{{ i + 1 }}</span>
-              <span role="cell" class="six">
-                <PokemonIcon
-                  v-for="p in c.mons"
-                  :key="p"
-                  :id="p"
-                  v-tip:group="monName(p)"
-                  :class="{ 'in-core': isCore(p) }"
-                />
-              </span>
-              <span role="cell" class="r num count" :style="{ '--share': c.share / shareScale }"
-                ><span class="n">{{ c.n.toLocaleString() }}</span
-                ><span class="share">{{ percent(c.share) }}</span></span
-              >
-              <span role="cell" class="r num wide">{{ c.cut ? percent(c.cut / c.n) : '—' }}</span>
-              <span
-                role="cell"
-                class="r num"
-                :class="rateOf(c) === null ? 'muted' : rateOf(c)! >= 0.5 ? 'good' : 'bad'"
-                >{{ rateOf(c) === null ? '—' : percent(rateOf(c)!) }}</span
-              >
-              <span role="cell" class="best wide small"
-                ><span class="num" :class="{ cut: c.best.stage === 2 }">#{{ c.best.placing }}</span>
-                <span class="best-event">{{ c.best.event.name }}</span></span
-              >
-              <span role="cell" class="chev">
-                <button
-                  type="button"
-                  class="chevron"
-                  :aria-expanded="open.has(c.key)"
-                  :aria-label="t('teams.list.players', { n: c.n })"
-                  @click.stop="toggle(c.key)"
-                >
-                  <component :is="open.has(c.key) ? ChevronUp : ChevronDown" :size="16" />
-                </button>
-              </span>
-            </div>
-            <!-- Its players, the best placed first. -->
-            <div v-if="open.has(c.key)" class="players">
-              <div class="players-head">
-                <span class="muted small">{{ t('teams.list.players', { n: c.n }) }}</span>
-                <button type="button" class="btn small quiet" @click="explore(c.mons)">
-                  <Crosshair :size="14" aria-hidden="true" />{{ t('teams.list.explore') }}
-                </button>
-              </div>
-              <ol class="player-list">
-                <li v-for="x in playersOf(c)" :key="rowKey(x)">
-                  <StandingRow
-                    :s="standingOf(x)"
-                    :event="x.event.id"
-                    :open="openRow.has(rowKey(x))"
-                    :marked
-                    show-event
-                    @toggle="toggleRow(rowKey(x))"
-                  />
-                </li>
-              </ol>
-              <button
-                v-if="c.teams.length > PLAYERS && !morePlayers.has(c.key)"
-                type="button"
-                class="more-toggle"
-                @click="showPlayers(c.key)"
-              >
-                {{ t('teams.list.morePlayers', { n: c.teams.length - PLAYERS }) }}
-              </button>
-            </div>
-          </div>
-        </div>
-        <p v-else class="muted">{{ t('teams.list.none') }}</p>
-        <MoreToggle v-if="compositions.length > TOP" v-model:all="showAll" :n="compositions.length" :top="TOP" />
-      </template>
-
-      <!-- The most common cores of a size. -->
-      <template v-else>
-        <div v-if="cores.length" class="table cores" role="table" :aria-label="t('teams.view.cores')">
-          <div class="trow thead" role="row">
-            <span role="columnheader" class="r">#</span>
-            <span role="columnheader">{{ t('teams.col.core') }}</span>
-            <span role="columnheader" class="r">{{ t('teams.col.teams') }}</span>
-            <span role="columnheader" class="r wide">{{ t('teams.col.topCut') }}</span>
-            <span role="columnheader" class="r"
-              ><span v-tip="t('teams.col.winRateTip')" class="tipped">{{ t('teams.col.winRate') }}</span></span
-            >
-            <span role="columnheader" class="wide">{{ t('teams.col.best') }}</span>
-            <span role="columnheader" />
-          </div>
-          <div v-for="(c, i) in drawnCores" :key="c.key" class="group" role="rowgroup">
-            <div class="trow" role="row" @click="explore(c.mons)">
-              <span role="cell" class="r num muted">{{ i + 1 }}</span>
-              <span role="cell" class="six">
-                <PokemonIcon
-                  v-for="p in c.mons"
-                  :key="p"
-                  :id="p"
-                  v-tip:group="monName(p)"
-                  :class="{ 'in-core': isCore(p) }"
-                />
-              </span>
-              <span role="cell" class="r num count" :style="{ '--share': c.numbers.share / shareScale }"
-                ><span class="n">{{ c.numbers.n.toLocaleString() }}</span
-                ><span class="share">{{ percent(c.numbers.share) }}</span></span
-              >
-              <span role="cell" class="r num wide">{{
-                c.numbers.cut ? percent(c.numbers.cut / c.numbers.n) : '—'
-              }}</span>
-              <span
-                role="cell"
-                class="r num"
-                :class="rateOf(c.numbers) === null ? 'muted' : rateOf(c.numbers)! >= 0.5 ? 'good' : 'bad'"
-                >{{ rateOf(c.numbers) === null ? '—' : percent(rateOf(c.numbers)!) }}</span
-              >
-              <span role="cell" class="best wide small"
-                ><span class="num" :class="{ cut: c.numbers.best.stage === 2 }">#{{ c.numbers.best.placing }}</span>
-                <span class="best-event">{{ c.numbers.best.event.name }}</span></span
-              >
-              <span role="cell" class="chev">
-                <button
-                  type="button"
-                  class="chevron"
-                  v-tip="t('teams.list.exploreTip')"
-                  :aria-label="t('teams.list.explore')"
-                  @click.stop="explore(c.mons)"
-                >
-                  <Crosshair :size="15" />
-                </button>
-              </span>
-            </div>
-          </div>
-        </div>
-        <p v-else class="muted">
-          {{ size <= core.length ? t('teams.list.coreTooBig', { n: core.length }) : t('teams.list.none') }}
+        <p v-if="core.length" class="core-note small">
+          <span class="muted">{{ t('teams.list.withCore') }}</span>
+          <span class="core-icons"><PokemonIcon v-for="p in core" :key="p" :id="p" /></span>
+          <span class="muted num">{{ t('teams.list.found', { n: listed.length.toLocaleString() }) }}</span>
         </p>
-        <MoreToggle v-if="cores.length > TOP" v-model:all="showAll" :n="cores.length" :top="TOP" />
-      </template>
-      <p class="muted small foot">{{ t('teams.list.foot', { n: MIN_TEAMS }) }}</p>
-    </section>
+
+        <p v-if="loading && !total" class="muted">{{ t('teams.loading') }}</p>
+
+        <!-- The compositions: the same six, the most common first. -->
+        <template v-else-if="view === 'compositions'">
+          <div v-if="compositions.length" class="table" role="table" :aria-label="t('teams.view.compositions')">
+            <div class="trow thead" role="row">
+              <span role="columnheader" class="r">#</span>
+              <span role="columnheader">{{ t('teams.col.team') }}</span>
+              <SortHeader
+                :label="t('teams.col.teams')"
+                right
+                :active="sortKey === 'teams'"
+                :desc="sortDesc"
+                @sort="sortBy('teams')"
+              />
+              <SortHeader
+                class="cut-col"
+                :label="t('teams.col.topCut')"
+                right
+                :active="sortKey === 'cut'"
+                :desc="sortDesc"
+                @sort="sortBy('cut')"
+              />
+              <SortHeader
+                :label="t('teams.col.winRate')"
+                right
+                :active="sortKey === 'rate'"
+                :desc="sortDesc"
+                @sort="sortBy('rate')"
+              />
+              <SortHeader
+                class="best-head"
+                :label="t('teams.col.best')"
+                :active="sortKey === 'best'"
+                :desc="sortDesc"
+                @sort="sortBy('best')"
+              />
+              <span role="columnheader" />
+            </div>
+            <div v-for="(c, i) in drawn" :key="c.key" class="group" :class="{ open: open.has(c.key) }" role="rowgroup">
+              <div class="trow" role="row" @click="toggle(c.key)">
+                <span role="cell" class="r num muted">{{ i + 1 }}</span>
+                <span role="cell" class="six">
+                  <PokemonIcon
+                    v-for="p in c.mons"
+                    :key="p"
+                    :id="p"
+                    v-tip:group="monName(p)"
+                    :class="{ 'in-core': isCore(p) }"
+                  />
+                </span>
+                <span role="cell" class="r num">{{ c.n.toLocaleString() }}</span>
+                <span role="cell" class="r num cut-col">{{ c.cut ? percent(c.cut / c.n) : '—' }}</span>
+                <span
+                  role="cell"
+                  class="r num"
+                  :class="rateOf(c) === null ? 'muted' : rateOf(c)! >= 0.5 ? 'good' : 'bad'"
+                  >{{ rateOf(c) === null ? '—' : percent(rateOf(c)!) }}</span
+                >
+                <span role="cell" class="best small"
+                  ><span class="best-label muted">{{ t('teams.col.best') }}</span
+                  ><span class="num" :class="{ cut: c.best.stage === 2 }">#{{ c.best.placing }}</span>
+                  <span class="best-event">{{ c.best.event.name }}</span></span
+                >
+                <span role="cell" class="chev">
+                  <button
+                    type="button"
+                    class="chevron"
+                    :aria-expanded="open.has(c.key)"
+                    :aria-label="t('teams.list.players', { n: c.n })"
+                    @click.stop="toggle(c.key)"
+                  >
+                    <component :is="open.has(c.key) ? ChevronUp : ChevronDown" :size="16" />
+                  </button>
+                </span>
+              </div>
+              <!-- Its players, the best placed first. -->
+              <div v-if="open.has(c.key)" class="players">
+                <div class="players-head">
+                  <span class="muted small">{{ t('teams.list.players', { n: c.n }) }}</span>
+                  <button type="button" class="btn small quiet" @click="explore(c.mons)">
+                    <ScanSearch :size="14" aria-hidden="true" />{{ t('teams.list.explore') }}
+                  </button>
+                </div>
+                <ol class="player-list">
+                  <li v-for="x in playersOf(c)" :key="rowKey(x)">
+                    <StandingRow
+                      :s="standingOf(x)"
+                      :event="x.event.id"
+                      :open="openRow.has(rowKey(x))"
+                      :marked
+                      show-event
+                      @toggle="toggleRow(rowKey(x))"
+                    />
+                  </li>
+                </ol>
+                <MoreToggle
+                  :all="morePlayers.has(c.key)"
+                  :n="c.teams.length"
+                  :top="PLAYERS"
+                  @update:all="showPlayers(c.key, $event)"
+                />
+              </div>
+            </div>
+          </div>
+          <p v-else class="muted">{{ t('teams.list.none') }}</p>
+          <MoreToggle v-if="compositions.length > TOP" v-model:all="showAll" :n="compositions.length" :top="TOP" />
+        </template>
+
+        <!-- The most common cores of a size. -->
+        <template v-else>
+          <div v-if="cores.length" class="table cores" role="table" :aria-label="t('teams.view.cores')">
+            <div class="trow thead" role="row">
+              <span role="columnheader" class="r">#</span>
+              <span role="columnheader">{{ t('teams.col.core') }}</span>
+              <SortHeader
+                :label="t('teams.col.teams')"
+                right
+                :active="sortKey === 'teams'"
+                :desc="sortDesc"
+                @sort="sortBy('teams')"
+              />
+              <SortHeader
+                class="cut-col"
+                :label="t('teams.col.topCut')"
+                right
+                :active="sortKey === 'cut'"
+                :desc="sortDesc"
+                @sort="sortBy('cut')"
+              />
+              <SortHeader
+                :label="t('teams.col.winRate')"
+                right
+                :active="sortKey === 'rate'"
+                :desc="sortDesc"
+                @sort="sortBy('rate')"
+              />
+              <SortHeader
+                class="best-head"
+                :label="t('teams.col.best')"
+                :active="sortKey === 'best'"
+                :desc="sortDesc"
+                @sort="sortBy('best')"
+              />
+              <span role="columnheader" />
+            </div>
+            <div v-for="(c, i) in drawnCores" :key="c.key" class="group" role="rowgroup">
+              <div class="trow" role="row" @click="explore(c.mons)">
+                <span role="cell" class="r num muted">{{ i + 1 }}</span>
+                <span role="cell" class="six">
+                  <PokemonIcon
+                    v-for="p in c.mons"
+                    :key="p"
+                    :id="p"
+                    v-tip:group="monName(p)"
+                    :class="{ 'in-core': isCore(p) }"
+                  />
+                </span>
+                <span role="cell" class="r num">{{ c.numbers.n.toLocaleString() }}</span>
+                <span role="cell" class="r num cut-col">{{
+                  c.numbers.cut ? percent(c.numbers.cut / c.numbers.n) : '—'
+                }}</span>
+                <span
+                  role="cell"
+                  class="r num"
+                  :class="rateOf(c.numbers) === null ? 'muted' : rateOf(c.numbers)! >= 0.5 ? 'good' : 'bad'"
+                  >{{ rateOf(c.numbers) === null ? '—' : percent(rateOf(c.numbers)!) }}</span
+                >
+                <span role="cell" class="best small"
+                  ><span class="best-label muted">{{ t('teams.col.best') }}</span
+                  ><span class="num" :class="{ cut: c.numbers.best.stage === 2 }">#{{ c.numbers.best.placing }}</span>
+                  <span class="best-event">{{ c.numbers.best.event.name }}</span></span
+                >
+                <span role="cell" class="chev">
+                  <button
+                    type="button"
+                    class="chevron"
+                    v-tip="t('teams.list.exploreTip')"
+                    :aria-label="t('teams.list.explore')"
+                    @click.stop="explore(c.mons)"
+                  >
+                    <ScanSearch :size="15" />
+                  </button>
+                </span>
+              </div>
+            </div>
+          </div>
+          <p v-else class="muted">
+            {{ size <= core.length ? t('teams.list.coreTooBig', { n: core.length }) : t('teams.list.none') }}
+          </p>
+          <MoreToggle v-if="cores.length > TOP" v-model:all="showAll" :n="cores.length" :top="TOP" />
+        </template>
+        <p class="muted small foot">{{ t('teams.list.foot', { n: MIN_TEAMS }) }}</p>
+      </section>
+    </div>
   </div>
 </template>
 
@@ -503,13 +578,45 @@ const monName = (p: PokemonId) => refName(pokemon(p))
   border: 1px solid var(--border-strong);
   font-size: 0.85em;
 }
-/* The cores explorer: the page's centrepiece, on the accent's shadow. */
-:root:root .hero {
-  box-shadow: 6px 6px 0 var(--accent);
-}
-:root:root .hero > .band {
+/* The cores explorer and the teams: side by side from 1100px, the explorer stuck in view as the list scrolls (as the
+   speed tiers' yours beside the ladder); narrower, the explorer above the list. */
+.teams-layout {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+}
+.side-col > .panel {
+  margin-bottom: 0;
+}
+@media (max-width: 1099px) {
+  .side-col {
+    margin-bottom: 16px;
+  }
+}
+@media (min-width: 1100px) {
+  .teams-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    align-items: start;
+    gap: 0 16px;
+  }
+  .side-col {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 12px;
+    max-height: calc(100dvh - 24px);
+    /* Room for the panel's shadow inside the scrolling column. */
+    padding: 0 8px 8px 0;
+    overflow-y: auto;
+  }
+  .list-panel {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+/* The list lays itself out by its own width: beside the cores explorer, or the page's, or a phone's. */
+.list-panel {
+  container-type: inline-size;
 }
 .list-head {
   display: flex;
@@ -541,17 +648,33 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 }
 .trow {
   display: grid;
-  grid-template-columns: 2.4em minmax(0, 15rem) 7.5em 5em 5em minmax(0, 1fr) 2em;
+  grid-template-columns: 2rem 15rem 3.5rem 4.5rem 4.5rem minmax(0, 1fr) 2rem;
   align-items: center;
   gap: 10px;
   padding: 5px 4px;
   border-top: 1px solid var(--border);
   cursor: pointer;
 }
+/* Its sortable headers: plain text, the one sorted by in the text's color. */
+.thead :deep(.sort) {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.thead :deep(.sort.active),
+.thead :deep(.sort:hover) {
+  color: var(--text);
+}
+.thead :deep(.r) {
+  text-align: right;
+}
 .thead {
   border-top: 0;
   border-bottom: 2px solid var(--ink);
-  font-size: 0.8em;
+  font-size: 0.8rem;
   font-weight: 700;
   color: var(--muted);
   cursor: default;
@@ -574,27 +697,6 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 .six :deep(.in-core) {
   filter: drop-shadow(0 2px 0 var(--accent));
 }
-.count {
-  position: relative;
-  display: flex;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 6px;
-}
-/* Its share a bar behind its numbers, from the right. */
-.count::before {
-  content: '';
-  position: absolute;
-  right: 0;
-  bottom: -2px;
-  height: 3px;
-  width: calc(var(--share) * 100%);
-  background: var(--accent);
-}
-.count .share {
-  font-size: 0.8em;
-  color: var(--muted);
-}
 .good {
   color: var(--good);
   font-weight: 700;
@@ -602,15 +704,15 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 .bad {
   color: var(--bad);
 }
-.tipped {
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
-}
 .best {
   display: flex;
   gap: 6px;
   min-width: 0;
   white-space: nowrap;
+}
+/* Its name only where the best placing is on a line of its own, its column's header gone. */
+.best-label {
+  display: none;
 }
 .best .cut {
   font-weight: 800;
@@ -663,33 +765,39 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 .foot {
   margin: 12px 0 0;
 }
-@media (max-width: 900px) {
-  .wide {
+/* Narrower (beside the cores explorer): no row numbers, and the best placing on a line of its own under the six. */
+@container (max-width: 46rem) {
+  .trow {
+    grid-template-columns: 15rem 3rem minmax(3.5rem, 1fr) 4rem 1.5rem;
+    row-gap: 2px;
+  }
+  .trow > :first-child,
+  .best-head {
     display: none;
   }
-  .trow {
-    grid-template-columns: 2em minmax(0, 1fr) 6.5em 4em 2em;
+  .best-label {
+    display: inline;
+  }
+  .best {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-left: 4px;
   }
   .players {
     padding-left: 4px;
   }
 }
-@media (max-width: 560px) {
-  /* The six in two rows of three, so the numbers keep their room. */
+/* A phone's: the six in two rows of three, so the numbers keep their room, and no top cut. */
+@container (max-width: 30rem) {
+  .trow {
+    grid-template-columns: minmax(0, 1fr) 3rem 4rem 1.5rem;
+  }
+  .cut-col {
+    display: none;
+  }
   .six {
     display: grid;
     grid-template-columns: repeat(3, max-content);
-  }
-}
-@media (max-width: 480px) {
-  .trow {
-    grid-template-columns: minmax(0, 1fr) 4.2em 3.8em 1.6em;
-  }
-  .trow > :first-child {
-    display: none;
-  }
-  .count .share {
-    display: none;
   }
 }
 </style>
