@@ -346,6 +346,71 @@ export function loadOnlineSets(regulation: string): Promise<OnlineSets | null> {
   return p
 }
 
+/** A player of an event in short, for the timeline's search: their placing, name, record, how far they made it (0 Day 1
+ * or the Swiss, 1 Day 2, 2 the top cut) and their six (no nature, which no filter is of). */
+export interface Entrant {
+  placing: number
+  player: string
+  wins: number
+  losses: number
+  made: 0 | 1 | 2
+  team: Slot[]
+}
+type SearchFile = { $words: string[]; $sets: number[][] } & Record<string, (string | number)[][]>
+const SEARCH_FILES = import.meta.glob<SearchFile>(
+  ['./generated/tournaments/search/*.json', './generated/tournaments/online/search/*.json'],
+  { import: 'default' },
+)
+/** A regulation's events of a category, their players in short, by event ID (`tournaments/search/<regulation>.json`,
+ * `tournaments/online/search/`, written by `scripts/tournamentSearch.ts`), loaded once: none for one with no events. */
+const searchLoads = new Map<string, Promise<Record<string, Entrant[]>>>()
+export function loadEntrants(regulation: string, category: TournamentCategory): Promise<Record<string, Entrant[]>> {
+  const path = `./generated/tournaments/${category === 'online' ? 'online/' : ''}search/${regulationKey(regulation)}.json`
+  let p = searchLoads.get(path)
+  if (!p) {
+    const file = SEARCH_FILES[path]
+    p = file
+      ? file().then(({ $words, $sets, ...events }) => {
+          const word = (i: number) => (i ? $words[i - 1]! : null)
+          const sets = $sets.map(([mon, item, ability, ...moves]): Slot => [
+            word(mon!) as PokemonId,
+            word(item!) as ItemId | null,
+            word(ability!) as AbilityId | null,
+            null,
+            moves.map((m) => word(m) as MoveId),
+          ])
+          return Object.fromEntries(
+            Object.entries(events).map(([id, rows]) => [
+              id,
+              rows.map(([placing, player, wins, losses, made, ...team]) => ({
+                placing: placing as number,
+                player: player as string,
+                wins: wins as number,
+                losses: losses as number,
+                made: made as 0 | 1 | 2,
+                team: (team as number[]).map((i) => sets[i]!),
+              })),
+            ]),
+          )
+        })
+      : Promise.resolve({})
+    searchLoads.set(path, p)
+  }
+  return p
+}
+/** An event under way's players in short, from its standings so far. */
+export const liveEntrants = (id: string): Promise<Entrant[]> =>
+  loadStandings(id).then((all) =>
+    all.map((s) => ({
+      placing: s.placing,
+      player: s.player,
+      wins: s.wins,
+      losses: s.losses,
+      made: s.topCut ? 2 : s.day2 ? 1 : 0,
+      team: s.team,
+    })),
+  )
+
 /** Two sets of builds added up: each Pokémon's sets together, each build's share of them. */
 function addBuilds(
   a: Partial<Record<PokemonId, RegulationBuilds>>,

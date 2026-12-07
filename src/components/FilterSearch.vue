@@ -52,6 +52,10 @@ import TypeIcon from '@/components/TypeIcon'
 // page focuses it with (`hotkey`) ends it, as the site's search boxes have them. A placeholder too long for the box
 // (on a phone) is a line of text under it instead, rather than cut short; and there the advanced mode's button is its
 // icon alone.
+// `compact`: a small box in the page's own row of controls, as a plain search box there would be, the
+// advanced mode's button its icon alone; the component laid out as part of that row (`display: contents`), so its chips
+// and groups wrap onto lines of their own under it, and its options a card under the box (pass `floating` too). A
+// placeholder too long for it says what it searches alone ("Search tournaments"), no line under it.
 // What's typed reaches the list (`text`) and the options once the typing pauses (`SETTLE`), so a long list isn't drawn
 // again at every key; at once when the box is emptied, and before a key that acts on the options or leaving the box.
 // Under `MIN_CHARS` it searches nothing: a letter alone finds most of any list.
@@ -75,6 +79,8 @@ const props = withDefaults(
     details?: (id: PokemonId) => readonly Detail[]
     /** The options a card over what's under the box, rather than a panel pushing it down. */
     floating?: boolean
+    /** A small box in the page's row of controls, its chips and groups under that row. */
+    compact?: boolean
     /** The id of the list's spot for its first rows (`TermRowsAt`, after its heading row): the options there, as the
      * list's first rows, rather than a panel under the box; while the list has no such spot (none of it shown), the
      * panel. */
@@ -119,16 +125,26 @@ watch(text, (q) => {
 })
 onBeforeUnmount(() => clearTimeout(settling))
 
+/** In a compact box too narrow for the whole placeholder, what it searches alone. */
+const shortPlaceholder = computed(() =>
+  props.subject ? t('filter.placeholderShort', { what: props.subject }) : t('filter.placeholderTermsShort'),
+)
 const placeholder = computed(() => {
   const by = searchedBy(props.subject ? props.match : [], props.kinds)
-  return props.subject ? t('filter.placeholder', { what: props.subject, by }) : t('filter.placeholderTerms', { by })
+  if (!props.subject) return t('filter.placeholderTerms', { by })
+  // Compact, beside the page's own controls, what it searches is plain: what it searches by alone.
+  return props.compact ? t('filter.placeholderBy', { by }) : t('filter.placeholder', { what: props.subject, by })
 })
 /** The search by text, leading the options: "Moves named “ice”". */
 const lead = computed(() => {
   const q = text.value.trim()
   if (!props.subject || !q || !props.nameCount) return []
   const what = props.subject.charAt(0).toLocaleUpperCase(locale.value) + props.subject.slice(1)
-  const key = props.match.includes('effect') ? 'filter.namedOrDoing' : 'filter.named'
+  const key = props.match.includes('effect')
+    ? 'filter.namedOrDoing'
+    : props.match.includes('player')
+      ? 'filter.namedOrPlayed'
+      : 'filter.named'
   return [{ label: t(key, { what, text: q }), n: props.nameCount }]
 })
 
@@ -281,60 +297,64 @@ const phone = useMediaQuery('(max-width: 720px)')
 </script>
 
 <template>
-  <div class="filter-search">
-    <div class="search-row" :class="{ 'has-end': !!$slots.end && !phone }">
-      <!-- The box: the text. Clicking anywhere in it is typing in it. -->
-      <div class="box" @click="input?.focus()">
-        <Search class="glass" :size="16" :stroke-width="2.5" aria-hidden="true" />
-        <input
-          ref="input"
-          v-model="typed"
-          type="text"
-          class="text"
-          :placeholder="fits ? placeholder : ''"
-          :aria-label="placeholder"
-          :aria-keyshortcuts="hotkey"
-          role="combobox"
-          autocomplete="off"
-          :aria-expanded="open"
-          :aria-controls="listId"
-          :aria-activedescendant="open ? `${listId}-${current}` : undefined"
-          @focus="enter"
-          @blur="leave"
-          @keydown="onKey"
-        />
-        <button v-if="clearable" type="button" class="clear" :aria-label="t('search.clear')" @click.stop="clear">
-          ×
-        </button>
-        <kbd v-else-if="hotkey" class="hotkey" aria-hidden="true">{{ hotkey }}</kbd>
-        <TermOptions
-          v-if="floating"
-          v-show="open"
-          :id="listId"
-          floating
-          :groups
-          :active="current"
-          :index-of="indexOf"
-          :lead
-          @pick="pick"
-          @hover="hover"
-        />
-      </div>
-      <button
-        v-if="kinds.length"
-        type="button"
-        class="btn switch advanced-toggle"
-        :class="{ on: advanced }"
-        :aria-pressed="advanced"
-        :aria-label="t('filter.advanced')"
-        @click="toggleAdvanced"
-      >
-        <SlidersHorizontal class="advanced-icon" :size="16" :stroke-width="2.5" aria-hidden="true" /><span
-          class="advanced-label"
-          >{{ t('filter.advanced') }}</span
+  <div class="filter-search" :class="{ compact }">
+    <!-- Compact, the box and its button, one item of the page's row. -->
+    <div class="lead">
+      <div class="search-row" :class="{ 'has-end': !!$slots.end && !phone }">
+        <!-- The box: the text. Clicking anywhere in it is typing in it. -->
+        <div class="box" @click="input?.focus()">
+          <Search class="glass" :size="16" :stroke-width="2.5" aria-hidden="true" />
+          <input
+            ref="input"
+            v-model="typed"
+            type="text"
+            class="text"
+            :placeholder="fits ? placeholder : compact ? shortPlaceholder : ''"
+            :aria-label="placeholder"
+            :aria-keyshortcuts="hotkey"
+            role="combobox"
+            autocomplete="off"
+            :aria-expanded="open"
+            :aria-controls="listId"
+            :aria-activedescendant="open ? `${listId}-${current}` : undefined"
+            @focus="enter"
+            @blur="leave"
+            @keydown="onKey"
+          />
+          <button v-if="clearable" type="button" class="clear" :aria-label="t('search.clear')" @click.stop="clear">
+            ×
+          </button>
+          <kbd v-else-if="hotkey" class="hotkey" aria-hidden="true">{{ hotkey }}</kbd>
+          <TermOptions
+            v-if="floating"
+            v-show="open"
+            :id="listId"
+            floating
+            :groups
+            :active="current"
+            :index-of="indexOf"
+            :lead
+            @pick="pick"
+            @hover="hover"
+          />
+        </div>
+        <button
+          v-if="kinds.length"
+          type="button"
+          class="btn switch advanced-toggle"
+          :class="{ on: advanced }"
+          :aria-pressed="advanced"
+          :aria-label="t('filter.advanced')"
+          v-tip="compact && t('filter.advanced')"
+          @click="toggleAdvanced"
         >
-      </button>
-      <div v-if="$slots.end && !phone" class="search-end"><slot name="end" /></div>
+          <SlidersHorizontal class="advanced-icon" :size="16" :stroke-width="2.5" aria-hidden="true" /><span
+            class="advanced-label"
+            >{{ t('filter.advanced') }}</span
+          >
+        </button>
+        <div v-if="$slots.end && !phone" class="search-end"><slot name="end" /></div>
+      </div>
     </div>
     <!-- Under the box, or the list's first rows where it has a spot for them. -->
     <Teleport v-if="!floating" :to="rowsEl ?? 'body'" :disabled="!rowsEl">
@@ -350,7 +370,7 @@ const phone = useMediaQuery('(max-width: 720px)')
         @hover="hover"
       />
     </Teleport>
-    <p v-if="!fits" class="hint muted" aria-hidden="true">{{ placeholder }}</p>
+    <p v-if="!fits && !compact" class="hint muted" aria-hidden="true">{{ placeholder }}</p>
     <!-- The plain filters, as chips under the box. -->
     <div v-if="chips.length" class="chips">
       <span v-for="(term, i) in chips" :key="`${term.kind}:${term.id}:${i}`" class="chip">
@@ -544,5 +564,102 @@ const phone = useMediaQuery('(max-width: 720px)')
 }
 .groups {
   margin: 10px 0 0;
+}
+
+/* Compact: part of the page's row of controls, the box small at its end (a line of its own on phones), drawn as the
+   drop-downs beside it are; the chips and groups each a line of their own under the row. */
+.compact {
+  display: contents;
+}
+/* Elsewhere, the box's row as it'd be without it. */
+.lead {
+  display: contents;
+}
+.compact .lead {
+  display: flex;
+  /* Giving way to what's beside it on the row: as wide as the placeholder where there's room (`max-width`), narrower
+     where there isn't (down to `flex-basis`), saying what it searches alone then. */
+  flex: 1 1 240px;
+  max-width: 440px;
+  flex-direction: column;
+  min-width: 0;
+}
+/* The box and the advanced mode's button one control, joined. */
+.compact .search-row {
+  align-items: stretch;
+  gap: 0;
+}
+.compact .box {
+  min-height: 0;
+  max-width: none;
+  padding: 0 22px 0 2px;
+  gap: 2px;
+  font-size: 0.875em;
+  line-height: 1.1;
+}
+/* A field to type in, not a button: flat, its outline as the full box's, a field's. */
+:root:root .compact .box {
+  box-shadow: none;
+}
+:root:root .compact .box:focus-within {
+  border-color: var(--accent);
+}
+:root:root .compact .box .text {
+  flex-basis: 4em;
+  min-width: 4em;
+  padding: 3px 2px;
+}
+.compact .glass {
+  width: 13px;
+  height: 13px;
+  margin: 0 0 0 5px;
+}
+.compact .clear {
+  right: 0;
+  font-size: 1.15em;
+}
+/* The box's end, as tall as it, sharing its outline (the box's border its left), flat as the box is. */
+:root:root .compact .advanced-toggle {
+  display: flex;
+  align-items: center;
+  padding: 0 7px;
+  line-height: 1;
+  border-width: 2px;
+  border-left: none;
+  box-shadow: none;
+  transform: none;
+}
+/* Not lifting on hover nor pressing in, as the site's buttons do: a field's end. */
+:root:root .compact .advanced-toggle.btn:is(:hover, :active):not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+:root:root .compact .advanced-toggle.btn:hover:not(:disabled, .on) {
+  background: var(--hover);
+}
+.compact .advanced-icon {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.compact .advanced-label {
+  display: none;
+}
+.compact .chips,
+.compact .groups {
+  order: 1;
+  flex-basis: 100%;
+  margin: 0;
+}
+/* Its options under the box, from its left edge, wider than it. */
+.compact :deep(.term-options.floating) {
+  right: auto;
+  min-width: min(360px, calc(100vw - 32px));
+}
+@media (max-width: 720px) {
+  .compact .lead {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 </style>

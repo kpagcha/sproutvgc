@@ -70,6 +70,7 @@ import {
   type UpcomingEvent,
 } from './limitlessVgc.ts'
 import { playersOf } from './tournamentPlayers.ts'
+import { SearchIndex } from './tournamentSearch.ts'
 import {
   LimitlessOnline,
   ONLINE_FORMAT,
@@ -1357,6 +1358,9 @@ async function main() {
       }
     }
   }
+  // Every event's teams in short, to search them all at once (`tournaments/search/<regulation>.json`,
+  // `tournamentSearch.ts`).
+  const search = new SearchIndex()
   // Every event's standings, for its players across them (`tournaments/players.json`, `tournamentPlayers.ts`).
   const playerEvents: Parameters<typeof playersOf>[0][number][] = []
   const regulations = new Set([reg, ...Object.keys(sources.smogon), ...Object.keys(sources.limitlessvgc)])
@@ -1386,6 +1390,7 @@ async function main() {
           JSON.parse(kept.files[`${kept.event.id}.rounds.json`]!) as Record<string, Round>,
         )
         addBuilds(builds, r, standings)
+        search.add(r, kept.event.id, standings)
         playerEvents.push({ n: kept.event.n, date: kept.event.date, standings })
         continue
       }
@@ -1402,6 +1407,7 @@ async function main() {
       await writeJson(`tournaments/${event.id}.rounds.json`, rounds)
       addUsage(usage, event.id, Object.fromEntries(standings.map((s) => [s.placing, s])), rounds)
       addBuilds(builds, r, Object.fromEntries(standings.map((s) => [s.placing, s])))
+      search.add(r, event.id, Object.fromEntries(standings.map((s) => [s.placing, s])))
       playerEvents.push({
         n: event.n,
         date: event.date,
@@ -1412,6 +1418,7 @@ async function main() {
   await writeJson('tournaments/index.json', events)
   await writeJson('tournaments/usage.json', usage)
   await writeJson('tournaments/players.json', playersOf(playerEvents))
+  for (const [key, file] of search.files()) await writeJson(`tournaments/search/${key}.json`, file)
   // Its most common builds, as many as a tournament snapshot keeps (`BUILDS` in `tournaments.ts`), those on under 1% of
   // its sets left out: `[sets, [[item, ability, nature, moves, share], …]]`, the Pokémon by their sets.
   const buildRows = (byMon: Map<string, { sets: number; builds: Map<string, number> }>) =>
@@ -1509,6 +1516,7 @@ async function main() {
       }
     }
   }
+  const onlineSearch = new SearchIndex()
   const onlinePlayers: { n: number; date: string; standings: Record<string, OnlineStanding> }[] = []
   for (const got of onlineRun.events) {
     let event: OnlineEvent
@@ -1528,6 +1536,7 @@ async function main() {
     onlineEvents[event.id] = event
     addUsage(onlineUsage, event.id, standings, rounds)
     addBuilds(onlineBuilds, event.regulation, standings)
+    onlineSearch.add(event.regulation, event.id, standings)
     addParts(event.regulation, standings)
     onlinePlayers.push({ n: event.n, date: event.date, standings })
   }
@@ -1541,6 +1550,7 @@ async function main() {
   await writeJson('tournaments/online/index.json', onlineEvents)
   await writeJson('tournaments/online/usage.json', onlineUsage)
   await writeJson('tournaments/online/players.json', onlinePlayersOf(onlinePlayers))
+  for (const [key, file] of onlineSearch.files()) await writeJson(`tournaments/online/search/${key}.json`, file)
   await writeJson(
     'tournaments/online/skipped.json',
     Object.fromEntries(Object.entries(onlineRun.skipped).sort((a, b) => a[0].localeCompare(b[0]))),
