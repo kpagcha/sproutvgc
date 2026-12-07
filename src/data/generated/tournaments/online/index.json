@@ -45,6 +45,98 @@
       "team": ["farigiraf", "rillaboom", "heatranmega", "regidrago", "primarina", "staraptormega"]
     }
   },
+  "outlanders-encampment-2-m-d-kickoff-2026": {
+    "id": "outlanders-encampment-2-m-d-kickoff-2026",
+    "n": 1796092923,
+    "key": "6b0e33fbe0b5cca158bc166e",
+    "format": 1,
+    "name": "Outlanders: Encampment #2 M-D KICKOFF",
+    "date": "2026-12-06",
+    "players": 15,
+    "topCut": 7,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2841, "name": "Outlanders Trainers' Camp" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0e33fbe0b5cca158bc166e/standings",
+    "teams": 15,
+    "winner": {
+      "player": "nikolasnaiz",
+      "country": "",
+      "team": ["garchompmegaz", "heatranmega", "regieleki", "basculegion", "rillaboom", "ninetalesalola"]
+    }
+  },
+  "sunday-showdown-8-2026": {
+    "id": "sunday-showdown-8-2026",
+    "n": 1796043177,
+    "key": "6b0d71a9ada8eea1c94d5fa8",
+    "format": 1,
+    "name": "Sunday Showdown #8",
+    "date": "2026-12-06",
+    "players": 26,
+    "topCut": 0,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2416, "name": "BoTS PTCG Pocket" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0d71a9ada8eea1c94d5fa8/standings",
+    "teams": 26,
+    "winner": {
+      "player": "Mahir X",
+      "country": "IN",
+      "team": ["regieleki", "sylveon", "sneasler", "rillaboom", "garchompmegaz", "kingambit"]
+    }
+  },
+  "vgc-trainer-school-champions-m-d-1-2026": {
+    "id": "vgc-trainer-school-champions-m-d-1-2026",
+    "n": 1796000304,
+    "key": "6b0cca30ada8eea1c94d5c1d",
+    "format": 1,
+    "name": "VGC Trainer School; champions M/D #1",
+    "date": "2026-12-06",
+    "players": 57,
+    "topCut": 11,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 672, "name": "VGC Trainers School" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0cca30ada8eea1c94d5c1d/standings",
+    "teams": 57,
+    "winner": {
+      "player": "quantum_ray",
+      "country": "US",
+      "team": ["incineroar", "rillaboom", "sneasler", "floettemega", "dondozo", "tatsugiricurlymega"]
+    }
+  },
+  "valkrixvgc-champions-league-12-shiny-heatran-2026": {
+    "id": "valkrixvgc-champions-league-12-shiny-heatran-2026",
+    "n": 1795998928,
+    "key": "6b0cc4d0e0b5cca158bc0701",
+    "format": 1,
+    "name": "ValkrixVGC Champions League #12 |Shiny Heatran|",
+    "date": "2026-12-06",
+    "players": 27,
+    "topCut": 16,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2778, "name": "Valkrix/ Pokemon Champions VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0cc4d0e0b5cca158bc0701/standings",
+    "teams": 27,
+    "winner": {
+      "player": "benjaurrutiaa1810",
+      "country": "CL",
+      "team": ["primarina", "raichumegay", "regidrago", "rillaboom", "arcaninehisui", "farigiraf"]
+    }
+  },
   "5-hammerlocke-challengers-2026": {
     "id": "5-hammerlocke-challengers-2026",
     "n": 1796387211,
@@ -204,6 +296,29 @@
       "player": "Vinz99",
       "country": "IT",
       "team": ["charizardmegay", "venusaur", "garchomp", "basculegion", "farigiraf", "whimsicott"]
+    }
+  },
+  "circuito-z2r-desafio-michael-douglas-prize-2026": {
+    "id": "circuito-z2r-desafio-michael-douglas-prize-2026",
+    "n": 1796086421,
+    "key": "6b0e1a95ada8eea1c94d6900",
+    "format": 1,
+    "name": "Circuito Z2R - DESAFIO MICHAEL DOUGLAS (PRIZE 💰)",
+    "date": "2026-12-05",
+    "players": 34,
+    "topCut": 8,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 919, "name": "Zero 2 Rio" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0e1a95ada8eea1c94d6900/standings",
+    "teams": 34,
+    "winner": {
+      "player": "Z2R VOVOZADA",
+      "country": "BR",
+      "team": ["charizardmegay", "whimsicott", "annihilape", "gardevoirmega", "indeedeef", "basculegion"]
     }
   },
   "texas-throwdown-3-texas-uspa-tryout-2026": {

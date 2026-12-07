@@ -263,6 +263,26 @@
       "team": ["sneasler", "salamencemega", "raichumegay", "rillaboom", "kingambit", "arcaninehisui"]
     }
   },
+  "regional-las-vegas-2026": {
+    "id": "regional-las-vegas-2026",
+    "n": -48,
+    "name": "Regional Las Vegas",
+    "date": "2026-12-04",
+    "country": "US",
+    "players": 984,
+    "type": "regional",
+    "category": "official",
+    "regulation": "M-C",
+    "provider": { "name": "Limitless VGC", "url": "https://limitlessvgc.com/" },
+    "url": "https://standings.limitlessvgc.com/48/standings",
+    "t": 48,
+    "format": 3,
+    "day2": 141,
+    "topCut": 19,
+    "rounds": 17,
+    "teams": 0,
+    "winner": { "player": "Raghav Malaviya", "country": "US", "team": [] }
+  },
   "worlds-2026": {
     "id": "worlds-2026",
     "n": 437,
