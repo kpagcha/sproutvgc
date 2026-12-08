@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "palafin-pals-jet-punch-series-reg-m-b-5-2026": {
+    "id": "palafin-pals-jet-punch-series-reg-m-b-5-2026",
+    "n": 1796638312,
+    "key": "6b16866810f9412be58b7b5e",
+    "format": 1,
+    "name": "Palafin Pals Jet Punch Series 🌊✊Reg M-B #5",
+    "date": "2026-12-07",
+    "players": 12,
+    "topCut": 9,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2586, "name": "Palafin Pals" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b16866810f9412be58b7b5e/standings",
+    "teams": 12,
+    "winner": {
+      "player": "Lethal21",
+      "country": "US",
+      "team": ["charizardmegay", "talonflame", "regidrago", "gyaradosmega", "rillaboom", "sneasler"]
+    }
+  },
   "caramelo-raro-8-prize-shiny-latios-2026": {
     "id": "caramelo-raro-8-prize-shiny-latios-2026",
     "n": 1796315001,
@@ -733,6 +756,29 @@
       "player": "trashstarqueen",
       "country": "",
       "team": ["froslassmega", "latiasmega", "regieleki", "sneasler", "heatran", "rillaboom"]
+    }
+  },
+  "hit-break-11-poke-mon-champions-2026": {
+    "id": "hit-break-11-poke-mon-champions-2026",
+    "n": 1795817505,
+    "key": "6b0a0021ada8eea1c94d42cc",
+    "format": 1,
+    "name": "🇧🇷 Hit Break #11 | Pokémon Champions",
+    "date": "2026-12-04",
+    "players": 10,
+    "topCut": 4,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2612, "name": "Hit Legends TCG" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0a0021ada8eea1c94d42cc/standings",
+    "teams": 10,
+    "winner": {
+      "player": "𝗚𝗦 | João Marcos",
+      "country": "BR",
+      "team": ["baxcaliburmega", "ninetalesalola", "annihilape", "palafin", "rillaboom", "heatranmega"]
     }
   },
   "talon-s-fight-club-112-pokemon-champions-reg-m-d-2026": {
