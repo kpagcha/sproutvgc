@@ -47,7 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$(git status --porcelain)" ]; then echo 'No new tournament data.'; exit 0; fi
+          if [ -z "$(git status --porcelain -- scripts/sources.json src/data/generated)" ]; then echo 'No new tournament data.'; exit 0; fi
           week=$(date -u +%G-W%V)
           branch="tournaments/$week"
           if git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then echo "$week already proposed."; exit 0; fi

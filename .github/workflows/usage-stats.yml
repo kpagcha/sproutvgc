@@ -44,7 +44,7 @@ jobs:
           # Formatted as the commit hook would, so a file gen-data only wrote differently isn't taken for a change (and
           # the hook, undoing it, doesn't fail the commit as empty).
           git ls-files -z -m -o --exclude-standard | xargs -0 -r npx prettier --write --ignore-unknown --log-level warn
-          if [ -z "$(git status --porcelain)" ]; then echo 'No new month of stats.'; exit 0; fi
+          if [ -z "$(git status --porcelain -- scripts/sources.json src/data/generated)" ]; then echo 'No new month of stats.'; exit 0; fi
           month=$(node -p "Object.values(require('./scripts/sources.json').smogon).flat().sort().pop()")
           branch="usage-stats/$month"
           if git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then echo "$month already proposed."; exit 0; fi
