@@ -22,6 +22,98 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "caramelo-raro-8-prize-shiny-latios-2026": {
+    "id": "caramelo-raro-8-prize-shiny-latios-2026",
+    "n": 1796315001,
+    "key": "6b119779ada8eea1c94d8287",
+    "format": 1,
+    "name": "🍬 CARAMELO RARO #8 - Prize Shiny Latios ✨",
+    "date": "2026-12-07",
+    "players": 17,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2842, "name": "Papuno - Caramelo Raro " },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b119779ada8eea1c94d8287/standings",
+    "teams": 17,
+    "winner": {
+      "player": "Lethal21",
+      "country": "US",
+      "team": ["charizardmegay", "talonflame", "regidrago", "gyaradosmega", "rillaboom", "sneasler"]
+    }
+  },
+  "sketch-academy-sunday-regulation-m-d-tournament-2026": {
+    "id": "sketch-academy-sunday-regulation-m-d-tournament-2026",
+    "n": 1796024305,
+    "key": "6b0d27f1e0b5cca158bc099a",
+    "format": 1,
+    "name": "Sketch Academy Sunday Regulation M-D Tournament",
+    "date": "2026-12-07",
+    "players": 22,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1651, "name": "Sketch Academy" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0d27f1e0b5cca158bc099a/standings",
+    "teams": 22,
+    "winner": {
+      "player": "Altkyle",
+      "country": "GB",
+      "team": ["salamencemega", "sneasler", "raichumegay", "arcaninehisui", "kingambit", "rillaboom"]
+    }
+  },
+  "liga-charmeleon-steaam-prize-copa-zapdos-m-d-2026": {
+    "id": "liga-charmeleon-steaam-prize-copa-zapdos-m-d-2026",
+    "n": 1796582484,
+    "key": "6b15ac5410f9412be58b7435",
+    "format": 1,
+    "name": "Liga Charmeleon Steaam prize!! - Copa Zapdos (M-D)",
+    "date": "2026-12-06",
+    "players": 8,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2588, "name": "Team Garrita" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b15ac5410f9412be58b7435/standings",
+    "teams": 8,
+    "winner": {
+      "player": "UsagiFoo",
+      "country": "CL",
+      "team": ["cobalion", "rillaboom", "latios", "floettemega", "tyranitarmega", "excadrill"]
+    }
+  },
+  "sunday-nightmare-invitational-09-md-2026": {
+    "id": "sunday-nightmare-invitational-09-md-2026",
+    "n": 1796321602,
+    "key": "6b11b142e0b5cca158bc2e93",
+    "format": 1,
+    "name": "Sunday Nightmare Invitational 09- MD",
+    "date": "2026-12-06",
+    "players": 15,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1582, "name": "Pokémon VG do Litoral" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b11b142e0b5cca158bc2e93/standings",
+    "teams": 15,
+    "winner": {
+      "player": "NMR | Doc Hudson",
+      "country": "BR",
+      "team": ["tatsugiricurlymega", "dondozo", "rillaboom", "sneasler", "kingambit", "froslassmega"]
+    }
+  },
   "raichu-rivalry-2026-4d71f9": {
     "id": "raichu-rivalry-2026-4d71f9",
     "n": 1796162789,
@@ -135,6 +227,52 @@
       "player": "benjaurrutiaa1810",
       "country": "CL",
       "team": ["primarina", "raichumegay", "regidrago", "rillaboom", "arcaninehisui", "farigiraf"]
+    }
+  },
+  "women-s-league-vgc-23-2026": {
+    "id": "women-s-league-vgc-23-2026",
+    "n": 1795987985,
+    "key": "6b0c9a11ada8eea1c94d5a7f",
+    "format": 1,
+    "name": "Women's League VGC #23",
+    "date": "2026-12-06",
+    "players": 11,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 30, "name": "The Underground" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0c9a11ada8eea1c94d5a7f/standings",
+    "teams": 11,
+    "winner": {
+      "player": "Lestra",
+      "country": "US",
+      "team": ["latios", "annihilape", "raichumegay", "rillaboom", "ninetalesalola", "heatran"]
+    }
+  },
+  "biffpipp-s-battle-frontier-champs-m-d-tour-1-2026": {
+    "id": "biffpipp-s-battle-frontier-champs-m-d-tour-1-2026",
+    "n": 1795985501,
+    "key": "6b0c905dada8eea1c94d5a58",
+    "format": 1,
+    "name": "biffpipp’s Battle Frontier - CHAMPS M-D TOUR #1",
+    "date": "2026-12-06",
+    "players": 21,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1331, "name": "biffpipp's Battle Frontier" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0c905dada8eea1c94d5a58/standings",
+    "teams": 21,
+    "winner": {
+      "player": "Kronos",
+      "country": "DE",
+      "team": ["cobalion", "indeedeef", "delphoxmega", "torkoal", "rillaboom", "garchompmegaz"]
     }
   },
   "5-hammerlocke-challengers-2026": {
