@@ -265,9 +265,9 @@
   },
   "regional-las-vegas-2026": {
     "id": "regional-las-vegas-2026",
-    "n": -48,
-    "name": "Regional Las Vegas",
-    "date": "2026-12-04",
+    "n": 452,
+    "name": "Regional Las Vegas, NV",
+    "date": "2026-12-03",
     "country": "US",
     "players": 984,
     "type": "regional",
@@ -280,8 +280,12 @@
     "day2": 141,
     "topCut": 19,
     "rounds": 17,
-    "teams": 0,
-    "winner": { "player": "Raghav Malaviya", "country": "US", "team": [] }
+    "teams": 984,
+    "winner": {
+      "player": "Raghav Malaviya",
+      "country": "US",
+      "team": ["kingambit", "garchompmegaz", "farigiraf", "torkoal", "delphoxmega", "venusaur"]
+    }
   },
   "worlds-2026": {
     "id": "worlds-2026",
