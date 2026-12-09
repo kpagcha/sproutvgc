@@ -282,6 +282,9 @@ function explore(mons: readonly PokemonId[]) {
 }
 
 const rateOf = (x: { n: number; wins: number; losses: number }) => (x.n >= MIN_TEAMS ? winRate(x) : null)
+/** A win rate with no decimals, for a phone's narrow column. */
+const wholePercent = (x: number) =>
+  new Intl.NumberFormat(locale.value, { style: 'percent', maximumFractionDigits: 0 }).format(x)
 
 // The window in a line: its events, teams, dates and regulations.
 const span = computed(() => {
@@ -453,7 +456,11 @@ const monName = (p: PokemonId) => refName(pokemon(p))
                   role="cell"
                   class="r num"
                   :class="rateOf(c) === null ? 'muted' : rateOf(c)! >= 0.5 ? 'good' : 'bad'"
-                  >{{ rateOf(c) === null ? '—' : percent(rateOf(c)!) }}</span
+                  ><template v-if="rateOf(c) === null">—</template
+                  ><template v-else
+                    ><span class="long">{{ percent(rateOf(c)!) }}</span
+                    ><span class="short">{{ wholePercent(rateOf(c)!) }}</span></template
+                  ></span
                 >
                 <span role="cell" class="best small"
                   ><span class="best-label muted">{{ t('teams.col.best') }}</span
@@ -556,7 +563,11 @@ const monName = (p: PokemonId) => refName(pokemon(p))
                   role="cell"
                   class="r num"
                   :class="rateOf(c.numbers) === null ? 'muted' : rateOf(c.numbers)! >= 0.5 ? 'good' : 'bad'"
-                  >{{ rateOf(c.numbers) === null ? '—' : percent(rateOf(c.numbers)!) }}</span
+                  ><template v-if="rateOf(c.numbers) === null">—</template
+                  ><template v-else
+                    ><span class="long">{{ percent(rateOf(c.numbers)!) }}</span
+                    ><span class="short">{{ wholePercent(rateOf(c.numbers)!) }}</span></template
+                  ></span
                 >
                 <span role="cell" class="best small"
                   ><span class="best-label muted">{{ t('teams.col.best') }}</span
@@ -737,7 +748,10 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 }
 .good {
   color: var(--good);
-  font-weight: 700;
+}
+/* A win rate's two forms, the short one, no decimals, on a phone. */
+.short {
+  display: none;
 }
 .bad {
   color: var(--bad);
@@ -825,19 +839,23 @@ const monName = (p: PokemonId) => refName(pokemon(p))
     padding-left: 4px;
   }
 }
-/* A phone's: the six on one row, their icons drawn into each other's empty margins, a column as wide in every row so
+/* A phone's: the six on one row, their icons drawn a little into each other's empty margins, a column as wide in every row so
    the headers sit over their numbers, the numbers sharing the room left (their headers wrapping where it's short), the
    chevron at the row's end clear of them, and no top cut. */
 @container (max-width: 30rem) {
   .trow {
-    grid-template-columns: calc(6 * 40px - 5 * 6px) minmax(0, 1fr) minmax(0, 1.5fr) 26px;
+    grid-template-columns: calc(6 * 40px - 5 * 4px) minmax(0, 1fr) minmax(0, 1fr) 26px;
     column-gap: 6px;
   }
-  .cut-col {
+  .cut-col,
+  .long {
     display: none;
   }
+  .short {
+    display: inline;
+  }
   .six > :deep(* + *) {
-    margin-left: -6px;
+    margin-left: -4px;
   }
   .chev {
     justify-content: flex-end;
