@@ -3,13 +3,14 @@ import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { Eye, EyeOff, Plus, X, RotateCcw, SlidersHorizontal } from '@lucide/vue'
 import { pokemon, type ItemId, type PokemonId } from '@/data/dex'
+import { filterKey } from '@/lib/filterGroups'
 import { POKEMON, spriteUrl, splitForme } from '@/data/pokemon'
 import { percent } from '@/data/meta'
 import type { TeamEntry } from '@/data/teams'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { Detail, Term } from '@/lib/searchTerms'
-import { detailsIn, type CoreSlot } from '@/lib/teamFilters'
+import { buildsIn, detailsIn, type CoreSlot } from '@/lib/teamFilters'
 import { companionsOf, MIN_TEAMS, numbersOf, usageOf, winRate, withCore } from '@/lib/teamStats'
 import AppLink from '@/components/AppLink'
 import DetailList from '@/components/DetailList.vue'
@@ -77,6 +78,23 @@ const buildCount = (term: Term) =>
   building.value
     ? withCore(props.teams, [...restOf(building.value.slot), { id: building.value.id, with: term.with }]).length
     : 0
+/** Its most common whole builds on those teams, one tap each, with how many teams each leaves. */
+const commonBuilds = computed(() => {
+  const b = building.value
+  if (!b) return []
+  const rest = withCore(props.teams, restOf(b.slot))
+  return buildsIn(rest, b.id).map((x) => ({
+    with: x.with,
+    item: x.with.find((d) => d.kind === 'item')?.id as ItemId | undefined,
+    head: x.with.filter((d) => d.kind !== 'move'),
+    moves: x.with.filter((d) => d.kind === 'move'),
+    n: buildCount({ kind: 'pokemon', id: b.id, with: x.with }),
+  }))
+})
+const keysOf = (d: readonly Detail[]) => d.map(filterKey).sort().join(',')
+const isDraft = (d: readonly Detail[]) => keysOf(d) === keysOf(draft.value)
+/** A common build tapped: the draft set to it, or cleared if it already is. */
+const pickCommon = (d: readonly Detail[]) => (draft.value = isDraft(d) ? [] : d)
 const draftCount = computed(() => (buildTerm.value ? buildCount(buildTerm.value) : 0))
 /** A row's Build button: the Pokémon to add, at no build yet. */
 function startBuild(id: PokemonId) {
@@ -276,6 +294,28 @@ const title = computed(() => {
       <template #build>
         <template v-if="buildTerm">
           <p class="muted small build-intro">{{ t('teams.build.intro', { name: refName(pokemon(building!.id)) }) }}</p>
+          <template v-if="commonBuilds.length">
+            <p class="common-head">{{ t('teams.build.common') }}</p>
+            <ul class="common-builds">
+              <li v-for="b in commonBuilds" :key="keysOf(b.with)">
+                <button
+                  type="button"
+                  class="common-build"
+                  :class="{ on: isDraft(b.with) }"
+                  :aria-pressed="isDraft(b.with)"
+                  @click="pickCommon(b.with)"
+                >
+                  <ItemIcon v-if="b.item" :id="b.item" :scale="0.67" class="common-item" />
+                  <span class="common-text">
+                    <span class="common-main">{{ b.head.map((d) => refName(d)).join(' · ') }}</span>
+                    <span class="common-moves muted">{{ b.moves.map((d) => refName(d)).join(' · ') }}</span>
+                  </span>
+                  <span class="common-n muted num">{{ b.n }}</span>
+                </button>
+              </li>
+            </ul>
+            <p class="or muted">{{ t('teams.build.orTick') }}</p>
+          </template>
           <DetailList
             :term="buildTerm"
             :candidates="buildCandidates"
@@ -437,6 +477,76 @@ const title = computed(() => {
 /* The build step: a line saying it's optional, the list, and at its foot how many teams and the way on. */
 .build-intro {
   margin: 0;
+}
+/* Its common whole builds, one tap each: the item's icon, item and ability, its moves under them, how many teams. */
+.common-head {
+  margin: 0;
+  font-size: 0.75em;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.common-builds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.common-build {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.common-build:hover {
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+.common-build.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.common-item {
+  flex: none;
+}
+.common-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.common-main {
+  font-weight: bold;
+}
+.common-moves {
+  font-size: 0.85em;
+}
+.common-n {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 0.85em;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875em;
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
 }
 .build-foot {
   position: sticky;

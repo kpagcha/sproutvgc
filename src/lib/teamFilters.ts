@@ -47,6 +47,29 @@ export function detailsIn(standings: readonly { team: readonly Slot[] }[], pid: 
   return [...n.values()].sort((a, b) => b.n - a.n).map((x) => x.d)
 }
 
+/** A Pokémon's most common whole builds in the teams given, item, ability and moves together (its sets with a team list),
+ * each as the details to narrow it to, with how many sets run it: those on two or more, the most first, `top` at most. */
+export function buildsIn(standings: readonly { team: readonly Slot[] }[], pid: PokemonId, top = 3) {
+  const n = new Map<string, { with: Detail[]; n: number }>()
+  for (const s of standings)
+    for (const [p, it, ab, , moves] of s.team) {
+      if (p !== pid || !moves.length) continue
+      const ms = [...moves].sort()
+      const key = [it, ab, ...ms].join('|')
+      const x = n.get(key)
+      if (x) x.n++
+      else
+        n.set(key, {
+          with: [...(it ? [item(it)] : []), ...(ab ? [ability(ab)] : []), ...moves.map((m) => move(m))],
+          n: 1,
+        })
+    }
+  return [...n.values()]
+    .filter((x) => x.n > 1)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, top)
+}
+
 /** A slot of the Teams page's cores explorer: a Pokémon, in the core or blacked out, narrowed to a build where it has
  * details. */
 export interface CoreSlot {
