@@ -9,8 +9,8 @@ import { loadOnlineEvents, type Standing, type TournamentCategory } from '@/data
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { fold } from '@/lib/search'
-import { passesGroups, positiveFilters } from '@/lib/filterGroups'
-import { termName, type TermFilters } from '@/lib/searchTerms'
+import { isPlain, passesGroups, positiveFilters } from '@/lib/filterGroups'
+import { formatTermFilters, termName, type TermFilters } from '@/lib/searchTerms'
 import { detailsIn, formatCore, isBuild, parseCore, teamHas, TEAM_KINDS, type CoreSlot } from '@/lib/teamFilters'
 import {
   compositionsOf,
@@ -34,6 +34,7 @@ import {
   type TeamsWho,
 } from '@/lib/teamWindow'
 import { useActiveQuery } from '@/composables/useActiveQuery'
+import { useAdvancedFilters } from '@/composables/useAdvancedFilters'
 import { useSort } from '@/composables/useSort'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { useUrlFilters } from '@/composables/useUrlFilters'
@@ -120,7 +121,41 @@ const total = computed(() => windowTeams.value.length)
 // The finder: the standings' search, its text finding players by name, its filters the teams with a Pokémon (narrowed
 // to a build), item, ability or move, in the advanced mode any groups of them.
 const KINDS = TEAM_KINDS
-const filters = useUrlFilters(() => KINDS, true)
+const urlFilters = useUrlFilters(() => KINDS, true)
+const { advanced } = useAdvancedFilters()
+
+// A Pokémon picked in the search goes into the core (its build too), not among the filters, so it's said in one place:
+// plainly, while the core has room. In the advanced mode it stays a filter, as "or" and "not" are no slots'; the core
+// full, a chip as before. A link's plain Pokémon filters are moved there as it opens.
+function toCore(f: TermFilters): { slots: CoreSlot[]; filters: TermFilters } {
+  const next = slots.value.map((x) => ({ ...x }))
+  if (advanced.value || !isPlain(f)) return { slots: next, filters: f }
+  const kept = (f.groups[0]?.terms ?? []).filter((term) => {
+    if (term.kind !== 'pokemon') return true
+    const id = term.id as PokemonId
+    const build = term.with?.length ? { with: term.with } : {}
+    const at = next.findIndex((x) => x.id === id)
+    if (at >= 0) next[at] = { id, on: true, ...build }
+    else if (next.length < 6) next.push({ id, on: true, ...build })
+    else return true
+    return false
+  })
+  return { slots: next, filters: { join: 'all', groups: kept.length ? [{ join: 'all', terms: kept }] : [] } }
+}
+const filters = computed<TermFilters>({
+  get: () => urlFilters.value,
+  set: (f) => {
+    const moved = toCore(f)
+    setQuery({ core: formatCore(moved.slots), ...formatTermFilters(moved.filters) })
+  },
+})
+watch(
+  [urlFilters, advanced],
+  ([f]) => {
+    if (!advanced.value && isPlain(f) && positiveFilters(f).some((x) => x.kind === 'pokemon')) filters.value = f
+  },
+  { immediate: true },
+)
 const preview = shallowRef<TermFilters | null>(null)
 const text = ref('')
 const named = (x: TeamEntry, q: string) => !q || fold(x.player).includes(q)
@@ -131,10 +166,20 @@ const counted = computed(() => {
   const q = preview.value ? '' : fold(text.value.trim())
   return windowTeams.value.filter((x) => named(x, q) && passes(x, f))
 })
-const count = (f: TermFilters) => windowTeams.value.filter((x) => passes(x, f)).length
+// The options' counts with the core, as the list has it.
+const count = (f: TermFilters) =>
+  withCore(
+    windowTeams.value.filter((x) => passes(x, f)),
+    coreOn.value,
+  ).length
 const nameCount = computed(() => {
   const q = fold(text.value.trim())
-  return q ? windowTeams.value.filter((x) => named(x, q) && passes(x, filters.value)).length : 0
+  return q
+    ? withCore(
+        windowTeams.value.filter((x) => named(x, q) && passes(x, filters.value)),
+        coreOn.value,
+      ).length
+    : 0
 })
 const detailsOf = (pid: PokemonId) => detailsIn(windowTeams.value, pid)
 /** The sets the filters and the core are of, a Pokémon's narrowed to a build: marked when a team unfolds. */
