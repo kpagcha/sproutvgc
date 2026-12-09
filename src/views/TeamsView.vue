@@ -1,18 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ChevronDown, ChevronUp, ScanSearch } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Plus, ScanSearch } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
-import { POKEMON } from '@/data/pokemon'
 import { percent } from '@/data/meta'
 import { eventsIn, loadTeams, type TeamEntry } from '@/data/teams'
 import { loadOnlineEvents, type Standing, type TournamentCategory } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { fold } from '@/lib/search'
-import { passesGroups, positiveFilters } from '@/lib/filterGroups'
-import type { TermFilters } from '@/lib/searchTerms'
-import { detailsIn, isBuild, teamHas, TEAM_KINDS } from '@/lib/teamFilters'
+import { filterKey, passesGroups, positiveFilters } from '@/lib/filterGroups'
+import { termName, type Detail, type Term, type TermFilters } from '@/lib/searchTerms'
+import { detailsIn, formatCore, isBuild, parseCore, teamHas, TEAM_KINDS, type CoreSlot } from '@/lib/teamFilters'
 import {
   compositionsOf,
   CORE_SIZES,
@@ -38,7 +37,7 @@ import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useSort } from '@/composables/useSort'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { useUrlFilters } from '@/composables/useUrlFilters'
-import CoreExplorer, { type CoreSlot } from '@/components/CoreExplorer.vue'
+import CoreExplorer from '@/components/CoreExplorer.vue'
 import FilterSearch from '@/components/FilterSearch.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -72,16 +71,11 @@ const who = computed<TeamsWho>({
   set: (w) => setQuery({ who: w === 'all' ? undefined : w }),
 })
 const slots = computed<CoreSlot[]>({
-  get: () =>
-    String(query.value.core ?? '')
-      .split(',')
-      .filter(Boolean)
-      .map((x) => ({ id: x.replace(/^-/, '') as PokemonId, on: !x.startsWith('-') }))
-      .filter((s, i, all) => POKEMON[s.id] && all.findIndex((o) => o.id === s.id) === i)
-      .slice(0, 6),
-  set: (s) => setQuery({ core: s.length ? s.map((x) => (x.on ? x.id : `-${x.id}`)).join(',') : undefined }),
+  get: () => parseCore(query.value.core),
+  set: (s) => setQuery({ core: formatCore(s) }),
 })
-const core = computed(() => slots.value.filter((s) => s.on).map((s) => s.id))
+const coreOn = computed(() => slots.value.filter((s) => s.on))
+const core = computed(() => coreOn.value.map((s) => s.id))
 
 // The online events, once they're asked for.
 watch(
@@ -137,14 +131,45 @@ const counted = computed(() => {
   const q = preview.value ? '' : fold(text.value.trim())
   return windowTeams.value.filter((x) => named(x, q) && passes(x, f))
 })
-const count = (f: TermFilters) => windowTeams.value.filter((x) => passes(x, f)).length
+// The options' counts with the core, as the list has it.
+const count = (f: TermFilters) =>
+  withCore(
+    windowTeams.value.filter((x) => passes(x, f)),
+    coreOn.value,
+  ).length
 const nameCount = computed(() => {
   const q = fold(text.value.trim())
-  return q ? windowTeams.value.filter((x) => named(x, q) && passes(x, filters.value)).length : 0
+  return q
+    ? withCore(
+        windowTeams.value.filter((x) => named(x, q) && passes(x, filters.value)),
+        coreOn.value,
+      ).length
+    : 0
 })
+
+// A Pokémon's chip adds it to the core at its build, or sets the build of its slot there; gone once it's there as it
+// is, and off while the core is full without it.
+const keysOf = (d: readonly Detail[] = []) => d.map(filterKey).sort().join(',')
+const slotOf = (term: Term) => slots.value.findIndex((x) => x.id === term.id)
+const inCore = (term: Term) => {
+  const s = slots.value[slotOf(term)]
+  return !!s && s.on && keysOf(s.with) === keysOf(term.with)
+}
+const coreFull = (term: Term) => slotOf(term) < 0 && slots.value.length >= 6
+function addToCore(term: Term) {
+  const next = slots.value.map((x) => ({ ...x }))
+  const slot: CoreSlot = { id: term.id as PokemonId, on: true, ...(term.with?.length ? { with: term.with } : {}) }
+  const at = slotOf(term)
+  if (at >= 0) next[at] = slot
+  else next.push(slot)
+  slots.value = next
+}
 const detailsOf = (pid: PokemonId) => detailsIn(windowTeams.value, pid)
-/** The sets the filters are of, a Pokémon's narrowed to a build: marked when a team unfolds. */
-const builds = computed(() => positiveFilters(filters.value).filter((f) => f.kind === 'pokemon' && f.with?.length))
+/** The sets the filters and the core are of, a Pokémon's narrowed to a build: marked when a team unfolds. */
+const builds = computed(() => [
+  ...positiveFilters(filters.value).filter((f) => f.kind === 'pokemon' && f.with?.length),
+  ...coreOn.value.filter((s) => s.with?.length).map((s) => ({ kind: 'pokemon' as const, id: s.id, with: s.with })),
+])
 const marked = (slot: Standing['team'][number]) => builds.value.some((f) => isBuild(slot, f))
 
 /** The Pokémon's places by usage, for every six to read in one order: the core first, then the most used. */
@@ -157,7 +182,7 @@ const order = computed(() => {
 })
 
 /** The teams the lists show: those found, with the core. */
-const listed = computed(() => withCore(counted.value, core.value))
+const listed = computed(() => withCore(counted.value, coreOn.value))
 
 // What the list shows: the compositions, or the most common cores of a size.
 type View = 'compositions' | 'cores'
@@ -343,10 +368,31 @@ const monName = (p: PokemonId) => refName(pokemon(p))
           :count
           :details="detailsOf"
           meta
-        />
+        >
+          <template #chip="{ term }">
+            <button
+              v-if="term.kind === 'pokemon' && !inCore(term)"
+              v-tip="t(coreFull(term) ? 'teams.toCore.full' : 'teams.toCore.add')"
+              type="button"
+              class="to-core"
+              :disabled="coreFull(term)"
+              :aria-label="t('teams.toCore.add')"
+              @click.stop="addToCore(term)"
+            >
+              <Plus :size="12" aria-hidden="true" />{{ t('teams.toCore.label') }}
+            </button>
+          </template>
+        </FilterSearch>
         <p v-if="core.length" class="core-note small">
           <span class="muted">{{ t('teams.list.withCore') }}</span>
-          <span class="core-icons"><PokemonIcon v-for="p in core" :key="p" :id="p" /></span>
+          <span class="core-icons"
+            ><span
+              v-for="m in coreOn"
+              :key="m.id"
+              v-tip="termName({ kind: 'pokemon', id: m.id, with: m.with })"
+              :class="{ built: m.with?.length }"
+              ><PokemonIcon :id="m.id" /></span
+          ></span>
           <span class="muted num">{{ t('teams.list.found', { n: listed.length.toLocaleString() }) }}</span>
         </p>
 
@@ -628,6 +674,10 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 .core-icons {
   display: inline-flex;
 }
+/* One narrowed to a build: underlined, its build on hover. */
+.core-icons .built {
+  border-bottom: 2px solid var(--accent);
+}
 /* The table: a row per composition or core, its six, its numbers, its best placing, its chevron. */
 .table {
   display: flex;
@@ -794,5 +844,27 @@ const monName = (p: PokemonId) => refName(pokemon(p))
   .chevron {
     padding: 0;
   }
+}
+/* A Pokémon's filter chip's way into the core: a small quiet tag before its cross. */
+.to-core {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding: 0 5px;
+  font: inherit;
+  font-size: 0.85em;
+  line-height: 1.5;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  cursor: pointer;
+}
+.to-core:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.to-core:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 </style>

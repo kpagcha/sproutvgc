@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useId, useTemplateRef, watch } from 'vue'
-import { ChevronDown, ChevronUp, ChevronsDown, ChevronsUp, Star, X } from '@lucide/vue'
+import { ChevronDown, ChevronRight, ChevronUp, SlidersHorizontal, ChevronsDown, ChevronsUp, Star, X } from '@lucide/vue'
 import {
   ability,
   availableIds,
@@ -76,9 +76,14 @@ const props = defineProps<{
   countsLabel?: string
   /** What a Pokémon already in `others` is said to be, for On the team. */
   takenLabel?: string
+  /** The Teams page's cores: a quiet Build button at each row's end, the way to narrow it to a build first (`build`);
+   * the row itself still picking it at any build. */
+  buildable?: boolean
 }>()
 const emit = defineEmits<{
   pick: [value: string]
+  /** Its Build button: on to narrowing it to a build before it's picked. */
+  build: [id: PokemonId]
   close: []
   back: []
   /** Its stat points' step: the set changed in place, at every set or not, its nature to be picked again. */
@@ -497,6 +502,7 @@ const termRows = useId()
           v-for="r in monList"
           :key="r.key"
           v-memo="[r.id, r.name, r.parts?.join(' '), r.usage, r.n, r.clash, r.fav, r.on, r.mark]"
+          :class="{ buildable: buildable && !r.clash }"
         >
           <!-- Its group's heading (Recent's and the favorites' fold them away when tapped, with how many they are),
                and before it those of the groups folded. -->
@@ -542,6 +548,19 @@ const termRows = useId()
             >
             <span class="share">{{ r.usage === undefined ? '' : percent(r.usage) }}</span>
             <span v-if="counts" class="count-n">{{ r.n === undefined ? '' : r.n.toLocaleString() }}</span>
+          </button>
+          <!-- Beside the row, apart from it: narrowing it to a build first, optional. -->
+          <button
+            v-if="buildable && !r.clash"
+            type="button"
+            class="build-btn"
+            :aria-label="t('picker.buildOf', { name: r.name })"
+            @click="emit('build', r.id)"
+          >
+            <SlidersHorizontal class="build-icon" :size="13" aria-hidden="true" /><span class="build-word">{{
+              t('picker.build')
+            }}</span
+            ><ChevronRight class="build-chev" :size="14" aria-hidden="true" />
           </button>
           <!-- After a group's last shown, when there are more: all of them, or back to the first few. -->
           <button v-if="r.more" type="button" class="more-link" @click="toggleExpanded(r.more.group)">
@@ -830,6 +849,57 @@ const termRows = useId()
 /* The speed pages': a column more, each one's base Speed, its stat's tag small and muted. */
 .rows.speedy .row {
   grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+}
+/* The Teams page's cores: the row and, apart at its end, its Build button, quiet until hovered. */
+li.buildable {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+li.buildable > :not(.row, .build-btn) {
+  grid-column: 1 / -1;
+}
+.build-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-left: 2px;
+  padding: 0 6px 0 10px;
+  font: inherit;
+  font-size: 0.8125em;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-left: 1px dashed var(--border);
+  cursor: pointer;
+}
+.build-btn:hover,
+.build-btn:focus-visible {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.build-icon {
+  display: none;
+}
+/* On phones its icon alone, so the names keep their room. */
+@media (max-width: 600px) {
+  .build-btn {
+    margin-left: 0;
+    padding: 0 7px;
+  }
+  .rows.counted .count-n {
+    min-width: 2.2em;
+  }
+  .rows.counted .row {
+    column-gap: 6px;
+  }
+  .build-word,
+  .build-chev {
+    display: none;
+  }
+  .build-icon {
+    display: block;
+  }
 }
 /* The Teams page's: a column more, each one's teams, muted. */
 .rows.counted .row {

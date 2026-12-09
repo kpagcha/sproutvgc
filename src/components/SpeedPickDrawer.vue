@@ -38,15 +38,22 @@ const props = defineProps<{
   counts?: ReadonlyMap<PokemonId, { n: number; share: number }>
   countsLabel?: string
   takenLabel?: string
+  /** The Teams page's cores: each row's Build button (`TeamPicker`'s `buildable`), on to the `build` slot's step, for
+   * `buildFor`; back from it to the list unless `buildAlone` (opened on it, from a slot's card). */
+  buildable?: boolean
+  buildFor?: PokemonId | null
+  buildAlone?: boolean
 }>()
 const emit = defineEmits<{
   pick: [id: PokemonId]
   /** One of the reader's teams' Pokémon, at its build there. */
   team: [id: PokemonId, build: SpeedBuild]
   clear: []
+  /** A row's Build button: the page sets `buildFor`, and the step goes on to the build. */
+  build: [id: PokemonId]
 }>()
-const step = defineModel<'pokemon' | 'speed' | null>('step', { required: true })
-const slots = defineSlots<{ speed?: () => unknown }>()
+const step = defineModel<'pokemon' | 'speed' | 'build' | null>('step', { required: true })
+const slots = defineSlots<{ speed?: () => unknown; build?: () => unknown }>()
 
 const { snapshot, data } = useMeta()
 const { teams } = useTeams()
@@ -104,8 +111,17 @@ watch(step, async () => {
   await nextTick()
   ;(drawer.value?.el ?? box.value)?.scrollTo({ top: 0 })
 })
+function toBuild(id: PokemonId) {
+  if (isTaken(id)) return
+  emit('build', id)
+  step.value = 'build'
+}
 const label = computed(() =>
-  step.value === 'speed' ? (props.speedTitle ?? t('speedPick.speed')) : t('builder.picker'),
+  step.value === 'speed'
+    ? (props.speedTitle ?? t('speedPick.speed'))
+    : step.value === 'build'
+      ? t('teams.build.title')
+      : t('builder.picker'),
 )
 </script>
 
@@ -121,9 +137,11 @@ const label = computed(() =>
       :counts="props.counts"
       :counts-label="props.countsLabel"
       :taken-label="props.takenLabel"
+      :buildable="props.buildable"
       :data
       :snapshot
       @pick="pick"
+      @build="toBuild"
       @close="step = null"
     >
       <div v-if="savedTeams.length || (props.clearable && props.id)" class="quick">
@@ -179,6 +197,18 @@ const label = computed(() =>
       <div class="done-row">
         <button type="button" class="btn primary" @click="step = null">{{ t('speedPick.done') }}</button>
       </div>
+    </div>
+    <!-- A Pokémon's build, the page's (`build`), under a heading as the Speed step's. -->
+    <div v-else-if="step === 'build' && props.buildFor" class="speed-step">
+      <div class="picker-head">
+        <StepBack v-if="!props.buildAlone" @back="step = 'pokemon'" />
+        <h2>{{ label }}</h2>
+        <button type="button" class="close" :aria-label="t('builder.closePicker')" @click="step = null">
+          <X :size="18" aria-hidden="true" />
+        </button>
+      </div>
+      <p class="subject"><PokemonIcon :id="props.buildFor" />{{ refName(pokemon(props.buildFor)) }}</p>
+      <slot name="build" />
     </div>
   </DefineStep>
 

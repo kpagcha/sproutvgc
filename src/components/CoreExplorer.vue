@@ -1,14 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
-import { Eye, EyeOff, Plus, X, RotateCcw } from '@lucide/vue'
-import { pokemon, type PokemonId } from '@/data/dex'
+import { useMediaQuery } from '@vueuse/core'
+import { Eye, EyeOff, Plus, X, RotateCcw, SlidersHorizontal } from '@lucide/vue'
+import { pokemon, type ItemId, type PokemonId } from '@/data/dex'
+import { filterKey } from '@/lib/filterGroups'
 import { POKEMON, spriteUrl, splitForme } from '@/data/pokemon'
 import { percent } from '@/data/meta'
 import type { TeamEntry } from '@/data/teams'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
+import type { Detail, Term } from '@/lib/searchTerms'
+import { buildsIn, detailsIn, type CoreSlot } from '@/lib/teamFilters'
 import { companionsOf, MIN_TEAMS, numbersOf, usageOf, winRate, withCore } from '@/lib/teamStats'
 import AppLink from '@/components/AppLink'
+import DetailList from '@/components/DetailList.vue'
+import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 
@@ -17,12 +23,11 @@ import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 // out (tapped) stays in its slot but out of the core, to see the core without it; one taken out leaves its slot empty.
 // An empty slot opens the calc's picker (`SpeedPickDrawer`, a drawer beside the panel, a dialog on phones): searched
 // and filtered, Recent and the favorites over the list, the reader's teams to load from, its list by each Pokémon's
-// teams among those counted, or with a core, by what pairs with it, the most often on its teams first.
-
-export interface CoreSlot {
-  id: PokemonId
-  on: boolean
-}
+// teams among those counted, or with a core, by what pairs with it, the most often on its teams first. Each one can be
+// narrowed to a build, an item, ability or moves its sets run, the core then counting only the teams whose one Pokémon
+// has them (a Final Gambit Staraptor and what pairs with it): optional, from a picker row's Build button before it's
+// added, or its card's build line after, both the picker's build step (`DetailList`, as the standings' `DetailMenu`).
+// The card says a build in one line, its item's icon, its first other detail and how many more, so the six stay level.
 
 const props = defineProps<{
   /** The teams counted (the window's, the finder's). */
@@ -33,8 +38,9 @@ const props = defineProps<{
 const slots = defineModel<CoreSlot[]>({ required: true })
 
 const SIX = 6
-const core = computed(() => slots.value.filter((s) => s.on).map((s) => s.id))
-const coreTeams = computed(() => withCore(props.teams, core.value))
+const coreOn = computed(() => slots.value.filter((s) => s.on))
+const core = computed(() => coreOn.value.map((s) => s.id))
+const coreTeams = computed(() => withCore(props.teams, coreOn.value))
 const numbers = computed(() => (core.value.length ? numbersOf(coreTeams.value, props.total) : null))
 const rate = computed(() => (numbers.value && numbers.value.n >= MIN_TEAMS ? winRate(numbers.value) : null))
 const full = computed(() => slots.value.length >= SIX)
@@ -55,9 +61,85 @@ function toggle(i: number) {
 function remove(i: number) {
   slots.value = slots.value.filter((_, j) => j !== i)
 }
+
+// The build step: a Pokémon about to be added (`slot` null) or a slot's, its details ticked so far (`draft`), counted
+// on the teams with the rest of the core.
+const building = shallowRef<{ id: PokemonId; slot: number | null } | null>(null)
+const draft = shallowRef<readonly Detail[]>([])
+const restOf = (slot: number | null) => slots.value.filter((s, j) => j !== slot && s.on)
+const buildTerm = computed((): Term | null =>
+  building.value
+    ? { kind: 'pokemon', id: building.value.id, ...(draft.value.length ? { with: draft.value } : {}) }
+    : null,
+)
+const buildCandidates = () =>
+  building.value ? detailsIn(withCore(props.teams, restOf(building.value.slot)), building.value.id) : []
+const buildCount = (term: Term) =>
+  building.value
+    ? withCore(props.teams, [...restOf(building.value.slot), { id: building.value.id, with: term.with }]).length
+    : 0
+/** Its most common whole builds on those teams, one tap each, with how many teams each leaves. */
+const commonBuilds = computed(() => {
+  const b = building.value
+  if (!b) return []
+  const rest = withCore(props.teams, restOf(b.slot))
+  return buildsIn(rest, b.id).map((x) => ({
+    with: x.with,
+    item: x.with.find((d) => d.kind === 'item')?.id as ItemId | undefined,
+    head: x.with.filter((d) => d.kind !== 'move'),
+    moves: x.with.filter((d) => d.kind === 'move'),
+    n: buildCount({ kind: 'pokemon', id: b.id, with: x.with }),
+  }))
+})
+const keysOf = (d: readonly Detail[]) => d.map(filterKey).sort().join(',')
+const isDraft = (d: readonly Detail[]) => keysOf(d) === keysOf(draft.value)
+/** A common build tapped: the draft set to it, or cleared if it already is. */
+const pickCommon = (d: readonly Detail[]) => (draft.value = isDraft(d) ? [] : d)
+const draftCount = computed(() => (buildTerm.value ? buildCount(buildTerm.value) : 0))
+/** A row's Build button: the Pokémon to add, at no build yet. */
+function startBuild(id: PokemonId) {
+  building.value = { id, slot: null }
+  draft.value = []
+}
+/** A card's build line: its build, opened on the build step alone. */
+function editBuild(i: number) {
+  const s = slots.value[i]!
+  building.value = { id: s.id, slot: i }
+  draft.value = s.with ?? []
+  step.value = 'build'
+}
+const withOf = (d: readonly Detail[]) => (d.length ? { with: d } : {})
+/** Done: the Pokémon added at the build, or the slot's build set. */
+function applyBuild(d: readonly Detail[] = draft.value) {
+  const b = building.value
+  if (!b) return
+  if (b.slot === null) {
+    if (!full.value && !inSlots.value.has(b.id)) {
+      slots.value = [...slots.value, { id: b.id, on: true, ...withOf(d) }]
+      lastAdded.value = b.id
+    }
+  } else slots.value = slots.value.map((s, j) => (j === b.slot ? { id: s.id, on: s.on, ...withOf(d) } : s))
+  step.value = null
+}
+
+/** A build in one line: its item's icon, then a detail's name (its first not the item, else the item's), and how many
+ * more. */
+function shortBuild(d: readonly Detail[]) {
+  const item = d.find((x) => x.kind === 'item')
+  const named = d.find((x) => x.kind !== 'item') ?? item!
+  return {
+    item: item?.id as ItemId | undefined,
+    name: refName(named),
+    more: d.length - 1 - (item && named !== item ? 1 : 0),
+  }
+}
+const buildText = (d: readonly Detail[]) => d.map((x) => refName(x)).join(' · ')
+/** Where there's hover, the whole build on it; with none, a tap opens the build step, which says it anyway. */
+const hover = useMediaQuery('(hover: hover)')
+
 // The picker: what pairs with the core, each one's share of its teams and how many; with no core, each Pokémon's
 // teams among those counted.
-const step = ref<'pokemon' | 'speed' | null>(null)
+const step = ref<'pokemon' | 'speed' | 'build' | null>(null)
 const slotsEl = useTemplateRef<HTMLElement>('slotsEl')
 const counts = computed(() => {
   if (core.value.length) return new Map(companionsOf(coreTeams.value, core.value).map((x) => [x.id, x]))
@@ -103,7 +185,23 @@ const title = computed(() => {
               }}<span v-if="nameOf(s.id).forme" class="forme">{{ nameOf(s.id).forme }}</span></span
             >
           </button>
-          <!-- Outside the card, as the × is, so it stays put as the card lifts. -->
+          <!-- Its build in one line, opening the build step; none, a quiet way to it, shown on hover. -->
+          <button
+            v-tip="hover && s.with?.length ? buildText(s.with) : undefined"
+            type="button"
+            class="slot-build"
+            :class="{ set: s.with?.length }"
+            :aria-label="t('teams.build.edit', { name: refName(pokemon(s.id)) })"
+            @click="editBuild(i)"
+          >
+            <template v-if="s.with?.length">
+              <ItemIcon v-if="shortBuild(s.with).item" :id="shortBuild(s.with).item!" :scale="0.5" />
+              <span class="build-name">{{ shortBuild(s.with).name }}</span>
+              <span v-if="shortBuild(s.with).more" class="build-more">+{{ shortBuild(s.with).more }}</span>
+            </template>
+            <template v-else><SlidersHorizontal :size="12" aria-hidden="true" />{{ t('teams.build.set') }}</template>
+          </button>
+          <!-- Outside the card's face, as the × is. -->
           <span class="slot-state" aria-hidden="true">
             <component :is="s.on ? Eye : EyeOff" :size="13" />
           </span>
@@ -186,9 +284,68 @@ const title = computed(() => {
       :counts
       :counts-label="core.length ? t('teams.core.pairs') : undefined"
       :taken-label="t('teams.core.inCore')"
+      buildable
+      :build-for="building?.id ?? null"
+      :build-alone="building?.slot !== null"
       @pick="add"
+      @build="startBuild"
       @team="(id) => add(id)"
-    />
+    >
+      <template #build>
+        <template v-if="buildTerm">
+          <p class="muted small build-intro">{{ t('teams.build.intro', { name: refName(pokemon(building!.id)) }) }}</p>
+          <template v-if="commonBuilds.length">
+            <p class="common-head">{{ t('teams.build.common') }}</p>
+            <ul class="common-builds">
+              <li v-for="b in commonBuilds" :key="keysOf(b.with)">
+                <button
+                  type="button"
+                  class="common-build"
+                  :class="{ on: isDraft(b.with) }"
+                  :aria-pressed="isDraft(b.with)"
+                  @click="pickCommon(b.with)"
+                >
+                  <ItemIcon v-if="b.item" :id="b.item" :scale="0.67" class="common-item" />
+                  <span class="common-text">
+                    <span class="common-main">{{ b.head.map((d) => refName(d)).join(' · ') }}</span>
+                    <span class="common-moves muted">{{ b.moves.map((d) => refName(d)).join(' · ') }}</span>
+                  </span>
+                  <span class="common-n muted num">{{ b.n }}</span>
+                </button>
+              </li>
+            </ul>
+            <p class="or muted">{{ t('teams.build.orTick') }}</p>
+          </template>
+          <DetailList
+            :term="buildTerm"
+            :candidates="buildCandidates"
+            :count="buildCount"
+            no-head
+            @change="draft = $event.with ?? []"
+          />
+          <div class="build-foot">
+            <span class="muted small num">{{ t('teams.ofTeams', { n: draftCount.toLocaleString() }) }}</span>
+            <button
+              v-if="building?.slot !== null && (draft.length || slots[building!.slot]?.with?.length)"
+              type="button"
+              class="btn quiet small"
+              @click="applyBuild([])"
+            >
+              {{ t('teams.build.any') }}
+            </button>
+            <button type="button" class="btn primary" @click="applyBuild()">
+              {{
+                building?.slot !== null
+                  ? t('teams.build.done')
+                  : draft.length
+                    ? t('teams.build.addWith')
+                    : t('teams.build.add', { name: refName(pokemon(building!.id)) })
+              }}
+            </button>
+          </div>
+        </template>
+      </template>
+    </SpeedPickDrawer>
   </div>
 </template>
 
@@ -219,6 +376,24 @@ const title = computed(() => {
   position: relative;
   min-width: 0;
 }
+/* A Pokémon's card: its face (tapped to black it out) and, under it, its build. */
+.slot.filled {
+  display: flex;
+  flex-direction: column;
+  border: 2px solid var(--ink);
+  background: var(--panel);
+  box-shadow: var(--hard-sm);
+  transition: background 0.15s;
+}
+.slot.filled .slot-face {
+  flex: 1;
+  height: auto;
+  min-height: 8rem;
+  padding-bottom: 4px;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
 .slot-face {
   display: flex;
   flex-direction: column;
@@ -239,9 +414,153 @@ const title = computed(() => {
     border-color 0.15s,
     background 0.15s;
 }
-/* Hovered: a faint wash, nothing moving. */
-.slot.filled .slot-face:hover {
+/* Hovered: a faint wash over the whole card, nothing moving. */
+.slot.filled:has(.slot-face:hover) {
   background: color-mix(in srgb, var(--panel) 93%, var(--text));
+}
+/* The build, one line under the name, as tall whether it's set or not so the six stay level: set, a soft accent tag
+   (its item's icon, a detail, how many more); not, a quiet way to it, shown on hover (always, with no hover). */
+.slot-build {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  height: 22px;
+  margin: 0 6px 7px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 0.75em;
+  color: var(--muted);
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+.slot:hover .slot-build,
+.slot-build:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .slot-build {
+    opacity: 0.8;
+  }
+}
+.slot-build:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+.slot-build.set {
+  opacity: 1;
+  color: var(--text);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.slot-build.set:hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.build-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.build-more {
+  flex: none;
+  color: var(--muted);
+  font-weight: normal;
+}
+/* The build step: a line saying it's optional, the list, and at its foot how many teams and the way on. */
+.build-intro {
+  margin: 0;
+}
+/* Its common whole builds, one tap each: the item's icon, item and ability, its moves under them, how many teams. */
+.common-head {
+  margin: 0;
+  font-size: 0.75em;
+  font-weight: bold;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.common-builds {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.common-build {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  text-align: left;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.common-build:hover {
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+.common-build.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.common-item {
+  flex: none;
+}
+.common-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.common-main {
+  font-weight: bold;
+}
+.common-moves {
+  font-size: 0.85em;
+}
+.common-n {
+  margin-left: auto;
+  padding-left: 8px;
+  font-size: 0.85em;
+}
+.or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875em;
+}
+.or::before,
+.or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+.build-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 0 2px;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+.build-foot .num {
+  margin-right: auto;
 }
 .sprite {
   width: 84px;
@@ -296,11 +615,14 @@ const title = computed(() => {
 .slot-x:hover {
   color: var(--text);
 }
-/* Blacked out: in its slot, out of the core, a silhouette on the alternate panel. */
-.slot.off .slot-face {
+/* Blacked out: in its slot, out of the core, a silhouette on the alternate panel, its build kept but muted. */
+.slot.filled.off {
   background: var(--panel-alt);
   box-shadow: none;
   border-style: dashed;
+}
+.slot.off .slot-build.set {
+  opacity: 0.55;
 }
 .slot.off .sprite {
   filter: brightness(0);
@@ -334,7 +656,7 @@ const title = computed(() => {
   height: 84px;
 }
 /* Just added: it lands. */
-.slot.fresh .slot-face {
+.slot.fresh {
   animation: land 0.32s ease-out;
 }
 @keyframes land {
@@ -344,7 +666,7 @@ const title = computed(() => {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .slot.fresh .slot-face {
+  .slot.fresh {
     animation: none;
   }
 }
@@ -428,6 +750,9 @@ const title = computed(() => {
   }
   .slot-face {
     min-height: 7.5rem;
+  }
+  .slot.filled .slot-face {
+    min-height: 6rem;
   }
   .sprite,
   .placeholder {
