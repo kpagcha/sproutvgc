@@ -664,5 +664,10 @@ const phone = useMediaQuery('(max-width: 720px)')
     flex-basis: 100%;
     max-width: none;
   }
+  /* On phones, as wide as the box and no wider, so it never runs past the panel's edge; its options wrap instead. */
+  .compact :deep(.term-options.floating) {
+    right: 0;
+    min-width: 0;
+  }
 }
 </style>

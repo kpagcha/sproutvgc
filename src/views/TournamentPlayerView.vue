@@ -316,6 +316,16 @@ const record = (w: number, l: number, ties = 0) => `${w}–${l}${ties ? `–${ti
 .event {
   font-weight: bold;
 }
+/* The event's name a line of its own, however long (an online event's can be a sentence) wrapping rather than running
+   off the panel, so no dot trails it at a line's end. */
+.facts > .event {
+  flex-basis: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.facts > .event::after {
+  content: none;
+}
 h2 {
   margin: 0 0 8px;
 }
@@ -338,15 +348,11 @@ section {
   margin: 0;
   padding: 0 4px;
 }
-/* On phones, the three as a grid, by importance: copying its paste across, sharing it as an image and opening it in the
-   team builder two equal halves under it, rather than wrapping one alone. */
+/* On phones, the three a row each, across, so no label is cut short. */
 @media (max-width: 560px) {
   .team-tools {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .team-tools > :first-child {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 .small {

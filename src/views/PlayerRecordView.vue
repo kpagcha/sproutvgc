@@ -360,6 +360,13 @@ h2 {
   gap: 8px;
   margin: 8px 0 0;
 }
+/* On phones, the three a row each, across, so no label is cut short. */
+@media (max-width: 560px) {
+  .team-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* The Pokémon they brought: a shelf per count, its label (the count over its pips) at its left, the icons after it,
    each a button narrowing the tournaments to it; the one picked outlined, the rest faded meanwhile. */
 .shelves {
