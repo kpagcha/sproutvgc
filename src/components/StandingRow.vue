@@ -352,8 +352,7 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   grid-template-columns: minmax(0, 1fr);
 }
 /* On phones, the team under the name: across the whole row, indented to the name, so its six fit on one line however
-   wide the record is; under a list unfolded (`dialog`, the Teams page's), from the row's left instead, the placing
-   there too, one edge down the row. */
+   wide the record is; under a list unfolded (`dialog`, the Teams page's), the placing at the row's left. */
 @media (max-width: 560px) {
   .player-row {
     grid-template-columns: 3em minmax(0, 1fr) auto auto;
@@ -386,21 +385,13 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
     width: auto;
     padding-left: calc(3em + 8px);
   }
-  .flush .team {
-    padding-left: 0;
-  }
   .chevron {
     grid-area: chevron;
   }
 }
 /* A row too narrow for six icons after its padding and the name's indent (4px each side, 3em and a gap, 6 × 40px:
-   about 301px on a phone): three by two; from the row's left, 247px. */
+   about 301px on a phone): three by two, so the last never runs past it. */
 @container standing (max-width: 300px) {
-  .standing-row:not(.flush) .team {
-    grid-template-columns: repeat(3, 40px);
-  }
-}
-@container standing (max-width: 247px) {
   .team {
     grid-template-columns: repeat(3, 40px);
   }
