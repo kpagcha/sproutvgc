@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ChevronDown, ChevronUp, ScanSearch } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Plus, ScanSearch } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { eventsIn, loadTeams, type TeamEntry } from '@/data/teams'
@@ -9,8 +9,8 @@ import { loadOnlineEvents, type Standing, type TournamentCategory } from '@/data
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { fold } from '@/lib/search'
-import { isPlain, passesGroups, positiveFilters } from '@/lib/filterGroups'
-import { formatTermFilters, termName, type TermFilters } from '@/lib/searchTerms'
+import { filterKey, passesGroups, positiveFilters } from '@/lib/filterGroups'
+import { termName, type Detail, type Term, type TermFilters } from '@/lib/searchTerms'
 import { detailsIn, formatCore, isBuild, parseCore, teamHas, TEAM_KINDS, type CoreSlot } from '@/lib/teamFilters'
 import {
   compositionsOf,
@@ -34,7 +34,6 @@ import {
   type TeamsWho,
 } from '@/lib/teamWindow'
 import { useActiveQuery } from '@/composables/useActiveQuery'
-import { useAdvancedFilters } from '@/composables/useAdvancedFilters'
 import { useSort } from '@/composables/useSort'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { useUrlFilters } from '@/composables/useUrlFilters'
@@ -121,41 +120,7 @@ const total = computed(() => windowTeams.value.length)
 // The finder: the standings' search, its text finding players by name, its filters the teams with a Pokémon (narrowed
 // to a build), item, ability or move, in the advanced mode any groups of them.
 const KINDS = TEAM_KINDS
-const urlFilters = useUrlFilters(() => KINDS, true)
-const { advanced } = useAdvancedFilters()
-
-// A Pokémon picked in the search goes into the core (its build too), not among the filters, so it's said in one place:
-// plainly, while the core has room. In the advanced mode it stays a filter, as "or" and "not" are no slots'; the core
-// full, a chip as before. A link's plain Pokémon filters are moved there as it opens.
-function toCore(f: TermFilters): { slots: CoreSlot[]; filters: TermFilters } {
-  const next = slots.value.map((x) => ({ ...x }))
-  if (advanced.value || !isPlain(f)) return { slots: next, filters: f }
-  const kept = (f.groups[0]?.terms ?? []).filter((term) => {
-    if (term.kind !== 'pokemon') return true
-    const id = term.id as PokemonId
-    const build = term.with?.length ? { with: term.with } : {}
-    const at = next.findIndex((x) => x.id === id)
-    if (at >= 0) next[at] = { id, on: true, ...build }
-    else if (next.length < 6) next.push({ id, on: true, ...build })
-    else return true
-    return false
-  })
-  return { slots: next, filters: { join: 'all', groups: kept.length ? [{ join: 'all', terms: kept }] : [] } }
-}
-const filters = computed<TermFilters>({
-  get: () => urlFilters.value,
-  set: (f) => {
-    const moved = toCore(f)
-    setQuery({ core: formatCore(moved.slots), ...formatTermFilters(moved.filters) })
-  },
-})
-watch(
-  [urlFilters, advanced],
-  ([f]) => {
-    if (!advanced.value && isPlain(f) && positiveFilters(f).some((x) => x.kind === 'pokemon')) filters.value = f
-  },
-  { immediate: true },
-)
+const filters = useUrlFilters(() => KINDS, true)
 const preview = shallowRef<TermFilters | null>(null)
 const text = ref('')
 const named = (x: TeamEntry, q: string) => !q || fold(x.player).includes(q)
@@ -181,6 +146,24 @@ const nameCount = computed(() => {
       ).length
     : 0
 })
+
+// A Pokémon's chip adds it to the core at its build, or sets the build of its slot there; gone once it's there as it
+// is, and off while the core is full without it.
+const keysOf = (d: readonly Detail[] = []) => d.map(filterKey).sort().join(',')
+const slotOf = (term: Term) => slots.value.findIndex((x) => x.id === term.id)
+const inCore = (term: Term) => {
+  const s = slots.value[slotOf(term)]
+  return !!s && s.on && keysOf(s.with) === keysOf(term.with)
+}
+const coreFull = (term: Term) => slotOf(term) < 0 && slots.value.length >= 6
+function addToCore(term: Term) {
+  const next = slots.value.map((x) => ({ ...x }))
+  const slot: CoreSlot = { id: term.id as PokemonId, on: true, ...(term.with?.length ? { with: term.with } : {}) }
+  const at = slotOf(term)
+  if (at >= 0) next[at] = slot
+  else next.push(slot)
+  slots.value = next
+}
 const detailsOf = (pid: PokemonId) => detailsIn(windowTeams.value, pid)
 /** The sets the filters and the core are of, a Pokémon's narrowed to a build: marked when a team unfolds. */
 const builds = computed(() => [
@@ -390,7 +373,21 @@ const monName = (p: PokemonId) => refName(pokemon(p))
           :count
           :details="detailsOf"
           meta
-        />
+        >
+          <template #chip="{ term }">
+            <button
+              v-if="term.kind === 'pokemon' && !inCore(term)"
+              v-tip="t(coreFull(term) ? 'teams.toCore.full' : 'teams.toCore.add')"
+              type="button"
+              class="to-core"
+              :disabled="coreFull(term)"
+              :aria-label="t('teams.toCore.add')"
+              @click.stop="addToCore(term)"
+            >
+              <Plus :size="12" aria-hidden="true" />{{ t('teams.toCore.label') }}
+            </button>
+          </template>
+        </FilterSearch>
         <p v-if="core.length" class="core-note small">
           <span class="muted">{{ t('teams.list.withCore') }}</span>
           <span class="core-icons"
@@ -851,5 +848,27 @@ const monName = (p: PokemonId) => refName(pokemon(p))
     display: grid;
     grid-template-columns: repeat(3, max-content);
   }
+}
+/* A Pokémon's filter chip's way into the core: a small quiet tag before its cross. */
+.to-core {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding: 0 5px;
+  font: inherit;
+  font-size: 0.85em;
+  line-height: 1.5;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  cursor: pointer;
+}
+.to-core:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.to-core:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 </style>

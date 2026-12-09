@@ -391,6 +391,7 @@ const phone = useMediaQuery('(max-width: 720px)')
           }}<span v-if="!term.with?.length" class="with-hint">{{ t('filter.details.add') }}</span></DetailMenu
         >
         <span v-else-if="term.kind !== 'type'">{{ termName(term) }}</span>
+        <slot name="chip" :term />
         <button
           type="button"
           class="remove"
