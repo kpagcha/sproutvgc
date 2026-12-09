@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { Eye, EyeOff, Plus, X, RotateCcw, SlidersHorizontal } from '@lucide/vue'
+import { EllipsisVertical, Plus, X, RotateCcw, SlidersHorizontal } from '@lucide/vue'
 import { pokemon, type ItemId, type PokemonId } from '@/data/dex'
 import { filterKey } from '@/lib/filterGroups'
 import { POKEMON, spriteUrl, splitForme } from '@/data/pokemon'
@@ -15,12 +15,13 @@ import { companionsOf, MIN_TEAMS, numbersOf, usageOf, winRate, withCore } from '
 import AppLink from '@/components/AppLink'
 import DetailList from '@/components/DetailList.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
+import OptionsMenu from '@/components/OptionsMenu.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 
 // The cores explorer (the Teams page's first panel): a team's six slots, each a Pokémon or empty. The Pokémon in them
-// that are on make the core, any number of them, and its numbers among the teams counted are beside them; one blacked
-// out (tapped) stays in its slot but out of the core, to see the core without it; one taken out leaves its slot empty.
+// make the core, any number of them, and its numbers among the teams counted are beside them; one removed (its menu)
+// leaves its slot empty.
 // An empty slot opens the calc's picker (`SpeedPickDrawer`, a drawer beside the panel, a dialog on phones): searched
 // and filtered, Recent and the favorites over the list, the reader's teams to load from, its list by each Pokémon's
 // teams among those counted, or with a core, by what pairs with it, the most often on its teams first. Each one can be
@@ -38,9 +39,8 @@ const props = defineProps<{
 const slots = defineModel<CoreSlot[]>({ required: true })
 
 const SIX = 6
-const coreOn = computed(() => slots.value.filter((s) => s.on))
-const core = computed(() => coreOn.value.map((s) => s.id))
-const coreTeams = computed(() => withCore(props.teams, coreOn.value))
+const core = computed(() => slots.value.map((s) => s.id))
+const coreTeams = computed(() => withCore(props.teams, slots.value))
 const numbers = computed(() => (core.value.length ? numbersOf(coreTeams.value, props.total) : null))
 const rate = computed(() => (numbers.value && numbers.value.n >= MIN_TEAMS ? winRate(numbers.value) : null))
 const full = computed(() => slots.value.length >= SIX)
@@ -52,21 +52,19 @@ const inSlots = computed(() => new Set(slots.value.map((s) => s.id)))
 const lastAdded = shallowRef<PokemonId>()
 function add(id: PokemonId) {
   if (full.value || inSlots.value.has(id)) return
-  slots.value = [...slots.value, { id, on: true }]
+  slots.value = [...slots.value, { id }]
   lastAdded.value = id
-}
-function toggle(i: number) {
-  slots.value = slots.value.map((s, j) => (j === i ? { ...s, on: !s.on } : s))
 }
 function remove(i: number) {
   slots.value = slots.value.filter((_, j) => j !== i)
 }
+const anyBuild = (i: number) => (slots.value = slots.value.map((s, j) => (j === i ? { id: s.id } : s)))
 
 // The build step: a Pokémon about to be added (`slot` null) or a slot's, its details ticked so far (`draft`), counted
 // on the teams with the rest of the core.
 const building = shallowRef<{ id: PokemonId; slot: number | null } | null>(null)
 const draft = shallowRef<readonly Detail[]>([])
-const restOf = (slot: number | null) => slots.value.filter((s, j) => j !== slot && s.on)
+const restOf = (slot: number | null) => slots.value.filter((_, j) => j !== slot)
 const buildTerm = computed((): Term | null =>
   building.value
     ? { kind: 'pokemon', id: building.value.id, ...(draft.value.length ? { with: draft.value } : {}) }
@@ -115,10 +113,10 @@ function applyBuild(d: readonly Detail[] = draft.value) {
   if (!b) return
   if (b.slot === null) {
     if (!full.value && !inSlots.value.has(b.id)) {
-      slots.value = [...slots.value, { id: b.id, on: true, ...withOf(d) }]
+      slots.value = [...slots.value, { id: b.id, ...withOf(d) }]
       lastAdded.value = b.id
     }
-  } else slots.value = slots.value.map((s, j) => (j === b.slot ? { id: s.id, on: s.on, ...withOf(d) } : s))
+  } else slots.value = slots.value.map((s, j) => (j === b.slot ? { id: s.id, ...withOf(d) } : s))
   step.value = null
 }
 
@@ -160,15 +158,14 @@ const title = computed(() => {
 <template>
   <div class="core-explorer">
     <div class="core-top">
-      <!-- The six slots, a team sheet's: a Pokémon in or blacked out, or empty, the next empty one waiting. -->
+      <!-- The six slots, a team sheet's: a Pokémon or empty, the next empty one waiting. -->
       <ol ref="slotsEl" class="slots" :aria-label="t('teams.core.slots')">
-        <li v-for="(s, i) in slots" :key="s.id" class="slot filled" :class="{ off: !s.on, fresh: s.id === lastAdded }">
+        <li v-for="(s, i) in slots" :key="s.id" class="slot filled" :class="{ fresh: s.id === lastAdded }">
           <button
             type="button"
             class="slot-face"
-            :aria-pressed="s.on"
-            :aria-label="t(s.on ? 'teams.core.blackOut' : 'teams.core.bringBack', { name: refName(pokemon(s.id)) })"
-            @click="toggle(i)"
+            :aria-label="t('teams.build.edit', { name: refName(pokemon(s.id)) })"
+            @click="editBuild(i)"
           >
             <img
               v-if="!POKEMON[s.id]?.noSprite"
@@ -185,34 +182,41 @@ const title = computed(() => {
               }}<span v-if="nameOf(s.id).forme" class="forme">{{ nameOf(s.id).forme }}</span></span
             >
           </button>
-          <!-- Its build in one line, opening the build step; none, a quiet way to it, shown on hover. -->
+          <!-- Its build in one line, opening the build step; none, the line kept empty so the six stay level. -->
           <button
-            v-tip="hover && s.with?.length ? buildText(s.with) : undefined"
+            v-if="s.with?.length"
+            v-tip="hover ? buildText(s.with) : undefined"
             type="button"
-            class="slot-build"
-            :class="{ set: s.with?.length }"
+            class="slot-build set"
             :aria-label="t('teams.build.edit', { name: refName(pokemon(s.id)) })"
             @click="editBuild(i)"
           >
-            <template v-if="s.with?.length">
-              <ItemIcon v-if="shortBuild(s.with).item" :id="shortBuild(s.with).item!" :scale="0.5" />
-              <span class="build-name">{{ shortBuild(s.with).name }}</span>
-              <span v-if="shortBuild(s.with).more" class="build-more">+{{ shortBuild(s.with).more }}</span>
-            </template>
-            <template v-else><SlidersHorizontal :size="12" aria-hidden="true" />{{ t('teams.build.set') }}</template>
+            <ItemIcon v-if="shortBuild(s.with).item" :id="shortBuild(s.with).item!" :scale="0.5" />
+            <span class="build-name">{{ shortBuild(s.with).name }}</span>
+            <span v-if="shortBuild(s.with).more" class="build-more">+{{ shortBuild(s.with).more }}</span>
           </button>
-          <!-- Outside the card's face, as the × is. -->
-          <span class="slot-state" aria-hidden="true">
-            <component :is="s.on ? Eye : EyeOff" :size="13" />
-          </span>
-          <button
-            type="button"
-            class="slot-x"
-            :aria-label="t('teams.core.remove', { name: refName(pokemon(s.id)) })"
-            @click="remove(i)"
+          <span v-else class="slot-build" aria-hidden="true"></span>
+          <!-- What can be done with it, a menu at its top right: its build, or remove it. -->
+          <OptionsMenu
+            v-slot="{ close }"
+            class="slot-menu"
+            :title="t('teams.menu.title', { name: refName(pokemon(s.id)) })"
+            :icon="EllipsisVertical"
+            no-tip
           >
-            <X :size="13" aria-hidden="true" />
-          </button>
+            <button type="button" class="menu-item" @click="(close(), editBuild(i))">
+              <SlidersHorizontal :size="14" aria-hidden="true" />{{
+                t(s.with?.length ? 'teams.menu.changeBuild' : 'teams.menu.build')
+              }}
+            </button>
+            <button v-if="s.with?.length" type="button" class="menu-item" @click="(close(), anyBuild(i))">
+              <RotateCcw :size="14" aria-hidden="true" />{{ t('teams.build.any') }}
+            </button>
+            <hr class="menu-divider" />
+            <button type="button" class="menu-item danger" @click="(close(), remove(i))">
+              <X :size="14" aria-hidden="true" />{{ t('teams.menu.remove') }}
+            </button>
+          </OptionsMenu>
         </li>
         <li v-for="i in SIX - slots.length" :key="`empty-${i}`" class="slot empty" :class="{ next: i === 1 }">
           <button type="button" class="slot-face" :aria-label="t('teams.core.addHere')" @click="openPicker">
@@ -376,7 +380,7 @@ const title = computed(() => {
   position: relative;
   min-width: 0;
 }
-/* A Pokémon's card: its face (tapped to black it out) and, under it, its build. */
+/* A Pokémon's card: its face (tapped to open its build step) and, under it, its build. */
 .slot.filled {
   display: flex;
   flex-direction: column;
@@ -435,26 +439,9 @@ const title = computed(() => {
   background: none;
   border: 1px solid transparent;
   cursor: pointer;
-  opacity: 0;
-  transition:
-    opacity 0.15s,
-    background 0.15s;
-}
-.slot:hover .slot-build,
-.slot-build:focus-visible {
-  opacity: 1;
-}
-@media (hover: none) {
-  .slot-build {
-    opacity: 0.8;
-  }
-}
-.slot-build:hover {
-  color: var(--text);
-  border-color: var(--border-strong);
+  transition: background 0.15s;
 }
 .slot-build.set {
-  opacity: 1;
   color: var(--text);
   font-weight: 600;
   background: color-mix(in srgb, var(--accent) 12%, transparent);
@@ -548,14 +535,16 @@ const title = computed(() => {
   flex: 1;
   border-top: 1px solid var(--border);
 }
+/* Stuck to the bottom of the scrolling panel, over its padding too, so nothing scrolls by under it. */
 .build-foot {
   position: sticky;
-  bottom: 0;
+  bottom: calc(-1 * var(--panel-pad));
+  margin-bottom: calc(-1 * var(--panel-pad));
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 10px 0 2px;
+  padding: 10px 0 var(--panel-pad);
   background: var(--panel);
   border-top: 1px solid var(--border);
 }
@@ -591,45 +580,11 @@ const title = computed(() => {
   font-size: 0.8em;
   color: var(--muted);
 }
-.slot-state {
+/* Its menu, at the card's top right, out of the face's way. */
+.slot-menu {
   position: absolute;
-  left: 6px;
-  top: 6px;
-  color: var(--muted);
-  pointer-events: none;
-}
-.slot-x {
-  position: absolute;
-  right: 4px;
-  top: 4px;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid transparent;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-}
-.slot-x:hover {
-  color: var(--text);
-}
-/* Blacked out: in its slot, out of the core, a silhouette on the alternate panel, its build kept but muted. */
-.slot.filled.off {
-  background: var(--panel-alt);
-  box-shadow: none;
-  border-style: dashed;
-}
-.slot.off .slot-build.set {
-  opacity: 0.55;
-}
-.slot.off .sprite {
-  filter: brightness(0);
-  opacity: 0.28;
-}
-.slot.off .slot-name {
-  color: var(--muted);
+  top: 2px;
+  right: 2px;
 }
 /* Empty: a dashed outline, the next one in the accent, waiting. */
 .slot.empty .slot-face {

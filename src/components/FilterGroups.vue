@@ -117,6 +117,7 @@ async function clearAll() {
               @change="setTerm(g, i, j, f.not ? { ...$event, not: true } : $event)"
               >{{ t('filter.details.add') }}</DetailMenu
             >
+            <slot name="chip" :term="f" />
             <button
               type="button"
               class="remove"
@@ -163,6 +164,8 @@ async function clearAll() {
 /* A group: its filters on a faint tint, unless it's the only one. */
 .group {
   display: flex;
+  max-width: 100%;
+  min-width: 0;
   flex-wrap: wrap;
   max-width: 100%;
   min-width: 0;
@@ -185,10 +188,14 @@ async function clearAll() {
   gap: 2px 6px;
   max-width: 100%;
   white-space: nowrap;
+  min-width: 0;
   padding: 2px 2px 2px 4px;
   background: var(--panel-alt);
   border: 1px solid var(--border);
   border-radius: 3px;
+}
+.filter > * {
+  white-space: nowrap;
 }
 .filter.not {
   border-color: var(--bad);

@@ -52,7 +52,7 @@ import TeamsWindow from '@/components/TeamsWindow.vue'
 // with it), then the teams themselves, found by what they run (the standings' filters, `teamFilters.ts`, a Pokémon
 // narrowed to a build) and with the core: grouped by their six (the compositions) or as their most common cores of a
 // size, each with how many, their share, top cut, win rate and best placing, a composition unfolding to every player who
-// ran it. Everything in the URL: `?w=`, `?cat=`, `?who=`, `?core=` (a blacked-out one `-`), `?f=`, `?view=`, `?size=`.
+// ran it. Everything in the URL: `?w=`, `?cat=`, `?who=`, `?core=`, `?f=`, `?view=`, `?size=`.
 
 const query = useActiveQuery()
 const router = useRouter()
@@ -74,8 +74,7 @@ const slots = computed<CoreSlot[]>({
   get: () => parseCore(query.value.core),
   set: (s) => setQuery({ core: formatCore(s) }),
 })
-const coreOn = computed(() => slots.value.filter((s) => s.on))
-const core = computed(() => coreOn.value.map((s) => s.id))
+const core = computed(() => slots.value.map((s) => s.id))
 
 // The online events, once they're asked for.
 watch(
@@ -135,14 +134,14 @@ const counted = computed(() => {
 const count = (f: TermFilters) =>
   withCore(
     windowTeams.value.filter((x) => passes(x, f)),
-    coreOn.value,
+    slots.value,
   ).length
 const nameCount = computed(() => {
   const q = fold(text.value.trim())
   return q
     ? withCore(
         windowTeams.value.filter((x) => named(x, q) && passes(x, filters.value)),
-        coreOn.value,
+        slots.value,
       ).length
     : 0
 })
@@ -153,12 +152,12 @@ const keysOf = (d: readonly Detail[] = []) => d.map(filterKey).sort().join(',')
 const slotOf = (term: Term) => slots.value.findIndex((x) => x.id === term.id)
 const inCore = (term: Term) => {
   const s = slots.value[slotOf(term)]
-  return !!s && s.on && keysOf(s.with) === keysOf(term.with)
+  return !!s && keysOf(s.with) === keysOf(term.with)
 }
 const coreFull = (term: Term) => slotOf(term) < 0 && slots.value.length >= 6
 function addToCore(term: Term) {
   const next = slots.value.map((x) => ({ ...x }))
-  const slot: CoreSlot = { id: term.id as PokemonId, on: true, ...(term.with?.length ? { with: term.with } : {}) }
+  const slot: CoreSlot = { id: term.id as PokemonId, ...(term.with?.length ? { with: term.with } : {}) }
   const at = slotOf(term)
   if (at >= 0) next[at] = slot
   else next.push(slot)
@@ -168,7 +167,7 @@ const detailsOf = (pid: PokemonId) => detailsIn(windowTeams.value, pid)
 /** The sets the filters and the core are of, a Pokémon's narrowed to a build: marked when a team unfolds. */
 const builds = computed(() => [
   ...positiveFilters(filters.value).filter((f) => f.kind === 'pokemon' && f.with?.length),
-  ...coreOn.value.filter((s) => s.with?.length).map((s) => ({ kind: 'pokemon' as const, id: s.id, with: s.with })),
+  ...slots.value.filter((s) => s.with?.length).map((s) => ({ kind: 'pokemon' as const, id: s.id, with: s.with })),
 ])
 const marked = (slot: Standing['team'][number]) => builds.value.some((f) => isBuild(slot, f))
 
@@ -182,7 +181,7 @@ const order = computed(() => {
 })
 
 /** The teams the lists show: those found, with the core. */
-const listed = computed(() => withCore(counted.value, coreOn.value))
+const listed = computed(() => withCore(counted.value, slots.value))
 
 // What the list shows: the compositions, or the most common cores of a size.
 type View = 'compositions' | 'cores'
@@ -277,7 +276,7 @@ const standingOf = (x: TeamEntry): Standing & { placing: number } => ({
 /** A group's six (or core) as the core explorer's slots, the explorer brought into view where it's above the list. */
 const sideCol = useTemplateRef<HTMLElement>('sideCol')
 function explore(mons: readonly PokemonId[]) {
-  slots.value = sortMons(mons, order.value).map((id) => ({ id, on: true }))
+  slots.value = sortMons(mons, order.value).map((id) => ({ id }))
   const el = sideCol.value
   if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
@@ -371,7 +370,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
         >
           <template #chip="{ term }">
             <button
-              v-if="term.kind === 'pokemon' && !inCore(term)"
+              v-if="term.kind === 'pokemon' && !term.not && !inCore(term)"
               v-tip="t(coreFull(term) ? 'teams.toCore.full' : 'teams.toCore.add')"
               type="button"
               class="to-core"
@@ -387,7 +386,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
           <span class="muted">{{ t('teams.list.withCore') }}</span>
           <span class="core-icons"
             ><span
-              v-for="m in coreOn"
+              v-for="m in slots"
               :key="m.id"
               v-tip="termName({ kind: 'pokemon', id: m.id, with: m.with })"
               :class="{ built: m.with?.length }"
@@ -420,7 +419,8 @@ const monName = (p: PokemonId) => refName(pokemon(p))
                 @sort="sortBy('cut')"
               />
               <SortHeader
-                :label="t('teams.col.winRate')"
+                :label="t('teams.col.winRateShort')"
+                :tip="t('teams.col.winRate')"
                 right
                 :active="sortKey === 'rate'"
                 :desc="sortDesc"
@@ -520,7 +520,8 @@ const monName = (p: PokemonId) => refName(pokemon(p))
                 @sort="sortBy('cut')"
               />
               <SortHeader
-                :label="t('teams.col.winRate')"
+                :label="t('teams.col.winRateShort')"
+                :tip="t('teams.col.winRate')"
                 right
                 :active="sortKey === 'rate'"
                 :desc="sortDesc"
