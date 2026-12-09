@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { Eye, EyeOff, Plus, X, RotateCcw, SlidersHorizontal } from '@lucide/vue'
 import { pokemon, type ItemId, type PokemonId } from '@/data/dex'
 import { POKEMON, spriteUrl, splitForme } from '@/data/pokemon'
@@ -115,6 +116,8 @@ function shortBuild(d: readonly Detail[]) {
   }
 }
 const buildText = (d: readonly Detail[]) => d.map((x) => refName(x)).join(' · ')
+/** Where there's hover, the whole build on it; with none, a tap opens the build step, which says it anyway. */
+const hover = useMediaQuery('(hover: hover)')
 
 // The picker: what pairs with the core, each one's share of its teams and how many; with no core, each Pokémon's
 // teams among those counted.
@@ -166,7 +169,7 @@ const title = computed(() => {
           </button>
           <!-- Its build in one line, opening the build step; none, a quiet way to it, shown on hover. -->
           <button
-            v-tip="s.with?.length ? buildText(s.with) : undefined"
+            v-tip="hover && s.with?.length ? buildText(s.with) : undefined"
             type="button"
             class="slot-build"
             :class="{ set: s.with?.length }"
