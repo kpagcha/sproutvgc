@@ -450,6 +450,13 @@ const title = computed(() => {
 .slot-build.set:hover {
   background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
+/* Its text trimmed to its capitals and baseline, so it's centered as it reads, not by the font's room for accents. */
+.slot-build > span:not(.sheet-icon) {
+  text-box: trim-both cap alphabetic;
+  /* Room back for descenders, which the ellipsis's clipping would cut. */
+  padding-block: 4px;
+  margin-block: -4px;
+}
 .build-name {
   min-width: 0;
   overflow: hidden;
