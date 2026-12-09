@@ -403,7 +403,9 @@ const phone = useMediaQuery('(max-width: 720px)')
       </span>
     </div>
     <div v-if="$slots.end && phone" class="search-end below"><slot name="end" /></div>
-    <FilterGroups v-if="advanced" v-model="filters" class="groups" :kinds :meta :count :details />
+    <FilterGroups v-if="advanced" v-model="filters" class="groups" :kinds :meta :count :details>
+      <template #chip="{ term }"><slot name="chip" :term /></template>
+    </FilterGroups>
   </div>
 </template>
 

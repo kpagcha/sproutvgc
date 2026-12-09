@@ -376,7 +376,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
         >
           <template #chip="{ term }">
             <button
-              v-if="term.kind === 'pokemon' && !inCore(term)"
+              v-if="term.kind === 'pokemon' && !term.not && !inCore(term)"
               v-tip="t(coreFull(term) ? 'teams.toCore.full' : 'teams.toCore.add')"
               type="button"
               class="to-core"
@@ -425,7 +425,8 @@ const monName = (p: PokemonId) => refName(pokemon(p))
                 @sort="sortBy('cut')"
               />
               <SortHeader
-                :label="t('teams.col.winRate')"
+                :label="t('teams.col.winRateShort')"
+                :tip="t('teams.col.winRate')"
                 right
                 :active="sortKey === 'rate'"
                 :desc="sortDesc"
@@ -532,7 +533,8 @@ const monName = (p: PokemonId) => refName(pokemon(p))
                 @sort="sortBy('cut')"
               />
               <SortHeader
-                :label="t('teams.col.winRate')"
+                :label="t('teams.col.winRateShort')"
+                :tip="t('teams.col.winRate')"
                 right
                 :active="sortKey === 'rate'"
                 :desc="sortDesc"

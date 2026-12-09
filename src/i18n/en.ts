@@ -1477,6 +1477,7 @@ export const messages = {
   'teams.col.teams': 'Teams',
   'teams.col.topCut': 'Top cut',
   'teams.col.winRate': 'Win rate',
+  'teams.col.winRateShort': 'W%',
   'teams.col.best': 'Best',
   'teams.view.label': 'Show',
   'teams.view.compositions': 'Compositions',
