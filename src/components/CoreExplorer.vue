@@ -548,14 +548,16 @@ const title = computed(() => {
   flex: 1;
   border-top: 1px solid var(--border);
 }
+/* Stuck to the bottom of the scrolling panel, over its padding too, so nothing scrolls by under it. */
 .build-foot {
   position: sticky;
-  bottom: 0;
+  bottom: calc(-1 * var(--panel-pad));
+  margin-bottom: calc(-1 * var(--panel-pad));
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 10px 0 2px;
+  padding: 10px 0 var(--panel-pad);
   background: var(--panel);
   border-top: 1px solid var(--border);
 }
