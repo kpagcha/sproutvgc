@@ -47,7 +47,7 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
 </script>
 
 <template>
-  <div class="standing-row" :class="{ open: open && !dialog, won: champion() }">
+  <div class="standing-row" :class="{ open: open && !dialog, won: champion(), flush: dialog }">
     <!-- The row unfolds on a click anywhere but a link; the chevron its button, for the keyboard. -->
     <div class="player-row" :class="{ bare: !s.team.length }" @click="rowClick">
       <span class="placing num" :class="medalOf(s.placing, !underWay(event))">{{ ordinal(s.placing) }}</span>
@@ -351,8 +351,9 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-/* On phones, the team under the placing and name: across the whole row from its left, under the placing, so its six
-   fit on one line however wide the record is. */
+/* On phones, the team under the name: across the whole row, indented to the name, so its six fit on one line however
+   wide the record is; under a list unfolded (`dialog`, the Teams page's), from the row's left instead, the placing
+   there too, one edge down the row. */
 @media (max-width: 560px) {
   .player-row {
     grid-template-columns: 3em minmax(0, 1fr) auto auto;
@@ -361,15 +362,16 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   .record {
     grid-area: record;
   }
-  /* The placing at the row's left, as the six under it are: one edge down the row. */
   .placing {
     grid-area: placing;
     align-self: start;
+  }
+  .flush .placing {
     justify-self: start;
     text-align: left;
   }
   /* A medal too (`main.css` sets it at its column's end). */
-  :root:root .placing.medal {
+  :root:root .flush .placing.medal {
     justify-self: start;
   }
   .player-col {
@@ -382,12 +384,22 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
     display: grid;
     grid-template-columns: repeat(6, 40px);
     width: auto;
+    padding-left: calc(3em + 8px);
+  }
+  .flush .team {
+    padding-left: 0;
   }
   .chevron {
     grid-area: chevron;
   }
 }
-/* A row too narrow for six icons after its padding (4px each side, 6 × 40px): three by two. */
+/* A row too narrow for six icons after its padding and the name's indent (4px each side, 3em and a gap, 6 × 40px:
+   about 301px on a phone): three by two; from the row's left, 247px. */
+@container standing (max-width: 300px) {
+  .standing-row:not(.flush) .team {
+    grid-template-columns: repeat(3, 40px);
+  }
+}
 @container standing (max-width: 247px) {
   .team {
     grid-template-columns: repeat(3, 40px);
