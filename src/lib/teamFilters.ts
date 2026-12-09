@@ -3,9 +3,10 @@
 // item, an ability or a move.
 
 import { ability, item, move, type PokemonId } from '@/data/dex'
+import { POKEMON } from '@/data/pokemon'
 import type { Slot } from '@/data/tournaments'
 import { filterKey } from '@/lib/filterGroups'
-import type { Detail, Term } from '@/lib/searchTerms'
+import { DETAIL_KINDS, toTerm, type Detail, type Term } from '@/lib/searchTerms'
 
 /** What a team can be filtered by. */
 export const TEAM_KINDS = ['pokemon', 'item', 'ability', 'move'] as const
@@ -45,3 +46,39 @@ export function detailsIn(standings: readonly { team: readonly Slot[] }[], pid: 
     }
   return [...n.values()].sort((a, b) => b.n - a.n).map((x) => x.d)
 }
+
+/** A slot of the Teams page's cores explorer: a Pokémon, in the core or blacked out, narrowed to a build where it has
+ * details. */
+export interface CoreSlot {
+  id: PokemonId
+  on: boolean
+  with?: readonly Detail[]
+}
+
+/** The core in `?core=`: its slots split by `,`, a blacked-out one `-` before it, a build's details after it, each after
+ * a `~` as a filter's are (`staraptor~move:finalgambit,-incineroar`); those the regulation doesn't have left out, as
+ * are repeats, six at most. */
+export function parseCore(core: unknown): CoreSlot[] {
+  const out: CoreSlot[] = []
+  for (const x of String(core ?? '').split(',')) {
+    const [head = '', ...rest] = x.split('~')
+    const on = !head.startsWith('-')
+    const id = head.replace(/^-/, '') as PokemonId
+    if (!POKEMON[id] || out.some((s) => s.id === id)) continue
+    const found: Detail[] = []
+    for (const r of rest) {
+      const [kind = '', did = ''] = r.split(':')
+      const d = (DETAIL_KINDS as readonly string[]).includes(kind) ? toTerm(kind, did) : null
+      if (d && !found.some((y) => y.kind === d.kind && y.id === d.id)) found.push(d as Detail)
+    }
+    out.push(found.length ? { id, on, with: found } : { id, on })
+    if (out.length === 6) break
+  }
+  return out
+}
+
+/** The core as `?core=` takes it, undefined when empty. */
+export const formatCore = (slots: readonly CoreSlot[]) =>
+  slots.length
+    ? slots.map((s) => `${s.on ? '' : '-'}${s.id}` + (s.with ?? []).map((d) => `~${filterKey(d)}`).join('')).join(',')
+    : undefined

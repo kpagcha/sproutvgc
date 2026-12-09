@@ -4,6 +4,8 @@
 
 import type { PokemonId } from '@/data/dex'
 import type { TeamEntry } from '@/data/teams'
+import type { Detail } from '@/lib/searchTerms'
+import { isBuild } from '@/lib/teamFilters'
 
 /** A team's or a group of teams' numbers: how many, their share of all those counted, how many made the top cut, their
  * matches won and lost, and the best placed. */
@@ -55,9 +57,18 @@ export function usageOf(teams: readonly TeamEntry[]): Map<PokemonId, number> {
   return new Map([...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))
 }
 
-/** The teams with every Pokémon of a core. */
-export const withCore = (teams: readonly TeamEntry[], core: readonly PokemonId[]) =>
-  core.length ? teams.filter((t) => core.every((p) => t.team.some(([x]) => x === p))) : [...teams]
+/** A Pokémon of a core, narrowed to a build where it has details: the one Pokémon with an item, ability or moves. */
+export interface CoreMember {
+  id: PokemonId
+  with?: readonly Detail[]
+}
+
+/** The teams with every Pokémon of a core, each at its build. */
+export function withCore(teams: readonly TeamEntry[], core: readonly CoreMember[]) {
+  if (!core.length) return [...teams]
+  const terms = core.map((m) => ({ kind: 'pokemon' as const, id: m.id, with: m.with }))
+  return teams.filter((t) => terms.every((f) => t.team.some((x) => isBuild(x, f))))
+}
 
 /** What goes with a core: the other Pokémon on its teams, each with how many and their share of them, the most first. */
 export function companionsOf(coreTeams: readonly TeamEntry[], core: readonly PokemonId[]) {

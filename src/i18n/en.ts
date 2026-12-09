@@ -1447,7 +1447,7 @@ export const messages = {
   'teams.core.of': 'Core of {n}',
   'teams.core.exact': 'This exact team',
   'teams.core.intro':
-    'Tap an empty slot to add a Pokémon: each one added shows what pairs best with them all. Tap one to black it out and see the core without it.',
+    'Tap an empty slot to add a Pokémon: each one added shows what pairs best with them all. Tap one to black it out and see the core without it, or "with…" under it to narrow it to a build.',
   'teams.core.noTeams': 'No team counted has all of these together.',
   'teams.core.clear': 'Clear',
   'teams.core.next': 'Next',
