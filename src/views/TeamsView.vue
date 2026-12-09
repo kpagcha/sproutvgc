@@ -825,18 +825,22 @@ const monName = (p: PokemonId) => refName(pokemon(p))
     padding-left: 4px;
   }
 }
-/* A phone's: the six on one row, their icons drawn a little into each other's empty margins, the numbers sharing the
-   room left (their headers wrapping where it's short), and no top cut. */
+/* A phone's: the six on one row, their icons drawn into each other's empty margins, a column as wide in every row so
+   the headers sit over their numbers, the numbers sharing the room left (their headers wrapping where it's short), the
+   chevron at the row's end clear of them, and no top cut. */
 @container (max-width: 30rem) {
   .trow {
-    grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr) 16px;
-    column-gap: 8px;
+    grid-template-columns: calc(6 * 40px - 5 * 6px) minmax(0, 1fr) minmax(0, 1.5fr) 26px;
+    column-gap: 6px;
   }
   .cut-col {
     display: none;
   }
   .six > :deep(* + *) {
-    margin-left: -4px;
+    margin-left: -6px;
+  }
+  .chev {
+    justify-content: flex-end;
   }
   .thead :deep(.sort) {
     white-space: normal;
