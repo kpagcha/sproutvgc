@@ -1046,6 +1046,7 @@ export const messages = {
     'Reset progress starts the quiz over: level 1 and base, no progress with any Pokémon and no saved pairs. Your settings stay.',
 
   'credits.copyright': 'Pokémon © Nintendo, Game Freak and Creatures',
+  'credits.copyrightShort': 'Pokémon © Nintendo',
 
   'title.credits': 'Credits',
   'title.changelog': 'Changelog',

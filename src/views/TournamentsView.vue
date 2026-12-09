@@ -1102,12 +1102,14 @@ const count = (n: number) => n.toLocaleString(locale.value)
   .events {
     grid-column: 2;
   }
-  /* A player found: placing, name and record on a line, the six under them. */
+  /* A player found: placing, name and record on a line, the six under them from the row's left, under the placing,
+     so they have the whole row and never run past the card. */
   .found-row {
     grid-template-columns: 3em minmax(0, 1fr) auto;
   }
   .found-team {
-    grid-column: 2 / -1;
+    grid-column: 1 / -1;
+    min-width: 0;
   }
 }
 </style>

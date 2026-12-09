@@ -164,6 +164,8 @@ async function clearAll() {
 .group {
   display: flex;
   flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
   align-items: center;
   gap: 6px;
   padding: 4px;
@@ -174,10 +176,15 @@ async function clearAll() {
   padding: 0;
   background: none;
 }
+/* A filter: its parts (NOT, its kind, its entry, each detail, "with…", ×) each whole on its line, the filter wrapping
+   between them rather than running past its group where they don't fit on one. */
 .filter {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 2px 6px;
+  max-width: 100%;
+  white-space: nowrap;
   padding: 2px 2px 2px 4px;
   background: var(--panel-alt);
   border: 1px solid var(--border);

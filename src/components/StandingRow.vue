@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ChevronDown, ChevronUp } from '@lucide/vue'
+import { ref } from 'vue'
+import { ChevronDown, ChevronRight, ChevronUp, X } from '@lucide/vue'
 import { eventOf, underWay, type Slot, type Standing } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { medalOf } from '@/lib/tournamentStats'
@@ -7,6 +8,7 @@ import AppLink from '@/components/AppLink'
 import CopyPaste from '@/components/CopyPaste.vue'
 import ShareTeamImage from '@/components/ShareTeamImage.vue'
 import CountryFlag from '@/components/CountryFlag'
+import ModalDialog from '@/components/ModalDialog.vue'
 import OpenInBuilder from '@/components/OpenInBuilder.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import TeamSets from '@/components/TeamSets.vue'
@@ -16,7 +18,8 @@ import TeamSets from '@/components/TeamSets.vue'
 // clicked anywhere but a link, or its chevron: `toggle`), their whole sets (`TeamSets`, those `marked` marked) and the
 // way to copy them as a paste (`CopyPaste`) or open them in the team builder (`OpenInBuilder`). One whose team isn't known at all (at an event under way, before its
 // team lists are out) has nothing where it'd be, and nothing to unfold. On a tournament's standings, and on a build's page, where the event is
-// named under the player (`showEvent`), leading to its standings.
+// named under the player (`showEvent`), leading to its standings. Where it's already one level of a list unfolded (the
+// teams page's compositions), its sets open in a dialog over the page instead (`dialog`), `open` and `toggle` unused.
 const props = defineProps<{
   s: Standing & { placing: number }
   /** The event's ID. */
@@ -24,11 +27,18 @@ const props = defineProps<{
   open: boolean
   marked?: (slot: Slot) => boolean
   showEvent?: boolean
+  dialog?: boolean
 }>()
 const emit = defineEmits<{ toggle: [] }>()
 
+/** Its sets' dialog open, in `dialog` mode. */
+const shown = ref(false)
+function unfold() {
+  if (props.dialog) shown.value = true
+  else emit('toggle')
+}
 function rowClick(e: MouseEvent) {
-  if (props.s.team.length && !(e.target as Element).closest('a')) emit('toggle')
+  if (props.s.team.length && !(e.target as Element).closest('a')) unfold()
 }
 const ordinal = (n: number) => `#${n}`
 const eventName = () => eventOf(props.event)?.name
@@ -37,7 +47,7 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
 </script>
 
 <template>
-  <div class="standing-row" :class="{ open, won: champion() }">
+  <div class="standing-row" :class="{ open: open && !dialog, won: champion() }">
     <!-- The row unfolds on a click anywhere but a link; the chevron its button, for the keyboard. -->
     <div class="player-row" :class="{ bare: !s.team.length }" @click="rowClick">
       <span class="placing num" :class="medalOf(s.placing, !underWay(event))">{{ ordinal(s.placing) }}</span>
@@ -75,16 +85,17 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
         v-if="s.team.length"
         type="button"
         class="chevron"
-        :aria-expanded="open"
+        :aria-expanded="dialog ? undefined : open"
+        :aria-haspopup="dialog ? 'dialog' : undefined"
         :aria-label="t('tournaments.rowLabel', { placing: s.placing, player: s.player })"
-        @click.stop="emit('toggle')"
+        @click.stop="unfold"
       >
-        <component :is="open ? ChevronUp : ChevronDown" :size="16" />
+        <component :is="dialog ? ChevronRight : open ? ChevronUp : ChevronDown" :size="16" />
       </button>
       <span v-else class="chevron" aria-hidden="true"><span class="chevron-room" /></span>
     </div>
     <!-- Their whole sets, a card each. -->
-    <template v-if="open && s.team.length">
+    <template v-if="open && !dialog && s.team.length">
       <TeamSets :team="s.team" :marked />
       <!-- The ways to copy the team as a paste, share it as an image or open it in the team builder, under its sets at
            their right. -->
@@ -102,6 +113,42 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
         />
       </p>
     </template>
+    <!-- Or, in `dialog` mode, the same in a dialog over the page: the player and event on its band, the ways to copy,
+         share and open the team a row each under its sets. -->
+    <ModalDialog v-if="dialog && s.team.length" v-model:open="shown" :label="s.player">
+      <div class="panel banded sets-card">
+        <div class="band">
+          <span class="band-title"
+            ><span class="num">{{ ordinal(s.placing) }}</span> {{ s.player }}
+            <span class="band-record num">{{ s.wins }}–{{ s.losses }}</span></span
+          >
+          <button type="button" class="btn on-band close" :aria-label="t('picker.close')" @click="shown = false">
+            <X :size="16" aria-hidden="true" />
+          </button>
+        </div>
+        <div class="sets-body">
+          <AppLink
+            :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }"
+            class="sets-event small"
+            >{{ eventName() }}</AppLink
+          >
+          <TeamSets :team="s.team" :marked />
+          <p class="team-tools stacked">
+            <CopyPaste :team="s.team" />
+            <ShareTeamImage
+              :team="s.team"
+              :title="s.player"
+              :subtitle="`#${s.placing} · ${s.wins}–${s.losses} · ${eventName() ?? ''}`"
+              :file="`${s.player} ${eventName() ?? ''}`"
+            />
+            <OpenInBuilder
+              :team="s.team"
+              :name="t('builder.fromTournament', { player: s.player, event: eventName() ?? '' })"
+            />
+          </p>
+        </div>
+      </div>
+    </ModalDialog>
   </div>
 </template>
 
@@ -245,19 +292,67 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   margin: 0;
   padding: 0 4px 12px;
 }
-/* On phones, the three as a grid, by importance: copying its paste across, sharing it as an image and opening it in the
-   team builder two equal halves under it, rather than wrapping one alone. */
+/* Its sets' dialog: a card as wide as the screen leaves, its band the player, its sets scrolling under it. */
+.sets-card {
+  display: flex;
+  flex-direction: column;
+  width: min(720px, calc(100vw - 24px));
+  min-height: 0;
+  margin: 0;
+}
+:root:root .sets-card.banded > .band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 0;
+  font-weight: bold;
+}
+.band-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.band-record {
+  margin-left: 6px;
+  font-weight: normal;
+}
+.close {
+  flex: none;
+}
+.sets-body {
+  min-height: 0;
+  max-height: min(75vh, 900px);
+  margin-right: calc(-1 * var(--panel-pad));
+  padding: 10px var(--panel-pad) 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sets-event {
+  display: block;
+  margin: 0 4px 8px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.sets-event:hover {
+  color: var(--accent);
+}
+.team-tools.stacked {
+  padding: 12px 4px;
+}
+/* On phones, the three a row each, across, so no label is cut short. */
 @media (max-width: 560px) {
   .team-tools {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .team-tools > :first-child {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-/* On phones, the team under the name: across the whole row, indented to the name, so its six fit on one line however
-   wide the record is. */
+/* In the dialog, a row each at any width, so no label is cut short. */
+.team-tools.stacked {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+/* On phones, the team under the placing and name: across the whole row from its left, under the placing, so its six
+   fit on one line however wide the record is. */
 @media (max-width: 560px) {
   .player-row {
     grid-template-columns: 3em minmax(0, 1fr) auto auto;
@@ -280,15 +375,13 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
     display: grid;
     grid-template-columns: repeat(6, 40px);
     width: auto;
-    padding-left: calc(3em + 8px);
   }
   .chevron {
     grid-area: chevron;
   }
 }
-/* A row too narrow for six icons after its padding and the name's indent (4px each side, 3em and a gap, 6 × 40px:
-   about 301px on a phone): three by two. */
-@container standing (max-width: 300px) {
+/* A row too narrow for six icons after its padding (4px each side, 6 × 40px): three by two. */
+@container standing (max-width: 247px) {
   .team {
     grid-template-columns: repeat(3, 40px);
   }

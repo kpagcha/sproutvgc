@@ -236,13 +236,8 @@ function showPlayers(key: string, all: boolean) {
   morePlayers.value = next
 }
 const playersOf = (c: Composition) => (morePlayers.value.has(c.key) ? c.teams : c.teams.slice(0, PLAYERS))
-const openRow = ref(new Set<string>())
+// Each player's sets open in a dialog (`StandingRow`'s `dialog`), not a third level unfolded.
 const rowKey = (x: TeamEntry) => `${x.event.id}:${x.placing}`
-function toggleRow(key: string) {
-  const next = new Set(openRow.value)
-  if (!next.delete(key)) next.add(key)
-  openRow.value = next
-}
 const standingOf = (x: TeamEntry): Standing & { placing: number } => ({
   placing: x.placing,
   player: x.player,
@@ -441,14 +436,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
                 </div>
                 <ol class="player-list">
                   <li v-for="x in playersOf(c)" :key="rowKey(x)">
-                    <StandingRow
-                      :s="standingOf(x)"
-                      :event="x.event.id"
-                      :open="openRow.has(rowKey(x))"
-                      :marked
-                      show-event
-                      @toggle="toggleRow(rowKey(x))"
-                    />
+                    <StandingRow :s="standingOf(x)" :event="x.event.id" :open="false" :marked show-event dialog />
                   </li>
                 </ol>
                 <MoreToggle
@@ -786,17 +774,25 @@ const monName = (p: PokemonId) => refName(pokemon(p))
     padding-left: 4px;
   }
 }
-/* A phone's: the six in two rows of three, so the numbers keep their room, and no top cut. */
+/* A phone's: the six on one row, their icons drawn a little into each other's empty margins, the numbers as narrow as
+   they are (their headers wrapping, "Win rate" on two lines), and no top cut. */
 @container (max-width: 30rem) {
   .trow {
-    grid-template-columns: minmax(0, 1fr) 3rem 4rem 1.5rem;
+    grid-template-columns: max-content minmax(0, 1fr) minmax(0, max-content) 16px;
+    column-gap: 6px;
   }
   .cut-col {
     display: none;
   }
-  .six {
-    display: grid;
-    grid-template-columns: repeat(3, max-content);
+  .six > :deep(* + *) {
+    margin-left: -4px;
+  }
+  .thead :deep(.sort) {
+    white-space: normal;
+    text-align: right;
+  }
+  .chevron {
+    padding: 0;
   }
 }
 </style>

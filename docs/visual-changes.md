@@ -381,6 +381,14 @@ The panel stands out on the accent's shadow, as the home page's Meta and Tools c
 - **Done:** the Teams page (`CoreExplorer`).
 - **Could go:** the team builder's gauge, its slots read against the meta the same way.
 
+## 19. Two levels unfolded at most
+
+A list whose rows unfold to rows that would unfold again (the Teams page's compositions, to their players, to their
+sets) stops at the second: the third opens in a dialog over the page (`ModalDialog`), its band the player, the sets
+scrolling under it, and the team's actions a row each at its foot, so no label is cut short.
+
+- **Done:** the Teams page's players (`StandingRow`'s `dialog`).
+
 ## Not kept
 
 ### Common values as cards

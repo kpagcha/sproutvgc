@@ -430,9 +430,10 @@ const fadeVariants = {
         </AnimatePresence>
       </RouterView>
     </main>
-    <!-- The bare minimum: the copyright, the way to the credits (the rest of the notices there), and the changelog. -->
+    <!-- The bare minimum, on one line: the copyright in short, the way to the credits (the whole of it and the rest of
+         the notices there), and the changelog. -->
     <footer class="wrap footer muted">
-      <span>{{ t('credits.copyright') }}</span>
+      <span>{{ t('credits.copyrightShort') }}</span>
       <span aria-hidden="true">·</span>
       <RouterLink to="/credits">{{ t('title.credits') }}</RouterLink>
       <span aria-hidden="true">·</span>
