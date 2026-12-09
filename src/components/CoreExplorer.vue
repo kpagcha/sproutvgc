@@ -168,9 +168,8 @@ const title = computed(() => {
           <button
             type="button"
             class="slot-face"
-            :aria-pressed="s.on"
-            :aria-label="t(s.on ? 'teams.core.blackOut' : 'teams.core.bringBack', { name: refName(pokemon(s.id)) })"
-            @click="toggle(i)"
+            :aria-label="t('teams.build.edit', { name: refName(pokemon(s.id)) })"
+            @click="editBuild(i)"
           >
             <img
               v-if="!POKEMON[s.id]?.noSprite"
