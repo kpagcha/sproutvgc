@@ -316,10 +316,15 @@ const record = (w: number, l: number, ties = 0) => `${w}–${l}${ties ? `–${ti
 .event {
   font-weight: bold;
 }
-/* The event's name, however long (an online event's can be a sentence), wraps rather than running off the panel. */
+/* The event's name a line of its own, however long (an online event's can be a sentence) wrapping rather than running
+   off the panel, so no dot trails it at a line's end. */
 .facts > .event {
+  flex-basis: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+.facts > .event::after {
+  content: none;
 }
 h2 {
   margin: 0 0 8px;

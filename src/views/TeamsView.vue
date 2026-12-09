@@ -774,12 +774,12 @@ const monName = (p: PokemonId) => refName(pokemon(p))
     padding-left: 4px;
   }
 }
-/* A phone's: the six on one row, their icons drawn a little into each other's empty margins, the numbers as narrow as
-   they are (their headers wrapping, "Win rate" on two lines), and no top cut. */
+/* A phone's: the six on one row, their icons drawn a little into each other's empty margins, the numbers sharing the
+   room left (their headers wrapping where it's short), and no top cut. */
 @container (max-width: 30rem) {
   .trow {
-    grid-template-columns: max-content minmax(0, 1fr) minmax(0, max-content) 16px;
-    column-gap: 6px;
+    grid-template-columns: max-content minmax(0, 1fr) minmax(0, 1fr) 16px;
+    column-gap: 8px;
   }
   .cut-col {
     display: none;
