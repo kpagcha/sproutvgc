@@ -361,9 +361,16 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   .record {
     grid-area: record;
   }
+  /* The placing at the row's left, as the six under it are: one edge down the row. */
   .placing {
     grid-area: placing;
     align-self: start;
+    justify-self: start;
+    text-align: left;
+  }
+  /* A medal too (`main.css` sets it at its column's end). */
+  :root:root .placing.medal {
+    justify-self: start;
   }
   .player-col {
     grid-area: player;
