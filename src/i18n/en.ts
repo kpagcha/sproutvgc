@@ -1456,8 +1456,6 @@ export const messages = {
   'teams.menu.title': 'What to do with {name}',
   'teams.menu.build': 'Narrow to a build',
   'teams.menu.changeBuild': 'Change build',
-  'teams.menu.blackOut': 'Exclude from the core',
-  'teams.menu.bringBack': 'Include in the core',
   'teams.menu.remove': 'Remove',
   'teams.core.pairs': 'Pairs best with your core',
   'teams.build.title': 'Build',

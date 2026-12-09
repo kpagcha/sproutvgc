@@ -70,23 +70,20 @@ export function buildsIn(standings: readonly { team: readonly Slot[] }[], pid: P
     .slice(0, top)
 }
 
-/** A slot of the Teams page's cores explorer: a Pokémon, in the core or blacked out, narrowed to a build where it has
- * details. */
+/** A slot of the Teams page's cores explorer: a Pokémon, narrowed to a build where it has details. */
 export interface CoreSlot {
   id: PokemonId
-  on: boolean
   with?: readonly Detail[]
 }
 
-/** The core in `?core=`: its slots split by `,`, a blacked-out one `-` before it, a build's details after it, each after
- * a `~` as a filter's are (`staraptor~move:finalgambit,-incineroar`); those the regulation doesn't have left out, as
- * are repeats, six at most. */
+/** The core in `?core=`: its slots split by `,`, a build's details after it, each after a `~` as a filter's are
+ * (`staraptor~move:finalgambit,incineroar`); those the regulation doesn't have left out, as are repeats and an older
+ * link's blacked-out ones (`-` before it), six at most. */
 export function parseCore(core: unknown): CoreSlot[] {
   const out: CoreSlot[] = []
   for (const x of String(core ?? '').split(',')) {
     const [head = '', ...rest] = x.split('~')
-    const on = !head.startsWith('-')
-    const id = head.replace(/^-/, '') as PokemonId
+    const id = head as PokemonId
     if (!POKEMON[id] || out.some((s) => s.id === id)) continue
     const found: Detail[] = []
     for (const r of rest) {
@@ -94,7 +91,7 @@ export function parseCore(core: unknown): CoreSlot[] {
       const d = (DETAIL_KINDS as readonly string[]).includes(kind) ? toTerm(kind, did) : null
       if (d && !found.some((y) => y.kind === d.kind && y.id === d.id)) found.push(d as Detail)
     }
-    out.push(found.length ? { id, on, with: found } : { id, on })
+    out.push(found.length ? { id, with: found } : { id })
     if (out.length === 6) break
   }
   return out
@@ -102,6 +99,4 @@ export function parseCore(core: unknown): CoreSlot[] {
 
 /** The core as `?core=` takes it, undefined when empty. */
 export const formatCore = (slots: readonly CoreSlot[]) =>
-  slots.length
-    ? slots.map((s) => `${s.on ? '' : '-'}${s.id}` + (s.with ?? []).map((d) => `~${filterKey(d)}`).join('')).join(',')
-    : undefined
+  slots.length ? slots.map((s) => s.id + (s.with ?? []).map((d) => `~${filterKey(d)}`).join('')).join(',') : undefined

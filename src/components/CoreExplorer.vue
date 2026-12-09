@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { EllipsisVertical, Eye, EyeOff, Plus, X, RotateCcw, SlidersHorizontal } from '@lucide/vue'
+import { EllipsisVertical, Plus, X, RotateCcw, SlidersHorizontal } from '@lucide/vue'
 import { pokemon, type ItemId, type PokemonId } from '@/data/dex'
 import { filterKey } from '@/lib/filterGroups'
 import { POKEMON, spriteUrl, splitForme } from '@/data/pokemon'
@@ -20,8 +20,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 
 // The cores explorer (the Teams page's first panel): a team's six slots, each a Pokémon or empty. The Pokémon in them
-// that are on make the core, any number of them, and its numbers among the teams counted are beside them; one blacked
-// out (tapped) stays in its slot but out of the core, to see the core without it; one taken out leaves its slot empty.
+// make the core, any number of them, and its numbers among the teams counted are beside them; one removed (its menu)
+// leaves its slot empty.
 // An empty slot opens the calc's picker (`SpeedPickDrawer`, a drawer beside the panel, a dialog on phones): searched
 // and filtered, Recent and the favorites over the list, the reader's teams to load from, its list by each Pokémon's
 // teams among those counted, or with a core, by what pairs with it, the most often on its teams first. Each one can be
@@ -39,9 +39,8 @@ const props = defineProps<{
 const slots = defineModel<CoreSlot[]>({ required: true })
 
 const SIX = 6
-const coreOn = computed(() => slots.value.filter((s) => s.on))
-const core = computed(() => coreOn.value.map((s) => s.id))
-const coreTeams = computed(() => withCore(props.teams, coreOn.value))
+const core = computed(() => slots.value.map((s) => s.id))
+const coreTeams = computed(() => withCore(props.teams, slots.value))
 const numbers = computed(() => (core.value.length ? numbersOf(coreTeams.value, props.total) : null))
 const rate = computed(() => (numbers.value && numbers.value.n >= MIN_TEAMS ? winRate(numbers.value) : null))
 const full = computed(() => slots.value.length >= SIX)
@@ -53,22 +52,19 @@ const inSlots = computed(() => new Set(slots.value.map((s) => s.id)))
 const lastAdded = shallowRef<PokemonId>()
 function add(id: PokemonId) {
   if (full.value || inSlots.value.has(id)) return
-  slots.value = [...slots.value, { id, on: true }]
+  slots.value = [...slots.value, { id }]
   lastAdded.value = id
-}
-function toggle(i: number) {
-  slots.value = slots.value.map((s, j) => (j === i ? { ...s, on: !s.on } : s))
 }
 function remove(i: number) {
   slots.value = slots.value.filter((_, j) => j !== i)
 }
-const anyBuild = (i: number) => (slots.value = slots.value.map((s, j) => (j === i ? { id: s.id, on: s.on } : s)))
+const anyBuild = (i: number) => (slots.value = slots.value.map((s, j) => (j === i ? { id: s.id } : s)))
 
 // The build step: a Pokémon about to be added (`slot` null) or a slot's, its details ticked so far (`draft`), counted
 // on the teams with the rest of the core.
 const building = shallowRef<{ id: PokemonId; slot: number | null } | null>(null)
 const draft = shallowRef<readonly Detail[]>([])
-const restOf = (slot: number | null) => slots.value.filter((s, j) => j !== slot && s.on)
+const restOf = (slot: number | null) => slots.value.filter((_, j) => j !== slot)
 const buildTerm = computed((): Term | null =>
   building.value
     ? { kind: 'pokemon', id: building.value.id, ...(draft.value.length ? { with: draft.value } : {}) }
@@ -117,10 +113,10 @@ function applyBuild(d: readonly Detail[] = draft.value) {
   if (!b) return
   if (b.slot === null) {
     if (!full.value && !inSlots.value.has(b.id)) {
-      slots.value = [...slots.value, { id: b.id, on: true, ...withOf(d) }]
+      slots.value = [...slots.value, { id: b.id, ...withOf(d) }]
       lastAdded.value = b.id
     }
-  } else slots.value = slots.value.map((s, j) => (j === b.slot ? { id: s.id, on: s.on, ...withOf(d) } : s))
+  } else slots.value = slots.value.map((s, j) => (j === b.slot ? { id: s.id, ...withOf(d) } : s))
   step.value = null
 }
 
@@ -162,9 +158,9 @@ const title = computed(() => {
 <template>
   <div class="core-explorer">
     <div class="core-top">
-      <!-- The six slots, a team sheet's: a Pokémon in or blacked out, or empty, the next empty one waiting. -->
+      <!-- The six slots, a team sheet's: a Pokémon or empty, the next empty one waiting. -->
       <ol ref="slotsEl" class="slots" :aria-label="t('teams.core.slots')">
-        <li v-for="(s, i) in slots" :key="s.id" class="slot filled" :class="{ off: !s.on, fresh: s.id === lastAdded }">
+        <li v-for="(s, i) in slots" :key="s.id" class="slot filled" :class="{ fresh: s.id === lastAdded }">
           <button
             type="button"
             class="slot-face"
@@ -200,7 +196,7 @@ const title = computed(() => {
             <span v-if="shortBuild(s.with).more" class="build-more">+{{ shortBuild(s.with).more }}</span>
           </button>
           <span v-else class="slot-build" aria-hidden="true"></span>
-          <!-- What can be done with it, a menu at its top right: its build, black it out, take it out. -->
+          <!-- What can be done with it, a menu at its top right: its build, or remove it. -->
           <OptionsMenu
             v-slot="{ close }"
             class="slot-menu"
@@ -215,11 +211,6 @@ const title = computed(() => {
             </button>
             <button v-if="s.with?.length" type="button" class="menu-item" @click="(close(), anyBuild(i))">
               <RotateCcw :size="14" aria-hidden="true" />{{ t('teams.build.any') }}
-            </button>
-            <button type="button" class="menu-item" @click="(close(), toggle(i))">
-              <component :is="s.on ? EyeOff : Eye" :size="14" aria-hidden="true" />{{
-                t(s.on ? 'teams.menu.blackOut' : 'teams.menu.bringBack')
-              }}
             </button>
             <hr class="menu-divider" />
             <button type="button" class="menu-item danger" @click="(close(), remove(i))">
@@ -389,7 +380,7 @@ const title = computed(() => {
   position: relative;
   min-width: 0;
 }
-/* A Pokémon's card: its face (tapped to black it out) and, under it, its build. */
+/* A Pokémon's card: its face (tapped to open its build step) and, under it, its build. */
 .slot.filled {
   display: flex;
   flex-direction: column;
@@ -594,22 +585,6 @@ const title = computed(() => {
   position: absolute;
   top: 2px;
   right: 2px;
-}
-/* Blacked out: in its slot, out of the core, a silhouette on the alternate panel, its build kept but muted. */
-.slot.filled.off {
-  background: var(--panel-alt);
-  box-shadow: none;
-  border-style: dashed;
-}
-.slot.off .slot-build.set {
-  opacity: 0.55;
-}
-.slot.off .sprite {
-  filter: brightness(0);
-  opacity: 0.28;
-}
-.slot.off .slot-name {
-  color: var(--muted);
 }
 /* Empty: a dashed outline, the next one in the accent, waiting. */
 .slot.empty .slot-face {
