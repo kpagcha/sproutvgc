@@ -122,11 +122,12 @@ function applyBuild(d: readonly Detail[] = draft.value) {
  * more. */
 function shortBuild(d: readonly Detail[]) {
   const item = d.find((x) => x.kind === 'item')
-  const named = d.find((x) => x.kind !== 'item') ?? item!
+  // The item its sprite alone, so the line has room for a detail besides.
+  const named = d.find((x) => x.kind !== 'item')
   return {
     item: item?.id as ItemId | undefined,
-    name: refName(named),
-    more: d.length - 1 - (item && named !== item ? 1 : 0),
+    name: named ? refName(named) : '',
+    more: d.length - (item ? 1 : 0) - (named ? 1 : 0),
   }
 }
 const buildText = (d: readonly Detail[]) => d.map((x) => refName(x)).join(' · ')
@@ -190,8 +191,8 @@ const title = computed(() => {
             @click="editBuild(i)"
           >
             <template v-if="s.with?.length">
-              <ItemIcon v-if="shortBuild(s.with).item" :id="shortBuild(s.with).item!" :scale="0.5" />
-              <span class="build-name">{{ shortBuild(s.with).name }}</span>
+              <ItemIcon v-if="shortBuild(s.with).item" :id="shortBuild(s.with).item!" :scale="0.75" />
+              <span v-if="shortBuild(s.with).name" class="build-name">{{ shortBuild(s.with).name }}</span>
               <span v-if="shortBuild(s.with).more" class="build-more">+{{ shortBuild(s.with).more }}</span>
             </template>
             <template v-else>
