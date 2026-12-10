@@ -1599,6 +1599,7 @@
     "415jason",
     "US",
     [
+      [1795559240, 17, 5, 3, 2, ["tyranitarmega", "excadrill", "rillaboom", "primarina", "salamencemega", "sneasler"]],
       [1796000853, 34, 1, 1, 0, ["garchomp", "pelipper", "grimmsnarl", "archaludon", "venusaur", "charizardmegay"]],
       [1795100311, 78, 1, 2, 0, ["heatran", "regieleki", "froslassmega", "salamencemega", "kingambit", "rillaboom"]],
       [
@@ -2392,6 +2393,7 @@
     "aareen",
     "IN",
     [
+      [1796346019, 3, 4, 1, 2, ["latios", "annihilape", "raichumegay", "rillaboom", "ninetalesalola", "heatran"]],
       [1796095571, 6, 4, 4, 2, ["latios", "annihilape", "raichumegay", "rillaboom", "ninetalesalola", "heatranmega"]],
       [1784955044, 46, 7, 3, 0, ["staraptormega", "glimmora", "whimsicott", "kingambit", "garchomp", "delphoxmega"]],
       [1784912488, 81, 4, 4, 0, ["sneasler", "blastoisemega", "kingambit", "incineroar", "delphoxmega", "sinistcha"]]
@@ -3524,6 +3526,7 @@
     "Ace1536vgc",
     "US",
     [
+      [1796683858, 19, 3, 3, 0, ["delphoxmega", "froslassmega", "cobalion", "whimsicott", "garchomp", "primarina"]],
       [1796024305, 17, 3, 3, 0, ["raichumegay", "froslassmega", "heatran", "primarina", "rillaboom", "regidrago"]],
       [1795100311, 96, 1, 3, 0, ["primarina", "indeedeef", "zangoose", "gardevoirmega", "whimsicott", "staraptormega"]],
       [
@@ -3687,9 +3690,10 @@
     ]
   ],
   "aceeevgc": [
-    "Alec Hedges",
+    "Alec H",
     "US",
     [
+      [1796683858, 41, 0, 2, 0, ["indeedeef", "cameruptmega", "mimikyu", "dondozo", "staraptormega", "tatsugiri"]],
       [
         1791061489,
         17,
@@ -4876,6 +4880,7 @@
     "adri_01",
     "ES",
     [
+      [1795559240, 10, 7, 2, 2, ["charizardmegay", "whimsicott", "regidrago", "gholdengo", "rillaboom", "sneasler"]],
       [1796137576, 18, 1, 4, 0, ["regidrago", "whimsicott", "staraptormega", "incineroar", "gholdengo", "raichumegay"]],
       [1795950544, 12, 0, 1, 0, ["heatran", "regidrago", "incineroar", "rillaboom", "floettemega", "staraptormega"]],
       [1792602519, 59, 2, 3, 0, ["heatran", "regidrago", "incineroar", "rillaboom", "floettemega", "staraptormega"]],
@@ -12670,6 +12675,7 @@
     "AndresitoKun",
     "CL",
     [
+      [1796683858, 16, 3, 3, 0, ["gardevoirmega", "indeedeef", "armarouge", "regidrago", "sneasler", "primarina"]],
       [1791061489, 22, 3, 3, 0, ["froslassmega", "rillaboom", "incineroar", "heatran", "basculegion", "regieleki"]],
       [1796000853, 17, 2, 2, 0, ["regieleki", "sneasler", "indeedee", "charizardmegay", "garchomp", "venusaur"]],
       [1795386979, 3, 5, 2, 2, ["annihilape", "sneasler", "indeedee", "charizardmegay", "garchomp", "venusaur"]],
@@ -14335,6 +14341,11 @@
     "AntATK",
     "US",
     [[1774389986, 1128, 5, 3, 0, ["garchomp", "rotomwash", "talonflame", "gardevoirmega", "kingambit", "maushold"]]]
+  ],
+  "anth0wick": [
+    "anth0wick",
+    "ES",
+    [[1796199242, 7, 3, 4, 2, ["froslassmega", "rillaboom", "incineroar", "basculegion", "registeel", "latios"]]]
   ],
   "anthiese": [
     "Anthiese",
@@ -16477,6 +16488,7 @@
     "ariachrome",
     "US",
     [
+      [1796683858, 11, 4, 3, 2, ["latiasmega", "froslassmega", "heatran", "rillaboom", "sneasler", "regieleki"]],
       [1789609696, 22, 4, 3, 0, ["gardevoirmega", "indeedeef", "archaludon", "pelipper", "swampertmega", "overqwil"]],
       [1784484623, 24, 1, 2, 0, ["gardevoirmega", "staraptormega", "garchomp", "milotic", "incineroar", "sinistcha"]],
       [
@@ -20223,6 +20235,14 @@
     "Aus29",
     "MY",
     [
+      [
+        1796683858,
+        46,
+        0,
+        2,
+        0,
+        ["garchompmegaz", "heatranmega", "basculegion", "regieleki", "ninetalesalola", "rillaboom"]
+      ],
       [1794240948, 8, 5, 3, 2, ["rillaboom", "gliscor", "sneasler", "froslassmega", "delphoxmega", "kingambit"]],
       [
         1795491324,
@@ -20323,6 +20343,14 @@
     "AustinMcballs",
     "GB",
     [
+      [
+        1796256178,
+        2,
+        8,
+        2,
+        2,
+        ["metagrossmega", "regidrago", "arcaninehisui", "indeedeef", "venusaurmega", "grimmsnarl"]
+      ],
       [
         1788736583,
         7,
@@ -24335,6 +24363,14 @@
     "BR",
     [
       [
+        1796482203,
+        1,
+        5,
+        1,
+        2,
+        ["baxcaliburmega", "annihilape", "rillaboom", "ninetalesalola", "palafin", "heatranmega"]
+      ],
+      [
         1795817505,
         1,
         4,
@@ -25412,6 +25448,7 @@
     "beanman",
     "US",
     [
+      [1796188607, 2, 3, 2, 2, ["excadrill", "sinistcha", "tyranitarmega", "staraptormega", "milotic", "gholdengo"]],
       [1793200307, 2, 4, 2, 2, ["grimmsnarl", "sinistcha", "tyranitarmega", "annihilape", "primarina", "maushold"]],
       [1791380980, 2, 3, 1, 0, ["salamencemega", "sneasler", "rillaboom", "arcaninehisui", "raichumegay", "gholdengo"]],
       [
@@ -25966,6 +26003,7 @@
     "Begonia17",
     "ES",
     [
+      [1795559240, 32, 2, 5, 0, ["meganiummega", "pelipper", "swampertmega", "grimmsnarl", "sneasler", "archaludon"]],
       [1796090110, 36, 3, 3, 0, ["meganiummega", "basculegion", "sneasler", "kingambit", "latiasmega", "lycanrocdusk"]],
       [1796162789, 12, 2, 1, 0, ["rillaboom", "kingambit", "sneasler", "meganiummega", "latias", "heatran"]],
       [1796043177, 4, 5, 2, 0, ["rillaboom", "kingambit", "sneasler", "meganiummega", "latias", "heatran"]],
@@ -29632,7 +29670,10 @@
   "blackflame": [
     "BlackFlame",
     "IM",
-    [[1796090110, 77, 1, 5, 0, ["salamencemega", "heatran", "rillaboom", "sneasler", "kingambit", "basculegion"]]]
+    [
+      [1795559240, 12, 6, 3, 2, ["archaludon", "pelipper", "golisopodmega", "grimmsnarl", "heatran", "swampertmega"]],
+      [1796090110, 77, 1, 5, 0, ["salamencemega", "heatran", "rillaboom", "sneasler", "kingambit", "basculegion"]]
+    ]
   ],
   "blackgames_rafa": [
     "BlackGames_Rafa",
@@ -33788,6 +33829,7 @@
     "BrainDamageVGC",
     "US",
     [
+      [1796188607, 4, 2, 2, 2, ["floettemega", "garchompmegaz", "kingambit", "sneasler", "incineroar", "rillaboom"]],
       [1794995689, 7, 5, 2, 2, ["gengarmega", "floettemega", "kingambit", "sneasler", "incineroar", "rillaboom"]],
       [1791061390, 5, 6, 2, 2, ["gengarmega", "floettemega", "kingambit", "sneasler", "incineroar", "rillaboom"]],
       [1793200307, 7, 2, 2, 0, ["gengarmega", "meowscarada", "annihilape", "primarina", "scrafty", "maushold"]],
@@ -34180,6 +34222,7 @@
     "US",
     [
       [1796612680, 13, 0, 5, 0, ["kangaskhanmega", "blastoisemega", "farigiraf", "torkoal", "vivillon", "basculegion"]],
+      [1796256178, 19, 2, 4, 0, ["kangaskhanmega", "blastoisemega", "farigiraf", "torkoal", "vivillon", "basculegion"]],
       [1791061489, 28, 1, 5, 0, ["kangaskhanmega", "blastoisemega", "farigiraf", "torkoal", "vivillon", "basculegion"]],
       [1792601283, 47, 1, 3, 0, ["kangaskhanmega", "blastoisemega", "farigiraf", "torkoal", "vivillon", "basculegion"]],
       [
@@ -36447,9 +36490,10 @@
     ]
   ],
   "burd_vgc": [
-    "Burd_VGC",
+    "Will Bird",
     "GB",
     [
+      [1796256178, 7, 5, 3, 2, ["whimsicott", "regidrago", "gholdengo", "charizardmegay", "primarina", "sneasler"]],
       [1792602519, 86, 1, 3, 0, ["whimsicott", "regidrago", "terrakion", "armarouge", "indeedeef", "staraptormega"]],
       [1792602461, 96, 1, 6, 0, ["pelipper", "archaludon", "grimmsnarl", "venusaur", "swampertmega", "charizardmegay"]],
       [1792602411, 28, 4, 3, 0, ["pelipper", "archaludon", "grimmsnarl", "venusaur", "swampertmega", "charizardmegay"]],
@@ -37350,9 +37394,10 @@
     ]
   ],
   "caevz": [
-    "Carlos Villamarín",
+    "Caevz",
     "EC",
     [
+      [1796256178, 11, 3, 3, 0, ["charizardmegay", "rillaboom", "sneasler", "regidrago", "gholdengo", "whimsicott"]],
       [1795641976, 99, 1, 3, 0, ["salamencemega", "heatran", "primarina", "rillaboom", "raichumegay", "sneasler"]],
       [1792602519, 68, 2, 3, 0, ["regidrago", "floettemega", "gholdengo", "whimsicott", "rillaboom", "incineroar"]],
       [1792602461, 81, 2, 3, 0, ["archaludon", "grimmsnarl", "charizardmegay", "garchomp", "venusaur", "pelipper"]],
@@ -40989,6 +41034,7 @@
     "Celli1904",
     "DE",
     [
+      [1796683858, 10, 4, 3, 2, ["whimsicott", "metagrossmega", "rillaboom", "gallade", "incineroar", "regidrago"]],
       [1796090110, 94, 0, 3, 0, ["heatranmega", "farigiraf", "whimsicott", "rillaboom", "regidrago", "terrakion"]],
       [1791061489, 16, 3, 3, 0, ["froslassmega", "regieleki", "rillaboom", "sneasler", "primarina", "latiasmega"]],
       [1795296461, 81, 2, 3, 0, ["heatranmega", "farigiraf", "whimsicott", "rillaboom", "regidrago", "metagrossmega"]],
@@ -43249,6 +43295,7 @@
     "ChemiX",
     "US",
     [
+      [1796188607, 8, 0, 3, 0, ["froslassmega", "terrakion", "regieleki", "heatran", "rillaboom", "farigiraf"]],
       [
         1788791376,
         120,
@@ -46499,6 +46546,11 @@
     "ID",
     [[1781661893, 4077, 0, 2, 0, ["eelektrossmega", "farigiraf", "torkoal", "basculegion", "vanilluxe", "mawilemega"]]]
   ],
+  "cleydo": [
+    "Cleydo",
+    "VE",
+    [[1795559240, 22, 4, 3, 0, ["latiasmega", "heatran", "rillaboom", "flamigo", "raichumegay", "primarina"]]]
+  ],
   "clicky": [
     "Clicky",
     "CH",
@@ -48153,6 +48205,11 @@
       ]
     ]
   ],
+  "combatirvgc": [
+    "Marcos Duarte",
+    "BR",
+    [[1796482203, 6, 2, 2, 0, ["regieleki", "froslassmega", "primarina", "rillaboom", "heatran", "garchomp"]]]
+  ],
   "combi": [
     "Combi",
     "",
@@ -48909,6 +48966,7 @@
     "Coolmanpanda",
     "AU",
     [
+      [1796683858, 26, 2, 2, 0, ["basculegion", "pelipper", "archaludon", "golisopodmega", "raichumegax", "sneasler"]],
       [1796387211, 9, 2, 2, 0, ["froslassmega", "whimsicott", "sneasler", "rillaboom", "regidrago", "heatran"]],
       [1795998274, 3, 5, 2, 2, ["cameruptmega", "farigiraf", "raichumegay", "incineroar", "rillaboom", "primarina"]],
       [1794030187, 6, 4, 2, 2, ["cameruptmega", "farigiraf", "raichumegay", "incineroar", "rillaboom", "primarina"]],
@@ -49888,9 +49946,17 @@
     ]
   ],
   "cpenny67": [
-    "Cooper P",
+    "CPENNY67",
     "AU",
     [
+      [
+        1796683858,
+        35,
+        1,
+        1,
+        0,
+        ["rillaboom", "regieleki", "basculegion", "ninetalesalola", "delphoxmega", "garchompmegaz"]
+      ],
       [
         1789406068,
         52,
@@ -54278,9 +54344,10 @@
     ]
   ],
   "danmosa": [
-    "Roldan Mosa",
+    "DanMosa",
     "PH",
     [
+      [1796346019, 6, 3, 1, 0, ["floettemega", "raichumegay", "rillaboom", "basculegion", "mudsdale", "incineroar"]],
       [1788518609, 27, 0, 2, 0, ["gardevoir", "glimmora", "indeedeef", "torkoal", "staraptor", "kingambit"]],
       [1789396827, 52, 0, 2, 0, ["gardevoirmega", "indeedeef", "armarouge", "sneasler", "torkoal", "kingambit"]],
       [
@@ -59254,6 +59321,11 @@
       [1774389986, 133, 10, 5, 0, ["floettemega", "sneasler", "garchomp", "aerodactyl", "kingambit", "delphoxmega"]],
       [1776360168, 24, 4, 3, 0, ["floettemega", "sinistcha", "scizormega", "sneasler", "aerodactyl", "incineroar"]]
     ]
+  ],
+  "deluludondozo": [
+    "deluludondozo",
+    "CL",
+    [[1795559240, 23, 4, 3, 0, ["raichumegay", "glimmoramega", "regidrago", "primarina", "whimsicott", "incineroar"]]]
   ],
   "delyan": [
     "delyan",
@@ -65142,6 +65214,7 @@
     "DoubleAA",
     "",
     [
+      [1796683858, 45, 0, 2, 0, ["maushold", "whimsicott", "vanilluxe", "cryogonal", "clefable", "blastoisemega"]],
       [1795549590, 10, 2, 3, 0, ["vivillon", "whimsicott", "maushold", "beedrillmega", "kleavor", "tyranitarmega"]],
       [1792600838, 23, 4, 3, 0, ["vivillon", "whimsicott", "maushold", "beedrillmega", "kleavor", "tyranitarmega"]],
       [1794856231, 33, 0, 3, 0, ["vivillon", "whimsicott", "beedrillmega", "cinderace", "starmiemega", "kleavor"]],
@@ -68160,6 +68233,7 @@
     "Danny S",
     "US",
     [
+      [1795559240, 7, 7, 3, 2, ["staraptormega", "heatran", "rillaboom", "raichumegay", "farigiraf", "primarina"]],
       [1795296461, 79, 2, 2, 0, ["latiosmega", "heatran", "raichumegay", "primarina", "rillaboom", "farigiraf"]],
       [1793498414, 65, 1, 1, 0, ["charizardmegay", "garchomp", "kingambit", "glimmoramega", "whimsicott", "farigiraf"]],
       [1791061290, 8, 4, 3, 2, ["charizardmegay", "garchomp", "kingambit", "glimmoramega", "whimsicott", "farigiraf"]],
@@ -69797,6 +69871,14 @@
     "ES",
     [
       [
+        1796199242,
+        12,
+        1,
+        5,
+        0,
+        ["basculegion", "whimsicott", "garchomp", "kingambit", "charizardmegay", "floettemega"]
+      ],
+      [
         1796000304,
         14,
         3,
@@ -70185,6 +70267,7 @@
     "E1Diablo",
     "IN",
     [
+      [1795559240, 9, 7, 2, 2, ["chesnaughtmega", "rillaboom", "pelipper", "basculegion", "kingambit", "glimmoramega"]],
       [
         1796090110,
         100,
@@ -70869,6 +70952,7 @@
     "EcoMcC",
     "GB",
     [
+      [1796256178, 14, 3, 3, 0, ["incineroar", "cameruptmega", "raichumegay", "primarina", "farigiraf", "rillaboom"]],
       [1791318510, 21, 3, 3, 0, ["incineroar", "cameruptmega", "raichumegay", "primarina", "farigiraf", "rillaboom"]],
       [1790719775, 5, 6, 3, 2, ["salamencemega", "farigiraf", "cameruptmega", "primarina", "gholdengo", "rillaboom"]],
       [1790105024, 29, 3, 4, 0, ["floettemega", "volcarona", "incineroar", "rillaboom", "sneasler", "garchompmegaz"]],
@@ -73090,6 +73174,14 @@
     "ElBossPR787",
     "PR",
     [
+      [
+        1796683858,
+        32,
+        1,
+        3,
+        0,
+        ["typhlosionhisui", "whimsicott", "primarina", "regidrago", "glimmoramega", "farigiraf"]
+      ],
       [1795362041, 5, 4, 2, 2, ["venusaur", "charizardmegay", "garchomp", "sylveon", "incineroar", "farigiraf"]],
       [1792602203, 58, 0, 1, 0, ["charizardmegay", "garchomp", "whimsicott", "floettemega", "indeedee", "glimmora"]],
       [1790979371, 66, 2, 1, 0, ["charizardmegay", "garchomp", "whimsicott", "floettemega", "indeedee", "glimmora"]],
@@ -75368,6 +75460,7 @@
     "emose",
     "GB",
     [
+      [1796256178, 6, 5, 3, 2, ["regidrago", "charizardmegay", "gholdengo", "sneasler", "whimsicott", "rillaboom"]],
       [1791318456, 3, 8, 2, 2, ["garchompmegaz", "incineroar", "rillaboom", "gholdengo", "floettemega", "volcarona"]],
       [1790719775, 14, 4, 3, 0, ["garchompmegaz", "floettemega", "incineroar", "rillaboom", "volcarona", "gholdengo"]],
       [1789470561, 11, 5, 3, 2, ["raichumegay", "floettemega", "incineroar", "rillaboom", "sneasler", "gholdengo"]],
@@ -76861,6 +76954,8 @@
     "Enzostj221",
     "US",
     [
+      [1796683858, 50, 0, 5, 0, ["froslassmega", "heatran", "rillaboom", "basculegion", "staraptormega", "kingambit"]],
+      [1796199242, 13, 1, 5, 0, ["froslassmega", "heatran", "rillaboom", "basculegion", "staraptormega", "kingambit"]],
       [1796162789, 21, 0, 3, 0, ["indeedee", "sneasler", "gardevoirmega", "arcaninehisui", "milotic", "latiasmega"]],
       [1795296461, 150, 0, 6, 0, ["indeedee", "sneasler", "gardevoirmega", "arcaninehisui", "milotic", "latiasmega"]],
       [1792601283, 61, 0, 3, 0, ["latias", "heatranmega", "rillaboom", "sneasler", "kingambit", "regidrago"]],
@@ -82624,6 +82719,7 @@
     "Fearcobra55",
     "US",
     [
+      [1796683858, 22, 2, 1, 0, ["regieleki", "flamigo", "dondozo", "tatsugiri", "incineroar", "hawlucha"]],
       [1795296461, 116, 1, 2, 0, ["cameruptmega", "farigiraf", "sylveon", "rillaboom", "torkoal", "annihilape"]],
       [1796038503, 16, 4, 2, 0, ["sinistcha", "aggronmega", "tyranitarmega", "rotomwash", "annihilape", "tinkaton"]],
       [1795191318, 45, 0, 1, 0, ["gliscor", "rillaboom", "sinistcha", "corviknight", "tyranitarmega", "sneasler"]],
@@ -83427,6 +83523,7 @@
     "FENIX",
     "CL",
     [
+      [1796683858, 17, 3, 3, 0, ["raichumegay", "rillaboom", "kingambit", "heatran", "ninetalesalola", "basculegion"]],
       [1791583571, 2, 9, 2, 2, ["charizardmegay", "floettemega", "basculegion", "whimsicott", "garchomp", "kingambit"]],
       [1789738425, 16, 6, 3, 2, ["excadrill", "salamencemega", "tyranitarmega", "indeedee", "corviknight", "sneasler"]],
       [1789305659, 71, 0, 3, 0, ["sneasler", "ceruledge", "lopunnymega", "indeedeef", "dragonite", "gardevoirmega"]],
@@ -84101,6 +84198,7 @@
     "Fhinn",
     "PH",
     [
+      [1796346019, 12, 1, 3, 0, ["raichumegay", "ninetalesalola", "rillaboom", "heatran", "basculegion", "latios"]],
       [1796092923, 15, 2, 4, 0, ["heatran", "latiosmega", "terrakion", "incineroar", "primarina", "rillaboom"]],
       [1796170211, 11, 2, 2, 0, ["regieleki", "rillaboom", "basculegion", "froslassmega", "heatran", "sneasler"]],
       [1794240948, 20, 3, 3, 0, ["baxcaliburmega", "raichumegay", "volcarona", "milotic", "incineroar", "rillaboom"]],
@@ -86577,6 +86675,7 @@
     "Florens44",
     "DE",
     [
+      [1795559240, 20, 4, 3, 0, ["metagrossmega", "regidrago", "indeedeef", "sneasler", "heatran", "whimsicott"]],
       [1795998928, 16, 4, 3, 2, ["heatran", "latiasmega", "rillaboom", "froslassmega", "regieleki", "primarina"]],
       [1795296461, 56, 3, 3, 0, ["heatran", "latiasmega", "rillaboom", "froslassmega", "regieleki", "primarina"]],
       [1791584442, 21, 3, 3, 0, ["heatran", "latios", "rillaboom", "froslassmega", "raichumegay", "primarina"]],
@@ -86884,6 +86983,7 @@
     "Fluffy_m1n",
     "US",
     [
+      [1796188607, 1, 4, 1, 2, ["raichumegay", "froslassmega", "heatran", "rillaboom", "primarina", "sneasler"]],
       [1791584442, 5, 6, 1, 2, ["sneasler", "froslassmega", "regieleki", "primarina", "rillaboom", "heatran"]],
       [1792602461, 23, 5, 3, 2, ["rillaboom", "sneasler", "kingambit", "delphoxmega", "floettemega", "incineroar"]],
       [1793200307, 1, 6, 0, 2, ["annihilape", "delphoxmega", "primarina", "meowscarada", "sinistcha", "sableye"]],
@@ -89479,6 +89579,7 @@
     "frogo",
     "GB",
     [
+      [1795559240, 19, 4, 3, 0, ["froslassmega", "rillaboom", "heatran", "garchomp", "regieleki", "primarina"]],
       [1796090110, 37, 3, 3, 0, ["froslassmega", "rillaboom", "heatran", "garchomp", "toxapex", "regieleki"]],
       [1795985501, 4, 5, 2, 2, ["golisopodmega", "sneasler", "garchompmegaz", "farigiraf", "primarina", "rillaboom"]],
       [1791584442, 4, 6, 2, 2, ["froslassmega", "rillaboom", "heatran", "garchomp", "toxapex", "regieleki"]],
@@ -91836,6 +91937,7 @@
     "gaergaeaf",
     "GB",
     [
+      [1796683858, 15, 3, 3, 0, ["starmiemega", "aggronmega", "regigigas", "sinistcha", "indeedeef", "incineroar"]],
       [1796580141, 9, 3, 2, 0, ["scovillainmega", "mawilemega", "pelipper", "archaludon", "sneasler", "basculegionf"]],
       [1796024305, 22, 2, 4, 0, ["scovillainmega", "swampertmega", "pelipper", "archaludon", "sneasler", "indeedeef"]],
       [
@@ -92182,6 +92284,7 @@
     "gagartoo",
     "CN",
     [
+      [1796256178, 8, 5, 3, 2, ["rillaboom", "basculegion", "incineroar", "regieleki", "floettemega", "garchompmegaz"]],
       [1790383431, 14, 0, 1, 0, ["garchompmegaz", "incineroar", "sneasler", "farigiraf", "torkoal", "sylveon"]],
       [1785420835, 4, 4, 3, 2, ["staraptormega", "arcaninehisui", "kingambit", "raichumegay", "farigiraf", "sylveon"]],
       [1782323463, 7, 6, 2, 2, ["blastoisemega", "floettemega", "incineroar", "sinistcha", "sneasler", "kingambit"]],
@@ -92505,6 +92608,11 @@
       [1784054841, 31, 1, 1, 0, ["swampertmega", "toxapex", "lycanrocdusk", "corviknight", "hydreigon", "archaludon"]],
       [1783178560, 7, 2, 3, 0, ["lucario", "mawile", "metagrossmega", "gholdengo", "scizor", "excadrill"]]
     ]
+  ],
+  "gallionsfigur": [
+    "gallionsfigur",
+    "",
+    [[1796346019, 4, 3, 3, 2, ["regieleki", "froslassmega", "garchomp", "rillaboom", "primarina", "heatran"]]]
   ],
   "gallium1005": [
     "Liam Cotter",
@@ -97573,9 +97681,10 @@
     [[1782690909, 51, 7, 3, 2, ["gholdengo", "venusaurmega", "charizardmegax", "raichu", "milotic", "altaria"]]]
   ],
   "gj66": [
-    "GJ66",
+    "Guilherme Jurgensen",
     "BR",
     [
+      [1796482203, 5, 2, 2, 0, ["charizardmegay", "sableye", "zoroarkhisui", "sneasler", "kingambit", "latios"]],
       [1795100311, 67, 2, 3, 0, ["charizardmegay", "sableye", "zoroarkhisui", "sneasler", "kingambit", "latios"]],
       [1795816732, 8, 2, 2, 0, ["charizardmegay", "sableye", "zoroarkhisui", "sneasler", "kingambit", "raichumegay"]],
       [1795044178, 5, 2, 2, 0, ["charizardmegay", "sableye", "zoroarkhisui", "sneasler", "metagrossmega", "hydreigon"]],
@@ -98357,9 +98466,10 @@
     ]
   ],
   "gmaddox": [
-    "Gmaddox",
+    "Gabriel França",
     "BR",
     [
+      [1796482203, 2, 3, 3, 2, ["froslassmega", "sneasler", "rillaboom", "heatran", "primarina", "raichumegay"]],
       [1796090110, 14, 4, 3, 2, ["froslassmega", "sneasler", "rillaboom", "heatran", "primarina", "raichumegay"]],
       [1795852768, 26, 5, 3, 0, ["froslassmega", "sneasler", "rillaboom", "heatran", "primarina", "raichumegay"]],
       [
@@ -99681,7 +99791,10 @@
   "gonzalo_58": [
     "Gonzalo_58",
     "ES",
-    [[1796000304, 34, 1, 1, 0, ["heatran", "garchomp", "regieleki", "froslassmega", "rillaboom", "sneasler"]]]
+    [
+      [1795559240, 6, 8, 2, 2, ["heatran", "latios", "regieleki", "froslassmega", "rillaboom", "sneasler"]],
+      [1796000304, 34, 1, 1, 0, ["heatran", "garchomp", "regieleki", "froslassmega", "rillaboom", "sneasler"]]
+    ]
   ],
   "gonzalohdezvgc": [
     "gonzalohdezVGC",
@@ -101136,6 +101249,7 @@
     "GoyardGhazi",
     "CA",
     [
+      [1796683858, 39, 0, 1, 0, ["rillaboom", "gholdengo", "regidrago", "whimsicott", "sneasler", "charizardmegay"]],
       [1795735233, 36, 2, 4, 0, ["rillaboom", "gholdengo", "regidrago", "whimsicott", "sneasler", "charizardmegay"]],
       [1795100311, 130, 0, 1, 0, ["rillaboom", "gholdengo", "regidrago", "whimsicott", "sneasler", "charizardmegay"]],
       [1794486729, 57, 1, 1, 0, ["indeedeef", "gardevoirmega", "gholdengo", "incineroar", "meganiummega", "glimmora"]],
@@ -105254,9 +105368,10 @@
     ]
   ],
   "happyduckjj": [
-    "Justina Morris",
+    "HappyDuckJJ",
     "US",
     [
+      [1796683858, 52, 0, 1, 0, ["dragapult", "indeedeef", "armarouge", "sneasler", "primarina", "kingambit"]],
       [1792431351, 11, 2, 0, 0, ["excadrill", "tyranitarmega", "sinistcha", "milotic", "gholdengo", "staraptormega"]],
       [1783988174, 13, 6, 3, 2, ["excadrill", "tyranitarmega", "sinistcha", "milotic", "gholdengo", "staraptormega"]]
     ]
@@ -106566,6 +106681,7 @@
     "Hazarai",
     "GB",
     [
+      [1795559240, 15, 6, 3, 2, ["raichumegay", "mamoswine", "heatran", "regidrago", "whimsicott", "rillaboom"]],
       [1795998928, 10, 4, 3, 2, ["raichumegay", "mamoswine", "heatran", "regidrago", "whimsicott", "rillaboom"]],
       [1796218160, 14, 5, 3, 2, ["raichumegay", "mamoswine", "heatran", "regidrago", "whimsicott", "terrakion"]],
       [1795296461, 52, 3, 3, 0, ["raichumegay", "mamoswine", "heatran", "regidrago", "whimsicott", "rillaboom"]],
@@ -107853,6 +107969,7 @@
     "HeroicTitan",
     "US",
     [
+      [1796683858, 29, 1, 2, 0, ["froslassmega", "regieleki", "garchomp", "rillaboom", "heatran", "primarina"]],
       [1783928747, 1, 9, 1, 2, ["charizardmegay", "venusaur", "toxapex", "mamoswine", "incineroar", "farigiraf"]],
       [1774702253, 43, 8, 4, 0, ["raichumegay", "gyarados", "mamoswine", "ceruledge", "clefable", "kingambit"]],
       [1782071759, 16, 2, 3, 0, ["sinistcha", "incineroar", "milotic", "raichumegay", "floettemega", "ceruledge"]],
@@ -108988,9 +109105,10 @@
     [[1776703848, 17, 1, 2, 0, ["talonflame", "kingambit", "garchomp", "meganiummega", "gyarados", "gengar"]]]
   ],
   "hirseknabe": [
-    "Laurenz Wagner",
+    "Hirseknabe",
     "DE",
     [
+      [1795559240, 24, 4, 3, 0, ["vileplume", "farigiraf", "torkoal", "kangaskhanmega", "dondozo", "tatsugiri"]],
       [1795641976, 25, 6, 3, 2, ["aerodactylmega", "kangaskhanmega", "vileplume", "regidrago", "torkoal", "farigiraf"]],
       [1795852768, 54, 1, 7, 0, ["aerodactylmega", "kangaskhanmega", "vileplume", "regidrago", "torkoal", "farigiraf"]],
       [1792602519, 112, 0, 7, 0, ["staraptormega", "kangaskhanmega", "regidrago", "torkoal", "vileplume", "farigiraf"]],
@@ -111852,6 +111970,14 @@
     "US",
     [
       [
+        1796683858,
+        48,
+        0,
+        1,
+        0,
+        ["registeel", "basculegion", "excadrill", "tyranitarmega", "sceptilemega", "rotomheat"]
+      ],
+      [
         1781661893,
         347,
         7,
@@ -112782,6 +112908,7 @@
     "idkwhattoputhere232",
     "",
     [
+      [1796683858, 53, 0, 1, 0, ["inteleon", "gholdengo", "morpeko", "pelipper", "vileplume", "meganiummega"]],
       [1796162789, 10, 2, 3, 0, ["bellibolt", "morpeko", "tyranitar", "raichumegax", "staraptormega", "venusaur"]],
       [1795985501, 19, 1, 3, 0, ["audino", "oranguru", "malamarmega", "overqwil", "indeedeef", "latiosmega"]]
     ]
@@ -114981,6 +115108,14 @@
     "Inathehumble",
     "BE",
     [
+      [
+        1795559240,
+        26,
+        4,
+        3,
+        0,
+        ["heatran", "ninetalesalola", "basculegion", "staraptormega", "farigiraf", "regidrago"]
+      ],
       [1792492090, 11, 4, 3, 0, ["swampertmega", "pelipper", "rillaboom", "grimmsnarl", "archaludon", "metagrossmega"]],
       [1794424299, 21, 3, 3, 0, ["swampertmega", "pelipper", "rillaboom", "archaludon", "grimmsnarl", "metagrossmega"]],
       [1794204983, 19, 2, 4, 0, ["swampertmega", "pelipper", "rillaboom", "archaludon", "grimmsnarl", "metagrossmega"]],
@@ -116051,6 +116186,7 @@
     "Iqogu",
     "FR",
     [
+      [1796683858, 7, 5, 3, 2, ["excadrill", "tyranitarmega", "heatran", "salamencemega", "rillaboom", "basculegion"]],
       [1795296461, 71, 2, 3, 0, ["excadrill", "tyranitarmega", "salamencemega", "rillaboom", "milotic", "gholdengo"]],
       [1793884151, 5, 7, 2, 2, ["raichumegax", "basculegionf", "archaludon", "pelipper", "golisopodmega", "sneasler"]],
       [1791061332, 6, 6, 2, 2, ["raichumegax", "basculegionf", "archaludon", "pelipper", "golisopodmega", "sneasler"]],
@@ -116796,6 +116932,8 @@
     "ismaaelh",
     "ES",
     [
+      [1796256178, 18, 2, 4, 0, ["tatsugiricurlymega", "indeedeef", "sneasler", "heatran", "rillaboom", "gardevoir"]],
+      [1795559240, 28, 3, 4, 0, ["tatsugiricurlymega", "indeedeef", "sneasler", "heatran", "rillaboom", "gardevoir"]],
       [1791866807, 28, 4, 4, 0, ["golisopodmega", "pelipper", "pyroarmega", "whimsicott", "indeedeef", "basculegion"]],
       [1781268833, 36, 3, 4, 0, ["whimsicott", "kingambit", "milotic", "aerodactyl", "pyroarmega", "torkoal"]],
       [1779975028, 2, 9, 2, 2, ["charizardmegay", "whimsicott", "kingambit", "milotic", "aerodactyl", "venusaurmega"]],
@@ -117580,6 +117718,7 @@
     "ItsAKSmith",
     "US",
     [
+      [1796188607, 3, 3, 1, 2, ["heatran", "froslassmega", "rillaboom", "regieleki", "sneasler", "basculegion"]],
       [1793200307, 13, 1, 3, 0, ["delphoxmega", "primarina", "dragapult", "gholdengo", "sinistcha", "grimmsnarl"]],
       [1791380980, 9, 1, 3, 0, ["charizardmegay", "floettemega", "incineroar", "venusaur", "gholdengo", "grimmsnarl"]],
       [1789388409, 45, 1, 2, 0, ["floettemega", "rillaboom", "incineroar", "milotic", "kingambit", "raichumegay"]],
@@ -117658,6 +117797,7 @@
     "itsGlitzky",
     "US",
     [
+      [1796683858, 12, 4, 3, 2, ["froslassmega", "garchompmegaz", "heatran", "rillaboom", "sneasler", "regieleki"]],
       [1796052115, 3, 3, 1, 0, ["froslassmega", "garchompmegaz", "heatran", "rillaboom", "sneasler", "regieleki"]],
       [1794329508, 5, 3, 1, 0, ["gardevoirmega", "cameruptmega", "indeedeef", "sneasler", "farigiraf", "basculegion"]],
       [1793498414, 45, 2, 2, 0, ["gardevoirmega", "cameruptmega", "indeedeef", "sneasler", "farigiraf", "basculegion"]],
@@ -118898,6 +119038,11 @@
       [1787505721, 11, 4, 2, 0, ["scraftymega", "mawilemega", "farigiraf", "torkoal", "venusaur", "garchomp"]]
     ]
   ],
+  "j4rda": [
+    "J4RDA",
+    "ES",
+    [[1795559240, 30, 3, 4, 0, ["raichumegay", "floettemega", "basculegion", "latias", "incineroar", "rillaboom"]]]
+  ],
   "j6hydra": [
     "J6Hydra",
     "CA",
@@ -119725,6 +119870,7 @@
     "JadeLiberte",
     "",
     [
+      [1796683858, 36, 0, 1, 0, ["froslassmega", "raichumegay", "heatran", "regidrago", "basculegion", "whimsicott"]],
       [1791061489, 7, 6, 2, 2, ["froslassmega", "raichumegay", "heatran", "regidrago", "basculegion", "whimsicott"]],
       [1796000304, 21, 3, 3, 0, ["raichumegay", "froslassmega", "heatran", "regidrago", "whimsicott", "basculegion"]],
       [1795985501, 2, 6, 2, 2, ["raichumegay", "froslassmega", "heatran", "regidrago", "whimsicott", "basculegion"]],
@@ -121543,6 +121689,7 @@
     "Jawonblue",
     "US",
     [
+      [1795559240, 16, 6, 3, 2, ["gengarmega", "incineroar", "rillaboom", "dondozo", "tatsugiri", "floettemega"]],
       [1795875909, 5, 6, 2, 2, ["regidrago", "indeedeef", "hatterene", "swampertmega", "golisopodmega", "pelipper"]],
       [1781661893, 254, 8, 3, 0, ["gengarmega", "incineroar", "politoed", "archaludon", "swampertmega", "vivillon"]],
       [1774389986, 674, 6, 3, 0, ["kangaskhan", "farigiraf", "kingambit", "incineroar", "torkoal", "crabominablemega"]],
@@ -121850,6 +121997,14 @@
     "Jaylek",
     "US",
     [
+      [
+        1796188607,
+        7,
+        1,
+        2,
+        0,
+        ["tatsugiricurlymega", "pelipper", "archaludon", "grimmsnarl", "charizardmegay", "venusaur"]
+      ],
       [
         1793200307,
         3,
@@ -122490,6 +122645,11 @@
     "JCeeeS",
     "SV",
     [[1776295858, 56, 2, 4, 0, ["pelipper", "sinistcha", "blastoisemega", "kingambit", "sneasler", "garchomp"]]]
+  ],
+  "jcr1216": [
+    "JCR1216",
+    "US",
+    [[1795559240, 27, 4, 3, 0, ["dondozo", "tatsugiricurlymega", "klefki", "archaludon", "araquanid", "excadrillmega"]]]
   ],
   "jcsipagan": [
     "John Carlo Sipagan",
@@ -132993,6 +133153,7 @@
     "Kyle Campbell",
     "GB",
     [
+      [1796256178, 10, 4, 3, 2, ["whimsicott", "lopunnymega", "garchomp", "tyranitarmega", "gholdengo", "rillaboom"]],
       [1789485732, 19, 1, 2, 0, ["blazikenmega", "sinistcha", "milotic", "heracrossmega", "kingambit", "jolteon"]],
       [1792363350, 16, 3, 3, 0, ["sneasler", "heracrossmega", "pelipper", "gardevoirmega", "indeedeef", "archaludon"]],
       [
@@ -138571,6 +138732,7 @@
     "KingKyrill",
     "DE",
     [
+      [1796199242, 6, 3, 4, 2, ["floettemega", "heatranmega", "regieleki", "rillaboom", "sneasler", "basculegion"]],
       [
         1792615342,
         12,
@@ -139926,6 +140088,7 @@
     "kiwana",
     "ES",
     [
+      [1796199242, 11, 1, 5, 0, ["farigiraf", "staraptor", "primarina", "cameruptmega", "rillaboom", "indeedeef"]],
       [
         1789725962,
         40,
@@ -141622,6 +141785,7 @@
     "Connor Sparks",
     "US",
     [
+      [1796683858, 5, 6, 2, 2, ["floettemega", "incineroar", "latias", "rillaboom", "registeel", "basculegion"]],
       [1790979371, 73, 2, 1, 0, ["indeedeef", "armarouge", "floettemega", "sneasler", "blazikenmega", "dragapult"]],
       [1791583571, 3, 8, 2, 2, ["froslassmega", "glimmoramega", "whimsicott", "basculegion", "blaziken", "kingambit"]],
       [1792598841, 104, 0, 2, 0, ["blazikenmega", "kingambit", "aerodactylmega", "primarina", "farigiraf", "torkoal"]],
@@ -144024,6 +144188,7 @@
     "Kupshi",
     "CL",
     [
+      [1795559240, 11, 6, 3, 2, ["raichumegay", "cameruptmega", "incineroar", "rillaboom", "primarina", "farigiraf"]],
       [1792602411, 94, 0, 3, 0, ["raichumegay", "cameruptmega", "incineroar", "rillaboom", "sylveon", "farigiraf"]],
       [1790616178, 74, 0, 4, 0, ["farigiraf", "incineroar", "torkoal", "sneasler", "sylveon", "garchompmegaz"]]
     ]
@@ -151898,6 +152063,7 @@
     "Evan M",
     "US",
     [
+      [1795559240, 5, 8, 2, 2, ["salamencemega", "raichumegay", "rillaboom", "sneasler", "basculegion", "heatran"]],
       [1796090110, 29, 3, 3, 0, ["salamencemega", "raichumegay", "rillaboom", "sneasler", "basculegion", "heatran"]],
       [1795641976, 35, 4, 3, 0, ["salamencemega", "raichumegay", "rillaboom", "heatran", "sneasler", "primarina"]],
       [1795735233, 39, 1, 1, 0, ["garchompmegaz", "froslassmega", "rillaboom", "heatran", "regieleki", "sneasler"]],
@@ -153220,6 +153386,7 @@
     "LJeezy",
     "US",
     [
+      [1796256178, 13, 3, 3, 0, ["sceptilemega", "cinderace", "sneasler", "jolteon", "gardevoirmega", "indeedeef"]],
       [1791061489, 21, 3, 3, 0, ["sceptilemega", "cinderace", "sneasler", "jolteon", "gardevoirmega", "indeedeef"]],
       [1796170211, 13, 1, 3, 0, ["sceptilemega", "cinderace", "sneasler", "jolteon", "gardevoirmega", "indeedeef"]],
       [1796219800, 25, 0, 5, 0, ["sceptilemega", "cinderace", "sneasler", "jolteon", "gardevoirmega", "indeedeef"]],
@@ -157520,6 +157687,8 @@
     "Ludikrik",
     "FR",
     [
+      [1796256178, 16, 3, 3, 0, ["staraptormega", "regidrago", "farigiraf", "heatranmega", "rillaboom", "primarina"]],
+      [1795559240, 25, 4, 3, 0, ["staraptormega", "regidrago", "farigiraf", "heatranmega", "rillaboom", "primarina"]],
       [1791318723, 4, 6, 3, 2, ["farigiraf", "garchompmegaz", "incineroar", "sneasler", "sylveon", "torkoal"]],
       [1788433999, 38, 4, 3, 0, ["farigiraf", "garchompmegaz", "incineroar", "sneasler", "sylveon", "torkoal"]],
       [1789389058, 16, 4, 3, 0, ["farigiraf", "garchompmegaz", "incineroar", "sneasler", "sylveon", "torkoal"]],
@@ -159216,6 +159385,11 @@
       [1775589016, 20, 4, 2, 0, ["garchomp", "sneasler", "gengarmega", "kingambit", "basculegion", "froslassmega"]]
     ]
   ],
+  "luwottini": [
+    "Luwottini",
+    "AR",
+    [[1796683858, 33, 1, 2, 0, ["farigiraf", "heatranmega", "regidrago", "whimsicott", "rillaboom", "incineroar"]]]
+  ],
   "lux_01": [
     "Lux_01",
     "IT",
@@ -160637,6 +160811,7 @@
     "madelinestarling",
     "IE",
     [
+      [1796256178, 9, 4, 3, 2, ["regirock", "rillaboom", "floettemega", "incineroar", "basculegion", "raichumegay"]],
       [1794240820, 2, 7, 2, 2, ["froslassmega", "toxapex", "garchomp", "kingambit", "incineroar", "sneasler"]],
       [1792492090, 24, 2, 2, 0, ["venusaur", "gardevoirmega", "indeedeef", "gliscor", "charizardmegay", "incineroar"]],
       [1794280774, 44, 2, 3, 0, ["gengarmega", "dragonitemega", "garchomp", "sneasler", "basculegion", "kingambit"]],
@@ -161539,6 +161714,8 @@
     "MagoVGC",
     "US",
     [
+      [1796683858, 2, 7, 3, 2, ["annihilape", "raichumegay", "grimmsnarl", "sinistcha", "arcaninehisui", "rillaboom"]],
+      [1796199242, 8, 2, 5, 2, ["regidrago", "whimsicott", "dondozo", "tatsugiricurlymega", "heatranmega", "glimmora"]],
       [1796000853, 8, 4, 2, 2, ["regidrago", "whimsicott", "heatranmega", "dondozo", "glimmora", "tatsugiricurlymega"]],
       [1794209584, 10, 3, 3, 0, ["annihilape", "raichumegay", "grimmsnarl", "sinistcha", "arcaninehisui", "rillaboom"]],
       [1795913023, 5, 4, 2, 2, ["annihilape", "raichumegay", "grimmsnarl", "sinistcha", "arcaninehisui", "rillaboom"]]
@@ -165214,6 +165391,7 @@
     "Marowakky",
     "CA",
     [
+      [1796683858, 27, 1, 1, 0, ["latiasmega", "incineroar", "rillaboom", "metagross", "primarina", "heatran"]],
       [
         1795100311,
         128,
@@ -173204,6 +173382,8 @@
     "Luis Miguel",
     "BR",
     [
+      [1796346019, 8, 2, 2, 0, ["heatran", "froslassmega", "regieleki", "primarina", "rillaboom", "sneasler"]],
+      [1796199242, 3, 5, 3, 2, ["heatran", "froslassmega", "regieleki", "primarina", "rillaboom", "sneasler"]],
       [1796638312, 12, 1, 4, 0, ["floettemega", "garchompmegaz", "sinistcha", "aerodactyl", "rillaboom", "indeedee"]],
       [1796090110, 24, 4, 2, 0, ["heatran", "froslassmega", "regieleki", "primarina", "rillaboom", "sneasler"]]
     ]
@@ -173378,7 +173558,10 @@
   "mike_hqp": [
     "mike_hqp",
     "BO",
-    [[1775069334, 194, 0, 2, 0, ["torkoal", "clefable", "kangaskhan", "rotomwash", "whimsicott", "chandeluremega"]]]
+    [
+      [1796683858, 47, 0, 2, 0, ["heatran", "gardevoirmega", "indeedeef", "whimsicott", "basculegion", "regidrago"]],
+      [1775069334, 194, 0, 2, 0, ["torkoal", "clefable", "kangaskhan", "rotomwash", "whimsicott", "chandeluremega"]]
+    ]
   ],
   "mike12": [
     "Mike12",
@@ -177222,6 +177405,7 @@
     "MonkeyT",
     "",
     [
+      [1796683858, 49, 0, 1, 0, ["charizardmegay", "venusaur", "whimsicott", "regidrago", "gholdengo", "floettemega"]],
       [1792601283, 40, 1, 2, 0, ["aerodactylmega", "regieleki", "farigiraf", "regidrago", "gholdengo", "floettemega"]],
       [1796000853, 37, 1, 2, 0, ["milotic", "incineroar", "rillaboom", "heatranmega", "greninjamega", "regieleki"]],
       [1794209584, 2, 6, 3, 2, ["mudsdale", "farigiraf", "torkoal", "incineroar", "rillaboom", "mawilemega"]],
@@ -178654,9 +178838,10 @@
     [[1776105196, 55, 0, 2, 0, ["aggronmega", "sneasler", "sinistcha", "tyranitarmega", "incineroar", "basculegion"]]]
   ],
   "mr_h": [
-    "Hanz H",
+    "mr_h",
     "PH",
     [
+      [1796683858, 43, 0, 3, 0, ["raichumegay", "staraptormega", "primarina", "rillaboom", "farigiraf", "heatran"]],
       [1796232273, 8, 3, 3, 2, ["raichumegay", "heatran", "primarina", "sneasler", "salamencemega", "rillaboom"]],
       [1794079386, 45, 1, 3, 0, ["floettemega", "basculegion", "rillaboom", "sneasler", "salamencemega", "incineroar"]],
       [1794059276, 41, 2, 4, 0, ["floettemega", "basculegion", "rillaboom", "sneasler", "salamencemega", "incineroar"]],
@@ -180142,6 +180327,7 @@
     "MrTwizler",
     "US",
     [
+      [1796683858, 42, 0, 2, 0, ["rillaboom", "sneasler", "froslassmega", "latiasmega", "heatran", "regieleki"]],
       [1792978500, 17, 0, 3, 0, ["rillaboom", "primarina", "incineroar", "garchompmegaz", "vivillon", "gengarmega"]],
       [1792598841, 118, 0, 1, 0, ["rillaboom", "primarina", "incineroar", "garchompmegaz", "vivillon", "gengarmega"]],
       [1782223990, 135, 1, 2, 0, ["staraptormega", "sinistcha", "excadrill", "milotic", "gholdengo", "tyranitarmega"]],
@@ -181298,8 +181484,9 @@
   ],
   "munch": [
     "MuncH",
-    "",
+    "ID",
     [
+      [1796683858, 9, 5, 2, 2, ["raichumegay", "heatran", "rillaboom", "ninetalesalola", "latios", "annihilape"]],
       [1795684623, 7, 3, 3, 2, ["raichumegay", "cameruptmega", "sylveon", "rillaboom", "incineroar", "farigiraf"]],
       [1794889781, 3, 3, 2, 2, ["annihilape", "indeedeef", "tyranitarmega", "excadrill", "salamencemega", "armarouge"]],
       [1791958666, 2, 8, 1, 2, ["toxapex", "sylveon", "garchomp", "incineroar", "venusaur", "charizardmegay"]],
@@ -182916,6 +183103,7 @@
     "naeolek",
     "US",
     [
+      [1796683858, 24, 2, 4, 0, ["rillaboom", "regidrago", "zangoose", "heatranmega", "farigiraf", "primarina"]],
       [1796090110, 65, 1, 2, 0, ["floettemega", "rillaboom", "sneasler", "heatran", "basculegion", "garchompmegaz"]],
       [1776672761, 39, 1, 2, 0, ["charizardmegay", "slowbrogalar", "tsareena", "aerodactyl", "milotic", "kingambit"]],
       [1774389986, 3757, 2, 3, 0, ["charizardmegax", "sandaconda", "corviknight", "rotommow", "milotic", "sneasler"]]
@@ -183144,6 +183332,14 @@
     "Naio",
     "ES",
     [
+      [
+        1795559240,
+        18,
+        4,
+        3,
+        0,
+        ["raichumegay", "ninetalesalola", "heatran", "rillaboom", "basculegion", "blazikenmega"]
+      ],
       [1794424299, 2, 7, 3, 2, ["charizardmegay", "floettemega", "basculegion", "whimsicott", "garchomp", "kingambit"]],
       [
         1792602411,
@@ -184156,6 +184352,11 @@
       [1775627385, 1, 7, 1, 2, ["sneasler", "garchomp", "tyranitarmega", "delphoxmega", "aegislash", "milotic"]]
     ]
   ],
+  "naspopcorn": [
+    "Naspopcorn",
+    "CA",
+    [[1796683858, 51, 0, 3, 0, ["regice", "ninetalesalola", "garchomp", "heatran", "rillaboom", "rotomwash"]]]
+  ],
   "nass1m": [
     "Nass1m",
     "",
@@ -185139,6 +185340,14 @@
     "",
     [[1781661893, 1854, 3, 2, 0, ["blastoisemega", "sinistcha", "pelipper", "sneasler", "kingambit", "kommoo"]]]
   ],
+  "nchprz": [
+    "nchprz",
+    "AR",
+    [
+      [1796683858, 31, 1, 1, 0, ["latios", "annihilape", "ninetalesalola", "raichumegay", "heatranmega", "rillaboom"]],
+      [1796256178, 12, 3, 3, 0, ["latios", "annihilape", "ninetalesalola", "raichumegay", "heatranmega", "rillaboom"]]
+    ]
+  ],
   "nckster": [
     "nckster",
     "US",
@@ -185335,6 +185544,7 @@
     "Nefastto",
     "CL",
     [
+      [1796683858, 8, 5, 3, 2, ["regieleki", "raichumegax", "garchomp", "whimsicott", "heatran", "delphoxmega"]],
       [1795296461, 119, 1, 3, 0, ["regieleki", "raichumegax", "heatran", "whimsicott", "garchomp", "zangoose"]],
       [1789579908, 22, 3, 3, 0, ["indeedeef", "armarouge", "kingambit", "golisopodmega", "hatterene", "sneasler"]],
       [1789347301, 72, 1, 2, 0, ["chimechomega", "hawlucha", "indeedeef", "gallade", "hydrapple", "kingambit"]],
@@ -186630,6 +186840,7 @@
     "Nevada",
     "",
     [
+      [1796346019, 5, 3, 1, 0, ["rillaboom", "regieleki", "heatran", "froslassmega", "sneasler", "regidrago"]],
       [1795296461, 124, 0, 2, 0, ["rillaboom", "charizardmegay", "terrakion", "gengarmega", "regidrago", "whimsicott"]],
       [1792601283, 35, 1, 2, 0, ["rillaboom", "primarina", "heatranmega", "regidrago", "farigiraf", "staraptormega"]],
       [1796000853, 43, 0, 1, 0, ["rillaboom", "charizardmegay", "terrakion", "gengarmega", "regidrago", "whimsicott"]],
@@ -188692,9 +188903,10 @@
     ]
   ],
   "ninabruxa": [
-    "NinaBruxa",
+    "Nina Araujo Grisa",
     "BR",
     [
+      [1796482203, 4, 3, 2, 2, ["meowscarada", "tinkaton", "glimmoramega", "talonflame", "primarina", "araquanid"]],
       [1796086421, 27, 1, 3, 0, ["meowscarada", "tinkaton", "delphoxmega", "talonflame", "regidrago", "floettemega"]],
       [1795817505, 3, 3, 1, 2, ["meowscarada", "tinkaton", "delphoxmega", "talonflame", "regidrago", "floettemega"]],
       [1792601283, 58, 0, 1, 0, ["meowscarada", "tinkaton", "delphoxmega", "talonflame", "regidrago", "floettemega"]],
@@ -189437,6 +189649,14 @@
     "Nisanth",
     "US",
     [
+      [
+        1796683858,
+        44,
+        0,
+        1,
+        0,
+        ["terrakion", "whimsicott", "charizardmegay", "gardevoirmega", "regidrago", "indeedeef"]
+      ],
       [1795875909, 17, 3, 3, 0, ["regidrago", "whimsicott", "charizardmegay", "garchomp", "kingambit", "sneasler"]],
       [1790096661, 6, 3, 2, 0, ["regidrago", "whimsicott", "charizardmegay", "garchomp", "kingambit", "basculegion"]],
       [1789406068, 22, 3, 4, 0, ["indeedeef", "kingambit", "cameruptmega", "farigiraf", "hatterene", "incineroar"]],
@@ -192741,6 +192961,7 @@
     "Nullith",
     "IT",
     [
+      [1796683858, 3, 8, 1, 2, ["gengarmega", "kingambit", "incineroar", "politoed", "rillaboom", "vivillon"]],
       [1796000304, 7, 5, 3, 2, ["gengarmega", "kingambit", "incineroar", "politoed", "rillaboom", "vivillon"]],
       [1796387211, 6, 3, 3, 2, ["gengarmega", "archaludon", "incineroar", "politoed", "rillaboom", "swampertmega"]],
       [1796218160, 26, 4, 3, 0, ["gengarmega", "kingambit", "incineroar", "politoed", "rillaboom", "vivillon"]],
@@ -195432,6 +195653,7 @@
     "OnigiriOni",
     "ES",
     [
+      [1796256178, 17, 2, 4, 0, ["heatran", "basculegion", "rillaboom", "floettemega", "raichumegay", "latias"]],
       [
         1791801363,
         60,
@@ -197255,6 +197477,7 @@
     "OshawottMasterPaolo",
     "BR",
     [
+      [1796256178, 1, 9, 1, 2, ["metagrossmega", "whimsicott", "sneasler", "meganiummega", "indeedeef", "regidrago"]],
       [1790719775, 13, 4, 3, 0, ["salamencemega", "farigiraf", "cameruptmega", "primarina", "gholdengo", "rillaboom"]],
       [1790105024, 8, 7, 3, 2, ["sneasler", "farigiraf", "cameruptmega", "gholdengo", "rillaboom", "raichumegay"]],
       [1789470561, 14, 5, 3, 2, ["garchompmegaz", "dragapult", "tyranitarmega", "gholdengo", "excadrill", "indeedeef"]],
@@ -197529,6 +197752,7 @@
     "otroMati",
     "CL",
     [
+      [1796683858, 6, 6, 2, 2, ["raichumegay", "rillaboom", "kingambit", "heatran", "ninetalesalola", "basculegion"]],
       [1791377588, 14, 3, 2, 0, ["dragapult", "farigiraf", "milotic", "pyroarmega", "rillaboom", "sneasler"]],
       [1789609676, 52, 2, 2, 0, ["rillaboom", "incineroar", "sneasler", "floettemega", "gholdengo", "dragonitemega"]],
       [1788232438, 12, 3, 2, 0, ["golisopodmega", "rillaboom", "farigiraf", "kingambit", "pelipper", "salamencemega"]],
@@ -199940,6 +200164,7 @@
     "Paperbag34",
     "SG",
     [
+      [1796683858, 23, 2, 3, 0, ["tyranitarmega", "excadrill", "gholdengo", "milotic", "sinistcha", "staraptormega"]],
       [
         1796000853,
         10,
@@ -208828,6 +209053,7 @@
     "Polartus",
     "VE",
     [
+      [1795559240, 31, 3, 4, 0, ["heatranmega", "palafin", "raichumegax", "cobalion", "dragapult", "whimsicott"]],
       [1788872249, 138, 0, 2, 0, ["absolmegaz", "toxapex", "gliscor", "corviknight", "clefable", "baxcaliburmega"]],
       [1785138728, 17, 2, 4, 0, ["metagrossmega", "kommoo", "whimsicott", "ceruledge", "ninetalesalola", "hydreigon"]],
       [1783718584, 9, 3, 1, 0, ["rotomwash", "sceptilemega", "aerodactyl", "dragapult", "kingambit", "delphoxmega"]],
@@ -211225,6 +211451,14 @@
     "ProfSkarmoryYT",
     "US",
     [
+      [
+        1796683858,
+        4,
+        6,
+        3,
+        2,
+        ["pelipper", "farigiraf", "golisopodmega", "whimsicott", "rillaboom", "tatsugiricurlymega"]
+      ],
       [1795141821, 27, 2, 0, 0, ["archaludon", "pelipper", "swampertmega", "meganiummega", "maushold", "basculegionf"]],
       [1792492391, 49, 0, 1, 0, ["politoed", "golisopodmega", "farigiraf", "archaludon", "sneasler", "garchompmegaz"]],
       [1795542869, 5, 5, 1, 2, ["politoed", "golisopodmega", "farigiraf", "archaludon", "sneasler", "garchompmegaz"]],
@@ -212461,9 +212695,10 @@
     ]
   ],
   "purrplecolored": [
-    "purrplecolored",
+    "Marvyn D",
     "US",
     [
+      [1796188607, 6, 1, 2, 0, ["regidrago", "mawile", "farigiraf", "rillaboom", "torkoal", "delphoxmega"]],
       [1774702253, 227, 4, 4, 0, ["metagrossmega", "incineroar", "hydreigon", "sneasler", "toxapex", "grimmsnarl"]],
       [1774389986, 6047, 0, 2, 0, ["meowstic", "garchomp", "delphoxmega", "espathra", "sneasler", "scovillainmega"]]
     ]
@@ -213483,6 +213718,7 @@
     "QueerCrocodile",
     "US",
     [
+      [1796683858, 37, 0, 1, 0, ["froslassmega", "latiasmega", "regieleki", "sneasler", "heatran", "rillaboom"]],
       [1796038503, 4, 6, 2, 2, ["whimsicott", "floettemega", "kingambit", "arcaninehisui", "sneasler", "basculegion"]],
       [1795542869, 1, 6, 2, 2, ["gengarmega", "whimsicott", "arcaninehisui", "floettemega", "dragonite", "kingambit"]],
       [1795461306, 9, 3, 2, 0, ["dragonitemega", "kingambit", "raichumegay", "garchomp", "basculegion", "sylveon"]],
@@ -214416,6 +214652,14 @@
     "qwertzu7002",
     "DE",
     [
+      [
+        1796256178,
+        4,
+        6,
+        3,
+        2,
+        ["basculegion", "ninetalesalola", "rillaboom", "garchompmegaz", "heatranmega", "regieleki"]
+      ],
       [1781661893, 2591, 2, 2, 0, ["raichumegay", "mawilemega", "sinistcha", "ceruledge", "milotic", "incineroar"]],
       [1782853176, 14, 4, 3, 2, ["raichumegay", "mawilemega", "sinistcha", "ceruledge", "milotic", "incineroar"]],
       [1782116763, 114, 2, 1, 0, ["raichumegay", "mawilemega", "sinistcha", "ceruledge", "milotic", "incineroar"]],
@@ -215666,6 +215910,7 @@
     "Rahzar",
     "US",
     [
+      [1796256178, 5, 6, 2, 2, ["charizardmegay", "floettemega", "whimsicott", "garchomp", "kingambit", "annihilape"]],
       [1792600806, 5, 7, 1, 2, ["charizardmegay", "floettemega", "whimsicott", "garchomp", "kingambit", "annihilape"]],
       [1791061290, 9, 4, 2, 0, ["charizardmegay", "floettemega", "whimsicott", "garchomp", "kingambit", "annihilape"]],
       [1793122674, 18, 2, 3, 0, ["charizardmegay", "floettemega", "whimsicott", "garchomp", "kingambit", "annihilape"]],
@@ -216033,6 +216278,11 @@
       [1781981702, 7, 2, 2, 0, ["torkoal", "farigiraf", "mawilemega", "vileplume", "kangaskhan", "sylveon"]],
       [1779748008, 74, 0, 1, 0, ["staraptormega", "whimsicott", "sinistcha", "kingambit", "raichumegay", "sylveon"]]
     ]
+  ],
+  "raihan3506": [
+    "Raihan3506",
+    "",
+    [[1795559240, 13, 6, 3, 2, ["tyranitarmega", "excadrill", "salamencemega", "milotic", "rillaboom", "sneasler"]]]
   ],
   "raijb": [
     "Raijb",
@@ -219203,6 +219453,11 @@
       [1776802204, 17, 3, 3, 0, ["milotic", "venusaur", "charizardmegay", "whimsicott", "rotomwash", "torkoal"]],
       [1774389986, 4951, 1, 1, 0, ["milotic", "venusaur", "charizardmegay", "whimsicott", "rotomwash", "torkoal"]]
     ]
+  ],
+  "redsoultcg": [
+    "RedsoulTCG",
+    "PH",
+    [[1796346019, 11, 1, 3, 0, ["zangoose", "whimsicott", "raichumegay", "staraptormega", "incineroar", "sneasler"]]]
   ],
   "redspoon": [
     "redspoon",
@@ -225480,6 +225735,11 @@
     "ES",
     [[1786551484, 11, 4, 2, 0, ["aerodactylmega", "garchomp", "charizardmegay", "kingambit", "farigiraf", "sylveon"]]]
   ],
+  "romies_room": [
+    "Romies_Room",
+    "",
+    [[1796683858, 30, 1, 2, 0, ["tyranitarmega", "excadrill", "flamigo", "sinistcha", "milotic", "farigiraf"]]]
+  ],
   "romikr": [
     "RomikR",
     "",
@@ -225537,6 +225797,7 @@
     "Ronak",
     "IN",
     [
+      [1796346019, 2, 4, 1, 2, ["latios", "annihilape", "raichumegay", "rillaboom", "ninetalesalola", "heatran"]],
       [1795998928, 7, 6, 2, 2, ["latios", "annihilape", "raichumegay", "rillaboom", "ninetalesalola", "heatranmega"]],
       [1796095571, 2, 7, 3, 2, ["latios", "annihilape", "raichumegay", "rillaboom", "ninetalesalola", "heatranmega"]],
       [
@@ -225824,6 +226085,7 @@
     "Rosaluxa",
     "FR",
     [
+      [1796256178, 15, 3, 3, 0, ["froslassmega", "rillaboom", "heatran", "regieleki", "garchomp", "sneasler"]],
       [1782155493, 17, 2, 4, 0, ["blazikenmega", "froslassmega", "basculegion", "kingambit", "talonflame", "rotommow"]],
       [
         1782155436,
@@ -229659,9 +229921,10 @@
     ]
   ],
   "saintrez": [
-    "SaintRez",
+    "Matheus Carvalho",
     "BR",
     [
+      [1796482203, 3, 4, 1, 2, ["whimsicott", "regidrago", "gholdengo", "charizardmegay", "sneasler", "rillaboom"]],
       [1777011131, 15, 2, 4, 0, ["charizardmegay", "floettemega", "garchomp", "aegislash", "sinistcha", "incineroar"]],
       [1774389986, 4125, 2, 3, 0, ["charizardmegay", "whimsicott", "farigiraf", "sneasler", "garchomp", "kingambit"]],
       [1776016809, 8, 3, 3, 2, ["garchomp", "charizardmegay", "whimsicott", "farigiraf", "incineroar", "aggronmega"]],
@@ -230730,6 +230993,7 @@
     "ES",
     [
       [1796655529, 14, 4, 3, 0, ["regidrago", "rillaboom", "sneasler", "farigiraf", "heatranmega", "primarina"]],
+      [1796199242, 9, 2, 4, 0, ["regidrago", "rillaboom", "sneasler", "farigiraf", "heatranmega", "primarina"]],
       [1795852768, 47, 2, 6, 0, ["charizardmegay", "regidrago", "kingambit", "rillaboom", "whimsicott", "milotic"]],
       [1795100311, 33, 4, 3, 0, ["charizardmegay", "regidrago", "kingambit", "rillaboom", "whimsicott", "palafin"]]
     ]
@@ -231327,6 +231591,7 @@
     "Sanstig",
     "VE",
     [
+      [1795559240, 33, 2, 5, 0, ["regidrago", "gholdengo", "whimsicott", "raichumegay", "incineroar", "staraptormega"]],
       [1791584442, 25, 2, 4, 0, ["regidrago", "gholdengo", "whimsicott", "raichumegay", "incineroar", "sneasler"]],
       [
         1790043288,
@@ -231896,6 +232161,11 @@
     "Sarvesh00666",
     "IN",
     [[1784955044, 269, 4, 6, 0, ["pelipper", "bellibolt", "swampertmega", "ceruledge", "garchomp", "mimikyu"]]]
+  ],
+  "sarwesh": [
+    "Sarwesh",
+    "US",
+    [[1796683858, 18, 3, 3, 0, ["tyranitarmega", "excadrill", "milotic", "sinistcha", "staraptormega", "gholdengo"]]]
   ],
   "sas98fg": [
     "Samuel Malizia",
@@ -240168,6 +240438,7 @@
     "Silo",
     "IT",
     [
+      [1796199242, 2, 7, 2, 2, ["floettemega", "incineroar", "rillaboom", "sneasler", "dragonite", "kingambit"]],
       [1796000304, 22, 3, 1, 0, ["rillaboom", "regieleki", "heatran", "froslassmega", "garchomp", "primarina"]],
       [1795641976, 23, 6, 3, 2, ["regieleki", "froslassmega", "garchomp", "rillaboom", "heatran", "sneasler"]],
       [1795735233, 23, 3, 1, 0, ["floettemega", "heatran", "rillaboom", "sneasler", "salamencemega", "basculegion"]],
@@ -242040,6 +242311,7 @@
     "SitrusC",
     "CA",
     [
+      [1795559240, 3, 9, 2, 2, ["froslassmega", "regieleki", "sneasler", "heatran", "rillaboom", "milotic"]],
       [1791061489, 1, 8, 2, 2, ["froslassmega", "regieleki", "sneasler", "heatran", "rillaboom", "milotic"]],
       [
         1792602519,
@@ -246774,6 +247046,7 @@
     "solemn",
     "BE",
     [
+      [1795559240, 14, 6, 3, 2, ["floettemega", "raichumegay", "incineroar", "rillaboom", "dragonite", "basculegion"]],
       [1791584442, 12, 4, 2, 0, ["floettemega", "raichumegay", "incineroar", "rillaboom", "heatran", "basculegion"]],
       [1792492590, 6, 5, 2, 0, ["floettemega", "rillaboom", "incineroar", "raichumegay", "dragonite", "garchomp"]],
       [1792602519, 33, 4, 3, 0, ["floettemega", "rillaboom", "incineroar", "raichumegay", "dragonite", "garchomp"]]
@@ -247546,6 +247819,7 @@
     "Sooner",
     "US",
     [
+      [1796683858, 25, 2, 3, 0, ["sneasler", "rillaboom", "salamencemega", "heatran", "froslassmega", "primarina"]],
       [1796090110, 33, 3, 2, 0, ["sneasler", "rillaboom", "salamencemega", "heatran", "raichumegay", "primarina"]],
       [1796024305, 12, 4, 2, 0, ["sneasler", "rillaboom", "salamencemega", "heatran", "raichumegay", "primarina"]],
       [
@@ -248218,6 +248492,11 @@
       [1789367217, 36, 2, 4, 0, ["baxcaliburmega", "ninetalesalola", "sneasler", "gholdengo", "milotic", "incineroar"]],
       [1785034632, 138, 2, 4, 0, ["froslassmega", "sneasler", "basculegion", "dragonitemega", "garchomp", "kingambit"]]
     ]
+  ],
+  "sorushi": [
+    "Sorushi",
+    "US",
+    [[1796683858, 20, 3, 3, 0, ["regidrago", "whimsicott", "charizardmegay", "gholdengo", "sneasler", "rillaboom"]]]
   ],
   "sosadog": [
     "sosadog",
@@ -250563,6 +250842,14 @@
     "Srishanth",
     "IN",
     [
+      [
+        1796346019,
+        10,
+        2,
+        2,
+        0,
+        ["terrakion", "whimsicott", "rillaboom", "ninetalesalola", "salamencemega", "heatranmega"]
+      ],
       [
         1794820836,
         28,
@@ -255236,6 +255523,7 @@
     "Suruga",
     "NO",
     [
+      [1795559240, 4, 9, 2, 2, ["regieleki", "basculegion", "golisopodmega", "archaludon", "pelipper", "sneasler"]],
       [1792492590, 13, 3, 2, 0, ["pelipper", "archaludon", "regieleki", "basculegion", "golisopodmega", "sneasler"]],
       [1792602519, 34, 4, 3, 0, ["archaludon", "grimmsnarl", "venusaur", "charizardmegay", "latios", "pelipper"]],
       [1795141821, 53, 0, 1, 0, ["archaludon", "runerigus", "politoed", "grimmsnarl", "venusaur", "charizardmegay"]],
@@ -260512,9 +260800,10 @@
     [[1781661893, 1066, 4, 3, 0, ["charizardmegay", "venusaur", "garchomp", "incineroar", "farigiraf", "torkoal"]]]
   ],
   "tfz_jhinting": [
-    "TFZ_Jhinting",
-    "RU",
+    "Unknown User",
+    "",
     [
+      [1796199242, 1, 9, 0, 2, ["salamencemega", "tyranitarmega", "excadrill", "heatran", "milotic", "pawmot"]],
       [1796090110, 40, 3, 2, 0, ["salamencemega", "tyranitarmega", "excadrill", "heatran", "milotic", "pawmot"]],
       [1795998928, 20, 3, 3, 0, ["salamencemega", "tyranitarmega", "excadrill", "heatran", "milotic", "pawmot"]],
       [1796170211, 6, 3, 2, 2, ["pawmot", "ninetalesalola", "garchompmega", "kingambit", "delphoxmega", "rillaboom"]],
@@ -264689,6 +264978,11 @@
       [1774389986, 3103, 3, 6, 0, ["floettemega", "garchomp", "froslassmega", "volcarona", "sneasler", "garganacl"]]
     ]
   ],
+  "thoorus": [
+    "Thoorus",
+    "DE",
+    [[1795559240, 29, 3, 4, 0, ["glimmoramega", "kingambit", "rillaboom", "volcarona", "staraptormega", "regidrago"]]]
+  ],
   "thorgrin": [
     "Thorgrin",
     "BR",
@@ -266748,6 +267042,7 @@
     "TKL",
     "UA",
     [
+      [1796683858, 1, 9, 1, 2, ["sneasler", "kingambit", "rillaboom", "incineroar", "garchompmegaz", "floettemega"]],
       [1774389986, 17, 13, 3, 2, ["maushold", "basculegion", "incineroar", "corviknight", "garchomp", "floettemega"]],
       [1775868639, 27, 3, 1, 0, ["alcremie", "farigiraf", "incineroar", "torkoal", "chesnaughtmega", "typhlosionhisui"]]
     ]
@@ -268577,6 +268872,7 @@
     "Topethi",
     "",
     [
+      [1795559240, 21, 4, 3, 0, ["sneasler", "rillaboom", "primarina", "delphoxmega", "regieleki", "froslassmega"]],
       [1793722253, 14, 3, 3, 0, ["raichumegay", "incineroar", "whimsicott", "sinistcha", "mrrime", "staraptormega"]],
       [1792602203, 9, 6, 2, 2, ["tyranitarmega", "excadrill", "salamencemega", "indeedee", "sneasler", "sylveon"]],
       [1792617887, 2, 6, 2, 2, ["tyranitarmega", "excadrill", "salamencemega", "indeedee", "sneasler", "sylveon"]]
@@ -269862,6 +270158,7 @@
     "trashstarqueen",
     "",
     [
+      [1795559240, 2, 10, 2, 2, ["froslassmega", "latiasmega", "regieleki", "sneasler", "heatran", "rillaboom"]],
       [1795852768, 1, 11, 2, 2, ["froslassmega", "latiasmega", "regieleki", "sneasler", "heatran", "rillaboom"]],
       [1792492590, 14, 3, 3, 0, ["froslassmega", "latiasmega", "regieleki", "sneasler", "heatran", "rillaboom"]],
       [1795224935, 4, 6, 3, 2, ["froslassmega", "sneasler", "kingambit", "arcaninehisui", "rillaboom", "raichumegay"]],
@@ -270327,6 +270624,8 @@
     "Trey9523",
     "US",
     [
+      [1796683858, 21, 3, 3, 0, ["heatranmega", "regidrago", "farigiraf", "rillaboom", "sylveon", "pawmot"]],
+      [1796199242, 5, 3, 4, 2, ["heatranmega", "regidrago", "farigiraf", "rillaboom", "sylveon", "pawmot"]],
       [1796580141, 13, 3, 2, 0, ["heatranmega", "regidrago", "farigiraf", "rillaboom", "sylveon", "pawmot"]],
       [1796024305, 21, 2, 4, 0, ["heatranmega", "regidrago", "farigiraf", "rillaboom", "zangoose", "pawmot"]],
       [1796000853, 23, 2, 2, 0, ["heatranmega", "regidrago", "farigiraf", "rillaboom", "incineroar", "rhyperior"]],
@@ -271487,6 +271786,7 @@
     "Trujaczke",
     "PL",
     [
+      [1796346019, 1, 6, 0, 2, ["basculegion", "floettemega", "incineroar", "rillaboom", "salamencemega", "sneasler"]],
       [1795998928, 14, 4, 3, 2, ["froslassmega", "raichumegay", "primarina", "sneasler", "heatran", "rillaboom"]],
       [1796095571, 4, 5, 4, 2, ["froslassmega", "heatranmega", "primarina", "regieleki", "rillaboom", "sneasler"]],
       [1796006995, 27, 1, 2, 0, ["regirock", "rillaboom", "floettemega", "incineroar", "basculegion", "raichumegay"]],
@@ -272666,6 +272966,7 @@
     "Twexxx",
     "FR",
     [
+      [1795559240, 1, 10, 2, 2, ["basculegion", "pelipper", "archaludon", "golisopodmega", "raichumegax", "sneasler"]],
       [1796006995, 41, 0, 1, 0, ["froslassmega", "heatran", "rillaboom", "primarina", "regieleki", "sneasler"]],
       [1795100311, 92, 1, 1, 0, ["froslassmega", "heatran", "rillaboom", "primarina", "regieleki", "sneasler"]],
       [1795327771, 3, 6, 2, 2, ["gengarmega", "incineroar", "archaludon", "politoed", "rillaboom", "swampertmega"]],
@@ -273285,6 +273586,7 @@
     "Tyusworg",
     "FR",
     [
+      [1796199242, 4, 4, 4, 2, ["meganiummega", "incineroar", "rillaboom", "latios", "weavile", "glimmoramega"]],
       [1791318723, 24, 3, 3, 0, ["glimmoramega", "rillaboom", "froslassmega", "tinkaton", "volcarona", "basculegion"]],
       [1789206146, 43, 1, 3, 0, ["glimmoramega", "ceruledge", "rillaboom", "froslassmega", "tinkaton", "swampert"]],
       [1788968933, 8, 4, 3, 2, ["glimmoramega", "ceruledge", "rillaboom", "froslassmega", "tinkaton", "swampert"]],
@@ -273741,6 +274043,7 @@
     "ulysses",
     "US",
     [
+      [1796188607, 5, 1, 2, 0, ["floettemega", "incineroar", "rillaboom", "sneasler", "kingambit", "latias"]],
       [1788972505, 7, 2, 2, 0, ["blazikenmega", "kingambit", "aerodactylmega", "meowscarada", "sylveon", "milotic"]],
       [1774389986, 3559, 2, 3, 0, ["venusaurmega", "milotic", "garchomp", "incineroar", "rotomwash", "aerodactyl"]]
     ]
@@ -274979,6 +275282,7 @@
     "UsagiFoo",
     "CL",
     [
+      [1796683858, 40, 0, 1, 0, ["latiasmega", "basculegion", "lycanrocdusk", "kingambit", "sneasler", "meganiummega"]],
       [1796582484, 1, 6, 0, 2, ["cobalion", "rillaboom", "latios", "floettemega", "tyranitarmega", "excadrill"]],
       [1792602461, 128, 0, 1, 0, ["floettemega", "incineroar", "rillaboom", "raichumegay", "basculegion", "volcarona"]],
       [1790791594, 3, 6, 1, 2, ["charizardmegay", "pelipper", "archaludon", "venusaur", "grimmsnarl", "garchompmegaz"]],
@@ -275468,6 +275772,7 @@
     "Vailurie",
     "",
     [
+      [1796683858, 54, 0, 1, 0, ["primarina", "gengarmega", "rillaboom", "garchompmegaz", "incineroar", "sneasler"]],
       [1795296461, 28, 5, 3, 2, ["salamencemega", "sneasler", "heatran", "raichumegay", "rillaboom", "basculegion"]],
       [1792601283, 4, 6, 3, 2, ["salamencemega", "sneasler", "heatran", "raichumegay", "rillaboom", "basculegion"]],
       [1795100311, 37, 3, 4, 0, ["salamencemega", "sneasler", "heatran", "raichumegay", "rillaboom", "basculegion"]],
@@ -278383,6 +278688,7 @@
     "vilper",
     "ES",
     [
+      [1796199242, 10, 1, 5, 0, ["heatran", "sneasler", "rillaboom", "tyranitarmega", "froslassmega", "regieleki"]],
       [1789725962, 51, 1, 2, 0, ["incineroar", "garchompmegaz", "rillaboom", "gholdengo", "sneasler", "raichumegay"]],
       [
         1789395064,
@@ -278691,6 +278997,14 @@
     "Vinnamon",
     "SV",
     [
+      [
+        1796256178,
+        3,
+        6,
+        3,
+        2,
+        ["farigiraf", "rillaboom", "chandeluremega", "primarina", "crabominablemega", "incineroar"]
+      ],
       [
         1796580141,
         3,
@@ -283770,6 +284084,7 @@
     "WhiteRoar",
     "AR",
     [
+      [1796683858, 38, 0, 1, 0, ["froslassmega", "rillaboom", "talonflame", "primarina", "garchompmegaz", "kingambit"]],
       [1796606048, 16, 4, 3, 0, ["froslassmega", "rillaboom", "talonflame", "sneasler", "primarina", "metagrossmega"]],
       [1796315001, 13, 3, 3, 0, ["froslassmega", "rillaboom", "salamencemega", "talonflame", "sneasler", "primarina"]]
     ]
@@ -283862,7 +284177,10 @@
   "whoshotvoss": [
     "whoshotvoss",
     "US",
-    [[1780453613, 37, 0, 1, 0, ["venusaurmega", "incineroar", "farigiraf", "garchomp", "primarina", "kingambit"]]]
+    [
+      [1796683858, 28, 1, 1, 0, ["floettemega", "sneasler", "basculegion", "whimsicott", "raichumegay", "farigiraf"]],
+      [1780453613, 37, 0, 1, 0, ["venusaurmega", "incineroar", "farigiraf", "garchomp", "primarina", "kingambit"]]
+    ]
   ],
   "whoskebabb": [
     "WhosKebabb",
@@ -286521,6 +286839,7 @@
     "x508",
     "CL",
     [
+      [1795559240, 8, 7, 3, 2, ["latios", "annihilape", "raichumegay", "rillaboom", "ninetalesalola", "heatranmega"]],
       [1796315001, 3, 6, 2, 2, ["regidrago", "farigiraf", "rillaboom", "sneasler", "primarina", "heatranmega"]],
       [1792602411, 37, 3, 4, 0, ["blazikenmega", "rillaboom", "sneasler", "basculegion", "kingambit", "froslassmega"]],
       [1794589625, 13, 5, 3, 2, ["blazikenmega", "rillaboom", "sneasler", "basculegion", "kingambit", "froslassmega"]],
@@ -287522,6 +287841,14 @@
         0,
         ["glimmoramega", "scovillainmega", "ninetalesalola", "dragonite", "sneasler", "basculegion"]
       ]
+    ]
+  ],
+  "xergnosvgc": [
+    "xergnosvgc",
+    "",
+    [
+      [1796683858, 13, 3, 3, 0, ["raichumegax", "sinistcha", "pelipper", "golisopodmega", "basculegion", "archaludon"]],
+      [1796346019, 7, 3, 1, 0, ["raichumegax", "sinistcha", "pelipper", "golisopodmega", "basculegion", "archaludon"]]
     ]
   ],
   "xerico": [
@@ -290297,7 +290624,10 @@
   "yiyo080": [
     "yiyo080",
     "US",
-    [[1796612680, 12, 1, 4, 0, ["ninetalesalola", "heatran", "rillaboom", "basculegion", "delphoxmega", "emolga"]]]
+    [
+      [1796683858, 34, 1, 2, 0, ["froslassmega", "heatran", "rillaboom", "basculegion", "delphoxmega", "emolga"]],
+      [1796612680, 12, 1, 4, 0, ["ninetalesalola", "heatran", "rillaboom", "basculegion", "delphoxmega", "emolga"]]
+    ]
   ],
   "ykmilo": [
     "YKMILO",
@@ -293078,6 +293408,7 @@
     "Zach K",
     "US",
     [
+      [1796683858, 14, 3, 1, 0, ["charizardmegay", "whimsicott", "gholdengo", "sneasler", "rillaboom", "regidrago"]],
       [1796580141, 5, 5, 1, 2, ["charizardmegay", "whimsicott", "gholdengo", "sneasler", "rillaboom", "regidrago"]],
       [1795852768, 2, 11, 2, 2, ["charizardmegay", "whimsicott", "gholdengo", "sneasler", "rillaboom", "regidrago"]],
       [1796006995, 37, 1, 1, 0, ["charizardmegay", "whimsicott", "rillaboom", "regidrago", "gholdengo", "sneasler"]],
@@ -295652,6 +295983,7 @@
     "Zentaque",
     "HK",
     [
+      [1796346019, 9, 2, 2, 0, ["delphoxmega", "cobalion", "rillaboom", "incineroar", "regidrago", "sinistcha"]],
       [
         1795296461,
         29,
