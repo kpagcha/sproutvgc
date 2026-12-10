@@ -22,6 +22,52 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "shaymin-fc-2026": {
+    "id": "shaymin-fc-2026",
+    "n": 1796836763,
+    "key": "6b198d9b10f9412be58b927e",
+    "format": 1,
+    "name": "SHAYMIN FC",
+    "date": "2026-12-09",
+    "players": 10,
+    "topCut": 0,
+    "rounds": 4,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2710, "name": "Mahir PokéVgc" },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b198d9b10f9412be58b927e/standings",
+    "teams": 10,
+    "winner": {
+      "player": "Raj vikram",
+      "country": "IN",
+      "team": ["regidrago", "whimsicott", "gholdengo", "charizardmegay", "rillaboom", "sneasler"]
+    }
+  },
+  "pomelo-late-night-practice-m-d-2026-54700b": {
+    "id": "pomelo-late-night-practice-m-d-2026-54700b",
+    "n": 1796774513,
+    "key": "6b189a7113afd1a67454700b",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice (M-D)",
+    "date": "2026-12-09",
+    "players": 8,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b189a7113afd1a67454700b/standings",
+    "teams": 8,
+    "winner": {
+      "player": "Pomelo",
+      "country": "CN",
+      "team": ["primarina", "latias", "sneasler", "rillaboom", "raichumegay", "heatran"]
+    }
+  },
   "heroictitan-s-vgc-battle-arena-2026-8b825a": {
     "id": "heroictitan-s-vgc-battle-arena-2026-8b825a",
     "n": 1796683858,
@@ -43,6 +89,75 @@
       "player": "TKL",
       "country": "UA",
       "team": ["sneasler", "kingambit", "rillaboom", "incineroar", "garchompmegaz", "floettemega"]
+    }
+  },
+  "valkrixvgc-rising-champions-league-15-2026": {
+    "id": "valkrixvgc-rising-champions-league-15-2026",
+    "n": 1796616231,
+    "key": "6b16302713afd1a674545dad",
+    "format": 1,
+    "name": "ValkrixVGC Rising Champions League #15",
+    "date": "2026-12-09",
+    "players": 23,
+    "topCut": 16,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2778, "name": "Valkrix/ Pokemon Champions VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b16302713afd1a674545dad/standings",
+    "teams": 23,
+    "winner": {
+      "player": "GielBakker",
+      "country": "NL",
+      "team": ["raichumegay", "primarina", "rillaboom", "salamencemega", "kingambit", "arcaninehisui"]
+    }
+  },
+  "sitrus-series-x-uspa-2027-md-86-showdown": {
+    "id": "sitrus-series-x-uspa-2027-md-86-showdown",
+    "n": 1796003048,
+    "key": "6b0cd4e8e0b5cca158bc07f1",
+    "format": 1,
+    "name": "🍋Sitrus-Series🍋x USPA 2027|MD|#86|Showdown",
+    "date": "2026-12-09",
+    "players": 104,
+    "topCut": 19,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1468, "name": "HM4coach & The Boys" },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0cd4e8e0b5cca158bc07f1/standings",
+    "teams": 104,
+    "winner": {
+      "player": "LpZ",
+      "country": "BR",
+      "team": ["charizardmegay", "metagrossmega", "regidrago", "sneasler", "indeedeef", "whimsicott"]
+    }
+  },
+  "alpensee-tour-reg-m-d-87-2026": {
+    "id": "alpensee-tour-reg-m-d-87-2026",
+    "n": 1795158886,
+    "key": "6afff366ada8eea1c94ce8ca",
+    "format": 1,
+    "name": "Alpensee Tour (Reg M-D) #87",
+    "date": "2026-12-09",
+    "players": 106,
+    "topCut": 21,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2323, "name": "Alpensee eSports e.V." },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6afff366ada8eea1c94ce8ca/standings",
+    "teams": 106,
+    "winner": {
+      "player": "ZerkomVGC",
+      "country": "IT",
+      "team": ["whimsicott", "regidrago", "gholdengo", "rillaboom", "charizardmegay", "sneasler"]
     }
   },
   "shiny-rillaboom-to-1st-the-grim-challenge-15-2026": {
@@ -595,6 +710,29 @@
       "player": "Kronos",
       "country": "DE",
       "team": ["cobalion", "indeedeef", "delphoxmega", "torkoal", "rillaboom", "garchompmegaz"]
+    }
+  },
+  "chaos-league-sunday-slam-122-2026": {
+    "id": "chaos-league-sunday-slam-122-2026",
+    "n": 1795972647,
+    "key": "6b0c5e27e0b5cca158bc03d4",
+    "format": 1,
+    "name": "Chaos League Sunday Slam #122",
+    "date": "2026-12-06",
+    "players": 18,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1254, "name": "Chaos League" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0c5e27e0b5cca158bc03d4/standings",
+    "teams": 18,
+    "winner": {
+      "player": "Efebos",
+      "country": "IT",
+      "team": ["archaludon", "grimmsnarl", "pelipper", "charizardmegay", "sinistcha", "basculegion"]
     }
   },
   "5-hammerlocke-challengers-2026": {
