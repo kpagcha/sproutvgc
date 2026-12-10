@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "heroictitan-s-vgc-battle-arena-2026-8b825a": {
+    "id": "heroictitan-s-vgc-battle-arena-2026-8b825a",
+    "n": 1796683858,
+    "key": "6b17385210f9412be58b825a",
+    "format": 1,
+    "name": "HeroicTitan’s VGC Battle Arena",
+    "date": "2026-12-09",
+    "players": 54,
+    "topCut": 12,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2397, "name": "The PokeKitchen Battle Series" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b17385210f9412be58b825a/standings",
+    "teams": 54,
+    "winner": {
+      "player": "TKL",
+      "country": "UA",
+      "team": ["sneasler", "kingambit", "rillaboom", "incineroar", "garchompmegaz", "floettemega"]
+    }
+  },
   "shiny-rillaboom-to-1st-the-grim-challenge-15-2026": {
     "id": "shiny-rillaboom-to-1st-the-grim-challenge-15-2026",
     "n": 1796655529,
@@ -66,6 +89,121 @@
       "player": "Smalls",
       "country": "US",
       "team": ["salamencemega", "raichumegay", "sneasler", "basculegion", "rillaboom", "heatran"]
+    }
+  },
+  "hit-nexus-6-poke-mon-champions-2026": {
+    "id": "hit-nexus-6-poke-mon-champions-2026",
+    "n": 1796482203,
+    "key": "6b14249b7af758ea4ced0e61",
+    "format": 1,
+    "name": "🇧🇷 Hit Nexus #6 | Pokémon Champions",
+    "date": "2026-12-08",
+    "players": 6,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2612, "name": "Hit Legends TCG" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b14249b7af758ea4ced0e61/standings",
+    "teams": 6,
+    "winner": {
+      "player": "𝗚𝗦 | João Marcos",
+      "country": "BR",
+      "team": ["baxcaliburmega", "annihilape", "rillaboom", "ninetalesalola", "palafin", "heatranmega"]
+    }
+  },
+  "ace-cup-s3-a-new-beginning-2026": {
+    "id": "ace-cup-s3-a-new-beginning-2026",
+    "n": 1796346019,
+    "key": "6b1210a3e0b5cca158bc3312",
+    "format": 1,
+    "name": "ACE Cup S3: A New Beginning",
+    "date": "2026-12-08",
+    "players": 12,
+    "topCut": 4,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2841, "name": "Outlanders Trainers' Camp" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1210a3e0b5cca158bc3312/standings",
+    "teams": 12,
+    "winner": {
+      "player": "Trujaczke",
+      "country": "PL",
+      "team": ["basculegion", "floettemega", "incineroar", "rillaboom", "salamencemega", "sneasler"]
+    }
+  },
+  "tartan-takedown-46-champions-reg-m-d-2026": {
+    "id": "tartan-takedown-46-champions-reg-m-d-2026",
+    "n": 1796256178,
+    "key": "6b10b1b2ada8eea1c94d7d1d",
+    "format": 1,
+    "name": "Tartan Takedown 46 - [Champions - Reg M-D]",
+    "date": "2026-12-08",
+    "players": 19,
+    "topCut": 10,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2398, "name": "Scotland VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b10b1b2ada8eea1c94d7d1d/standings",
+    "teams": 19,
+    "winner": {
+      "player": "OshawottMasterPaolo",
+      "country": "BR",
+      "team": ["metagrossmega", "whimsicott", "sneasler", "meganiummega", "indeedeef", "regidrago"]
+    }
+  },
+  "vgc-umbrenews-08-12-2026-43-champion-m-d": {
+    "id": "vgc-umbrenews-08-12-2026-43-champion-m-d",
+    "n": 1796199242,
+    "key": "6b0fd34ae0b5cca158bc208b",
+    "format": 1,
+    "name": "VGC UmbreNews 08.12.2026 #43 - Champion M-D",
+    "date": "2026-12-08",
+    "players": 13,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2471, "name": "UmbreNews" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0fd34ae0b5cca158bc208b/standings",
+    "teams": 13,
+    "winner": {
+      "player": "Unknown User",
+      "country": "",
+      "team": ["salamencemega", "tyranitarmega", "excadrill", "heatran", "milotic", "pawmot"]
+    }
+  },
+  "beans-vgc-7-m-d-2x-shiny-2x-legendary-prizes-2026": {
+    "id": "beans-vgc-7-m-d-2x-shiny-2x-legendary-prizes-2026",
+    "n": 1795559240,
+    "key": "6b060f48ada8eea1c94d1fd8",
+    "format": 1,
+    "name": "Beans VGC! #7 M-D 2x Shiny 2x Legendary Prizes",
+    "date": "2026-12-08",
+    "players": 33,
+    "topCut": 17,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 808, "name": "Bean Battles" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b060f48ada8eea1c94d1fd8/standings",
+    "teams": 33,
+    "winner": {
+      "player": "Twexxx",
+      "country": "FR",
+      "team": ["basculegion", "pelipper", "archaludon", "golisopodmega", "raichumegax", "sneasler"]
     }
   },
   "palafin-pals-jet-punch-series-reg-m-b-5-2026": {
@@ -273,6 +411,29 @@
       "player": "NMR | Doc Hudson",
       "country": "BR",
       "team": ["tatsugiricurlymega", "dondozo", "rillaboom", "sneasler", "kingambit", "froslassmega"]
+    }
+  },
+  "bpl-m-d-week-1-tourney-2026": {
+    "id": "bpl-m-d-week-1-tourney-2026",
+    "n": 1796188607,
+    "key": "6b0fa9bfe0b5cca158bc2065",
+    "format": 1,
+    "name": "BPL M-D Week 1 Tourney",
+    "date": "2026-12-06",
+    "players": 8,
+    "topCut": 4,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 102, "name": "Goblin Lair Events" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0fa9bfe0b5cca158bc2065/standings",
+    "teams": 8,
+    "winner": {
+      "player": "Fluffy_m1n",
+      "country": "US",
+      "team": ["raichumegay", "froslassmega", "heatran", "rillaboom", "primarina", "sneasler"]
     }
   },
   "raichu-rivalry-2026-4d71f9": {
