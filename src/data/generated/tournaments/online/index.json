@@ -22,6 +22,98 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "pomelo-late-night-practice-m-d-2026-547971": {
+    "id": "pomelo-late-night-practice-m-d-2026-547971",
+    "n": 1796858178,
+    "key": "6b19e14213afd1a674547971",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice (M-D)",
+    "date": "2026-12-10",
+    "players": 12,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b19e14213afd1a674547971/standings",
+    "teams": 12,
+    "winner": {
+      "player": "YummzVGC",
+      "country": "US",
+      "team": ["heatran", "zangoose", "rillaboom", "basculegion", "raichumegay", "floettemega"]
+    }
+  },
+  "off-meta-fight-club-14-50-usd-prize-pool-2026": {
+    "id": "off-meta-fight-club-14-50-usd-prize-pool-2026",
+    "n": 1796691807,
+    "key": "6b17575f13afd1a674546770",
+    "format": 1,
+    "name": "Off Meta Fight Club #14 ($50+ USD prize pool)",
+    "date": "2026-12-10",
+    "players": 81,
+    "topCut": 21,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-C",
+    "organizer": { "id": 2805, "name": "DevinTLegend" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b17575f13afd1a674546770/standings",
+    "teams": 81,
+    "winner": {
+      "player": "Kotori",
+      "country": "JP",
+      "team": ["gengarmega", "rillaboom", "politoed", "swampertmega", "scrafty", "vivillon"]
+    }
+  },
+  "hatterene-series-weekly-15-2027-7pm-est-m-d": {
+    "id": "hatterene-series-weekly-15-2027-7pm-est-m-d",
+    "n": 1795716879,
+    "key": "6b08770fada8eea1c94d32dd",
+    "format": 1,
+    "name": "Hatterene Series Weekly #15 2027 - 7PM EST - M-D",
+    "date": "2026-12-10",
+    "players": 7,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 493, "name": "Hatterene Series" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b08770fada8eea1c94d32dd/standings",
+    "teams": 7,
+    "winner": {
+      "player": "hamptr",
+      "country": "",
+      "team": ["farigiraf", "cameruptmega", "primarina", "raichumegay", "incineroar", "rillaboom"]
+    }
+  },
+  "hanta-cup-1-2026": {
+    "id": "hanta-cup-1-2026",
+    "n": 1794613542,
+    "key": "6af7a126ee43ef7891473d15",
+    "format": 1,
+    "name": "Hanta Cup #1",
+    "date": "2026-12-10",
+    "players": 21,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2872, "name": "Evaperio" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6af7a126ee43ef7891473d15/standings",
+    "teams": 21,
+    "winner": {
+      "player": "Doc_MrMega",
+      "country": "",
+      "team": ["incineroar", "rillaboom", "floettemega", "sneasler", "kingambit", "basculegion"]
+    }
+  },
   "shaymin-fc-2026": {
     "id": "shaymin-fc-2026",
     "n": 1796836763,
@@ -43,6 +135,29 @@
       "player": "Raj vikram",
       "country": "IN",
       "team": ["regidrago", "whimsicott", "gholdengo", "charizardmegay", "rillaboom", "sneasler"]
+    }
+  },
+  "vgc-2do-torneo-express-reg-m-d-2026": {
+    "id": "vgc-2do-torneo-express-reg-m-d-2026",
+    "n": 1796816820,
+    "key": "6b193fb413afd1a6745473df",
+    "format": 1,
+    "name": "VGC: 2do Torneo Express Reg M-D",
+    "date": "2026-12-09",
+    "players": 40,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2856, "name": "MI.Team" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b193fb413afd1a6745473df/standings",
+    "teams": 40,
+    "winner": {
+      "player": "Mateo Mendoza",
+      "country": "AR",
+      "team": ["regirock", "rillaboom", "floettemega", "incineroar", "basculegion", "raichumegay"]
     }
   },
   "pomelo-late-night-practice-m-d-2026-54700b": {
@@ -2136,6 +2251,29 @@
       "player": "Aus29",
       "country": "MY",
       "team": ["sneasler", "salamencemega", "kingambit", "arcaninehisui", "rillaboom", "froslassmega"]
+    }
+  },
+  "sky-pillar-invitational-cup-season-9-2026": {
+    "id": "sky-pillar-invitational-cup-season-9-2026",
+    "n": 1795414375,
+    "key": "6b03d967ada8eea1c94d0b2b",
+    "format": 1,
+    "name": "Sky Pillar Invitational Cup Season 9",
+    "date": "2026-11-27",
+    "players": 29,
+    "topCut": 11,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-C",
+    "organizer": { "id": 2794, "name": "Zorya Academy" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b03d967ada8eea1c94d0b2b/standings",
+    "teams": 29,
+    "winner": {
+      "player": "Yanki Ken",
+      "country": "VN",
+      "team": ["charizardmegay", "floettemega", "venusaur", "incineroar", "toxapex", "garchomp"]
     }
   },
   "friday-fight-night-83-50-prize-team-report-2026": {
