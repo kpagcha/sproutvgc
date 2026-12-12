@@ -1,0 +1,105 @@
+{
+  "1": {
+    "handle": "pomelo",
+    "player": "Pomelo",
+    "country": "CN",
+    "wins": 4,
+    "losses": 1,
+    "team": [
+      ["primarina", "sitrusberry", "liquidvoice", "modest", ["hypervoice", "moonblast", "protect", "haze"]],
+      ["latias", "habanberry", "levitate", "timid", ["tailwind", "dracometeor", "mistball", "protect"]],
+      ["sneasler", "grassyseed", "unburden", "adamant", ["rockslide", "gunkshot", "closecombat", "protect"]],
+      [
+        "rillaboom",
+        "assaultvest",
+        "grassysurge",
+        "adamant",
+        ["woodhammer", "fakeout", "grassyglide", "highhorsepower"]
+      ],
+      ["raichumegay", "raichunitey", "lightningrod", "timid", ["fakeout", "zapcannon", "focusblast", "protect"]],
+      ["heatran", "shucaberry", "flashfire", "modest", ["earthpower", "heatwave", "substitute", "protect"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "kotori",
+    "player": "Kotori",
+    "country": "JP",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["gengarmega", "gengarite", "cursedbody", "modest", ["sludgebomb", "shadowball", "perishsong", "protect"]],
+      ["rillaboom", "occaberry", "grassysurge", "sassy", ["uturn", "fakeout", "grassyglide", "protect"]],
+      ["politoed", "sitrusberry", "drizzle", "calm", ["weatherball", "perishsong", "encore", "protect"]],
+      ["swampertmega", "swampertite", "torrent", "adamant", ["highhorsepower", "wavecrash", "icepunch", "protect"]],
+      ["incineroar", "chopleberry", "intimidate", "sassy", ["fakeout", "flareblitz", "partingshot", "protect"]],
+      ["vivillon", "focussash", "compoundeyes", "timid", ["hurricane", "ragepowder", "sleeppowder", "protect"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "yummzvgc",
+    "player": "YummzVGC",
+    "country": "US",
+    "wins": 3,
+    "losses": 1,
+    "team": [
+      [
+        "tatsugiricurlymega",
+        "tatsugirinite",
+        "stormdrain",
+        "timid",
+        ["dracometeor", "muddywater", "icywind", "protect"]
+      ],
+      ["incineroar", "sitrusberry", "intimidate", "impish", ["fakeout", "partingshot", "taunt", "flareblitz"]],
+      ["sneasler", "grassyseed", "unburden", "adamant", ["closecombat", "direclaw", "swordsdance", "protect"]],
+      ["floettemega", "floettite", "flowerveil", "modest", ["calmmind", "moonblast", "dazzlinggleam", "protect"]],
+      ["gholdengo", "lifeorb", "goodasgold", "modest", ["makeitrain", "shadowball", "nastyplot", "protect"]],
+      ["rillaboom", "assaultvest", "grassysurge", "adamant", ["fakeout", "woodhammer", "grassyglide", "highhorsepower"]]
+    ],
+    "topCut": true
+  },
+  "4": {
+    "handle": "hydra123",
+    "player": "Hydra123",
+    "country": "",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["greninjamega", "greninjite", "protean", "modest", ["hydropump", "icebeam", "darkpulse", "protect"]],
+      [
+        "rillaboom",
+        "assaultvest",
+        "grassysurge",
+        "adamant",
+        ["grassyglide", "fakeout", "highhorsepower", "woodhammer"]
+      ],
+      ["sneasler", "grassyseed", "unburden", "adamant", ["direclaw", "closecombat", "protect"]],
+      ["regidrago", "dragonfang", "dragonsmaw", "timid", ["dragonenergy", "earthpower", "protect"]],
+      ["talonflame", null, "galewings", "adamant", ["flareblitz", "tailwind", "protect"]],
+      ["ninetalesalola", "nevermeltice", "snowwarning", "timid", ["icywind", "blizzard", "auroraveil", "protect"]]
+    ],
+    "topCut": true
+  },
+  "5": {
+    "handle": "lssjace35",
+    "player": "LSSJace35",
+    "country": "US",
+    "wins": 1,
+    "losses": 2,
+    "team": [
+      ["froslassmega", "froslassite", "snowcloak", "timid", ["auroraveil", "blizzard", "shadowball", "protect"]],
+      ["incineroar", "sitrusberry", "intimidate", "adamant", ["partingshot", "fakeout", "flareblitz", "throatchop"]],
+      [
+        "metagrossmega",
+        "metagrossite",
+        "clearbody",
+        "adamant",
+        ["meteormash", "steelroller", "psychicfangs", "protect"]
+      ],
+      ["regieleki", "choicespecs", "transistor", "modest", ["electroweb", "thunderbolt", "voltswitch", "ancientpower"]],
+      ["sneasler", "whiteherb", "unburden", "jolly", ["protect", "fakeout", "direclaw", "closecombat"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["mistyterrain", "moonblast", "tailwind", "protect"]]
+    ]
+  }
+}
