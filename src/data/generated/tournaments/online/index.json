@@ -22,6 +22,52 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "pomelo-late-night-practice-m-d-2026-8b9e4c": {
+    "id": "pomelo-late-night-practice-m-d-2026-8b9e4c",
+    "n": 1796925141,
+    "key": "6b1ae6d510f9412be58b9e4c",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice (M-D)",
+    "date": "2026-12-11",
+    "players": 5,
+    "topCut": 4,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1ae6d510f9412be58b9e4c/standings",
+    "teams": 5,
+    "winner": {
+      "player": "Pomelo",
+      "country": "CN",
+      "team": ["primarina", "latias", "sneasler", "rillaboom", "raichumegay", "heatran"]
+    }
+  },
+  "talon-s-fight-club-113-pokemon-champions-reg-m-d-2026": {
+    "id": "talon-s-fight-club-113-pokemon-champions-reg-m-d-2026",
+    "n": 1792601498,
+    "key": "6ad8ed9a8a8383117e3f0bae",
+    "format": 1,
+    "name": "Talon's FIGHT CLUB #113 POKEMON CHAMPIONS REG M-D",
+    "date": "2026-12-11",
+    "players": 111,
+    "topCut": 16,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1077, "name": "TalonMasterJ" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ad8ed9a8a8383117e3f0bae/standings",
+    "teams": 111,
+    "winner": {
+      "player": "drinsanity211",
+      "country": "AU",
+      "team": ["registeel", "regice", "regidrago", "regieleki", "audinomega", "incineroar"]
+    }
+  },
   "pomelo-late-night-practice-m-d-2026-547971": {
     "id": "pomelo-late-night-practice-m-d-2026-547971",
     "n": 1796858178,
@@ -68,6 +114,29 @@
       "team": ["gengarmega", "rillaboom", "politoed", "swampertmega", "scrafty", "vivillon"]
     }
   },
+  "tenki-s-cart-weekly-130-reg-m-d-2026": {
+    "id": "tenki-s-cart-weekly-130-reg-m-d-2026",
+    "n": 1796390804,
+    "key": "6b12bf94e0b5cca158bc3873",
+    "format": 1,
+    "name": "Tenki's Cart Weekly #130 - Reg M-D",
+    "date": "2026-12-10",
+    "players": 77,
+    "topCut": 13,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1752, "name": "TenkiPK" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b12bf94e0b5cca158bc3873/standings",
+    "teams": 77,
+    "winner": {
+      "player": "Testing444",
+      "country": "CH",
+      "team": ["pelipper", "venusaur", "archaludon", "charizardmegay", "swampertmega", "grimmsnarl"]
+    }
+  },
   "hatterene-series-weekly-15-2027-7pm-est-m-d": {
     "id": "hatterene-series-weekly-15-2027-7pm-est-m-d",
     "n": 1795716879,
@@ -112,6 +181,29 @@
       "player": "Doc_MrMega",
       "country": "",
       "team": ["incineroar", "rillaboom", "floettemega", "sneasler", "kingambit", "basculegion"]
+    }
+  },
+  "london-corviknights-vgc-weekly-tour-25-reg-m-d-2026": {
+    "id": "london-corviknights-vgc-weekly-tour-25-reg-m-d-2026",
+    "n": 1793800502,
+    "key": "6aeb39360c463890f304b1c9",
+    "format": 1,
+    "name": "London Corviknights VGC Weekly Tour 25! (Reg M-D)",
+    "date": "2026-12-10",
+    "players": 64,
+    "topCut": 0,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 663, "name": "London Corviknights VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6aeb39360c463890f304b1c9/standings",
+    "teams": 64,
+    "winner": {
+      "player": "j29reborn",
+      "country": "GB",
+      "team": ["delphoxmega", "staraptormega", "regidrago", "gholdengo", "whimsicott", "farigiraf"]
     }
   },
   "shaymin-fc-2026": {
