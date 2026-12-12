@@ -91,3 +91,31 @@ export const formatCategories = (c: readonly TournamentCategory[]) =>
 /** Whose teams count (`?who=`): everyone, those who made Day 2 (official events'), the top cut. */
 export type TeamsWho = 'all' | 'day2' | 'topcut'
 export const parseWho = (raw: unknown): TeamsWho => (raw === 'day2' || raw === 'topcut' ? raw : 'all')
+
+/** The teams included, as the URL has them: the window, the categories, whose teams (each unsaid at its default). */
+export type IncludedQuery = { w?: string; cat?: string; who?: string }
+export const INCLUDED_KEYS = ['w', 'cat', 'who'] as const
+
+const INCLUDED_KEY = 'sproutvgc.teams.included'
+
+/** The teams included as last left, which the page opened without any of them puts back. */
+export function lastIncluded(): IncludedQuery {
+  try {
+    const raw = JSON.parse(localStorage.getItem(INCLUDED_KEY) ?? '{}') as Record<string, unknown>
+    const out: IncludedQuery = {}
+    for (const k of INCLUDED_KEYS) if (typeof raw[k] === 'string') out[k] = raw[k]
+    return out
+  } catch {
+    return {}
+  }
+}
+
+export function saveIncluded(q: IncludedQuery) {
+  try {
+    const kept = Object.fromEntries(INCLUDED_KEYS.filter((k) => q[k]).map((k) => [k, q[k]]))
+    if (Object.keys(kept).length) localStorage.setItem(INCLUDED_KEY, JSON.stringify(kept))
+    else localStorage.removeItem(INCLUDED_KEY)
+  } catch {
+    // Not remembered, then.
+  }
+}

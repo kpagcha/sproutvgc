@@ -1442,6 +1442,7 @@ export const messages = {
   'teams.window.searchEvents': 'Search events',
   'teams.window.moreEvents': '{n} more: search to find them.',
   'teams.window.foot': '{events} events, {teams} teams.',
+  'teams.window.reset': 'Reset to default',
   'teams.core.title': 'Cores',
   'teams.core.slots': 'Your core',
   'teams.core.none': 'No core yet',

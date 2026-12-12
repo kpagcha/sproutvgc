@@ -27,7 +27,11 @@ import {
   eventsOfWindow,
   formatCategories,
   formatWindow,
+  INCLUDED_KEYS,
+  lastIncluded,
   parseCategories,
+  saveIncluded,
+  type IncludedQuery,
   parseWho,
   parseWindow,
   type TeamWindow,
@@ -58,17 +62,30 @@ const query = useActiveQuery()
 const router = useRouter()
 const setQuery = (q: Record<string, string | undefined>) => void router.replace({ query: { ...query.value, ...q } })
 
+// The teams included, as last left: the page opened without any of them in its URL puts them back, and each change is
+// remembered.
+const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
+if (INCLUDED_KEYS.every((k) => query.value[k] == null)) {
+  const last = lastIncluded()
+  if (Object.keys(last).length) setQuery(last)
+}
+function setIncluded(q: IncludedQuery) {
+  const current = Object.fromEntries(INCLUDED_KEYS.map((k) => [k, str(query.value[k])])) as IncludedQuery
+  saveIncluded({ ...current, ...q })
+  setQuery(q)
+}
+
 const window = computed<TeamWindow>({
   get: () => parseWindow(query.value.w),
-  set: (w) => setQuery({ w: formatWindow(w) }),
+  set: (w) => setIncluded({ w: formatWindow(w) }),
 })
 const categories = computed<TournamentCategory[]>({
   get: () => parseCategories(query.value.cat),
-  set: (c) => setQuery({ cat: formatCategories(c) }),
+  set: (c) => setIncluded({ cat: formatCategories(c) }),
 })
 const who = computed<TeamsWho>({
   get: () => parseWho(query.value.who),
-  set: (w) => setQuery({ who: w === 'all' ? undefined : w }),
+  set: (w) => setIncluded({ who: w === 'all' ? undefined : w }),
 })
 const slots = computed<CoreSlot[]>({
   get: () => parseCore(query.value.core),
@@ -314,6 +331,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
           v-model:window="window"
           v-model:categories="categories"
           v-model:who="who"
+          @reset="setIncluded({ w: undefined, cat: undefined, who: undefined })"
           :events="pool"
           :shown="shownEvents"
           :teams="total"

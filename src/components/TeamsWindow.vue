@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CalendarRange, ChevronDown, Search, X } from '@lucide/vue'
+import { CalendarRange, ChevronDown, RotateCcw, Search, X } from '@lucide/vue'
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { fold } from '@/lib/search'
-import { DEFAULT_WINDOW, RECENT_SPANS, type TeamWindow, type TeamsWho } from '@/lib/teamWindow'
+import { DEFAULT_WINDOW, RECENT_DAYS, RECENT_SPANS, type TeamWindow, type TeamsWho } from '@/lib/teamWindow'
 import ModalDialog from '@/components/ModalDialog.vue'
 import CheckChip from '@/components/CheckChip.vue'
 
@@ -24,6 +24,16 @@ const props = defineProps<{
 const window = defineModel<TeamWindow>('window', { required: true })
 const categories = defineModel<TournamentCategory[]>('categories', { required: true })
 const who = defineModel<TeamsWho>('who', { required: true })
+/** Everything back to its default, in one change (the three models one at a time would each undo the one before). */
+const emit = defineEmits<{ reset: [] }>()
+const isDefault = computed(
+  () =>
+    window.value.kind === 'recent' &&
+    window.value.days === RECENT_DAYS &&
+    categories.value.length === 1 &&
+    categories.value[0] === 'official' &&
+    who.value === 'all',
+)
 
 const open = ref(false)
 
@@ -129,9 +139,13 @@ const shortDate = (d: string) =>
       @click="open = !open"
     >
       <CalendarRange :size="16" aria-hidden="true" />
-      <span class="what">{{ summary }}</span>
-      <span class="sep" aria-hidden="true">·</span>
-      <span class="what muted">{{ t(`teams.cat.${category}`) }}</span>
+      <span class="parts">
+        <span class="what">{{ summary }}</span>
+        <span class="what muted"><span class="sep" aria-hidden="true">· </span>{{ t(`teams.cat.${category}`) }}</span>
+        <span v-if="who !== 'all'" class="what muted"
+          ><span class="sep" aria-hidden="true">· </span>{{ t(`teams.who.${who}`) }}</span
+        >
+      </span>
       <ChevronDown :size="14" class="chevron" :class="{ open }" aria-hidden="true" />
     </button>
     <ModalDialog v-model:open="open" :label="t('teams.window.title')">
@@ -250,9 +264,15 @@ const shortDate = (d: string) =>
               {{ t('teams.window.moreEvents', { n: listed.length - LIST_CAP }) }}
             </p>
           </div>
-          <p class="foot muted small">
-            {{ t('teams.window.foot', { events: shown.length, teams: teams.toLocaleString() }) }}
-          </p>
+          <div class="foot">
+            <p class="muted small">
+              {{ t('teams.window.foot', { events: shown.length, teams: teams.toLocaleString() }) }}
+            </p>
+            <button v-if="!isDefault" type="button" class="btn small quiet" @click="emit('reset')">
+              <RotateCcw :size="14" aria-hidden="true" />
+              {{ t('teams.window.reset') }}
+            </button>
+          </div>
         </div>
       </div>
     </ModalDialog>
@@ -267,11 +287,19 @@ const shortDate = (d: string) =>
   gap: 6px;
   font-weight: normal;
   max-width: 100%;
+  height: auto;
+  text-align: left;
+}
+/* The parts wrapping onto another line where they don't fit, a part's separator going with it; a part wraps within
+   itself only when it alone doesn't fit. */
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.4em;
+  min-width: 0;
 }
 .what {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 .sep {
   color: var(--muted);
@@ -393,6 +421,13 @@ const shortDate = (d: string) =>
   text-align: right;
 }
 .foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.foot p {
   margin: 0;
 }
 </style>
