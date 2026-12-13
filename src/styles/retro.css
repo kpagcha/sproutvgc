@@ -227,6 +227,26 @@
 :root:root .btn.quiet.primary:active:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
+/* A tinted quiet button, for a shortcut to the same thing seen another way (a meta page's way to its tournaments, the
+   rankings' to the Teams page): flat as the quiet one, a faint wash of the accent and an outline of it at rest, its icon
+   in it, its text in the text's color; more of the wash on hover and pressed. */
+:root:root .btn.quiet.tinted {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+:root:root .btn.quiet.tinted .lucide {
+  color: var(--accent);
+}
+:root:root .btn.quiet.tinted:hover:not(:disabled),
+:root:root .btn.quiet.tinted.on {
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--accent);
+}
+:root:root .btn.quiet.tinted:active:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
+}
 /* An inverted button, for what undoes on a page where it matters (resets, clears): the regular button's colors
    flipped, the page's text color behind its panel color, so it stands as strongly as the primary but apart from it. */
 :root:root .btn.inverted {

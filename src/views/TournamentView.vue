@@ -24,6 +24,7 @@ import { filterKey, isPlain, passesGroups, positiveFilters } from '@/lib/filterG
 import { META_LINKS, type NamedLocation } from '@/lib/links'
 import { fold } from '@/lib/search'
 import { termName, type Detail, type TermFilters } from '@/lib/searchTerms'
+import { formatWindow } from '@/lib/teamWindow'
 import { buildsAndMates, detailsIn, isBuild, teamHas, TEAM_KINDS } from '@/lib/teamFilters'
 import {
   cutAt,
@@ -385,6 +386,11 @@ watch(standings, async (all) => {
 const teamsWith = (pid: PokemonStat['id']) =>
   available(pokemon(pid)) ? { name: 'tournament', params: { id: id.value }, query: { f: `pokemon:${pid}` } } : null
 
+/** Where a build's page counts its teams: this event's alone, as its builds here were counted. */
+const buildsWindow = computed(() => ({
+  w: formatWindow({ kind: 'events', events: [id.value] }),
+  cat: event.value?.category === 'online' ? 'online' : undefined,
+}))
 /** The Pokémon tab's panels, as the row of links at its top lists them: its table, the movers and the standouts, those
  * shown. */
 const sections = computed(() => [
@@ -587,6 +593,7 @@ const platformName = (p: string) =>
           <BuildCards
             :pokemon="detailShown.id"
             :builds="detailShown.builds"
+            :window="buildsWindow"
             :remember="`builds:${id}:${detailShown.key}`"
           />
         </section>

@@ -53,7 +53,14 @@ const whoOptions = computed(() => [
   { value: 'topcut' as const, label: t('teams.who.topcut') },
 ])
 
-const regulations = computed(() => [...new Set(props.events.map((e) => e.regulation))])
+/** The regulations to pick from: those of the events of the categories picked, and the one picked even with none (a
+ * link naming a regulation that has none of them yet), so the choice never shows empty. */
+const regulations = computed(() => {
+  const list = [...new Set(props.events.map((e) => e.regulation))]
+  const w = window.value
+  if (w.kind === 'regulation' && w.regulation && !list.includes(w.regulation)) list.unshift(w.regulation)
+  return list
+})
 const weeks = (days: number) => Math.round(days / 7)
 const weeksLabel = (days: number) =>
   weeks(days) === 1 ? t('teams.window.week') : t('teams.window.weeks', { n: weeks(days) })

@@ -489,7 +489,7 @@ const termRows = useId()
         <div v-if="snapshot" class="source">
           <MetaDialog news="pokemon" />
           <!-- The way to the teams those Pokémon are brought on at tournaments: the Teams page. -->
-          <AppLink :to="{ name: 'teams' }" class="btn small quiet teams-link" v-tip="t('usage.teamsTip')"
+          <AppLink :to="{ name: 'teams' }" class="btn small quiet tinted teams-link" v-tip="t('usage.teamsTip')"
             ><UsersRound :size="16" aria-hidden="true" /><span class="teams-label">{{
               t('usage.teams')
             }}</span></AppLink

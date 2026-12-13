@@ -1,5 +1,5 @@
 import { computed, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, type LocationQuery } from 'vue-router'
 import { locale } from '@/i18n'
 import { eventsIn, loadTeams, type TeamEntry } from '@/data/teams'
 import { loadOnlineEvents, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
@@ -24,13 +24,20 @@ import { useActiveQuery } from '@/composables/useActiveQuery'
 // last left (`sproutvgc.teams.included`), a page opened with none of them in its URL putting them back, so going from one
 // page to the other keeps the same teams; and the teams themselves, loaded a regulation and category at a time, with
 // those of any other events asked for (`extra`: the events a window is set against).
-export function useTeamsWindow(extra?: () => readonly TournamentEvent[]) {
+// `legacy`, for a page whose older links named its events otherwise (a build's, `?reg=`): the URL's keys in this
+// shape, put in its place, before the last left would be put back.
+export function useTeamsWindow(
+  extra?: () => readonly TournamentEvent[],
+  legacy?: (q: LocationQuery) => Record<string, string | undefined> | null,
+) {
   const query = useActiveQuery()
   const router = useRouter()
   const setQuery = (q: Record<string, string | undefined>) => void router.replace({ query: { ...query.value, ...q } })
 
   const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
-  if (INCLUDED_KEYS.every((k) => query.value[k] == null)) {
+  const old = legacy?.(query.value)
+  if (old) setQuery(old)
+  else if (INCLUDED_KEYS.every((k) => query.value[k] == null)) {
     const last = lastIncluded()
     if (Object.keys(last).length) setQuery(last)
   }

@@ -5,13 +5,14 @@ import { available, pokemon, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { POKEMON, splitForme } from '@/data/pokemon'
 import type { TeamEntry } from '@/data/teams'
-import type { EventsPicked, Standing } from '@/data/tournaments'
+import type { Standing } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { NamedLocation } from '@/lib/links'
 import { buildsAndMates } from '@/lib/teamFilters'
 import { betterPlaced, MIN_TEAMS, numbersOf, topCores, usageOf, winRate } from '@/lib/teamStats'
 import { medalOf } from '@/lib/tournamentStats'
+import { formatCategories, formatWindow } from '@/lib/teamWindow'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
 import { useUnfolded } from '@/composables/useUnfolded'
 import AppLink from '@/components/AppLink'
@@ -107,7 +108,13 @@ const teamsWith = (mons: readonly PokemonId[]): NamedLocation => ({
   name: 'teams',
   query: { ...kept.value, core: mons.join(',') },
 })
-const picked = computed<EventsPicked>(() => (categories.value.length === 2 ? 'both' : categories.value[0]!))
+/** The events picked, for a build's page to count the same (the window named even when it's the default, so that page
+ * doesn't put back another last left). */
+const windowQuery = computed(() => ({
+  w: formatWindow(window.value) ?? 'recent',
+  cat: formatCategories(categories.value),
+  who: who.value === 'all' ? undefined : who.value,
+}))
 
 const name = computed(() => splitForme(id.value, refName(pokemon(id.value))))
 const monName = (p: PokemonId) => refName(pokemon(p))
@@ -129,7 +136,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
             >{{ t('tournamentMon.toMeta') }} ›</AppLink
           >
           <AppLink :to="teamsWith([id])">{{ t('tournamentMon.toTeams') }} ›</AppLink>
-          <AppLink :to="{ name: 'tournamentsPokemon', query: kept }">{{ t('tournamentMon.toAll') }} ›</AppLink>
         </p>
         <div class="window">
           <TeamsWindow
@@ -194,8 +200,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
           <BuildCards
             :pokemon="id"
             :builds="detail.builds"
-            :regulation="regs.includes(',') ? undefined : regs"
-            :events="picked"
+            :window="windowQuery"
             :remember="`tournamentMon:builds:${id}`"
           />
         </section>

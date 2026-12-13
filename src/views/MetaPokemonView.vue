@@ -346,6 +346,16 @@ const buildsFrom = computed(() => {
 // there too, its recent builds (`recentBuilds`), over those of the regulation before's official tournaments, which its
 // builds fall back to until then and still tell most; unless those are its builds already (no official ones of it).
 const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
+/** Its page at the tournaments over a regulation's events of some categories: the way from the events its builds were
+ * counted from. */
+const monAt = (regulation: string, used: EventsPicked = 'official') => ({
+  name: 'tournamentMon',
+  params: { id: id.value },
+  query: {
+    w: formatWindow({ kind: 'regulation', regulation }),
+    cat: formatCategories(used === 'both' ? ['official', 'online'] : [used]),
+  },
+})
 /** Its page at the tournaments (`TournamentMonView`), over the events of the regulation its data is of: the online
  * ones too while the regulation has had no official one. */
 const monAtTournaments = computed(() => {
@@ -815,7 +825,11 @@ const sections = computed(() =>
 <template>
   <template v-if="exists">
     <!-- The data shown, on the row of the way back: what the whole page is of. -->
+    <!-- Beside it, the way to its page at the tournaments, as the rankings have the way to the Teams page. -->
     <Teleport to="#back-actions-metaPokemon" defer>
+      <AppLink v-tip="t('usageMon.toMonTip')" :to="monAtTournaments" class="btn small quiet tinted to-mon"
+        ><Trophy :size="16" aria-hidden="true" /><span>{{ t('usageMon.toMonShort') }}</span></AppLink
+      >
       <MetaDialog />
     </Teleport>
 
@@ -1107,7 +1121,7 @@ const sections = computed(() =>
           <template v-for="(part, i) in tSlots('usageMon.recentBuildsOf')" :key="i">
             <template v-if="typeof part === 'string'">{{ part }}</template>
             <template v-else-if="part.slot === 'n'">{{ recentFrom.sets.toLocaleString(locale) }}</template>
-            <AppLink v-else :to="{ name: 'tournaments', query: { cat: 'online', reg: recentFrom.regulation } }">{{
+            <AppLink v-else :to="monAt(recentFrom.regulation, 'online')">{{
               t('usageMon.buildsEventsOnline', { n: recentFrom.events.length, regulation: recentFrom.regulation })
             }}</AppLink>
           </template>
@@ -1132,20 +1146,16 @@ const sections = computed(() =>
             :to="{ name: 'tournament', params: { id: buildsFrom.events[0]!.id } }"
             >{{ buildsFrom.events[0]!.name }}</AppLink
           >
-          <AppLink
-            v-else
-            :to="{ name: 'tournaments', query: buildsFrom.used === 'official' ? {} : { cat: buildsFrom.used } }"
-            >{{
-              t(
-                buildsFrom.used === 'online'
-                  ? 'usageMon.buildsEventsOnline'
-                  : buildsFrom.used === 'both'
-                    ? 'usageMon.buildsEventsBoth'
-                    : 'usageMon.buildsEvents',
-                { n: buildsFrom.events.length, regulation: buildsFrom.regulation! },
-              )
-            }}</AppLink
-          >
+          <AppLink v-else :to="monAt(buildsFrom.regulation!, buildsFrom.used)">{{
+            t(
+              buildsFrom.used === 'online'
+                ? 'usageMon.buildsEventsOnline'
+                : buildsFrom.used === 'both'
+                  ? 'usageMon.buildsEventsBoth'
+                  : 'usageMon.buildsEvents',
+              { n: buildsFrom.events.length, regulation: buildsFrom.regulation! },
+            )
+          }}</AppLink>
         </template>
       </p>
       <p v-else-if="buildsFrom.sets" class="muted small builds-of">
@@ -1586,6 +1596,16 @@ const sections = computed(() =>
   flex-wrap: wrap;
   gap: 2px 16px;
   margin: 0;
+}
+/* The way to its page at the tournaments, beside the data shown: a quiet button, as the rankings' way to the Teams
+   page. */
+.to-mon {
+  /* As tall as the data button beside it, not the row's height: the row stretches what's in it. */
+  align-self: center;
+  gap: 6px;
+  font-weight: normal;
+  text-decoration: none;
+  color: inherit;
 }
 .used-part {
   display: inline-flex;

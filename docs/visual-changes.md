@@ -405,6 +405,15 @@ phone.
 
 - **Done:** an event's and the tournaments' Pokémon tabs; the Teams page's cores explorer, stuck (its own layout).
 
+## 21. A shortcut to the same thing seen another way, tinted
+
+A page's way to another view of what it shows (a Pokémon's meta page to its page at the tournaments, the rankings to
+the Teams page) is a small quiet button on the row of the data shown, its icon and a word, tinted (`.btn.quiet.tinted`,
+`retro.css`): a faint wash and outline of the accent, the icon in it, the text in the text's color. Not a bold "Name ›"
+link, which goes deeper into one section, nor the quiet primary, a way on.
+
+- **Done:** a Pokémon's meta page (Tournaments), the Pokémon rankings (Tournament teams).
+
 ## Not kept
 
 ### Common values as cards

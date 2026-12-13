@@ -1,152 +1,127 @@
 <script setup lang="ts">
-import { computed, provide, shallowRef, watch } from 'vue'
+import { computed, provide, shallowRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { available, pokemon, type PokemonId } from '@/data/dex'
-import { REGULATION } from '@/data/format'
 import { percent, regulationSnapshot } from '@/data/meta'
-import {
-  buildOfParam,
-  eventsOf,
-  isSetOf,
-  listed,
-  loadOnlineEvents,
-  loadStandings,
-  type EventsPicked,
-  type Slot,
-  type Standing,
-  type TournamentEvent,
-} from '@/data/tournaments'
+import type { TeamEntry } from '@/data/teams'
+import { buildOfParam, isSetOf, listed, type Slot, type Standing } from '@/data/tournaments'
 import { locale, t, tSlots } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { META_LINKS } from '@/lib/links'
-import { useUnfolded } from '@/composables/useUnfolded'
+import { betterPlaced, MIN_TEAMS, numbersOf, winRate, type TeamNumbers } from '@/lib/teamStats'
+import { medalOf } from '@/lib/tournamentStats'
+import { formatWindow } from '@/lib/teamWindow'
 import { useGradualRows } from '@/composables/useGradualRows'
-import { useMeta } from '@/composables/useMeta'
+import { useTeamsWindow } from '@/composables/useTeamsWindow'
+import { useUnfolded } from '@/composables/useUnfolded'
 import AppLink from '@/components/AppLink'
+import CheckChip from '@/components/CheckChip.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import StandingRow from '@/components/StandingRow.vue'
 import TeamSets from '@/components/TeamSets.vue'
+import TeamsWindow from '@/components/TeamsWindow.vue'
 
 // One of a Pokémon's builds (`/meta/pokemon/:id/build?b=`, `buildParam`: the same item, ability, nature and moves), at
-// the official tournaments of the regulation of the data shown, every event's, as its meta page's builds are: the build
-// as a set's card, how its players did set against all the Pokémon's (how many teams, their share of its teams, how
-// many made the top cut, their win rate), and every team that ran it, the best finishes first (the top cut by placing,
-// then by record, the latest event first), each a standings row (`StandingRow`) naming its event, unfolding to its
-// whole sets, the build marked; the first `TOP` until unfolded. Not among the pages meant to be found: there are
-// thousands. No picker of the data shown: nothing here is of it but the regulation, which its link names.
+// the tournaments the Teams page's choice takes (`useTeamsWindow`: `?w=`, `?cat=`, `?who=`; its links name the events
+// their builds were counted from, an older link's `?reg=` read as that regulation's): the build as a set's card, how its
+// teams did beside it as the Pokémon's page at the tournaments has its numbers (its teams and their share of the
+// Pokémon's, win rate, top cut, best placing, each against the Pokémon's with any build), and every team that ran it,
+// the best finishes first (the top cut by placing, then by record, the latest event first), each a standings row
+// (`StandingRow`) naming its event, unfolding to its whole sets, the build marked; the first `TOP` until unfolded. From
+// the teams' index, no standings loaded. Not among the pages meant to be found: there are thousands.
 const route = useRoute()
 const id = computed(() => String(route.params.id) as PokemonId)
 const build = computed(() => buildOfParam(String(route.query.b ?? '')))
 const exists = computed(() => available(pokemon(id.value)) && !!build.value)
-const { snapshot } = useMeta()
-// The regulation its link names (`?reg=`, the builds' on the meta page that led here: a build is one regulation's), else
-// the data shown's.
-const regulation = computed(() =>
-  typeof route.query.reg === 'string' && route.query.reg ? route.query.reg : (snapshot.value?.regulation ?? REGULATION),
-)
 
-// The events its builds were counted from (`?cat=`, as its meta page's were: the online ones too for a Pokémon with no
-// usage data there), official unless said.
-const picked = computed<EventsPicked>(() =>
-  route.query.cat === 'online' || route.query.cat === 'both' ? route.query.cat : 'official',
-)
+const { query, resetIncluded, window, categories, who, pool, shownEvents, loading, windowTeams, span, regs } =
+  useTeamsWindow(undefined, (q) =>
+    typeof q.reg === 'string' && q.reg && q.w == null
+      ? { w: formatWindow({ kind: 'regulation', regulation: q.reg }), reg: undefined }
+      : null,
+  )
 
-// Its links to meta pages open on the regulation's data, the one its teams were played on.
-provide(META_LINKS, () => regulationSnapshot(regulation.value)?.id)
+// Its links to meta pages open on the data of the latest event's regulation, the one its teams were played on.
+const regulation = computed(() => shownEvents.value[0]?.regulation)
+const metaOf = computed(() => (regulation.value ? regulationSnapshot(regulation.value)?.id : undefined))
+provide(META_LINKS, () => metaOf.value)
 
-type Placed = Standing & { placing: number }
-/** Every event of the regulation with its standings, once they're all in. */
-const loaded = shallowRef<{ regulation: string; events: { event: TournamentEvent; standings: Placed[] }[] } | null>(
-  null,
-)
-watch(
-  [regulation, picked],
-  async ([r, cat]) => {
-    loaded.value = null
-    const online = cat === 'official' ? [] : (await loadOnlineEvents()).filter((e) => e.regulation === r)
-    const events = [...(cat === 'online' ? [] : eventsOf(r)), ...online]
-    const standings = await Promise.all(events.map((e) => loadStandings(e.id)))
-    if (regulation.value === r && picked.value === cat)
-      loaded.value = { regulation: r, events: events.map((event, i) => ({ event, standings: standings[i]! })) }
-  },
-  { immediate: true },
-)
+// Official, unofficial or both, a chip each beside the window's button (one always on), the window's own choice.
+const withOfficial = computed({
+  get: () => categories.value.includes('official'),
+  set: (on) => (categories.value = on ? ['official', ...categories.value.filter((c) => c !== 'official')] : ['online']),
+})
+const withOnline = computed({
+  get: () => categories.value.includes('online'),
+  set: (on) => (categories.value = on ? [...categories.value.filter((c) => c !== 'online'), 'online'] : ['official']),
+})
 
 const marked = (slot: Slot) => !!build.value && isSetOf(slot, id.value, build.value)
-const rate = (s: Placed) => s.wins / (s.wins + s.losses || 1)
 
-interface Row {
-  key: string
-  event: TournamentEvent
-  s: Placed
-}
 /** The teams with the Pokémon from a team list, and those with the build among them, the furthest first. */
 const teams = computed(() => {
   const b = build.value
-  const all: Row[] = []
-  const ran: Row[] = []
-  for (const { event, standings } of loaded.value?.events ?? [])
-    for (const s of standings) {
-      const slot = s.team.find((x) => x[0] === id.value && listed(x))
-      if (!slot) continue
-      const row = { key: `${event.id}:${s.placing}`, event, s }
-      all.push(row)
-      if (b && isSetOf(slot, id.value, b)) ran.push(row)
-    }
+  const all: TeamEntry[] = []
+  const ran: TeamEntry[] = []
+  for (const x of windowTeams.value) {
+    const slot = x.team.find((s) => s[0] === id.value && listed(s))
+    if (!slot) continue
+    all.push(x)
+    if (b && isSetOf(slot, id.value, b)) ran.push(x)
+  }
+  const rate = (x: TeamEntry) => x.wins / (x.wins + x.losses || 1)
   ran.sort(
     (x, y) =>
-      Number(!!y.s.topCut) - Number(!!x.s.topCut) ||
-      (x.s.topCut ? x.s.placing - y.s.placing : 0) ||
-      rate(y.s) - rate(x.s) ||
-      y.s.wins - x.s.wins ||
+      Number(y.stage === 2) - Number(x.stage === 2) ||
+      (x.stage === 2 ? x.placing - y.placing : 0) ||
+      rate(y) - rate(x) ||
+      y.wins - x.wins ||
       y.event.date.localeCompare(x.event.date) ||
-      x.s.placing - y.s.placing,
+      x.placing - y.placing,
   )
   return { all, ran }
 })
-
-/** How a set of teams did: how many made the top cut, and their win rate over every match. */
-function howTheyDid(rows: readonly Row[]) {
-  const n = rows.length || 1
-  const wins = rows.reduce((a, r) => a + r.s.wins, 0)
-  const games = rows.reduce((a, r) => a + r.s.wins + r.s.losses, 0)
-  const topCut = rows.filter((r) => r.s.topCut).length
-  return {
-    topCut,
-    topCutRate: topCut / n,
-    winRate: games ? wins / games : 0,
-  }
+/** How its teams did, and the Pokémon's with any build. */
+const own = computed(() => numbersOf(teams.value.ran, teams.value.all.length))
+const any = computed(() => numbersOf(teams.value.all, windowTeams.value.length))
+const rateOf = (n: TeamNumbers) => (n.n >= MIN_TEAMS ? winRate(n) : null)
+const rateText = (n: TeamNumbers) => {
+  const r = rateOf(n)
+  return r === null ? '—' : percent(r)
 }
-// A block each: how many players brought it, how many made the top cut, and their win rate; under each, the same for
-// the Pokémon with any build. The counts with their share of those players after them.
-const numbers = computed(() => {
-  const { all, ran } = teams.value
-  if (!ran.length) return null
-  const own = howTheyDid(ran)
-  const overall = howTheyDid(all)
-  const count = (n: number) => n.toLocaleString(locale.value)
-  return [
-    {
-      label: t('metaBuild.players'),
-      value: count(ran.length),
-      share: percent(ran.length / all.length),
-      any: count(all.length),
-    },
-    {
-      label: t('metaBuild.topCut'),
-      value: count(own.topCut),
-      share: percent(own.topCutRate),
-      any: `${count(overall.topCut)} · ${percent(overall.topCutRate)}`,
-    },
-    { label: t('metaBuild.winRate'), value: percent(own.winRate), any: percent(overall.winRate) },
-  ]
-})
+const rateClass = (n: TeamNumbers) => {
+  const r = rateOf(n)
+  return r === null ? 'muted' : r >= 0.5 ? 'up' : 'down'
+}
+/** Its best-placed team (`betterPlaced`), as the Pokémon's page has it. */
+const best = computed(() =>
+  teams.value.ran.reduce<TeamEntry | null>((b, x) => (!b || betterPlaced(x, b) ? x : b), null),
+)
 
 /** The build as a set's card. */
 const slot = computed<Slot | null>(() =>
   build.value ? [id.value, build.value.item, build.value.ability, build.value.nature, build.value.moves] : null,
 )
+
+/** The window's choice, kept on the way to the Pokémon's page at the tournaments. */
+const kept = computed(() =>
+  Object.fromEntries(
+    (['w', 'cat', 'who'] as const).flatMap((k) => (typeof query.value[k] === 'string' ? [[k, query.value[k]]] : [])),
+  ),
+)
+
+const standingOf = (x: TeamEntry): Standing & { placing: number } => ({
+  placing: x.placing,
+  player: x.player,
+  country: x.country,
+  wins: x.wins,
+  losses: x.losses,
+  ...(x.stage >= 1 ? { day2: true as const } : {}),
+  ...(x.stage === 2 ? { topCut: true as const } : {}),
+  team: x.team,
+})
+const keyOf = (x: TeamEntry) => `${x.event.id}:${x.placing}`
 
 // The teams, the first `TOP` until unfolded; unfolded, drawn a chunk a frame. A team unfolded to its sets by its key.
 const TOP = 20
@@ -159,6 +134,7 @@ function toggle(key: string) {
   if (!next.delete(key)) next.add(key)
   open.value = next
 }
+const count = (n: number) => n.toLocaleString(locale.value)
 </script>
 
 <template>
@@ -169,35 +145,70 @@ function toggle(key: string) {
         <span
           ><template v-for="(part, i) in tSlots('metaBuild.title')" :key="i"
             ><template v-if="typeof part === 'string'">{{ part }}</template
-            ><AppLink
-              v-else
-              :to="{ name: 'metaPokemon', params: { id }, query: { meta: regulationSnapshot(regulation)?.id } }"
-              >{{ refName(pokemon(id)) }}</AppLink
-            ></template
+            ><AppLink v-else :to="{ name: 'metaPokemon', params: { id }, query: { meta: metaOf } }">{{
+              refName(pokemon(id))
+            }}</AppLink></template
           ></span
         >
       </h1>
-      <p class="muted">
-        {{
-          t(picked === 'online' ? 'metaBuild.ofOnline' : picked === 'both' ? 'metaBuild.ofBoth' : 'metaBuild.of', {
-            regulation,
-          })
-        }}
+      <p class="links">
+        <AppLink :to="{ name: 'tournamentMon', params: { id }, query: kept }">{{ t('metaBuild.toMon') }} ›</AppLink>
       </p>
+      <div class="window">
+        <TeamsWindow
+          v-model:window="window"
+          v-model:categories="categories"
+          v-model:who="who"
+          :events="pool"
+          :shown="shownEvents"
+          :teams="windowTeams.length"
+          @reset="resetIncluded"
+        />
+        <span class="cats">
+          <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
+          <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+        </span>
+        <span v-if="shownEvents.length" class="muted small"
+          >{{ span }} · {{ t('teams.facts.regulation', { reg: regs }) }}</span
+        >
+      </div>
       <div class="build-head">
         <div class="build-card"><TeamSets v-if="slot" :team="[slot]" /></div>
-        <p v-if="!loaded" class="muted">{{ t('metaBuild.loading') }}</p>
-        <p v-else-if="!numbers" class="muted">{{ t('metaBuild.none') }}</p>
-        <dl v-else class="numbers">
-          <div v-for="x in numbers" :key="x.label" class="number">
-            <dt>{{ x.label }}</dt>
-            <dd>
-              <strong class="num">{{ x.value }}</strong
-              ><span v-if="x.share" class="muted num"> · {{ x.share }}</span>
-            </dd>
-            <dd class="any num">{{ t('metaBuild.vs', { value: x.any }) }}</dd>
+        <p v-if="!shownEvents.length" class="muted">{{ t('teams.noEvents') }}</p>
+        <p v-else-if="loading && !windowTeams.length" class="muted">{{ t('metaBuild.loading') }}</p>
+        <p v-else-if="!own || !any" class="muted">{{ t('metaBuild.none') }}</p>
+        <!-- How its teams did, a block each as the Pokémon's page at the tournaments has them, its teams with any build
+             under each. -->
+        <div v-else class="stats" :class="{ 'meta-stale': loading }">
+          <div class="stat">
+            <span class="label muted">{{ t('metaBuild.teamsStat') }}</span>
+            <strong class="num">{{ count(own.n) }}</strong>
+            <span class="muted small">{{ t('metaBuild.ofIts', { n: percent(own.share), of: count(any.n) }) }}</span>
           </div>
-        </dl>
+          <div class="stat">
+            <span class="label muted">{{ t('metaBuild.winRate') }}</span>
+            <strong class="num" :class="rateClass(own)">{{ rateText(own) }}</strong>
+            <span class="muted small">{{ t('metaBuild.vs', { value: rateText(any) }) }}</span>
+          </div>
+          <div class="stat">
+            <span class="label muted">{{ t('metaBuild.topCut') }}</span>
+            <strong class="num">{{ percent(own.cut / own.n) }}</strong>
+            <span class="muted small">{{ t('metaBuild.vs', { value: percent(any.cut / any.n) }) }}</span>
+          </div>
+          <div v-if="best" class="stat">
+            <span class="label muted">{{ t('metaBuild.best') }}</span>
+            <AppLink
+              :to="{ name: 'tournamentPlayer', params: { id: best.event.id, placing: String(best.placing) } }"
+              class="best-link"
+            >
+              <strong class="num placing" :class="best.stage === 2 ? medalOf(best.placing) : undefined"
+                >#{{ best.placing }}</strong
+              >
+              <span class="small who">{{ best.player }}</span>
+            </AppLink>
+            <span class="muted small event">{{ best.event.name }}</span>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -205,14 +216,14 @@ function toggle(key: string) {
       <h2>{{ t('metaBuild.teams') }}</h2>
       <p class="muted small intro">{{ t('metaBuild.teamsIntro') }}</p>
       <ol class="teams">
-        <li v-for="r in drawn" :key="r.key" v-memo="[r, open.has(r.key), build, locale]" class="team-row">
+        <li v-for="x in drawn" :key="keyOf(x)" v-memo="[x, open.has(keyOf(x)), build, locale]" class="team-row">
           <StandingRow
-            :s="r.s"
-            :event="r.event.id"
-            :open="open.has(r.key)"
+            :s="standingOf(x)"
+            :event="x.event.id"
+            :open="open.has(keyOf(x))"
             :marked
             show-event
-            @toggle="toggle(r.key)"
+            @toggle="toggle(keyOf(x))"
           />
         </li>
       </ol>
@@ -236,41 +247,81 @@ function toggle(key: string) {
 .title a {
   color: inherit;
 }
-/* The build's card, and beside it (on phones, under it) how its players did. */
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 10px;
+  font-weight: bold;
+}
+.cats {
+  display: inline-flex;
+  gap: 8px;
+}
+.window {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+/* The build's card, and beside it (on phones, under it) how its teams did. */
 .build-head {
   display: grid;
   grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
   align-items: start;
-  gap: 16px;
-  margin-top: 8px;
+  gap: 16px 24px;
+  margin-top: 12px;
 }
 .build-card :deep(.sets) {
   grid-template-columns: minmax(0, 1fr);
   padding: 0 0 4px;
 }
-/* A block per number, as many to a row as fit; each of its lines whole, never broken. */
-.numbers {
+/* Its numbers, a block each in a row, as the Pokémon's page at the tournaments has them. */
+.stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 12px 16px;
-  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: 12px 24px;
 }
-.number dt {
-  font-size: 0.85em;
-  color: var(--muted);
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
-.number dt,
-.number dd {
-  margin: 0;
+.stat .label {
+  font-size: 0.8em;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.stat strong {
+  font-size: 1.5em;
+}
+.stat .up {
+  color: var(--good);
+}
+.stat .down {
+  color: var(--bad);
+}
+.best-link {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+}
+.placing {
+  padding: 0 4px;
+}
+.who,
+.event {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.number strong {
-  font-size: 1.4em;
-}
-/* The same for the Pokémon with any build, there to compare against: quieter than anything else in the block. */
-.any {
-  font-size: 0.8em;
-  color: color-mix(in srgb, var(--muted) 65%, transparent);
+.best-link:hover .who {
+  color: var(--accent);
 }
 .intro {
   margin: -4px 0 8px;

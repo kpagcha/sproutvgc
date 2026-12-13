@@ -9,6 +9,7 @@ import { natureName } from '@/data/natures'
 import { buildParam, type EventsPicked } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { META_LINKS } from '@/lib/links'
+import { formatWindow } from '@/lib/teamWindow'
 import { useUnfolded } from '@/composables/useUnfolded'
 import AppLink from '@/components/AppLink'
 import DexRef from '@/components/DexRef'
@@ -29,8 +30,22 @@ const props = defineProps<{
   builds: readonly (Build & { teams: number })[]
   regulation?: string
   events?: EventsPicked
+  /** The events its builds were counted from, as the Teams page's choice has them (`?w=`, `?cat=`, `?who=`), for its
+   * pages to count the same; else `regulation`'s, of `events`. */
+  window?: Record<string, string | undefined>
   remember: string
 }>()
+/** Where a build's page counts its teams: the events its builds were counted from. */
+const pageQuery = computed(
+  () =>
+    props.window ??
+    (props.regulation
+      ? {
+          w: formatWindow({ kind: 'regulation', regulation: props.regulation }),
+          cat: props.events && props.events !== 'official' ? props.events : undefined,
+        }
+      : null),
+)
 
 const TOP = 5
 const TOP_PHONE = 2
@@ -80,17 +95,8 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
       </ul>
       <!-- The way to the teams that ran it. -->
       <AppLink
-        v-if="regulation"
-        :to="{
-          name: 'metaBuild',
-          params: { id: pokemon },
-          query: {
-            b: buildParam(b),
-            reg: regulation,
-            cat: events && events !== 'official' ? events : undefined,
-            meta,
-          },
-        }"
+        v-if="pageQuery"
+        :to="{ name: 'metaBuild', params: { id: pokemon }, query: { b: buildParam(b), ...pageQuery, meta } }"
         class="build-teams"
         >{{
           b.teams === 1 ? t('usageMon.buildTeam') : t('usageMon.buildTeams', { n: b.teams.toLocaleString(locale) })

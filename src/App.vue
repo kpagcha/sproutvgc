@@ -185,6 +185,11 @@ function backLink(r: RouteLocationNormalizedLoaded): { to: RouteLocationRaw; lab
   if (r.name === 'playerRecord') return { to: { name: 'tournamentPlayers' }, label: 'players.allPlayers' }
   if (r.name === 'onlinePlayerRecord')
     return { to: { name: 'tournamentPlayers', query: { cat: 'online' } }, label: 'players.allPlayers' }
+  // A Pokémon's page at the tournaments leads back to every Pokémon there, over the same events.
+  if (r.name === 'tournamentMon') {
+    const query = Object.fromEntries(['w', 'cat', 'who'].map((k) => [k, r.query[k]]))
+    return { to: { name: 'tournamentsPokemon', query }, label: 'title.tournamentsPokemon' }
+  }
   // A build leads back to its Pokémon's meta page.
   if (r.name === 'metaBuild')
     return {
