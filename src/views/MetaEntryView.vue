@@ -16,6 +16,7 @@ import {
 import { REGULATION } from '@/data/format'
 import { sinceLabel, has, newsPhaseOf, percent } from '@/data/meta'
 import { isNew } from '@/data/regulationNews'
+import { abilityTag } from '@/data/abilities'
 import { MOVES, moveTag, priorityId, priorityLabel, reachOf } from '@/data/moves'
 import { loadLearnsets, movesOf, POKEMON, splitForme } from '@/data/pokemon'
 import { locale, t, typeName, type MessageKey } from '@/i18n'
@@ -34,7 +35,7 @@ import { useSort } from '@/composables/useSort'
 import AppLink from '@/components/AppLink'
 import CategoryIcon from '@/components/CategoryIcon'
 import DexText from '@/components/DexText'
-import MoveTag, { moveTagTip } from '@/components/MoveTag'
+import RareTag, { rareTagTip } from '@/components/RareTag'
 import ItemIcon from '@/components/ItemIcon.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -51,7 +52,7 @@ import { entryColumns } from '@/lib/newcomers'
 // dataset before; then every Pokémon whose sets run it, searchable, with how often they do and the usage they bring it;
 // and those that could run it but whose sets don't: for an ability, those that can have it; for a move, those that
 // learn it (the first `IDLE_MAX`); none for an item, any Pokémon able to hold any. A move's heading has its type,
-// category and priority (only when it has one), its numbers, whom it reaches and its tags, each leading to the move
+// category and priority (only when it has one), its numbers, whom it reaches and its flags, each leading to the move
 // rankings narrowed by it. One view for the three, alike but for what's in `KINDS`.
 type Kind = 'ability' | 'item' | 'move'
 const props = defineProps<{ kind: Kind }>()
@@ -183,7 +184,9 @@ const drawn = useGradualRows(shown)
 
 // A move's numbers and reach, for its heading.
 const moveData = computed(() => (props.kind === 'move' ? MOVES[id.value as MoveId] : undefined))
-const tag = computed(() => (moveData.value ? moveTag(moveData.value) : undefined))
+const tag = computed(() =>
+  moveData.value ? moveTag(moveData.value) : props.kind === 'ability' ? abilityTag(id.value as AbilityId) : undefined,
+)
 
 // The Pokémon in the data that could run it but whose sets don't, by usage: those that can have an ability, or learn
 // a move (the learnsets loaded for it).
@@ -263,12 +266,12 @@ const termRows = useId()
           >
           <AppLink
             v-if="tag?.of"
-            v-tip="moveTagTip(tag)"
+            v-tip="rareTagTip(tag)"
             :to="{ name: 'metaPokemon', params: { id: tag.of } }"
             class="badge-link"
-            ><MoveTag :tag
+            ><RareTag :tag
           /></AppLink>
-          <MoveTag v-else-if="tag" v-tip="moveTagTip(tag)" class="badge-link" :tag />
+          <RareTag v-else-if="tag" v-tip="rareTagTip(tag)" class="badge-link" :tag />
           <span v-if="newHere" v-tip="t('news.tagTip', { reg: snapshot?.regulation ?? REGULATION })" class="news-tag">{{
             t('news.tag')
           }}</span>
@@ -276,7 +279,7 @@ const termRows = useId()
       </div>
       <!-- What it does: a move in full, as its dex entry says it; an ability or item in short. -->
       <p v-if="text" class="muted desc"><DexText :text="kind === 'move' ? (text.long ?? text.short) : text.short" /></p>
-      <!-- A move's numbers, whom it reaches (the move rankings narrowed to it) and its tags (likewise). -->
+      <!-- A move's numbers, whom it reaches (the move rankings narrowed to it) and its flags (likewise). -->
       <p v-if="moveData" class="move-facts">
         <span
           >{{ t('move.power') }} <b class="num">{{ moveData.power || '—' }}</b></span
@@ -469,7 +472,7 @@ const termRows = useId()
   display: inline-flex;
   align-self: center;
 }
-/* A move's numbers, then whom it reaches and its tags as chips. */
+/* A move's numbers, then whom it reaches and its flags as chips. */
 .move-facts {
   display: flex;
   flex-wrap: wrap;

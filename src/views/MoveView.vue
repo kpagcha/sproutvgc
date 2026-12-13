@@ -14,7 +14,7 @@ import { fold, split } from '@/lib/search'
 import type { TermFilters } from '@/lib/searchTerms'
 import CategoryIcon from '@/components/CategoryIcon'
 import EntryTitle from '@/components/EntryTitle.vue'
-import MoveTag, { moveTagTip } from '@/components/MoveTag'
+import RareTag, { rareTagTip } from '@/components/RareTag'
 import DexText from '@/components/DexText'
 import PokemonChips from '@/components/PokemonChips.vue'
 import RefInteractions from '@/components/RefInteractions.vue'
@@ -77,10 +77,10 @@ const termRows = useId()
         <RouterLink :to="{ name: 'moves', query: { f: `category:${data.category}` } }"
           ><CategoryIcon :category="data.category" :scale="2"
         /></RouterLink>
-        <RouterLink v-if="tag?.of" v-tip="moveTagTip(tag)" :to="{ name: 'pokemon', params: { id: tag.of } }" class="tag"
-          ><MoveTag :tag
+        <RouterLink v-if="tag?.of" v-tip="rareTagTip(tag)" :to="{ name: 'pokemon', params: { id: tag.of } }" class="tag"
+          ><RareTag :tag
         /></RouterLink>
-        <MoveTag v-else-if="tag" v-tip="moveTagTip(tag)" class="tag" :tag />
+        <RareTag v-else-if="tag" v-tip="rareTagTip(tag)" class="tag" :tag />
       </div>
       <dl class="numbers">
         <div>

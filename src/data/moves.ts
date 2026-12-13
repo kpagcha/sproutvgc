@@ -74,19 +74,29 @@ export interface Move {
 export const MOVES = DATA as unknown as Record<MoveId, Move>
 
 /**
- * A move's tag for how few learn it (`MoveTag`): Signature, one of the series' signature moves, else Exclusive, when only
- * one Pokémon learns it in the regulation; each with the Pokémon it's of (a signature move's first learner here).
+ * A move's or ability's tag for how few have it (`RareTag`): Signature, one of the series' signature moves or abilities,
+ * else Exclusive, when only one Pokémon has it in the regulation; each with the Pokémon it's of (a signature one's first
+ * here).
  */
-export interface MoveTag {
-  kind: 'signature' | 'exclusive'
+export const RARITIES = ['signature', 'exclusive'] as const
+export type Rarity = (typeof RARITIES)[number]
+export interface RareTag {
+  entry: 'move' | 'ability'
+  kind: Rarity
   of?: PokemonId
 }
-export const moveTag = (m: Move): MoveTag | undefined =>
-  m.signature
-    ? { kind: 'signature', of: m.learners?.[0] }
-    : m.learners?.length === 1
-      ? { kind: 'exclusive', of: m.learners[0] }
+/** Its tag, from whether it's a signature one and the Pokémon that have it, when they're few. */
+export const rareTag = (
+  entry: RareTag['entry'],
+  signature: boolean | undefined,
+  few: PokemonId[] | undefined,
+): RareTag | undefined =>
+  signature
+    ? { entry, kind: 'signature', of: few?.[0] }
+    : few?.length === 1
+      ? { entry, kind: 'exclusive', of: few[0] }
       : undefined
+export const moveTag = (m: Move) => rareTag('move', m.signature, m.learners)
 
 /**
  * Whom a move reaches, in short, for the move rankings: Showdown's targets grouped by what they mean in a double

@@ -2,6 +2,7 @@
 import Marked from '@/components/Marked'
 import { computed, ref, shallowRef, useId } from 'vue'
 import { useRoute } from 'vue-router'
+import { abilityTag } from '@/data/abilities'
 import { ability, availableIds, type AbilityId } from '@/data/dex'
 import { POKEMON } from '@/data/pokemon'
 import { REGULATION } from '@/data/format'
@@ -16,11 +17,18 @@ import { useUrlFilters } from '@/composables/useUrlFilters'
 import AppLink from '@/components/AppLink'
 import DexText from '@/components/DexText'
 import FilterSearch from '@/components/FilterSearch.vue'
+import RareTag, { rareTagTip } from '@/components/RareTag'
 
-// Every ability the regulation has, by name in the reader's language, with its short description.
+// Every ability the regulation has, by name in the reader's language, with its tag when few have it (`RareTag`) and
+// its short description.
 const abilities = computed(() =>
   availableIds('ability')
-    .map((id) => ({ id, name: refName(ability(id)), text: description('ability', id)?.short ?? '' }))
+    .map((id) => ({
+      id,
+      name: refName(ability(id)),
+      text: description('ability', id)?.short ?? '',
+      tag: abilityTag(id),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name, locale.value)),
 )
 
@@ -86,6 +94,7 @@ const termRows = useId()
               <Marked v-if="a.parts" :p="a.parts" />
               <template v-else>{{ a.name }}</template>
             </AppLink>
+            <RareTag v-if="a.tag" v-tip:group="rareTagTip(a.tag)" class="tag" :tag="a.tag" />
           </dt>
           <dd class="muted"><DexText :text="a.text" /></dd>
         </div>
@@ -117,6 +126,9 @@ const termRows = useId()
 }
 .entries dd {
   margin: 0;
+}
+.tag {
+  margin-left: 6px;
 }
 /* One column on phones: the name above its description. */
 @media (max-width: 560px) {

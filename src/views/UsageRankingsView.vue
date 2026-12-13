@@ -15,6 +15,7 @@ import { passesGroups, positiveFilters } from '@/lib/filterGroups'
 import { formatTermFilters, parseTermFilters, type Term, type TermFilters, type TermKind } from '@/lib/searchTerms'
 import { POKEMON } from '@/data/pokemon'
 import { ITEMS } from '@/data/items'
+import { abilityTag } from '@/data/abilities'
 import { useRouter } from 'vue-router'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useSlashFocus } from '@/composables/useSlashFocus'
@@ -28,6 +29,7 @@ import DexText from '@/components/DexText'
 import ItemIcon from '@/components/ItemIcon.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import RareTag, { rareTagTip } from '@/components/RareTag'
 import RankingsHead from '@/components/RankingsHead.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import RankingTrends from '@/components/RankingTrends.vue'
@@ -42,7 +44,7 @@ import SortHeader from '@/components/SortHeader.vue'
 // The abilities or items players run (`list`), by usage, from the meta snapshot shown (`useMeta`), as the Pokémon
 // rankings: each with its short description, the Pokémon that run it most, and its usage, the teams running it: the
 // usage of each Pokémon with it by the share of its sets that run it, summed. One page each, alike but for what's
-// listed (`LISTS`).
+// listed (`LISTS`). An ability's name has its tag when few have it (`RareTag`).
 type Listed = Exclude<RankingList, 'pokemon' | 'moves'>
 type Id = AbilityId | ItemId
 const props = defineProps<{ list: Listed }>()
@@ -134,6 +136,8 @@ const newsTip = computed(() =>
 )
 /** Past every rank, for those with none: listed last, by rank. */
 const NO_RANK = 100000
+/** An ability's tag, when few have it; items have none. */
+const tagOf = (id: Id) => (props.list === 'abilities' ? abilityTag(id as AbilityId) : undefined)
 const rows = computed(() => {
   const by = usersOf(data.value ?? {}, cfg.value.field)
   const ranks = ranksOf(by)
@@ -145,6 +149,7 @@ const rows = computed(() => {
       id,
       ref: cfg.value.ref(id),
       name: refName(cfg.value.ref(id)),
+      tag: tagOf(id),
       rank: NO_RANK + i,
       usage: 0,
       users: [] as { id: PokemonId; usage: number; share: number }[],
@@ -167,6 +172,7 @@ const rows = computed(() => {
       id,
       ref: cfg.value.ref(id),
       name: refName(cfg.value.ref(id)),
+      tag: tagOf(id),
       rank,
       usage,
       users: users.sort((a, b) => b.usage - a.usage).slice(0, TOP),
@@ -196,11 +202,13 @@ const { key, desc, toggle, sorted } = useSort<Row, Key>({
 
 // The search and filters, as the Pokémon rankings' (`FilterSearch`): its text finds the list's entries by name or by
 // what their short description says ("terrain", "Speed"), and its filters (`?f=`, `?fm=`) narrow it to those a Pokémon
-// can have (`canHave`), each such Pokémon (not negated) a column of its sets' share running each, and items to what
-// they're for (`ITEM_CATEGORIES`). While a term is highlighted in the search's options (`preview`), the list shows it
+// can have (`canHave`), each such Pokémon (not negated) a column of its sets' share running each, abilities to
+// their rarity (Signature or Exclusive, `RareTag`), and items to what they're for (`ITEM_CATEGORIES`). While a term is highlighted in the search's options (`preview`), the list shows it
 // added, faded a little: what picking it would do.
 const router = useRouter()
-const termKinds = computed((): TermKind[] => (props.list === 'items' ? ['pokemon', 'itemCategory'] : ['pokemon']))
+const termKinds = computed((): TermKind[] =>
+  props.list === 'items' ? ['pokemon', 'itemCategory'] : ['pokemon', 'rarity'],
+)
 const filters = computed<TermFilters>({
   get: () => parseTermFilters(query.value.f, query.value.fm, termKinds.value),
   set: (f) => void router.replace({ query: { ...query.value, ...formatTermFilters(f) } }),
@@ -212,6 +220,7 @@ const monTerms = computed(() => positiveFilters(shownFilters.value).filter((x): 
 function matches(id: Id, term: Term): boolean {
   if (term.kind === 'pokemon') return cfg.value.canHave(term.id, id)
   if (term.kind === 'itemCategory') return ITEMS[id as ItemId].category === term.id
+  if (term.kind === 'rarity') return tagOf(id)?.kind === term.id
   return false
 }
 const passes = (id: Id, f: TermFilters = filters.value) => passesGroups(f, (x) => matches(id, x))
@@ -390,7 +399,12 @@ const termRows = useId()
               <span class="name-line"
                 ><AppLink :to="r.to" class="name"
                   ><ItemIcon v-if="list === 'items'" :id="r.id as ItemId" />{{ r.name }}</AppLink
-                ><span v-if="r.isNew" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span></span
+                ><RareTag v-if="r.tag" v-tip:group="rareTagTip(r.tag)" :tag="r.tag" /><span
+                  v-if="r.isNew"
+                  v-tip:group="newsTip"
+                  class="news-tag"
+                  >{{ t('news.tag') }}</span
+                ></span
               >
               <p class="muted text"><DexText :text="description(cfg.kind, r.id)?.short ?? ''" /></p>
             </div>

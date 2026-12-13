@@ -1,6 +1,7 @@
 // The terms a list is filtered by (`FilterSearch`): typed into its search box and picked from what the text finds, or
 // added in the advanced mode's groups: a type, an ability, a move, an item or a Pokémon, or what isn't a dex entry of
-// its own (a move's category, tag, reach or priority, an item's category, a condition's kind). What passing one means is the
+// its own (a move's category, flag, reach or priority, a move's or ability's rarity, Signature or Exclusive, an item's
+// category, a condition's kind). What passing one means is the
 // list's. They're kept in the URL as filter groups (`filterGroups.ts`, `?f=`, `?fm=`). On a list of teams (`bound`), a
 // Pokémon can carry details, an item, ability and moves (`with`), that the one Pokémon has to have: a build.
 
@@ -12,10 +13,12 @@ import {
   FLAGS,
   PRIORITIES,
   priorityIdLabel,
+  RARITIES,
   REACHES,
   type Category,
   type Flag,
   type Priority,
+  type Rarity,
   type Reach,
 } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
@@ -32,6 +35,7 @@ export type ExtraTerm =
   | { kind: 'flag'; id: Flag }
   | { kind: 'reach'; id: Reach }
   | { kind: 'priority'; id: Priority }
+  | { kind: 'rarity'; id: Rarity }
   | { kind: 'itemCategory'; id: ItemCategory }
   | { kind: 'subkind'; id: Subkind }
 /** What narrows a Pokémon term to a build: an item, ability or move. */
@@ -48,6 +52,7 @@ export const EXTRA: Record<ExtraKind, readonly string[]> = {
   flag: FLAGS,
   reach: REACHES,
   priority: PRIORITIES,
+  rarity: RARITIES,
   itemCategory: ITEM_CATEGORIES,
   subkind: SUBKINDS,
 }
@@ -58,12 +63,13 @@ const EXTRA_NAME: Record<ExtraKind, (id: string) => MessageKey> = {
   flag: (id) => `move.flag.${id}` as MessageKey,
   reach: (id) => `move.reach.${id}` as MessageKey,
   priority: (id) => (id === 'up' || id === 'down' ? `move.priority.${id}` : 'move.priority.n') as MessageKey,
+  rarity: (id) => `rareTag.${id}` as MessageKey,
   itemCategory: (id) => `itemCategory.${id}` as MessageKey,
   subkind: (id) => `conditions.sub1.${id}` as MessageKey,
 }
 
-/** A term's name: a dex entry's own (a build's, its details after it), or what the site calls a category, tag, reach
- * or kind. */
+/** A term's name: a dex entry's own (a build's, its details after it), or what the site calls a category, flag, reach,
+ * rarity or kind. */
 export const termName = (term: Term): string =>
   isExtraKind(term.kind)
     ? t(EXTRA_NAME[term.kind](term.id), { n: term.kind === 'priority' ? priorityIdLabel(term.id) : '' })
@@ -86,7 +92,7 @@ export function termOptions(kind: TermKind): { id: string; name: string }[] {
     .sort((a, b) => a.name.localeCompare(b.name, locale.value))
 }
 
-/** A term of `kind` and `id`, if it's one: a type, a dex entry the regulation has, or a known category, tag or kind. */
+/** A term of `kind` and `id`, if it's one: a type, a dex entry the regulation has, or a known category, flag, rarity or kind. */
 export function toTerm(kind: string, id: string): Term | null {
   if (isExtraKind(kind)) return EXTRA[kind].includes(id) ? ({ kind, id } as Term) : null
   const term = { kind, id } as Term

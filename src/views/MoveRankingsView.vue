@@ -26,7 +26,7 @@ import { useSort } from '@/composables/useSort'
 import AppLink from '@/components/AppLink'
 import CategoryIcon from '@/components/CategoryIcon'
 import DexText from '@/components/DexText'
-import MoveTag, { moveTagTip } from '@/components/MoveTag'
+import RareTag, { rareTagTip } from '@/components/RareTag'
 import FilterSearch from '@/components/FilterSearch.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -42,14 +42,14 @@ import SortHeader from '@/components/SortHeader.vue'
 import TypeIcon from '@/components/TypeIcon'
 
 // The moves players run, by usage, from the meta snapshot shown (`useMeta`), as the ability and item rankings: each
-// its name with its priority (only when it has one), whether it's a signature move or only one Pokémon learns it (`MoveTag`) and whom it reaches (`reachOf`, its full target on hover), its
+// its name with its priority (only when it has one), whether it's a signature move or only one Pokémon learns it (`RareTag`) and whom it reaches (`reachOf`, its full target on hover), its
 // short description under them; its type, category, power, accuracy and PP, a column each; where there's room, the two
 // Pokémon that run it most; and its usage: the share of all Pokémon on teams whose sets run it (`scaleOf`: four moves
 // a set, so not per team, as abilities and items are). Its description is a line of its own under the row, from the
 // name's column on. On phones, PP and the top Pokémon are left out (both on its meta page), and each move is three
 // rows: its name, priority and reach across the width, then its type, category, power, accuracy and usage, then what
 // it does (whom it reaches, a chip, leading it), its rank beside the first two.
-// Its tags are its meta page's, where each row leads.
+// Its flags are on its meta page, where each row leads.
 const query = useActiveQuery()
 const router = useRouter()
 const { snapshot, data, loading } = useMeta()
@@ -172,12 +172,13 @@ const { key, desc, toggle, sorted } = useSort<Row, Key>({
 })
 
 // The search and filters (`FilterSearch`): the text finds moves by name or by what their short description says (whole
-// words: "rain" isn't "terrain"), and finds what to filter them by too: a type, a category, a tag, a reach, a priority, or a
+// words: "rain" isn't "terrain"), and finds what to filter them by too: a type, a category, a flag, a reach, a priority, a rarity
+// (Signature or Exclusive, `RareTag`), or a
 // Pokémon (the moves it learns, its learnset loaded on demand), kept in the URL (`?f=`, `?fm=`). Each Pokémon filtered
 // by (not negated) adds a column of its sets' share running each move. While a term is highlighted in the search's
 // options (`preview`), the list shows it added, faded a little: what picking it would do.
-type MoveFilter = Extract<Term, { kind: 'type' | 'category' | 'flag' | 'reach' | 'priority' | 'pokemon' }>
-const FILTER_KINDS = ['type', 'category', 'flag', 'reach', 'priority', 'pokemon'] as const
+type MoveFilter = Extract<Term, { kind: 'type' | 'category' | 'flag' | 'reach' | 'priority' | 'rarity' | 'pokemon' }>
+const FILTER_KINDS = ['type', 'category', 'flag', 'reach', 'priority', 'rarity', 'pokemon'] as const
 const filters = computed<TermFilters>({
   get: () => parseTermFilters(query.value.f, query.value.fm, FILTER_KINDS),
   set: (f) => void router.replace({ query: { ...query.value, ...formatTermFilters(f) } }),
@@ -195,6 +196,7 @@ function matches(r: Row, f: Term): boolean | null {
   if (f.kind === 'flag') return r.data.flags.includes(f.id)
   if (f.kind === 'reach') return r.reach === f.id
   if (f.kind === 'priority') return hasPriority(r.data, f.id)
+  if (f.kind === 'rarity') return r.tag?.kind === f.id
   if (f.kind === 'pokemon') return learnsets.value ? movesOf(learnsets.value, f.id).includes(r.id) : null
   return false
 }
@@ -439,7 +441,7 @@ const termRows = useId()
                 <AppLink :to="r.to" class="name">{{ r.name }}</AppLink>
                 <span v-if="r.isNew" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span>
                 <span v-if="r.priority" v-tip:group="t('move.priority')" class="priority num">{{ r.priority }}</span>
-                <MoveTag v-if="r.tag" v-tip:group="moveTagTip(r.tag)" :tag="r.tag" />
+                <RareTag v-if="r.tag" v-tip:group="rareTagTip(r.tag)" :tag="r.tag" />
                 <span v-tip:group="t(`move.target.${r.data.target}`)" class="reach muted">{{
                   t(`move.reach.${r.reach}`)
                 }}</span>

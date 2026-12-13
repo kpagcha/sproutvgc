@@ -39,6 +39,7 @@ const KIND_LABEL: Record<TermKind, MessageKey> = {
   flag: 'filter.kind.flag',
   reach: 'filter.kind.reach',
   priority: 'filter.kind.priority',
+  rarity: 'filter.kind.rarity',
   itemCategory: 'filter.kind.itemCategory',
   subkind: 'filter.kind.subkind',
 }

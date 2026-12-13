@@ -20,14 +20,14 @@ import { useSort } from '@/composables/useSort'
 import AppLink from '@/components/AppLink'
 import CategoryIcon from '@/components/CategoryIcon'
 import DexText from '@/components/DexText'
-import MoveTag, { moveTagTip } from '@/components/MoveTag'
+import RareTag, { rareTagTip } from '@/components/RareTag'
 import SortHeader from '@/components/SortHeader.vue'
 import TypeIcon from '@/components/TypeIcon'
 import FilterSearch from '@/components/FilterSearch.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
 
 // A table of moves with their type, category, power, accuracy and PP, sortable by any of them, searched by name and
-// filtered by the terms of `kinds` (type, category and tag unless given; reach, priority, and the Pokémon that learn them, its
+// filtered by the terms of `kinds` (type, category and flag unless given; reach, priority, and the Pokémon that learn them, its
 // learnsets loaded on demand), one box for both (`FilterSearch`); with `descriptions`, each move's short description
 // too. The filters are a model, for a page that keeps them in its URL; unbound, the table keeps them itself. With
 // `panels`, the
@@ -333,7 +333,7 @@ const termRows = useId()
                 <template v-else>{{ r.name }}</template>
               </AppLink>
               <span v-if="refused === r.id" class="refused-note" role="alert">{{ t('builder.inSet') }}</span>
-              <MoveTag v-if="r.tag" v-tip:group="moveTagTip(r.tag)" class="tag" :tag="r.tag" />
+              <RareTag v-if="r.tag" v-tip:group="rareTagTip(r.tag)" class="tag" :tag="r.tag" />
               <div v-if="descriptions && below && !stacked" class="muted below">
                 <DexText :text="shortOf(r.id)" />
               </div>

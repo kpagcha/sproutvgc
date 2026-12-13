@@ -33,7 +33,7 @@ import { LANGUAGES, type Language } from './languages.ts'
 import { MOVES_EVERYONE_USES, NAMES, type CategoryKey } from './overrides.ts'
 import { ConditionScan } from './conditions.ts'
 import { itemCategorizer } from './itemCategories.ts'
-import { signatureMoves } from './signatures.ts'
+import { signatureAbilities, signatureMoves } from './signatures.ts'
 import { MEGAS } from './teamRules.ts'
 import { CALC_REPO, ensureCalc } from './damageCalc.ts'
 import { STARTS } from '../src/data/regulationDates.ts'
@@ -653,6 +653,14 @@ async function main() {
     ((await jiti.import(join(dir, 'data/learnsets.ts'))) as { Learnsets: Parameters<typeof signatureMoves>[1] })
       .Learnsets,
   )
+  // And abilities, from every Pokémon's (`signatures.ts`), with the Pokémon that have one when they're few, by species:
+  // a species' Megas count as it, but a Mega's own ability is shown as its (Mega Sol, Meganium's Mega).
+  const signatureAbilityIds = signatureAbilities(Dex)
+  const fewHolders = (ability: string) => {
+    const bySpecies = Map.groupBy(holders(ability), (id) => speciesId(dex.species.get(id).baseSpecies))
+    if (!bySpecies.size || bySpecies.size > FEW_LEARNERS) return undefined
+    return [...bySpecies].map(([species, formes]) => (formes.includes(species) ? species : formes[0]!))
+  }
   const fewLearners = (move: string) => {
     const bySpecies = learnersOf.get(move)
     if (!bySpecies || bySpecies.size > FEW_LEARNERS) return undefined
@@ -707,6 +715,10 @@ async function main() {
       text: 'Abilities',
       curated: ABILITY_DESCRIPTIONS,
       holders,
+      details: (id) => ({
+        ...(fewHolders(id) && { holders: fewHolders(id) }),
+        ...(signatureAbilityIds.has(id) && { signature: true }),
+      }),
     },
     {
       // Available when a legal Pokémon learns it, and the game has it: the Champions mod drops some moves Pokémon

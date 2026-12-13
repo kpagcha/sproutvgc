@@ -580,9 +580,9 @@ details > summary {
   align-self: center;
 }
 
-/* How few learn a move (`MoveTag`): the Pokémon's icon and the word, small, on the text's baseline (the icon centered on
+/* How few learn a move (`RareTag`): the Pokémon's icon and the word, small, on the text's baseline (the icon centered on
    the line, as the nature tag's arrow). Exclusive outlined in the accent, Signature filled with it. */
-.move-tag {
+.rare-tag {
   display: inline-flex;
   align-items: baseline;
   gap: 2px;
@@ -596,15 +596,15 @@ details > summary {
   border: 1px solid currentColor;
   border-radius: 3px;
 }
-.move-tag > .sheet-icon {
+.rare-tag > .sheet-icon {
   align-self: center;
 }
-.move-tag.signature {
+.rare-tag.signature {
   color: var(--accent-text);
   background: var(--accent);
   border-color: var(--accent);
 }
-.move-tag:not(:has(.sheet-icon)) {
+.rare-tag:not(:has(.sheet-icon)) {
   padding-left: 4px;
 }
 

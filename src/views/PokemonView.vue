@@ -2,6 +2,7 @@
 import { computed, ref, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
 import { ability, availableIds, available, item, pokemon, type MoveId, type PokemonId } from '@/data/dex'
+import { abilityTag } from '@/data/abilities'
 import { REGULATION } from '@/data/format'
 import {
   POKEMON,
@@ -25,6 +26,7 @@ import ItemIcon from '@/components/ItemIcon.vue'
 import MoveTable from '@/components/MoveTable.vue'
 import PokemonChips from '@/components/PokemonChips.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import RareTag, { rareTagTip } from '@/components/RareTag'
 import SectionNav from '@/components/SectionNav.vue'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -36,7 +38,8 @@ const ref_ = computed(() => pokemon(id.value))
 const exists = computed(() => available(ref_.value))
 const mon = computed(() => POKEMON[id.value])
 
-const abilities = computed(() => mon.value.abilities.map(ability))
+// Its abilities, each with its tag when few have it (`RareTag`).
+const abilities = computed(() => mon.value.abilities.map((id) => ({ ref: ability(id), tag: abilityTag(id) })))
 
 // Its base stats, each a bar colored by it (`statColor`), with the stat as the game shows it (`gameStats`) on hover.
 const stats = computed(() => {
@@ -123,9 +126,16 @@ const sections = computed(() =>
           >
         </div>
         <dl class="abilities">
-          <template v-for="a in abilities" :key="a.id">
-            <dt><DexRef :to="a" :tip="hoverTip(a)" /></dt>
-            <dd class="muted"><DexText :text="description('ability', a.id)?.short ?? ''" /></dd>
+          <template v-for="a in abilities" :key="a.ref.id">
+            <dt>
+              <DexRef :to="a.ref" :tip="hoverTip(a.ref)" /><RareTag
+                v-if="a.tag"
+                v-tip="rareTagTip(a.tag)"
+                class="tag"
+                :tag="a.tag"
+              />
+            </dt>
+            <dd class="muted"><DexText :text="description('ability', a.ref.id)?.short ?? ''" /></dd>
           </template>
         </dl>
         <p v-if="origin" class="origin">
@@ -272,6 +282,9 @@ const sections = computed(() =>
 }
 .abilities dt {
   font-weight: bold;
+}
+.abilities .tag {
+  margin-left: 4px;
 }
 .abilities dd {
   margin: 0;
