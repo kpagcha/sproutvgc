@@ -45,6 +45,29 @@
       "team": ["gengarmega", "rillaboom", "politoed", "swampertmega", "incineroar", "vivillon"]
     }
   },
+  "chadweezy95-vgc-battle-of-regidrago-tm-ep44-2026": {
+    "id": "chadweezy95-vgc-battle-of-regidrago-tm-ep44-2026",
+    "n": 1796954917,
+    "key": "6b1b5b2510f9412be58ba42c",
+    "format": 1,
+    "name": "⛩️Chadweezy95 VGC|Battle of Regidrago! TM Ep44!⛩️",
+    "date": "2026-12-12",
+    "players": 11,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2687, "name": "Chadweezy95" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1b5b2510f9412be58ba42c/standings",
+    "teams": 11,
+    "winner": {
+      "player": "MehrzweckKarton",
+      "country": "DE",
+      "team": ["regidrago", "whimsicott", "indeedeef", "sneasler", "metagrossmega", "basculegion"]
+    }
+  },
   "pokemon-dominicana-champions-league-19-2026": {
     "id": "pokemon-dominicana-champions-league-19-2026",
     "n": 1796825036,
@@ -68,6 +91,75 @@
       "team": ["staraptormega", "heatran", "regidrago", "rillaboom", "farigiraf", "cameruptmega"]
     }
   },
+  "metavgc-arena-7-reg-m-d-10-2026": {
+    "id": "metavgc-arena-7-reg-m-d-10-2026",
+    "n": 1796745066,
+    "key": "6b18276a13afd1a674546c27",
+    "format": 1,
+    "name": "🏆 METAVGC ARENA #7 | REG M-D | $10 🏆",
+    "date": "2026-12-12",
+    "players": 53,
+    "topCut": 16,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2861, "name": "Floette Supremacy" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b18276a13afd1a674546c27/standings",
+    "teams": 53,
+    "winner": {
+      "player": "aerxdri",
+      "country": "BR",
+      "team": ["heatran", "floettemega", "regieleki", "staraptormega", "basculegion", "regidrago"]
+    }
+  },
+  "texas-throwdown-4-ntx-stx-uspa-tryout-2026": {
+    "id": "texas-throwdown-4-ntx-stx-uspa-tryout-2026",
+    "n": 1796693234,
+    "key": "6b175cf213afd1a6745467a2",
+    "format": 1,
+    "name": "Texas Throwdown #4 [NTX + STX USPA Tryout]",
+    "date": "2026-12-12",
+    "players": 47,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2869, "name": "SyncTours" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b175cf213afd1a6745467a2/standings",
+    "teams": 47,
+    "winner": {
+      "player": "IdkVice",
+      "country": "US",
+      "team": ["floettemega", "garchompmega", "sneasler", "rillaboom", "incineroar", "kingambit"]
+    }
+  },
+  "wolfey-patreon-tournament-poke-mon-champions-6-2026": {
+    "id": "wolfey-patreon-tournament-poke-mon-champions-6-2026",
+    "n": 1796676966,
+    "key": "6b171d6613afd1a6745463e2",
+    "format": 1,
+    "name": "Wolfey Patreon Tournament - Pokémon Champions #6",
+    "date": "2026-12-12",
+    "players": 56,
+    "topCut": 8,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 662, "name": "Wolfey Sub Server" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b171d6613afd1a6745463e2/standings",
+    "teams": 56,
+    "winner": {
+      "player": "Heathbar",
+      "country": "US",
+      "team": ["regidrago", "charizardmegay", "gholdengo", "rillaboom", "sneasler", "whimsicott"]
+    }
+  },
   "metal-s-meteor-mash-up-11-top-4-team-graphic-2026": {
     "id": "metal-s-meteor-mash-up-11-top-4-team-graphic-2026",
     "n": 1796662159,
@@ -89,6 +181,98 @@
       "player": "Ringo2022",
       "country": "AU",
       "team": ["meganiummega", "latios", "raichumegay", "heatran", "aerodactyl", "basculegion"]
+    }
+  },
+  "thavorian-trials-16-m-d-2026": {
+    "id": "thavorian-trials-16-m-d-2026",
+    "n": 1796422654,
+    "key": "6b133bfee0b5cca158bc3fbc",
+    "format": 1,
+    "name": "Thavorian Trials 16 M-D",
+    "date": "2026-12-12",
+    "players": 7,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2614, "name": "Thavorian Skies" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b133bfee0b5cca158bc3fbc/standings",
+    "teams": 7,
+    "winner": {
+      "player": "Baras95",
+      "country": "ES",
+      "team": ["floettemega", "heatran", "rillaboom", "dragapult", "regieleki", "sneasler"]
+    }
+  },
+  "apexvgc-tour-m-d-2-1st-place-shiny-dondozo-2026": {
+    "id": "apexvgc-tour-m-d-2-1st-place-shiny-dondozo-2026",
+    "n": 1796401655,
+    "key": "6b12e9f7e0b5cca158bc3b1d",
+    "format": 1,
+    "name": "ApexVGC Tour M-D #2 (1st Place Shiny Dondozo)",
+    "date": "2026-12-12",
+    "players": 32,
+    "topCut": 10,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2878, "name": "ApexVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b12e9f7e0b5cca158bc3b1d/standings",
+    "teams": 32,
+    "winner": {
+      "player": "SkullTTBone",
+      "country": "CH",
+      "team": ["registeel", "rillaboom", "whimsicott", "regidrago", "terrakion", "charizardmegay"]
+    }
+  },
+  "socal-uspa-tryouts-v2-2026": {
+    "id": "socal-uspa-tryouts-v2-2026",
+    "n": 1795396377,
+    "key": "6b039319ada8eea1c94d0853",
+    "format": 1,
+    "name": "SoCal USPA Tryouts v2",
+    "date": "2026-12-12",
+    "players": 29,
+    "topCut": 12,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2139, "name": "SoCal VGC" },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b039319ada8eea1c94d0853/standings",
+    "teams": 29,
+    "winner": {
+      "player": "Tyrone Forte",
+      "country": "",
+      "team": ["garchomp", "charizardmegay", "venusaur", "grimmsnarl", "archaludon", "pelipper"]
+    }
+  },
+  "maddo-s-cup-14-100-for-the-winner-reg-m-d-2026": {
+    "id": "maddo-s-cup-14-100-for-the-winner-reg-m-d-2026",
+    "n": 1794767160,
+    "key": "6af9f938b2fccaf0272d3610",
+    "format": 1,
+    "name": "Maddo's Cup #14 | 100€ for the Winner | Reg M-D",
+    "date": "2026-12-12",
+    "players": 282,
+    "topCut": 8,
+    "rounds": 14,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2056, "name": "Maddo's Cup" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6af9f938b2fccaf0272d3610/standings",
+    "teams": 282,
+    "winner": {
+      "player": "AdityaKS",
+      "country": "IN",
+      "team": ["regidrago", "indeedeef", "gardevoirmega", "talonflame", "terrakion", "gengarmega"]
     }
   },
   "pomelo-late-night-practice-m-d-2026-8b9e4c": {
