@@ -389,6 +389,22 @@ scrolling under it, and the team's actions a row each at its foot, so no label i
 
 - **Done:** the Teams page's players (`StandingRow`'s `dialog`).
 
+## 20. Secondary panels in a column beside the main one
+
+From 1100px, a page whose main panel is a long list or table puts its secondary panels (trends, standouts) in a column
+16rem wide beside it, stuck under what's stuck to the top (`SideLayout`), at most the window's height and scrolling on
+its own: the simplest to read and predict; where there's more of it above or below, that edge fades a little rather
+than cutting off (a mask, never to transparent). Tried and dropped: stuck by its foot (stuck partway down its first panel),
+by its top (its foot out of reach until the main panel's end), and following the scroll both ways as a feed's sidebar
+does (it felt weird).
+Narrower, under the main panel. A row of links to the page's panels (`SectionNav`) still leads to those in the column
+(`data-side-col`): it scrolls the column to one and lights it a moment, marked until the reader scrolls; as the page
+scrolls it marks the main column's alone, the stuck ones never passing. A panel that can land in that column lays itself out by
+its own width (container queries), not the window's: the trends' rising and falling one under the other there, as on a
+phone.
+
+- **Done:** an event's and the tournaments' Pokémon tabs; the Teams page's cores explorer, stuck (its own layout).
+
 ## Not kept
 
 ### Common values as cards

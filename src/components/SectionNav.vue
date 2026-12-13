@@ -12,6 +12,9 @@ import { nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vu
 // stuck at all, the tabs' bar taking over at the top with the row in it again (`inBar`, outlined the same, not stuck);
 // under tabs stuck on phones too (`noBar`, the rankings'), stuck under them there as well. Its slot, at the row's
 // end, holds what the page keeps at hand as it scrolls (the team builder's Megas), never scrolled away with the links.
+// A section in a column stuck beside the page's main one (`SideLayout`'s, `[data-side-col]`, while it's stuck) never
+// counts as passed, as it doesn't move with the page: clicking it scrolls the column to it, the page left where it is,
+// and lights it a moment; it stays marked until the reader scrolls.
 const props = defineProps<{
   sections: readonly { id: string; label: string }[]
   attached?: boolean
@@ -23,20 +26,30 @@ const active = shallowRef<string | null>(null)
 const row = useTemplateRef<HTMLElement>('row')
 // The section a glide is headed to, marked until it lands (below).
 let heading: string | null = null
-
+// A section of a stuck column clicked, marked until the reader scrolls.
+let pinned: string | null = null
+/** The stuck column a section is in, if it's in one and it's stuck. */
+function stuckColumn(el: HTMLElement): HTMLElement | null {
+  const col = el.closest<HTMLElement>('[data-side-col]')
+  return col && getComputedStyle(col).position === 'sticky' ? col : null
+}
 function update() {
-  if (heading) {
-    active.value = heading
+  if (heading || pinned) {
+    active.value = heading ?? pinned
     return
   }
   const line = window.innerHeight / 3
-  let current: string | null = props.sections[0]?.id ?? null
-  for (const s of props.sections) {
+  const flowing = props.sections.filter((s) => {
+    const el = document.getElementById(s.id)
+    return !el || !stuckColumn(el)
+  })
+  let current: string | null = flowing[0]?.id ?? null
+  for (const s of flowing) {
     const el = document.getElementById(s.id)
     if (el && el.getBoundingClientRect().top <= line) current = s.id
   }
   const bottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
-  if (bottom && props.sections.length) current = props.sections[props.sections.length - 1]!.id
+  if (bottom && flowing.length) current = flowing[flowing.length - 1]!.id
   active.value = current
 }
 
@@ -101,7 +114,33 @@ function stopGlide() {
   heading = null
   for (const e of STOP_EVENTS) window.removeEventListener(e, stopGlide)
 }
-onBeforeUnmount(stopGlide)
+function unpin() {
+  pinned = null
+  for (const e of STOP_EVENTS) window.removeEventListener(e, unpin)
+  onScroll()
+}
+function pin(id: string) {
+  unpin()
+  pinned = id
+  active.value = id
+  for (const e of STOP_EVENTS) window.addEventListener(e, unpin, { passive: true })
+}
+onBeforeUnmount(() => {
+  stopGlide()
+  unpin()
+})
+/** A section of a stuck column lit a moment, landed on. */
+function light(el: HTMLElement) {
+  if (reduced.matches) return
+  el.animate(
+    [
+      { outline: '3px solid var(--accent)', outlineOffset: '-3px' },
+      { outline: '3px solid var(--accent)', outlineOffset: '-3px', offset: 0.4 },
+      { outline: '3px solid transparent', outlineOffset: '-3px' },
+    ],
+    { duration: 1500, easing: 'ease-out' },
+  )
+}
 
 const ease = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2)
 
@@ -109,10 +148,21 @@ function go(id: string) {
   const el = document.getElementById(id)
   if (!el) return
   stopGlide()
+  unpin()
+  // A section of a stuck column: the column scrolled to it, the page left where it is.
+  const col = stuckColumn(el)
+  if (col) {
+    const top = el.getBoundingClientRect().top - col.getBoundingClientRect().top + col.scrollTop
+    col.scrollTo({ top, behavior: reduced.matches ? 'instant' : 'smooth' })
+    pin(id)
+    light(el)
+    return
+  }
+  const target = () => targetOf(el)
   const from = window.scrollY
-  const distance = Math.abs(targetOf(el) - from)
+  const distance = Math.abs(target() - from)
   if (reduced.matches || distance < 2) {
-    window.scrollTo({ top: targetOf(el), behavior: 'instant' })
+    window.scrollTo({ top: target(), behavior: 'instant' })
     return
   }
   // Longer the further it goes, but never slow: a third of a second to under a second.
@@ -123,13 +173,13 @@ function go(id: string) {
   for (const e of STOP_EVENTS) window.addEventListener(e, stopGlide, { passive: true })
   const step = (now: number) => {
     const p = Math.min(1, (now - start) / duration)
-    const to = targetOf(el)
+    const to = target()
     window.scrollTo({ top: from + (to - from) * ease(p), behavior: 'instant' })
     if (p < 1) glide = requestAnimationFrame(step)
     else {
       // Once more on the next frame, for what laid out as it landed.
       glide = requestAnimationFrame(() => {
-        window.scrollTo({ top: targetOf(el), behavior: 'instant' })
+        window.scrollTo({ top: target(), behavior: 'instant' })
         stopGlide()
         update()
       })

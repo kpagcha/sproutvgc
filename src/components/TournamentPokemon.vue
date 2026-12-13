@@ -13,6 +13,7 @@ import BandTabs from '@/components/BandTabs.vue'
 import PokemonStatsPanel from '@/components/PokemonStatsPanel.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
 import UsageMovers from '@/components/UsageMovers.vue'
+import SideLayout from '@/components/SideLayout.vue'
 
 // The tournaments' Pokémon tab (`/meta/tournaments/pokemon`): the Pokémon on the teams of a window of events, as an
 // event's Pokémon tab has them, over every event the window takes: their usage and win rates (`PokemonStatsPanel`), and
@@ -82,59 +83,59 @@ const moversAbout = computed(() => {
     : b.events.length === 1
       ? b.events[0]!.name
       : t('tournaments.trendBefore', { n: b.events.length })
-  return t('tournaments.moversAbout', {
-    day: t(`teams.who.${who.value}`),
-    before: against,
-    teams: count(beforeTeams.value.length),
-  })
+  return t('tournaments.moversAbout', { before: against })
 })
 </script>
 
 <template>
-  <section class="panel banded">
-    <BandTabs :label="t('tournaments.pages')" current="pokemon" :tabs />
-    <p v-if="shownEvents.length" class="span-line">
-      <span class="fact"
-        ><strong class="num">{{ count(shownEvents.length) }}</strong>
-        {{ t('teams.facts.events', { n: shownEvents.length }) }}</span
+  <!-- The usage, and beside it from 1100px the trends. -->
+  <SideLayout>
+    <section class="panel banded">
+      <BandTabs :label="t('tournaments.pages')" current="pokemon" :tabs />
+      <p v-if="shownEvents.length" class="span-line">
+        <span class="fact"
+          ><strong class="num">{{ count(shownEvents.length) }}</strong>
+          {{ t('teams.facts.events', { n: shownEvents.length }) }}</span
+        >
+        <span class="fact"
+          ><strong class="num">{{ count(total) }}</strong> {{ t('teams.facts.teams', { n: total }) }}</span
+        >
+        <span class="fact muted">{{ span }}</span>
+        <span class="fact tag">{{ t('teams.facts.regulation', { reg: regs }) }}</span>
+      </p>
+      <PokemonStatsPanel
+        :class="{ 'meta-stale': loading && total }"
+        :stats
+        :day="DAY_OF[who]"
+        :to
+        :best
+        :loading="loading && !total"
+        :loading-text="t('teams.loading')"
+        :unfold-key
+        :pokemon-tip="t('tournaments.toCoresTip')"
       >
-      <span class="fact"
-        ><strong class="num">{{ count(total) }}</strong> {{ t('teams.facts.teams', { n: total }) }}</span
-      >
-      <span class="fact muted">{{ span }}</span>
-      <span class="fact tag">{{ t('teams.facts.regulation', { reg: regs }) }}</span>
-    </p>
-    <PokemonStatsPanel
-      :class="{ 'meta-stale': loading && total }"
-      :stats
-      :day="DAY_OF[who]"
-      :to
-      :best
-      :loading="loading && !total"
-      :loading-text="t('teams.loading')"
-      :unfold-key
-      :pokemon-tip="t('tournaments.toCoresTip')"
-    >
-      <template #choice>
-        <TeamsWindow
-          v-model:window="window"
-          v-model:categories="categories"
-          v-model:who="who"
-          :events="pool"
-          :shown="shownEvents"
-          :teams="total"
-          @reset="resetIncluded"
-        />
-      </template>
-    </PokemonStatsPanel>
-    <p v-if="!shownEvents.length" class="muted">{{ t('teams.noEvents') }}</p>
-  </section>
-  <UsageMovers
-    v-if="stats.length"
-    :movers
-    :about="moversAbout"
-    :to="(r) => (r.usage ? to(r) : { name: 'metaPokemon', params: { id: r.id } })"
-  />
+        <template #choice>
+          <TeamsWindow
+            v-model:window="window"
+            v-model:categories="categories"
+            v-model:who="who"
+            :events="pool"
+            :shown="shownEvents"
+            :teams="total"
+            @reset="resetIncluded"
+          />
+        </template>
+      </PokemonStatsPanel>
+      <p v-if="!shownEvents.length" class="muted">{{ t('teams.noEvents') }}</p>
+    </section>
+    <template v-if="stats.length" #side>
+      <UsageMovers
+        :movers
+        :about="moversAbout"
+        :to="(r) => (r.usage ? to(r) : { name: 'metaPokemon', params: { id: r.id } })"
+      />
+    </template>
+  </SideLayout>
 </template>
 
 <style scoped>

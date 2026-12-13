@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { pokemon } from '@/data/dex'
+import { percent } from '@/data/meta'
 import { splitForme } from '@/data/pokemon'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -9,13 +9,12 @@ import type { NamedLocation } from '@/lib/links'
 import type { Mover } from '@/lib/tournamentStats'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
-import UsageShift from '@/components/UsageShift.vue'
 
 // The Pokémon whose usage rose and fell the most against the teams before (`usageMovers`), a panel: a table each, side
-// by side (one under the other on phones), each its usage before and now (`UsageShift`) and the change in points. What
+// by side (one under the other where they don't fit), each its usage now and the change in points. What
 // they're against in the heading's tooltip; with nothing to compare with (`movers` null), said under it. An event's
 // Pokémon tab's (`TournamentView`) and the tournaments' (`TournamentPokemon`).
-const props = defineProps<{
+defineProps<{
   movers: { rising: Mover[]; falling: Mover[] } | null
   /** What they're against, or that there's nothing to compare with. */
   about: string
@@ -24,14 +23,7 @@ const props = defineProps<{
 }>()
 
 const phone = useMediaQuery('(max-width: 720px)')
-/** The bars' full length, both lists': the most usage any of them had, before or now, so they compare across. */
-const max = computed(() =>
-  Math.max(
-    0.01,
-    ...[...(props.movers?.rising ?? []), ...(props.movers?.falling ?? [])].flatMap((r) => [r.before, r.usage]),
-  ),
-)
-/** A change in usage, in percentage points: "+3.2", "−1.8". */
+/** A change in usage, in percentage points, signed: "+3.2", "−1.8"; its color says it's a change. */
 const points = (x: number) =>
   (x * 100).toLocaleString(locale.value, {
     signDisplay: 'exceptZero',
@@ -71,12 +63,10 @@ const monName = (id: Mover['id']) => splitForme(id, refName(pokemon(id)))
                 >
               </AppLink>
             </div>
-            <!-- Its usage before and now, a bar with the numbers on it, then the change in points; one new, marked so. -->
-            <div role="cell">
-              <UsageShift :before="r.before" :usage="r.usage" :max />
-            </div>
-            <div role="cell" class="r num change" :class="r.change > 0 ? 'up' : 'down'">
-              {{ points(r.change) }}
+            <!-- Its usage now, and the change in points beside it. -->
+            <div role="cell" class="r num figures">
+              {{ percent(r.usage) }}
+              <span class="change" :class="r.change > 0 ? 'up' : 'down'">{{ points(r.change) }}</span>
             </div>
           </div>
         </div>
@@ -92,14 +82,18 @@ const monName = (id: Mover['id']) => splitForme(id, refName(pokemon(id)))
 .small {
   font-size: 0.875em;
 }
-/* Rising and falling side by side, one under the other on phones: their Pokémon, their usage before and now, and the
+/* Laid out by its own width: the page's, a phone's, or the column beside the usage (`SideLayout`). */
+.movers {
+  container-type: inline-size;
+}
+/* Rising and falling side by side, one under the other where they don't fit: their Pokémon, their usage now, and the
    change in points, up in the good color, down in the bad. */
 .movers-lists {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px 24px;
 }
-@media (max-width: 720px) {
+@container (max-width: 40rem) {
   .movers-lists {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -115,27 +109,21 @@ p {
   margin-bottom: 12px;
 }
 .dex-table.moved {
-  --cols: minmax(0, 12rem) minmax(0, 1fr) 3.5rem;
+  --cols: minmax(0, 1fr) auto;
   margin-inline: 0;
 }
-/* On phones, the name across the row with the change at its end, its bar under them, from where the name starts. */
-@media (max-width: 480px) {
-  .dex-table.moved {
-    --cols: minmax(0, 1fr) 3.5rem;
-  }
-  .dex-table.moved .row {
-    grid-template-areas: 'mon change' 'bar bar';
-  }
-  .dex-table.moved .row > :nth-child(1) {
-    grid-area: mon;
-  }
-  .dex-table.moved .row > :nth-child(2) {
-    grid-area: bar;
-    padding: 0 6px 6px 50px;
-  }
-  .dex-table.moved .row > :nth-child(3) {
-    grid-area: change;
-  }
+/* Its rows laid out from the start, not as they come into view as dex tables' are: a few at most. */
+.dex-table.moved .row {
+  content-visibility: visible;
+}
+/* Its usage and change small, so the name keeps the room. */
+.figures {
+  padding-inline: 4px 2px;
+  font-size: 0.8em;
+  white-space: nowrap;
+}
+.change {
+  margin-left: 2px;
 }
 .change.up {
   color: var(--good);

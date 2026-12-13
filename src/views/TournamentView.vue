@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { createReusableTemplate, useElementSize, useMediaQuery } from '@vueuse/core'
 import { ChevronDown } from '@lucide/vue'
 import { available, pokemon, type AbilityId, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
-import { datasetDates, loadRanks, metaLabel, percent, regulationSnapshot } from '@/data/meta'
+import { datasetDates, loadRanks, percent, regulationSnapshot } from '@/data/meta'
 import { splitForme } from '@/data/pokemon'
 import {
   baselineOf,
@@ -60,6 +60,7 @@ import StandingRow from '@/components/StandingRow.vue'
 import TeammateList from '@/components/TeammateList.vue'
 import TournamentRounds from '@/components/TournamentRounds.vue'
 import UsageMovers from '@/components/UsageMovers.vue'
+import SideLayout from '@/components/SideLayout.vue'
 import OffMetaStandouts from '@/components/OffMetaStandouts.vue'
 import PokemonStatsPanel from '@/components/PokemonStatsPanel.vue'
 
@@ -169,11 +170,7 @@ const moversAbout = computed(() => {
     : b.events.length === 1
       ? b.events[0]!.name
       : t('tournaments.trendBefore', { n: b.events.length })
-  return t('tournaments.moversAbout', {
-    day: t(`tournaments.day.${day.value}`),
-    before,
-    teams: num(pooled.value.teams),
-  })
+  return t('tournaments.moversAbout', { before })
 })
 
 // The Pokémon off the meta that shone (`standouts`): off it by their ranks on the ladder, its regulation's data (the
@@ -204,7 +201,6 @@ const standoutList = computed(() => {
 const standoutsTip = computed(() =>
   t('tournaments.standoutsTip', {
     rank: OFF_META_RANK,
-    meta: ladderSnapshot.value ? metaLabel(ladderSnapshot.value) : '',
     usage: percent(NICHE_USAGE),
   }),
 )
@@ -651,66 +647,71 @@ const platformName = (p: string) =>
         <template #bar><SectionNav in-bar :sections /></template>
       </BandTabs>
       <SectionNav ref="sectionNav" attached :sections />
-      <section id="sec-pokemon" class="panel banded section">
-        <h2 class="band">
-          <!-- The players and matches counted, to the heading's right on wide screens, over it on phones. -->
-          <span v-if="phone" v-tip="about" :class="{ tipped: about }">{{ t('tournaments.pokemonStatsHead') }}</span>
-          <span v-else v-tip.right="about" :class="{ tipped: about }">{{ t('tournaments.pokemonStatsHead') }}</span>
-        </h2>
-        <!-- Under way: with no team list out yet, nothing to count; with some, what's counted is partial, said so. -->
-        <p v-if="noTeams" class="muted">{{ t('tournaments.noTeamsYet') }}</p>
-        <template v-else>
-          <p v-if="partialTeams" class="partial small">{{ partialTeams }}</p>
-          <PokemonStatsPanel
-            :stats
-            :day
-            :to="(s) => teamsWith(s.id) ?? { name: 'metaPokemon', params: { id: s.id }, query: { meta: metaOf } }"
-            :best="bestOf"
-            :loading="!standings || !rounds"
-            :unfold-key="`tournamentStats:${id}`"
-          >
-            <template #choice>
-              <SegmentedControl
-                v-model="day"
-                class="day-choice"
-                :label="t('tournaments.teamsOf')"
-                :options="days.map((d) => ({ value: d, label: t(`tournaments.day.${d}`) }))"
-              />
-            </template>
-          </PokemonStatsPanel>
+      <!-- The usage, and beside it from 1100px the trends and standouts. -->
+      <SideLayout>
+        <section id="sec-pokemon" class="panel banded section">
+          <h2 class="band">
+            <!-- The players and matches counted, to the heading's right on wide screens, over it on phones. -->
+            <span v-if="phone" v-tip="about" :class="{ tipped: about }">{{ t('tournaments.pokemonStatsHead') }}</span>
+            <span v-else v-tip.right="about" :class="{ tipped: about }">{{ t('tournaments.pokemonStatsHead') }}</span>
+          </h2>
+          <!-- Under way: with no team list out yet, nothing to count; with some, what's counted is partial, said so. -->
+          <p v-if="noTeams" class="muted">{{ t('tournaments.noTeamsYet') }}</p>
+          <template v-else>
+            <p v-if="partialTeams" class="partial small">{{ partialTeams }}</p>
+            <PokemonStatsPanel
+              :stats
+              :day
+              :to="(s) => teamsWith(s.id) ?? { name: 'metaPokemon', params: { id: s.id }, query: { meta: metaOf } }"
+              :best="bestOf"
+              :loading="!standings || !rounds"
+              :unfold-key="`tournamentStats:${id}`"
+            >
+              <template #choice>
+                <SegmentedControl
+                  v-model="day"
+                  class="day-choice"
+                  :label="t('tournaments.teamsOf')"
+                  :options="days.map((d) => ({ value: d, label: t(`tournaments.day.${d}`) }))"
+                />
+              </template>
+            </PokemonStatsPanel>
+          </template>
+        </section>
+        <template v-if="moversShown || standoutList.length" #side>
+          <!-- The Pokémon whose usage rose and fell the most against the events before, the day's teams. -->
+          <UsageMovers
+            v-if="moversShown"
+            id="sec-movers"
+            class="section"
+            :movers
+            :about="moversAbout"
+            :to="
+              (r) =>
+                (r.usage && teamsWith(r.id)) || { name: 'metaPokemon', params: { id: r.id }, query: { meta: metaOf } }
+            "
+          />
+          <OffMetaStandouts
+            v-if="standoutList.length"
+            id="sec-standouts"
+            class="section"
+            :list="standoutList"
+            :tip="standoutsTip"
+            :field-teams="fieldTeams"
+            :field-day2="fieldDay2"
+            :regulation="event.regulation"
+            :to="(o) => teamsWith(o.id) ?? { name: 'metaPokemon', params: { id: o.id }, query: { meta: metaOf } }"
+            :placing="
+              (o) => ({
+                label: ordinal(o.best),
+                medal: medalOf(o.best, !underWay(id)),
+                to: { name: 'tournamentPlayer', params: { id, placing: String(o.best) } },
+                who: playerAt(o.best)?.player,
+              })
+            "
+          />
         </template>
-      </section>
-      <!-- The Pokémon whose usage rose and fell the most against the events before, the day's teams: a table each, side
-           by side (one under the other on phones). -->
-      <UsageMovers
-        v-if="moversShown"
-        id="sec-movers"
-        class="section"
-        :movers
-        :about="moversAbout"
-        :to="
-          (r) => (r.usage && teamsWith(r.id)) || { name: 'metaPokemon', params: { id: r.id }, query: { meta: metaOf } }
-        "
-      />
-      <OffMetaStandouts
-        v-if="standoutList.length"
-        id="sec-standouts"
-        class="section"
-        :list="standoutList"
-        :tip="standoutsTip"
-        :field-teams="fieldTeams"
-        :field-day2="fieldDay2"
-        :regulation="event.regulation"
-        :to="(o) => teamsWith(o.id) ?? { name: 'metaPokemon', params: { id: o.id }, query: { meta: metaOf } }"
-        :placing="
-          (o) => ({
-            label: ordinal(o.best),
-            medal: medalOf(o.best, !underWay(id)),
-            to: { name: 'tournamentPlayer', params: { id, placing: String(o.best) } },
-            who: playerAt(o.best)?.player,
-          })
-        "
-      />
+      </SideLayout>
     </template>
   </div>
   <div v-else class="panel">

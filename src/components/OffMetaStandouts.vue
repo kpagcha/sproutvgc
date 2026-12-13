@@ -60,7 +60,7 @@ const monName = (id: Standout['id']) => splitForme(id, refName(pokemon(id)))
           <span class="placing num" :class="placing(o).medal">{{ placing(o).label }}</span>
           <AppLink v-tip="placing(o).tip" :to="placing(o).to" class="who">{{ placing(o).who }}</AppLink>
         </p>
-        <p v-else class="feat small">
+        <p v-else class="feat">
           {{
             t('tournaments.toDay2', {
               k: o.day2,
@@ -70,7 +70,7 @@ const monName = (id: Standout['id']) => splitForme(id, refName(pokemon(id)))
             })
           }}
         </p>
-        <p class="muted small">
+        <p class="ladder muted">
           {{ o.ladder === null ? t('tournaments.offLadder') : t('tournaments.ladderRank', { rank: o.ladder }) }}
         </p>
         <span v-if="o.firstCut" class="first-cut">{{ t('tournaments.firstCut', { reg: regulation }) }}</span>
@@ -113,11 +113,17 @@ ul {
 .standout p {
   margin: 0;
 }
+/* Its placing and whose (or how often its teams made Day 2), then its rank on the ladder, smaller still: under its
+   name, which leads. */
 .feat {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
+  font-size: 0.9em;
+}
+.ladder {
+  font-size: 0.82em;
 }
 .placing {
   font-weight: bold;
