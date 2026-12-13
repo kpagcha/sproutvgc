@@ -6,6 +6,7 @@ import type { PokemonId } from '@/data/dex'
 import type { TeamEntry } from '@/data/teams'
 import type { Detail } from '@/lib/searchTerms'
 import { isBuild } from '@/lib/teamFilters'
+import type { PokemonStat } from '@/lib/tournamentStats'
 
 /** A team's or a group of teams' numbers: how many, their share of all those counted, how many made the top cut, their
  * matches won and lost, and the best placed. */
@@ -55,6 +56,45 @@ export function usageOf(teams: readonly TeamEntry[]): Map<PokemonId, number> {
   const n = new Map<PokemonId, number>()
   for (const t of teams) for (const p of new Set(t.team.map(([x]) => x))) n.set(p, (n.get(p) ?? 0) + 1)
   return new Map([...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])))
+}
+
+/** A Pokémon's numbers over the teams counted (the tournaments' Pokémon tab), as an event's Pokémon tab has them, but its
+ * win rate from its players' records, and its best placing the best placed of its teams (`betterPlaced`), `best` that
+ * team's place among them all, to sort by. */
+export interface TeamsPokemonStat extends PokemonStat {
+  bestTeam: TeamEntry
+  /** How many of its teams made the top cut. */
+  cut: number
+}
+
+/** Each Pokémon on the teams counted, the most used first. */
+export function pokemonStatsOf(teams: readonly TeamEntry[]): TeamsPokemonStat[] {
+  const rank = new Map(
+    [...teams].sort((a, b) => (betterPlaced(a, b) ? -1 : betterPlaced(b, a) ? 1 : 0)).map((x, i) => [x, i] as const),
+  )
+  const total = teams.length || 1
+  const stats = new Map<PokemonId, TeamsPokemonStat>()
+  for (const x of teams) {
+    for (const id of new Set(x.team.map(([p]) => p))) {
+      let s = stats.get(id)
+      if (!s) {
+        s = { id, teams: 0, usage: 0, wins: 0, losses: 0, winRate: null, best: Infinity, bestTeam: x, cut: 0 }
+        stats.set(id, s)
+      }
+      s.teams++
+      s.wins += x.wins
+      s.losses += x.losses
+      if (x.stage === 2) s.cut++
+      const r = rank.get(x)!
+      if (r < s.best) {
+        s.best = r
+        s.bestTeam = x
+      }
+    }
+  }
+  return [...stats.values()]
+    .map((s) => ({ ...s, usage: s.teams / total, winRate: winRate(s) }))
+    .sort((x, y) => y.teams - x.teams || x.id.localeCompare(y.id))
 }
 
 /** A Pokémon of a core, narrowed to a build where it has details: the one Pokémon with an item, ability or moves. */

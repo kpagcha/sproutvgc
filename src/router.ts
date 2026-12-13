@@ -493,6 +493,22 @@ export const router = createRouter({
         ...inArea('meta', 'tournaments'),
       },
     },
+    // The Pokémon over a window of events, the tab beside the Events and Players.
+    {
+      path: '/meta/tournaments/pokemon',
+      name: 'tournamentsPokemon',
+      component: () => import('@/views/TournamentsView.vue'),
+      props: { pokemon: true },
+      meta: {
+        titleKey: 'title.tournamentsPokemon',
+        descKey: 'desc.tournamentsPokemon',
+        headKey: 'head.tournamentsPokemon',
+        keywordsKey: 'keywords.tournamentsPokemon',
+        dexNames: true,
+        recent: once('tournamentsPokemon'),
+        ...inArea('meta', 'tournaments'),
+      },
+    },
     // The events still to come.
     {
       path: '/meta/tournaments/upcoming',

@@ -115,6 +115,7 @@ export const messages = {
   'title.tournament': 'Tournament',
   'title.tournamentPlayer': 'Tournament player',
   'title.tournamentPlayers': 'Tournament players',
+  'title.tournamentsPokemon': 'Tournament Pokémon',
   'title.teams': 'Teams',
   'title.playerRecord': 'Player',
   'title.metaBuild': 'Build',
@@ -155,6 +156,8 @@ export const messages = {
     'The teams brought to {game} tournaments: the most common compositions and cores, how they did, who ran them, and what pairs best with any core.',
   'desc.tournamentPlayers':
     'Every player of the official {game} tournaments: their events, placings, records, Day 2s and top cuts, and the teams they brought.',
+  'desc.tournamentsPokemon':
+    'The Pokémon brought to {game} tournaments: their usage, win rates and best placings over the recent events or any others.',
   'desc.playerRecord': '{name}: every official tournament they played, their placings, records and teams.',
   'desc.tournamentRounds': "{name}: every round's pairings and results, and the top cut's bracket.",
   'desc.tournamentPokemon':
@@ -1355,11 +1358,14 @@ export const messages = {
     '{game} tournaments, VGC regionals, {game} tournament teams, {game} tournament results, VGC team sheets, {reg} tournaments',
   'keywords.tournament': '{name}, {name} results, {name} teams, {game} tournament, VGC regional',
   'head.tournamentPlayers': 'VGC players, their results and teams',
+  'head.tournamentsPokemon': 'Tournament Pokémon usage and win rates',
   'head.teams': 'VGC tournament teams and cores',
   'keywords.teams':
     '{game} teams, VGC teams, {game} tournament teams, VGC cores, {game} team compositions, best {game} teams, {reg} teams',
   'keywords.tournamentPlayers':
     '{game} players, VGC players, VGC player results, {game} tournament records, VGC teams by player',
+  'keywords.tournamentsPokemon':
+    '{game} tournament usage, VGC usage, VGC win rates, {game} Pokémon win rates, best {game} Pokémon, {reg} tournament usage',
   'head.tournamentPokemon': 'Pokémon usage and win rates',
   'head.tournamentRounds': 'Pairings, results and top cut bracket',
   'keywords.tournamentPokemon': '{name} usage, {name} Pokémon, {name} win rates, {game} tournament usage, VGC usage',
@@ -1577,6 +1583,8 @@ export const messages = {
   'tournaments.loading': 'Loading the standings…',
   'tournaments.events': 'Events',
   'tournaments.playersTab': 'Players',
+  'tournaments.bestAt': '{player} at {event}',
+  'tournaments.toCoresTip': 'The teams with it, on the Teams page',
   'tournaments.pages': 'Tournaments',
   'players.loading': 'Loading the players…',
   'players.search': 'Search players by name',

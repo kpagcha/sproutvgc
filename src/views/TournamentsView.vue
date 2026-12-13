@@ -23,6 +23,7 @@ import type { NamedLocation } from '@/lib/links'
 import AppLink from '@/components/AppLink'
 import BandTabs from '@/components/BandTabs.vue'
 import TournamentPlayersList from '@/components/TournamentPlayersList.vue'
+import TournamentPokemon from '@/components/TournamentPokemon.vue'
 import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
 import CheckChip from '@/components/CheckChip.vue'
@@ -53,11 +54,13 @@ import PokemonIcon from '@/components/PokemonIcon'
 // (`?reg=`) and a month (`?month=`); the latest `STEP` shown (of those a search finds, `FOUND_STEP`), as many more on
 // each asking.
 // With `players`, its Players tab instead of the timeline (`/meta/tournaments/players`): every player across the events
-// (`TournamentPlayersList`), the two tabs heading the page's panel.
-const props = defineProps<{ upcoming?: boolean; players?: boolean }>()
+// (`TournamentPlayersList`); with `pokemon`, its Pokémon tab (`/meta/tournaments/pokemon`): the Pokémon over a window of
+// events (`TournamentPokemon`); the three tabs heading the page's panel.
+const props = defineProps<{ upcoming?: boolean; players?: boolean; pokemon?: boolean }>()
 
-const tabs = computed((): { value: 'events' | 'players'; label: string; to: NamedLocation }[] => [
+const tabs = computed((): { value: 'events' | 'pokemon' | 'players'; label: string; to: NamedLocation }[] => [
   { value: 'events', label: t('tournaments.events'), to: { name: 'tournaments' } },
+  { value: 'pokemon', label: t('tournaments.pokemonStats'), to: { name: 'tournamentsPokemon' } },
   { value: 'players', label: t('tournaments.playersTab'), to: { name: 'tournamentPlayers' } },
 ])
 
@@ -409,7 +412,11 @@ const count = (n: number) => n.toLocaleString(locale.value)
         >
       </nav>
     </div>
-    <section v-if="players" class="panel banded">
+    <section v-if="pokemon" class="panel banded">
+      <BandTabs :label="t('tournaments.pages')" current="pokemon" :tabs />
+      <TournamentPokemon />
+    </section>
+    <section v-else-if="players" class="panel banded">
       <BandTabs :label="t('tournaments.pages')" current="players" :tabs />
       <TournamentPlayersList />
     </section>

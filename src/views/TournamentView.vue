@@ -2,7 +2,7 @@
 import { computed, nextTick, provide, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { createReusableTemplate, useElementSize, useMediaQuery } from '@vueuse/core'
-import { ChevronDown, ChevronUp } from '@lucide/vue'
+import { ChevronDown } from '@lucide/vue'
 import { available, pokemon, type AbilityId, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
 import { datasetDates, loadRanks, metaLabel, percent, regulationSnapshot } from '@/data/meta'
 import { splitForme } from '@/data/pokemon'
@@ -20,7 +20,7 @@ import {
   type Slot,
   type Standing,
 } from '@/data/tournaments'
-import { locale, t, tSplit } from '@/i18n'
+import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { filterKey, isPlain, passesGroups, positiveFilters } from '@/lib/filterGroups'
 import { META_LINKS, type NamedLocation } from '@/lib/links'
@@ -32,11 +32,9 @@ import {
   DAYS,
   ONLINE_DAYS,
   decidedMatches,
-  chartReach,
   MIN_MATCHES,
   NICHE_USAGE,
   OFF_META_RANK,
-  pinned,
   playersOf,
   pokemonStats,
   pooledUsage,
@@ -46,7 +44,6 @@ import {
   type PokemonStat,
   medalOf,
 } from '@/lib/tournamentStats'
-import { useSort } from '@/composables/useSort'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { useUrlFilters } from '@/composables/useUrlFilters'
 import AppLink from '@/components/AppLink'
@@ -58,13 +55,11 @@ import LiveTag from '@/components/LiveTag.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SectionNav from '@/components/SectionNav.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
-import OptionsMenu from '@/components/OptionsMenu.vue'
-import SortHeader from '@/components/SortHeader.vue'
 import StandingRow from '@/components/StandingRow.vue'
 import TeammateList from '@/components/TeammateList.vue'
 import TournamentRounds from '@/components/TournamentRounds.vue'
 import UsageShift from '@/components/UsageShift.vue'
-import WinRateChart from '@/components/WinRateChart.vue'
+import PokemonStatsPanel from '@/components/PokemonStatsPanel.vue'
 
 // One official tournament: what it was (type, date, country, players, how many made Day 2), the way to its
 // regulation's meta, and three tabs, a page each: its standings (`/meta/tournaments/:id`: the whole field in three
@@ -258,82 +253,17 @@ const partialTeams = computed(() =>
     : '',
 )
 
-const {
-  sorted: sortedStats,
-  key: statKey,
-  desc: statDesc,
-  toggle: sortStats,
-} = useSort({
-  rows: stats,
-  value: (s, k: 'usage' | 'winRate' | 'best') => (k === 'usage' ? s.teams : k === 'best' ? s.best : (s.winRate ?? -1)),
-  initial: 'usage',
-  // The best placing from the first; the rest, the most first.
-  startsDesc: (k) => k !== 'best',
-  locale,
-})
-/** What a phone's list of them can be sorted by, picked over it. */
-const STAT_SORTS = ['usage', 'winRate', 'best'] as const
-/** In that list, a win rate's hint: the good color over even, the bad under, muted with too few matches. */
-const wrHint = (s: PokemonStat) => (s.winRate === null || unsure(s) ? 'muted' : s.winRate >= 0.5 ? 'wr-up' : 'wr-down')
-/** The words around the numbers in its line: after a win rate, and around a best placing's badge. */
-const wonText = computed(() => tSplit('tournaments.line.winRate', 'n'))
-const bestText = computed(() => tSplit('tournaments.line.best', 'placing'))
-const TOP = 20
-const minMatches = computed(() => MIN_MATCHES[day.value])
-const enough = (s: PokemonStat) => s.wins + s.losses >= minMatches.value
-/** The day's Pokémon as sorted, those with too few matches last when sorted by win rate. */
-const rankedStats = computed(() =>
-  statKey.value === 'winRate'
-    ? [...sortedStats.value.filter(enough), ...stats.value.filter((s) => !enough(s))]
-    : sortedStats.value,
-)
-/** The Pokémon with a win rate, the most used first; the chart's, the first of them. */
-const chartable = computed(() => stats.value.filter((s) => s.winRate !== null))
-/** How many of them the chart shows at fewest, and unless another's picked. */
 const phone = useMediaQuery('(max-width: 720px)')
-const CHART_MIN = 5
-/** On a phone, fewer: more crowd its narrow chart. */
-const chartDefault = computed(() => (phone.value ? 15 : 30))
-/** How many of the most used the chart shows, kept in the URL (`?chart=`): 30 (15 on a phone) unless another's
- * picked, all of them when there are no more. */
-const chartN = computed<number>({
-  get: () => {
-    const n = Number(route.query.chart)
-    return Math.min(Number.isInteger(n) && n >= CHART_MIN ? n : chartDefault.value, chartable.value.length)
-  },
-  set: (n) =>
-    void router.replace({ query: { ...route.query, chart: n === chartDefault.value ? undefined : String(n) } }),
-})
-/** The slider's value while it's dragged, the chart following only once it's let go. */
-const draggedN = ref<number | null>(null)
-function releaseN(e: Event) {
-  chartN.value = Number((e.target as HTMLInputElement).value)
-  draggedN.value = null
-}
-/** A number typed in its box, within the slider's range; one that isn't a number puts the box back. */
-function typeN(e: Event) {
-  const box = e.target as HTMLInputElement
-  const n = Math.round(Number(box.value))
-  if (box.value !== '' && Number.isFinite(n)) chartN.value = Math.min(Math.max(n, CHART_MIN), chartable.value.length)
-  box.value = String(chartN.value)
-}
-const charted = computed(() => chartable.value.slice(0, chartN.value))
-/** Where those with too few matches start, when sorted by win rate and some are, a line over them saying so. */
-const fewFrom = computed(() => (statKey.value === 'winRate' ? rankedStats.value.findIndex((s) => !enough(s)) : -1))
-/** How far from even a win rate's bar can reach, its half filled from there on: most sit close to even (a Pokémon on
- * many teams meets itself often, a win and a loss), so the bar's scale is that close range, not 0% to 100%. */
+/** How far from even a win rate's bar can reach (the filtered Pokémon's numbers), as the Pokémon's table has it. */
 const WR_RANGE = 0.1
-const wrStyle = (s: PokemonStat) =>
-  s.winRate === null
-    ? undefined
-    : { '--dev': Math.min(Math.abs(s.winRate - 0.5) / WR_RANGE, 1), '--strength': strength(s, day.value) }
-/** Whether a win rate has too few matches to go by, its number faint too. */
-const unsure = (s: PokemonStat) => !enough(s)
-/** The most used Pokémon's usage, the one its bars are against. */
-const topUsage = computed(() => stats.value[0]?.usage ?? 0)
-// Unfolded, remembered for the visit, per event (`useUnfolded`), as Day 1's players are.
-const allStats = useUnfolded(() => `tournamentStats:${id.value}`)
-const shownStats = computed(() => (allStats.value ? rankedStats.value : rankedStats.value.slice(0, TOP)))
+/** A Pokémon's best placing at the event: that player's page, a medal in the top 8. */
+const bestOf = (s: PokemonStat) => ({
+  label: ordinal(s.best),
+  to: { name: 'tournamentPlayer', params: { id: id.value, placing: String(s.best) } },
+  medal: medalOf(s.best, !underWay(id.value)),
+  who: playerAt(s.best)?.player,
+  tip: playerAt(s.best)?.player,
+})
 /** What the day's numbers are of: its players, and its matches with a winner. */
 const about = computed(() =>
   standings.value && rounds.value
@@ -343,18 +273,6 @@ const about = computed(() =>
       })
     : '',
 )
-/** What the chart's marks say, after `about`: that they fade with fewer matches, when one does, and that those past its
- * scale are at its edge, when one is. */
-const chartAbout = computed(() => {
-  const reach = chartReach(charted.value, day.value)
-  const faded = charted.value.some((s) => strength(s, day.value) < 1)
-  const edge = charted.value.some((s) => pinned(s, reach))
-  return faded && edge
-    ? t('tournaments.chartNoteFadedEdge', { n: minMatches.value })
-    : faded
-      ? t('tournaments.chartNoteFaded')
-      : ''
-})
 /** The way to its regulation's meta (its latest data; the default, for the current one, its URL left bare once it's
  * shown): the event's own Meta, and each Pokémon's meta page. */
 const metaOf = computed(() => event.value && regulationSnapshot(event.value.regulation)?.id)
@@ -772,236 +690,23 @@ const platformName = (p: string) =>
         <p v-if="noTeams" class="muted">{{ t('tournaments.noTeamsYet') }}</p>
         <template v-else>
           <p v-if="partialTeams" class="partial small">{{ partialTeams }}</p>
-          <div class="stats-controls">
-            <SegmentedControl
-              v-model="day"
-              class="day-choice"
-              :label="t('tournaments.teamsOf')"
-              :options="days.map((d) => ({ value: d, label: t(`tournaments.day.${d}`) }))"
-            />
-            <!-- How many the chart shows, in a drop-down beside the day's choice. -->
-            <OptionsMenu
-              v-if="chartable.length > CHART_MIN"
-              class="chart-options"
-              :title="t('tournaments.chartOptions')"
-            >
-              <label class="chart-n">
-                <span class="muted">{{ t('tournaments.chartShown') }}</span>
-                <input
-                  type="range"
-                  :min="CHART_MIN"
-                  :max="chartable.length"
-                  :value="draggedN ?? chartN"
-                  @input="draggedN = Number(($event.target as HTMLInputElement).value)"
-                  @change="releaseN"
-                />
-                <span class="chart-n-value">
-                  <input
-                    type="number"
-                    class="chart-n-box"
-                    :min="CHART_MIN"
-                    :max="chartable.length"
-                    :value="draggedN ?? chartN"
-                    :aria-label="t('tournaments.chartShown')"
-                    @change="typeN"
-                  />
-                  {{ t('tournaments.chartOf', { of: chartable.length }) }}
-                </span>
-              </label>
-            </OptionsMenu>
-          </div>
-          <p v-if="chartAbout" class="muted small about">{{ chartAbout }}</p>
-          <p v-if="!standings || !rounds" class="muted">{{ t('tournaments.loading') }}</p>
-          <WinRateChart
-            v-if="standings && rounds && charted.length"
-            :stats="charted"
+          <PokemonStatsPanel
+            :stats
             :day
             :to="(s) => teamsWith(s.id) ?? { name: 'metaPokemon', params: { id: s.id }, query: { meta: metaOf } }"
-          />
-          <div
-            v-if="standings && rounds && !phone"
-            class="dex-table stats"
-            role="table"
-            :aria-label="t('tournaments.pokemonStats')"
+            :best="bestOf"
+            :loading="!standings || !rounds"
+            :unfold-key="`tournamentStats:${id}`"
           >
-            <div class="row head" role="row">
-              <div role="columnheader" class="r">#</div>
-              <div role="columnheader">
-                <span v-tip="t('tournaments.teamsWithTip')" class="tipped">{{ t('tournaments.col.pokemon') }}</span>
-              </div>
-              <SortHeader
-                :label="t('tournaments.col.usage')"
-                :tip="t('tournaments.col.usageTip')"
-                right
-                :active="statKey === 'usage'"
-                :desc="statDesc"
-                @sort="sortStats('usage')"
+            <template #choice>
+              <SegmentedControl
+                v-model="day"
+                class="day-choice"
+                :label="t('tournaments.teamsOf')"
+                :options="days.map((d) => ({ value: d, label: t(`tournaments.day.${d}`) }))"
               />
-              <SortHeader
-                :label="t('tournaments.col.winRate')"
-                :tip="t('tournaments.col.winRateTip')"
-                right
-                :active="statKey === 'winRate'"
-                :desc="statDesc"
-                @sort="sortStats('winRate')"
-              />
-              <div role="columnheader" class="r">{{ t('tournaments.col.record') }}</div>
-              <SortHeader
-                :label="t('tournaments.col.best')"
-                :tip="t('tournaments.col.bestTip')"
-                right
-                :active="statKey === 'best'"
-                :desc="statDesc"
-                @sort="sortStats('best')"
-              />
-            </div>
-            <template v-for="(s, i) in shownStats" :key="s.id">
-              <div v-if="i === fewFrom" class="few" role="row">
-                <div role="cell">{{ t('tournaments.fewMatches', { n: minMatches }) }}</div>
-              </div>
-              <div class="row" role="row">
-                <div role="cell" class="r num muted">{{ i + 1 }}</div>
-                <div role="cell" class="mon-cell">
-                  <!-- The teams with it, in the standings; its meta page when the dex hasn't it to filter them by. -->
-                  <AppLink
-                    :to="teamsWith(s.id) ?? { name: 'metaPokemon', params: { id: s.id }, query: { meta: metaOf } }"
-                    class="mon"
-                  >
-                    <PokemonIcon :id="s.id" /><span class="mon-name"
-                      ><span>{{ monName(s.id).species }}</span
-                      ><span v-if="monName(s.id).forme" class="forme">{{ monName(s.id).forme }}</span></span
-                    >
-                  </AppLink>
-                </div>
-                <div role="cell" class="r num meter" :style="{ '--share': s.usage / (topUsage || 1) }">
-                  {{ percent(s.usage) }}
-                </div>
-                <div
-                  role="cell"
-                  class="r num"
-                  :class="
-                    s.winRate === null ? 'muted' : ['wr', s.winRate >= 0.5 ? 'up' : 'down', { unsure: unsure(s) }]
-                  "
-                  :style="wrStyle(s)"
-                >
-                  {{ s.winRate === null ? '—' : percent(s.winRate) }}
-                </div>
-                <div role="cell" class="r num record-wl">
-                  <span :class="{ more: s.wins > s.losses }">{{ s.wins }}</span
-                  >–<span :class="{ more: s.losses > s.wins }">{{ s.losses }}</span>
-                </div>
-                <div role="cell" class="r">
-                  <AppLink
-                    v-tip="playerAt(s.best)?.player"
-                    :to="{ name: 'tournamentPlayer', params: { id, placing: String(s.best) } }"
-                    class="best num"
-                    :class="medalOf(s.best, !underWay(id))"
-                    >{{ ordinal(s.best) }}</AppLink
-                  >
-                </div>
-              </div>
             </template>
-          </div>
-          <!-- On phones, a list rather than columns: what it's sorted by picked over it, and in each row that number at
-             its end with its bar under the name, the rest a line of small text under them. -->
-          <template v-else-if="standings && rounds">
-            <div class="stat-sort" role="group" :aria-label="t('tournaments.sortBy')">
-              <span class="muted">{{ t('tournaments.sortBy') }}</span>
-              <span class="segments">
-                <button
-                  v-for="k in STAT_SORTS"
-                  :key="k"
-                  type="button"
-                  :class="{ on: statKey === k }"
-                  :aria-pressed="statKey === k"
-                  @click="sortStats(k)"
-                >
-                  <span class="label" :data-label="t(`tournaments.col.${k}`)">{{ t(`tournaments.col.${k}`) }}</span
-                  ><span class="arrow" :class="{ shown: statKey === k, up: !statDesc }" aria-hidden="true">▾</span>
-                </button>
-              </span>
-            </div>
-            <ol class="stat-list" :aria-label="t('tournaments.pokemonStats')">
-              <template v-for="(s, i) in shownStats" :key="s.id">
-                <li v-if="i === fewFrom" class="few">{{ t('tournaments.fewMatches', { n: minMatches }) }}</li>
-                <li class="stat-item">
-                  <span class="rank num muted">{{ i + 1 }}</span>
-                  <AppLink
-                    :to="teamsWith(s.id) ?? { name: 'metaPokemon', params: { id: s.id }, query: { meta: metaOf } }"
-                    class="mon"
-                  >
-                    <PokemonIcon :id="s.id" /><span class="mon-name"
-                      ><span>{{ monName(s.id).species }}</span
-                      ><span v-if="monName(s.id).forme" class="forme">{{ monName(s.id).forme }}</span></span
-                    >
-                  </AppLink>
-                  <AppLink
-                    v-if="statKey === 'best'"
-                    :to="{ name: 'tournamentPlayer', params: { id, placing: String(s.best) } }"
-                    class="lead best soft num"
-                    :class="medalOf(s.best, !underWay(id))"
-                    >{{ ordinal(s.best) }}</AppLink
-                  >
-                  <!-- A win rate with its record beside it, what it's of. -->
-                  <span v-else-if="statKey === 'winRate'" class="lead num"
-                    ><span :class="wrHint(s)">{{ s.winRate === null ? '—' : percent(s.winRate) }}</span>
-                    <span class="record-wl"
-                      >(<span :class="{ more: s.wins > s.losses }">{{ s.wins }}</span
-                      >–<span :class="{ more: s.losses > s.wins }">{{ s.losses }}</span
-                      >)</span
-                    ></span
-                  >
-                  <span v-else class="lead num">{{ percent(s.usage) }}</span>
-                  <span
-                    v-if="statKey === 'usage'"
-                    class="lead-bar meter"
-                    :style="{ '--share': s.usage / (topUsage || 1) }"
-                    aria-hidden="true"
-                  ></span>
-                  <p class="line muted num">
-                    <AppLink
-                      v-if="statKey === 'best'"
-                      :to="{ name: 'tournamentPlayer', params: { id, placing: String(s.best) } }"
-                      class="who"
-                      >{{ playerAt(s.best)?.player }}</AppLink
-                    >
-                    <span v-if="statKey !== 'usage'">{{ t('tournaments.line.usage', { n: percent(s.usage) }) }}</span>
-                    <span v-if="statKey !== 'winRate'"
-                      ><template v-if="s.winRate !== null"
-                        >{{ wonText[0] }}<span :class="wrHint(s)">{{ percent(s.winRate) }}</span
-                        >{{ `${wonText[1]} ` }}</template
-                      ><span class="record-wl"
-                        >(<span :class="{ more: s.wins > s.losses }">{{ s.wins }}</span
-                        >–<span :class="{ more: s.losses > s.wins }">{{ s.losses }}</span
-                        >)</span
-                      ></span
-                    >
-                    <span v-if="statKey !== 'best'"
-                      >{{ bestText[0]
-                      }}<AppLink
-                        v-tip="playerAt(s.best)?.player"
-                        :to="{ name: 'tournamentPlayer', params: { id, placing: String(s.best) } }"
-                        class="best soft num"
-                        :class="medalOf(s.best, !underWay(id))"
-                        >{{ ordinal(s.best) }}</AppLink
-                      >{{ bestText[1] }}</span
-                    >
-                  </p>
-                </li>
-              </template>
-            </ol>
-          </template>
-          <button
-            v-if="stats.length > TOP"
-            type="button"
-            class="more-toggle"
-            :aria-pressed="allStats"
-            @click="allStats = !allStats"
-          >
-            <component :is="allStats ? ChevronUp : ChevronDown" :size="14" aria-hidden="true" />{{
-              allStats ? t('tournaments.showTop', { n: TOP }) : t('tournaments.showAllMons', { n: stats.length })
-            }}
-          </button>
+          </PokemonStatsPanel>
         </template>
       </section>
       <!-- The Pokémon whose usage rose and fell the most against the events before, the day's teams: a table each, side
@@ -1247,58 +952,9 @@ h1 {
 .standings.previewing {
   opacity: 0.75;
 }
-/* The Pokémon: the day they're of, then their table as the rankings' (rank, Pokémon, usage, win rate, record, the way
-   to its meta page), the top ones and a toggle for the rest. */
-/* The day, and beside it the button to how many the chart shows. */
-.stats-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 8px;
-}
-.chart-n {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.chart-n input {
-  width: 10rem;
-}
-/* As wide as its longest, so the slider doesn't shift as the number changes. */
-.chart-n-value {
-  min-width: 6ch;
-  font-variant-numeric: tabular-nums;
-}
-.chart-n .chart-n-box {
-  width: 4em;
-  font: inherit;
-}
-/* Its label on a row of its own, the slider and the number under it: a grid, as a wrapping flex row's width is still
-   that of everything on one line, so the drop-down came out wider than what it shows. */
-.chart-options .chart-n {
-  display: grid;
-  grid-template-columns: minmax(0, auto) auto;
-  gap: 2px 8px;
-}
-.chart-n > .muted {
-  grid-column: 1 / -1;
-}
-/* Its drop-down opening rightward, from the button beside the day's choice. */
-.chart-options :deep(.pop) {
-  right: auto;
-  left: 0;
-  transform-origin: top left;
-}
-/* Where the row doesn't fit, two: the day's label with the button at the row's end, then the day's choice; the
-   drop-down opening leftward from the button, kept on the screen. */
+/* On phones, the day's label beside the chart's button in the panel's row of controls, its choices a row of their own
+   under them (`PokemonStatsPanel`). */
 @media (max-width: 720px) {
-  .stats-controls {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: 6px 8px;
-  }
   .day-choice {
     display: contents;
   }
@@ -1306,158 +962,6 @@ h1 {
     grid-column: 1 / -1;
     justify-self: start;
   }
-  .chart-options {
-    grid-row: 1;
-    grid-column: 2;
-  }
-  .chart-options :deep(.pop) {
-    right: 0;
-    left: auto;
-    transform-origin: top right;
-    max-width: calc(100vw - 32px);
-  }
-  .chart-n input[type='range'] {
-    width: 100%;
-    min-width: 6rem;
-  }
-}
-.about {
-  margin: 2px 0 8px;
-}
-/* Its rows laid out from the start, not when they come into view as dex tables' are: a few dozen at most, and laid out
-   as the page scrolls into them, the page's length changed under the scroll, making it jump. */
-.dex-table.stats .row {
-  content-visibility: visible;
-}
-/* Its columns in rem, not em: the header row's text is smaller than the rows', and em widths would shrink with it,
-   leaving the header out of line with the numbers under it. */
-.dex-table.stats {
-  --cols: 2.5rem minmax(0, 1fr) 5rem 5.5rem 6rem 3.75rem;
-}
-/* On phones, what the list is sorted by, its options joined in one outlined strip as `SegmentedControl`'s, tapped again
-   to reverse it; a rule over it setting the list apart from the chart. Each option takes the same room picked or not,
-   as `SortHeader` does, so picking one doesn't resize the strip: its label as wide as in bold, and room for the
-   arrow. */
-.stat-sort {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 0 4px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  font-size: 0.875em;
-}
-.stat-sort .segments {
-  display: flex;
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-sm);
-}
-.stat-sort button {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 1px 10px;
-  font: inherit;
-  color: inherit;
-  background: var(--panel-alt);
-  border: none;
-  cursor: pointer;
-}
-.stat-sort button + button {
-  border-left: 2px solid var(--ink);
-}
-.stat-sort button.on {
-  background: var(--sel);
-}
-.stat-sort .arrow {
-  font-size: 0.8em;
-  font-weight: normal;
-}
-.stat-sort .arrow:not(.shown) {
-  visibility: hidden;
-}
-/* A bold copy of the label, out of sight, keeps it as wide as when it's bold. */
-.stat-sort .label {
-  display: inline-flex;
-  flex-direction: column;
-}
-.stat-sort .label::after {
-  content: attr(data-label);
-  height: 0;
-  overflow: hidden;
-  visibility: hidden;
-  font-weight: bold;
-}
-.stat-sort .arrow.up {
-  transform: scaleY(-1);
-}
-/* Each row its rank, its Pokémon, and the number it's sorted by at its end, usage's bar under the name (a win rate
-   in the good or bad color instead), the rest a line of small text under them, every row the same height: the forme on the name's line, plain. */
-.stat-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stat-item {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
-  grid-template-areas: 'rank mon lead' '. bar bar' '. line line';
-  align-items: center;
-  column-gap: 8px;
-  padding: 8px 4px 6px;
-  border-bottom: 1px solid var(--border);
-}
-.stat-item .rank {
-  grid-area: rank;
-  align-self: start;
-  padding-top: 2px;
-  font-size: 0.9em;
-}
-.stat-item .mon {
-  grid-area: mon;
-}
-.stat-item .mon-name {
-  flex-wrap: nowrap;
-}
-.stat-item .forme {
-  padding: 0;
-  border: none;
-}
-.stat-item .lead {
-  grid-area: lead;
-  font-weight: bold;
-}
-.stat-item .lead-bar {
-  grid-area: bar;
-  height: 10px;
-  --inset: 0px;
-}
-.stat-item .line {
-  grid-area: line;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 0.4em;
-  margin: 2px 0 0;
-  font-size: 0.85em;
-}
-.stat-item .line > * + *::before {
-  content: '·';
-  margin-right: 0.4em;
-}
-.stat-item .who {
-  color: inherit;
-}
-/* A win rate's hint, subtle: the text's color tinted toward the good or the bad. */
-.wr-up {
-  color: color-mix(in srgb, var(--good) 45%, var(--text));
-}
-.wr-down {
-  color: color-mix(in srgb, var(--bad) 45%, var(--text));
-}
-/* Its record beside it as the lead, at the line's size and weight. */
-.stat-item .lead .record-wl {
-  font-size: 0.8em;
-  font-weight: normal;
 }
 /* The Pokémon tab's panels, landed on from its row of links under that row. */
 .section {
@@ -1591,13 +1095,6 @@ h1 {
   color: #141414;
   background: var(--gold);
   border: 1px solid var(--ink);
-}
-/* The line over those with too few matches to sort by their win rate. */
-.few {
-  padding: 10px 8px 4px;
-  border-top: 1px dashed var(--border);
-  color: var(--muted);
-  font-size: 0.85em;
 }
 .mon-cell {
   overflow: hidden;
