@@ -402,9 +402,12 @@ const count = (n: number) => n.toLocaleString(locale.value)
   <div>
     <div class="panel heading">
       <h1>{{ t(upcoming ? 'title.upcomingTournaments' : 'title.tournaments') }}</h1>
-      <AppLink v-if="!upcoming" :to="{ name: 'upcomingTournaments' }" class="to-upcoming"
-        >{{ t('tournaments.toUpcoming', { n: count(UPCOMING.length) }) }} ›</AppLink
-      >
+      <nav v-if="!upcoming" class="shortcuts">
+        <AppLink :to="{ name: 'teams', query: { cat: category } }">{{ t('tournaments.toTeams') }} ›</AppLink>
+        <AppLink :to="{ name: 'upcomingTournaments' }"
+          >{{ t('tournaments.toUpcoming', { n: count(UPCOMING.length) }) }} ›</AppLink
+        >
+      </nav>
     </div>
     <section v-if="players" class="panel banded">
       <BandTabs :label="t('tournaments.pages')" current="players" :tabs />
@@ -794,7 +797,10 @@ const count = (n: number) => n.toLocaleString(locale.value)
 .heading h1 {
   margin: 0;
 }
-.to-upcoming {
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   font-weight: bold;
 }
 .out {

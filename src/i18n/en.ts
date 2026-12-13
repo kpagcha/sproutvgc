@@ -1376,6 +1376,7 @@ export const messages = {
   'tournaments.more': 'Show {n} more · {left} left',
   'tournaments.noneUpcoming': 'No upcoming tournaments announced.',
   'tournaments.toUpcoming': 'Upcoming ({n})',
+  'tournaments.toTeams': 'Teams',
   'tournaments.regulationTba': 'Regulation not announced',
   'tournaments.officialPage': 'Official page ↗',
   'tournaments.onLimitless': 'Limitless VGC ↗',
