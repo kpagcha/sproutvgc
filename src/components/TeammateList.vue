@@ -14,11 +14,7 @@ import TypeIcon from '@/components/TypeIcon'
 // types and share of its teams, leading to its meta page on the data the page's links open (a tournament's
 // regulation's), else the page's own. Those the dex hasn't, left out. On a Pokémon's meta page, and on a tournament's
 // standings filtered by one.
-const props = defineProps<{
-  mates: readonly { id: PokemonId; share?: number }[]
-  /** Two columns whatever the room (one on phones), the names taking what's left of each. */
-  two?: boolean
-}>()
+const props = defineProps<{ mates: readonly { id: PokemonId; share?: number }[] }>()
 
 const shown = computed(() =>
   props.mates
@@ -31,7 +27,7 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
 </script>
 
 <template>
-  <ul class="shares mates" :class="{ two }">
+  <ul class="shares mates">
     <li v-for="(x, i) in shown" :key="x.id">
       <span class="mate-rank muted">{{ i + 1 }}</span>
       <AppLink :to="{ name: 'metaPokemon', params: { id: x.id }, query: { meta } }" class="what mate">
@@ -135,29 +131,6 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
   }
   .shares.mates .types {
     display: none;
-  }
-}
-/* Two columns: the name taking what's left of each, after its place, its types and its share; where even that's too
-   narrow, no types; on phones, one. */
-.shares.mates.two {
-  columns: 2;
-  column-gap: 24px;
-}
-.shares.mates.two li {
-  grid-template-columns: 1.4em minmax(0, 1fr) auto 4em;
-  gap: 8px;
-}
-@container (max-width: 520px) {
-  .shares.mates.two li {
-    grid-template-columns: 1.4em minmax(0, 1fr) 4em;
-  }
-  .shares.mates.two .types {
-    display: none;
-  }
-}
-@media (max-width: 720px) {
-  .shares.mates.two {
-    columns: 1;
   }
 }
 /* A name longer than its room breaks across lines rather than running into the share after it. */

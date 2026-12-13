@@ -10,7 +10,7 @@ import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { NamedLocation } from '@/lib/links'
 import { buildsAndMates } from '@/lib/teamFilters'
-import { betterPlaced, MIN_TEAMS, numbersOf, topCores, usageOf, winRate } from '@/lib/teamStats'
+import { betterPlaced, CORE_SIZES, MIN_TEAMS, numbersOf, topCores, usageOf, winRate } from '@/lib/teamStats'
 import { medalOf } from '@/lib/tournamentStats'
 import { formatCategories, formatWindow } from '@/lib/teamWindow'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
@@ -21,7 +21,7 @@ import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SideLayout from '@/components/SideLayout.vue'
 import StandingRow from '@/components/StandingRow.vue'
-import TeammateList from '@/components/TeammateList.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
 
 // A Pokémon at the tournaments (`/meta/tournaments/pokemon/:id`, from the tournaments' Pokémon tab): over the events the
@@ -65,11 +65,14 @@ const standingOf = (x: TeamEntry): Standing & { placing: number } => ({
 })
 const marked = (slot: Standing['team'][number]) => slot[0] === id.value
 
-/** Its most common cores of three, with it: on how many of its teams, and their share of them. */
-const CORES = 8
+/** Its most common cores with it, of the size picked (2, its teammates, unless another is): their share of its teams;
+ * each shown by the rest of its Pokémon, it being in every one. */
+const CORES = 10
+const coreSize = ref('2')
+const coreSizes = CORE_SIZES.map((n) => ({ value: String(n), label: String(n) }))
 const order = computed(() => new Map([...usageOf(windowTeams.value).keys()].map((p, i) => [p, i])))
 const cores = computed(() =>
-  topCores(teams.value, 3, teams.value.length, order.value, 200)
+  topCores(teams.value, Number(coreSize.value), teams.value.length, order.value, 400)
     .filter((c) => c.mons.includes(id.value))
     .slice(0, CORES)
     .map((c) => ({ ...c, mons: [id.value, ...c.mons.filter((p) => p !== id.value)] })),
@@ -204,10 +207,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
             :remember="`tournamentMon:builds:${id}`"
           />
         </section>
-        <section v-if="detail.mates.length" class="panel banded">
-          <h2 class="band">{{ t('tournamentMon.mates') }}</h2>
-          <TeammateList :mates="detail.mates" two />
-        </section>
         <section class="panel banded">
           <h2 class="band">{{ t('tournamentMon.best') }}</h2>
           <ol class="best-teams">
@@ -221,10 +220,17 @@ const count = (n: number) => n.toLocaleString(locale.value)
         </section>
 
         <template #side>
-          <!-- Its most common cores of three, each the way to the Teams page with it. -->
-          <section v-if="cores.length" class="panel banded">
+          <!-- Its most common cores of a size, each the way to the Teams page with it: of 2, its teammates. -->
+          <section class="panel banded">
             <h2 class="band">{{ t('tournamentMon.cores') }}</h2>
-            <ol class="cores">
+            <SegmentedControl
+              v-model="coreSize"
+              class="core-size"
+              :label="t('tournamentMon.coreSize')"
+              :options="coreSizes"
+            />
+            <p v-if="!cores.length" class="muted small">{{ t('tournamentMon.noCores') }}</p>
+            <ol v-else class="cores">
               <li v-for="c in cores" :key="c.key">
                 <AppLink
                   v-tip="c.mons.map(monName).join(' · ')"
@@ -232,7 +238,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
                   class="core"
                   :aria-label="c.mons.map(monName).join(', ')"
                 >
-                  <PokemonIcon v-for="p in c.mons" :id="p" :key="p" />
+                  <PokemonIcon v-for="p in c.mons.slice(1)" :id="p" :key="p" />
                 </AppLink>
                 <span class="num small">{{ percent(c.numbers.share) }}</span>
               </li>
@@ -394,6 +400,9 @@ h1.mon-title {
   font-weight: bold;
 }
 /* Its cores and its events: a row each, what it is, then its number. */
+.core-size {
+  margin-bottom: 10px;
+}
 .cores,
 .events {
   display: flex;
@@ -414,6 +423,11 @@ h1.mon-title {
 .core {
   display: flex;
   align-items: center;
+  min-width: 0;
+}
+/* Its share kept whole, the icons giving way. */
+.cores .num {
+  flex: none;
 }
 /* The size of the online events listed: as the timeline's, small, over the list. */
 .size-pick.search {
