@@ -31,6 +31,7 @@ import FilterSearch from '@/components/FilterSearch.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import RankingsHead from '@/components/RankingsHead.vue'
+import CheckChip from '@/components/CheckChip.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import SortHeader from '@/components/SortHeader.vue'
 import StandingRow from '@/components/StandingRow.vue'
@@ -65,6 +66,12 @@ const slots = computed<CoreSlot[]>({
   set: (s) => setQuery({ core: formatCore(s) }),
 })
 const core = computed(() => slots.value.map((s) => s.id))
+// The core filters the list unless turned off there (`?nocore=1`), the explorer keeping it.
+const coreOn = computed<boolean>({
+  get: () => query.value.nocore !== '1',
+  set: (on) => setQuery({ nocore: on ? undefined : '1' }),
+})
+const listCore = computed(() => (coreOn.value ? slots.value : []))
 
 // The finder: the standings' search, its text finding players by name, its filters the teams with a Pokémon (narrowed
 // to a build), item, ability or move, in the advanced mode any groups of them.
@@ -84,14 +91,14 @@ const counted = computed(() => {
 const count = (f: TermFilters) =>
   withCore(
     windowTeams.value.filter((x) => passes(x, f)),
-    slots.value,
+    listCore.value,
   ).length
 const nameCount = computed(() => {
   const q = fold(text.value.trim())
   return q
     ? withCore(
         windowTeams.value.filter((x) => named(x, q) && passes(x, filters.value)),
-        slots.value,
+        listCore.value,
       ).length
     : 0
 })
@@ -131,7 +138,7 @@ const order = computed(() => {
 })
 
 /** The teams the lists show: those found, with the core. */
-const listed = computed(() => withCore(counted.value, slots.value))
+const listed = computed(() => withCore(counted.value, listCore.value))
 
 // What the list shows: the compositions, or the most common cores of a size.
 type View = 'compositions' | 'cores'
@@ -155,11 +162,13 @@ const sizePick = computed({ get: () => String(size.value), set: (s: string) => (
 
 const compositions = computed(() => compositionsOf(listed.value, total.value, order.value))
 const cores = computed(() =>
-  size.value <= core.value.length
-    ? []
-    : topCores(listed.value, size.value, total.value, order.value, 40).filter((c) =>
-        core.value.every((p) => c.mons.includes(p)),
-      ),
+  !coreOn.value
+    ? topCores(listed.value, size.value, total.value, order.value, 40)
+    : size.value <= core.value.length
+      ? []
+      : topCores(listed.value, size.value, total.value, order.value, 40).filter((c) =>
+          core.value.every((p) => c.mons.includes(p)),
+        ),
 )
 
 // Both lists sorted by a column: how many teams (the default), their top cut's share, their win rate (those too few to
@@ -321,17 +330,16 @@ const monName = (p: PokemonId) => refName(pokemon(p))
             </button>
           </template>
         </FilterSearch>
-        <p v-if="core.length" class="core-note small">
-          <span class="muted">{{ t('teams.list.withCore') }}</span>
-          <span class="core-icons"
-            ><span
-              v-for="m in slots"
-              :key="m.id"
-              v-tip="termName({ kind: 'pokemon', id: m.id, with: m.with })"
-              :class="{ built: m.with?.length }"
-              ><PokemonIcon :id="m.id" /></span
-          ></span>
-          <span class="muted num">{{ t('teams.list.found', { n: listed.length.toLocaleString() }) }}</span>
+        <p v-if="core.length" class="core-note">
+          <CheckChip v-model="coreOn" :label="t('teams.list.withCore')"
+            ><span class="core-icons"
+              ><span
+                v-for="m in slots"
+                :key="m.id"
+                v-tip="termName({ kind: 'pokemon', id: m.id, with: m.with })"
+                :class="{ built: m.with?.length }"
+                ><PokemonIcon :id="m.id" /></span></span
+          ></CheckChip>
         </p>
 
         <p v-if="loading && !total" class="muted">{{ t('teams.loading') }}</p>
@@ -525,7 +533,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
             </div>
           </div>
           <p v-else class="muted">
-            {{ size <= core.length ? t('teams.list.coreTooBig', { n: core.length }) : t('teams.list.none') }}
+            {{ coreOn && size <= core.length ? t('teams.list.coreTooBig', { n: core.length }) : t('teams.list.none') }}
           </p>
           <MoreToggle v-if="cores.length > TOP" v-model:all="showAll" :n="cores.length" :top="TOP" />
         </template>
@@ -619,8 +627,15 @@ const monName = (p: PokemonId) => refName(pokemon(p))
   gap: 8px;
   margin: 0 0 8px;
 }
+.core-note :deep(.check-chip) {
+  padding-block: 0;
+}
 .core-icons {
   display: inline-flex;
+  margin-left: 2px;
+}
+.core-icons > * + * {
+  margin-left: -6px;
 }
 /* One narrowed to a build: underlined, its build on hover. */
 .core-icons .built {
@@ -776,12 +791,12 @@ const monName = (p: PokemonId) => refName(pokemon(p))
   }
 }
 /* A phone's: the six on one row, their icons drawn a little into each other's empty margins, a column as wide in every row so
-   the headers sit over their numbers, the numbers sharing the room left (their headers wrapping where it's short), the
+   the headers sit over their numbers, the numbers sharing the room left (a header too wide spilling to its left), the
    chevron at the row's end clear of them, and no top cut. */
 @container (max-width: 30rem) {
   .trow {
-    grid-template-columns: calc(6 * 40px - 5 * 4px) minmax(0, 1fr) minmax(0, 1fr) 26px;
-    column-gap: 6px;
+    grid-template-columns: calc(6 * 40px - 5 * 6px) minmax(0, 1.3fr) minmax(0, 1fr) 20px;
+    column-gap: 4px;
   }
   .cut-col,
   .long {
@@ -791,14 +806,18 @@ const monName = (p: PokemonId) => refName(pokemon(p))
     display: inline;
   }
   .six > :deep(* + *) {
-    margin-left: -4px;
+    margin-left: -6px;
   }
   .chev {
     justify-content: flex-end;
   }
+  /* A header wider than its column spills left, over the six's empty header, never into the next one. */
+  .thead > :deep(.r:not(:first-child, .cut-col)) {
+    display: flex;
+    justify-content: flex-end;
+  }
   .thead :deep(.sort) {
-    white-space: normal;
-    text-align: right;
+    white-space: nowrap;
   }
   .chevron {
     padding: 0;

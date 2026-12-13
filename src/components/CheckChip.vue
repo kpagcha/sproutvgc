@@ -16,7 +16,7 @@ const on = defineModel<boolean>({ required: true })
     :disabled
     @click="on = !on"
   >
-    <span class="mark" aria-hidden="true"><Square :size="14" /></span>{{ label }}
+    <span class="mark" aria-hidden="true"><Square :size="14" /></span>{{ label }}<slot />
   </button>
 </template>
 
