@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef, type Component } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
-import { ChevronsDown, ChevronsUp, Ellipsis, Trash2, Wind, Zap } from '@lucide/vue'
+import { ArrowLeftRight, ChevronsDown, ChevronsUp, Ellipsis, Trash2, Wind, Zap } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { POKEMON } from '@/data/pokemon'
@@ -40,6 +40,8 @@ const props = withDefaults(
     tone?: 'yours' | 'opponent'
     /** The picker's text while none is picked: who it's picking. */
     placeholder?: string
+    /** Its menu's item moving it to the other team, where it can go there: the item's text. */
+    moveLabel?: string
     /** Pokémon already on its team, which it can't be (nor one of their species). */
     taken?: readonly PokemonId[]
     /** Whether it's at its sets, where it can be; and then, its Speeds from the slowest to the fastest. */
@@ -62,6 +64,8 @@ const emit = defineEmits<{
   build: [b: Partial<SpeedBuild>, work?: Unknowns]
   sets: [on: boolean]
   clear: []
+  /** Moved to the other team. */
+  move: []
   work: [w: Unknowns]
 }>()
 const sets = computed(() => !!props.atSets && !!props.range)
@@ -284,6 +288,9 @@ const naturesOf = (e: NatureEffect) =>
         no-tip
         :icon="Ellipsis"
       >
+        <button v-if="moveLabel" type="button" class="menu-item" @click="(close(), emit('move'))">
+          <ArrowLeftRight :size="14" aria-hidden="true" />{{ moveLabel }}
+        </button>
         <button type="button" class="menu-item danger" @click="(close(), emit('clear'))">
           <Trash2 :size="14" aria-hidden="true" />{{ t('speed.clear') }}
         </button>

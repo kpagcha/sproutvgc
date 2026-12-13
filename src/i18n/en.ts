@@ -2397,6 +2397,8 @@ export const messages = {
   'compare.first': '{name} moves first',
   'compare.tie': 'Speed tie: either moves first, at random',
   'compare.swap': 'Swap',
+  'compare.moveToOpponents': 'Move to the opponents',
+  'compare.moveToYours': 'Move to your Pokémon',
   'compare.clearTeams': 'Clear teams',
   'compare.clearList': 'Clear list',
   'compare.clearListConfirm': 'Clear the {n} Pokémon in the list?',

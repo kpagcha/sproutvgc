@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vue'
 import FlatIcon from '@/components/FlatIcon'
 import { pokemon, type PokemonId } from '@/data/dex'
-import { POKEMON } from '@/data/pokemon'
+import { POKEMON, speciesOf } from '@/data/pokemon'
 import { has, percent } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -612,6 +612,34 @@ function swap() {
   })
   openKey.value = null
 }
+/** The slot one moved to a team goes in: its first when empty, else its next. */
+const freeSlot = (s: Side) => (idOf(s) ? nextSlot(s) : s)
+/** Yours against the opponents, its menu's item moving one to the other team: where that team has room and hasn't its
+ * species. */
+function moveLabel(key: string) {
+  if (mode.value !== 'vs') return undefined
+  const to = other(teamOf(key) === 'yours' ? 'a' : 'b')
+  const id = idOf(key as Slot)
+  if (!id || !freeSlot(to) || slotsOf(to).some((s) => idOf(s) && speciesOf(idOf(s)!) === speciesOf(id)))
+    return undefined
+  return t(to === 'b' ? 'compare.moveToOpponents' : 'compare.moveToYours')
+}
+/** One moved to the other team, at its build (or sets), as its last; those after it on its own team move up. */
+function moveToOther(key: string) {
+  const to = freeSlot(other(teamOf(key) === 'yours' ? 'a' : 'b'))
+  if (!to) return
+  foldOne(key)
+  const slots = teamSlots(key)
+  const q = Object.assign(
+    {},
+    ...slots.slice(slots.indexOf(key as Slot)).map((s, i, rest) => {
+      const next = rest[i + 1]
+      return moveSlot(s, next && idOf(next) ? next : null)
+    }),
+  ) as Record<string, string | undefined>
+  replace({ ...q, ...moveSlot(to, key as Slot), pair: undefined, first: undefined })
+  openKey.value = null
+}
 /** The slot a team's next goes in: its first empty one after its first. */
 const nextSlot = (s: Side) => slotsOf(s).find((x, i) => i > 0 && !idOf(x)) ?? null
 /** Another of a team, picked (only then does the page show the list): its panel opens, and its picking goes on to its
@@ -1139,6 +1167,8 @@ function resetAll() {
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
               @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
               @clear="clear(side.s)"
+              :move-label="reverse ? undefined : moveLabel(side.s)"
+              @move="moveToOther(side.s)"
             />
           </section>
         </template>
@@ -1166,6 +1196,8 @@ function resetAll() {
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(entry.key, id, b)"
             @build="(b: Partial<SpeedBuild>) => setBuild(entry.key, b)"
             @clear="clear(entry.key)"
+            :move-label="moveLabel(entry.key)"
+            @move="moveToOther(entry.key)"
           />
         </template>
         <!-- Yours against the opponents: a slot adding a second to each team that has room for one, greyed out until
