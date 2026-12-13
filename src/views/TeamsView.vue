@@ -42,7 +42,7 @@ import TeamsWindow from '@/components/TeamsWindow.vue'
 // with it), then the teams themselves, found by what they run (the standings' filters, `teamFilters.ts`, a Pokémon
 // narrowed to a build) and with the core: grouped by their six (the compositions) or as their most common cores of a
 // size, each with how many, their share, top cut, win rate and best placing, a composition unfolding to every player who
-// ran it. Everything in the URL: `?w=`, `?cat=`, `?who=`, `?core=`, `?f=`, `?view=`, `?size=`.
+// ran it. Everything in the URL: `?w=`, `?cat=`, `?who=`, `?core=`, `?f=`, `?view=`, `?size=`, `?open=`.
 
 const {
   query,
@@ -203,12 +203,13 @@ const showAll = useUnfolded(() => `teams:${view.value}:${String(query.value.w ??
 const drawn = computed(() => (showAll.value ? sortedCompositions.value : sortedCompositions.value.slice(0, TOP)))
 const drawnCores = computed(() => (showAll.value ? sortedCores.value : sortedCores.value.slice(0, TOP)))
 
-// A composition unfolds to its players, their first few until asked for more.
-const open = ref(new Set<string>())
+// A composition unfolds to its players, their first few until asked for more; those unfolded kept in the URL
+// (`?open=`, their keys joined by dots), so coming back to the page finds them so.
+const open = computed(() => new Set(typeof query.value.open === 'string' ? query.value.open.split('.') : []))
 function toggle(key: string) {
   const next = new Set(open.value)
   if (!next.delete(key)) next.add(key)
-  open.value = next
+  setQuery({ open: next.size ? [...next].join('.') : undefined })
 }
 const PLAYERS = 8
 const morePlayers = ref(new Set<string>())

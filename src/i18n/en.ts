@@ -1517,7 +1517,7 @@ export const messages = {
   'teams.view.size': 'Size',
   'teams.list.title': 'Teams',
   'teams.list.withCore': 'With your core',
-  'teams.list.players': '{n} players ran it',
+  'teams.list.players': '{n} teams',
   'teams.list.explore': 'Explore as a core',
   'teams.list.exploreTip': 'Put it in the cores explorer',
   'teams.list.none': 'No teams match.',

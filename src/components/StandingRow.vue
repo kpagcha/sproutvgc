@@ -19,7 +19,8 @@ import TeamSets from '@/components/TeamSets.vue'
 // way to copy them as a paste (`CopyPaste`) or open them in the team builder (`OpenInBuilder`). One whose team isn't known at all (at an event under way, before its
 // team lists are out) has nothing where it'd be, and nothing to unfold. On a tournament's standings, and on a build's page, where the event is
 // named under the player (`showEvent`), leading to its standings. Where it's already one level of a list unfolded (the
-// teams page's compositions), its sets open in a dialog over the page instead (`dialog`), `open` and `toggle` unused.
+// teams page's compositions), its sets open in a dialog over the page instead (`dialog`), `open` and `toggle` unused:
+// the row then the one way to it, its name and event plain text, their links in the dialog.
 const props = defineProps<{
   s: Standing & { placing: number }
   /** The event's ID. */
@@ -54,7 +55,9 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
       <span class="player-col">
         <span class="player"
           ><span class="who"
+            ><span v-if="dialog && s.team.length" class="name plain">{{ s.player }}</span
             ><AppLink
+              v-else
               :to="{ name: 'tournamentPlayer', params: { id: event, placing: String(s.placing) } }"
               class="name"
               >{{ s.player }}</AppLink
@@ -62,8 +65,9 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
             <CountryFlag :code="s.country" /></span
           ><span v-if="champion()" class="champion">{{ t('tournaments.champion') }}</span></span
         >
+        <span v-if="showEvent && dialog && s.team.length" class="event-name small">{{ eventName() }}</span>
         <AppLink
-          v-if="showEvent"
+          v-else-if="showEvent"
           :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }"
           class="event-name small"
           >{{ eventName() }}</AppLink
@@ -127,11 +131,14 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
           </button>
         </div>
         <div class="sets-body">
-          <AppLink
-            :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }"
-            class="sets-event small"
-            >{{ eventName() }}</AppLink
-          >
+          <p class="sets-links small">
+            <AppLink :to="{ name: 'tournamentPlayer', params: { id: event, placing: String(s.placing) } }"
+              >{{ s.player }} <CountryFlag :code="s.country"
+            /></AppLink>
+            <AppLink :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }">{{
+              eventName()
+            }}</AppLink>
+          </p>
           <TeamSets :team="s.team" :marked />
           <p class="team-tools stacked">
             <CopyPaste :team="s.team" />
@@ -180,7 +187,10 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.player .name:hover {
+.player .name.plain {
+  text-decoration: none;
+}
+.player .name:not(.plain):hover {
   color: var(--accent);
 }
 .player-row:not(.bare):hover {
@@ -229,7 +239,7 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.event-name:hover {
+a.event-name:hover {
   color: var(--accent);
 }
 /* The name and country cut short where they don't fit; the winner's tag after them whole or not at all: one line high,
@@ -327,14 +337,15 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-.sets-event {
-  display: block;
+/* The ways to the player's page at the event and to the event, a line each. */
+.sets-links {
+  display: grid;
+  gap: 4px;
   margin: 0 4px 8px;
-  color: var(--muted);
   overflow-wrap: anywhere;
 }
-.sets-event:hover {
-  color: var(--accent);
+.sets-links a:first-child {
+  font-weight: bold;
 }
 .team-tools.stacked {
   padding: 12px 4px;
