@@ -2,7 +2,7 @@
 import { computed, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AREA_ICONS, SECTION_ICONS } from '@/components/areaIcons'
-import { t, type MessageKey } from '@/i18n'
+import { t } from '@/i18n'
 import { GAME_NAME, REGULATION } from '@/data/format'
 import { AREAS, type AreaId } from '@/lib/areas'
 import { preloadSearch, searchFocus, useSearch } from '@/composables/useSearch'
@@ -26,20 +26,13 @@ import logoUrl from '@/assets/logo.png'
 
 // The front door to the whole site: the search (of the site's pages, the meta pages and the dex), the tournaments under
 // way a slim line under it (`LiveTournaments`), when there are some, and under them the areas, a card each, all alike:
-// its name over its sections, a row each (Usage's row with its four lists' links as chips, its name leading to the
-// Pokémon's, so its moves, abilities and items aren't missed); Meta and Tools first, on the accent's shadow, the
+// its name over its sections, a row each (Usage's and Tournaments' rows with their tabs' links as chips, `subs`, so
+// Usage's moves, abilities and items, and the tournaments' Pokémon and players, aren't missed); Meta and Tools first, on the accent's shadow, the
 // quizzes and the dex under them, their names alone; then, while a new regulation has had no official tournament, what's new to its meta (`NewcomersPanel`: its Pokémon and
 // items), the meta at a glance (`MetaHighlights`), the reader's favorites and recently viewed.
 // While searching, the results take the place of all but the search.
 
 const areaById = (id: AreaId) => AREAS.find((a) => a.id === id)!
-/** Usage's lists, in its tabs' order (`RankingsTabs`). */
-const usageLists: { route: string; label: MessageKey }[] = [
-  { route: 'rankings', label: 'nav.pokemon' },
-  { route: 'moveRankings', label: 'nav.moves' },
-  { route: 'itemRankings', label: 'nav.items' },
-  { route: 'abilityRankings', label: 'nav.abilities' },
-]
 /** The areas' cards, in reading order: Meta's and Tools' with their sections, those not built yet last, so the first
  * row leads somewhere; the quizzes' and the dex's their name alone (the dex's lists not to be mistaken for Usage's). */
 const cards = (['meta', 'tools', 'quizzes', 'dex'] as const).map((id) => {
@@ -192,15 +185,16 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
           </div>
           <ul v-if="c.sections.length" class="rows">
             <li v-for="sec in c.sections" :key="sec.key">
-              <!-- Usage: its name a row's, its lists' links chips beside it (a link can't hold links). -->
-              <div v-if="sec.key === 'rankings'" class="row usage">
-                <RouterLink :to="{ name: sec.route, params: sec.params }" class="row-label usage-name"
+              <!-- With tabs (Usage, Tournaments): its name a row's, its tabs' links chips beside it (a link can't hold
+                   links). -->
+              <div v-if="sec.subs" class="row with-subs">
+                <RouterLink :to="{ name: sec.route, params: sec.params }" class="row-label subs-name"
                   ><component :is="SECTION_ICONS[sec.key]" :size="16" aria-hidden="true" />{{
                     t(sec.label)
                   }}</RouterLink
                 >
-                <ul class="chips">
-                  <li v-for="l in usageLists" :key="l.route">
+                <ul class="chips" :style="{ '--n': sec.subs.length % 2 ? sec.subs.length : 2 }">
+                  <li v-for="l in sec.subs" :key="l.route">
                     <RouterLink :to="{ name: l.route }">{{ t(l.label) }}</RouterLink>
                   </li>
                 </ul>
@@ -393,13 +387,13 @@ a.row:hover {
   padding: 1px 6px;
   border: 1px dashed var(--muted);
 }
-/* Usage: its name (a link to the Pokémon's) and its lists' links as chips, wrapping under it where they don't fit. */
-.usage {
+/* With tabs: its name (a link to its first) and its tabs' links as chips, wrapping under it where they don't fit. */
+.with-subs {
   flex-wrap: wrap;
   justify-content: start;
   gap: 6px 16px;
 }
-.usage-name:hover {
+.subs-name:hover {
   color: var(--accent);
 }
 .chips {
@@ -424,7 +418,8 @@ a.row:hover {
 }
 
 /* Narrower, Meta and Tools one under another and the quizzes and the dex side by side under them, the accent shadows smaller and the cards as far from the
-   right edge (their shadow's end) as from the left; on phones, Usage's lists two to a row under its name. */
+   right edge (their shadow's end) as from the left; on phones, a section's tabs under its name, Usage's two to a row,
+   the tournaments' three. */
 @media (max-width: 760px) {
   .explore {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -448,9 +443,9 @@ a.row:hover {
   }
 }
 @media (max-width: 560px) {
-  .usage .chips {
+  .with-subs .chips {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
     width: 100%;
   }
 }

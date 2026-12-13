@@ -30,10 +30,7 @@ export const SECTION_ICONS: Record<string, Component> = {
   rankings: ChartColumn,
   tournaments: Trophy,
   teams: UsersRound,
-  speedTiers: ChartColumnBig,
-  // For now the speed tiers' own, until picked.
-  bulkTiers: ChartColumnBig,
-  powerTiers: ChartColumnBig,
+  tiers: ChartColumnBig,
   speedCompare: Scale,
   calc: Calculator,
   damageSolver: Target,

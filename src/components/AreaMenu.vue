@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, 
 import { useRoute } from 'vue-router'
 import { t } from '@/i18n'
 import { AREAS, type AreaId, sectionOf } from '@/lib/areas'
+import { SECTION_ICONS } from '@/components/areaIcons'
 
 // The header's one drop-down of an area's sections, under the area link hovered (`anchor`, `current`). Moving from one
 // area to the next, it glides there and takes the next one's size, the next one's sections sliding in from the side it
@@ -83,14 +84,31 @@ const sideOf = (i: number) => {
         :class="sideOf(i)"
         :inert="a.id !== current"
       >
-        <RouterLink
-          v-for="s in a.sections"
-          :key="s.key"
-          :to="{ name: s.route, params: s.params }"
-          :class="{ active: sectionOf(route) === s.key, soon: s.soon }"
-        >
-          {{ t(s.label) }}
-        </RouterLink>
+        <template v-for="s in a.sections" :key="s.key">
+          <RouterLink
+            :to="{ name: s.route, params: s.params }"
+            :class="{
+              active: sectionOf(route) === s.key && !s.subs?.some((x) => x.route === route.name),
+              soon: s.soon,
+            }"
+          >
+            <component :is="SECTION_ICONS[s.key]" v-if="SECTION_ICONS[s.key]" :size="16" aria-hidden="true" />
+            {{ t(s.label) }}
+          </RouterLink>
+          <!-- Its pages (Usage's lists, the tournaments' events, Pokémon and players, the tiers), chips on one row
+               under it past its icon, so the drop-down stays short. -->
+          <div v-if="s.subs" class="subs">
+            <RouterLink
+              v-for="sub in s.subs"
+              :key="sub.route"
+              :to="{ name: sub.route }"
+              class="sub"
+              :class="{ active: route.name === sub.route }"
+            >
+              {{ t(sub.label) }}
+            </RouterLink>
+          </div>
+        </template>
       </div>
     </div>
   </div>
@@ -151,6 +169,9 @@ const sideOf = (i: number) => {
   transition: none;
 }
 .list a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 6px 10px;
   border-radius: 3px;
   color: var(--text);
@@ -162,6 +183,24 @@ const sideOf = (i: number) => {
 }
 .list a.active {
   background: var(--sel);
+}
+.subs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 10px 6px 34px;
+}
+/* A page of a section: a small chip, outlined. */
+.list a.sub {
+  padding: 1px 8px;
+  font-size: 0.8125em;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 0;
+}
+.list a.sub.active,
+.list a.sub:hover {
+  color: var(--text);
 }
 .list a.soon:not(.active) {
   opacity: 0.7;

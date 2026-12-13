@@ -101,6 +101,10 @@ export const messages = {
   'nav.rankings': 'Usage',
   'nav.tournaments': 'Tournaments',
   'nav.teams': 'Teams',
+  'nav.tiers': 'Tiers',
+  'nav.tierSpeed': 'Speed',
+  'nav.tierBulk': 'Bulk',
+  'nav.tierPower': 'Power',
   'nav.speedTiers': 'Speed tiers',
   'nav.bulkTiers': 'Bulk tiers',
   'nav.powerTiers': 'Power tiers',
@@ -165,6 +169,7 @@ export const messages = {
   'desc.tournamentRounds': "{name}: every round's pairings and results, and the top cut's bracket.",
   'desc.tournamentPokemon':
     "{name}: each Pokémon's usage, win rate and record, over the whole event, Day 2 or the top cut.",
+  'desc.tiers': 'The speed, bulk and power tiers of Regulation {reg}.',
   'desc.speedTiers':
     '{game} speed tiers for Regulation {reg}: a speed list and speed chart of every Pokémon at the Speeds players run, with Trick Room, Tailwind and Choice Scarf. See what yours outspeeds.',
   'desc.bulkTiers':

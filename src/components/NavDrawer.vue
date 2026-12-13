@@ -63,16 +63,32 @@ const toggleTheme = () => setMode(theme.value === 'dark' ? 'light' : 'dark')
               {{ t(a.label) }}
             </RouterLink>
             <template v-if="EXPANDED.has(a.id)">
-              <RouterLink
-                v-for="s in a.sections"
-                :key="s.key"
-                :to="{ name: s.route, params: s.params }"
-                class="section-link"
-                :class="{ active: sectionOf(route) === s.key, soon: s.soon }"
-              >
-                <component :is="SECTION_ICONS[s.key]" v-if="SECTION_ICONS[s.key]" :size="16" aria-hidden="true" />
-                {{ t(s.label) }}
-              </RouterLink>
+              <template v-for="s in a.sections" :key="s.key">
+                <RouterLink
+                  :to="{ name: s.route, params: s.params }"
+                  class="section-link"
+                  :class="{
+                    active: sectionOf(route) === s.key && !s.subs?.some((x) => x.route === route.name),
+                    soon: s.soon,
+                  }"
+                >
+                  <component :is="SECTION_ICONS[s.key]" v-if="SECTION_ICONS[s.key]" :size="16" aria-hidden="true" />
+                  {{ t(s.label) }}
+                </RouterLink>
+                <!-- Its pages (Usage's lists, the tournaments' events, Pokémon and players, the tiers), chips on one
+                     row under its name past its icon, so the drawer stays short. -->
+                <div v-if="s.subs" class="subs">
+                  <RouterLink
+                    v-for="sub in s.subs"
+                    :key="sub.route"
+                    :to="{ name: sub.route }"
+                    class="sub-link"
+                    :class="{ active: route.name === sub.route }"
+                  >
+                    {{ t(sub.label) }}
+                  </RouterLink>
+                </div>
+              </template>
             </template>
           </div>
           <button type="button" class="area-link theme" @click="toggleTheme">
@@ -176,6 +192,23 @@ nav a.active {
   color: var(--muted);
 }
 .section-link.active {
+  color: var(--text);
+}
+.subs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 0 10px 6px 47px;
+}
+/* A page of a section: a small chip, outlined, tall enough to tap. */
+.sub-link {
+  padding: 3px 10px;
+  font-size: 0.85em;
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 0;
+}
+.sub-link.active {
   color: var(--text);
 }
 .section-link.soon:not(.active) {

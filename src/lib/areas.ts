@@ -20,6 +20,9 @@ export interface Section {
   desc: MessageKey
   /** Not built yet: its page says so. */
   soon?: boolean
+  /** Its pages, each a tab of it: chips beside it on the home page, links under it in the header's drop-down and the
+   * drawer; `title`, its name alone (the tiers' "Speed tiers"), what the search finds it by. */
+  subs?: { route: string; label: MessageKey; title?: MessageKey }[]
   /** Its page's other tabs, each a page of its own, found by the search by name too. */
   tabs?: { key: string; route: string; label: MessageKey }[]
 }
@@ -49,12 +52,44 @@ export const AREAS: Area[] = [
     label: 'nav.meta',
     title: 'title.meta',
     sections: [
-      { key: 'rankings', route: 'rankings', label: 'nav.rankings', title: 'title.rankings', desc: 'desc.rankings' },
-      { key: 'tournaments', route: 'tournaments', label: 'nav.tournaments', desc: 'desc.tournaments' },
+      {
+        key: 'rankings',
+        route: 'rankings',
+        label: 'nav.rankings',
+        title: 'title.rankings',
+        desc: 'desc.rankings',
+        // In its tabs' order (`RankingsTabs`).
+        subs: [
+          { route: 'rankings', label: 'nav.pokemon' },
+          { route: 'moveRankings', label: 'nav.moves' },
+          { route: 'itemRankings', label: 'nav.items' },
+          { route: 'abilityRankings', label: 'nav.abilities' },
+        ],
+      },
+      {
+        key: 'tournaments',
+        route: 'tournaments',
+        label: 'nav.tournaments',
+        desc: 'desc.tournaments',
+        // In its tabs' order (`TournamentsView`).
+        subs: [
+          { route: 'tournaments', label: 'tournaments.events' },
+          { route: 'tournamentsPokemon', label: 'tournaments.pokemonStats' },
+          { route: 'tournamentPlayers', label: 'tournaments.playersTab' },
+        ],
+      },
       { key: 'teams', route: 'teams', label: 'nav.teams', desc: 'desc.teams' },
-      { key: 'speedTiers', route: 'speedTiers', label: 'nav.speedTiers', desc: 'desc.speedTiers' },
-      { key: 'bulkTiers', route: 'bulkTiers', label: 'nav.bulkTiers', desc: 'desc.bulkTiers' },
-      { key: 'powerTiers', route: 'powerTiers', label: 'nav.powerTiers', desc: 'desc.powerTiers' },
+      {
+        key: 'tiers',
+        route: 'speedTiers',
+        label: 'nav.tiers',
+        desc: 'desc.tiers',
+        subs: [
+          { route: 'speedTiers', label: 'nav.tierSpeed', title: 'nav.speedTiers' },
+          { route: 'bulkTiers', label: 'nav.tierBulk', title: 'nav.bulkTiers' },
+          { route: 'powerTiers', label: 'nav.tierPower', title: 'nav.powerTiers' },
+        ],
+      },
     ],
   },
   {

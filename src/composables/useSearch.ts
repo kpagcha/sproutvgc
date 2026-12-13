@@ -174,7 +174,13 @@ function searchPages(q: string): PageHit[] {
       }
       return []
     })
-    // Its pages' other tabs, a page each.
+    // Its pages' other tabs, a page each; and its pages with a name of their own (the tiers').
+    const titled = a.sections.flatMap((s) =>
+      (s.subs ?? []).flatMap(({ route, title }): PageHit[] => {
+        const parts = title && split(t(title), q)
+        return parts ? [{ key: `${a.id}.${route}`, name: t(title), parts, to: { name: route }, area: a.label }] : []
+      }),
+    )
     const tabs = a.sections.flatMap((s) =>
       (s.tabs ?? []).flatMap((tab): PageHit[] => {
         const parts = split(t(tab.label), q)
@@ -183,7 +189,7 @@ function searchPages(q: string): PageHit[] {
           : []
       }),
     )
-    return [...area, ...sections, ...tabs]
+    return [...area, ...sections, ...titled, ...tabs]
   })
 }
 

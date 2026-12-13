@@ -595,7 +595,7 @@ export const router = createRouter({
           const of = typeof query.mine === 'string' && query.mine ? `mine:${query.mine}` : find && `find:${find}`
           return typeof of === 'string' ? { visit: of, query: stringQuery(query, ['vs', 'at', 'meta']) } : null
         },
-        ...inArea('meta', 'speedTiers'),
+        ...inArea('meta', 'tiers'),
       },
     },
 
@@ -615,7 +615,7 @@ export const router = createRouter({
         recent: once('bulkTiers'),
         // As the speed tiers': everything but what's found, the Pokémon tapped and the data shown.
         setup: (query) => stringQuery(query, ['find', 'findmode', 'vs', 'meta']),
-        ...inArea('meta', 'bulkTiers'),
+        ...inArea('meta', 'tiers'),
       },
     },
     {
@@ -634,7 +634,7 @@ export const router = createRouter({
         recent: once('powerTiers'),
         // As the speed tiers': everything but what's found, the Pokémon tapped and the data shown.
         setup: (query) => stringQuery(query, ['find', 'findmode', 'vs', 'meta']),
-        ...inArea('meta', 'powerTiers'),
+        ...inArea('meta', 'tiers'),
       },
     },
 
