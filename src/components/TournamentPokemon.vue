@@ -31,6 +31,7 @@ const {
   resetIncluded,
   window,
   categories,
+  minPlayers,
   who,
   pool,
   shownEvents,
@@ -117,6 +118,7 @@ const moversAbout = computed(() => {
           <TeamsWindow
             v-model:window="window"
             v-model:categories="categories"
+            v-model:min-players="minPlayers"
             v-model:who="who"
             :events="pool"
             :shown="shownEvents"

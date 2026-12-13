@@ -10,17 +10,20 @@ import {
   INCLUDED_KEYS,
   lastIncluded,
   parseCategories,
+  parseMinPlayers,
   parseWho,
   parseWindow,
   saveIncluded,
   type IncludedQuery,
+  type MinPlayers,
   type TeamWindow,
   type TeamsWho,
 } from '@/lib/teamWindow'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 
 // Which teams count, for the pages of the tournaments' teams (`TeamsView`, the tournaments' Pokémon tab): the window of
-// events, their category and whose teams (`teamWindow.ts`), kept in the URL (`?w=`, `?cat=`, `?who=`) and remembered as
+// events, their category, the online ones' size and whose teams (`teamWindow.ts`), kept in the URL (`?w=`, `?cat=`,
+// `?min=`, `?who=`) and remembered as
 // last left (`sproutvgc.teams.included`), a page opened with none of them in its URL putting them back, so going from one
 // page to the other keeps the same teams; and the teams themselves, loaded a regulation and category at a time, with
 // those of any other events asked for (`extra`: the events a window is set against).
@@ -47,7 +50,7 @@ export function useTeamsWindow(
     setQuery(q)
   }
   /** Everything back to its default, in one change. */
-  const resetIncluded = () => setIncluded({ w: undefined, cat: undefined, who: undefined })
+  const resetIncluded = () => setIncluded({ w: undefined, cat: undefined, who: undefined, min: undefined })
 
   const window = computed<TeamWindow>({
     get: () => parseWindow(query.value.w),
@@ -56,6 +59,10 @@ export function useTeamsWindow(
   const categories = computed<TournamentCategory[]>({
     get: () => parseCategories(query.value.cat),
     set: (c) => setIncluded({ cat: formatCategories(c) }),
+  })
+  const minPlayers = computed<MinPlayers>({
+    get: () => parseMinPlayers(query.value.min),
+    set: (n) => setIncluded({ min: n === '20' ? undefined : n }),
   })
   const who = computed<TeamsWho>({
     get: () => parseWho(query.value.who),
@@ -70,7 +77,9 @@ export function useTeamsWindow(
     },
     { immediate: true },
   )
-  const pool = computed(() => eventsIn(categories.value))
+  const pool = computed(() =>
+    eventsIn(categories.value).filter((e) => e.category !== 'online' || e.players >= Number(minPlayers.value)),
+  )
   const shownEvents = computed(() => eventsOfWindow(window.value, pool.value))
 
   // The teams of the regulations the window's events are of, loaded as they're needed.
@@ -133,6 +142,7 @@ export function useTeamsWindow(
     resetIncluded,
     window,
     categories,
+    minPlayers,
     who,
     pool,
     shownEvents,

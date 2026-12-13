@@ -49,6 +49,7 @@ const {
   resetIncluded,
   window,
   categories,
+  minPlayers,
   who,
   pool,
   shownEvents,
@@ -246,6 +247,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
         <TeamsWindow
           v-model:window="window"
           v-model:categories="categories"
+          v-model:min-players="minPlayers"
           v-model:who="who"
           @reset="resetIncluded"
           :events="pool"

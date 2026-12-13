@@ -123,9 +123,16 @@ export const formatCategories = (c: readonly TournamentCategory[]) =>
 export type TeamsWho = 'all' | 'day2' | 'topcut'
 export const parseWho = (raw: unknown): TeamsWho => (raw === 'day2' || raw === 'topcut' ? raw : 'all')
 
-/** The teams included, as the URL has them: the window, the categories, whose teams (each unsaid at its default). */
-export type IncludedQuery = { w?: string; cat?: string; who?: string }
-export const INCLUDED_KEYS = ['w', 'cat', 'who'] as const
+/** The fewest players an online event counted has (`?min=`, as the tournaments' timeline has it): 20 by default, `0`
+ * any; the official ones all counted, whatever their size. */
+export const MIN_PLAYERS = ['0', '20', '50', '100'] as const
+export type MinPlayers = (typeof MIN_PLAYERS)[number]
+export const parseMinPlayers = (raw: unknown): MinPlayers => MIN_PLAYERS.find((n) => n === raw) ?? '20'
+
+/** The teams included, as the URL has them: the window, the categories, whose teams, the online events' size (each
+ * unsaid at its default). */
+export type IncludedQuery = { w?: string; cat?: string; who?: string; min?: string }
+export const INCLUDED_KEYS = ['w', 'cat', 'who', 'min'] as const
 
 const INCLUDED_KEY = 'sproutvgc.teams.included'
 

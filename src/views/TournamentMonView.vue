@@ -34,8 +34,21 @@ const route = useRoute()
 const id = computed(() => String(route.params.id) as PokemonId)
 const known = computed(() => !!POKEMON[id.value])
 
-const { query, resetIncluded, window, categories, who, pool, shownEvents, loading, windowTeams, total, span, regs } =
-  useTeamsWindow()
+const {
+  query,
+  resetIncluded,
+  window,
+  categories,
+  minPlayers,
+  who,
+  pool,
+  shownEvents,
+  loading,
+  windowTeams,
+  total,
+  span,
+  regs,
+} = useTeamsWindow()
 
 /** Its teams of those counted. */
 const teams = computed(() => windowTeams.value.filter((x) => x.team.some(([p]) => p === id.value)))
@@ -88,18 +101,11 @@ const perEvent = computed(() => {
     .filter((e) => all.get(e.id) && mine.get(e.id))
     .map((e) => ({ event: e, usage: mine.get(e.id)! / all.get(e.id)!, teams: mine.get(e.id)! }))
 })
-/** The fewest players an online event listed has, 20 by default, as the timeline's (the official ones all listed). */
-const SIZES = ['0', '20', '50', '100'] as const
-const minPlayers = ref<(typeof SIZES)[number]>('20')
-const hasOnline = computed(() => perEvent.value.some((x) => x.event.category === 'online'))
-const sized = computed(() =>
-  perEvent.value.filter((x) => x.event.category !== 'online' || x.event.players >= Number(minPlayers.value)),
-)
-const topUsage = computed(() => Math.max(0.01, ...sized.value.map((x) => x.usage)))
+const topUsage = computed(() => Math.max(0.01, ...perEvent.value.map((x) => x.usage)))
 /** The latest `EVENTS_TOP` until unfolded, remembered for the visit (`useUnfolded`). */
 const EVENTS_TOP = 10
 const eventsAll = useUnfolded(() => `tournamentMon:events:${id.value}`)
-const eventsShown = computed(() => (eventsAll.value ? sized.value : sized.value.slice(0, EVENTS_TOP)))
+const eventsShown = computed(() => (eventsAll.value ? perEvent.value : perEvent.value.slice(0, EVENTS_TOP)))
 
 /** The window's choice, kept on the way to the Teams page. */
 const kept = computed(() =>
@@ -144,6 +150,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
           <TeamsWindow
             v-model:window="window"
             v-model:categories="categories"
+            v-model:min-players="minPlayers"
             v-model:who="who"
             :events="pool"
             :shown="shownEvents"
@@ -247,17 +254,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
           <!-- Its usage at each event, the latest first. -->
           <section class="panel banded">
             <h2 class="band">{{ t('tournamentMon.events') }}</h2>
-            <!-- How big an online event has to be to be listed. -->
-            <select
-              v-if="hasOnline"
-              v-model="minPlayers"
-              class="search size-pick"
-              :aria-label="t('tournaments.minPlayers')"
-            >
-              <option v-for="n in SIZES" :key="n" :value="n">
-                {{ n === '0' ? t('tournamentMon.anySize') : t('tournamentMon.minPlayers', { n }) }}
-              </option>
-            </select>
             <ol class="events">
               <li v-for="x in eventsShown" :key="x.event.id">
                 <!-- Its name, and its size under it. -->
@@ -275,8 +271,12 @@ const count = (n: number) => n.toLocaleString(locale.value)
                 }}</span>
               </li>
             </ol>
-            <p v-if="!sized.length" class="muted small">{{ t('tournamentMon.noneSized') }}</p>
-            <MoreToggle v-if="sized.length > EVENTS_TOP" v-model:all="eventsAll" :n="sized.length" :top="EVENTS_TOP" />
+            <MoreToggle
+              v-if="perEvent.length > EVENTS_TOP"
+              v-model:all="eventsAll"
+              :n="perEvent.length"
+              :top="EVENTS_TOP"
+            />
           </section>
         </template>
       </SideLayout>
@@ -431,16 +431,6 @@ h1.mon-title {
 /* Its share kept whole, the icons giving way. */
 .cores .num {
   flex: none;
-}
-/* The size of the online events listed: as the timeline's, small, over the list. */
-.size-pick.search {
-  width: auto;
-  margin: 0 0 10px;
-  padding: 3px 4px;
-  line-height: 1.1;
-  font-size: 0.875em;
-  border-width: 1px;
-  box-shadow: var(--hard-xs);
 }
 .event-what {
   display: flex;

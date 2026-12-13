@@ -10,7 +10,7 @@ import { refName } from '@/i18n/refName'
 import { META_LINKS } from '@/lib/links'
 import { betterPlaced, MIN_TEAMS, numbersOf, winRate, type TeamNumbers } from '@/lib/teamStats'
 import { medalOf } from '@/lib/tournamentStats'
-import { formatWindow } from '@/lib/teamWindow'
+import { formatWindow, MIN_PLAYERS } from '@/lib/teamWindow'
 import { useGradualRows } from '@/composables/useGradualRows'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
 import { useUnfolded } from '@/composables/useUnfolded'
@@ -35,12 +35,24 @@ const id = computed(() => String(route.params.id) as PokemonId)
 const build = computed(() => buildOfParam(String(route.query.b ?? '')))
 const exists = computed(() => available(pokemon(id.value)) && !!build.value)
 
-const { query, resetIncluded, window, categories, who, pool, shownEvents, loading, windowTeams, span, regs } =
-  useTeamsWindow(undefined, (q) =>
-    typeof q.reg === 'string' && q.reg && q.w == null
-      ? { w: formatWindow({ kind: 'regulation', regulation: q.reg }), reg: undefined }
-      : null,
-  )
+const {
+  query,
+  resetIncluded,
+  window,
+  categories,
+  minPlayers,
+  who,
+  pool,
+  shownEvents,
+  loading,
+  windowTeams,
+  span,
+  regs,
+} = useTeamsWindow(undefined, (q) =>
+  typeof q.reg === 'string' && q.reg && q.w == null
+    ? { w: formatWindow({ kind: 'regulation', regulation: q.reg }), reg: undefined }
+    : null,
+)
 
 // Its links to meta pages open on the data of the latest event's regulation, the one its teams were played on.
 const regulation = computed(() => shownEvents.value[0]?.regulation)
@@ -158,6 +170,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
         <TeamsWindow
           v-model:window="window"
           v-model:categories="categories"
+          v-model:min-players="minPlayers"
           v-model:who="who"
           :events="pool"
           :shown="shownEvents"
@@ -167,6 +180,16 @@ const count = (n: number) => n.toLocaleString(locale.value)
         <span class="cats">
           <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
           <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+          <select
+            v-if="withOnline"
+            v-model="minPlayers"
+            class="search compact"
+            :aria-label="t('tournaments.minPlayers')"
+          >
+            <option v-for="n in MIN_PLAYERS" :key="n" :value="n">
+              {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
+            </option>
+          </select>
         </span>
         <span v-if="shownEvents.length" class="muted small"
           >{{ span }} · {{ t('teams.facts.regulation', { reg: regs }) }}</span
@@ -256,7 +279,18 @@ const count = (n: number) => n.toLocaleString(locale.value)
 }
 .cats {
   display: inline-flex;
+  align-items: center;
   gap: 8px;
+}
+/* The online events' size, as the tournaments' timeline has it. */
+.compact.search {
+  width: auto;
+  margin: 0;
+  padding: 3px 4px;
+  line-height: 1.1;
+  font-size: 0.875em;
+  border-width: 1px;
+  box-shadow: var(--hard-sm);
 }
 .window {
   display: flex;

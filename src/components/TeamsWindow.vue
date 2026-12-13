@@ -4,12 +4,20 @@ import { CalendarRange, ChevronDown, RotateCcw, Search, X } from '@lucide/vue'
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { fold } from '@/lib/search'
-import { DEFAULT_WINDOW, RECENT_DAYS, RECENT_SPANS, type TeamWindow, type TeamsWho } from '@/lib/teamWindow'
+import {
+  DEFAULT_WINDOW,
+  MIN_PLAYERS,
+  RECENT_DAYS,
+  RECENT_SPANS,
+  type MinPlayers,
+  type TeamWindow,
+  type TeamsWho,
+} from '@/lib/teamWindow'
 import ModalDialog from '@/components/ModalDialog.vue'
 import CheckChip from '@/components/CheckChip.vue'
 
 // Which teams the Teams page counts, a button saying it in short opening a dialog of it all: the tournaments' category
-// (official, online or both), whose teams (everyone, Day 2, the top cut) and the window (`teamWindow.ts`): the recent
+// (official, online or both, the online ones of a size), whose teams (everyone, Day 2, the top cut) and the window (`teamWindow.ts`): the recent
 // events (the default, over a span), a regulation's, those since one, those picked, or those between two dates. Each
 // change applies at once.
 
@@ -24,6 +32,7 @@ const props = defineProps<{
 const window = defineModel<TeamWindow>('window', { required: true })
 const categories = defineModel<TournamentCategory[]>('categories', { required: true })
 const who = defineModel<TeamsWho>('who', { required: true })
+const minPlayers = defineModel<MinPlayers>('minPlayers', { required: true })
 /** Everything back to its default, in one change (the three models one at a time would each undo the one before). */
 const emit = defineEmits<{ reset: [] }>()
 const isDefault = computed(
@@ -32,6 +41,7 @@ const isDefault = computed(
     window.value.days === RECENT_DAYS &&
     categories.value.length === 1 &&
     categories.value[0] === 'official' &&
+    minPlayers.value === '20' &&
     who.value === 'all',
 )
 
@@ -149,6 +159,10 @@ const shortDate = (d: string) =>
       <span class="parts">
         <span class="what">{{ summary }}</span>
         <span class="what muted"><span class="sep" aria-hidden="true">· </span>{{ t(`teams.cat.${category}`) }}</span>
+        <span v-if="withOnline && minPlayers !== '20'" class="what muted"
+          ><span class="sep" aria-hidden="true">· </span
+          >{{ minPlayers === '0' ? t('teams.anySize') : t('teams.minPlayers', { n: minPlayers }) }}</span
+        >
         <span v-if="who !== 'all'" class="what muted"
           ><span class="sep" aria-hidden="true">· </span>{{ t(`teams.who.${who}`) }}</span
         >
@@ -169,6 +183,17 @@ const shortDate = (d: string) =>
             <span class="controls">
               <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
               <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+              <select
+                v-if="withOnline"
+                v-model="minPlayers"
+                class="search compact"
+                :class="{ picked: minPlayers !== '20' }"
+                :aria-label="t('tournaments.minPlayers')"
+              >
+                <option v-for="n in MIN_PLAYERS" :key="n" :value="n">
+                  {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
+                </option>
+              </select>
             </span>
 
             <label class="label" for="teams-who">{{ t('teams.who.label') }}</label>
