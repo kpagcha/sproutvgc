@@ -432,6 +432,7 @@ export const router = createRouter({
         descKey: 'desc.tournaments',
         headKey: 'head.tournaments',
         keywordsKey: 'keywords.tournaments',
+        dexNames: true,
         recent: once('tournaments'),
         ...inArea('meta', 'tournaments'),
       },
@@ -572,8 +573,10 @@ export const router = createRouter({
     },
     // Its address while it was coming soon.
     { path: '/meta/reports', redirect: { name: 'tournaments' } },
+    // The tiers: one section, a page each under it; the section's own address the speed tiers'.
+    { path: '/meta/tiers', redirect: { name: 'speedTiers' } },
     {
-      path: '/meta/speed-tiers',
+      path: '/meta/tiers/speed',
       name: 'speedTiers',
       component: () => import('@/views/SpeedTiersView.vue'),
       meta: {
@@ -600,7 +603,7 @@ export const router = createRouter({
     },
 
     {
-      path: '/meta/bulk-tiers',
+      path: '/meta/tiers/bulk',
       name: 'bulkTiers',
       component: () => import('@/views/BalanceTiersView.vue'),
       props: { measure: 'bulk' },
@@ -619,7 +622,7 @@ export const router = createRouter({
       },
     },
     {
-      path: '/meta/power-tiers',
+      path: '/meta/tiers/power',
       name: 'powerTiers',
       component: () => import('@/views/BalanceTiersView.vue'),
       props: { measure: 'power' },
@@ -637,6 +640,10 @@ export const router = createRouter({
         ...inArea('meta', 'tiers'),
       },
     },
+    // Their addresses before they were one section, their setups kept.
+    { path: '/meta/speed-tiers', redirect: (to) => ({ name: 'speedTiers', query: to.query, hash: to.hash }) },
+    { path: '/meta/bulk-tiers', redirect: (to) => ({ name: 'bulkTiers', query: to.query, hash: to.hash }) },
+    { path: '/meta/power-tiers', redirect: (to) => ({ name: 'powerTiers', query: to.query, hash: to.hash }) },
 
     // Tools: what you interact with.
     area('tools', 'title.tools', 'desc.tools'),
