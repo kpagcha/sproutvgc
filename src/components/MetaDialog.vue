@@ -14,7 +14,8 @@ import type { NewsKind } from '@/data/regulationNews'
 // On phones, the button is its icon alone (what it shows read out, and in the card), as the favorites' is. Its icon
 // pulses while the data picked loads. Quiet, whatever's shown: it's beside the page's point. What the data is in full
 // ("Showdown ladder · Sep 2026 · 1760+") is read out. Showing other data than the latest (an earlier month, another
-// regulation's), its border and icon in the warning's color say so.
+// regulation's), its border and icon in the warning's color say so. A new regulation's stand-in (the regulation
+// before's data, while it has none of its own) isn't old data but the latest there is: plain, a New tag after its name.
 // With `news`, a new regulation's news beside it while it's telling it (`RegulationNews`, opening on that kind): what's
 // new is about the regulation, as the button is.
 defineProps<{ news?: NewsKind }>()
@@ -29,14 +30,14 @@ onBeforeUnmount(() => {
   phoneQuery.removeEventListener('change', onPhone)
 })
 
-// A new regulation's stand-in (the regulation before's data, while it has none) is the default, but not its data:
-// marked too.
 const notLatest = computed(
   () =>
     !!selectedSnapshot.value &&
     !!defaultSnapshot.value &&
-    (datasetKey(selectedSnapshot.value) !== datasetKey(defaultSnapshot.value) || !!selectedSnapshot.value.standIn),
+    datasetKey(selectedSnapshot.value) !== datasetKey(defaultSnapshot.value),
 )
+/** A new regulation's stand-in, the latest there is for it: marked as new rather than as old. */
+const standIn = computed(() => !notLatest.value && !!selectedSnapshot.value?.standIn)
 const dataset = computed(() => (selectedSnapshot.value ? regulationLabel(selectedSnapshot.value) : ''))
 </script>
 
@@ -49,7 +50,12 @@ const dataset = computed(() => (selectedSnapshot.value ? regulationLabel(selecte
       :aria-expanded="open"
       aria-haspopup="dialog"
       :aria-label="
-        t('meta.pick', { label: metaLabel(selectedSnapshot) }) + (notLatest ? ` (${t('meta.notLatest')})` : '')
+        t('meta.pick', { label: metaLabel(selectedSnapshot) }) +
+        (notLatest
+          ? ` (${t('meta.notLatest')})`
+          : standIn
+            ? ` (${t('news.tagGapTip', { reg: selectedSnapshot.regulation })})`
+            : '')
       "
       :aria-busy="metaLoading"
       @click="open = !open"
@@ -58,6 +64,7 @@ const dataset = computed(() => (selectedSnapshot.value ? regulationLabel(selecte
       <template v-if="!phone">
         <span class="dataset">{{ dataset }}</span>
       </template>
+      <span v-if="standIn" class="news-tag" aria-hidden="true">{{ t('news.tag') }}</span>
       <ChevronDown :size="14" class="chevron" :class="{ open }" aria-hidden="true" />
     </button>
     <RegulationNews v-if="news" :kind="news" />

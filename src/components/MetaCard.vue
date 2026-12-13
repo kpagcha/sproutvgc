@@ -45,15 +45,11 @@ const datasetsOf = (r: string | undefined) => {
   const whole = all.filter((d) => d.snapshots[0]!.period === 'regulation')
   return months.length > 1 ? [...months, ...whole] : months
 }
-/** Every regulation's months, each drawn, one over another, the shown one's alone seen: the card as tall whichever
- * regulation is picked, so picking another doesn't change its height. Those with a single month have nothing to pick. */
-const monthLists = computed(() =>
-  [...new Set([...regulations.value, regulation.value])]
-    .map((r) => ({ r, list: datasetsOf(r) }))
-    .filter((x) => x.list.length > 1),
-)
-/** Whether any regulation has no data of its own yet: its note then has its room whichever is picked. */
-const anyStandIn = computed(() => regulations.value.some(isStandIn))
+/** The picked regulation's months, to pick one; none with a single month, nothing to pick. */
+const months = computed(() => {
+  const list = datasetsOf(regulation.value)
+  return list.length > 1 ? list : null
+})
 /** Its note: whose data stands in, and from when (one regulation at a time has none of its own). */
 const standInNote = computed(() => {
   const s = datasets.value.find((d) => d.snapshots[0]!.standIn)?.snapshots[0]
@@ -98,32 +94,25 @@ function show(d: MetaDataset) {
             <span class="name">{{ isFamily(r) ? t('meta.all') : r }}</span>
           </label>
         </div>
-        <p
-          v-if="anyStandIn"
-          class="note stand-in"
-          role="note"
-          :class="{ unseen: !regulation || !isStandIn(regulation) }"
-        >
+        <p v-if="regulation && isStandIn(regulation)" class="note stand-in" role="note">
           {{ standInNote }}
         </p>
       </section>
-      <section v-if="monthLists.length" class="section">
-        <div class="stack">
-          <div v-for="m in monthLists" :key="m.r" class="months" :class="{ unseen: m.r !== regulation }">
-            <h3 :id="`${id}-months-${m.r}`" class="heading">{{ t('meta.month') }}</h3>
-            <div class="options" role="radiogroup" :aria-labelledby="`${id}-months-${m.r}`">
-              <label
-                v-for="d in m.list"
-                :key="d.key"
-                class="option"
-                :class="{ on: d === current, whole: isAggregate(d.snapshots[0]!) }"
-              >
-                <input type="radio" :name="`${id}-month-${m.r}`" :checked="d === current" @change="show(d)" />
-                <span class="name">{{
-                  isAggregate(d.snapshots[0]!) ? t('meta.all') : periodLabel(d.snapshots[0]!)
-                }}</span>
-              </label>
-            </div>
+      <section v-if="months" class="section">
+        <div class="months">
+          <h3 :id="`${id}-months`" class="heading">{{ t('meta.month') }}</h3>
+          <div class="options" role="radiogroup" :aria-labelledby="`${id}-months`">
+            <label
+              v-for="d in months"
+              :key="d.key"
+              class="option"
+              :class="{ on: d === current, whole: isAggregate(d.snapshots[0]!) }"
+            >
+              <input type="radio" :name="`${id}-month`" :checked="d === current" @change="show(d)" />
+              <span class="name">{{
+                isAggregate(d.snapshots[0]!) ? t('meta.all') : periodLabel(d.snapshots[0]!)
+              }}</span>
+            </label>
           </div>
         </div>
       </section>
@@ -251,16 +240,6 @@ function show(d: MetaDataset) {
     margin: 2px 0;
     background: linear-gradient(var(--border), var(--border)) left / 32px 1px no-repeat;
   }
-}
-/* Every regulation's months in one cell, the shown one's alone seen. */
-.stack {
-  display: grid;
-}
-.months {
-  grid-area: 1 / 1;
-}
-.unseen {
-  visibility: hidden;
 }
 .note {
   margin: 6px 0 0;
