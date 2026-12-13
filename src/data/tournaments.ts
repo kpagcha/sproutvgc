@@ -422,7 +422,7 @@ export const liveEntrants = (id: string): Promise<Entrant[]> =>
   )
 
 /** Two sets of builds added up: each Pokémon's sets together, each build's share of them. */
-function addBuilds(
+export function addBuilds(
   a: Partial<Record<PokemonId, RegulationBuilds>>,
   b: Partial<Record<PokemonId, RegulationBuilds>>,
 ): Partial<Record<PokemonId, RegulationBuilds>> {
