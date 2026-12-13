@@ -820,15 +820,25 @@ const sections = computed(() =>
     { id: 'sec-matchups', label: t('pokemon.defense'), shown: true },
   ].filter((x) => x.shown),
 )
+
+/** Whether the pointer can hover: the way to the tournaments' tooltip only then. */
+const canHover = window.matchMedia('(hover: hover)').matches
 </script>
 
 <template>
   <template v-if="exists">
     <!-- The data shown, on the row of the way back: what the whole page is of. -->
-    <!-- Beside it, the way to its page at the tournaments, as the rankings have the way to the Teams page. -->
+    <!-- Beside it, the way to its page at the tournaments, as the rankings have the way to the Teams page: its icon alone
+         on phones, its tooltip only where there's hover. -->
     <Teleport to="#back-actions-metaPokemon" defer>
-      <AppLink v-tip="t('usageMon.toMonTip')" :to="monAtTournaments" class="btn small quiet tinted to-mon"
-        ><Trophy :size="16" aria-hidden="true" /><span>{{ t('usageMon.toMonShort') }}</span></AppLink
+      <AppLink
+        v-tip="canHover ? t('usageMon.toMonTip') : undefined"
+        :to="monAtTournaments"
+        :aria-label="t('usageMon.toMonShort')"
+        class="btn small quiet tinted to-mon"
+        ><Trophy :size="16" aria-hidden="true" /><span class="to-mon-label">{{
+          t('usageMon.toMonShort')
+        }}</span></AppLink
       >
       <MetaDialog />
     </Teleport>
@@ -1606,6 +1616,11 @@ const sections = computed(() =>
   font-weight: normal;
   text-decoration: none;
   color: inherit;
+}
+@media (max-width: 560px) {
+  .to-mon-label {
+    display: none;
+  }
 }
 .used-part {
   display: inline-flex;
