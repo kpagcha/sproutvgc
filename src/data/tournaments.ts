@@ -783,3 +783,28 @@ function addUp(teams: Slot[][]): MetaData {
 
 /** Shares to 4 decimals (0.01%), as the generated ones. */
 const round = (x: number) => Math.round(x * 1e4) / 1e4
+
+/** Each Pokémon's share of a regulation's tournament teams: its official events' once it has any (`usage.json`), its
+ * online ones' until then (`loadOnlineSets`). Empty with neither. */
+export async function regulationShares(regulation: string): Promise<Partial<Record<PokemonId, number>>> {
+  const official = eventsOf(regulation)
+  const out: Partial<Record<PokemonId, number>> = {}
+  if (official.length) {
+    const usage = await loadEventUsage()
+    let teams = 0
+    const count: Partial<Record<PokemonId, number>> = {}
+    for (const e of official) {
+      const u = usage[e.id]
+      if (!u) continue
+      teams += u.teams[0]
+      for (const [id, n] of Object.entries(u.pokemon) as [PokemonId, NonNullable<EventUsage['pokemon'][PokemonId]>][])
+        count[id] = (count[id] ?? 0) + n[0]
+    }
+    for (const [id, n] of Object.entries(count) as [PokemonId, number][]) if (teams) out[id] = n / teams
+    return out
+  }
+  const sets = await loadOnlineSets(regulation)
+  if (!sets?.teams) return out
+  for (const [id, p] of Object.entries(sets.pokemon) as [PokemonId, OnlineParts][]) out[id] = p.teams / sets.teams
+  return out
+}

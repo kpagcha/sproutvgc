@@ -7,6 +7,8 @@ import { availableIds, pokemon, type PokemonId } from '@/data/dex'
 import { has, pastRoster, snapshots } from '@/data/meta'
 import { locale, t, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
+import { isNew } from '@/data/regulationNews'
+import { regulationShares } from '@/data/tournaments'
 import { LEARN_STEPS, deckStats, emptyDeck, grade, loadDeck, pickNext, saveDeck } from '@/lib/srs'
 import {
   DECK_KEY,
@@ -49,6 +51,7 @@ import {
   type QuizEvent,
   type Stage,
   type SpeedQuizSettings,
+  type NewShares,
   type Weighted,
 } from '@/lib/speedQuiz'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
@@ -69,12 +72,29 @@ const deck = shallowRef(loadDeck(DECK_KEY))
 
 /** Whether the data shown has its Pokémon's sets: without, uninvested alone. */
 const hasSets = computed(() => !!snapshot.value && has(snapshot.value, 'speeds') && !!data.value)
-/** Waiting for the data shown, which says who the most used are. */
-const waiting = computed(() => !!snapshot.value && !data.value)
+/** While the data shown stands in for a new regulation (the one before's, without its new Pokémon), its new Pokémon's
+ * share of its tournaments' teams, to be asked about as often as they're used: the regulation it's for, and the shares
+ * once loaded. */
+const newShares = shallowRef<{ regulation: string; shares: NewShares | null } | null>(null)
+watch(
+  () => (snapshot.value?.standIn ? snapshot.value.regulation : undefined),
+  async (r) => {
+    if (!r) return (newShares.value = null)
+    if (newShares.value?.regulation === r) return
+    newShares.value = { regulation: r, shares: null }
+    const all = await regulationShares(r)
+    const shares = Object.fromEntries(Object.entries(all).filter(([id]) => isNew('pokemon', id))) as NewShares
+    if (newShares.value?.regulation === r) newShares.value = { regulation: r, shares }
+  },
+  { immediate: true },
+)
+const news = computed(() => newShares.value?.shares ?? {})
+/** Waiting for the data shown, which says who the most used are, and the new Pokémon's shares with it. */
+const waiting = computed(() => !!snapshot.value && (!data.value || (!!newShares.value && !newShares.value.shares)))
 const regulationIds = computed<readonly PokemonId[]>(
   () => (snapshot.value && pastRoster(snapshot.value.regulation)) ?? availableIds('pokemon'),
 )
-const ids = computed(() => (waiting.value ? [] : poolIds(settings.value, data.value, regulationIds.value)))
+const ids = computed(() => (waiting.value ? [] : poolIds(settings.value, data.value, regulationIds.value, news.value)))
 const idSet = computed(() => new Set(ids.value))
 const stages = computed(() => activeStages(settings.value, progress.unlocked, hasSets.value))
 /** The stage the reader is at: the last asked. */
@@ -85,7 +105,8 @@ const level = computed(() => (closeOnly.value ? LEVELS : levelAt(progress, stage
 /** Every side at each stage asked, and how often each comes up. */
 const sides = computed(() => {
   const out: Partial<Record<Stage, Weighted[]>> = {}
-  for (const s of stages.value) out[s] = sidesAt(ids.value, s, data.value, settings.value.topShare, progress.misses)
+  for (const s of stages.value)
+    out[s] = sidesAt(ids.value, s, data.value, settings.value.topShare, progress.misses, news.value)
   return out
 })
 
@@ -170,7 +191,7 @@ const ladder = computed(() => {
   if (!q || !answered.value) return []
   const all =
     sides.value[q.stage]?.map((w) => w.side) ??
-    sidesAt(ids.value, q.stage, data.value, settings.value.topShare, {}).map((w) => w.side)
+    sidesAt(ids.value, q.stage, data.value, settings.value.topShare, {}, news.value).map((w) => w.side)
   return ladderAround(q, all)
 })
 
