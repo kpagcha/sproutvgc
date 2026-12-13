@@ -1684,7 +1684,7 @@ export const messages = {
   'builder.pinEdit': 'Edit',
   'builder.pinSet': 'Set',
   'builder.picker': 'Pick',
-  'builder.loadCommon': 'Load its most common set',
+  'builder.commonSetsHead': 'Common sets at tournaments',
   'builder.orPickYourself': 'or pick each part yourself',
   'builder.closePicker': 'Close',
   'builder.pick.pokemon': 'Pokémon',
@@ -2098,7 +2098,7 @@ export const messages = {
     '<p>Use the calculator to see how much damage two Pokémon deal each other, with everything in the battle that changes it.</p><p>This tour walks you through an example.</p>',
   'tour.calc.pickTitle': 'Pick the two Pokémon',
   'tour.calc.pick':
-    "<p>Pick your Pokémon and the opponent's. Once picked, load its most common set in one tap, or build the set part by part.</p>",
+    "<p>Pick your Pokémon and the opponent's. Once picked, load one of its most common sets in one tap, or build the set part by part.</p>",
   'tour.calc.sidesTitle': 'Check their builds',
   'tour.calc.sides':
     "<p>Here, your {a} faces {b}, each at its most common set. Tap any part of a set to change it.</p><p>Use the <strong>…</strong> button on a side's band to apply its most common set, paste or copy a set, load one of your teams' Pokémon, or swap the two sides.</p>",
@@ -2699,7 +2699,7 @@ export const messages = {
   'usage.down': 'down',
   'usage.new': 'new',
   'usage.columns': 'Columns',
-  'usage.viewSets': 'Common set',
+  'usage.viewSets': 'Most used',
   'usage.viewStats': 'Stats',
   'usage.markUp': 'Up {n} since {dates}',
   'usage.markDown': 'Down {n} since {dates}',

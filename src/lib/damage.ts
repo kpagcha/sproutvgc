@@ -27,7 +27,7 @@ import { isSpread, MOVES } from '@/data/moves'
 import { DAMAGE_FIXED, SPECIES_AS } from '@/lib/battleRules'
 import { POKEMON, STATS } from '@/data/pokemon'
 import { chart, TYPES, type TypeId } from '@/data/types'
-import { commonMember, isMega } from '@/lib/commonSet'
+import { commonMember, isMega, type TournamentBuilds } from '@/lib/commonSet'
 import { emptyMember, setsAs, stoneMega, type Member } from '@/lib/team'
 
 const GEN = Generations.get(0)
@@ -818,23 +818,28 @@ export function atSets(f: Fighter, data: MetaData | null | undefined): Fighter {
   return { ...f, pooled: pooledStats(f, data) ?? undefined }
 }
 
-/** A Pokémon's most common set in the meta (`commonMember`), a Mega Mega Evolving. */
-export const commonSet = (id: PokemonId, data: MetaData | null | undefined): Fighter => ({
-  ...emptyFighter(commonMember(id, data)),
-  mega: isMega(id),
-})
+/** A set of a Pokémon as a side, a Mega Mega Evolving. */
+export const setFighter = (id: PokemonId, member: Member): Fighter => ({ ...emptyFighter(member), mega: isMega(id) })
+
+/** A Pokémon's most common set (`commonMember`: the tournaments', else the ladder's parts), a Mega Mega Evolving. */
+export const commonSet = (
+  id: PokemonId,
+  data: MetaData | null | undefined,
+  builds?: TournamentBuilds | null,
+): Fighter => setFighter(id, commonMember(id, data, builds))
 
 /** The meta's most used Pokémon, at their most common sets, up to `n`, each with its usage. */
 export function metaFoes(
   data: MetaData | null | undefined,
   n: number,
+  builds?: TournamentBuilds | null,
 ): { id: PokemonId; usage: number; set: Fighter }[] {
   if (!data) return []
   return (Object.keys(data) as PokemonId[])
     .filter((id) => POKEMON[id] && data[id]?.usage)
     .sort((a, b) => data[b]!.usage! - data[a]!.usage!)
     .slice(0, n)
-    .map((id) => ({ id, usage: data[id]!.usage!, set: commonSet(id, data) }))
+    .map((id) => ({ id, usage: data[id]!.usage!, set: commonSet(id, data, builds) }))
 }
 
 /** The verdict's kind, to color it by: a one-hit KO, two hits, three or more, or nothing. */

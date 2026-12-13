@@ -7,6 +7,7 @@ import { MOVES } from '@/data/moves'
 import { splitForme } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
+import type { TournamentBuilds } from '@/lib/commonSet'
 import { battlerOf, damaging, koKind, type Battlefield, type Fighter, type Hit } from '@/lib/damage'
 import { dangerOf, leanOf, matchupSteps, shareOf, within, type Matchup } from '@/lib/metaMatchups'
 import { runSliced } from '@/lib/slices'
@@ -23,7 +24,13 @@ import TypeIcon from '@/components/TypeIcon'
 // by danger (threat times usage); or your moves, a column each headed by how much of the meta, by usage, it knocks out
 // in one hit and in two. Over them, how yours does against the whole of it. A row taps into the damage tab as the
 // opponent. Its first 15 until unfolded.
-const props = defineProps<{ yours: Fighter; field: Battlefield; data: MetaData | null }>()
+const props = defineProps<{
+  yours: Fighter
+  field: Battlefield
+  data: MetaData | null
+  /** The tournaments' whole sets, the foes' most common ones. */
+  builds: TournamentBuilds | null
+}>()
 const emit = defineEmits<{ pick: [f: Fighter] }>()
 
 type View = 'matchups' | 'moves'
@@ -85,7 +92,7 @@ function start() {
   const n = Number(top.value)
   working.value = true
   stop = runSliced(
-    matchupSteps(props.yours, props.data, n, props.field),
+    matchupSteps(props.yours, props.data, n, props.field, props.builds),
     n,
     () => {},
     (r) => {
@@ -96,7 +103,7 @@ function start() {
   )
 }
 watch(yourId, () => (rows.value = null))
-watch(() => [top.value, props.data] as const, start, { immediate: true })
+watch(() => [top.value, props.data, props.builds] as const, start, { immediate: true })
 watchDebounced(() => [props.yours, props.field] as const, start, { debounce: 150 })
 onUnmounted(() => stop?.())
 

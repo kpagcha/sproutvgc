@@ -55,8 +55,8 @@ const { snapshot, data, loading } = useMeta()
 const can = (c: Parameters<typeof has>[1]) => computed(() => !!snapshot.value && has(snapshot.value, c))
 const showUsage = can('usage')
 const showBrought = can('brought')
-// What the columns after the types are (`Columns`, remembered): each Pokémon's most common set, its item, ability and
-// moves (where the snapshot has them; the default), or its stats, each sorted by as in the dex's list.
+// What the columns after the types are (`Columns`, remembered): each Pokémon's most used item, ability and moves, each
+// on its own (where the snapshot has them; the default), or its stats, each sorted by as in the dex's list.
 type View = 'sets' | 'stats'
 const VIEW_KEY = 'sproutvgc.usage.columns'
 function savedView(): View {
@@ -209,7 +209,7 @@ const rows = computed(() => [
       change: m!.usage !== undefined && m!.prev?.usage !== undefined ? m!.usage - m!.prev.usage : undefined,
       fresh: !!previous.value && !m!.prev,
       brought: m!.brought,
-      // Its most common set, at a glance: item, ability and moves, each with the share of its sets that run it (a bar
+      // Its most used item, ability and moves, at a glance, each with the share of its sets that run it (a bar
       // under it, `shared`).
       item: m!.items?.[0] && { ...item(m!.items[0].id), share: m!.items[0].share },
       ability: m!.abilities?.[0] && { ...ability(m!.abilities[0].id), share: m!.abilities[0].share },

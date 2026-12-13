@@ -52,6 +52,7 @@ import {
   battlerOf,
   canPool,
   commonSet,
+  setFighter,
   damaging,
   DOUBLING,
   emptyField,
@@ -76,7 +77,8 @@ import {
 import { membersPaste, parsePaste } from '@/lib/pokepaste'
 import { copy } from '@/lib/clipboard'
 import { toTopAt, underBand } from '@/lib/scroll'
-import { commonForme, commonMember } from '@/lib/commonSet'
+import { commonForme, commonMember, commonSets } from '@/lib/commonSet'
+import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
 import { clashesOf, emptyMember, nextField, pickedAs, setsAs, stoneMega, type Field, type Member } from '@/lib/team'
 import { RULES } from '@/data/rules'
 import { conditionName, fieldOf, terrainOf, weatherOf } from '@/components/calcConditions'
@@ -163,6 +165,8 @@ const toTab = (to: Tab, hash?: string) => {
   if (to !== tab.value) void router.push({ name: TAB_ROUTES[to], query: urlOf(query.value), hash })
 }
 const { snapshot, data } = useMeta()
+// The tournaments' whole sets: the common sets to load, and the meta's Pokémon's sets.
+const builds = useTournamentBuilds(snapshot)
 const { teams } = useTeams()
 const wide = useMediaQuery('(min-width: 900px)')
 // Its sections, a row of links stuck to the top, the one being read marked: the field, the two sides' damage, and
@@ -590,21 +594,24 @@ function choose(k: Slot, id: PokemonId) {
   }
   setSide(k, { ...emptyFighter(member), side: fighterOf(k).side, sets: fighterOf(k).sets })
 }
-/** The set being put together skipped: the most common set loaded, the picker closed. */
-function loadCommon() {
+/** The set being put together skipped: one of its common sets loaded (`i`, the most common first), the picker closed. */
+function loadCommon(i: number) {
   const p = picking.value
-  if (!p?.common) return
-  const f = clearOfMate(p.side, commonSet(p.common, data.value))
+  const set = commonPreview.value[i]
+  if (!p?.common || !set) return
+  const f = clearOfMate(p.side, setFighter(p.common, set.member))
   setSide(p.side, { ...f, side: fighterOf(p.side).side, sets: fighterOf(p.side).sets })
   // Its item taken by its mate, that step next, to pick another.
-  picking.value = f.member.item || !commonSet(p.common, data.value).member.item ? null : { side: p.side, field: 'item' }
+  picking.value = f.member.item || !set.member.item ? null : { side: p.side, field: 'item' }
 }
 const [DefineCommon, ReuseCommon] = createReusableTemplate()
 const [DefineBody, ReuseBody] = createReusableTemplate()
 const [DefineDock, ReuseDock] = createReusableTemplate()
 // The reader's teams, a side loading one of their Pokémon: in the side's Load menu and in its picker's.
 const [DefineTeams, ReuseTeams] = createReusableTemplate<{ side: Slot; done: () => void }>()
-const commonPreview = computed(() => (picking.value?.common ? commonSet(picking.value.common, data.value) : null))
+const commonPreview = computed(() =>
+  picking.value?.common ? commonSets(picking.value.common, data.value, builds.value) : [],
+)
 
 function pick(value: string) {
   const p = picking.value
@@ -623,13 +630,13 @@ function pick(value: string) {
     const id = value as PokemonId
     if (pickedAs(id).pokemon !== m.pokemon) {
       choose(p.side, id)
-      common = commonForme(id, data.value)
+      common = commonForme(id, builds.value)
     } else if (id !== setsAs(m)) {
       // Another forme of the one it has, the list having a Mega apart: its Mega, holding its stone and Mega Evolving,
       // or back from it, without it; the rest of its set kept, that forme's most common one offered.
       const member = { ...m, item: pickedAs(id).item ?? null }
       setSide(p.side, { ...fighterOf(p.side), member, mega: !!stoneMega(member) })
-      common = commonForme(id, data.value)
+      common = commonForme(id, builds.value)
     }
   } else if (p.field === 'item') {
     // Its Mega Stone given, it Mega Evolves.
@@ -710,7 +717,12 @@ async function common(k: SideKey) {
   // Holding its Mega Stone it's its Mega, whether it has Mega Evolved yet or not (left as it was): the Mega's set.
   const { mega, side, sets } = sides.value[k]
   const forme = setsAs(sides.value[k].member)!
-  setSide(k, { ...clearOfMate(k, commonSet(forme, data.value)), side, sets, ...(forme !== id && { mega }) })
+  setSide(k, {
+    ...clearOfMate(k, commonSet(forme, data.value, builds.value)),
+    side,
+    sets,
+    ...(forme !== id && { mega }),
+  })
 }
 function clearSide(k: SideKey) {
   menuSide.value = null
@@ -916,7 +928,7 @@ const hasBoth = computed(() => !!(battlerOf(sides.value.a) && battlerOf(sides.va
 // band opening its picker step (`bandPart`), the drawer from the side the band leaves clear.
 /** A Pokémon picked on the solver: its most common set but its moves, which the hits fill in as they're picked. */
 function loadSolverSide(k: Slot, id: PokemonId) {
-  const f = clearOfMate(k, commonSet(id, data.value))
+  const f = clearOfMate(k, commonSet(id, data.value, builds.value))
   const member = { ...f.member, moves: f.member.moves.map(() => null) as Member['moves'] }
   setSide(k, { ...f, member, side: fighterOf(k).side, sets: fighterOf(k).sets })
 }
@@ -1016,7 +1028,7 @@ function fillKnown() {
     const m = f.member
     const id = setsAs(m)
     if (!id || !data.value?.[id]) continue
-    const c = commonMember(id, data.value)
+    const c = commonMember(id, data.value, builds.value)
     const w = k === 'a' ? workYours.value : work.value
     const member = { ...m }
     let built = false
@@ -1159,7 +1171,7 @@ function solverPair(you: Fighter, them: Fighter) {
  * within a while.
  */
 async function buildExample(until: number) {
-  const foes = metaFoes(data.value, 15)
+  const foes = metaFoes(data.value, 15, builds.value)
   const none = emptyField()
   let best: { ex: Omit<SolverExample, 'need'>; score: number } | null = null
   for (const them of foes) {
@@ -1214,7 +1226,7 @@ async function buildExample(until: number) {
  * sure whatever its points). Checked against the page's own answer, so its strips go from unlikely to sure.
  */
 async function needExample(until: number) {
-  const foes = metaFoes(data.value, 25)
+  const foes = metaFoes(data.value, 25, builds.value)
   let fallback: SolverExample['need'] = null
   for (const them of foes) {
     for (const you of foes) {
@@ -1347,7 +1359,8 @@ const exName = (k: SideKey) => nameOf(example.value?.[k])
 const cameWithHits = hits.value.length > 0
 const cameWithCalc = !!fromUrl?.a && !!fromUrl.b
 // Picked ahead, once the page is in and the browser idle, so the tour starts at once.
-if (props.inverse) watch(data, (d) => d && warmExample(d, solverExample), { immediate: true })
+// Once the tournaments' sets are in too, the examples' sets.
+if (props.inverse) watch([data, builds], ([d, b]) => d && b && warmExample(d, solverExample), { immediate: true })
 const { start: startTour } = props.inverse
   ? useTour(
       'calcSolver',
@@ -1520,7 +1533,7 @@ interface DamageExample {
   hit: Hit
 }
 async function damageExample(): Promise<DamageExample | null> {
-  const foes = metaFoes(data.value, 12)
+  const foes = metaFoes(data.value, 12, builds.value)
   let best: DamageExample | null = null
   for (const them of foes) {
     for (const you of foes) {
@@ -1560,7 +1573,8 @@ async function stageDamage(withSides: boolean) {
   await nextTick()
 }
 // Picked ahead, once the page is in and the browser idle, so the tour starts at once.
-if (!props.inverse && !props.against) watch(data, (d) => d && warmExample(d, damageExample), { immediate: true })
+if (!props.inverse && !props.against)
+  watch([data, builds], ([d, b]) => d && b && warmExample(d, damageExample), { immediate: true })
 const bandAnchor = computed(() =>
   fromBands.value ? (bandsEl.value?.querySelector<HTMLElement>(`.band-${fromBands.value}`) ?? null) : null,
 )
@@ -1894,7 +1908,7 @@ function face(f: Fighter) {
           </CalcSide>
         </template>
         <!-- The Meta tab: yours against the most used, beside yours (under it on phones). -->
-        <CalcMeta v-if="against" id="calc-meta" :yours="fought.a" :field :data @pick="face" />
+        <CalcMeta v-if="against" id="calc-meta" :yours="fought.a" :field :data :builds @pick="face" />
       </div>
     </div>
 
@@ -2079,9 +2093,9 @@ function face(f: Fighter) {
             <span class="muted">{{ t('calc.workOutStepAbout') }}</span>
           </span>
         </button>
-        <p v-if="!commonPreview" class="or muted">{{ t('calc.orPick') }}</p>
+        <p v-if="!commonPreview.length" class="or muted">{{ t('calc.orPick') }}</p>
       </div>
-      <CommonSetOffer v-if="commonPreview" :id="picking!.common!" :set="commonPreview.member" @load="loadCommon" />
+      <CommonSetOffer v-if="commonPreview.length" :sets="commonPreview" @load="loadCommon" />
       <div v-else-if="picking?.field === 'pokemon'" class="quick">
         <div class="quick-load">
           <button type="button" class="btn quiet small" @click="pasteInstead">
@@ -2192,7 +2206,7 @@ function face(f: Fighter) {
           <button
             type="button"
             class="load-row"
-            :disabled="!sides[menuSide].member.pokemon || !data"
+            :disabled="!sides[menuSide].member.pokemon || !commonForme(setsAs(sides[menuSide].member)!, builds)"
             @click="common(menuSide)"
           >
             <Sparkles :size="14" aria-hidden="true" />{{ t('calc.commonSet') }}

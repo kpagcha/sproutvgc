@@ -28,7 +28,8 @@ import { useMeta } from '@/composables/useMeta'
 import { useMetaBalance } from '@/composables/useMetaBalance'
 import { useTeams } from '@/composables/useTeams'
 import { useStepBack } from '@/composables/useStepBack'
-import { commonForme, commonMember } from '@/lib/commonSet'
+import { commonForme, commonMember, commonSets as commonSetsOf } from '@/lib/commonSet'
+import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
 import { membersPaste, parsePaste, type PasteProblem } from '@/lib/pokepaste'
 import {
   emptyMember,
@@ -76,6 +77,8 @@ import TeamSpeed from '@/components/TeamSpeed.vue'
 // is saved in this browser as it's edited (`useTeams`), listed over the open one, the starred first.
 const { teams, current, open, create, touch, remove, removeAll, duplicate, star } = useTeams()
 const { snapshot, data } = useMeta()
+// The tournaments' whole sets, the common sets to load.
+const builds = useTournamentBuilds(snapshot)
 const wide = useMediaQuery('(min-width: 900px)')
 
 const defaultName = () => t('builder.defaultName', { n: teams.value.length + 1 })
@@ -202,7 +205,7 @@ function pick(value: string) {
     const id = value as PokemonId
     const { pokemon, item } = pickedAs(id)
     if (pokemon !== m.pokemon) {
-      common = commonForme(id, data.value)
+      common = commonForme(id, builds.value)
       // Another Pokémon: a set of its own. One with a single ability has it already.
       const abilities = POKEMON[pokemon].abilities
       update(p.slot, {
@@ -214,7 +217,7 @@ function pick(value: string) {
     } else if (id !== setsAs(m)) {
       // Another forme of the one it has, the list having a Mega apart: its Mega, holding its stone, or back from it,
       // without it; the rest of its set kept, that forme's most common one offered.
-      common = commonForme(id, data.value)
+      common = commonForme(id, builds.value)
       update(p.slot, { item: item ?? null })
     }
   } else if (p.field === 'item') update(p.slot, { item: (value || null) as ItemId | null })
@@ -245,21 +248,22 @@ const pointsChange = (patch: Partial<Member>) => picking.value && update(picking
 const natureAgain = () =>
   picking.value && (picking.value = { ...picking.value, field: 'nature', back: 'points', common: undefined })
 
-/** The set being put together skipped: the most common set loaded, the picker closed. */
-function loadCommon() {
+/** The set being put together skipped: one of its common sets loaded (`i`, the most common first), the picker closed. */
+function loadCommon(i: number) {
   const p = picking.value
-  if (!p?.common) return
-  update(p.slot, commonMember(p.common, data.value))
+  const set = commonPreview.value[i]
+  if (!p?.common || !set) return
+  update(p.slot, set.member)
   picking.value = null
 }
 const [DefineCommon, ReuseCommon] = createReusableTemplate()
 
 // Every slot's most common set at once, each as picking its Pokémon would offer it (one holding its Mega Stone, the
-// Mega's; else its own, no Mega's): those the meta has sets of, the rest left as they are.
+// Mega's; else its own, no Mega's): those the tournaments have whole sets of, the rest left as they are.
 const commonSets = computed(() =>
   members.value.flatMap((m, slot) => {
-    const forme = m.pokemon && commonForme(setsAs(m)!, data.value)
-    return forme ? [{ slot, set: commonMember(forme, data.value) }] : []
+    const forme = m.pokemon && commonForme(setsAs(m)!, builds.value)
+    return forme ? [{ slot, set: commonMember(forme, data.value, builds.value) }] : []
   }),
 )
 /** Whether a slot has anything of its own past its Pokémon (an ability it had a choice of, an item, a nature, a move,
@@ -325,7 +329,9 @@ async function applyCommonSpreads(mode: SpreadMode) {
   picking.value = null
 }
 const [DefinePinned, ReusePinned] = createReusableTemplate()
-const commonPreview = computed(() => (picking.value?.common ? commonMember(picking.value.common, data.value) : null))
+const commonPreview = computed(() =>
+  picking.value?.common ? commonSetsOf(picking.value.common, data.value, builds.value) : [],
+)
 
 // The drawer or dialog the picker scrolls in, back at its top for each part picked.
 const pickerBox = shallowRef<HTMLElement | null>(null)
@@ -845,7 +851,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
 
     <!-- Right after a Pokémon's picked, its most common set, to load rather than put the set together. -->
     <DefineCommon>
-      <CommonSetOffer v-if="commonPreview" :id="picking!.common!" :set="commonPreview" @load="loadCommon" />
+      <CommonSetOffer v-if="commonPreview.length" :sets="commonPreview" @load="loadCommon" />
     </DefineCommon>
 
     <!-- On wide screens, the picker as a drawer over the page, the slot left clear. -->

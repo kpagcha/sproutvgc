@@ -4,6 +4,7 @@
 // yours; 1 it's a threat, the other way round; a half even. Weighted by how much it's used, the danger it is
 // (`dangerOf`), the meter the list can be sorted by.
 import type { MetaData } from '@/data/meta'
+import type { TournamentBuilds } from '@/lib/commonSet'
 import type { PokemonId } from '@/data/dex'
 import {
   abilityOf,
@@ -89,10 +90,11 @@ export function* matchupSteps(
   data: MetaData | null | undefined,
   top: number,
   field: Battlefield,
+  builds?: TournamentBuilds | null,
 ): Generator<unknown, Matchup[]> {
   const out: Matchup[] = []
   const moves = yours.member.moves.filter(damaging)
-  for (const f of metaFoes(data, top)) {
+  for (const f of metaFoes(data, top, builds)) {
     const on = fieldWith(field, f.set)
     const hits = moves.map((mv) => hit(yours, f.set, mv, on))
     const theirsAll = f.set.member.moves
