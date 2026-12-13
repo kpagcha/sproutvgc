@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useId, useTemplateRef, watch } from 'vue'
-import { ChevronDown, ChevronRight, ChevronUp, SlidersHorizontal, ChevronsDown, ChevronsUp, Star, X } from '@lucide/vue'
+import {
+  ArrowLeftRight,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  SlidersHorizontal,
+  ChevronsDown,
+  ChevronsUp,
+  Star,
+  X,
+} from '@lucide/vue'
 import {
   ability,
   availableIds,
@@ -70,10 +80,14 @@ const props = defineProps<{
   /** The speed pages': each Pokémon's base Speed on its row, and the list sorted by it or by usage. */
   speed?: boolean
   /** The Teams page's: each Pokémon's teams among those counted there (how many, and their share), the list by them
-   * rather than by the meta's usage, the rest after them by name. */
-  counts?: ReadonlyMap<PokemonId, { n: number; share: number }>
+   * rather than by the meta's usage, the rest after them by name. The team builder's: how well each goes with the
+   * team, a share alone (no `n`): no columns' headings, its group's heading saying what it is. */
+  counts?: ReadonlyMap<PokemonId, { n?: number; share: number }>
   /** The heading of the list by them, for By usage. */
   countsLabel?: string
+  /** The team builder's: a button after the list's heading (by usage, or by `counts`) switching to the other list
+   * (`switch`), saying what it switches to. */
+  switchTip?: string
   /** What a Pokémon already in `others` is said to be, for On the team. */
   takenLabel?: string
   /** The Teams page's cores: a quiet Build button at each row's end, the way to narrow it to a build first (`build`);
@@ -82,6 +96,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   pick: [value: string]
+  /** The list's heading's button (`switchTip`): on to the other list. */
+  switch: []
   /** Its Build button: on to narrowing it to a build before it's picked. */
   build: [id: PokemonId]
   close: []
@@ -151,6 +167,8 @@ watch(
   },
 )
 const q = computed(() => fold(text.value.trim()))
+/** Whether the list by `counts` has how many teams too, a column of its own. */
+const countsN = computed(() => !!props.counts && [...props.counts.values()].some((x) => x.n !== undefined))
 
 // Each Pokémon the meta shown has, a Mega apart from the Pokémon it changes from, as the meta counts them, each at its
 // own usage, the most used first; then every other one the regulation has, by name. A Mega picked is that Pokémon
@@ -327,7 +345,7 @@ const monList = computed((): MonRow[] => {
   }
   // By `counts`: those counted under their heading, then the rest under All Pokémon's (with none counted, it alone).
   const counted = props.counts
-  const firstRest = counted ? main.findIndex((r) => r.n === undefined) : -1
+  const firstRest = counted ? main.findIndex((r) => r.usage === undefined) : -1
   const restHeads = (i: number): Head[] | undefined => (i && i === firstRest ? [{ group: 'all' }] : undefined)
   if (!out.length && !pending.length)
     return main.map((r, i) => listed(r, r.id, counted && !i ? [{ group: firstRest ? 'usage' : 'all' }] : restHeads(i)))
@@ -493,15 +511,15 @@ const termRows = useId()
         />
       </div>
       <!-- The Teams page's: the columns' headings, each one's share of the teams counted and how many. -->
-      <div v-if="counts?.size" class="row-heads counted" role="row">
+      <div v-if="counts?.size && countsN" class="row-heads counted" role="row">
         <span class="head-usage">{{ t('picker.teamsShare') }}</span>
         <span class="head-n">{{ t('picker.teamsCount') }}</span>
       </div>
-      <ul class="rows" :class="{ previewing: preview, speedy: speed, counted: counts }">
+      <ul class="rows" :class="{ previewing: preview, speedy: speed, counted: counts && countsN }">
         <li
           v-for="r in monList"
           :key="r.key"
-          v-memo="[r.id, r.name, r.parts?.join(' '), r.usage, r.n, r.clash, r.fav, r.on, r.mark]"
+          v-memo="[r.id, r.name, r.parts?.join(' '), r.usage, r.n, r.clash, r.fav, r.on, r.mark, !!counts, switchTip]"
           :class="{ buildable: buildable && !r.clash }"
         >
           <!-- Its group's heading (Recent's and the favorites' fold them away when tapped, with how many they are),
@@ -522,7 +540,17 @@ const termRows = useId()
               </button>
             </div>
             <div v-else class="group">
-              {{ h.group === 'usage' && counts && countsLabel ? countsLabel : t(GROUPS[h.group]) }}
+              {{ h.group === 'usage' && counts && countsLabel ? countsLabel : t(GROUPS[h.group])
+              }}<button
+                v-if="h.group === 'usage' && switchTip"
+                v-tip="switchTip"
+                type="button"
+                class="group-switch"
+                :aria-label="switchTip"
+                @click="emit('switch')"
+              >
+                <ArrowLeftRight :size="13" aria-hidden="true" />
+              </button>
             </div>
           </template>
           <button
@@ -547,7 +575,7 @@ const termRows = useId()
               >{{ baseSpeed(r.id) }}</span
             >
             <span class="share">{{ r.usage === undefined ? '' : percent(r.usage) }}</span>
-            <span v-if="counts" class="count-n">{{ r.n === undefined ? '' : r.n.toLocaleString() }}</span>
+            <span v-if="counts && countsN" class="count-n">{{ r.n === undefined ? '' : r.n.toLocaleString() }}</span>
           </button>
           <!-- Beside the row, apart from it: narrowing it to a build first, optional. -->
           <button
@@ -775,6 +803,21 @@ const termRows = useId()
   display: flex;
   align-items: baseline;
   border-bottom: 1px solid var(--border);
+}
+/* The team builder's: after the heading, switching to the other list. */
+.group-switch {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-left: 6px;
+  padding: 1px 3px;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+.group-switch:hover {
+  color: var(--text);
+  border-color: var(--text);
 }
 .group-row .group {
   border-bottom: 0;

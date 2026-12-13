@@ -163,3 +163,45 @@ function subsets<T>(list: readonly T[], size: number): T[][] {
   go(0)
   return out
 }
+
+/** How well each Pokémon goes with a team being built (`mons`, each a Mega its own): of the teams with each of them, the
+ * share that bring it too, averaged over those of them on any team; the team's own left out. Unlike a core's
+ * companions (`companionsOf`), it holds up as the team fills, when few teams or none have all of it. */
+export function pairsWith(teams: readonly TeamEntry[], mons: readonly PokemonId[]): Map<PokemonId, number> {
+  const out = new Map<PokemonId, number>()
+  const of = new Set(mons)
+  const counted = [...of].map((m) => teams.filter((t) => t.team.some(([p]) => p === m))).filter((x) => x.length)
+  for (const withM of counted)
+    for (const [id, k] of usageOf(withM))
+      if (!of.has(id)) out.set(id, (out.get(id) ?? 0) + k / withM.length / counted.length)
+  return new Map([...out].sort((a, b) => b[1] - a[1]))
+}
+
+/** The teams closest to a team being built: those with at least `min` of its Pokémon, the most of them first, then the
+ * best placed; each with how many of them it has. */
+export function closestTeams(teams: readonly TeamEntry[], mons: readonly PokemonId[], min: number) {
+  const of = new Set(mons)
+  return teams
+    .map((t) => ({ team: t, shared: new Set(t.team.map(([p]) => p).filter((p) => of.has(p))).size }))
+    .filter((x) => x.shared >= min)
+    .sort((a, b) => b.shared - a.shared || (betterPlaced(a.team, b.team) ? -1 : betterPlaced(b.team, a.team) ? 1 : 0))
+}
+
+/** The largest part of a team being built that teams have brought together (two Pokémon at least), the one on the most
+ * teams of its size: its Pokémon and those teams; none when no two of them were ever together. */
+export function largestCore(
+  teams: readonly TeamEntry[],
+  mons: readonly PokemonId[],
+): { mons: PokemonId[]; teams: TeamEntry[] } | null {
+  const ids = [...new Set(mons)]
+  const sets = teams.map((t) => new Set(t.team.map(([p]) => p)))
+  for (let size = ids.length; size >= 2; size--) {
+    let best: { mons: PokemonId[]; teams: TeamEntry[] } | null = null
+    for (const part of subsets(ids, size)) {
+      const found = teams.filter((_, i) => part.every((p) => sets[i]!.has(p)))
+      if (found.length && (!best || found.length > best.teams.length)) best = { mons: part, teams: found }
+    }
+    if (best) return best
+  }
+  return null
+}

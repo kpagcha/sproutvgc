@@ -14,6 +14,7 @@ import {
   Sparkles,
   Star,
   Trash2,
+  Users,
 } from '@lucide/vue'
 import { ability, item, move, pokemon, type AbilityId, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
 import { natureName } from '@/data/natures'
@@ -30,6 +31,8 @@ import { useTeams } from '@/composables/useTeams'
 import { useStepBack } from '@/composables/useStepBack'
 import { commonForme, commonMember, commonSets as commonSetsOf } from '@/lib/commonSet'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
+import { useRegulationTeams } from '@/composables/useRegulationTeams'
+import { pairsWith } from '@/lib/teamStats'
 import { membersPaste, parsePaste, type PasteProblem } from '@/lib/pokepaste'
 import {
   emptyMember,
@@ -63,6 +66,7 @@ import TeamBalance from '@/components/TeamBalance.vue'
 import TeamPicker from '@/components/TeamPicker.vue'
 import TeamSlot from '@/components/TeamSlot.vue'
 import TeamSpeed from '@/components/TeamSpeed.vue'
+import TeamAtTournaments from '@/components/TeamAtTournaments.vue'
 
 // The team builder: a team's six slots, laid out as a tournament team's sets (`TeamSlot`), each part a button opening
 // its picker (`TeamPicker`: the meta's searches, with the shares of the data shown): on wide screens a drawer from the
@@ -278,6 +282,26 @@ function hasOwn(m: Member, set: Member): boolean {
     (!!m.ability && POKEMON[m.pokemon!]!.abilities.length > 1)
   return chosen && !same
 }
+// The reader's other teams, in the picker's Pokémon step: one of their Pokémon brought in whole, its set and all, once
+// confirmed where it replaces a set of the slot's own (`hasOwn`).
+const otherTeams = computed(() => teams.value.filter((tm) => tm !== current.value && tm.members.some((m) => m.pokemon)))
+async function loadFromTeam(m: Member, done: () => void) {
+  done()
+  const p = picking.value
+  if (!p) return
+  const had = members.value[p.slot]!
+  if (
+    had.pokemon &&
+    hasOwn(had, m) &&
+    !(await confirmDialog({
+      message: t('calc.replaceConfirm', { name: refName(pokemon(had.pokemon)) }),
+      confirm: t('calc.replace'),
+    }))
+  )
+    return
+  update(p.slot, JSON.parse(JSON.stringify(m)) as Member)
+  picking.value = null
+}
 /** Puts every slot's most common set in it, once confirmed where that replaces what's there. */
 async function applyCommonSets() {
   const sets = commonSets.value
@@ -464,6 +488,7 @@ const sections = computed(() => [
   { id: 'sec-notes', label: t('builder.section.notes') },
   ...(hasAny.value
     ? [
+        { id: 'sec-tournaments', label: t('builder.section.tournaments') },
         { id: 'sec-speed', label: t('builder.section.speed') },
         { id: 'sec-defense', label: t('builder.section.defense') },
         { id: 'sec-offense', label: t('builder.section.offense') },
@@ -519,6 +544,45 @@ const clashes = computed(() =>
   }),
 )
 const othersOf = (slot: number) => members.value.filter((_, i) => i !== slot)
+
+// The teams brought to the regulation's tournaments: what pairs best with the team, in the picker's Pokémon step (by
+// how often each comes with the team's other Pokémon, `pairsWith`, each time the picker opens; or by usage, a button
+// after the list's heading switching between them), and the team at the tournaments (`TeamAtTournaments`, a panel
+// among the insights). Loaded once either asks for them.
+type PickBy = 'usage' | 'team'
+const pickBy = shallowRef<PickBy>('team')
+watch(
+  () => !!picking.value,
+  (on) => on && (pickBy.value = 'team'),
+)
+/** Each slot's Pokémon as the tournaments count it (a Mega its own). */
+const monsOf = (list: readonly Member[]) => list.flatMap((m) => (m.pokemon ? [setsAs(m)!] : []))
+const teamMons = computed(() => monsOf(members.value))
+/** The team's other Pokémon, the slot's Pokémon being picked, for what pairs with them. */
+const pairMons = computed(() => (picking.value?.field === 'pokemon' ? monsOf(othersOf(picking.value.slot)) : []))
+const tournamentsPanel = useTemplateRef<{ open: boolean }>('tournamentsPanel')
+const pairing = computed(() => pickBy.value === 'team' && pairMons.value.length > 0)
+const { teams: regTeams, category: teamsCategory } = useRegulationTeams(
+  snapshot,
+  computed(() => pairing.value || (teamMons.value.length >= 2 && !!tournamentsPanel.value?.open)),
+)
+const pairable = computed(() => pairMons.value.length > 0 && !!teamsCategory.value)
+const pickCounts = computed(() => {
+  if (!pairing.value || !pairable.value || !regTeams.value) return undefined
+  const pairs = pairsWith(regTeams.value, pairMons.value)
+  return pairs.size ? new Map([...pairs].map(([id, share]) => [id, { share }])) : undefined
+})
+/** The list's heading's button: to the other list, once the one it's on shows (pairs while loading by usage). */
+const pickSwitch = computed(() =>
+  !pairable.value
+    ? undefined
+    : pickBy.value === 'usage'
+      ? t('builder.pairs.toTeam')
+      : pickCounts.value
+        ? t('builder.pairs.toUsage')
+        : undefined,
+)
+const switchPick = () => (pickBy.value = pickBy.value === 'team' ? 'usage' : 'team')
 // The meta's side of the team's Defense and Offense, worked out once per dataset when the browser is idle.
 const balance = useMetaBalance(snapshot, data)
 // The saved teams on one row while they fit; past it, a button showing the open one, opening every team in a dialog
@@ -842,6 +906,14 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           </div>
         </ModalDialog>
         <div class="insight-panels">
+          <TeamAtTournaments
+            id="sec-tournaments"
+            ref="tournamentsPanel"
+            :mons="teamMons"
+            :teams="regTeams"
+            :category="teamsCategory"
+            :regulation="snapshot?.regulation"
+          />
           <TeamSpeed id="sec-speed" :members="battling" :meta="balance" />
           <TeamBalance id="sec-defense" side="defense" :members="battling" :meta="balance" />
           <TeamBalance id="sec-offense" side="offense" :members="battling" :meta="balance" />
@@ -851,6 +923,35 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
 
     <!-- Right after a Pokémon's picked, its most common set, to load rather than put the set together. -->
     <DefineCommon>
+      <!-- Picking a Pokémon: one of the reader's other teams' Pokémon, brought in whole, from a drop-down. -->
+      <div v-if="picking?.field === 'pokemon' && otherTeams.length" class="quick">
+        <div class="quick-load">
+          <OptionsMenu :title="t('calc.fromTeams')" :label="t('calc.fromTeams')" :icon="Users" align="left">
+            <template #default="{ close }">
+              <div class="load">
+                <div v-for="tm in otherTeams" :key="tm.id" class="load-team">
+                  <span class="load-team-name">{{ tm.name || t('builder.untitled') }}</span>
+                  <span class="load-team-mons">
+                    <template v-for="(m, i) in tm.members" :key="i">
+                      <button
+                        v-if="m.pokemon"
+                        v-tip="refName(pokemon(m.pokemon))"
+                        type="button"
+                        class="load-mon"
+                        :aria-label="refName(pokemon(m.pokemon))"
+                        @click="loadFromTeam(m, close)"
+                      >
+                        <PokemonIcon :id="m.pokemon" />
+                      </button>
+                    </template>
+                  </span>
+                </div>
+              </div>
+            </template>
+          </OptionsMenu>
+        </div>
+        <p class="or muted">{{ t('calc.orPick') }}</p>
+      </div>
       <CommonSetOffer v-if="commonPreview.length" :sets="commonPreview" @load="loadCommon" />
     </DefineCommon>
 
@@ -872,7 +973,11 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         :snapshot
         v-bind="pickerPoints"
         :can-back="pickerCanBack"
+        :counts="pickCounts"
+        :counts-label="t('builder.pairs.group')"
+        :switch-tip="pickSwitch"
         @pick="pick"
+        @switch="switchPick"
         @back="pickerBack"
         @close="picking = null"
         @change="pointsChange"
@@ -892,7 +997,11 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           :snapshot
           v-bind="pickerPoints"
           :can-back="pickerCanBack"
+          :counts="pickCounts"
+          :counts-label="t('builder.pairs.group')"
+          :switch-tip="pickSwitch"
           @pick="pick"
+          @switch="switchPick"
           @back="pickerBack"
           @close="picking = null"
           @change="pointsChange"
@@ -923,6 +1032,74 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
 </template>
 
 <style scoped>
+/* In the picker over its list, the way to the reader's other teams, then a rule either side of a word, as the common
+   sets' offer has (the calc's). */
+.quick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.quick .or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.875em;
+}
+.quick .or::before,
+.quick .or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+/* The teams' drop-down from the row's left edge, no wider than the picker, so it never runs past the screen. */
+.quick-load {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.quick-load :deep(.options-menu) {
+  position: static;
+}
+.quick-load :deep(.pop) {
+  max-width: 100%;
+}
+.load {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 220px;
+}
+.load-team {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 6px;
+}
+.load-team-name {
+  overflow: hidden;
+  font-size: 0.875em;
+  font-weight: bold;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.load-team-mons {
+  display: flex;
+  flex-wrap: wrap;
+}
+.load-mon {
+  display: flex;
+  padding: 0;
+  line-height: 0;
+  background: none;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+.load-mon:hover {
+  background: var(--hover);
+  border-color: var(--border);
+}
 .builder {
   display: flex;
   flex-direction: column;
