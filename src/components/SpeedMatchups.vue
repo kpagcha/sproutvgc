@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { ChevronDown } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots } from '@/i18n'
@@ -129,9 +128,9 @@ const tap = (y: Mon, o: Mon) => emit('pair', isPicked(y, o) ? null : [y.key, o.k
 
 // Outspeeding the other side: for each one, the one to beat there (at its Speed, or its most common at its sets), the
 // fastest of them (the slowest under Trick Room); yours against two opponents or more, and each opponent at one build
-// against two of yours. At one build, as the pair's lines: a sentence against it ("needs ≥ 137 to outspeed every
-// opponent ([icon] 136)"), then every build it could have as chips, and, when no nature can, the modifiers that would;
-// at its sets, how likely it moves before them all.
+// against two of yours. At one build, a sentence naming it ("[icon] 178 needs ≥ 192 to outspeed the fastest opponent,
+// [icon] 191"), then, when a nature can, a chip per nature effect, else the modifiers that would, unfolded; at its
+// sets, how likely it moves before them all.
 const fastest = (ms: readonly Mon[]) =>
   ms.reduce((a, b) => (movesBefore(b.speed, a.speed, props.trickRoom) > 0 ? b : a))
 const firstFit = (mine: number, theirs: number): Fit => {
@@ -141,9 +140,7 @@ const firstFit = (mine: number, theirs: number): Fit => {
 function lineOf(m: Mon, others: readonly Mon[], side: 'yours' | 'opp') {
   const target = fastest(others)
   const tr = props.trickRoom ? 'Tr' : ''
-  // Every one on the other side, the one to beat first, the rest in the order they move.
-  const ranked = [...others].sort((a, b) => movesBefore(a.speed, b.speed, props.trickRoom) * -1 || 0)
-  const base = { m, side, target, others: ranked }
+  const base = { m, side, target }
   if (m.sets) return { ...base, sets: allOf(m, others), need: null, dials: [], parts: [], mods: null }
   const candidates = NATURE_EFFECTS.flatMap((effect) =>
     POINTS.map((points) => {
@@ -157,7 +154,7 @@ function lineOf(m: Mon, others: readonly Mon[], side: 'yours' | 'opp') {
     ...base,
     sets: null,
     need,
-    dials: dialsOf(candidates),
+    dials: kind === 'cant' ? [] : dialsOf(candidates),
     parts: tSlots(`compare.all.${kind}.${side}${tr}` as const),
     mods: kind === 'cant' ? moveFirstPlan(m.id, m.build, target.speed, props.trickRoom).mods : null,
   }
@@ -266,29 +263,22 @@ const lines = computed(() => [
           <span class="need-speed sentence"
             ><template v-for="(p, i) in l.parts" :key="i"
               ><template v-if="typeof p === 'string'">{{ p }}</template
+              ><b v-else-if="p.slot === 'own'">{{ l.m.speed }}</b
               ><b v-else-if="p.slot === 'need'"
                 >{{ l.need!.short
                 }}<span v-if="l.need!.shortNote" class="muted note-small">{{ l.need!.shortNote }}</span></b
               ><span v-else class="other"
                 ><PokemonIcon :id="l.target.id" :scale="0.75" class="other-icon" /><b>{{ l.target.speed }}</b
-                ><template v-if="l.target.sets">{{ t('compare.all.common') }}</template></span
+                ><template v-if="l.target.sets">&nbsp;{{ t('compare.all.common') }}</template></span
               ></template
             ></span
           >
-          <span class="others"
-            ><span v-for="o in l.others" :key="o.key" class="other" :class="{ beat: o === l.target }"
-              ><PokemonIcon :id="o.id" :scale="0.75" class="other-icon" /><b>{{ o.speed }}</b
-              ><span v-if="o.sets" class="muted">{{ t('compare.all.common') }}</span></span
-            ></span
-          >
           <SpeedDialChip v-for="d in l.dials" :key="d.effect" :d="d" />
-          <details v-if="l.mods" class="would">
-            <summary class="muted">
-              {{ t('speed.wouldDo') }}<template v-if="l.mods.length"> ({{ l.mods.length }})</template
-              ><ChevronDown :size="14" class="chevron" aria-hidden="true" />
-            </summary>
+          <!-- No nature can: the modifiers that would, in view. -->
+          <div v-if="l.mods" class="with">
+            <span v-if="l.mods.length" class="muted">{{ t('compare.all.with') }}</span>
             <SpeedModChips :mods="l.mods" :effect="l.m.build.effect" />
-          </details>
+          </div>
         </template>
       </div>
     </div>
@@ -523,35 +513,12 @@ button.cell:focus-visible {
   border-left: 4px solid var(--side);
   pointer-events: none;
 }
-/* Every one on the other side under the sentence, the one to beat first and bold, the rest muted. */
-.line > .others {
-  grid-row: 2;
-  grid-column: 2 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  margin-top: 4px;
-  font-variant-numeric: tabular-nums;
-}
-.others .other {
-  gap: 4px;
-  color: var(--muted);
-}
-.others .other b {
-  font-weight: normal;
-}
-.others .other.beat {
-  color: var(--text);
-}
-.others .other.beat b {
-  font-weight: bold;
-}
 /* The sentence across the line; the chips on a row of their own under it, after the icon. */
 .line > .need-speed {
   grid-column: 2 / -1;
 }
 .line > .dial {
-  grid-row: 3;
+  grid-row: 2;
   margin-top: 6px;
 }
 .line-icon {
@@ -615,28 +582,14 @@ button.cell:focus-visible {
   width: calc(var(--of) * 100%);
   background: var(--good);
 }
-.would {
+.with {
   grid-column: 2 / -1;
-  grid-row: 4;
-  margin-top: 6px;
-}
-.would summary {
-  display: inline-flex;
+  grid-row: 2;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  width: fit-content;
-  font-weight: bold;
-  list-style: none;
-  cursor: pointer;
-}
-.would summary::-webkit-details-marker {
-  display: none;
-}
-.would[open] summary {
-  margin-bottom: 6px;
-}
-.would[open] .chevron {
-  transform: rotate(180deg);
+  gap: 6px 8px;
+  margin-top: 6px;
 }
 .visually-hidden {
   position: absolute;
@@ -655,7 +608,7 @@ button.cell:focus-visible {
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
   }
   .line > .dial {
-    grid-row: 3;
+    grid-row: 2;
     grid-column: var(--col-phone);
     flex-wrap: wrap;
     justify-content: center;
