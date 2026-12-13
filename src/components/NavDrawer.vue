@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { Menu, Moon, Settings, Sun, X } from '@lucide/vue'
 import { t } from '@/i18n'
-import { AREAS, sectionOf } from '@/lib/areas'
+import { AREAS, areaOf, sectionOf, type AreaId, type Section } from '@/lib/areas'
 import { useTheme } from '@/composables/useTheme'
 import { AREA_ICONS, SECTION_ICONS } from '@/components/areaIcons'
 
-// Narrow screens' header: the areas, their sections, then the theme and Settings folded into a drawer from the right,
-// its toggle at the bar's end. Meta's and Tools' sections are listed under them, the ones reached for most; the quizzes
-// and the dex lead to their own pages. Each link is marked only on its own page: an area's not on its sections'.
-// Each with its icon, as the home page's cards have them (`areaIcons`). Going anywhere closes it, as do the backdrop and Escape.
-
-const EXPANDED = new Set(['meta', 'tools'])
+// Narrow screens' header: a drawer from the right, its toggle at the bar's end, in two panes. Down its left a rail of
+// the four areas, each its icon over its name, then the theme and Settings at its foot; tapping an area shows its
+// sections on the right (it opens on the area of the page shown, else Meta). There, the area's name (leading to its
+// page) over its sections, a row each with its icon, and a section's pages (Usage's lists, the tournaments', the
+// tiers') indented under it on a guide line. Each link is marked only on its own page: a section's not on its pages'.
+// Going anywhere closes it, as do the backdrop and Escape.
 
 const route = useRoute()
 const open = ref(false)
@@ -21,6 +21,14 @@ watch(
   () => route.fullPath,
   () => (open.value = false),
 )
+/** The area shown on the right: on opening, the page's own, else Meta's. */
+const picked = ref<AreaId>('meta')
+watch(open, (on) => {
+  if (on) picked.value = areaOf(route.meta.area)?.id ?? 'meta'
+})
+const area = computed(() => areaOf(picked.value)!)
+/** The section's own row marked: on its pages but those listed under it. */
+const onSection = (s: Section) => sectionOf(route) === s.key && !s.subs?.some((x) => x.route === route.name)
 
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || !open.value) return
@@ -53,52 +61,59 @@ const toggleTheme = () => setMode(theme.value === 'dark' ? 'light' : 'dark')
     </Transition>
     <Transition name="nav-drawer">
       <aside v-if="open" class="panel nav-drawer font-display" :aria-label="t('nav.areas')">
-        <button type="button" class="icon close" :aria-label="t('nav.close')" @click="open = false">
-          <X :size="20" :stroke-width="2.5" aria-hidden="true" />
-        </button>
-        <nav>
-          <div v-for="a in AREAS" :key="a.id" class="area">
-            <RouterLink :to="`/${a.id}`" class="area-link" :class="{ active: route.name === a.route }">
-              <component :is="AREA_ICONS[a.id]" class="area-icon" :size="18" aria-hidden="true" />
-              {{ t(a.label) }}
+        <!-- The areas, each its icon over its name; the theme and Settings at its foot. -->
+        <div class="rail" role="tablist" :aria-label="t('nav.areas')">
+          <button
+            v-for="a in AREAS"
+            :key="a.id"
+            type="button"
+            role="tab"
+            class="rail-item"
+            :class="{ on: picked === a.id }"
+            :aria-selected="picked === a.id"
+            @click="picked = a.id"
+          >
+            <component :is="AREA_ICONS[a.id]" :size="22" aria-hidden="true" />
+            <span>{{ t(a.label) }}</span>
+          </button>
+          <div class="rail-foot">
+            <button type="button" class="rail-item small" @click="toggleTheme">
+              <component :is="theme === 'dark' ? Moon : Sun" :size="18" aria-hidden="true" />
+              <span>{{ t('theme.label') }}</span>
+            </button>
+            <RouterLink to="/settings" class="rail-item small" :class="{ on: route.name === 'settings' }">
+              <Settings :size="18" aria-hidden="true" />
+              <span>{{ t('nav.settings') }}</span>
             </RouterLink>
-            <template v-if="EXPANDED.has(a.id)">
-              <template v-for="s in a.sections" :key="s.key">
-                <RouterLink
-                  :to="{ name: s.route, params: s.params }"
-                  class="section-link"
-                  :class="{
-                    active: sectionOf(route) === s.key && !s.subs?.some((x) => x.route === route.name),
-                    soon: s.soon,
-                  }"
-                >
-                  <component :is="SECTION_ICONS[s.key]" v-if="SECTION_ICONS[s.key]" :size="16" aria-hidden="true" />
-                  {{ t(s.label) }}
-                </RouterLink>
-                <!-- Its pages (Usage's lists, the tournaments' events, Pokémon and players, the tiers), chips on one
-                     row under its name past its icon, so the drawer stays short. -->
-                <div v-if="s.subs" class="subs">
-                  <RouterLink
-                    v-for="sub in s.subs"
-                    :key="sub.route"
-                    :to="{ name: sub.route }"
-                    class="sub-link"
-                    :class="{ active: route.name === sub.route }"
-                  >
+          </div>
+        </div>
+        <!-- The area picked: its name, then its sections, a section's pages under it. -->
+        <nav class="pane" role="tabpanel" :aria-label="t(area.label)">
+          <div class="pane-head">
+            <RouterLink :to="`/${area.id}`" class="area-name">{{ t(area.label) }}</RouterLink>
+            <button type="button" class="icon close" :aria-label="t('nav.close')" @click="open = false">
+              <X :size="20" :stroke-width="2.5" aria-hidden="true" />
+            </button>
+          </div>
+          <ul class="sections">
+            <li v-for="s in area.sections" :key="s.key">
+              <RouterLink
+                :to="{ name: s.route, params: s.params }"
+                class="section-link"
+                :class="{ active: onSection(s), soon: s.soon }"
+              >
+                <component :is="SECTION_ICONS[s.key]" v-if="SECTION_ICONS[s.key]" :size="16" aria-hidden="true" />
+                {{ t(s.label) }}
+              </RouterLink>
+              <ul v-if="s.subs" class="pages">
+                <li v-for="sub in s.subs" :key="sub.route">
+                  <RouterLink :to="{ name: sub.route }" class="page-link" :class="{ active: route.name === sub.route }">
                     {{ t(sub.label) }}
                   </RouterLink>
-                </div>
-              </template>
-            </template>
-          </div>
-          <button type="button" class="area-link theme" @click="toggleTheme">
-            <component :is="theme === 'dark' ? Moon : Sun" :size="16" :stroke-width="2.5" aria-hidden="true" />
-            {{ t('theme.label') }}
-          </button>
-          <RouterLink to="/settings" class="area-link" :class="{ active: route.name === 'settings' }">
-            <Settings :size="16" :stroke-width="2.5" aria-hidden="true" />
-            {{ t('nav.settings') }}
-          </RouterLink>
+                </li>
+              </ul>
+            </li>
+          </ul>
         </nav>
       </aside>
     </Transition>
@@ -135,104 +150,140 @@ const toggleTheme = () => setMode(theme.value === 'dark' ? 'light' : 'dark')
   right: 0;
   bottom: 0;
   z-index: 91;
-  display: flex;
-  flex-direction: column;
-  width: min(300px, 82vw);
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  width: min(340px, 92vw);
   margin: 0;
-  padding: 8px 12px 16px;
+  padding: 0;
   border-right: 0;
-  overflow: auto;
   overscroll-behavior: contain;
   will-change: transform;
 }
-/* In the drawer's top corner, over the first area's row rather than a row of its own. */
-.close {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 1;
-}
-nav {
-  display: flex;
-  flex-direction: column;
-}
-.area {
-  display: flex;
-  flex-direction: column;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--border);
-}
-nav a {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 3px;
-  color: var(--text);
-}
-nav a:hover {
+a:hover {
   text-decoration: none;
 }
-nav a.active {
-  background: var(--sel);
-}
-.area-link {
-  padding: 8px 10px;
-  font-size: 1.1em;
-  font-weight: bold;
-}
-.area-link {
-  gap: 8px;
-}
-.area-icon {
-  color: var(--accent);
-}
-.section-link {
-  gap: 9px;
-  padding: 7px 10px 7px 22px;
-  color: var(--muted);
-}
-.section-link.active {
-  color: var(--text);
-}
-.subs {
+
+/* The rail: the areas down the drawer's left, on the alternate panel, the one shown lit. */
+.rail {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 10px 6px 47px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 6px;
+  overflow-y: auto;
+  background: var(--panel-alt);
+  border-right: 1px solid var(--border);
 }
-/* A page of a section: a small chip, outlined, tall enough to tap. */
-.sub-link {
-  padding: 3px 10px;
-  font-size: 0.85em;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 0;
-}
-.sub-link.active {
-  color: var(--text);
-}
-.section-link.soon:not(.active) {
-  opacity: 0.7;
-}
-/* The theme's switch, a row as Settings' link is, over it. */
-.theme {
+.rail-item {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin-top: 8px;
+  gap: 4px;
+  padding: 10px 2px 8px;
   font: inherit;
-  font-size: 1.1em;
+  font-size: 0.75em;
   font-weight: bold;
-  color: var(--text);
-  text-align: left;
+  color: var(--muted);
   background: none;
   border: none;
   border-radius: 3px;
   cursor: pointer;
 }
+.rail-item.on {
+  color: var(--text);
+  background: var(--sel);
+}
+.rail-item.on .lucide {
+  color: var(--accent);
+}
+.rail-item.small {
+  padding: 8px 2px 6px;
+  font-weight: normal;
+}
+/* The theme and Settings at the rail's foot. */
+.rail-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
 @media (hover: hover) {
-  .theme:hover {
+  .rail-item:not(.on):hover {
+    color: var(--text);
     background: var(--hover);
+  }
+}
+
+/* The pane: the area's name over its sections, scrolling on its own. */
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 8px 16px 10px;
+  overflow-y: auto;
+}
+.pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.area-name {
+  padding: 4px 8px;
+  font-size: 1.25em;
+  font-weight: bold;
+  color: var(--text);
+}
+.sections,
+.pages {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.section-link,
+.page-link {
+  display: flex;
+  align-items: center;
+  border-radius: 3px;
+  color: var(--text);
+}
+.section-link {
+  gap: 9px;
+  padding: 8px;
+}
+.section-link .lucide {
+  flex: none;
+  color: var(--muted);
+}
+.section-link.soon:not(.active) {
+  opacity: 0.7;
+}
+/* A section's pages under it, from where its name starts, on a guide line. */
+.pages {
+  margin: 0 0 4px 16px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+.page-link {
+  padding: 5px 8px;
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.section-link.active,
+.page-link.active {
+  color: var(--text);
+  background: var(--sel);
+}
+@media (hover: hover) {
+  .section-link:not(.active):hover,
+  .page-link:not(.active):hover {
+    background: var(--hover);
+  }
+  .page-link:hover {
+    color: var(--text);
   }
 }
 
