@@ -3,15 +3,13 @@ import { computed, nextTick, provide, ref, shallowRef, useId, useTemplateRef, wa
 import { useRoute, useRouter } from 'vue-router'
 import { createReusableTemplate, useElementSize, useMediaQuery } from '@vueuse/core'
 import { ChevronDown } from '@lucide/vue'
-import { available, pokemon, type AbilityId, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
+import { available, pokemon, type PokemonId } from '@/data/dex'
 import { datasetDates, loadRanks, percent, regulationSnapshot } from '@/data/meta'
 import { splitForme } from '@/data/pokemon'
 import {
   baselineOf,
-  buildParam,
   eventOf,
   underWay,
-  listed,
   loadEventUsage,
   loadRounds,
   loadStandings,
@@ -26,7 +24,7 @@ import { filterKey, isPlain, passesGroups, positiveFilters } from '@/lib/filterG
 import { META_LINKS, type NamedLocation } from '@/lib/links'
 import { fold } from '@/lib/search'
 import { termName, type Detail, type TermFilters } from '@/lib/searchTerms'
-import { detailsIn, isBuild, teamHas, TEAM_KINDS } from '@/lib/teamFilters'
+import { buildsAndMates, detailsIn, isBuild, teamHas, TEAM_KINDS } from '@/lib/teamFilters'
 import {
   cutAt,
   DAYS,
@@ -312,38 +310,8 @@ const filteredDetails = computed(() => {
   if (!terms.length || !standings.value) return []
   return terms.flatMap((f) => {
     const id = f.id as PokemonId
-    const teams = standings.value!.filter((s) => teamHas(s.team, f))
-    if (!teams.length) return []
-    const sets = teams.flatMap((s) => s.team.filter((x) => isBuild(x, f) && listed(x)))
-    // Its moves the most run first in each build, as its meta page orders them.
-    const moveCount = new Map<MoveId, number>()
-    for (const [, , , , moves] of sets) for (const m of moves) moveCount.set(m, (moveCount.get(m) ?? 0) + 1)
-    const tally = new Map<string, { slot: Slot; n: number }>()
-    for (const slot of sets) {
-      const [, item, ability, nature, moves] = slot
-      const key = buildParam({ item, ability, nature, moves })
-      const x = tally.get(key)
-      if (x) x.n++
-      else tally.set(key, { slot, n: 1 })
-    }
-    const builds = [...tally.values()]
-      .sort((a, b) => b.n - a.n)
-      .slice(0, DETAIL_TOP)
-      .map(({ slot: [, item, ability, nature, moves], n }) => ({
-        item: item as ItemId | null,
-        ability: ability as AbilityId | null,
-        nature,
-        moves: [...moves].sort((x, y) => (moveCount.get(y) ?? 0) - (moveCount.get(x) ?? 0)),
-        share: n / sets.length,
-        teams: n,
-      }))
-    const mateCount = new Map<PokemonId, number>()
-    for (const s of teams)
-      for (const p of new Set(s.team.map(([x]) => x))) if (p !== id) mateCount.set(p, (mateCount.get(p) ?? 0) + 1)
-    const mates = [...mateCount]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .slice(0, DETAIL_TOP)
-      .map(([mate, n]) => ({ id: mate, share: n / teams.length }))
+    if (!standings.value!.some((s) => teamHas(s.team, f))) return []
+    const { builds, mates } = buildsAndMates(standings.value!, f, DETAIL_TOP)
     const label = f.with?.length
       ? `${refName(pokemon(id))} (${f.with.map((d) => refName(d)).join(', ')})`
       : refName(pokemon(id))

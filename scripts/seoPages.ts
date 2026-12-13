@@ -209,6 +209,15 @@ export function seoPages(): Plugin {
           lead: names.pokemon[id]!,
           schema: 'WebPage',
         })),
+        ...usageIds.map((id): Page => ({
+          path: `meta/tournaments/pokemon/${id}`,
+          title: 'title.tournamentMon',
+          head: 'head.tournamentMon',
+          desc: 'desc.tournamentMon',
+          keywords: 'keywords.tournamentMon',
+          lead: names.pokemon[id]!,
+          schema: 'WebPage',
+        })),
         searched('meta/items', 'itemRankings', 'WebPage'),
         searched('meta/moves', 'moveRankings', 'WebPage'),
         ...moveIds.map((id): Page => ({

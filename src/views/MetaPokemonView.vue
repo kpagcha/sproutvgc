@@ -65,6 +65,7 @@ import BuildCards from '@/components/BuildCards.vue'
 import NewcomersPanel from '@/components/NewcomersPanel.vue'
 import { useNewcomers } from '@/composables/useNewcomers'
 import { pokemonColumns } from '@/lib/newcomers'
+import { formatCategories, formatWindow } from '@/lib/teamWindow'
 import CountryFlag from '@/components/CountryFlag'
 import MoreToggle from '@/components/MoreToggle.vue'
 import DefenseResults from '@/components/DefenseResults.vue'
@@ -345,6 +346,21 @@ const buildsFrom = computed(() => {
 // there too, its recent builds (`recentBuilds`), over those of the regulation before's official tournaments, which its
 // builds fall back to until then and still tell most; unless those are its builds already (no official ones of it).
 const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
+/** Its page at the tournaments (`TournamentMonView`), over the events of the regulation its data is of: the online
+ * ones too while the regulation has had no official one. */
+const monAtTournaments = computed(() => {
+  const regulation = snapshot.value?.regulation
+  if (!regulation) return { name: 'tournamentMon', params: { id: id.value } }
+  const official = EVENTS.some((e) => e.category === 'official' && e.regulation === regulation)
+  return {
+    name: 'tournamentMon',
+    params: { id: id.value },
+    query: {
+      w: formatWindow({ kind: 'regulation', regulation }),
+      ...(!official && { cat: formatCategories(['official', 'online']) }),
+    },
+  }
+})
 const newcomers = computed(() => {
   if (!newcomerSets.value || !data.value) return null
   const columns = pokemonColumns(newcomerSets.value, data.value, id.value)
@@ -1142,6 +1158,9 @@ const sections = computed(() =>
         :events="buildsFrom.used"
         :remember="`builds:${id}`"
       />
+      <p class="links">
+        <AppLink :to="monAtTournaments">{{ t('usageMon.toMonBuilds') }} ›</AppLink>
+      </p>
     </section>
 
     <template v-if="m">
@@ -1461,6 +1480,9 @@ const sections = computed(() =>
         </template>
       </div>
       <MoreToggle v-if="tournaments.length" v-model:all="eventsAll" :n="itemCount" :top="EV_TOP" />
+      <p class="links">
+        <AppLink :to="monAtTournaments">{{ t('usageMon.toMon') }} ›</AppLink>
+      </p>
     </section>
 
     <!-- Its teammates, each a link to its own page here. -->

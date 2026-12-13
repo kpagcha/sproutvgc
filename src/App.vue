@@ -63,6 +63,7 @@ const ENTRY_PAGES: Partial<Record<string, { kind: GeneratedKind; desc: MessageKe
   metaAbility: { kind: 'ability', desc: 'desc.metaAbility' },
   metaItem: { kind: 'item', desc: 'desc.metaItem' },
   metaMove: { kind: 'move', desc: 'desc.metaMove' },
+  tournamentMon: { kind: 'pokemon', desc: 'desc.tournamentMon' },
 }
 
 /** A tournament's player's page's title: their name and the event's, the event's alone until its standings are in. */

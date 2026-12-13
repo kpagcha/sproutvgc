@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed, inject, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
-import { useMediaQuery } from '@vueuse/core'
+import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { ability, item, move, type PokemonId } from '@/data/dex'
 import { percent, type Build } from '@/data/meta'
 import { MOVES } from '@/data/moves'
@@ -21,7 +21,8 @@ import { natureTip } from '@/components/natureTip'
 // sets, its item, ability and nature (what it does on hover), its moves in the order given, each with its type's badge,
 // and the way to its page (`MetaBuildView`: every team that ran it at `regulation`'s tournaments, those of `events`, the
 // ones the builds were counted from: official unless said, `?cat=`), how many
-// teams it was. Its first `TOP` (on phones `TOP_PHONE`) until unfolded (`MoreToggle`), remembered for the visit under
+// teams it was. Its first whole rows, as near `TOP` as rows fit (5 across, 5; 3 across, 6; on phones `TOP_PHONE`) until
+// unfolded (`MoreToggle`), remembered for the visit under
 // `remember` (`useUnfolded`). On a Pokémon's meta page, and on a tournament's standings filtered by one.
 const props = defineProps<{
   pokemon: PokemonId
@@ -34,7 +35,21 @@ const props = defineProps<{
 const TOP = 5
 const TOP_PHONE = 2
 const phone = useMediaQuery('(max-width: 720px)')
-const top = computed(() => (phone.value ? TOP_PHONE : TOP))
+/** How many cards a row holds, as the grid lays them out by its width. */
+const list = useTemplateRef<HTMLElement>('list')
+const { width } = useElementSize(list)
+const across = computed(() => {
+  void width.value
+  const cols = list.value ? getComputedStyle(list.value).gridTemplateColumns.split(' ').filter(Boolean).length : 0
+  return Math.max(1, cols)
+})
+/** Whole rows, their count the nearest to `TOP` (a tie, the more). */
+const top = computed(() => {
+  if (phone.value) return TOP_PHONE
+  const n = across.value
+  const rows = Math.max(1, Math.round(TOP / n + 1e-9))
+  return n * rows
+})
 const all = useUnfolded(() => props.remember)
 const shown = computed(() => (all.value ? props.builds : props.builds.slice(0, top.value)))
 
@@ -45,7 +60,7 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
 </script>
 
 <template>
-  <ol class="builds">
+  <ol ref="list" class="builds">
     <li v-for="(b, i) in shown" :key="i" class="build" :class="{ main: i === 0 }">
       <span class="build-head meter" :style="{ '--share': b.share }"
         ><strong>#{{ i + 1 }}</strong> · {{ percent(b.share) }}</span

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
-import { available, pokemon, type PokemonId } from '@/data/dex'
+import type { PokemonId } from '@/data/dex'
 import type { TeamEntry } from '@/data/teams'
 import type { TournamentEvent } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
@@ -19,8 +19,8 @@ import SideLayout from '@/components/SideLayout.vue'
 // event's Pokémon tab has them, over every event the window takes: their usage and win rates (`PokemonStatsPanel`), and
 // the trends against the window before (`windowBefore`, `UsageMovers`); not the off-meta standouts, which over many
 // events would fill with one-off top cuts. Which teams count is the Teams page's choice (`useTeamsWindow`: `?w=`, `?cat=`, `?who=`, remembered as last left),
-// so the two pages count the same teams. Win rates from the players' records. Each Pokémon leads to its cores on the
-// Teams page; its best placing to that player's page at the event.
+// so the two pages count the same teams. Win rates from the players' records. Each Pokémon leads to its page at the
+// tournaments, over the same events (`TournamentMonView`); its best placing to that player's page at the event.
 
 defineProps<{ tabs: { value: string; label: string; to: NamedLocation }[] }>()
 
@@ -45,13 +45,12 @@ const {
 const DAY_OF: Record<TeamsWho, Day> = { all: 'all', day2: 'day2', topcut: 'cut' }
 const stats = computed(() => pokemonStatsOf(windowTeams.value))
 
-/** The Teams page with the same teams, its core this Pokémon; its meta page when the dex hasn't it. */
+/** Its page at the tournaments (`TournamentMonView`), over the same events. */
 const to = (s: { id: PokemonId }): NamedLocation => {
-  if (!available(pokemon(s.id))) return { name: 'metaPokemon', params: { id: s.id } }
   const kept = Object.fromEntries(
     (['w', 'cat', 'who'] as const).flatMap((k) => (typeof query.value[k] === 'string' ? [[k, query.value[k]]] : [])),
   )
-  return { name: 'teams', query: { ...kept, core: s.id } }
+  return { name: 'tournamentMon', params: { id: s.id }, query: kept }
 }
 /** A team's placing: that player's page at the event, a medal in the top cut's top 8, whose it was and where. */
 const placingOf = (x: TeamEntry) => ({
@@ -112,7 +111,7 @@ const moversAbout = computed(() => {
         :loading="loading && !total"
         :loading-text="t('teams.loading')"
         :unfold-key
-        :pokemon-tip="t('tournaments.toCoresTip')"
+        :pokemon-tip="t('tournaments.toMonTip')"
       >
         <template #choice>
           <TeamsWindow
@@ -129,11 +128,7 @@ const moversAbout = computed(() => {
       <p v-if="!shownEvents.length" class="muted">{{ t('teams.noEvents') }}</p>
     </section>
     <template v-if="stats.length" #side>
-      <UsageMovers
-        :movers
-        :about="moversAbout"
-        :to="(r) => (r.usage ? to(r) : { name: 'metaPokemon', params: { id: r.id } })"
-      />
+      <UsageMovers :movers :about="moversAbout" :to="(r) => to(r)" />
     </template>
   </SideLayout>
 </template>

@@ -2,9 +2,10 @@
 // narrowed to a build, the one Pokémon with an item, ability or moves: `?f=pokemon:incineroar~item:sitrusberry`), an
 // item, an ability or a move.
 
-import { ability, item, move, type PokemonId } from '@/data/dex'
+import { ability, item, move, type AbilityId, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
+import type { Build } from '@/data/meta'
 import { POKEMON } from '@/data/pokemon'
-import type { Slot } from '@/data/tournaments'
+import { buildParam, listed, type Slot } from '@/data/tournaments'
 import { filterKey } from '@/lib/filterGroups'
 import { DETAIL_KINDS, toTerm, type Detail, type Term } from '@/lib/searchTerms'
 
@@ -25,6 +26,48 @@ export function teamHas(team: readonly Slot[], f: Term) {
   if (f.kind === 'ability') return team.some(([, , ab]) => ab === f.id)
   if (f.kind === 'move') return team.some(([, , , , moves]) => (moves as string[]).includes(f.id))
   return false
+}
+
+/** A Pokémon filter's builds on the teams given (the teams with it), from their team lists (one narrowed to a build,
+ * its sets that are), the most run first, each's moves the most run first, as its meta page has them; and its teammates
+ * on those teams, the most often with it first; `top` of each. */
+export function buildsAndMates(
+  teams: readonly { team: readonly Slot[] }[],
+  f: Term,
+  top: number,
+): { builds: (Build & { teams: number })[]; mates: { id: PokemonId; share: number }[] } {
+  const id = f.id as PokemonId
+  const withIt = teams.filter((s) => teamHas(s.team, f))
+  const sets = withIt.flatMap((s) => s.team.filter((x) => isBuild(x, f) && listed(x)))
+  const moveCount = new Map<MoveId, number>()
+  for (const [, , , , moves] of sets) for (const m of moves) moveCount.set(m, (moveCount.get(m) ?? 0) + 1)
+  const tally = new Map<string, { slot: Slot; n: number }>()
+  for (const slot of sets) {
+    const [, item, ability, nature, moves] = slot
+    const key = buildParam({ item, ability, nature, moves })
+    const x = tally.get(key)
+    if (x) x.n++
+    else tally.set(key, { slot, n: 1 })
+  }
+  const builds = [...tally.values()]
+    .sort((a, b) => b.n - a.n)
+    .slice(0, top)
+    .map(({ slot: [, item, ability, nature, moves], n }) => ({
+      item: item as ItemId | null,
+      ability: ability as AbilityId | null,
+      nature,
+      moves: [...moves].sort((x, y) => (moveCount.get(y) ?? 0) - (moveCount.get(x) ?? 0)),
+      share: n / sets.length,
+      teams: n,
+    }))
+  const mateCount = new Map<PokemonId, number>()
+  for (const s of withIt)
+    for (const p of new Set(s.team.map(([x]) => x))) if (p !== id) mateCount.set(p, (mateCount.get(p) ?? 0) + 1)
+  const mates = [...mateCount]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .slice(0, top)
+    .map(([mate, n]) => ({ id: mate, share: n / withIt.length }))
+  return { builds, mates }
 }
 
 /** What a Pokémon's sets in the teams given (an event's standings, or every event's) run, to narrow its filter by: its items, abilities and moves, the most run
