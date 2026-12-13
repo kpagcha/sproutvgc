@@ -290,7 +290,7 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
       </template>
     </div>
     <!-- On phones, a list rather than columns: what it's sorted by picked over it, and in each row that number at
-       its end with its bar under the name, the rest a line of small text under them. -->
+       its end with its bar under it, the rest a line of small text under them. -->
     <template v-else-if="!loading && phone && found?.length !== 0">
       <div class="stat-sort" role="group" :aria-label="t('tournaments.sortBy')">
         <span class="muted">{{ t('tournaments.sortBy') }}</span>
@@ -529,7 +529,7 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
 .stat-sort .arrow.up {
   transform: scaleY(-1);
 }
-/* Each row its rank, its Pokémon, and the number it's sorted by at its end, usage's bar under the name (a win rate
+/* Each row its rank, its Pokémon, and the number it's sorted by at its end, usage's bar under that number (a win rate
    in the good or bad color instead), the rest a line of small text under them, every row the same height: the forme on the name's line, plain. */
 .stat-list {
   margin: 0;
@@ -539,7 +539,7 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
 .stat-item {
   display: grid;
   grid-template-columns: 1.75rem minmax(0, 1fr) auto;
-  grid-template-areas: 'rank mon lead' '. bar bar' '. line line';
+  grid-template-areas: 'rank mon lead' 'rank mon bar' '. line line';
   align-items: center;
   column-gap: 8px;
   padding: 8px 4px 6px;
@@ -567,7 +567,8 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
 }
 .stat-item .lead-bar {
   grid-area: bar;
-  height: 10px;
+  align-self: start;
+  height: 8px;
   --inset: 0px;
 }
 .stat-item .line {

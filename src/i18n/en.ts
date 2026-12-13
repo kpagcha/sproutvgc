@@ -1443,7 +1443,7 @@ export const messages = {
   'teams.cat.label': 'Tournaments',
   'teams.cat.official': 'Official',
   'teams.cat.online': 'Other',
-  'teams.cat.both': 'Official and other',
+  'teams.cat.both': 'All',
   'teams.who.label': 'Whose teams',
   'teams.who.all': 'Everyone',
   'teams.who.day2': 'Day 2',
