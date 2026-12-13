@@ -24,6 +24,8 @@ import AppLink from '@/components/AppLink'
 import BandTabs from '@/components/BandTabs.vue'
 import TournamentPlayersList from '@/components/TournamentPlayersList.vue'
 import TournamentPokemon from '@/components/TournamentPokemon.vue'
+import TournamentsSummary from '@/components/TournamentsSummary.vue'
+import SideLayout from '@/components/SideLayout.vue'
 import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
 import CheckChip from '@/components/CheckChip.vue'
@@ -55,7 +57,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // each asking.
 // With `players`, its Players tab instead of the timeline (`/meta/tournaments/players`): every player across the events
 // (`TournamentPlayersList`); with `pokemon`, its Pokémon tab (`/meta/tournaments/pokemon`): the Pokémon over a window of
-// events (`TournamentPokemon`); the three tabs heading the page's panel.
+// events (`TournamentPokemon`); the three tabs heading the page's panel. Beside the timeline from 1100px, over it
+// narrower, the tournaments at a glance (`TournamentsSummary`): live, next, and the recent events' Pokémon and cores.
 const props = defineProps<{ upcoming?: boolean; players?: boolean; pokemon?: boolean }>()
 
 const tabs = computed((): { value: 'events' | 'pokemon' | 'players'; label: string; to: NamedLocation }[] => [
@@ -407,9 +410,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
       <h1>{{ t(upcoming ? 'title.upcomingTournaments' : 'title.tournaments') }}</h1>
       <nav v-if="!upcoming" class="shortcuts">
         <AppLink :to="{ name: 'teams', query: { cat: category } }">{{ t('tournaments.toTeams') }} ›</AppLink>
-        <AppLink :to="{ name: 'upcomingTournaments' }"
-          >{{ t('tournaments.toUpcoming', { n: count(UPCOMING.length) }) }} ›</AppLink
-        >
       </nav>
     </div>
     <TournamentPokemon v-if="pokemon" :tabs />
@@ -420,254 +420,265 @@ const count = (n: number) => n.toLocaleString(locale.value)
     <p v-else-if="!runs.length && upcoming" class="panel muted">
       {{ t('tournaments.noneUpcoming') }}
     </p>
-    <section v-else class="panel" :class="{ banded: !upcoming }">
-      <BandTabs v-if="!upcoming" :label="t('tournaments.pages')" current="events" :tabs />
-      <template v-if="!upcoming">
-        <!-- Which events, and online how big; then the regulation and month, each all of them until one's picked. -->
-        <div class="filters">
-          <!-- The search, leading the row: events by name, players by theirs, and teams by what they had, its chips
+    <SideLayout v-else side-first>
+      <section class="panel" :class="{ banded: !upcoming }">
+        <BandTabs v-if="!upcoming" :label="t('tournaments.pages')" current="events" :tabs />
+        <template v-if="!upcoming">
+          <!-- Which events, and online how big; then the regulation and month, each all of them until one's picked. -->
+          <div class="filters">
+            <!-- The search, leading the row: events by name, players by theirs, and teams by what they had, its chips
                under the row; the controls of which events at the row's end. -->
-          <FilterSearch
-            v-model:text="text"
-            v-model:filters="filters"
-            v-model:preview="highlighted"
-            compact
-            floating
-            :subject="t('filter.subject.tournaments')"
-            :match="['name', 'player']"
-            :name-count="nameCount"
-            :kinds="TEAM_KINDS"
-            :count="teamCount"
-            :details="detailsOf"
-            meta
-          />
-          <!-- Which events and when: at the row's end, or a row of their own under the search where they don't fit beside it. -->
-          <div class="controls">
-            <span class="cats">
-              <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
-              <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
-              <select
-                v-if="withOnline"
-                v-model="minPlayers"
-                class="search compact"
-                :aria-label="t('tournaments.minPlayers')"
-              >
-                <option v-for="n in SIZES" :key="n" :value="n">
-                  {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
-                </option>
-              </select>
-            </span>
-            <span v-if="!onlineLoading" class="pickers">
-              <select
-                v-model="regulation"
-                class="search compact"
-                :class="{ picked: regulation !== 'all' }"
-                :aria-label="t('players.regulation')"
-              >
-                <option value="all">{{ t('tournaments.allRegulations') }}</option>
-                <option v-for="r in regulations" :key="r" :value="r">{{ t('meta.regulation', { reg: r }) }}</option>
-              </select>
-              <select
-                v-model="month"
-                class="search compact"
-                :class="{ picked: month !== 'all' }"
-                :aria-label="t('tournaments.month')"
-              >
-                <option value="all">{{ t('tournaments.allMonths') }}</option>
-                <option v-for="m in monthsOf" :key="m" :value="m">{{ monthName(m) }}</option>
-              </select>
-            </span>
+            <FilterSearch
+              v-model:text="text"
+              v-model:filters="filters"
+              v-model:preview="highlighted"
+              compact
+              floating
+              :subject="t('filter.subject.tournaments')"
+              :match="['name', 'player']"
+              :name-count="nameCount"
+              :kinds="TEAM_KINDS"
+              :count="teamCount"
+              :details="detailsOf"
+              meta
+            />
+            <!-- Which events and when: at the row's end, or a row of their own under the search where they don't fit beside it. -->
+            <div class="controls">
+              <span class="cats">
+                <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
+                <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+                <select
+                  v-if="withOnline"
+                  v-model="minPlayers"
+                  class="search compact"
+                  :aria-label="t('tournaments.minPlayers')"
+                >
+                  <option v-for="n in SIZES" :key="n" :value="n">
+                    {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
+                  </option>
+                </select>
+              </span>
+              <span v-if="!onlineLoading" class="pickers">
+                <select
+                  v-model="regulation"
+                  class="search compact"
+                  :class="{ picked: regulation !== 'all' }"
+                  :aria-label="t('players.regulation')"
+                >
+                  <option value="all">{{ t('tournaments.allRegulations') }}</option>
+                  <option v-for="r in regulations" :key="r" :value="r">{{ t('meta.regulation', { reg: r }) }}</option>
+                </select>
+                <select
+                  v-model="month"
+                  class="search compact"
+                  :class="{ picked: month !== 'all' }"
+                  :aria-label="t('tournaments.month')"
+                >
+                  <option value="all">{{ t('tournaments.allMonths') }}</option>
+                  <option v-for="m in monthsOf" :key="m" :value="m">{{ monthName(m) }}</option>
+                </select>
+              </span>
+            </div>
           </div>
-        </div>
-      </template>
-      <p v-if="onlineLoading" class="muted">{{ t('tournaments.loading') }}</p>
-      <!-- The teams a search needs on their way, with none to show yet: placeholders of the timeline's cards. -->
-      <ol v-else-if="skeleton" class="timeline skeleton" aria-hidden="true">
-        <li class="run">
-          <span class="bone regulation-bone" />
-          <ol class="months">
-            <li class="month">
-              <span class="bone month-bone" />
-              <ol class="days">
-                <li v-for="i in 4" :key="i" class="day">
-                  <span class="mark" />
-                  <span class="when"><span class="bone date-bone" /></span>
-                  <div class="events">
-                    <div class="event">
-                      <span class="what"><span class="bone name-bone" /><span class="bone line-bone" /></span>
-                      <span class="bone team-bone" />
+        </template>
+        <p v-if="onlineLoading" class="muted">{{ t('tournaments.loading') }}</p>
+        <!-- The teams a search needs on their way, with none to show yet: placeholders of the timeline's cards. -->
+        <ol v-else-if="skeleton" class="timeline skeleton" aria-hidden="true">
+          <li class="run">
+            <span class="bone regulation-bone" />
+            <ol class="months">
+              <li class="month">
+                <span class="bone month-bone" />
+                <ol class="days">
+                  <li v-for="i in 4" :key="i" class="day">
+                    <span class="mark" />
+                    <span class="when"><span class="bone date-bone" /></span>
+                    <div class="events">
+                      <div class="event">
+                        <span class="what"><span class="bone name-bone" /><span class="bone line-bone" /></span>
+                        <span class="bone team-bone" />
+                      </div>
                     </div>
-                  </div>
-                </li>
-              </ol>
-            </li>
-          </ol>
-        </li>
-      </ol>
-      <p v-else-if="!runs.length && !busy" class="muted">
-        {{
-          t(
-            filtering
-              ? 'tournaments.noneFound'
-              : category === 'official'
-                ? 'tournaments.none'
-                : 'tournaments.noneOnline',
-          )
-        }}
-      </p>
-      <ol v-if="!skeleton" class="timeline meta-swap" :class="{ 'meta-stale': busy }">
-        <li v-for="r in runs" :key="r.key" class="run">
-          <div class="regulation">
-            <h2 class="regulation-name">
-              {{ r.regulation ? t('meta.regulation', { reg: r.regulation }) : t('tournaments.regulationTba') }}
-            </h2>
-            <AppLink v-if="r.meta" :to="{ name: 'rankings', query: { meta: r.meta } }" class="to-meta"
-              >{{ t('tournaments.toMeta') }} ›</AppLink
-            >
-          </div>
-          <ol class="months">
-            <li v-for="m in r.months" :key="m.month" class="month">
-              <h3 class="month-name">{{ monthName(m.month) }}</h3>
-              <ol class="days">
-                <li v-for="d in m.days" :key="d.date" class="day" :class="{ major: d.major }">
-                  <span class="mark" aria-hidden="true" />
-                  <time class="when" :datetime="d.date">
-                    <span class="weekday muted">{{ weekday(d.date) }}</span>
-                    <span class="date">{{ dayOf(d.date) }}</span>
-                  </time>
-                  <ul class="events">
-                    <li
-                      v-for="e in d.events"
-                      :key="e.n"
-                      :class="{ 'with-found': past(e) && playersOf.get(e.id)?.length }"
-                    >
-                      <!-- An event to come: its official page, else Limitless VGC's, in a new tab. -->
-                      <a
-                        v-if="!past(e)"
-                        :href="e.info ?? e.url"
-                        target="_blank"
-                        rel="noopener"
-                        class="event"
-                        :class="{ major: major(e) }"
+                  </li>
+                </ol>
+              </li>
+            </ol>
+          </li>
+        </ol>
+        <p v-else-if="!runs.length && !busy" class="muted">
+          {{
+            t(
+              filtering
+                ? 'tournaments.noneFound'
+                : category === 'official'
+                  ? 'tournaments.none'
+                  : 'tournaments.noneOnline',
+            )
+          }}
+        </p>
+        <ol v-if="!skeleton" class="timeline meta-swap" :class="{ 'meta-stale': busy }">
+          <li v-for="r in runs" :key="r.key" class="run">
+            <div class="regulation">
+              <h2 class="regulation-name">
+                {{ r.regulation ? t('meta.regulation', { reg: r.regulation }) : t('tournaments.regulationTba') }}
+              </h2>
+              <AppLink v-if="r.meta" :to="{ name: 'rankings', query: { meta: r.meta } }" class="to-meta"
+                >{{ t('tournaments.toMeta') }} ›</AppLink
+              >
+            </div>
+            <ol class="months">
+              <li v-for="m in r.months" :key="m.month" class="month">
+                <h3 class="month-name">{{ monthName(m.month) }}</h3>
+                <ol class="days">
+                  <li v-for="d in m.days" :key="d.date" class="day" :class="{ major: d.major }">
+                    <span class="mark" aria-hidden="true" />
+                    <time class="when" :datetime="d.date">
+                      <span class="weekday muted">{{ weekday(d.date) }}</span>
+                      <span class="date">{{ dayOf(d.date) }}</span>
+                    </time>
+                    <ul class="events">
+                      <li
+                        v-for="e in d.events"
+                        :key="e.n"
+                        :class="{ 'with-found': past(e) && playersOf.get(e.id)?.length }"
                       >
-                        <span class="what">
-                          <span class="name">{{ e.name }}</span>
-                          <span class="muted small"
-                            ><template v-if="e.type">{{ t(`tournaments.type.${e.type}`) }} · </template
-                            ><CountryFlag :code="e.country"
-                          /></span>
-                        </span>
-                        <span class="small out">{{
-                          e.info ? t('tournaments.officialPage') : t('tournaments.onLimitless')
-                        }}</span>
-                      </a>
-                      <AppLink v-else :to="standingsOf(e)" class="event" :class="{ major: major(e) }">
-                        <span class="what">
-                          <span class="title"
-                            ><span class="name">{{ e.name }}</span
-                            ><span v-if="ranOther(e)" class="reg-tag">{{
-                              t('meta.regulation', { reg: ranOther(e)! })
-                            }}</span></span
-                          >
-                          <span v-if="e.category === 'official'" class="muted small"
-                            >{{ t(`tournaments.type.${e.type}`) }} · <CountryFlag :code="e.country" /> ·
-                            {{ t('tournaments.players', { n: count(e.players) }) }}</span
-                          >
-                          <span v-else class="muted small"
-                            ><template v-if="e.organizer.name">{{ e.organizer.name }} · </template
-                            >{{ t('tournaments.players', { n: count(e.players) }) }}</span
-                          >
-                          <LiveTag v-if="e.live" :live="e.live" :teams-in="e.teams >= e.players" short class="small" />
-                        </span>
-                        <!-- Under way, who leads it for now. -->
-                        <span v-if="e.live?.leader" class="winner">
-                          <span v-if="e.live.leader.team.length" class="team">
-                            <PokemonIcon v-for="(p, i) in e.live.leader.team" :id="p" :key="i" />
-                          </span>
-                          <span class="small"
-                            ><span class="muted">{{ t('tournaments.leader') }}</span> {{ e.live.leader.player }}
-                            <span class="muted num">{{ e.live.leader.wins }}–{{ e.live.leader.losses }}</span></span
-                          >
-                        </span>
-                        <!-- A recent event's winner blurred, a tap on it revealing it rather than following the card. -->
-                        <span
-                          v-else-if="e.winner && hidden(e)"
-                          class="winner hidden"
-                          role="button"
-                          tabindex="0"
-                          :aria-label="t('tournaments.revealWinner')"
-                          @click.prevent.stop="reveal(e)"
-                          @keydown.enter.prevent.stop="reveal(e)"
-                          @keydown.space.prevent.stop="reveal(e)"
+                        <!-- An event to come: its official page, else Limitless VGC's, in a new tab. -->
+                        <a
+                          v-if="!past(e)"
+                          :href="e.info ?? e.url"
+                          target="_blank"
+                          rel="noopener"
+                          class="event"
+                          :class="{ major: major(e) }"
                         >
-                          <span class="blurred" aria-hidden="true">
-                            <span class="team"><PokemonIcon v-for="(p, i) in e.winner.team" :id="p" :key="i" /></span>
+                          <span class="what">
+                            <span class="name">{{ e.name }}</span>
+                            <span class="muted small"
+                              ><template v-if="e.type">{{ t(`tournaments.type.${e.type}`) }} · </template
+                              ><CountryFlag :code="e.country"
+                            /></span>
+                          </span>
+                          <span class="small out">{{
+                            e.info ? t('tournaments.officialPage') : t('tournaments.onLimitless')
+                          }}</span>
+                        </a>
+                        <AppLink v-else :to="standingsOf(e)" class="event" :class="{ major: major(e) }">
+                          <span class="what">
+                            <span class="title"
+                              ><span class="name">{{ e.name }}</span
+                              ><span v-if="ranOther(e)" class="reg-tag">{{
+                                t('meta.regulation', { reg: ranOther(e)! })
+                              }}</span></span
+                            >
+                            <span v-if="e.category === 'official'" class="muted small"
+                              >{{ t(`tournaments.type.${e.type}`) }} · <CountryFlag :code="e.country" /> ·
+                              {{ t('tournaments.players', { n: count(e.players) }) }}</span
+                            >
+                            <span v-else class="muted small"
+                              ><template v-if="e.organizer.name">{{ e.organizer.name }} · </template
+                              >{{ t('tournaments.players', { n: count(e.players) }) }}</span
+                            >
+                            <LiveTag
+                              v-if="e.live"
+                              :live="e.live"
+                              :teams-in="e.teams >= e.players"
+                              short
+                              class="small"
+                            />
+                          </span>
+                          <!-- Under way, who leads it for now. -->
+                          <span v-if="e.live?.leader" class="winner">
+                            <span v-if="e.live.leader.team.length" class="team">
+                              <PokemonIcon v-for="(p, i) in e.live.leader.team" :id="p" :key="i" />
+                            </span>
+                            <span class="small"
+                              ><span class="muted">{{ t('tournaments.leader') }}</span> {{ e.live.leader.player }}
+                              <span class="muted num">{{ e.live.leader.wins }}–{{ e.live.leader.losses }}</span></span
+                            >
+                          </span>
+                          <!-- A recent event's winner blurred, a tap on it revealing it rather than following the card. -->
+                          <span
+                            v-else-if="e.winner && hidden(e)"
+                            class="winner hidden"
+                            role="button"
+                            tabindex="0"
+                            :aria-label="t('tournaments.revealWinner')"
+                            @click.prevent.stop="reveal(e)"
+                            @keydown.enter.prevent.stop="reveal(e)"
+                            @keydown.space.prevent.stop="reveal(e)"
+                          >
+                            <span class="blurred" aria-hidden="true">
+                              <span class="team"><PokemonIcon v-for="(p, i) in e.winner.team" :id="p" :key="i" /></span>
+                              <span class="small"
+                                ><span class="muted">{{ t('tournaments.winner') }}</span> {{ e.winner.player }}</span
+                              >
+                            </span>
+                            <span class="reveal small"
+                              ><Eye :size="14" aria-hidden="true" />{{ t('tournaments.reveal') }}</span
+                            >
+                          </span>
+                          <span v-else-if="e.winner" class="winner">
+                            <span class="team" :aria-label="t('tournaments.winnerTeam', { player: e.winner.player })">
+                              <PokemonIcon v-for="(p, i) in e.winner.team" :id="p" :key="i" />
+                            </span>
                             <span class="small"
                               ><span class="muted">{{ t('tournaments.winner') }}</span> {{ e.winner.player }}</span
                             >
                           </span>
-                          <span class="reveal small"
-                            ><Eye :size="14" aria-hidden="true" />{{ t('tournaments.reveal') }}</span
-                          >
-                        </span>
-                        <span v-else-if="e.winner" class="winner">
-                          <span class="team" :aria-label="t('tournaments.winnerTeam', { player: e.winner.player })">
-                            <PokemonIcon v-for="(p, i) in e.winner.team" :id="p" :key="i" />
-                          </span>
-                          <span class="small"
-                            ><span class="muted">{{ t('tournaments.winner') }}</span> {{ e.winner.player }}</span
-                          >
-                        </span>
-                      </AppLink>
-                      <!-- Its players found, under the card: placing, name, record and six, the sets filtered by
-                           marked; the rest in its standings, filtered alike. -->
-                      <div v-if="past(e) && playersOf.get(e.id)?.length" class="found">
-                        <AppLink
-                          v-for="s in playersOf.get(e.id)!.slice(0, LISTED)"
-                          :key="s.placing"
-                          :to="{ name: 'tournamentPlayer', params: { id: e.id, placing: String(s.placing) } }"
-                          class="found-row"
-                        >
-                          <span class="placing num" :class="medalOf(s.placing, !e.live || e.live.completed)"
-                            >#{{ s.placing }}</span
-                          >
-                          <span class="found-player">{{ s.player }}</span>
-                          <span class="muted num small">{{ s.wins }}–{{ s.losses }}</span>
-                          <span class="team found-team">
-                            <PokemonIcon
-                              v-for="(slot, i) in s.team"
-                              :id="slot[0]"
-                              :key="i"
-                              :class="{ faded: monFilters.length && !marked(slot) }"
-                            />
-                          </span>
                         </AppLink>
-                        <AppLink
-                          v-if="playersOf.get(e.id)!.length > LISTED"
-                          :to="standingsOf(e)"
-                          class="found-all small"
-                          >{{ t('tournaments.foundTeams', { n: count(playersOf.get(e.id)!.length) }) }} ·
-                          {{ t('tournaments.allFound', { n: count(playersOf.get(e.id)!.length) }) }}</AppLink
-                        >
-                      </div>
-                    </li>
-                  </ul>
-                </li>
-              </ol>
-            </li>
-          </ol>
-        </li>
-      </ol>
-      <!-- How many, at the list's end, and more of them. -->
-      <div v-if="!upcoming && !onlineLoading && found.length" class="list-foot">
-        <p class="muted small count">{{ t('tournaments.count', { n: count(found.length) }) }}</p>
-        <button v-if="more > 0" type="button" class="more" @click="shown += step">
-          <ChevronDown :size="14" aria-hidden="true" />{{
-            t('tournaments.more', { n: count(more), left: count(found.length - shown) })
-          }}
-        </button>
-      </div>
-    </section>
+                        <!-- Its players found, under the card: placing, name, record and six, the sets filtered by
+                           marked; the rest in its standings, filtered alike. -->
+                        <div v-if="past(e) && playersOf.get(e.id)?.length" class="found">
+                          <AppLink
+                            v-for="s in playersOf.get(e.id)!.slice(0, LISTED)"
+                            :key="s.placing"
+                            :to="{ name: 'tournamentPlayer', params: { id: e.id, placing: String(s.placing) } }"
+                            class="found-row"
+                          >
+                            <span class="placing num" :class="medalOf(s.placing, !e.live || e.live.completed)"
+                              >#{{ s.placing }}</span
+                            >
+                            <span class="found-player">{{ s.player }}</span>
+                            <span class="muted num small">{{ s.wins }}–{{ s.losses }}</span>
+                            <span class="team found-team">
+                              <PokemonIcon
+                                v-for="(slot, i) in s.team"
+                                :id="slot[0]"
+                                :key="i"
+                                :class="{ faded: monFilters.length && !marked(slot) }"
+                              />
+                            </span>
+                          </AppLink>
+                          <AppLink
+                            v-if="playersOf.get(e.id)!.length > LISTED"
+                            :to="standingsOf(e)"
+                            class="found-all small"
+                            >{{ t('tournaments.foundTeams', { n: count(playersOf.get(e.id)!.length) }) }} ·
+                            {{ t('tournaments.allFound', { n: count(playersOf.get(e.id)!.length) }) }}</AppLink
+                          >
+                        </div>
+                      </li>
+                    </ul>
+                  </li>
+                </ol>
+              </li>
+            </ol>
+          </li>
+        </ol>
+        <!-- How many, at the list's end, and more of them. -->
+        <div v-if="!upcoming && !onlineLoading && found.length" class="list-foot">
+          <p class="muted small count">{{ t('tournaments.count', { n: count(found.length) }) }}</p>
+          <button v-if="more > 0" type="button" class="more" @click="shown += step">
+            <ChevronDown :size="14" aria-hidden="true" />{{
+              t('tournaments.more', { n: count(more), left: count(found.length - shown) })
+            }}
+          </button>
+        </div>
+      </section>
+      <template v-if="!upcoming" #side>
+        <TournamentsSummary :category :min-players />
+      </template>
+    </SideLayout>
   </div>
 </template>
 

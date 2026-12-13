@@ -401,9 +401,11 @@ Narrower, under the main panel. A row of links to the page's panels (`SectionNav
 (`data-side-col`): it scrolls the column to one and lights it a moment, marked until the reader scrolls; as the page
 scrolls it marks the main column's alone, the stuck ones never passing. A panel that can land in that column lays itself out by
 its own width (container queries), not the window's: the trends' rising and falling one under the other there, as on a
-phone.
+phone. A column that sums the page up rather than adding to it goes over the main panel instead (`sideFirst`), as one
+compact panel, its parts side by side where they fit (the Events tab's summary), never dropped on phones; there, where
+the main list matters most, folded to one line of its most telling parts that unfolds the rest, remembered.
 
-- **Done:** an event's and the tournaments' Pokémon tabs; the Teams page's cores explorer, stuck (its own layout).
+- **Done:** an event's and the tournaments' Pokémon tabs; the tournaments' Events tab (its summary, over it narrower); the Teams page's cores explorer, stuck (its own layout).
 
 ## 21. A shortcut to the same thing seen another way, tinted
 
