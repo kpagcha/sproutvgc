@@ -2,7 +2,7 @@ import { computed, shallowRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { locale } from '@/i18n'
 import { eventsIn, loadTeams, type TeamEntry } from '@/data/teams'
-import { loadOnlineEvents, type TournamentCategory } from '@/data/tournaments'
+import { loadOnlineEvents, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
 import {
   eventsOfWindow,
   formatCategories,
@@ -22,8 +22,9 @@ import { useActiveQuery } from '@/composables/useActiveQuery'
 // Which teams count, for the pages of the tournaments' teams (`TeamsView`, the tournaments' Pokémon tab): the window of
 // events, their category and whose teams (`teamWindow.ts`), kept in the URL (`?w=`, `?cat=`, `?who=`) and remembered as
 // last left (`sproutvgc.teams.included`), a page opened with none of them in its URL putting them back, so going from one
-// page to the other keeps the same teams; and the teams themselves, loaded a regulation and category at a time.
-export function useTeamsWindow() {
+// page to the other keeps the same teams; and the teams themselves, loaded a regulation and category at a time, with
+// those of any other events asked for (`extra`: the events a window is set against).
+export function useTeamsWindow(extra?: () => readonly TournamentEvent[]) {
   const query = useActiveQuery()
   const router = useRouter()
   const setQuery = (q: Record<string, string | undefined>) => void router.replace({ query: { ...query.value, ...q } })
@@ -67,8 +68,11 @@ export function useTeamsWindow() {
 
   // The teams of the regulations the window's events are of, loaded as they're needed.
   const loaded = shallowRef(new Map<string, TeamEntry[]>())
-  const needed = computed(() => [...new Set(shownEvents.value.map((e) => `${e.category}:${e.regulation}`))])
-  const loading = computed(() => needed.value.some((k) => !loaded.value.has(k)))
+  const keysOf = (events: readonly TournamentEvent[]) => [
+    ...new Set(events.map((e) => `${e.category}:${e.regulation}`)),
+  ]
+  const needed = computed(() => keysOf([...shownEvents.value, ...(extra?.() ?? [])]))
+  const loading = computed(() => keysOf(shownEvents.value).some((k) => !loaded.value.has(k)))
   watch(
     needed,
     (keys) => {
@@ -85,12 +89,16 @@ export function useTeamsWindow() {
     { immediate: true },
   )
 
-  /** Every team counted: the window's events', whose teams count. */
-  const windowTeams = computed(() => {
-    const ids = new Set(shownEvents.value.map((e) => e.id))
+  /** The teams of some events that count (whose teams), those loaded. */
+  function teamsOf(events: readonly TournamentEvent[]): TeamEntry[] {
+    const ids = new Set(events.map((e) => e.id))
     const min = who.value === 'topcut' ? 2 : who.value === 'day2' ? 1 : 0
-    return needed.value.flatMap((k) => loaded.value.get(k) ?? []).filter((x) => ids.has(x.event.id) && x.stage >= min)
-  })
+    return keysOf(events)
+      .flatMap((k) => loaded.value.get(k) ?? [])
+      .filter((x) => ids.has(x.event.id) && x.stage >= min)
+  }
+  /** Every team counted: the window's events', whose teams count. */
+  const windowTeams = computed(() => teamsOf(shownEvents.value))
   const total = computed(() => windowTeams.value.length)
 
   /** The window's dates in a line. */
@@ -123,6 +131,7 @@ export function useTeamsWindow() {
     shownEvents,
     loading,
     windowTeams,
+    teamsOf,
     total,
     span,
     regs,

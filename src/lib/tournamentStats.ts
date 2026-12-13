@@ -176,6 +176,35 @@ export function standouts(
   )
 }
 
+/** Under half a point either way, steady: neither rising nor falling. */
+const STEADY = 0.005
+/** How many rose and fell at most. */
+const MOVERS = 8
+export interface Mover {
+  id: PokemonId
+  before: number
+  usage: number
+  change: number
+}
+/** The Pokémon whose usage rose and fell the most against before, in points, those there gone from it too (at none); one
+ * on no team before is new. */
+export function usageMovers(
+  now: ReadonlyMap<PokemonId, number>,
+  before: ReadonlyMap<PokemonId, number>,
+): { rising: Mover[]; falling: Mover[] } {
+  const rows = [...new Set([...now.keys(), ...before.keys()])].map((id) => {
+    const b = before.get(id) ?? 0
+    const usage = now.get(id) ?? 0
+    return { id, before: b, usage, change: usage - b }
+  })
+  const by = (sign: 1 | -1) =>
+    rows
+      .filter((r) => sign * r.change >= STEADY)
+      .sort((a, b) => sign * (b.change - a.change) || a.id.localeCompare(b.id))
+      .slice(0, MOVERS)
+  return { rising: by(1), falling: by(-1) }
+}
+
 /** The day's matches with a winner, those its win rates come from. */
 export const decidedMatches = (rounds: Record<number, Round>, day: Day) =>
   roundsOf(rounds, day).reduce((n, r) => n + r.matches.filter(([, b, won]) => b !== null && won !== 0).length, 0)

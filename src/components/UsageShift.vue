@@ -27,8 +27,9 @@ const style = computed(() => {
     <span class="kept"></span><span class="delta"></span>
     <span class="num shift-label"
       ><template v-if="before !== null"
-        ><span v-if="!before && usage" v-tip="t('tournaments.newTip')" class="fresh">{{ t('usage.new') }}</span
-        ><template v-else>{{ percent(before) }}</template> → </template
+        ><span v-if="!before && usage" class="fresh">{{ t('usage.new') }}</span
+        ><template v-else>{{ percent(before) }}</template
+        >{{ ' → ' }}</template
       >{{ percent(usage) }}</span
     >
   </span>
@@ -79,8 +80,9 @@ const style = computed(() => {
   line-height: 1;
   white-space: nowrap;
 }
+/* One new: the word in the text's color, as the numbers are, bold to set it apart (the accent didn't read on the
+   bar's wash). */
 .fresh {
-  color: var(--accent);
   font-weight: bold;
 }
 </style>

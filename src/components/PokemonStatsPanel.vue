@@ -9,12 +9,15 @@ import { splitForme } from '@/data/pokemon'
 import { locale, t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { NamedLocation } from '@/lib/links'
+import { fold, sliceMarks, split, type Marks } from '@/lib/search'
 import { chartReach, MIN_MATCHES, pinned, strength, type Day, type PokemonStat } from '@/lib/tournamentStats'
 import { useSort } from '@/composables/useSort'
 import { useUnfolded } from '@/composables/useUnfolded'
 import AppLink from '@/components/AppLink'
+import Marked from '@/components/Marked'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import SearchBox from '@/components/SearchBox.vue'
 import SortHeader from '@/components/SortHeader.vue'
 import WinRateChart from '@/components/WinRateChart.vue'
 
@@ -106,7 +109,7 @@ function typeN(e: Event) {
 }
 const charted = computed(() => chartable.value.slice(0, chartN.value))
 /** Where those with too few matches start, when sorted by win rate and some are, a line over them saying so. */
-const fewFrom = computed(() => (statKey.value === 'winRate' ? rankedStats.value.findIndex((s) => !enough(s)) : -1))
+const fewFrom = computed(() => (statKey.value === 'winRate' ? shownStats.value.findIndex((s) => !enough(s)) : -1))
 /** How far from even a win rate's bar can reach, its half filled from there on: most sit close to even (a Pokémon on
  * many teams meets itself often, a win and a loss), so the bar's scale is that close range, not 0% to 100%. */
 const WR_RANGE = 0.1
@@ -119,7 +122,30 @@ const unsure = (s: PokemonStat) => !enough(s)
 /** The most used Pokémon's usage, the one its bars are against. */
 const topUsage = computed(() => stats.value[0]?.usage ?? 0)
 const allStats = useUnfolded(() => props.unfoldKey)
-const shownStats = computed(() => (allStats.value ? rankedStats.value : rankedStats.value.slice(0, TOP)))
+// The table searched by name, each found keeping its rank; every one found shown, whatever's unfolded.
+const text = ref('')
+const query = computed(() => fold(text.value.trim()))
+const rankOf = computed(() => new Map(rankedStats.value.map((s, i) => [s.id, i + 1])))
+/** Each one found's name split by the search's matches (`split`: each word at the start of one of the name's), its
+ * species' and forme's marks apart, as they're shown apart. */
+const marks = computed(() => {
+  const q = query.value
+  if (!q) return null
+  const out = new Map<PokemonStat['id'], { species: Marks; forme?: Marks }>()
+  for (const s of rankedStats.value) {
+    const name = refName(pokemon(s.id))
+    const parts = split(name, q)
+    if (!parts) continue
+    const { species, forme } = monName(s.id)
+    out.set(s.id, {
+      species: sliceMarks(parts, species, 0),
+      ...(forme && { forme: sliceMarks(parts, forme, name.length - forme.length - 1) }),
+    })
+  }
+  return out
+})
+const found = computed(() => (marks.value ? rankedStats.value.filter((s) => marks.value!.has(s.id)) : null))
+const shownStats = computed(() => found.value ?? (allStats.value ? rankedStats.value : rankedStats.value.slice(0, TOP)))
 /** What the chart's marks say: that they fade with fewer matches, when one does, and that those past its scale are at
  * its edge, when one is. */
 const chartAbout = computed(() => {
@@ -169,7 +195,22 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
     <p v-if="chartAbout" class="muted small about">{{ chartAbout }}</p>
     <p v-if="loading" class="muted">{{ loadingText ?? t('tournaments.loading') }}</p>
     <WinRateChart v-if="!loading && charted.length" :stats="charted" :day :to />
-    <div v-if="!loading && !phone" class="dex-table stats" role="table" :aria-label="t('tournaments.pokemonStats')">
+    <!-- The table's search, a rule over it setting the table apart from the chart. -->
+    <div v-if="!loading && stats.length" class="stats-search">
+      <SearchBox
+        v-model="text"
+        icon
+        :placeholder="t('tournaments.searchPokemon')"
+        :aria-label="t('tournaments.searchPokemon')"
+      />
+    </div>
+    <p v-if="found && !found.length" class="muted">{{ t('usage.noMatch') }}</p>
+    <div
+      v-if="!loading && !phone && found?.length !== 0"
+      class="dex-table stats"
+      role="table"
+      :aria-label="t('tournaments.pokemonStats')"
+    >
       <div class="row head" role="row">
         <div role="columnheader" class="r">#</div>
         <div role="columnheader">
@@ -208,13 +249,20 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
           <div role="cell">{{ t('tournaments.fewMatches', { n: minMatches }) }}</div>
         </div>
         <div class="row" role="row">
-          <div role="cell" class="r num muted">{{ i + 1 }}</div>
+          <div role="cell" class="r num muted">{{ rankOf.get(s.id) }}</div>
           <div role="cell" class="mon-cell">
             <!-- The teams with it. -->
             <AppLink :to="to(s)" class="mon">
               <PokemonIcon :id="s.id" /><span class="mon-name"
-                ><span>{{ monName(s.id).species }}</span
-                ><span v-if="monName(s.id).forme" class="forme">{{ monName(s.id).forme }}</span></span
+                ><span
+                  ><Marked v-if="marks?.get(s.id)" :p="marks.get(s.id)!.species" /><template v-else>{{
+                    monName(s.id).species
+                  }}</template></span
+                ><span v-if="monName(s.id).forme" class="forme"
+                  ><Marked v-if="marks?.get(s.id)?.forme" :p="marks.get(s.id)!.forme!" /><template v-else>{{
+                    monName(s.id).forme
+                  }}</template></span
+                ></span
               >
             </AppLink>
           </div>
@@ -243,7 +291,7 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
     </div>
     <!-- On phones, a list rather than columns: what it's sorted by picked over it, and in each row that number at
        its end with its bar under the name, the rest a line of small text under them. -->
-    <template v-else-if="!loading">
+    <template v-else-if="!loading && phone && found?.length !== 0">
       <div class="stat-sort" role="group" :aria-label="t('tournaments.sortBy')">
         <span class="muted">{{ t('tournaments.sortBy') }}</span>
         <span class="segments">
@@ -264,11 +312,18 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
         <template v-for="(s, i) in shownStats" :key="s.id">
           <li v-if="i === fewFrom" class="few">{{ t('tournaments.fewMatches', { n: minMatches }) }}</li>
           <li class="stat-item">
-            <span class="rank num muted">{{ i + 1 }}</span>
+            <span class="rank num muted">{{ rankOf.get(s.id) }}</span>
             <AppLink :to="to(s)" class="mon">
               <PokemonIcon :id="s.id" /><span class="mon-name"
-                ><span>{{ monName(s.id).species }}</span
-                ><span v-if="monName(s.id).forme" class="forme">{{ monName(s.id).forme }}</span></span
+                ><span
+                  ><Marked v-if="marks?.get(s.id)" :p="marks.get(s.id)!.species" /><template v-else>{{
+                    monName(s.id).species
+                  }}</template></span
+                ><span v-if="monName(s.id).forme" class="forme"
+                  ><Marked v-if="marks?.get(s.id)?.forme" :p="marks.get(s.id)!.forme!" /><template v-else>{{
+                    monName(s.id).forme
+                  }}</template></span
+                ></span
               >
             </AppLink>
             <AppLink v-if="statKey === 'best'" :to="best(s).to" class="lead best soft num" :class="best(s).medal">{{
@@ -316,7 +371,7 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
       </ol>
     </template>
     <button
-      v-if="stats.length > TOP"
+      v-if="stats.length > TOP && !found"
       type="button"
       class="more-toggle"
       :aria-pressed="allStats"
@@ -411,17 +466,24 @@ const monName = (id: PokemonStat['id']) => splitForme(id, refName(pokemon(id)))
   --cols: 2.5rem minmax(0, 1fr) 5rem 5.5rem 6rem 3.75rem;
 }
 /* On phones, what the list is sorted by, its options joined in one outlined strip as `SegmentedControl`'s, tapped again
-   to reverse it; a rule over it setting the list apart from the chart. Each option takes the same room picked or not,
+   to reverse it. Each option takes the same room picked or not,
    as `SortHeader` does, so picking one doesn't resize the strip: its label as wide as in bold, and room for the
    arrow. */
 .stat-sort {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 0 4px;
+  margin: 0 0 4px;
+  font-size: 0.875em;
+}
+/* The table's search, under a rule setting the table apart from the chart. */
+.stats-search {
+  margin-top: 8px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
-  font-size: 0.875em;
+}
+.stats-search :deep(.search-box) {
+  margin-bottom: 8px;
 }
 .stat-sort .segments {
   display: flex;

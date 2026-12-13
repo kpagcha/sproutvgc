@@ -39,6 +39,7 @@ import {
   pokemonStats,
   pooledUsage,
   standouts,
+  usageMovers,
   strength,
   type Day,
   type PokemonStat,
@@ -58,7 +59,8 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import StandingRow from '@/components/StandingRow.vue'
 import TeammateList from '@/components/TeammateList.vue'
 import TournamentRounds from '@/components/TournamentRounds.vue'
-import UsageShift from '@/components/UsageShift.vue'
+import UsageMovers from '@/components/UsageMovers.vue'
+import OffMetaStandouts from '@/components/OffMetaStandouts.vue'
 import PokemonStatsPanel from '@/components/PokemonStatsPanel.vue'
 
 // One official tournament: what it was (type, date, country, players, how many made Day 2), the way to its
@@ -154,41 +156,10 @@ const pooled = computed(() => {
   const p = pooledUsage(eventUsage.value, baselineIds.value, day.value)
   return p.teams ? p : null
 })
-/** Under half a point either way, steady: neither rising nor falling. */
-const STEADY = 0.005
-const MOVERS = 8
-/** The Pokémon whose usage rose and fell the most against the events before, in points, those there gone from it too
- * (at none); one on no team there is new. None without events before. */
-const movers = computed(() => {
-  const p = pooled.value
-  if (!p) return null
-  const now = new Map(stats.value.map((s) => [s.id, s.usage]))
-  const rows = [...new Set([...now.keys(), ...p.share.keys()])].map((id) => {
-    const before = p.share.get(id) ?? 0
-    const usage = now.get(id) ?? 0
-    return { id, before, usage, change: usage - before }
-  })
-  const by = (sign: 1 | -1) =>
-    rows
-      .filter((r) => sign * r.change >= STEADY)
-      .sort((a, b) => sign * (b.change - a.change) || a.id.localeCompare(b.id))
-      .slice(0, MOVERS)
-  return { rising: by(1), falling: by(-1) }
-})
-/** The movers' bars' full length, both lists': the most usage any of them had, before or now, so they compare across. */
-const moversMax = computed(() =>
-  Math.max(
-    0.01,
-    ...[...(movers.value?.rising ?? []), ...(movers.value?.falling ?? [])].flatMap((r) => [r.before, r.usage]),
-  ),
+/** The Pokémon whose usage rose and fell the most against the events before. None without events before. */
+const movers = computed(() =>
+  pooled.value ? usageMovers(new Map(stats.value.map((s) => [s.id, s.usage])), pooled.value.share) : null,
 )
-/** A change in usage, in percentage points: "+3.2", "−1.8". */
-const points = (x: number) =>
-  (x * 100).toLocaleString(locale.value, {
-    signDisplay: 'exceptZero',
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  })
 /** What the movers are against: the day's teams, and the events before's. */
 const moversAbout = computed(() => {
   const b = baseline.value
@@ -711,108 +682,35 @@ const platformName = (p: string) =>
       </section>
       <!-- The Pokémon whose usage rose and fell the most against the events before, the day's teams: a table each, side
            by side (one under the other on phones). -->
-      <section v-if="moversShown" id="sec-movers" class="panel banded section movers">
-        <h2 class="band">
-          <!-- What they're against, to the heading's right on wide screens, over it on phones; with nothing to compare
-               with, said under it. -->
-          <span v-if="!movers">{{ t('tournaments.movers') }}</span>
-          <span v-else-if="phone" v-tip="moversAbout" class="tipped">{{ t('tournaments.movers') }}</span>
-          <span v-else v-tip.right="moversAbout" class="tipped">{{ t('tournaments.movers') }}</span>
-        </h2>
-        <p v-if="!movers" class="muted small about">{{ moversAbout }}</p>
-        <div v-if="movers" class="movers-lists">
-          <div
-            v-for="group in [
-              { key: 'rising', list: movers.rising, title: t('tournaments.rising') },
-              { key: 'falling', list: movers.falling, title: t('tournaments.falling') },
-            ]"
-            :key="group.key"
-          >
-            <h3>{{ group.title }}</h3>
-            <p v-if="!group.list.length" class="muted small">{{ t('tournaments.noMovers') }}</p>
-            <div v-else class="dex-table moved" role="table" :aria-label="group.title">
-              <div v-for="r in group.list" :key="r.id" class="row" role="row">
-                <div role="cell" class="mon-cell">
-                  <!-- The teams with it, in the standings; its meta page when none had it, or the dex hasn't it. -->
-                  <AppLink
-                    :to="
-                      (r.usage && teamsWith(r.id)) || {
-                        name: 'metaPokemon',
-                        params: { id: r.id },
-                        query: { meta: metaOf },
-                      }
-                    "
-                    class="mon"
-                  >
-                    <PokemonIcon :id="r.id" /><span class="mon-name"
-                      ><span>{{ monName(r.id).species }}</span
-                      ><span v-if="monName(r.id).forme" class="forme">{{ monName(r.id).forme }}</span></span
-                    >
-                  </AppLink>
-                </div>
-                <!-- Its usage before and now, a bar with the numbers on it, then the change in points; one new to the
-                     events, marked so. -->
-                <div role="cell">
-                  <UsageShift :before="r.before" :usage="r.usage" :max="moversMax" />
-                </div>
-                <div role="cell" class="r num change" :class="r.change > 0 ? 'up' : 'down'">
-                  {{ points(r.change) }}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-      <!-- The Pokémon off the meta that shone, a card each: its best placing and whose, or how often its teams made
-           Day 2; its rank on the ladder and its teams here. -->
-      <section v-if="standoutList.length" id="sec-standouts" class="panel banded section standouts">
-        <h2 class="band">
-          <!-- What makes one, to the heading's right on wide screens, over it on phones. -->
-          <span v-if="phone" v-tip="standoutsTip" class="tipped">{{ t('tournaments.standouts') }}</span>
-          <span v-else v-tip.right="standoutsTip" class="tipped">{{ t('tournaments.standouts') }}</span>
-        </h2>
-        <ul>
-          <li v-for="o in standoutList" :key="o.id" class="standout">
-            <!-- Its Pokémon, and across from it its share of the event's teams, how many on hover. -->
-            <div class="standout-head">
-              <AppLink
-                :to="teamsWith(o.id) ?? { name: 'metaPokemon', params: { id: o.id }, query: { meta: metaOf } }"
-                class="mon"
-              >
-                <PokemonIcon :id="o.id" /><span class="mon-name"
-                  ><span>{{ monName(o.id).species }}</span
-                  ><span v-if="monName(o.id).forme" class="forme">{{ monName(o.id).forme }}</span></span
-                >
-              </AppLink>
-              <span
-                v-tip="t('tournaments.shareTip', { n: num(o.teams), of: num(fieldTeams) })"
-                class="share num muted small"
-                >{{ percent(o.usage) }}</span
-              >
-            </div>
-            <p v-if="o.cut" class="feat">
-              <span class="placing num" :class="medalOf(o.best, !underWay(id))">{{ ordinal(o.best) }}</span>
-              <AppLink :to="{ name: 'tournamentPlayer', params: { id, placing: String(o.best) } }" class="who">{{
-                playerAt(o.best)?.player
-              }}</AppLink>
-            </p>
-            <p v-else class="feat small">
-              {{
-                t('tournaments.toDay2', {
-                  k: o.day2,
-                  n: o.teams,
-                  rate: percent(o.day2 / o.teams),
-                  field: percent(fieldDay2),
-                })
-              }}
-            </p>
-            <p class="muted small">
-              {{ o.ladder === null ? t('tournaments.offLadder') : t('tournaments.ladderRank', { rank: o.ladder }) }}
-            </p>
-            <span v-if="o.firstCut" class="first-cut">{{ t('tournaments.firstCut', { reg: event.regulation }) }}</span>
-          </li>
-        </ul>
-      </section>
+      <UsageMovers
+        v-if="moversShown"
+        id="sec-movers"
+        class="section"
+        :movers
+        :about="moversAbout"
+        :to="
+          (r) => (r.usage && teamsWith(r.id)) || { name: 'metaPokemon', params: { id: r.id }, query: { meta: metaOf } }
+        "
+      />
+      <OffMetaStandouts
+        v-if="standoutList.length"
+        id="sec-standouts"
+        class="section"
+        :list="standoutList"
+        :tip="standoutsTip"
+        :field-teams="fieldTeams"
+        :field-day2="fieldDay2"
+        :regulation="event.regulation"
+        :to="(o) => teamsWith(o.id) ?? { name: 'metaPokemon', params: { id: o.id }, query: { meta: metaOf } }"
+        :placing="
+          (o) => ({
+            label: ordinal(o.best),
+            medal: medalOf(o.best, !underWay(id)),
+            to: { name: 'tournamentPlayer', params: { id, placing: String(o.best) } },
+            who: playerAt(o.best)?.player,
+          })
+        "
+      />
     </template>
   </div>
   <div v-else class="panel">
@@ -967,134 +865,10 @@ h1 {
 .section {
   scroll-margin-top: calc(var(--band-height, 0px) + 12px);
 }
-/* The movers, rising and falling side by side, one under the other on phones: their Pokémon, their usage before and
-   now, and the change in points, up in the good color, down in the bad; one new to the events, the accent's. */
-.movers-lists {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 24px;
-}
-@media (max-width: 720px) {
-  .movers-lists {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.movers h3 {
-  margin: 0 0 4px;
-  font-size: 1em;
-}
-.movers p {
-  margin: 0;
-}
-.movers .about {
-  margin-bottom: 12px;
-}
-.dex-table.moved {
-  --cols: minmax(0, 12rem) minmax(0, 1fr) 3.5rem;
-  margin-inline: 0;
-}
-/* On phones, the name across the row with the change at its end, its bar under them, from where the name starts. */
-@media (max-width: 480px) {
-  .dex-table.moved {
-    --cols: minmax(0, 1fr) 3.5rem;
-  }
-  .dex-table.moved .row {
-    grid-template-areas: 'mon change' 'bar bar';
-  }
-  .dex-table.moved .row > :nth-child(1) {
-    grid-area: mon;
-  }
-  .dex-table.moved .row > :nth-child(2) {
-    grid-area: bar;
-    padding: 0 6px 6px 50px;
-  }
-  .dex-table.moved .row > :nth-child(3) {
-    grid-area: change;
-  }
-}
-.change.up {
-  color: var(--good);
-}
-.change.down {
-  color: var(--bad);
-}
 /* Its best placing, the way to that player's page: a medal in the top 8, else plain. */
 .best {
   color: inherit;
   font-size: 0.9em;
-}
-/* The Pokémon off the meta that shone: a card each, as many to a row as fit. */
-.band {
-  font-size: 1rem;
-}
-.standouts ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* On phones, one to a row, the screen's width each. */
-@media (max-width: 720px) {
-  .standouts ul {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
-  }
-}
-.standout {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px;
-  border: 1px solid var(--border-strong);
-  background: var(--panel-alt);
-}
-.standout p {
-  margin: 0;
-}
-.feat {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-.feat .who {
-  min-width: 0;
-  overflow: hidden;
-  color: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.feat .who:hover {
-  color: var(--accent);
-}
-/* Its Pokémon, its name cut short before its share, across from it. */
-.standout-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-width: 0;
-}
-.standout-head .share {
-  flex: none;
-}
-/* Its first top cut of the regulation, a tag at its foot. */
-.first-cut {
-  align-self: flex-start;
-  white-space: nowrap;
-  padding: 0 5px;
-  font-size: 0.7em;
-  font-weight: bold;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #141414;
-  background: var(--gold);
-  border: 1px solid var(--ink);
 }
 .mon-cell {
   overflow: hidden;

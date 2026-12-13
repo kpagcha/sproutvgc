@@ -82,6 +82,37 @@ export function eventsOfWindow(w: TeamWindow, events: readonly TournamentEvent[]
   }
 }
 
+/** The events a window's Pokémon are set against (the tournaments' Pokémon tab's trends): a window as long before it,
+ * up to the latest event before it of its regulation (that of its earliest event), so it's never empty while there's
+ * one; for a regulation's first events, or a whole regulation, the regulation before's (its last span, or all of it),
+ * named. Those the window takes left out. */
+export function windowBefore(
+  w: TeamWindow,
+  shown: readonly TournamentEvent[],
+  events: readonly TournamentEvent[],
+): { events: TournamentEvent[]; regulation?: string } {
+  const first = shown.at(-1)
+  if (!first) return { events: [] }
+  const ids = new Set(shown.map((e) => e.id))
+  const before = events.filter((e) => e.date < first.date && !ids.has(e.id))
+  const span =
+    w.kind === 'recent'
+      ? w.days
+      : w.kind === 'dates'
+        ? dayOf(w.to) - dayOf(w.from)
+        : Math.max(dayOf(shown[0]!.date) - dayOf(first.date), 7)
+  const last = (list: TournamentEvent[]) => {
+    const end = list[0] ? dayOf(list[0].date) : 0
+    return list.filter((e) => end - dayOf(e.date) <= span)
+  }
+  const own = before.filter((e) => e.regulation === first.regulation)
+  if (own.length && w.kind !== 'regulation') return { events: last(own) }
+  const regulation = before.find((e) => e.regulation !== first.regulation)?.regulation
+  if (!regulation) return { events: [] }
+  const theirs = before.filter((e) => e.regulation === regulation)
+  return { events: w.kind === 'regulation' ? theirs : last(theirs), regulation }
+}
+
 /** The categories from the URL (`?cat=official`, `online`, `both`): official alone by default. */
 export const parseCategories = (raw: unknown): TournamentCategory[] =>
   raw === 'online' ? ['online'] : raw === 'both' ? ['official', 'online'] : ['official']

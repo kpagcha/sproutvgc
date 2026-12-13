@@ -1553,7 +1553,6 @@ export const messages = {
   'tournaments.line.usage': '{n} of teams',
   'tournaments.line.winRate': '{n} won',
   'tournaments.line.best': 'best {placing}',
-  'tournaments.newTip': 'Not on a team at the events before',
   'tournaments.standouts': 'Off-meta standouts',
   'tournaments.standoutsTip':
     'Outside the top {rank} on the ladder ({meta}) and on under {usage} of these teams, yet in the top cut, or making Day 2 surely more often than the field',
@@ -1583,6 +1582,7 @@ export const messages = {
   'tournaments.loading': 'Loading the standings…',
   'tournaments.events': 'Events',
   'tournaments.playersTab': 'Players',
+  'tournaments.searchPokemon': 'Search Pokémon by name',
   'tournaments.bestAt': '{player} at {event}',
   'tournaments.toCoresTip': 'The teams with it, on the Teams page',
   'tournaments.pages': 'Tournaments',

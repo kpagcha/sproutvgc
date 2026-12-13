@@ -412,10 +412,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
         >
       </nav>
     </div>
-    <section v-if="pokemon" class="panel banded">
-      <BandTabs :label="t('tournaments.pages')" current="pokemon" :tabs />
-      <TournamentPokemon />
-    </section>
+    <TournamentPokemon v-if="pokemon" :tabs />
     <section v-else-if="players" class="panel banded">
       <BandTabs :label="t('tournaments.pages')" current="players" :tabs />
       <TournamentPlayersList />
