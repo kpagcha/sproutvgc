@@ -78,15 +78,15 @@ const cores = computed(() =>
     .map((c) => ({ ...c, mons: [id.value, ...c.mons.filter((p) => p !== id.value)] })),
 )
 
-/** Its usage at each event of the window, the latest first: its teams' share of the event's teams counted. */
+/** Its teams at each event of the window it was brought to, the latest first, and their share of the event's teams. */
 const perEvent = computed(() => {
   const all = new Map<string, number>()
   const mine = new Map<string, number>()
   for (const x of windowTeams.value) all.set(x.event.id, (all.get(x.event.id) ?? 0) + 1)
   for (const x of teams.value) mine.set(x.event.id, (mine.get(x.event.id) ?? 0) + 1)
   return shownEvents.value
-    .filter((e) => all.get(e.id))
-    .map((e) => ({ event: e, usage: (mine.get(e.id) ?? 0) / all.get(e.id)!, teams: mine.get(e.id) ?? 0 }))
+    .filter((e) => all.get(e.id) && mine.get(e.id))
+    .map((e) => ({ event: e, usage: mine.get(e.id)! / all.get(e.id)!, teams: mine.get(e.id)! }))
 })
 /** The fewest players an online event listed has, 20 by default, as the timeline's (the official ones all listed). */
 const SIZES = ['0', '20', '50', '100'] as const
@@ -269,7 +269,10 @@ const count = (n: number) => n.toLocaleString(locale.value)
                   >
                   <span class="muted size">{{ t('tournaments.players', { n: count(x.event.players) }) }}</span>
                 </span>
-                <span class="num small meter" :style="{ '--share': x.usage / topUsage }">{{ percent(x.usage) }}</span>
+                <!-- Its teams there, the bar their share of the event's. -->
+                <span class="num small meter" :style="{ '--share': x.usage / topUsage }">{{
+                  x.teams === 1 ? t('tournamentMon.oneTeam') : t('tournamentMon.nTeams', { n: count(x.teams) })
+                }}</span>
               </li>
             </ol>
             <p v-if="!sized.length" class="muted small">{{ t('tournamentMon.noneSized') }}</p>
@@ -457,7 +460,7 @@ h1.mon-title {
 .event-name:hover {
   color: var(--accent);
 }
-/* Its usage at an event: a bar along the bottom, against its highest. */
+/* Its teams at an event, a bar along the bottom for their share of its teams, against its highest. */
 .meter {
   position: relative;
   flex: none;

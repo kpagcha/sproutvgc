@@ -1612,6 +1612,8 @@ export const messages = {
   'tournamentMon.anySize': 'Any size',
   'tournamentMon.minPlayers': '{n}+ players',
   'tournamentMon.noneSized': 'No event that big.',
+  'tournamentMon.oneTeam': '1 team',
+  'tournamentMon.nTeams': '{n} teams',
   'tournaments.pages': 'Tournaments',
   'players.loading': 'Loading the players…',
   'players.search': 'Search players by name',
