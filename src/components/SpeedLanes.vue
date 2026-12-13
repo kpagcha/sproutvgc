@@ -323,6 +323,9 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
   --side: color-mix(in srgb, var(--text) 45%, var(--panel));
   position: relative;
   height: var(--lane);
+  /* The Speed read's line runs up past its track, cut at the lane's top (its border in), so it's unbroken; not at
+     its sides nor foot, past which a diamond can reach. */
+  clip-path: inset(0 -16px -12px);
   border-left: 3px solid var(--side);
   transition: opacity 0.15s;
 }
@@ -419,10 +422,11 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
 .diamond.tie {
   background: var(--panel);
 }
-/* The Speed read: a line down every lane, solid on the lane it's read on. */
+/* The Speed read: a line down every lane, solid on the lane it's read on; from the lane's top (on phones its track is
+   under its name). */
 .read-line {
   position: absolute;
-  top: 0;
+  top: -200px;
   bottom: 0;
   width: 0;
   /* Centered on its Speed whatever its width, so the solid line and the dashed ones meet. */
