@@ -399,11 +399,8 @@ async function removeTeam(id: string, label: string) {
   })
   if (!ok) return
   remove(id)
-  if (!current.value) {
-    const latest = teams.value[0]
-    if (latest) open(latest.id)
-    else create(defaultName())
-  }
+  // The open one deleted, a new team started in its place.
+  if (!current.value) create(defaultName())
 }
 
 /** Every saved team deleted, once confirmed, and a new one started in their place; the dialog listing them closed. */
