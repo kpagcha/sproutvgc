@@ -18,6 +18,7 @@ import AppLink from '@/components/AppLink'
 import CheckChip from '@/components/CheckChip.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import SectionNav from '@/components/SectionNav.vue'
 import StandingRow from '@/components/StandingRow.vue'
 import TeamSets from '@/components/TeamSets.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
@@ -147,11 +148,19 @@ function toggle(key: string) {
   open.value = next
 }
 const count = (n: number) => n.toLocaleString(locale.value)
+
+// Its sections, as the row of links at its top lists them: the build and how it did, and its teams once there are any.
+const sections = computed(() => [
+  { id: 'sec-build', label: t('metaBuild.build') },
+  ...(teams.value.ran.length ? [{ id: 'sec-teams', label: t('metaBuild.teams') }] : []),
+])
 </script>
 
 <template>
   <template v-if="exists">
-    <div class="panel">
+    <!-- Its sections, a row of links stuck to the top, the one being read marked. -->
+    <SectionNav :sections />
+    <section id="sec-build" class="panel">
       <h1 class="title">
         <PokemonIcon :id="id" />
         <span
@@ -233,11 +242,10 @@ const count = (n: number) => n.toLocaleString(locale.value)
           </div>
         </div>
       </div>
-    </div>
+    </section>
 
-    <section v-if="teams.ran.length" class="panel">
-      <h2>{{ t('metaBuild.teams') }}</h2>
-      <p class="muted small intro">{{ t('metaBuild.teamsIntro') }}</p>
+    <section v-if="teams.ran.length" id="sec-teams" class="panel banded">
+      <h2 class="band">{{ t('metaBuild.teams') }}</h2>
       <ol class="teams">
         <li v-for="x in drawn" :key="keyOf(x)" v-memo="[x, open.has(keyOf(x)), build, locale]" class="team-row">
           <StandingRow
@@ -357,8 +365,9 @@ const count = (n: number) => n.toLocaleString(locale.value)
 .best-link:hover .who {
   color: var(--accent);
 }
-.intro {
-  margin: -4px 0 8px;
+/* Room above a section scrolled to for the row of links stuck to the top. */
+section {
+  scroll-margin-top: 48px;
 }
 .teams {
   margin: 0;

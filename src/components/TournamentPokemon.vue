@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import type { PokemonId } from '@/data/dex'
 import type { TeamEntry } from '@/data/teams'
 import type { TournamentEvent } from '@/data/tournaments'
@@ -9,10 +10,11 @@ import { pokemonStatsOf, usageOf, type TeamsPokemonStat } from '@/lib/teamStats'
 import { medalOf, usageMovers, type Day, type PokemonStat } from '@/lib/tournamentStats'
 import { windowBefore, type TeamsWho } from '@/lib/teamWindow'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
-import BandTabs from '@/components/BandTabs.vue'
+import BandTabs, { LIFT } from '@/components/BandTabs.vue'
 import PokemonStatsPanel from '@/components/PokemonStatsPanel.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
 import UsageMovers from '@/components/UsageMovers.vue'
+import SectionNav from '@/components/SectionNav.vue'
 import SideLayout from '@/components/SideLayout.vue'
 
 // The tournaments' Pokémon tab (`/meta/tournaments/pokemon`): the Pokémon on the teams of a window of events, as an
@@ -20,7 +22,9 @@ import SideLayout from '@/components/SideLayout.vue'
 // the trends against the window before (`windowBefore`, `UsageMovers`); not the off-meta standouts, which over many
 // events would fill with one-off top cuts. Which teams count is the Teams page's choice (`useTeamsWindow`: `?w=`, `?cat=`, `?who=`, remembered as last left),
 // so the two pages count the same teams. Win rates from the players' records. Each Pokémon leads to its page at the
-// tournaments, over the same events (`TournamentMonView`); its best placing to that player's page at the event.
+// tournaments, over the same events (`TournamentMonView`); its best placing to that player's page at the event. The
+// tabs stuck to the top as the page scrolls, on phones too, the row of links to its panels under them (`SectionNav`), as
+// the rankings have them.
 
 defineProps<{ tabs: { value: string; label: string; to: NamedLocation }[] }>()
 
@@ -85,57 +89,81 @@ const moversAbout = computed(() => {
       : t('tournaments.trendBefore', { n: b.events.length })
   return t('tournaments.moversAbout', { before: against })
 })
+
+/** Its panels, as the row of links at its top lists them: the usage, and the trends once there are Pokémon. */
+const sections = computed(() => [
+  { id: 'sec-pokemon', label: t('tournaments.pokemonStatsHead') },
+  ...(stats.value.length ? [{ id: 'sec-movers', label: t('tournaments.movers') }] : []),
+])
+/** What's stuck to the top: the tabs, less what slides off as they stick (`LIFT`), and the row of links tucked 3px
+ * under them; for the side column and a panel scrolled to to land under them. */
+const box = { box: 'border-box' } as const
+const bandTabs = useTemplateRef<{ band: HTMLElement | null }>('bandTabs')
+const sectionNav = useTemplateRef<{ $el: HTMLElement }>('sectionNav')
+const { height: tabsHeight } = useElementSize(() => bandTabs.value?.band, undefined, box)
+const { height: navHeight } = useElementSize(() => sectionNav.value?.$el, undefined, box)
+const stuckTabs = computed(() => tabsHeight.value - LIFT)
+const bandHeight = computed(() => stuckTabs.value + navHeight.value - 3)
 </script>
 
 <template>
-  <!-- The usage, and beside it from 1100px the trends. -->
-  <SideLayout>
-    <section class="panel banded">
-      <BandTabs :label="t('tournaments.pages')" current="pokemon" :tabs />
-      <p v-if="shownEvents.length" class="span-line">
-        <span class="fact"
-          ><strong class="num">{{ count(shownEvents.length) }}</strong>
-          {{ t('teams.facts.events', { n: shownEvents.length }) }}</span
+  <div :style="{ '--tabs-h': `${stuckTabs}px`, '--band-height': `${bandHeight}px` }">
+    <!-- The tabs, and under them its panels as a row of links, the one being read marked, stuck to the top. -->
+    <BandTabs ref="bandTabs" bare sticky no-bar :label="t('tournaments.pages')" current="pokemon" :tabs />
+    <SectionNav ref="sectionNav" attached no-bar :sections />
+    <!-- The usage, and beside it from 1100px the trends. -->
+    <SideLayout>
+      <section id="sec-pokemon" class="panel banded section">
+        <h2 class="band">{{ t('tournaments.pokemonStatsHead') }}</h2>
+        <p v-if="shownEvents.length" class="span-line">
+          <span class="fact"
+            ><strong class="num">{{ count(shownEvents.length) }}</strong>
+            {{ t('teams.facts.events', { n: shownEvents.length }) }}</span
+          >
+          <span class="fact"
+            ><strong class="num">{{ count(total) }}</strong> {{ t('teams.facts.teams', { n: total }) }}</span
+          >
+          <span class="fact muted">{{ span }}</span>
+          <span class="fact tag">{{ t('teams.facts.regulation', { reg: regs }) }}</span>
+        </p>
+        <PokemonStatsPanel
+          :class="{ 'meta-stale': loading && total }"
+          :stats
+          :day="DAY_OF[who]"
+          :to
+          :best
+          :loading="loading && !total"
+          :loading-text="t('teams.loading')"
+          :unfold-key
+          :pokemon-tip="t('tournaments.toMonTip')"
         >
-        <span class="fact"
-          ><strong class="num">{{ count(total) }}</strong> {{ t('teams.facts.teams', { n: total }) }}</span
-        >
-        <span class="fact muted">{{ span }}</span>
-        <span class="fact tag">{{ t('teams.facts.regulation', { reg: regs }) }}</span>
-      </p>
-      <PokemonStatsPanel
-        :class="{ 'meta-stale': loading && total }"
-        :stats
-        :day="DAY_OF[who]"
-        :to
-        :best
-        :loading="loading && !total"
-        :loading-text="t('teams.loading')"
-        :unfold-key
-        :pokemon-tip="t('tournaments.toMonTip')"
-      >
-        <template #choice>
-          <TeamsWindow
-            v-model:window="window"
-            v-model:categories="categories"
-            v-model:min-players="minPlayers"
-            v-model:who="who"
-            :events="pool"
-            :shown="shownEvents"
-            :teams="total"
-            @reset="resetIncluded"
-          />
-        </template>
-      </PokemonStatsPanel>
-      <p v-if="!shownEvents.length" class="muted">{{ t('teams.noEvents') }}</p>
-    </section>
-    <template v-if="stats.length" #side>
-      <UsageMovers :movers :about="moversAbout" :to="(r) => to(r)" />
-    </template>
-  </SideLayout>
+          <template #choice>
+            <TeamsWindow
+              v-model:window="window"
+              v-model:categories="categories"
+              v-model:min-players="minPlayers"
+              v-model:who="who"
+              :events="pool"
+              :shown="shownEvents"
+              :teams="total"
+              @reset="resetIncluded"
+            />
+          </template>
+        </PokemonStatsPanel>
+        <p v-if="!shownEvents.length" class="muted">{{ t('teams.noEvents') }}</p>
+      </section>
+      <template v-if="stats.length" #side>
+        <UsageMovers id="sec-movers" class="section" :movers :about="moversAbout" :to="(r) => to(r)" />
+      </template>
+    </SideLayout>
+  </div>
 </template>
 
 <style scoped>
+/* Its panels, landed on from the row of links under that row. */
+.section {
+  scroll-margin-top: calc(var(--band-height, 0px) + 12px);
+}
 /* The window in a line of facts, as the Teams page has it. */
 .span-line {
   display: flex;

@@ -2661,7 +2661,7 @@ export const messages = {
   'metaBuild.loading': 'Loading the teams…',
   'metaBuild.none': 'No team ran this build.',
   'metaBuild.teams': 'Teams',
-  'metaBuild.teamsIntro': 'Every team that ran it, best finishes first.',
+  'metaBuild.build': 'Build',
   'metaBuild.vs': 'any build {value}',
   'metaBuild.topCut': 'Top cut',
   'metaBuild.winRate': 'Win rate',

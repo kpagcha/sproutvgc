@@ -21,6 +21,7 @@ import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SideLayout from '@/components/SideLayout.vue'
 import StandingRow from '@/components/StandingRow.vue'
+import SectionNav from '@/components/SectionNav.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
 
@@ -127,11 +128,21 @@ const windowQuery = computed(() => ({
 
 const name = computed(() => splitForme(id.value, refName(pokemon(id.value))))
 const monName = (p: PokemonId) => refName(pokemon(p))
+// Its sections, as the row of links at its top lists them: those it shows.
+const sections = computed(() => [
+  ...(detail.value.builds.length ? [{ id: 'sec-builds', label: t('tournamentMon.builds') }] : []),
+  { id: 'sec-best', label: t('tournamentMon.best') },
+  { id: 'sec-cores', label: t('tournamentMon.cores') },
+  { id: 'sec-events', label: t('tournamentMon.events') },
+])
+
 const count = (n: number) => n.toLocaleString(locale.value)
 </script>
 
 <template>
   <div v-if="known">
+    <!-- Its sections, a row of links stuck to the top, the one being read marked. -->
+    <SectionNav v-if="numbers" :sections="sections" />
     <div class="panel heading">
       <div class="what">
         <h1 class="mon-title">
@@ -205,7 +216,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
     <p v-else-if="!numbers" class="panel muted">{{ t('tournamentMon.none') }}</p>
     <template v-else>
       <SideLayout>
-        <section v-if="detail.builds.length" class="panel banded">
+        <section v-if="detail.builds.length" id="sec-builds" class="panel banded">
           <h2 class="band">{{ t('tournamentMon.builds') }}</h2>
           <BuildCards
             :pokemon="id"
@@ -214,7 +225,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
             :remember="`tournamentMon:builds:${id}`"
           />
         </section>
-        <section class="panel banded">
+        <section id="sec-best" class="panel banded">
           <h2 class="band">{{ t('tournamentMon.best') }}</h2>
           <ol class="best-teams">
             <li v-for="x in best" :key="`${x.event.id}:${x.placing}`">
@@ -228,7 +239,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
 
         <template #side>
           <!-- Its most common cores of a size, each the way to the Teams page with it: of 2, its teammates. -->
-          <section class="panel banded">
+          <section id="sec-cores" class="panel banded">
             <h2 class="band">{{ t('tournamentMon.cores') }}</h2>
             <SegmentedControl
               v-model="coreSize"
@@ -252,7 +263,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
             </ol>
           </section>
           <!-- Its usage at each event, the latest first. -->
-          <section class="panel banded">
+          <section id="sec-events" class="panel banded">
             <h2 class="band">{{ t('tournamentMon.events') }}</h2>
             <ol class="events">
               <li v-for="x in eventsShown" :key="x.event.id">
@@ -401,6 +412,10 @@ h1.mon-title {
 .foot {
   margin: 8px 0 0;
   font-weight: bold;
+}
+/* Room above a section scrolled to for the row of links stuck to the top. */
+section {
+  scroll-margin-top: 48px;
 }
 /* Its cores and its events: a row each, what it is, then its number. */
 .core-size {
