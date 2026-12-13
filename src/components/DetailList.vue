@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { ItemId, MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { Negatable } from '@/lib/filterGroups'
+import { fold } from '@/lib/search'
 import { DETAIL_KINDS, toggledDetail, type Detail, type RefTerm, type Term } from '@/lib/searchTerms'
 import ItemIcon from '@/components/ItemIcon.vue'
+import SearchBox from '@/components/SearchBox.vue'
 import TypeIcon from '@/components/TypeIcon'
 
 // A Pokémon's build to tick (`DetailMenu`'s drop-down, the Teams page's picker's build step): the items, abilities and
 // moves its sets run (`candidates`, the most run first), each a checkbox that narrows it to the one Pokémon having it,
 // with how many of the list that'd leave (`count`; those leaving none left out, but for those ticked); on a negated
-// filter, how many that build is of, the teams it'd leave out.
+// filter, how many that build is of, the teams it'd leave out. A search box narrows them by name, those ticked kept.
 const props = defineProps<{
   term: Negatable<Term>
   candidates: () => readonly Detail[]
@@ -37,6 +39,15 @@ const sections = computed(() => {
     (s) => s.rows.length,
   )
 })
+const query = ref('')
+/** The sections as searched: the rows whose name has what's typed, and those ticked. */
+const shown = computed(() => {
+  const q = fold(query.value.trim())
+  if (!q) return sections.value
+  return sections.value
+    .map((s) => ({ ...s, rows: s.rows.filter((x) => x.on || fold(refName(x.d)).includes(q)) }))
+    .filter((s) => s.rows.length)
+})
 </script>
 
 <template>
@@ -44,7 +55,14 @@ const sections = computed(() => {
     <p v-if="!noHead" class="head">
       {{ t(term.not ? 'filter.details.headNot' : 'filter.details.head', { name: refName(term as RefTerm) }) }}
     </p>
-    <fieldset v-for="s in sections" :key="s.kind">
+    <SearchBox
+      v-if="sections.length"
+      v-model="query"
+      wide
+      :placeholder="t('filter.details.search')"
+      :aria-label="t('filter.details.search')"
+    />
+    <fieldset v-for="s in shown" :key="s.kind">
       <legend>{{ t(`filter.kind.${s.kind}`) }}</legend>
       <label v-for="{ d, on, n } in s.rows" :key="d.id">
         <input type="checkbox" :checked="on" @change="emit('change', toggledDetail(term, d))" />
@@ -55,6 +73,7 @@ const sections = computed(() => {
       </label>
     </fieldset>
     <p v-if="!sections.length" class="muted">{{ t('filter.details.none') }}</p>
+    <p v-else-if="!shown.length" class="muted">{{ t('filter.details.noMatch') }}</p>
   </div>
 </template>
 
@@ -63,6 +82,9 @@ const sections = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+.search-box {
+  margin-bottom: 0;
 }
 .head {
   margin: 0;
