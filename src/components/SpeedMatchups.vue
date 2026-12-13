@@ -175,7 +175,7 @@ const lines = computed(() => [
       <span class="muted won">{{ t('compare.won', { n: won, total: yours.length * opponents.length }) }}</span>
     </h2>
     <div class="grid-wrap">
-      <div class="grid" :style="{ '--cols': opponents.length }" role="grid">
+      <div class="grid" :class="{ many }" :style="{ '--cols': opponents.length }" role="grid">
         <span class="corner" aria-hidden="true" />
         <span v-for="o in opponents" :key="o.key" class="head col" role="columnheader"
           ><PokemonIcon :id="o.id" /><span class="visually-hidden">{{ o.name }}</span
@@ -328,9 +328,13 @@ const lines = computed(() => [
 .grid {
   --cell: 60px;
   display: grid;
-  grid-template-columns: max-content repeat(var(--cols), var(--cell)) auto;
+  grid-template-columns: max-content repeat(var(--cols), var(--cell));
   width: max-content;
   font-variant-numeric: tabular-nums;
+}
+/* All's column, only where it's shown: an empty one would push every row along a cell. */
+.grid.many {
+  grid-template-columns: max-content repeat(var(--cols), var(--cell)) auto;
 }
 .head {
   display: flex;
