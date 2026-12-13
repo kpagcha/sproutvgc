@@ -281,6 +281,7 @@ const naturesOf = (e: NatureEffect) =>
         v-slot="{ close }"
         class="pick-menu"
         :title="t('speed.menu')"
+        no-tip
         :icon="Ellipsis"
       >
         <button type="button" class="menu-item danger" @click="(close(), emit('clear'))">
