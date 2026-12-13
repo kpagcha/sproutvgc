@@ -990,7 +990,14 @@ li.buildable > :not(.row, .build-btn) {
   padding: 6px 6px 4px;
   border-bottom: 1px solid var(--border);
 }
+/* Plain headings, as a table's (`.dex-table .sort`), not buttons. */
 .row-heads :deep(.sort) {
+  padding: 0;
+  background: none;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  font-family: inherit;
   font-size: 0.8125em;
   font-weight: bold;
   color: var(--muted);
