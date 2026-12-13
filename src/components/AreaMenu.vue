@@ -95,8 +95,8 @@ const sideOf = (i: number) => {
             <component :is="SECTION_ICONS[s.key]" v-if="SECTION_ICONS[s.key]" :size="16" aria-hidden="true" />
             {{ t(s.label) }}
           </RouterLink>
-          <!-- Its pages (Usage's lists, the tournaments' events, Pokémon and players, the tiers), chips on one row
-               under it past its icon, so the drop-down stays short. -->
+          <!-- Its pages (Usage's lists, the tournaments' events, Pokémon and players, the tiers), indented under it on
+               a guide line, as the phone drawer's. -->
           <div v-if="s.subs" class="subs">
             <RouterLink
               v-for="sub in s.subs"
@@ -186,17 +186,16 @@ const sideOf = (i: number) => {
 }
 .subs {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 10px 6px 34px;
+  flex-direction: column;
+  margin: 0 0 4px 17px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
 }
-/* A page of a section: a small chip, outlined. */
+/* A page of a section: a row of its own, smaller and muted. */
 .list a.sub {
-  padding: 1px 8px;
-  font-size: 0.8125em;
+  padding: 4px 10px;
+  font-size: 0.875em;
   color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 0;
 }
 .list a.sub.active,
 .list a.sub:hover {

@@ -4,22 +4,33 @@ import { useRoute } from 'vue-router'
 import { t } from '@/i18n'
 import { areaOf, sectionOf } from '@/lib/areas'
 
-// The header's second row: the current area's sections, the one the page is in underlined. It scrolls sideways when
-// they don't fit (phones).
+// The header's second row: the current area's sections, the one the page is in underlined; a section whose pages have
+// no tabs linking them (`apart`: the tiers) a link per page in its place. It scrolls sideways when they don't fit.
 const route = useRoute()
 const area = computed(() => areaOf(route.meta.area))
 </script>
 
 <template>
   <nav v-if="area" class="area-nav font-display" :aria-label="t('nav.sections')">
-    <RouterLink
-      v-for="s in area.sections"
-      :key="s.key"
-      :to="{ name: s.route, params: s.params }"
-      :class="{ active: sectionOf(route) === s.key, soon: s.soon }"
-    >
-      {{ t(s.label) }}
-    </RouterLink>
+    <template v-for="s in area.sections" :key="s.key">
+      <template v-if="s.apart">
+        <RouterLink
+          v-for="sub in s.subs"
+          :key="sub.route"
+          :to="{ name: sub.route }"
+          :class="{ active: route.name === sub.route }"
+        >
+          {{ t(sub.title ?? sub.label) }}
+        </RouterLink>
+      </template>
+      <RouterLink
+        v-else
+        :to="{ name: s.route, params: s.params }"
+        :class="{ active: sectionOf(route) === s.key, soon: s.soon }"
+      >
+        {{ t(s.label) }}
+      </RouterLink>
+    </template>
   </nav>
 </template>
 

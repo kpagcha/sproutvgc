@@ -23,6 +23,9 @@ export interface Section {
   /** Its pages, each a tab of it: chips beside it on the home page, links under it in the header's drop-down and the
    * drawer; `title`, its name alone (the tiers' "Speed tiers"), what the search finds it by. */
   subs?: { route: string; label: MessageKey; title?: MessageKey }[]
+  /** Its pages have no tabs of their own linking them (the tiers): the header's second row lists them, each by its
+   * `title`, in its place. */
+  apart?: boolean
   /** Its page's other tabs, each a page of its own, found by the search by name too. */
   tabs?: { key: string; route: string; label: MessageKey }[]
 }
@@ -84,6 +87,7 @@ export const AREAS: Area[] = [
         route: 'speedTiers',
         label: 'nav.tiers',
         desc: 'desc.tiers',
+        apart: true,
         subs: [
           { route: 'speedTiers', label: 'nav.tierSpeed', title: 'nav.speedTiers' },
           { route: 'bulkTiers', label: 'nav.tierBulk', title: 'nav.bulkTiers' },
