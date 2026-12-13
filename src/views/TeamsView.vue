@@ -293,7 +293,10 @@ const monName = (p: PokemonId) => refName(pokemon(p))
       <!-- The teams: found by what they run, with the core, as compositions or cores. -->
       <section class="panel list-panel" :class="{ 'meta-stale': loading }">
         <div class="list-head">
-          <h2>{{ t('teams.list.title') }}</h2>
+          <h2>
+            {{ t('teams.list.title') }}
+            <span v-if="total" class="list-count muted num">{{ listed.length.toLocaleString() }}</span>
+          </h2>
           <SegmentedControl v-model="view" class="soft" :label="t('teams.view.label')" :options="views" />
           <SegmentedControl
             v-if="view === 'cores'"
@@ -611,12 +614,18 @@ const monName = (p: PokemonId) => refName(pokemon(p))
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px 10px;
   margin-bottom: 10px;
 }
 .list-head h2 {
   margin: 0;
   margin-right: auto;
+}
+/* The teams the list holds, with the search, the filters and the core: quiet beside its heading. */
+.list-count {
+  margin-left: 4px;
+  font-size: 0.7em;
+  font-weight: normal;
 }
 .teams-search {
   margin-bottom: 8px;
