@@ -80,20 +80,31 @@ function speedAt(l: (typeof lanes.value)[number], e: PointerEvent) {
   const v = axis.value.from + ((e.clientX - r.left) / r.width) * (axis.value.to - axis.value.from)
   return nearest(l.speeds, v)
 }
-let dragging = false
+// A click pins the Speed under it (again, unpins it). A finger takes over only once it's moved sideways a few px
+// (as `PointStrip`), then reads along the lane; a tap alone pins, and a vertical move is the page's scroll, reading
+// nothing (`touch-action: pan-y`).
+let touch: { x: number; id: number; on: boolean } | null = null
 function onDown(l: (typeof lanes.value)[number], e: PointerEvent) {
-  dragging = true
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  if (e.pointerType !== 'mouse') return void (touch = { x: e.clientX, id: e.pointerId, on: false })
   const speed = speedAt(l, e)
   const same = pinned.value?.key === l.m.key && pinned.value.speed === speed
-  pinned.value = same && e.pointerType === 'mouse' ? null : { key: l.m.key, speed }
+  pinned.value = same ? null : { key: l.m.key, speed }
 }
 function onMove(l: (typeof lanes.value)[number], e: PointerEvent) {
-  const speed = speedAt(l, e)
-  if (dragging && e.pointerType !== 'mouse') pinned.value = { key: l.m.key, speed }
-  else if (e.pointerType === 'mouse') hovered.value = { key: l.m.key, speed }
+  if (e.pointerType === 'mouse') return void (hovered.value = { key: l.m.key, speed: speedAt(l, e) })
+  if (!touch || e.pointerId !== touch.id) return
+  if (!touch.on) {
+    if (Math.abs(e.clientX - touch.x) < 4) return
+    touch.on = true
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  }
+  pinned.value = { key: l.m.key, speed: speedAt(l, e) }
 }
-const onUp = () => (dragging = false)
+function onUp(l: (typeof lanes.value)[number], e: PointerEvent) {
+  if (touch && !touch.on && e.type === 'pointerup' && e.pointerId === touch.id)
+    pinned.value = { key: l.m.key, speed: speedAt(l, e) }
+  touch = null
+}
 const onLeave = () => (hovered.value = null)
 function onKey(l: (typeof lanes.value)[number], e: KeyboardEvent) {
   if (e.key === 'Escape') return void (pinned.value = null)
@@ -213,8 +224,8 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
         :aria-valuenow="read?.key === l.m.key ? read.speed : undefined"
         @pointerdown="onDown(l, $event)"
         @pointermove="onMove(l, $event)"
-        @pointerup="onUp"
-        @pointercancel="onUp"
+        @pointerup="onUp(l, $event)"
+        @pointercancel="onUp(l, $event)"
         @pointerleave="onLeave"
         @keydown="onKey(l, $event)"
       >
