@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { ChevronRight } from '@lucide/vue'
 import { useRoute } from 'vue-router'
 import { available, pokemon, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
@@ -249,6 +250,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
             />
             <p v-if="!cores.length" class="muted small">{{ t('tournamentMon.noCores') }}</p>
             <ol v-else class="cores">
+              <!-- Each a chip leading to the teams with it: the rest of its Pokémon, its share, an arrow. -->
               <li v-for="c in cores" :key="c.key">
                 <AppLink
                   v-tip="c.mons.map(monName).join(' · ')"
@@ -256,9 +258,10 @@ const count = (n: number) => n.toLocaleString(locale.value)
                   class="core"
                   :aria-label="c.mons.map(monName).join(', ')"
                 >
-                  <PokemonIcon v-for="p in c.mons.slice(1)" :id="p" :key="p" />
+                  <span class="core-mons"><PokemonIcon v-for="p in c.mons.slice(1)" :id="p" :key="p" /></span>
+                  <span class="num small">{{ percent(c.numbers.share) }}</span>
+                  <ChevronRight :size="14" class="go" aria-hidden="true" />
                 </AppLink>
-                <span class="num small">{{ percent(c.numbers.share) }}</span>
               </li>
             </ol>
           </section>
@@ -438,14 +441,50 @@ section {
   gap: 8px;
   min-width: 0;
 }
+/* A core, a chip leading to its teams: a row each in the column, side by side on phones. Its share and arrow kept
+   whole, the icons giving way. */
+.cores li {
+  display: block;
+}
 .core {
   display: flex;
   align-items: center;
+  gap: 6px;
   min-width: 0;
+  padding: 1px 4px 1px 2px;
+  color: inherit;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 3px;
 }
-/* Its share kept whole, the icons giving way. */
-.cores .num {
+.core:hover {
+  border-color: var(--accent);
+}
+.core:hover .num,
+.core:hover .go {
+  color: var(--accent);
+}
+.core-mons {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+.core .num {
   flex: none;
+}
+.go {
+  flex: none;
+  color: var(--muted);
+}
+@media (max-width: 720px) {
+  .cores {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .core-mons {
+    flex: none;
+  }
 }
 .event-what {
   display: flex;
