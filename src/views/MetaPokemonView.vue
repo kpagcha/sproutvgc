@@ -820,26 +820,12 @@ const sections = computed(() =>
     { id: 'sec-matchups', label: t('pokemon.defense'), shown: true },
   ].filter((x) => x.shown),
 )
-
-/** Whether the pointer can hover: the way to the tournaments' tooltip only then. */
-const canHover = window.matchMedia('(hover: hover)').matches
 </script>
 
 <template>
   <template v-if="exists">
     <!-- The data shown, on the row of the way back: what the whole page is of. -->
-    <!-- Beside it, the way to its page at the tournaments, as the rankings have the way to the Teams page: its icon alone
-         on phones, its tooltip only where there's hover. -->
     <Teleport to="#back-actions-metaPokemon" defer>
-      <AppLink
-        v-tip="canHover ? t('usageMon.toMonTip') : undefined"
-        :to="monAtTournaments"
-        :aria-label="t('usageMon.toMonShort')"
-        class="btn small quiet tinted to-mon"
-        ><Trophy :size="16" aria-hidden="true" /><span class="to-mon-label">{{
-          t('usageMon.toMonShort')
-        }}</span></AppLink
-      >
       <MetaDialog />
     </Teleport>
 
@@ -944,6 +930,10 @@ const canHover = window.matchMedia('(hover: hover)').matches
             >
           </p>
         </div>
+        <!-- The way to its page at the tournaments, as that page has the way back here. -->
+        <p class="to-mon">
+          <AppLink :to="monAtTournaments">{{ t('usageMon.toMonShort') }} ›</AppLink>
+        </p>
       </div>
       <!-- Its stats as the dex has them. -->
       <div class="stats-col">
@@ -1607,20 +1597,10 @@ const canHover = window.matchMedia('(hover: hover)').matches
   gap: 2px 16px;
   margin: 0;
 }
-/* The way to its page at the tournaments, beside the data shown: a quiet button, as the rankings' way to the Teams
-   page. */
+/* The way to its page at the tournaments, under how much it's used, as that page's way back here. */
 .to-mon {
-  /* As tall as the data button beside it, not the row's height: the row stretches what's in it. */
-  align-self: center;
-  gap: 6px;
-  font-weight: normal;
-  text-decoration: none;
-  color: inherit;
-}
-@media (max-width: 560px) {
-  .to-mon-label {
-    display: none;
-  }
+  margin: 8px 0 0;
+  font-weight: bold;
 }
 .used-part {
   display: inline-flex;

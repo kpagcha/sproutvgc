@@ -2743,7 +2743,6 @@ export const messages = {
   'usageMon.toMon': 'How it does at the tournaments',
   'usageMon.toMonBuilds': 'Explore tournament builds',
   'usageMon.toMonShort': 'Tournaments',
-  'usageMon.toMonTip': 'How it does at the tournaments: its builds, teammates and best teams',
   'usageMon.toPower': 'On the power tiers',
   'usageMon.history': 'Usage by month',
   'usageMon.month': '{dates}: {usage}, #{rank}',
