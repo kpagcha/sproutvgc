@@ -885,3 +885,9 @@ details > summary {
 .news-tag + .legal-tag {
   margin-left: 6px;
 }
+
+/* The navigation drawer open: the page under it held still, its scrollbar's room kept so nothing shifts. */
+:root.nav-open {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}

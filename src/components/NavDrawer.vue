@@ -33,10 +33,15 @@ const onSection = (s: Section) => sectionOf(route) === s.key && !s.subs?.some((x
 function onKey(e: KeyboardEvent) {
   if (e.key !== 'Escape' || !open.value) return
   open.value = false
-  toggle.value?.focus()
+  toggle.value?.focus({ preventScroll: true })
 }
 watch(open, (on) => (on ? window.addEventListener('keydown', onKey) : window.removeEventListener('keydown', onKey)))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+// The page under it doesn't scroll while it's open (`main.css`, `.nav-open`).
+watch(open, (on) => document.documentElement.classList.toggle('nav-open', on))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  document.documentElement.classList.remove('nav-open')
+})
 
 const { theme, setMode } = useTheme()
 const toggleTheme = () => setMode(theme.value === 'dark' ? 'light' : 'dark')
@@ -193,8 +198,9 @@ a:hover {
   color: var(--text);
   background: var(--sel);
 }
+/* On the selection's wash, the icon in the text's color: the accent doesn't read on it. */
 .rail-item.on .lucide {
-  color: var(--accent);
+  color: inherit;
 }
 .rail-item.small {
   padding: 8px 2px 6px;
