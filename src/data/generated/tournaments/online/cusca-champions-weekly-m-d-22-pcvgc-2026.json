@@ -1,0 +1,44 @@
+{
+  "1": {
+    "handle": "jiips",
+    "player": "Ítalo Muniz",
+    "country": "BR",
+    "wins": 3,
+    "losses": 0,
+    "team": [
+      ["froslassmega", "froslassite", "snowcloak", "modest", ["blizzard", "shadowball", "auroraveil", "protect"]],
+      ["garchomp", "lifeorb", "roughskin", "jolly", ["dragonclaw", "stompingtantrum", "rockslide", "protect"]],
+      ["heatran", "shucaberry", "flashfire", "modest", ["heatwave", "flashcannon", "earthpower", "protect"]],
+      [
+        "rillaboom",
+        "assaultvest",
+        "grassysurge",
+        "adamant",
+        ["fakeout", "grassyglide", "woodhammer", "highhorsepower"]
+      ],
+      ["sneasler", "grassyseed", "unburden", "jolly", ["fakeout", "direclaw", "closecombat", "protect"]],
+      ["primarina", "leftovers", "liquidvoice", "modest", ["hypervoice", "moonblast", "calmmind", "protect"]]
+    ]
+  },
+  "2": {
+    "handle": "dplays99",
+    "player": "Darius Benoit",
+    "country": "CA",
+    "wins": 2,
+    "losses": 1,
+    "team": [
+      [
+        "samurotthisui",
+        "choicescarf",
+        "sharpness",
+        "adamant",
+        ["ceaselessedge", "aquacutter", "sacredsword", "flipturn"]
+      ],
+      ["gholdengo", "choicespecs", "goodasgold", "timid", ["makeitrain", "shadowball", "thunderbolt", "powergem"]],
+      ["garchompmegaz", "garchompitez", "roughskin", "modest", ["protect", "earthpower", "powergem", "dracometeor"]],
+      ["rillaboom", "lifeorb", "grassysurge", "adamant", ["woodhammer", "fakeout", "highhorsepower", "grassyglide"]],
+      ["froslassmega", "froslassite", "cursedbody", "timid", ["blizzard", "shadowball", "auroraveil", "protect"]],
+      ["kingambit", "assaultvest", "defiant", "impish", ["suckerpunch", "kowtowcleave", "lowkick", "ironhead"]]
+    ]
+  }
+}

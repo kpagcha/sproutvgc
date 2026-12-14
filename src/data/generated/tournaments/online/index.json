@@ -22,6 +22,190 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "outlanders-encampment-3-shiny-dozogiri-2026": {
+    "id": "outlanders-encampment-3-shiny-dozogiri-2026",
+    "n": 1796897220,
+    "key": "6b1a79c413afd1a674547d1d",
+    "format": 1,
+    "name": "Outlanders: Encampment #3 (Shiny DozoGiri)",
+    "date": "2026-12-13",
+    "players": 7,
+    "topCut": 0,
+    "rounds": 4,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2841, "name": "Outlanders Trainers' Camp" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1a79c413afd1a674547d1d/standings",
+    "teams": 7,
+    "winner": {
+      "player": "Chomuske",
+      "country": "IN",
+      "team": ["sneasler", "rillaboom", "garchompmegaz", "kingambit", "sylveon", "sableye"]
+    }
+  },
+  "sunday-showdown-9-2026": {
+    "id": "sunday-showdown-9-2026",
+    "n": 1796745118,
+    "key": "6b18279e13afd1a674546c2c",
+    "format": 1,
+    "name": "Sunday Showdown #9",
+    "date": "2026-12-13",
+    "players": 14,
+    "topCut": 0,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2416, "name": "BoTS PTCG Pocket" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b18279e13afd1a674546c2c/standings",
+    "teams": 14,
+    "winner": {
+      "player": "Mahir X",
+      "country": "IN",
+      "team": ["regieleki", "sylveon", "sneasler", "rillaboom", "garchompmegaz", "kingambit"]
+    }
+  },
+  "king-s-gambit-14-reg-m-d-shiny-prize-2026": {
+    "id": "king-s-gambit-14-reg-m-d-shiny-prize-2026",
+    "n": 1796658123,
+    "key": "6b16d3cb10f9412be58b7d25",
+    "format": 1,
+    "name": "✨👑 King's Gambit #14 | Reg M-D | Shiny Prize 👑✨",
+    "date": "2026-12-13",
+    "players": 22,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1754, "name": "Astral Community" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b16d3cb10f9412be58b7d25/standings",
+    "teams": 22,
+    "winner": {
+      "player": "Tantomisso",
+      "country": "IT",
+      "team": ["pelipper", "basculegion", "archaludon", "grimmsnarl", "metagrossmega", "garchomp"]
+    }
+  },
+  "valkrixvgc-champions-league-13-shiny-latios-2026": {
+    "id": "valkrixvgc-champions-league-13-shiny-latios-2026",
+    "n": 1796616778,
+    "key": "6b16324a10f9412be58b7a34",
+    "format": 1,
+    "name": "ValkrixVGC Champions League #13 |Shiny Latios|",
+    "date": "2026-12-13",
+    "players": 28,
+    "topCut": 16,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2778, "name": "Valkrix/ Pokemon Champions VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b16324a10f9412be58b7a34/standings",
+    "teams": 28,
+    "winner": {
+      "player": "Lost",
+      "country": "BR",
+      "team": ["gallade", "indeedeef", "hatterene", "maushold", "torkoal", "tyranitarmega"]
+    }
+  },
+  "delites-champions-cup-6-reg-m-d-shinies-to-t4-2026": {
+    "id": "delites-champions-cup-6-reg-m-d-shinies-to-t4-2026",
+    "n": 1796570378,
+    "key": "6b157d0a7af758ea4ced1b3f",
+    "format": 1,
+    "name": "Delites Champions Cup #6 (Reg M-D+Shinies to T4)",
+    "date": "2026-12-13",
+    "players": 62,
+    "topCut": 15,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 900, "name": "Delites Esports" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b157d0a7af758ea4ced1b3f/standings",
+    "teams": 62,
+    "winner": {
+      "player": "tryyourbest 1",
+      "country": "IN",
+      "team": ["rillaboom", "heatran", "raichumegay", "staraptormega", "sylveon", "basculegion"]
+    }
+  },
+  "spotlight-cup-1-2026": {
+    "id": "spotlight-cup-1-2026",
+    "n": 1796281384,
+    "key": "6b111428ada8eea1c94d803a",
+    "format": 1,
+    "name": "Spotlight Cup #1",
+    "date": "2026-12-13",
+    "players": 8,
+    "topCut": 4,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1732, "name": "Grombrooklyn Gaming" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b111428ada8eea1c94d803a/standings",
+    "teams": 8,
+    "winner": {
+      "player": "J_P",
+      "country": "DE",
+      "team": ["abomasnowmega", "raichumegax", "sylveon", "incineroar", "farigiraf", "taurospaldeaaqua"]
+    }
+  },
+  "sheep-cup-16-reg-m-d-twd600-to-1st-2026": {
+    "id": "sheep-cup-16-reg-m-d-twd600-to-1st-2026",
+    "n": 1795594458,
+    "key": "6b0698daada8eea1c94d233d",
+    "format": 1,
+    "name": "Sheep Cup#16[Reg M-D](TWD600 to 1st)",
+    "date": "2026-12-13",
+    "players": 32,
+    "topCut": 20,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1307, "name": "Wow_yang" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0698daada8eea1c94d233d/standings",
+    "teams": 32,
+    "winner": {
+      "player": "AKImain",
+      "country": "",
+      "team": ["tyranitarmega", "excadrill", "gholdengo", "milotic", "sinistcha", "staraptormega"]
+    }
+  },
+  "cusca-champions-weekly-m-d-22-pcvgc-2026": {
+    "id": "cusca-champions-weekly-m-d-22-pcvgc-2026",
+    "n": 1795404365,
+    "key": "6b03b24de0b5cca158bbb8d6",
+    "format": 1,
+    "name": "Cusca Champions Weekly ⚡ M-D #22 (PCVGC)",
+    "date": "2026-12-13",
+    "players": 2,
+    "topCut": 0,
+    "rounds": 3,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2512, "name": "Cusca eSports" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b03b24de0b5cca158bbb8d6/standings",
+    "teams": 2,
+    "winner": {
+      "player": "Ítalo Muniz",
+      "country": "BR",
+      "team": ["froslassmega", "garchomp", "heatran", "rillaboom", "sneasler", "primarina"]
+    }
+  },
   "pomelo-late-night-practice-m-d-2026-1db691": {
     "id": "pomelo-late-night-practice-m-d-2026-1db691",
     "n": 1797012814,
@@ -66,6 +250,29 @@
       "player": "MehrzweckKarton",
       "country": "DE",
       "team": ["regidrago", "whimsicott", "indeedeef", "sneasler", "metagrossmega", "basculegion"]
+    }
+  },
+  "road-to-area-229-8-reg-m-d-2026": {
+    "id": "road-to-area-229-8-reg-m-d-2026",
+    "n": 1796945720,
+    "key": "6b1b373810f9412be58ba23a",
+    "format": 1,
+    "name": "Road to Area 229 #8 (Reg M-D)",
+    "date": "2026-12-12",
+    "players": 13,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2642, "name": "Bearcord" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1b373810f9412be58ba23a/standings",
+    "teams": 13,
+    "winner": {
+      "player": "Zach K",
+      "country": "US",
+      "team": ["charizardmegay", "whimsicott", "gholdengo", "sneasler", "rillaboom", "regidrago"]
     }
   },
   "pokemon-dominicana-champions-league-19-2026": {
