@@ -22,6 +22,98 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "texas-tossup-1-ntx-stx-uspa-tryout-2026": {
+    "id": "texas-tossup-1-ntx-stx-uspa-tryout-2026",
+    "n": 1797133920,
+    "key": "6b1e1660d3a8bbad636689ed",
+    "format": 1,
+    "name": "Texas Tossup #1 [NTX + STX USPA Tryout]",
+    "date": "2026-12-14",
+    "players": 22,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2869, "name": "SyncTours" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1e1660d3a8bbad636689ed/standings",
+    "teams": 22,
+    "winner": {
+      "player": "Hq2009",
+      "country": "US",
+      "team": ["whimsicott", "garchompmegaz", "heatran", "rillaboom", "gholdengo", "raichumegay"]
+    }
+  },
+  "caramelo-raro-9-prize-shiny-heatran-latias-2026": {
+    "id": "caramelo-raro-9-prize-shiny-heatran-latias-2026",
+    "n": 1796692644,
+    "key": "6b175aa410f9412be58b8553",
+    "format": 1,
+    "name": "🍬 CARAMELO RARO #9 - Prize Shiny Heatran & Latias",
+    "date": "2026-12-14",
+    "players": 23,
+    "topCut": 16,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2842, "name": "Papuno - Caramelo Raro " },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b175aa410f9412be58b8553/standings",
+    "teams": 23,
+    "winner": {
+      "player": "luisin",
+      "country": "MX",
+      "team": ["regirock", "rillaboom", "floettemega", "incineroar", "basculegion", "raichumegay"]
+    }
+  },
+  "sketch-academy-sunday-regulation-m-d-tournament-2026-545adb": {
+    "id": "sketch-academy-sunday-regulation-m-d-tournament-2026-545adb",
+    "n": 1796589627,
+    "key": "6b15c83b13afd1a674545adb",
+    "format": 1,
+    "name": "Sketch Academy Sunday Regulation M-D Tournament",
+    "date": "2026-12-14",
+    "players": 13,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1651, "name": "Sketch Academy" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b15c83b13afd1a674545adb/standings",
+    "teams": 13,
+    "winner": {
+      "player": "Altkyle",
+      "country": "GB",
+      "team": ["salamencemega", "sneasler", "raichumegay", "arcaninehisui", "kingambit", "rillaboom"]
+    }
+  },
+  "chadweezy95-vgc-15-shiny-regis-tmep45-2026": {
+    "id": "chadweezy95-vgc-15-shiny-regis-tmep45-2026",
+    "n": 1797128485,
+    "key": "6b1e01250b0fde77631dcba8",
+    "format": 1,
+    "name": "⛩️Chadweezy95 VGC $15 | SHINY REGIS | TMEp45!⛩️",
+    "date": "2026-12-13",
+    "players": 28,
+    "topCut": 8,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2687, "name": "Chadweezy95" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1e01250b0fde77631dcba8/standings",
+    "teams": 28,
+    "winner": {
+      "player": "Evan M",
+      "country": "US",
+      "team": ["salamencemega", "raichumegay", "rillaboom", "sneasler", "basculegion", "heatran"]
+    }
+  },
   "outlanders-encampment-3-shiny-dozogiri-2026": {
     "id": "outlanders-encampment-3-shiny-dozogiri-2026",
     "n": 1796897220,
@@ -43,6 +135,29 @@
       "player": "Chomuske",
       "country": "IN",
       "team": ["sneasler", "rillaboom", "garchompmegaz", "kingambit", "sylveon", "sableye"]
+    }
+  },
+  "biffpipp-s-battle-frontier-champs-m-d-tour-2-2026": {
+    "id": "biffpipp-s-battle-frontier-champs-m-d-tour-2-2026",
+    "n": 1796815603,
+    "key": "6b193af310f9412be58b9054",
+    "format": 1,
+    "name": "biffpipp’s Battle Frontier - CHAMPS M-D TOUR #2",
+    "date": "2026-12-13",
+    "players": 9,
+    "topCut": 2,
+    "rounds": 4,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1331, "name": "biffpipp's Battle Frontier" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b193af310f9412be58b9054/standings",
+    "teams": 9,
+    "winner": {
+      "player": "katabo",
+      "country": "US",
+      "team": ["floettemega", "incineroar", "rillaboom", "regieleki", "garchompmegaz", "basculegion"]
     }
   },
   "sunday-showdown-9-2026": {
@@ -91,6 +206,29 @@
       "team": ["pelipper", "basculegion", "archaludon", "grimmsnarl", "metagrossmega", "garchomp"]
     }
   },
+  "vgc-trainer-school-champions-m-d-2-2026": {
+    "id": "vgc-trainer-school-champions-m-d-2-2026",
+    "n": 1796650922,
+    "key": "6b16b7aa13afd1a674545f72",
+    "format": 1,
+    "name": "VGC Trainer School; champions M/D #2",
+    "date": "2026-12-13",
+    "players": 24,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 672, "name": "VGC Trainers School" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b16b7aa13afd1a674545f72/standings",
+    "teams": 24,
+    "winner": {
+      "player": "Duckoooo",
+      "country": "IN",
+      "team": ["regidrago", "metagrossmega", "whimsicott", "indeedeef", "sneasler", "basculegion"]
+    }
+  },
   "valkrixvgc-champions-league-13-shiny-latios-2026": {
     "id": "valkrixvgc-champions-league-13-shiny-latios-2026",
     "n": 1796616778,
@@ -112,6 +250,29 @@
       "player": "Lost",
       "country": "BR",
       "team": ["gallade", "indeedeef", "hatterene", "maushold", "torkoal", "tyranitarmega"]
+    }
+  },
+  "women-s-league-vgc-24-2026": {
+    "id": "women-s-league-vgc-24-2026",
+    "n": 1796584556,
+    "key": "6b15b46c10f9412be58b745a",
+    "format": 1,
+    "name": "Women's League VGC #24",
+    "date": "2026-12-13",
+    "players": 8,
+    "topCut": 3,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 30, "name": "The Underground" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b15b46c10f9412be58b745a/standings",
+    "teams": 8,
+    "winner": {
+      "player": "justasomeone",
+      "country": "IN",
+      "team": ["tyranitarmega", "excadrill", "gholdengo", "milotic", "sinistcha", "staraptormega"]
     }
   },
   "delites-champions-cup-6-reg-m-d-shinies-to-t4-2026": {
