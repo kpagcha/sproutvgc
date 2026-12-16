@@ -22,6 +22,98 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "pomelo-late-night-practice-m-d-2026-669c45": {
+    "id": "pomelo-late-night-practice-m-d-2026-669c45",
+    "n": 1797281825,
+    "key": "6b205821d3a8bbad63669c45",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice (M-D)",
+    "date": "2026-12-15",
+    "players": 8,
+    "topCut": 7,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b205821d3a8bbad63669c45/standings",
+    "teams": 8,
+    "winner": {
+      "player": "Kotori",
+      "country": "JP",
+      "team": ["gengarmega", "rillaboom", "incineroar", "dondozo", "tatsugiricurlymega", "flamigo"]
+    }
+  },
+  "pokepal-smackdown-165-champions-reg-m-d-2026": {
+    "id": "pokepal-smackdown-165-champions-reg-m-d-2026",
+    "n": 1796327936,
+    "key": "6b11ca00e0b5cca158bc3006",
+    "format": 1,
+    "name": "Pokepal Smackdown #165 (Champions) (Reg M-D)",
+    "date": "2026-12-15",
+    "players": 24,
+    "topCut": 0,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 893, "name": "MI PokéPals" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b11ca00e0b5cca158bc3006/standings",
+    "teams": 24,
+    "winner": {
+      "player": "Lepotatochip",
+      "country": "US",
+      "team": ["tyranitarmega", "excadrill", "gholdengo", "milotic", "sinistcha", "staraptormega"]
+    }
+  },
+  "intimidators-champions-challenge-59-reg-m-d-2026": {
+    "id": "intimidators-champions-challenge-59-reg-m-d-2026",
+    "n": 1797249716,
+    "key": "6b1fdab4d3a8bbad6366971b",
+    "format": 1,
+    "name": "Intimidators Champions Challenge #59 REG M-D",
+    "date": "2026-12-14",
+    "players": 35,
+    "topCut": 8,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2823, "name": "INTIMIDATORS VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1fdab4d3a8bbad6366971b/standings",
+    "teams": 35,
+    "winner": {
+      "player": "okaime",
+      "country": "BR",
+      "team": ["floettemega", "incineroar", "rillaboom", "garchompmegaz", "basculegion", "sneasler"]
+    }
+  },
+  "the-drywall-series-30-2026": {
+    "id": "the-drywall-series-30-2026",
+    "n": 1797177663,
+    "key": "6b1ec13fd3a8bbad63668e84",
+    "format": 1,
+    "name": "The Drywall Series #30",
+    "date": "2026-12-14",
+    "players": 17,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1437, "name": "The Drywalls Series" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1ec13fd3a8bbad63668e84/standings",
+    "teams": 17,
+    "winner": {
+      "player": "JAasesin15",
+      "country": "MX",
+      "team": ["sneasler", "rillaboom", "salamencemega", "kingambit", "heatran", "basculegion"]
+    }
+  },
   "texas-tossup-1-ntx-stx-uspa-tryout-2026": {
     "id": "texas-tossup-1-ntx-stx-uspa-tryout-2026",
     "n": 1797133920,
@@ -43,6 +135,29 @@
       "player": "Hq2009",
       "country": "US",
       "team": ["whimsicott", "garchompmegaz", "heatran", "rillaboom", "gholdengo", "raichumegay"]
+    }
+  },
+  "amyverse-vgc-champions-arena-23-cash-prize-2026": {
+    "id": "amyverse-vgc-champions-arena-23-cash-prize-2026",
+    "n": 1796703967,
+    "key": "6b1786df10f9412be58b870a",
+    "format": 1,
+    "name": "Amyverse VGC Champions Arena #23 ❤️ Cash Prize!",
+    "date": "2026-12-14",
+    "players": 66,
+    "topCut": 16,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2679, "name": "The Amyverse" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1786df10f9412be58b870a/standings",
+    "teams": 66,
+    "winner": {
+      "player": "Flaneurx",
+      "country": "BR",
+      "team": ["basculegion", "rillaboom", "incineroar", "primarina", "raichumegay", "metagross"]
     }
   },
   "caramelo-raro-9-prize-shiny-heatran-latias-2026": {
@@ -89,6 +204,52 @@
       "player": "Altkyle",
       "country": "GB",
       "team": ["salamencemega", "sneasler", "raichumegay", "arcaninehisui", "kingambit", "rillaboom"]
+    }
+  },
+  "prof-kai-s-4-year-anniversary-2026": {
+    "id": "prof-kai-s-4-year-anniversary-2026",
+    "n": 1793274464,
+    "key": "6ae3326080a8f79408d20bc2",
+    "format": 1,
+    "name": "🎂Prof. Kai’s 4 Year Anniversary 🎂",
+    "date": "2026-12-14",
+    "players": 53,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 623, "name": "ProfessorKai’s Tournaments" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ae3326080a8f79408d20bc2/standings",
+    "teams": 53,
+    "winner": {
+      "player": "eternalton",
+      "country": "DE",
+      "team": ["raichumegay", "rillaboom", "heatran", "gholdengo", "staraptormega", "primarina"]
+    }
+  },
+  "rookideevgc-qualifier-prize-shiny-annihilape-2026": {
+    "id": "rookideevgc-qualifier-prize-shiny-annihilape-2026",
+    "n": 1791061695,
+    "key": "6ac16ebf85920e4d25363472",
+    "format": 1,
+    "name": "RookideeVGC Qualifier| Prize Shiny Annihilape",
+    "date": "2026-12-14",
+    "players": 16,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2513, "name": "RookideeVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ac16ebf85920e4d25363472/standings",
+    "teams": 16,
+    "winner": {
+      "player": "BylanXx",
+      "country": "",
+      "team": ["tyranitarmega", "excadrill", "milotic", "staraptormega", "sinistcha", "gholdengo"]
     }
   },
   "chadweezy95-vgc-15-shiny-regis-tmep45-2026": {
