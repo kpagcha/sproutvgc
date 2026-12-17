@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "circuito-vgc-10-reg-md-z2-gaming-2026": {
+    "id": "circuito-vgc-10-reg-md-z2-gaming-2026",
+    "n": 1797418648,
+    "key": "6b226e980b0fde77631df22f",
+    "format": 1,
+    "name": "Circuito VGC #10 REG MD | Z2 Gaming",
+    "date": "2026-12-16",
+    "players": 9,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2585, "name": "Z2 Gaming" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b226e980b0fde77631df22f/standings",
+    "teams": 9,
+    "winner": {
+      "player": "rikku",
+      "country": "ES",
+      "team": ["mawilemega", "incineroar", "garchompmegaz", "rillaboom", "farigiraf", "basculegion"]
+    }
+  },
   "pomelo-late-night-practice-m-d-2026-66ad97": {
     "id": "pomelo-late-night-practice-m-d-2026-66ad97",
     "n": 1797386260,
@@ -68,6 +91,29 @@
       "team": ["whimsicott", "gholdengo", "sneasler", "rillaboom", "charizardmegay", "regidrago"]
     }
   },
+  "underdog-cup-4-banlist-tournament-2026": {
+    "id": "underdog-cup-4-banlist-tournament-2026",
+    "n": 1797087099,
+    "key": "6b1d5f7b0b0fde77631dc402",
+    "format": 1,
+    "name": "UNDERDOG CUP #4 - Banlist Tournament",
+    "date": "2026-12-16",
+    "players": 35,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1752, "name": "TenkiPK" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1d5f7b0b0fde77631dc402/standings",
+    "teams": 35,
+    "winner": {
+      "player": "JoMcCloud23",
+      "country": "IT",
+      "team": ["starmiemega", "arcanine", "hydrapple", "tinkaton", "houndstone", "hippowdon"]
+    }
+  },
   "tuesday-throwdowns-5-2026": {
     "id": "tuesday-throwdowns-5-2026",
     "n": 1796797773,
@@ -89,6 +135,52 @@
       "player": "jnrsalvador",
       "country": "US",
       "team": ["incineroar", "rillaboom", "basculegion", "sneasler", "floettemega", "garchompmegaz"]
+    }
+  },
+  "hatterene-series-weekly-16-2027-7pm-utc-m-d": {
+    "id": "hatterene-series-weekly-16-2027-7pm-utc-m-d",
+    "n": 1795716948,
+    "key": "6b087754e0b5cca158bbe0ce",
+    "format": 1,
+    "name": "Hatterene Series Weekly #16 2027 - 7PM UTC - M-D",
+    "date": "2026-12-16",
+    "players": 9,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 493, "name": "Hatterene Series" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b087754e0b5cca158bbe0ce/standings",
+    "teams": 9,
+    "winner": {
+      "player": "Scarlett01",
+      "country": "US",
+      "team": ["golisopodmega", "raichumegay", "archaludon", "pelipper", "basculegion", "grimmsnarl"]
+    }
+  },
+  "alpensee-tour-reg-m-d-88-2026": {
+    "id": "alpensee-tour-reg-m-d-88-2026",
+    "n": 1795159030,
+    "key": "6afff3f6e0b5cca158bb96d1",
+    "format": 1,
+    "name": "Alpensee Tour (Reg M-D) #88",
+    "date": "2026-12-16",
+    "players": 128,
+    "topCut": 25,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2323, "name": "Alpensee eSports e.V." },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6afff3f6e0b5cca158bb96d1/standings",
+    "teams": 128,
+    "winner": {
+      "player": "Arzcher",
+      "country": "ES",
+      "team": ["pelipper", "venusaur", "archaludon", "charizardmegay", "grimmsnarl", "swampertmega"]
     }
   },
   "pomelo-late-night-practice-m-d-2026-669c45": {
@@ -365,6 +457,29 @@
       "player": "Hq2009",
       "country": "US",
       "team": ["whimsicott", "garchompmegaz", "heatran", "rillaboom", "gholdengo", "raichumegay"]
+    }
+  },
+  "panucho-vgc-road-to-me-rida-1-2026": {
+    "id": "panucho-vgc-road-to-me-rida-1-2026",
+    "n": 1797124608,
+    "key": "6b1df2000b0fde77631dcb36",
+    "format": 1,
+    "name": "Panucho VGC Road To Mérida # 1",
+    "date": "2026-12-14",
+    "players": 14,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2656, "name": "Panucho VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1df2000b0fde77631dcb36/standings",
+    "teams": 14,
+    "winner": {
+      "player": "Starlight143",
+      "country": "MX",
+      "team": ["gengarmega", "incineroar", "rillaboom", "kingambit", "sneasler", "floettemega"]
     }
   },
   "amyverse-vgc-champions-arena-23-cash-prize-2026": {
