@@ -68,6 +68,52 @@
       "team": ["rotomwash", "garchomp", "jolteon", "charizardmegay", "gliscor", "sceptilemega"]
     }
   },
+  "tenki-s-cart-weekly-131-reg-m-d-2026": {
+    "id": "tenki-s-cart-weekly-131-reg-m-d-2026",
+    "n": 1797006035,
+    "key": "6b1c22d30b0fde77631db5f4",
+    "format": 1,
+    "name": "Tenki's Cart Weekly #131 - Reg M-D",
+    "date": "2026-12-17",
+    "players": 82,
+    "topCut": 13,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1752, "name": "TenkiPK" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1c22d30b0fde77631db5f4/standings",
+    "teams": 82,
+    "winner": {
+      "player": "Evan M",
+      "country": "US",
+      "team": ["floettemega", "raichumegay", "basculegion", "rillaboom", "incineroar", "volcarona"]
+    }
+  },
+  "london-corviknights-vgc-weekly-tour-26-reg-m-d-2026": {
+    "id": "london-corviknights-vgc-weekly-tour-26-reg-m-d-2026",
+    "n": 1793800616,
+    "key": "6aeb39a8e94eae0f947470ff",
+    "format": 1,
+    "name": "London Corviknights VGC Weekly Tour 26! (Reg M-D)",
+    "date": "2026-12-17",
+    "players": 53,
+    "topCut": 0,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 663, "name": "London Corviknights VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6aeb39a8e94eae0f947470ff/standings",
+    "teams": 53,
+    "winner": {
+      "player": "IbrahimM",
+      "country": "",
+      "team": ["regidrago", "metagrossmega", "indeedeef", "quaquaval", "rillaboom", "talonflame"]
+    }
+  },
   "circuito-vgc-10-reg-md-z2-gaming-2026": {
     "id": "circuito-vgc-10-reg-md-z2-gaming-2026",
     "n": 1797418648,
