@@ -22,6 +22,52 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "pomelo-late-night-practice-m-d-2026-66ba61": {
+    "id": "pomelo-late-night-practice-m-d-2026-66ba61",
+    "n": 1797475398,
+    "key": "6b234c46d3a8bbad6366ba61",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice (M-D)",
+    "date": "2026-12-17",
+    "players": 5,
+    "topCut": 5,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b234c46d3a8bbad6366ba61/standings",
+    "teams": 5,
+    "winner": {
+      "player": "KoiBoi",
+      "country": "AU",
+      "team": ["farigiraf", "regidrago", "cameruptmega", "kingambit", "rillaboom", "sylveon"]
+    }
+  },
+  "off-meta-fight-club-15-new-rules-2026": {
+    "id": "off-meta-fight-club-15-new-rules-2026",
+    "n": 1797211289,
+    "key": "6b1f44990b0fde77631dd8a9",
+    "format": 1,
+    "name": "Off Meta Fight Club #15 (NEW RULES!)",
+    "date": "2026-12-17",
+    "players": 52,
+    "topCut": 14,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-C",
+    "organizer": { "id": 2805, "name": "DevinTLegend" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1f44990b0fde77631dd8a9/standings",
+    "teams": 52,
+    "winner": {
+      "player": "Flaneurx",
+      "country": "BR",
+      "team": ["rotomwash", "garchomp", "jolteon", "charizardmegay", "gliscor", "sceptilemega"]
+    }
+  },
   "circuito-vgc-10-reg-md-z2-gaming-2026": {
     "id": "circuito-vgc-10-reg-md-z2-gaming-2026",
     "n": 1797418648,
@@ -68,6 +114,29 @@
       "team": ["salamencemega", "sneasler", "raichumegay", "arcaninehisui", "kingambit", "rillaboom"]
     }
   },
+  "curry-champions-vgc-4-2026": {
+    "id": "curry-champions-vgc-4-2026",
+    "n": 1797347982,
+    "key": "6b215a8ed3a8bbad6366a5e1",
+    "format": 1,
+    "name": "Curry Champions VGC #4",
+    "date": "2026-12-16",
+    "players": 16,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 678, "name": "Team Curry" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b215a8ed3a8bbad6366a5e1/standings",
+    "teams": 16,
+    "winner": {
+      "player": "Kremling",
+      "country": "CL",
+      "team": ["staraptormega", "regidrago", "arcaninehisui", "gholdengo", "kingambit", "whimsicott"]
+    }
+  },
   "heroictitan-s-vgc-battle-arena-2026-669e96": {
     "id": "heroictitan-s-vgc-battle-arena-2026-669e96",
     "n": 1797292401,
@@ -112,6 +181,52 @@
       "player": "JoMcCloud23",
       "country": "IT",
       "team": ["starmiemega", "arcanine", "hydrapple", "tinkaton", "houndstone", "hippowdon"]
+    }
+  },
+  "copa-ranciarda-iv-2026": {
+    "id": "copa-ranciarda-iv-2026",
+    "n": 1797029559,
+    "key": "6b1c7eb70b0fde77631db9ef",
+    "format": 1,
+    "name": "Copa Ranciarda IV",
+    "date": "2026-12-16",
+    "players": 18,
+    "topCut": 8,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2856, "name": "MI.Team" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1c7eb70b0fde77631db9ef/standings",
+    "teams": 18,
+    "winner": {
+      "player": "Cofla 24",
+      "country": "AR",
+      "team": ["primarina", "dragapult", "sneasler", "scovillainmega", "farigiraf", "kingambit"]
+    }
+  },
+  "sitrus-series-x-uspa-2027-md-87-showdown": {
+    "id": "sitrus-series-x-uspa-2027-md-87-showdown",
+    "n": 1796907126,
+    "key": "6b1aa07613afd1a674547e00",
+    "format": 1,
+    "name": "🍋Sitrus-Series🍋x USPA 2027|MD|#87|Showdown",
+    "date": "2026-12-16",
+    "players": 63,
+    "topCut": 11,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1468, "name": "HM4coach & The Boys" },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1aa07613afd1a674547e00/standings",
+    "teams": 63,
+    "winner": {
+      "player": "Altkyle",
+      "country": "GB",
+      "team": ["salamencemega", "sneasler", "raichumegay", "arcaninehisui", "kingambit", "rillaboom"]
     }
   },
   "tuesday-throwdowns-5-2026": {
