@@ -215,6 +215,8 @@ interface ModdedDex {
   items: { all(): readonly Item[]; get(name: string): Item }
   formats: { all(): readonly Format[]; getRuleTable(format: Format): RuleTable }
   forFormat(format: Format): ModdedDex
+  /** A mod's dex: `gen9` for Scarlet and Violet's. */
+  mod(name: string): ModdedDex
   /**
    * Descriptions by ID, resolved for this dex: its mod's own text when it has one (Champions changes some abilities),
    * else its generation's, else the latest; a missing `desc` or `shortDesc` falls back to the other.
@@ -693,6 +695,20 @@ async function main() {
   const unsprited = roster.filter((s) => !ownSprites.has(s.id)).map((s) => s.id)
   if (unsprited.length) console.warn(`No sprite yet, so their pages show their icon: ${unsprited.join(', ')}`)
 
+  // What the dex shows besides the regulation's entries, tagged Not legal (`outside/`, read by the dex alone): what
+  // Champions or Scarlet and Violet have (Gen 9's standard entries) that the regulation doesn't. Their data is the
+  // Champions dex's, which keeps the entries it drops; Gen 9's only says which were in Scarlet and Violet, leaving
+  // out what neither game has (Z-moves, Gems, Gigantamax).
+  const scarletViolet = Dex.mod('gen9')
+  const standardIds = (list: readonly Entry[]) =>
+    new Set(list.filter((e) => e.num > 0 && !e.isNonstandard).map((e) => e.id))
+  const inScarletViolet: Record<CategoryKey, Set<string>> = {
+    abilities: standardIds(scarletViolet.abilities.all()),
+    moves: standardIds(scarletViolet.moves.all()),
+    items: standardIds(scarletViolet.items.all()),
+    pokemon: standardIds(scarletViolet.species.all().filter((s) => s.exists)),
+  }
+
   // `num <= 0` leaves out Showdown's placeholders ("No Ability") and its fan-made CAP entries (negative numbers).
   const categories: Category[] = [
     {
@@ -840,6 +856,7 @@ async function main() {
   ]
 
   const availableIds: Record<string, string[]> = {}
+  const outsideIds: Record<string, string[]> = {}
   /** Each category's names, by locale, for the changelog to keep those it mentions. */
   const namesOf: Record<string, Record<string, Map<string, string>>> = {}
   // What the regulation before had (`regulations/<reg>.json`, each regulation's available entries, written while it's
@@ -918,7 +935,12 @@ async function main() {
       await writeJson(`${c.key}.data.json`, Object.fromEntries(available.map((e) => [e.id, c.details!(e.id)])))
     }
     availableIds[c.key] = available.map((e) => e.id)
-    console.log(`${available.length} of ${entries.length} ${c.key} available`)
+    outsideIds[c.key] = entries
+      .filter((e) => !e.available && (inScarletViolet[c.key].has(e.id) || !e.isNonstandard))
+      .map((e) => e.id)
+    console.log(
+      `${available.length} of ${entries.length} ${c.key} available, ${outsideIds[c.key]!.length} more in the dex as Not legal`,
+    )
     const then = lastReg?.available[c.key]
     if (then && NEWS_CATEGORIES.includes(c.key)) {
       const had = new Set(then)
@@ -1049,6 +1071,8 @@ async function main() {
   // The IDs the regulation has, per category: all the app needs to know at run time to hide the rest (the files
   // above give it the types, and the category pages their data).
   await writeJson('available.json', availableIds)
+  // The entries the dex shows as Not legal, per category: for the dex alone.
+  await writeJson('outside/outside.json', outsideIds)
 
   // The team rules, for the team builder: the format's (its size, its moves a set, Species Clause, how many of each item
   // Item Clause allows, none without it) and the regulation's we keep by hand (`teamRules.ts`).
