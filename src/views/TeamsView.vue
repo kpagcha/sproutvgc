@@ -36,6 +36,7 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import SortHeader from '@/components/SortHeader.vue'
 import StandingRow from '@/components/StandingRow.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
+import AppLink from '@/components/AppLink'
 
 // The teams brought to the tournaments (`/meta/teams`): of the events in a window (`teamWindow.ts`, the recent ones by
 // default) and whose teams count, the cores explorer (`CoreExplorer`: a core of any Pokémon, its numbers, and what pairs
@@ -59,6 +60,7 @@ const {
   total,
   span,
   regs,
+  kept,
 } = useTeamsWindow()
 
 const slots = computed<CoreSlot[]>({
@@ -264,6 +266,10 @@ const monName = (p: PokemonId) => refName(pokemon(p))
           :shown="shownEvents"
           :teams="total"
         />
+        <!-- The tournaments, whose teams these are: a page of theirs, first-level as one of the most used. -->
+        <template #end>
+          <AppLink :to="{ name: 'tournaments', query: kept }">{{ t('title.tournaments') }} ›</AppLink>
+        </template>
       </RankingsHead>
       <p class="muted intro">{{ t('teams.intro') }}</p>
       <p v-if="shownEvents.length" class="span-line">
