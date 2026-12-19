@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, watch } from 'vue'
 import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
-import { Trash2, Users, X } from '@lucide/vue'
+import { ClipboardPaste, Trash2, Users, X } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { speciesOf } from '@/data/pokemon'
 import { t } from '@/i18n'
@@ -13,6 +13,7 @@ import { useMeta } from '@/composables/useMeta'
 import { useTeams } from '@/composables/useTeams'
 import ModalDialog from '@/components/ModalDialog.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
+import PasteSetDialog from '@/components/PasteSetDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SideDrawer from '@/components/SideDrawer.vue'
 import StepBack from '@/components/StepBack.vue'
@@ -85,9 +86,13 @@ function pick(value: string) {
 const savedTeams = computed(() => teams.value.filter((tm) => tm.members.some((m) => m.pokemon)))
 const SPEED_ITEMS: Partial<Record<string, BuildToggle>> = { choicescarf: 'scarf', ironball: 'ironball' }
 function fromTeam(m: Member, close: () => void) {
-  const id = setsAs(m)
   close()
-  if (!id || isTaken(id)) return
+  loadSet(m)
+}
+/** A set brought in at its Speed build (from the reader's teams, or a paste); whether it could be. */
+function loadSet(m: Member): boolean {
+  const id = setsAs(m)
+  if (!id || isTaken(id)) return false
   const toggle = m.item ? SPEED_ITEMS[m.item] : undefined
   emit('team', id, {
     effect: m.nature ? natureEffect(m.nature) : 'neutral',
@@ -96,6 +101,23 @@ function fromTeam(m: Member, close: () => void) {
     stage: 0,
   })
   then()
+  return true
+}
+// Load from paste, as the calc's: the picker let go for the paste, and back on its list if the paste's let go without
+// one, or brings one it can't be.
+const pasteOpen = shallowRef(false)
+let pasteBack = false
+function pasteInstead() {
+  pasteBack = true
+  step.value = null
+  pasteOpen.value = true
+}
+watch(pasteOpen, (on) => {
+  if (!on && pasteBack) step.value = 'pokemon'
+  pasteBack = false
+})
+function loadPaste(m: Member) {
+  if (loadSet(m)) pasteBack = false
 }
 
 const open = computed({
@@ -144,8 +166,11 @@ const label = computed(() =>
       @build="toBuild"
       @close="step = null"
     >
-      <div v-if="savedTeams.length || (props.clearable && props.id)" class="quick">
+      <div class="quick">
         <div class="quick-load">
+          <button type="button" class="btn quiet small" @click="pasteInstead">
+            <ClipboardPaste :size="14" aria-hidden="true" /><span>{{ t('calc.paste') }}</span>
+          </button>
           <OptionsMenu
             v-if="savedTeams.length"
             :title="t('calc.fromTeams')"
@@ -218,6 +243,7 @@ const label = computed(() =>
   <ModalDialog v-else v-model:open="open" :label fill>
     <div v-if="step" ref="box" class="panel picker-dialog"><ReuseStep /></div>
   </ModalDialog>
+  <PasteSetDialog v-model:open="pasteOpen" @load="loadPaste" />
 </template>
 
 <style scoped>

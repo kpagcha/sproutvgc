@@ -57,6 +57,7 @@ import JumpButton from '@/components/JumpButton.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
+import PasteSetDialog from '@/components/PasteSetDialog.vue'
 import PointsEditor from '@/components/PointsEditor.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
@@ -289,7 +290,12 @@ async function loadFromTeam(m: Member, done: () => void) {
   done()
   const p = picking.value
   if (!p) return
-  const had = members.value[p.slot]!
+  if (!(await loadInto(p.slot, m))) return
+  picking.value = null
+}
+/** A set loaded whole into a slot, once confirmed where it replaces a set of the slot's own; whether it was. */
+async function loadInto(slot: number, m: Member): Promise<boolean> {
+  const had = members.value[slot]!
   if (
     had.pokemon &&
     hasOwn(had, m) &&
@@ -298,9 +304,27 @@ async function loadFromTeam(m: Member, done: () => void) {
       confirm: t('calc.replace'),
     }))
   )
-    return
-  update(p.slot, JSON.parse(JSON.stringify(m)) as Member)
+    return false
+  update(slot, JSON.parse(JSON.stringify(m)) as Member)
+  return true
+}
+// Load from paste, as the calc's: the picker let go for the paste, and back as it was if the paste's let go without one.
+const pasteFrom = shallowRef<typeof picking.value>(null)
+const pasteOpen = shallowRef(false)
+function pasteInstead() {
+  pasteFrom.value = picking.value
   picking.value = null
+  pasteOpen.value = true
+}
+watch(pasteOpen, (on) => {
+  if (on) return
+  if (pasteFrom.value) picking.value = pasteFrom.value
+  pasteFrom.value = null
+})
+async function loadPaste(m: Member) {
+  const p = pasteFrom.value
+  pasteFrom.value = null
+  if (p) await loadInto(p.slot, m)
 }
 /** Puts every slot's most common set in it, once confirmed where that replaces what's there. */
 async function applyCommonSets() {
@@ -921,9 +945,18 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
     <!-- Right after a Pokémon's picked, its most common set, to load rather than put the set together. -->
     <DefineCommon>
       <!-- Picking a Pokémon: one of the reader's other teams' Pokémon, brought in whole, from a drop-down. -->
-      <div v-if="picking?.field === 'pokemon' && otherTeams.length" class="quick">
+      <div v-if="picking?.field === 'pokemon'" class="quick">
         <div class="quick-load">
-          <OptionsMenu :title="t('calc.fromTeams')" :label="t('calc.fromTeams')" :icon="Users" align="left">
+          <button type="button" class="btn quiet small" @click="pasteInstead">
+            <ClipboardPaste :size="14" aria-hidden="true" />{{ t('calc.paste') }}
+          </button>
+          <OptionsMenu
+            v-if="otherTeams.length"
+            :title="t('calc.fromTeams')"
+            :label="t('calc.fromTeams')"
+            :icon="Users"
+            align="left"
+          >
             <template #default="{ close }">
               <div class="load">
                 <div v-for="tm in otherTeams" :key="tm.id" class="load-team">
@@ -1024,6 +1057,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         </div>
       </div>
     </ModalDialog>
+    <PasteSetDialog v-model:open="pasteOpen" @load="loadPaste" />
     <JumpButton :target="pinJump" :label="t('builder.toPinned')" dismissible top />
   </div>
 </template>
