@@ -4,7 +4,7 @@
 // but a 404 to crawlers), and crawlers and link previews read its head without running the app, which then retitles it
 // in the reader's language. Also `sitemap.xml`, listing them, and 404.html, the app's index.html as it was.
 //
-// The pages are the areas, the dex's lists and every entry the regulation has, the types, the usage stats and the usage
+// The pages are the areas, the dex's lists and every entry the regulation has, the types, the natures, the usage stats and the usage
 // page of every Pokémon the default dataset has, the tournaments and each one's standings, Pokémon and rounds, and the working tools; not the settings, nor what's still coming soon. The app's own data and text load through jiti, as the generator's do.
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -146,6 +146,13 @@ export function seoPages(): Plugin {
       const abilityIds = dex.availableIds('ability').filter((id) => abilitiesRun.has(id) || newAbilities!.has(id))
       const itemIds = dex.availableIds('item').filter((id) => itemsHeld.has(id) || newItems!.has(id))
       const moveIds = dex.availableIds('move').filter((id) => movesRun.has(id) || newMoves!.has(id))
+      // Every nature, its English name with it.
+      const natures = Object.entries(
+        JSON.parse(await readFile(join(root, 'src/data/generated/natures.json'), 'utf8')) as Record<
+          string,
+          { en: string }
+        >,
+      ).map(([id, n]) => ({ id, en: n.en }))
       // Every tournament generated, each with its standings' page, its Pokémon's and its rounds'.
       const events = JSON.parse(
         await readFile(join(root, 'src/data/generated/tournaments/index.json'), 'utf8').catch(() => '{}'),
@@ -172,6 +179,13 @@ export function seoPages(): Plugin {
         { path: 'dex', title: 'title.dex', desc: 'desc.dex', schema: 'CollectionPage' },
         { path: 'dex/types', title: 'title.types', desc: 'desc.types', schema: 'CollectionPage' },
         { path: 'dex/natures', title: 'title.natures', desc: 'desc.natures', schema: 'WebPage' },
+        ...Object.values(natures).map((n): Page => ({
+          path: `dex/natures/${n.id}`,
+          title: 'title.natures',
+          desc: 'desc.nature',
+          lead: n.en,
+          schema: 'WebPage',
+        })),
         ...TYPES.map((type): Page => {
           const lead = en.types[type]!
           return { path: `dex/types/${type}`, title: 'title.types', desc: 'desc.type', lead, schema: 'WebPage' }

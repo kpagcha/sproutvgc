@@ -2960,6 +2960,9 @@ export const messages = {
   'desc.natures': 'Every nature in {game}: the stat each raises by 10% and the one it lowers by 10%.',
   'home.naturesDesc': 'The stat each nature raises and the one it lowers.',
   'natures.intro': 'A nature raises one stat by 10% and lowers another by 10%.',
+  'desc.nature': '{name} nature in {game}: the stat it raises by 10% and the one it lowers by 10%.',
+  'nature.neutral': 'Raises and lowers the same stat: no effect.',
+  'nature.notFound': 'No nature "{id}".',
   'conditions.intro':
     'What moves, abilities and items leave behind on a Pokémon, its side or the field, in Regulation {reg}.',
   'conditions.none': 'No condition matches.',

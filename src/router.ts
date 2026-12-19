@@ -352,6 +352,12 @@ export const router = createRouter({
       component: () => import('@/views/NaturesView.vue'),
       meta: { titleKey: 'title.natures', descKey: 'desc.natures', ...inArea('dex', 'natures') },
     },
+    {
+      path: '/dex/natures/:id',
+      name: 'nature',
+      component: () => import('@/views/NatureView.vue'),
+      meta: { titleKey: 'title.natures', descKey: 'desc.natures', ...inArea('dex', 'natures') },
+    },
 
     // Meta: what players use, and how it does.
     // Its rankings are what most come for, so the area opens on them: the sections are in the bar under the header.

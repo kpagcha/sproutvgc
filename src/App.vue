@@ -24,6 +24,7 @@ import AreaNav from '@/components/AreaNav.vue'
 import { AREAS, type AreaId } from '@/lib/areas'
 import { eventOf, playerOf } from '@/data/tournaments'
 import { loadedOnlinePlayers, loadedPlayers } from '@/data/tournamentPlayers'
+import { NATURE_IDS, natureName } from '@/data/natures'
 import logoUrl from '@/assets/logo.png'
 import { searchFocus } from '@/composables/useSearch'
 import { useSlashSearch } from '@/composables/useSlashFocus'
@@ -85,17 +86,21 @@ watchEffect(() => {
     ? generatedName(page.kind, id)
     : route.name === 'condition'
       ? refName({ kind: 'condition', id } as Ref)
-      : route.name === 'tournament'
-        ? eventOf(id)?.name
-        : route.name === 'tournamentPlayer'
-          ? playerTitle(id, Number(route.params.placing))
-          : route.name === 'metaBuild'
-            ? generatedName('pokemon', id)
-            : route.name === 'playerRecord'
-              ? loadedPlayers.get(String(route.params.player))?.name
-              : route.name === 'onlinePlayerRecord'
-                ? loadedOnlinePlayers.get(String(route.params.player))?.name
-                : undefined
+      : route.name === 'nature'
+        ? NATURE_IDS.includes(id)
+          ? natureName(id)
+          : undefined
+        : route.name === 'tournament'
+          ? eventOf(id)?.name
+          : route.name === 'tournamentPlayer'
+            ? playerTitle(id, Number(route.params.placing))
+            : route.name === 'metaBuild'
+              ? generatedName('pokemon', id)
+              : route.name === 'playerRecord'
+                ? loadedPlayers.get(String(route.params.player))?.name
+                : route.name === 'onlinePlayerRecord'
+                  ? loadedOnlinePlayers.get(String(route.params.player))?.name
+                  : undefined
   // A tournament's Pokémon and its rounds, a page each of their own.
   const tournamentMons = route.name === 'tournament' && route.params.tab === 'pokemon'
   const tournamentRounds = route.name === 'tournament' && route.params.tab === 'rounds'
@@ -122,15 +127,17 @@ watchEffect(() => {
               ? 'desc.tournamentPokemon'
               : tournamentRounds
                 ? 'desc.tournamentRounds'
-                : route.name === 'tournament'
-                  ? 'desc.tournament'
-                  : route.name === 'tournamentPlayer'
-                    ? 'desc.tournamentPlayer'
-                    : route.name === 'metaBuild'
-                      ? 'desc.metaBuild'
-                      : route.name === 'playerRecord' || route.name === 'onlinePlayerRecord'
-                        ? 'desc.playerRecord'
-                        : 'desc.condition'),
+                : route.name === 'nature'
+                  ? 'desc.nature'
+                  : route.name === 'tournament'
+                    ? 'desc.tournament'
+                    : route.name === 'tournamentPlayer'
+                      ? 'desc.tournamentPlayer'
+                      : route.name === 'metaBuild'
+                        ? 'desc.metaBuild'
+                        : route.name === 'playerRecord' || route.name === 'onlinePlayerRecord'
+                          ? 'desc.playerRecord'
+                          : 'desc.condition'),
           {
             ...params,
             ability: entry,
@@ -170,6 +177,7 @@ const LISTS: Partial<Record<string, { to: RouteLocationRaw; label: MessageKey }>
   move: { to: { name: 'moves' }, label: 'title.moves' },
   item: { to: { name: 'items' }, label: 'title.items' },
   condition: { to: { name: 'conditions' }, label: 'title.conditions' },
+  nature: { to: { name: 'natures' }, label: 'title.natures' },
 }
 
 // One side of the matchups page leads back to the whole page, keeping the picks (and, with tabs, that side's tab).
