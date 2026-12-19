@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "power-creep-championship-prizes-for-top-4-2026": {
+    "id": "power-creep-championship-prizes-for-top-4-2026",
+    "n": 1796686505,
+    "key": "6b1742a910f9412be58b8333",
+    "format": 1,
+    "name": "Power Creep Championship prizes for top 4",
+    "date": "2026-12-18",
+    "players": 28,
+    "topCut": 16,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2778, "name": "Valkrix/ Pokemon Champions VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1742a910f9412be58b8333/standings",
+    "teams": 28,
+    "winner": {
+      "player": "BeBexx 匕匕xx",
+      "country": "MY",
+      "team": ["salamencemega", "raichumegay", "heatran", "primarina", "rillaboom", "sneasler"]
+    }
+  },
   "talon-s-fight-club-114-pokemon-champions-reg-m-d-2026": {
     "id": "talon-s-fight-club-114-pokemon-champions-reg-m-d-2026",
     "n": 1792601534,
