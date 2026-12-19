@@ -7,8 +7,8 @@ import { MAX_POINTS } from '@/lib/stats'
 // fits' green as deep as its chance there; a thin line along the cells' edges where the chance crosses each goal
 // (`lines`: 50%, 90%, 100%), a staircase as the speed solver's Head to head, one path per goal so its corners join, each
 // named faintly where it meets the plane's edge, on the axis; the cheapest build reaching each goal outlined in the
-// accent (`marks`). Tapped, or dragged across with a mouse (a finger's vertical drag scrolls the page),
-// a cell is picked (`pick`, null tapped again), said by the page under it; the arrow keys move it, Escape lets it go.
+// accent (`marks`). Tapped, or dragged across, a finger too, any way (a cell is too small to land a finger on; the
+// page scrolls from outside the plane), a cell is picked (`pick`, null tapped again), said by the page under it; the arrow keys move it, Escape lets it go.
 const props = defineProps<{
   /** Each pair of points' chance, 0 to 1: `cells[p][q]`, `p` points in the first stat and `q` in the second. */
   cells: readonly (readonly number[])[]
@@ -122,8 +122,8 @@ function cellAt(e: PointerEvent, el: HTMLElement): [number, number] {
 const same = (a: readonly [number, number] | null, b: readonly [number, number] | null) =>
   !!a && !!b && a[0] === b[0] && a[1] === b[1]
 
-/** It takes over once it's moved a few px; a tap alone picks (or lets go of) the cell, a touch's vertical move the
- * page's scroll (`touch-action: pan-y`). */
+/** It takes over once it's moved a few px, a finger's too (`touch-action: none`); a tap alone picks (or lets go of)
+ * the cell. */
 let drag: { x: number; y: number; id: number; on: boolean } | null = null
 function down(e: PointerEvent) {
   if (e.button !== 0) return
@@ -415,8 +415,8 @@ const ariaNow = computed(() => {
   aspect-ratio: 1;
   border: 1px solid var(--border);
   cursor: crosshair;
-  /* Dragged with a finger, the page scrolls up and down; sideways, cells are picked in turn. */
-  touch-action: pan-y;
+  /* Dragged with a finger any way, cells are picked in turn: too small to land a finger on one. */
+  touch-action: none;
   user-select: none;
 }
 .plane:focus-visible {
