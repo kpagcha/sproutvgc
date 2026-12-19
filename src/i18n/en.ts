@@ -2636,7 +2636,7 @@ export const messages = {
   'compare.all.with': 'With:',
   'compare.won': 'Your Pokémon move first in {n} of {total}',
   'compare.atSets': 'Every set',
-  'compare.setsRange': 'At its sets · most common {speed}',
+  'compare.setsRange': 'Most common {speed}',
   'compare.vsSets': '{name} outspeeds {other} {pct} of the time',
   'compare.vsSetsTr': '{name} moves first against {other} {pct} of the time',
   'compare.setsVsSets': 'A meta {name} outspeeds a meta {other} {pct} of the time',

@@ -414,7 +414,7 @@ const headlineSaid = computed(() => {
           </span>
         </div>
         <!-- Each side's builds, a row each, the same way: its icon, the Speed (read on its half, else its own), then a
-           quiet chip per nature effect reaching it with its points, those its sets run with their share. One line each, always there, what
+           quiet chip per nature effect reaching it with its points, those its sets run with their share. One line each, always there (on a phone wrapping), what
            doesn't fit cut off, so reading a Speed moves nothing. -->
         <div class="build-rows">
           <p v-for="r in buildRows" :key="r.who" class="build-row" :class="r.who">
@@ -504,6 +504,8 @@ const headlineSaid = computed(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* Its width, for the badge, the build rows and the tickets to fit a phone (`@container`). */
+  container-type: inline-size;
 }
 /* A part: a divider over it, its heading in small capitals, then what it says. */
 .part {
@@ -793,6 +795,62 @@ const headlineSaid = computed(() => {
 }
 .mod b {
   color: var(--text);
+}
+/* Narrow (a phone): the badge tighter, its text a size down; each side's build row wrapping rather than cut off; a
+   ticket two rows, the stub over the answer with the perforation between them, the answer wrapping if it must. */
+@container (max-width: 480px) {
+  .badge {
+    --arrow: 8px;
+    height: 32px;
+    max-width: 100%;
+  }
+  .b-seg {
+    padding-right: calc(var(--arrow) + 4px);
+  }
+  .b-them {
+    padding-left: calc(var(--arrow) + 2px);
+  }
+  .b-icon {
+    margin: -6px -4px;
+  }
+  .b-num {
+    font-size: 0.9375em;
+  }
+  .b-pct {
+    gap: 4px;
+    padding: 0 8px 0 calc(var(--arrow) + 4px);
+  }
+  .b-pct b {
+    font-size: 1.125em;
+  }
+  .b-share {
+    gap: 4px;
+  }
+  .b-first {
+    font-size: 0.75em;
+  }
+  .build-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    overflow-x: visible;
+    white-space: normal;
+  }
+  .row-head {
+    white-space: nowrap;
+  }
+  .ticket {
+    flex-direction: column;
+    max-width: 100%;
+  }
+  .t-stub {
+    padding: 2px 10px 2px 2px;
+    border-right: none;
+    border-bottom: 2px dashed color-mix(in srgb, var(--text) 25%, transparent);
+  }
+  .t-answer {
+    flex-wrap: wrap;
+    white-space: normal;
+  }
 }
 /* The way on, a bold link at its foot, as the way to the speed tiers. */
 .to-solver {
