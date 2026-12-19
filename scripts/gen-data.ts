@@ -507,15 +507,31 @@ interface Category {
   text?: TextTable
   /** Our curated descriptions written from Showdown's, checked for drift (`src/i18n/en/<key>.ts`). */
   curated?: Record<string, Curated>
-  /** The legal Pokémon with each entry the regulation has, for categories whose pages list them (`<key>.holders.json`). */
-  holders?: (id: string) => string[]
-  /** What the category's pages show of each entry the regulation has (`<key>.data.json`). */
-  details?: (id: string) => Record<string, unknown>
+  /** The Pokémon with each entry, for categories whose pages list them (`<key>.holders.json`). */
+  holders?: (id: string, scope: Scope) => string[]
+  /** What the category's pages show of each entry (`<key>.data.json`). */
+  details?: (id: string, scope: Scope) => Record<string, unknown>
   /**
-   * Builds a locale's names from the names its sources give (by ID), for categories whose entries the sources don't
-   * name one by one: Pokémon formes.
+   * Builds a locale's names of some Pokémon from the names its sources give (by ID), for categories whose entries the
+   * sources don't name one by one: Pokémon formes.
    */
-  compose?: (names: Map<string, string>) => Map<string, string>
+  compose?: (names: Map<string, string>, species: readonly Species[]) => Map<string, string>
+}
+
+/** What an entry's data draws on: the legal Pokémon and the regulation's moves for the regulation's entries, those and
+ * the Not legal ones for the dex's Not legal entries (`outside/`). */
+interface Scope {
+  /** The Pokémon that count, by ID. */
+  has: ReadonlySet<string>
+  /** A Pokémon's moves that count, by ID. */
+  learnset: (id: string) => string[]
+  /** The Pokémon that can have an ability, in Pokédex order. */
+  holders: (ability: string) => string[]
+  fewHolders: (ability: string) => string[] | undefined
+  fewLearners: (move: string) => string[] | undefined
+  /** Each Pokémon's and item's cell on its icon sheet. */
+  pokemonCell: ReadonlyMap<string, number>
+  itemCell: ReadonlyMap<string, number>
 }
 
 /** A format's legal Pokémon, Mega Evolutions included. A forme battles change it into is legal when one it changes from
@@ -593,16 +609,36 @@ async function main() {
   const battleOnlyAbilities = new Set(
     roster.filter((s) => s.battleOnly).flatMap((s) => Object.values(s.abilities).map(toId)),
   )
-  /** The legal Pokémon that can have an ability, in Pokédex order. */
-  const holders = (ability: string) =>
-    roster.filter((s) => Object.values(s.abilities).some((a) => toId(a) === ability)).map((s) => s.id)
   const movesLearned = new Set([...roster.flatMap((s) => [...dex.species.getMovePool(s.id)]), ...MOVES_EVERYONE_USES])
   const moveAvailable = (m: Move) => movesLearned.has(m.id) && !m.isNonstandard && !rules.isBanned(`move:${m.id}`)
   const itemAvailable = (i: Item) => !i.isNonstandard && !rules.isBanned(`item:${i.id}`)
   const movesById = new Map(dex.moves.all().map((m) => [m.id, m]))
   const availableMoves = new Set([...movesById.values()].filter((m) => m.num > 0 && moveAvailable(m)).map((m) => m.id))
-  /** A legal Pokémon's moves the regulation has, by ID. */
-  const learnset = (id: string) => [...dex.species.getMovePool(id)].filter((m) => availableMoves.has(m)).sort()
+
+  // What the dex shows besides the regulation's entries, tagged Not legal (`outside/`, read by the dex alone): what
+  // Champions or Scarlet and Violet have (Gen 9's standard entries) that the regulation doesn't. Their data is the
+  // Champions dex's, which keeps the entries it drops; Gen 9's only says which were in Scarlet and Violet, leaving
+  // out what neither game has (Z-moves, Gems, Gigantamax).
+  const scarletViolet = Dex.mod('gen9')
+  const standardIds = (list: readonly Entry[]) =>
+    new Set(list.filter((e) => e.num > 0 && !e.isNonstandard).map((e) => e.id))
+  const inScarletViolet: Record<CategoryKey, Set<string>> = {
+    abilities: standardIds(scarletViolet.abilities.all()),
+    moves: standardIds(scarletViolet.moves.all()),
+    items: standardIds(scarletViolet.items.all()),
+    pokemon: standardIds(scarletViolet.species.all().filter((s) => s.exists)),
+  }
+  /** Whether the dex shows an entry as Not legal. */
+  const notLegal = (key: CategoryKey, e: Entry & { available: boolean }) =>
+    !e.available && (inScarletViolet[key].has(e.id) || !e.isNonstandard)
+  const outsidePokemon = dex.species
+    .all()
+    .filter((s) => s.exists && s.num > 0 && notLegal('pokemon', { ...s, available: legal.has(s.id) }))
+  const outsideMoves = new Set(
+    [...movesById.values()]
+      .filter((m) => m.num > 0 && notLegal('moves', { ...m, available: moveAvailable(m) }))
+      .map((m) => m.id),
+  )
 
   // Each sprite sheet holds the regulation's entries in ID order, the order of the generated files: an entry's cell
   // is its position in that order.
@@ -634,45 +670,79 @@ async function main() {
   if (uncategorized.length)
     throw new Error(`Items with no category; place them in scripts/itemCategories.ts:\n  ${uncategorized.join('\n  ')}`)
   const speciesId = (name: string) => dex.species.get(name).id
-  // The Pokémon that learn each move, one per species (a Mega learns what its base forme does, a cosmetic forme what
-  // its species does, and formes of one species count as one: Population Bomb is Maushold's whatever its family), kept
-  // when they're few (`FEW_LEARNERS`): the moves few Pokémon can bring, Rage Fist or Follow Me. A species stands for
-  // its forme that learns it when only one does (Bitter Malice, Hisuian Zoroark's), else for its base forme.
   const FEW_LEARNERS = 3
-  const learnersOf = new Map<string, Map<string, string[]>>()
-  for (const s of roster) {
-    if (s.battleOnly || s.isCosmeticForme) continue
-    const species = speciesId(s.baseSpecies)
-    for (const m of learnset(s.id)) {
-      const bySpecies = learnersOf.get(m) ?? new Map<string, string[]>()
-      learnersOf.set(m, bySpecies)
-      bySpecies.set(species, [...(bySpecies.get(species) ?? []), s.id])
+  /** The scope of some Pokémon (in Pokédex order) and the moves their learnsets keep. */
+  const scope = (
+    pokemon: readonly Species[],
+    moves: ReadonlySet<string>,
+    cells: Pick<Scope, 'pokemonCell' | 'itemCell'>,
+  ): Scope => {
+    const has = new Set(pokemon.map((s) => s.id))
+    const learnset = (id: string) => [...dex.species.getMovePool(id)].filter((m) => moves.has(m)).sort()
+    const holders = (ability: string) =>
+      pokemon.filter((s) => Object.values(s.abilities).some((a) => toId(a) === ability)).map((s) => s.id)
+    // The Pokémon that learn each move, one per species (a Mega learns what its base forme does, a cosmetic forme what
+    // its species does, and formes of one species count as one: Population Bomb is Maushold's whatever its family),
+    // kept when they're few (`FEW_LEARNERS`): the moves few Pokémon can bring, Rage Fist or Follow Me. A species stands
+    // for its forme that learns it when only one does (Bitter Malice, Hisuian Zoroark's), else for its base forme.
+    let learnersOf: Map<string, Map<string, string[]>> | undefined
+    const learners = () => {
+      if (learnersOf) return learnersOf
+      learnersOf = new Map()
+      for (const s of pokemon) {
+        if (s.battleOnly || s.isCosmeticForme) continue
+        const species = speciesId(s.baseSpecies)
+        for (const m of learnset(s.id)) {
+          const bySpecies = learnersOf.get(m) ?? new Map<string, string[]>()
+          learnersOf.set(m, bySpecies)
+          bySpecies.set(species, [...(bySpecies.get(species) ?? []), s.id])
+        }
+      }
+      return learnersOf
     }
+    // And the Pokémon that have an ability when they're few, by species: a species' Megas count as it, but a Mega's
+    // own ability is shown as its (Mega Sol, Meganium's Mega).
+    const fewHolders = (ability: string) => {
+      const bySpecies = Map.groupBy(holders(ability), (id) => speciesId(dex.species.get(id).baseSpecies))
+      if (!bySpecies.size || bySpecies.size > FEW_LEARNERS) return undefined
+      return [...bySpecies].map(([species, formes]) => (formes.includes(species) ? species : formes[0]!))
+    }
+    const fewLearners = (move: string) => {
+      const bySpecies = learners().get(move)
+      if (!bySpecies || bySpecies.size > FEW_LEARNERS) return undefined
+      return [...bySpecies].map(([species, formes]) =>
+        formes.length === 1 ? formes[0]! : has.has(species) ? species : formes[0]!,
+      )
+    }
+    return { has, learnset, holders, fewHolders, fewLearners, ...cells }
   }
+  const legalScope = scope(roster, availableMoves, { pokemonCell, itemCell })
+  /** Each legal Pokémon's moves the regulation has, by ID. */
+  const learnset = legalScope.learnset
+  // The Not legal entries' scope: the legal Pokémon and the Not legal ones, their moves legal or Not legal, their
+  // icons on the Not legal sheets (`public/sprites/outside-*.webp`).
+  const outsideItems = byId(
+    dex.items.all().filter((i) => i.num > 0 && notLegal('items', { ...i, available: itemAvailable(i) })),
+  )
+  const outsideScope = scope(
+    dex.species.all().filter((s) => legal.has(s.id) || outsidePokemon.some((o) => o.id === s.id)),
+    new Set([...availableMoves, ...outsideMoves]),
+    {
+      pokemonCell: new Map(byId(outsidePokemon).map((s, i) => [s.id, i])),
+      itemCell: new Map(outsideItems.map((it, i) => [it.id, i])),
+    },
+  )
   // The series' signature moves (`signatures.ts`), from every generation's learnsets.
   const signatures = signatureMoves(
     Dex,
     ((await jiti.import(join(dir, 'data/learnsets.ts'))) as { Learnsets: Parameters<typeof signatureMoves>[1] })
       .Learnsets,
   )
-  // And abilities, from every Pokémon's (`signatures.ts`), with the Pokémon that have one when they're few, by species:
-  // a species' Megas count as it, but a Mega's own ability is shown as its (Mega Sol, Meganium's Mega).
+  // And abilities, from every Pokémon's (`signatures.ts`).
   const signatureAbilityIds = signatureAbilities(Dex)
-  const fewHolders = (ability: string) => {
-    const bySpecies = Map.groupBy(holders(ability), (id) => speciesId(dex.species.get(id).baseSpecies))
-    if (!bySpecies.size || bySpecies.size > FEW_LEARNERS) return undefined
-    return [...bySpecies].map(([species, formes]) => (formes.includes(species) ? species : formes[0]!))
-  }
-  const fewLearners = (move: string) => {
-    const bySpecies = learnersOf.get(move)
-    if (!bySpecies || bySpecies.size > FEW_LEARNERS) return undefined
-    return [...bySpecies].map(([species, formes]) =>
-      formes.length === 1 ? formes[0]! : legal.has(species) ? species : formes[0]!,
-    )
-  }
 
-  // Each legal Pokémon's gen5 sprite. Showdown hasn't drawn some new Megas yet: Smogon's dex's xy sprite stands in,
-  // centered as gen5's are; with neither, their pages show their icon instead.
+  // Each legal and Not legal Pokémon's gen5 sprite. Showdown hasn't drawn some new Megas yet: Smogon's dex's xy sprite
+  // stands in, centered as gen5's are; with neither, their pages show their icon instead.
   const sprites = new SpriteSource(join(CACHE, 'sprites', sources.sprites), (url) => getBinary(url, true))
   const smogonSprites = new SpriteSource(
     join(CACHE, 'sprites', sources.sprites, 'smogon'),
@@ -681,7 +751,7 @@ async function main() {
   )
   const ownSprites = new Map<string, Buffer>()
   const fromSmogon: string[] = []
-  for (const s of roster) {
+  for (const s of [...roster, ...outsidePokemon]) {
     const sprite = await sprites.file(`gen5/${s.spriteid}.png`)
     if (sprite) ownSprites.set(s.id, sprite)
     else {
@@ -694,20 +764,9 @@ async function main() {
   if (fromSmogon.length) console.log(`No gen5 sprite yet, Smogon's dex's xy one instead: ${fromSmogon.join(', ')}`)
   const unsprited = roster.filter((s) => !ownSprites.has(s.id)).map((s) => s.id)
   if (unsprited.length) console.warn(`No sprite yet, so their pages show their icon: ${unsprited.join(', ')}`)
-
-  // What the dex shows besides the regulation's entries, tagged Not legal (`outside/`, read by the dex alone): what
-  // Champions or Scarlet and Violet have (Gen 9's standard entries) that the regulation doesn't. Their data is the
-  // Champions dex's, which keeps the entries it drops; Gen 9's only says which were in Scarlet and Violet, leaving
-  // out what neither game has (Z-moves, Gems, Gigantamax).
-  const scarletViolet = Dex.mod('gen9')
-  const standardIds = (list: readonly Entry[]) =>
-    new Set(list.filter((e) => e.num > 0 && !e.isNonstandard).map((e) => e.id))
-  const inScarletViolet: Record<CategoryKey, Set<string>> = {
-    abilities: standardIds(scarletViolet.abilities.all()),
-    moves: standardIds(scarletViolet.moves.all()),
-    items: standardIds(scarletViolet.items.all()),
-    pokemon: standardIds(scarletViolet.species.all().filter((s) => s.exists)),
-  }
+  const outsideUnsprited = outsidePokemon.filter((s) => !ownSprites.has(s.id)).map((s) => s.id)
+  if (outsideUnsprited.length)
+    console.log(`Not legal Pokémon with no sprite, their pages showing their icon: ${outsideUnsprited.join(', ')}`)
 
   // `num <= 0` leaves out Showdown's placeholders ("No Ability") and its fan-made CAP entries (negative numbers).
   const categories: Category[] = [
@@ -730,9 +789,9 @@ async function main() {
       pokeapi: ['abilities', 'ability_names', 'ability_id'],
       text: 'Abilities',
       curated: ABILITY_DESCRIPTIONS,
-      holders,
-      details: (id) => ({
-        ...(fewHolders(id) && { holders: fewHolders(id) }),
+      holders: (id, s) => s.holders(id),
+      details: (id, s) => ({
+        ...(s.fewHolders(id) && { holders: s.fewHolders(id) }),
         ...(signatureAbilityIds.has(id) && { signature: true }),
       }),
     },
@@ -751,7 +810,7 @@ async function main() {
       pokeapi: ['moves', 'move_names', 'move_id'],
       text: 'Moves',
       curated: MOVE_DESCRIPTIONS,
-      details: (id) => {
+      details: (id, s) => {
         const m = movesById.get(id)!
         return {
           type: toId(m.type),
@@ -772,7 +831,7 @@ async function main() {
           ),
           // The most times it hits, when more than once (Bullet Seed 5, Dragon Darts 2).
           ...(maxHits(m) > 1 && { hits: maxHits(m) }),
-          ...(fewLearners(id) && { learners: fewLearners(id) }),
+          ...(s.fewLearners(id) && { learners: s.fewLearners(id) }),
           ...(signatures.has(id) && { signature: true }),
         }
       },
@@ -788,17 +847,17 @@ async function main() {
       pokeapi: ['items', 'item_names', 'item_id'],
       text: 'Items',
       curated: ITEM_DESCRIPTIONS,
-      details: (id) => {
+      details: (id, s) => {
         const it = dex.items.get(id)
         const megas = Object.entries(it.megaStone ?? {}).map(([from, to]) => [speciesId(from), speciesId(to)] as const)
         return {
-          icon: itemCell.get(id),
+          icon: s.itemCell.get(id),
           kind: megas.length ? 'mega' : it.isBerry ? 'berry' : 'held',
           category: categoryOf(id),
-          // The legal Megas it brings out, by the Pokémon holding it.
-          ...(megas.length && { megas: Object.fromEntries(megas.filter(([, to]) => legal.has(to))) }),
+          // The Megas it brings out that count, by the Pokémon holding it.
+          ...(megas.length && { megas: Object.fromEntries(megas.filter(([, to]) => s.has.has(to))) }),
           // The Pokémon it only works for, besides Mega Stones (Ogerpon's masks).
-          ...(it.itemUser && !megas.length && { users: it.itemUser.map(speciesId).filter((s) => legal.has(s)) }),
+          ...(it.itemUser && !megas.length && { users: it.itemUser.map(speciesId).filter((u) => s.has.has(u)) }),
         }
       },
     },
@@ -813,7 +872,7 @@ async function main() {
           .filter((s) => s.exists && s.num > 0)
           .map((s) => ({ ...s, available: legal.has(s.id) })),
       pokeapi: ['pokemon_species', 'pokemon_species_names', 'pokemon_species_id'],
-      details: (id) => {
+      details: (id, scope) => {
         const s = dex.species.get(id)
         const battleOnly = Array.isArray(s.battleOnly) ? s.battleOnly[0] : s.battleOnly
         const st = s.baseStats
@@ -830,23 +889,23 @@ async function main() {
             ),
           ],
           weight: s.weightkg,
-          icon: pokemonCell.get(id),
+          icon: scope.pokemonCell.get(id),
           ...(!ownSprites.has(id) && { noSprite: true }),
           ...(s.forme && { base: toId(s.baseSpecies), forme: s.forme }),
           ...(s.isMega && { mega: true }),
           ...(battleOnly && { battleOnly: speciesId(battleOnly) }),
           ...(s.isCosmeticForme && { cosmetic: true }),
           ...(s.requiredItem && { item: toId(s.requiredItem) }),
-          // The legal ones only: Pokémon the regulation lacks have no page, nor a name.
-          ...(s.prevo && legal.has(speciesId(s.prevo)) && { prevo: speciesId(s.prevo) }),
-          ...(s.evos.some((e) => legal.has(speciesId(e))) && {
-            evos: s.evos.map(speciesId).filter((e) => legal.has(e)),
+          // The ones that count only: the legal Pokémon's pages know of no other.
+          ...(s.prevo && scope.has.has(speciesId(s.prevo)) && { prevo: speciesId(s.prevo) }),
+          ...(s.evos.some((e) => scope.has.has(speciesId(e))) && {
+            evos: s.evos.map(speciesId).filter((e) => scope.has.has(e)),
           }),
         }
       },
-      compose: (names) => {
+      compose: (names, species) => {
         const named = new Map<string, string>()
-        for (const s of roster) {
+        for (const s of species) {
           const species = names.get(toId(s.baseSpecies))
           if (species) named.set(s.id, s.forme ? `${species} (${s.forme})` : species)
         }
@@ -875,11 +934,11 @@ async function main() {
 
     // Each locale's names: English is Showdown's; the others come from PokéAPI, then the overrides.
     const english = new Map(entries.map((e) => [e.id, e.name]))
-    const names: Record<string, Map<string, string>> = { en: c.compose ? c.compose(english) : english }
+    const names: Record<string, Map<string, string>> = { en: c.compose ? c.compose(english, roster) : english }
     namesOf[c.key] = names
     for (const [locale, language] of languages) {
       names[locale] = await pokeapiNames(sources.pokeapi, language.pokeapi, ...c.pokeapi)
-      if (c.compose) names[locale] = c.compose(names[locale])
+      if (c.compose) names[locale] = c.compose(names[locale], roster)
       const overrides: Record<string, string> = NAMES[locale]?.[c.key] ?? {}
       const redundant = Object.keys(overrides).filter((id) => overrides[id] === names[locale].get(id))
       if (redundant.length)
@@ -929,15 +988,47 @@ async function main() {
       )
     }
     if (c.holders) {
-      await writeJson(`${c.key}.holders.json`, Object.fromEntries(available.map((e) => [e.id, c.holders!(e.id)])))
+      await writeJson(
+        `${c.key}.holders.json`,
+        Object.fromEntries(available.map((e) => [e.id, c.holders!(e.id, legalScope)])),
+      )
     }
     if (c.details) {
-      await writeJson(`${c.key}.data.json`, Object.fromEntries(available.map((e) => [e.id, c.details!(e.id)])))
+      await writeJson(
+        `${c.key}.data.json`,
+        Object.fromEntries(available.map((e) => [e.id, c.details!(e.id, legalScope)])),
+      )
     }
     availableIds[c.key] = available.map((e) => e.id)
-    outsideIds[c.key] = entries
-      .filter((e) => !e.available && (inScarletViolet[c.key].has(e.id) || !e.isNonstandard))
-      .map((e) => e.id)
+    // The same files for the dex's Not legal entries, in `outside/`: their data across the legal and Not legal
+    // Pokémon, Showdown's English names, and its text as it is, which isn't curated.
+    const outside = entries.filter((e) => notLegal(c.key, e))
+    outsideIds[c.key] = outside.map((e) => e.id)
+    const outsideNames = c.compose ? c.compose(english, outsidePokemon) : english
+    await writeJson(
+      `outside/${c.key}.names.en.json`,
+      Object.fromEntries(outside.map((e) => [e.id, outsideNames.get(e.id) ?? e.name])),
+    )
+    if (text)
+      await writeJson(
+        `outside/${c.key}.text.json`,
+        Object.fromEntries(
+          outside.flatMap((e) => {
+            const t = text[e.id]
+            return t?.shortDesc ? [[e.id, { short: t.shortDesc, long: t.desc }]] : []
+          }),
+        ),
+      )
+    if (c.holders)
+      await writeJson(
+        `outside/${c.key}.holders.json`,
+        Object.fromEntries(outside.map((e) => [e.id, c.holders!(e.id, outsideScope)])),
+      )
+    if (c.details)
+      await writeJson(
+        `outside/${c.key}.data.json`,
+        Object.fromEntries(outside.map((e) => [e.id, c.details!(e.id, outsideScope)])),
+      )
     console.log(
       `${available.length} of ${entries.length} ${c.key} available, ${outsideIds[c.key]!.length} more in the dex as Not legal`,
     )
@@ -1104,6 +1195,19 @@ async function main() {
   await writeJson('natures.json', natureNames)
   // Each legal Pokémon's moves, for its page (and the other way round, for a move's).
   await writeJson('pokemon.learnsets.json', Object.fromEntries(byId(roster).map((s) => [s.id, learnset(s.id)])))
+  // And for the dex's Not legal entries: each Not legal Pokémon's moves, legal and Not legal, for its page, and each
+  // legal Pokémon's Not legal moves, for a Not legal move's page to list it (its own page shows only its legal ones).
+  await writeJson(
+    'outside/pokemon.learnsets.json',
+    Object.fromEntries(
+      [...byId(roster), ...byId(outsidePokemon)]
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .flatMap((s) => {
+          const moves = outsideScope.learnset(s.id).filter((m) => !legal.has(s.id) || outsideMoves.has(m))
+          return legal.has(s.id) && !moves.length ? [] : [[s.id, moves]]
+        }),
+    ),
+  )
 
   // The regulation's facts, from what's just been written, archived with it (`regulations/<reg>.facts.json`) for the
   // regulation after it to say what changed; and what changed since the one before, if its facts are archived.
@@ -1655,11 +1759,27 @@ async function main() {
   )
   writeFileSync(join(SPRITES_OUT, 'items.webp'), itemSheet)
   await writeJson('sprites.json', { pokemon: sheetLayout(POKEMON_ICONS), items: sheetLayout(ITEM_ICONS) })
-  // Each legal Pokémon's own sprite, by its ID; the folder only ever holds the current regulation's.
+  // The dex's Not legal entries' own sheets, the same layout, loaded by URL so they're never in the app's bundle.
+  mkdirSync(PUBLIC_SPRITES, { recursive: true })
+  writeFileSync(
+    join(PUBLIC_SPRITES, 'outside-pokemon.webp'),
+    await trimSheet(sprites, POKEMON_ICONS, byId(outsidePokemon).map(pokemonIcon)),
+  )
+  writeFileSync(
+    join(PUBLIC_SPRITES, 'outside-items.webp'),
+    await trimSheet(
+      sprites,
+      ITEM_ICONS,
+      outsideItems.map((i) => i.spritenum),
+    ),
+  )
+  // Each legal and Not legal Pokémon's own sprite, by its ID; the folder only ever holds the current regulation's.
   rmSync(join(PUBLIC_SPRITES, 'pokemon'), { recursive: true, force: true })
   mkdirSync(join(PUBLIC_SPRITES, 'pokemon'), { recursive: true })
   for (const [id, sprite] of ownSprites) writeFileSync(join(PUBLIC_SPRITES, 'pokemon', `${id}.png`), sprite)
-  console.log(`Wrote the sprites of ${roster.length} Pokémon and ${legalItems.length} items`)
+  console.log(
+    `Wrote the sprites of ${roster.length} Pokémon and ${legalItems.length} items, and ${outsidePokemon.length} and ${outsideItems.length} Not legal`,
+  )
 
   // Where all of the above came from.
   await writeJson('source.json', {

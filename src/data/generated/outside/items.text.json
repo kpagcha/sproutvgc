@@ -1,0 +1,624 @@
+{
+  "abilityshield": {
+    "short": "Holder's Ability cannot be changed, suppressed, or ignored by any effect.",
+    "long": "Holder's Ability cannot be changed, suppressed, or ignored by any effect."
+  },
+  "absorbbulb": {
+    "short": "Raises holder's Sp. Atk by 1 stage if hit by a Water-type attack. Single use.",
+    "long": "Raises holder's Sp. Atk by 1 stage if hit by a Water-type attack. Single use."
+  },
+  "adamantcrystal": {
+    "short": "If held by a Dialga, its Steel- and Dragon-type attacks have 1.2× power.",
+    "long": "If held by a Dialga, its Steel- and Dragon-type attacks have 1.2× power."
+  },
+  "adamantorb": {
+    "short": "If held by a Dialga, its Steel- and Dragon-type attacks have 1.2× power.",
+    "long": "If held by a Dialga, its Steel- and Dragon-type attacks have 1.2× power."
+  },
+  "aguavberry": {
+    "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpD Nature. Single use.",
+    "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpD Nature. Single use."
+  },
+  "apicotberry": {
+    "short": "Raises holder's Sp. Def by 1 stage when at 1/4 max HP or less. Single use.",
+    "long": "Raises holder's Sp. Def by 1 stage when at 1/4 max HP or less. Single use."
+  },
+  "auspiciousarmor": {
+    "short": "Evolves Charcadet into Armarouge when used.",
+    "long": "Evolves Charcadet into Armarouge when used."
+  },
+  "beastball": {
+    "short": "A special Poke Ball designed to catch Ultra Beasts.",
+    "long": "A special Poke Ball designed to catch Ultra Beasts."
+  },
+  "berrysweet": {
+    "short": "Evolves Milcery into Alcremie when held and spun around.",
+    "long": "Evolves Milcery into Alcremie when held and spun around."
+  },
+  "bignugget": {
+    "short": "A big nugget of pure gold that gives off a lustrous gleam.",
+    "long": "A big nugget of pure gold that gives off a lustrous gleam."
+  },
+  "blacksludge": {
+    "short": "Each turn, if holder is a Poison type, restores 1/16 max HP; loses 1/8 if not.",
+    "long": "Each turn, if holder is a Poison type, restores 1/16 max HP; loses 1/8 if not."
+  },
+  "blunderpolicy": {
+    "short": "If the holder misses due to accuracy, its Speed is raised by 2 stages. Single use.",
+    "long": "If the holder misses due to accuracy, its Speed is raised by 2 stages. Single use."
+  },
+  "boosterenergy": {
+    "short": "Activates the Protosynthesis or Quark Drive Abilities. Single use.",
+    "long": "Activates the Protosynthesis or Quark Drive Abilities. Single use."
+  },
+  "bottlecap": {
+    "short": "Used for Hyper Training. One of a Pokemon's stats is calculated with an IV of 31.",
+    "long": "Used for Hyper Training. One of a Pokemon's stats is calculated with an IV of 31."
+  },
+  "cellbattery": {
+    "short": "Raises holder's Attack by 1 if hit by an Electric-type attack. Single use.",
+    "long": "Raises holder's Attack by 1 if hit by an Electric-type attack. Single use."
+  },
+  "chippedpot": {
+    "short": "Evolves Sinistea-Antique into Polteageist-Antique when used.",
+    "long": "Evolves Sinistea-Antique into Polteageist-Antique when used."
+  },
+  "clearamulet": {
+    "short": "Prevents other Pokemon from lowering the holder's stat stages.",
+    "long": "Prevents other Pokemon from lowering the holder's stat stages."
+  },
+  "cloversweet": {
+    "short": "Evolves Milcery into Alcremie when held and spun around.",
+    "long": "Evolves Milcery into Alcremie when held and spun around."
+  },
+  "cornerstonemask": {
+    "short": "Ogerpon-Cornerstone: 1.2× power attacks; Terastallize to gain Embody Aspect.",
+    "long": "Ogerpon-Cornerstone: 1.2× power attacks; Terastallize to gain Embody Aspect."
+  },
+  "covertcloak": {
+    "short": "Holder is not affected by the secondary effect of another Pokemon's attack.",
+    "long": "The holder is not affected by the secondary effect of another Pokemon's attack. Attacks with secondary effects that are prevented include those with a chance (even 100%) to paralyze, sleep, freeze, burn, poison, confuse, cause the holder to flinch, cause the holder's stat stages to be lowered, as well as Anchor Shot, Eerie Spell, Fling, Psychic Noise, Salt Cure, Spirit Shackle, Syrup Bomb, and Throat Chop. The effect of Sparkling Aria is prevented if the holder is the only target. Secondary effects added by King's Rock, Razor Fang, and the Poison Touch, Stench, and Toxic Chain Abilities are also prevented against the holder."
+  },
+  "crackedpot": {
+    "short": "Evolves Sinistea into Polteageist when used.",
+    "long": "Evolves Sinistea into Polteageist when used."
+  },
+  "custapberry": {
+    "short": "Holder moves first in its priority bracket when at 1/4 max HP or less. Single use.",
+    "long": "Holder moves first in its priority bracket when at 1/4 max HP or less. Single use."
+  },
+  "dawnstone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves male Kirlia into Gallade and female Snorunt into Froslass when used."
+  },
+  "destinyknot": {
+    "short": "If holder becomes infatuated, the other Pokemon also becomes infatuated.",
+    "long": "If holder becomes infatuated, the other Pokemon also becomes infatuated."
+  },
+  "diveball": {
+    "short": "A Poke Ball that works especially well on Pokemon that live underwater.",
+    "long": "A Poke Ball that works especially well on Pokemon that live underwater."
+  },
+  "dracoplate": {
+    "short": "Holder's Dragon-type attacks have 1.2× power. Judgment is Dragon type.",
+    "long": "Holder's Dragon-type attacks have 1.2× power. Judgment is Dragon type."
+  },
+  "dragonscale": {
+    "short": "Evolves Seadra into Kingdra when traded.",
+    "long": "Evolves Seadra into Kingdra when traded."
+  },
+  "dreadplate": {
+    "short": "Holder's Dark-type attacks have 1.2× power. Judgment is Dark type.",
+    "long": "Holder's Dark-type attacks have 1.2× power. Judgment is Dark type."
+  },
+  "dreamball": {
+    "short": "A Poke Ball that makes it easier to catch wild Pokémon while they're asleep.",
+    "long": "A Poke Ball that makes it easier to catch wild Pokémon while they're asleep."
+  },
+  "dubiousdisc": {
+    "short": "Evolves Porygon2 into Porygon-Z when traded.",
+    "long": "Evolves Porygon2 into Porygon-Z when traded."
+  },
+  "duskball": {
+    "short": "A Poke Ball that makes it easier to catch wild Pokemon at night or in caves.",
+    "long": "A Poke Ball that makes it easier to catch wild Pokemon at night or in caves."
+  },
+  "duskstone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Murkrow into Honchkrow, Misdreavus into Mismagius, Lampent into Chandelure, and Doublade into Aegislash when used."
+  },
+  "earthplate": {
+    "short": "Holder's Ground-type attacks have 1.2× power. Judgment is Ground type.",
+    "long": "Holder's Ground-type attacks have 1.2× power. Judgment is Ground type."
+  },
+  "ejectpack": {
+    "short": "If the holder's stat stages are lowered, it switches to a chosen ally. Single use.",
+    "long": "If the holder's stat stages are lowered, it switches to a chosen ally. Single use."
+  },
+  "electirizer": {
+    "short": "Evolves Electabuzz into Electivire when traded.",
+    "long": "Evolves Electabuzz into Electivire when traded."
+  },
+  "enigmaberry": {
+    "short": "Restores 1/4 max HP after holder is hit by a supereffective move. Single use.",
+    "long": "Restores 1/4 max HP after holder is hit by a supereffective move. Single use."
+  },
+  "eviolite": {
+    "short": "If holder's species can evolve, its Defense and Sp. Def are 1.5×.",
+    "long": "If holder's species can evolve, its Defense and Sp. Def are 1.5×."
+  },
+  "fastball": {
+    "short": "A Poke Ball that makes it easier to catch Pokemon which are quick to run away.",
+    "long": "A Poke Ball that makes it easier to catch Pokemon which are quick to run away."
+  },
+  "figyberry": {
+    "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Atk Nature. Single use.",
+    "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Atk Nature. Single use."
+  },
+  "firestone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Vulpix into Ninetales, Growlithe into Arcanine, Eevee into Flareon, and Pansear into Simisear when used."
+  },
+  "fistplate": {
+    "short": "Holder's Fighting-type attacks have 1.2× power. Judgment is Fighting type.",
+    "long": "Holder's Fighting-type attacks have 1.2× power. Judgment is Fighting type."
+  },
+  "flameplate": {
+    "short": "Holder's Fire-type attacks have 1.2× power. Judgment is Fire type.",
+    "long": "Holder's Fire-type attacks have 1.2× power. Judgment is Fire type."
+  },
+  "floatstone": { "short": "Holder's weight is halved.", "long": "Holder's weight is halved." },
+  "flowersweet": {
+    "short": "Evolves Milcery into Alcremie when held and spun around.",
+    "long": "Evolves Milcery into Alcremie when held and spun around."
+  },
+  "friendball": {
+    "short": "A Poke Ball that makes caught Pokemon more friendly.",
+    "long": "A Poke Ball that makes caught Pokemon more friendly."
+  },
+  "galaricacuff": {
+    "short": "Evolves Galarian Slowpoke into Galarian Slowbro when used.",
+    "long": "Evolves Galarian Slowpoke into Galarian Slowbro when used."
+  },
+  "galaricawreath": {
+    "short": "Evolves Galarian Slowpoke into Galarian Slowking when used.",
+    "long": "Evolves Galarian Slowpoke into Galarian Slowking when used."
+  },
+  "ganlonberry": {
+    "short": "Raises holder's Defense by 1 stage when at 1/4 max HP or less. Single use.",
+    "long": "Raises holder's Defense by 1 stage when at 1/4 max HP or less. Single use."
+  },
+  "goldbottlecap": {
+    "short": "Used for Hyper Training. All of a Pokemon's stats are calculated with an IV of 31.",
+    "long": "Used for Hyper Training. All of a Pokemon's stats are calculated with an IV of 31."
+  },
+  "greatball": {
+    "short": "A high-performance Ball that provides a higher catch rate than a Poke Ball.",
+    "long": "A high-performance Ball that provides a higher catch rate than a Poke Ball."
+  },
+  "grepaberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "gripclaw": {
+    "short": "Holder's partial-trapping moves always last 7 turns.",
+    "long": "Holder's partial-trapping moves always last 7 turns."
+  },
+  "griseouscore": {
+    "short": "If held by a Giratina, its Ghost- and Dragon-type attacks have 1.2× power.",
+    "long": "If held by a Giratina, its Ghost- and Dragon-type attacks have 1.2× power."
+  },
+  "griseousorb": {
+    "short": "If held by a Giratina, its Ghost- and Dragon-type attacks have 1.2× power.",
+    "long": "If held by a Giratina, its Ghost- and Dragon-type attacks have 1.2× power."
+  },
+  "healball": {
+    "short": "A remedial Poke Ball that restores the caught Pokemon's HP and status problem.",
+    "long": "A remedial Poke Ball that restores the caught Pokemon's HP and status problem."
+  },
+  "hearthflamemask": {
+    "short": "Ogerpon-Hearthflame: 1.2× power attacks; Terastallize to gain Embody Aspect.",
+    "long": "Ogerpon-Hearthflame: 1.2× power attacks; Terastallize to gain Embody Aspect."
+  },
+  "heavyball": {
+    "short": "A Poke Ball for catching very heavy Pokemon.",
+    "long": "A Poke Ball for catching very heavy Pokemon."
+  },
+  "heavydutyboots": {
+    "short": "When switching in, the holder is unaffected by hazards on its side of the field.",
+    "long": "When switching in, the holder is unaffected by hazards on its side of the field."
+  },
+  "hondewberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "iapapaberry": {
+    "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Def Nature. Single use.",
+    "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Def Nature. Single use."
+  },
+  "icestone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Alolan Sandshrew into Alolan Sandslash, Alolan Vulpix into Alolan Ninetales, Eevee into Glaceon, and Galarian Darumaka into Galarian Darmanitan when used."
+  },
+  "icicleplate": {
+    "short": "Holder's Ice-type attacks have 1.2× power. Judgment is Ice type.",
+    "long": "Holder's Ice-type attacks have 1.2× power. Judgment is Ice type."
+  },
+  "insectplate": {
+    "short": "Holder's Bug-type attacks have 1.2× power. Judgment is Bug type.",
+    "long": "Holder's Bug-type attacks have 1.2× power. Judgment is Bug type."
+  },
+  "ironplate": {
+    "short": "Holder's Steel-type attacks have 1.2× power. Judgment is Steel type.",
+    "long": "Holder's Steel-type attacks have 1.2× power. Judgment is Steel type."
+  },
+  "jabocaberry": {
+    "short": "If holder is hit by a physical move, attacker loses 1/8 of its max HP. Single use.",
+    "long": "If holder is hit by a physical move, attacker loses 1/8 of its max HP. Single use."
+  },
+  "keeberry": {
+    "short": "Raises holder's Defense by 1 stage after it is hit by a physical attack. Single use.",
+    "long": "Raises holder's Defense by 1 stage after it is hit by a physical attack. Single use."
+  },
+  "kelpsyberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "laggingtail": {
+    "short": "Holder moves last in its priority bracket.",
+    "long": "Holder moves last in its priority bracket."
+  },
+  "lansatberry": {
+    "short": "Holder gains the Focus Energy effect when at 1/4 max HP or less. Single use.",
+    "long": "Holder gains the Focus Energy effect when at 1/4 max HP or less. Single use."
+  },
+  "leafstone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Gloom into Vileplume, Weepinbell into Victreebel, Exeggcute into Exeggutor or Alolan Exeggutor, Eevee into Leafeon, Nuzleaf into Shiftry, and Pansage into Simisage when used."
+  },
+  "levelball": {
+    "short": "A Poke Ball for catching Pokemon that are a lower level than your own.",
+    "long": "A Poke Ball for catching Pokemon that are a lower level than your own."
+  },
+  "liechiberry": {
+    "short": "Raises holder's Attack by 1 stage when at 1/4 max HP or less. Single use.",
+    "long": "Raises holder's Attack by 1 stage when at 1/4 max HP or less. Single use."
+  },
+  "loadeddice": {
+    "short": "Holder's moves that hit 2-5 times hit 4-5 times; Population Bomb hits 4-10 times.",
+    "long": "The holder's moves that normally hit 2 to 5 times instead hit 4 or 5 times. If the first hit is successful, the holder's use of Triple Kick or Triple Axel hits 3 times, and Population Bomb hits 4 to 10 times, at random."
+  },
+  "loveball": {
+    "short": "Poke Ball for catching Pokemon that are the opposite gender of your Pokemon.",
+    "long": "Poke Ball for catching Pokemon that are the opposite gender of your Pokemon."
+  },
+  "lovesweet": {
+    "short": "Evolves Milcery into Alcremie when held and spun around.",
+    "long": "Evolves Milcery into Alcremie when held and spun around."
+  },
+  "luminousmoss": {
+    "short": "Raises holder's Sp. Def by 1 stage if hit by a Water-type attack. Single use.",
+    "long": "Raises holder's Sp. Def by 1 stage if hit by a Water-type attack. Single use."
+  },
+  "lureball": {
+    "short": "A Poke Ball for catching Pokemon hooked by a Rod when fishing.",
+    "long": "A Poke Ball for catching Pokemon hooked by a Rod when fishing."
+  },
+  "lustrousglobe": {
+    "short": "If held by a Palkia, its Water- and Dragon-type attacks have 1.2× power.",
+    "long": "If held by a Palkia, its Water- and Dragon-type attacks have 1.2× power."
+  },
+  "lustrousorb": {
+    "short": "If held by a Palkia, its Water- and Dragon-type attacks have 1.2× power.",
+    "long": "If held by a Palkia, its Water- and Dragon-type attacks have 1.2× power."
+  },
+  "luxuryball": {
+    "short": "A comfortable Poke Ball that makes a caught wild Pokemon quickly grow friendly.",
+    "long": "A comfortable Poke Ball that makes a caught wild Pokemon quickly grow friendly."
+  },
+  "magmarizer": {
+    "short": "Evolves Magmar into Magmortar when traded.",
+    "long": "Evolves Magmar into Magmortar when traded."
+  },
+  "magoberry": {
+    "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Spe Nature. Single use.",
+    "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Spe Nature. Single use."
+  },
+  "maliciousarmor": {
+    "short": "Evolves Charcadet into Ceruledge when used.",
+    "long": "Evolves Charcadet into Ceruledge when used."
+  },
+  "marangaberry": {
+    "short": "Raises holder's Sp. Def by 1 stage after it is hit by a special attack. Single use.",
+    "long": "Raises holder's Sp. Def by 1 stage after it is hit by a special attack. Single use."
+  },
+  "masterball": {
+    "short": "The best Ball with the ultimate performance. It will catch any wild Pokemon.",
+    "long": "The best Ball with the ultimate performance. It will catch any wild Pokemon."
+  },
+  "masterpieceteacup": {
+    "short": "Evolves Poltchageist-Artisan into Sinistcha-Masterpiece when used.",
+    "long": "Evolves Poltchageist-Artisan into Sinistcha-Masterpiece when used."
+  },
+  "meadowplate": {
+    "short": "Holder's Grass-type attacks have 1.2× power. Judgment is Grass type.",
+    "long": "Holder's Grass-type attacks have 1.2× power. Judgment is Grass type."
+  },
+  "metalalloy": {
+    "short": "Evolves Duraludon into Archaludon when used.",
+    "long": "Evolves Duraludon into Archaludon when used."
+  },
+  "micleberry": {
+    "short": "Holder's next move has 1.2× accuracy when at 1/4 max HP or less. Single use.",
+    "long": "Holder's next move has 1.2× accuracy when at 1/4 max HP or less. Single use."
+  },
+  "mindplate": {
+    "short": "Holder's Psychic-type attacks have 1.2× power. Judgment is Psychic type.",
+    "long": "Holder's Psychic-type attacks have 1.2× power. Judgment is Psychic type."
+  },
+  "moonball": {
+    "short": "A Poke Ball for catching Pokemon that evolve using the Moon Stone.",
+    "long": "A Poke Ball for catching Pokemon that evolve using the Moon Stone."
+  },
+  "moonstone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Nidorina into Nidoqueen, Nidorino into Nidoking, Clefairy into Clefable, Jigglypuff into Wigglytuff, Skitty into Delcatty, and Munna into Musharna when used."
+  },
+  "nestball": {
+    "short": "A Poke Ball that works especially well on weaker Pokemon in the wild.",
+    "long": "A Poke Ball that works especially well on weaker Pokemon in the wild."
+  },
+  "netball": {
+    "short": "A Poke Ball that works especially well on Water- and Bug-type Pokemon.",
+    "long": "A Poke Ball that works especially well on Water- and Bug-type Pokemon."
+  },
+  "ovalstone": {
+    "short": "Evolves Happiny into Chansey when held and leveled up during the day.",
+    "long": "Evolves Happiny into Chansey when held and leveled up during the day."
+  },
+  "petayaberry": {
+    "short": "Raises holder's Sp. Atk by 1 stage when at 1/4 max HP or less. Single use.",
+    "long": "Raises holder's Sp. Atk by 1 stage when at 1/4 max HP or less. Single use."
+  },
+  "pixieplate": {
+    "short": "Holder's Fairy-type attacks have 1.2× power. Judgment is Fairy type.",
+    "long": "Holder's Fairy-type attacks have 1.2× power. Judgment is Fairy type."
+  },
+  "pokeball": {
+    "short": "A device for catching wild Pokemon. It is designed as a capsule system.",
+    "long": "A device for catching wild Pokemon. It is designed as a capsule system."
+  },
+  "pomegberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "poweranklet": {
+    "short": "Holder's Speed is halved. The Klutz Ability does not ignore this effect.",
+    "long": "Holder's Speed is halved. The Klutz Ability does not ignore this effect."
+  },
+  "powerband": {
+    "short": "Holder's Speed is halved. The Klutz Ability does not ignore this effect.",
+    "long": "Holder's Speed is halved. The Klutz Ability does not ignore this effect."
+  },
+  "powerbelt": {
+    "short": "Holder's Speed is halved. The Klutz Ability does not ignore this effect.",
+    "long": "Holder's Speed is halved. The Klutz Ability does not ignore this effect."
+  },
+  "powerbracer": {
+    "short": "Holder's Speed is halved. The Klutz Ability does not ignore this effect.",
+    "long": "Holder's Speed is halved. The Klutz Ability does not ignore this effect."
+  },
+  "powerherb": {
+    "short": "Holder's two-turn moves complete in one turn (except Sky Drop). Single use.",
+    "long": "Holder's two-turn moves complete in one turn (except Sky Drop). Single use."
+  },
+  "powerlens": {
+    "short": "Holder's Speed is halved. The Klutz Ability does not ignore this effect.",
+    "long": "Holder's Speed is halved. The Klutz Ability does not ignore this effect."
+  },
+  "powerweight": {
+    "short": "Holder's Speed is halved. The Klutz Ability does not ignore this effect.",
+    "long": "Holder's Speed is halved. The Klutz Ability does not ignore this effect."
+  },
+  "premierball": {
+    "short": "A rare Poke Ball that has been crafted to commemorate an event.",
+    "long": "A rare Poke Ball that has been crafted to commemorate an event."
+  },
+  "prettyfeather": {
+    "short": "Though this feather is beautiful, it's just a regular feather and has no effect.",
+    "long": "Though this feather is beautiful, it's just a regular feather and has no effect."
+  },
+  "prismscale": {
+    "short": "Evolves Feebas into Milotic when traded.",
+    "long": "Evolves Feebas into Milotic when traded."
+  },
+  "protectivepads": {
+    "short": "Holder's moves are protected from adverse contact effects, except Pickpocket.",
+    "long": "Holder's moves are protected from adverse contact effects, except Pickpocket."
+  },
+  "protector": {
+    "short": "Evolves Rhydon into Rhyperior when traded.",
+    "long": "Evolves Rhydon into Rhyperior when traded."
+  },
+  "punchingglove": {
+    "short": "Holder's punch-based attacks have 1.1× power and do not make contact.",
+    "long": "Holder's punch-based attacks have 1.1× power and do not make contact."
+  },
+  "qualotberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "quickball": {
+    "short": "A Poke Ball that provides a better catch rate at the start of a wild encounter.",
+    "long": "A Poke Ball that provides a better catch rate at the start of a wild encounter."
+  },
+  "rarebone": {
+    "short": "No competitive use other than when used with Fling.",
+    "long": "No competitive use other than when used with Fling."
+  },
+  "razorclaw": {
+    "short": "Holder's critical hit ratio is raised by 1 stage.",
+    "long": "Holder's critical hit ratio is raised by 1 stage. Evolves Sneasel into Weavile when held and leveled up during the night."
+  },
+  "razorfang": {
+    "short": "Holder's attacks without a chance to flinch gain a 10% chance to flinch.",
+    "long": "Holder's attacks without a chance to make the target flinch gain a 10% chance to make the target flinch. Evolves Gligar into Gliscor when held and leveled up during the night."
+  },
+  "reapercloth": {
+    "short": "Evolves Dusclops into Dusknoir when traded.",
+    "long": "Evolves Dusclops into Dusknoir when traded."
+  },
+  "repeatball": {
+    "short": "A Poke Ball that works well on Pokemon species that were previously caught.",
+    "long": "A Poke Ball that works well on Pokemon species that were previously caught."
+  },
+  "ribbonsweet": {
+    "short": "Evolves Milcery into Alcremie when held and spun around.",
+    "long": "Evolves Milcery into Alcremie when held and spun around."
+  },
+  "ringtarget": {
+    "short": "The holder's type immunities granted solely by its typing are negated.",
+    "long": "The holder's type immunities granted solely by its typing are negated."
+  },
+  "roomservice": {
+    "short": "If Trick Room is active, the holder's Speed is lowered by 1 stage. Single use.",
+    "long": "If Trick Room is active, the holder's Speed is lowered by 1 stage. Single use."
+  },
+  "rowapberry": {
+    "short": "If holder is hit by a special move, attacker loses 1/8 of its max HP. Single use.",
+    "long": "If holder is hit by a special move, attacker loses 1/8 of its max HP. Single use."
+  },
+  "rustedshield": {
+    "short": "If held by a Zamazenta, this item changes its forme to Crowned Shield.",
+    "long": "If held by a Zamazenta, this item changes its forme to Crowned Shield."
+  },
+  "rustedsword": {
+    "short": "If held by a Zacian, this item changes its forme to Crowned Sword.",
+    "long": "If held by a Zacian, this item changes its forme to Crowned Sword."
+  },
+  "safariball": {
+    "short": "A special Poke Ball that is used only in the Safari Zone and Great Marsh.",
+    "long": "A special Poke Ball that is used only in the Safari Zone and Great Marsh."
+  },
+  "safetygoggles": {
+    "short": "Holder is immune to powder moves and damage from Sandstorm or Hail.",
+    "long": "Holder is immune to powder moves and damage from Sandstorm or Hail."
+  },
+  "salacberry": {
+    "short": "Raises holder's Speed by 1 stage when at 1/4 max HP or less. Single use.",
+    "long": "Raises holder's Speed by 1 stage when at 1/4 max HP or less. Single use."
+  },
+  "shinystone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Togetic into Togekiss, Roselia into Roserade, Minccino into Cinccino, and Floette into Florges when used."
+  },
+  "skyplate": {
+    "short": "Holder's Flying-type attacks have 1.2× power. Judgment is Flying type.",
+    "long": "Holder's Flying-type attacks have 1.2× power. Judgment is Flying type."
+  },
+  "snowball": {
+    "short": "Raises holder's Attack by 1 if hit by an Ice-type attack. Single use.",
+    "long": "Raises holder's Attack by 1 if hit by an Ice-type attack. Single use."
+  },
+  "souldew": {
+    "short": "If held by a Latias/Latios, its Dragon- and Psychic-type moves have 1.2× power.",
+    "long": "If held by a Latias/Latios, its Dragon- and Psychic-type moves have 1.2× power."
+  },
+  "splashplate": {
+    "short": "Holder's Water-type attacks have 1.2× power. Judgment is Water type.",
+    "long": "Holder's Water-type attacks have 1.2× power. Judgment is Water type."
+  },
+  "spookyplate": {
+    "short": "Holder's Ghost-type attacks have 1.2× power. Judgment is Ghost type.",
+    "long": "Holder's Ghost-type attacks have 1.2× power. Judgment is Ghost type."
+  },
+  "sportball": {
+    "short": "A special Poke Ball for the Bug-Catching Contest.",
+    "long": "A special Poke Ball for the Bug-Catching Contest."
+  },
+  "starfberry": {
+    "short": "Raises a random stat by 2 when at 1/4 max HP or less (not acc/eva). Single use.",
+    "long": "Raises a random stat by 2 when at 1/4 max HP or less (not acc/eva). Single use."
+  },
+  "starsweet": {
+    "short": "Evolves Milcery into Alcremie when held and spun around.",
+    "long": "Evolves Milcery into Alcremie when held and spun around."
+  },
+  "stickybarb": {
+    "short": "Each turn, holder loses 1/8 max HP. An attacker making contact can receive it.",
+    "long": "Each turn, holder loses 1/8 max HP. An attacker making contact can receive it."
+  },
+  "stoneplate": {
+    "short": "Holder's Rock-type attacks have 1.2× power. Judgment is Rock type.",
+    "long": "Holder's Rock-type attacks have 1.2× power. Judgment is Rock type."
+  },
+  "strawberrysweet": {
+    "short": "Evolves Milcery into Alcremie when held and spun around.",
+    "long": "Evolves Milcery into Alcremie when held and spun around."
+  },
+  "sunstone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Gloom into Bellossom, Sunkern into Sunflora, Cottonee into Whimsicott, Petilil into Lilligant, and Helioptile into Heliolisk when used."
+  },
+  "sweetapple": {
+    "short": "Evolves Applin into Appletun when used.",
+    "long": "Evolves Applin into Appletun when used."
+  },
+  "syrupyapple": {
+    "short": "Evolves Applin into Dipplin when used.",
+    "long": "Evolves Applin into Dipplin when used."
+  },
+  "tamatoberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "tartapple": { "short": "Evolves Applin into Flapple when used.", "long": "Evolves Applin into Flapple when used." },
+  "throatspray": {
+    "short": "Raises holder's Special Attack by 1 stage after it uses a sound move. Single use.",
+    "long": "Raises holder's Special Attack by 1 stage after it uses a sound move. Single use."
+  },
+  "thunderstone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Pikachu into Raichu or Alolan Raichu, Eevee into Jolteon, Eelektrik into Eelektross, and Charjabug into Vikavolt when used."
+  },
+  "timerball": {
+    "short": "A Poke Ball that becomes better the more turns there are in a battle.",
+    "long": "A Poke Ball that becomes better the more turns there are in a battle."
+  },
+  "toxicplate": {
+    "short": "Holder's Poison-type attacks have 1.2× power. Judgment is Poison type.",
+    "long": "Holder's Poison-type attacks have 1.2× power. Judgment is Poison type."
+  },
+  "ultraball": {
+    "short": "An ultra-performance Ball that provides a higher catch rate than a Great Ball.",
+    "long": "An ultra-performance Ball that provides a higher catch rate than a Great Ball."
+  },
+  "unremarkableteacup": {
+    "short": "Evolves Poltchageist into Sinistcha when used.",
+    "long": "Evolves Poltchageist into Sinistcha when used."
+  },
+  "upgrade": {
+    "short": "Evolves Porygon into Porygon2 when traded.",
+    "long": "Evolves Porygon into Porygon2 when traded."
+  },
+  "utilityumbrella": {
+    "short": "The holder ignores rain- and sun-based effects.",
+    "long": "The holder ignores rain- and sun-based effects, including those of its Ability unless it is Orichalcum Pulse or Protosynthesis. Damage and accuracy calculations from attacks used by the holder are affected by rain and sun, but not attacks used against the holder."
+  },
+  "waterstone": {
+    "short": "Evolves certain species of Pokemon when used.",
+    "long": "Evolves Poliwhirl into Poliwrath, Shellder into Cloyster, Staryu into Starmie, Eevee into Vaporeon, Lombre into Ludicolo, and Panpour into Simipour when used."
+  },
+  "wellspringmask": {
+    "short": "Ogerpon-Wellspring: 1.2× power attacks; Terastallize to gain Embody Aspect.",
+    "long": "Ogerpon-Wellspring: 1.2× power attacks; Terastallize to gain Embody Aspect."
+  },
+  "wikiberry": {
+    "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpA Nature. Single use.",
+    "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpA Nature. Single use."
+  },
+  "zapplate": {
+    "short": "Holder's Electric-type attacks have 1.2× power. Judgment is Electric type.",
+    "long": "Holder's Electric-type attacks have 1.2× power. Judgment is Electric type."
+  }
+}

@@ -1,0 +1,5337 @@
+{
+  "aipom": {
+    "types": ["normal"],
+    "stats": [55, 70, 55, 40, 55, 85],
+    "abilities": ["runaway", "pickup", "skilllink"],
+    "weight": 11.5,
+    "icon": 0,
+    "evos": ["ambipom"]
+  },
+  "alomomola": {
+    "types": ["water"],
+    "stats": [165, 75, 80, 40, 45, 65],
+    "abilities": ["healer", "hydration", "regenerator"],
+    "weight": 31.6,
+    "icon": 1
+  },
+  "ambipom": {
+    "types": ["normal"],
+    "stats": [75, 100, 66, 60, 66, 115],
+    "abilities": ["technician", "pickup", "skilllink"],
+    "weight": 20.3,
+    "icon": 2,
+    "prevo": "aipom"
+  },
+  "amoonguss": {
+    "types": ["grass", "poison"],
+    "stats": [114, 85, 70, 85, 80, 30],
+    "abilities": ["effectspore", "regenerator"],
+    "weight": 10.5,
+    "icon": 3,
+    "prevo": "foongus"
+  },
+  "applin": {
+    "types": ["grass", "dragon"],
+    "stats": [40, 40, 80, 40, 40, 20],
+    "abilities": ["ripen", "gluttony", "bulletproof"],
+    "weight": 0.5,
+    "icon": 4,
+    "evos": ["flapple", "appletun", "dipplin"]
+  },
+  "arceus": {
+    "types": ["normal"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 5
+  },
+  "arceusbug": {
+    "types": ["bug"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 6,
+    "base": "arceus",
+    "forme": "Bug"
+  },
+  "arceusdark": {
+    "types": ["dark"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 7,
+    "base": "arceus",
+    "forme": "Dark"
+  },
+  "arceusdragon": {
+    "types": ["dragon"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 8,
+    "base": "arceus",
+    "forme": "Dragon"
+  },
+  "arceuselectric": {
+    "types": ["electric"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 9,
+    "base": "arceus",
+    "forme": "Electric"
+  },
+  "arceusfairy": {
+    "types": ["fairy"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 10,
+    "base": "arceus",
+    "forme": "Fairy"
+  },
+  "arceusfighting": {
+    "types": ["fighting"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 11,
+    "base": "arceus",
+    "forme": "Fighting"
+  },
+  "arceusfire": {
+    "types": ["fire"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 12,
+    "base": "arceus",
+    "forme": "Fire"
+  },
+  "arceusflying": {
+    "types": ["flying"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 13,
+    "base": "arceus",
+    "forme": "Flying"
+  },
+  "arceusghost": {
+    "types": ["ghost"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 14,
+    "base": "arceus",
+    "forme": "Ghost"
+  },
+  "arceusgrass": {
+    "types": ["grass"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 15,
+    "base": "arceus",
+    "forme": "Grass"
+  },
+  "arceusground": {
+    "types": ["ground"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 16,
+    "base": "arceus",
+    "forme": "Ground"
+  },
+  "arceusice": {
+    "types": ["ice"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 17,
+    "base": "arceus",
+    "forme": "Ice"
+  },
+  "arceuspoison": {
+    "types": ["poison"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 18,
+    "base": "arceus",
+    "forme": "Poison"
+  },
+  "arceuspsychic": {
+    "types": ["psychic"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 19,
+    "base": "arceus",
+    "forme": "Psychic"
+  },
+  "arceusrock": {
+    "types": ["rock"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 20,
+    "base": "arceus",
+    "forme": "Rock"
+  },
+  "arceussteel": {
+    "types": ["steel"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 21,
+    "base": "arceus",
+    "forme": "Steel"
+  },
+  "arceuswater": {
+    "types": ["water"],
+    "stats": [120, 120, 120, 120, 120, 120],
+    "abilities": ["multitype"],
+    "weight": 320,
+    "icon": 22,
+    "base": "arceus",
+    "forme": "Water"
+  },
+  "arctibax": {
+    "types": ["dragon", "ice"],
+    "stats": [90, 95, 66, 45, 65, 62],
+    "abilities": ["thermalexchange", "icebody"],
+    "weight": 30,
+    "icon": 23,
+    "prevo": "frigibax",
+    "evos": ["baxcalibur"]
+  },
+  "arrokuda": {
+    "types": ["water"],
+    "stats": [41, 63, 40, 40, 30, 66],
+    "abilities": ["swiftswim", "propellertail"],
+    "weight": 1,
+    "icon": 24,
+    "evos": ["barraskewda"]
+  },
+  "articuno": {
+    "types": ["ice", "flying"],
+    "stats": [90, 85, 100, 95, 125, 85],
+    "abilities": ["pressure", "snowcloak"],
+    "weight": 55.4,
+    "icon": 25
+  },
+  "articunogalar": {
+    "types": ["psychic", "flying"],
+    "stats": [90, 85, 85, 125, 100, 95],
+    "abilities": ["competitive"],
+    "weight": 50.9,
+    "icon": 26,
+    "base": "articuno",
+    "forme": "Galar"
+  },
+  "axew": {
+    "types": ["dragon"],
+    "stats": [46, 87, 60, 30, 40, 57],
+    "abilities": ["rivalry", "moldbreaker", "unnerve"],
+    "weight": 18,
+    "icon": 27,
+    "evos": ["fraxure"]
+  },
+  "azelf": {
+    "types": ["psychic"],
+    "stats": [75, 125, 70, 125, 70, 115],
+    "abilities": ["levitate"],
+    "weight": 0.3,
+    "icon": 28
+  },
+  "azurill": {
+    "types": ["normal", "fairy"],
+    "stats": [50, 20, 40, 20, 40, 20],
+    "abilities": ["thickfat", "hugepower", "sapsipper"],
+    "weight": 2,
+    "icon": 29,
+    "evos": ["marill"]
+  },
+  "bagon": {
+    "types": ["dragon"],
+    "stats": [45, 75, 60, 40, 30, 50],
+    "abilities": ["rockhead", "sheerforce"],
+    "weight": 42.1,
+    "icon": 30,
+    "evos": ["shelgon"]
+  },
+  "barboach": {
+    "types": ["water", "ground"],
+    "stats": [50, 48, 43, 46, 41, 60],
+    "abilities": ["oblivious", "anticipation", "hydration"],
+    "weight": 1.9,
+    "icon": 31,
+    "evos": ["whiscash"]
+  },
+  "barraskewda": {
+    "types": ["water"],
+    "stats": [61, 123, 60, 60, 50, 136],
+    "abilities": ["swiftswim", "propellertail"],
+    "weight": 30,
+    "icon": 32,
+    "prevo": "arrokuda"
+  },
+  "basculin": {
+    "types": ["water"],
+    "stats": [70, 92, 65, 80, 55, 98],
+    "abilities": ["reckless", "adaptability", "moldbreaker"],
+    "weight": 18,
+    "icon": 33
+  },
+  "basculinbluestriped": {
+    "types": ["water"],
+    "stats": [70, 92, 65, 80, 55, 98],
+    "abilities": ["rockhead", "adaptability", "moldbreaker"],
+    "weight": 18,
+    "icon": 34,
+    "base": "basculin",
+    "forme": "Blue-Striped"
+  },
+  "basculinwhitestriped": {
+    "types": ["water"],
+    "stats": [70, 92, 65, 80, 55, 98],
+    "abilities": ["rattled", "adaptability", "moldbreaker"],
+    "weight": 18,
+    "icon": 35,
+    "base": "basculin",
+    "forme": "White-Striped",
+    "evos": ["basculegion", "basculegionf"]
+  },
+  "bayleef": {
+    "types": ["grass"],
+    "stats": [60, 62, 80, 63, 80, 60],
+    "abilities": ["overgrow", "leafguard"],
+    "weight": 15.8,
+    "icon": 36,
+    "prevo": "chikorita",
+    "evos": ["meganium"]
+  },
+  "beldum": {
+    "types": ["steel", "psychic"],
+    "stats": [40, 55, 80, 35, 60, 30],
+    "abilities": ["clearbody", "lightmetal"],
+    "weight": 95.2,
+    "icon": 37,
+    "evos": ["metang"]
+  },
+  "bellossom": {
+    "types": ["grass"],
+    "stats": [75, 80, 95, 90, 100, 50],
+    "abilities": ["chlorophyll", "healer"],
+    "weight": 5.8,
+    "icon": 38,
+    "prevo": "gloom"
+  },
+  "bellsprout": {
+    "types": ["grass", "poison"],
+    "stats": [50, 75, 35, 70, 30, 40],
+    "abilities": ["chlorophyll", "gluttony"],
+    "weight": 4,
+    "icon": 39,
+    "evos": ["weepinbell"]
+  },
+  "bergmite": {
+    "types": ["ice"],
+    "stats": [55, 69, 85, 32, 35, 28],
+    "abilities": ["owntempo", "icebody", "sturdy"],
+    "weight": 99.5,
+    "icon": 40,
+    "evos": ["avalugg", "avalugghisui"]
+  },
+  "bisharp": {
+    "types": ["dark", "steel"],
+    "stats": [65, 125, 100, 60, 70, 70],
+    "abilities": ["defiant", "innerfocus", "pressure"],
+    "weight": 70,
+    "icon": 41,
+    "prevo": "pawniard",
+    "evos": ["kingambit"]
+  },
+  "blissey": {
+    "types": ["normal"],
+    "stats": [255, 10, 10, 75, 135, 55],
+    "abilities": ["naturalcure", "serenegrace", "healer"],
+    "weight": 46.8,
+    "icon": 42,
+    "prevo": "chansey"
+  },
+  "blitzle": {
+    "types": ["electric"],
+    "stats": [45, 60, 32, 50, 32, 76],
+    "abilities": ["lightningrod", "motordrive", "sapsipper"],
+    "weight": 29.8,
+    "icon": 43,
+    "evos": ["zebstrika"]
+  },
+  "bombirdier": {
+    "types": ["flying", "dark"],
+    "stats": [70, 103, 85, 60, 85, 82],
+    "abilities": ["bigpecks", "keeneye", "rockypayload"],
+    "weight": 42.9,
+    "icon": 44
+  },
+  "bonsly": {
+    "types": ["rock"],
+    "stats": [50, 80, 95, 10, 45, 10],
+    "abilities": ["sturdy", "rockhead", "rattled"],
+    "weight": 15,
+    "icon": 45,
+    "evos": ["sudowoodo"]
+  },
+  "bounsweet": {
+    "types": ["grass"],
+    "stats": [42, 30, 38, 30, 38, 32],
+    "abilities": ["leafguard", "oblivious", "sweetveil"],
+    "weight": 3.2,
+    "icon": 46,
+    "evos": ["steenee"]
+  },
+  "braixen": {
+    "types": ["fire"],
+    "stats": [59, 59, 58, 90, 70, 73],
+    "abilities": ["blaze", "magician"],
+    "weight": 14.5,
+    "icon": 47,
+    "prevo": "fennekin",
+    "evos": ["delphox"]
+  },
+  "brambleghast": {
+    "types": ["grass", "ghost"],
+    "stats": [55, 115, 70, 80, 70, 90],
+    "abilities": ["windrider", "infiltrator"],
+    "weight": 6,
+    "icon": 48,
+    "prevo": "bramblin"
+  },
+  "bramblin": {
+    "types": ["grass", "ghost"],
+    "stats": [40, 65, 30, 45, 35, 60],
+    "abilities": ["windrider", "infiltrator"],
+    "weight": 0.6,
+    "icon": 49,
+    "evos": ["brambleghast"]
+  },
+  "braviary": {
+    "types": ["normal", "flying"],
+    "stats": [100, 123, 75, 57, 75, 80],
+    "abilities": ["keeneye", "sheerforce", "defiant"],
+    "weight": 41,
+    "icon": 50,
+    "prevo": "rufflet"
+  },
+  "braviaryhisui": {
+    "types": ["psychic", "flying"],
+    "stats": [110, 83, 70, 112, 70, 65],
+    "abilities": ["keeneye", "sheerforce", "tintedlens"],
+    "weight": 43.4,
+    "icon": 51,
+    "base": "braviary",
+    "forme": "Hisui",
+    "prevo": "rufflet"
+  },
+  "breloom": {
+    "types": ["grass", "fighting"],
+    "stats": [60, 130, 80, 60, 60, 70],
+    "abilities": ["effectspore", "poisonheal", "technician"],
+    "weight": 39.2,
+    "icon": 52,
+    "prevo": "shroomish"
+  },
+  "brionne": {
+    "types": ["water"],
+    "stats": [60, 69, 69, 91, 81, 50],
+    "abilities": ["torrent", "liquidvoice"],
+    "weight": 17.5,
+    "icon": 53,
+    "prevo": "popplio",
+    "evos": ["primarina"]
+  },
+  "bronzong": {
+    "types": ["steel", "psychic"],
+    "stats": [67, 89, 116, 79, 116, 33],
+    "abilities": ["levitate", "heatproof", "heavymetal"],
+    "weight": 187,
+    "icon": 54,
+    "prevo": "bronzor"
+  },
+  "bronzor": {
+    "types": ["steel", "psychic"],
+    "stats": [57, 24, 86, 24, 86, 23],
+    "abilities": ["levitate", "heatproof", "heavymetal"],
+    "weight": 60.5,
+    "icon": 55,
+    "evos": ["bronzong"]
+  },
+  "brutebonnet": {
+    "types": ["grass", "dark"],
+    "stats": [111, 127, 99, 79, 99, 55],
+    "abilities": ["protosynthesis"],
+    "weight": 21,
+    "icon": 56
+  },
+  "bruxish": {
+    "types": ["water", "psychic"],
+    "stats": [68, 105, 70, 70, 70, 92],
+    "abilities": ["dazzling", "strongjaw", "wonderskin"],
+    "weight": 19,
+    "icon": 57
+  },
+  "buizel": {
+    "types": ["water"],
+    "stats": [55, 65, 35, 60, 30, 85],
+    "abilities": ["swiftswim", "waterveil"],
+    "weight": 29.5,
+    "icon": 58,
+    "evos": ["floatzel"]
+  },
+  "bulbasaur": {
+    "types": ["grass", "poison"],
+    "stats": [45, 49, 49, 65, 65, 45],
+    "abilities": ["overgrow", "chlorophyll"],
+    "weight": 6.9,
+    "icon": 59,
+    "evos": ["ivysaur"]
+  },
+  "cacnea": {
+    "types": ["grass"],
+    "stats": [50, 85, 40, 85, 40, 35],
+    "abilities": ["sandveil", "waterabsorb"],
+    "weight": 51.3,
+    "icon": 60,
+    "evos": ["cacturne"]
+  },
+  "cacturne": {
+    "types": ["grass", "dark"],
+    "stats": [70, 115, 60, 115, 60, 55],
+    "abilities": ["sandveil", "waterabsorb"],
+    "weight": 77.4,
+    "icon": 61,
+    "prevo": "cacnea"
+  },
+  "calyrex": {
+    "types": ["psychic", "grass"],
+    "stats": [100, 80, 80, 80, 80, 80],
+    "abilities": ["unnerve"],
+    "weight": 7.7,
+    "icon": 62
+  },
+  "calyrexice": {
+    "types": ["psychic", "ice"],
+    "stats": [100, 165, 150, 85, 130, 50],
+    "abilities": ["asoneglastrier"],
+    "weight": 809.1,
+    "icon": 63,
+    "base": "calyrex",
+    "forme": "Ice"
+  },
+  "calyrexshadow": {
+    "types": ["psychic", "ghost"],
+    "stats": [100, 85, 80, 165, 100, 150],
+    "abilities": ["asonespectrier"],
+    "weight": 53.6,
+    "icon": 64,
+    "base": "calyrex",
+    "forme": "Shadow"
+  },
+  "capsakid": {
+    "types": ["grass"],
+    "stats": [50, 62, 40, 62, 40, 50],
+    "abilities": ["chlorophyll", "insomnia", "klutz"],
+    "weight": 3,
+    "icon": 65,
+    "evos": ["scovillain"]
+  },
+  "carbink": {
+    "types": ["rock", "fairy"],
+    "stats": [50, 50, 150, 50, 150, 50],
+    "abilities": ["clearbody", "sturdy"],
+    "weight": 5.7,
+    "icon": 66
+  },
+  "carkol": {
+    "types": ["rock", "fire"],
+    "stats": [80, 60, 90, 60, 70, 50],
+    "abilities": ["steamengine", "flamebody", "flashfire"],
+    "weight": 78,
+    "icon": 67,
+    "prevo": "rolycoly",
+    "evos": ["coalossal"]
+  },
+  "cetitan": {
+    "types": ["ice"],
+    "stats": [170, 113, 65, 45, 55, 73],
+    "abilities": ["thickfat", "slushrush", "sheerforce"],
+    "weight": 700,
+    "icon": 68,
+    "prevo": "cetoddle"
+  },
+  "cetoddle": {
+    "types": ["ice"],
+    "stats": [108, 68, 45, 30, 40, 43],
+    "abilities": ["thickfat", "snowcloak", "sheerforce"],
+    "weight": 45,
+    "icon": 69,
+    "evos": ["cetitan"]
+  },
+  "chansey": {
+    "types": ["normal"],
+    "stats": [250, 5, 5, 35, 105, 50],
+    "abilities": ["naturalcure", "serenegrace", "healer"],
+    "weight": 34.6,
+    "icon": 70,
+    "prevo": "happiny",
+    "evos": ["blissey"]
+  },
+  "charcadet": {
+    "types": ["fire"],
+    "stats": [40, 50, 40, 50, 40, 35],
+    "abilities": ["flashfire", "flamebody"],
+    "weight": 10.5,
+    "icon": 71,
+    "evos": ["armarouge", "ceruledge"]
+  },
+  "charjabug": {
+    "types": ["bug", "electric"],
+    "stats": [57, 82, 95, 55, 75, 36],
+    "abilities": ["battery"],
+    "weight": 10.5,
+    "icon": 72,
+    "prevo": "grubbin",
+    "evos": ["vikavolt"]
+  },
+  "charmander": {
+    "types": ["fire"],
+    "stats": [39, 52, 43, 60, 50, 65],
+    "abilities": ["blaze", "solarpower"],
+    "weight": 8.5,
+    "icon": 73,
+    "evos": ["charmeleon"]
+  },
+  "charmeleon": {
+    "types": ["fire"],
+    "stats": [58, 64, 58, 80, 65, 80],
+    "abilities": ["blaze", "solarpower"],
+    "weight": 19,
+    "icon": 74,
+    "prevo": "charmander",
+    "evos": ["charizard"]
+  },
+  "chespin": {
+    "types": ["grass"],
+    "stats": [56, 61, 65, 48, 45, 38],
+    "abilities": ["overgrow", "bulletproof"],
+    "weight": 9,
+    "icon": 75,
+    "evos": ["quilladin"]
+  },
+  "chewtle": {
+    "types": ["water"],
+    "stats": [50, 64, 50, 38, 38, 44],
+    "abilities": ["strongjaw", "shellarmor", "swiftswim"],
+    "weight": 8.5,
+    "icon": 76,
+    "evos": ["drednaw"]
+  },
+  "chienpao": {
+    "types": ["dark", "ice"],
+    "stats": [80, 120, 80, 90, 65, 135],
+    "abilities": ["swordofruin"],
+    "weight": 152.2,
+    "icon": 77
+  },
+  "chikorita": {
+    "types": ["grass"],
+    "stats": [45, 49, 65, 49, 65, 45],
+    "abilities": ["overgrow", "leafguard"],
+    "weight": 6.4,
+    "icon": 78,
+    "evos": ["bayleef"]
+  },
+  "chimchar": {
+    "types": ["fire"],
+    "stats": [44, 58, 44, 58, 44, 61],
+    "abilities": ["blaze", "ironfist"],
+    "weight": 6.2,
+    "icon": 79,
+    "evos": ["monferno"]
+  },
+  "chinchou": {
+    "types": ["water", "electric"],
+    "stats": [75, 38, 38, 56, 56, 67],
+    "abilities": ["voltabsorb", "illuminate", "waterabsorb"],
+    "weight": 12,
+    "icon": 80,
+    "evos": ["lanturn"]
+  },
+  "chingling": {
+    "types": ["psychic"],
+    "stats": [45, 30, 50, 65, 50, 45],
+    "abilities": ["levitate"],
+    "weight": 0.6,
+    "icon": 81,
+    "evos": ["chimecho"]
+  },
+  "chiyu": {
+    "types": ["dark", "fire"],
+    "stats": [55, 80, 80, 135, 120, 100],
+    "abilities": ["beadsofruin"],
+    "weight": 4.9,
+    "icon": 82
+  },
+  "cinccino": {
+    "types": ["normal"],
+    "stats": [75, 95, 60, 65, 60, 115],
+    "abilities": ["cutecharm", "technician", "skilllink"],
+    "weight": 7.5,
+    "icon": 83,
+    "prevo": "minccino"
+  },
+  "clauncher": {
+    "types": ["water"],
+    "stats": [50, 53, 62, 58, 63, 44],
+    "abilities": ["megalauncher"],
+    "weight": 8.3,
+    "icon": 84,
+    "evos": ["clawitzer"]
+  },
+  "clefairy": {
+    "types": ["fairy"],
+    "stats": [70, 45, 48, 60, 65, 35],
+    "abilities": ["cutecharm", "magicguard", "friendguard"],
+    "weight": 7.5,
+    "icon": 85,
+    "prevo": "cleffa",
+    "evos": ["clefable"]
+  },
+  "cleffa": {
+    "types": ["fairy"],
+    "stats": [50, 25, 28, 45, 55, 15],
+    "abilities": ["cutecharm", "magicguard", "friendguard"],
+    "weight": 3,
+    "icon": 86,
+    "evos": ["clefairy"]
+  },
+  "clodsire": {
+    "types": ["poison", "ground"],
+    "stats": [130, 75, 60, 45, 100, 20],
+    "abilities": ["poisonpoint", "waterabsorb", "unaware"],
+    "weight": 223,
+    "icon": 87,
+    "prevo": "wooperpaldea"
+  },
+  "cloyster": {
+    "types": ["water", "ice"],
+    "stats": [50, 95, 180, 85, 45, 70],
+    "abilities": ["shellarmor", "skilllink", "overcoat"],
+    "weight": 132.5,
+    "icon": 88,
+    "prevo": "shellder"
+  },
+  "coalossal": {
+    "types": ["rock", "fire"],
+    "stats": [110, 80, 120, 80, 90, 30],
+    "abilities": ["steamengine", "flamebody", "flashfire"],
+    "weight": 310.5,
+    "icon": 89,
+    "prevo": "carkol"
+  },
+  "combee": {
+    "types": ["bug", "flying"],
+    "stats": [30, 30, 42, 30, 42, 70],
+    "abilities": ["honeygather", "hustle"],
+    "weight": 5.5,
+    "icon": 90,
+    "evos": ["vespiquen"]
+  },
+  "combusken": {
+    "types": ["fire", "fighting"],
+    "stats": [60, 85, 60, 85, 60, 55],
+    "abilities": ["blaze", "speedboost"],
+    "weight": 19.5,
+    "icon": 91,
+    "prevo": "torchic",
+    "evos": ["blaziken"]
+  },
+  "comfey": {
+    "types": ["fairy"],
+    "stats": [51, 52, 90, 82, 110, 100],
+    "abilities": ["flowerveil", "triage", "naturalcure"],
+    "weight": 0.3,
+    "icon": 92
+  },
+  "copperajah": {
+    "types": ["steel"],
+    "stats": [122, 130, 69, 80, 69, 30],
+    "abilities": ["sheerforce", "heavymetal"],
+    "weight": 650,
+    "icon": 93,
+    "prevo": "cufant"
+  },
+  "corphish": {
+    "types": ["water"],
+    "stats": [43, 80, 65, 50, 35, 35],
+    "abilities": ["hypercutter", "shellarmor", "adaptability"],
+    "weight": 11.5,
+    "icon": 94,
+    "evos": ["crawdaunt"]
+  },
+  "corvisquire": {
+    "types": ["flying"],
+    "stats": [68, 67, 55, 43, 55, 77],
+    "abilities": ["keeneye", "unnerve", "bigpecks"],
+    "weight": 16,
+    "icon": 95,
+    "prevo": "rookidee",
+    "evos": ["corviknight"]
+  },
+  "cosmoem": {
+    "types": ["psychic"],
+    "stats": [43, 29, 131, 29, 131, 37],
+    "abilities": ["sturdy"],
+    "weight": 999.9,
+    "icon": 96,
+    "prevo": "cosmog",
+    "evos": ["solgaleo", "lunala"]
+  },
+  "cosmog": {
+    "types": ["psychic"],
+    "stats": [43, 29, 31, 29, 31, 37],
+    "abilities": ["unaware"],
+    "weight": 0.1,
+    "icon": 97,
+    "evos": ["cosmoem"]
+  },
+  "cottonee": {
+    "types": ["grass", "fairy"],
+    "stats": [40, 27, 60, 37, 50, 66],
+    "abilities": ["prankster", "infiltrator", "chlorophyll"],
+    "weight": 0.6,
+    "icon": 98,
+    "evos": ["whimsicott"]
+  },
+  "crabrawler": {
+    "types": ["fighting"],
+    "stats": [47, 82, 57, 42, 47, 63],
+    "abilities": ["hypercutter", "ironfist", "angerpoint"],
+    "weight": 7,
+    "icon": 99,
+    "evos": ["crabominable"]
+  },
+  "cramorant": {
+    "types": ["flying", "water"],
+    "stats": [70, 85, 55, 85, 95, 85],
+    "abilities": ["gulpmissile"],
+    "weight": 18,
+    "icon": 100
+  },
+  "cramorantgorging": {
+    "types": ["flying", "water"],
+    "stats": [70, 85, 55, 85, 95, 85],
+    "abilities": ["gulpmissile"],
+    "weight": 18,
+    "icon": 101,
+    "base": "cramorant",
+    "forme": "Gorging",
+    "battleOnly": "cramorant"
+  },
+  "cramorantgulping": {
+    "types": ["flying", "water"],
+    "stats": [70, 85, 55, 85, 95, 85],
+    "abilities": ["gulpmissile"],
+    "weight": 18,
+    "icon": 102,
+    "base": "cramorant",
+    "forme": "Gulping",
+    "battleOnly": "cramorant"
+  },
+  "cranidos": {
+    "types": ["rock"],
+    "stats": [67, 125, 40, 30, 30, 58],
+    "abilities": ["moldbreaker", "sheerforce"],
+    "weight": 31.5,
+    "icon": 103,
+    "evos": ["rampardos"]
+  },
+  "crawdaunt": {
+    "types": ["water", "dark"],
+    "stats": [63, 120, 85, 90, 55, 55],
+    "abilities": ["hypercutter", "shellarmor", "adaptability"],
+    "weight": 32.8,
+    "icon": 104,
+    "prevo": "corphish"
+  },
+  "cresselia": {
+    "types": ["psychic"],
+    "stats": [120, 70, 110, 75, 120, 85],
+    "abilities": ["levitate"],
+    "weight": 85.6,
+    "icon": 105
+  },
+  "croagunk": {
+    "types": ["poison", "fighting"],
+    "stats": [48, 61, 40, 61, 40, 50],
+    "abilities": ["anticipation", "dryskin", "poisontouch"],
+    "weight": 23,
+    "icon": 106,
+    "evos": ["toxicroak"]
+  },
+  "crocalor": {
+    "types": ["fire"],
+    "stats": [81, 55, 78, 90, 58, 49],
+    "abilities": ["blaze", "unaware"],
+    "weight": 30.7,
+    "icon": 107,
+    "prevo": "fuecoco",
+    "evos": ["skeledirge"]
+  },
+  "croconaw": {
+    "types": ["water"],
+    "stats": [65, 80, 80, 59, 63, 58],
+    "abilities": ["torrent", "sheerforce"],
+    "weight": 25,
+    "icon": 108,
+    "prevo": "totodile",
+    "evos": ["feraligatr"]
+  },
+  "cubchoo": {
+    "types": ["ice"],
+    "stats": [55, 70, 40, 60, 40, 40],
+    "abilities": ["snowcloak", "slushrush", "rattled"],
+    "weight": 8.5,
+    "icon": 109,
+    "evos": ["beartic"]
+  },
+  "cufant": {
+    "types": ["steel"],
+    "stats": [72, 80, 49, 40, 49, 40],
+    "abilities": ["sheerforce", "heavymetal"],
+    "weight": 100,
+    "icon": 110,
+    "evos": ["copperajah"]
+  },
+  "cutiefly": {
+    "types": ["bug", "fairy"],
+    "stats": [40, 45, 40, 55, 40, 84],
+    "abilities": ["honeygather", "shielddust", "sweetveil"],
+    "weight": 0.2,
+    "icon": 111,
+    "evos": ["ribombee"]
+  },
+  "cyclizar": {
+    "types": ["dragon", "normal"],
+    "stats": [70, 95, 65, 85, 65, 121],
+    "abilities": ["shedskin", "regenerator"],
+    "weight": 63,
+    "icon": 112
+  },
+  "cyndaquil": {
+    "types": ["fire"],
+    "stats": [39, 52, 43, 60, 50, 65],
+    "abilities": ["blaze", "flashfire"],
+    "weight": 7.9,
+    "icon": 113,
+    "evos": ["quilava"]
+  },
+  "dachsbun": {
+    "types": ["fairy"],
+    "stats": [57, 80, 115, 50, 80, 95],
+    "abilities": ["wellbakedbody", "aromaveil"],
+    "weight": 14.9,
+    "icon": 114,
+    "prevo": "fidough"
+  },
+  "darkrai": {
+    "types": ["dark"],
+    "stats": [70, 90, 90, 135, 90, 125],
+    "abilities": ["baddreams"],
+    "weight": 50.5,
+    "icon": 115
+  },
+  "dartrix": {
+    "types": ["grass", "flying"],
+    "stats": [78, 75, 75, 70, 70, 52],
+    "abilities": ["overgrow", "longreach"],
+    "weight": 16,
+    "icon": 116,
+    "prevo": "rowlet",
+    "evos": ["decidueye", "decidueyehisui"]
+  },
+  "deerling": {
+    "types": ["normal", "grass"],
+    "stats": [60, 60, 50, 40, 50, 75],
+    "abilities": ["chlorophyll", "sapsipper", "serenegrace"],
+    "weight": 19.5,
+    "icon": 117,
+    "evos": ["sawsbuck"]
+  },
+  "deerlingautumn": {
+    "types": ["normal", "grass"],
+    "stats": [60, 60, 50, 40, 50, 75],
+    "abilities": ["chlorophyll", "sapsipper", "serenegrace"],
+    "weight": 19.5,
+    "icon": 118,
+    "base": "deerling",
+    "forme": "Autumn",
+    "cosmetic": true,
+    "evos": ["sawsbuck"]
+  },
+  "deerlingsummer": {
+    "types": ["normal", "grass"],
+    "stats": [60, 60, 50, 40, 50, 75],
+    "abilities": ["chlorophyll", "sapsipper", "serenegrace"],
+    "weight": 19.5,
+    "icon": 119,
+    "base": "deerling",
+    "forme": "Summer",
+    "cosmetic": true,
+    "evos": ["sawsbuck"]
+  },
+  "deerlingwinter": {
+    "types": ["normal", "grass"],
+    "stats": [60, 60, 50, 40, 50, 75],
+    "abilities": ["chlorophyll", "sapsipper", "serenegrace"],
+    "weight": 19.5,
+    "icon": 120,
+    "base": "deerling",
+    "forme": "Winter",
+    "cosmetic": true,
+    "evos": ["sawsbuck"]
+  },
+  "deino": {
+    "types": ["dark", "dragon"],
+    "stats": [52, 65, 50, 45, 50, 38],
+    "abilities": ["hustle"],
+    "weight": 17.3,
+    "icon": 121,
+    "evos": ["zweilous"]
+  },
+  "delibird": {
+    "types": ["ice", "flying"],
+    "stats": [45, 55, 45, 65, 45, 75],
+    "abilities": ["vitalspirit", "hustle", "insomnia"],
+    "weight": 16,
+    "icon": 122
+  },
+  "deoxys": {
+    "types": ["psychic"],
+    "stats": [50, 150, 50, 150, 50, 150],
+    "abilities": ["pressure"],
+    "weight": 60.8,
+    "icon": 123
+  },
+  "deoxysattack": {
+    "types": ["psychic"],
+    "stats": [50, 180, 20, 180, 20, 150],
+    "abilities": ["pressure"],
+    "weight": 60.8,
+    "icon": 124,
+    "base": "deoxys",
+    "forme": "Attack"
+  },
+  "deoxysdefense": {
+    "types": ["psychic"],
+    "stats": [50, 70, 160, 70, 160, 90],
+    "abilities": ["pressure"],
+    "weight": 60.8,
+    "icon": 125,
+    "base": "deoxys",
+    "forme": "Defense"
+  },
+  "deoxysspeed": {
+    "types": ["psychic"],
+    "stats": [50, 95, 90, 95, 90, 180],
+    "abilities": ["pressure"],
+    "weight": 60.8,
+    "icon": 126,
+    "base": "deoxys",
+    "forme": "Speed"
+  },
+  "dewgong": {
+    "types": ["water", "ice"],
+    "stats": [90, 70, 80, 70, 95, 70],
+    "abilities": ["thickfat", "hydration", "icebody"],
+    "weight": 120,
+    "icon": 127,
+    "prevo": "seel"
+  },
+  "dewott": {
+    "types": ["water"],
+    "stats": [75, 75, 60, 83, 60, 60],
+    "abilities": ["torrent", "shellarmor"],
+    "weight": 24.5,
+    "icon": 128,
+    "prevo": "oshawott",
+    "evos": ["samurott", "samurotthisui"]
+  },
+  "dewpider": {
+    "types": ["water", "bug"],
+    "stats": [38, 40, 52, 40, 72, 27],
+    "abilities": ["waterbubble", "waterabsorb"],
+    "weight": 4,
+    "icon": 129,
+    "evos": ["araquanid"]
+  },
+  "dialga": {
+    "types": ["steel", "dragon"],
+    "stats": [100, 120, 120, 150, 100, 90],
+    "abilities": ["pressure", "telepathy"],
+    "weight": 683,
+    "icon": 130
+  },
+  "dialgaorigin": {
+    "types": ["steel", "dragon"],
+    "stats": [100, 100, 120, 150, 120, 90],
+    "abilities": ["pressure", "telepathy"],
+    "weight": 850,
+    "icon": 131,
+    "base": "dialga",
+    "forme": "Origin",
+    "item": "adamantcrystal"
+  },
+  "diancie": {
+    "types": ["rock", "fairy"],
+    "stats": [50, 100, 150, 100, 150, 50],
+    "abilities": ["clearbody"],
+    "weight": 8.8,
+    "icon": 132
+  },
+  "diglett": {
+    "types": ["ground"],
+    "stats": [10, 55, 25, 35, 45, 95],
+    "abilities": ["sandveil", "arenatrap", "sandforce"],
+    "weight": 0.8,
+    "icon": 133,
+    "evos": ["dugtrio"]
+  },
+  "diglettalola": {
+    "types": ["ground", "steel"],
+    "stats": [10, 55, 30, 35, 45, 90],
+    "abilities": ["sandveil", "tanglinghair", "sandforce"],
+    "weight": 1,
+    "icon": 134,
+    "base": "diglett",
+    "forme": "Alola",
+    "evos": ["dugtrioalola"]
+  },
+  "dipplin": {
+    "types": ["grass", "dragon"],
+    "stats": [80, 80, 110, 95, 80, 40],
+    "abilities": ["supersweetsyrup", "gluttony", "stickyhold"],
+    "weight": 4.4,
+    "icon": 135,
+    "prevo": "applin",
+    "evos": ["hydrapple"]
+  },
+  "dodrio": {
+    "types": ["normal", "flying"],
+    "stats": [60, 110, 70, 60, 60, 110],
+    "abilities": ["runaway", "earlybird", "tangledfeet"],
+    "weight": 85.2,
+    "icon": 136,
+    "prevo": "doduo"
+  },
+  "doduo": {
+    "types": ["normal", "flying"],
+    "stats": [35, 85, 45, 35, 35, 75],
+    "abilities": ["runaway", "earlybird", "tangledfeet"],
+    "weight": 39.2,
+    "icon": 137,
+    "evos": ["dodrio"]
+  },
+  "dolliv": {
+    "types": ["grass", "normal"],
+    "stats": [52, 53, 60, 78, 78, 33],
+    "abilities": ["earlybird", "harvest"],
+    "weight": 11.9,
+    "icon": 138,
+    "prevo": "smoliv",
+    "evos": ["arboliva"]
+  },
+  "donphan": {
+    "types": ["ground"],
+    "stats": [90, 120, 120, 60, 60, 50],
+    "abilities": ["sturdy", "sandveil"],
+    "weight": 120,
+    "icon": 139,
+    "prevo": "phanpy"
+  },
+  "dragonair": {
+    "types": ["dragon"],
+    "stats": [61, 84, 65, 70, 70, 70],
+    "abilities": ["shedskin", "marvelscale"],
+    "weight": 16.5,
+    "icon": 140,
+    "prevo": "dratini",
+    "evos": ["dragonite"]
+  },
+  "drakloak": {
+    "types": ["dragon", "ghost"],
+    "stats": [68, 80, 50, 60, 50, 102],
+    "abilities": ["clearbody", "infiltrator", "cursedbody"],
+    "weight": 11,
+    "icon": 141,
+    "prevo": "dreepy",
+    "evos": ["dragapult"]
+  },
+  "dratini": {
+    "types": ["dragon"],
+    "stats": [41, 64, 45, 50, 50, 50],
+    "abilities": ["shedskin", "marvelscale"],
+    "weight": 3.3,
+    "icon": 142,
+    "evos": ["dragonair"]
+  },
+  "drednaw": {
+    "types": ["water", "rock"],
+    "stats": [90, 115, 90, 48, 68, 74],
+    "abilities": ["strongjaw", "shellarmor", "swiftswim"],
+    "weight": 115.5,
+    "icon": 143,
+    "prevo": "chewtle"
+  },
+  "dreepy": {
+    "types": ["dragon", "ghost"],
+    "stats": [28, 60, 30, 40, 30, 82],
+    "abilities": ["clearbody", "infiltrator", "cursedbody"],
+    "weight": 2,
+    "icon": 144,
+    "evos": ["drakloak"]
+  },
+  "drifblim": {
+    "types": ["ghost", "flying"],
+    "stats": [150, 80, 44, 90, 54, 80],
+    "abilities": ["aftermath", "unburden", "flareboost"],
+    "weight": 15,
+    "icon": 145,
+    "prevo": "drifloon"
+  },
+  "drifloon": {
+    "types": ["ghost", "flying"],
+    "stats": [90, 50, 34, 60, 44, 70],
+    "abilities": ["aftermath", "unburden", "flareboost"],
+    "weight": 1.2,
+    "icon": 146,
+    "evos": ["drifblim"]
+  },
+  "drilbur": {
+    "types": ["ground"],
+    "stats": [60, 85, 40, 30, 45, 68],
+    "abilities": ["sandrush", "sandforce", "moldbreaker"],
+    "weight": 8.5,
+    "icon": 147,
+    "evos": ["excadrill"]
+  },
+  "drizzile": {
+    "types": ["water"],
+    "stats": [65, 60, 55, 95, 55, 90],
+    "abilities": ["torrent", "sniper"],
+    "weight": 11.5,
+    "icon": 148,
+    "prevo": "sobble",
+    "evos": ["inteleon"]
+  },
+  "drowzee": {
+    "types": ["psychic"],
+    "stats": [60, 48, 45, 43, 90, 42],
+    "abilities": ["insomnia", "forewarn", "innerfocus"],
+    "weight": 32.4,
+    "icon": 149,
+    "evos": ["hypno"]
+  },
+  "ducklett": {
+    "types": ["water", "flying"],
+    "stats": [62, 44, 50, 44, 50, 55],
+    "abilities": ["keeneye", "bigpecks", "hydration"],
+    "weight": 5.5,
+    "icon": 150,
+    "evos": ["swanna"]
+  },
+  "dudunsparce": {
+    "types": ["normal"],
+    "stats": [125, 100, 80, 85, 75, 55],
+    "abilities": ["serenegrace", "runaway", "rattled"],
+    "weight": 39.2,
+    "icon": 151,
+    "prevo": "dunsparce"
+  },
+  "dudunsparcethreesegment": {
+    "types": ["normal"],
+    "stats": [125, 100, 80, 85, 75, 55],
+    "abilities": ["serenegrace", "runaway", "rattled"],
+    "weight": 47.4,
+    "icon": 152,
+    "base": "dudunsparce",
+    "forme": "Three-Segment",
+    "prevo": "dunsparce"
+  },
+  "dugtrio": {
+    "types": ["ground"],
+    "stats": [35, 100, 50, 50, 70, 120],
+    "abilities": ["sandveil", "arenatrap", "sandforce"],
+    "weight": 33.3,
+    "icon": 153,
+    "prevo": "diglett"
+  },
+  "dugtrioalola": {
+    "types": ["ground", "steel"],
+    "stats": [35, 100, 60, 50, 70, 110],
+    "abilities": ["sandveil", "tanglinghair", "sandforce"],
+    "weight": 66.6,
+    "icon": 154,
+    "base": "dugtrio",
+    "forme": "Alola",
+    "prevo": "diglettalola"
+  },
+  "dunsparce": {
+    "types": ["normal"],
+    "stats": [100, 70, 70, 65, 65, 45],
+    "abilities": ["serenegrace", "runaway", "rattled"],
+    "weight": 14,
+    "icon": 155,
+    "evos": ["dudunsparce", "dudunsparcethreesegment"]
+  },
+  "duosion": {
+    "types": ["psychic"],
+    "stats": [65, 40, 50, 125, 60, 30],
+    "abilities": ["overcoat", "magicguard", "regenerator"],
+    "weight": 8,
+    "icon": 156,
+    "prevo": "solosis",
+    "evos": ["reuniclus"]
+  },
+  "duraludon": {
+    "types": ["steel", "dragon"],
+    "stats": [70, 95, 115, 120, 50, 85],
+    "abilities": ["lightmetal", "heavymetal", "stalwart"],
+    "weight": 40,
+    "icon": 157,
+    "evos": ["archaludon"]
+  },
+  "dusclops": {
+    "types": ["ghost"],
+    "stats": [40, 70, 130, 60, 130, 25],
+    "abilities": ["pressure", "frisk"],
+    "weight": 30.6,
+    "icon": 158,
+    "prevo": "duskull",
+    "evos": ["dusknoir"]
+  },
+  "dusknoir": {
+    "types": ["ghost"],
+    "stats": [45, 100, 135, 65, 135, 45],
+    "abilities": ["pressure", "frisk"],
+    "weight": 106.6,
+    "icon": 159,
+    "prevo": "dusclops"
+  },
+  "duskull": {
+    "types": ["ghost"],
+    "stats": [20, 40, 90, 30, 90, 25],
+    "abilities": ["levitate", "frisk"],
+    "weight": 15,
+    "icon": 160,
+    "evos": ["dusclops"]
+  },
+  "eelektrik": {
+    "types": ["electric"],
+    "stats": [65, 85, 70, 75, 70, 40],
+    "abilities": ["levitate"],
+    "weight": 22,
+    "icon": 161,
+    "prevo": "tynamo",
+    "evos": ["eelektross"]
+  },
+  "eevee": {
+    "types": ["normal"],
+    "stats": [55, 55, 50, 45, 65, 55],
+    "abilities": ["runaway", "adaptability", "anticipation"],
+    "weight": 6.5,
+    "icon": 162,
+    "evos": ["vaporeon", "jolteon", "flareon", "espeon", "umbreon", "leafeon", "glaceon", "sylveon"]
+  },
+  "eiscue": {
+    "types": ["ice"],
+    "stats": [75, 80, 110, 65, 90, 50],
+    "abilities": ["iceface"],
+    "weight": 89,
+    "icon": 163
+  },
+  "eiscuenoice": {
+    "types": ["ice"],
+    "stats": [75, 80, 70, 65, 50, 130],
+    "abilities": ["iceface"],
+    "weight": 89,
+    "icon": 164,
+    "base": "eiscue",
+    "forme": "Noice",
+    "battleOnly": "eiscue"
+  },
+  "ekans": {
+    "types": ["poison"],
+    "stats": [35, 60, 44, 40, 54, 55],
+    "abilities": ["intimidate", "shedskin", "unnerve"],
+    "weight": 6.9,
+    "icon": 165,
+    "evos": ["arbok"]
+  },
+  "electabuzz": {
+    "types": ["electric"],
+    "stats": [65, 83, 57, 95, 85, 105],
+    "abilities": ["static", "vitalspirit"],
+    "weight": 30,
+    "icon": 166,
+    "prevo": "elekid",
+    "evos": ["electivire"]
+  },
+  "electivire": {
+    "types": ["electric"],
+    "stats": [75, 123, 67, 95, 85, 95],
+    "abilities": ["motordrive", "vitalspirit"],
+    "weight": 138.6,
+    "icon": 167,
+    "prevo": "electabuzz"
+  },
+  "electrode": {
+    "types": ["electric"],
+    "stats": [60, 50, 70, 80, 80, 150],
+    "abilities": ["soundproof", "static", "aftermath"],
+    "weight": 66.6,
+    "icon": 168,
+    "prevo": "voltorb"
+  },
+  "electrodehisui": {
+    "types": ["electric", "grass"],
+    "stats": [60, 50, 70, 80, 80, 150],
+    "abilities": ["soundproof", "static", "aftermath"],
+    "weight": 71,
+    "icon": 169,
+    "base": "electrode",
+    "forme": "Hisui",
+    "prevo": "voltorbhisui"
+  },
+  "elekid": {
+    "types": ["electric"],
+    "stats": [45, 63, 37, 65, 55, 95],
+    "abilities": ["static", "vitalspirit"],
+    "weight": 23.5,
+    "icon": 170,
+    "evos": ["electabuzz"]
+  },
+  "enamorus": {
+    "types": ["fairy", "flying"],
+    "stats": [74, 115, 70, 135, 80, 106],
+    "abilities": ["cutecharm", "contrary"],
+    "weight": 48,
+    "icon": 171
+  },
+  "enamorustherian": {
+    "types": ["fairy", "flying"],
+    "stats": [74, 115, 110, 135, 100, 46],
+    "abilities": ["overcoat"],
+    "weight": 48,
+    "icon": 172,
+    "base": "enamorus",
+    "forme": "Therian"
+  },
+  "entei": {
+    "types": ["fire"],
+    "stats": [115, 115, 85, 90, 75, 100],
+    "abilities": ["pressure", "innerfocus"],
+    "weight": 198,
+    "icon": 173
+  },
+  "espurr": {
+    "types": ["psychic"],
+    "stats": [62, 48, 54, 63, 60, 68],
+    "abilities": ["keeneye", "infiltrator", "owntempo"],
+    "weight": 3.5,
+    "icon": 174,
+    "evos": ["meowstic", "meowsticf"]
+  },
+  "eternatus": {
+    "types": ["poison", "dragon"],
+    "stats": [140, 85, 95, 145, 95, 130],
+    "abilities": ["pressure"],
+    "weight": 950,
+    "icon": 175
+  },
+  "exeggcute": {
+    "types": ["grass", "psychic"],
+    "stats": [60, 40, 80, 60, 45, 40],
+    "abilities": ["chlorophyll", "harvest"],
+    "weight": 2.5,
+    "icon": 176,
+    "evos": ["exeggutor", "exeggutoralola"]
+  },
+  "exeggutor": {
+    "types": ["grass", "psychic"],
+    "stats": [95, 95, 85, 125, 75, 55],
+    "abilities": ["chlorophyll", "harvest"],
+    "weight": 120,
+    "icon": 177,
+    "prevo": "exeggcute"
+  },
+  "exeggutoralola": {
+    "types": ["grass", "dragon"],
+    "stats": [95, 105, 85, 125, 75, 45],
+    "abilities": ["frisk", "harvest"],
+    "weight": 415.6,
+    "icon": 178,
+    "base": "exeggutor",
+    "forme": "Alola",
+    "prevo": "exeggcute"
+  },
+  "feebas": {
+    "types": ["water"],
+    "stats": [20, 15, 20, 10, 55, 80],
+    "abilities": ["swiftswim", "oblivious", "adaptability"],
+    "weight": 7.4,
+    "icon": 179,
+    "evos": ["milotic"]
+  },
+  "fennekin": {
+    "types": ["fire"],
+    "stats": [40, 45, 40, 62, 60, 60],
+    "abilities": ["blaze", "magician"],
+    "weight": 9.4,
+    "icon": 180,
+    "evos": ["braixen"]
+  },
+  "fezandipiti": {
+    "types": ["poison", "fairy"],
+    "stats": [88, 91, 82, 70, 125, 99],
+    "abilities": ["toxicchain", "technician"],
+    "weight": 30.1,
+    "icon": 181
+  },
+  "fidough": {
+    "types": ["fairy"],
+    "stats": [37, 55, 70, 30, 55, 65],
+    "abilities": ["owntempo", "klutz"],
+    "weight": 10.9,
+    "icon": 182,
+    "evos": ["dachsbun"]
+  },
+  "finizen": {
+    "types": ["water"],
+    "stats": [70, 45, 40, 45, 40, 75],
+    "abilities": ["waterveil"],
+    "weight": 60.2,
+    "icon": 183,
+    "evos": ["palafin"]
+  },
+  "finneon": {
+    "types": ["water"],
+    "stats": [49, 49, 56, 49, 61, 66],
+    "abilities": ["swiftswim", "stormdrain", "waterveil"],
+    "weight": 7,
+    "icon": 184,
+    "evos": ["lumineon"]
+  },
+  "flaaffy": {
+    "types": ["electric"],
+    "stats": [70, 55, 55, 80, 60, 45],
+    "abilities": ["static", "plus"],
+    "weight": 13.3,
+    "icon": 185,
+    "prevo": "mareep",
+    "evos": ["ampharos"]
+  },
+  "flabebe": {
+    "types": ["fairy"],
+    "stats": [44, 38, 39, 61, 79, 42],
+    "abilities": ["flowerveil", "symbiosis"],
+    "weight": 0.1,
+    "icon": 186,
+    "evos": ["floette"]
+  },
+  "fletchinder": {
+    "types": ["fire", "flying"],
+    "stats": [62, 73, 55, 56, 52, 84],
+    "abilities": ["flamebody", "galewings"],
+    "weight": 16,
+    "icon": 187,
+    "prevo": "fletchling",
+    "evos": ["talonflame"]
+  },
+  "fletchling": {
+    "types": ["normal", "flying"],
+    "stats": [45, 50, 43, 40, 38, 62],
+    "abilities": ["bigpecks", "galewings"],
+    "weight": 1.7,
+    "icon": 188,
+    "evos": ["fletchinder"]
+  },
+  "flittle": {
+    "types": ["psychic"],
+    "stats": [30, 35, 30, 55, 30, 75],
+    "abilities": ["anticipation", "frisk", "speedboost"],
+    "weight": 1.5,
+    "icon": 189,
+    "evos": ["espathra"]
+  },
+  "floatzel": {
+    "types": ["water"],
+    "stats": [85, 105, 55, 85, 50, 115],
+    "abilities": ["swiftswim", "waterveil"],
+    "weight": 33.5,
+    "icon": 190,
+    "prevo": "buizel"
+  },
+  "floette": {
+    "types": ["fairy"],
+    "stats": [54, 45, 47, 75, 98, 52],
+    "abilities": ["flowerveil", "symbiosis"],
+    "weight": 0.9,
+    "icon": 191,
+    "prevo": "flabebe",
+    "evos": ["florges"]
+  },
+  "floragato": {
+    "types": ["grass"],
+    "stats": [61, 80, 63, 60, 63, 83],
+    "abilities": ["overgrow", "protean"],
+    "weight": 12.2,
+    "icon": 192,
+    "prevo": "sprigatito",
+    "evos": ["meowscarada"]
+  },
+  "fluttermane": {
+    "types": ["ghost", "fairy"],
+    "stats": [55, 55, 55, 135, 135, 135],
+    "abilities": ["protosynthesis"],
+    "weight": 4,
+    "icon": 193
+  },
+  "fomantis": {
+    "types": ["grass"],
+    "stats": [40, 55, 35, 50, 35, 35],
+    "abilities": ["leafguard", "contrary"],
+    "weight": 1.5,
+    "icon": 194,
+    "evos": ["lurantis"]
+  },
+  "foongus": {
+    "types": ["grass", "poison"],
+    "stats": [69, 55, 45, 55, 55, 15],
+    "abilities": ["effectspore", "regenerator"],
+    "weight": 1,
+    "icon": 195,
+    "evos": ["amoonguss"]
+  },
+  "fraxure": {
+    "types": ["dragon"],
+    "stats": [66, 117, 70, 40, 50, 67],
+    "abilities": ["rivalry", "moldbreaker", "unnerve"],
+    "weight": 36,
+    "icon": 196,
+    "prevo": "axew",
+    "evos": ["haxorus"]
+  },
+  "frigibax": {
+    "types": ["dragon", "ice"],
+    "stats": [65, 75, 45, 35, 45, 55],
+    "abilities": ["thermalexchange", "icebody"],
+    "weight": 17,
+    "icon": 197,
+    "evos": ["arctibax"]
+  },
+  "froakie": {
+    "types": ["water"],
+    "stats": [41, 56, 40, 62, 44, 71],
+    "abilities": ["torrent", "protean"],
+    "weight": 7,
+    "icon": 198,
+    "evos": ["frogadier"]
+  },
+  "frogadier": {
+    "types": ["water"],
+    "stats": [54, 63, 52, 83, 56, 97],
+    "abilities": ["torrent", "protean"],
+    "weight": 10.9,
+    "icon": 199,
+    "prevo": "froakie",
+    "evos": ["greninja"]
+  },
+  "frosmoth": {
+    "types": ["ice", "bug"],
+    "stats": [70, 65, 60, 125, 90, 65],
+    "abilities": ["shielddust", "icescales"],
+    "weight": 42,
+    "icon": 200,
+    "prevo": "snom"
+  },
+  "fuecoco": {
+    "types": ["fire"],
+    "stats": [67, 45, 59, 63, 40, 36],
+    "abilities": ["blaze", "unaware"],
+    "weight": 9.8,
+    "icon": 201,
+    "evos": ["crocalor"]
+  },
+  "furret": {
+    "types": ["normal"],
+    "stats": [85, 76, 64, 45, 55, 90],
+    "abilities": ["runaway", "keeneye", "frisk"],
+    "weight": 32.5,
+    "icon": 202,
+    "prevo": "sentret"
+  },
+  "gabite": {
+    "types": ["dragon", "ground"],
+    "stats": [68, 90, 65, 50, 55, 82],
+    "abilities": ["sandveil", "roughskin"],
+    "weight": 56,
+    "icon": 203,
+    "prevo": "gible",
+    "evos": ["garchomp"]
+  },
+  "galvantula": {
+    "types": ["bug", "electric"],
+    "stats": [70, 77, 60, 97, 60, 108],
+    "abilities": ["compoundeyes", "unnerve", "swarm"],
+    "weight": 14.3,
+    "icon": 204,
+    "prevo": "joltik"
+  },
+  "gastly": {
+    "types": ["ghost", "poison"],
+    "stats": [30, 35, 30, 100, 35, 80],
+    "abilities": ["levitate"],
+    "weight": 0.1,
+    "icon": 205,
+    "evos": ["haunter"]
+  },
+  "gastrodon": {
+    "types": ["water", "ground"],
+    "stats": [111, 83, 68, 92, 82, 39],
+    "abilities": ["stickyhold", "stormdrain", "sandforce"],
+    "weight": 29.9,
+    "icon": 206,
+    "prevo": "shellos"
+  },
+  "gastrodoneast": {
+    "types": ["water", "ground"],
+    "stats": [111, 83, 68, 92, 82, 39],
+    "abilities": ["stickyhold", "stormdrain", "sandforce"],
+    "weight": 29.9,
+    "icon": 207,
+    "base": "gastrodon",
+    "forme": "East",
+    "cosmetic": true,
+    "prevo": "shellos"
+  },
+  "geodude": {
+    "types": ["rock", "ground"],
+    "stats": [40, 80, 100, 30, 30, 20],
+    "abilities": ["rockhead", "sturdy", "sandveil"],
+    "weight": 20,
+    "icon": 208,
+    "evos": ["graveler"]
+  },
+  "geodudealola": {
+    "types": ["rock", "electric"],
+    "stats": [40, 80, 100, 30, 30, 20],
+    "abilities": ["magnetpull", "sturdy", "galvanize"],
+    "weight": 20.3,
+    "icon": 209,
+    "base": "geodude",
+    "forme": "Alola",
+    "evos": ["graveleralola"]
+  },
+  "gible": {
+    "types": ["dragon", "ground"],
+    "stats": [58, 70, 45, 40, 45, 42],
+    "abilities": ["sandveil", "roughskin"],
+    "weight": 20.5,
+    "icon": 210,
+    "evos": ["gabite"]
+  },
+  "gimmighoul": {
+    "types": ["ghost"],
+    "stats": [45, 30, 70, 75, 70, 10],
+    "abilities": ["rattled"],
+    "weight": 5,
+    "icon": 211,
+    "evos": ["gholdengo"]
+  },
+  "gimmighoulroaming": {
+    "types": ["ghost"],
+    "stats": [45, 30, 25, 75, 45, 80],
+    "abilities": ["runaway"],
+    "weight": 0.1,
+    "icon": 212,
+    "base": "gimmighoul",
+    "forme": "Roaming",
+    "evos": ["gholdengo"]
+  },
+  "girafarig": {
+    "types": ["normal", "psychic"],
+    "stats": [70, 80, 65, 90, 65, 85],
+    "abilities": ["innerfocus", "earlybird", "sapsipper"],
+    "weight": 41.5,
+    "icon": 213,
+    "evos": ["farigiraf"]
+  },
+  "giratina": {
+    "types": ["ghost", "dragon"],
+    "stats": [150, 100, 120, 100, 120, 90],
+    "abilities": ["pressure", "telepathy"],
+    "weight": 750,
+    "icon": 214
+  },
+  "giratinaorigin": {
+    "types": ["ghost", "dragon"],
+    "stats": [150, 120, 100, 120, 100, 90],
+    "abilities": ["levitate"],
+    "weight": 650,
+    "icon": 215,
+    "base": "giratina",
+    "forme": "Origin",
+    "item": "griseouscore"
+  },
+  "glastrier": {
+    "types": ["ice"],
+    "stats": [100, 145, 130, 65, 110, 30],
+    "abilities": ["chillingneigh"],
+    "weight": 800,
+    "icon": 216
+  },
+  "gligar": {
+    "types": ["ground", "flying"],
+    "stats": [65, 75, 105, 35, 65, 85],
+    "abilities": ["hypercutter", "sandveil", "immunity"],
+    "weight": 64.8,
+    "icon": 217,
+    "evos": ["gliscor"]
+  },
+  "glimmet": {
+    "types": ["rock", "poison"],
+    "stats": [48, 35, 42, 105, 60, 60],
+    "abilities": ["toxicdebris", "corrosion"],
+    "weight": 8,
+    "icon": 218,
+    "evos": ["glimmora"]
+  },
+  "gloom": {
+    "types": ["grass", "poison"],
+    "stats": [60, 65, 70, 85, 75, 40],
+    "abilities": ["chlorophyll", "stench"],
+    "weight": 8.6,
+    "icon": 219,
+    "prevo": "oddish",
+    "evos": ["vileplume", "bellossom"]
+  },
+  "golduck": {
+    "types": ["water"],
+    "stats": [80, 82, 78, 95, 80, 85],
+    "abilities": ["damp", "cloudnine", "swiftswim"],
+    "weight": 76.6,
+    "icon": 220,
+    "prevo": "psyduck"
+  },
+  "golem": {
+    "types": ["rock", "ground"],
+    "stats": [80, 120, 130, 55, 65, 45],
+    "abilities": ["rockhead", "sturdy", "sandveil"],
+    "weight": 300,
+    "icon": 221,
+    "prevo": "graveler"
+  },
+  "golemalola": {
+    "types": ["rock", "electric"],
+    "stats": [80, 120, 130, 55, 65, 45],
+    "abilities": ["magnetpull", "sturdy", "galvanize"],
+    "weight": 316,
+    "icon": 222,
+    "base": "golem",
+    "forme": "Alola",
+    "prevo": "graveleralola"
+  },
+  "golett": {
+    "types": ["ground", "ghost"],
+    "stats": [59, 74, 50, 35, 50, 35],
+    "abilities": ["ironfist", "klutz", "noguard"],
+    "weight": 92,
+    "icon": 223,
+    "evos": ["golurk"]
+  },
+  "goomy": {
+    "types": ["dragon"],
+    "stats": [45, 50, 35, 55, 75, 40],
+    "abilities": ["sapsipper", "hydration", "gooey"],
+    "weight": 2.8,
+    "icon": 224,
+    "evos": ["sliggoo", "sliggoohisui"]
+  },
+  "gothita": {
+    "types": ["psychic"],
+    "stats": [45, 30, 50, 55, 65, 45],
+    "abilities": ["frisk", "competitive", "shadowtag"],
+    "weight": 5.8,
+    "icon": 225,
+    "evos": ["gothorita"]
+  },
+  "gothitelle": {
+    "types": ["psychic"],
+    "stats": [70, 55, 95, 95, 110, 65],
+    "abilities": ["frisk", "competitive", "shadowtag"],
+    "weight": 44,
+    "icon": 226,
+    "prevo": "gothorita"
+  },
+  "gothorita": {
+    "types": ["psychic"],
+    "stats": [60, 45, 70, 75, 85, 55],
+    "abilities": ["frisk", "competitive", "shadowtag"],
+    "weight": 18,
+    "icon": 227,
+    "prevo": "gothita",
+    "evos": ["gothitelle"]
+  },
+  "gougingfire": {
+    "types": ["fire", "dragon"],
+    "stats": [105, 115, 121, 65, 93, 91],
+    "abilities": ["protosynthesis"],
+    "weight": 590,
+    "icon": 228
+  },
+  "granbull": {
+    "types": ["fairy"],
+    "stats": [90, 120, 75, 60, 60, 45],
+    "abilities": ["intimidate", "quickfeet", "rattled"],
+    "weight": 48.7,
+    "icon": 229,
+    "prevo": "snubbull"
+  },
+  "graveler": {
+    "types": ["rock", "ground"],
+    "stats": [55, 95, 115, 45, 45, 35],
+    "abilities": ["rockhead", "sturdy", "sandveil"],
+    "weight": 105,
+    "icon": 230,
+    "prevo": "geodude",
+    "evos": ["golem"]
+  },
+  "graveleralola": {
+    "types": ["rock", "electric"],
+    "stats": [55, 95, 115, 45, 45, 35],
+    "abilities": ["magnetpull", "sturdy", "galvanize"],
+    "weight": 110,
+    "icon": 231,
+    "base": "graveler",
+    "forme": "Alola",
+    "prevo": "geodudealola",
+    "evos": ["golemalola"]
+  },
+  "greattusk": {
+    "types": ["ground", "fighting"],
+    "stats": [115, 131, 131, 53, 53, 87],
+    "abilities": ["protosynthesis"],
+    "weight": 320,
+    "icon": 232
+  },
+  "greavard": {
+    "types": ["ghost"],
+    "stats": [50, 61, 60, 30, 55, 34],
+    "abilities": ["pickup", "fluffy"],
+    "weight": 35,
+    "icon": 233,
+    "evos": ["houndstone"]
+  },
+  "greedent": {
+    "types": ["normal"],
+    "stats": [120, 95, 95, 55, 75, 20],
+    "abilities": ["cheekpouch", "gluttony"],
+    "weight": 6,
+    "icon": 234,
+    "prevo": "skwovet"
+  },
+  "grimer": {
+    "types": ["poison"],
+    "stats": [80, 80, 50, 40, 50, 25],
+    "abilities": ["stench", "stickyhold", "poisontouch"],
+    "weight": 30,
+    "icon": 235,
+    "evos": ["muk"]
+  },
+  "grimeralola": {
+    "types": ["poison", "dark"],
+    "stats": [80, 80, 50, 40, 50, 25],
+    "abilities": ["poisontouch", "gluttony", "powerofalchemy"],
+    "weight": 42,
+    "icon": 236,
+    "base": "grimer",
+    "forme": "Alola",
+    "evos": ["mukalola"]
+  },
+  "grookey": {
+    "types": ["grass"],
+    "stats": [50, 65, 50, 40, 40, 65],
+    "abilities": ["overgrow", "grassysurge"],
+    "weight": 5,
+    "icon": 237,
+    "evos": ["thwackey"]
+  },
+  "grotle": {
+    "types": ["grass"],
+    "stats": [75, 89, 85, 55, 65, 36],
+    "abilities": ["overgrow", "shellarmor"],
+    "weight": 97,
+    "icon": 238,
+    "prevo": "turtwig",
+    "evos": ["torterra"]
+  },
+  "groudon": {
+    "types": ["ground"],
+    "stats": [100, 150, 140, 100, 90, 90],
+    "abilities": ["drought"],
+    "weight": 950,
+    "icon": 239
+  },
+  "grovyle": {
+    "types": ["grass"],
+    "stats": [50, 65, 45, 85, 65, 95],
+    "abilities": ["overgrow", "unburden"],
+    "weight": 21.6,
+    "icon": 240,
+    "prevo": "treecko",
+    "evos": ["sceptile"]
+  },
+  "growlithe": {
+    "types": ["fire"],
+    "stats": [55, 70, 45, 70, 50, 60],
+    "abilities": ["intimidate", "flashfire", "justified"],
+    "weight": 19,
+    "icon": 241,
+    "evos": ["arcanine"]
+  },
+  "growlithehisui": {
+    "types": ["fire", "rock"],
+    "stats": [60, 75, 45, 65, 50, 55],
+    "abilities": ["intimidate", "flashfire", "rockhead"],
+    "weight": 22.7,
+    "icon": 242,
+    "base": "growlithe",
+    "forme": "Hisui",
+    "evos": ["arcaninehisui"]
+  },
+  "grubbin": {
+    "types": ["bug"],
+    "stats": [47, 62, 45, 55, 45, 46],
+    "abilities": ["swarm"],
+    "weight": 4.4,
+    "icon": 243,
+    "evos": ["charjabug"]
+  },
+  "gulpin": {
+    "types": ["poison"],
+    "stats": [70, 43, 53, 43, 53, 40],
+    "abilities": ["liquidooze", "stickyhold", "gluttony"],
+    "weight": 10.3,
+    "icon": 244,
+    "evos": ["swalot"]
+  },
+  "gumshoos": {
+    "types": ["normal"],
+    "stats": [88, 110, 60, 55, 60, 45],
+    "abilities": ["stakeout", "strongjaw", "adaptability"],
+    "weight": 14.2,
+    "icon": 245,
+    "prevo": "yungoos"
+  },
+  "gurdurr": {
+    "types": ["fighting"],
+    "stats": [85, 105, 85, 40, 50, 40],
+    "abilities": ["guts", "sheerforce", "ironfist"],
+    "weight": 40,
+    "icon": 246,
+    "prevo": "timburr",
+    "evos": ["conkeldurr"]
+  },
+  "hakamoo": {
+    "types": ["dragon", "fighting"],
+    "stats": [55, 75, 90, 65, 70, 65],
+    "abilities": ["bulletproof", "soundproof", "overcoat"],
+    "weight": 47,
+    "icon": 247,
+    "prevo": "jangmoo",
+    "evos": ["kommoo"]
+  },
+  "happiny": {
+    "types": ["normal"],
+    "stats": [100, 5, 5, 15, 65, 30],
+    "abilities": ["naturalcure", "serenegrace", "friendguard"],
+    "weight": 24.4,
+    "icon": 248,
+    "evos": ["chansey"]
+  },
+  "hariyama": {
+    "types": ["fighting"],
+    "stats": [144, 120, 60, 40, 60, 50],
+    "abilities": ["thickfat", "guts", "sheerforce"],
+    "weight": 253.8,
+    "icon": 249,
+    "prevo": "makuhita"
+  },
+  "hatenna": {
+    "types": ["psychic"],
+    "stats": [42, 30, 45, 56, 53, 39],
+    "abilities": ["healer", "anticipation", "magicbounce"],
+    "weight": 3.4,
+    "icon": 250,
+    "evos": ["hattrem"]
+  },
+  "hattrem": {
+    "types": ["psychic"],
+    "stats": [57, 40, 65, 86, 73, 49],
+    "abilities": ["healer", "anticipation", "magicbounce"],
+    "weight": 4.8,
+    "icon": 251,
+    "prevo": "hatenna",
+    "evos": ["hatterene"]
+  },
+  "haunter": {
+    "types": ["ghost", "poison"],
+    "stats": [45, 50, 45, 115, 55, 95],
+    "abilities": ["levitate"],
+    "weight": 0.1,
+    "icon": 252,
+    "prevo": "gastly",
+    "evos": ["gengar"]
+  },
+  "haxorus": {
+    "types": ["dragon"],
+    "stats": [76, 147, 90, 60, 70, 97],
+    "abilities": ["rivalry", "moldbreaker", "unnerve"],
+    "weight": 105.5,
+    "icon": 253,
+    "prevo": "fraxure"
+  },
+  "hippopotas": {
+    "types": ["ground"],
+    "stats": [68, 72, 78, 38, 42, 32],
+    "abilities": ["sandstream", "sandforce"],
+    "weight": 49.5,
+    "icon": 254,
+    "evos": ["hippowdon"]
+  },
+  "hitmonchan": {
+    "types": ["fighting"],
+    "stats": [50, 105, 79, 35, 110, 76],
+    "abilities": ["keeneye", "ironfist", "innerfocus"],
+    "weight": 50.2,
+    "icon": 255,
+    "prevo": "tyrogue"
+  },
+  "hitmonlee": {
+    "types": ["fighting"],
+    "stats": [50, 120, 53, 35, 110, 87],
+    "abilities": ["limber", "reckless", "unburden"],
+    "weight": 49.8,
+    "icon": 256,
+    "prevo": "tyrogue"
+  },
+  "hitmontop": {
+    "types": ["fighting"],
+    "stats": [50, 95, 95, 35, 110, 70],
+    "abilities": ["intimidate", "technician", "steadfast"],
+    "weight": 48,
+    "icon": 257,
+    "prevo": "tyrogue"
+  },
+  "honchkrow": {
+    "types": ["dark", "flying"],
+    "stats": [100, 125, 52, 105, 52, 71],
+    "abilities": ["insomnia", "superluck", "moxie"],
+    "weight": 27.3,
+    "icon": 258,
+    "prevo": "murkrow"
+  },
+  "hooh": {
+    "types": ["fire", "flying"],
+    "stats": [106, 130, 90, 110, 154, 90],
+    "abilities": ["pressure", "regenerator"],
+    "weight": 199,
+    "icon": 259
+  },
+  "hoopa": {
+    "types": ["psychic", "ghost"],
+    "stats": [80, 110, 60, 150, 130, 70],
+    "abilities": ["magician"],
+    "weight": 9,
+    "icon": 260
+  },
+  "hoopaunbound": {
+    "types": ["psychic", "dark"],
+    "stats": [80, 160, 60, 170, 130, 80],
+    "abilities": ["magician"],
+    "weight": 490,
+    "icon": 261,
+    "base": "hoopa",
+    "forme": "Unbound"
+  },
+  "hoothoot": {
+    "types": ["normal", "flying"],
+    "stats": [60, 30, 30, 36, 56, 50],
+    "abilities": ["insomnia", "keeneye", "tintedlens"],
+    "weight": 21.2,
+    "icon": 262,
+    "evos": ["noctowl"]
+  },
+  "hoppip": {
+    "types": ["grass", "flying"],
+    "stats": [35, 35, 40, 35, 55, 50],
+    "abilities": ["chlorophyll", "leafguard", "infiltrator"],
+    "weight": 0.5,
+    "icon": 263,
+    "evos": ["skiploom"]
+  },
+  "horsea": {
+    "types": ["water"],
+    "stats": [30, 40, 70, 70, 25, 60],
+    "abilities": ["swiftswim", "sniper", "damp"],
+    "weight": 8,
+    "icon": 264,
+    "evos": ["seadra"]
+  },
+  "houndour": {
+    "types": ["dark", "fire"],
+    "stats": [45, 60, 30, 80, 50, 65],
+    "abilities": ["earlybird", "flashfire", "unnerve"],
+    "weight": 10.8,
+    "icon": 265,
+    "evos": ["houndoom"]
+  },
+  "hypno": {
+    "types": ["psychic"],
+    "stats": [85, 73, 70, 73, 115, 67],
+    "abilities": ["insomnia", "forewarn", "innerfocus"],
+    "weight": 75.6,
+    "icon": 266,
+    "prevo": "drowzee"
+  },
+  "igglybuff": {
+    "types": ["normal", "fairy"],
+    "stats": [90, 30, 15, 40, 20, 15],
+    "abilities": ["cutecharm", "competitive", "friendguard"],
+    "weight": 1,
+    "icon": 267,
+    "evos": ["jigglypuff"]
+  },
+  "illumise": {
+    "types": ["bug"],
+    "stats": [65, 47, 75, 73, 85, 85],
+    "abilities": ["oblivious", "tintedlens", "prankster"],
+    "weight": 17.7,
+    "icon": 268
+  },
+  "impidimp": {
+    "types": ["dark", "fairy"],
+    "stats": [45, 45, 30, 55, 40, 50],
+    "abilities": ["prankster", "frisk", "pickpocket"],
+    "weight": 5.5,
+    "icon": 269,
+    "evos": ["morgrem"]
+  },
+  "inkay": {
+    "types": ["dark", "psychic"],
+    "stats": [53, 54, 53, 37, 46, 45],
+    "abilities": ["contrary", "suctioncups", "infiltrator"],
+    "weight": 3.5,
+    "icon": 270,
+    "evos": ["malamar"]
+  },
+  "ironboulder": {
+    "types": ["rock", "psychic"],
+    "stats": [90, 120, 80, 68, 108, 124],
+    "abilities": ["quarkdrive"],
+    "weight": 162.5,
+    "icon": 271
+  },
+  "ironbundle": {
+    "types": ["ice", "water"],
+    "stats": [56, 80, 114, 124, 60, 136],
+    "abilities": ["quarkdrive"],
+    "weight": 11,
+    "icon": 272
+  },
+  "ironcrown": {
+    "types": ["steel", "psychic"],
+    "stats": [90, 72, 100, 122, 108, 98],
+    "abilities": ["quarkdrive"],
+    "weight": 156,
+    "icon": 273
+  },
+  "ironhands": {
+    "types": ["fighting", "electric"],
+    "stats": [154, 140, 108, 50, 68, 50],
+    "abilities": ["quarkdrive"],
+    "weight": 380.7,
+    "icon": 274
+  },
+  "ironjugulis": {
+    "types": ["dark", "flying"],
+    "stats": [94, 80, 86, 122, 80, 108],
+    "abilities": ["quarkdrive"],
+    "weight": 111,
+    "icon": 275
+  },
+  "ironleaves": {
+    "types": ["grass", "psychic"],
+    "stats": [90, 130, 88, 70, 108, 104],
+    "abilities": ["quarkdrive"],
+    "weight": 125,
+    "icon": 276
+  },
+  "ironmoth": {
+    "types": ["fire", "poison"],
+    "stats": [80, 70, 60, 140, 110, 110],
+    "abilities": ["quarkdrive"],
+    "weight": 36,
+    "icon": 277
+  },
+  "ironthorns": {
+    "types": ["rock", "electric"],
+    "stats": [100, 134, 110, 70, 84, 72],
+    "abilities": ["quarkdrive"],
+    "weight": 303,
+    "icon": 278
+  },
+  "irontreads": {
+    "types": ["ground", "steel"],
+    "stats": [90, 112, 120, 72, 70, 106],
+    "abilities": ["quarkdrive"],
+    "weight": 240,
+    "icon": 279
+  },
+  "ironvaliant": {
+    "types": ["fairy", "fighting"],
+    "stats": [74, 130, 90, 120, 60, 116],
+    "abilities": ["quarkdrive"],
+    "weight": 35,
+    "icon": 280
+  },
+  "ivysaur": {
+    "types": ["grass", "poison"],
+    "stats": [60, 62, 63, 80, 80, 60],
+    "abilities": ["overgrow", "chlorophyll"],
+    "weight": 13,
+    "icon": 281,
+    "prevo": "bulbasaur",
+    "evos": ["venusaur"]
+  },
+  "jangmoo": {
+    "types": ["dragon"],
+    "stats": [45, 55, 65, 45, 45, 45],
+    "abilities": ["bulletproof", "soundproof", "overcoat"],
+    "weight": 29.7,
+    "icon": 282,
+    "evos": ["hakamoo"]
+  },
+  "jigglypuff": {
+    "types": ["normal", "fairy"],
+    "stats": [115, 45, 20, 45, 25, 20],
+    "abilities": ["cutecharm", "competitive", "friendguard"],
+    "weight": 5.5,
+    "icon": 283,
+    "prevo": "igglybuff",
+    "evos": ["wigglytuff"]
+  },
+  "jirachi": {
+    "types": ["steel", "psychic"],
+    "stats": [100, 100, 100, 100, 100, 100],
+    "abilities": ["serenegrace"],
+    "weight": 1.1,
+    "icon": 284
+  },
+  "joltik": {
+    "types": ["bug", "electric"],
+    "stats": [50, 47, 50, 57, 50, 65],
+    "abilities": ["compoundeyes", "unnerve", "swarm"],
+    "weight": 0.6,
+    "icon": 285,
+    "evos": ["galvantula"]
+  },
+  "jumpluff": {
+    "types": ["grass", "flying"],
+    "stats": [75, 55, 70, 55, 95, 110],
+    "abilities": ["chlorophyll", "leafguard", "infiltrator"],
+    "weight": 3,
+    "icon": 286,
+    "prevo": "skiploom"
+  },
+  "keldeo": {
+    "types": ["water", "fighting"],
+    "stats": [91, 72, 90, 129, 90, 108],
+    "abilities": ["justified"],
+    "weight": 48.5,
+    "icon": 287
+  },
+  "keldeoresolute": {
+    "types": ["water", "fighting"],
+    "stats": [91, 72, 90, 129, 90, 108],
+    "abilities": ["justified"],
+    "weight": 48.5,
+    "icon": 288,
+    "base": "keldeo",
+    "forme": "Resolute"
+  },
+  "kilowattrel": {
+    "types": ["electric", "flying"],
+    "stats": [70, 70, 60, 105, 60, 125],
+    "abilities": ["windpower", "voltabsorb", "competitive"],
+    "weight": 38.6,
+    "icon": 289,
+    "prevo": "wattrel"
+  },
+  "kingdra": {
+    "types": ["water", "dragon"],
+    "stats": [75, 95, 95, 95, 95, 85],
+    "abilities": ["swiftswim", "sniper", "damp"],
+    "weight": 152,
+    "icon": 290,
+    "prevo": "seadra"
+  },
+  "kirlia": {
+    "types": ["psychic", "fairy"],
+    "stats": [38, 35, 35, 65, 55, 50],
+    "abilities": ["synchronize", "trace", "telepathy"],
+    "weight": 20.2,
+    "icon": 291,
+    "prevo": "ralts",
+    "evos": ["gardevoir", "gallade"]
+  },
+  "klawf": {
+    "types": ["rock"],
+    "stats": [70, 100, 115, 35, 55, 75],
+    "abilities": ["angershell", "shellarmor", "regenerator"],
+    "weight": 79,
+    "icon": 292
+  },
+  "koffing": {
+    "types": ["poison"],
+    "stats": [40, 65, 95, 60, 45, 35],
+    "abilities": ["levitate", "neutralizinggas", "stench"],
+    "weight": 1,
+    "icon": 293,
+    "evos": ["weezing", "weezinggalar"]
+  },
+  "komala": {
+    "types": ["normal"],
+    "stats": [65, 115, 65, 75, 95, 65],
+    "abilities": ["comatose"],
+    "weight": 19.9,
+    "icon": 294
+  },
+  "koraidon": {
+    "types": ["fighting", "dragon"],
+    "stats": [100, 135, 115, 85, 100, 135],
+    "abilities": ["orichalcumpulse"],
+    "weight": 303,
+    "icon": 295
+  },
+  "kricketot": {
+    "types": ["bug"],
+    "stats": [37, 25, 41, 25, 41, 25],
+    "abilities": ["shedskin", "runaway"],
+    "weight": 2.2,
+    "icon": 296,
+    "evos": ["kricketune"]
+  },
+  "kricketune": {
+    "types": ["bug"],
+    "stats": [77, 85, 51, 55, 51, 65],
+    "abilities": ["swarm", "technician"],
+    "weight": 25.5,
+    "icon": 297,
+    "prevo": "kricketot"
+  },
+  "krokorok": {
+    "types": ["ground", "dark"],
+    "stats": [60, 82, 45, 45, 45, 74],
+    "abilities": ["intimidate", "moxie", "angerpoint"],
+    "weight": 33.4,
+    "icon": 298,
+    "prevo": "sandile",
+    "evos": ["krookodile"]
+  },
+  "kubfu": {
+    "types": ["fighting"],
+    "stats": [60, 90, 60, 53, 50, 72],
+    "abilities": ["innerfocus"],
+    "weight": 12,
+    "icon": 299,
+    "evos": ["urshifu", "urshifurapidstrike"]
+  },
+  "kyogre": {
+    "types": ["water"],
+    "stats": [100, 100, 90, 150, 140, 90],
+    "abilities": ["drizzle"],
+    "weight": 352,
+    "icon": 300
+  },
+  "kyurem": {
+    "types": ["dragon", "ice"],
+    "stats": [125, 130, 90, 130, 90, 95],
+    "abilities": ["pressure"],
+    "weight": 325,
+    "icon": 301
+  },
+  "kyuremblack": {
+    "types": ["dragon", "ice"],
+    "stats": [125, 170, 100, 120, 90, 95],
+    "abilities": ["teravolt"],
+    "weight": 325,
+    "icon": 302,
+    "base": "kyurem",
+    "forme": "Black"
+  },
+  "kyuremwhite": {
+    "types": ["dragon", "ice"],
+    "stats": [125, 120, 90, 170, 100, 95],
+    "abilities": ["turboblaze"],
+    "weight": 325,
+    "icon": 303,
+    "base": "kyurem",
+    "forme": "White"
+  },
+  "lampent": {
+    "types": ["ghost", "fire"],
+    "stats": [60, 40, 60, 95, 60, 55],
+    "abilities": ["flashfire", "flamebody", "infiltrator"],
+    "weight": 13,
+    "icon": 304,
+    "prevo": "litwick",
+    "evos": ["chandelure"]
+  },
+  "landorus": {
+    "types": ["ground", "flying"],
+    "stats": [89, 125, 90, 115, 80, 101],
+    "abilities": ["sandforce", "sheerforce"],
+    "weight": 68,
+    "icon": 305
+  },
+  "landorustherian": {
+    "types": ["ground", "flying"],
+    "stats": [89, 145, 90, 105, 80, 91],
+    "abilities": ["intimidate"],
+    "weight": 68,
+    "icon": 306,
+    "base": "landorus",
+    "forme": "Therian"
+  },
+  "lanturn": {
+    "types": ["water", "electric"],
+    "stats": [125, 58, 58, 76, 76, 67],
+    "abilities": ["voltabsorb", "illuminate", "waterabsorb"],
+    "weight": 22.5,
+    "icon": 307,
+    "prevo": "chinchou"
+  },
+  "lapras": {
+    "types": ["water", "ice"],
+    "stats": [130, 85, 80, 85, 95, 60],
+    "abilities": ["waterabsorb", "shellarmor", "hydration"],
+    "weight": 220,
+    "icon": 308
+  },
+  "larvesta": {
+    "types": ["bug", "fire"],
+    "stats": [55, 85, 55, 50, 55, 60],
+    "abilities": ["flamebody", "swarm"],
+    "weight": 28.8,
+    "icon": 309,
+    "evos": ["volcarona"]
+  },
+  "larvitar": {
+    "types": ["rock", "ground"],
+    "stats": [50, 64, 50, 45, 50, 41],
+    "abilities": ["guts", "sandveil"],
+    "weight": 72,
+    "icon": 310,
+    "evos": ["pupitar"]
+  },
+  "leavanny": {
+    "types": ["bug", "grass"],
+    "stats": [75, 103, 80, 70, 80, 92],
+    "abilities": ["swarm", "chlorophyll", "overcoat"],
+    "weight": 20.5,
+    "icon": 311,
+    "prevo": "swadloon"
+  },
+  "lechonk": {
+    "types": ["normal"],
+    "stats": [54, 45, 40, 35, 45, 35],
+    "abilities": ["aromaveil", "gluttony", "thickfat"],
+    "weight": 10.2,
+    "icon": 312,
+    "evos": ["oinkologne", "oinkolognef"]
+  },
+  "lilligant": {
+    "types": ["grass"],
+    "stats": [70, 60, 75, 110, 75, 90],
+    "abilities": ["chlorophyll", "owntempo", "leafguard"],
+    "weight": 16.3,
+    "icon": 313,
+    "prevo": "petilil"
+  },
+  "lilliganthisui": {
+    "types": ["grass", "fighting"],
+    "stats": [70, 105, 75, 50, 75, 105],
+    "abilities": ["chlorophyll", "hustle", "leafguard"],
+    "weight": 19.2,
+    "icon": 314,
+    "base": "lilligant",
+    "forme": "Hisui",
+    "prevo": "petilil"
+  },
+  "litleo": {
+    "types": ["fire", "normal"],
+    "stats": [62, 50, 58, 73, 54, 72],
+    "abilities": ["rivalry", "unnerve", "moxie"],
+    "weight": 13.5,
+    "icon": 315,
+    "evos": ["pyroar"]
+  },
+  "litten": {
+    "types": ["fire"],
+    "stats": [45, 65, 40, 60, 40, 70],
+    "abilities": ["blaze", "intimidate"],
+    "weight": 4.3,
+    "icon": 316,
+    "evos": ["torracat"]
+  },
+  "litwick": {
+    "types": ["ghost", "fire"],
+    "stats": [50, 30, 55, 65, 55, 20],
+    "abilities": ["flashfire", "flamebody", "infiltrator"],
+    "weight": 3.1,
+    "icon": 317,
+    "evos": ["lampent"]
+  },
+  "lokix": {
+    "types": ["bug", "dark"],
+    "stats": [71, 102, 78, 52, 55, 92],
+    "abilities": ["swarm", "tintedlens"],
+    "weight": 17.5,
+    "icon": 318,
+    "prevo": "nymble"
+  },
+  "lombre": {
+    "types": ["water", "grass"],
+    "stats": [60, 50, 50, 60, 70, 50],
+    "abilities": ["swiftswim", "raindish", "owntempo"],
+    "weight": 32.5,
+    "icon": 319,
+    "prevo": "lotad",
+    "evos": ["ludicolo"]
+  },
+  "lotad": {
+    "types": ["water", "grass"],
+    "stats": [40, 30, 30, 40, 50, 30],
+    "abilities": ["swiftswim", "raindish", "owntempo"],
+    "weight": 2.6,
+    "icon": 320,
+    "evos": ["lombre"]
+  },
+  "ludicolo": {
+    "types": ["water", "grass"],
+    "stats": [80, 70, 70, 90, 100, 70],
+    "abilities": ["swiftswim", "raindish", "owntempo"],
+    "weight": 55,
+    "icon": 321,
+    "prevo": "lombre"
+  },
+  "lugia": {
+    "types": ["psychic", "flying"],
+    "stats": [106, 90, 130, 90, 154, 110],
+    "abilities": ["pressure", "multiscale"],
+    "weight": 216,
+    "icon": 322
+  },
+  "lumineon": {
+    "types": ["water"],
+    "stats": [69, 69, 76, 69, 86, 91],
+    "abilities": ["swiftswim", "stormdrain", "waterveil"],
+    "weight": 24,
+    "icon": 323,
+    "prevo": "finneon"
+  },
+  "lunala": {
+    "types": ["psychic", "ghost"],
+    "stats": [137, 113, 89, 137, 107, 97],
+    "abilities": ["shadowshield"],
+    "weight": 120,
+    "icon": 324,
+    "prevo": "cosmoem"
+  },
+  "lurantis": {
+    "types": ["grass"],
+    "stats": [70, 105, 90, 80, 90, 45],
+    "abilities": ["leafguard", "contrary"],
+    "weight": 18.5,
+    "icon": 325,
+    "prevo": "fomantis"
+  },
+  "luvdisc": {
+    "types": ["water"],
+    "stats": [43, 30, 55, 40, 65, 97],
+    "abilities": ["swiftswim", "hydration"],
+    "weight": 8.7,
+    "icon": 326
+  },
+  "luxio": {
+    "types": ["electric"],
+    "stats": [60, 85, 49, 60, 49, 60],
+    "abilities": ["rivalry", "intimidate", "guts"],
+    "weight": 30.5,
+    "icon": 327,
+    "prevo": "shinx",
+    "evos": ["luxray"]
+  },
+  "magby": {
+    "types": ["fire"],
+    "stats": [45, 75, 37, 70, 55, 83],
+    "abilities": ["flamebody", "vitalspirit"],
+    "weight": 21.4,
+    "icon": 328,
+    "evos": ["magmar"]
+  },
+  "magcargo": {
+    "types": ["fire", "rock"],
+    "stats": [60, 50, 120, 90, 80, 30],
+    "abilities": ["magmaarmor", "flamebody", "weakarmor"],
+    "weight": 55,
+    "icon": 329,
+    "prevo": "slugma"
+  },
+  "magearna": {
+    "types": ["steel", "fairy"],
+    "stats": [80, 95, 115, 130, 115, 65],
+    "abilities": ["soulheart"],
+    "weight": 80.5,
+    "icon": 330
+  },
+  "magearnaoriginal": {
+    "types": ["steel", "fairy"],
+    "stats": [80, 95, 115, 130, 115, 65],
+    "abilities": ["soulheart"],
+    "weight": 80.5,
+    "icon": 331,
+    "base": "magearna",
+    "forme": "Original"
+  },
+  "magikarp": {
+    "types": ["water"],
+    "stats": [20, 10, 55, 15, 20, 80],
+    "abilities": ["swiftswim", "rattled"],
+    "weight": 10,
+    "icon": 332,
+    "evos": ["gyarados"]
+  },
+  "magmar": {
+    "types": ["fire"],
+    "stats": [65, 95, 57, 100, 85, 93],
+    "abilities": ["flamebody", "vitalspirit"],
+    "weight": 44.5,
+    "icon": 333,
+    "prevo": "magby",
+    "evos": ["magmortar"]
+  },
+  "magmortar": {
+    "types": ["fire"],
+    "stats": [75, 95, 67, 125, 95, 83],
+    "abilities": ["flamebody", "vitalspirit"],
+    "weight": 68,
+    "icon": 334,
+    "prevo": "magmar"
+  },
+  "magnemite": {
+    "types": ["electric", "steel"],
+    "stats": [25, 35, 70, 95, 55, 45],
+    "abilities": ["magnetpull", "sturdy", "analytic"],
+    "weight": 6,
+    "icon": 335,
+    "evos": ["magneton"]
+  },
+  "magneton": {
+    "types": ["electric", "steel"],
+    "stats": [50, 60, 95, 120, 70, 70],
+    "abilities": ["magnetpull", "sturdy", "analytic"],
+    "weight": 60,
+    "icon": 336,
+    "prevo": "magnemite",
+    "evos": ["magnezone"]
+  },
+  "magnezone": {
+    "types": ["electric", "steel"],
+    "stats": [70, 70, 115, 130, 90, 60],
+    "abilities": ["magnetpull", "sturdy", "analytic"],
+    "weight": 180,
+    "icon": 337,
+    "prevo": "magneton"
+  },
+  "makuhita": {
+    "types": ["fighting"],
+    "stats": [72, 60, 30, 20, 30, 25],
+    "abilities": ["thickfat", "guts", "sheerforce"],
+    "weight": 86.4,
+    "icon": 338,
+    "evos": ["hariyama"]
+  },
+  "manaphy": {
+    "types": ["water"],
+    "stats": [100, 100, 100, 100, 100, 100],
+    "abilities": ["hydration"],
+    "weight": 1.4,
+    "icon": 339
+  },
+  "mandibuzz": {
+    "types": ["dark", "flying"],
+    "stats": [110, 65, 105, 55, 95, 80],
+    "abilities": ["bigpecks", "overcoat", "weakarmor"],
+    "weight": 39.5,
+    "icon": 340,
+    "prevo": "vullaby"
+  },
+  "mankey": {
+    "types": ["fighting"],
+    "stats": [40, 80, 35, 35, 45, 70],
+    "abilities": ["vitalspirit", "angerpoint", "defiant"],
+    "weight": 28,
+    "icon": 341,
+    "evos": ["primeape"]
+  },
+  "mareanie": {
+    "types": ["poison", "water"],
+    "stats": [50, 53, 62, 43, 52, 45],
+    "abilities": ["merciless", "limber", "regenerator"],
+    "weight": 8,
+    "icon": 342,
+    "evos": ["toxapex"]
+  },
+  "mareep": {
+    "types": ["electric"],
+    "stats": [55, 40, 40, 65, 45, 35],
+    "abilities": ["static", "plus"],
+    "weight": 7.8,
+    "icon": 343,
+    "evos": ["flaaffy"]
+  },
+  "marill": {
+    "types": ["water", "fairy"],
+    "stats": [70, 20, 50, 20, 50, 40],
+    "abilities": ["thickfat", "hugepower", "sapsipper"],
+    "weight": 8.5,
+    "icon": 344,
+    "prevo": "azurill",
+    "evos": ["azumarill"]
+  },
+  "marshtomp": {
+    "types": ["water", "ground"],
+    "stats": [70, 85, 70, 60, 70, 50],
+    "abilities": ["torrent", "damp"],
+    "weight": 28,
+    "icon": 345,
+    "prevo": "mudkip",
+    "evos": ["swampert"]
+  },
+  "maschiff": {
+    "types": ["dark"],
+    "stats": [60, 78, 60, 40, 51, 51],
+    "abilities": ["intimidate", "runaway", "stakeout"],
+    "weight": 16,
+    "icon": 346,
+    "evos": ["mabosstiff"]
+  },
+  "masquerain": {
+    "types": ["bug", "flying"],
+    "stats": [70, 60, 62, 100, 82, 80],
+    "abilities": ["intimidate", "unnerve"],
+    "weight": 3.6,
+    "icon": 347,
+    "prevo": "surskit"
+  },
+  "meditite": {
+    "types": ["fighting", "psychic"],
+    "stats": [30, 40, 55, 40, 55, 60],
+    "abilities": ["purepower", "telepathy"],
+    "weight": 11.2,
+    "icon": 348,
+    "evos": ["medicham"]
+  },
+  "meloetta": {
+    "types": ["normal", "psychic"],
+    "stats": [100, 77, 77, 128, 128, 90],
+    "abilities": ["serenegrace"],
+    "weight": 6.5,
+    "icon": 349
+  },
+  "meloettapirouette": {
+    "types": ["normal", "fighting"],
+    "stats": [100, 128, 90, 77, 77, 128],
+    "abilities": ["serenegrace"],
+    "weight": 6.5,
+    "icon": 350,
+    "base": "meloetta",
+    "forme": "Pirouette",
+    "battleOnly": "meloetta"
+  },
+  "meowth": {
+    "types": ["normal"],
+    "stats": [40, 45, 35, 40, 40, 90],
+    "abilities": ["pickup", "technician", "unnerve"],
+    "weight": 4.2,
+    "icon": 351,
+    "evos": ["persian"]
+  },
+  "meowthalola": {
+    "types": ["dark"],
+    "stats": [40, 35, 35, 50, 40, 90],
+    "abilities": ["pickup", "technician", "rattled"],
+    "weight": 4.2,
+    "icon": 352,
+    "base": "meowth",
+    "forme": "Alola",
+    "evos": ["persianalola"]
+  },
+  "meowthgalar": {
+    "types": ["steel"],
+    "stats": [50, 65, 55, 40, 40, 40],
+    "abilities": ["pickup", "toughclaws", "unnerve"],
+    "weight": 7.5,
+    "icon": 353,
+    "base": "meowth",
+    "forme": "Galar",
+    "evos": ["perrserker"]
+  },
+  "mesprit": {
+    "types": ["psychic"],
+    "stats": [80, 105, 105, 105, 105, 80],
+    "abilities": ["levitate"],
+    "weight": 0.3,
+    "icon": 354
+  },
+  "metang": {
+    "types": ["steel", "psychic"],
+    "stats": [60, 75, 100, 55, 80, 50],
+    "abilities": ["clearbody", "lightmetal"],
+    "weight": 202.5,
+    "icon": 355,
+    "prevo": "beldum",
+    "evos": ["metagross"]
+  },
+  "mew": {
+    "types": ["psychic"],
+    "stats": [100, 100, 100, 100, 100, 100],
+    "abilities": ["synchronize"],
+    "weight": 4,
+    "icon": 356
+  },
+  "mewtwo": {
+    "types": ["psychic"],
+    "stats": [106, 110, 90, 154, 90, 130],
+    "abilities": ["pressure", "unnerve"],
+    "weight": 122,
+    "icon": 357
+  },
+  "mienfoo": {
+    "types": ["fighting"],
+    "stats": [45, 85, 50, 55, 50, 65],
+    "abilities": ["innerfocus", "regenerator", "reckless"],
+    "weight": 20,
+    "icon": 358,
+    "evos": ["mienshao"]
+  },
+  "mienshao": {
+    "types": ["fighting"],
+    "stats": [65, 125, 60, 95, 60, 105],
+    "abilities": ["innerfocus", "regenerator", "reckless"],
+    "weight": 35.5,
+    "icon": 359,
+    "prevo": "mienfoo"
+  },
+  "mightyena": {
+    "types": ["dark"],
+    "stats": [70, 90, 70, 60, 60, 70],
+    "abilities": ["intimidate", "quickfeet", "moxie"],
+    "weight": 37,
+    "icon": 360,
+    "prevo": "poochyena"
+  },
+  "milcery": {
+    "types": ["fairy"],
+    "stats": [45, 40, 40, 50, 61, 34],
+    "abilities": ["sweetveil", "aromaveil"],
+    "weight": 0.3,
+    "icon": 361,
+    "evos": ["alcremie"]
+  },
+  "minccino": {
+    "types": ["normal"],
+    "stats": [55, 50, 40, 40, 40, 75],
+    "abilities": ["cutecharm", "technician", "skilllink"],
+    "weight": 5.8,
+    "icon": 362,
+    "evos": ["cinccino"]
+  },
+  "minior": {
+    "types": ["rock", "flying"],
+    "stats": [60, 100, 60, 100, 60, 120],
+    "abilities": ["shieldsdown"],
+    "weight": 0.3,
+    "icon": 363
+  },
+  "miniorblue": {
+    "types": ["rock", "flying"],
+    "stats": [60, 100, 60, 100, 60, 120],
+    "abilities": ["shieldsdown"],
+    "weight": 0.3,
+    "icon": 364,
+    "base": "minior",
+    "forme": "Blue",
+    "cosmetic": true
+  },
+  "miniorgreen": {
+    "types": ["rock", "flying"],
+    "stats": [60, 100, 60, 100, 60, 120],
+    "abilities": ["shieldsdown"],
+    "weight": 0.3,
+    "icon": 365,
+    "base": "minior",
+    "forme": "Green",
+    "cosmetic": true
+  },
+  "miniorindigo": {
+    "types": ["rock", "flying"],
+    "stats": [60, 100, 60, 100, 60, 120],
+    "abilities": ["shieldsdown"],
+    "weight": 0.3,
+    "icon": 366,
+    "base": "minior",
+    "forme": "Indigo",
+    "cosmetic": true
+  },
+  "miniormeteor": {
+    "types": ["rock", "flying"],
+    "stats": [60, 60, 100, 60, 100, 60],
+    "abilities": ["shieldsdown"],
+    "weight": 40,
+    "icon": 367,
+    "base": "minior",
+    "forme": "Meteor",
+    "battleOnly": "minior"
+  },
+  "miniororange": {
+    "types": ["rock", "flying"],
+    "stats": [60, 100, 60, 100, 60, 120],
+    "abilities": ["shieldsdown"],
+    "weight": 0.3,
+    "icon": 368,
+    "base": "minior",
+    "forme": "Orange",
+    "cosmetic": true
+  },
+  "miniorviolet": {
+    "types": ["rock", "flying"],
+    "stats": [60, 100, 60, 100, 60, 120],
+    "abilities": ["shieldsdown"],
+    "weight": 0.3,
+    "icon": 369,
+    "base": "minior",
+    "forme": "Violet",
+    "cosmetic": true
+  },
+  "minioryellow": {
+    "types": ["rock", "flying"],
+    "stats": [60, 100, 60, 100, 60, 120],
+    "abilities": ["shieldsdown"],
+    "weight": 0.3,
+    "icon": 370,
+    "base": "minior",
+    "forme": "Yellow",
+    "cosmetic": true
+  },
+  "minun": {
+    "types": ["electric"],
+    "stats": [60, 40, 50, 75, 85, 95],
+    "abilities": ["minus", "voltabsorb"],
+    "weight": 4.2,
+    "icon": 371
+  },
+  "miraidon": {
+    "types": ["electric", "dragon"],
+    "stats": [100, 85, 100, 135, 115, 135],
+    "abilities": ["hadronengine"],
+    "weight": 240,
+    "icon": 372
+  },
+  "misdreavus": {
+    "types": ["ghost"],
+    "stats": [60, 60, 60, 85, 85, 85],
+    "abilities": ["levitate"],
+    "weight": 1,
+    "icon": 373,
+    "evos": ["mismagius"]
+  },
+  "mismagius": {
+    "types": ["ghost"],
+    "stats": [60, 60, 60, 105, 105, 105],
+    "abilities": ["levitate"],
+    "weight": 4.4,
+    "icon": 374,
+    "prevo": "misdreavus"
+  },
+  "moltres": {
+    "types": ["fire", "flying"],
+    "stats": [90, 100, 90, 125, 85, 90],
+    "abilities": ["pressure", "flamebody"],
+    "weight": 60,
+    "icon": 375
+  },
+  "moltresgalar": {
+    "types": ["dark", "flying"],
+    "stats": [90, 85, 90, 100, 125, 90],
+    "abilities": ["berserk"],
+    "weight": 66,
+    "icon": 376,
+    "base": "moltres",
+    "forme": "Galar"
+  },
+  "monferno": {
+    "types": ["fire", "fighting"],
+    "stats": [64, 78, 52, 78, 52, 81],
+    "abilities": ["blaze", "ironfist"],
+    "weight": 22,
+    "icon": 377,
+    "prevo": "chimchar",
+    "evos": ["infernape"]
+  },
+  "morgrem": {
+    "types": ["dark", "fairy"],
+    "stats": [65, 60, 45, 75, 55, 70],
+    "abilities": ["prankster", "frisk", "pickpocket"],
+    "weight": 12.5,
+    "icon": 378,
+    "prevo": "impidimp",
+    "evos": ["grimmsnarl"]
+  },
+  "mudbray": {
+    "types": ["ground"],
+    "stats": [70, 100, 70, 45, 55, 45],
+    "abilities": ["owntempo", "stamina", "innerfocus"],
+    "weight": 110,
+    "icon": 379,
+    "evos": ["mudsdale"]
+  },
+  "mudkip": {
+    "types": ["water"],
+    "stats": [50, 70, 50, 50, 50, 40],
+    "abilities": ["torrent", "damp"],
+    "weight": 7.6,
+    "icon": 380,
+    "evos": ["marshtomp"]
+  },
+  "muk": {
+    "types": ["poison"],
+    "stats": [105, 105, 75, 65, 100, 50],
+    "abilities": ["stench", "stickyhold", "poisontouch"],
+    "weight": 30,
+    "icon": 381,
+    "prevo": "grimer"
+  },
+  "mukalola": {
+    "types": ["poison", "dark"],
+    "stats": [105, 105, 75, 65, 100, 50],
+    "abilities": ["poisontouch", "gluttony", "powerofalchemy"],
+    "weight": 52,
+    "icon": 382,
+    "base": "muk",
+    "forme": "Alola",
+    "prevo": "grimeralola"
+  },
+  "munchlax": {
+    "types": ["normal"],
+    "stats": [135, 85, 40, 40, 85, 5],
+    "abilities": ["pickup", "thickfat", "gluttony"],
+    "weight": 105,
+    "icon": 383,
+    "evos": ["snorlax"]
+  },
+  "munkidori": {
+    "types": ["poison", "psychic"],
+    "stats": [88, 75, 66, 130, 90, 106],
+    "abilities": ["toxicchain", "frisk"],
+    "weight": 12.2,
+    "icon": 384
+  },
+  "murkrow": {
+    "types": ["dark", "flying"],
+    "stats": [60, 85, 42, 85, 42, 91],
+    "abilities": ["insomnia", "superluck", "prankster"],
+    "weight": 2.1,
+    "icon": 385,
+    "evos": ["honchkrow"]
+  },
+  "nacli": {
+    "types": ["rock"],
+    "stats": [55, 55, 75, 35, 35, 25],
+    "abilities": ["purifyingsalt", "sturdy", "clearbody"],
+    "weight": 16,
+    "icon": 386,
+    "evos": ["naclstack"]
+  },
+  "naclstack": {
+    "types": ["rock"],
+    "stats": [60, 60, 100, 35, 65, 35],
+    "abilities": ["purifyingsalt", "sturdy", "clearbody"],
+    "weight": 105,
+    "icon": 387,
+    "prevo": "nacli",
+    "evos": ["garganacl"]
+  },
+  "necrozma": {
+    "types": ["psychic"],
+    "stats": [97, 107, 101, 127, 89, 79],
+    "abilities": ["prismarmor"],
+    "weight": 230,
+    "icon": 388
+  },
+  "necrozmadawnwings": {
+    "types": ["psychic", "ghost"],
+    "stats": [97, 113, 109, 157, 127, 77],
+    "abilities": ["prismarmor"],
+    "weight": 350,
+    "icon": 389,
+    "base": "necrozma",
+    "forme": "Dawn-Wings"
+  },
+  "necrozmaduskmane": {
+    "types": ["psychic", "steel"],
+    "stats": [97, 157, 127, 113, 109, 77],
+    "abilities": ["prismarmor"],
+    "weight": 460,
+    "icon": 390,
+    "base": "necrozma",
+    "forme": "Dusk-Mane"
+  },
+  "noctowl": {
+    "types": ["normal", "flying"],
+    "stats": [100, 50, 50, 86, 96, 70],
+    "abilities": ["insomnia", "keeneye", "tintedlens"],
+    "weight": 40.8,
+    "icon": 391,
+    "prevo": "hoothoot"
+  },
+  "noibat": {
+    "types": ["flying", "dragon"],
+    "stats": [40, 30, 35, 45, 40, 55],
+    "abilities": ["frisk", "infiltrator", "telepathy"],
+    "weight": 8,
+    "icon": 392,
+    "evos": ["noivern"]
+  },
+  "nosepass": {
+    "types": ["rock"],
+    "stats": [30, 45, 135, 45, 90, 30],
+    "abilities": ["sturdy", "magnetpull", "sandforce"],
+    "weight": 97,
+    "icon": 393,
+    "evos": ["probopass"]
+  },
+  "numel": {
+    "types": ["fire", "ground"],
+    "stats": [60, 60, 40, 65, 45, 35],
+    "abilities": ["oblivious", "simple", "owntempo"],
+    "weight": 24,
+    "icon": 394,
+    "evos": ["camerupt"]
+  },
+  "nuzleaf": {
+    "types": ["grass", "dark"],
+    "stats": [70, 70, 40, 60, 40, 60],
+    "abilities": ["chlorophyll", "earlybird", "pickpocket"],
+    "weight": 28,
+    "icon": 395,
+    "prevo": "seedot",
+    "evos": ["shiftry"]
+  },
+  "nymble": {
+    "types": ["bug"],
+    "stats": [33, 46, 40, 21, 25, 45],
+    "abilities": ["swarm", "tintedlens"],
+    "weight": 1,
+    "icon": 396,
+    "evos": ["lokix"]
+  },
+  "oddish": {
+    "types": ["grass", "poison"],
+    "stats": [45, 50, 55, 75, 65, 30],
+    "abilities": ["chlorophyll", "runaway"],
+    "weight": 5.4,
+    "icon": 397,
+    "evos": ["gloom"]
+  },
+  "ogerpon": {
+    "types": ["grass"],
+    "stats": [80, 120, 84, 60, 96, 110],
+    "abilities": ["defiant"],
+    "weight": 39.8,
+    "icon": 398
+  },
+  "ogerponcornerstone": {
+    "types": ["grass", "rock"],
+    "stats": [80, 120, 84, 60, 96, 110],
+    "abilities": ["sturdy"],
+    "weight": 39.8,
+    "icon": 399,
+    "base": "ogerpon",
+    "forme": "Cornerstone",
+    "item": "cornerstonemask"
+  },
+  "ogerponcornerstonetera": {
+    "types": ["grass", "rock"],
+    "stats": [80, 120, 84, 60, 96, 110],
+    "abilities": ["embodyaspectcornerstone"],
+    "weight": 39.8,
+    "icon": 400,
+    "base": "ogerpon",
+    "forme": "Cornerstone-Tera",
+    "battleOnly": "ogerponcornerstone",
+    "item": "cornerstonemask"
+  },
+  "ogerponhearthflame": {
+    "types": ["grass", "fire"],
+    "stats": [80, 120, 84, 60, 96, 110],
+    "abilities": ["moldbreaker"],
+    "weight": 39.8,
+    "icon": 401,
+    "base": "ogerpon",
+    "forme": "Hearthflame",
+    "item": "hearthflamemask"
+  },
+  "ogerponhearthflametera": {
+    "types": ["grass", "fire"],
+    "stats": [80, 120, 84, 60, 96, 110],
+    "abilities": ["embodyaspecthearthflame"],
+    "weight": 39.8,
+    "icon": 402,
+    "base": "ogerpon",
+    "forme": "Hearthflame-Tera",
+    "battleOnly": "ogerponhearthflame",
+    "item": "hearthflamemask"
+  },
+  "ogerpontealtera": {
+    "types": ["grass"],
+    "stats": [80, 120, 84, 60, 96, 110],
+    "abilities": ["embodyaspectteal"],
+    "weight": 39.8,
+    "icon": 403,
+    "base": "ogerpon",
+    "forme": "Teal-Tera",
+    "battleOnly": "ogerpon"
+  },
+  "ogerponwellspring": {
+    "types": ["grass", "water"],
+    "stats": [80, 120, 84, 60, 96, 110],
+    "abilities": ["waterabsorb"],
+    "weight": 39.8,
+    "icon": 404,
+    "base": "ogerpon",
+    "forme": "Wellspring",
+    "item": "wellspringmask"
+  },
+  "ogerponwellspringtera": {
+    "types": ["grass", "water"],
+    "stats": [80, 120, 84, 60, 96, 110],
+    "abilities": ["embodyaspectwellspring"],
+    "weight": 39.8,
+    "icon": 405,
+    "base": "ogerpon",
+    "forme": "Wellspring-Tera",
+    "battleOnly": "ogerponwellspring",
+    "item": "wellspringmask"
+  },
+  "oinkologne": {
+    "types": ["normal"],
+    "stats": [110, 100, 75, 59, 80, 65],
+    "abilities": ["lingeringaroma", "gluttony", "thickfat"],
+    "weight": 120,
+    "icon": 406,
+    "prevo": "lechonk"
+  },
+  "oinkolognef": {
+    "types": ["normal"],
+    "stats": [115, 90, 70, 59, 90, 65],
+    "abilities": ["aromaveil", "gluttony", "thickfat"],
+    "weight": 120,
+    "icon": 407,
+    "base": "oinkologne",
+    "forme": "F",
+    "prevo": "lechonk"
+  },
+  "okidogi": {
+    "types": ["poison", "fighting"],
+    "stats": [88, 128, 115, 58, 86, 80],
+    "abilities": ["toxicchain", "guarddog"],
+    "weight": 92,
+    "icon": 408
+  },
+  "oricorio": {
+    "types": ["fire", "flying"],
+    "stats": [75, 70, 70, 98, 70, 93],
+    "abilities": ["dancer"],
+    "weight": 3.4,
+    "icon": 409
+  },
+  "oricoriopau": {
+    "types": ["psychic", "flying"],
+    "stats": [75, 70, 70, 98, 70, 93],
+    "abilities": ["dancer"],
+    "weight": 3.4,
+    "icon": 410,
+    "base": "oricorio",
+    "forme": "Pa'u"
+  },
+  "oricoriopompom": {
+    "types": ["electric", "flying"],
+    "stats": [75, 70, 70, 98, 70, 93],
+    "abilities": ["dancer"],
+    "weight": 3.4,
+    "icon": 411,
+    "base": "oricorio",
+    "forme": "Pom-Pom"
+  },
+  "oricoriosensu": {
+    "types": ["ghost", "flying"],
+    "stats": [75, 70, 70, 98, 70, 93],
+    "abilities": ["dancer"],
+    "weight": 3.4,
+    "icon": 412,
+    "base": "oricorio",
+    "forme": "Sensu"
+  },
+  "oshawott": {
+    "types": ["water"],
+    "stats": [55, 55, 45, 63, 45, 45],
+    "abilities": ["torrent", "shellarmor"],
+    "weight": 5.9,
+    "icon": 413,
+    "evos": ["dewott"]
+  },
+  "pachirisu": {
+    "types": ["electric"],
+    "stats": [60, 45, 70, 45, 90, 95],
+    "abilities": ["runaway", "pickup", "voltabsorb"],
+    "weight": 3.9,
+    "icon": 414
+  },
+  "palkia": {
+    "types": ["water", "dragon"],
+    "stats": [90, 120, 100, 150, 120, 100],
+    "abilities": ["pressure", "telepathy"],
+    "weight": 336,
+    "icon": 415
+  },
+  "palkiaorigin": {
+    "types": ["water", "dragon"],
+    "stats": [90, 100, 100, 150, 120, 120],
+    "abilities": ["pressure", "telepathy"],
+    "weight": 660,
+    "icon": 416,
+    "base": "palkia",
+    "forme": "Origin",
+    "item": "lustrousglobe"
+  },
+  "palossand": {
+    "types": ["ghost", "ground"],
+    "stats": [85, 75, 110, 100, 75, 35],
+    "abilities": ["watercompaction", "sandveil"],
+    "weight": 250,
+    "icon": 417,
+    "prevo": "sandygast"
+  },
+  "pawmi": {
+    "types": ["electric"],
+    "stats": [45, 50, 20, 40, 25, 60],
+    "abilities": ["static", "naturalcure", "ironfist"],
+    "weight": 2.5,
+    "icon": 418,
+    "evos": ["pawmo"]
+  },
+  "pawmo": {
+    "types": ["electric", "fighting"],
+    "stats": [60, 75, 40, 50, 40, 85],
+    "abilities": ["voltabsorb", "naturalcure", "ironfist"],
+    "weight": 6.5,
+    "icon": 419,
+    "prevo": "pawmi",
+    "evos": ["pawmot"]
+  },
+  "pawniard": {
+    "types": ["dark", "steel"],
+    "stats": [45, 85, 70, 40, 40, 60],
+    "abilities": ["defiant", "innerfocus", "pressure"],
+    "weight": 10.2,
+    "icon": 420,
+    "evos": ["bisharp"]
+  },
+  "pecharunt": {
+    "types": ["poison", "ghost"],
+    "stats": [88, 88, 160, 88, 88, 88],
+    "abilities": ["poisonpuppeteer"],
+    "weight": 0.3,
+    "icon": 421
+  },
+  "petilil": {
+    "types": ["grass"],
+    "stats": [45, 35, 50, 70, 50, 30],
+    "abilities": ["chlorophyll", "owntempo", "leafguard"],
+    "weight": 6.6,
+    "icon": 422,
+    "evos": ["lilligant", "lilliganthisui"]
+  },
+  "phanpy": {
+    "types": ["ground"],
+    "stats": [90, 60, 60, 40, 40, 40],
+    "abilities": ["pickup", "sandveil"],
+    "weight": 33.5,
+    "icon": 423,
+    "evos": ["donphan"]
+  },
+  "phantump": {
+    "types": ["ghost", "grass"],
+    "stats": [43, 70, 48, 50, 60, 38],
+    "abilities": ["naturalcure", "frisk", "harvest"],
+    "weight": 7,
+    "icon": 424,
+    "evos": ["trevenant"]
+  },
+  "phione": {
+    "types": ["water"],
+    "stats": [80, 80, 80, 80, 80, 80],
+    "abilities": ["hydration"],
+    "weight": 3.1,
+    "icon": 425
+  },
+  "pichu": {
+    "types": ["electric"],
+    "stats": [20, 40, 15, 35, 35, 60],
+    "abilities": ["static", "lightningrod"],
+    "weight": 2,
+    "icon": 426,
+    "evos": ["pikachu"]
+  },
+  "pignite": {
+    "types": ["fire", "fighting"],
+    "stats": [90, 93, 55, 70, 55, 55],
+    "abilities": ["blaze", "thickfat"],
+    "weight": 55.5,
+    "icon": 427,
+    "prevo": "tepig",
+    "evos": ["emboar"]
+  },
+  "pikachualola": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 50, 50, 90],
+    "abilities": ["static", "lightningrod"],
+    "weight": 6,
+    "icon": 428,
+    "base": "pikachu",
+    "forme": "Alola"
+  },
+  "pikachuhoenn": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 50, 50, 90],
+    "abilities": ["static", "lightningrod"],
+    "weight": 6,
+    "icon": 429,
+    "base": "pikachu",
+    "forme": "Hoenn"
+  },
+  "pikachukalos": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 50, 50, 90],
+    "abilities": ["static", "lightningrod"],
+    "weight": 6,
+    "icon": 430,
+    "base": "pikachu",
+    "forme": "Kalos"
+  },
+  "pikachuoriginal": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 50, 50, 90],
+    "abilities": ["static", "lightningrod"],
+    "weight": 6,
+    "icon": 431,
+    "base": "pikachu",
+    "forme": "Original"
+  },
+  "pikachupartner": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 50, 50, 90],
+    "abilities": ["static", "lightningrod"],
+    "weight": 6,
+    "icon": 432,
+    "base": "pikachu",
+    "forme": "Partner"
+  },
+  "pikachusinnoh": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 50, 50, 90],
+    "abilities": ["static", "lightningrod"],
+    "weight": 6,
+    "icon": 433,
+    "base": "pikachu",
+    "forme": "Sinnoh"
+  },
+  "pikachuunova": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 50, 50, 90],
+    "abilities": ["static", "lightningrod"],
+    "weight": 6,
+    "icon": 434,
+    "base": "pikachu",
+    "forme": "Unova"
+  },
+  "pikachuworld": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 50, 50, 90],
+    "abilities": ["static", "lightningrod"],
+    "weight": 6,
+    "icon": 435,
+    "base": "pikachu",
+    "forme": "World"
+  },
+  "pikipek": {
+    "types": ["normal", "flying"],
+    "stats": [35, 75, 30, 30, 30, 65],
+    "abilities": ["keeneye", "skilllink", "pickup"],
+    "weight": 1.2,
+    "icon": 436,
+    "evos": ["trumbeak"]
+  },
+  "piloswine": {
+    "types": ["ice", "ground"],
+    "stats": [100, 100, 80, 60, 60, 50],
+    "abilities": ["oblivious", "snowcloak", "thickfat"],
+    "weight": 55.8,
+    "icon": 437,
+    "prevo": "swinub",
+    "evos": ["mamoswine"]
+  },
+  "pineco": {
+    "types": ["bug"],
+    "stats": [50, 65, 90, 35, 35, 15],
+    "abilities": ["sturdy", "overcoat"],
+    "weight": 7.2,
+    "icon": 438,
+    "evos": ["forretress"]
+  },
+  "piplup": {
+    "types": ["water"],
+    "stats": [53, 51, 53, 61, 56, 40],
+    "abilities": ["torrent", "competitive"],
+    "weight": 5.2,
+    "icon": 439,
+    "evos": ["prinplup"]
+  },
+  "plusle": {
+    "types": ["electric"],
+    "stats": [60, 50, 40, 85, 75, 95],
+    "abilities": ["plus", "lightningrod"],
+    "weight": 4.2,
+    "icon": 440
+  },
+  "poliwag": {
+    "types": ["water"],
+    "stats": [40, 50, 40, 40, 40, 90],
+    "abilities": ["waterabsorb", "damp", "swiftswim"],
+    "weight": 12.4,
+    "icon": 441,
+    "evos": ["poliwhirl"]
+  },
+  "poliwhirl": {
+    "types": ["water"],
+    "stats": [65, 65, 65, 50, 50, 90],
+    "abilities": ["waterabsorb", "damp", "swiftswim"],
+    "weight": 20,
+    "icon": 442,
+    "prevo": "poliwag",
+    "evos": ["poliwrath", "politoed"]
+  },
+  "poliwrath": {
+    "types": ["water", "fighting"],
+    "stats": [90, 95, 95, 70, 90, 70],
+    "abilities": ["waterabsorb", "damp", "swiftswim"],
+    "weight": 54,
+    "icon": 443,
+    "prevo": "poliwhirl"
+  },
+  "poltchageist": {
+    "types": ["grass", "ghost"],
+    "stats": [40, 45, 45, 74, 54, 50],
+    "abilities": ["hospitality", "heatproof"],
+    "weight": 1.1,
+    "icon": 444,
+    "evos": ["sinistcha"]
+  },
+  "poltchageistartisan": {
+    "types": ["grass", "ghost"],
+    "stats": [40, 45, 45, 74, 54, 50],
+    "abilities": ["hospitality", "heatproof"],
+    "weight": 1.1,
+    "icon": 445,
+    "base": "poltchageist",
+    "forme": "Artisan",
+    "evos": ["sinistchamasterpiece"]
+  },
+  "poochyena": {
+    "types": ["dark"],
+    "stats": [35, 55, 35, 30, 30, 35],
+    "abilities": ["runaway", "quickfeet", "rattled"],
+    "weight": 13.6,
+    "icon": 446,
+    "evos": ["mightyena"]
+  },
+  "popplio": {
+    "types": ["water"],
+    "stats": [50, 54, 54, 66, 56, 40],
+    "abilities": ["torrent", "liquidvoice"],
+    "weight": 7.5,
+    "icon": 447,
+    "evos": ["brionne"]
+  },
+  "porygon": {
+    "types": ["normal"],
+    "stats": [65, 60, 70, 85, 75, 40],
+    "abilities": ["trace", "download", "analytic"],
+    "weight": 36.5,
+    "icon": 448,
+    "evos": ["porygon2"]
+  },
+  "porygon2": {
+    "types": ["normal"],
+    "stats": [85, 80, 90, 105, 95, 60],
+    "abilities": ["trace", "download", "analytic"],
+    "weight": 32.5,
+    "icon": 449,
+    "prevo": "porygon",
+    "evos": ["porygonz"]
+  },
+  "primeape": {
+    "types": ["fighting"],
+    "stats": [65, 105, 60, 60, 70, 95],
+    "abilities": ["vitalspirit", "angerpoint", "defiant"],
+    "weight": 32,
+    "icon": 450,
+    "prevo": "mankey",
+    "evos": ["annihilape"]
+  },
+  "prinplup": {
+    "types": ["water"],
+    "stats": [64, 66, 68, 81, 76, 50],
+    "abilities": ["torrent", "competitive"],
+    "weight": 23,
+    "icon": 451,
+    "prevo": "piplup",
+    "evos": ["empoleon"]
+  },
+  "probopass": {
+    "types": ["rock", "steel"],
+    "stats": [60, 55, 145, 75, 150, 40],
+    "abilities": ["sturdy", "magnetpull", "sandforce"],
+    "weight": 340,
+    "icon": 452,
+    "prevo": "nosepass"
+  },
+  "psyduck": {
+    "types": ["water"],
+    "stats": [50, 52, 48, 65, 50, 55],
+    "abilities": ["damp", "cloudnine", "swiftswim"],
+    "weight": 19.6,
+    "icon": 453,
+    "evos": ["golduck"]
+  },
+  "pupitar": {
+    "types": ["rock", "ground"],
+    "stats": [70, 84, 70, 65, 70, 51],
+    "abilities": ["shedskin"],
+    "weight": 152,
+    "icon": 454,
+    "prevo": "larvitar",
+    "evos": ["tyranitar"]
+  },
+  "quagsire": {
+    "types": ["water", "ground"],
+    "stats": [95, 85, 85, 65, 65, 35],
+    "abilities": ["damp", "waterabsorb", "unaware"],
+    "weight": 75,
+    "icon": 455,
+    "prevo": "wooper"
+  },
+  "quaxly": {
+    "types": ["water"],
+    "stats": [55, 65, 45, 50, 45, 50],
+    "abilities": ["torrent", "moxie"],
+    "weight": 6.1,
+    "icon": 456,
+    "evos": ["quaxwell"]
+  },
+  "quaxwell": {
+    "types": ["water"],
+    "stats": [70, 85, 65, 65, 60, 65],
+    "abilities": ["torrent", "moxie"],
+    "weight": 21.5,
+    "icon": 457,
+    "prevo": "quaxly",
+    "evos": ["quaquaval"]
+  },
+  "quilava": {
+    "types": ["fire"],
+    "stats": [58, 64, 58, 80, 65, 80],
+    "abilities": ["blaze", "flashfire"],
+    "weight": 19,
+    "icon": 458,
+    "prevo": "cyndaquil",
+    "evos": ["typhlosion", "typhlosionhisui"]
+  },
+  "quilladin": {
+    "types": ["grass"],
+    "stats": [61, 78, 95, 56, 58, 57],
+    "abilities": ["overgrow", "bulletproof"],
+    "weight": 29,
+    "icon": 459,
+    "prevo": "chespin",
+    "evos": ["chesnaught"]
+  },
+  "qwilfishhisui": {
+    "types": ["dark", "poison"],
+    "stats": [65, 95, 85, 55, 55, 85],
+    "abilities": ["poisonpoint", "swiftswim", "intimidate"],
+    "weight": 3.9,
+    "icon": 460,
+    "base": "qwilfish",
+    "forme": "Hisui",
+    "evos": ["overqwil"]
+  },
+  "raboot": {
+    "types": ["fire"],
+    "stats": [65, 86, 60, 55, 60, 94],
+    "abilities": ["blaze", "libero"],
+    "weight": 9,
+    "icon": 461,
+    "prevo": "scorbunny",
+    "evos": ["cinderace"]
+  },
+  "rabsca": {
+    "types": ["bug", "psychic"],
+    "stats": [75, 50, 85, 115, 100, 45],
+    "abilities": ["synchronize", "telepathy"],
+    "weight": 3.5,
+    "icon": 462,
+    "prevo": "rellor"
+  },
+  "ragingbolt": {
+    "types": ["electric", "dragon"],
+    "stats": [125, 73, 91, 137, 89, 75],
+    "abilities": ["protosynthesis"],
+    "weight": 480,
+    "icon": 463
+  },
+  "raikou": {
+    "types": ["electric"],
+    "stats": [90, 85, 75, 115, 100, 115],
+    "abilities": ["pressure", "innerfocus"],
+    "weight": 178,
+    "icon": 464
+  },
+  "ralts": {
+    "types": ["psychic", "fairy"],
+    "stats": [28, 25, 25, 45, 35, 40],
+    "abilities": ["synchronize", "trace", "telepathy"],
+    "weight": 6.6,
+    "icon": 465,
+    "evos": ["kirlia"]
+  },
+  "rayquaza": {
+    "types": ["dragon", "flying"],
+    "stats": [105, 150, 90, 150, 90, 95],
+    "abilities": ["airlock"],
+    "weight": 206.5,
+    "icon": 466
+  },
+  "rellor": {
+    "types": ["bug"],
+    "stats": [41, 50, 60, 31, 58, 30],
+    "abilities": ["compoundeyes", "shedskin"],
+    "weight": 1,
+    "icon": 467,
+    "evos": ["rabsca"]
+  },
+  "reshiram": {
+    "types": ["dragon", "fire"],
+    "stats": [100, 120, 100, 150, 120, 90],
+    "abilities": ["turboblaze"],
+    "weight": 330,
+    "icon": 468
+  },
+  "revavroom": {
+    "types": ["steel", "poison"],
+    "stats": [80, 119, 90, 54, 67, 90],
+    "abilities": ["overcoat", "filter"],
+    "weight": 120,
+    "icon": 469,
+    "prevo": "varoom"
+  },
+  "rhydon": {
+    "types": ["ground", "rock"],
+    "stats": [105, 130, 120, 45, 45, 40],
+    "abilities": ["lightningrod", "rockhead", "reckless"],
+    "weight": 120,
+    "icon": 470,
+    "prevo": "rhyhorn",
+    "evos": ["rhyperior"]
+  },
+  "rhyhorn": {
+    "types": ["ground", "rock"],
+    "stats": [80, 85, 95, 30, 30, 25],
+    "abilities": ["lightningrod", "rockhead", "reckless"],
+    "weight": 115,
+    "icon": 471,
+    "evos": ["rhydon"]
+  },
+  "ribombee": {
+    "types": ["bug", "fairy"],
+    "stats": [60, 55, 60, 95, 70, 124],
+    "abilities": ["honeygather", "shielddust", "sweetveil"],
+    "weight": 0.5,
+    "icon": 472,
+    "prevo": "cutiefly"
+  },
+  "riolu": {
+    "types": ["fighting"],
+    "stats": [40, 70, 40, 35, 40, 60],
+    "abilities": ["steadfast", "innerfocus", "prankster"],
+    "weight": 20.2,
+    "icon": 473,
+    "evos": ["lucario"]
+  },
+  "roaringmoon": {
+    "types": ["dragon", "dark"],
+    "stats": [105, 139, 71, 55, 101, 119],
+    "abilities": ["protosynthesis"],
+    "weight": 380,
+    "icon": 474
+  },
+  "rockruff": {
+    "types": ["rock"],
+    "stats": [45, 65, 40, 30, 40, 60],
+    "abilities": ["keeneye", "vitalspirit", "steadfast", "owntempo"],
+    "weight": 9.2,
+    "icon": 475,
+    "evos": ["lycanroc", "lycanrocmidnight"]
+  },
+  "rockruffdusk": {
+    "types": ["rock"],
+    "stats": [45, 65, 40, 30, 40, 60],
+    "abilities": ["owntempo"],
+    "weight": 9.2,
+    "icon": 476,
+    "noSprite": true,
+    "base": "rockruff",
+    "forme": "Dusk",
+    "evos": ["lycanrocdusk"]
+  },
+  "rolycoly": {
+    "types": ["rock"],
+    "stats": [30, 40, 50, 40, 50, 30],
+    "abilities": ["steamengine", "heatproof", "flashfire"],
+    "weight": 12,
+    "icon": 477,
+    "evos": ["carkol"]
+  },
+  "rookidee": {
+    "types": ["flying"],
+    "stats": [38, 47, 35, 33, 35, 57],
+    "abilities": ["keeneye", "unnerve", "bigpecks"],
+    "weight": 1.8,
+    "icon": 478,
+    "evos": ["corvisquire"]
+  },
+  "rowlet": {
+    "types": ["grass", "flying"],
+    "stats": [68, 55, 55, 50, 50, 42],
+    "abilities": ["overgrow", "longreach"],
+    "weight": 1.5,
+    "icon": 479,
+    "evos": ["dartrix"]
+  },
+  "rufflet": {
+    "types": ["normal", "flying"],
+    "stats": [70, 83, 50, 37, 50, 60],
+    "abilities": ["keeneye", "sheerforce", "hustle"],
+    "weight": 10.5,
+    "icon": 480,
+    "evos": ["braviary", "braviaryhisui"]
+  },
+  "salandit": {
+    "types": ["poison", "fire"],
+    "stats": [48, 44, 40, 71, 40, 77],
+    "abilities": ["corrosion", "oblivious"],
+    "weight": 4.8,
+    "icon": 481,
+    "evos": ["salazzle"]
+  },
+  "sandile": {
+    "types": ["ground", "dark"],
+    "stats": [50, 72, 35, 35, 35, 65],
+    "abilities": ["intimidate", "moxie", "angerpoint"],
+    "weight": 15.2,
+    "icon": 482,
+    "evos": ["krokorok"]
+  },
+  "sandshrew": {
+    "types": ["ground"],
+    "stats": [50, 75, 85, 20, 30, 40],
+    "abilities": ["sandveil", "sandrush"],
+    "weight": 12,
+    "icon": 483,
+    "evos": ["sandslash"]
+  },
+  "sandshrewalola": {
+    "types": ["ice", "steel"],
+    "stats": [50, 75, 90, 10, 35, 40],
+    "abilities": ["snowcloak", "slushrush"],
+    "weight": 40,
+    "icon": 484,
+    "base": "sandshrew",
+    "forme": "Alola",
+    "evos": ["sandslashalola"]
+  },
+  "sandslash": {
+    "types": ["ground"],
+    "stats": [75, 100, 110, 45, 55, 65],
+    "abilities": ["sandveil", "sandrush"],
+    "weight": 29.5,
+    "icon": 485,
+    "prevo": "sandshrew"
+  },
+  "sandslashalola": {
+    "types": ["ice", "steel"],
+    "stats": [75, 100, 120, 25, 65, 65],
+    "abilities": ["snowcloak", "slushrush"],
+    "weight": 55,
+    "icon": 486,
+    "base": "sandslash",
+    "forme": "Alola",
+    "prevo": "sandshrewalola"
+  },
+  "sandygast": {
+    "types": ["ghost", "ground"],
+    "stats": [55, 55, 80, 70, 45, 15],
+    "abilities": ["watercompaction", "sandveil"],
+    "weight": 70,
+    "icon": 487,
+    "evos": ["palossand"]
+  },
+  "sandyshocks": {
+    "types": ["electric", "ground"],
+    "stats": [85, 81, 97, 121, 85, 101],
+    "abilities": ["protosynthesis"],
+    "weight": 60,
+    "icon": 488
+  },
+  "sawsbuck": {
+    "types": ["normal", "grass"],
+    "stats": [80, 100, 70, 60, 70, 95],
+    "abilities": ["chlorophyll", "sapsipper", "serenegrace"],
+    "weight": 92.5,
+    "icon": 489,
+    "prevo": "deerling"
+  },
+  "scatterbug": {
+    "types": ["bug"],
+    "stats": [38, 35, 40, 27, 25, 35],
+    "abilities": ["shielddust", "compoundeyes", "friendguard"],
+    "weight": 2.5,
+    "icon": 490,
+    "evos": ["spewpa"]
+  },
+  "scorbunny": {
+    "types": ["fire"],
+    "stats": [50, 71, 40, 40, 40, 69],
+    "abilities": ["blaze", "libero"],
+    "weight": 4.5,
+    "icon": 491,
+    "evos": ["raboot"]
+  },
+  "scraggy": {
+    "types": ["dark", "fighting"],
+    "stats": [50, 75, 70, 35, 70, 48],
+    "abilities": ["shedskin", "moxie", "intimidate"],
+    "weight": 11.8,
+    "icon": 492,
+    "evos": ["scrafty"]
+  },
+  "screamtail": {
+    "types": ["fairy", "psychic"],
+    "stats": [115, 65, 99, 65, 115, 111],
+    "abilities": ["protosynthesis"],
+    "weight": 8,
+    "icon": 493
+  },
+  "scyther": {
+    "types": ["bug", "flying"],
+    "stats": [70, 110, 80, 55, 80, 105],
+    "abilities": ["swarm", "technician", "steadfast"],
+    "weight": 56,
+    "icon": 494,
+    "evos": ["scizor", "kleavor"]
+  },
+  "seadra": {
+    "types": ["water"],
+    "stats": [55, 65, 95, 95, 45, 85],
+    "abilities": ["poisonpoint", "sniper", "damp"],
+    "weight": 25,
+    "icon": 495,
+    "prevo": "horsea",
+    "evos": ["kingdra"]
+  },
+  "seedot": {
+    "types": ["grass"],
+    "stats": [40, 40, 50, 30, 30, 30],
+    "abilities": ["chlorophyll", "earlybird", "pickpocket"],
+    "weight": 4,
+    "icon": 496,
+    "evos": ["nuzleaf"]
+  },
+  "seel": {
+    "types": ["water"],
+    "stats": [65, 45, 55, 45, 70, 45],
+    "abilities": ["thickfat", "hydration", "icebody"],
+    "weight": 90,
+    "icon": 497,
+    "evos": ["dewgong"]
+  },
+  "sentret": {
+    "types": ["normal"],
+    "stats": [35, 46, 34, 35, 45, 20],
+    "abilities": ["runaway", "keeneye", "frisk"],
+    "weight": 6,
+    "icon": 498,
+    "evos": ["furret"]
+  },
+  "servine": {
+    "types": ["grass"],
+    "stats": [60, 60, 75, 60, 75, 83],
+    "abilities": ["overgrow", "contrary"],
+    "weight": 16,
+    "icon": 499,
+    "prevo": "snivy",
+    "evos": ["serperior"]
+  },
+  "sewaddle": {
+    "types": ["bug", "grass"],
+    "stats": [45, 53, 70, 40, 60, 42],
+    "abilities": ["swarm", "chlorophyll", "overcoat"],
+    "weight": 2.5,
+    "icon": 500,
+    "evos": ["swadloon"]
+  },
+  "shaymin": {
+    "types": ["grass"],
+    "stats": [100, 100, 100, 100, 100, 100],
+    "abilities": ["naturalcure"],
+    "weight": 2.1,
+    "icon": 501
+  },
+  "shayminsky": {
+    "types": ["grass", "flying"],
+    "stats": [100, 103, 75, 120, 75, 127],
+    "abilities": ["serenegrace"],
+    "weight": 5.2,
+    "icon": 502,
+    "base": "shaymin",
+    "forme": "Sky"
+  },
+  "shelgon": {
+    "types": ["dragon"],
+    "stats": [65, 95, 100, 60, 50, 50],
+    "abilities": ["rockhead", "overcoat"],
+    "weight": 110.5,
+    "icon": 503,
+    "prevo": "bagon",
+    "evos": ["salamence"]
+  },
+  "shellder": {
+    "types": ["water"],
+    "stats": [30, 65, 100, 45, 25, 40],
+    "abilities": ["shellarmor", "skilllink", "overcoat"],
+    "weight": 4,
+    "icon": 504,
+    "evos": ["cloyster"]
+  },
+  "shellos": {
+    "types": ["water"],
+    "stats": [76, 48, 48, 57, 62, 34],
+    "abilities": ["stickyhold", "stormdrain", "sandforce"],
+    "weight": 6.3,
+    "icon": 505,
+    "evos": ["gastrodon"]
+  },
+  "shelloseast": {
+    "types": ["water"],
+    "stats": [76, 48, 48, 57, 62, 34],
+    "abilities": ["stickyhold", "stormdrain", "sandforce"],
+    "weight": 6.3,
+    "icon": 506,
+    "base": "shellos",
+    "forme": "East",
+    "cosmetic": true,
+    "evos": ["gastrodon"]
+  },
+  "shieldon": {
+    "types": ["rock", "steel"],
+    "stats": [30, 42, 118, 42, 88, 30],
+    "abilities": ["sturdy", "soundproof"],
+    "weight": 57,
+    "icon": 507,
+    "evos": ["bastiodon"]
+  },
+  "shiftry": {
+    "types": ["grass", "dark"],
+    "stats": [90, 100, 60, 90, 60, 80],
+    "abilities": ["chlorophyll", "windrider", "pickpocket"],
+    "weight": 59.6,
+    "icon": 508,
+    "prevo": "nuzleaf"
+  },
+  "shinx": {
+    "types": ["electric"],
+    "stats": [45, 65, 34, 40, 34, 45],
+    "abilities": ["rivalry", "intimidate", "guts"],
+    "weight": 9.5,
+    "icon": 509,
+    "evos": ["luxio"]
+  },
+  "shroodle": {
+    "types": ["poison", "normal"],
+    "stats": [40, 65, 35, 40, 35, 75],
+    "abilities": ["unburden", "pickpocket", "prankster"],
+    "weight": 0.7,
+    "icon": 510,
+    "evos": ["grafaiai"]
+  },
+  "shroomish": {
+    "types": ["grass"],
+    "stats": [60, 40, 60, 40, 60, 35],
+    "abilities": ["effectspore", "poisonheal", "quickfeet"],
+    "weight": 4.5,
+    "icon": 511,
+    "evos": ["breloom"]
+  },
+  "shuppet": {
+    "types": ["ghost"],
+    "stats": [44, 75, 35, 63, 33, 45],
+    "abilities": ["insomnia", "frisk", "cursedbody"],
+    "weight": 2.3,
+    "icon": 512,
+    "evos": ["banette"]
+  },
+  "silicobra": {
+    "types": ["ground"],
+    "stats": [52, 57, 75, 35, 50, 46],
+    "abilities": ["sandspit", "shedskin", "sandveil"],
+    "weight": 7.6,
+    "icon": 513,
+    "evos": ["sandaconda"]
+  },
+  "sinistea": {
+    "types": ["ghost"],
+    "stats": [40, 45, 45, 74, 54, 50],
+    "abilities": ["weakarmor", "cursedbody"],
+    "weight": 0.2,
+    "icon": 514,
+    "evos": ["polteageist"]
+  },
+  "sinisteaantique": {
+    "types": ["ghost"],
+    "stats": [40, 45, 45, 74, 54, 50],
+    "abilities": ["weakarmor", "cursedbody"],
+    "weight": 0.2,
+    "icon": 515,
+    "base": "sinistea",
+    "forme": "Antique",
+    "evos": ["polteageistantique"]
+  },
+  "skiddo": {
+    "types": ["grass"],
+    "stats": [66, 65, 48, 62, 57, 52],
+    "abilities": ["sapsipper", "grasspelt"],
+    "weight": 31,
+    "icon": 516,
+    "evos": ["gogoat"]
+  },
+  "skiploom": {
+    "types": ["grass", "flying"],
+    "stats": [55, 45, 50, 45, 65, 80],
+    "abilities": ["chlorophyll", "leafguard", "infiltrator"],
+    "weight": 1,
+    "icon": 517,
+    "prevo": "hoppip",
+    "evos": ["jumpluff"]
+  },
+  "skrelp": {
+    "types": ["poison", "water"],
+    "stats": [50, 60, 60, 60, 60, 30],
+    "abilities": ["poisonpoint", "poisontouch", "adaptability"],
+    "weight": 7.3,
+    "icon": 518,
+    "evos": ["dragalge"]
+  },
+  "skuntank": {
+    "types": ["poison", "dark"],
+    "stats": [103, 93, 67, 71, 61, 84],
+    "abilities": ["stench", "aftermath", "keeneye"],
+    "weight": 38,
+    "icon": 519,
+    "prevo": "stunky"
+  },
+  "skwovet": {
+    "types": ["normal"],
+    "stats": [70, 55, 55, 35, 35, 25],
+    "abilities": ["cheekpouch", "gluttony"],
+    "weight": 2.5,
+    "icon": 520,
+    "evos": ["greedent"]
+  },
+  "slaking": {
+    "types": ["normal"],
+    "stats": [150, 160, 100, 95, 65, 100],
+    "abilities": ["truant"],
+    "weight": 130.5,
+    "icon": 521,
+    "prevo": "vigoroth"
+  },
+  "slakoth": {
+    "types": ["normal"],
+    "stats": [60, 60, 60, 35, 35, 30],
+    "abilities": ["truant"],
+    "weight": 24,
+    "icon": 522,
+    "evos": ["vigoroth"]
+  },
+  "sliggoo": {
+    "types": ["dragon"],
+    "stats": [68, 75, 53, 83, 113, 60],
+    "abilities": ["sapsipper", "hydration", "gooey"],
+    "weight": 17.5,
+    "icon": 523,
+    "prevo": "goomy",
+    "evos": ["goodra"]
+  },
+  "sliggoohisui": {
+    "types": ["steel", "dragon"],
+    "stats": [58, 75, 83, 83, 113, 40],
+    "abilities": ["sapsipper", "shellarmor", "gooey"],
+    "weight": 68.5,
+    "icon": 524,
+    "base": "sliggoo",
+    "forme": "Hisui",
+    "prevo": "goomy",
+    "evos": ["goodrahisui"]
+  },
+  "slitherwing": {
+    "types": ["bug", "fighting"],
+    "stats": [85, 135, 79, 85, 105, 81],
+    "abilities": ["protosynthesis"],
+    "weight": 92,
+    "icon": 525
+  },
+  "slowpoke": {
+    "types": ["water", "psychic"],
+    "stats": [90, 65, 65, 40, 40, 15],
+    "abilities": ["oblivious", "owntempo", "regenerator"],
+    "weight": 36,
+    "icon": 526,
+    "evos": ["slowbro", "slowking"]
+  },
+  "slowpokegalar": {
+    "types": ["psychic"],
+    "stats": [90, 65, 65, 40, 40, 15],
+    "abilities": ["gluttony", "owntempo", "regenerator"],
+    "weight": 36,
+    "icon": 527,
+    "base": "slowpoke",
+    "forme": "Galar",
+    "evos": ["slowbrogalar", "slowkinggalar"]
+  },
+  "slugma": {
+    "types": ["fire"],
+    "stats": [40, 40, 40, 70, 40, 20],
+    "abilities": ["magmaarmor", "flamebody", "weakarmor"],
+    "weight": 35,
+    "icon": 528,
+    "evos": ["magcargo"]
+  },
+  "smeargle": {
+    "types": ["normal"],
+    "stats": [55, 20, 35, 20, 45, 75],
+    "abilities": ["owntempo", "technician", "moody"],
+    "weight": 58,
+    "icon": 529
+  },
+  "smoliv": {
+    "types": ["grass", "normal"],
+    "stats": [41, 35, 45, 58, 51, 30],
+    "abilities": ["earlybird", "harvest"],
+    "weight": 6.5,
+    "icon": 530,
+    "evos": ["dolliv"]
+  },
+  "sneasel": {
+    "types": ["dark", "ice"],
+    "stats": [55, 95, 55, 35, 75, 115],
+    "abilities": ["innerfocus", "keeneye", "pickpocket"],
+    "weight": 28,
+    "icon": 531,
+    "evos": ["weavile"]
+  },
+  "sneaselhisui": {
+    "types": ["fighting", "poison"],
+    "stats": [55, 95, 55, 35, 75, 115],
+    "abilities": ["innerfocus", "keeneye", "pickpocket"],
+    "weight": 27,
+    "icon": 532,
+    "base": "sneasel",
+    "forme": "Hisui",
+    "evos": ["sneasler"]
+  },
+  "snivy": {
+    "types": ["grass"],
+    "stats": [45, 45, 55, 45, 55, 63],
+    "abilities": ["overgrow", "contrary"],
+    "weight": 8.1,
+    "icon": 533,
+    "evos": ["servine"]
+  },
+  "snom": {
+    "types": ["ice", "bug"],
+    "stats": [30, 25, 35, 45, 30, 20],
+    "abilities": ["shielddust", "icescales"],
+    "weight": 3.8,
+    "icon": 534,
+    "evos": ["frosmoth"]
+  },
+  "snorunt": {
+    "types": ["ice"],
+    "stats": [50, 50, 50, 50, 50, 50],
+    "abilities": ["innerfocus", "icebody", "moody"],
+    "weight": 16.8,
+    "icon": 535,
+    "evos": ["glalie", "froslass"]
+  },
+  "snover": {
+    "types": ["grass", "ice"],
+    "stats": [60, 62, 50, 62, 60, 40],
+    "abilities": ["snowwarning", "soundproof"],
+    "weight": 50.5,
+    "icon": 536,
+    "evos": ["abomasnow"]
+  },
+  "snubbull": {
+    "types": ["fairy"],
+    "stats": [60, 80, 50, 40, 40, 30],
+    "abilities": ["intimidate", "runaway", "rattled"],
+    "weight": 7.8,
+    "icon": 537,
+    "evos": ["granbull"]
+  },
+  "sobble": {
+    "types": ["water"],
+    "stats": [50, 40, 40, 70, 40, 70],
+    "abilities": ["torrent", "sniper"],
+    "weight": 4,
+    "icon": 538,
+    "evos": ["drizzile"]
+  },
+  "solgaleo": {
+    "types": ["psychic", "steel"],
+    "stats": [137, 137, 107, 113, 89, 97],
+    "abilities": ["fullmetalbody"],
+    "weight": 230,
+    "icon": 539,
+    "prevo": "cosmoem"
+  },
+  "solosis": {
+    "types": ["psychic"],
+    "stats": [45, 30, 40, 105, 50, 20],
+    "abilities": ["overcoat", "magicguard", "regenerator"],
+    "weight": 1,
+    "icon": 540,
+    "evos": ["duosion"]
+  },
+  "spectrier": {
+    "types": ["ghost"],
+    "stats": [100, 65, 60, 145, 80, 130],
+    "abilities": ["grimneigh"],
+    "weight": 44.5,
+    "icon": 541
+  },
+  "spewpa": {
+    "types": ["bug"],
+    "stats": [45, 22, 60, 27, 30, 29],
+    "abilities": ["shedskin", "friendguard"],
+    "weight": 8.4,
+    "icon": 542,
+    "prevo": "scatterbug",
+    "evos": ["vivillon", "vivillonfancy"]
+  },
+  "spidops": {
+    "types": ["bug"],
+    "stats": [60, 79, 92, 52, 86, 35],
+    "abilities": ["insomnia", "stakeout"],
+    "weight": 16.5,
+    "icon": 543,
+    "prevo": "tarountula"
+  },
+  "spinarak": {
+    "types": ["bug", "poison"],
+    "stats": [40, 60, 40, 40, 40, 30],
+    "abilities": ["swarm", "insomnia", "sniper"],
+    "weight": 8.5,
+    "icon": 544,
+    "evos": ["ariados"]
+  },
+  "spoink": {
+    "types": ["psychic"],
+    "stats": [60, 25, 35, 70, 80, 60],
+    "abilities": ["thickfat", "owntempo", "gluttony"],
+    "weight": 30.6,
+    "icon": 545,
+    "evos": ["grumpig"]
+  },
+  "sprigatito": {
+    "types": ["grass"],
+    "stats": [40, 61, 54, 45, 45, 65],
+    "abilities": ["overgrow", "protean"],
+    "weight": 4.1,
+    "icon": 546,
+    "evos": ["floragato"]
+  },
+  "squirtle": {
+    "types": ["water"],
+    "stats": [44, 48, 65, 50, 64, 43],
+    "abilities": ["torrent", "raindish"],
+    "weight": 9,
+    "icon": 547,
+    "evos": ["wartortle"]
+  },
+  "stantler": {
+    "types": ["normal"],
+    "stats": [73, 95, 62, 85, 65, 85],
+    "abilities": ["intimidate", "frisk", "sapsipper"],
+    "weight": 71.2,
+    "icon": 548,
+    "evos": ["wyrdeer"]
+  },
+  "staravia": {
+    "types": ["normal", "flying"],
+    "stats": [55, 75, 50, 40, 40, 80],
+    "abilities": ["intimidate", "reckless"],
+    "weight": 15.5,
+    "icon": 549,
+    "prevo": "starly",
+    "evos": ["staraptor"]
+  },
+  "starly": {
+    "types": ["normal", "flying"],
+    "stats": [40, 55, 30, 30, 30, 60],
+    "abilities": ["keeneye", "reckless"],
+    "weight": 2,
+    "icon": 550,
+    "evos": ["staravia"]
+  },
+  "steenee": {
+    "types": ["grass"],
+    "stats": [52, 40, 48, 40, 48, 62],
+    "abilities": ["leafguard", "oblivious", "sweetveil"],
+    "weight": 8.2,
+    "icon": 551,
+    "prevo": "bounsweet",
+    "evos": ["tsareena"]
+  },
+  "stonjourner": {
+    "types": ["rock"],
+    "stats": [100, 125, 135, 20, 20, 70],
+    "abilities": ["powerspot"],
+    "weight": 520,
+    "icon": 552
+  },
+  "stunky": {
+    "types": ["poison", "dark"],
+    "stats": [63, 63, 47, 41, 41, 74],
+    "abilities": ["stench", "aftermath", "keeneye"],
+    "weight": 19.2,
+    "icon": 553,
+    "evos": ["skuntank"]
+  },
+  "sudowoodo": {
+    "types": ["rock"],
+    "stats": [70, 100, 115, 30, 65, 30],
+    "abilities": ["sturdy", "rockhead", "rattled"],
+    "weight": 38,
+    "icon": 554,
+    "prevo": "bonsly"
+  },
+  "suicune": {
+    "types": ["water"],
+    "stats": [100, 75, 115, 90, 115, 85],
+    "abilities": ["pressure", "innerfocus"],
+    "weight": 187,
+    "icon": 555
+  },
+  "sunflora": {
+    "types": ["grass"],
+    "stats": [75, 75, 55, 105, 85, 30],
+    "abilities": ["chlorophyll", "solarpower", "earlybird"],
+    "weight": 8.5,
+    "icon": 556,
+    "prevo": "sunkern"
+  },
+  "sunkern": {
+    "types": ["grass"],
+    "stats": [30, 30, 30, 30, 30, 30],
+    "abilities": ["chlorophyll", "solarpower", "earlybird"],
+    "weight": 1.8,
+    "icon": 557,
+    "evos": ["sunflora"]
+  },
+  "surskit": {
+    "types": ["bug", "water"],
+    "stats": [40, 30, 32, 50, 52, 65],
+    "abilities": ["swiftswim", "raindish"],
+    "weight": 1.7,
+    "icon": 558,
+    "evos": ["masquerain"]
+  },
+  "swablu": {
+    "types": ["normal", "flying"],
+    "stats": [45, 40, 60, 40, 75, 50],
+    "abilities": ["naturalcure", "cloudnine"],
+    "weight": 1.2,
+    "icon": 559,
+    "evos": ["altaria"]
+  },
+  "swadloon": {
+    "types": ["bug", "grass"],
+    "stats": [55, 63, 90, 50, 80, 42],
+    "abilities": ["leafguard", "chlorophyll", "overcoat"],
+    "weight": 7.3,
+    "icon": 560,
+    "prevo": "sewaddle",
+    "evos": ["leavanny"]
+  },
+  "swanna": {
+    "types": ["water", "flying"],
+    "stats": [75, 87, 63, 87, 63, 98],
+    "abilities": ["keeneye", "bigpecks", "hydration"],
+    "weight": 24.2,
+    "icon": 561,
+    "prevo": "ducklett"
+  },
+  "swinub": {
+    "types": ["ice", "ground"],
+    "stats": [50, 50, 40, 30, 30, 50],
+    "abilities": ["oblivious", "snowcloak", "thickfat"],
+    "weight": 6.5,
+    "icon": 562,
+    "evos": ["piloswine"]
+  },
+  "tadbulb": {
+    "types": ["electric"],
+    "stats": [61, 31, 41, 59, 35, 45],
+    "abilities": ["owntempo", "static", "damp"],
+    "weight": 0.4,
+    "icon": 563,
+    "evos": ["bellibolt"]
+  },
+  "tandemaus": {
+    "types": ["normal"],
+    "stats": [50, 50, 45, 40, 45, 75],
+    "abilities": ["runaway", "pickup", "owntempo"],
+    "weight": 1.8,
+    "icon": 564,
+    "evos": ["maushold", "mausholdfour"]
+  },
+  "tarountula": {
+    "types": ["bug"],
+    "stats": [35, 41, 45, 29, 40, 20],
+    "abilities": ["insomnia", "stakeout"],
+    "weight": 4,
+    "icon": 565,
+    "evos": ["spidops"]
+  },
+  "teddiursa": {
+    "types": ["normal"],
+    "stats": [60, 80, 50, 50, 50, 40],
+    "abilities": ["pickup", "quickfeet", "honeygather"],
+    "weight": 8.8,
+    "icon": 566,
+    "evos": ["ursaring"]
+  },
+  "tentacool": {
+    "types": ["water", "poison"],
+    "stats": [40, 40, 35, 50, 100, 70],
+    "abilities": ["clearbody", "liquidooze", "raindish"],
+    "weight": 45.5,
+    "icon": 567,
+    "evos": ["tentacruel"]
+  },
+  "tentacruel": {
+    "types": ["water", "poison"],
+    "stats": [80, 70, 65, 80, 120, 100],
+    "abilities": ["clearbody", "liquidooze", "raindish"],
+    "weight": 55,
+    "icon": 568,
+    "prevo": "tentacool"
+  },
+  "tepig": {
+    "types": ["fire"],
+    "stats": [65, 63, 45, 45, 45, 45],
+    "abilities": ["blaze", "thickfat"],
+    "weight": 9.9,
+    "icon": 569,
+    "evos": ["pignite"]
+  },
+  "terapagos": {
+    "types": ["normal"],
+    "stats": [90, 65, 85, 65, 85, 60],
+    "abilities": ["terashift"],
+    "weight": 6.5,
+    "icon": 570
+  },
+  "terapagosstellar": {
+    "types": ["normal"],
+    "stats": [160, 105, 110, 130, 110, 85],
+    "abilities": ["teraformzero"],
+    "weight": 77,
+    "icon": 571,
+    "base": "terapagos",
+    "forme": "Stellar",
+    "battleOnly": "terapagos"
+  },
+  "terapagosterastal": {
+    "types": ["normal"],
+    "stats": [95, 95, 110, 105, 110, 85],
+    "abilities": ["terashell"],
+    "weight": 16,
+    "icon": 572,
+    "base": "terapagos",
+    "forme": "Terastal",
+    "battleOnly": "terapagos"
+  },
+  "thundurus": {
+    "types": ["electric", "flying"],
+    "stats": [79, 115, 70, 125, 80, 111],
+    "abilities": ["prankster", "defiant"],
+    "weight": 61,
+    "icon": 573
+  },
+  "thundurustherian": {
+    "types": ["electric", "flying"],
+    "stats": [79, 105, 70, 145, 80, 101],
+    "abilities": ["voltabsorb"],
+    "weight": 61,
+    "icon": 574,
+    "base": "thundurus",
+    "forme": "Therian"
+  },
+  "thwackey": {
+    "types": ["grass"],
+    "stats": [70, 85, 70, 55, 60, 80],
+    "abilities": ["overgrow", "grassysurge"],
+    "weight": 14,
+    "icon": 575,
+    "prevo": "grookey",
+    "evos": ["rillaboom"]
+  },
+  "timburr": {
+    "types": ["fighting"],
+    "stats": [75, 80, 55, 25, 35, 35],
+    "abilities": ["guts", "sheerforce", "ironfist"],
+    "weight": 12.5,
+    "icon": 576,
+    "evos": ["gurdurr"]
+  },
+  "tinglu": {
+    "types": ["dark", "ground"],
+    "stats": [155, 110, 125, 55, 80, 45],
+    "abilities": ["vesselofruin"],
+    "weight": 699.7,
+    "icon": 577
+  },
+  "tinkatink": {
+    "types": ["fairy", "steel"],
+    "stats": [50, 45, 45, 35, 64, 58],
+    "abilities": ["moldbreaker", "owntempo", "pickpocket"],
+    "weight": 8.9,
+    "icon": 578,
+    "evos": ["tinkatuff"]
+  },
+  "tinkatuff": {
+    "types": ["fairy", "steel"],
+    "stats": [65, 55, 55, 45, 82, 78],
+    "abilities": ["moldbreaker", "owntempo", "pickpocket"],
+    "weight": 59.1,
+    "icon": 579,
+    "prevo": "tinkatink",
+    "evos": ["tinkaton"]
+  },
+  "toedscool": {
+    "types": ["ground", "grass"],
+    "stats": [40, 40, 35, 50, 100, 70],
+    "abilities": ["myceliummight"],
+    "weight": 33,
+    "icon": 580,
+    "evos": ["toedscruel"]
+  },
+  "toedscruel": {
+    "types": ["ground", "grass"],
+    "stats": [80, 70, 65, 80, 120, 100],
+    "abilities": ["myceliummight"],
+    "weight": 58,
+    "icon": 581,
+    "prevo": "toedscool"
+  },
+  "torchic": {
+    "types": ["fire"],
+    "stats": [45, 60, 40, 70, 50, 45],
+    "abilities": ["blaze", "speedboost"],
+    "weight": 2.5,
+    "icon": 582,
+    "evos": ["combusken"]
+  },
+  "tornadus": {
+    "types": ["flying"],
+    "stats": [79, 115, 70, 125, 80, 111],
+    "abilities": ["prankster", "defiant"],
+    "weight": 63,
+    "icon": 583
+  },
+  "tornadustherian": {
+    "types": ["flying"],
+    "stats": [79, 100, 80, 110, 90, 121],
+    "abilities": ["regenerator"],
+    "weight": 63,
+    "icon": 584,
+    "base": "tornadus",
+    "forme": "Therian"
+  },
+  "torracat": {
+    "types": ["fire"],
+    "stats": [65, 85, 50, 80, 50, 90],
+    "abilities": ["blaze", "intimidate"],
+    "weight": 25,
+    "icon": 585,
+    "prevo": "litten",
+    "evos": ["incineroar"]
+  },
+  "totodile": {
+    "types": ["water"],
+    "stats": [50, 65, 64, 44, 48, 43],
+    "abilities": ["torrent", "sheerforce"],
+    "weight": 9.5,
+    "icon": 586,
+    "evos": ["croconaw"]
+  },
+  "toxel": {
+    "types": ["electric", "poison"],
+    "stats": [40, 38, 35, 54, 35, 40],
+    "abilities": ["rattled", "static", "klutz"],
+    "weight": 11,
+    "icon": 587,
+    "evos": ["toxtricity", "toxtricitylowkey"]
+  },
+  "trapinch": {
+    "types": ["ground"],
+    "stats": [45, 100, 45, 45, 45, 10],
+    "abilities": ["hypercutter", "arenatrap", "sheerforce"],
+    "weight": 15,
+    "icon": 588,
+    "evos": ["vibrava"]
+  },
+  "treecko": {
+    "types": ["grass"],
+    "stats": [40, 45, 35, 65, 55, 70],
+    "abilities": ["overgrow", "unburden"],
+    "weight": 5,
+    "icon": 589,
+    "evos": ["grovyle"]
+  },
+  "tropius": {
+    "types": ["grass", "flying"],
+    "stats": [99, 68, 83, 72, 87, 51],
+    "abilities": ["chlorophyll", "solarpower", "harvest"],
+    "weight": 100,
+    "icon": 590
+  },
+  "trumbeak": {
+    "types": ["normal", "flying"],
+    "stats": [55, 85, 50, 40, 50, 75],
+    "abilities": ["keeneye", "skilllink", "pickup"],
+    "weight": 14.8,
+    "icon": 591,
+    "prevo": "pikipek",
+    "evos": ["toucannon"]
+  },
+  "turtwig": {
+    "types": ["grass"],
+    "stats": [55, 68, 64, 45, 55, 31],
+    "abilities": ["overgrow", "shellarmor"],
+    "weight": 10.2,
+    "icon": 592,
+    "evos": ["grotle"]
+  },
+  "tynamo": {
+    "types": ["electric"],
+    "stats": [35, 55, 40, 45, 40, 60],
+    "abilities": ["levitate"],
+    "weight": 0.3,
+    "icon": 593,
+    "evos": ["eelektrik"]
+  },
+  "tyrogue": {
+    "types": ["fighting"],
+    "stats": [35, 35, 35, 35, 35, 35],
+    "abilities": ["guts", "steadfast", "vitalspirit"],
+    "weight": 21,
+    "icon": 594,
+    "evos": ["hitmonlee", "hitmonchan", "hitmontop"]
+  },
+  "ursaluna": {
+    "types": ["ground", "normal"],
+    "stats": [130, 140, 105, 45, 80, 50],
+    "abilities": ["guts", "bulletproof", "unnerve"],
+    "weight": 290,
+    "icon": 595,
+    "prevo": "ursaring"
+  },
+  "ursalunabloodmoon": {
+    "types": ["ground", "normal"],
+    "stats": [113, 70, 120, 135, 65, 52],
+    "abilities": ["mindseye"],
+    "weight": 333,
+    "icon": 596,
+    "base": "ursaluna",
+    "forme": "Bloodmoon"
+  },
+  "ursaring": {
+    "types": ["normal"],
+    "stats": [90, 130, 75, 75, 75, 55],
+    "abilities": ["guts", "quickfeet", "unnerve"],
+    "weight": 125.8,
+    "icon": 597,
+    "prevo": "teddiursa",
+    "evos": ["ursaluna"]
+  },
+  "urshifu": {
+    "types": ["fighting", "dark"],
+    "stats": [100, 130, 100, 63, 60, 97],
+    "abilities": ["unseenfist"],
+    "weight": 105,
+    "icon": 598,
+    "prevo": "kubfu"
+  },
+  "urshifurapidstrike": {
+    "types": ["fighting", "water"],
+    "stats": [100, 130, 100, 63, 60, 97],
+    "abilities": ["unseenfist"],
+    "weight": 105,
+    "icon": 599,
+    "base": "urshifu",
+    "forme": "Rapid-Strike",
+    "prevo": "kubfu"
+  },
+  "uxie": {
+    "types": ["psychic"],
+    "stats": [75, 75, 130, 75, 130, 95],
+    "abilities": ["levitate"],
+    "weight": 0.3,
+    "icon": 600
+  },
+  "varoom": {
+    "types": ["steel", "poison"],
+    "stats": [45, 70, 63, 30, 45, 47],
+    "abilities": ["overcoat", "slowstart"],
+    "weight": 35,
+    "icon": 601,
+    "evos": ["revavroom"]
+  },
+  "veluza": {
+    "types": ["water", "psychic"],
+    "stats": [90, 102, 73, 78, 65, 70],
+    "abilities": ["moldbreaker", "sharpness"],
+    "weight": 90,
+    "icon": 602
+  },
+  "venomoth": {
+    "types": ["bug", "poison"],
+    "stats": [70, 65, 60, 90, 75, 90],
+    "abilities": ["shielddust", "tintedlens", "wonderskin"],
+    "weight": 12.5,
+    "icon": 603,
+    "prevo": "venonat"
+  },
+  "venonat": {
+    "types": ["bug", "poison"],
+    "stats": [60, 55, 50, 40, 55, 45],
+    "abilities": ["compoundeyes", "tintedlens", "runaway"],
+    "weight": 30,
+    "icon": 604,
+    "evos": ["venomoth"]
+  },
+  "vespiquen": {
+    "types": ["bug", "flying"],
+    "stats": [70, 80, 102, 80, 102, 40],
+    "abilities": ["pressure", "unnerve"],
+    "weight": 38.5,
+    "icon": 605,
+    "prevo": "combee"
+  },
+  "vibrava": {
+    "types": ["ground", "dragon"],
+    "stats": [50, 70, 50, 50, 50, 70],
+    "abilities": ["levitate"],
+    "weight": 15.3,
+    "icon": 606,
+    "prevo": "trapinch",
+    "evos": ["flygon"]
+  },
+  "vigoroth": {
+    "types": ["normal"],
+    "stats": [80, 80, 80, 55, 55, 90],
+    "abilities": ["vitalspirit"],
+    "weight": 46.5,
+    "icon": 607,
+    "prevo": "slakoth",
+    "evos": ["slaking"]
+  },
+  "vikavolt": {
+    "types": ["bug", "electric"],
+    "stats": [77, 70, 90, 145, 75, 43],
+    "abilities": ["levitate"],
+    "weight": 45,
+    "icon": 608,
+    "prevo": "charjabug"
+  },
+  "volbeat": {
+    "types": ["bug"],
+    "stats": [65, 73, 75, 47, 85, 85],
+    "abilities": ["illuminate", "swarm", "prankster"],
+    "weight": 17.7,
+    "icon": 609
+  },
+  "volcanion": {
+    "types": ["fire", "water"],
+    "stats": [80, 110, 120, 130, 90, 70],
+    "abilities": ["waterabsorb"],
+    "weight": 195,
+    "icon": 610
+  },
+  "voltorb": {
+    "types": ["electric"],
+    "stats": [40, 30, 50, 55, 55, 100],
+    "abilities": ["soundproof", "static", "aftermath"],
+    "weight": 10.4,
+    "icon": 611,
+    "evos": ["electrode"]
+  },
+  "voltorbhisui": {
+    "types": ["electric", "grass"],
+    "stats": [40, 30, 50, 55, 55, 100],
+    "abilities": ["soundproof", "static", "aftermath"],
+    "weight": 13,
+    "icon": 612,
+    "base": "voltorb",
+    "forme": "Hisui",
+    "evos": ["electrodehisui"]
+  },
+  "vullaby": {
+    "types": ["dark", "flying"],
+    "stats": [70, 55, 75, 45, 65, 60],
+    "abilities": ["bigpecks", "overcoat", "weakarmor"],
+    "weight": 9,
+    "icon": 613,
+    "evos": ["mandibuzz"]
+  },
+  "vulpix": {
+    "types": ["fire"],
+    "stats": [38, 41, 40, 50, 65, 65],
+    "abilities": ["flashfire", "drought"],
+    "weight": 9.9,
+    "icon": 614,
+    "evos": ["ninetales"]
+  },
+  "vulpixalola": {
+    "types": ["ice"],
+    "stats": [38, 41, 40, 50, 65, 65],
+    "abilities": ["snowcloak", "snowwarning"],
+    "weight": 9.9,
+    "icon": 615,
+    "base": "vulpix",
+    "forme": "Alola",
+    "evos": ["ninetalesalola"]
+  },
+  "walkingwake": {
+    "types": ["water", "dragon"],
+    "stats": [99, 83, 91, 125, 83, 109],
+    "abilities": ["protosynthesis"],
+    "weight": 280,
+    "icon": 616
+  },
+  "wartortle": {
+    "types": ["water"],
+    "stats": [59, 63, 80, 65, 80, 58],
+    "abilities": ["torrent", "raindish"],
+    "weight": 22.5,
+    "icon": 617,
+    "prevo": "squirtle",
+    "evos": ["blastoise"]
+  },
+  "wattrel": {
+    "types": ["electric", "flying"],
+    "stats": [40, 40, 35, 55, 40, 70],
+    "abilities": ["windpower", "voltabsorb", "competitive"],
+    "weight": 3.6,
+    "icon": 618,
+    "evos": ["kilowattrel"]
+  },
+  "weepinbell": {
+    "types": ["grass", "poison"],
+    "stats": [65, 90, 50, 85, 45, 55],
+    "abilities": ["chlorophyll", "gluttony"],
+    "weight": 6.4,
+    "icon": 619,
+    "prevo": "bellsprout",
+    "evos": ["victreebel"]
+  },
+  "weezing": {
+    "types": ["poison"],
+    "stats": [65, 90, 120, 85, 70, 60],
+    "abilities": ["levitate", "neutralizinggas", "stench"],
+    "weight": 9.5,
+    "icon": 620,
+    "prevo": "koffing"
+  },
+  "weezinggalar": {
+    "types": ["poison", "fairy"],
+    "stats": [65, 90, 120, 85, 70, 60],
+    "abilities": ["levitate", "neutralizinggas", "mistysurge"],
+    "weight": 16,
+    "icon": 621,
+    "base": "weezing",
+    "forme": "Galar",
+    "prevo": "koffing"
+  },
+  "whiscash": {
+    "types": ["water", "ground"],
+    "stats": [110, 78, 73, 76, 71, 60],
+    "abilities": ["oblivious", "anticipation", "hydration"],
+    "weight": 23.6,
+    "icon": 622,
+    "prevo": "barboach"
+  },
+  "wiglett": {
+    "types": ["water"],
+    "stats": [10, 55, 25, 35, 25, 95],
+    "abilities": ["gooey", "rattled", "sandveil"],
+    "weight": 1.8,
+    "icon": 623,
+    "evos": ["wugtrio"]
+  },
+  "wingull": {
+    "types": ["water", "flying"],
+    "stats": [40, 30, 30, 55, 30, 85],
+    "abilities": ["keeneye", "hydration", "raindish"],
+    "weight": 9.5,
+    "icon": 624,
+    "evos": ["pelipper"]
+  },
+  "wochien": {
+    "types": ["dark", "grass"],
+    "stats": [85, 85, 100, 95, 135, 70],
+    "abilities": ["tabletsofruin"],
+    "weight": 74.2,
+    "icon": 625
+  },
+  "wooper": {
+    "types": ["water", "ground"],
+    "stats": [55, 45, 45, 25, 25, 15],
+    "abilities": ["damp", "waterabsorb", "unaware"],
+    "weight": 8.5,
+    "icon": 626,
+    "evos": ["quagsire"]
+  },
+  "wooperpaldea": {
+    "types": ["poison", "ground"],
+    "stats": [55, 45, 45, 25, 25, 15],
+    "abilities": ["poisonpoint", "waterabsorb", "unaware"],
+    "weight": 11,
+    "icon": 627,
+    "base": "wooper",
+    "forme": "Paldea",
+    "evos": ["clodsire"]
+  },
+  "wugtrio": {
+    "types": ["water"],
+    "stats": [35, 100, 50, 50, 70, 120],
+    "abilities": ["gooey", "rattled", "sandveil"],
+    "weight": 5.4,
+    "icon": 628,
+    "prevo": "wiglett"
+  },
+  "yanma": {
+    "types": ["bug", "flying"],
+    "stats": [65, 65, 45, 75, 45, 95],
+    "abilities": ["speedboost", "compoundeyes", "frisk"],
+    "weight": 38,
+    "icon": 629,
+    "evos": ["yanmega"]
+  },
+  "yanmega": {
+    "types": ["bug", "flying"],
+    "stats": [86, 76, 86, 116, 56, 95],
+    "abilities": ["speedboost", "tintedlens", "frisk"],
+    "weight": 51.5,
+    "icon": 630,
+    "prevo": "yanma"
+  },
+  "yungoos": {
+    "types": ["normal"],
+    "stats": [48, 70, 30, 30, 30, 45],
+    "abilities": ["stakeout", "strongjaw", "adaptability"],
+    "weight": 6,
+    "icon": 631,
+    "evos": ["gumshoos"]
+  },
+  "zacian": {
+    "types": ["fairy"],
+    "stats": [92, 120, 115, 80, 115, 138],
+    "abilities": ["intrepidsword"],
+    "weight": 110,
+    "icon": 632
+  },
+  "zaciancrowned": {
+    "types": ["fairy", "steel"],
+    "stats": [92, 150, 115, 80, 115, 148],
+    "abilities": ["intrepidsword"],
+    "weight": 355,
+    "icon": 633,
+    "base": "zacian",
+    "forme": "Crowned",
+    "battleOnly": "zacian",
+    "item": "rustedsword"
+  },
+  "zamazenta": {
+    "types": ["fighting"],
+    "stats": [92, 120, 115, 80, 115, 138],
+    "abilities": ["dauntlessshield"],
+    "weight": 210,
+    "icon": 634
+  },
+  "zamazentacrowned": {
+    "types": ["fighting", "steel"],
+    "stats": [92, 120, 140, 80, 140, 128],
+    "abilities": ["dauntlessshield"],
+    "weight": 785,
+    "icon": 635,
+    "base": "zamazenta",
+    "forme": "Crowned",
+    "battleOnly": "zamazenta",
+    "item": "rustedshield"
+  },
+  "zapdos": {
+    "types": ["electric", "flying"],
+    "stats": [90, 90, 85, 125, 90, 100],
+    "abilities": ["pressure", "static"],
+    "weight": 52.6,
+    "icon": 636
+  },
+  "zapdosgalar": {
+    "types": ["fighting", "flying"],
+    "stats": [90, 125, 90, 85, 90, 100],
+    "abilities": ["defiant"],
+    "weight": 58.2,
+    "icon": 637,
+    "base": "zapdos",
+    "forme": "Galar"
+  },
+  "zarude": {
+    "types": ["dark", "grass"],
+    "stats": [105, 120, 105, 70, 95, 105],
+    "abilities": ["leafguard"],
+    "weight": 70,
+    "icon": 638
+  },
+  "zarudedada": {
+    "types": ["dark", "grass"],
+    "stats": [105, 120, 105, 70, 95, 105],
+    "abilities": ["leafguard"],
+    "weight": 70,
+    "icon": 639,
+    "base": "zarude",
+    "forme": "Dada"
+  },
+  "zebstrika": {
+    "types": ["electric"],
+    "stats": [75, 100, 63, 80, 63, 116],
+    "abilities": ["lightningrod", "motordrive", "sapsipper"],
+    "weight": 79.5,
+    "icon": 640,
+    "prevo": "blitzle"
+  },
+  "zekrom": {
+    "types": ["dragon", "electric"],
+    "stats": [100, 150, 120, 120, 100, 90],
+    "abilities": ["teravolt"],
+    "weight": 345,
+    "icon": 641
+  },
+  "zorua": {
+    "types": ["dark"],
+    "stats": [40, 65, 40, 80, 40, 65],
+    "abilities": ["illusion"],
+    "weight": 12.5,
+    "icon": 642,
+    "evos": ["zoroark"]
+  },
+  "zoruahisui": {
+    "types": ["normal", "ghost"],
+    "stats": [35, 60, 40, 85, 40, 70],
+    "abilities": ["illusion"],
+    "weight": 12.5,
+    "icon": 643,
+    "base": "zorua",
+    "forme": "Hisui",
+    "evos": ["zoroarkhisui"]
+  },
+  "zweilous": {
+    "types": ["dark", "dragon"],
+    "stats": [72, 85, 70, 65, 70, 58],
+    "abilities": ["hustle"],
+    "weight": 50,
+    "icon": 644,
+    "prevo": "deino",
+    "evos": ["hydreigon"]
+  }
+}
