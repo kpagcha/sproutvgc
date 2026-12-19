@@ -490,9 +490,7 @@ const termRows = useId()
           <MetaDialog news="pokemon" />
           <!-- The way to the teams those Pokémon are brought on at tournaments: the Teams page. -->
           <AppLink :to="{ name: 'teams' }" class="btn small quiet tinted teams-link" v-tip="t('usage.teamsTip')"
-            ><UsersRound :size="16" aria-hidden="true" /><span class="teams-label">{{
-              t('usage.teams')
-            }}</span></AppLink
+            ><UsersRound :size="16" aria-hidden="true" /><span>{{ t('usage.teams') }}</span></AppLink
           >
         </div>
       </RankingsHead>
@@ -1051,7 +1049,7 @@ const termRows = useId()
   align-items: center;
   gap: 4px 16px;
 }
-/* The way to the Teams page, beside the data shown: a quiet button, its label gone on phones. */
+/* The way to the Teams page, beside the data shown: a quiet button, on phones on a line of its own under it. */
 .teams-link {
   gap: 6px;
   font-weight: normal;
@@ -1059,8 +1057,10 @@ const termRows = useId()
   color: inherit;
 }
 @media (max-width: 720px) {
-  .teams-label {
-    display: none;
+  .source {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
   }
 }
 /* Every row as tall as one with its item (its icon and the bar under it, the tallest of a row's cells), so the rows keep
