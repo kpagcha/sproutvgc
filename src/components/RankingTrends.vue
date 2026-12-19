@@ -13,7 +13,8 @@ import { useUnfolded } from '@/composables/useUnfolded'
 // dataset before (`since`, said leading its content, as `about` is), in percentage points, and those new to it, by usage, a column each, every entry leading
 // where its row does. A snapshot with no usage measures the change in places (`climb`). Other trends take its shape
 // with a title of their own (`title`), what they're against in place of the dates (`about`), and the columns' tooltips
-// saying so (`tips`): the tournaments'.
+// saying so (`tips`): the tournaments'. A page with trends from several sources has a tab each in place of its band (the `band`
+// slot, `BandTabs`), and says so in place of the columns (`message`) when the one picked has none to tell yet.
 export interface TrendRow {
   id: string
   to: NamedLocation
@@ -30,10 +31,12 @@ const props = defineProps<{
   title?: string
   about?: string
   tips?: { points: string; new: string; none: string }
+  /** In place of the columns, when there's nothing to set against yet (empty while it loads). */
+  message?: string
   /** What its unfolding is remembered under, for the visit (`useUnfolded`). */
   remember: string
 }>()
-defineSlots<{ entry(p: { row: R }): unknown }>()
+defineSlots<{ entry(p: { row: R }): unknown; band?(): unknown }>()
 
 /** How many each column shows, and unfolded (`MoreToggle`, one for them all), remembered for the visit. */
 const MOVERS = 5
@@ -88,33 +91,38 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
 
 <template>
   <section class="panel banded trends">
-    <h2 class="band">{{ title ?? t('trends.title') }}</h2>
-    <p class="muted about">{{ about ?? t('trends.since', { dates: since ?? '' }) }}</p>
-    <div v-if="any" class="groups">
-      <section v-for="g in groups" :key="g.key" :class="g.key">
-        <h3
-          v-tip="
-            tips
-              ? g.key === 'fresh'
-                ? tips.new
-                : tips.points
-              : t(g.key === 'fresh' ? 'trends.newTip' : byUsage ? 'trends.pointsTip' : 'trends.placesTip')
-          "
-          class="tipped"
-        >
-          {{ g.title }}
-        </h3>
-        <ol v-if="g.list.length" class="list">
-          <li v-for="x in all ? g.list : g.list.slice(0, MOVERS)" :key="x.row.id">
-            <AppLink :to="x.row.to" class="entry"><slot name="entry" :row="x.row" /></AppLink>
-            <span class="num value">{{ x.value }}</span>
-          </li>
-        </ol>
-        <p v-else class="muted none">{{ t('trends.none') }}</p>
-      </section>
-    </div>
-    <MoreToggle v-if="any" v-model:all="all" :n="longest" :top="MOVERS" />
-    <p v-else class="muted none">{{ tips?.none ?? t('trends.steady') }}</p>
+    <slot name="band"
+      ><h2 class="band">{{ title ?? t('trends.title') }}</h2></slot
+    >
+    <p v-if="message !== undefined" class="muted none">{{ message }}</p>
+    <template v-else>
+      <p class="muted about">{{ about ?? t('trends.since', { dates: since ?? '' }) }}</p>
+      <div v-if="any" class="groups">
+        <section v-for="g in groups" :key="g.key" :class="g.key">
+          <h3
+            v-tip="
+              tips
+                ? g.key === 'fresh'
+                  ? tips.new
+                  : tips.points
+                : t(g.key === 'fresh' ? 'trends.newTip' : byUsage ? 'trends.pointsTip' : 'trends.placesTip')
+            "
+            class="tipped"
+          >
+            {{ g.title }}
+          </h3>
+          <ol v-if="g.list.length" class="list">
+            <li v-for="x in all ? g.list : g.list.slice(0, MOVERS)" :key="x.row.id">
+              <AppLink :to="x.row.to" class="entry"><slot name="entry" :row="x.row" /></AppLink>
+              <span class="num value">{{ x.value }}</span>
+            </li>
+          </ol>
+          <p v-else class="muted none">{{ t('trends.none') }}</p>
+        </section>
+      </div>
+      <MoreToggle v-if="any" v-model:all="all" :n="longest" :top="MOVERS" />
+      <p v-else class="muted none">{{ tips?.none ?? t('trends.steady') }}</p>
+    </template>
   </section>
 </template>
 

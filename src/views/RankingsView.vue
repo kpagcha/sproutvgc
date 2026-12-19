@@ -7,7 +7,16 @@ import { REGULATION } from '@/data/format'
 import { gameStats, gameTotal, loadLearnsets, POKEMON, splitForme, STATS, type StatId } from '@/data/pokemon'
 import { sinceLabel, has, newsPhaseOf, percent } from '@/data/meta'
 import { isNew, newIds } from '@/data/regulationNews'
-import { baselineOf, buildsRegulation, eventsOf, loadEventUsage, type EventUsage } from '@/data/tournaments'
+import {
+  baselineOf,
+  eventsOf,
+  hasOnlineSets,
+  loadEventUsage,
+  loadOnlineEvents,
+  ONLINE_EVENTS,
+  ONLINE_PROVIDER,
+  type EventUsage,
+} from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { fold, split } from '@/lib/search'
@@ -37,11 +46,12 @@ import TypeIcon from '@/components/TypeIcon'
 import FilterSearch from '@/components/FilterSearch.vue'
 import RankingsHead from '@/components/RankingsHead.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
-import RankingTrends from '@/components/RankingTrends.vue'
+import RankingTrends, { type TrendRow } from '@/components/RankingTrends.vue'
 import NewcomersPanel from '@/components/NewcomersPanel.vue'
 import { useNewcomers } from '@/composables/useNewcomers'
 import { rankingColumns } from '@/lib/newcomers'
 import RankingsTabs from '@/components/RankingsTabs.vue'
+import BandTabs from '@/components/BandTabs.vue'
 import MetaTypes from '@/components/MetaTypes.vue'
 import LegalTag from '@/components/LegalTag.vue'
 import { usePreviousMeta } from '@/composables/usePreviousMeta'
@@ -88,48 +98,32 @@ const { previous, prevData } = usePreviousMeta(snapshot)
 /** The trends' panel, once the data before is in. */
 const trendsShown = computed(() => !!(snapshot.value && previous.value && data.value))
 
-// The tournaments' trends: the latest weekend of the regulation's official events (its latest event and those within
-// `WEEKEND_DAYS` of it) against the events before it, pooled (the regulation's, or for its first weekend the one
-// before's, `baselineOf`), every player's teams: each Pokémon's share of them, from every event's few numbers
-// (`loadEventUsage`), so no standings load. Of the Pokémon the list's search and filters leave, as the trends' panel.
-// Until the regulation has had an event (a new one's first weeks), the latest regulation's that has (`buildsRegulation`,
-// as the meta page's builds fall back), the events named saying whose they are.
+// The tournaments' trends, in the same panel, picked over it (`trendsSource`, `?trends=`): the regulation's official
+// events, its latest weekend (its latest event and those within `WEEKEND_DAYS` of it) against the events before it,
+// pooled (the regulation's, or for its first weekend the one before's, `baselineOf`); or its online ones, the latest
+// week (`ONLINE_DAYS`, counted back from the latest) against the regulation's before it, none until it has had a week
+// before (the regulation before's being other Pokémon). Every player's teams: each Pokémon's share of them, from every
+// event's few numbers (`loadEventUsage`), so no standings load. Of the Pokémon the list's search and filters leave.
 const WEEKEND_DAYS = 3
+const ONLINE_DAYS = 7
 /** New to the events: on none of the teams before, and on at least this share now (fewer is a team or two). */
 const NEW_MIN = 0.005
 const eventUsage = shallowRef<Record<string, EventUsage> | null>(null)
 void loadEventUsage().then((u) => (eventUsage.value = u))
-const tournamentTrends = computed(() => {
-  const u = eventUsage.value
-  const shown = snapshot.value?.regulation
-  if (!u || !shown) return null
-  const from = buildsRegulation(shown)
-  if (!from) return null
-  const reg = from.regulation
-  const events = eventsOf(reg)
-  const latest = events[0]
-  if (!latest) return null
-  const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86400000
-  const weekend = events.filter((e) => day(latest.date) - day(e.date) <= WEEKEND_DAYS)
-  const base = baselineOf(weekend.at(-1)!)
-  if (!base.events.length) return null
-  const now = pooledUsage(
-    u,
-    weekend.map((e) => e.id),
-    'all',
-  )
-  const before = pooledUsage(
-    u,
-    base.events.map((e) => e.id),
-    'all',
-  )
-  if (!now.teams || !before.teams) return null
+/** The online events' numbers, thousands of events: loaded once their trends are picked. */
+const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
+const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86400000
+/** The trends' rows, of the Pokémon the list's search and filters leave, from the events now and before. */
+function eventTrendRows(u: Record<string, EventUsage>, now: readonly string[], before: readonly string[]) {
+  const n = pooledUsage(u, now, 'all')
+  const b = pooledUsage(u, before, 'all')
+  if (!n.teams || !b.teams) return null
   const q = fold(search.value.trim())
-  const rows = [...new Set([...now.share.keys(), ...before.share.keys()])].flatMap((id) => {
+  return [...new Set([...n.share.keys(), ...b.share.keys()])].flatMap((id) => {
     const name = refName(pokemon(id))
     if (!POKEMON[id] || (q && !split(name, q)) || !passes(id)) return []
-    const usage = now.share.get(id) ?? 0
-    const was = before.share.get(id) ?? 0
+    const usage = n.share.get(id) ?? 0
+    const was = b.share.get(id) ?? 0
     return [
       {
         id,
@@ -141,6 +135,23 @@ const tournamentTrends = computed(() => {
       },
     ]
   })
+}
+const tournamentTrends = computed(() => {
+  const u = eventUsage.value
+  const reg = snapshot.value?.regulation
+  if (!u || !reg) return null
+  const events = eventsOf(reg)
+  const latest = events[0]
+  if (!latest) return null
+  const weekend = events.filter((e) => day(latest.date) - day(e.date) <= WEEKEND_DAYS)
+  const base = baselineOf(weekend.at(-1)!)
+  if (!base.events.length) return null
+  const rows = eventTrendRows(
+    u,
+    weekend.map((e) => e.id),
+    base.events.map((e) => e.id),
+  )
+  if (!rows) return null
   const named = (list: readonly { name: string }[]) =>
     list.length === 1 ? list[0]!.name : t('trends.tournamentEvents', { n: list.length })
   const against = base.regulation
@@ -155,6 +166,88 @@ const tournamentTips = computed(() => ({
   new: t('trends.tournamentNewTip'),
   none: t('trends.tournamentSteady'),
 }))
+/** The online events' trends: null while they load, `early` with no week before the latest. */
+const onlineTrends = computed(() => {
+  const u = onlineUsage.value
+  const reg = snapshot.value?.regulation
+  if (!u || !reg || !ONLINE_EVENTS.value.length) return null
+  const events = ONLINE_EVENTS.value.filter((e) => e.regulation === reg && u[e.id])
+  const latest = events[0]
+  if (!latest) return 'early' as const
+  const recent = (e: { date: string }) => day(latest.date) - day(e.date) < ONLINE_DAYS
+  const now = events.filter(recent).map((e) => e.id)
+  const before = events.filter((e) => !recent(e)).map((e) => e.id)
+  const rows = before.length ? eventTrendRows(u, now, before) : null
+  if (!rows) return 'early' as const
+  const n = (x: number) => x.toLocaleString(locale.value)
+  return { rows, about: t('trends.onlineAbout', { now: n(now.length), before: n(before.length) }) }
+})
+const onlineTips = computed(() => ({
+  points: t('trends.onlinePointsTip'),
+  new: t('trends.tournamentNewTip'),
+  none: t('trends.onlineSteady'),
+}))
+type TrendsSource = 'ladder' | 'official' | 'online'
+/** The trends there are for the data shown: its own (the ladder's; none for a tournaments' dataset, the official
+ * events' saying it better), its regulation's official events' and its online ones'. */
+const trendSources = computed(() => {
+  const reg = snapshot.value?.regulation
+  const list: { value: TrendsSource; label: string }[] = []
+  if (trendsShown.value && snapshot.value?.kind !== 'tournament')
+    list.push({ value: 'ladder', label: t('trends.sourceLadder') })
+  if (tournamentTrends.value) list.push({ value: 'official', label: t('trends.sourceOfficial') })
+  if (reg && ONLINE_PROVIDER && hasOnlineSets(reg)) list.push({ value: 'online', label: t('trends.sourceOnline') })
+  return list
+})
+/** The official events' once the regulation has had them, a weekend's being what's moving; else the ladder's of its
+ * own (not a stand-in, the regulation before's); else the online events', a new regulation's only data of its own. */
+const defaultSource = computed<TrendsSource | undefined>(() => {
+  const there = (v: TrendsSource) => trendSources.value.some((o) => o.value === v)
+  if (there('official')) return 'official'
+  if (there('ladder') && !snapshot.value?.standIn) return 'ladder'
+  if (there('online')) return 'online'
+  return trendSources.value[0]?.value
+})
+const trendsSource = computed<TrendsSource>(() => {
+  const q = query.value.trends
+  return trendSources.value.find((o) => o.value === q)?.value ?? defaultSource.value ?? 'ladder'
+})
+/** The trends' tabs, a link each, the page's query kept. */
+const trendTabs = computed(() =>
+  trendSources.value.map((o) => ({
+    ...o,
+    to: { name: 'rankings', query: { ...query.value, trends: o.value === defaultSource.value ? undefined : o.value } },
+  })),
+)
+watch(
+  () => trendSources.value.length > 0 && trendsSource.value === 'online',
+  (online) => {
+    if (!online || onlineUsage.value) return
+    void loadOnlineEvents()
+    void loadEventUsage('online').then((u) => (onlineUsage.value = u))
+  },
+  { immediate: true },
+)
+/** The trends picked, as the panel shows them. */
+const trendsPanel = computed<{
+  rows: readonly (TrendRow & { id: PokemonId; species: string; forme?: string })[]
+  about?: string
+  tips?: { points: string; new: string; none: string }
+  message?: string
+  remember: string
+} | null>(() => {
+  if (!trendSources.value.length) return null
+  switch (trendsSource.value) {
+    case 'ladder':
+      return { rows: shown.value, remember: 'trends:pokemon' }
+    case 'official':
+      return { ...tournamentTrends.value!, tips: tournamentTips.value, remember: 'trends:tournaments' }
+  }
+  const o = onlineTrends.value
+  return o && o !== 'early'
+    ? { ...o, tips: onlineTips.value, remember: 'trends:online' }
+    : { rows: [], message: o ? t('trends.onlineEarly') : '', remember: 'trends:online' }
+})
 /** The Types panel: how the meta leans by type, from the data shown, whatever the list's search and filters. */
 const typesShown = computed(() => !!(snapshot.value && data.value && has(snapshot.value, 'usage')))
 // What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`): what's in play at its
@@ -167,8 +260,7 @@ const newcomers = computed(() =>
 const sections = computed(() => [
   { id: 'sec-list', label: t('trends.list') },
   ...(newcomers.value ? [{ id: 'sec-newcomers', label: t('newcomers.title') }] : []),
-  ...(trendsShown.value ? [{ id: 'sec-trends', label: t('trends.title') }] : []),
-  ...(tournamentTrends.value ? [{ id: 'sec-tournament-trends', label: t('trends.tournamentTitle') }] : []),
+  ...(trendsPanel.value ? [{ id: 'sec-trends', label: t('trends.title') }] : []),
   ...(typesShown.value ? [{ id: 'sec-types', label: t('metaTypes.title') }] : []),
 ])
 const since = computed(() => (previous.value ? sinceLabel(previous.value, snapshot.value) : ''))
@@ -830,23 +922,21 @@ const termRows = useId()
       :columns="newcomers"
       remember="newcomers:pokemon"
     />
-    <RankingTrends v-if="trendsShown" id="sec-trends" class="section" :rows="shown" :since remember="trends:pokemon">
-      <template #entry="{ row }"
-        ><PokemonIcon :id="row.id" /><span>{{ row.species }}</span
-        ><span v-if="row.forme" class="forme">{{ row.forme }}</span></template
-      >
-    </RankingTrends>
-    <!-- The tournaments' trends: the latest weekend of official events against the events before it. -->
+    <!-- The trends: the ladder's since the month before, or the official or online tournaments', picked over them. -->
     <RankingTrends
-      v-if="tournamentTrends"
-      id="sec-tournament-trends"
+      v-if="trendsPanel"
+      id="sec-trends"
       class="section"
-      :rows="tournamentTrends.rows"
-      :title="t('trends.tournamentTitle')"
-      :about="tournamentTrends.about"
-      :tips="tournamentTips"
-      remember="trends:tournaments"
+      :rows="trendsPanel.rows"
+      :since
+      :about="trendsPanel.about"
+      :tips="trendsPanel.tips"
+      :message="trendsPanel.message"
+      :remember="trendsPanel.remember"
     >
+      <template v-if="trendTabs.length > 1" #band>
+        <BandTabs :label="t('trends.title')" :current="trendsSource" :tabs="trendTabs" />
+      </template>
       <template #entry="{ row }"
         ><PokemonIcon :id="row.id" /><span>{{ row.species }}</span
         ><span v-if="row.forme" class="forme">{{ row.forme }}</span></template

@@ -2866,7 +2866,14 @@ export const messages = {
   'usageMon.pastBuilds': 'Regulation {reg}’s builds',
   'usageMon.secNewcomers': 'New in its sets',
   'trends.title': 'Trends',
-  'trends.tournamentTitle': 'Tournament trends',
+  'trends.sourceLadder': 'Ladder trends',
+  'trends.sourceOfficial': 'Official tournaments',
+  'trends.sourceOnline': 'Other tournaments',
+  'trends.onlineAbout': "The latest week's {now} other tournaments against the {before} before.",
+  'trends.onlinePointsTip':
+    "The biggest changes in the share of teams at the latest week's other tournaments against those before, in percentage points",
+  'trends.onlineSteady': "Nothing changed much at the latest week's other tournaments.",
+  'trends.onlineEarly': 'Trends start after the first week of other tournaments.',
   'trends.tournamentAbout': '{now} against {before}.',
   'trends.tournamentEvents': 'the latest {n} events',
   'trends.tournamentPointsTip':
