@@ -416,6 +416,17 @@ link, which goes deeper into one section, nor the quiet primary, a way on.
 
 - **Done:** a Pokémon's meta page (Tournaments), the Pokémon rankings (Tournament teams).
 
+## 22. A field's own button joined to its end
+
+A button that belongs to a field (the filter search's advanced mode) is the field's end, not a button beside it: as
+tall as the field, sharing its outline (no left border of its own), its icon alone (the name its tooltip), flat (no
+hard shadow, no lift on hover nor press, a wash on hover), filled with the selection color while on. The field itself
+flat too on focus, its border the accent, as a hard shadow under a joined pair reads as two. Sized with the field: the
+compact box's smaller. Replaces the separate "Advanced" button.
+
+- **Done:** every `FilterSearch`, full and compact.
+- **Could go:** any other field with an action of its own beside it.
+
 ## Not kept
 
 ### Common values as cards

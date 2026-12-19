@@ -34,7 +34,7 @@ import TypeIcon from '@/components/TypeIcon'
 // `TermOptions`); the placeholder says what it searches by. Picking one, by clicking it or with
 // the arrow keys and Enter, adds it to the filters (`filters`, kept in the URL by the page) and clears the text.
 // Plainly the filters are chips under the box, all to pass, a chip's cross taking one off again, as
-// Backspace in an empty box takes off the last. In the advanced mode (its button beside the box, one choice for every
+// Backspace in an empty box takes off the last. In the advanced mode (its button the box's end, its icon alone, one choice for every
 // list, `useAdvancedFilters`; on too while the filters need it) they're groups under the box (`FilterGroups`), joined
 // by AND or OR, any negated, each adding filters from the explicit choices of what to filter by and then the entry,
 // what's picked in the box joining the last group.
@@ -50,10 +50,8 @@ import TypeIcon from '@/components/TypeIcon'
 // box, its hint and its chips, so the box keeps its hint under it.
 // Without `subject` there's no search by text: it only finds terms. A magnifying glass leads the box, and the key the
 // page focuses it with (`hotkey`) ends it, as the site's search boxes have them. A placeholder too long for the box
-// (on a phone) is a line of text under it instead, rather than cut short; and there the advanced mode's button is its
-// icon alone.
-// `compact`: a small box in the page's own row of controls, as a plain search box there would be, the
-// advanced mode's button its icon alone; the component laid out as part of that row (`display: contents`), so its chips
+// (on a phone) is a line of text under it instead, rather than cut short.
+// `compact`: a small box in the page's own row of controls, as a plain search box there would be; the component laid out as part of that row (`display: contents`), so its chips
 // and groups wrap onto lines of their own under it, and its options a card under the box (pass `floating` too). A
 // placeholder too long for it says what it searches alone ("Search tournaments"), no line under it.
 // What's typed reaches the list (`text`) and the options once the typing pauses (`SETTLE`), so a long list isn't drawn
@@ -348,13 +346,10 @@ const phone = useMediaQuery('(max-width: 720px)')
           :class="{ on: advanced }"
           :aria-pressed="advanced"
           :aria-label="t('filter.advanced')"
-          v-tip="compact && t('filter.advanced')"
+          v-tip="t('filter.advanced')"
           @click="toggleAdvanced"
         >
-          <SlidersHorizontal class="advanced-icon" :size="16" :stroke-width="2.5" aria-hidden="true" /><span
-            class="advanced-label"
-            >{{ t('filter.advanced') }}</span
-          >
+          <SlidersHorizontal class="advanced-icon" :size="18" :stroke-width="2.5" aria-hidden="true" />
         </button>
         <div v-if="$slots.end && !phone" class="search-end"><slot name="end" /></div>
       </div>
@@ -436,7 +431,6 @@ const phone = useMediaQuery('(max-width: 720px)')
 }
 .box:focus-within {
   border-color: var(--accent);
-  box-shadow: var(--hard);
 }
 /* The text, borderless in the box, taking what's left of its line. */
 :root:root .box .text {
@@ -528,8 +522,27 @@ const phone = useMediaQuery('(max-width: 720px)')
   font-size: 1.3em;
   transform: translateY(-50%);
 }
-.advanced-toggle {
+/* The advanced mode's button: the box's end, as tall as it, sharing its outline (the box's border its left), flat as the
+   box is: a field's end, not lifting on hover nor pressing in as the site's buttons do. */
+:root:root .advanced-toggle {
   flex: none;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  margin-left: -8px;
+  padding: 0 10px;
+  line-height: 1;
+  border-width: 2px;
+  border-left: none;
+  box-shadow: none;
+  transform: none;
+}
+:root:root .advanced-toggle.btn:is(:hover, :active):not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+:root:root .advanced-toggle.btn:hover:not(:disabled, .on) {
+  background: var(--hover);
 }
 /* The list's own view controls, at the row's end; under the box where it'd be narrower than that. */
 .search-row.has-end {
@@ -538,6 +551,10 @@ const phone = useMediaQuery('(max-width: 720px)')
 }
 .search-row.has-end .box {
   min-width: min(100%, 280px);
+}
+/* Never so wide its end (the advanced mode's button, 42px) wraps away from it. */
+.search-row.has-end .box:has(+ .advanced-toggle) {
+  min-width: min(calc(100% - 42px), 280px);
 }
 .search-end {
   display: flex;
@@ -549,18 +566,6 @@ const phone = useMediaQuery('(max-width: 720px)')
 /* On phones, a line of its own under the rest, at the start, each control its own size. */
 .search-end.below {
   margin: 8px 0 0;
-}
-/* Its icon on phones, in place of its label. */
-.advanced-icon {
-  display: none;
-}
-@media (max-width: 560px) {
-  .advanced-icon {
-    display: block;
-  }
-  .advanced-label {
-    display: none;
-  }
 }
 /* What it searches by, under it where the box is too narrow to say it: an aside, smaller, apart from the page's own
    text. */
@@ -603,13 +608,6 @@ const phone = useMediaQuery('(max-width: 720px)')
   font-size: 0.875em;
   line-height: 1.1;
 }
-/* A field to type in, not a button: flat, its outline as the full box's, a field's. */
-:root:root .compact .box {
-  box-shadow: none;
-}
-:root:root .compact .box:focus-within {
-  border-color: var(--accent);
-}
 :root:root .compact .box .text {
   flex-basis: 4em;
   min-width: 4em;
@@ -624,32 +622,14 @@ const phone = useMediaQuery('(max-width: 720px)')
   right: 0;
   font-size: 1.15em;
 }
-/* The box's end, as tall as it, sharing its outline (the box's border its left), flat as the box is. */
+/* Its end smaller, as the box is. */
 :root:root .compact .advanced-toggle {
-  display: flex;
-  align-items: center;
+  margin-left: 0;
   padding: 0 7px;
-  line-height: 1;
-  border-width: 2px;
-  border-left: none;
-  box-shadow: none;
-  transform: none;
-}
-/* Not lifting on hover nor pressing in, as the site's buttons do: a field's end. */
-:root:root .compact .advanced-toggle.btn:is(:hover, :active):not(:disabled) {
-  transform: none;
-  box-shadow: none;
-}
-:root:root .compact .advanced-toggle.btn:hover:not(:disabled, .on) {
-  background: var(--hover);
 }
 .compact .advanced-icon {
-  display: block;
   width: 14px;
   height: 14px;
-}
-.compact .advanced-label {
-  display: none;
 }
 .compact .chips,
 .compact .groups {
