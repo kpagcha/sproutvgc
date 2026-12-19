@@ -677,7 +677,7 @@ async function use(r: ReverseRow) {
              of the opponent, and the most it gets; each a build to use. -->
         <div v-if="goal" ref="yoursEl" class="answer yours">
           <h4 class="answer-head">
-            <span class="head-mon"><PokemonIcon :id="yourId!" /></span>{{ t('calc.goal.yoursHead') }}
+            <span class="head-mon"><PokemonIcon :id="yourId!" />{{ t('calc.goal.yoursHead') }}</span>
           </h4>
           <!-- The verdict first: how likely what was entered is at your best, or that your points don't change it. -->
           <!-- Never: the headline, in the bad color. -->
@@ -1207,11 +1207,13 @@ async function use(r: ReverseRow) {
   margin-left: 6px;
   font-weight: normal;
 }
+/* A Pokémon in a heading's sentence, its icon kept with its name: plain text, so its name is on the line's baseline with
+   the words around it ("against your"), the icon centered on the text (its own `vertical-align: middle`). */
 .head-mon {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  vertical-align: middle;
+  white-space: nowrap;
+}
+.head-mon > .sheet-icon {
+  margin-right: 4px;
 }
 /* Your answer's verdict: the largest thing in it. */
 /* What it's against not as it came in (stages, status, Helping Hand...): an asterisk after its name, underlined
