@@ -525,37 +525,39 @@ const monthRuns = computed(() => {
   }
   return runs
 })
-// A line chart, oldest to latest left to right, each regulation's months a line of its own on one scale from 0: a
-// column per month, its point at its usage, the line broken where a month has none.
+// A line chart, oldest to latest left to right, on one scale from 0: a column per month, its point at its usage, one
+// line across the regulations, a divider between them, broken only where a month has none.
 const MONTH_W = 56
 const MONTH_PAD = 18
 const MONTH_PLOT = 96
-const monthLines = computed(() =>
-  monthRuns.value.map((run) => {
-    const pts = run.months.map((x, i) => ({
-      x: i * MONTH_W + MONTH_W / 2,
-      y: x.usage === undefined ? null : MONTH_PAD + (1 - x.usage / topMonth.value) * MONTH_PLOT,
-    }))
-    const base = MONTH_PAD + MONTH_PLOT
-    const lines: string[] = []
-    const areas: string[] = []
-    let seg: { x: number; y: number }[] = []
-    const flush = () => {
-      if (seg.length > 1) {
-        const d = seg.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ')
-        lines.push(d)
-        areas.push(`${d} L${seg.at(-1)!.x},${base} L${seg[0]!.x},${base} Z`)
-      }
-      seg = []
+const monthChart = computed(() => {
+  const base = MONTH_PAD + MONTH_PLOT
+  const ys = months.value.map((x) => (x.usage === undefined ? null : base - (x.usage / topMonth.value) * MONTH_PLOT))
+  const lines: string[] = []
+  const areas: string[] = []
+  let seg: { x: number; y: number }[] = []
+  const flush = () => {
+    if (seg.length > 1) {
+      const d = seg.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ')
+      lines.push(d)
+      areas.push(`${d} L${seg.at(-1)!.x},${base} L${seg[0]!.x},${base} Z`)
     }
-    for (const p of pts) {
-      if (p.y === null) flush()
-      else seg.push({ x: p.x, y: p.y })
-    }
-    flush()
-    return { ...run, ys: pts.map((p) => p.y), lines, areas, width: run.months.length * MONTH_W }
-  }),
-)
+    seg = []
+  }
+  ys.forEach((y, i) => {
+    if (y === null) flush()
+    else seg.push({ x: i * MONTH_W + MONTH_W / 2, y })
+  })
+  flush()
+  let start = 0
+  const runs = monthRuns.value.map((run) => {
+    const r = { ...run, start, width: run.months.length * MONTH_W }
+    start += run.months.length
+    return r
+  })
+  const dividers = runs.slice(1).map((r) => r.start * MONTH_W)
+  return { ys, lines, areas, runs, dividers, width: months.value.length * MONTH_W }
+})
 // Sliding sideways once it outgrows the panel, the latest at the right: the month shown brought into view.
 const monthRunsEl = useTemplateRef<HTMLElement>('monthRunsEl')
 watch([monthRunsEl, months], async () => {
@@ -1295,57 +1297,78 @@ const sections = computed(() =>
       </section>
     </template>
 
-    <!-- Its usage over the months of the dataset's series, a line each regulation. -->
+    <!-- Its usage over the months of the dataset's series, one line across the regulations, each named over its months. -->
     <section v-if="months.length > 1" id="sec-history" class="panel">
       <h2>{{ t('usageMon.history') }}</h2>
       <div ref="monthRunsEl" class="month-runs">
-        <div v-for="run in monthLines" :key="run.regulation" class="month-run">
-          <span v-if="monthLines.length > 1" class="month-reg">{{
-            t('meta.regulation', { reg: run.regulation })
-          }}</span>
-          <div class="month-chart" :style="{ width: `${run.width}px` }">
+        <div class="month-chart" :style="{ width: `${monthChart.width}px` }">
+          <div v-if="monthChart.runs.length > 1" class="month-regs">
+            <span
+              v-for="run in monthChart.runs"
+              :key="run.regulation"
+              class="month-reg"
+              :style="{ width: `${run.width}px` }"
+              >{{ t('meta.regulation', { reg: run.regulation }) }}</span
+            >
+          </div>
+          <div class="month-plot">
             <svg
               class="month-svg"
-              :width="run.width"
+              :width="monthChart.width"
               :height="MONTH_PAD + MONTH_PLOT + 4"
-              :viewBox="`0 0 ${run.width} ${MONTH_PAD + MONTH_PLOT + 4}`"
+              :viewBox="`0 0 ${monthChart.width} ${MONTH_PAD + MONTH_PLOT + 4}`"
               aria-hidden="true"
             >
               <line
+                v-for="x in monthChart.dividers"
+                :key="`d${x}`"
+                class="month-divider"
+                :x1="x"
+                :x2="x"
+                y1="0"
+                :y2="MONTH_PAD + MONTH_PLOT"
+              />
+              <line
                 class="month-base"
                 x1="0"
-                :x2="run.width"
+                :x2="monthChart.width"
                 :y1="MONTH_PAD + MONTH_PLOT"
                 :y2="MONTH_PAD + MONTH_PLOT"
               />
-              <path v-for="(d, i) in run.areas" :key="`a${i}`" class="month-area" :d="d" />
-              <path v-for="(d, i) in run.lines" :key="`l${i}`" class="month-line" :d="d" />
+              <path v-for="(d, i) in monthChart.areas" :key="`a${i}`" class="month-area" :d="d" />
+              <path v-for="(d, i) in monthChart.lines" :key="`l${i}`" class="month-line" :d="d" />
             </svg>
-            <ol
-              class="months"
-              :aria-label="`${t('usageMon.history')}, ${t('meta.regulation', { reg: run.regulation })}`"
-            >
-              <li
-                v-for="(x, i) in run.months"
-                :key="x.id"
-                v-tip="
-                  x.usage === undefined
-                    ? t('usageMon.monthNone', { dates: x.dates })
-                    : t('usageMon.month', { dates: x.dates, usage: percent(x.usage), rank: x.rank ?? '' })
-                "
-                :class="{ current: x.current }"
+            <div class="month-cols">
+              <ol
+                v-for="run in monthChart.runs"
+                :key="run.regulation"
+                class="months"
+                :aria-label="`${t('usageMon.history')}, ${t('meta.regulation', { reg: run.regulation })}`"
               >
-                <span class="month-cell" :style="{ height: `${MONTH_PAD + MONTH_PLOT + 4}px` }">
-                  <template v-if="run.ys[i] != null">
-                    <span class="month-value" :style="{ top: `${run.ys[i]! - 18}px` }">{{ percent(x.usage!) }}</span>
-                    <span class="month-dot" :style="{ top: `${run.ys[i]}px` }"></span>
-                  </template>
-                  <span v-else class="month-value muted" :style="{ top: `${MONTH_PAD + MONTH_PLOT - 18}px` }">—</span>
-                </span>
-                <span class="month-label">{{ x.label }}</span>
-                <span class="month-rank muted">{{ x.rank ? `#${x.rank}` : '' }}</span>
-              </li>
-            </ol>
+                <li
+                  v-for="(x, i) in run.months"
+                  :key="x.id"
+                  v-tip="
+                    x.usage === undefined
+                      ? t('usageMon.monthNone', { dates: x.dates })
+                      : t('usageMon.month', { dates: x.dates, usage: percent(x.usage), rank: x.rank ?? '' })
+                  "
+                  :class="{ current: x.current }"
+                >
+                  <span class="month-cell" :style="{ height: `${MONTH_PAD + MONTH_PLOT + 4}px` }">
+                    <template v-if="monthChart.ys[run.start + i] != null">
+                      <span class="month-value" :style="{ top: `${monthChart.ys[run.start + i]! - 18}px` }">{{
+                        percent(x.usage!)
+                      }}</span>
+                      <span class="month-dot" :style="{ top: `${monthChart.ys[run.start + i]}px` }"></span>
+                    </template>
+                    <span v-else class="month-value muted" :style="{ top: `${MONTH_PAD + MONTH_PLOT - 18}px` }">—</span>
+                  </span>
+                  <span class="month-label">{{ x.label }}</span>
+                  <span class="month-rank muted">{{ x.rank ? `#${x.rank}` : '' }}</span>
+                </li>
+              </ol>
+            </div>
           </div>
         </div>
       </div>
@@ -2022,28 +2045,49 @@ h2 {
   margin: 12px 0 0;
   font-weight: bold;
 }
-/* Its usage by month: a line chart, a point per month at its usage on one scale from 0, the month shown marked. Each
-   regulation's months a line under its name, oldest to latest, side by side, sliding sideways where they don't fit. */
+/* Its usage by month: a line chart, a point per month at its usage on one scale from 0, the month shown marked. One
+   line across the regulations, oldest to latest, each named over its months and a faint divider between them, sliding
+   sideways where they don't fit. */
 .month-runs {
-  display: flex;
-  gap: 20px;
   overflow-x: auto;
 }
-.month-run {
+.month-chart {
   display: flex;
-  flex: none;
   flex-direction: column;
   gap: 6px;
 }
+.month-regs {
+  display: flex;
+}
+/* The bands apart by a transparent border, so each spans exactly its months. */
 .month-reg {
+  flex: none;
+  box-sizing: border-box;
+  overflow: hidden;
   padding: 3px 8px;
   background: color-mix(in srgb, var(--text) 4%, transparent);
+  background-clip: padding-box;
   font-size: 0.85em;
   font-weight: bold;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.month-chart {
+.month-reg:not(:first-child) {
+  border-left: 3px solid transparent;
+}
+.month-reg:not(:last-child) {
+  border-right: 3px solid transparent;
+}
+.month-plot {
   position: relative;
+}
+.month-cols {
+  display: flex;
+}
+.month-divider {
+  stroke: var(--border);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
 }
 .month-svg {
   position: absolute;
