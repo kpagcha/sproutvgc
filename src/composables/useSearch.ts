@@ -210,7 +210,7 @@ export function useSearch(
   { pages = false, meta }: { pages?: boolean; meta?: () => MetaData | null } = {},
 ) {
   const { isFavorite, isMetaFavorite } = useFavorites()
-  /** The meta snapshot's entries matching the folded query `q`, by category: the starred Pokémon meta entries first,
+  /** The meta snapshot's entries matching the folded query `q`, by category: the starred meta entries first,
    * then by usage; the Pokémon with no usage data there but some from the tournaments after those with. */
   function searchMeta(q: string): SearchResults['meta'] {
     const d = meta?.()
@@ -228,7 +228,7 @@ export function useSearch(
           const name = refName(ref)
           const parts = split(name, q)
           const to = { name: section.route, params: { id } }
-          const fav = section.kind === 'pokemon' && isMetaFavorite(id)
+          const fav = isMetaFavorite({ kind: section.kind, id } as Ref)
           return parts ? [{ id, name, parts, to, fav, rank }] : []
         })
         .sort(byRelevance((a, b) => (a.rank ?? Infinity) - (b.rank ?? Infinity) || a.name.localeCompare(b.name)))

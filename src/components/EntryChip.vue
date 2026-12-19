@@ -21,19 +21,17 @@ import type { ItemId, PokemonId, Ref } from '@/data/dex'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { computed } from 'vue'
-import { follow, hrefOf, refHref } from '@/lib/links'
+import { follow, metaHref, refHref } from '@/lib/links'
 import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
 
 // A dex entry as a flat chip linking to its page, with its icon (a move its type, once the moves' data is in): the
-// home page's favorites and recently viewed. All the same height whether or not they have an icon. With `meta`, a
-// Pokémon's meta entry instead of its dex entry. With `dex`, said to be the dex's (the recently viewed, where meta
+// home page's favorites and recently viewed. All the same height whether or not they have an icon. With `meta`, its
+// meta page instead of its dex entry. With `dex`, said to be the dex's (the recently viewed, where meta
 // pages show beside it).
 const props = defineProps<{ to: Ref; meta?: boolean; dex?: boolean }>()
-const href = computed(() =>
-  props.meta ? hrefOf({ name: 'metaPokemon', params: { id: props.to.id } }) : refHref(props.to),
-)
+const href = computed(() => (props.meta && metaHref(props.to)) || refHref(props.to))
 </script>
 
 <template>

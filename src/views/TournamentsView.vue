@@ -21,6 +21,7 @@ import {
 import { locale, t } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
 import AppLink from '@/components/AppLink'
+import FavoritesMenu from '@/components/FavoritesMenu.vue'
 import BandTabs from '@/components/BandTabs.vue'
 import TournamentPlayersList from '@/components/TournamentPlayersList.vue'
 import TournamentPokemon from '@/components/TournamentPokemon.vue'
@@ -407,7 +408,11 @@ const count = (n: number) => n.toLocaleString(locale.value)
 <template>
   <div>
     <div class="panel heading">
-      <h1>{{ t(upcoming ? 'title.upcomingTournaments' : 'title.tournaments') }}</h1>
+      <!-- Beside the heading, the tournaments starred on the Events tab, the players on the Players tab. -->
+      <div class="title">
+        <h1>{{ t(upcoming ? 'title.upcomingTournaments' : 'title.tournaments') }}</h1>
+        <FavoritesMenu v-if="!upcoming && !pokemon" in-panel :page="players ? 'tournamentPlayers' : 'tournaments'" />
+      </div>
       <nav v-if="!upcoming" class="shortcuts">
         <AppLink :to="{ name: 'teams', query: { cat: category } }">{{ t('tournaments.toTeams') }} ›</AppLink>
       </nav>
@@ -803,6 +808,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
   order: 2;
 }
 .heading {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -811,6 +817,11 @@ const count = (n: number) => n.toLocaleString(locale.value)
 }
 .heading h1 {
   margin: 0;
+}
+.heading .title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .shortcuts {
   display: flex;

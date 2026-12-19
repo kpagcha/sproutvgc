@@ -46,11 +46,13 @@ import {
 } from '@/lib/tournamentStats'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { useUrlFilters } from '@/composables/useUrlFilters'
+import { useFavorites } from '@/composables/useFavorites'
 import AppLink from '@/components/AppLink'
 import BandTabs, { LIFT } from '@/components/BandTabs.vue'
 import BuildCards from '@/components/BuildCards.vue'
 import FilterSearch from '@/components/FilterSearch.vue'
 import CountryFlag from '@/components/CountryFlag'
+import FavoriteStar from '@/components/FavoriteStar.vue'
 import LiveTag from '@/components/LiveTag.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SectionNav from '@/components/SectionNav.vue'
@@ -76,6 +78,7 @@ import PokemonStatsPanel from '@/components/PokemonStatsPanel.vue'
 // Each player a row (`StandingRow`): placing, name and country, record, and the six they brought, as icons; unfolded,
 // their whole sets, to copy as a paste; their name leads to their page, their matches round by round.
 const route = useRoute()
+const { isPageFavorite, togglePage } = useFavorites()
 const router = useRouter()
 const id = computed(() => String(route.params.id))
 const event = computed(() => eventOf(id.value))
@@ -438,7 +441,20 @@ const platformName = (p: string) =>
 <template>
   <div v-if="event" :style="{ '--band-height': `${bandHeight}px`, '--tabs-h': `${stuckTabs}px` }">
     <div class="panel">
-      <h1>{{ event.name }}</h1>
+      <div class="title">
+        <h1>{{ event.name }}</h1>
+        <FavoriteStar
+          :on="isPageFavorite({ fav: 'tournament', id: event.id })"
+          @flip="
+            togglePage({
+              fav: 'tournament',
+              id: event.id,
+              name: event.name,
+              online: event.category === 'online' || undefined,
+            })
+          "
+        />
+      </div>
       <p class="facts">
         <template v-if="event.category === 'official'">
           <span>{{ t(`tournaments.type.${event.type}`) }}</span>
@@ -696,8 +712,14 @@ const platformName = (p: string) =>
 </template>
 
 <style scoped>
-h1 {
+.title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin-bottom: 4px;
+}
+h1 {
+  margin: 0;
 }
 .live {
   margin: 0 0 6px;

@@ -9,9 +9,11 @@ import { loadPlayersOf, type PlayerRun, type TournamentPlayer } from '@/data/tou
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { medalOf } from '@/lib/tournamentStats'
+import { useFavorites } from '@/composables/useFavorites'
 import AppLink from '@/components/AppLink'
 import CopyPaste from '@/components/CopyPaste.vue'
 import CountryFlag from '@/components/CountryFlag'
+import FavoriteStar from '@/components/FavoriteStar.vue'
 import OpenInBuilder from '@/components/OpenInBuilder.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SectionNav from '@/components/SectionNav.vue'
@@ -29,6 +31,7 @@ import TeamSets from '@/components/TeamSets.vue'
 // player (`/meta/tournaments/online/players/:handle`): no Day 2s, those outside the top cut in the Swiss.
 const props = defineProps<{ online?: boolean }>()
 const route = useRoute()
+const { isPageFavorite, togglePage } = useFavorites()
 const router = useRouter()
 const slug = computed(() => String(route.params.player))
 
@@ -122,6 +125,18 @@ const dateOf = (r: PlayerRun) => datasetDates({ from: r.event.date, to: r.event.
       <div class="title">
         <h1>{{ player.name }}</h1>
         <CountryFlag :code="player.country" />
+        <FavoriteStar
+          :on="isPageFavorite({ fav: 'player', id: player.slug, online })"
+          @flip="
+            togglePage({
+              fav: 'player',
+              id: player.slug,
+              name: player.name,
+              country: player.country || undefined,
+              online: online || undefined,
+            })
+          "
+        />
       </div>
       <ul class="facts">
         <li>

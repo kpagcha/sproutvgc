@@ -1347,6 +1347,8 @@ export const messages = {
   'favorites.remove': 'Remove from favorites',
   'favorites.setups': 'Setups',
   'favorites.meta': 'Meta entries',
+  'favorites.tournaments': 'Tournaments',
+  'favorites.players': 'Players',
   'favorites.menuEmpty': 'None starred here yet: the star by a page’s title adds it.',
   'favorites.addSetup': 'Add this setup to favorites',
   'favorites.removeSetup': 'Remove this setup from favorites',

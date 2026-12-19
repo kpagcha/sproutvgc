@@ -309,7 +309,7 @@ const termRows = useId()
   <div>
     <RankingsTabs current="moves" :sections />
     <div id="sec-list" class="panel section">
-      <RankingsHead :title="t('title.moveRankings')">
+      <RankingsHead :title="t('title.moveRankings')" favorites="moveRankings">
         <div v-if="hasMoves && snapshot" class="source">
           <MetaDialog news="move" />
         </div>

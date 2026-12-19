@@ -306,7 +306,7 @@ const termRows = useId()
   <div>
     <RankingsTabs :current="list" :sections />
     <div id="sec-list" class="panel section">
-      <RankingsHead :title="tx('title')">
+      <RankingsHead :title="tx('title')" :favorites="list === 'items' ? 'itemRankings' : 'abilityRankings'">
         <div v-if="hasList && snapshot" class="source">
           <MetaDialog :news="cfg.kind" />
         </div>

@@ -45,6 +45,8 @@ import SortHeader from '@/components/SortHeader.vue'
 import NewcomersPanel from '@/components/NewcomersPanel.vue'
 import { useNewcomers } from '@/composables/useNewcomers'
 import { entryColumns } from '@/lib/newcomers'
+import { useFavorites } from '@/composables/useFavorites'
+import FavoriteStar from '@/components/FavoriteStar.vue'
 
 // An ability's, item's or move's meta page (`kind`), its dex entry's sibling (which links here): how it's used
 // in the meta snapshot shown (`useMeta`): its rank among its kind and its usage (`entryUsage.ts`, as its rankings count
@@ -106,6 +108,7 @@ const tx = (k: keyof (typeof KINDS)[Kind]['text'], params?: Record<string, strin
 const route = useRoute()
 const id = computed(() => String(route.params.id))
 const ref = computed(() => cfg.value.ref(id.value))
+const { isMetaFavorite, toggleMeta } = useFavorites()
 const exists = computed(() => available(ref.value))
 const text = computed(() => description(props.kind, id.value))
 
@@ -275,6 +278,7 @@ const termRows = useId()
           <span v-if="newHere" v-tip="t('news.tagTip', { reg: snapshot?.regulation ?? REGULATION })" class="news-tag">{{
             t('news.tag')
           }}</span>
+          <FavoriteStar :on="isMetaFavorite(ref)" class="fav" @flip="toggleMeta(ref)" />
         </h1>
       </div>
       <!-- What it does: a move in full, as its dex entry says it; an ability or item in short. -->
@@ -530,6 +534,7 @@ const termRows = useId()
   gap: 4px;
 }
 .entry-name > :deep(.sheet-icon),
+.entry-name > .fav,
 .entry-name > :deep(.type-icon),
 .entry-name > :deep(.category-icon) {
   align-self: center;

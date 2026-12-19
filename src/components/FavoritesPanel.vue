@@ -1,29 +1,44 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Star, Trash2 } from '@lucide/vue'
-import { available, pokemon, type Kind, type PokemonId } from '@/data/dex'
+import { available, type Kind } from '@/data/dex'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { SECTIONS } from '@/composables/useSearch'
-import { useFavorites } from '@/composables/useFavorites'
+import { useFavorites, type Group } from '@/composables/useFavorites'
 import { confirmDialog } from '@/composables/useConfirm'
 import EntryChip from '@/components/EntryChip.vue'
 import PageChip, { shownVisit } from '@/components/PageChip.vue'
+import StarredChip from '@/components/StarredChip.vue'
 
 // The home page's favorites: the meta entries starred, then the entries starred on their pages, one row per category
 // (in the search's order), each alphabetically, as chips (`EntryChip`); then the setups starred (the speed tiers', a comparison's), in the order they
-// // were starred (`PageChip`). Those the regulation doesn't have are left out (and kept, for when it has them again).
+// // were starred (`PageChip`), and the tournaments and players starred, likewise (`StarredChip`). Those the regulation doesn't have are left out (and kept, for when it has them again).
 // Nothing shows until something is starred. It starts folded on every visit. It can be cleared, whole or a row at a
 // time, once confirmed, as starring them again would take a while.
-const { favorites, metaEntries, setups, clear, clearKind, countKind, count: saved } = useFavorites()
+const {
+  favorites,
+  metaEntries,
+  setups,
+  tournaments,
+  players,
+  clear,
+  clearKind,
+  countKind,
+  count: saved,
+} = useFavorites()
 
-/** The meta entries starred, of the Pokémon the regulation has, alphabetically: a row before the dex's. */
+/** The meta entries starred, of those the regulation has, by kind (in the search's order), alphabetically: a row before
+ * the dex's. */
+const KIND_ORDER: readonly Kind[] = SECTIONS.map((s) => s.kind)
 const metaRefs = computed(() =>
   metaEntries.value
-    .map((id) => pokemon(id as PokemonId))
     .filter((r) => available(r))
     .map((r) => ({ ref: r, name: refName(r) }))
-    .sort((a, b) => a.name.localeCompare(b.name, locale.value)),
+    .sort(
+      (a, b) =>
+        KIND_ORDER.indexOf(a.ref.kind) - KIND_ORDER.indexOf(b.ref.kind) || a.name.localeCompare(b.name, locale.value),
+    ),
 )
 
 const groups = computed(() =>
@@ -36,8 +51,22 @@ const groups = computed(() =>
   }),
 )
 const shownSetups = computed(() => setups.value.filter(shownVisit))
+/** The tournaments and players starred, a row each. */
+const pageRows = computed(() =>
+  (
+    [
+      { group: 'tournaments', title: t('favorites.tournaments'), items: tournaments.value },
+      { group: 'players', title: t('favorites.players'), items: players.value },
+    ] as const
+  ).filter((r) => r.items.length),
+)
 const count = computed(
-  () => metaRefs.value.length + groups.value.reduce((n, g) => n + g.refs.length, 0) + shownSetups.value.length,
+  () =>
+    metaRefs.value.length +
+    groups.value.reduce((n, g) => n + g.refs.length, 0) +
+    shownSetups.value.length +
+    tournaments.value.length +
+    players.value.length,
 )
 
 async function confirmClear() {
@@ -50,7 +79,7 @@ async function confirmClear() {
 }
 
 /** Clears a row: a category's favorites, the meta entries, or the setups. */
-async function confirmClearKind(kind: Kind | 'meta' | 'setups', title: string) {
+async function confirmClearKind(kind: Group, title: string) {
   const ok = await confirmDialog({
     message: t('favorites.clearKindConfirm', { n: countKind(kind), category: title }),
     confirm: t('favorites.clearConfirmButton'),
@@ -92,7 +121,7 @@ async function confirmClearKind(kind: Kind | 'meta' | 'setups', title: string) {
           </button>
         </dt>
         <dd>
-          <EntryChip v-for="{ ref: r } in metaRefs" :key="r.id" :to="r" meta />
+          <EntryChip v-for="{ ref: r } in metaRefs" :key="`${r.kind}:${r.id}`" :to="r" meta />
         </dd>
       </template>
       <template v-for="g in groups" :key="g.kind">
@@ -127,6 +156,23 @@ async function confirmClearKind(kind: Kind | 'meta' | 'setups', title: string) {
         </dt>
         <dd>
           <PageChip v-for="(v, i) in shownSetups" :key="i" :visit="v" />
+        </dd>
+      </template>
+      <template v-for="r in pageRows" :key="r.group">
+        <dt class="muted">
+          {{ r.title
+          }}<button
+            v-tip="t('favorites.clearKind', { category: r.title })"
+            type="button"
+            class="clear-kind"
+            :aria-label="t('favorites.clearKind', { category: r.title })"
+            @click="confirmClearKind(r.group, r.title)"
+          >
+            <Trash2 :size="13" aria-hidden="true" />
+          </button>
+        </dt>
+        <dd>
+          <StarredChip v-for="s in r.items" :key="`${s.online}:${s.id}`" :item="s" />
         </dd>
       </template>
     </dl>

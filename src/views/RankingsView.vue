@@ -485,7 +485,7 @@ const termRows = useId()
     <div id="sec-list" class="panel section">
       <!-- The data shown on the title's line; what shapes the list (its search and filters, then its columns and, where
            the set columns don't fit (but on phones), the switch that shows sets) a toolbar under it. -->
-      <RankingsHead :title="t('title.pokemonRankings')">
+      <RankingsHead :title="t('title.pokemonRankings')" favorites="rankings">
         <div v-if="snapshot" class="source">
           <MetaDialog news="pokemon" />
           <!-- The way to the teams those Pokémon are brought on at tournaments: the Teams page. -->

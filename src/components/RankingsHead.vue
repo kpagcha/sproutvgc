@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { shallowRef, useTemplateRef } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
+import FavoritesMenu from '@/components/FavoritesMenu.vue'
 
 // A rankings page's heading: its title, and the data shown (the slot: its `MetaDialog` and what goes with it) on the
 // title's line, after it, where it fits there whole; else on a line of its own under it. Whether it fits is the title's
 // width and its own, each as wide as its content, against the heading's, so it doesn't change with where it's placed.
-defineProps<{ title: string }>()
+// With `favorites` (the page's route name), the reader's favorites of its kind after the title (`FavoritesMenu`).
+defineProps<{ title: string; favorites?: string }>()
 
 const head = useTemplateRef<HTMLElement>('head')
 const name = useTemplateRef<HTMLElement>('name')
@@ -21,23 +23,32 @@ useResizeObserver([head, name, source], measure)
 
 <template>
   <div ref="head" class="rankings-head" :class="{ beside }" :style="{ '--gap': `${GAP}px` }">
-    <h1 ref="name">{{ title }}</h1>
+    <div ref="name" class="name">
+      <h1>{{ title }}</h1>
+      <FavoritesMenu v-if="favorites" in-panel :page="favorites" />
+    </div>
     <div v-if="$slots.default" ref="source" class="source-slot"><slot /></div>
   </div>
 </template>
 
 <style scoped>
 .rankings-head {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px var(--gap);
   margin-bottom: 12px;
 }
-h1 {
-  margin: 0;
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex: none;
   max-width: 100%;
+}
+h1 {
+  margin: 0;
 }
 .source-slot {
   flex: none;
