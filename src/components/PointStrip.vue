@@ -287,8 +287,16 @@ const vStackTicks: Directive<HTMLElement> = {
   z-index: 2;
   outline: 2px solid var(--ink);
 }
-.strip-cell.mark {
+/* Over the whole cell, its divider with the previous one too, so the outline picked around it is even on every side. */
+.strip-cell.mark::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
   box-shadow: inset 0 0 0 2px var(--accent);
+}
+.strip-cell + .strip-cell.mark::after {
+  left: -1px;
 }
 /* The bar read: its values a line each, the value, its chips and the sets at it, columns lined up; unseen with none
    read, holding its room. */

@@ -27,6 +27,7 @@ import { setsAs, stoneMega, type Points } from '@/lib/team'
 import ItemIcon from '@/components/ItemIcon.vue'
 import SpreadText from '@/components/SpreadText.vue'
 import { spreadParts } from '@/components/solverText'
+import { confirmDialog } from '@/composables/useConfirm'
 import PokemonIcon from '@/components/PokemonIcon'
 import FitTiles from '@/components/FitTiles.vue'
 import FitGrid from '@/components/FitGrid.vue'
@@ -516,6 +517,36 @@ function theirMarks(curve: readonly (TheirBuild | null)[]) {
 const useTheirs = (b: TheirBuild) =>
   emit('use', { nature: b.nature, points: b.points, ...(result.value?.itemsVary && { item: b.item }) })
 const useYours = (b: GoalBuild) => emit('useYours', { nature: b.nature, points: b.points, item: b.item })
+/** A bar picked on a strip, used once confirmed: what it sets, said first, the Pokémon's nature, points and item. */
+function buildDetails(b: { nature: string | null; points: Points; item?: ItemId | null }) {
+  const stats = b.points.flatMap((n, i) => (n ? [i] : []))
+  const points = stats.length
+    ? spreadParts(null, b.points, stats)
+        .map((p) => `${p.n} ${t(`stat.${STATS[p.stat]!}`)}`)
+        .join(' / ')
+    : t('calc.bands.noPoints')
+  return [
+    ...(b.nature ? [`${t('builder.nature')}: ${natureName(b.nature)}`] : []),
+    `${t('builder.points')}: ${points}`,
+    ...(b.item !== undefined ? [`${t('builder.item')}: ${itemName(b.item)}`] : []),
+  ]
+}
+async function confirmYours(b: GoalBuild) {
+  const ok = await confirmDialog({
+    message: t('calc.goal.useConfirm', { name: yourName.value }),
+    details: buildDetails(b),
+    confirm: t('calc.reverse.useConfirmButton'),
+  })
+  if (ok) useYours(b)
+}
+async function confirmTheirs(b: TheirBuild) {
+  const ok = await confirmDialog({
+    message: t('calc.reverse.useConfirm', { name: theirName.value }),
+    details: buildDetails({ nature: b.nature, points: b.points, ...(result.value?.itemsVary && { item: b.item }) }),
+    confirm: t('calc.reverse.useConfirmButton'),
+  })
+  if (ok) useTheirs(b)
+}
 /** Your answer's lead, the one build to use: the cheapest that always gets what was entered, or, none doing, the one
  * getting it most often (the cheapest of those). */
 const yourLead = computed(() => {
@@ -833,22 +864,24 @@ function use(r: ReverseRow) {
                     >{{ pickedText[0]
                     }}<SpreadText
                       :mods="myMods"
-                      :parts="spreadMine(rowPicked(ri) ?? r.best ?? firstBuild(r.curves), goal.ours)" />{{
-                      pickedText[1].replace(
-                        '{pct}',
-                        percent((rowPicked(ri) ?? r.best ?? firstBuild(r.curves)).coverage),
-                      )
-                    }}
-                    <button
-                      v-tip="
-                        rowPicked(ri) ? t('calc.goal.useTip', { pct: percent(rowPicked(ri)!.coverage) }) : undefined
-                      "
-                      type="button"
-                      class="btn quiet small pick"
-                      :tabindex="rowPicked(ri) ? undefined : -1"
-                      @click="rowPicked(ri) && useYours(rowPicked(ri)!)"
-                    >
-                      {{ t('calc.reverse.use') }}<ArrowUpRight :size="12" aria-hidden="true" /></button
+                      :parts="spreadMine(rowPicked(ri) ?? r.best ?? firstBuild(r.curves), goal.ours)" /><span
+                      class="nowrap"
+                      >{{
+                        pickedText[1].replace(
+                          '{pct}',
+                          percent((rowPicked(ri) ?? r.best ?? firstBuild(r.curves)).coverage),
+                        )
+                      }}<button
+                        v-tip="
+                          rowPicked(ri) ? t('calc.goal.useTip', { pct: percent(rowPicked(ri)!.coverage) }) : undefined
+                        "
+                        type="button"
+                        class="use-icon"
+                        :aria-label="t('calc.reverse.use')"
+                        :tabindex="rowPicked(ri) ? undefined : -1"
+                        @click="rowPicked(ri) && confirmYours(rowPicked(ri)!)"
+                      >
+                        <ArrowUpRight :size="16" aria-hidden="true" /></button></span
                   ></span>
                   <span class="goal-picks" :class="{ curved: r.curves, unseen: !!rowPicked(ri) }">
                     <template v-for="(c, ci) in r.cells" :key="ci">
@@ -987,16 +1020,17 @@ function use(r: ReverseRow) {
                           >{{ theirPickedText[0]
                           }}<SpreadText
                             :mods="theirMods"
-                            :parts="spreadTheirs(theirPickedAt(ri)!, [result.stats[theirPicked!.k]!])" />{{
-                            theirPickedText[1].replace('{pct}', percent(theirPickedAt(ri)!.fit))
-                          }}
-                          <button
-                            v-tip="t('calc.reverse.useBuildTip')"
-                            type="button"
-                            class="btn quiet small pick"
-                            @click="useTheirs(theirPickedAt(ri)!)"
-                          >
-                            {{ t('calc.reverse.use') }}<ArrowUpRight :size="12" aria-hidden="true" /></button
+                            :parts="spreadTheirs(theirPickedAt(ri)!, [result.stats[theirPicked!.k]!])" /><span
+                            class="nowrap"
+                            >{{ theirPickedText[1].replace('{pct}', percent(theirPickedAt(ri)!.fit))
+                            }}<button
+                              v-tip="t('calc.reverse.useBuildTip')"
+                              type="button"
+                              class="use-icon"
+                              :aria-label="t('calc.reverse.use')"
+                              @click="confirmTheirs(theirPickedAt(ri)!)"
+                            >
+                              <ArrowUpRight :size="16" aria-hidden="true" /></button></span
                         ></template>
                       </span>
                       <span class="muted small" :class="{ unseen: !!theirPickedAt(ri) }">{{
@@ -1302,8 +1336,22 @@ function use(r: ReverseRow) {
   display: block;
   font-size: 0.875em;
 }
-.picked-line .pick {
-  margin-left: 8px;
+/* A bar picked, used: its icon alone, kept with the text before it so it never wraps on its own. */
+.nowrap {
+  white-space: nowrap;
+}
+.use-icon {
+  display: inline-flex;
+  margin-left: 4px;
+  padding: 2px;
+  vertical-align: middle;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.use-icon:hover {
+  color: var(--text);
 }
 /* The picks and a bar picked, one slot under the chart: one shown over the other, the slot as tall as the taller. */
 .pick-slot {

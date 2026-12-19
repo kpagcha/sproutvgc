@@ -427,6 +427,7 @@ export const messages = {
   'calc.goal.useItem': 'Hold it',
   'calc.goal.stripLabel': 'The chance of the hits you entered at each {stat} value',
   'calc.goal.stripTip': '{stat} {n}: {pct} chance',
+  'calc.goal.useConfirm': 'Set your {name} to this build and see its damage?',
   'calc.goal.useTip': '{pct} chance of the hits you entered. Set yours to this build and see its damage',
   'calc.goal.theirTip': "Gives what you entered against {pct} of your Pokémon's likely builds",
   'calc.goal.noteSets':
@@ -531,6 +532,8 @@ export const messages = {
   'calc.grid.legendDots': 'Common builds',
   'calc.reverse.lead.likely': 'Most likely, {pct}:',
   'calc.reverse.lead.fits': 'Fits best, {pct} of its damage rolls:',
+  'calc.reverse.useConfirm': "Set the opponent's {name} to this build and see its damage?",
+  'calc.reverse.useConfirmButton': 'Set build',
   'calc.reverse.useBuildTip': 'Set the opponent to its likeliest build with these points and see its damage',
   'calc.reverse.stripNote':
     'How often what you entered happens at each value of its stat, averaged over its other stats and the natures and points giving that value as the meta runs them, or every one alike with no data.',
