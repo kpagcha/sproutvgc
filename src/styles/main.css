@@ -333,6 +333,23 @@ img.pixel {
   padding: 1px 8px;
   font-size: 0.875em;
 }
+/* A build to use, on a line of text: its arrow icon alone, no border, in the accent (the damage solver's). */
+.use-icon {
+  display: inline-flex;
+  padding: 2px;
+  vertical-align: middle;
+  color: var(--accent);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.use-icon:hover:not(:disabled) {
+  color: var(--text);
+}
+.use-icon:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
 /* A small action beside an entry in a list (filtering by it): tinted with the selection color, an icon before its
    label. */
 .btn.chip {

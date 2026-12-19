@@ -3,7 +3,7 @@ import { computed, ref, useId, watch } from 'vue'
 import { ChevronRight, ArrowUpRight } from '@lucide/vue'
 import { useOpenState } from '@/composables/useOpenState'
 import type { ItemId, PokemonId } from '@/data/dex'
-import { item } from '@/data/dex'
+import { item, pokemon } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { natureName } from '@/data/natures'
 import { POKEMON, STATS } from '@/data/pokemon'
@@ -12,7 +12,7 @@ import { refName } from '@/i18n/refName'
 import type { FitGrids } from '@/lib/damageReverse'
 import { MAX_POINTS, TOTAL_POINTS } from '@/lib/stats'
 import type { Points } from '@/lib/team'
-import { spreadParts } from '@/components/solverText'
+import { confirmBuild, spreadParts } from '@/components/solverText'
 import EffectTag from '@/components/EffectTag'
 import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -146,13 +146,14 @@ function buildAt(at: At) {
 const readParts = computed(() =>
   read.value ? spreadParts(nat.value.nature, buildAt(read.value), [0, ...stats.value], POKEMON[props.id].stats) : [],
 )
-function use() {
+async function use() {
   if (!pick.value) return
-  emit('use', {
+  const build = {
     nature: nat.value.nature,
     points: buildAt(pick.value),
     ...(props.itemsVary && { item: group.value.item }),
-  })
+  }
+  if (await confirmBuild('theirs', refName(pokemon(props.id)), build)) emit('use', build)
 }
 
 // Drawing: each cell with some fit, as bright as how much; the edges where it starts fitting and where it always does.
@@ -503,11 +504,12 @@ const TICKS = [0, 8, 16, 24, 32]
               v-else-if="read && pick"
               v-tip="t('calc.reverse.useTip')"
               type="button"
-              class="btn quiet small ro-use"
+              class="use-icon"
+              :aria-label="t('calc.reverse.use')"
               :disabled="overBudget(pick)"
               @click="use"
             >
-              {{ t('calc.reverse.use') }}<ArrowUpRight :size="12" aria-hidden="true" />
+              <ArrowUpRight :size="16" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -807,11 +809,6 @@ const TICKS = [0, 8, 16, 24, 32]
 .ro-run,
 .ro-hint {
   font-size: 0.8125em;
-}
-.ro-use {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
 }
 /* The legend at the card's foot, folded under its toggle until opened. */
 .legend-wrap {

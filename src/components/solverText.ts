@@ -1,4 +1,8 @@
-import { natureEffectOn } from '@/data/natures'
+import { item, type ItemId } from '@/data/dex'
+import { natureEffectOn, natureName } from '@/data/natures'
+import { confirmDialog } from '@/composables/useConfirm'
+import { refName } from '@/i18n/refName'
+import type { Points } from '@/lib/team'
 import { statValue, type NatureEffect } from '@/lib/stats'
 import { STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
@@ -51,3 +55,26 @@ export function pointsLabel(f: Fighter): string {
 }
 export const partWords = (p: SpreadPart) =>
   `${p.n} ${t(`stat.${STATS[p.stat]!}`)}${p.effect !== 'neutral' ? `, ${t(`calc.reverse.nature.${p.effect}`)}` : ''}`
+
+/** A build to use, confirmed first: what it sets of whose Pokémon, its nature, points and item (where it sets one). */
+export function confirmBuild(
+  side: 'yours' | 'theirs',
+  name: string,
+  b: { nature: string | null; points: Points; item?: ItemId | null },
+): Promise<boolean> {
+  const stats = b.points.flatMap((n, i) => (n ? [i] : []))
+  const points = stats.length
+    ? stats.map((s) => `${b.points[s]} ${t(`stat.${STATS[s]!}`)}`).join(' / ')
+    : t('calc.bands.noPoints')
+  return confirmDialog({
+    message: t(side === 'yours' ? 'calc.goal.useConfirm' : 'calc.reverse.useConfirm', { name }),
+    details: [
+      ...(b.nature ? [`${t('builder.nature')}: ${natureName(b.nature)}`] : []),
+      `${t('builder.points')}: ${points}`,
+      ...(b.item !== undefined
+        ? [`${t('builder.item')}: ${b.item ? refName(item(b.item)) : t('builder.noItem')}`]
+        : []),
+    ],
+    confirm: t('calc.reverse.useConfirmButton'),
+  })
+}

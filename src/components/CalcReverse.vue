@@ -26,8 +26,7 @@ import { waysTo, type StatAxis } from '@/lib/statAxis'
 import { setsAs, stoneMega, type Points } from '@/lib/team'
 import ItemIcon from '@/components/ItemIcon.vue'
 import SpreadText from '@/components/SpreadText.vue'
-import { spreadParts } from '@/components/solverText'
-import { confirmDialog } from '@/composables/useConfirm'
+import { confirmBuild, spreadParts } from '@/components/solverText'
 import PokemonIcon from '@/components/PokemonIcon'
 import FitTiles from '@/components/FitTiles.vue'
 import FitGrid from '@/components/FitGrid.vue'
@@ -517,35 +516,13 @@ function theirMarks(curve: readonly (TheirBuild | null)[]) {
 const useTheirs = (b: TheirBuild) =>
   emit('use', { nature: b.nature, points: b.points, ...(result.value?.itemsVary && { item: b.item }) })
 const useYours = (b: GoalBuild) => emit('useYours', { nature: b.nature, points: b.points, item: b.item })
-/** A bar picked on a strip, used once confirmed: what it sets, said first, the Pokémon's nature, points and item. */
-function buildDetails(b: { nature: string | null; points: Points; item?: ItemId | null }) {
-  const stats = b.points.flatMap((n, i) => (n ? [i] : []))
-  const points = stats.length
-    ? spreadParts(null, b.points, stats)
-        .map((p) => `${p.n} ${t(`stat.${STATS[p.stat]!}`)}`)
-        .join(' / ')
-    : t('calc.bands.noPoints')
-  return [
-    ...(b.nature ? [`${t('builder.nature')}: ${natureName(b.nature)}`] : []),
-    `${t('builder.points')}: ${points}`,
-    ...(b.item !== undefined ? [`${t('builder.item')}: ${itemName(b.item)}`] : []),
-  ]
-}
+/** A build used once confirmed. */
 async function confirmYours(b: GoalBuild) {
-  const ok = await confirmDialog({
-    message: t('calc.goal.useConfirm', { name: yourName.value }),
-    details: buildDetails(b),
-    confirm: t('calc.reverse.useConfirmButton'),
-  })
-  if (ok) useYours(b)
+  if (await confirmBuild('yours', yourName.value, b)) useYours(b)
 }
 async function confirmTheirs(b: TheirBuild) {
-  const ok = await confirmDialog({
-    message: t('calc.reverse.useConfirm', { name: theirName.value }),
-    details: buildDetails({ nature: b.nature, points: b.points, ...(result.value?.itemsVary && { item: b.item }) }),
-    confirm: t('calc.reverse.useConfirmButton'),
-  })
-  if (ok) useTheirs(b)
+  const build = { nature: b.nature, points: b.points, ...(result.value?.itemsVary && { item: b.item }) }
+  if (await confirmBuild('theirs', theirName.value, build)) useTheirs(b)
 }
 /** Your answer's lead, the one build to use: the cheapest that always gets what was entered, or, none doing, the one
  * getting it most often (the cheapest of those). */
@@ -584,10 +561,11 @@ const theirLead = computed(() => {
     fit: best.row.fits[best.ci]!,
   }
 })
-function useLead() {
+async function useLead() {
   const l = theirLead.value
   if (!l) return
-  emit('use', { nature: l.row.nature, points: l.row.points, ...(l.item !== undefined && { item: l.item }) })
+  const build = { nature: l.row.nature, points: l.row.points, ...(l.item !== undefined && { item: l.item }) }
+  if (await confirmBuild('theirs', theirName.value, build)) emit('use', build)
 }
 const itemName = (id: ItemId | null) => (id ? refName(item(id)) : t('builder.noItem'))
 const fitTip = (f: number) => t('calc.reverse.fitTip', { pct: percent(f) })
@@ -731,10 +709,11 @@ function use(r: ReverseRow) {
             <button
               v-tip="t('calc.goal.useTip', { pct: percent(yourLead.build.coverage) })"
               type="button"
-              class="btn quiet small pick"
-              @click="useYours(yourLead.build)"
+              class="use-icon"
+              :aria-label="t('calc.reverse.use')"
+              @click="confirmYours(yourLead.build)"
             >
-              {{ t('calc.reverse.use') }}<ArrowUpRight :size="12" aria-hidden="true" />
+              <ArrowUpRight :size="16" aria-hidden="true" />
             </button>
           </div>
           <!-- What its rows say, before them. -->
@@ -946,8 +925,14 @@ function use(r: ReverseRow) {
                   · <ItemIcon v-if="theirLead.item" :id="theirLead.item" />{{ itemName(theirLead.item) }}</template
                 ></span
               >
-              <button v-tip="t('calc.reverse.useTip')" type="button" class="btn quiet small pick" @click="useLead">
-                {{ t('calc.reverse.use') }}<ArrowUpRight :size="12" aria-hidden="true" />
+              <button
+                v-tip="t('calc.reverse.useTip')"
+                type="button"
+                class="use-icon"
+                :aria-label="t('calc.reverse.use')"
+                @click="useLead"
+              >
+                <ArrowUpRight :size="16" aria-hidden="true" />
               </button>
             </div>
             <!-- What its points can be, where the hits bind them (none bound, the table says which fit). -->
@@ -1340,18 +1325,8 @@ function use(r: ReverseRow) {
 .nowrap {
   white-space: nowrap;
 }
-.use-icon {
-  display: inline-flex;
+.nowrap .use-icon {
   margin-left: 4px;
-  padding: 2px;
-  vertical-align: middle;
-  color: var(--accent);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.use-icon:hover {
-  color: var(--text);
 }
 /* The picks and a bar picked, one slot under the chart: one shown over the other, the slot as tall as the taller. */
 .pick-slot {
