@@ -180,7 +180,7 @@ const moveShares = computed(() => Object.fromEntries(moves.value.map((x) => [x.r
 // their share, the rest on under `LIST_MIN` of them. Remembered for the visit, per Pokémon (`useUnfolded`).
 const movepool = useUnfolded(() => `movepool:${id.value}`)
 /** What its whole movepool is filtered by, as the move rankings are, but for the Pokémon: it's this one's. */
-const MOVE_KINDS = ['type', 'category', 'flag', 'reach', 'priority'] as const
+const MOVE_KINDS = ['type', 'category', 'flag', 'reach', 'priority', 'rarity'] as const
 // Its sets' view, the most run, as Smogon's own moveset files show them; the data keeps every one over `LIST_MIN`.
 const SETS_MOVES = 10
 const learnset = shallowRef<MoveId[] | null>(null)

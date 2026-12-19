@@ -69,6 +69,8 @@ const origin = computed((): { key: MessageKey; from: PokemonId } | null => {
 })
 
 const learnset = ref<MoveId[] | null>(null)
+/** What its moves are filtered by: the dex's usual three, and Signature or Exclusive (`RareTag`). */
+const MOVE_KINDS = ['type', 'category', 'flag', 'rarity'] as const
 watchEffect(async () => {
   const current = id.value
   const sets = await loadLearnsets()
@@ -197,7 +199,7 @@ const sections = computed(() =>
 
     <div id="dex-moves" class="panel">
       <h2>{{ t('pokemon.moves') }}</h2>
-      <MoveTable v-if="learnset" :ids="learnset" descriptions />
+      <MoveTable v-if="learnset" :ids="learnset" descriptions :kinds="MOVE_KINDS" />
     </div>
   </template>
   <div v-else class="panel">
