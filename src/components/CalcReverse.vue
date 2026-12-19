@@ -571,7 +571,7 @@ const itemName = (id: ItemId | null) => (id ? refName(item(id)) : t('builder.noI
 const fitTip = (f: number) => t('calc.reverse.fitTip', { pct: percent(f) })
 /** A build used: its nature and points, and its item worked out, the item likeliest to go with it (its fit by the
  * item's share), else its most run. */
-function use(r: ReverseRow) {
+async function use(r: ReverseRow) {
   const res = result.value
   if (!res) return
   let item: ItemId | null | undefined
@@ -580,7 +580,8 @@ function use(r: ReverseRow) {
     const best = score.indexOf(Math.max(...score))
     item = res.columns[Math.max(0, best)]!.items[0]
   }
-  emit('use', { nature: r.nature, points: r.points, ...(item !== undefined && { item }) })
+  const build = { nature: r.nature, points: r.points, ...(item !== undefined && { item }) }
+  if (await confirmBuild('theirs', theirName.value, build)) emit('use', build)
 }
 </script>
 
@@ -675,7 +676,9 @@ function use(r: ReverseRow) {
         <!-- Yours: for each of your items, the fewest points getting what the hits say against half, nine in ten and all
              of the opponent, and the most it gets; each a build to use. -->
         <div v-if="goal" ref="yoursEl" class="answer yours">
-          <h4 class="answer-head"><PokemonIcon :id="yourId!" />{{ t('calc.goal.yoursHead') }}</h4>
+          <h4 class="answer-head">
+            <span class="head-mon"><PokemonIcon :id="yourId!" /></span>{{ t('calc.goal.yoursHead') }}
+          </h4>
           <!-- The verdict first: how likely what was entered is at your best, or that your points don't change it. -->
           <!-- Never: the headline, in the bad color. -->
           <p v-if="!goal.tooMany && !goal.rows.some((r) => r.best)" class="headline never" role="status">
@@ -1206,7 +1209,9 @@ function use(r: ReverseRow) {
 }
 .head-mon {
   display: inline-flex;
+  gap: 4px;
   align-items: center;
+  vertical-align: middle;
 }
 /* Your answer's verdict: the largest thing in it. */
 /* What it's against not as it came in (stages, status, Helping Hand...): an asterisk after its name, underlined
@@ -1258,11 +1263,10 @@ function use(r: ReverseRow) {
   font-size: 0.875em;
   font-weight: normal;
 }
+/* Read as a sentence, wrapping between its words; each Pokémon's icon kept with its name. */
 .answer-head {
-  display: flex;
-  align-items: center;
-  gap: 4px;
   margin: 0;
+  line-height: 1.6;
   font-size: 0.95em;
 }
 /* Yours: a line per item, its name and share, then what it reaches, each a label over its build, wrapping. */

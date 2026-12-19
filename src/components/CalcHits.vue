@@ -672,9 +672,10 @@ async function copyLine(i: number) {
   align-items: center;
   gap: 4px;
 }
-/* The HP before it: the bar taking the room the row has left. */
+/* The HP before it: the bar taking the room the row has left; on a very narrow screen, wrapping. */
 .before {
   flex: 1 1 220px;
+  flex-wrap: wrap;
   min-width: 0;
 }
 .before-bar {
@@ -690,9 +691,13 @@ async function copyLine(i: number) {
    shifting. */
 .saw {
   flex-wrap: wrap;
+  max-width: 100%;
 }
+/* On a very narrow screen, its choices wrapping rather than past the edge. */
 .choices {
   display: inline-flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: stretch;
   outline: 2px dashed transparent;
   outline-offset: 2px;
@@ -714,6 +719,7 @@ async function copyLine(i: number) {
 .seg {
   position: relative;
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   gap: 4px;
   padding: 2px 8px;
@@ -760,6 +766,7 @@ button.seg:hover {
 }
 .unit {
   color: var(--muted);
+  white-space: nowrap;
 }
 .seg.on .unit {
   color: inherit;
