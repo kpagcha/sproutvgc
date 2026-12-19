@@ -27,7 +27,7 @@ import FilterSearch from '@/components/FilterSearch.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
 
 // A table of moves with their type, category, power, accuracy and PP, sortable by any of them, searched by name and
-// filtered by the terms of `kinds` (type, category and flag unless given; reach, priority, and the Pokémon that learn them, its
+// filtered by the terms of `kinds` (type, category and flag unless given; reach, priority, rarity (Signature or Exclusive), and the Pokémon that learn them, its
 // learnsets loaded on demand), one box for both (`FilterSearch`); with `descriptions`, each move's short description
 // too. The filters are a model, for a page that keeps them in its URL; unbound, the table keeps them itself. With
 // `panels`, the
@@ -113,6 +113,7 @@ function matches(r: (typeof rows.value)[number], f: Term): boolean | null {
   if (f.kind === 'flag') return r.data.flags.includes(f.id)
   if (f.kind === 'reach') return reachOf(r.data) === f.id
   if (f.kind === 'priority') return hasPriority(r.data, f.id)
+  if (f.kind === 'rarity') return r.tag?.kind === f.id
   if (f.kind === 'pokemon') return learnsets.value ? movesOf(learnsets.value, f.id).includes(r.id) : null
   return false
 }
