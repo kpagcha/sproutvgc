@@ -1,7 +1,8 @@
-// Which events the Teams page counts (`TeamsView`, `?w=`): by default the recent ones, the 4 weeks up to the latest event
-// within its regulation (so the window never comes up empty between events, nor mixes two rosters); or a regulation's,
-// those since one event, those picked one by one, or those between two dates. Of the categories picked (`?cat=`):
-// official, online or both.
+// Which events the tournaments' pages count (the Events, Pokémon and Players tabs, the Teams page, a Pokémon's and a
+// build's pages at the tournaments; `?w=`): by default the latest regulation's (its `regulation` left empty, so it
+// follows a new one); or the recent ones, the weeks up to the latest event within its regulation (so the window never
+// comes up empty between events, nor mixes two rosters), a regulation's, those since one event, those picked one by one,
+// or those between two dates. Of the categories picked (`?cat=`): official, online or both.
 
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 
@@ -12,16 +13,21 @@ export type TeamWindow =
   | { kind: 'events'; events: string[] }
   | { kind: 'dates'; from: string; to: string }
 
-/** The default window's span, in days. */
+/** The recent events' span unless picked, in days. */
 export const RECENT_DAYS = 28
 /** The spans offered for the recent events, in days. */
 export const RECENT_SPANS = [7, 14, 28, 56, 91] as const
 
-export const DEFAULT_WINDOW: TeamWindow = { kind: 'recent', days: RECENT_DAYS }
+/** The latest regulation's events: a regulation window naming none. */
+export const DEFAULT_WINDOW: TeamWindow = { kind: 'regulation', regulation: '' }
+export const isDefaultWindow = (w: TeamWindow) => w.kind === 'regulation' && !w.regulation
+/** The regulation a regulation window takes, of the events given (the latest first): the latest when it names none. */
+export const regulationOf = (w: Extract<TeamWindow, { kind: 'regulation' }>, events: readonly TournamentEvent[]) =>
+  w.regulation || events[0]?.regulation || ''
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
-/** A window from the URL (`recent`, `recent-56`, `reg-M-C`, `since-<id>`, `events-<id>.<id>`, `dates-<from>~<to>`). */
+/** A window from the URL (none for the latest regulation's, `recent`, `recent-56`, `reg-M-C`, `since-<id>`, `events-<id>.<id>`, `dates-<from>~<to>`). */
 export function parseWindow(raw: unknown): TeamWindow {
   const s = typeof raw === 'string' ? raw : ''
   const [kind, ...rest] = s.split('-')
@@ -44,9 +50,9 @@ export function parseWindow(raw: unknown): TeamWindow {
 export function formatWindow(w: TeamWindow): string | undefined {
   switch (w.kind) {
     case 'recent':
-      return w.days === RECENT_DAYS ? undefined : `recent-${w.days}`
+      return w.days === RECENT_DAYS ? 'recent' : `recent-${w.days}`
     case 'regulation':
-      return `reg-${w.regulation}`
+      return w.regulation ? `reg-${w.regulation}` : undefined
     case 'since':
       return `since-${w.event}`
     case 'events':
@@ -67,8 +73,10 @@ export function eventsOfWindow(w: TeamWindow, events: readonly TournamentEvent[]
       const end = dayOf(latest.date)
       return events.filter((e) => e.regulation === latest.regulation && end - dayOf(e.date) <= w.days)
     }
-    case 'regulation':
-      return events.filter((e) => e.regulation === w.regulation)
+    case 'regulation': {
+      const reg = regulationOf(w, events)
+      return events.filter((e) => e.regulation === reg)
+    }
     case 'since': {
       const from = events.find((e) => e.id === w.event)
       return from ? events.filter((e) => e.date >= from.date) : []

@@ -12,7 +12,7 @@ import { windowBefore, type TeamsWho } from '@/lib/teamWindow'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
 import BandTabs, { LIFT } from '@/components/BandTabs.vue'
 import PokemonStatsPanel from '@/components/PokemonStatsPanel.vue'
-import TeamsWindow from '@/components/TeamsWindow.vue'
+import TournamentFilters from '@/components/TournamentFilters.vue'
 import UsageMovers from '@/components/UsageMovers.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import SideLayout from '@/components/SideLayout.vue'
@@ -20,8 +20,9 @@ import SideLayout from '@/components/SideLayout.vue'
 // The tournaments' Pokémon tab (`/meta/tournaments/pokemon`): the Pokémon on the teams of a window of events, as an
 // event's Pokémon tab has them, over every event the window takes: their usage and win rates (`PokemonStatsPanel`), and
 // the trends against the window before (`windowBefore`, `UsageMovers`); not the off-meta standouts, which over many
-// events would fill with one-off top cuts. Which teams count is the Teams page's choice (`useTeamsWindow`: `?w=`, `?cat=`, `?who=`, remembered as last left),
-// so the two pages count the same teams. Win rates from the players' records. Each Pokémon leads to its page at the
+// events would fill with one-off top cuts. Which teams count is the tournaments' tabs' filters (`TournamentFilters`,
+// `useTeamsWindow`: `?w=`, `?cat=`, `?min=`, `?who=`, remembered as last left), the Teams page's choice too, so they all
+// count the same teams. Win rates from the players' records. Each Pokémon leads to its page at the
 // tournaments, over the same events (`TournamentMonView`); its best placing to that player's page at the event. The
 // tabs stuck to the top as the page scrolls, on phones too, the row of links to its panels under them (`SectionNav`), as
 // the rankings have them.
@@ -138,8 +139,9 @@ const bandHeight = computed(() => stuckTabs.value + navHeight.value - 3)
           :pokemon-tip="t('tournaments.toMonTip')"
         >
           <template #choice>
-            <TeamsWindow
+            <TournamentFilters
               v-model:window="window"
+              align="left"
               v-model:categories="categories"
               v-model:min-players="minPlayers"
               v-model:who="who"

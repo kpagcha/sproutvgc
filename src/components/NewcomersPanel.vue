@@ -48,7 +48,7 @@ const typeOf = (id: string) => MOVES[id as MoveId]?.type
         <template v-if="typeof part === 'string'">{{ part }}</template>
         <AppLink
           v-else-if="part.slot === 'events'"
-          :to="{ name: 'tournaments', query: { cat: 'online', reg: regulation } }"
+          :to="{ name: 'tournaments', query: { cat: 'online', w: `reg-${regulation}` } }"
           >{{ t('newcomers.events', { n: sets.events.toLocaleString(locale), reg: regulation }) }}</AppLink
         >
       </template>

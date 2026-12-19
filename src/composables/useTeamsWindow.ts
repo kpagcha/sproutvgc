@@ -1,6 +1,6 @@
 import { computed, shallowRef, watch } from 'vue'
 import { useRouter, type LocationQuery } from 'vue-router'
-import { locale } from '@/i18n'
+import { locale, t } from '@/i18n'
 import { eventsIn, loadTeams, type TeamEntry } from '@/data/teams'
 import { loadOnlineEvents, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
 import {
@@ -8,11 +8,13 @@ import {
   formatCategories,
   formatWindow,
   INCLUDED_KEYS,
+  isDefaultWindow,
   lastIncluded,
   parseCategories,
   parseMinPlayers,
   parseWho,
   parseWindow,
+  regulationOf,
   saveIncluded,
   type IncludedQuery,
   type MinPlayers,
@@ -21,26 +23,47 @@ import {
 } from '@/lib/teamWindow'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 
-// Which teams count, for the pages of the tournaments' teams (`TeamsView`, the tournaments' Pokémon tab): the window of
-// events, their category, the online ones' size and whose teams (`teamWindow.ts`), kept in the URL (`?w=`, `?cat=`,
-// `?min=`, `?who=`) and remembered as
-// last left (`sproutvgc.teams.included`), a page opened with none of them in its URL putting them back, so going from one
-// page to the other keeps the same teams; and the teams themselves, loaded a regulation and category at a time, with
-// those of any other events asked for (`extra`: the events a window is set against).
+/** A window in a few words: "Regulation M-D", "Last 4 weeks"… (`events`, the latest first, to name the latest
+ * regulation and an event by). */
+export function windowLabel(w: TeamWindow, events: readonly TournamentEvent[]): string {
+  switch (w.kind) {
+    case 'recent': {
+      const weeks = Math.round(w.days / 7)
+      return weeks === 1 ? t('teams.window.recentWeek') : t('teams.window.recentShort', { n: weeks })
+    }
+    case 'regulation':
+      return t('teams.window.regShort', { reg: regulationOf(w, events) })
+    case 'since':
+      return t('teams.window.sinceShort', { name: events.find((e) => e.id === w.event)?.name ?? w.event })
+    case 'events':
+      return t('teams.window.eventsShort', { n: w.events.length })
+    case 'dates':
+      return t('teams.window.datesShort', { from: w.from, to: w.to })
+  }
+}
+
+// Which teams count, for every page of the tournaments (their Events, Pokémon and Players tabs, the Teams page, a
+// Pokémon's and a build's pages there): the window of events, their category, the online ones' size and whose teams
+// (`teamWindow.ts`), kept in the URL (`?w=`, `?cat=`, `?min=`, `?who=`) and remembered as last left
+// (`sproutvgc.teams.included`), a page opened with none of them in its URL putting them back, so going from one page to
+// another keeps the same choice; and the teams themselves, loaded a regulation and category at a time, with those of
+// any other events asked for (`extra`: the events a window is set against), unless the page needs none (`teams: false`).
+// `restore: false`, for a page that only reads the choice (the upcoming events, the tournaments' page as they are).
 // `legacy`, for a page whose older links named its events otherwise (a build's, `?reg=`): the URL's keys in this
 // shape, put in its place, before the last left would be put back.
 export function useTeamsWindow(
   extra?: () => readonly TournamentEvent[],
   legacy?: (q: LocationQuery) => Record<string, string | undefined> | null,
+  { teams = true, restore = true }: { teams?: boolean; restore?: boolean } = {},
 ) {
   const query = useActiveQuery()
   const router = useRouter()
   const setQuery = (q: Record<string, string | undefined>) => void router.replace({ query: { ...query.value, ...q } })
 
   const str = (v: unknown) => (typeof v === 'string' ? v : undefined)
-  const old = legacy?.(query.value)
+  const old = restore ? legacy?.(query.value) : null
   if (old) setQuery(old)
-  else if (INCLUDED_KEYS.every((k) => query.value[k] == null)) {
+  else if (restore && INCLUDED_KEYS.every((k) => query.value[k] == null)) {
     const last = lastIncluded()
     if (Object.keys(last).length) setQuery(last)
   }
@@ -87,7 +110,7 @@ export function useTeamsWindow(
   const keysOf = (events: readonly TournamentEvent[]) => [
     ...new Set(events.map((e) => `${e.category}:${e.regulation}`)),
   ]
-  const needed = computed(() => keysOf([...shownEvents.value, ...(extra?.() ?? [])]))
+  const needed = computed(() => (teams ? keysOf([...shownEvents.value, ...(extra?.() ?? [])]) : []))
   const loading = computed(() => keysOf(shownEvents.value).some((k) => !loaded.value.has(k)))
   watch(
     needed,
@@ -134,6 +157,17 @@ export function useTeamsWindow(
   })
   /** The regulations its events are of. */
   const regs = computed(() => [...new Set(shownEvents.value.map((e) => e.regulation))].join(', '))
+  /** The window in a few words. */
+  const label = computed(() => windowLabel(window.value, pool.value))
+  /** Whether what's tucked away (the window, the online events' size, whose teams) is as it is by default: the
+   * categories, always in sight, aside. */
+  const tuckedDefault = computed(
+    () => isDefaultWindow(window.value) && minPlayers.value === '20' && who.value === 'all',
+  )
+  /** The keys of the choice as the URL has them, for links to the other pages to keep it. */
+  const kept = computed(() =>
+    Object.fromEntries(INCLUDED_KEYS.flatMap((k) => (typeof query.value[k] === 'string' ? [[k, query.value[k]]] : []))),
+  )
 
   return {
     query,
@@ -152,5 +186,8 @@ export function useTeamsWindow(
     total,
     span,
     regs,
+    label,
+    tuckedDefault,
+    kept,
   }
 }

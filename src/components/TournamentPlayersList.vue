@@ -1,67 +1,44 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { ChevronDown, ListFilter } from '@lucide/vue'
-import { EVENTS, ONLINE_EVENTS } from '@/data/tournaments'
+import { computed, shallowRef, watch } from 'vue'
+import { ChevronDown } from '@lucide/vue'
 import { loadOnlinePlayers, loadPlayers, type PlayerRun, type TournamentPlayer } from '@/data/tournamentPlayers'
 import { locale, t } from '@/i18n'
-import { useActiveQuery } from '@/composables/useActiveQuery'
+import { useTeamsWindow } from '@/composables/useTeamsWindow'
 import { useSort } from '@/composables/useSort'
 import { medalOf } from '@/lib/tournamentStats'
 import AppLink from '@/components/AppLink'
 import CountryFlag from '@/components/CountryFlag'
 import PokemonIcon from '@/components/PokemonIcon'
 import SearchBox from '@/components/SearchBox.vue'
-import ChoiceCard from '@/components/ChoiceCard.vue'
-import ModalDialog from '@/components/ModalDialog.vue'
-import OptionsMenu from '@/components/OptionsMenu.vue'
 import SortHeader from '@/components/SortHeader.vue'
-import CheckChip from '@/components/CheckChip.vue'
+import TournamentFilters from '@/components/TournamentFilters.vue'
 
 // The official tournaments' players, across every event generated (`tournamentPlayers.ts`): each a row with their name
 // and country (the way to their page, `PlayerRecordView`), their events, top cuts, Day 2s, record over them and best
 // placing, and the six they brought to their latest; sorted by any of those (by top cuts first, then Day 2s, then
-// matches won over lost), searched by name (`?q=`) and narrowed to one regulation's events (`?reg=`), the numbers then
-// that regulation's alone. The first `PAGE` rows, more on asking. The official events' players by default; the online
-// ones' too, or alone, on asking (`?cat=online`, `?cat=both`, two chips on and off, one always on), each their own row,
-// by their Limitless handle (never matched to an official player: no Day 2s, their pages at an address of their own),
-// their numbers over the online events of `?min=` players or more (20 by default).
+// matches won over lost), searched by name (`?q=`). Their numbers over the events and runs the tournaments' tabs'
+// filters take (`TournamentFilters`, `useTeamsWindow`: the window, by default the latest regulation's, the categories,
+// the online events' size and whose runs), those with none left out. The first `PAGE` rows, more on asking. The
+// official events' players by default; the online ones' too, or alone, each their own row, by their Limitless handle
+// (never matched to an official player: no Day 2s, their pages at an address of their own).
 const PAGE = 50
 
-const router = useRouter()
-const query = useActiveQuery()
-
-/** Whose players: the official events' (the default), the online ones', or both, kept in the URL. */
-type Category = 'official' | 'online' | 'both'
-const category = computed<Category>(() =>
-  query.value.cat === 'online' || query.value.cat === 'both' ? query.value.cat : 'official',
-)
-const setCategory = (official: boolean, online: boolean) => {
-  const c: Category = official && online ? 'both' : online ? 'online' : 'official'
-  void router.replace({
-    query: {
-      ...query.value,
-      cat: c === 'official' ? undefined : c,
-      reg: undefined,
-      ...(!online && { min: undefined }),
-    },
-  })
-}
-const withOfficial = computed({
-  get: () => category.value !== 'online',
-  set: (on) => setCategory(on, withOnline.value),
+// An older link's regulation (`?reg=`): the window of its events.
+const {
+  query,
+  setQuery,
+  resetIncluded,
+  window: eventWindow,
+  categories,
+  minPlayers,
+  who,
+  pool,
+  shownEvents,
+} = useTeamsWindow(undefined, (q) => (typeof q.reg === 'string' ? { reg: undefined, w: `reg-${q.reg}` } : null), {
+  teams: false,
 })
-const withOnline = computed({
-  get: () => category.value !== 'official',
-  set: (on) => setCategory(withOfficial.value, on),
-})
-/** The fewest players of the online events counted, 20 by default (`?min=`, `0` any). */
-const SIZES = ['0', '20', '50', '100'] as const
-type Size = (typeof SIZES)[number]
-const minPlayers = computed<Size>({
-  get: () => SIZES.find((n) => n === query.value.min) ?? '20',
-  set: (n) => void router.replace({ query: { ...query.value, min: n === '20' ? undefined : n } }),
-})
+const withOfficial = computed(() => categories.value.includes('official'))
+const withOnline = computed(() => categories.value.includes('online'))
 
 // Each category's players, loaded once asked for.
 const officialAll = shallowRef<Map<string, TournamentPlayer> | null>(null)
@@ -85,41 +62,15 @@ watch(
 )
 /** Every category picked is in. */
 const all = computed(() => (!withOfficial.value || !!officialAll.value) && (!withOnline.value || !!onlineAll.value))
-
-// The regulations with events, the latest first, and the one picked (all of them by default).
-const REGULATIONS = computed(() => [
-  ...new Set(
-    [...(withOfficial.value ? EVENTS : []), ...(withOnline.value ? ONLINE_EVENTS.value : [])]
-      .sort((a, b) => b.date.localeCompare(a.date))
-      .map((e) => e.regulation),
-  ),
-])
-const regulation = computed({
-  get: () => {
-    const r = query.value.reg
-    return typeof r === 'string' && REGULATIONS.value.includes(r) ? r : 'all'
-  },
-  set: (r) => void router.replace({ query: { ...query.value, reg: r === 'all' ? undefined : r } }),
-})
-const regulationOptions = computed(() => [
-  { value: 'all', label: t('players.allRegulations') },
-  ...REGULATIONS.value.map((r) => ({ value: r, label: r })),
-])
-const regulationOpen = shallowRef(false)
-// On phones a dialog over the page rather than a drop-down (as `ChoiceDialog`'s), opened from the same icon.
-const phoneQuery = window.matchMedia('(max-width: 720px)')
-const phone = shallowRef(phoneQuery.matches)
-const onPhone = (e: MediaQueryListEvent) => (phone.value = e.matches)
-phoneQuery.addEventListener('change', onPhone)
-onBeforeUnmount(() => phoneQuery.removeEventListener('change', onPhone))
-function pickRegulation(r: string) {
-  regulation.value = r
-  regulationOpen.value = false
-}
+/** The events the filters take. */
+const inWindow = computed(() => new Set(shownEvents.value.map((e) => e.id)))
+/** How far a run must have made it to count. */
+const counts = (r: PlayerRun) =>
+  who.value === 'all' || (who.value === 'topcut' ? r.stage === 'topCut' : r.stage !== 'day1')
 
 // The search, the URL following it.
 const text = shallowRef(typeof query.value.q === 'string' ? query.value.q : '')
-watch(text, (q) => void router.replace({ query: { ...query.value, q: q || undefined } }))
+watch(text, (q) => setQuery({ q: q || undefined }))
 
 interface Row {
   /** Unique across both: an official player's slug and an online player's handle can match. */
@@ -141,21 +92,18 @@ interface Row {
 }
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-// Each player's numbers over the regulation picked, those with no event in it left out; ordered by top cuts, Day 2s
-// and matches won over lost, the order ties keep whatever the sort.
+// Each player's numbers over the runs the filters take, those with none left out; ordered by top cuts, Day 2s and
+// matches won over lost, the order ties keep whatever the sort.
 const rows = computed((): Row[] => {
   if (!all.value) return []
-  const reg = regulation.value
-  const min = Number(minPlayers.value)
+  const events = inWindow.value
   const out: Row[] = []
   const players = [
     ...(withOfficial.value ? [...officialAll.value!.values()].map((p) => [p, false] as const) : []),
     ...(withOnline.value ? [...onlineAll.value!.values()].map((p) => [p, true] as const) : []),
   ]
   for (const [p, online] of players) {
-    const runs = p.runs.filter(
-      (r) => (reg === 'all' || r.event.regulation === reg) && (!online || r.event.players >= min),
-    )
+    const runs = p.runs.filter((r) => events.has(r.event.id) && counts(r))
     if (!runs.length) continue
     let wins = 0
     let losses = 0
@@ -214,7 +162,7 @@ const { sorted, key, desc, toggle } = useSort<Row, Key>({
 
 // The rows shown: the first `PAGE`, more on asking; back to the first as the list changes.
 const shown = shallowRef(PAGE)
-watch([text, regulation, category, key, desc], () => (shown.value = PAGE))
+watch([text, rows, key, desc], () => (shown.value = PAGE))
 const visible = computed(() => sorted.value.slice(0, shown.value))
 const more = computed(() => Math.min(PAGE * 2, sorted.value.length - shown.value))
 
@@ -242,77 +190,21 @@ const headers = computed(() => [
   <div class="players">
     <div class="controls">
       <SearchBox v-model="text" icon :placeholder="t('players.search')" :aria-label="t('players.search')" />
-      <span class="cats">
-        <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
-        <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
-        <select
-          v-if="withOnline"
-          v-model="minPlayers"
-          class="search min-players"
-          :aria-label="t('tournaments.minPlayers')"
-        >
-          <option v-for="n in SIZES" :key="n" :value="n">
-            {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
-          </option>
-        </select>
-      </span>
+      <TournamentFilters
+        v-model:window="eventWindow"
+        v-model:categories="categories"
+        v-model:min-players="minPlayers"
+        v-model:who="who"
+        :events="pool"
+        :shown="shownEvents"
+        @reset="resetIncluded"
+      />
     </div>
     <p v-if="failed" class="muted">{{ t('players.none') }}</p>
     <p v-else-if="!all" class="muted">{{ t('players.loading') }}</p>
     <template v-else>
-      <!-- How many, and the regulation they're of: all of them, or one picked from the drop-down at the line's end. -->
-      <div class="count-row">
-        <p class="muted small count">
-          {{
-            regulation === 'all'
-              ? t('players.count', { n: num(found.length) })
-              : t('players.countIn', { n: num(found.length), reg: regulation })
-          }}
-        </p>
-        <template v-if="REGULATIONS.length > 1 && phone">
-          <button
-            type="button"
-            class="reg-toggle"
-            :class="{ open: regulationOpen, picked: regulation !== 'all' }"
-            :aria-expanded="regulationOpen"
-            aria-haspopup="dialog"
-            :aria-label="t('players.regulation')"
-            @click="regulationOpen = true"
-          >
-            <ListFilter :size="16" aria-hidden="true" />
-          </button>
-          <ModalDialog v-model:open="regulationOpen" :label="t('players.regulation')">
-            <ChoiceCard
-              :label="t('players.regulation')"
-              :options="regulationOptions"
-              :picked="regulation"
-              @pick="pickRegulation"
-              @close="regulationOpen = false"
-            />
-          </ModalDialog>
-        </template>
-        <OptionsMenu
-          v-else-if="REGULATIONS.length > 1"
-          v-model:open="regulationOpen"
-          class="reg-menu"
-          :class="{ picked: regulation !== 'all' }"
-          :title="t('players.regulation')"
-          :icon="ListFilter"
-        >
-          <fieldset>
-            <legend>{{ t('players.regulation') }}</legend>
-            <label v-for="o in regulationOptions" :key="o.value">
-              <input
-                type="radio"
-                name="players-regulation"
-                :value="o.value"
-                :checked="regulation === o.value"
-                @change="pickRegulation(o.value)"
-              />{{ o.label }}
-            </label>
-          </fieldset>
-        </OptionsMenu>
-      </div>
+      <!-- How many. -->
+      <p class="muted small count">{{ t('players.count', { n: num(found.length) }) }}</p>
       <p v-if="!found.length" class="muted">{{ t('players.none') }}</p>
       <div
         v-else
@@ -392,34 +284,8 @@ const headers = computed(() => [
   flex: 1 1 220px;
   margin: 0;
 }
-.count-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 6px;
-}
 .count {
-  margin: 0;
-}
-/* The regulation's icon (on phones a button of its own, drawn as `OptionsMenu`'s), in the accent while one is picked. */
-.reg-toggle {
-  display: inline-flex;
-  padding: 2px;
-  color: var(--muted);
-  background: none;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  box-shadow: none;
-  cursor: pointer;
-}
-.reg-toggle.open {
-  color: var(--text);
-  border-color: var(--border);
-}
-.reg-menu.picked :deep(.toggle),
-.reg-toggle.picked {
-  color: var(--accent);
+  margin: 0 0 6px;
 }
 /* The table: the player and their numbers, their latest six at the end. */
 .dex-table {
@@ -501,22 +367,5 @@ a.row:hover {
   .dex-table .row > * {
     padding-inline: 3px;
   }
-}
-/* Whose players, after the search. */
-.cats {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-/* As tall as the chips beside it, outlined as they are (no field's margin under it). */
-.min-players.search {
-  width: auto;
-  margin: 0;
-  padding: 3px 4px;
-  line-height: 1.1;
-  font-size: 0.875em;
-  border-width: 1px;
-  box-shadow: var(--hard-xs);
 }
 </style>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
-import { useRoute, useRouter, type LocationQueryValue } from 'vue-router'
+import { useRoute, useRouter, type LocationQuery, type LocationQueryValue } from 'vue-router'
 import { ChevronDown, Eye } from '@lucide/vue'
 import { regulationSnapshot } from '@/data/meta'
 import { regulationOn } from '@/data/regulationDates'
@@ -29,7 +29,9 @@ import TournamentsSummary from '@/components/TournamentsSummary.vue'
 import SideLayout from '@/components/SideLayout.vue'
 import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
-import CheckChip from '@/components/CheckChip.vue'
+import TournamentFilters from '@/components/TournamentFilters.vue'
+import { useTeamsWindow } from '@/composables/useTeamsWindow'
+import { eventsOfWindow, isDefaultWindow } from '@/lib/teamWindow'
 import FilterSearch from '@/components/FilterSearch.vue'
 import { fold } from '@/lib/search'
 import type { PokemonId } from '@/data/dex'
@@ -89,9 +91,35 @@ function months(events: Listed[]) {
 
 const route = useRoute()
 const router = useRouter()
-/** Which events: the official ones (the default), the online ones, or both, two chips on and off (one always on), kept in
- * the URL (`?cat=online`, `?cat=both`). */
+// Which events (the tournaments' tabs' filters, `TournamentFilters`, `useTeamsWindow`, remembered as last left): the
+// window, by default the latest regulation's, of the categories picked, the online ones of a size; whose teams the
+// search finds players among. An older link's regulation and month (`?reg=`, `?month=`): the window of their events.
+function legacyWindow(q: LocationQuery): Record<string, string | undefined> | null {
+  const reg = typeof q.reg === 'string' ? q.reg : undefined
+  const month = typeof q.month === 'string' && /^\d{4}-\d{2}$/.test(q.month) ? q.month : undefined
+  if (!reg && !month) return null
+  const last = month && new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate()
+  return {
+    reg: undefined,
+    month: undefined,
+    w: month ? `dates-${month}-01~${month}-${String(last).padStart(2, '0')}` : `reg-${reg}`,
+  }
+}
+const {
+  resetIncluded,
+  window: eventWindow,
+  categories,
+  minPlayers,
+  who,
+  pool: windowPool,
+  shownEvents,
+  kept,
+} = useTeamsWindow(undefined, legacyWindow, { teams: false, restore: !props.upcoming })
+/** Which events, in a word, for what's said when there are none. */
 type Category = 'official' | 'online' | 'both'
+const category = computed<Category>(() =>
+  categories.value.length === 2 ? 'both' : categories.value[0] === 'online' ? 'online' : 'official',
+)
 /** Changes the URL's query, one change after another, each over the query the one before left: two in one go (a
  * filter picked, and the text it was found by cleared) would each start from the same query, the second undoing the
  * first. */
@@ -104,33 +132,6 @@ function patchQuery(patch: Record<string, LocationQueryValue | LocationQueryValu
       () => undefined,
     )
 }
-const category = computed<Category>(() =>
-  route.query.cat === 'online' || route.query.cat === 'both' ? route.query.cat : 'official',
-)
-/** The size picked, put away while the online events are off (the URL then leaving it out) and back as they're on. */
-let keptMin: string | undefined
-const setCategory = (official: boolean, online: boolean) => {
-  const c: Category = official && online ? 'both' : online ? 'online' : 'official'
-  if (c === 'official') keptMin = typeof route.query.min === 'string' ? route.query.min : undefined
-  const min = c === 'official' ? undefined : (route.query.min ?? keptMin)
-  patchQuery({ cat: c === 'official' ? undefined : c, min })
-}
-const withOfficial = computed({
-  get: () => category.value !== 'online',
-  set: (on) => setCategory(on, withOnline.value),
-})
-const withOnline = computed({
-  get: () => category.value !== 'official',
-  set: (on) => setCategory(withOfficial.value, on),
-})
-/** The fewest players an online event shown has, 20 by default (the official ones all shown, whatever their size),
- * kept in the URL (`?min=`, `0` any). */
-const SIZES = ['0', '20', '50', '100'] as const
-type Size = (typeof SIZES)[number]
-const minPlayers = computed<Size>({
-  get: () => SIZES.find((n) => n === route.query.min) ?? '20',
-  set: (n) => patchQuery({ min: n === '20' ? undefined : n }),
-})
 /** The online events loading, the first time they're asked for (picked, or a search, which looks through them all). */
 const onlineLoading = ref(false)
 function loadOnline() {
@@ -139,38 +140,15 @@ function loadOnline() {
   void loadOnlineEvents().finally(() => (onlineLoading.value = false))
 }
 watch(category, (c) => c !== 'official' && loadOnline(), { immediate: true })
-/** Every past event of those picked, the latest first. */
+/** Every past event the filters take, the events under way among them, the latest first. */
 const picked = computed((): TournamentEvent[] => {
-  const official = category.value !== 'online' ? [...LIVE_EVENTS, ...EVENTS] : []
-  const online =
-    category.value !== 'official' ? ONLINE_EVENTS.value.filter((e) => e.players >= Number(minPlayers.value)) : []
-  return [...official, ...online].sort((a, b) => b.date.localeCompare(a.date))
+  const live = category.value !== 'online' ? LIVE_EVENTS : []
+  const all = [...live, ...windowPool.value].sort((a, b) => b.date.localeCompare(a.date))
+  return live.length ? eventsOfWindow(eventWindow.value, all) : shownEvents.value
 })
+/** How far a player must have made it for the search to find them (`who`). */
+const madeAtLeast = computed(() => (who.value === 'topcut' ? 2 : who.value === 'day2' ? 1 : 0))
 
-/** A filter kept in the URL, unsaid at its default. */
-const queried = (key: string, valid: () => readonly string[], fallback: string) =>
-  computed({
-    get: () => {
-      const v = route.query[key]
-      return typeof v === 'string' && valid().includes(v) ? v : fallback
-    },
-    set: (v: string) => patchQuery({ [key]: v === fallback ? undefined : v }),
-  })
-// The regulation (`?reg=`), of those the events picked have, the latest started first (by its first event: one played
-// on a regulation after the next one started, Regional Las Vegas on M-C, doesn't move it up); then the month
-// (`?month=2026-04`), of those the regulation's events have: a month picked that the regulation hasn't is no filter.
-const regulations = computed(() => {
-  const first = new Map<string, string>()
-  // The events are the latest first, so the last seen of each regulation is its first.
-  for (const e of picked.value) first.set(e.regulation, e.date)
-  return [...first].sort((a, b) => b[1].localeCompare(a[1])).map(([r]) => r)
-})
-const regulation = queried('reg', () => regulations.value, 'all')
-const inRegulation = computed(() =>
-  regulation.value === 'all' ? picked.value : picked.value.filter((e) => e.regulation === regulation.value),
-)
-const monthsOf = computed(() => [...new Set(inRegulation.value.map((e) => e.date.slice(0, 7)))])
-const month = queried('month', () => monthsOf.value, 'all')
 // The search (`?q=`): the event's name, or an online one's organizer, accents and case aside, through every event,
 // whatever the filters (someone typing a name is after that event, whatever its size or category); and a player's
 // name, through the events the filters leave, each event found by its players listing them.
@@ -180,7 +158,7 @@ watch(text, (q) => q.trim() && loadOnline(), { immediate: true })
 const searched = (e: TournamentEvent, q: string) =>
   fold(e.name).includes(q) || (e.category === 'online' && fold(e.organizer.name).includes(q))
 /** The events past every filter, the latest first. */
-const pool = computed(() => inRegulation.value.filter((e) => month.value === 'all' || e.date.startsWith(month.value)))
+const pool = picked
 
 // What a team had (`FilterSearch`, `?f=`, `?fm=`), as an event's standings are filtered: the events past the filters
 // with a team that had it, each listing those teams' players. From each regulation's events' teams in short
@@ -241,21 +219,24 @@ function findEvents(f: TermFilters, q: string) {
   const filtered = f.groups.length > 0
   const byName = (e: TournamentEvent) => !!q && searched(e, q)
   const out: { e: TournamentEvent; players: readonly Entrant[] }[] = []
+  // Whose teams count: a player found only if they made it that far.
+  const made = madeAtLeast.value
+  const counted = (ns: readonly number[]) => (made ? ns.filter((n) => index.teams[n]!.made >= made) : ns)
   if (!filtered) {
     // By name, any event; by a player's, those past the filters.
     const players = index.passing(f, inPool.value, q)
     for (const e of [...LIVE_EVENTS, ...EVENTS, ...ONLINE_EVENTS.value]) {
       if (byName(e)) out.push({ e, players: [] })
       else {
-        const ns = players.get(e.id)
-        if (ns) out.push({ e, players: ns.map((n) => index.teams[n]!) })
+        const ns = counted(players.get(e.id) ?? [])
+        if (ns.length) out.push({ e, players: ns.map((n) => index.teams[n]!) })
       }
     }
   } else {
     const teams = index.passing(f, inPool.value)
     for (const e of pool.value) {
-      const ns = teams.get(e.id)
-      if (!ns) continue
+      const ns = counted(teams.get(e.id) ?? [])
+      if (!ns.length) continue
       const rows = byName(e) || !q ? ns : ns.filter((n) => index.named(n, q))
       if (rows.length) out.push({ e, players: rows.map((n) => index.teams[n]!) })
     }
@@ -295,7 +276,7 @@ const playersOf = computed(() => new Map((results.value ?? []).map(({ e, players
 /** The events shown: those found, else those past every filter, the latest first. */
 const found = computed(() => results.value?.map(({ e }) => e) ?? pool.value)
 const filtering = computed(
-  () => !!text.value.trim() || filters.value.groups.length > 0 || regulation.value !== 'all' || month.value !== 'all',
+  () => !!text.value.trim() || filters.value.groups.length > 0 || !isDefaultWindow(eventWindow.value),
 )
 /** How many events past the filters a team filter would leave, for its option. */
 const teamCount = (f: TermFilters) => (void indexed.value, index.eventsPassing(f, inPool.value))
@@ -326,7 +307,7 @@ const STEP = 100
 const FOUND_STEP = 30
 const step = computed(() => (results.value ? FOUND_STEP : STEP))
 const shown = ref(step.value)
-watch([category, minPlayers, regulation, month, text, filters], () => (shown.value = step.value))
+watch([pool, who, text, filters], () => (shown.value = step.value))
 const more = computed(() => Math.min(step.value, found.value.length - shown.value))
 
 // The events by date, cut into each regulation's runs.
@@ -414,7 +395,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
         <FavoritesMenu v-if="!upcoming && !pokemon" in-panel :page="players ? 'tournamentPlayers' : 'tournaments'" />
       </div>
       <nav v-if="!upcoming" class="shortcuts">
-        <AppLink :to="{ name: 'teams', query: { cat: category } }">{{ t('tournaments.toTeams') }} ›</AppLink>
+        <AppLink :to="{ name: 'teams', query: kept }">{{ t('tournaments.toTeams') }} ›</AppLink>
       </nav>
     </div>
     <TournamentPokemon v-if="pokemon" :tabs />
@@ -429,7 +410,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
       <section class="panel" :class="{ banded: !upcoming }">
         <BandTabs v-if="!upcoming" :label="t('tournaments.pages')" current="events" :tabs />
         <template v-if="!upcoming">
-          <!-- Which events, and online how big; then the regulation and month, each all of them until one's picked. -->
+          <!-- The search, then which events (the tabs' filters). -->
           <div class="filters">
             <!-- The search, leading the row: events by name, players by theirs, and teams by what they had, its chips
                under the row; the controls of which events at the row's end. -->
@@ -449,40 +430,15 @@ const count = (n: number) => n.toLocaleString(locale.value)
             />
             <!-- Which events and when: at the row's end, or a row of their own under the search where they don't fit beside it. -->
             <div class="controls">
-              <span class="cats">
-                <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
-                <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
-                <select
-                  v-if="withOnline"
-                  v-model="minPlayers"
-                  class="search compact"
-                  :aria-label="t('tournaments.minPlayers')"
-                >
-                  <option v-for="n in SIZES" :key="n" :value="n">
-                    {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
-                  </option>
-                </select>
-              </span>
-              <span v-if="!onlineLoading" class="pickers">
-                <select
-                  v-model="regulation"
-                  class="search compact"
-                  :class="{ picked: regulation !== 'all' }"
-                  :aria-label="t('players.regulation')"
-                >
-                  <option value="all">{{ t('tournaments.allRegulations') }}</option>
-                  <option v-for="r in regulations" :key="r" :value="r">{{ t('meta.regulation', { reg: r }) }}</option>
-                </select>
-                <select
-                  v-model="month"
-                  class="search compact"
-                  :class="{ picked: month !== 'all' }"
-                  :aria-label="t('tournaments.month')"
-                >
-                  <option value="all">{{ t('tournaments.allMonths') }}</option>
-                  <option v-for="m in monthsOf" :key="m" :value="m">{{ monthName(m) }}</option>
-                </select>
-              </span>
+              <TournamentFilters
+                v-model:window="eventWindow"
+                v-model:categories="categories"
+                v-model:min-players="minPlayers"
+                v-model:who="who"
+                :events="windowPool"
+                :shown="pool"
+                @reset="resetIncluded"
+              />
             </div>
           </div>
         </template>
@@ -681,7 +637,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
         </div>
       </section>
       <template v-if="!upcoming" #side>
-        <TournamentsSummary :category :min-players />
+        <TournamentsSummary :events="shownEvents" :pool="windowPool" :window="eventWindow" :who :kept />
       </template>
     </SideLayout>
   </div>
@@ -691,7 +647,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
 .small {
   font-size: 0.875em;
 }
-/* Which events and online how big, then the regulation and month, over the timeline. */
+/* The search and the tabs' filters, over the timeline. */
 .filters {
   /* One row: the search at the start and the controls at the end; the chips a line of their own under it. The search
      gives way first, down to a narrower box; on phones, the controls a row of their own under it. */
@@ -701,16 +657,9 @@ const count = (n: number) => n.toLocaleString(locale.value)
   gap: 8px 16px;
   margin-bottom: 12px;
 }
-.controls,
-.cats,
-.pickers {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 .controls {
-  flex-wrap: nowrap;
+  display: flex;
+  align-items: center;
   gap: 8px 16px;
   margin-left: auto;
 }
@@ -733,30 +682,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
 }
 .count {
   margin: 0;
-}
-/* The chips a little harder than the site's tactile controls, as the drop-downs beside them; rising further on hover. */
-:root:root .filters :deep(.check-chip.tactile) {
-  box-shadow: var(--hard-sm);
-}
-:root:root .filters :deep(.check-chip.tactile:hover:not(:disabled)) {
-  box-shadow: 3px 3px 0 var(--ink);
-}
-:root:root .filters :deep(.check-chip.tactile:active:not(:disabled)) {
-  box-shadow: none;
-}
-/* As tall as the chips beside it, outlined as they are (no field's margin under it); in the accent once picked. */
-.compact.search {
-  width: auto;
-  margin: 0;
-  padding: 3px 4px;
-  line-height: 1.1;
-  font-size: 0.875em;
-  border-width: 1px;
-  box-shadow: var(--hard-sm);
-}
-.compact.picked {
-  color: var(--accent);
-  border-color: var(--accent);
 }
 /* More of the list, as the Players tab's. */
 .more {

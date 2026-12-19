@@ -4,26 +4,36 @@ import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown, ChevronRight } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
-import { eventsIn, loadTeams, type TeamEntry } from '@/data/teams'
+import { loadTeams, type TeamEntry } from '@/data/teams'
 import { LIVE_EVENTS, UPCOMING, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { NamedLocation } from '@/lib/links'
 import { topCores, usageOf } from '@/lib/teamStats'
-import { DEFAULT_WINDOW, eventsOfWindow, RECENT_DAYS } from '@/lib/teamWindow'
+import type { TeamsWho, TeamWindow } from '@/lib/teamWindow'
+import { windowLabel } from '@/composables/useTeamsWindow'
 import AppLink from '@/components/AppLink'
 import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The tournaments at a glance, beside the Events timeline (`TournamentsView`): the events under way and who leads them,
-// the next one to come, and over the recent events of the latest regulation (the Teams page's default window,
-// `DEFAULT_WINDOW`, of the timeline's categories) the most used Pokémon and the most common cores of three, each the
-// way to its page. From 1100px a column of panels (`SideLayout`'s), not banded, each headed by a small label;
+// the next one to come, and over the events the tabs' filters take (`TournamentFilters`, by default the latest
+// regulation's) the most used Pokémon and the most common cores of three, each the way to its page, the filters kept. From 1100px a column of panels (`SideLayout`'s), not banded, each headed by a small label;
 // narrower, one panel over the timeline, its parts side by side where they fit; on phones, where the timeline matters
 // most, folded to one line (the event under way, the most used Pokémon) that unfolds it, left as last left.
 
-const props = defineProps<{ category: 'official' | 'online' | 'both'; minPlayers: string }>()
+const props = defineProps<{
+  /** The events the filters take, the latest first. */
+  events: readonly TournamentEvent[]
+  /** Every event of the categories picked, to name the window by. */
+  pool: readonly TournamentEvent[]
+  window: TeamWindow
+  /** Whose teams count. */
+  who: TeamsWho
+  /** The filters as the URL has them, for the links to keep. */
+  kept: Record<string, string>
+}>()
 
 const wide = useMediaQuery('(min-width: 1100px)')
 const phone = useMediaQuery('(max-width: 720px)')
@@ -53,14 +63,9 @@ const liveFirst = computed(() => LIVE_EVENTS.find((e) => !e.live.completed) ?? L
 /** How many of the most used the folded line shows. */
 const LINE_TOP = 6
 
-const categories = computed((): TournamentCategory[] =>
-  props.category === 'both' ? ['official', 'online'] : [props.category],
-)
-const pool = computed(() =>
-  eventsIn(categories.value).filter((e) => e.category !== 'online' || e.players >= Number(props.minPlayers)),
-)
-const shown = computed(() => eventsOfWindow(DEFAULT_WINDOW, pool.value))
-const regulation = computed(() => shown.value[0]?.regulation)
+const shown = computed(() => props.events)
+/** The window, in a few words. */
+const label = computed(() => windowLabel(props.window, props.pool))
 
 // The teams of the window's events, a regulation and category at a time.
 const loaded = shallowRef(new Map<string, TeamEntry[]>())
@@ -81,7 +86,8 @@ watch(
 const loading = computed(() => keysOf(shown.value).some((k) => !loaded.value.has(k)))
 function teamsOf(events: readonly TournamentEvent[]) {
   const ids = new Set(events.map((e) => e.id))
-  return keysOf(events).flatMap((k) => (loaded.value.get(k) ?? []).filter((x) => ids.has(x.event.id)))
+  const min = props.who === 'topcut' ? 2 : props.who === 'day2' ? 1 : 0
+  return keysOf(events).flatMap((k) => (loaded.value.get(k) ?? []).filter((x) => ids.has(x.event.id) && x.stage >= min))
 }
 const teams = computed(() => teamsOf(shown.value))
 const usage = computed(() => {
@@ -97,12 +103,8 @@ const CORES = 6
 const order = computed(() => new Map([...usage.value.keys()].map((p, i) => [p, i])))
 const cores = computed(() => topCores(teams.value, 3, teams.value.length, order.value, CORES))
 
-/** The window, named in full on the way to the pages it leads to, so they don't put back another one last left. */
-const kept = computed(() => ({
-  w: 'recent',
-  cat: props.category === 'official' ? undefined : props.category,
-  min: props.category !== 'official' && props.minPlayers !== '20' ? props.minPlayers : undefined,
-}))
+/** The filters, kept on the way to the pages it leads to. */
+const kept = computed(() => props.kept)
 const allPokemon = computed((): NamedLocation => ({ name: 'tournamentsPokemon', query: kept.value }))
 const monTo = (id: PokemonId): NamedLocation => ({ name: 'tournamentMon', params: { id }, query: kept.value })
 const coreTo = (mons: readonly PokemonId[]): NamedLocation => ({
@@ -178,7 +180,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
         <section v-if="shown.length" :class="[wide ? 'panel' : 'part', 'wide-part']">
           <h2 class="label">{{ t('tournaments.summary.top') }}</h2>
           <p class="small muted line">
-            {{ t('tournaments.summary.window', { weeks: RECENT_DAYS / 7, reg: regulation ?? '' }) }}
+            {{ label }}
           </p>
           <p v-if="loading" class="small muted">{{ t('teams.loading') }}</p>
           <template v-else>

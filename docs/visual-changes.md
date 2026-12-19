@@ -427,6 +427,17 @@ compact box's smaller. Replaces the separate "Advanced" button.
 - **Done:** every `FilterSearch`, full and compact.
 - **Could go:** any other field with an action of its own beside it.
 
+## 23. Filters tucked under an icon, a dot while set
+
+A list's filters, when there are many: the one or two most used always in sight (the tournaments' Official and Other
+checkboxes), the rest under a filter icon (`ListFilter`, quiet, as a panel's options' button), a drop-down of them
+(`OptionsMenu`'s `button` slot); on phones a dialog, the ones in sight repeated in it. A dot at the icon's top right,
+ringed in the panel's color, and the icon in the accent, while anything tucked away isn't its default, so a list
+narrowed out of sight says so. The same filters on every tab of a page, and remembered.
+
+- **Done:** the tournaments' Events, Pokémon and Players tabs (`TournamentFilters`).
+- **Could go:** the Teams page, whose dialog of the same settings (`TeamsWindow`) is a button saying them in short.
+
 ## Not kept
 
 ### Common values as cards
