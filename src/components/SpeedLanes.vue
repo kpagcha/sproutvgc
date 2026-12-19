@@ -203,7 +203,14 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
     <div class="top" aria-hidden="true">
       <span class="lane-icon-room" />
       <div class="top-axis">
-        <span v-if="read" class="read-num" :style="{ left: pos(read.speed) }">{{ read.speed }}</span>
+        <span
+          v-if="read"
+          class="read-num"
+          :class="{ tap: read === pinned }"
+          :style="{ left: pos(read.speed) }"
+          @click="read === pinned && (pinned = null)"
+          >{{ read.speed }}</span
+        >
       </div>
       <span class="end-room" />
     </div>
@@ -326,6 +333,16 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
 }
 .read-num {
   font-weight: bold;
+}
+/* The Speed pinned: tapped, it lets the pin go; its target a little past it, for a finger. */
+.read-num.tap {
+  z-index: 1;
+  cursor: pointer;
+}
+.read-num.tap::before {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
 }
 .end-num {
   color: var(--muted);
