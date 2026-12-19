@@ -6,13 +6,13 @@ import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { Negatable } from '@/lib/filterGroups'
 import { fold } from '@/lib/search'
-import { DETAIL_KINDS, toggledDetail, type Detail, type RefTerm, type Term } from '@/lib/searchTerms'
+import { DETAIL_KINDS, detailName, toggledDetail, type Detail, type RefTerm, type Term } from '@/lib/searchTerms'
 import ItemIcon from '@/components/ItemIcon.vue'
 import SearchBox from '@/components/SearchBox.vue'
 import TypeIcon from '@/components/TypeIcon'
 
-// A Pokémon's build to tick (`DetailMenu`'s drop-down, the Teams page's picker's build step): the items, abilities and
-// moves its sets run (`candidates`, the most run first), each a checkbox that narrows it to the one Pokémon having it,
+// A Pokémon's build to tick (`DetailMenu`'s drop-down, the Teams page's picker's build step): the items, abilities,
+// natures and moves its sets run (`candidates`, the most run first), each a checkbox that narrows it to the one Pokémon having it,
 // with how many of the list that'd leave (`count`; those leaving none left out, but for those ticked); on a negated
 // filter, how many that build is of, the teams it'd leave out. A search box narrows them by name, those ticked kept.
 const props = defineProps<{
@@ -45,7 +45,7 @@ const shown = computed(() => {
   const q = fold(query.value.trim())
   if (!q) return sections.value
   return sections.value
-    .map((s) => ({ ...s, rows: s.rows.filter((x) => x.on || fold(refName(x.d)).includes(q)) }))
+    .map((s) => ({ ...s, rows: s.rows.filter((x) => x.on || fold(detailName(x.d)).includes(q)) }))
     .filter((s) => s.rows.length)
 })
 </script>
@@ -68,7 +68,7 @@ const shown = computed(() => {
         <input type="checkbox" :checked="on" @change="emit('change', toggledDetail(term, d))" />
         <ItemIcon v-if="d.kind === 'item'" :id="d.id as ItemId" :scale="0.67" />
         <TypeIcon v-else-if="d.kind === 'move' && MOVES[d.id as MoveId]" :type="MOVES[d.id as MoveId]!.type" />
-        <span class="name">{{ refName(d) }}</span>
+        <span class="name">{{ detailName(d) }}</span>
         <span v-if="!on" class="n">{{ n }}</span>
       </label>
     </fieldset>

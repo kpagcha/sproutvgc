@@ -24,6 +24,7 @@ import {
   isExtraKind,
   termName,
   type Detail,
+  detailName,
   type RefTerm,
   type Term,
   type TermFilters,
@@ -105,7 +106,8 @@ async function clearAll() {
             <DexRef v-else :to="f as Ref" :meta />
             <template v-for="w in f.with ?? []" :key="filterKey(w)">
               <span class="muted" aria-hidden="true">·</span>
-              <DexRef :to="w" :meta />
+              <span v-if="w.kind === 'nature'">{{ detailName(w) }}</span>
+              <DexRef v-else :to="w" :meta />
             </template>
             <DetailMenu
               v-if="details && count && f.kind === 'pokemon'"

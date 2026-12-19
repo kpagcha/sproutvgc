@@ -9,7 +9,7 @@ import { percent } from '@/data/meta'
 import type { TeamEntry } from '@/data/teams'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import type { Detail, Term } from '@/lib/searchTerms'
+import { detailName, type Detail, type Term } from '@/lib/searchTerms'
 import { buildsIn, detailsIn, type CoreSlot } from '@/lib/teamFilters'
 import { companionsOf, MIN_TEAMS, numbersOf, usageOf, winRate, withCore } from '@/lib/teamStats'
 import AppLink from '@/components/AppLink'
@@ -126,11 +126,11 @@ function shortBuild(d: readonly Detail[]) {
   const named = d.find((x) => x.kind !== 'item')
   return {
     item: item?.id as ItemId | undefined,
-    name: named ? refName(named) : '',
+    name: named ? detailName(named) : '',
     more: d.length - (item ? 1 : 0) - (named ? 1 : 0),
   }
 }
-const buildText = (d: readonly Detail[]) => d.map((x) => refName(x)).join(' · ')
+const buildText = (d: readonly Detail[]) => d.map(detailName).join(' · ')
 /** Where there's hover, the whole build on it; with none, a tap opens the build step, which says it anyway. */
 const hover = useMediaQuery('(hover: hover)')
 
@@ -304,8 +304,8 @@ const title = computed(() => {
                 >
                   <ItemIcon v-if="b.item" :id="b.item" :scale="0.67" class="common-item" />
                   <span class="common-text">
-                    <span class="common-main">{{ b.head.map((d) => refName(d)).join(' · ') }}</span>
-                    <span class="common-moves muted">{{ b.moves.map((d) => refName(d)).join(' · ') }}</span>
+                    <span class="common-main">{{ b.head.map(detailName).join(' · ') }}</span>
+                    <span class="common-moves muted">{{ b.moves.map(detailName).join(' · ') }}</span>
                   </span>
                   <span class="common-n muted num">{{ b.n }}</span>
                 </button>

@@ -347,7 +347,7 @@ export function loadOnlineSets(regulation: string): Promise<OnlineSets | null> {
 }
 
 /** A player of an event in short, for the timeline's search: their placing, name, record, how far they made it (0 Day 1
- * or the Swiss, 1 Day 2, 2 the top cut) and their six (no nature, which no filter is of). */
+ * or the Swiss, 1 Day 2, 2 the top cut) and their six. */
 export interface Entrant {
   placing: number
   player: string
@@ -378,11 +378,11 @@ export function loadEntrants(regulation: string, category: TournamentCategory): 
     p = file
       ? file().then(({ $words, $sets, ...events }) => {
           const word = (i: number) => (i ? $words[i - 1]! : null)
-          const sets = $sets.map(([mon, item, ability, ...moves]): Slot => [
+          const sets = $sets.map(([mon, item, ability, nature, ...moves]): Slot => [
             word(mon!) as PokemonId,
             word(item!) as ItemId | null,
             word(ability!) as AbilityId | null,
-            null,
+            word(nature!),
             moves.map((m) => word(m) as MoveId),
           ])
           return {

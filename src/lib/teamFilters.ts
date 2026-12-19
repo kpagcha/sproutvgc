@@ -1,5 +1,5 @@
 // A tournament's teams filtered by what they have (`FilterSearch` on its standings and rounds, `?f=`): a Pokémon (one
-// narrowed to a build, the one Pokémon with an item, ability or moves: `?f=pokemon:incineroar~item:sitrusberry`), an
+// narrowed to a build, the one Pokémon with an item, ability, nature or moves: `?f=pokemon:incineroar~item:sitrusberry`), an
 // item, an ability or a move.
 
 import { ability, item, move, type AbilityId, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
@@ -7,14 +7,20 @@ import type { Build } from '@/data/meta'
 import { POKEMON } from '@/data/pokemon'
 import { buildParam, listed, type Slot } from '@/data/tournaments'
 import { filterKey } from '@/lib/filterGroups'
-import { DETAIL_KINDS, toTerm, type Detail, type Term } from '@/lib/searchTerms'
+import { toDetail, type Detail, type Term } from '@/lib/searchTerms'
 
 /** What a team can be filtered by. */
 export const TEAM_KINDS = ['pokemon', 'item', 'ability', 'move'] as const
 
-/** Whether a set has a detail: its item, ability, or among its moves. */
-const hasDetail = ([, it, ab, , moves]: Slot, d: Detail) =>
-  d.kind === 'item' ? it === d.id : d.kind === 'ability' ? ab === d.id : moves.includes(d.id as Slot[4][number])
+/** Whether a set has a detail: its item, ability or nature, or among its moves. */
+const hasDetail = ([, it, ab, nat, moves]: Slot, d: Detail) =>
+  d.kind === 'item'
+    ? it === d.id
+    : d.kind === 'ability'
+      ? ab === d.id
+      : d.kind === 'nature'
+        ? nat === d.id
+        : moves.includes(d.id as Slot[4][number])
 
 /** Whether a set is a Pokémon filter's: that Pokémon, with every one of its details. */
 export const isBuild = (slot: Slot, f: Term) => slot[0] === f.id && (f.with ?? []).every((d) => hasDetail(slot, d))
@@ -81,10 +87,11 @@ export function detailsIn(standings: readonly { team: readonly Slot[] }[], pid: 
     else n.set(key, { d, n: 1 })
   }
   for (const s of standings)
-    for (const [p, it, ab, , moves] of s.team) {
+    for (const [p, it, ab, nat, moves] of s.team) {
       if (p !== pid) continue
       if (it) add(item(it))
       if (ab) add(ability(ab))
+      if (nat) add({ kind: 'nature', id: nat })
       for (const m of moves) add(move(m))
     }
   return [...n.values()].sort((a, b) => b.n - a.n).map((x) => x.d)
@@ -131,8 +138,8 @@ export function parseCore(core: unknown): CoreSlot[] {
     const found: Detail[] = []
     for (const r of rest) {
       const [kind = '', did = ''] = r.split(':')
-      const d = (DETAIL_KINDS as readonly string[]).includes(kind) ? toTerm(kind, did) : null
-      if (d && !found.some((y) => y.kind === d.kind && y.id === d.id)) found.push(d as Detail)
+      const d = toDetail(kind, did)
+      if (d && !found.some((y) => y.kind === d.kind && y.id === d.id)) found.push(d)
     }
     out.push(found.length ? { id, with: found } : { id })
     if (out.length === 6) break

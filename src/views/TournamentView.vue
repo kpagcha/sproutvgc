@@ -23,7 +23,7 @@ import { refName } from '@/i18n/refName'
 import { filterKey, isPlain, passesGroups, positiveFilters } from '@/lib/filterGroups'
 import { META_LINKS, type NamedLocation } from '@/lib/links'
 import { fold } from '@/lib/search'
-import { termName, type Detail, type TermFilters } from '@/lib/searchTerms'
+import { detailName, termName, type Detail, type TermFilters } from '@/lib/searchTerms'
 import { formatWindow } from '@/lib/teamWindow'
 import { buildsAndMates, detailsIn, isBuild, teamHas, TEAM_KINDS } from '@/lib/teamFilters'
 import {
@@ -317,7 +317,7 @@ const filteredDetails = computed(() => {
     if (!standings.value!.some((s) => teamHas(s.team, f))) return []
     const { builds, mates } = buildsAndMates(standings.value!, f, DETAIL_TOP)
     const label = f.with?.length
-      ? `${refName(pokemon(id))} (${f.with.map((d) => refName(d)).join(', ')})`
+      ? `${refName(pokemon(id))} (${f.with.map(detailName).join(', ')})`
       : refName(pokemon(id))
     return [{ key: filterKey(f), id, label, builds, mates }]
   })
@@ -336,7 +336,7 @@ const teamsTitle = computed(() => {
   const terms = positiveFilters(filters.value)
   if (!terms.length) return null
   const names = terms.map((f) =>
-    f.with?.length ? `${termName(f)} (${f.with.map((d) => refName(d)).join(', ')})` : termName(f),
+    f.with?.length ? `${termName(f)} (${f.with.map(detailName).join(', ')})` : termName(f),
   )
   return t('tournaments.teamsWith', { names: new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(names) })
 })
@@ -561,7 +561,7 @@ const platformName = (p: string) =>
                     class="mon-link"
                     >{{ monName(s.id).species }}</AppLink
                   ><span v-if="monName(s.id).forme" class="forme">{{ monName(s.id).forme }}</span
-                  ><span v-if="build.length" class="build">{{ build.map((d) => refName(d)).join(' · ') }}</span></span
+                  ><span v-if="build.length" class="build">{{ build.map(detailName).join(' · ') }}</span></span
                 >
               </span>
             </span>

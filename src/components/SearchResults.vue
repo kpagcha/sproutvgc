@@ -8,6 +8,7 @@ import {
   foundDex,
   foundMeta,
   foundPage,
+  foundNature,
   foundType,
   type Found,
   type SearchResults,
@@ -108,8 +109,26 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
       </li>
     </ul>
   </section>
+  <section v-if="results.natures.length" class="panel section">
+    <RouterLink to="/dex/natures" class="section-head">
+      <span class="section-title font-display">{{ t('title.natures') }} <span class="arrow">›</span></span>
+    </RouterLink>
+    <ul class="chip-hits">
+      <li v-for="n in results.natures" :key="n.id">
+        <RouterLink :to="`/dex/natures/${n.id}`" class="chip-hit" @click="opened(foundNature(n.id))">
+          <span><Marked :p="n.parts" /></span>
+        </RouterLink>
+      </li>
+    </ul>
+  </section>
   <p
-    v-if="!results.pages.length && !results.meta.length && !results.types.length && !results.sections.length"
+    v-if="
+      !results.pages.length &&
+      !results.meta.length &&
+      !results.types.length &&
+      !results.natures.length &&
+      !results.sections.length
+    "
     class="muted none"
   >
     {{ t('home.none') }}

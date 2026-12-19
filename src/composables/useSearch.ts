@@ -4,6 +4,7 @@ import { locale, t, typeName, type MessageKey } from '@/i18n'
 import { available, availableIds, type ItemId, type PokemonId, type Ref } from '@/data/dex'
 import { POKEMON } from '@/data/pokemon'
 import { TYPES, type TypeId } from '@/data/types'
+import { NATURE_IDS, natureName } from '@/data/natures'
 import { loadDescriptions } from '@/i18n/descriptions'
 import { loadDexNames, refName } from '@/i18n/refName'
 import { fold, split, type Marks } from '@/lib/search'
@@ -111,6 +112,7 @@ export interface SearchResults {
    * rankings for the rest. */
   meta: ((typeof META_SECTIONS)[number] & { hits: MetaHit[]; more: number })[]
   types: { id: TypeId; parts: Marks }[]
+  natures: { id: string; parts: Marks }[]
   sections: ((typeof SECTIONS)[number] & { hits: Hit[]; more: number })[]
 }
 
@@ -137,6 +139,7 @@ export const foundDex = (s: { kind: SectionKind }, h: Hit): Found => ({
   icon: iconOf(s.kind, h.id),
   dex: true,
 })
+export const foundNature = (id: string): Found => ({ to: `/dex/natures/${id}`, name: natureName(id) })
 export const foundType = (id: TypeId): Found => ({
   to: `/dex/types/${id}`,
   name: typeName(id),
@@ -243,6 +246,10 @@ export function useSearch(
       const parts = split(typeName(id), q)
       return parts ? [{ id, parts }] : []
     })
+    const natures = NATURE_IDS.flatMap((id) => {
+      const parts = split(natureName(id), q)
+      return parts ? [{ id, parts }] : []
+    }).sort((a, b) => natureName(a.id).localeCompare(natureName(b.id), locale.value))
     // The reader's favorites first, then names starting with the search, then the rest, each alphabetically. Pokémon
     // formes that only look different are left to their species.
     const sections = SECTIONS.filter((s) => kinds.includes(s.kind))
@@ -260,7 +267,7 @@ export function useSearch(
         return { ...section, hits: hits.slice(0, LIMIT), more: Math.max(0, hits.length - LIMIT) }
       })
       .filter((s) => s.hits.length)
-    return { pages: pages ? searchPages(q) : [], meta: searchMeta(q), types, sections }
+    return { pages: pages ? searchPages(q) : [], meta: searchMeta(q), types, natures, sections }
   })
 
   /** The only result, if the search has exactly one: Enter opens it. An entry found as both its meta page and its
@@ -270,17 +277,18 @@ export function useSearch(
     if (!r) return null
     const hits = r.sections.flatMap((s) => s.hits)
     const [found, ...others] = r.meta
-    if (found && (others.length || found.hits.length > 1 || found.more || r.pages.length || r.types.length)) return null
+    const small = r.types.length + r.natures.length
+    if (found && (others.length || found.hits.length > 1 || found.more || r.pages.length || small)) return null
     if (found) {
       const m = found.hits[0]!
       const dex = r.sections.find((s) => s.kind === found.kind)
       const same = hits.length === 1 && dex?.hits[0]?.id === m.id && !dex.more
       return hits.length && !same ? null : foundMeta(found, m)
     }
-    if (r.pages.length === 1 && !r.types.length && !hits.length) return foundPage(r.pages[0]!)
+    if (r.pages.length === 1 && !small && !hits.length) return foundPage(r.pages[0]!)
     if (r.pages.length) return null
-    if (r.types.length === 1 && !hits.length) return foundType(r.types[0]!.id)
-    if (hits.length === 1 && !r.types.length && !r.sections[0]!.more)
+    if (small === 1 && !hits.length) return r.types.length ? foundType(r.types[0]!.id) : foundNature(r.natures[0]!.id)
+    if (hits.length === 1 && !small && !r.sections[0]!.more)
       return foundDex(
         r.sections.find((s) => s.hits.length)!,
         hits[0]!,

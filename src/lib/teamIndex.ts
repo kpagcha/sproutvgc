@@ -177,7 +177,7 @@ export class TeamIndex {
     return seen.size
   }
 
-  /** What a Pokémon's sets run in the events given, to narrow its filter to a build by: its items, abilities and moves,
+  /** What a Pokémon's sets run in the events given, to narrow its filter to a build by: its items, abilities, natures and moves,
    * the most run first. */
   detailsOf(pid: PokemonId, events: ReadonlySet<string>): Detail[] {
     const n = new Map<string, { d: Detail; n: number }>()
@@ -188,12 +188,13 @@ export class TeamIndex {
       else n.set(key, { d, n: by })
     }
     for (const id of this.byWord.get(pid) ?? []) {
-      const [p, it, ab, , moves] = this.sets[id]!
+      const [p, it, ab, nat, moves] = this.sets[id]!
       if (p !== pid) continue
       const by = this.setTeams[id]!.filter((t) => events.has(this.eventOf[t]!)).length
       if (!by) continue
       if (it) add(item(it), by)
       if (ab) add(ability(ab), by)
+      if (nat) add({ kind: 'nature', id: nat }, by)
       for (const m of moves) add(move(m), by)
     }
     return [...n.values()].sort((a, b) => b.n - a.n).map((x) => x.d)

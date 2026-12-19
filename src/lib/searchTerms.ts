@@ -3,10 +3,11 @@
 // its own (a move's category, flag, reach or priority, a move's or ability's rarity, Signature or Exclusive, an item's
 // category, a condition's kind). What passing one means is the
 // list's. They're kept in the URL as filter groups (`filterGroups.ts`, `?f=`, `?fm=`). On a list of teams (`bound`), a
-// Pokémon can carry details, an item, ability and moves (`with`), that the one Pokémon has to have: a build.
+// Pokémon can carry details, an item, ability, nature and moves (`with`), that the one Pokémon has to have: a build.
 
 import { available, availableIds, type PokemonId, type Ref } from '@/data/dex'
 import { SUBKINDS, type Subkind } from '@/data/conditions'
+import { NATURE_IDS, natureName } from '@/data/natures'
 import { ITEM_CATEGORIES, type ItemCategory } from '@/data/itemCategories'
 import {
   CATEGORIES,
@@ -38,9 +39,13 @@ export type ExtraTerm =
   | { kind: 'rarity'; id: Rarity }
   | { kind: 'itemCategory'; id: ItemCategory }
   | { kind: 'subkind'; id: Subkind }
-/** What narrows a Pokémon term to a build: an item, ability or move. */
-export type Detail = Ref<'item' | 'ability' | 'move'>
-export const DETAIL_KINDS = ['item', 'ability', 'move'] as const
+/** What narrows a Pokémon term to a build: an item, ability, nature or move (a nature not a dex entry, named by
+ * `detailName`). */
+export type Detail = Ref<'item' | 'ability' | 'move'> | { kind: 'nature'; id: string }
+export const DETAIL_KINDS = ['item', 'ability', 'nature', 'move'] as const
+
+/** A detail's name: a dex entry's own, or a nature's. */
+export const detailName = (d: Detail): string => (d.kind === 'nature' ? natureName(d.id) : refName(d))
 export type Term = (RefTerm | ExtraTerm) & { with?: readonly Detail[] }
 export type TermKind = Term['kind']
 export type ExtraKind = ExtraTerm['kind']
@@ -73,7 +78,7 @@ const EXTRA_NAME: Record<ExtraKind, (id: string) => MessageKey> = {
 export const termName = (term: Term): string =>
   isExtraKind(term.kind)
     ? t(EXTRA_NAME[term.kind](term.id), { n: term.kind === 'priority' ? priorityIdLabel(term.id) : '' })
-    : [refName(term as RefTerm), ...(term.with ?? []).map((w) => refName(w))].join(' · ')
+    : [refName(term as RefTerm), ...(term.with ?? []).map(detailName)].join(' · ')
 
 /** A kind's terms that aren't dex entries, by name. */
 export const extraOptions = (kind: ExtraKind) =>
@@ -101,6 +106,12 @@ export function toTerm(kind: string, id: string): Term | null {
   return available(term as RefTerm) ? term : null
 }
 
+/** A detail of `kind` and `id`, if it's one: a nature, or an item, ability or move the regulation has. */
+export function toDetail(kind: string, id: string): Detail | null {
+  if (kind === 'nature') return NATURE_IDS.includes(id) ? { kind, id } : null
+  return (DETAIL_KINDS as readonly string[]).includes(kind) ? (toTerm(kind, id) as Detail | null) : null
+}
+
 /** The filters in `?f=` and `?fm=` of the `kinds` given, leaving out any the regulation doesn't have; a Pokémon's
  * details too where the list takes them (`bound`), else the Pokémon alone. */
 export const parseTermFilters = (f: unknown, fm: unknown, kinds: readonly TermKind[], bound = false): TermFilters =>
@@ -109,8 +120,8 @@ export const parseTermFilters = (f: unknown, fm: unknown, kinds: readonly TermKi
     if (!term || !bound || term.kind !== 'pokemon') return term
     const found: Detail[] = []
     for (const d of details) {
-      const x = (DETAIL_KINDS as readonly string[]).includes(d.kind) ? toTerm(d.kind, d.id) : null
-      if (x && !found.some((y) => y.kind === x.kind && y.id === x.id)) found.push(x as Detail)
+      const x = toDetail(d.kind, d.id)
+      if (x && !found.some((y) => y.kind === x.kind && y.id === x.id)) found.push(x)
     }
     return found.length ? { ...term, with: found } : term
   })
