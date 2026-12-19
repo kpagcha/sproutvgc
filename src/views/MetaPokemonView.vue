@@ -1544,10 +1544,13 @@ const sections = computed(() =>
   align-items: center;
   gap: 16px;
 }
-/* With no data, its drop-down of the tools in its top right corner, the heading kept clear of it. */
+/* With no data, its drop-down of the tools in its top right corner, the facts kept clear of it (on one row, the stats
+   are centered below it; the whole panel kept clear would wrap the stats sooner than with data). */
 .head.with-menu {
   position: relative;
-  padding-right: calc(var(--panel-pad) + 24px);
+}
+.head.with-menu .facts {
+  padding-right: 24px;
 }
 .head-menu {
   position: absolute;
@@ -2403,9 +2406,6 @@ h2 {
   .weight {
     grid-column: 1 / -1;
     order: 1;
-  }
-  .head.with-menu {
-    padding-right: var(--panel-pad);
   }
   .head.with-menu .entry-title {
     padding-right: 24px;
