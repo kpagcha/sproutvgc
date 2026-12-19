@@ -153,4 +153,4 @@ export const priorityIdLabel = (id: Priority) => {
 }
 
 /** Moves that hit more than one Pokémon: their damage is reduced to 0.75× when they do. */
-export const isSpread = (m: Move) => m.target === 'allAdjacentFoes' || m.target === 'allAdjacent'
+export const isSpread = (m: Pick<Move, 'target'>) => m.target === 'allAdjacentFoes' || m.target === 'allAdjacent'

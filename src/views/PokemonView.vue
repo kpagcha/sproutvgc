@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { computed, ref, watchEffect } from 'vue'
+import { computed, ref, shallowRef, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
-import { ability, availableIds, available, item, pokemon, type MoveId, type PokemonId } from '@/data/dex'
+import {
+  ability,
+  availableIds,
+  available,
+  item,
+  pokemon,
+  type AbilityId,
+  type MoveId,
+  type PokemonId,
+} from '@/data/dex'
 import { abilityTag } from '@/data/abilities'
 import { REGULATION } from '@/data/format'
 import {
@@ -29,12 +38,33 @@ import PokemonIcon from '@/components/PokemonIcon'
 import RareTag, { rareTagTip } from '@/components/RareTag'
 import SectionNav from '@/components/SectionNav.vue'
 import TypeIcon from '@/components/TypeIcon'
+import { MOVES, type Move } from '@/data/moves'
+import {
+  dexMove,
+  dexPokemon,
+  isOutside,
+  loadOutsideLearnsets,
+  outsideIds,
+  outsideName,
+  outsideSpriteUrl,
+  outsideText,
+  type DexId,
+  type DexPokemon,
+  type OutsideId,
+} from '@/data/outside'
+import type { ExtraMove } from '@/components/MoveTable.vue'
+import OutsideChips from '@/components/outside/OutsideChips.vue'
+import OutsideIcon from '@/components/outside/OutsideIcon'
+import OutsideRef from '@/components/outside/OutsideRef'
+import OutsideTitle from '@/components/outside/OutsideTitle.vue'
 
 // One Pokémon: its sprite, types, abilities and base stats, how it changes (Mega Evolution, other formes) and evolves,
 // how types hit it, and its moves.
 const route = useRoute()
 const id = computed(() => String(route.params.id) as PokemonId)
 const ref_ = computed(() => pokemon(id.value))
+// A Not legal one (`src/data/outside.ts`, loaded by the router before the page opens) has a page of its own below.
+const outside = computed(() => !available(ref_.value) && isOutside('pokemon', id.value))
 const exists = computed(() => available(ref_.value))
 const mon = computed(() => POKEMON[id.value])
 
@@ -42,13 +72,14 @@ const mon = computed(() => POKEMON[id.value])
 const abilities = computed(() => mon.value.abilities.map((id) => ({ ref: ability(id), tag: abilityTag(id) })))
 
 // Its base stats, each a bar colored by it (`statColor`), with the stat as the game shows it (`gameStats`) on hover.
-const stats = computed(() => {
-  const values = gameStats(mon.value)
+const statRows = (m: Pick<DexPokemon, 'stats'>) => {
+  const values = gameStats(m)
   return STATS.map((s, i) => {
-    const base = mon.value.stats[i]!
+    const base = m.stats[i]!
     return { s, base, game: values[i]!, width: barWidth(base), color: statColor(base) }
   })
-})
+}
+const stats = computed(() => statRows(mon.value))
 const baseTotal = computed(() => mon.value.stats.reduce((a, b) => a + b, 0))
 
 // The species' formes the regulation has (Megas, regional formes, Rotom's appliances), this one among them, and the
@@ -92,6 +123,69 @@ const sections = computed(() =>
     { id: 'dex-moves', label: t('pokemon.moves'), shown: true },
   ].filter((x) => x.shown),
 )
+
+// A Not legal Pokémon's page: the same, from its own records, what it refers to legal or Not legal. No meta page,
+// favorite star or visit among the recently viewed: nothing outside the dex knows of it.
+const canHover = window.matchMedia('(hover: hover)').matches
+const omon = computed(() => (outside.value ? dexPokemon(id.value as DexId<'pokemon'>)! : null))
+const oid = computed(() => id.value as OutsideId<'pokemon'>)
+const oStats = computed(() => (omon.value ? statRows(omon.value) : []))
+const oTotal = computed(() => omon.value?.stats.reduce((a, b) => a + b, 0) ?? 0)
+/** Its abilities, each with its short text: ours for a legal one, Showdown's for a Not legal one. */
+const oAbilities = computed(() =>
+  (omon.value?.abilities ?? []).map((a) =>
+    isOutside('ability', a)
+      ? { id: a, outside: true, short: outsideText('ability', a)?.short ?? '' }
+      : { id: a, outside: false, short: description('ability', a as AbilityId)?.short ?? '' },
+  ),
+)
+/** The species' formes in either set, this one among them, and the ones that only look different, apart. */
+const oFamily = computed((): DexId<'pokemon'>[] => {
+  if (!omon.value) return []
+  const species = omon.value.base ?? id.value
+  return [...availableIds('pokemon'), ...outsideIds('pokemon')]
+    .filter((p) => (dexPokemon(p)?.base ?? p) === species)
+    .sort()
+})
+const oFormes = computed(() => oFamily.value.filter((p) => !dexPokemon(p)!.cosmetic))
+const oLooks = computed(() => oFamily.value.filter((p) => dexPokemon(p)!.cosmetic))
+const oOthers = (ids: readonly string[]) => ids.some((p) => p !== id.value)
+const oRelated = computed(
+  () => oOthers(oFormes.value) || oOthers(oLooks.value) || !!omon.value?.prevo || !!omon.value?.evos,
+)
+const oSections = computed(() =>
+  [
+    { id: 'dex-stats', label: t('usageMon.secStats'), shown: true },
+    { id: 'dex-family', label: t('pokemon.secFamily'), shown: oRelated.value },
+    { id: 'dex-moves', label: t('pokemon.moves'), shown: true },
+  ].filter((x) => x.shown),
+)
+// Its moves: the legal ones as `MoveTable` has them, the Not legal ones given it as rows of their own (`extra`).
+// Battle-only formes learn what the forme they change from does.
+const oMoves = shallowRef<{ legal: MoveId[]; extra: ExtraMove[] } | null>(null)
+watchEffect(async () => {
+  if (!outside.value) return
+  const current = id.value
+  const from = omon.value?.battleOnly
+  const sets = await loadOutsideLearnsets()
+  if (id.value !== current) return
+  const own = sets[current]?.length ? sets[current] : (sets[from ?? current] ?? [])
+  oMoves.value = {
+    legal: own.filter((m): m is MoveId => m in MOVES),
+    extra: own.flatMap((m) =>
+      isOutside('move', m)
+        ? [
+            {
+              id: m,
+              name: outsideName('move', m),
+              data: dexMove(m) as Move,
+              short: outsideText('move', m)?.short ?? '',
+            },
+          ]
+        : [],
+    ),
+  }
+})
 </script>
 
 <template>
@@ -200,6 +294,105 @@ const sections = computed(() =>
     <div id="dex-moves" class="panel">
       <h2>{{ t('pokemon.moves') }}</h2>
       <MoveTable v-if="learnset" :ids="learnset" descriptions :kinds="MOVE_KINDS" />
+    </div>
+  </template>
+  <template v-else-if="omon">
+    <SectionNav :sections="oSections" />
+
+    <div id="dex-stats" class="panel head">
+      <div class="sprite-col">
+        <img
+          v-if="!omon.noSprite"
+          class="pixel sprite"
+          :src="outsideSpriteUrl(oid)"
+          :alt="outsideName('pokemon', oid)"
+          width="96"
+          height="96"
+          draggable="false"
+        />
+        <span v-else class="sprite icon-sprite"><OutsideIcon kind="pokemon" :id="oid" :scale="2" /></span>
+        <p class="weight muted">
+          {{ t('pokemon.weight') }} <span class="num">{{ omon.weight }} kg</span>
+        </p>
+      </div>
+      <div class="facts">
+        <OutsideTitle :name="outsideName('pokemon', oid)" class="entry-title" />
+        <div class="types">
+          <RouterLink v-for="ty in omon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
+            <TypeIcon v-tip="typeName(ty)" :type="ty" />
+          </RouterLink>
+        </div>
+        <dl class="abilities">
+          <template v-for="a in oAbilities" :key="a.id">
+            <dt><OutsideRef kind="ability" :id="a.id" :tip="canHover && a.outside ? a.short : undefined" /></dt>
+            <dd class="muted">
+              <template v-if="a.outside">{{ a.short }}</template>
+              <DexText v-else :text="a.short" />
+            </dd>
+          </template>
+        </dl>
+        <p v-if="omon.battleOnly" class="origin">
+          <template v-for="(part, i) in tSlots(omon.mega ? 'pokemon.megaFrom' : 'pokemon.changesFrom')" :key="i">
+            <template v-if="typeof part === 'string'">{{ part }}</template>
+            <OutsideRef v-else-if="part.slot === 'pokemon'" kind="pokemon" :id="omon.battleOnly" />
+            <span v-else-if="part.slot === 'item' && omon.item" class="with-icon"
+              ><OutsideIcon kind="item" :id="omon.item" /><OutsideRef kind="item" :id="omon.item"
+            /></span>
+          </template>
+        </p>
+        <p v-else-if="omon.item" class="origin">
+          <template v-for="(part, i) in tSlots('pokemon.holds')" :key="i">
+            <template v-if="typeof part === 'string'">{{ part }}</template>
+            <span v-else class="with-icon"
+              ><OutsideIcon kind="item" :id="omon.item" /><OutsideRef kind="item" :id="omon.item"
+            /></span>
+          </template>
+        </p>
+      </div>
+      <div class="stats-col">
+        <table class="stats">
+          <tbody>
+            <tr v-for="st in oStats" :key="st.s">
+              <th class="muted">{{ t(`stat.${st.s}`) }}</th>
+              <td v-tip="t('stats.inGame', { game: st.game })" class="r num">{{ st.base }}</td>
+              <td class="bar-cell">
+                <span class="track"><span class="bar" :style="{ width: st.width, background: st.color }"></span></span>
+              </td>
+            </tr>
+            <tr class="total">
+              <th v-tip="t('stats.baseTotalFull')" class="muted">{{ t('stat.bst') }}</th>
+              <td v-tip="t('stats.inGame', { game: gameTotal(omon) })" class="r num">{{ oTotal }}</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div v-if="oRelated" id="dex-family" class="panel">
+      <dl class="relations">
+        <template v-if="omon.prevo">
+          <dt class="muted">{{ t('pokemon.evolvesFrom') }}</dt>
+          <dd><OutsideChips :ids="[omon.prevo]" /></dd>
+        </template>
+        <template v-if="omon.evos">
+          <dt class="muted">{{ t('pokemon.evolvesInto') }}</dt>
+          <dd><OutsideChips :ids="omon.evos" /></dd>
+        </template>
+        <template v-if="oOthers(oFormes)">
+          <dt class="muted">{{ t('pokemon.formes') }}</dt>
+          <dd><OutsideChips :ids="oFormes" :current="id" formes /></dd>
+        </template>
+      </dl>
+      <details v-if="oOthers(oLooks)">
+        <summary class="muted">{{ t('pokemon.looks', { n: oLooks.length }) }}</summary>
+        <OutsideChips :ids="oLooks" :current="id" formes />
+      </details>
+    </div>
+
+    <div id="dex-moves" class="panel">
+      <h2>{{ t('pokemon.moves') }}</h2>
+      <MoveTable v-if="oMoves" :ids="oMoves.legal" :extra="oMoves.extra" descriptions :kinds="MOVE_KINDS" />
     </div>
   </template>
   <div v-else class="panel">

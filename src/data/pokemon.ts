@@ -50,9 +50,9 @@ export const spriteUrl = (id: PokemonId) => `${import.meta.env.BASE_URL}sprites/
  * hover), with no stat points and a neutral nature (`statValue`): each base stat plus 20, HP plus 75. The data keeps the
  * base stats.
  */
-export const gameStats = (p: Pokemon) => p.stats.map((base, i) => statValue(base, 0, 'neutral', i === 0))
+export const gameStats = (p: Pick<Pokemon, 'stats'>) => p.stats.map((base, i) => statValue(base, 0, 'neutral', i === 0))
 /** The total of its stats as the game shows them. */
-export const gameTotal = (p: Pokemon) => gameStats(p).reduce((a, b) => a + b, 0)
+export const gameTotal = (p: Pick<Pokemon, 'stats'>) => gameStats(p).reduce((a, b) => a + b, 0)
 /** Where a stat as the game shows it falls along a stat bar, in percent, out of `BAR_MAX` (the few above it fill it). */
 const BAR_MAX = 250
 export const barAt = (v: number) => Math.min(100, (v / BAR_MAX) * 100)

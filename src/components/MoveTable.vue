@@ -24,7 +24,17 @@ import RareTag, { rareTagTip } from '@/components/RareTag'
 import SortHeader from '@/components/SortHeader.vue'
 import TypeIcon from '@/components/TypeIcon'
 import FilterSearch from '@/components/FilterSearch.vue'
+import LegalityTag from '@/components/LegalityTag.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
+
+/** A row the caller gives besides its moves, which the shared records don't have: the dex's Not legal moves, given by
+ * its views, shown muted and tagged Not legal, their text as given (Showdown's). */
+export interface ExtraMove {
+  id: string
+  name: string
+  data: Move
+  short: string
+}
 
 // A table of moves with their type, category, power, accuracy and PP, sortable by any of them, searched by name and
 // filtered by the terms of `kinds` (type, category and flag unless given; reach, priority, rarity (Signature or Exclusive), and the Pokémon that learn them, its
@@ -65,6 +75,8 @@ const props = defineProps<{
   /** Its moves in groups, in this order, each under a heading across the table and sorted as the table is (the damage
    * solver's hit: its set, then the rest it learns); a move in none, last, under none. */
   groups?: readonly { label: string; ids: readonly MoveId[] }[]
+  /** Rows besides `ids`' (`ExtraMove`): the dex's Not legal moves. */
+  extra?: readonly ExtraMove[]
 }>()
 
 // A move the set has already, picked again: its row lit red a moment, saying why, nothing picked.
@@ -85,9 +97,11 @@ onUnmounted(() => clearTimeout(refusedTimer))
 
 // Its links are `AppLink`s and its icons and descriptions functional components: RouterLinks and full components in
 // each of hundreds of rows take a while to mount.
-const rows = computed(() =>
-  props.ids.map((id) => ({ id, name: refName(move(id)), data: MOVES[id], tag: moveTag(MOVES[id]) })),
-)
+const rows = computed(() => [
+  ...props.ids.map((id) => ({ id, name: refName(move(id)), data: MOVES[id], tag: moveTag(MOVES[id]), extra: false })),
+  ...(props.extra ?? []).map((e) => ({ id: e.id as MoveId, name: e.name, data: e.data, tag: undefined, extra: true })),
+])
+const extraShort = computed(() => new Map((props.extra ?? []).map((e) => [e.id, e.short])))
 
 // The search starts from `query`, and takes it again whenever it changes (a search from the home page coming back to
 // the page kept alive).
@@ -186,7 +200,7 @@ onUnmounted(() => phoneQuery.removeEventListener('change', onPhone))
 /** A move's short description; on a usage page (`shares`), none for a move with no effect beyond its damage, which says
  * nothing there. */
 function shortOf(id: MoveId) {
-  const text = description('move', id)?.short ?? ''
+  const text = extraShort.value.get(id) ?? description('move', id)?.short ?? ''
   return props.shares && text === t('move.noEffect') ? '' : text
 }
 /** The descriptions go under the names rather than in a column of their own. */
@@ -312,12 +326,18 @@ const termRows = useId()
             picked,
             current,
             refused === r.id,
+            'extra' in r && r.extra,
           ]"
           class="row"
           :class="
             'head' in r
               ? 'group-head'
-              : { picked: picked?.includes(r.id), current: current === r.id, refused: refused === r.id }
+              : {
+                  picked: picked?.includes(r.id),
+                  current: current === r.id,
+                  refused: refused === r.id,
+                  extra: r.extra,
+                }
           "
           :data-move="r.id"
           role="row"
@@ -335,6 +355,7 @@ const termRows = useId()
               </AppLink>
               <span v-if="refused === r.id" class="refused-note" role="alert">{{ t('builder.inSet') }}</span>
               <RareTag v-if="r.tag" v-tip:group="rareTagTip(r.tag)" class="tag" :tag="r.tag" />
+              <LegalityTag v-if="r.extra" class="tag" />
               <div v-if="descriptions && below && !stacked" class="muted below">
                 <DexText :text="shortOf(r.id)" />
               </div>
@@ -491,6 +512,10 @@ const termRows = useId()
 }
 .row.current .pick {
   color: var(--text);
+}
+/* A row the caller gave besides its moves (`extra`: the dex's Not legal ones): muted, as the news' gone entries. */
+.row.extra > * {
+  opacity: 0.7;
 }
 /* How few learn it: its tag after the name. */
 .tag {

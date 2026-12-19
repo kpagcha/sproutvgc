@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type LocationQuery, type RouteLocationN
 import { afterPageExit } from '@/lib/pageExit'
 import { navEnded, navStarted } from '@/lib/navProgress'
 import { TYPES } from '@/data/types'
+import { available, type Ref } from '@/data/dex'
 import type { MessageKey } from '@/i18n'
 import type { AreaId } from '@/lib/areas'
 import { loadDexNames } from '@/i18n/refName'
@@ -964,4 +965,21 @@ function startNames(to: RouteLocationNormalized) {
 }
 router.beforeResolve(async (to) => {
   await startNames(to)
+})
+
+// A dex entry's page waits for the dex's Not legal entries (`src/data/outside.ts`) when its ID isn't one the regulation
+// has, so a link to a Not legal one opens on it rather than on "not found". A guard on every navigation, not the
+// routes' own `beforeEnter`, which moving from one entry to another doesn't run.
+const DEX_ENTRIES: Record<string, 'pokemon' | 'move' | 'ability' | 'item'> = {
+  pokemon: 'pokemon',
+  move: 'move',
+  ability: 'ability',
+  item: 'item',
+}
+router.beforeResolve(async (to) => {
+  const kind = DEX_ENTRIES[String(to.name)]
+  if (!kind || available({ kind, id: String(to.params.id) } as Ref)) return
+  // eslint-disable-next-line no-restricted-syntax -- loads them for the dex's pages alone
+  const { loadOutside } = await import('@/data/outside')
+  await loadOutside().catch(() => undefined)
 })

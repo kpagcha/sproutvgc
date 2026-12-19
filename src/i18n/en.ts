@@ -1279,6 +1279,7 @@ export const messages = {
   'move.target': 'Target',
   'move.spread': 'Hits more than one Pokémon: when it does, its damage is 0.75×.',
   'move.pokemon': 'Pokémon that learn it ({n})',
+  'move.outsidePokemon': 'Pokémon not in the regulation that learn it ({n})',
   'move.notFound': 'There is no move "{id}" in Regulation {reg}.',
   'move.target.normal': 'One adjacent Pokémon',
   'move.target.any': 'Any other Pokémon',

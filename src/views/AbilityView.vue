@@ -12,6 +12,10 @@ import DexText from '@/components/DexText'
 import PokemonChips from '@/components/PokemonChips.vue'
 import RefInteractions from '@/components/RefInteractions.vue'
 import RareTag, { rareTagTip } from '@/components/RareTag'
+import { isOutside, outsideHolders, outsideName, outsideText, type OutsideId } from '@/data/outside'
+import OutsideChips from '@/components/outside/OutsideChips.vue'
+import OutsideTitle from '@/components/outside/OutsideTitle.vue'
+import ShowdownText from '@/components/outside/ShowdownText.vue'
 
 // One ability: whether it's a signature one or only one Pokémon has it (`RareTag`), its description, what it does to types beyond the chart, and the legal Pokémon that can have it.
 const route = useRoute()
@@ -22,6 +26,13 @@ const exists = computed(() => available(ref.value))
 const text = computed(() => description('ability', id.value))
 const tag = computed(() => abilityTag(id.value as AbilityId))
 const holders = computed(() => (HOLDERS as Record<string, PokemonId[]>)[id.value] ?? [])
+
+// A Not legal ability's page (`src/data/outside.ts`, loaded by the router before the page opens): Showdown's text and
+// the Pokémon that can have it, legal or Not legal. No meta page, interactions, favorite star or visit among the
+// recently viewed.
+const oid = computed(() => id.value as OutsideId<'ability'>)
+const outside = computed(() => !exists.value && isOutside('ability', id.value))
+const otext = computed(() => outsideText('ability', oid.value))
 </script>
 
 <template>
@@ -55,6 +66,14 @@ const holders = computed(() => (HOLDERS as Record<string, PokemonId[]>)[id.value
           >
         </div>
         <PokemonChips :ids="holders" />
+      </section>
+    </template>
+    <template v-else-if="outside">
+      <OutsideTitle :name="outsideName('ability', oid)" />
+      <ShowdownText v-if="otext" :text="otext.long" />
+      <section v-if="outsideHolders(oid).length">
+        <h2>{{ t('ability.pokemon') }}</h2>
+        <OutsideChips :ids="outsideHolders(oid)" />
       </section>
     </template>
     <p v-else>{{ t('ability.notFound', { id, reg: REGULATION }) }}</p>
