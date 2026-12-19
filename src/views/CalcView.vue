@@ -74,7 +74,7 @@ import {
   type Fighter,
   type Hit,
 } from '@/lib/damage'
-import { membersPaste, parsePaste } from '@/lib/pokepaste'
+import { membersPaste } from '@/lib/pokepaste'
 import { copy } from '@/lib/clipboard'
 import { toTopAt, underBand } from '@/lib/scroll'
 import { commonForme, commonMember, commonSets } from '@/lib/commonSet'
@@ -97,6 +97,7 @@ import CommonSetOffer from '@/components/CommonSetOffer.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
+import PasteSetDialog from '@/components/PasteSetDialog.vue'
 import { confirmDialog } from '@/composables/useConfirm'
 import { useStepBack } from '@/composables/useStepBack'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -765,8 +766,6 @@ async function copySet(k: SideKey) {
   copiedTimer = setTimeout(() => (copiedSide.value = null), 1500)
 }
 const pasting = shallowRef<Slot | null>(null)
-const pasted = shallowRef('')
-const pasteFailed = shallowRef(false)
 const pasteOpen = computed({
   get: () => !!pasting.value,
   set: (on) => {
@@ -783,19 +782,15 @@ function pasteInstead() {
   pasting.value = p.side
 }
 watch(pasting, (k) => {
-  pasted.value = ''
-  pasteFailed.value = false
   if (!k && pasteFrom) picking.value = pasteFrom
   if (!k) pasteFrom = null
 })
-async function importPaste() {
+async function loadPaste(m: Member) {
   const k = pasting.value
-  const first = parsePaste(pasted.value).members[0]
-  if (!k || !first) return void (pasteFailed.value = true)
   pasteFrom = null
   pasting.value = null
-  if (!(await mayReplace(k))) return
-  fromTeam(k, first)
+  if (!k || !(await mayReplace(k))) return
+  fromTeam(k, m)
 }
 
 // The battle's conditions where they apply, folded at first and then as last left: the whole field's in the heading's
@@ -2248,20 +2243,7 @@ function face(f: Fighter) {
       </div>
     </ModalDialog>
 
-    <ModalDialog v-model:open="pasteOpen" :label="t('calc.paste')">
-      <div class="panel import">
-        <h2>{{ t('calc.paste') }}</h2>
-        <p class="muted">{{ t('calc.pasteHint') }}</p>
-        <textarea v-model="pasted" rows="10" spellcheck="false" :aria-label="t('calc.paste')"></textarea>
-        <p v-if="pasteFailed" class="problem">{{ t('calc.pasteFailed') }}</p>
-        <div class="actions">
-          <button type="button" class="btn" @click="pasting = null">{{ t('builder.cancel') }}</button>
-          <button type="button" class="btn primary" :disabled="!pasted.trim()" @click="importPaste">
-            {{ t('builder.importGo') }}
-          </button>
-        </div>
-      </div>
-    </ModalDialog>
+    <PasteSetDialog v-model:open="pasteOpen" @load="loadPaste" />
   </div>
 </template>
 
@@ -2817,29 +2799,6 @@ word, as the common set's offer has. */
   width: min(560px, 100vw - 24px);
   max-height: 100%;
   overflow: auto;
-}
-.import {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: min(480px, 100vw - 24px);
-}
-.import h2,
-.import p {
-  margin: 0;
-}
-.import textarea {
-  width: 100%;
-  font-family: ui-monospace, monospace;
-  font-size: 0.9em;
-}
-.problem {
-  color: var(--bad);
-}
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
 }
 /* The hits, then what fits them, one under the other. */
 .solver {

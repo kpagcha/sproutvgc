@@ -264,7 +264,7 @@ export const messages = {
   'calc.replaceConfirm': 'Replace {name} and its set?',
   'calc.replaceSetConfirm': "Replace {name}'s set with its most common one?",
   'calc.replace': 'Replace',
-  'calc.paste': 'Paste a set',
+  'calc.paste': 'Load from paste',
   'calc.pasteHint': "One Pokémon's set in Showdown's format, as pokepast.es shows it. Stat points go on its EVs line.",
   'calc.pasteFailed': "Couldn't read a Pokémon in it.",
   'calc.fromTeams': 'Load from your teams',
