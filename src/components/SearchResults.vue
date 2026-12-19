@@ -178,6 +178,7 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
 .entries {
   display: grid;
   grid-template-columns: max-content 1fr;
+  align-items: baseline;
   gap: 6px 16px;
   margin: 0;
 }
@@ -187,10 +188,14 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
 .entries dd {
   margin: 0;
 }
-.entry-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+/* Inline rather than flex, so the name's text gives the row its baseline and the description lines up with it, the
+   icon centered on the text. */
+.entry-name > .sheet-icon {
+  margin-right: 4px;
+}
+.entry-name > .fav-star {
+  margin-left: 4px;
+  vertical-align: middle;
 }
 .more {
   align-self: flex-start;
