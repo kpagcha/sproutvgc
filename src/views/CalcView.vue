@@ -2039,6 +2039,7 @@ function face(f: Fighter) {
             :yours="fought.a"
             :theirs="fought.b"
             :partners="foughtPartners"
+            :field
             :goal="yoursWorked"
             :results="reverseEl"
             @pick-move="pickHitMove"

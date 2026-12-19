@@ -17,7 +17,7 @@ import TypeIcon from '@/components/TypeIcon'
 // first). Its verdict colored for whose it is (`theirs`: the opponent's moves
 // hitting yours, a knockout bad news). Unfolded (any move, a status move too), the way to its meta page last; before it,
 // what the page has of the side's or the field's that changes it (`extra`), then its HP numbers, every roll, and the calc's line to share, copied in a
-// tap (off for now, `DESC_ON`); a critical hit, for a move whose hits vary how many, and for a spread move whether it hits one target alone
+// tap (`DESC_ON`); a critical hit, for a move whose hits vary how many, and for a spread move whether it hits one target alone
 // (no spread reduction), and for a move doubled on what came before it (`DOUBLING`: Stomping Tantrum's last move failing,
 // Avalanche hit first, Round after an ally's, Fickle Beam's all-out attack) whether it is, Spit Up's Stockpile layers, set from its row and marked on its name. What the order does to it (a priority move's
 // priority, Payback's power) a tag at the end of the verdict's line, so every row is as tall and the two sides' rows line up; a status
@@ -74,8 +74,8 @@ const bar = computed(() => {
   return { lost, sure, maybe }
 })
 
-// The calc's line, to share, is off for now (`DESC_ON`); the code is kept to bring it back.
-const DESC_ON = false
+// The calc's line, to share (`DESC_ON`).
+const DESC_ON = true
 const copied = ref(false)
 async function share() {
   if (!props.hit?.desc) return

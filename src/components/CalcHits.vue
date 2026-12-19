@@ -1,12 +1,21 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from 'vue'
-import { ChevronDown, Crosshair, Plus, Trash2, Zap } from '@lucide/vue'
+import { Check, ChevronDown, Copy, Crosshair, Plus, Trash2, Zap } from '@lucide/vue'
 import { move, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
 import { loadLearnsets, movesOf as learnsetOf } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { battlerOf, damaging, statsOf, type Fighter, type HitOptions } from '@/lib/damage'
+import { copy } from '@/lib/clipboard'
+import {
+  battlerOf,
+  damaging,
+  hit as calcHit,
+  statsOf,
+  type Battlefield,
+  type Fighter,
+  type HitOptions,
+} from '@/lib/damage'
 import { inPercent, type Partner, type Saw } from '@/lib/damageReverse'
 import HpBar from '@/components/HpBar.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -37,6 +46,8 @@ const props = defineProps<{
   theirs: Fighter
   /** The partners on the field, those picked: yours' (`c`) and the opponent's (`d`). */
   partners?: Partial<Record<Partner, Fighter>>
+  /** The field, for a hit's calc line to copy. */
+  field: Battlefield
   /** Something of yours is worked out: a hit added then has its number as a goal at first. */
   goal?: boolean
   /** What fits, its section: where the band at the screen's bottom leads once there's something to work out from. */
@@ -233,6 +244,21 @@ function sawText(h: HitDraft) {
   return saw.bound ? `${h.by === 'a' ? '≥' : '≤'}${n}` : n
 }
 const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
+/** A hit's line as Smogon's calc writes it ("32+ Atk Excadrill High Horsepower vs. …"), with the two as set now,
+ * copied; the row copied last marked a moment. */
+const copiedAt = shallowRef<number | null>(null)
+let copiedTimer = 0
+async function copyLine(i: number) {
+  const h = hits.value[i]!
+  const a = fighterOf(attackerOf(h))
+  const d = fighterOf(defenderOf(h))
+  if (!h.move || !a || !d) return
+  const line = calcHit(a, d, h.move, props.field, h.opts)?.desc
+  if (!line || !(await copy(line))) return
+  copiedAt.value = i
+  clearTimeout(copiedTimer)
+  copiedTimer = window.setTimeout(() => (copiedAt.value = null), 1500)
+}
 </script>
 
 <template>
@@ -431,8 +457,19 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
             :aria-label="beforeLabel(h)"
             @change="typedBefore(i, $event)"
           />
-          <span class="muted">{{ inPercent(h) ? '%' : t('calc.hits.unit.hpOf', { max: maxOf(h) }) }}</span>
-          <!-- In the HP's group, so it never wraps onto a line of its own. -->
+          <span class="muted of">{{ inPercent(h) ? '%' : t('calc.hits.unit.hpOf', { max: maxOf(h) }) }}</span>
+          <!-- In the HP's group, so they never wrap onto a line of their own: its calc line copied, and taking it off. -->
+          <button
+            v-tip.brief="copiedAt === i ? t('calc.copied') : t('calc.hits.copy')"
+            type="button"
+            class="copy-line"
+            :class="{ copied: copiedAt === i }"
+            :disabled="!h.move"
+            :aria-label="copiedAt === i ? t('calc.copied') : t('calc.hits.copy')"
+            @click="copyLine(i)"
+          >
+            <component :is="copiedAt === i ? Check : Copy" :size="16" aria-hidden="true" />
+          </button>
           <button type="button" class="remove" :aria-label="t('calc.hits.remove')" @click="remove(i)">
             <Trash2 :size="16" aria-hidden="true" />
           </button>
@@ -644,6 +681,10 @@ const spread = (mv: MoveId | null) => !!mv && !!MOVES[mv] && isSpread(MOVES[mv])
   flex: 1;
   min-width: 90px;
 }
+/* Its "/ 192 HP" one line, the bar giving way instead. */
+.of {
+  white-space: nowrap;
+}
 /* What it did: its choices joined, the one picked lit in the selection's color, its border ink; none picked, a dashed
    outline in the warning's color pulsing softly, so it's clear it's wanted. Picked or not, the same weight, nothing
    shifting. */
@@ -793,10 +834,31 @@ button.seg:hover {
   appearance: none;
   -webkit-appearance: none;
 }
+/* Its calc line copied: quiet, muted until pointed at, a tick in the good color once copied. */
+.copy-line {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 4px;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.copy-line:hover:not(:disabled),
+.copy-line:focus-visible {
+  color: var(--text);
+  background: var(--panel-alt);
+}
+.copy-line.copied {
+  color: var(--good);
+}
+.copy-line:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 /* Taking a hit off: destructive, in the bad color, as the side's Clear is, a wash of it when pointed at. */
 .remove {
   display: inline-flex;
-  margin-left: auto;
   padding: 4px;
   color: var(--bad);
   background: none;
