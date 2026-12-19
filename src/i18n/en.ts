@@ -2051,6 +2051,12 @@ export const messages = {
   'meta.legalIn': 'Legal in {regs}',
   'meta.legalInShort': '{n} of {total}',
   'meta.legalInTip': 'Legal in {regs} only: its usage is over all {total} regulations, so it reads low.',
+  'legality.notLegal': 'Not legal',
+  'legality.note': 'Not in the regulation. As in Scarlet/Violet, may change if added.',
+  'legality.filter': 'Legality',
+  'legality.legal': 'Legal',
+  'dex.showOutside': 'Show entries not in the regulation',
+  'text.fromShowdown': 'From Showdown',
   'meta.familyNote': 'Builds pooled across the regulations.',
   'meta.cutoffsNote':
     "Teams weighted by their players' rating: each counts those rated above its cutoff most; All players counts every team the same.",

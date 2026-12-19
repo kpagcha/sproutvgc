@@ -8,7 +8,8 @@
 // read both sets through the accessors here (`dexPokemon`, `dexMove`, …), the legal record first.
 
 import { shallowRef } from 'vue'
-import type { AbilityId, ItemId, MoveId, PokemonId } from '@/data/dex'
+import type { AbilityId, ItemId, MoveId, PokemonId, Ref } from '@/data/dex'
+import { refName } from '@/i18n/refName'
 import type { Ability } from '@/data/abilities'
 import { ABILITIES } from '@/data/abilities'
 import type { Item } from '@/data/items'
@@ -138,6 +139,11 @@ export function outsideIds<K extends OutsideKind>(kind: K): OutsideId<K>[] {
 /** A Not legal entry's name: Showdown's English one, in every language for now. */
 export function outsideName(kind: OutsideKind, id: OutsideId<OutsideKind>): string {
   return records.value?.names[kind][id] ?? id
+}
+
+/** An entry's name, legal (in the reader's language) or Not legal. */
+export function dexName<K extends OutsideKind>(kind: K, id: DexId<K>): string {
+  return isOutside(kind, id) ? outsideName(kind, id) : refName({ kind, id } as Ref)
 }
 
 /** Showdown's text of a Not legal move, ability or item. */
