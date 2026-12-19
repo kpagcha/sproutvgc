@@ -13,6 +13,15 @@ import AppLink from '@/components/AppLink'
 import DexText from '@/components/DexText'
 import ItemIcon from '@/components/ItemIcon.vue'
 import SortHeader from '@/components/SortHeader.vue'
+import LegalityTag from '@/components/LegalityTag.vue'
+
+/** What the caller gives of an item the shared records don't have (the dex's Not legal ones, given by its view): its
+ * name, its text as given (Showdown's), and the style that draws its icon. Shown muted and tagged Not legal. */
+export interface ExtraItem {
+  name: string
+  text: string
+  icon: Record<string, string>
+}
 
 // Items as the dex lists them: each its icon and name, a link to its page (the search's matches marked, when it gives
 // them), and its short description beside it (under it on phones). Given each one's share of a Pokémon's sets
@@ -20,13 +29,17 @@ import SortHeader from '@/components/SortHeader.vue'
 // (by share at first), its description under its name (unless `noDescriptions`), its share a number with its bar under
 // it.
 const props = defineProps<{
-  items: readonly { id: ItemId; parts?: Marks | null }[]
+  items: readonly { id: ItemId; parts?: Marks | null; extra?: ExtraItem }[]
   shares?: Partial<Record<ItemId, number>>
   noDescriptions?: boolean
 }>()
 
 const rows = computed(() =>
-  props.items.map((it) => ({ ...it, name: refName(item(it.id)), text: description('item', it.id)?.short ?? '' })),
+  props.items.map((it) => ({
+    ...it,
+    name: it.extra?.name ?? refName(item(it.id)),
+    text: it.extra?.text ?? description('item', it.id)?.short ?? '',
+  })),
 )
 
 type Key = 'name' | 'share'
@@ -61,17 +74,28 @@ useRowColumns(useTemplateRef('head'))
   <dl v-else class="entries">
     <!-- Each entry drawn again only when what it shows changes, not with every change to the page (the search's text,
          its options, the count it shows). -->
-    <div v-for="it in rows" :key="it.id" class="entry" v-memo="[it.id, it.name, it.text, marksKey(it.parts)]">
+    <div
+      v-for="it in rows"
+      :key="it.id"
+      class="entry"
+      :class="{ extra: it.extra }"
+      v-memo="[it.id, it.name, it.text, marksKey(it.parts), !!it.extra]"
+    >
       <dt>
         <AppLink :to="{ name: 'item', params: { id: it.id } }" class="name">
-          <ItemIcon :id="it.id" />
+          <span v-if="it.extra" class="sheet-icon" :style="it.extra.icon" aria-hidden="true"></span>
+          <ItemIcon v-else :id="it.id" />
           <span>
             <Marked v-if="it.parts" :p="it.parts" />
             <template v-else>{{ it.name }}</template>
           </span>
+          <LegalityTag v-if="it.extra" />
         </AppLink>
       </dt>
-      <dd class="muted"><DexText :text="it.text" /></dd>
+      <dd class="muted">
+        <template v-if="it.extra">{{ it.text }}</template>
+        <DexText v-else :text="it.text" />
+      </dd>
     </div>
   </dl>
 </template>
@@ -114,6 +138,10 @@ useRowColumns(useTemplateRef('head'))
   width: calc((100% - 12px) * var(--share, 0));
   height: 3px;
   background: var(--accent);
+}
+/* An item the caller gave (`extra`: the dex's Not legal ones): muted, as the news' gone entries. */
+.entry.extra > * {
+  opacity: 0.7;
 }
 /* The dex's list: name, then description. */
 .entries {

@@ -6,19 +6,20 @@ import {
   available as isAvailable,
   availableIds,
   pokemon,
+  type AbilityId,
   type MoveId,
   type PokemonId,
   type Ref,
 } from '@/data/dex'
 import { REGULATION } from '@/data/format'
-import { POKEMON, STATS, gameStats, gameTotal, loadLearnsets, speciesOf, splitForme, type StatId } from '@/data/pokemon'
+import { POKEMON, STATS, gameStats, gameTotal, loadLearnsets, movesOf, speciesOf, type StatId } from '@/data/pokemon'
 import { locale, t } from '@/i18n'
 import { shortText } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { fold, marksKey, sliceMarks, split, type Marks } from '@/lib/search'
-import { allFilters } from '@/lib/filterGroups'
-import { FILTER_KINDS, parseFilters, passes } from '@/lib/pokemonFilters'
-import { formatTermFilters, type TermFilters } from '@/lib/searchTerms'
+import { allFilters, passesGroups } from '@/lib/filterGroups'
+import { FILTER_KINDS } from '@/lib/pokemonFilters'
+import { formatTermFilters, parseTermFilters, type Term, type TermFilters, type TermKind } from '@/lib/searchTerms'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useGradualRows } from '@/composables/useGradualRows'
 import { usePageEntered } from '@/composables/usePageEntered'
@@ -34,78 +35,128 @@ import PokemonIcon from '@/components/PokemonIcon'
 import Marked from '@/components/Marked'
 import FilterSearch from '@/components/FilterSearch.vue'
 import { useSlashFocus } from '@/composables/useSlashFocus'
+import LegalityTag from '@/components/LegalityTag.vue'
+import {
+  dexPokemon,
+  isOutside,
+  loadOutsideLearnsets,
+  outsideIds,
+  outsideName,
+  outsideText,
+  type DexId,
+  type DexPokemon,
+} from '@/data/outside'
+import OutsideIcon from '@/components/outside/OutsideIcon'
+import OutsideRef from '@/components/outside/OutsideRef'
+import OutsideSwitch from '@/components/outside/OutsideSwitch.vue'
+import { useOutsideSwitch } from '@/components/outside/useOutsideSwitch'
 
 // Every Pokémon the regulation has, with its types, abilities and base stats, sortable by its name and stats. Formes
 // that only look different (Vivillon's patterns) are left to their species' page. Its links are `AppLink`s and its
 // icons functional components: RouterLinks and full components in each of hundreds of rows take a while to mount.
+// With the switch on (`useOutsideSwitch`), the Pokémon it doesn't have are among them, tagged and muted, from their own
+// records (`src/data/outside.ts`); their IDs pass as `PokemonId`s here, each row saying which it is (`outside`).
+const route = useActiveQuery()
+const { on: showOutside, ready } = useOutsideSwitch(route)
 const listed = (id: PokemonId) => !POKEMON[id].cosmetic
-const rows = computed(() =>
-  availableIds('pokemon')
+/** Whether a Pokémon has a row: a legal one, or a Not legal one with the switch on, but formes that only look different. */
+const inList = (p: DexId<'pokemon'>) =>
+  (isAvailable(pokemon(p as PokemonId)) && listed(p as PokemonId)) ||
+  (ready.value && isOutside('pokemon', p) && !dexPokemon(p)!.cosmetic)
+const rowOf = (id: PokemonId, data: DexPokemon, outside: boolean) => {
+  const name = outside ? outsideName('pokemon', id as DexId<'pokemon'> as never) : refName(pokemon(id))
+  // A forme's species and forme are shown apart.
+  const m = data.base ? /^(.+) \((.+)\)$/.exec(name) : null
+  return {
+    id,
+    name,
+    species: m ? m[1]! : name,
+    forme: m ? m[2] : undefined,
+    parent: parentOf(data),
+    data,
+    abilities: data.abilities.map((a) => ability(a as AbilityId)),
+    outside,
+  }
+}
+const rows = computed(() => [
+  ...availableIds('pokemon')
     .filter(listed)
-    .map((id) => {
-      const name = refName(pokemon(id))
-      // A forme's species and forme are shown apart.
-      const { species, forme } = splitForme(id, name)
-      return {
-        id,
-        name,
-        species,
-        forme,
-        parent: parentOf(id),
-        data: POKEMON[id],
-        abilities: POKEMON[id].abilities.map(ability),
-      }
-    }),
-)
+    .map((id) => rowOf(id, POKEMON[id], false)),
+  ...(ready.value
+    ? outsideIds('pokemon').flatMap((id) => {
+        const data = dexPokemon(id)!
+        return data.cosmetic ? [] : [rowOf(id as string as PokemonId, data, true)]
+      })
+    : []),
+])
 type Row = (typeof rows.value)[number]
 
 // Sorted by name, formes go under their species, or, when the regulation doesn't have it, under the forme they change
 // from in battle (Floette-Mega under Floette-Eternal).
-function parentOf(id: PokemonId): PokemonId | undefined {
-  const { base, battleOnly } = POKEMON[id]
-  const has = (p?: PokemonId) => p && isAvailable(pokemon(p)) && listed(p)
-  return has(base) ? base : has(battleOnly) ? battleOnly : undefined
+function parentOf({ base, battleOnly }: DexPokemon): PokemonId | undefined {
+  const has = (p?: DexId<'pokemon'>) => p && inList(p)
+  return (has(base) ? base : has(battleOnly) ? battleOnly : undefined) as PokemonId | undefined
 }
 const byId = computed(() => new Map(rows.value.map((r) => [r.id, r])))
 
 // The intro counts species, not rows, and Mega Evolutions by their Mega Stone: Showdown splits Mega Meowstic in two,
 // one per gender, though the game has one.
-const counts = computed(() => ({
-  n: new Set(rows.value.map((r) => speciesOf(r.id))).size,
-  megas: new Set(rows.value.flatMap((r) => (r.data.mega ? [r.data.item] : []))).size,
-}))
+const counts = computed(() => {
+  const legal = rows.value.filter((r) => !r.outside)
+  return {
+    n: new Set(legal.map((r) => speciesOf(r.id))).size,
+    megas: new Set(legal.flatMap((r) => (r.data.mega ? [r.data.item] : []))).size,
+  }
+})
 
 // An ability's short description on hover. Not on touch screens, where a tap follows the link.
 const canHover = window.matchMedia('(hover: hover)').matches
-const abilityTip = (a: Ref) => (canHover ? shortText(a) : undefined)
+const abilityTip = (a: Ref) =>
+  canHover ? (isOutside('ability', a.id) ? outsideText('ability', a.id)?.short : shortText(a)) : undefined
 
 // The search (`?q=`) and the filters (`?f=`, `?fm=`), one box (`FilterSearch`), kept in the URL: the text finds
 // Pokémon by name, and the types, abilities and moves to filter them by. While a term is highlighted in its options
 // (`preview`), the list shows it added, faded a little: what picking it would do.
-const route = useActiveQuery()
 const router = useRouter()
 const query = computed({
   get: () => (typeof route.value.q === 'string' ? route.value.q : ''),
   set: (q: string) => void router.replace({ query: { ...route.value, q: q || undefined } }),
 })
+const kinds = computed((): TermKind[] => (showOutside.value ? [...FILTER_KINDS, 'legality'] : [...FILTER_KINDS]))
 const filters = computed({
-  get: () => parseFilters(route.value.f, route.value.fm),
+  get: () => parseTermFilters(route.value.f, route.value.fm, kinds.value),
   set: (f: TermFilters) => void router.replace({ query: { ...route.value, ...formatTermFilters(f) } }),
 })
 const preview = shallowRef<TermFilters | null>(null)
 
 // Filtering by move needs the learnsets, which load once there's a move to filter by, or text that could find one.
+// The Not legal Pokémon's, with the switch on, the same way.
 const learnsets = ref<Record<PokemonId, MoveId[]> | null>(null)
+const outsideSets = shallowRef<Record<string, DexId<'move'>[]> | null>(null)
 watchEffect(async () => {
-  if (!learnsets.value && (query.value || allFilters(filters.value).some((f) => f.kind === 'move')))
-    learnsets.value = await loadLearnsets()
+  const wanted = query.value || allFilters(filters.value).some((f) => f.kind === 'move')
+  if (!learnsets.value && wanted) learnsets.value = await loadLearnsets()
+  if (!outsideSets.value && wanted && ready.value) outsideSets.value = await loadOutsideLearnsets()
 })
+/** Whether a row passes a term (`pokemonFilters.ts`'s `passes`, for either set): move terms only once the learnsets
+ * are in. */
+function matches(r: Row, f: Term): boolean | null {
+  if (f.kind === 'legality') return (f.id === 'notLegal') === r.outside
+  if (f.kind === 'type') return r.data.types.includes(f.id)
+  if (f.kind === 'ability') return (r.data.abilities as string[]).includes(f.id)
+  if (f.kind !== 'move') return false
+  if (!r.outside) return learnsets.value ? movesOf(learnsets.value, r.id).includes(f.id) : null
+  const sets = outsideSets.value
+  if (!sets) return null
+  return (sets[r.id]?.length ? sets[r.id]! : (sets[r.data.battleOnly ?? r.id] ?? [])).includes(f.id)
+}
+const passes = (r: Row, f: TermFilters) => passesGroups(f, (x) => matches(r, x))
 /** How many of the list these filters would leave: offered with each term. */
-const count = (f: TermFilters) => rows.value.filter((r) => passes(r.id, f, learnsets.value)).length
+const count = (f: TermFilters) => rows.value.filter((r) => passes(r, f)).length
 /** How many the text finds by name, with the filters. */
 const named = computed(() => {
   const q = fold(query.value.trim())
-  return q ? rows.value.filter((r) => split(r.name, q) && passes(r.id, filters.value, learnsets.value)).length : 0
+  return q ? rows.value.filter((r) => split(r.name, q) && passes(r, filters.value)).length : 0
 })
 
 const search = useTemplateRef('search')
@@ -116,11 +167,10 @@ useSlashFocus(() => {
 
 const shown = computed(() => {
   // A term highlighted shows the list with it added, rather than the text's search by name.
-  if (preview.value)
-    return rows.value.flatMap((r) => (passes(r.id, preview.value!, learnsets.value) ? [{ ...r, parts: null }] : []))
+  if (preview.value) return rows.value.flatMap((r) => (passes(r, preview.value!) ? [{ ...r, parts: null }] : []))
   const q = fold(query.value.trim())
   return rows.value.flatMap((r) => {
-    if (!passes(r.id, filters.value, learnsets.value)) return []
+    if (!passes(r, filters.value)) return []
     const parts = q ? split(r.name, q) : null
     return !q || parts ? [{ ...r, parts }] : []
   })
@@ -225,7 +275,10 @@ const widest = computed(() => {
     return canvas.measureText(text).width
   }
   const estimate = (l: Line) =>
-    width(l.title.join(''), 16) + (l.child ? 32 : 0) + (l.tag ? width(l.tag.join(''), 13.6) + 16 : 0)
+    width(l.title.join(''), 16) +
+    (l.child ? 32 : 0) +
+    (l.tag ? width(l.tag.join(''), 13.6) + 16 : 0) +
+    (l.row.outside ? width(t('legality.notLegal'), 12) + 16 : 0)
   return lines.value
     .map((l) => ({ l, w: estimate(l) }))
     .sort((a, b) => b.w - a.w)
@@ -263,9 +316,11 @@ const termRows = useId()
         hotkey="/"
         :subject="t('filter.subject.pokemon')"
         :name-count="named"
-        :kinds="FILTER_KINDS"
+        :kinds
         :count
-      />
+      >
+        <template #end><OutsideSwitch v-model="showOutside" /></template>
+      </FilterSearch>
     </div>
     <div class="panel" :class="{ previewing: preview }">
       <div :id="termRows" class="term-rows bleed"></div>
@@ -281,10 +336,12 @@ const termRows = useId()
           <div class="sizer" aria-hidden="true">
             <div v-for="l in widest" :key="l.row.id" :class="{ child: l.child }">
               <span class="mon">
-                <PokemonIcon :id="l.row.id" />
+                <OutsideIcon v-if="l.row.outside" kind="pokemon" :id="l.row.id" />
+                <PokemonIcon v-else :id="l.row.id" />
                 <span class="label">
                   <span class="name">{{ l.title.join('') }}</span>
                   <span v-if="l.tag" class="forme">{{ l.tag.join('') }}</span>
+                  <LegalityTag v-if="l.row.outside" />
                 </span>
               </span>
             </div>
@@ -319,17 +376,31 @@ const termRows = useId()
           <div
             v-for="{ row: r, child, last, parent, context, title, tag } in drawn"
             :key="r.id"
-            v-memo="[r.id, child, last, parent, context, marksKey(title), marksKey(tag), phone, statIndex, locale]"
+            v-memo="[
+              r.id,
+              child,
+              last,
+              parent,
+              context,
+              marksKey(title),
+              marksKey(tag),
+              phone,
+              statIndex,
+              locale,
+              r.outside,
+            ]"
             class="row"
-            :class="{ child, last, parent, context }"
+            :class="{ child, last, parent, context, outside: r.outside }"
             role="row"
           >
             <div role="cell" class="grow name-cell">
               <AppLink :to="{ name: 'pokemon', params: { id: r.id } }" class="mon">
-                <PokemonIcon :id="r.id" />
+                <OutsideIcon v-if="r.outside" kind="pokemon" :id="r.id" />
+                <PokemonIcon v-else :id="r.id" />
                 <span class="label">
                   <span class="name"><Marked :p="title" /></span>
                   <span v-if="tag" class="forme"><Marked :p="tag" /></span>
+                  <LegalityTag v-if="r.outside" />
                 </span>
               </AppLink>
             </div>
@@ -343,7 +414,14 @@ const termRows = useId()
             <div role="cell" class="wide-only grow">
               <ul class="abilities">
                 <li v-for="a in r.abilities" :key="a.id">
-                  <DexRef :to="a" :tip="abilityTip(a)" :tip-group="`abilities:${r.id}`" />
+                  <OutsideRef
+                    v-if="r.outside"
+                    kind="ability"
+                    :id="a.id"
+                    :tip="abilityTip(a)"
+                    :tip-group="`abilities:${r.id}`"
+                  />
+                  <DexRef v-else :to="a" :tip="abilityTip(a)" :tip-group="`abilities:${r.id}`" />
                 </li>
               </ul>
             </div>
@@ -476,6 +554,10 @@ const termRows = useId()
 }
 .context {
   opacity: 0.55;
+}
+/* One the regulation doesn't have: muted, as the news' gone entries. */
+.row.outside > * {
+  opacity: 0.7;
 }
 .types {
   display: flex;

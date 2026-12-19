@@ -128,6 +128,7 @@ function matches(r: (typeof rows.value)[number], f: Term): boolean | null {
   if (f.kind === 'reach') return reachOf(r.data) === f.id
   if (f.kind === 'priority') return hasPriority(r.data, f.id)
   if (f.kind === 'rarity') return r.tag?.kind === f.id
+  if (f.kind === 'legality') return (f.id === 'notLegal') === r.extra
   if (f.kind === 'pokemon') return learnsets.value ? movesOf(learnsets.value, f.id).includes(r.id) : null
   return false
 }
@@ -269,7 +270,10 @@ const termRows = useId()
       :name-count="named"
       :kinds
       :count
-    />
+    >
+      <!-- Beside the box, what the page puts there (the dex's switch for the moves not in the regulation). -->
+      <template v-if="$slots.searchEnd" #end><slot name="searchEnd" /></template>
+    </FilterSearch>
   </div>
   <div :class="{ panel: panels, 'table-box': stacked }">
     <div :id="termRows" class="term-rows" :class="{ bleed: panels }"></div>

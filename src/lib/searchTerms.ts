@@ -39,6 +39,7 @@ export type ExtraTerm =
   | { kind: 'rarity'; id: Rarity }
   | { kind: 'itemCategory'; id: ItemCategory }
   | { kind: 'subkind'; id: Subkind }
+  | { kind: 'legality'; id: Legality }
 /** What narrows a Pokémon term to a build: an item, ability, nature or move (a nature not a dex entry, named by
  * `detailName`). */
 export type Detail = Ref<'item' | 'ability' | 'move'> | { kind: 'nature'; id: string }
@@ -51,6 +52,10 @@ export type TermKind = Term['kind']
 export type ExtraKind = ExtraTerm['kind']
 export type TermFilters = Filters<Term>
 
+/** Whether an entry is one the regulation has: the dex's lists offer it while they show the ones it doesn't too. */
+export const LEGALITIES = ['legal', 'notLegal'] as const
+export type Legality = (typeof LEGALITIES)[number]
+
 /** The terms that aren't dex entries, each kind's IDs, in the order they're offered. */
 export const EXTRA: Record<ExtraKind, readonly string[]> = {
   category: CATEGORIES,
@@ -60,6 +65,7 @@ export const EXTRA: Record<ExtraKind, readonly string[]> = {
   rarity: RARITIES,
   itemCategory: ITEM_CATEGORIES,
   subkind: SUBKINDS,
+  legality: LEGALITIES,
 }
 export const isExtraKind = (kind: string): kind is ExtraKind => kind in EXTRA
 
@@ -71,6 +77,7 @@ const EXTRA_NAME: Record<ExtraKind, (id: string) => MessageKey> = {
   rarity: (id) => `rareTag.${id}` as MessageKey,
   itemCategory: (id) => `itemCategory.${id}` as MessageKey,
   subkind: (id) => `conditions.sub1.${id}` as MessageKey,
+  legality: (id) => `legality.${id}` as MessageKey,
 }
 
 /** A term's name: a dex entry's own (a build's, its details after it), or what the site calls a category, flag, reach,

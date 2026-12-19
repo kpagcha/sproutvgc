@@ -8,16 +8,49 @@ import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { fold, split } from '@/lib/search'
 import { passesGroups } from '@/lib/filterGroups'
-import type { TermFilters } from '@/lib/searchTerms'
+import type { TermFilters, TermKind } from '@/lib/searchTerms'
 import { useUrlFilters } from '@/composables/useUrlFilters'
-import ItemList from '@/components/ItemList.vue'
+import ItemList, { type ExtraItem } from '@/components/ItemList.vue'
 import FilterSearch from '@/components/FilterSearch.vue'
+import type { ItemCategory } from '@/data/itemCategories'
+import { useActiveQuery } from '@/composables/useActiveQuery'
+import { cellStyle } from '@/lib/sprites'
+import { dexItem, outsideIds, outsideName, outsideText, OUTSIDE_SHEETS } from '@/data/outside'
+import OutsideSwitch from '@/components/outside/OutsideSwitch.vue'
+import { useOutsideSwitch } from '@/components/outside/useOutsideSwitch'
 
-// Every item the regulation has, by kind (held items, berries, Mega Stones), with its short description (`ItemList`).
+// Every item the regulation has, by kind (held items, berries, Mega Stones), with its short description (`ItemList`);
+// with the switch on (`useOutsideSwitch`), the ones it doesn't have too, among them, tagged, with Showdown's.
+const { on: showOutside, ready } = useOutsideSwitch(useActiveQuery())
 const items = computed(() =>
-  availableIds('item')
-    .map((id) => ({ id, name: refName(item(id)), kind: ITEMS[id].kind }))
-    .sort((a, b) => a.name.localeCompare(b.name, locale.value)),
+  [
+    ...availableIds('item').map((id) => ({
+      id,
+      name: refName(item(id)),
+      kind: ITEMS[id].kind,
+      category: ITEMS[id].category as ItemCategory | undefined,
+      outside: false,
+      extra: undefined as ExtraItem | undefined,
+    })),
+    ...(ready.value
+      ? outsideIds('item').map((oid) => {
+          const data = dexItem(oid)!
+          const name = outsideName('item', oid)
+          return {
+            id: oid as string as ItemId,
+            name,
+            kind: data.kind,
+            category: data.category,
+            outside: true,
+            extra: {
+              name,
+              text: outsideText('item', oid)?.short ?? '',
+              icon: cellStyle('items', data.icon, 1, OUTSIDE_SHEETS.item),
+            },
+          }
+        })
+      : []),
+  ].sort((a, b) => a.name.localeCompare(b.name, locale.value)),
 )
 
 // The search (`FilterSearch`): its text finds items by name (the home page's search links here with it, `?q=`), and
@@ -25,19 +58,23 @@ const items = computed(() =>
 const initial = useRoute().query.q
 const query = ref(typeof initial === 'string' ? initial : '')
 const KINDS = ['itemCategory'] as const
-const filters = useUrlFilters(() => KINDS)
+const kinds = computed((): TermKind[] => (showOutside.value ? [...KINDS, 'legality'] : [...KINDS]))
+const filters = useUrlFilters(() => kinds.value)
 const preview = shallowRef<TermFilters | null>(null)
-const passes = (id: ItemId, f: TermFilters) =>
-  passesGroups(f, (x) => x.kind === 'itemCategory' && ITEMS[id].category === x.id)
-const count = (f: TermFilters) => items.value.filter((it) => passes(it.id, f)).length
+type Row = (typeof items.value)[number]
+const passes = (it: Row, f: TermFilters) =>
+  passesGroups(f, (x) =>
+    x.kind === 'legality' ? (x.id === 'notLegal') === it.outside : x.kind === 'itemCategory' && it.category === x.id,
+  )
+const count = (f: TermFilters) => items.value.filter((it) => passes(it, f)).length
 const named = computed(() => {
   const q = fold(query.value.trim())
-  return q ? items.value.filter((it) => split(it.name, q) && passes(it.id, filters.value)).length : 0
+  return q ? items.value.filter((it) => split(it.name, q) && passes(it, filters.value)).length : 0
 })
 const groups = computed(() => {
   const q = preview.value ? '' : fold(query.value.trim())
   const shown = items.value.flatMap((it) => {
-    if (!passes(it.id, preview.value ?? filters.value)) return []
+    if (!passes(it, preview.value ?? filters.value)) return []
     const parts = q ? split(it.name, q) : null
     return !q || parts ? [{ ...it, parts }] : []
   })
@@ -68,9 +105,11 @@ const termRows = useId()
         class="list-search"
         :subject="t('filter.subject.items')"
         :name-count="named"
-        :kinds="KINDS"
+        :kinds
         :count
-      />
+      >
+        <template #end><OutsideSwitch v-model="showOutside" /></template>
+      </FilterSearch>
     </div>
     <div class="panel" :class="{ previewing: preview }">
       <div :id="termRows" class="term-rows bleed"></div>
