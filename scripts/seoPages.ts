@@ -191,6 +191,8 @@ export function seoPages(): Plugin {
           return { path: `dex/types/${type}`, title: 'title.types', desc: 'desc.type', lead, schema: 'WebPage' }
         }),
         ...CATEGORIES.flatMap(({ kind, path, title, list, entry }): Page[] => {
+          // The regulation's entries alone: the dex's Not legal ones (`src/data/outside.ts`) aren't pages meant to be
+          // found, and are served through `404.html`.
           const ids =
             kind === 'condition'
               ? Object.keys(CONDITIONS).filter((id) => dex.available({ kind, id }))
