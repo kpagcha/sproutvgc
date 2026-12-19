@@ -21,7 +21,8 @@ import GoalParts from '@/components/GoalParts.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The damage solver's question, over the hits: the opponent's build or your spread, one joined bar as the speed
-// solver's, each cell its name and what it works out as the bands' dashed chips, the one picked washed and outlined in
+// solver's, side by side (a card per line on phones, so their chips don't wrap), each its name and what it works out
+// as the bands' dashed chips (Your spread's opponent muted: worked out, but not what's asked), the one picked washed and outlined in
 // the text's color, a play mark before its name. Under it, the one place what's unknown of each side is set: for the
 // opponent's build, which of its parts; for your spread, which of yours to find, and the opponent at its likely builds
 // (which of its parts unknown, all at first) or at its known build (as set on its panel). The goal follows from them
@@ -114,7 +115,13 @@ const opponentAt = computed({
               t(`calc.goal.${g}`)
             }}</span></span
           >
-          <GoalParts :work="workOf(g)" :ids="props.ids" :fixed="props.fixed" each />
+          <GoalParts
+            :work="workOf(g)"
+            :ids="props.ids"
+            :fixed="props.fixed"
+            each
+            :quiet="g === 'need' ? 'b' : undefined"
+          />
         </label>
       </div>
     </div>
@@ -202,7 +209,7 @@ const opponentAt = computed({
   margin: 0;
   font-size: 1.125em;
 }
-/* One joined bar, as the speed solver's goals. */
+/* One joined bar, as the speed solver's goals: side by side, a card per line on phones (see below). */
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -307,5 +314,21 @@ const opponentAt = computed({
 /* The last one ticked, which something must be: shown, not taken away. */
 .tick.locked {
   cursor: default;
+}
+/* On phones, a card per line, its chips after its name (under it where they don't fit), so a card's chips don't wrap. */
+@media (max-width: 720px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+  }
+  .card + .card {
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
 }
 </style>

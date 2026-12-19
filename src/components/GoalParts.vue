@@ -8,13 +8,16 @@ import PokemonIcon from '@/components/PokemonIcon'
 
 // What the damage solver works out, as the bands' dashed chips: each side's icon and a chip per part ("? Nature",
 // "? Item", "? Pts"; `each`, the goals' cards), or in short one chip, its part or, several, "? Both" or "? All" (the
-// steps' bar); a side's item not where it can't be another (`fixed`). Nothing, said so.
+// steps' bar); a side's item not where it can't be another (`fixed`), a side worked out but not the main choice muted
+// (`quiet`: the opponent, on Your spread's card). Nothing, said so.
 const props = defineProps<{
   work: { a: OpponentUnknowns; b: OpponentUnknowns }
   ids: { a: PokemonId | null; b: PokemonId | null }
   fixed: { a: boolean; b: boolean }
   /** A chip per part rather than one in short. */
   each?: boolean
+  /** A side worked out but not the main choice, muted. */
+  quiet?: 'a' | 'b'
 }>()
 
 const sides = computed(() =>
@@ -38,7 +41,7 @@ const sides = computed(() =>
 
 <template>
   <span class="goal-parts" aria-hidden="true">
-    <span v-for="p in sides" :key="p.s" class="goal-side"
+    <span v-for="p in sides" :key="p.s" class="goal-side" :class="{ quiet: p.s === quiet }"
       ><PokemonIcon :id="p.id" :scale="0.75" /><span v-for="x in p.texts" :key="x" class="q-chip"
         ><span class="q">?</span>{{ x }}</span
       ></span
@@ -65,6 +68,13 @@ const sides = computed(() =>
 }
 .goal-side :deep(.sheet-icon) {
   margin-block: -6px;
+}
+/* Worked out but not the main choice: in the muted color, its icon faded. */
+.goal-side.quiet {
+  color: var(--muted);
+}
+.goal-side.quiet :deep(.sheet-icon) {
+  opacity: 0.55;
 }
 /* Worked out, as the bands' chips: dashed, a question mark before it. */
 .q-chip {
