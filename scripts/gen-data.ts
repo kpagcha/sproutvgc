@@ -419,8 +419,6 @@ async function writeArchive(regulation: string, since: string, available: Record
   await writeJson(`regulations/${regulation}.json`, { regulation, since, available })
 }
 
-/** A JSON object with one entry per line (so diffs are one line per change), formatted with the project's Prettier
- * settings. */
 /** An event's teams for the Teams page's index, with its regulation. */
 type TeamEvent = { id: string; regulation: string; standings: Parameters<typeof teamIndexOf>[0][number]['standings'] }
 
@@ -435,6 +433,8 @@ async function writeTeamIndexes(folder: string, events: readonly TeamEvent[]) {
     )
 }
 
+/** A JSON object with one entry per line (so diffs are one line per change), formatted with the project's Prettier
+ * settings. */
 async function writeJson(file: string, data: Record<string, unknown>) {
   const path = join(OUT, file)
   const lines = Object.entries(data).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`)
@@ -1649,7 +1649,11 @@ async function main() {
     smogon: sources.smogon,
     limitlessvgc: sources.limitlessvgc,
   })
-  const pinned = JSON.stringify(sources, null, 2) + '\n'
+  // Formatted as Prettier formats it, so the file is only rewritten when a pin changes.
+  const pinned = await prettier.format(JSON.stringify(sources), {
+    ...(await prettier.resolveConfig(SOURCES_FILE)),
+    filepath: SOURCES_FILE,
+  })
   if (pinned !== saved) {
     writeFileSync(SOURCES_FILE, pinned)
     console.log('Updated scripts/sources.json')
