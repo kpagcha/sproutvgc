@@ -14,9 +14,9 @@ import { natureTip } from '@/components/natureTip'
 // A slot's stat points in the picker's drawer, its set's last step (`TeamPicker`, `points`): its common spreads listed
 // under a line saying to use one, between rules as the ways after it,
 // (the meta's, the first `PRESETS` until unfolded), each setting its points and nature and closing it; then, after a rule, its own, cleared
-// from a bin by its heading, its nature named
+// from a bin, its nature named
 // (tapped, the natures' picker, coming back here: `nature`) over its sliders (`PointsEditor`), what's left to spend
-// across from its heading; and, after a rule, where it can be (the damage calculator's, `canPool`), at every set, its sets pooled by
+// over them, the bin clearing them at the row's end; and, after a rule, where it can be (the damage calculator's, `canPool`), at every set, its sets pooled by
 // usage, said under it, its sliders then showing the pooled points and stats, dimmed and locked (`pooled`), its own
 // kept for when it's off again, and its nature crossed out. At its foot, closing it (`done`), its points as they are.
 const props = defineProps<{
@@ -71,19 +71,7 @@ const points = computed({
     <p v-if="spreads.length" class="or muted">{{ t('builder.orOwn') }}</p>
 
     <section class="part">
-      <h3 class="part-head">
-        <span class="own-head"
-          >{{ t('builder.ownSpread')
-          }}<button
-            v-tip="t('builder.clearPoints')"
-            type="button"
-            class="trash"
-            :disabled="atSets || member.points.every((p) => !p)"
-            :aria-label="t('builder.clearPoints')"
-            @click="emit('change', { points: [0, 0, 0, 0, 0, 0] })"
-          >
-            <Trash2 :size="14" aria-hidden="true" /></button
-        ></span>
+      <div class="part-head">
         <span v-if="!atSets && left !== 0" class="left" :class="{ over: left < 0 }" aria-live="polite"
           ><CircleAlert :size="14" aria-hidden="true" />{{
             left > 0
@@ -95,7 +83,17 @@ const points = computed({
                 : t('builder.pointsOver', { n: -left })
           }}</span
         >
-      </h3>
+        <button
+          v-tip="t('builder.clearPoints')"
+          type="button"
+          class="trash"
+          :disabled="atSets || member.points.every((p) => !p)"
+          :aria-label="t('builder.clearPoints')"
+          @click="emit('change', { points: [0, 0, 0, 0, 0, 0] })"
+        >
+          <Trash2 :size="14" aria-hidden="true" />
+        </button>
+      </div>
       <p class="nature-line">
         <span class="muted">{{ t('builder.pick.nature') }}</span>
         <button
@@ -154,14 +152,10 @@ const points = computed({
   flex: 1;
   border-top: 1px solid var(--border);
 }
-.own-head {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-/* Clearing its points: an icon alone, no outline nor fill, by its heading. */
+/* Clearing its points: an icon alone, no outline nor fill, at the end of the row over them. */
 .trash {
   display: inline-flex;
+  margin-left: auto;
   padding: 2px;
   color: var(--muted);
   background: none;
@@ -207,7 +201,7 @@ const points = computed({
 .part-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 10px;
   margin: 0;

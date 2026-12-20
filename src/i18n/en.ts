@@ -1788,7 +1788,6 @@ export const messages = {
   'builder.pick.nature': 'Nature',
   'builder.pick.points': 'Stat points',
   'builder.spreads': 'Use a common spread',
-  'builder.ownSpread': 'Your spread',
   'builder.orOwn': 'or set your own',
   'builder.orSets': 'or use the average build',
   'builder.clearPoints': 'Clear stat points',
