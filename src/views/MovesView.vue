@@ -57,10 +57,10 @@ const filters = computed<TermFilters>({
   <div class="panels">
     <MoveTable :ids="ids" :extra descriptions panels :kinds :query="q" remember="moves" v-model:filters="filters">
       <GenTabs :gen :query="route" />
-      <!-- Their usage rankings, as they link here. -->
+      <!-- Their usage rankings, as they link here: the regulation's, so in the Champions tab alone. -->
       <div class="title-row">
         <h1>{{ t('title.moves') }}</h1>
-        <RouterLink :to="{ name: 'moveRankings' }" class="other-page">{{ t('lists.toMeta') }} ›</RouterLink>
+        <RouterLink v-if="!gen" :to="{ name: 'moveRankings' }" class="other-page">{{ t('lists.toMeta') }} ›</RouterLink>
       </div>
       <p v-if="gen" class="muted">
         {{ t('moves.introGen', { games: t(`gen.games.${gen}`), n: ids.length + extra.length }) }}

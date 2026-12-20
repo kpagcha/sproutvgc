@@ -297,10 +297,10 @@ const termRows = useId()
   <div class="panels">
     <div class="panel">
       <GenTabs :gen :query="route" />
-      <!-- Its usage rankings, as they link here. -->
+      <!-- Its usage rankings, as they link here: the regulation's, so in the Champions tab alone. -->
       <div class="title-row">
         <h1>{{ t('title.pokemon') }}</h1>
-        <AppLink :to="{ name: 'rankings' }" class="other-page">{{ t('lists.toMeta') }} ›</AppLink>
+        <AppLink v-if="!gen" :to="{ name: 'rankings' }" class="other-page">{{ t('lists.toMeta') }} ›</AppLink>
       </div>
       <p v-if="gen" class="muted">{{ t('pokedex.introGen', { games: t(`gen.games.${gen}`), n: counts.n }) }}</p>
       <p v-else class="muted">{{ t('pokedex.intro', { reg: REGULATION, ...counts }) }}</p>

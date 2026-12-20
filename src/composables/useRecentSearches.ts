@@ -58,9 +58,10 @@ export function useRecentSearches() {
   return { searches, record, remove, clear }
 }
 
-/** Records an entry opened (a page of the site left out), where it leads made a path (in a component's setup, for the router). */
+/** Records an entry opened (a page of the site and the dex's Not legal entries left out), where it leads made a path
+ * (in a component's setup, for the router). */
 export function useRememberFound() {
   const router = useRouter()
   const { record } = useRecentSearches()
-  return ({ page, ...f }: Found) => !page && record({ ...f, to: router.resolve(f.to).fullPath })
+  return ({ page, outside, ...f }: Found) => !page && !outside && record({ ...f, to: router.resolve(f.to).fullPath })
 }

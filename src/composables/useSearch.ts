@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watchEffect } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import { locale, t, typeName, type MessageKey } from '@/i18n'
 import { available, availableIds, type ItemId, type PokemonId, type Ref } from '@/data/dex'
@@ -45,6 +45,30 @@ export interface Hit {
   to: RouteLocationRaw
   /** Whether the reader has starred it. */
   fav: boolean
+  /** One of the dex's Not legal entries (`outside`), with what's shown of it as given: its icon's style, its short
+   * text, and the latest generation that has it. */
+  outside?: { icon?: Record<string, string>; short: string; gen?: string }
+}
+
+/** The dex's Not legal entries found by name, from `src/components/outside/outsideSearch.ts`, loaded on demand by a
+ * search that asks for them (`outside`): the home and area pages' alone. */
+interface OutsideSearch {
+  outsideHits(
+    kind: 'pokemon' | 'move' | 'ability' | 'item',
+    q: string,
+  ): { id: string; name: string; parts: Marks; icon?: Record<string, string>; short: string; gen?: string }[]
+}
+const outsideSearch = shallowRef<OutsideSearch | null>(null)
+let outsideLoading: Promise<void> | undefined
+function loadOutsideSearch() {
+  // eslint-disable-next-line no-restricted-syntax -- the site's search finds the dex's Not legal entries, leading to their dex pages alone
+  outsideLoading ??= import('@/components/outside/outsideSearch')
+    .then(async (m) => {
+      await m.loadOutsideSearch()
+      outsideSearch.value = m
+    })
+    .catch(() => {})
+  return outsideLoading
 }
 
 /** A page of the site found by its name: an area's, or a section's (`src/lib/areas.ts`). */
@@ -117,8 +141,8 @@ export interface SearchResults {
 }
 
 /** A result as the recent searches keep it once opened (`useRecentSearches`), where it leads not yet a path; a page of
- * the site (`page`) isn't kept, only entries. */
-export type Found = Omit<RecentResult, 'to'> & { to: RouteLocationRaw; page?: boolean }
+ * the site (`page`) isn't kept, nor a Not legal entry (`outside`), only the regulation's entries. */
+export type Found = Omit<RecentResult, 'to'> & { to: RouteLocationRaw; page?: boolean; outside?: boolean }
 const iconOf = (kind: string, id: string): RecentIcon | undefined =>
   kind === 'pokemon'
     ? { kind: 'pokemon', id: id as PokemonId }
@@ -132,12 +156,13 @@ export const foundMeta = (s: { kind: MetaKind }, h: Hit): Found => ({
   name: h.name,
   icon: iconOf(s.kind, h.id),
 })
-/** A dex entry, tagged as such to tell it from the meta's. */
+/** A dex entry, tagged as such to tell it from the meta's. A Not legal one isn't kept among the recent searches. */
 export const foundDex = (s: { kind: SectionKind }, h: Hit): Found => ({
   to: h.to,
   name: h.name,
-  icon: iconOf(s.kind, h.id),
+  icon: h.outside ? undefined : iconOf(s.kind, h.id),
   dex: true,
+  outside: !!h.outside,
 })
 export const foundNature = (id: string): Found => ({ to: `/dex/natures/${id}`, name: natureName(id) })
 export const foundType = (id: TypeId): Found => ({
@@ -205,14 +230,18 @@ const byRelevance =
 /**
  * The dex searched by name in the reader's language, as the home and search pages do it: types, and `kinds`; with
  * `pages`, the site's pages too; given the `meta` shown, the meta pages of its Pokémon and of the moves, abilities and
- * items their sets run.
+ * items their sets run; with `outside`, the dex's Not legal entries too, among the regulation's, each once (loaded once
+ * something's searched for).
  */
 export function useSearch(
   query: () => string,
   kinds: readonly SectionKind[] = SECTIONS.map((s) => s.kind),
-  { pages = false, meta }: { pages?: boolean; meta?: () => MetaData | null } = {},
+  { pages = false, meta, outside = false }: { pages?: boolean; meta?: () => MetaData | null; outside?: boolean } = {},
 ) {
   const { isFavorite, isMetaFavorite } = useFavorites()
+  watchEffect(() => {
+    if (outside && query().trim()) void loadOutsideSearch()
+  })
   /** The meta snapshot's entries matching the folded query `q`, by category: the starred meta entries first,
    * then by usage; the Pokémon with no usage data there but some from the tournaments after those with. */
   function searchMeta(q: string): SearchResults['meta'] {
@@ -263,7 +292,12 @@ export function useSearch(
             const parts = split(name, q)
             return parts ? [{ id, name, parts, to: { name: section.route, params: { id } }, fav: isFavorite(ref) }] : []
           })
-          .sort(byRelevance((a, b) => a.name.localeCompare(b.name, locale.value)))
+        const kind = section.kind
+        const found = outside && kind !== 'condition' ? outsideSearch.value : null
+        if (found && kind !== 'condition')
+          for (const { id, name, parts, ...shown } of found.outsideHits(kind, q))
+            hits.push({ id, name, parts, to: { name: section.route, params: { id } }, fav: false, outside: shown })
+        hits.sort(byRelevance((a, b) => a.name.localeCompare(b.name, locale.value)))
         return { ...section, hits: hits.slice(0, LIMIT), more: Math.max(0, hits.length - LIMIT) }
       })
       .filter((s) => s.hits.length)

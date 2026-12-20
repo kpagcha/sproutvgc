@@ -22,7 +22,10 @@ const query = computed({
   get: () => (typeof route.query.q === 'string' ? route.query.q : ''),
   set: (q: string) => void router.replace({ query: { ...route.query, q: q || undefined } }),
 })
-const { results, only } = useSearch(() => (searchable.value ? query.value : ''), undefined, { pages: true })
+const { results, only } = useSearch(() => (searchable.value ? query.value : ''), undefined, {
+  pages: true,
+  outside: true,
+})
 function openOnly() {
   if (only.value) void router.push(only.value.to)
 }

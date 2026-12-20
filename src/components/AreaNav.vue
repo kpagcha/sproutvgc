@@ -8,6 +8,16 @@ import { areaOf, sectionOf } from '@/lib/areas'
 // no tabs linking them (`apart`: the tiers) a link per page in its place. It scrolls sideways when they don't fit.
 const route = useRoute()
 const area = computed(() => areaOf(route.meta.area))
+
+// The dex's lists keep the generation they're shown for (`/dex/gen5/pokemon` → `/dex/gen5/moves`): their routes'
+// optional `gen` segment, carried from one to another. The abilities have none before Gen 3, so from Gen 1's or 2's
+// they open on the regulation's.
+const GEN_LISTS = new Set(['pokedex', 'moves', 'abilities', 'items'])
+function paramsOf(s: { route: string; params?: Record<string, string> }) {
+  const gen = route.params.gen
+  if (s.params || typeof gen !== 'string' || !gen || !GEN_LISTS.has(s.route)) return s.params
+  return s.route === 'abilities' && ['gen1', 'gen2'].includes(gen) ? undefined : { gen }
+}
 </script>
 
 <template>
@@ -25,7 +35,7 @@ const area = computed(() => areaOf(route.meta.area))
       </template>
       <RouterLink
         v-else
-        :to="{ name: s.route, params: s.params }"
+        :to="{ name: s.route, params: paramsOf(s) }"
         :class="{ active: sectionOf(route) === s.key, soon: s.soon }"
       >
         {{ t(s.label) }}

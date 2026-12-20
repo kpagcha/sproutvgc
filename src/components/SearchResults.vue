@@ -74,9 +74,11 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
     <ul v-if="s.kind === 'pokemon'" class="chip-hits">
       <li v-for="h in s.hits" :key="h.id">
         <RouterLink :to="h.to" class="chip-hit" @click="opened(foundDex(s, h))">
-          <PokemonIcon :id="h.id as PokemonId" />
+          <span v-if="h.outside" class="sheet-icon" :style="h.outside.icon" aria-hidden="true"></span>
+          <PokemonIcon v-else :id="h.id as PokemonId" />
           <span><Marked :p="h.parts" /></span
           ><Star v-if="h.fav" class="fav-star" :size="12" :stroke-width="2.5" aria-hidden="true" />
+          <span v-if="h.outside?.gen" class="muted">{{ h.outside.gen }}</span>
         </RouterLink>
       </li>
     </ul>
@@ -84,12 +86,15 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
       <template v-for="h in s.hits" :key="h.id">
         <dt>
           <RouterLink :to="h.to" class="entry-name" @click="opened(foundDex(s, h))">
-            <ItemIcon v-if="s.kind === 'item'" :id="h.id as ItemId" />
+            <span v-if="h.outside?.icon" class="sheet-icon" :style="h.outside.icon" aria-hidden="true"></span>
+            <ItemIcon v-else-if="s.kind === 'item' && !h.outside" :id="h.id as ItemId" />
             <span><Marked :p="h.parts" /></span
             ><Star v-if="h.fav" class="fav-star" :size="12" :stroke-width="2.5" aria-hidden="true" />
+            <span v-if="h.outside?.gen" class="muted gen">{{ h.outside.gen }}</span>
           </RouterLink>
         </dt>
-        <dd class="muted"><DexText :text="short(s.kind, h.id)" /></dd>
+        <dd v-if="h.outside" class="muted">{{ h.outside.short }}</dd>
+        <dd v-else class="muted"><DexText :text="short(s.kind, h.id)" /></dd>
       </template>
     </dl>
     <RouterLink v-if="s.more" :to="{ path: s.list, query: { q: query } }" class="more">

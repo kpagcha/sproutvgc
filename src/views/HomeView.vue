@@ -86,7 +86,11 @@ const newcomers = computed(() => {
   if (!s || !d || !named.value) return null
   return [rankingColumns(s, d, 'pokemon')[0]!, rankingColumns(s, d, 'item')[0]!]
 })
-const { results, only } = useSearch(() => query.value, undefined, { pages: true, meta: () => meta.value })
+const { results, only } = useSearch(() => query.value, undefined, {
+  pages: true,
+  meta: () => meta.value,
+  outside: true,
+})
 function openOnly() {
   if (!only.value) return
   rememberFound(only.value)

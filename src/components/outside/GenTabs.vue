@@ -63,4 +63,11 @@ const tabs = computed(() => [
 .tab b {
   color: var(--text);
 }
+/* The tab shown: filled with the selection color and shadowed as a button, so it stands out from the rest (over
+   `.tactile`'s own wash); its text's weight as theirs, so the row doesn't shift as tabs change. */
+.gen-tabs .tab.tactile.on {
+  color: var(--text);
+  background: var(--sel);
+  box-shadow: var(--hard-sm);
+}
 </style>
