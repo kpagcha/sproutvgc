@@ -135,8 +135,13 @@ const query = computed({
   get: () => (typeof route.value.q === 'string' ? route.value.q : ''),
   set: (q: string) => void router.replace({ query: { ...route.value, q: q || undefined } }),
 })
+// Gens 1 and 2 had no abilities: no column of them, nor filter by them.
+const hasAbilities = computed(() => !gen.value || gen.value >= 3)
 // In a generation's tab, also the Pokémon new in it (`debut`).
-const kinds = computed((): TermKind[] => (gen.value ? [...FILTER_KINDS, 'debut'] : [...FILTER_KINDS]))
+const kinds = computed((): TermKind[] => [
+  ...FILTER_KINDS.filter((k) => hasAbilities.value || k !== 'ability'),
+  ...(gen.value ? (['debut'] as const) : []),
+])
 const filters = computed({
   get: () => parseTermFilters(route.value.f, route.value.fm, kinds.value),
   set: (f: TermFilters) => void router.replace({ query: { ...route.value, ...formatTermFilters(f) } }),
@@ -336,7 +341,14 @@ const widest = computed(() => {
 const { entered, restoring } = usePageEntered()
 const drawn = useGradualRows(lines)
 useRowColumns(useTemplateRef('head'))
-const SKELETON = computed(() => ['r', 'grow', '', 'wide-only', ...statCols.value.map(() => 'wide-only r'), 'r'])
+const SKELETON = computed(() => [
+  'r',
+  'grow',
+  '',
+  ...(hasAbilities.value ? ['wide-only'] : []),
+  ...statCols.value.map(() => 'wide-only r'),
+  'r',
+])
 
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
 const termRows = useId()
@@ -373,7 +385,7 @@ const termRows = useId()
       <div
         v-if="sorted.length || (gen && !ready)"
         class="dex-table"
-        :class="{ restoring }"
+        :class="{ restoring, 'no-abilities': !hasAbilities }"
         :style="{ '--stats': statCols.length + 1 }"
         role="table"
       >
@@ -407,7 +419,7 @@ const termRows = useId()
             </div>
           </div>
           <div role="columnheader">{{ t('pokedex.types') }}</div>
-          <div role="columnheader" class="wide-only">{{ t('pokedex.abilities') }}</div>
+          <div v-if="hasAbilities" role="columnheader" class="wide-only">{{ t('pokedex.abilities') }}</div>
           <SortHeader
             v-for="c in statCols"
             :key="c.s"
@@ -473,7 +485,7 @@ const termRows = useId()
                 </AppLink>
               </span>
             </div>
-            <div role="cell" class="wide-only grow">
+            <div v-if="hasAbilities" role="cell" class="wide-only grow">
               <ul class="abilities">
                 <li v-for="a in r.abilities" :key="a.id">
                   <OutsideRef
@@ -514,6 +526,12 @@ const termRows = useId()
   --name-min: 11em;
   --name-max: 15em;
   --cols: var(--num) fit-content(var(--name-max)) var(--types) minmax(0, 1fr) repeat(var(--stats, 7), var(--num));
+}
+/* Gens 1 and 2, with no abilities: the stats share the room the abilities took. */
+@media (min-width: 721px) {
+  .dex-table.no-abilities {
+    --cols: var(--num) fit-content(var(--name-max)) var(--types) repeat(var(--stats, 7), minmax(2.6em, 1fr));
+  }
 }
 @media (max-width: 720px) {
   .dex-table {
