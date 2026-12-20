@@ -12,6 +12,7 @@ import {
   type Ref,
 } from '@/data/dex'
 import { REGULATION } from '@/data/format'
+import { TYPES } from '@/data/types'
 import { POKEMON, STATS, gameStats, gameTotal, loadLearnsets, movesOf, speciesOf, type StatId } from '@/data/pokemon'
 import { locale, t, type MessageKey } from '@/i18n'
 import { shortText } from '@/i18n/descriptions'
@@ -217,7 +218,13 @@ const linkOf = (id: string) => ({
   params: (gen.value ? { gen: generationParam(gen.value), id } : { id }) as Record<string, string>,
 })
 
-type Key = 'name' | 'num' | StatId | 'total'
+type Key = 'name' | 'num' | 'types' | StatId | 'total'
+const isStat = (k: Key): k is StatKey => k === 'total' || (STATS as readonly string[]).includes(k)
+/** By its types, in the type chart's order: by the first type, a single type first, then by the second. */
+const typeValue = ({ types }: DexPokemon) => {
+  const [a, b] = types.map((ty) => TYPES.indexOf(ty))
+  return a! * 32 + (b === undefined ? 0 : b + 1)
+}
 /** Sorted by name or number, each species' formes are listed under it (`lines`). */
 const grouping = (k: Key) => k === 'name' || k === 'num'
 // By name, a forme sorts as its parent; by number, a forme has its species'. The Champions tab is sorted by name at
@@ -232,11 +239,13 @@ const { key, desc, toggle, sorted } = useSort({
         : r.name
       : k === 'num'
         ? r.data.num
-        : k === 'total'
-          ? totalOf(r)
-          : statsOf.value.get(r.id)![STATS.indexOf(k)]!,
+        : k === 'types'
+          ? typeValue(r.data)
+          : k === 'total'
+            ? totalOf(r)
+            : statsOf.value.get(r.id)![STATS.indexOf(k)]!,
   initial: tabSort(),
-  startsDesc: (k) => !grouping(k),
+  startsDesc: (k) => isStat(k),
   locale,
   remember: 'pokemon',
 })
@@ -252,8 +261,8 @@ const phone = ref(phoneQuery.matches)
 const onPhone = (e: MediaQueryListEvent) => (phone.value = e.matches)
 phoneQuery.addEventListener('change', onPhone)
 onUnmounted(() => phoneQuery.removeEventListener('change', onPhone))
-const picked = ref<StatKey>(grouping(key.value) ? 'total' : (key.value as StatKey))
-const column = computed(() => (grouping(key.value) ? picked.value : (key.value as StatKey)))
+const picked = ref<StatKey>(isStat(key.value) ? key.value : 'total')
+const column = computed(() => (isStat(key.value) ? key.value : picked.value))
 function pick(k: StatKey) {
   picked.value = k
   if (key.value !== k) toggle(k)
@@ -418,7 +427,7 @@ const termRows = useId()
               </span>
             </div>
           </div>
-          <div role="columnheader">{{ t('pokedex.types') }}</div>
+          <SortHeader :label="t('pokedex.types')" :active="key === 'types'" :desc="desc" @sort="toggle('types')" />
           <div v-if="hasAbilities" role="columnheader" class="wide-only">{{ t('pokedex.abilities') }}</div>
           <SortHeader
             v-for="c in statCols"
