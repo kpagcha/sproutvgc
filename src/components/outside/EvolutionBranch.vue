@@ -7,7 +7,7 @@ import OutsideIcon from '@/components/outside/OutsideIcon'
 
 // One stage of an evolutionary family (`EvolutionTree`) and, to its right, what it evolves into, each joined to it by a
 // line: one evolution on the same line, several stacked, the line branching to each. The page's own (`current`) shown
-// but not a link.
+// but not a link. A Not legal one by the name and icon it comes with (`evolutionTree`), the records not needed.
 const props = defineProps<{ branch: Branch; current: string }>()
 const id = computed(() => props.branch.id as DexId<'pokemon'>)
 </script>
@@ -21,7 +21,8 @@ const id = computed(() => props.branch.id as DexId<'pokemon'>)
       :class="{ current: id === current }"
       :aria-current="id === current ? 'page' : undefined"
     >
-      <OutsideIcon kind="pokemon" :id />{{ dexName('pokemon', id) }}
+      <span v-if="branch.icon" class="sheet-icon" :style="branch.icon" aria-hidden="true"></span>
+      <OutsideIcon v-else kind="pokemon" :id />{{ branch.name ?? dexName('pokemon', id) }}
     </component>
     <ul v-if="branch.kids.length" class="kids" :class="{ one: branch.kids.length === 1 }">
       <li v-for="k in branch.kids" :key="k.id" class="kid">

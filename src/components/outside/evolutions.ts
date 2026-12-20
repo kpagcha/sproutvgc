@@ -1,42 +1,36 @@
-import { availableIds } from '@/data/dex'
-import { dexPokemon, outsideIds, type DexId } from '@/data/outside'
+import { cellStyle } from '@/lib/sprites'
+import { familyMembers, OUTSIDE_SHEETS } from '@/data/outside'
 
-/** A Pokémon in an evolutionary family, and what it evolves into. */
+/** A Pokémon in an evolutionary family, and what it evolves into; a Not legal one with its name and icon as given. */
 export interface Branch {
   id: string
   kids: Branch[]
+  /** A Not legal one's name and icon (its cell on the Not legal sheet), as the family file has them. */
+  name?: string
+  icon?: Record<string, string>
 }
 
 /**
- * A Pokémon's whole evolutionary family, from its first stage, or null when it neither evolves nor evolves from
- * anything. With `legal`, the regulation's Pokémon alone, as a legal Pokémon's page shows them; else either set, for a
- * Not legal one's (once they're loaded).
- *
- * A legal Pokémon's record names its legal relatives alone, a Not legal one's both sets, so the links come from both
- * sides: each record's evolutions and what it evolves from.
+ * A Pokémon's whole evolutionary family across both sets, legal or Not legal, from its first stage, or null when it
+ * neither evolves nor evolves from anything: from `outside/families.json` (`loadFamilies`, which the router loads
+ * before a Pokémon's page opens), so a legal Pokémon's page needs none of the Not legal records.
  */
-export function evolutionTree(current: string, legal: boolean): Branch | null {
-  const ids: DexId<'pokemon'>[] = [...availableIds('pokemon'), ...(legal ? [] : outsideIds('pokemon'))]
-  const has = new Set<string>(ids)
-  const prevo = new Map<string, string>()
-  const evos = new Map<string, Set<string>>()
-  const link = (from: string, to: string) => {
-    if (!has.has(from) || !has.has(to)) return
-    prevo.set(to, from)
-    evos.set(from, (evos.get(from) ?? new Set()).add(to))
-  }
-  for (const id of ids) {
-    const p = dexPokemon(id)
-    if (!p) continue
-    if (p.prevo) link(p.prevo, id)
-    for (const e of p.evos ?? []) link(id, e)
-  }
+export function evolutionTree(current: string): Branch | null {
+  const members = familyMembers()
+  if (!members[current]) return null
+  const evos = new Map<string, string[]>()
+  for (const [id, m] of Object.entries(members)) if (m.prevo) evos.set(m.prevo, [...(evos.get(m.prevo) ?? []), id])
   let root = current
-  for (const seen = new Set<string>(); prevo.has(root) && !seen.has(root); root = prevo.get(root)!) seen.add(root)
-  if (root === current && !evos.has(root)) return null
-  const grow = (id: string, depth: number): Branch => ({
-    id,
-    kids: depth > 4 ? [] : [...(evos.get(id) ?? [])].sort().map((k) => grow(k, depth + 1)),
-  })
+  for (const seen = new Set<string>(); members[root]?.prevo && !seen.has(root); root = members[root]!.prevo!)
+    seen.add(root)
+  const grow = (id: string, depth: number): Branch => {
+    const m = members[id]
+    return {
+      id,
+      kids: depth > 4 ? [] : (evos.get(id) ?? []).sort().map((k) => grow(k, depth + 1)),
+      ...(m?.name && { name: m.name }),
+      ...(m?.icon !== undefined && { icon: cellStyle('pokemon', m.icon, 1, OUTSIDE_SHEETS.pokemon) }),
+    }
+  }
   return grow(root, 0)
 }

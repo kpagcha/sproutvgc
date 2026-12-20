@@ -968,7 +968,8 @@ router.beforeResolve(async (to) => {
   await startNames(to)
 })
 
-// A dex entry's page waits for the generations each entry is in (`src/data/outside.ts`), for its line of them, and for
+// A dex entry's page waits for the generations each entry is in (`src/data/outside.ts`), for its line of them, a
+// Pokémon's for every evolutionary family, for its own across both sets, and for
 // the dex's Not legal entries when its ID isn't one the regulation has, so a link to a Not legal one opens on it rather
 // than on "not found". A guard on every navigation, not the routes' own `beforeEnter`, which moving from one entry to
 // another doesn't run.
@@ -982,7 +983,9 @@ router.beforeResolve(async (to) => {
   const kind = DEX_ENTRIES[String(to.name)]
   if (!kind) return
   // eslint-disable-next-line no-restricted-syntax -- loads them for the dex's pages alone
-  const { loadGenerations, loadOutside } = await import('@/data/outside')
+  const { loadFamilies, loadGenerations, loadOutside } = await import('@/data/outside')
   const legal = available({ kind, id: String(to.params.id) } as Ref)
-  await Promise.all([loadGenerations(), legal || loadOutside()]).catch(() => undefined)
+  await Promise.all([loadGenerations(), kind === 'pokemon' && loadFamilies(), legal || loadOutside()]).catch(
+    () => undefined,
+  )
 })

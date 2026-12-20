@@ -191,6 +191,25 @@ export const generationsOf = (kind: OutsideKind, id: string): Generation[] =>
 /** The Pokémon that can have an ability, legal or Not legal: for a Not legal ability. */
 export const outsideHolders = (id: OutsideId<'ability'>): DexId<'pokemon'>[] => records.value?.holders[id] ?? []
 
+/** A Pokémon in an evolutionary family (`outside/families.json`): what it evolves from, and, Not legal, its name and
+ * its icon's cell on the Not legal sheet. */
+export interface FamilyMember {
+  prevo?: string
+  name?: string
+  icon?: number
+}
+/** Every evolutionary family across both sets, once loaded: small, for any Pokémon's page, legal or Not legal. */
+const families = shallowRef<Record<string, FamilyMember> | null>(null)
+let loadingFamilies: Promise<void> | undefined
+/** Loads every evolutionary family, once. */
+export function loadFamilies(): Promise<void> {
+  return (loadingFamilies ??= import('@/data/generated/outside/families.json').then((m) => {
+    families.value = m.default as Record<string, FamilyMember>
+  }))
+}
+/** The Pokémon in evolutionary families, by ID (none until loaded). */
+export const familyMembers = (): Readonly<Record<string, FamilyMember>> => families.value ?? {}
+
 /** A Pokémon's gen5 sprite, a 96×96 image: the legal ones' folder holds the Not legal ones' too. */
 export const outsideSpriteUrl = (id: OutsideId<'pokemon'>) => `${import.meta.env.BASE_URL}sprites/pokemon/${id}.png`
 /** The Not legal entries' icon sheets, laid out as the legal ones (`sprites.json`). */

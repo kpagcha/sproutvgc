@@ -953,6 +953,8 @@ async function main() {
     return masks
   }
   const generations: Record<string, Record<string, number>> = {}
+  /** The Not legal Pokémon's English names, for their families (`outside/families.json`). */
+  let outsidePokemonNames = new Map<string, string>()
   const outsideIds: Record<string, string[]> = {}
   /** Each category's names, by locale, for the changelog to keep those it mentions. */
   const namesOf: Record<string, Record<string, Map<string, string>>> = {}
@@ -1043,6 +1045,7 @@ async function main() {
     const outside = entries.filter((e) => notLegal(c.key, e))
     outsideIds[c.key] = outside.map((e) => e.id)
     const outsideNames = c.compose ? c.compose(english, outsidePokemon) : english
+    if (c.key === 'pokemon') outsidePokemonNames = outsideNames
     await writeJson(
       `outside/${c.key}.names.en.json`,
       Object.fromEntries(outside.map((e) => [e.id, outsideNames.get(e.id) ?? e.name])),
@@ -1208,6 +1211,30 @@ async function main() {
   // alone.
   await writeJson('outside/outside.json', outsideIds)
   await writeJson('outside/generations.json', generations)
+  // Every evolutionary family across both sets, for a Pokémon's whole family on its dex page, legal or Not legal, with no
+  // need to load the Not legal records: what each Pokémon in one evolves from, and for a Not legal one its name and
+  // its icon's cell on the Not legal sheet.
+  const shown = outsideScope.has
+  const prevoOf = (s: Species) => (s.prevo && shown.has(speciesId(s.prevo)) ? speciesId(s.prevo) : undefined)
+  const evolving = dex.species.all().filter((s) => shown.has(s.id) && prevoOf(s))
+  const inFamily = new Set(evolving.flatMap((s) => [s.id, prevoOf(s)!]))
+  await writeJson(
+    'outside/families.json',
+    Object.fromEntries(
+      [...inFamily].sort().map((id) => {
+        const s = dex.species.get(id)
+        const prevo = prevoOf(s)
+        const outside = !legal.has(id)
+        return [
+          id,
+          {
+            ...(prevo && { prevo }),
+            ...(outside && { name: outsidePokemonNames.get(id) ?? s.name, icon: outsideScope.pokemonCell.get(id) }),
+          },
+        ]
+      }),
+    ),
+  )
 
   // The team rules, for the team builder: the format's (its size, its moves a set, Species Clause, how many of each item
   // Item Clause allows, none without it) and the regulation's we keep by hand (`teamRules.ts`).

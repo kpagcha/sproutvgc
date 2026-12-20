@@ -111,8 +111,8 @@ watchEffect(async () => {
   if (id.value === current) learnset.value = movesOf(sets, current)
 })
 
-// Its whole evolutionary family, the regulation's Pokémon in it (`evolutionTree`).
-const tree = computed(() => (exists.value ? evolutionTree(id.value, true) : null))
+// Its whole evolutionary family, legal or Not legal (`evolutionTree`).
+const tree = computed(() => (exists.value ? evolutionTree(id.value) : null))
 
 // Its sections, as the row of links at its top lists them (as its meta page's do): those it shows. The one of how it
 // evolves and its forms is named after what it has of them.
@@ -157,7 +157,7 @@ const oFormes = computed(() => oFamily.value.filter((p) => !dexPokemon(p)!.cosme
 const oLooks = computed(() => oFamily.value.filter((p) => dexPokemon(p)!.cosmetic))
 const oOthers = (ids: readonly string[]) => ids.some((p) => p !== id.value)
 /** Its whole evolutionary family, in either set. */
-const oTree = computed(() => (omon.value ? evolutionTree(id.value, false) : null))
+const oTree = computed(() => (omon.value ? evolutionTree(id.value) : null))
 const oRelated = computed(() => oOthers(oFormes.value) || oOthers(oLooks.value) || !!oTree.value)
 const oRelatedLabel = computed(() => {
   const forms = oOthers(oFormes.value) || oOthers(oLooks.value)
