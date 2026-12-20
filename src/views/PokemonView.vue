@@ -293,7 +293,8 @@ watchEffect(async () => {
         />
         <span v-else class="sprite icon-sprite"><PokemonIcon :id="id" :scale="2" /></span>
         <p class="weight muted">
-          {{ t('pokemon.weight') }} <span class="num">{{ mon.weight }} kg</span>
+          <span v-tip="t('pokedex.numFull')" class="num">#{{ mon.num }}</span> · {{ t('pokemon.weight') }}
+          <span class="num">{{ mon.weight }} kg</span>
         </p>
       </div>
       <div class="facts">
@@ -396,7 +397,8 @@ watchEffect(async () => {
         />
         <span v-else class="sprite icon-sprite"><OutsideIcon kind="pokemon" :id="oid" :scale="2" /></span>
         <p class="weight muted">
-          {{ t('pokemon.weight') }} <span class="num">{{ omon.weight }} kg</span>
+          <span v-tip="t('pokedex.numFull')" class="num">#{{ omon.num }}</span> · {{ t('pokemon.weight') }}
+          <span class="num">{{ omon.weight }} kg</span>
         </p>
       </div>
       <div class="facts">

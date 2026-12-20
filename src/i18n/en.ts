@@ -1148,6 +1148,8 @@ export const messages = {
   'desc.pokemon': '{name} in {game}: its types, abilities, base stats, weaknesses and moves.',
   'pokedex.intro': 'The {n} Pokémon allowed in Regulation {reg}, plus {megas} Mega Evolutions and other forms.',
   'pokedex.name': 'Name',
+  'pokedex.num': '#',
+  'pokedex.numFull': 'National Pokédex number',
   'pokedex.statColumn': 'Stat shown',
   'pokedex.sortBy': 'Sort by {stat}',
   'pokedex.abilities': 'Abilities',

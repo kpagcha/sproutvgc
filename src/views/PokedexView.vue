@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, useId, useTemplateRef, watchEffect } from 'vue'
+import { computed, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ability,
@@ -212,8 +212,12 @@ const linkOf = (id: string) => ({
   params: (gen.value ? { gen: generationParam(gen.value), id } : { id }) as Record<string, string>,
 })
 
-type Key = 'name' | StatId | 'total'
-// By name, a forme sorts as its parent, and the tie keeps it after it (IDs are in alphabetical order, a species' first).
+type Key = 'name' | 'num' | StatId | 'total'
+/** Sorted by name or number, each species' formes are listed under it (`lines`). */
+const grouping = (k: Key) => k === 'name' || k === 'num'
+// By name, a forme sorts as its parent; by number, a forme has its species'. The Champions tab is sorted by name at
+// first, a generation's by number, as its games' Pokédex.
+const tabSort = (): Key => (gen.value ? 'num' : 'name')
 const { key, desc, toggle, sorted } = useSort({
   rows: shown,
   value: (r, k: Key) =>
@@ -221,13 +225,19 @@ const { key, desc, toggle, sorted } = useSort({
       ? r.parent
         ? byId.value.get(r.parent)!.name
         : r.name
-      : k === 'total'
-        ? totalOf(r)
-        : statsOf.value.get(r.id)![STATS.indexOf(k)]!,
-  initial: 'name' as Key,
-  startsDesc: (k) => k !== 'name',
+      : k === 'num'
+        ? r.data.num
+        : k === 'total'
+          ? totalOf(r)
+          : statsOf.value.get(r.id)![STATS.indexOf(k)]!,
+  initial: tabSort(),
+  startsDesc: (k) => !grouping(k),
   locale,
   remember: 'pokemon',
+})
+watch(gen, () => {
+  key.value = tabSort()
+  desc.value = false
 })
 
 // Phones have room for one stat column: the one sorted by, or, sorted by name, the one last picked (the total at first),
@@ -237,8 +247,8 @@ const phone = ref(phoneQuery.matches)
 const onPhone = (e: MediaQueryListEvent) => (phone.value = e.matches)
 phoneQuery.addEventListener('change', onPhone)
 onUnmounted(() => phoneQuery.removeEventListener('change', onPhone))
-const picked = ref<StatKey>(key.value === 'name' ? 'total' : key.value)
-const column = computed(() => (key.value === 'name' ? picked.value : key.value))
+const picked = ref<StatKey>(grouping(key.value) ? 'total' : (key.value as StatKey))
+const column = computed(() => (grouping(key.value) ? picked.value : (key.value as StatKey)))
 function pick(k: StatKey) {
   picked.value = k
   if (key.value !== k) toggle(k)
@@ -261,10 +271,10 @@ interface Line {
 // The search's match within part of a row's name: `text`, which starts at `at` in it.
 const marks = (parts: Marks | null, text: string, at: number): Marks => (parts ? sliceMarks(parts, text, at) : [text])
 
-// The rows as shown: by name, each species' formes under it, with the species dimmed when only a forme matches; by a
-// stat, every row on its own, a forme's name its species' with the forme as a tag.
+// The rows as shown: by name or number, each species' formes under it, with the species dimmed when only a forme
+// matches; by a stat, every row on its own, a forme's name its species' with the forme as a tag.
 const lines = computed(() => {
-  const grouped = key.value === 'name'
+  const grouped = grouping(key.value)
   const line = (row: Row, parts: Marks | null, context = false): Line => {
     const child = grouped && !!row.parent
     const formeAt = row.name.length - (row.forme?.length ?? 0) - 1
@@ -279,15 +289,21 @@ const lines = computed(() => {
     }
   }
   const out: Line[] = []
-  const seen = new Set<PokemonId>()
-  for (const r of sorted.value) {
-    if (grouped && r.parent && !seen.has(r.parent)) {
-      seen.add(r.parent)
-      out.push(line(byId.value.get(r.parent)!, null, true))
+  if (grouped) {
+    // Each species where it or its first forme found sorts, its formes found after it, in their order.
+    const found = new Map(sorted.value.map((r) => [r.id, r]))
+    const formes = new Map<PokemonId, (typeof sorted.value)[number][]>()
+    for (const r of sorted.value) if (r.parent) formes.set(r.parent, [...(formes.get(r.parent) ?? []), r])
+    const seen = new Set<PokemonId>()
+    for (const r of sorted.value) {
+      const top = r.parent ?? r.id
+      if (seen.has(top)) continue
+      seen.add(top)
+      const own = found.get(top)
+      out.push(own ? line(own, own.parts) : line(byId.value.get(top)!, null, true))
+      for (const f of formes.get(top) ?? []) out.push(line(f, f.parts))
     }
-    seen.add(r.id)
-    out.push(line(r, r.parts))
-  }
+  } else for (const r of sorted.value) out.push(line(r, r.parts))
   out.forEach((l, i) => {
     const next = !!out[i + 1]?.child
     l.last = l.child && !next
@@ -320,7 +336,7 @@ const widest = computed(() => {
 const { entered, restoring } = usePageEntered()
 const drawn = useGradualRows(lines)
 useRowColumns(useTemplateRef('head'))
-const SKELETON = computed(() => ['grow', '', 'wide-only', ...statCols.value.map(() => 'wide-only r'), 'r'])
+const SKELETON = computed(() => ['r', 'grow', '', 'wide-only', ...statCols.value.map(() => 'wide-only r'), 'r'])
 
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
 const termRows = useId()
@@ -362,6 +378,15 @@ const termRows = useId()
         role="table"
       >
         <div ref="head" class="row head" role="row">
+          <SortHeader
+            class="num-head"
+            :label="t('pokedex.num')"
+            :tip="t('pokedex.numFull')"
+            right
+            :active="key === 'num'"
+            :desc="desc"
+            @sort="toggle('num')"
+          />
           <SortHeader
             class="name-head"
             :label="t('pokedex.name')"
@@ -430,6 +455,7 @@ const termRows = useId()
             :class="{ child, last, parent, context }"
             role="row"
           >
+            <div role="cell" class="r num dex-num">{{ child ? '' : r.data.num }}</div>
             <div role="cell" class="grow name-cell">
               <AppLink :to="linkOf(r.id)" class="mon">
                 <OutsideIcon v-if="r.outside" kind="pokemon" :id="r.id" />
@@ -487,7 +513,7 @@ const termRows = useId()
   --row-height: 2.3em;
   --name-min: 11em;
   --name-max: 15em;
-  --cols: fit-content(var(--name-max)) var(--types) minmax(0, 1fr) repeat(var(--stats, 7), var(--num));
+  --cols: var(--num) fit-content(var(--name-max)) var(--types) minmax(0, 1fr) repeat(var(--stats, 7), var(--num));
 }
 @media (max-width: 720px) {
   .dex-table {
@@ -495,14 +521,18 @@ const termRows = useId()
     --icon-scale: 1.25;
     --name-min: 7em;
     --name-max: 12em;
-    --cols: fit-content(var(--name-max)) var(--types) var(--num);
+    --cols: var(--num) fit-content(var(--name-max)) var(--types) var(--num);
   }
 }
 /* The hidden copy of the widest names, in the name header's cell: it sizes the column, at least `--name-min` wide,
    but takes no height. Its text wraps, so on a narrow screen the column can shrink as the rows' names wrap. */
 .name-head,
 .sizer {
-  grid-area: 1 / 1;
+  grid-area: 1 / 2;
+}
+/* The National Pokédex number, quieter than the stats. */
+.dex-num {
+  color: var(--muted);
 }
 .dex-table .head > .sizer {
   min-width: var(--name-min);

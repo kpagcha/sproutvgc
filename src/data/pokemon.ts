@@ -13,6 +13,8 @@ export type StatId = (typeof STATS)[number]
 export const statColor = (v: number) => `hsl(${Math.min(Math.floor((v * 180) / 255), 360)}, 75%, 45%)`
 
 export interface Pokemon {
+  /** Its National Pokédex number, a forme its species'. */
+  num: number
   types: TypeId[]
   /** Base stats, in `STATS` order. */
   stats: [number, number, number, number, number, number]
