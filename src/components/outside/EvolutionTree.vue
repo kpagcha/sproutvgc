@@ -12,7 +12,7 @@ defineProps<{ tree: Branch; current: string; gen?: Generation | null }>()
 </script>
 
 <template>
-  <ScrollRow class="evolution-tree">
+  <ScrollRow class="evolution-tree" step-by=".chip">
     <EvolutionBranch :branch="tree" :current :gen />
   </ScrollRow>
 </template>

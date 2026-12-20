@@ -9,6 +9,8 @@ import { t } from '@/i18n'
 const props = defineProps<{
   /** On phones (as wide as 720px), its children wrap onto more lines instead. */
   wrapOnPhones?: boolean
+  /** What the arrows bring in one at a time, a selector within it, when not its children (the chips of a tree). */
+  stepBy?: string
 }>()
 
 const track = useTemplateRef<HTMLElement>('track')
@@ -35,20 +37,26 @@ watch(
 onUpdated(update)
 onBeforeUnmount(() => observer?.disconnect())
 
-/** Brings in the next child cut off on that side, whole. */
+/** Brings in the next child (or `stepBy`) cut off on that side, whole. */
 function step(dir: -1 | 1) {
   const el = track.value
   if (!el) return
-  const kids = [...el.children] as HTMLElement[]
+  const kids = [...(props.stepBy ? el.querySelectorAll(props.stepBy) : el.children)] as HTMLElement[]
   const left = el.scrollLeft
   const right = left + el.clientWidth
+  // Each one's span along the track's content, nested or not.
+  const origin = el.getBoundingClientRect().left - left
+  const spans = kids.map((c) => {
+    const r = c.getBoundingClientRect()
+    return { start: r.left - origin, end: r.right - origin }
+  })
   const target =
     dir > 0
-      ? kids.find((c) => c.offsetLeft + c.offsetWidth > right + 1)
-      : kids.filter((c) => c.offsetLeft < left - 1).pop()
+      ? spans.filter((s) => s.end > right + 1).sort((a, b) => a.end - b.end)[0]
+      : spans.filter((s) => s.start < left - 1).sort((a, b) => b.start - a.start)[0]
   if (!target) return
   // Past the edge's fade, so the one brought in shows whole.
-  const x = dir > 0 ? target.offsetLeft + target.offsetWidth - el.clientWidth + FADE : target.offsetLeft - FADE
+  const x = dir > 0 ? target.end - el.clientWidth + FADE : target.start - FADE
   el.scrollTo({ left: x, behavior: 'smooth' })
 }
 const FADE = 24
