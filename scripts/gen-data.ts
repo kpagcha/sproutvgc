@@ -207,15 +207,22 @@ interface Format {
   mod: string
 }
 interface ModdedDex {
-  /** `getMovePool`: every move a species can learn, its pre-evolutions' and base forme's included. */
-  species: { all(): readonly Species[]; get(name: string): Species; getMovePool(id: string): Set<string> }
+  /** `getMovePool`: every move a species can learn, its pre-evolutions' and base forme's included (in Gen 9's, only
+   * those with a Gen 9 source). `getFullLearnset`: its learnset's moves and their sources in every game ("8L30", level 30
+   * in Gen 8), its own first, then its pre-evolutions' and base forme's. */
+  species: {
+    all(): readonly Species[]
+    get(name: string): Species
+    getMovePool(id: string): Set<string>
+    getFullLearnset(id: string): { learnset: Record<string, string[]> }[]
+  }
   abilities: { all(): readonly Entry[] }
   natures: { all(): readonly { id: string; name: string; plus?: string; minus?: string }[] }
   moves: { all(): readonly Move[] }
   items: { all(): readonly Item[]; get(name: string): Item }
   formats: { all(): readonly Format[]; getRuleTable(format: Format): RuleTable }
   forFormat(format: Format): ModdedDex
-  /** A mod's dex: `gen9` for Scarlet and Violet's. */
+  /** A mod's dex: `gen1` … `gen9` for each generation's games, tagging what they lack as nonstandard. */
   mod(name: string): ModdedDex
   /**
    * Descriptions by ID, resolved for this dex: its mod's own text when it has one (Champions changes some abilities),
@@ -615,22 +622,13 @@ async function main() {
   const movesById = new Map(dex.moves.all().map((m) => [m.id, m]))
   const availableMoves = new Set([...movesById.values()].filter((m) => m.num > 0 && moveAvailable(m)).map((m) => m.id))
 
-  // What the dex shows besides the regulation's entries, tagged Not legal (`outside/`, read by the dex alone): what
-  // Champions or Scarlet and Violet have (Gen 9's standard entries) that the regulation doesn't. Their data is the
-  // Champions dex's, which keeps the entries it drops; Gen 9's only says which were in Scarlet and Violet, leaving
-  // out what neither game has (Z-moves, Gems, Gigantamax).
-  const scarletViolet = Dex.mod('gen9')
-  const standardIds = (list: readonly Entry[]) =>
-    new Set(list.filter((e) => e.num > 0 && !e.isNonstandard).map((e) => e.id))
-  const inScarletViolet: Record<CategoryKey, Set<string>> = {
-    abilities: standardIds(scarletViolet.abilities.all()),
-    moves: standardIds(scarletViolet.moves.all()),
-    items: standardIds(scarletViolet.items.all()),
-    pokemon: standardIds(scarletViolet.species.all().filter((s) => s.exists)),
-  }
+  // What the dex shows besides the regulation's entries, tagged Not legal (`outside/`, read by the dex alone): every
+  // generation's that the regulation doesn't have, their gimmicks too (Z-Moves, Gigantamax, Primal, Totems, the Megas
+  // Champions lacks), but Showdown's own (`CAP`, its fan-made Pokémon, and `Custom`, Xerneas-Neutral). Their data is
+  // the Champions dex's, which keeps every entry it drops.
   /** Whether the dex shows an entry as Not legal. */
-  const notLegal = (key: CategoryKey, e: Entry & { available: boolean }) =>
-    !e.available && (inScarletViolet[key].has(e.id) || !e.isNonstandard)
+  const notLegal = (_key: CategoryKey, e: Entry & { available: boolean }) =>
+    !e.available && e.isNonstandard !== 'CAP' && e.isNonstandard !== 'Custom'
   const outsidePokemon = dex.species
     .all()
     .filter((s) => s.exists && s.num > 0 && notLegal('pokemon', { ...s, available: legal.has(s.id) }))
@@ -671,14 +669,15 @@ async function main() {
     throw new Error(`Items with no category; place them in scripts/itemCategories.ts:\n  ${uncategorized.join('\n  ')}`)
   const speciesId = (name: string) => dex.species.get(name).id
   const FEW_LEARNERS = 3
-  /** The scope of some Pokémon (in Pokédex order) and the moves their learnsets keep. */
+  /** The scope of some Pokémon (in Pokédex order), each one's moves (`movePool`), and the moves their learnsets keep. */
   const scope = (
     pokemon: readonly Species[],
+    movePool: (id: string) => Iterable<string>,
     moves: ReadonlySet<string>,
     cells: Pick<Scope, 'pokemonCell' | 'itemCell'>,
   ): Scope => {
     const has = new Set(pokemon.map((s) => s.id))
-    const learnset = (id: string) => [...dex.species.getMovePool(id)].filter((m) => moves.has(m)).sort()
+    const learnset = (id: string) => [...movePool(id)].filter((m) => moves.has(m)).sort()
     const holders = (ability: string) =>
       pokemon.filter((s) => Object.values(s.abilities).some((a) => toId(a) === ability)).map((s) => s.id)
     // The Pokémon that learn each move, one per species (a Mega learns what its base forme does, a cosmetic forme what
@@ -716,16 +715,32 @@ async function main() {
     }
     return { has, learnset, holders, fewHolders, fewLearners, ...cells }
   }
-  const legalScope = scope(roster, availableMoves, { pokemonCell, itemCell })
+  const legalScope = scope(roster, (id) => dex.species.getMovePool(id), availableMoves, { pokemonCell, itemCell })
   /** Each legal Pokémon's moves the regulation has, by ID. */
   const learnset = legalScope.learnset
-  // The Not legal entries' scope: the legal Pokémon and the Not legal ones, their moves legal or Not legal, their
-  // icons on the Not legal sheets (`public/sprites/outside-*.webp`).
+  // A Not legal Pokémon's moves as of the last game it was in (Zubat's Sword and Shield ones): Gen 9's move pool keeps
+  // only moves with a Gen 9 source, which a Pokémon from an older game has none of. Its sources and its pre-evolutions'
+  // and base forme's, those of its latest generation; not Virtual Console's nor Let's Go's transfers ("7V", "8V"),
+  // which aren't a game it was in.
+  const lastGameMoves = (id: string) => {
+    const sources = dex.species
+      .getFullLearnset(id)
+      .flatMap((l) => Object.entries(l.learnset))
+      .map(([move, from]) => [move, from.filter((x) => !x.includes('V'))] as const)
+    const own = dex.species.getFullLearnset(id)[0]
+    const gens = Object.values(own?.learnset ?? {}).flatMap((from) => from.filter((x) => !x.includes('V')))
+    const last = Math.max(0, ...gens.map((x) => Number(x[0])).filter(Number.isFinite))
+    return new Set(sources.filter(([, from]) => from.some((x) => Number(x[0]) === last)).map(([move]) => move))
+  }
+  // The Not legal entries' scope: the legal Pokémon and the Not legal ones (the legal ones' moves Champions', the Not
+  // legal ones' their last game's), their moves legal or Not legal, their icons on the Not legal sheets
+  // (`public/sprites/outside-*.webp`).
   const outsideItems = byId(
     dex.items.all().filter((i) => i.num > 0 && notLegal('items', { ...i, available: itemAvailable(i) })),
   )
   const outsideScope = scope(
     dex.species.all().filter((s) => legal.has(s.id) || outsidePokemon.some((o) => o.id === s.id)),
+    (id) => (legal.has(id) ? dex.species.getMovePool(id) : lastGameMoves(id)),
     new Set([...availableMoves, ...outsideMoves]),
     {
       pokemonCell: new Map(byId(outsidePokemon).map((s, i) => [s.id, i])),
@@ -915,6 +930,29 @@ async function main() {
   ]
 
   const availableIds: Record<string, string[]> = {}
+  // The generations whose games have each entry the dex shows, legal or Not legal, for its tabs per generation: those
+  // whose dex (Showdown's `gen1` … `gen9`) has it as standard, and Sword and Shield's G-Max moves, which Gen 8's tags
+  // apart (`Gmax`). A bit per generation, Gen 1's the lowest; none for an entry no generation's games have (the
+  // Megas new to Champions, Let's Go's partners).
+  const GENERATION_COUNT = 9
+  const genDexes = Array.from({ length: GENERATION_COUNT }, (_, i) => Dex.mod(`gen${i + 1}`))
+  const genLists: Record<CategoryKey, (d: ModdedDex) => readonly (Entry & { exists?: boolean })[]> = {
+    pokemon: (d) => d.species.all(),
+    moves: (d) => d.moves.all(),
+    abilities: (d) => d.abilities.all(),
+    items: (d) => d.items.all(),
+  }
+  const genMasks = (key: CategoryKey) => {
+    const masks = new Map<string, number>()
+    genDexes.forEach((d, i) => {
+      for (const e of genLists[key](d)) {
+        const standard = !e.isNonstandard || (i === 7 && e.isNonstandard === 'Gmax')
+        if (e.num > 0 && e.exists !== false && standard) masks.set(e.id, (masks.get(e.id) ?? 0) | (1 << i))
+      }
+    })
+    return masks
+  }
+  const generations: Record<string, Record<string, number>> = {}
   const outsideIds: Record<string, string[]> = {}
   /** Each category's names, by locale, for the changelog to keep those it mentions. */
   const namesOf: Record<string, Record<string, Map<string, string>>> = {}
@@ -1029,6 +1067,10 @@ async function main() {
         `outside/${c.key}.data.json`,
         Object.fromEntries(outside.map((e) => [e.id, c.details!(e.id, outsideScope)])),
       )
+    const masks = genMasks(c.key)
+    generations[c.key] = Object.fromEntries(
+      [...available, ...outside].flatMap((e) => (masks.get(e.id) ? [[e.id, masks.get(e.id)!]] : [])),
+    )
     console.log(
       `${available.length} of ${entries.length} ${c.key} available, ${outsideIds[c.key]!.length} more in the dex as Not legal`,
     )
@@ -1162,8 +1204,10 @@ async function main() {
   // The IDs the regulation has, per category: all the app needs to know at run time to hide the rest (the files
   // above give it the types, and the category pages their data).
   await writeJson('available.json', availableIds)
-  // The entries the dex shows as Not legal, per category: for the dex alone.
+  // The entries the dex shows as Not legal, per category, and the generations each entry it shows is in: for the dex
+  // alone.
   await writeJson('outside/outside.json', outsideIds)
+  await writeJson('outside/generations.json', generations)
 
   // The team rules, for the team builder: the format's (its size, its moves a set, Species Clause, how many of each item
   // Item Clause allows, none without it) and the regulation's we keep by hand (`teamRules.ts`).

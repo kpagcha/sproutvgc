@@ -1,4 +1,14 @@
 {
+  "10000000voltthunderbolt": {
+    "type": "electric",
+    "category": "special",
+    "power": 195,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "absorb": {
     "type": "grass",
     "category": "special",
@@ -19,6 +29,16 @@
     "target": "allAdjacentFoes",
     "flags": ["sheerforce"]
   },
+  "aciddownpour": {
+    "type": "poison",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "aeroblast": {
     "type": "flying",
     "category": "special",
@@ -31,6 +51,28 @@
     "learners": ["lugia"],
     "signature": true
   },
+  "alloutpummeling": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "anchorshot": {
+    "type": "steel",
+    "category": "physical",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"],
+    "learners": ["dhelmise"],
+    "signature": true
+  },
   "armthrust": {
     "type": "fighting",
     "category": "physical",
@@ -41,6 +83,26 @@
     "target": "normal",
     "flags": ["contact"],
     "hits": 5
+  },
+  "aromatherapy": {
+    "type": "grass",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "allyTeam",
+    "flags": []
+  },
+  "assist": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "self",
+    "flags": []
   },
   "astonish": {
     "type": "ghost",
@@ -86,6 +148,50 @@
     "target": "normal",
     "flags": ["sheerforce"]
   },
+  "autotomize": {
+    "type": "steel",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 16,
+    "priority": 0,
+    "target": "self",
+    "flags": []
+  },
+  "baddybad": {
+    "type": "dark",
+    "category": "special",
+    "power": 80,
+    "accuracy": 95,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "signature": true
+  },
+  "barrage": {
+    "type": "normal",
+    "category": "physical",
+    "power": 15,
+    "accuracy": 85,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["bullet"],
+    "hits": 5,
+    "signature": true
+  },
+  "barrier": {
+    "type": "psychic",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "self",
+    "flags": [],
+    "learners": ["clamperl"]
+  },
   "behemothbash": {
     "type": "steel",
     "category": "physical",
@@ -107,6 +213,47 @@
     "target": "normal",
     "flags": ["contact", "slicing"],
     "signature": true
+  },
+  "bestow": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["bypasssub"],
+    "learners": ["pikachu", "ribombeetotem"]
+  },
+  "bide": {
+    "type": "normal",
+    "category": "physical",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 1,
+    "target": "self",
+    "flags": ["contact"]
+  },
+  "blackholeeclipse": {
+    "type": "dark",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "blazingtorque": {
+    "type": "fire",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"]
   },
   "bleakwindstorm": {
     "type": "flying",
@@ -132,6 +279,16 @@
     "learners": ["ursalunabloodmoon"],
     "signature": true
   },
+  "bloomdoom": {
+    "type": "grass",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "blueflare": {
     "type": "fire",
     "category": "special",
@@ -143,6 +300,17 @@
     "flags": ["sheerforce"],
     "learners": ["reshiram"],
     "signature": true
+  },
+  "boltbeak": {
+    "type": "electric",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["dracozolt", "arctozolt"]
   },
   "boltstrike": {
     "type": "electric",
@@ -156,6 +324,42 @@
     "learners": ["zekrom"],
     "signature": true
   },
+  "boneclub": {
+    "type": "ground",
+    "category": "physical",
+    "power": 65,
+    "accuracy": 85,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"],
+    "learners": ["marowakalolatotem"],
+    "signature": true
+  },
+  "bonemerang": {
+    "type": "ground",
+    "category": "physical",
+    "power": 50,
+    "accuracy": 90,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "hits": 2,
+    "learners": ["cubone", "marowak"],
+    "signature": true
+  },
+  "bouncybubble": {
+    "type": "water",
+    "category": "special",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["heal"],
+    "signature": true
+  },
   "branchpoke": {
     "type": "grass",
     "category": "physical",
@@ -167,6 +371,16 @@
     "flags": ["contact"],
     "learners": ["phantump", "grookey", "thwackey"]
   },
+  "breakneckblitz": {
+    "type": "normal",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "brine": {
     "type": "water",
     "category": "special",
@@ -176,6 +390,17 @@
     "priority": 0,
     "target": "normal",
     "flags": []
+  },
+  "bubble": {
+    "type": "water",
+    "category": "special",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": ["sheerforce"],
+    "learners": ["araquanidtotem"]
   },
   "bubblebeam": {
     "type": "water",
@@ -199,6 +424,48 @@
     "learners": ["gougingfire"],
     "signature": true
   },
+  "buzzybuzz": {
+    "type": "electric",
+    "category": "special",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"],
+    "signature": true
+  },
+  "camouflage": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "self",
+    "flags": [],
+    "learners": ["mothim"]
+  },
+  "captivate": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": ["reflectable"]
+  },
+  "catastropika": {
+    "type": "electric",
+    "category": "physical",
+    "power": 210,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "protect"]
+  },
   "celebrate": {
     "type": "normal",
     "category": "status",
@@ -208,6 +475,29 @@
     "priority": 0,
     "target": "self",
     "flags": []
+  },
+  "chatter": {
+    "type": "flying",
+    "category": "special",
+    "power": 65,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "any",
+    "flags": ["sound", "sheerforce", "bypasssub"],
+    "learners": ["chatot"],
+    "signature": true
+  },
+  "chipaway": {
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["marowakalolatotem"]
   },
   "chloroblast": {
     "type": "grass",
@@ -221,6 +511,27 @@
     "learners": ["electrodehisui"],
     "signature": true
   },
+  "clamp": {
+    "type": "water",
+    "category": "physical",
+    "power": 35,
+    "accuracy": 85,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["clamperl"]
+  },
+  "clangoroussoulblaze": {
+    "type": "dragon",
+    "category": "special",
+    "power": 185,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": ["sound", "sheerforce", "bypasssub", "protect"]
+  },
   "collisioncourse": {
     "type": "fighting",
     "category": "physical",
@@ -233,6 +544,28 @@
     "learners": ["koraidon"],
     "signature": true
   },
+  "combattorque": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"]
+  },
+  "cometpunch": {
+    "type": "normal",
+    "category": "physical",
+    "power": 18,
+    "accuracy": 85,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "punch"],
+    "hits": 5,
+    "learners": ["ledyba", "ledian"]
+  },
   "confide": {
     "type": "normal",
     "category": "status",
@@ -241,8 +574,7 @@
     "pp": 20,
     "priority": 0,
     "target": "normal",
-    "flags": ["sound", "bypasssub", "reflectable"],
-    "learners": ["impidimp", "morgrem"]
+    "flags": ["sound", "bypasssub", "reflectable"]
   },
   "confusion": {
     "type": "psychic",
@@ -253,6 +585,70 @@
     "priority": 0,
     "target": "normal",
     "flags": ["sheerforce"]
+  },
+  "constrict": {
+    "type": "normal",
+    "category": "physical",
+    "power": 10,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"]
+  },
+  "continentalcrush": {
+    "type": "rock",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "coreenforcer": {
+    "type": "dragon",
+    "category": "special",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": [],
+    "learners": ["zygarde"],
+    "signature": true
+  },
+  "corkscrewcrash": {
+    "type": "steel",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "craftyshield": {
+    "type": "fairy",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 3,
+    "target": "allySide",
+    "flags": [],
+    "learners": ["yamask"]
+  },
+  "cut": {
+    "type": "normal",
+    "category": "physical",
+    "power": 50,
+    "accuracy": 95,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "slicing"],
+    "learners": ["kartana"]
   },
   "darkvoid": {
     "type": "dark",
@@ -288,6 +684,16 @@
     "target": "self",
     "flags": []
   },
+  "devastatingdrake": {
+    "type": "dragon",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "diamondstorm": {
     "type": "rock",
     "category": "physical",
@@ -310,6 +716,17 @@
     "target": "allAdjacentFoes",
     "flags": ["sound", "bypasssub"]
   },
+  "dizzypunch": {
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "punch", "sheerforce"],
+    "learners": ["ledyba", "spinda"]
+  },
   "doomdesire": {
     "type": "steel",
     "category": "special",
@@ -322,6 +739,19 @@
     "learners": ["jirachi"],
     "signature": true
   },
+  "doubleironbash": {
+    "type": "steel",
+    "category": "physical",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "punch", "sheerforce"],
+    "hits": 2,
+    "learners": ["melmetal"],
+    "signature": true
+  },
   "doublekick": {
     "type": "fighting",
     "category": "physical",
@@ -332,6 +762,17 @@
     "target": "normal",
     "flags": ["contact"],
     "hits": 2
+  },
+  "doubleslap": {
+    "type": "normal",
+    "category": "physical",
+    "power": 15,
+    "accuracy": 85,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "hits": 5
   },
   "dragonascent": {
     "type": "flying",
@@ -366,6 +807,17 @@
     "flags": ["contact"],
     "learners": ["exeggutoralola", "ragingbolt"]
   },
+  "dragonrage": {
+    "type": "dragon",
+    "category": "special",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "learners": ["salazzletotem"]
+  },
   "dreameater": {
     "type": "psychic",
     "category": "special",
@@ -375,6 +827,17 @@
     "priority": 0,
     "target": "normal",
     "flags": ["heal"]
+  },
+  "dualchop": {
+    "type": "dragon",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 90,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "hits": 2
   },
   "dynamaxcannon": {
     "type": "dragon",
@@ -398,6 +861,16 @@
     "target": "normal",
     "flags": ["sound", "bypasssub"]
   },
+  "eggbomb": {
+    "type": "normal",
+    "category": "physical",
+    "power": 100,
+    "accuracy": 75,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["bullet"]
+  },
   "electrodrift": {
     "type": "electric",
     "category": "special",
@@ -409,6 +882,17 @@
     "flags": ["contact"],
     "learners": ["miraidon"],
     "signature": true
+  },
+  "embargo": {
+    "type": "dark",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["reflectable"],
+    "learners": ["rattataalola", "raticate", "mimikyutotem"]
   },
   "ember": {
     "type": "fire",
@@ -431,6 +915,27 @@
     "flags": ["sheerforce"],
     "learners": ["braviaryhisui"],
     "signature": true
+  },
+  "eternabeam": {
+    "type": "dragon",
+    "category": "special",
+    "power": 160,
+    "accuracy": 90,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "signature": true
+  },
+  "extremeevoboost": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "self",
+    "flags": []
   },
   "fairywind": {
     "type": "fairy",
@@ -459,6 +964,16 @@
     "category": "physical",
     "power": 40,
     "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"]
+  },
+  "feintattack": {
+    "type": "dark",
+    "category": "physical",
+    "power": 60,
+    "accuracy": true,
     "pp": 20,
     "priority": 0,
     "target": "normal",
@@ -498,6 +1013,28 @@
     "target": "normal",
     "flags": []
   },
+  "fishiousrend": {
+    "type": "water",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "bite"],
+    "learners": ["dracovish", "arctovish"]
+  },
+  "flameburst": {
+    "type": "fire",
+    "category": "special",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "learners": ["pansear", "salazzletotem"]
+  },
   "flamewheel": {
     "type": "fire",
     "category": "physical",
@@ -507,6 +1044,17 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact", "sheerforce"]
+  },
+  "flash": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["reflectable"],
+    "learners": ["pikachu", "pichuspikyeared"]
   },
   "fleurcannon": {
     "type": "fairy",
@@ -518,6 +1066,17 @@
     "target": "normal",
     "flags": [],
     "learners": ["magearna"],
+    "signature": true
+  },
+  "floatyfall": {
+    "type": "flying",
+    "category": "physical",
+    "power": 90,
+    "accuracy": 95,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce", "gravity"],
     "signature": true
   },
   "floralhealing": {
@@ -532,6 +1091,17 @@
     "learners": ["comfey"],
     "signature": true
   },
+  "flowershield": {
+    "type": "fairy",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "all",
+    "flags": [],
+    "learners": ["cherubi", "cherrim"]
+  },
   "forcepalm": {
     "type": "fighting",
     "category": "physical",
@@ -541,6 +1111,17 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact", "sheerforce"]
+  },
+  "foresight": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["bypasssub", "reflectable"],
+    "learners": ["pidgey", "skitty", "patrat"]
   },
   "freezeshock": {
     "type": "ice",
@@ -565,6 +1146,27 @@
     "flags": ["sheerforce"],
     "learners": ["articunogalar"],
     "signature": true
+  },
+  "freezyfrost": {
+    "type": "ice",
+    "category": "special",
+    "power": 100,
+    "accuracy": 90,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "signature": true
+  },
+  "frustration": {
+    "type": "normal",
+    "category": "physical",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"]
   },
   "furyattack": {
     "type": "normal",
@@ -622,6 +1224,62 @@
     "learners": ["reshiram", "kyuremwhite"],
     "signature": true
   },
+  "geargrind": {
+    "type": "steel",
+    "category": "physical",
+    "power": 60,
+    "accuracy": 90,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "hits": 2,
+    "learners": ["klink", "klang", "klinklang"],
+    "signature": true
+  },
+  "gearup": {
+    "type": "steel",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "allySide",
+    "flags": ["bypasssub"],
+    "learners": ["klinklang"]
+  },
+  "genesissupernova": {
+    "type": "psychic",
+    "category": "special",
+    "power": 185,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce", "protect"]
+  },
+  "geomancy": {
+    "type": "fairy",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "self",
+    "flags": ["charge"],
+    "learners": ["xerneas"],
+    "signature": true
+  },
+  "gigavolthavoc": {
+    "type": "electric",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "glaciallance": {
     "type": "ice",
     "category": "physical",
@@ -646,6 +1304,347 @@
     "learners": ["kyurem"],
     "signature": true
   },
+  "glitzyglow": {
+    "type": "psychic",
+    "category": "special",
+    "power": 80,
+    "accuracy": 95,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "signature": true
+  },
+  "gmaxbefuddle": {
+    "type": "bug",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxcannonade": {
+    "type": "water",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxcentiferno": {
+    "type": "fire",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxchistrike": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxcuddle": {
+    "type": "normal",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxdepletion": {
+    "type": "dragon",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxdrumsolo": {
+    "type": "grass",
+    "category": "physical",
+    "power": 160,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxfinale": {
+    "type": "fairy",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxfireball": {
+    "type": "fire",
+    "category": "physical",
+    "power": 160,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxfoamburst": {
+    "type": "water",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxgoldrush": {
+    "type": "normal",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxgravitas": {
+    "type": "psychic",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxhydrosnipe": {
+    "type": "water",
+    "category": "physical",
+    "power": 160,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxmalodor": {
+    "type": "poison",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxmeltdown": {
+    "type": "steel",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxoneblow": {
+    "type": "dark",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxrapidflow": {
+    "type": "water",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxreplenish": {
+    "type": "normal",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxresonance": {
+    "type": "ice",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxsandblast": {
+    "type": "ground",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxsmite": {
+    "type": "fairy",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxsnooze": {
+    "type": "dark",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxsteelsurge": {
+    "type": "steel",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxstonesurge": {
+    "type": "water",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxstunshock": {
+    "type": "electric",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxsweetness": {
+    "type": "grass",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxtartness": {
+    "type": "grass",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxterror": {
+    "type": "ghost",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxvinelash": {
+    "type": "grass",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxvolcalith": {
+    "type": "rock",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxvoltcrash": {
+    "type": "electric",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxwildfire": {
+    "type": "fire",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "gmaxwindrage": {
+    "type": "flying",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
   "grasspledge": {
     "type": "grass",
     "category": "special",
@@ -655,6 +1654,17 @@
     "priority": 0,
     "target": "normal",
     "flags": []
+  },
+  "grasswhistle": {
+    "type": "grass",
+    "category": "status",
+    "power": 0,
+    "accuracy": 55,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sound", "bypasssub", "reflectable"],
+    "learners": ["carnivine", "pansage"]
   },
   "growl": {
     "type": "normal",
@@ -666,6 +1676,26 @@
     "target": "allAdjacentFoes",
     "flags": ["sound", "bypasssub", "reflectable"]
   },
+  "grudge": {
+    "type": "ghost",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "self",
+    "flags": ["bypasssub"]
+  },
+  "guardianofalola": {
+    "type": "fairy",
+    "category": "special",
+    "power": 0,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "gust": {
     "type": "flying",
     "category": "special",
@@ -675,6 +1705,16 @@
     "priority": 0,
     "target": "any",
     "flags": ["wind"]
+  },
+  "hail": {
+    "type": "ice",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "all",
+    "flags": []
   },
   "happyhour": {
     "type": "normal",
@@ -706,6 +1746,49 @@
     "target": "normal",
     "flags": ["contact", "sheerforce"]
   },
+  "headcharge": {
+    "type": "normal",
+    "category": "physical",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["bouffalant"],
+    "signature": true
+  },
+  "healblock": {
+    "type": "psychic",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": ["reflectable"]
+  },
+  "healorder": {
+    "type": "bug",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "self",
+    "flags": ["heal"],
+    "signature": true
+  },
+  "heartstamp": {
+    "type": "psychic",
+    "category": "physical",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"]
+  },
   "heartswap": {
     "type": "psychic",
     "category": "status",
@@ -716,6 +1799,36 @@
     "target": "normal",
     "flags": ["bypasssub"],
     "learners": ["manaphy"]
+  },
+  "hiddenpower": {
+    "type": "water",
+    "category": "special",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "holdback": {
+    "type": "normal",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"]
+  },
+  "holdhands": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "adjacentAlly",
+    "flags": ["bypasssub"]
   },
   "honeclaws": {
     "type": "dark",
@@ -749,6 +1862,16 @@
     "learners": ["walkingwake"],
     "signature": true
   },
+  "hydrovortex": {
+    "type": "water",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "hyperdrill": {
     "type": "normal",
     "category": "physical",
@@ -760,6 +1883,16 @@
     "flags": ["contact", "protect"],
     "learners": ["dunsparce", "dudunsparce"],
     "signature": true
+  },
+  "hyperfang": {
+    "type": "normal",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 90,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "bite", "sheerforce"]
   },
   "hyperspacefury": {
     "type": "dark",
@@ -785,6 +1918,16 @@
     "learners": ["hoopa"],
     "signature": true
   },
+  "iceball": {
+    "type": "ice",
+    "category": "physical",
+    "power": 30,
+    "accuracy": 90,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "bullet"]
+  },
   "iceburn": {
     "type": "ice",
     "category": "special",
@@ -805,6 +1948,26 @@
     "pp": 16,
     "priority": 0,
     "target": "allAdjacentFoes",
+    "flags": []
+  },
+  "infernooverdrive": {
+    "type": "fire",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "iondeluge": {
+    "type": "electric",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 1,
+    "target": "all",
     "flags": []
   },
   "ivycudgel": {
@@ -831,6 +1994,16 @@
     "learners": ["arceus"],
     "signature": true
   },
+  "jumpkick": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 100,
+    "accuracy": 95,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "gravity"]
+  },
   "junglehealing": {
     "type": "grass",
     "category": "status",
@@ -843,6 +2016,50 @@
     "learners": ["zarude"],
     "signature": true
   },
+  "karatechop": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 50,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"]
+  },
+  "kinesis": {
+    "type": "psychic",
+    "category": "status",
+    "power": 0,
+    "accuracy": 80,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["reflectable"],
+    "learners": ["kadabra"],
+    "signature": true
+  },
+  "landswrath": {
+    "type": "ground",
+    "category": "physical",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": [],
+    "learners": ["zygarde"],
+    "signature": true
+  },
+  "laserfocus": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "self",
+    "flags": []
+  },
   "leafage": {
     "type": "grass",
     "category": "physical",
@@ -852,6 +2069,17 @@
     "priority": 0,
     "target": "normal",
     "flags": []
+  },
+  "leaftornado": {
+    "type": "grass",
+    "category": "special",
+    "power": 65,
+    "accuracy": 90,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"],
+    "learners": ["carnivine", "gossifleur", "eldegoss"]
   },
   "leer": {
     "type": "normal",
@@ -863,6 +2091,16 @@
     "target": "allAdjacentFoes",
     "flags": ["reflectable"]
   },
+  "letssnuggleforever": {
+    "type": "fairy",
+    "category": "physical",
+    "power": 190,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "protect"]
+  },
   "lick": {
     "type": "ghost",
     "category": "physical",
@@ -872,6 +2110,39 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact", "sheerforce"]
+  },
+  "lightthatburnsthesky": {
+    "type": "psychic",
+    "category": "special",
+    "power": 200,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "lovelykiss": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": 75,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["reflectable"],
+    "learners": ["jynx"],
+    "signature": true
+  },
+  "luckychant": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "allySide",
+    "flags": [],
+    "learners": ["pikachu"]
   },
   "lunarblessing": {
     "type": "psychic",
@@ -907,6 +2178,56 @@
     "target": "normal",
     "flags": []
   },
+  "magicaltorque": {
+    "type": "fairy",
+    "category": "physical",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"]
+  },
+  "magiccoat": {
+    "type": "psychic",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 16,
+    "priority": 4,
+    "target": "self",
+    "flags": []
+  },
+  "magnetbomb": {
+    "type": "steel",
+    "category": "physical",
+    "power": 60,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["bullet"]
+  },
+  "magnitude": {
+    "type": "ground",
+    "category": "physical",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "allAdjacent",
+    "flags": []
+  },
+  "maliciousmoonsault": {
+    "type": "dark",
+    "category": "physical",
+    "power": 180,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "protect"]
+  },
   "malignantchain": {
     "type": "poison",
     "category": "special",
@@ -918,6 +2239,227 @@
     "flags": ["sheerforce"],
     "learners": ["pecharunt"],
     "signature": true
+  },
+  "matblock": {
+    "type": "fighting",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "allySide",
+    "flags": []
+  },
+  "maxairstream": {
+    "type": "flying",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxdarkness": {
+    "type": "dark",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxflare": {
+    "type": "fire",
+    "category": "physical",
+    "power": 100,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxflutterby": {
+    "type": "bug",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxgeyser": {
+    "type": "water",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxguard": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 4,
+    "target": "self",
+    "flags": []
+  },
+  "maxhailstorm": {
+    "type": "ice",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxknuckle": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxlightning": {
+    "type": "electric",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxmindstorm": {
+    "type": "psychic",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxooze": {
+    "type": "poison",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxovergrowth": {
+    "type": "grass",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxphantasm": {
+    "type": "ghost",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxquake": {
+    "type": "ground",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxrockfall": {
+    "type": "rock",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxstarfall": {
+    "type": "fairy",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxsteelspike": {
+    "type": "steel",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxstrike": {
+    "type": "normal",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "maxwyrmwind": {
+    "type": "dragon",
+    "category": "physical",
+    "power": 10,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["protect"]
+  },
+  "meditate": {
+    "type": "psychic",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "self",
+    "flags": []
+  },
+  "mefirst": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "adjacentFoe",
+    "flags": ["bypasssub"],
+    "learners": ["rattata", "raticatealolatotem"]
   },
   "megadrain": {
     "type": "grass",
@@ -937,8 +2479,17 @@
     "pp": 20,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact", "punch"],
-    "learners": ["geodude", "hitmonchan", "golett"]
+    "flags": ["contact", "punch"]
+  },
+  "menacingmoonrazemaelstrom": {
+    "type": "ghost",
+    "category": "special",
+    "power": 200,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
   },
   "metalclaw": {
     "type": "steel",
@@ -982,6 +2533,59 @@
     "target": "normal",
     "flags": ["bypasssub"]
   },
+  "mindblown": {
+    "type": "fire",
+    "category": "special",
+    "power": 150,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "allAdjacent",
+    "flags": [],
+    "learners": ["blacephalon"],
+    "signature": true
+  },
+  "mindreader": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "miracleeye": {
+    "type": "psychic",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["bypasssub", "reflectable"]
+  },
+  "mirrormove": {
+    "type": "flying",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "mirrorshot": {
+    "type": "steel",
+    "category": "special",
+    "power": 65,
+    "accuracy": 85,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"],
+    "learners": ["wormadamtrash"]
+  },
   "mist": {
     "type": "ice",
     "category": "status",
@@ -1004,6 +2608,40 @@
     "learners": ["lunala", "necrozmadawnwings"],
     "signature": true
   },
+  "mudbomb": {
+    "type": "ground",
+    "category": "special",
+    "power": 65,
+    "accuracy": 85,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce", "bullet"],
+    "learners": ["skitty"]
+  },
+  "mudsport": {
+    "type": "ground",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 16,
+    "priority": 0,
+    "target": "all",
+    "flags": [],
+    "learners": ["clamperl", "bidoof", "panpour"]
+  },
+  "multiattack": {
+    "type": "normal",
+    "category": "physical",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["silvally"],
+    "signature": true
+  },
   "mysticalpower": {
     "type": "psychic",
     "category": "special",
@@ -1014,6 +2652,152 @@
     "target": "normal",
     "flags": ["sheerforce"],
     "learners": ["uxie", "mesprit", "azelf"]
+  },
+  "naturalgift": {
+    "type": "normal",
+    "category": "physical",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "naturepower": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "naturesmadness": {
+    "type": "fairy",
+    "category": "special",
+    "power": 0,
+    "accuracy": 90,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "needlearm": {
+    "type": "grass",
+    "category": "physical",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"]
+  },
+  "neverendingnightmare": {
+    "type": "ghost",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "nightmare": {
+    "type": "ghost",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "nihillight": {
+    "type": "dragon",
+    "category": "special",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": []
+  },
+  "noxioustorque": {
+    "type": "poison",
+    "category": "physical",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"]
+  },
+  "oblivionwing": {
+    "type": "flying",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "any",
+    "flags": ["heal"],
+    "learners": ["yveltal"],
+    "signature": true
+  },
+  "obstruct": {
+    "type": "dark",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 4,
+    "target": "self",
+    "flags": [],
+    "learners": ["obstagoon"],
+    "signature": true
+  },
+  "oceanicoperetta": {
+    "type": "water",
+    "category": "special",
+    "power": 195,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "octazooka": {
+    "type": "water",
+    "category": "special",
+    "power": 65,
+    "accuracy": 85,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce", "bullet"],
+    "learners": ["remoraid", "octillery"]
+  },
+  "odorsleuth": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["bypasssub", "reflectable"],
+    "learners": ["bidoof", "gumshoostotem"]
+  },
+  "ominouswind": {
+    "type": "ghost",
+    "category": "special",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"]
   },
   "originpulse": {
     "type": "water",
@@ -1035,8 +2819,7 @@
     "pp": 20,
     "priority": 0,
     "target": "normal",
-    "flags": [],
-    "learners": ["meowth"]
+    "flags": []
   },
   "peck": {
     "type": "flying",
@@ -1058,6 +2841,29 @@
     "target": "normal",
     "flags": [],
     "learners": ["necrozma"],
+    "signature": true
+  },
+  "pikapapow": {
+    "type": "electric",
+    "category": "special",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "signature": true
+  },
+  "plasmafists": {
+    "type": "electric",
+    "category": "physical",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "punch"],
+    "learners": ["zeraora"],
     "signature": true
   },
   "playnice": {
@@ -1110,6 +2916,17 @@
     "target": "normal",
     "flags": ["contact"]
   },
+  "powder": {
+    "type": "bug",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 1,
+    "target": "normal",
+    "flags": ["powder", "bypasssub", "reflectable"],
+    "learners": ["ribombeetotem"]
+  },
   "powdersnow": {
     "type": "ice",
     "category": "special",
@@ -1128,8 +2945,17 @@
     "pp": 12,
     "priority": 0,
     "target": "self",
-    "flags": [],
-    "learners": ["smeargle"]
+    "flags": []
+  },
+  "poweruppunch": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "punch", "sheerforce"]
   },
   "precipiceblades": {
     "type": "ground",
@@ -1199,6 +3025,16 @@
     "learners": ["deoxys"],
     "signature": true
   },
+  "psychoshift": {
+    "type": "psychic",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
   "psystrike": {
     "type": "psychic",
     "category": "special",
@@ -1211,6 +3047,69 @@
     "learners": ["mewtwo"],
     "signature": true
   },
+  "psywave": {
+    "type": "psychic",
+    "category": "special",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "pulverizingpancake": {
+    "type": "normal",
+    "category": "physical",
+    "power": 210,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "protect"]
+  },
+  "punishment": {
+    "type": "dark",
+    "category": "physical",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"]
+  },
+  "purify": {
+    "type": "poison",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["heal", "reflectable"],
+    "learners": ["pyukumuku"],
+    "signature": true
+  },
+  "pursuit": {
+    "type": "dark",
+    "category": "physical",
+    "power": 40,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"]
+  },
+  "rage": {
+    "type": "normal",
+    "category": "physical",
+    "power": 20,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["marowakalolatotem", "beautifly", "taillow"]
+  },
   "razorleaf": {
     "type": "grass",
     "category": "physical",
@@ -1220,6 +3119,28 @@
     "priority": 0,
     "target": "allAdjacentFoes",
     "flags": ["slicing"]
+  },
+  "razorwind": {
+    "type": "normal",
+    "category": "special",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": ["charge"],
+    "learners": ["spearow"]
+  },
+  "refresh": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "self",
+    "flags": [],
+    "learners": ["taillow", "clamperl"]
   },
   "relicsong": {
     "type": "normal",
@@ -1243,6 +3164,16 @@
     "target": "normal",
     "flags": ["contact"]
   },
+  "return": {
+    "type": "normal",
+    "category": "physical",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"]
+  },
   "revelationdance": {
     "type": "normal",
     "category": "special",
@@ -1255,6 +3186,16 @@
     "learners": ["oricorio"],
     "signature": true
   },
+  "revenge": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": -4,
+    "target": "normal",
+    "flags": ["contact"]
+  },
   "roaroftime": {
     "type": "dragon",
     "category": "special",
@@ -1266,6 +3207,17 @@
     "flags": [],
     "learners": ["dialga"],
     "signature": true
+  },
+  "rockclimb": {
+    "type": "normal",
+    "category": "physical",
+    "power": 90,
+    "accuracy": 85,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"],
+    "learners": ["bidoof"]
   },
   "rocksmash": {
     "type": "fighting",
@@ -1287,6 +3239,16 @@
     "target": "normal",
     "flags": []
   },
+  "rollingkick": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 60,
+    "accuracy": 85,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"]
+  },
   "rollout": {
     "type": "rock",
     "category": "physical",
@@ -1296,6 +3258,17 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact"]
+  },
+  "rototiller": {
+    "type": "ground",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "all",
+    "flags": [],
+    "learners": ["paras", "bibarel"]
   },
   "ruination": {
     "type": "dark",
@@ -1340,6 +3313,27 @@
     "learners": ["landorus"],
     "signature": true
   },
+  "sappyseed": {
+    "type": "grass",
+    "category": "physical",
+    "power": 100,
+    "accuracy": 90,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["reflectable"],
+    "signature": true
+  },
+  "savagespinout": {
+    "type": "bug",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "scratch": {
     "type": "normal",
     "category": "physical",
@@ -1349,6 +3343,39 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact"]
+  },
+  "searingshot": {
+    "type": "fire",
+    "category": "special",
+    "power": 100,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "allAdjacent",
+    "flags": ["sheerforce", "bullet"],
+    "learners": ["victini"],
+    "signature": true
+  },
+  "searingsunrazesmash": {
+    "type": "steel",
+    "category": "physical",
+    "power": 200,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "protect"]
+  },
+  "secretpower": {
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"],
+    "learners": ["pikachu", "pichuspikyeared"]
   },
   "secretsword": {
     "type": "fighting",
@@ -1374,6 +3401,18 @@
     "learners": ["shaymin"],
     "signature": true
   },
+  "shadowbone": {
+    "type": "ghost",
+    "category": "physical",
+    "power": 85,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"],
+    "learners": ["marowak"],
+    "signature": true
+  },
   "shadowforce": {
     "type": "ghost",
     "category": "physical",
@@ -1384,6 +3423,38 @@
     "target": "normal",
     "flags": ["contact", "protect", "charge"],
     "learners": ["giratina"],
+    "signature": true
+  },
+  "sharpen": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "self",
+    "flags": []
+  },
+  "shatteredpsyche": {
+    "type": "psychic",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "shelltrap": {
+    "type": "fire",
+    "category": "special",
+    "power": 150,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": -3,
+    "target": "allAdjacentFoes",
+    "flags": [],
+    "learners": ["turtonator"],
     "signature": true
   },
   "shockwave": {
@@ -1408,6 +3479,16 @@
     "learners": ["sandygast", "palossand"],
     "signature": true
   },
+  "signalbeam": {
+    "type": "bug",
+    "category": "special",
+    "power": 75,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"]
+  },
   "silktrap": {
     "type": "bug",
     "category": "status",
@@ -1420,6 +3501,37 @@
     "learners": ["spidops"],
     "signature": true
   },
+  "silverwind": {
+    "type": "bug",
+    "category": "special",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"]
+  },
+  "sinisterarrowraid": {
+    "type": "ghost",
+    "category": "physical",
+    "power": 180,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "sizzlyslide": {
+    "type": "fire",
+    "category": "physical",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"],
+    "signature": true
+  },
   "sketch": {
     "type": "normal",
     "category": "status",
@@ -1430,6 +3542,38 @@
     "target": "normal",
     "flags": ["bypasssub"],
     "learners": ["smeargle"]
+  },
+  "skullbash": {
+    "type": "normal",
+    "category": "physical",
+    "power": 130,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "charge"]
+  },
+  "skydrop": {
+    "type": "flying",
+    "category": "physical",
+    "power": 60,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "any",
+    "flags": ["contact", "gravity", "charge"],
+    "learners": ["vikavolttotem"]
+  },
+  "skyuppercut": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 85,
+    "accuracy": 90,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "punch"],
+    "learners": ["kommoototem"]
   },
   "slam": {
     "type": "normal",
@@ -1451,6 +3595,17 @@
     "target": "normal",
     "flags": ["sheerforce"]
   },
+  "smellingsalts": {
+    "type": "normal",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["spinda"]
+  },
   "smog": {
     "type": "poison",
     "category": "special",
@@ -1471,6 +3626,16 @@
     "target": "normal",
     "flags": ["reflectable"]
   },
+  "snatch": {
+    "type": "dark",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 4,
+    "target": "self",
+    "flags": ["bypasssub"]
+  },
   "softboiled": {
     "type": "normal",
     "category": "status",
@@ -1480,7 +3645,27 @@
     "priority": 0,
     "target": "self",
     "flags": ["heal"],
-    "learners": ["chansey", "smeargle", "blissey"]
+    "learners": ["chansey", "blissey"]
+  },
+  "sonicboom": {
+    "type": "normal",
+    "category": "special",
+    "power": 0,
+    "accuracy": 90,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": []
+  },
+  "soulstealing7starstrike": {
+    "type": "ghost",
+    "category": "physical",
+    "power": 195,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "protect"]
   },
   "spacialrend": {
     "type": "dragon",
@@ -1504,6 +3689,51 @@
     "target": "normal",
     "flags": ["contact", "sheerforce"]
   },
+  "sparklyswirl": {
+    "type": "fairy",
+    "category": "special",
+    "power": 120,
+    "accuracy": 85,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "signature": true
+  },
+  "spectralthief": {
+    "type": "ghost",
+    "category": "physical",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "bypasssub"],
+    "learners": ["marshadow"],
+    "signature": true
+  },
+  "spiderweb": {
+    "type": "bug",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["reflectable"],
+    "learners": ["araquanidtotem"]
+  },
+  "spikecannon": {
+    "type": "normal",
+    "category": "physical",
+    "power": 20,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "hits": 5
+  },
   "spinout": {
     "type": "steel",
     "category": "physical",
@@ -1526,6 +3756,27 @@
     "target": "self",
     "flags": ["gravity"]
   },
+  "splinteredstormshards": {
+    "type": "rock",
+    "category": "physical",
+    "power": 190,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "splishysplash": {
+    "type": "water",
+    "category": "special",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 16,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": ["sheerforce"],
+    "signature": true
+  },
   "spore": {
     "type": "grass",
     "category": "status",
@@ -1535,6 +3786,17 @@
     "priority": 0,
     "target": "normal",
     "flags": ["powder", "reflectable"]
+  },
+  "spotlight": {
+    "type": "normal",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 16,
+    "priority": 3,
+    "target": "normal",
+    "flags": ["reflectable"],
+    "learners": ["spinda"]
   },
   "springtidestorm": {
     "type": "fairy",
@@ -1559,6 +3821,26 @@
     "flags": ["sheerforce"],
     "learners": ["volcanion"],
     "signature": true
+  },
+  "steamroller": {
+    "type": "bug",
+    "category": "physical",
+    "power": 65,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"]
+  },
+  "stokedsparksurfer": {
+    "type": "electric",
+    "category": "special",
+    "power": 175,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce", "protect"]
   },
   "stomp": {
     "type": "normal",
@@ -1592,6 +3874,27 @@
     "target": "normal",
     "flags": ["contact"]
   },
+  "submission": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 80,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["machop", "clobbopus", "obstagoon"]
+  },
+  "subzeroslammer": {
+    "type": "ice",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
   "sunsteelstrike": {
     "type": "steel",
     "category": "physical",
@@ -1613,6 +3916,16 @@
     "priority": 0,
     "target": "normal",
     "flags": ["sound", "bypasssub", "reflectable"]
+  },
+  "supersonicskystrike": {
+    "type": "flying",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
   },
   "surgingstrikes": {
     "type": "water",
@@ -1636,6 +3949,17 @@
     "priority": 0,
     "target": "allAdjacentFoes",
     "flags": []
+  },
+  "synchronoise": {
+    "type": "psychic",
+    "category": "special",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "allAdjacent",
+    "flags": [],
+    "learners": ["chatot"]
   },
   "tachyoncutter": {
     "type": "steel",
@@ -1714,6 +4038,39 @@
     "learners": ["coalossal"],
     "signature": true
   },
+  "technoblast": {
+    "type": "normal",
+    "category": "special",
+    "power": 120,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": [],
+    "learners": ["genesect"],
+    "signature": true
+  },
+  "tectonicrage": {
+    "type": "ground",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
+  },
+  "telekinesis": {
+    "type": "psychic",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 16,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["gravity", "reflectable"],
+    "learners": ["wormadam", "ribombeetotem", "mimikyutotem"]
+  },
   "teleport": {
     "type": "psychic",
     "category": "status",
@@ -1744,6 +4101,30 @@
     "target": "normal",
     "flags": [],
     "learners": ["terapagos"],
+    "signature": true
+  },
+  "thousandarrows": {
+    "type": "ground",
+    "category": "physical",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": [],
+    "learners": ["zygarde"],
+    "signature": true
+  },
+  "thousandwaves": {
+    "type": "ground",
+    "category": "physical",
+    "power": 90,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": [],
+    "learners": ["zygarde"],
     "signature": true
   },
   "thunderclap": {
@@ -1803,7 +4184,38 @@
     "target": "normal",
     "flags": ["contact"],
     "hits": 3,
-    "learners": ["hitmontop"]
+    "learners": ["hitmontop", "pheromosa"]
+  },
+  "trumpcard": {
+    "type": "normal",
+    "category": "special",
+    "power": 0,
+    "accuracy": true,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"]
+  },
+  "twineedle": {
+    "type": "bug",
+    "category": "physical",
+    "power": 25,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"],
+    "hits": 2
+  },
+  "twinkletackle": {
+    "type": "fairy",
+    "category": "physical",
+    "power": 1,
+    "accuracy": true,
+    "pp": 1,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["protect"]
   },
   "twister": {
     "type": "dragon",
@@ -1814,6 +4226,39 @@
     "priority": 0,
     "target": "allAdjacentFoes",
     "flags": ["sheerforce", "wind"]
+  },
+  "vcreate": {
+    "type": "fire",
+    "category": "physical",
+    "power": 180,
+    "accuracy": 95,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["victini"],
+    "signature": true
+  },
+  "veeveevolley": {
+    "type": "normal",
+    "category": "physical",
+    "power": 0,
+    "accuracy": true,
+    "pp": 20,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "signature": true
+  },
+  "venomdrench": {
+    "type": "poison",
+    "category": "status",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 20,
+    "priority": 0,
+    "target": "allAdjacentFoes",
+    "flags": ["reflectable"]
   },
   "victorydance": {
     "type": "fighting",
@@ -1847,6 +4292,27 @@
     "target": "normal",
     "flags": ["contact"]
   },
+  "vitalthrow": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 70,
+    "accuracy": true,
+    "pp": 12,
+    "priority": -1,
+    "target": "normal",
+    "flags": ["contact"]
+  },
+  "wakeupslap": {
+    "type": "fighting",
+    "category": "physical",
+    "power": 70,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["skitty", "glameow"]
+  },
   "watergun": {
     "type": "water",
     "category": "special",
@@ -1867,6 +4333,16 @@
     "target": "normal",
     "flags": []
   },
+  "watersport": {
+    "type": "water",
+    "category": "status",
+    "power": 0,
+    "accuracy": true,
+    "pp": 16,
+    "priority": 0,
+    "target": "all",
+    "flags": []
+  },
   "wickedblow": {
     "type": "dark",
     "category": "physical",
@@ -1878,6 +4354,16 @@
     "flags": ["contact", "punch"],
     "learners": ["urshifu"],
     "signature": true
+  },
+  "wickedtorque": {
+    "type": "dark",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["sheerforce"]
   },
   "wildboltstorm": {
     "type": "electric",
@@ -1920,5 +4406,27 @@
     "priority": 0,
     "target": "self",
     "flags": []
+  },
+  "wringout": {
+    "type": "normal",
+    "category": "special",
+    "power": 0,
+    "accuracy": 100,
+    "pp": 8,
+    "priority": 0,
+    "target": "normal",
+    "flags": ["contact"],
+    "learners": ["carnivine"]
+  },
+  "zippyzap": {
+    "type": "electric",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100,
+    "pp": 12,
+    "priority": 2,
+    "target": "normal",
+    "flags": ["contact", "sheerforce"],
+    "signature": true
   }
 }

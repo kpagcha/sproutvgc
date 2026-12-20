@@ -19,10 +19,15 @@
     "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpD Nature. Single use.",
     "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpD Nature. Single use."
   },
+  "aloraichiumz": {
+    "short": "If held by an Alolan Raichu with Thunderbolt, it can use Stoked Sparksurfer.",
+    "long": "If held by an Alolan Raichu with Thunderbolt, it can use Stoked Sparksurfer."
+  },
   "apicotberry": {
     "short": "Raises holder's Sp. Def by 1 stage when at 1/4 max HP or less. Single use.",
     "long": "Raises holder's Sp. Def by 1 stage when at 1/4 max HP or less. Single use."
   },
+  "armorfossil": { "short": "Can be revived into Shieldon.", "long": "Can be revived into Shieldon." },
   "auspiciousarmor": {
     "short": "Evolves Charcadet into Armarouge when used.",
     "long": "Evolves Charcadet into Armarouge when used."
@@ -30,6 +35,18 @@
   "beastball": {
     "short": "A special Poke Ball designed to catch Ultra Beasts.",
     "long": "A special Poke Ball designed to catch Ultra Beasts."
+  },
+  "belueberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "berry": {
+    "short": "(Gen 2) Restores 10 HP when at 1/2 max HP or less. Single use.",
+    "long": "(Gen 2) Restores 10 HP when at 1/2 max HP or less. Single use."
+  },
+  "berryjuice": {
+    "short": "Restores 20 HP when at 1/2 max HP or less. Single use.",
+    "long": "Restores 20 HP when at 1/2 max HP or less. Single use."
   },
   "berrysweet": {
     "short": "Evolves Milcery into Alcremie when held and spun around.",
@@ -39,9 +56,29 @@
     "short": "A big nugget of pure gold that gives off a lustrous gleam.",
     "long": "A big nugget of pure gold that gives off a lustrous gleam."
   },
+  "bitterberry": {
+    "short": "(Gen 2) Holder is cured if it is confused. Single use.",
+    "long": "(Gen 2) Holder is cured if it is confused. Single use."
+  },
+  "blackaugurite": {
+    "short": "Evolves Scyther into Kleavor when used.",
+    "long": "Evolves Scyther into Kleavor when used."
+  },
   "blacksludge": {
     "short": "Each turn, if holder is a Poison type, restores 1/16 max HP; loses 1/8 if not.",
     "long": "Each turn, if holder is a Poison type, restores 1/16 max HP; loses 1/8 if not."
+  },
+  "blankplate": {
+    "short": "Changes Arceus to the Normal type when used in Legends: Arceus.",
+    "long": "Changes Arceus to the Normal type when used in Legends: Arceus."
+  },
+  "blueorb": {
+    "short": "If held by a Kyogre, this item triggers its Primal Reversion in battle.",
+    "long": "If held by a Kyogre, this item triggers its Primal Reversion in battle."
+  },
+  "blukberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
   },
   "blunderpolicy": {
     "short": "If the holder misses due to accuracy, its Speed is raised by 2 stages. Single use.",
@@ -55,14 +92,34 @@
     "short": "Used for Hyper Training. One of a Pokemon's stats is calculated with an IV of 31.",
     "long": "Used for Hyper Training. One of a Pokemon's stats is calculated with an IV of 31."
   },
+  "buggem": {
+    "short": "Holder's first successful Bug-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Bug-type attack will have 1.3× power. Single use."
+  },
+  "buginiumz": {
+    "short": "If holder has a Bug move, this item allows it to use a Bug Z-Move.",
+    "long": "If holder has a Bug move, this item allows it to use a Bug Z-Move."
+  },
+  "bugmemory": { "short": "Holder's Multi-Attack is Bug type.", "long": "Holder's Multi-Attack is Bug type." },
+  "burndrive": { "short": "Holder's Techno Blast is Fire type.", "long": "Holder's Techno Blast is Fire type." },
+  "burntberry": {
+    "short": "(Gen 2) Holder is cured if it is frozen. Single use.",
+    "long": "(Gen 2) Holder is cured if it is frozen. Single use."
+  },
   "cellbattery": {
     "short": "Raises holder's Attack by 1 if hit by an Electric-type attack. Single use.",
     "long": "Raises holder's Attack by 1 if hit by an Electric-type attack. Single use."
   },
+  "cherishball": {
+    "short": "A rare Poke Ball that has been crafted to commemorate an occasion.",
+    "long": "A rare Poke Ball that has been crafted to commemorate an occasion."
+  },
+  "chilldrive": { "short": "Holder's Techno Blast is Ice type.", "long": "Holder's Techno Blast is Ice type." },
   "chippedpot": {
     "short": "Evolves Sinistea-Antique into Polteageist-Antique when used.",
     "long": "Evolves Sinistea-Antique into Polteageist-Antique when used."
   },
+  "clawfossil": { "short": "Can be revived into Anorith.", "long": "Can be revived into Anorith." },
   "clearamulet": {
     "short": "Prevents other Pokemon from lowering the holder's stat stages.",
     "long": "Prevents other Pokemon from lowering the holder's stat stages."
@@ -75,6 +132,11 @@
     "short": "Ogerpon-Cornerstone: 1.2× power attacks; Terastallize to gain Embody Aspect.",
     "long": "Ogerpon-Cornerstone: 1.2× power attacks; Terastallize to gain Embody Aspect."
   },
+  "cornnberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "coverfossil": { "short": "Can be revived into Tirtouga.", "long": "Can be revived into Tirtouga." },
   "covertcloak": {
     "short": "Holder is not affected by the secondary effect of another Pokemon's attack.",
     "long": "The holder is not affected by the secondary effect of another Pokemon's attack. Attacks with secondary effects that are prevented include those with a chance (even 100%) to paralyze, sleep, freeze, burn, poison, confuse, cause the holder to flinch, cause the holder's stat stages to be lowered, as well as Anchor Shot, Eerie Spell, Fling, Psychic Noise, Salt Cure, Spirit Shackle, Syrup Bomb, and Throat Chop. The effect of Sparkling Aria is prevented if the holder is the only target. Secondary effects added by King's Rock, Razor Fang, and the Poison Touch, Stench, and Toxic Chain Abilities are also prevented against the holder."
@@ -87,22 +149,62 @@
     "short": "Holder moves first in its priority bracket when at 1/4 max HP or less. Single use.",
     "long": "Holder moves first in its priority bracket when at 1/4 max HP or less. Single use."
   },
+  "darkgem": {
+    "short": "Holder's first successful Dark-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Dark-type attack will have 1.3× power. Single use."
+  },
+  "darkiniumz": {
+    "short": "If holder has a Dark move, this item allows it to use a Dark Z-Move.",
+    "long": "If holder has a Dark move, this item allows it to use a Dark Z-Move."
+  },
+  "darkmemory": { "short": "Holder's Multi-Attack is Dark type.", "long": "Holder's Multi-Attack is Dark type." },
+  "darkranite": {
+    "short": "If held by a Darkrai, this item allows it to Mega Evolve in battle.",
+    "long": "If held by a Darkrai, this item allows it to Mega Evolve in battle."
+  },
   "dawnstone": {
     "short": "Evolves certain species of Pokemon when used.",
     "long": "Evolves male Kirlia into Gallade and female Snorunt into Froslass when used."
+  },
+  "decidiumz": {
+    "short": "If held by a Decidueye with Spirit Shackle, it can use Sinister Arrow Raid.",
+    "long": "If held by a Decidueye with Spirit Shackle, it can use Sinister Arrow Raid."
+  },
+  "deepseascale": {
+    "short": "If held by a Clamperl, its Sp. Def is doubled.",
+    "long": "If held by a Clamperl, its Sp. Def is doubled. Evolves Clamperl into Gorebyss when traded."
+  },
+  "deepseatooth": {
+    "short": "If held by a Clamperl, its Sp. Atk is doubled.",
+    "long": "If held by a Clamperl, its Sp. Atk is doubled. Evolves Clamperl into Huntail when traded."
   },
   "destinyknot": {
     "short": "If holder becomes infatuated, the other Pokemon also becomes infatuated.",
     "long": "If holder becomes infatuated, the other Pokemon also becomes infatuated."
   },
+  "diancite": {
+    "short": "If held by a Diancie, this item allows it to Mega Evolve in battle.",
+    "long": "If held by a Diancie, this item allows it to Mega Evolve in battle."
+  },
   "diveball": {
     "short": "A Poke Ball that works especially well on Pokemon that live underwater.",
     "long": "A Poke Ball that works especially well on Pokemon that live underwater."
   },
+  "domefossil": { "short": "Can be revived into Kabuto.", "long": "Can be revived into Kabuto." },
+  "dousedrive": { "short": "Holder's Techno Blast is Water type.", "long": "Holder's Techno Blast is Water type." },
   "dracoplate": {
     "short": "Holder's Dragon-type attacks have 1.2× power. Judgment is Dragon type.",
     "long": "Holder's Dragon-type attacks have 1.2× power. Judgment is Dragon type."
   },
+  "dragongem": {
+    "short": "Holder's first successful Dragon-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Dragon-type attack will have 1.3× power. Single use."
+  },
+  "dragoniumz": {
+    "short": "If holder has a Dragon move, this item allows it to use a Dragon Z-Move.",
+    "long": "If holder has a Dragon move, this item allows it to use a Dragon Z-Move."
+  },
+  "dragonmemory": { "short": "Holder's Multi-Attack is Dragon type.", "long": "Holder's Multi-Attack is Dragon type." },
   "dragonscale": {
     "short": "Evolves Seadra into Kingdra when traded.",
     "long": "Evolves Seadra into Kingdra when traded."
@@ -119,6 +221,10 @@
     "short": "Evolves Porygon2 into Porygon-Z when traded.",
     "long": "Evolves Porygon2 into Porygon-Z when traded."
   },
+  "durinberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
   "duskball": {
     "short": "A Poke Ball that makes it easier to catch wild Pokemon at night or in caves.",
     "long": "A Poke Ball that makes it easier to catch wild Pokemon at night or in caves."
@@ -131,6 +237,10 @@
     "short": "Holder's Ground-type attacks have 1.2× power. Judgment is Ground type.",
     "long": "Holder's Ground-type attacks have 1.2× power. Judgment is Ground type."
   },
+  "eeviumz": {
+    "short": "If held by an Eevee with Last Resort, it can use Extreme Evoboost.",
+    "long": "If held by an Eevee with Last Resort, it can use Extreme Evoboost."
+  },
   "ejectpack": {
     "short": "If the holder's stat stages are lowered, it switches to a chosen ally. Single use.",
     "long": "If the holder's stat stages are lowered, it switches to a chosen ally. Single use."
@@ -138,6 +248,18 @@
   "electirizer": {
     "short": "Evolves Electabuzz into Electivire when traded.",
     "long": "Evolves Electabuzz into Electivire when traded."
+  },
+  "electricgem": {
+    "short": "Holder's first successful Electric-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Electric-type attack will have 1.3× power. Single use."
+  },
+  "electricmemory": {
+    "short": "Holder's Multi-Attack is Electric type.",
+    "long": "Holder's Multi-Attack is Electric type."
+  },
+  "electriumz": {
+    "short": "If holder has an Electric move, this item allows it to use an Electric Z-Move.",
+    "long": "If holder has an Electric move, this item allows it to use an Electric Z-Move."
   },
   "enigmaberry": {
     "short": "Restores 1/4 max HP after holder is hit by a supereffective move. Single use.",
@@ -147,17 +269,47 @@
     "short": "If holder's species can evolve, its Defense and Sp. Def are 1.5×.",
     "long": "If holder's species can evolve, its Defense and Sp. Def are 1.5×."
   },
+  "fairiumz": {
+    "short": "If holder has a Fairy move, this item allows it to use a Fairy Z-Move.",
+    "long": "If holder has a Fairy move, this item allows it to use a Fairy Z-Move."
+  },
+  "fairygem": {
+    "short": "Holder's first successful Fairy-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Fairy-type attack will have 1.3× power. Single use."
+  },
+  "fairymemory": { "short": "Holder's Multi-Attack is Fairy type.", "long": "Holder's Multi-Attack is Fairy type." },
   "fastball": {
     "short": "A Poke Ball that makes it easier to catch Pokemon which are quick to run away.",
     "long": "A Poke Ball that makes it easier to catch Pokemon which are quick to run away."
+  },
+  "fightinggem": {
+    "short": "Holder's first successful Fighting-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Fighting-type attack will have 1.3× power. Single use."
+  },
+  "fightingmemory": {
+    "short": "Holder's Multi-Attack is Fighting type.",
+    "long": "Holder's Multi-Attack is Fighting type."
+  },
+  "fightiniumz": {
+    "short": "If holder has a Fighting move, this item allows it to use a Fighting Z-Move.",
+    "long": "If holder has a Fighting move, this item allows it to use a Fighting Z-Move."
   },
   "figyberry": {
     "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Atk Nature. Single use.",
     "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Atk Nature. Single use."
   },
+  "firegem": {
+    "short": "Holder's first successful Fire-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Fire-type attack will have 1.3× power. Single use."
+  },
+  "firememory": { "short": "Holder's Multi-Attack is Fire type.", "long": "Holder's Multi-Attack is Fire type." },
   "firestone": {
     "short": "Evolves certain species of Pokemon when used.",
     "long": "Evolves Vulpix into Ninetales, Growlithe into Arcanine, Eevee into Flareon, and Pansear into Simisear when used."
+  },
+  "firiumz": {
+    "short": "If holder has a Fire move, this item allows it to use a Fire Z-Move.",
+    "long": "If holder has a Fire move, this item allows it to use a Fire Z-Move."
   },
   "fistplate": {
     "short": "Holder's Fighting-type attacks have 1.2× power. Judgment is Fighting type.",
@@ -172,9 +324,38 @@
     "short": "Evolves Milcery into Alcremie when held and spun around.",
     "long": "Evolves Milcery into Alcremie when held and spun around."
   },
+  "flyinggem": {
+    "short": "Holder's first successful Flying-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Flying-type attack will have 1.3× power. Single use."
+  },
+  "flyingmemory": { "short": "Holder's Multi-Attack is Flying type.", "long": "Holder's Multi-Attack is Flying type." },
+  "flyiniumz": {
+    "short": "If holder has a Flying move, this item allows it to use a Flying Z-Move.",
+    "long": "If holder has a Flying move, this item allows it to use a Flying Z-Move."
+  },
+  "fossilizedbird": {
+    "short": "Can revive into Dracozolt with Fossilized Drake or Arctozolt with Fossilized Dino.",
+    "long": "Can revive into Dracozolt with Fossilized Drake or Arctozolt with Fossilized Dino."
+  },
+  "fossilizeddino": {
+    "short": "Can revive into Arctovish with Fossilized Fish or Arctozolt with Fossilized Bird.",
+    "long": "Can revive into Arctovish with Fossilized Fish or Arctozolt with Fossilized Bird."
+  },
+  "fossilizeddrake": {
+    "short": "Can revive into Dracozolt with Fossilized Bird or Dracovish with Fossilized Fish.",
+    "long": "Can revive into Dracozolt with Fossilized Bird or Dracovish with Fossilized Fish."
+  },
+  "fossilizedfish": {
+    "short": "Can revive into Dracovish with Fossilized Drake or Arctovish with Fossilized Dino.",
+    "long": "Can revive into Dracovish with Fossilized Drake or Arctovish with Fossilized Dino."
+  },
   "friendball": {
     "short": "A Poke Ball that makes caught Pokemon more friendly.",
     "long": "A Poke Ball that makes caught Pokemon more friendly."
+  },
+  "fullincense": {
+    "short": "Holder moves last in its priority bracket.",
+    "long": "Holder moves last in its priority bracket."
   },
   "galaricacuff": {
     "short": "Evolves Galarian Slowpoke into Galarian Slowbro when used.",
@@ -188,10 +369,32 @@
     "short": "Raises holder's Defense by 1 stage when at 1/4 max HP or less. Single use.",
     "long": "Raises holder's Defense by 1 stage when at 1/4 max HP or less. Single use."
   },
+  "ghostgem": {
+    "short": "Holder's first successful Ghost-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Ghost-type attack will have 1.3× power. Single use."
+  },
+  "ghostiumz": {
+    "short": "If holder has a Ghost move, this item allows it to use a Ghost Z-Move.",
+    "long": "If holder has a Ghost move, this item allows it to use a Ghost Z-Move."
+  },
+  "ghostmemory": { "short": "Holder's Multi-Attack is Ghost type.", "long": "Holder's Multi-Attack is Ghost type." },
+  "goldberry": {
+    "short": "(Gen 2) Restores 30 HP when at 1/2 max HP or less. Single use.",
+    "long": "(Gen 2) Restores 30 HP when at 1/2 max HP or less. Single use."
+  },
   "goldbottlecap": {
     "short": "Used for Hyper Training. All of a Pokemon's stats are calculated with an IV of 31.",
     "long": "Used for Hyper Training. All of a Pokemon's stats are calculated with an IV of 31."
   },
+  "grassgem": {
+    "short": "Holder's first successful Grass-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Grass-type attack will have 1.3× power. Single use."
+  },
+  "grassiumz": {
+    "short": "If holder has a Grass move, this item allows it to use a Grass Z-Move.",
+    "long": "If holder has a Grass move, this item allows it to use a Grass Z-Move."
+  },
+  "grassmemory": { "short": "Holder's Multi-Attack is Grass type.", "long": "Holder's Multi-Attack is Grass type." },
   "greatball": {
     "short": "A high-performance Ball that provides a higher catch rate than a Poke Ball.",
     "long": "A high-performance Ball that provides a higher catch rate than a Poke Ball."
@@ -212,6 +415,15 @@
     "short": "If held by a Giratina, its Ghost- and Dragon-type attacks have 1.2× power.",
     "long": "If held by a Giratina, its Ghost- and Dragon-type attacks have 1.2× power."
   },
+  "groundgem": {
+    "short": "Holder's first successful Ground-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Ground-type attack will have 1.3× power. Single use."
+  },
+  "groundiumz": {
+    "short": "If holder has a Ground move, this item allows it to use a Ground Z-Move.",
+    "long": "If holder has a Ground move, this item allows it to use a Ground Z-Move."
+  },
+  "groundmemory": { "short": "Holder's Multi-Attack is Ground type.", "long": "Holder's Multi-Attack is Ground type." },
   "healball": {
     "short": "A remedial Poke Ball that restores the caught Pokemon's HP and status problem.",
     "long": "A remedial Poke Ball that restores the caught Pokemon's HP and status problem."
@@ -228,6 +440,7 @@
     "short": "When switching in, the holder is unaffected by hazards on its side of the field.",
     "long": "When switching in, the holder is unaffected by hazards on its side of the field."
   },
+  "helixfossil": { "short": "Can be revived into Omanyte.", "long": "Can be revived into Omanyte." },
   "hondewberry": {
     "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
     "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
@@ -236,6 +449,15 @@
     "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Def Nature. Single use.",
     "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Def Nature. Single use."
   },
+  "iceberry": {
+    "short": "(Gen 2) Holder is cured if it is burned. Single use.",
+    "long": "(Gen 2) Holder is cured if it is burned. Single use."
+  },
+  "icegem": {
+    "short": "Holder's first successful Ice-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Ice-type attack will have 1.3× power. Single use."
+  },
+  "icememory": { "short": "Holder's Multi-Attack is Ice type.", "long": "Holder's Multi-Attack is Ice type." },
   "icestone": {
     "short": "Evolves certain species of Pokemon when used.",
     "long": "Evolves Alolan Sandshrew into Alolan Sandslash, Alolan Vulpix into Alolan Ninetales, Eevee into Glaceon, and Galarian Darumaka into Galarian Darmanitan when used."
@@ -243,6 +465,14 @@
   "icicleplate": {
     "short": "Holder's Ice-type attacks have 1.2× power. Judgment is Ice type.",
     "long": "Holder's Ice-type attacks have 1.2× power. Judgment is Ice type."
+  },
+  "iciumz": {
+    "short": "If holder has an Ice move, this item allows it to use an Ice Z-Move.",
+    "long": "If holder has an Ice move, this item allows it to use an Ice Z-Move."
+  },
+  "inciniumz": {
+    "short": "If held by an Incineroar with Darkest Lariat, it can use Malicious Moonsault.",
+    "long": "If held by an Incineroar with Darkest Lariat, it can use Malicious Moonsault."
   },
   "insectplate": {
     "short": "Holder's Bug-type attacks have 1.2× power. Judgment is Bug type.",
@@ -256,6 +486,7 @@
     "short": "If holder is hit by a physical move, attacker loses 1/8 of its max HP. Single use.",
     "long": "If holder is hit by a physical move, attacker loses 1/8 of its max HP. Single use."
   },
+  "jawfossil": { "short": "Can be revived into Tyrunt.", "long": "Can be revived into Tyrunt." },
   "keeberry": {
     "short": "Raises holder's Defense by 1 stage after it is hit by a physical attack. Single use.",
     "long": "Raises holder's Defense by 1 stage after it is hit by a physical attack. Single use."
@@ -263,6 +494,10 @@
   "kelpsyberry": {
     "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
     "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "kommoniumz": {
+    "short": "If held by a Kommo-o with Clanging Scales, it can use Clangorous Soulblaze.",
+    "long": "If held by a Kommo-o with Clanging Scales, it can use Clangorous Soulblaze."
   },
   "laggingtail": {
     "short": "Holder moves last in its priority bracket.",
@@ -272,9 +507,17 @@
     "short": "Holder gains the Focus Energy effect when at 1/4 max HP or less. Single use.",
     "long": "Holder gains the Focus Energy effect when at 1/4 max HP or less. Single use."
   },
+  "laxincense": {
+    "short": "The accuracy of attacks against the holder is 0.9×.",
+    "long": "The accuracy of attacks against the holder is 0.9×."
+  },
   "leafstone": {
     "short": "Evolves certain species of Pokemon when used.",
     "long": "Evolves Gloom into Vileplume, Weepinbell into Victreebel, Exeggcute into Exeggutor or Alolan Exeggutor, Eevee into Leafeon, Nuzleaf into Shiftry, and Pansage into Simisage when used."
+  },
+  "legendplate": {
+    "short": "In Legends: Arceus, Arceus's Judgment changes type to be supereffective.",
+    "long": "When used on Arceus in Legends: Arceus, changes it to the Normal type. When Arceus uses Judgment, Arceus and the move change to a type that is most effective against the target."
   },
   "levelball": {
     "short": "A Poke Ball for catching Pokemon that are a lower level than your own.",
@@ -296,9 +539,17 @@
     "short": "Evolves Milcery into Alcremie when held and spun around.",
     "long": "Evolves Milcery into Alcremie when held and spun around."
   },
+  "luckypunch": {
+    "short": "If held by a Chansey, its critical hit ratio is raised by 2 stages.",
+    "long": "If held by a Chansey, its critical hit ratio is raised by 2 stages."
+  },
   "luminousmoss": {
     "short": "Raises holder's Sp. Def by 1 stage if hit by a Water-type attack. Single use.",
     "long": "Raises holder's Sp. Def by 1 stage if hit by a Water-type attack. Single use."
+  },
+  "lunaliumz": {
+    "short": "Lunala or Dawn Wings Necrozma with Moongeist Beam can use a special Z-Move.",
+    "long": "Lunala or Dawn Wings Necrozma with Moongeist Beam can use a special Z-Move."
   },
   "lureball": {
     "short": "A Poke Ball for catching Pokemon hooked by a Rod when fishing.",
@@ -316,6 +567,18 @@
     "short": "A comfortable Poke Ball that makes a caught wild Pokemon quickly grow friendly.",
     "long": "A comfortable Poke Ball that makes a caught wild Pokemon quickly grow friendly."
   },
+  "lycaniumz": {
+    "short": "If held by a Lycanroc forme with Stone Edge, it can use Splintered Stormshards.",
+    "long": "If held by a Lycanroc forme with Stone Edge, it can use Splintered Stormshards."
+  },
+  "machobrace": {
+    "short": "Holder's Speed is halved. The Klutz Ability does not ignore this effect.",
+    "long": "Holder's Speed is halved. The Klutz Ability does not ignore this effect."
+  },
+  "magearnite": {
+    "short": "If held by a Magearna, this item allows it to Mega Evolve in battle.",
+    "long": "If held by a Magearna, this item allows it to Mega Evolve in battle."
+  },
   "magmarizer": {
     "short": "Evolves Magmar into Magmortar when traded.",
     "long": "Evolves Magmar into Magmortar when traded."
@@ -324,6 +587,14 @@
     "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Spe Nature. Single use.",
     "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -Spe Nature. Single use."
   },
+  "magostberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "mail": {
+    "short": "Cannot be given to or taken from a Pokemon, except by Covet/Knock Off/Thief.",
+    "long": "Cannot be given to or taken from a Pokemon, except by Covet/Knock Off/Thief."
+  },
   "maliciousarmor": {
     "short": "Evolves Charcadet into Ceruledge when used.",
     "long": "Evolves Charcadet into Ceruledge when used."
@@ -331,6 +602,10 @@
   "marangaberry": {
     "short": "Raises holder's Sp. Def by 1 stage after it is hit by a special attack. Single use.",
     "long": "Raises holder's Sp. Def by 1 stage after it is hit by a special attack. Single use."
+  },
+  "marshadiumz": {
+    "short": "If held by Marshadow with Spectral Thief, it can use Soul-Stealing 7-Star Strike.",
+    "long": "If held by Marshadow with Spectral Thief, it can use Soul-Stealing 7-Star Strike."
   },
   "masterball": {
     "short": "The best Ball with the ultimate performance. It will catch any wild Pokemon.",
@@ -348,13 +623,41 @@
     "short": "Evolves Duraludon into Archaludon when used.",
     "long": "Evolves Duraludon into Archaludon when used."
   },
+  "metalpowder": {
+    "short": "If held by a Ditto that hasn't Transformed, its Defense is doubled.",
+    "long": "If held by a Ditto that hasn't Transformed, its Defense is doubled."
+  },
+  "mewniumz": {
+    "short": "If held by a Mew with Psychic, it can use Genesis Supernova.",
+    "long": "If held by a Mew with Psychic, it can use Genesis Supernova."
+  },
+  "mewtwonitex": {
+    "short": "If held by a Mewtwo, this item allows it to Mega Evolve into Mega Mewtwo X in battle.",
+    "long": "If held by a Mewtwo, this item allows it to Mega Evolve into Mega Mewtwo X in battle."
+  },
+  "mewtwonitey": {
+    "short": "If held by a Mewtwo, this item allows it to Mega Evolve into Mega Mewtwo Y in battle.",
+    "long": "If held by a Mewtwo, this item allows it to Mega Evolve into Mega Mewtwo Y in battle."
+  },
   "micleberry": {
     "short": "Holder's next move has 1.2× accuracy when at 1/4 max HP or less. Single use.",
     "long": "Holder's next move has 1.2× accuracy when at 1/4 max HP or less. Single use."
   },
+  "mimikiumz": {
+    "short": "If held by a Mimikyu with Play Rough, it can use Let's Snuggle Forever.",
+    "long": "If held by a Mimikyu with Play Rough, it can use Let's Snuggle Forever."
+  },
   "mindplate": {
     "short": "Holder's Psychic-type attacks have 1.2× power. Judgment is Psychic type.",
     "long": "Holder's Psychic-type attacks have 1.2× power. Judgment is Psychic type."
+  },
+  "mintberry": {
+    "short": "(Gen 2) Holder wakes up if it is asleep. Single use.",
+    "long": "(Gen 2) Holder wakes up if it is asleep. Single use."
+  },
+  "miracleberry": {
+    "short": "(Gen 2) Holder cures itself if it is confused or has a status condition. Single use.",
+    "long": "(Gen 2) Holder cures itself if it is confused or has a status condition. Single use."
   },
   "moonball": {
     "short": "A Poke Ball for catching Pokemon that evolve using the Moon Stone.",
@@ -364,6 +667,14 @@
     "short": "Evolves certain species of Pokemon when used.",
     "long": "Evolves Nidorina into Nidoqueen, Nidorino into Nidoking, Clefairy into Clefable, Jigglypuff into Wigglytuff, Skitty into Delcatty, and Munna into Musharna when used."
   },
+  "mysteryberry": {
+    "short": "(Gen 2) Restores 5 PP to the first of the holder's moves to reach 0 PP. Single use.",
+    "long": "(Gen 2) Restores 5 PP to the first of the holder's moves to reach 0 PP. Single use."
+  },
+  "nanabberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
   "nestball": {
     "short": "A Poke Ball that works especially well on weaker Pokemon in the wild.",
     "long": "A Poke Ball that works especially well on weaker Pokemon in the wild."
@@ -372,21 +683,73 @@
     "short": "A Poke Ball that works especially well on Water- and Bug-type Pokemon.",
     "long": "A Poke Ball that works especially well on Water- and Bug-type Pokemon."
   },
+  "nomelberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "normaliumz": {
+    "short": "If holder has a Normal move, this item allows it to use a Normal Z-Move.",
+    "long": "If holder has a Normal move, this item allows it to use a Normal Z-Move."
+  },
+  "oddincense": {
+    "short": "Holder's Psychic-type attacks have 1.2× power.",
+    "long": "Holder's Psychic-type attacks have 1.2× power."
+  },
+  "oldamber": { "short": "Can be revived into Aerodactyl.", "long": "Can be revived into Aerodactyl." },
   "ovalstone": {
     "short": "Evolves Happiny into Chansey when held and leveled up during the day.",
     "long": "Evolves Happiny into Chansey when held and leveled up during the day."
+  },
+  "pamtreberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "parkball": { "short": "A special Poke Ball for the Pal Park.", "long": "A special Poke Ball for the Pal Park." },
+  "peatblock": {
+    "short": "Evolves Ursaring into Ursaluna when used during a full moon.",
+    "long": "Evolves Ursaring into Ursaluna when used during a full moon."
   },
   "petayaberry": {
     "short": "Raises holder's Sp. Atk by 1 stage when at 1/4 max HP or less. Single use.",
     "long": "Raises holder's Sp. Atk by 1 stage when at 1/4 max HP or less. Single use."
   },
+  "pikaniumz": {
+    "short": "If held by a Pikachu with Volt Tackle, it can use Catastropika.",
+    "long": "If held by a Pikachu with Volt Tackle, it can use Catastropika."
+  },
+  "pikashuniumz": {
+    "short": "If held by cap Pikachu with Thunderbolt, it can use 10,000,000 Volt Thunderbolt.",
+    "long": "If held by cap Pikachu with Thunderbolt, it can use 10,000,000 Volt Thunderbolt."
+  },
+  "pinapberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "pinkbow": {
+    "short": "(Gen 2) Holder's Normal-type attacks have 1.1× power.",
+    "long": "(Gen 2) Holder's Normal-type attacks have 1.1× power."
+  },
   "pixieplate": {
     "short": "Holder's Fairy-type attacks have 1.2× power. Judgment is Fairy type.",
     "long": "Holder's Fairy-type attacks have 1.2× power. Judgment is Fairy type."
   },
+  "plumefossil": { "short": "Can be revived into Archen.", "long": "Can be revived into Archen." },
+  "poisongem": {
+    "short": "Holder's first successful Poison-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Poison-type attack will have 1.3× power. Single use."
+  },
+  "poisoniumz": {
+    "short": "If holder has a Poison move, this item allows it to use a Poison Z-Move.",
+    "long": "If holder has a Poison move, this item allows it to use a Poison Z-Move."
+  },
+  "poisonmemory": { "short": "Holder's Multi-Attack is Poison type.", "long": "Holder's Multi-Attack is Poison type." },
   "pokeball": {
     "short": "A device for catching wild Pokemon. It is designed as a capsule system.",
     "long": "A device for catching wild Pokemon. It is designed as a capsule system."
+  },
+  "polkadotbow": {
+    "short": "(Gen 2) Holder's Normal-type attacks have 1.1× power.",
+    "long": "(Gen 2) Holder's Normal-type attacks have 1.1× power."
   },
   "pomegberry": {
     "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
@@ -428,6 +791,10 @@
     "short": "Though this feather is beautiful, it's just a regular feather and has no effect.",
     "long": "Though this feather is beautiful, it's just a regular feather and has no effect."
   },
+  "primariumz": {
+    "short": "If held by a Primarina with Sparkling Aria, it can use Oceanic Operetta.",
+    "long": "If held by a Primarina with Sparkling Aria, it can use Oceanic Operetta."
+  },
   "prismscale": {
     "short": "Evolves Feebas into Milotic when traded.",
     "long": "Evolves Feebas into Milotic when traded."
@@ -439,6 +806,26 @@
   "protector": {
     "short": "Evolves Rhydon into Rhyperior when traded.",
     "long": "Evolves Rhydon into Rhyperior when traded."
+  },
+  "przcureberry": {
+    "short": "(Gen 2) Holder cures itself if it is paralyzed. Single use.",
+    "long": "(Gen 2) Holder cures itself if it is paralyzed. Single use."
+  },
+  "psncureberry": {
+    "short": "(Gen 2) Holder is cured if it is poisoned. Single use.",
+    "long": "(Gen 2) Holder is cured if it is poisoned. Single use."
+  },
+  "psychicgem": {
+    "short": "Holder's first successful Psychic-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Psychic-type attack will have 1.3× power. Single use."
+  },
+  "psychicmemory": {
+    "short": "Holder's Multi-Attack is Psychic type.",
+    "long": "Holder's Multi-Attack is Psychic type."
+  },
+  "psychiumz": {
+    "short": "If holder has a Psychic move, this item allows it to use a Psychic Z-Move.",
+    "long": "If holder has a Psychic move, this item allows it to use a Psychic Z-Move."
   },
   "punchingglove": {
     "short": "Holder's punch-based attacks have 1.1× power and do not make contact.",
@@ -452,6 +839,14 @@
     "short": "A Poke Ball that provides a better catch rate at the start of a wild encounter.",
     "long": "A Poke Ball that provides a better catch rate at the start of a wild encounter."
   },
+  "quickpowder": {
+    "short": "If held by a Ditto that hasn't Transformed, its Speed is doubled.",
+    "long": "If held by a Ditto that hasn't Transformed, its Speed is doubled."
+  },
+  "rabutaberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
   "rarebone": {
     "short": "No competitive use other than when used with Fling.",
     "long": "No competitive use other than when used with Fling."
@@ -464,9 +859,17 @@
     "short": "Holder's attacks without a chance to flinch gain a 10% chance to flinch.",
     "long": "Holder's attacks without a chance to make the target flinch gain a 10% chance to make the target flinch. Evolves Gligar into Gliscor when held and leveled up during the night."
   },
+  "razzberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
   "reapercloth": {
     "short": "Evolves Dusclops into Dusknoir when traded.",
     "long": "Evolves Dusclops into Dusknoir when traded."
+  },
+  "redorb": {
+    "short": "If held by a Groudon, this item triggers its Primal Reversion in battle.",
+    "long": "If held by a Groudon, this item triggers its Primal Reversion in battle."
   },
   "repeatball": {
     "short": "A Poke Ball that works well on Pokemon species that were previously caught.",
@@ -480,9 +883,27 @@
     "short": "The holder's type immunities granted solely by its typing are negated.",
     "long": "The holder's type immunities granted solely by its typing are negated."
   },
+  "rockgem": {
+    "short": "Holder's first successful Rock-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Rock-type attack will have 1.3× power. Single use."
+  },
+  "rockincense": {
+    "short": "Holder's Rock-type attacks have 1.2× power.",
+    "long": "Holder's Rock-type attacks have 1.2× power."
+  },
+  "rockiumz": {
+    "short": "If holder has a Rock move, this item allows it to use a Rock Z-Move.",
+    "long": "If holder has a Rock move, this item allows it to use a Rock Z-Move."
+  },
+  "rockmemory": { "short": "Holder's Multi-Attack is Rock type.", "long": "Holder's Multi-Attack is Rock type." },
   "roomservice": {
     "short": "If Trick Room is active, the holder's Speed is lowered by 1 stage. Single use.",
     "long": "If Trick Room is active, the holder's Speed is lowered by 1 stage. Single use."
+  },
+  "rootfossil": { "short": "Can be revived into Lileep.", "long": "Can be revived into Lileep." },
+  "roseincense": {
+    "short": "Holder's Grass-type attacks have 1.2× power.",
+    "long": "Holder's Grass-type attacks have 1.2× power."
   },
   "rowapberry": {
     "short": "If holder is hit by a special move, attacker loses 1/8 of its max HP. Single use.",
@@ -496,6 +917,10 @@
     "short": "If held by a Zacian, this item changes its forme to Crowned Sword.",
     "long": "If held by a Zacian, this item changes its forme to Crowned Sword."
   },
+  "sachet": {
+    "short": "Evolves Spritzee into Aromatisse when traded.",
+    "long": "Evolves Spritzee into Aromatisse when traded."
+  },
   "safariball": {
     "short": "A special Poke Ball that is used only in the Safari Zone and Great Marsh.",
     "long": "A special Poke Ball that is used only in the Safari Zone and Great Marsh."
@@ -504,25 +929,47 @@
     "short": "Holder is immune to powder moves and damage from Sandstorm or Hail.",
     "long": "Holder is immune to powder moves and damage from Sandstorm or Hail."
   },
+  "sailfossil": { "short": "Can be revived into Amaura.", "long": "Can be revived into Amaura." },
   "salacberry": {
     "short": "Raises holder's Speed by 1 stage when at 1/4 max HP or less. Single use.",
     "long": "Raises holder's Speed by 1 stage when at 1/4 max HP or less. Single use."
+  },
+  "seaincense": {
+    "short": "Holder's Water-type attacks have 1.2× power.",
+    "long": "Holder's Water-type attacks have 1.2× power."
   },
   "shinystone": {
     "short": "Evolves certain species of Pokemon when used.",
     "long": "Evolves Togetic into Togekiss, Roselia into Roserade, Minccino into Cinccino, and Floette into Florges when used."
   },
+  "shockdrive": {
+    "short": "Holder's Techno Blast is Electric type.",
+    "long": "Holder's Techno Blast is Electric type."
+  },
+  "skullfossil": { "short": "Can be revived into Cranidos.", "long": "Can be revived into Cranidos." },
   "skyplate": {
     "short": "Holder's Flying-type attacks have 1.2× power. Judgment is Flying type.",
     "long": "Holder's Flying-type attacks have 1.2× power. Judgment is Flying type."
+  },
+  "snorliumz": {
+    "short": "If held by a Snorlax with Giga Impact, it can use Pulverizing Pancake.",
+    "long": "If held by a Snorlax with Giga Impact, it can use Pulverizing Pancake."
   },
   "snowball": {
     "short": "Raises holder's Attack by 1 if hit by an Ice-type attack. Single use.",
     "long": "Raises holder's Attack by 1 if hit by an Ice-type attack. Single use."
   },
+  "solganiumz": {
+    "short": "Solgaleo or Dusk Mane Necrozma with Sunsteel Strike can use a special Z-Move.",
+    "long": "Solgaleo or Dusk Mane Necrozma with Sunsteel Strike can use a special Z-Move."
+  },
   "souldew": {
     "short": "If held by a Latias/Latios, its Dragon- and Psychic-type moves have 1.2× power.",
     "long": "If held by a Latias/Latios, its Dragon- and Psychic-type moves have 1.2× power."
+  },
+  "spelonberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
   },
   "splashplate": {
     "short": "Holder's Water-type attacks have 1.2× power. Judgment is Water type.",
@@ -544,6 +991,19 @@
     "short": "Evolves Milcery into Alcremie when held and spun around.",
     "long": "Evolves Milcery into Alcremie when held and spun around."
   },
+  "steelgem": {
+    "short": "Holder's first successful Steel-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Steel-type attack will have 1.3× power. Single use."
+  },
+  "steeliumz": {
+    "short": "If holder has a Steel move, this item allows it to use a Steel Z-Move.",
+    "long": "If holder has a Steel move, this item allows it to use a Steel Z-Move."
+  },
+  "steelmemory": { "short": "Holder's Multi-Attack is Steel type.", "long": "Holder's Multi-Attack is Steel type." },
+  "stick": {
+    "short": "If held by a Farfetch’d, its critical hit ratio is raised by 2 stages.",
+    "long": "If held by a Farfetch’d, its critical hit ratio is raised by 2 stages."
+  },
   "stickybarb": {
     "short": "Each turn, holder loses 1/8 max HP. An attacker making contact can receive it.",
     "long": "Each turn, holder loses 1/8 max HP. An attacker making contact can receive it."
@@ -551,6 +1011,10 @@
   "stoneplate": {
     "short": "Holder's Rock-type attacks have 1.2× power. Judgment is Rock type.",
     "long": "Holder's Rock-type attacks have 1.2× power. Judgment is Rock type."
+  },
+  "strangeball": {
+    "short": "Placeholder if caught in Poke Ball not in current game.",
+    "long": "Placeholder if caught in Poke Ball not in current game."
   },
   "strawberrysweet": {
     "short": "Evolves Milcery into Alcremie when held and spun around.",
@@ -572,7 +1036,15 @@
     "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
     "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
   },
+  "tapuniumz": {
+    "short": "If held by a Tapu with Nature's Madness, it can use Guardian of Alola.",
+    "long": "If held by a Tapu with Nature's Madness, it can use Guardian of Alola."
+  },
   "tartapple": { "short": "Evolves Applin into Flapple when used.", "long": "Evolves Applin into Flapple when used." },
+  "thickclub": {
+    "short": "If held by a Cubone or a Marowak, its Attack is doubled.",
+    "long": "If held by a Cubone or a Marowak, its Attack is doubled."
+  },
   "throatspray": {
     "short": "Raises holder's Special Attack by 1 stage after it uses a sound move. Single use.",
     "long": "Raises holder's Special Attack by 1 stage after it uses a sound move. Single use."
@@ -589,9 +1061,413 @@
     "short": "Holder's Poison-type attacks have 1.2× power. Judgment is Poison type.",
     "long": "Holder's Poison-type attacks have 1.2× power. Judgment is Poison type."
   },
+  "tr00": {
+    "short": "Teaches certain Pokemon the move Swords Dance. One use.",
+    "long": "Teaches certain Pokemon the move Swords Dance. One use."
+  },
+  "tr01": {
+    "short": "Teaches certain Pokemon the move Body Slam. One use.",
+    "long": "Teaches certain Pokemon the move Body Slam. One use."
+  },
+  "tr02": {
+    "short": "Teaches certain Pokemon the move Flamethrower. One use.",
+    "long": "Teaches certain Pokemon the move Flamethrower. One use."
+  },
+  "tr03": {
+    "short": "Teaches certain Pokemon the move Hydro Pump. One use.",
+    "long": "Teaches certain Pokemon the move Hydro Pump. One use."
+  },
+  "tr04": {
+    "short": "Teaches certain Pokemon the move Surf. One use.",
+    "long": "Teaches certain Pokemon the move Surf. One use."
+  },
+  "tr05": {
+    "short": "Teaches certain Pokemon the move Ice Beam. One use.",
+    "long": "Teaches certain Pokemon the move Ice Beam. One use."
+  },
+  "tr06": {
+    "short": "Teaches certain Pokemon the move Blizzard. One use.",
+    "long": "Teaches certain Pokemon the move Blizzard. One use."
+  },
+  "tr07": {
+    "short": "Teaches certain Pokemon the move Low Kick. One use.",
+    "long": "Teaches certain Pokemon the move Low Kick. One use."
+  },
+  "tr08": {
+    "short": "Teaches certain Pokemon the move Thunderbolt. One use.",
+    "long": "Teaches certain Pokemon the move Thunderbolt. One use."
+  },
+  "tr09": {
+    "short": "Teaches certain Pokemon the move Thunder. One use.",
+    "long": "Teaches certain Pokemon the move Thunder. One use."
+  },
+  "tr10": {
+    "short": "Teaches certain Pokemon the move Earthquake. One use.",
+    "long": "Teaches certain Pokemon the move Earthquake. One use."
+  },
+  "tr11": {
+    "short": "Teaches certain Pokemon the move Psychic. One use.",
+    "long": "Teaches certain Pokemon the move Psychic. One use."
+  },
+  "tr12": {
+    "short": "Teaches certain Pokemon the move Agility. One use.",
+    "long": "Teaches certain Pokemon the move Agility. One use."
+  },
+  "tr13": {
+    "short": "Teaches certain Pokemon the move Focus Energy. One use.",
+    "long": "Teaches certain Pokemon the move Focus Energy. One use."
+  },
+  "tr14": {
+    "short": "Teaches certain Pokemon the move Metronome. One use.",
+    "long": "Teaches certain Pokemon the move Metronome. One use."
+  },
+  "tr15": {
+    "short": "Teaches certain Pokemon the move Fire Blast. One use.",
+    "long": "Teaches certain Pokemon the move Fire Blast. One use."
+  },
+  "tr16": {
+    "short": "Teaches certain Pokemon the move Waterfall. One use.",
+    "long": "Teaches certain Pokemon the move Waterfall. One use."
+  },
+  "tr17": {
+    "short": "Teaches certain Pokemon the move Amnesia. One use.",
+    "long": "Teaches certain Pokemon the move Amnesia. One use."
+  },
+  "tr18": {
+    "short": "Teaches certain Pokemon the move Leech Life. One use.",
+    "long": "Teaches certain Pokemon the move Leech Life. One use."
+  },
+  "tr19": {
+    "short": "Teaches certain Pokemon the move Tri Attack. One use.",
+    "long": "Teaches certain Pokemon the move Tri Attack. One use."
+  },
+  "tr20": {
+    "short": "Teaches certain Pokemon the move Substitute. One use.",
+    "long": "Teaches certain Pokemon the move Substitute. One use."
+  },
+  "tr21": {
+    "short": "Teaches certain Pokemon the move Reversal. One use.",
+    "long": "Teaches certain Pokemon the move Reversal. One use."
+  },
+  "tr22": {
+    "short": "Teaches certain Pokemon the move Sludge Bomb. One use.",
+    "long": "Teaches certain Pokemon the move Sludge Bomb. One use."
+  },
+  "tr23": {
+    "short": "Teaches certain Pokemon the move Spikes. One use.",
+    "long": "Teaches certain Pokemon the move Spikes. One use."
+  },
+  "tr24": {
+    "short": "Teaches certain Pokemon the move Outrage. One use.",
+    "long": "Teaches certain Pokemon the move Outrage. One use."
+  },
+  "tr25": {
+    "short": "Teaches certain Pokemon the move Psyshock. One use.",
+    "long": "Teaches certain Pokemon the move Psyshock. One use."
+  },
+  "tr26": {
+    "short": "Teaches certain Pokemon the move Endure. One use.",
+    "long": "Teaches certain Pokemon the move Endure. One use."
+  },
+  "tr27": {
+    "short": "Teaches certain Pokemon the move Sleep Talk. One use.",
+    "long": "Teaches certain Pokemon the move Sleep Talk. One use."
+  },
+  "tr28": {
+    "short": "Teaches certain Pokemon the move Megahorn. One use.",
+    "long": "Teaches certain Pokemon the move Megahorn. One use."
+  },
+  "tr29": {
+    "short": "Teaches certain Pokemon the move Baton Pass. One use.",
+    "long": "Teaches certain Pokemon the move Baton Pass. One use."
+  },
+  "tr30": {
+    "short": "Teaches certain Pokemon the move Encore. One use.",
+    "long": "Teaches certain Pokemon the move Encore. One use."
+  },
+  "tr31": {
+    "short": "Teaches certain Pokemon the move Iron Tail. One use.",
+    "long": "Teaches certain Pokemon the move Iron Tail. One use."
+  },
+  "tr32": {
+    "short": "Teaches certain Pokemon the move Crunch. One use.",
+    "long": "Teaches certain Pokemon the move Crunch. One use."
+  },
+  "tr33": {
+    "short": "Teaches certain Pokemon the move Shadow Ball. One use.",
+    "long": "Teaches certain Pokemon the move Shadow Ball. One use."
+  },
+  "tr34": {
+    "short": "Teaches certain Pokemon the move Future Sight. One use.",
+    "long": "Teaches certain Pokemon the move Future Sight. One use."
+  },
+  "tr35": {
+    "short": "Teaches certain Pokemon the move Uproar. One use.",
+    "long": "Teaches certain Pokemon the move Uproar. One use."
+  },
+  "tr36": {
+    "short": "Teaches certain Pokemon the move Heat Wave. One use.",
+    "long": "Teaches certain Pokemon the move Heat Wave. One use."
+  },
+  "tr37": {
+    "short": "Teaches certain Pokemon the move Taunt. One use.",
+    "long": "Teaches certain Pokemon the move Taunt. One use."
+  },
+  "tr38": {
+    "short": "Teaches certain Pokemon the move Trick. One use.",
+    "long": "Teaches certain Pokemon the move Trick. One use."
+  },
+  "tr39": {
+    "short": "Teaches certain Pokemon the move Superpower. One use.",
+    "long": "Teaches certain Pokemon the move Superpower. One use."
+  },
+  "tr40": {
+    "short": "Teaches certain Pokemon the move Skill Swap. One use.",
+    "long": "Teaches certain Pokemon the move Skill Swap. One use."
+  },
+  "tr41": {
+    "short": "Teaches certain Pokemon the move Blaze Kick. One use.",
+    "long": "Teaches certain Pokemon the move Blaze Kick. One use."
+  },
+  "tr42": {
+    "short": "Teaches certain Pokemon the move Hyper Voice. One use.",
+    "long": "Teaches certain Pokemon the move Hyper Voice. One use."
+  },
+  "tr43": {
+    "short": "Teaches certain Pokemon the move Overheat. One use.",
+    "long": "Teaches certain Pokemon the move Overheat. One use."
+  },
+  "tr44": {
+    "short": "Teaches certain Pokemon the move Cosmic Power. One use.",
+    "long": "Teaches certain Pokemon the move Cosmic Power. One use."
+  },
+  "tr45": {
+    "short": "Teaches certain Pokemon the move Muddy Water. One use.",
+    "long": "Teaches certain Pokemon the move Muddy Water. One use."
+  },
+  "tr46": {
+    "short": "Teaches certain Pokemon the move Iron Defense. One use.",
+    "long": "Teaches certain Pokemon the move Iron Defense. One use."
+  },
+  "tr47": {
+    "short": "Teaches certain Pokemon the move Dragon Claw. One use.",
+    "long": "Teaches certain Pokemon the move Dragon Claw. One use."
+  },
+  "tr48": {
+    "short": "Teaches certain Pokemon the move Bulk Up. One use.",
+    "long": "Teaches certain Pokemon the move Bulk Up. One use."
+  },
+  "tr49": {
+    "short": "Teaches certain Pokemon the move Calm Mind. One use.",
+    "long": "Teaches certain Pokemon the move Calm Mind. One use."
+  },
+  "tr50": {
+    "short": "Teaches certain Pokemon the move Leaf Blade. One use.",
+    "long": "Teaches certain Pokemon the move Leaf Blade. One use."
+  },
+  "tr51": {
+    "short": "Teaches certain Pokemon the move Dragon Dance. One use.",
+    "long": "Teaches certain Pokemon the move Dragon Dance. One use."
+  },
+  "tr52": {
+    "short": "Teaches certain Pokemon the move Gyro Ball. One use.",
+    "long": "Teaches certain Pokemon the move Gyro Ball. One use."
+  },
+  "tr53": {
+    "short": "Teaches certain Pokemon the move Close Combat. One use.",
+    "long": "Teaches certain Pokemon the move Close Combat. One use."
+  },
+  "tr54": {
+    "short": "Teaches certain Pokemon the move Toxic Spikes. One use.",
+    "long": "Teaches certain Pokemon the move Toxic Spikes. One use."
+  },
+  "tr55": {
+    "short": "Teaches certain Pokemon the move Flare Blitz. One use.",
+    "long": "Teaches certain Pokemon the move Flare Blitz. One use."
+  },
+  "tr56": {
+    "short": "Teaches certain Pokemon the move Aura Sphere. One use.",
+    "long": "Teaches certain Pokemon the move Aura Sphere. One use."
+  },
+  "tr57": {
+    "short": "Teaches certain Pokemon the move Poison Jab. One use.",
+    "long": "Teaches certain Pokemon the move Poison Jab. One use."
+  },
+  "tr58": {
+    "short": "Teaches certain Pokemon the move Dark Pulse. One use.",
+    "long": "Teaches certain Pokemon the move Dark Pulse. One use."
+  },
+  "tr59": {
+    "short": "Teaches certain Pokemon the move Seed Bomb. One use.",
+    "long": "Teaches certain Pokemon the move Seed Bomb. One use."
+  },
+  "tr60": {
+    "short": "Teaches certain Pokemon the move X-Scissor. One use.",
+    "long": "Teaches certain Pokemon the move X-Scissor. One use."
+  },
+  "tr61": {
+    "short": "Teaches certain Pokemon the move Bug Buzz. One use.",
+    "long": "Teaches certain Pokemon the move Bug Buzz. One use."
+  },
+  "tr62": {
+    "short": "Teaches certain Pokemon the move Dragon Pulse. One use.",
+    "long": "Teaches certain Pokemon the move Dragon Pulse. One use."
+  },
+  "tr63": {
+    "short": "Teaches certain Pokemon the move Power Gem. One use.",
+    "long": "Teaches certain Pokemon the move Power Gem. One use."
+  },
+  "tr64": {
+    "short": "Teaches certain Pokemon the move Focus Blast. One use.",
+    "long": "Teaches certain Pokemon the move Focus Blast. One use."
+  },
+  "tr65": {
+    "short": "Teaches certain Pokemon the move Energy Ball. One use.",
+    "long": "Teaches certain Pokemon the move Energy Ball. One use."
+  },
+  "tr66": {
+    "short": "Teaches certain Pokemon the move Brave Bird. One use.",
+    "long": "Teaches certain Pokemon the move Brave Bird. One use."
+  },
+  "tr67": {
+    "short": "Teaches certain Pokemon the move Earth Power. One use.",
+    "long": "Teaches certain Pokemon the move Earth Power. One use."
+  },
+  "tr68": {
+    "short": "Teaches certain Pokemon the move Nasty Plot. One use.",
+    "long": "Teaches certain Pokemon the move Nasty Plot. One use."
+  },
+  "tr69": {
+    "short": "Teaches certain Pokemon the move Zen Headbutt. One use.",
+    "long": "Teaches certain Pokemon the move Zen Headbutt. One use."
+  },
+  "tr70": {
+    "short": "Teaches certain Pokemon the move Flash Cannon. One use.",
+    "long": "Teaches certain Pokemon the move Flash Cannon. One use."
+  },
+  "tr71": {
+    "short": "Teaches certain Pokemon the move Leaf Storm. One use.",
+    "long": "Teaches certain Pokemon the move Leaf Storm. One use."
+  },
+  "tr72": {
+    "short": "Teaches certain Pokemon the move Power Whip. One use.",
+    "long": "Teaches certain Pokemon the move Power Whip. One use."
+  },
+  "tr73": {
+    "short": "Teaches certain Pokemon the move Gunk Shot. One use.",
+    "long": "Teaches certain Pokemon the move Gunk Shot. One use."
+  },
+  "tr74": {
+    "short": "Teaches certain Pokemon the move Iron Head. One use.",
+    "long": "Teaches certain Pokemon the move Iron Head. One use."
+  },
+  "tr75": {
+    "short": "Teaches certain Pokemon the move Stone Edge. One use.",
+    "long": "Teaches certain Pokemon the move Stone Edge. One use."
+  },
+  "tr76": {
+    "short": "Teaches certain Pokemon the move Stealth Rock. One use.",
+    "long": "Teaches certain Pokemon the move Stealth Rock. One use."
+  },
+  "tr77": {
+    "short": "Teaches certain Pokemon the move Grass Knot. One use.",
+    "long": "Teaches certain Pokemon the move Grass Knot. One use."
+  },
+  "tr78": {
+    "short": "Teaches certain Pokemon the move Sludge Wave. One use.",
+    "long": "Teaches certain Pokemon the move Sludge Wave. One use."
+  },
+  "tr79": {
+    "short": "Teaches certain Pokemon the move Heavy Slam. One use.",
+    "long": "Teaches certain Pokemon the move Heavy Slam. One use."
+  },
+  "tr80": {
+    "short": "Teaches certain Pokemon the move Electro Ball. One use.",
+    "long": "Teaches certain Pokemon the move Electro Ball. One use."
+  },
+  "tr81": {
+    "short": "Teaches certain Pokemon the move Foul Play. One use.",
+    "long": "Teaches certain Pokemon the move Foul Play. One use."
+  },
+  "tr82": {
+    "short": "Teaches certain Pokemon the move Stored Power. One use.",
+    "long": "Teaches certain Pokemon the move Stored Power. One use."
+  },
+  "tr83": {
+    "short": "Teaches certain Pokemon the move Ally Switch. One use.",
+    "long": "Teaches certain Pokemon the move Ally Switch. One use."
+  },
+  "tr84": {
+    "short": "Teaches certain Pokemon the move Scald. One use.",
+    "long": "Teaches certain Pokemon the move Scald. One use."
+  },
+  "tr85": {
+    "short": "Teaches certain Pokemon the move Work Up. One use.",
+    "long": "Teaches certain Pokemon the move Work Up. One use."
+  },
+  "tr86": {
+    "short": "Teaches certain Pokemon the move Wild Charge. One use.",
+    "long": "Teaches certain Pokemon the move Wild Charge. One use."
+  },
+  "tr87": {
+    "short": "Teaches certain Pokemon the move Drill Run. One use.",
+    "long": "Teaches certain Pokemon the move Drill Run. One use."
+  },
+  "tr88": {
+    "short": "Teaches certain Pokemon the move Heat Crash. One use.",
+    "long": "Teaches certain Pokemon the move Heat Crash. One use."
+  },
+  "tr89": {
+    "short": "Teaches certain Pokemon the move Hurricane. One use.",
+    "long": "Teaches certain Pokemon the move Hurricane. One use."
+  },
+  "tr90": {
+    "short": "Teaches certain Pokemon the move Play Rough. One use.",
+    "long": "Teaches certain Pokemon the move Play Rough. One use."
+  },
+  "tr91": {
+    "short": "Teaches certain Pokemon the move Venom Drench. One use.",
+    "long": "Teaches certain Pokemon the move Venom Drench. One use."
+  },
+  "tr92": {
+    "short": "Teaches certain Pokemon the move Dazzling Gleam. One use.",
+    "long": "Teaches certain Pokemon the move Dazzling Gleam. One use."
+  },
+  "tr93": {
+    "short": "Teaches certain Pokemon the move Darkest Lariat. One use.",
+    "long": "Teaches certain Pokemon the move Darkest Lariat. One use."
+  },
+  "tr94": {
+    "short": "Teaches certain Pokemon the move High Horsepower. One use.",
+    "long": "Teaches certain Pokemon the move High Horsepower. One use."
+  },
+  "tr95": {
+    "short": "Teaches certain Pokemon the move Throat Chop. One use.",
+    "long": "Teaches certain Pokemon the move Throat Chop. One use."
+  },
+  "tr96": {
+    "short": "Teaches certain Pokemon the move Pollen Puff. One use.",
+    "long": "Teaches certain Pokemon the move Pollen Puff. One use."
+  },
+  "tr97": {
+    "short": "Teaches certain Pokemon the move Psychic Fangs. One use.",
+    "long": "Teaches certain Pokemon the move Psychic Fangs. One use."
+  },
+  "tr98": {
+    "short": "Teaches certain Pokemon the move Liquidation. One use.",
+    "long": "Teaches certain Pokemon the move Liquidation. One use."
+  },
+  "tr99": {
+    "short": "Teaches certain Pokemon the move Body Press. One use.",
+    "long": "Teaches certain Pokemon the move Body Press. One use."
+  },
   "ultraball": {
     "short": "An ultra-performance Ball that provides a higher catch rate than a Great Ball.",
     "long": "An ultra-performance Ball that provides a higher catch rate than a Great Ball."
+  },
+  "ultranecroziumz": {
+    "short": "Dusk Mane/Dawn Wings Necrozma: Ultra Burst, then Z-Move w/ Photon Geyser.",
+    "long": "Dusk Mane/Dawn Wings Necrozma: Ultra Burst, then Z-Move w/ Photon Geyser."
   },
   "unremarkableteacup": {
     "short": "Evolves Poltchageist into Sinistcha when used.",
@@ -605,13 +1481,38 @@
     "short": "The holder ignores rain- and sun-based effects.",
     "long": "The holder ignores rain- and sun-based effects, including those of its Ability unless it is Orichalcum Pulse or Protosynthesis. Damage and accuracy calculations from attacks used by the holder are affected by rain and sun, but not attacks used against the holder."
   },
+  "watergem": {
+    "short": "Holder's first successful Water-type attack will have 1.3× power. Single use.",
+    "long": "Holder's first successful Water-type attack will have 1.3× power. Single use."
+  },
+  "wateriumz": {
+    "short": "If holder has a Water move, this item allows it to use a Water Z-Move.",
+    "long": "If holder has a Water move, this item allows it to use a Water Z-Move."
+  },
+  "watermemory": { "short": "Holder's Multi-Attack is Water type.", "long": "Holder's Multi-Attack is Water type." },
   "waterstone": {
     "short": "Evolves certain species of Pokemon when used.",
     "long": "Evolves Poliwhirl into Poliwrath, Shellder into Cloyster, Staryu into Starmie, Eevee into Vaporeon, Lombre into Ludicolo, and Panpour into Simipour when used."
   },
+  "watmelberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "waveincense": {
+    "short": "Holder's Water-type attacks have 1.2× power.",
+    "long": "Holder's Water-type attacks have 1.2× power."
+  },
   "wellspringmask": {
     "short": "Ogerpon-Wellspring: 1.2× power attacks; Terastallize to gain Embody Aspect.",
     "long": "Ogerpon-Wellspring: 1.2× power attacks; Terastallize to gain Embody Aspect."
+  },
+  "wepearberry": {
+    "short": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck.",
+    "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
+  },
+  "whippeddream": {
+    "short": "Evolves Swirlix into Slurpuff when traded.",
+    "long": "Evolves Swirlix into Slurpuff when traded."
   },
   "wikiberry": {
     "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpA Nature. Single use.",
@@ -620,5 +1521,13 @@
   "zapplate": {
     "short": "Holder's Electric-type attacks have 1.2× power. Judgment is Electric type.",
     "long": "Holder's Electric-type attacks have 1.2× power. Judgment is Electric type."
+  },
+  "zeraorite": {
+    "short": "If held by a Zeraora, this item allows it to Mega Evolve in battle.",
+    "long": "If held by a Zeraora, this item allows it to Mega Evolve in battle."
+  },
+  "zygardite": {
+    "short": "If held by a Zygarde in Complete Forme, this item allows it to Mega Evolve in battle.",
+    "long": "If held by a Zygarde in Complete Forme, this item allows it to Mega Evolve in battle."
   }
 }
