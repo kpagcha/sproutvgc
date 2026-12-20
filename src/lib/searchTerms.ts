@@ -64,9 +64,13 @@ export type ExtraTerm =
   | { kind: 'itemCategory'; id: ItemCategory }
   | { kind: 'subkind'; id: Subkind }
   | { kind: 'debut'; id: Debut }
+  | { kind: 'gimmick'; id: Gimmick }
 /** Whether an entry came in the generation of the dex's tab shown (`debut`): its one term. */
 export const DEBUTS = ['new'] as const
 export type Debut = (typeof DEBUTS)[number]
+/** A move that's a battle gimmick's, in the dex's generation tabs: a Z-Move, a Max Move or a G-Max Move. */
+export const GIMMICKS = ['zmove', 'maxmove', 'gmaxmove'] as const
+export type Gimmick = (typeof GIMMICKS)[number]
 /** What narrows a Pokémon term to a build: an item, ability, nature or move (a nature not a dex entry, named by
  * `detailName`). */
 export type Detail = Ref<'item' | 'ability' | 'move'> | { kind: 'nature'; id: string }
@@ -89,6 +93,7 @@ export const EXTRA: Record<ExtraKind, readonly string[]> = {
   itemCategory: ITEM_CATEGORIES,
   subkind: SUBKINDS,
   debut: DEBUTS,
+  gimmick: GIMMICKS,
 }
 export const isExtraKind = (kind: string): kind is ExtraKind => kind in EXTRA
 
@@ -101,6 +106,7 @@ const EXTRA_NAME: Record<ExtraKind, (id: string) => MessageKey> = {
   itemCategory: (id) => `itemCategory.${id}` as MessageKey,
   subkind: (id) => `conditions.sub1.${id}` as MessageKey,
   debut: () => 'filter.debut.new',
+  gimmick: (id) => `gimmick.${id}` as MessageKey,
 }
 
 /** A term's name: a dex entry's own (a build's, its details after it; as `scope` names it, given one), or what the

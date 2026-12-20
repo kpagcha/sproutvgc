@@ -7,7 +7,18 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "pikashuniumz",
+    "zFrom": "thunderbolt",
+    "zUsers": [
+      "pikachuoriginal",
+      "pikachuhoenn",
+      "pikachusinnoh",
+      "pikachuunova",
+      "pikachukalos",
+      "pikachualola",
+      "pikachupartner"
+    ]
   },
   "absorb": {
     "type": "grass",
@@ -32,12 +43,13 @@
   "aciddownpour": {
     "type": "poison",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "poisoniumz"
   },
   "aeroblast": {
     "type": "flying",
@@ -54,12 +66,13 @@
   "alloutpummeling": {
     "type": "fighting",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "fightiniumz"
   },
   "anchorshot": {
     "type": "steel",
@@ -238,12 +251,13 @@
   "blackholeeclipse": {
     "type": "dark",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "darkiniumz"
   },
   "blazingtorque": {
     "type": "fire",
@@ -282,12 +296,13 @@
   "bloomdoom": {
     "type": "grass",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "grassiumz"
   },
   "blueflare": {
     "type": "fire",
@@ -373,12 +388,13 @@
   "breakneckblitz": {
     "type": "normal",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "normaliumz"
   },
   "brine": {
     "type": "water",
@@ -463,7 +479,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact", "protect"]
+    "flags": ["contact", "protect"],
+    "zCrystal": "pikaniumz",
+    "zFrom": "volttackle",
+    "zUsers": ["pikachu"]
   },
   "celebrate": {
     "type": "normal",
@@ -529,7 +548,10 @@
     "pp": 1,
     "priority": 0,
     "target": "allAdjacentFoes",
-    "flags": ["sound", "sheerforce", "bypasssub", "protect"]
+    "flags": ["sound", "sheerforce", "bypasssub", "protect"],
+    "zCrystal": "kommoniumz",
+    "zFrom": "clangingscales",
+    "zUsers": ["kommoo", "kommoototem"]
   },
   "collisioncourse": {
     "type": "fighting",
@@ -598,12 +620,13 @@
   "continentalcrush": {
     "type": "rock",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "rockiumz"
   },
   "coreenforcer": {
     "type": "dragon",
@@ -620,12 +643,13 @@
   "corkscrewcrash": {
     "type": "steel",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "steeliumz"
   },
   "craftyshield": {
     "type": "fairy",
@@ -686,12 +710,13 @@
   "devastatingdrake": {
     "type": "dragon",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "dragoniumz"
   },
   "diamondstorm": {
     "type": "rock",
@@ -934,7 +959,10 @@
     "pp": 1,
     "priority": 0,
     "target": "self",
-    "flags": []
+    "flags": [],
+    "zCrystal": "eeviumz",
+    "zFrom": "lastresort",
+    "zUsers": ["eevee"]
   },
   "fairywind": {
     "type": "fairy",
@@ -1254,7 +1282,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["sheerforce", "protect"]
+    "flags": ["sheerforce", "protect"],
+    "zCrystal": "mewniumz",
+    "zFrom": "psychic",
+    "zUsers": ["mew"]
   },
   "geomancy": {
     "type": "fairy",
@@ -1271,12 +1302,13 @@
   "gigavolthavoc": {
     "type": "electric",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "electriumz"
   },
   "glaciallance": {
     "type": "ice",
@@ -1316,332 +1348,365 @@
   "gmaxbefuddle": {
     "type": "bug",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["butterfreegmax"]
   },
   "gmaxcannonade": {
     "type": "water",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["blastoisegmax"]
   },
   "gmaxcentiferno": {
     "type": "fire",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["centiskorchgmax"]
   },
   "gmaxchistrike": {
     "type": "fighting",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["machampgmax"]
   },
   "gmaxcuddle": {
     "type": "normal",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["eeveegmax"]
   },
   "gmaxdepletion": {
     "type": "dragon",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["duraludongmax"]
   },
   "gmaxdrumsolo": {
     "type": "grass",
     "category": "physical",
-    "power": 160,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["rillaboomgmax"]
   },
   "gmaxfinale": {
     "type": "fairy",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["alcremiegmax"]
   },
   "gmaxfireball": {
     "type": "fire",
     "category": "physical",
-    "power": 160,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["cinderacegmax"]
   },
   "gmaxfoamburst": {
     "type": "water",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["kinglergmax"]
   },
   "gmaxgoldrush": {
     "type": "normal",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["meowthgmax"]
   },
   "gmaxgravitas": {
     "type": "psychic",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["orbeetlegmax"]
   },
   "gmaxhydrosnipe": {
     "type": "water",
     "category": "physical",
-    "power": 160,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["inteleongmax"]
   },
   "gmaxmalodor": {
     "type": "poison",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["garbodorgmax"]
   },
   "gmaxmeltdown": {
     "type": "steel",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["melmetalgmax"]
   },
   "gmaxoneblow": {
     "type": "dark",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["urshifugmax"]
   },
   "gmaxrapidflow": {
     "type": "water",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["urshifurapidstrikegmax"]
   },
   "gmaxreplenish": {
     "type": "normal",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["snorlaxgmax"]
   },
   "gmaxresonance": {
     "type": "ice",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["laprasgmax"]
   },
   "gmaxsandblast": {
     "type": "ground",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["sandacondagmax"]
   },
   "gmaxsmite": {
     "type": "fairy",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["hatterenegmax"]
   },
   "gmaxsnooze": {
     "type": "dark",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["grimmsnarlgmax"]
   },
   "gmaxsteelsurge": {
     "type": "steel",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["copperajahgmax"]
   },
   "gmaxstonesurge": {
     "type": "water",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 8,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["drednawgmax"]
   },
   "gmaxstunshock": {
     "type": "electric",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["toxtricitygmax", "toxtricitylowkeygmax"]
   },
   "gmaxsweetness": {
     "type": "grass",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["appletungmax"]
   },
   "gmaxtartness": {
     "type": "grass",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["flapplegmax"]
   },
   "gmaxterror": {
     "type": "ghost",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["gengargmax"]
   },
   "gmaxvinelash": {
     "type": "grass",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["venusaurgmax"]
   },
   "gmaxvolcalith": {
     "type": "rock",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["coalossalgmax"]
   },
   "gmaxvoltcrash": {
     "type": "electric",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["pikachugmax"]
   },
   "gmaxwildfire": {
     "type": "fire",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["charizardgmax"]
   },
   "gmaxwindrage": {
     "type": "flying",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "gmax": ["corviknightgmax"]
   },
   "grasspledge": {
     "type": "grass",
@@ -1692,7 +1757,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "tapuniumz",
+    "zFrom": "naturesmadness",
+    "zUsers": ["tapukoko", "tapulele", "tapubulu", "tapufini"]
   },
   "gust": {
     "type": "flying",
@@ -1863,12 +1931,13 @@
   "hydrovortex": {
     "type": "water",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "wateriumz"
   },
   "hyperdrill": {
     "type": "normal",
@@ -1951,12 +2020,13 @@
   "infernooverdrive": {
     "type": "fire",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "firiumz"
   },
   "iondeluge": {
     "type": "electric",
@@ -2097,7 +2167,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact", "protect"]
+    "flags": ["contact", "protect"],
+    "zCrystal": "mimikiumz",
+    "zFrom": "playrough",
+    "zUsers": ["mimikyu", "mimikyubusted", "mimikyutotem", "mimikyubustedtotem"]
   },
   "lick": {
     "type": "ghost",
@@ -2117,7 +2190,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "ultranecroziumz",
+    "zFrom": "photongeyser",
+    "zUsers": ["necrozmaultra"]
   },
   "lovelykiss": {
     "type": "normal",
@@ -2224,7 +2300,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact", "protect"]
+    "flags": ["contact", "protect"],
+    "zCrystal": "inciniumz",
+    "zFrom": "darkestlariat",
+    "zUsers": ["incineroar"]
   },
   "malignantchain": {
     "type": "poison",
@@ -2251,52 +2330,57 @@
   "maxairstream": {
     "type": "flying",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxdarkness": {
     "type": "dark",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxflare": {
     "type": "fire",
     "category": "physical",
-    "power": 100,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxflutterby": {
     "type": "bug",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxgeyser": {
     "type": "water",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxguard": {
     "type": "normal",
@@ -2306,137 +2390,151 @@
     "pp": 12,
     "priority": 4,
     "target": "self",
-    "flags": []
+    "flags": [],
+    "max": true
   },
   "maxhailstorm": {
     "type": "ice",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxknuckle": {
     "type": "fighting",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxlightning": {
     "type": "electric",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxmindstorm": {
     "type": "psychic",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxooze": {
     "type": "poison",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxovergrowth": {
     "type": "grass",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxphantasm": {
     "type": "ghost",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxquake": {
     "type": "ground",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxrockfall": {
     "type": "rock",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxstarfall": {
     "type": "fairy",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxsteelspike": {
     "type": "steel",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxstrike": {
     "type": "normal",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "maxwyrmwind": {
     "type": "dragon",
     "category": "physical",
-    "power": 10,
+    "power": 0,
     "accuracy": true,
     "pp": 12,
     "priority": 0,
     "target": "adjacentFoe",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "max": true
   },
   "meditate": {
     "type": "psychic",
@@ -2487,7 +2585,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "lunaliumz",
+    "zFrom": "moongeistbeam",
+    "zUsers": ["lunala", "necrozmadawnwings"]
   },
   "metalclaw": {
     "type": "steel",
@@ -2693,12 +2794,13 @@
   "neverendingnightmare": {
     "type": "ghost",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "ghostiumz"
   },
   "nightmare": {
     "type": "ghost",
@@ -2762,7 +2864,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "primariumz",
+    "zFrom": "sparklingaria",
+    "zUsers": ["primarina"]
   },
   "octazooka": {
     "type": "water",
@@ -3062,7 +3167,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact", "protect"]
+    "flags": ["contact", "protect"],
+    "zCrystal": "snorliumz",
+    "zFrom": "gigaimpact",
+    "zUsers": ["snorlax"]
   },
   "punishment": {
     "type": "dark",
@@ -3322,12 +3430,13 @@
   "savagespinout": {
     "type": "bug",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "buginiumz"
   },
   "scratch": {
     "type": "normal",
@@ -3359,7 +3468,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact", "protect"]
+    "flags": ["contact", "protect"],
+    "zCrystal": "solganiumz",
+    "zFrom": "sunsteelstrike",
+    "zUsers": ["solgaleo", "necrozmaduskmane"]
   },
   "secretpower": {
     "type": "normal",
@@ -3433,12 +3545,13 @@
   "shatteredpsyche": {
     "type": "psychic",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "psychiumz"
   },
   "shelltrap": {
     "type": "fire",
@@ -3514,7 +3627,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "decidiumz",
+    "zFrom": "spiritshackle",
+    "zUsers": ["decidueye"]
   },
   "sizzlyslide": {
     "type": "fire",
@@ -3660,7 +3776,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact", "protect"]
+    "flags": ["contact", "protect"],
+    "zCrystal": "marshadiumz",
+    "zFrom": "spectralthief",
+    "zUsers": ["marshadow"]
   },
   "spacialrend": {
     "type": "dragon",
@@ -3759,7 +3878,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "lycaniumz",
+    "zFrom": "stoneedge",
+    "zUsers": ["lycanroc", "lycanrocmidnight", "lycanrocdusk"]
   },
   "splishysplash": {
     "type": "water",
@@ -3835,7 +3957,10 @@
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["sheerforce", "protect"]
+    "flags": ["sheerforce", "protect"],
+    "zCrystal": "aloraichiumz",
+    "zFrom": "thunderbolt",
+    "zUsers": ["raichualola"]
   },
   "stomp": {
     "type": "normal",
@@ -3882,12 +4007,13 @@
   "subzeroslammer": {
     "type": "ice",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "iciumz"
   },
   "sunsteelstrike": {
     "type": "steel",
@@ -3914,12 +4040,13 @@
   "supersonicskystrike": {
     "type": "flying",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "flyiniumz"
   },
   "surgingstrikes": {
     "type": "water",
@@ -4047,12 +4174,13 @@
   "tectonicrage": {
     "type": "ground",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "groundiumz"
   },
   "telekinesis": {
     "type": "psychic",
@@ -4204,12 +4332,13 @@
   "twinkletackle": {
     "type": "fairy",
     "category": "physical",
-    "power": 1,
+    "power": 0,
     "accuracy": true,
     "pp": 1,
     "priority": 0,
     "target": "normal",
-    "flags": ["protect"]
+    "flags": ["protect"],
+    "zCrystal": "fairiumz"
   },
   "twister": {
     "type": "dragon",

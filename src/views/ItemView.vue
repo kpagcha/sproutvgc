@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { available, item, pokemon, type ItemId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
 import { ITEMS } from '@/data/items'
-import { t } from '@/i18n'
+import { t, tSlots, typeName } from '@/i18n'
 import { description } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import EntryTitle from '@/components/EntryTitle.vue'
@@ -15,6 +15,7 @@ import PokemonIcon from '@/components/PokemonIcon'
 import RefInteractions from '@/components/RefInteractions.vue'
 import {
   dexItem,
+  dexMove,
   dexName,
   genText,
   inGeneration,
@@ -68,6 +69,13 @@ const oMegas = computed(() =>
   ),
 )
 const oUsers = computed(() => (odata.value?.users ?? []).filter(inPageGen))
+/** A Z-Crystal's Z-Move, and the move a signature one turns into it. */
+const oZ = computed(() => {
+  const zmove = odata.value?.zMove
+  if (!zmove) return null
+  const m = dexMove(zmove)
+  return m ? { zmove, from: m.zFrom, type: m.type } : null
+})
 </script>
 
 <template>
@@ -121,6 +129,16 @@ const oUsers = computed(() => (odata.value?.users ?? []).filter(inPageGen))
       </div>
       <p v-if="otext">{{ otext.long }}</p>
       <p v-else-if="ours"><DexText :text="ours.long ?? ours.short" /></p>
+      <p v-if="oZ" class="had">
+        <template v-for="(part, i) in tSlots(oZ.from ? 'item.zFrom' : 'item.zType')" :key="i">
+          <template v-if="typeof part === 'string'">{{ part }}</template>
+          <RouterLink v-else-if="part.slot === 'type'" :to="{ name: 'types', params: { type: oZ.type } }">{{
+            typeName(oZ.type)
+          }}</RouterLink>
+          <OutsideRef v-else-if="part.slot === 'move' && oZ.from" kind="move" :id="oZ.from" :gen />
+          <OutsideRef v-else-if="part.slot === 'zmove'" kind="move" :id="oZ.zmove" :gen />
+        </template>
+      </p>
       <section v-if="oMegas.length">
         <h2>{{ t('item.megas') }}</h2>
         <ul class="megas">

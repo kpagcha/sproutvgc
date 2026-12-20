@@ -11,7 +11,7 @@ import { description } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { fold, marksKey, split } from '@/lib/search'
 import { allFilters, noFilters as none, passesGroups } from '@/lib/filterGroups'
-import type { Term, TermFilters, TermKind } from '@/lib/searchTerms'
+import type { Gimmick, Term, TermFilters, TermKind } from '@/lib/searchTerms'
 import { percent } from '@/data/meta'
 import { useGradualRows } from '@/composables/useGradualRows'
 import { usePageEntered } from '@/composables/usePageEntered'
@@ -37,6 +37,8 @@ export interface ExtraMove {
   tag?: { tag: Tag; icon?: Record<string, string>; tip: string }
   /** Whether it's new in the dex's generation tab shown (the `debut` filter). */
   debut?: boolean
+  /** A battle gimmick's move (a Z-Move, a Max or G-Max Move), tagged so after its name, with how it's had on hover. */
+  gimmick?: { kind: Gimmick; tip: string }
 }
 
 // A table of moves with their type, category, power, accuracy and PP, sortable by any of them, searched by name and
@@ -112,6 +114,7 @@ const rows = computed(() => [
     tag: moveTag(MOVES[id]),
     tagShown: undefined as ExtraMove['tag'],
     debut: false,
+    gimmick: undefined as ExtraMove['gimmick'],
     extra: false,
   })),
   ...(props.extra ?? []).map((e) => ({
@@ -121,6 +124,7 @@ const rows = computed(() => [
     tag: e.tag?.tag,
     tagShown: e.tag,
     debut: !!e.debut,
+    gimmick: e.gimmick,
     extra: true,
   })),
 ])
@@ -152,6 +156,7 @@ function matches(r: (typeof rows.value)[number], f: Term): boolean | null {
   if (f.kind === 'priority') return hasPriority(r.data, f.id)
   if (f.kind === 'rarity') return r.tag?.kind === f.id
   if (f.kind === 'debut') return r.debut
+  if (f.kind === 'gimmick') return r.gimmick?.kind === f.id
   if (f.kind === 'pokemon') return learnsets.value ? movesOf(learnsets.value, f.id).includes(r.id) : null
   return false
 }
@@ -341,6 +346,7 @@ const termRows = useId()
             r.name,
             'data' in r ? r.data : null,
             'tagShown' in r ? r.tagShown : null,
+            'gimmick' in r ? r.gimmick : null,
             gen,
             marksKey(r.parts),
             shares,
@@ -391,6 +397,9 @@ const termRows = useId()
                 :icon="r.tagShown?.icon"
                 :tip="r.tagShown?.tip"
               />
+              <span v-if="r.gimmick" v-tip:group="r.gimmick.tip" class="rare-tag gimmick tag">{{
+                t(`gimmick.${r.gimmick.kind}`)
+              }}</span>
               <div v-if="descriptions && below && !stacked" class="muted below">
                 <DexText :text="shortOf(r.id)" />
               </div>

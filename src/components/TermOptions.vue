@@ -46,6 +46,7 @@ const KIND_LABEL: Record<TermKind, MessageKey> = {
   itemCategory: 'filter.kind.itemCategory',
   subkind: 'filter.kind.subkind',
   debut: 'filter.kind.debut',
+  gimmick: 'filter.kind.gimmick',
 }
 </script>
 

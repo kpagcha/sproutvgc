@@ -46,6 +46,14 @@ export interface DexPokemon extends Omit<Pokemon, 'abilities' | 'base' | 'battle
 }
 export interface DexMove extends Omit<Move, 'learners'> {
   learners?: DexId<'pokemon'>[]
+  /** A Z-Move's Z-Crystal; a signature one's move it comes from, and the Pokémon it's for. */
+  zCrystal?: DexId<'item'>
+  zFrom?: DexId<'move'>
+  zUsers?: DexId<'pokemon'>[]
+  /** A Max Move. */
+  max?: true
+  /** A G-Max Move: the Gigantamax Pokémon it's theirs. */
+  gmax?: DexId<'pokemon'>[]
 }
 export interface DexAbility extends Omit<Ability, 'holders'> {
   holders?: DexId<'pokemon'>[]
@@ -55,6 +63,8 @@ export interface DexItem extends Omit<Item, 'category' | 'megas' | 'users'> {
   category?: Item['category']
   megas?: Partial<Record<DexId<'pokemon'>, DexId<'pokemon'>>>
   users?: DexId<'pokemon'>[]
+  /** A Z-Crystal's Z-Move. */
+  zMove?: DexId<'move'>
 }
 
 /** Showdown's text of a Not legal entry, as it is: ours is written for the regulation's entries alone. */

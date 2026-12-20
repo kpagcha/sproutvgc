@@ -624,6 +624,10 @@ details > summary {
 .rare-tag:not(:has(.sheet-icon)) {
   padding-left: 4px;
 }
+/* A battle gimmick's move (Z-Move, Max Move, G-Max Move): quieter than how few have it. */
+.rare-tag.gimmick {
+  color: var(--muted);
+}
 
 /* A country's flag (`CountryFlag`), round as drawn: a little taller than a capital, on the text's middle. */
 .flag {

@@ -139,6 +139,10 @@ interface Species {
   name: string
   num: number
   exists: boolean
+  /** The item it evolves with into it. */
+  evoItem?: string
+  /** Its G-Max Move, if it can Gigantamax. */
+  canGigantamax?: string
   isNonstandard: string | null
   /** The species a forme belongs to ("Garchomp" for Garchomp-Mega-Z), and the forme ("Mega-Z"; empty for the base). */
   baseSpecies: string
@@ -183,6 +187,10 @@ interface Move extends Entry {
   hasSheerForceBoost?: boolean
   /** How many times it hits: a number, or the least and the most. */
   multihit?: number | number[]
+  /** A Z-Move's Z-Crystal, by ID. */
+  isZ?: string | false
+  /** A Max Move: true, or a G-Max Move's Pokémon ("Pikachu"). */
+  isMax?: string | true
 }
 interface Item extends Entry {
   /** Its cell on Showdown's item sheet. */
@@ -194,6 +202,8 @@ interface Item extends Entry {
   itemUser?: string[]
   /** A Z-Crystal's Z-Move: its own name, or true for a type's. */
   zMove?: string | true
+  /** A signature Z-Crystal's move, which it turns into its Z-Move. */
+  zMoveFrom?: string
   isPokeball?: boolean
 }
 
@@ -248,6 +258,9 @@ type TextTable = 'Abilities' | 'Moves' | 'Items'
  * damaging moves that go through Protect, and `sheerforce`, not a flag of Showdown's: moves Sheer Force boosts, as its
  * code decides them (side effects, or `hasSheerForceBoost`).
  */
+/** A move's power: 0 where it varies, as for a type's Z-Move and a Max or G-Max Move, whose power comes from the move
+ * they're made from (Showdown's 1 and 10 are placeholders). A signature Z-Move's is its own. */
+const powerOf = (m: Move) => (m.isMax || (m.isZ && m.basePower <= 1) ? 0 : m.basePower)
 /** The most times a move hits. */
 const maxHits = (m: Move) => (Array.isArray(m.multihit) ? Math.max(...m.multihit) : (m.multihit ?? 1))
 
@@ -618,7 +631,7 @@ async function writeGenerations(
       // Curse's "???" (Gens 2 to 4) isn't a type the app draws: it keeps its later one.
       ...(TYPE_IDS.has(toId(m.type)) && { type: toId(m.type) }),
       category: toId(m.category),
-      power: m.basePower,
+      power: powerOf(m),
       accuracy: m.accuracy,
       pp,
       priority: m.priority,
@@ -791,14 +804,10 @@ async function main() {
   if (uncategorized.length)
     throw new Error(`Items with no category; place them in scripts/itemCategories.ts:\n  ${uncategorized.join('\n  ')}`)
   const speciesId = (name: string) => dex.species.get(name).id
+  /** Each Z-Crystal's Z-Move. */
+  const zMoveOf = new Map(dex.moves.all().flatMap((m) => (m.isZ ? [[m.isZ, m.id] as const] : [])))
   // What evolves a Pokémon, from Showdown's evolution data, and Milcery's Sweets (cosmetic formes there).
-  const evolutionItems = new Set(
-    dex.species
-      .all()
-      .flatMap((sp) =>
-        (sp as Species & { evoItem?: string }).evoItem ? [toId((sp as { evoItem: string }).evoItem)] : [],
-      ),
-  )
+  const evolutionItems = new Set(dex.species.all().flatMap((sp) => (sp.evoItem ? [toId(sp.evoItem)] : [])))
   /** An item's kind: a Mega Stone, a berry, a Z-Crystal, a Poké Ball, a TR, an item that evolves a Pokémon and does
    * nothing in a battle (Metal Coat, King's Rock, Deep Sea Tooth do, so they're held items), a fossil, an item of no
    * use in a battle, or else a held item. */
@@ -988,11 +997,24 @@ async function main() {
       curated: MOVE_DESCRIPTIONS,
       details: (id, s) => {
         const m = movesById.get(id)!
+        // How a Z-Move or Max Move is had, as nobody learns it: a Z-Move by its Z-Crystal (a signature one's from a move,
+        // by the Pokémon it's for), a G-Max Move by the Gigantamax Pokémon it's theirs.
+        const crystal = m.isZ ? dex.items.get(m.isZ) : null
+        const zUsers = (crystal?.itemUser ?? []).map(speciesId).filter((u) => s.has.has(u))
+        const gmax =
+          typeof m.isMax === 'string'
+            ? dex.species
+                .all()
+                .filter((sp) => sp.canGigantamax === m.name)
+                .map((sp) => dex.species.get(`${sp.name}-Gmax`))
+                .filter((sp) => sp.exists && s.has.has(sp.id))
+                .map((sp) => sp.id)
+            : []
         return {
           type: toId(m.type),
           category: toId(m.category),
-          // 0 for status moves, and for moves whose power varies (Low Kick, Gyro Ball): their text says how.
-          power: m.basePower,
+          // 0 for status moves, and for moves whose power varies (Low Kick, Gyro Ball, Max Moves): their text says how.
+          power: powerOf(m),
           accuracy: m.accuracy,
           pp: championsPp(m),
           priority: m.priority,
@@ -1008,6 +1030,11 @@ async function main() {
           ...(maxHits(m) > 1 && { hits: maxHits(m) }),
           ...(s.fewLearners(id) && { learners: s.fewLearners(id) }),
           ...(signatures.has(id) && { signature: true }),
+          ...(crystal && { zCrystal: crystal.id }),
+          ...(crystal?.zMoveFrom && { zFrom: toId(crystal.zMoveFrom) }),
+          ...(zUsers.length && { zUsers }),
+          ...(m.isMax === true && { max: true }),
+          ...(typeof m.isMax === 'string' && { gmax }),
         }
       },
     },
@@ -1033,6 +1060,8 @@ async function main() {
           ...(megas.length && { megas: Object.fromEntries(megas.filter(([, to]) => s.has.has(to))) }),
           // The Pokémon it only works for, besides Mega Stones (Ogerpon's masks).
           ...(it.itemUser && !megas.length && { users: it.itemUser.map(speciesId).filter((u) => s.has.has(u)) }),
+          // A Z-Crystal's Z-Move.
+          ...(zMoveOf.has(id) && { zMove: zMoveOf.get(id) }),
         }
       },
     },

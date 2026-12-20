@@ -5,7 +5,7 @@ import { available, move, pokemon, type MoveId, type PokemonId } from '@/data/de
 import { REGULATION } from '@/data/format'
 import { isSpread, MOVES, moveTag } from '@/data/moves'
 import { POKEMON, loadLearnsets } from '@/data/pokemon'
-import { t } from '@/i18n'
+import { t, tSlots, typeName, type MessageKey } from '@/i18n'
 import { description } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { noFilters } from '@/lib/filterGroups'
@@ -37,6 +37,8 @@ import {
   type OutsideId,
 } from '@/data/outside'
 import OutsideChips from '@/components/outside/OutsideChips.vue'
+import OutsideIcon from '@/components/outside/OutsideIcon'
+import OutsideRef from '@/components/outside/OutsideRef'
 import OutsideTitle from '@/components/outside/OutsideTitle.vue'
 import OutsideNote from '@/components/outside/OutsideNote.vue'
 import GenMenu from '@/components/outside/GenMenu.vue'
@@ -108,6 +110,18 @@ const ours = computed(() => (otext.value ? undefined : description('move', id.va
  * and 2 are doubles' all the same). */
 const targets = computed(() => !gen.value || gen.value >= 3)
 const oPriority = computed(() => (odata.value && odata.value.priority > 0 ? '+' : '') + (odata.value?.priority ?? 0))
+/** How a Z-Move or Max Move is had, as nobody learns it: its sentence (`move.zFrom`…), and the Pokémon it's for. */
+const had = computed((): { key: MessageKey; users: DexId<'pokemon'>[] } | null => {
+  const m = odata.value
+  if (!m) return null
+  const g = gen.value
+  const users = (ids?: DexId<'pokemon'>[]) => (ids ?? []).filter((p) => !g || inGeneration('pokemon', p, g))
+  if (m.zCrystal) return { key: m.zFrom ? 'move.zFrom' : 'move.zType', users: users(m.zUsers) }
+  if (m.max) return { key: m.category === 'status' ? 'move.maxStatus' : 'move.max', users: [] }
+  // Gigantamax forms aren't in any generation's games as Showdown has them: all of them, on any page.
+  if (m.gmax) return { key: 'move.gmax', users: m.gmax }
+  return null
+})
 const oLearners = ref<DexId<'pokemon'>[]>([])
 /** Its tag (Signature, Exclusive): in that generation; on its Champions page, a Not legal one's signature alone. */
 const oTag = shallowRef<ReturnType<typeof outsideTag>>()
@@ -236,6 +250,26 @@ watchEffect(async () => {
           <span>{{ t(`move.flag.${f}`) }}</span>
         </li>
       </ul>
+      <template v-if="had">
+        <p class="had">
+          <template v-for="(part, i) in tSlots(had.key)" :key="i">
+            <template v-if="typeof part === 'string'">{{ part }}</template>
+            <RouterLink v-else-if="part.slot === 'type'" :to="{ name: 'types', params: { type: odata.type } }">{{
+              typeName(odata.type)
+            }}</RouterLink>
+            <template v-else-if="part.slot === 'name'">{{ dexName('move', oid) }}</template>
+            <OutsideRef v-else-if="part.slot === 'move' && odata.zFrom" kind="move" :id="odata.zFrom" :gen />
+            <span v-else-if="part.slot === 'item' && odata.zCrystal" class="with-icon"
+              ><OutsideIcon kind="item" :id="odata.zCrystal" /><OutsideRef kind="item" :id="odata.zCrystal" :gen
+            /></span>
+          </template>
+        </p>
+        <OutsideChips v-if="had.key === 'move.gmax'" :ids="had.users" :gen />
+        <section v-else-if="had.users.length">
+          <h2>{{ t('move.zUsers') }}</h2>
+          <OutsideChips :ids="had.users" :gen />
+        </section>
+      </template>
       <section v-if="oLearners.length">
         <h2 v-if="gen">{{ t('gen.learners', { games: t(`gen.games.${gen}`), n: oLearners.length }) }}</h2>
         <h2 v-else>{{ t('move.outsidePokemon', { n: oLearners.length }) }}</h2>
@@ -251,6 +285,12 @@ watchEffect(async () => {
 </template>
 
 <style scoped>
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  vertical-align: middle;
+}
 .list-search {
   margin-bottom: 12px;
 }
@@ -306,5 +346,9 @@ watchEffect(async () => {
 }
 section {
   margin-top: 16px;
+}
+/* How a Z-Move or Max Move is had: set apart from the flags over it, as a section is. */
+.had {
+  margin: 16px 0 8px;
 }
 </style>
