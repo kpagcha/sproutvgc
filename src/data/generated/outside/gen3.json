@@ -1,0 +1,1594 @@
+{
+  "pokemon": {
+    "abra": { "abilities": ["synchronize", "innerfocus"] },
+    "absol": { "abilities": ["pressure"] },
+    "aerodactyl": { "abilities": ["rockhead", "pressure"] },
+    "aggron": { "abilities": ["sturdy", "rockhead"] },
+    "aipom": { "abilities": ["runaway", "pickup"] },
+    "alakazam": { "stats": [55, 50, 45, 135, 85, 120], "abilities": ["synchronize", "innerfocus"] },
+    "altaria": { "abilities": ["naturalcure"] },
+    "ampharos": { "stats": [90, 75, 75, 115, 90, 55], "abilities": ["static"] },
+    "anorith": { "abilities": ["battlearmor"] },
+    "arbok": { "stats": [60, 85, 69, 65, 79, 80], "abilities": ["intimidate", "shedskin"] },
+    "arcanine": { "abilities": ["intimidate", "flashfire"] },
+    "ariados": { "stats": [70, 90, 70, 60, 60, 40], "abilities": ["swarm", "insomnia"] },
+    "armaldo": { "abilities": ["battlearmor"] },
+    "aron": { "abilities": ["sturdy", "rockhead"] },
+    "articuno": { "abilities": ["pressure"] },
+    "azumarill": { "types": ["water"], "stats": [100, 50, 80, 50, 80, 50], "abilities": ["thickfat", "hugepower"] },
+    "azurill": { "types": ["normal"], "abilities": ["thickfat", "hugepower"] },
+    "bagon": { "abilities": ["rockhead"] },
+    "banette": { "abilities": ["insomnia"] },
+    "barboach": { "abilities": ["oblivious"] },
+    "bayleef": { "abilities": ["overgrow"] },
+    "beautifly": { "stats": [60, 70, 50, 90, 50, 65], "abilities": ["swarm"] },
+    "beedrill": { "stats": [65, 80, 40, 45, 80, 75], "abilities": ["swarm"] },
+    "beldum": { "abilities": ["clearbody"] },
+    "bellossom": { "stats": [75, 80, 85, 90, 100, 50], "abilities": ["chlorophyll"] },
+    "bellsprout": { "abilities": ["chlorophyll"] },
+    "blastoise": { "abilities": ["torrent"] },
+    "blaziken": { "abilities": ["blaze"] },
+    "blissey": { "abilities": ["naturalcure", "serenegrace"] },
+    "breloom": { "abilities": ["effectspore"] },
+    "bulbasaur": { "abilities": ["overgrow"] },
+    "butterfree": { "stats": [60, 45, 50, 80, 80, 70], "abilities": ["compoundeyes"] },
+    "cacnea": { "abilities": ["sandveil"] },
+    "cacturne": { "abilities": ["sandveil"] },
+    "camerupt": { "abilities": ["magmaarmor"] },
+    "carvanha": { "abilities": ["roughskin"] },
+    "caterpie": { "abilities": ["shielddust"] },
+    "chansey": { "abilities": ["naturalcure", "serenegrace"] },
+    "charizard": { "abilities": ["blaze"] },
+    "charmander": { "abilities": ["blaze"] },
+    "charmeleon": { "abilities": ["blaze"] },
+    "chikorita": { "abilities": ["overgrow"] },
+    "chimecho": { "stats": [65, 50, 70, 95, 80, 65] },
+    "chinchou": { "abilities": ["voltabsorb", "illuminate"] },
+    "clamperl": { "abilities": ["shellarmor"] },
+    "clefable": { "types": ["normal"], "stats": [95, 70, 73, 85, 90, 60], "abilities": ["cutecharm"] },
+    "clefairy": { "types": ["normal"], "abilities": ["cutecharm"] },
+    "cleffa": { "types": ["normal"], "abilities": ["cutecharm"] },
+    "cloyster": { "abilities": ["shellarmor"] },
+    "combusken": { "abilities": ["blaze"] },
+    "corphish": { "abilities": ["hypercutter", "shellarmor"] },
+    "corsola": { "stats": [55, 55, 85, 65, 85, 35], "abilities": ["hustle", "naturalcure"] },
+    "cradily": { "abilities": ["suctioncups"] },
+    "crawdaunt": { "abilities": ["hypercutter", "shellarmor"] },
+    "crobat": { "abilities": ["innerfocus"] },
+    "croconaw": { "abilities": ["torrent"] },
+    "cubone": { "abilities": ["rockhead", "lightningrod"] },
+    "cyndaquil": { "abilities": ["blaze"] },
+    "delcatty": { "stats": [70, 65, 65, 55, 55, 70], "abilities": ["cutecharm"] },
+    "delibird": { "abilities": ["vitalspirit", "hustle"] },
+    "dewgong": { "abilities": ["thickfat"] },
+    "diglett": { "abilities": ["sandveil", "arenatrap"] },
+    "ditto": { "abilities": ["limber"] },
+    "dodrio": { "stats": [60, 110, 70, 60, 60, 100], "abilities": ["runaway", "earlybird"] },
+    "doduo": { "abilities": ["runaway", "earlybird"] },
+    "donphan": { "abilities": ["sturdy"] },
+    "dragonair": { "abilities": ["shedskin"] },
+    "dragonite": { "abilities": ["innerfocus"] },
+    "dratini": { "abilities": ["shedskin"] },
+    "drowzee": { "abilities": ["insomnia"] },
+    "dugtrio": { "stats": [35, 80, 50, 50, 70, 120], "abilities": ["sandveil", "arenatrap"] },
+    "dunsparce": { "abilities": ["serenegrace", "runaway"] },
+    "dusclops": { "abilities": ["pressure"] },
+    "duskull": { "abilities": ["levitate"] },
+    "dustox": { "abilities": ["shielddust"] },
+    "eevee": { "abilities": ["runaway"] },
+    "ekans": { "abilities": ["intimidate", "shedskin"] },
+    "electabuzz": { "abilities": ["static"] },
+    "electrike": { "abilities": ["static", "lightningrod"] },
+    "electrode": { "stats": [60, 50, 70, 80, 80, 140], "abilities": ["soundproof", "static"] },
+    "elekid": { "abilities": ["static"] },
+    "entei": { "abilities": ["pressure"] },
+    "espeon": { "abilities": ["synchronize"] },
+    "exeggcute": { "abilities": ["chlorophyll"] },
+    "exeggutor": { "stats": [95, 95, 85, 125, 65, 55], "abilities": ["chlorophyll"] },
+    "exploud": { "stats": [104, 91, 63, 91, 63, 68], "abilities": ["soundproof"] },
+    "farfetchd": { "stats": [52, 65, 55, 58, 62, 60], "abilities": ["keeneye", "innerfocus"] },
+    "fearow": { "abilities": ["keeneye"] },
+    "feebas": { "abilities": ["swiftswim"] },
+    "feraligatr": { "abilities": ["torrent"] },
+    "flaaffy": { "abilities": ["static"] },
+    "flareon": { "abilities": ["flashfire"] },
+    "forretress": { "abilities": ["sturdy"] },
+    "furret": { "abilities": ["runaway", "keeneye"] },
+    "gardevoir": { "types": ["psychic"], "abilities": ["synchronize", "trace"] },
+    "gengar": { "abilities": ["levitate"] },
+    "geodude": { "abilities": ["rockhead", "sturdy"] },
+    "girafarig": { "abilities": ["innerfocus", "earlybird"] },
+    "glalie": { "abilities": ["innerfocus"] },
+    "gligar": { "abilities": ["hypercutter", "sandveil"] },
+    "gloom": { "abilities": ["chlorophyll"] },
+    "golbat": { "abilities": ["innerfocus"] },
+    "goldeen": { "abilities": ["swiftswim", "waterveil"] },
+    "golduck": { "abilities": ["damp", "cloudnine"] },
+    "golem": { "stats": [80, 110, 130, 55, 65, 45], "abilities": ["rockhead", "sturdy"] },
+    "gorebyss": { "abilities": ["swiftswim"] },
+    "granbull": { "types": ["normal"], "abilities": ["intimidate"] },
+    "graveler": { "abilities": ["rockhead", "sturdy"] },
+    "grimer": { "abilities": ["stench", "stickyhold"] },
+    "grovyle": { "abilities": ["overgrow"] },
+    "growlithe": { "abilities": ["intimidate", "flashfire"] },
+    "grumpig": { "abilities": ["thickfat", "owntempo"] },
+    "gulpin": { "abilities": ["liquidooze", "stickyhold"] },
+    "gyarados": { "abilities": ["intimidate"] },
+    "hariyama": { "abilities": ["thickfat", "guts"] },
+    "heracross": { "abilities": ["swarm", "guts"] },
+    "hitmonchan": { "abilities": ["keeneye"] },
+    "hitmonlee": { "abilities": ["limber"] },
+    "hitmontop": { "abilities": ["intimidate"] },
+    "hooh": { "abilities": ["pressure"] },
+    "hoothoot": { "abilities": ["insomnia", "keeneye"] },
+    "hoppip": { "abilities": ["chlorophyll"] },
+    "horsea": { "abilities": ["swiftswim"] },
+    "houndoom": { "abilities": ["earlybird", "flashfire"] },
+    "houndour": { "abilities": ["earlybird", "flashfire"] },
+    "huntail": { "abilities": ["swiftswim"] },
+    "hypno": { "abilities": ["insomnia"] },
+    "igglybuff": { "types": ["normal"], "abilities": ["cutecharm"] },
+    "illumise": { "stats": [65, 47, 55, 73, 75, 85], "abilities": ["oblivious"] },
+    "ivysaur": { "abilities": ["overgrow"] },
+    "jigglypuff": { "types": ["normal"], "abilities": ["cutecharm"] },
+    "jolteon": { "abilities": ["voltabsorb"] },
+    "jumpluff": { "stats": [75, 55, 70, 55, 85, 110], "abilities": ["chlorophyll"] },
+    "jynx": { "abilities": ["oblivious"] },
+    "kabuto": { "abilities": ["swiftswim", "battlearmor"] },
+    "kabutops": { "abilities": ["swiftswim", "battlearmor"] },
+    "kadabra": { "abilities": ["synchronize", "innerfocus"] },
+    "kangaskhan": { "abilities": ["earlybird"] },
+    "kecleon": { "abilities": ["colorchange"] },
+    "kingdra": { "abilities": ["swiftswim"] },
+    "kingler": { "abilities": ["hypercutter", "shellarmor"] },
+    "kirlia": { "types": ["psychic"], "abilities": ["synchronize", "trace"] },
+    "koffing": { "abilities": ["levitate"] },
+    "krabby": { "abilities": ["hypercutter", "shellarmor"] },
+    "lairon": { "abilities": ["sturdy", "rockhead"] },
+    "lanturn": { "abilities": ["voltabsorb", "illuminate"] },
+    "lapras": { "abilities": ["waterabsorb", "shellarmor"] },
+    "larvitar": { "abilities": ["guts"] },
+    "ledian": { "abilities": ["swarm", "earlybird"] },
+    "ledyba": { "abilities": ["swarm", "earlybird"] },
+    "lickitung": { "abilities": ["owntempo", "oblivious"] },
+    "lileep": { "abilities": ["suctioncups"] },
+    "linoone": { "abilities": ["pickup"] },
+    "lombre": { "abilities": ["swiftswim", "raindish"] },
+    "lotad": { "abilities": ["swiftswim", "raindish"] },
+    "loudred": { "abilities": ["soundproof"] },
+    "ludicolo": { "abilities": ["swiftswim", "raindish"] },
+    "lugia": { "abilities": ["pressure"] },
+    "lunatone": { "stats": [70, 55, 65, 95, 85, 70] },
+    "luvdisc": { "abilities": ["swiftswim"] },
+    "machamp": { "abilities": ["guts"] },
+    "machoke": { "abilities": ["guts"] },
+    "machop": { "abilities": ["guts"] },
+    "magby": { "abilities": ["flamebody"] },
+    "magcargo": { "stats": [50, 50, 120, 80, 80, 30], "abilities": ["magmaarmor", "flamebody"] },
+    "magikarp": { "abilities": ["swiftswim"] },
+    "magmar": { "abilities": ["flamebody"] },
+    "magnemite": { "abilities": ["magnetpull", "sturdy"] },
+    "magneton": { "abilities": ["magnetpull", "sturdy"] },
+    "makuhita": { "abilities": ["thickfat", "guts"] },
+    "manectric": { "abilities": ["static", "lightningrod"] },
+    "mankey": { "abilities": ["vitalspirit"] },
+    "mantine": { "stats": [65, 40, 70, 80, 140, 70], "abilities": ["swiftswim", "waterabsorb"] },
+    "mareep": { "abilities": ["static"] },
+    "marill": { "types": ["water"], "abilities": ["thickfat", "hugepower"] },
+    "marowak": { "abilities": ["rockhead", "lightningrod"] },
+    "marshtomp": { "abilities": ["torrent"] },
+    "masquerain": { "stats": [70, 60, 62, 80, 82, 60], "abilities": ["intimidate"] },
+    "mawile": { "types": ["steel"], "abilities": ["hypercutter", "intimidate"] },
+    "medicham": { "abilities": ["purepower"] },
+    "meditite": { "abilities": ["purepower"] },
+    "meganium": { "abilities": ["overgrow"] },
+    "meowth": { "abilities": ["pickup"] },
+    "metagross": { "abilities": ["clearbody"] },
+    "metang": { "abilities": ["clearbody"] },
+    "mewtwo": { "abilities": ["pressure"] },
+    "mightyena": { "abilities": ["intimidate"] },
+    "milotic": { "abilities": ["marvelscale"] },
+    "miltank": { "abilities": ["thickfat"] },
+    "minun": { "abilities": ["minus"] },
+    "moltres": { "abilities": ["pressure"] },
+    "mrmime": { "types": ["psychic"], "abilities": ["soundproof"] },
+    "mudkip": { "abilities": ["torrent"] },
+    "muk": { "abilities": ["stench", "stickyhold"] },
+    "murkrow": { "abilities": ["insomnia"] },
+    "natu": { "abilities": ["synchronize", "earlybird"] },
+    "nidoking": { "stats": [81, 92, 77, 85, 75, 85], "abilities": ["poisonpoint"] },
+    "nidoqueen": { "stats": [90, 82, 87, 75, 85, 76], "abilities": ["poisonpoint"] },
+    "nidoranf": { "abilities": ["poisonpoint"] },
+    "nidoranm": { "abilities": ["poisonpoint"] },
+    "nidorina": { "abilities": ["poisonpoint"] },
+    "nidorino": { "abilities": ["poisonpoint"] },
+    "nincada": { "abilities": ["compoundeyes"] },
+    "ninetales": { "abilities": ["flashfire"] },
+    "ninjask": { "abilities": ["speedboost"] },
+    "noctowl": { "stats": [100, 50, 50, 76, 96, 70], "abilities": ["insomnia", "keeneye"] },
+    "nosepass": { "abilities": ["sturdy", "magnetpull"] },
+    "numel": { "abilities": ["oblivious"] },
+    "nuzleaf": { "abilities": ["chlorophyll", "earlybird"] },
+    "octillery": { "abilities": ["suctioncups"] },
+    "oddish": { "abilities": ["chlorophyll"] },
+    "omanyte": { "abilities": ["swiftswim", "shellarmor"] },
+    "omastar": { "abilities": ["swiftswim", "shellarmor"] },
+    "onix": { "abilities": ["rockhead", "sturdy"] },
+    "paras": { "abilities": ["effectspore"] },
+    "parasect": { "abilities": ["effectspore"] },
+    "pelipper": { "stats": [60, 50, 100, 85, 70, 65], "abilities": ["keeneye"] },
+    "persian": { "abilities": ["limber"] },
+    "phanpy": { "abilities": ["pickup"] },
+    "pichu": { "abilities": ["static"] },
+    "pidgeot": { "stats": [83, 80, 75, 70, 70, 91], "abilities": ["keeneye"] },
+    "pidgeotto": { "abilities": ["keeneye"] },
+    "pidgey": { "abilities": ["keeneye"] },
+    "pikachu": { "stats": [35, 55, 30, 50, 40, 90], "abilities": ["static"] },
+    "piloswine": { "abilities": ["oblivious"] },
+    "pineco": { "abilities": ["sturdy"] },
+    "pinsir": { "abilities": ["hypercutter"] },
+    "plusle": { "abilities": ["plus"] },
+    "politoed": { "abilities": ["waterabsorb", "damp"] },
+    "poliwag": { "abilities": ["waterabsorb", "damp"] },
+    "poliwhirl": { "abilities": ["waterabsorb", "damp"] },
+    "poliwrath": { "stats": [90, 85, 95, 70, 90, 70], "abilities": ["waterabsorb", "damp"] },
+    "ponyta": { "abilities": ["runaway", "flashfire"] },
+    "poochyena": { "abilities": ["runaway"] },
+    "porygon": { "abilities": ["trace"] },
+    "porygon2": { "abilities": ["trace"] },
+    "primeape": { "abilities": ["vitalspirit"] },
+    "psyduck": { "abilities": ["damp", "cloudnine"] },
+    "quagsire": { "abilities": ["damp", "waterabsorb"] },
+    "quilava": { "abilities": ["blaze"] },
+    "qwilfish": { "stats": [65, 95, 75, 55, 55, 85], "abilities": ["poisonpoint", "swiftswim"] },
+    "raichu": { "stats": [60, 90, 55, 90, 80, 100], "abilities": ["static"] },
+    "raikou": { "abilities": ["pressure"] },
+    "ralts": { "types": ["psychic"], "abilities": ["synchronize", "trace"] },
+    "rapidash": { "abilities": ["runaway", "flashfire"] },
+    "raticate": { "abilities": ["runaway", "guts"] },
+    "rattata": { "abilities": ["runaway", "guts"] },
+    "regice": { "abilities": ["clearbody"] },
+    "regirock": { "abilities": ["clearbody"] },
+    "registeel": { "abilities": ["clearbody"] },
+    "relicanth": { "abilities": ["swiftswim", "rockhead"] },
+    "remoraid": { "abilities": ["hustle"] },
+    "rhydon": { "abilities": ["lightningrod", "rockhead"] },
+    "rhyhorn": { "abilities": ["lightningrod", "rockhead"] },
+    "roselia": { "abilities": ["naturalcure", "poisonpoint"] },
+    "sableye": { "abilities": ["keeneye"] },
+    "salamence": { "abilities": ["intimidate"] },
+    "sandshrew": { "abilities": ["sandveil"] },
+    "sandslash": { "abilities": ["sandveil"] },
+    "sceptile": { "abilities": ["overgrow"] },
+    "scizor": { "abilities": ["swarm"] },
+    "scyther": { "abilities": ["swarm"] },
+    "seadra": { "abilities": ["poisonpoint"] },
+    "seaking": { "abilities": ["swiftswim", "waterveil"] },
+    "sealeo": { "abilities": ["thickfat"] },
+    "seedot": { "abilities": ["chlorophyll", "earlybird"] },
+    "seel": { "abilities": ["thickfat"] },
+    "sentret": { "abilities": ["runaway", "keeneye"] },
+    "seviper": { "abilities": ["shedskin"] },
+    "sharpedo": { "abilities": ["roughskin"] },
+    "shelgon": { "abilities": ["rockhead"] },
+    "shellder": { "abilities": ["shellarmor"] },
+    "shiftry": { "abilities": ["chlorophyll", "earlybird"] },
+    "shroomish": { "abilities": ["effectspore"] },
+    "shuckle": { "abilities": ["sturdy"] },
+    "shuppet": { "abilities": ["insomnia"] },
+    "skarmory": { "abilities": ["keeneye", "sturdy"] },
+    "skiploom": { "abilities": ["chlorophyll"] },
+    "skitty": { "abilities": ["cutecharm"] },
+    "slowbro": { "abilities": ["oblivious", "owntempo"] },
+    "slowking": { "abilities": ["oblivious", "owntempo"] },
+    "slowpoke": { "abilities": ["oblivious", "owntempo"] },
+    "slugma": { "abilities": ["magmaarmor", "flamebody"] },
+    "smeargle": { "abilities": ["owntempo"] },
+    "smoochum": { "abilities": ["oblivious"] },
+    "sneasel": { "abilities": ["innerfocus", "keeneye"] },
+    "snorlax": { "abilities": ["immunity", "thickfat"] },
+    "snorunt": { "abilities": ["innerfocus"] },
+    "snubbull": { "types": ["normal"], "abilities": ["intimidate", "runaway"] },
+    "solrock": { "stats": [70, 95, 85, 55, 65, 70] },
+    "spearow": { "abilities": ["keeneye"] },
+    "spheal": { "abilities": ["thickfat"] },
+    "spinarak": { "abilities": ["swarm", "insomnia"] },
+    "spinda": { "abilities": ["owntempo"] },
+    "spoink": { "abilities": ["thickfat", "owntempo"] },
+    "squirtle": { "abilities": ["torrent"] },
+    "stantler": { "abilities": ["intimidate"] },
+    "starmie": { "abilities": ["illuminate", "naturalcure"] },
+    "staryu": { "abilities": ["illuminate", "naturalcure"] },
+    "steelix": { "abilities": ["rockhead", "sturdy"] },
+    "sudowoodo": { "abilities": ["sturdy", "rockhead"] },
+    "suicune": { "abilities": ["pressure"] },
+    "sunflora": { "abilities": ["chlorophyll"] },
+    "sunkern": { "abilities": ["chlorophyll"] },
+    "surskit": { "abilities": ["swiftswim"] },
+    "swablu": { "abilities": ["naturalcure"] },
+    "swalot": { "abilities": ["liquidooze", "stickyhold"] },
+    "swampert": { "abilities": ["torrent"] },
+    "swellow": { "stats": [60, 85, 60, 50, 50, 125], "abilities": ["guts"] },
+    "swinub": { "abilities": ["oblivious"] },
+    "taillow": { "abilities": ["guts"] },
+    "tangela": { "abilities": ["chlorophyll"] },
+    "tauros": { "abilities": ["intimidate"] },
+    "teddiursa": { "abilities": ["pickup"] },
+    "tentacool": { "abilities": ["clearbody", "liquidooze"] },
+    "tentacruel": { "abilities": ["clearbody", "liquidooze"] },
+    "togepi": { "types": ["normal"], "abilities": ["hustle", "serenegrace"] },
+    "togetic": { "types": ["normal", "flying"], "abilities": ["hustle", "serenegrace"] },
+    "torchic": { "abilities": ["blaze"] },
+    "torkoal": { "abilities": ["whitesmoke"] },
+    "totodile": { "abilities": ["torrent"] },
+    "trapinch": { "abilities": ["hypercutter", "arenatrap"] },
+    "treecko": { "abilities": ["overgrow"] },
+    "tropius": { "abilities": ["chlorophyll"] },
+    "typhlosion": { "abilities": ["blaze"] },
+    "tyranitar": { "abilities": ["sandstream"] },
+    "tyrogue": { "abilities": ["guts"] },
+    "umbreon": { "abilities": ["synchronize"] },
+    "ursaring": { "abilities": ["guts"] },
+    "vaporeon": { "abilities": ["waterabsorb"] },
+    "venomoth": { "abilities": ["shielddust"] },
+    "venonat": { "abilities": ["compoundeyes"] },
+    "venusaur": { "abilities": ["overgrow"] },
+    "victreebel": { "stats": [80, 105, 65, 100, 60, 70], "abilities": ["chlorophyll"] },
+    "vileplume": { "stats": [75, 80, 85, 100, 90, 50], "abilities": ["chlorophyll"] },
+    "volbeat": { "stats": [65, 73, 55, 47, 75, 85], "abilities": ["illuminate", "swarm"] },
+    "voltorb": { "abilities": ["soundproof", "static"] },
+    "vulpix": { "abilities": ["flashfire"] },
+    "wailmer": { "abilities": ["waterveil", "oblivious"] },
+    "wailord": { "abilities": ["waterveil", "oblivious"] },
+    "walrein": { "abilities": ["thickfat"] },
+    "wartortle": { "abilities": ["torrent"] },
+    "weedle": { "abilities": ["shielddust"] },
+    "weepinbell": { "abilities": ["chlorophyll"] },
+    "weezing": { "abilities": ["levitate"] },
+    "whiscash": { "abilities": ["oblivious"] },
+    "whismur": { "abilities": ["soundproof"] },
+    "wigglytuff": { "types": ["normal"], "stats": [140, 70, 45, 75, 50, 45], "abilities": ["cutecharm"] },
+    "wingull": { "abilities": ["keeneye"] },
+    "wobbuffet": { "abilities": ["shadowtag"] },
+    "wooper": { "abilities": ["damp", "waterabsorb"] },
+    "wurmple": { "abilities": ["shielddust"] },
+    "wynaut": { "abilities": ["shadowtag"] },
+    "xatu": { "abilities": ["synchronize", "earlybird"] },
+    "yanma": { "abilities": ["speedboost", "compoundeyes"] },
+    "zangoose": { "abilities": ["immunity"] },
+    "zapdos": { "abilities": ["pressure"] },
+    "zigzagoon": { "abilities": ["pickup"] },
+    "zubat": { "abilities": ["innerfocus"] }
+  },
+  "moves": {
+    "acid": { "category": "physical", "pp": 30 },
+    "acidarmor": { "pp": 40 },
+    "aeroblast": { "category": "physical", "pp": 5 },
+    "agility": { "pp": 30 },
+    "aircutter": { "category": "physical", "power": 55, "pp": 25 },
+    "ancientpower": { "category": "physical", "pp": 5 },
+    "aromatherapy": { "pp": 5 },
+    "astonish": { "pp": 15 },
+    "attract": { "pp": 15 },
+    "barrier": { "pp": 30 },
+    "batonpass": { "pp": 40 },
+    "beatup": { "category": "special", "power": 10, "pp": 10 },
+    "bellydrum": { "pp": 10 },
+    "bide": { "accuracy": 100, "pp": 10, "priority": 0 },
+    "bind": { "accuracy": 75 },
+    "bite": { "category": "special", "pp": 25 },
+    "blastburn": { "pp": 5 },
+    "blazekick": { "category": "special", "pp": 10 },
+    "blizzard": { "power": 120, "pp": 5 },
+    "block": { "pp": 5 },
+    "bodyslam": { "pp": 15 },
+    "bonemerang": { "pp": 10 },
+    "bonerush": { "power": 25, "accuracy": 80, "pp": 10 },
+    "bounce": { "pp": 5 },
+    "brickbreak": { "pp": 15 },
+    "bubble": { "power": 20, "pp": 30 },
+    "bulletseed": { "category": "special", "power": 10, "pp": 30 },
+    "charm": { "type": "normal" },
+    "clamp": { "category": "special", "accuracy": 75, "pp": 10 },
+    "cometpunch": { "pp": 15 },
+    "confuseray": { "pp": 10 },
+    "confusion": { "pp": 25 },
+    "constrict": { "pp": 35 },
+    "conversion": { "pp": 30 },
+    "conversion2": { "pp": 30 },
+    "cottonspore": { "accuracy": 85, "pp": 40, "target": "normal" },
+    "covet": { "power": 40, "pp": 40 },
+    "crabhammer": { "category": "special", "power": 90, "accuracy": 85, "pp": 10 },
+    "crosschop": { "pp": 5 },
+    "crunch": { "category": "special", "pp": 15 },
+    "crushclaw": { "pp": 10 },
+    "curse": { "pp": 10 },
+    "cut": { "pp": 30 },
+    "defensecurl": { "pp": 40 },
+    "destinybond": { "pp": 5 },
+    "detect": { "pp": 5, "priority": 3 },
+    "dig": { "power": 60, "pp": 10 },
+    "disable": { "accuracy": 55 },
+    "dive": { "category": "special", "power": 60, "pp": 10 },
+    "dizzypunch": { "pp": 10 },
+    "doomdesire": { "category": "physical", "power": 120, "accuracy": 85, "pp": 5 },
+    "doubleedge": { "pp": 15 },
+    "doublekick": { "pp": 30 },
+    "doubleslap": { "pp": 10 },
+    "doubleteam": { "pp": 15 },
+    "dragonclaw": { "category": "special", "pp": 15 },
+    "dragonrage": { "pp": 10 },
+    "dreameater": { "pp": 15 },
+    "dynamicpunch": { "pp": 5 },
+    "earthquake": { "pp": 10 },
+    "eggbomb": { "pp": 10 },
+    "ember": { "pp": 25 },
+    "encore": { "pp": 5 },
+    "endeavor": { "pp": 5 },
+    "endure": { "pp": 10 },
+    "eruption": { "pp": 5 },
+    "explosion": { "pp": 5 },
+    "extrasensory": { "pp": 30 },
+    "extremespeed": { "pp": 5, "priority": 1 },
+    "fakeout": { "pp": 10, "priority": 1 },
+    "falseswipe": { "pp": 40 },
+    "featherdance": { "pp": 15 },
+    "feintattack": { "category": "special" },
+    "fireblast": { "power": 120, "pp": 5 },
+    "firepunch": { "category": "special", "pp": 15 },
+    "firespin": { "power": 15, "accuracy": 70, "pp": 15 },
+    "fissure": { "pp": 5 },
+    "flail": { "pp": 15 },
+    "flamethrower": { "power": 95, "pp": 15 },
+    "flamewheel": { "category": "special", "pp": 25 },
+    "flash": { "accuracy": 70 },
+    "flatter": { "pp": 15 },
+    "fly": { "power": 70, "pp": 15 },
+    "focusenergy": { "pp": 30 },
+    "followme": { "priority": 3 },
+    "foresight": { "accuracy": 100, "pp": 40 },
+    "frenzyplant": { "pp": 5 },
+    "furycutter": { "power": 10 },
+    "furyswipes": { "pp": 15 },
+    "futuresight": { "power": 80, "accuracy": 90, "pp": 15 },
+    "gigadrain": { "power": 60, "pp": 5 },
+    "glare": { "accuracy": 75, "pp": 30 },
+    "grasswhistle": { "pp": 15 },
+    "growl": { "pp": 40 },
+    "growth": { "type": "normal", "pp": 40 },
+    "grudge": { "pp": 5 },
+    "guillotine": { "pp": 5 },
+    "gust": { "category": "physical", "pp": 35 },
+    "hail": { "pp": 10 },
+    "harden": { "pp": 30 },
+    "haze": { "pp": 30 },
+    "headbutt": { "pp": 15 },
+    "healbell": { "pp": 5 },
+    "heatwave": { "power": 100, "pp": 10 },
+    "hiddenpower": { "power": 70, "pp": 15 },
+    "highjumpkick": { "power": 85, "pp": 20 },
+    "hornattack": { "pp": 25 },
+    "horndrill": { "pp": 5 },
+    "howl": { "pp": 40, "target": "self" },
+    "hydrocannon": { "pp": 5 },
+    "hydropump": { "power": 120, "pp": 5 },
+    "hyperbeam": { "category": "physical", "pp": 5 },
+    "hyperfang": { "pp": 15 },
+    "hypervoice": { "category": "physical", "pp": 10 },
+    "iceball": { "category": "special" },
+    "icebeam": { "power": 95, "pp": 10 },
+    "icepunch": { "category": "special", "pp": 15 },
+    "iciclespear": { "category": "special", "power": 10, "pp": 30 },
+    "icywind": { "pp": 15 },
+    "imprison": { "pp": 10 },
+    "irondefense": { "pp": 15 },
+    "irontail": { "pp": 15 },
+    "jumpkick": { "power": 70, "pp": 25 },
+    "karatechop": { "pp": 25 },
+    "kinesis": { "pp": 15 },
+    "knockoff": { "category": "special", "power": 20 },
+    "leafblade": { "category": "special", "power": 70, "pp": 15 },
+    "leechlife": { "power": 20, "pp": 15 },
+    "leechseed": { "pp": 10 },
+    "leer": { "pp": 30 },
+    "lick": { "power": 20, "pp": 30 },
+    "lightscreen": { "pp": 30 },
+    "lockon": { "accuracy": 100, "pp": 5 },
+    "lovelykiss": { "pp": 10 },
+    "lusterpurge": { "power": 70, "pp": 5 },
+    "machpunch": { "pp": 30 },
+    "magiccoat": { "pp": 15 },
+    "magnitude": { "pp": 30 },
+    "meanlook": { "pp": 5 },
+    "meditate": { "pp": 40 },
+    "megadrain": { "pp": 10 },
+    "megahorn": { "pp": 10 },
+    "megakick": { "pp": 5 },
+    "memento": { "accuracy": true, "pp": 10 },
+    "metalclaw": { "pp": 35 },
+    "metalsound": { "accuracy": 85, "pp": 40 },
+    "meteormash": { "power": 100, "accuracy": 85, "pp": 10 },
+    "metronome": { "pp": 10 },
+    "milkdrink": { "pp": 10, "target": "self" },
+    "mimic": { "pp": 10 },
+    "mindreader": { "accuracy": 100, "pp": 5 },
+    "minimize": { "pp": 20 },
+    "mirrormove": { "target": "self" },
+    "mist": { "pp": 30 },
+    "mistball": { "power": 70, "pp": 5 },
+    "moonlight": { "type": "normal", "pp": 5 },
+    "morningsun": { "pp": 5 },
+    "muddywater": { "power": 95, "pp": 10 },
+    "mudshot": { "category": "physical", "pp": 15 },
+    "mudslap": { "category": "physical", "pp": 10 },
+    "mudsport": { "pp": 15 },
+    "naturepower": { "accuracy": 95, "target": "self" },
+    "needlearm": { "category": "special", "pp": 15 },
+    "nightmare": { "accuracy": true, "pp": 15 },
+    "nightshade": { "category": "physical", "pp": 15 },
+    "octazooka": { "pp": 10 },
+    "odorsleuth": { "accuracy": 100, "pp": 40 },
+    "outrage": { "category": "special", "power": 90, "pp": 15 },
+    "overheat": { "power": 140, "pp": 5 },
+    "peck": { "pp": 35 },
+    "perishsong": { "pp": 5 },
+    "petaldance": { "power": 70, "pp": 20 },
+    "pinmissile": { "power": 14, "accuracy": 85 },
+    "poisonfang": { "pp": 15 },
+    "poisongas": { "accuracy": 55, "pp": 40, "target": "normal" },
+    "poisonpowder": { "pp": 35 },
+    "poisonsting": { "pp": 35 },
+    "poisontail": { "pp": 25 },
+    "pound": { "pp": 35 },
+    "powdersnow": { "pp": 25 },
+    "present": { "pp": 15 },
+    "protect": { "pp": 10, "priority": 3 },
+    "psychic": { "pp": 10 },
+    "psychoboost": { "pp": 5 },
+    "psychup": { "pp": 10 },
+    "psywave": { "accuracy": 80, "pp": 15 },
+    "pursuit": { "category": "special" },
+    "quickattack": { "pp": 30 },
+    "raindance": { "pp": 5 },
+    "rapidspin": { "power": 20, "pp": 40 },
+    "razorleaf": { "category": "special", "pp": 25 },
+    "razorwind": { "category": "physical", "pp": 10 },
+    "recover": { "pp": 20 },
+    "recycle": { "pp": 10 },
+    "rest": { "pp": 10 },
+    "revenge": { "pp": 10 },
+    "reversal": { "pp": 15 },
+    "roar": { "accuracy": 100 },
+    "rockblast": { "accuracy": 80, "pp": 10 },
+    "rockslide": { "accuracy": 90, "pp": 10 },
+    "rocksmash": { "power": 20, "pp": 15 },
+    "rockthrow": { "pp": 15 },
+    "rocktomb": { "power": 50, "accuracy": 80, "pp": 10 },
+    "roleplay": { "pp": 10 },
+    "rollingkick": { "pp": 15 },
+    "sacredfire": { "category": "special", "pp": 5 },
+    "safeguard": { "pp": 25 },
+    "sandattack": { "pp": 15 },
+    "sandstorm": { "pp": 10 },
+    "sandtomb": { "power": 15, "accuracy": 70, "pp": 15 },
+    "scaryface": { "accuracy": 90, "pp": 10 },
+    "scratch": { "pp": 35 },
+    "screech": { "accuracy": 85, "pp": 40 },
+    "selfdestruct": { "pp": 5 },
+    "shadowball": { "category": "physical", "pp": 15 },
+    "sharpen": { "pp": 30 },
+    "sheercold": { "pp": 5 },
+    "signalbeam": { "category": "physical", "pp": 15 },
+    "silverwind": { "category": "physical", "pp": 5 },
+    "sing": { "pp": 15 },
+    "skillswap": { "pp": 10 },
+    "skullbash": { "power": 100, "pp": 15 },
+    "skyattack": { "pp": 5 },
+    "skyuppercut": { "pp": 15 },
+    "slackoff": { "pp": 10 },
+    "slash": { "power": 70 },
+    "sleeppowder": { "pp": 15 },
+    "sleeptalk": { "pp": 10 },
+    "sludge": { "category": "physical" },
+    "sludgebomb": { "category": "physical", "pp": 10 },
+    "smellingsalts": { "power": 60, "pp": 10 },
+    "smog": { "category": "physical", "power": 20 },
+    "snatch": { "pp": 10 },
+    "snore": { "category": "physical", "power": 40, "pp": 15 },
+    "softboiled": { "pp": 10 },
+    "solarbeam": { "pp": 10 },
+    "sonicboom": { "category": "physical" },
+    "spark": { "category": "special" },
+    "spiderweb": { "pp": 10 },
+    "spikecannon": { "pp": 15 },
+    "spite": { "pp": 10 },
+    "spitup": { "category": "physical", "pp": 10 },
+    "splash": { "pp": 40 },
+    "spore": { "pp": 15 },
+    "steelwing": { "accuracy": 90, "pp": 25 },
+    "stockpile": { "pp": 10 },
+    "strength": { "pp": 15 },
+    "stringshot": { "pp": 40 },
+    "struggle": { "accuracy": 100 },
+    "stunspore": { "pp": 30 },
+    "submission": { "pp": 25 },
+    "substitute": { "pp": 10 },
+    "sunnyday": { "pp": 5 },
+    "superfang": { "pp": 10 },
+    "superpower": { "pp": 5 },
+    "surf": { "power": 95, "pp": 15, "target": "allAdjacentFoes" },
+    "swagger": { "accuracy": 90, "pp": 15 },
+    "swallow": { "pp": 10 },
+    "sweetkiss": { "type": "normal", "pp": 10 },
+    "swift": { "category": "physical" },
+    "swordsdance": { "pp": 30 },
+    "synthesis": { "pp": 5 },
+    "tackle": { "power": 35, "accuracy": 95, "pp": 35 },
+    "tailwhip": { "pp": 30 },
+    "teleport": { "priority": 0 },
+    "thief": { "category": "special", "power": 40, "pp": 10 },
+    "thrash": { "power": 90, "pp": 20 },
+    "thunder": { "power": 120, "pp": 10 },
+    "thunderbolt": { "power": 95, "pp": 15 },
+    "thunderpunch": { "category": "special", "pp": 15 },
+    "thundershock": { "pp": 30 },
+    "thunderwave": { "accuracy": 100 },
+    "torment": { "pp": 15 },
+    "toxic": { "accuracy": 85, "pp": 10 },
+    "transform": { "pp": 10 },
+    "triattack": { "category": "physical", "pp": 10 },
+    "trick": { "pp": 10 },
+    "triplekick": { "pp": 10 },
+    "uproar": { "category": "physical", "power": 50, "pp": 10 },
+    "vinewhip": { "category": "special", "power": 35, "pp": 10 },
+    "visegrip": { "pp": 30 },
+    "vitalthrow": { "pp": 10 },
+    "volttackle": { "category": "special", "pp": 15 },
+    "waterfall": { "category": "special", "pp": 15 },
+    "watergun": { "pp": 25 },
+    "watersport": { "pp": 15 },
+    "waterspout": { "pp": 5 },
+    "weatherball": { "category": "physical", "pp": 10 },
+    "whirlpool": { "power": 15, "accuracy": 70, "pp": 15 },
+    "whirlwind": { "accuracy": 100 },
+    "willowisp": { "accuracy": 75, "pp": 15 },
+    "wingattack": { "pp": 35 },
+    "wish": { "pp": 10 },
+    "withdraw": { "pp": 40 },
+    "wrap": { "accuracy": 85 },
+    "yawn": { "pp": 10 },
+    "zapcannon": { "power": 100, "pp": 5 }
+  },
+  "text": {
+    "moves": {
+      "absorb": {
+        "short": "User recovers 50% of the damage dealt.",
+        "long": "The user recovers 1/2 the HP lost by the target, rounded down."
+      },
+      "acid": {
+        "short": "10% chance to lower the foe(s) Defense by 1.",
+        "long": "Has a 10% chance to lower the target's Defense by 1 stage."
+      },
+      "armthrust": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "aromatherapy": {
+        "short": "Cures the user's party of all status conditions.",
+        "long": "Every Pokemon in the user's party is cured of its non-volatile status condition."
+      },
+      "assist": {
+        "short": "Uses a random move known by a team member.",
+        "long": "A random move among those known by the user's party members is selected for use. Does not select Assist, Counter, Covet, Destiny Bond, Detect, Endure, Focus Punch, Follow Me, Helping Hand, Metronome, Mimic, Mirror Coat, Mirror Move, Protect, Sketch, Sleep Talk, Snatch, Struggle, Thief, or Trick."
+      },
+      "astonish": {
+        "short": "30% chance to make the target flinch.",
+        "long": "Has a 30% chance to make the target flinch. Damage doubles if the target has used Minimize while active."
+      },
+      "attract": {
+        "short": "A target of the opposite gender gets infatuated.",
+        "long": "Causes the target to become infatuated, making it unable to attack 50% of the time. Fails if both the user and the target are the same gender, if either is genderless, or if the target is already infatuated. The effect ends when either the user or the target is no longer active. Pokemon with the Oblivious Ability are immune."
+      },
+      "barrage": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "batonpass": {
+        "short": "User switches, passing stat changes and more.",
+        "long": "The user is replaced with another Pokemon in its party. The selected Pokemon has the user's stat stage changes transferred to it, as well as the effects of confusion, Curse, Focus Energy, Ingrain, Leech Seed, Lock-On (Mind Reader), Mud Sport, Perish Song, Water Sport, the trapper or trapped effects of Mean Look (Block, Spider Web), and a substitute with its remaining HP."
+      },
+      "beatup": {
+        "short": "All healthy allies aid in damaging the target.",
+        "long": "Deals typeless damage. Hits one time for each unfainted Pokemon without a non-volatile status condition in the user's party, or fails if no Pokemon meet the criteria. For each hit, the damage formula uses the participating Pokemon's base Attack as the Attack stat, the target's base Defense as the Defense stat, and ignores stat stages and other effects that modify Attack or Defense; each hit is considered to come from the user."
+      },
+      "bide": {
+        "short": "Waits 2 turns; deals double the damage taken.",
+        "long": "The user spends two turns locked into this move and then, on the second turn after using this move, the user attacks the last Pokemon that hit it, inflicting double the damage in HP it lost during the two turns. If the last Pokemon that hit it is no longer active, the user attacks a random opposing Pokemon instead. If the user is prevented from moving during this move's use, the effect ends. This move does not ignore type immunity."
+      },
+      "bind": {
+        "short": "Traps and damages the target for 2-5 turns.",
+        "long": "Prevents the target from switching for two to five turns. Causes damage to the target equal to 1/16 of its maximum HP, rounded down, at the end of each turn during effect. The target can still switch out if it uses Baton Pass. The effect ends if either the user or the target leaves the field, or if the target uses Rapid Spin or Substitute successfully. This effect is not stackable or reset by using this or another binding move."
+      },
+      "blizzard": { "short": "10% chance to freeze foe(s).", "long": "Has a 10% chance to freeze the target." },
+      "block": {
+        "short": "Prevents the target from switching out.",
+        "long": "Prevents the target from switching out. The target can still switch out if it uses Baton Pass. If the target leaves the field using Baton Pass, the replacement will remain trapped. The effect ends if the user leaves the field, unless it uses Baton Pass, in which case the target will remain trapped."
+      },
+      "bodyslam": { "short": "30% chance to paralyze the target.", "long": "Has a 30% chance to paralyze the target." },
+      "bonerush": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "bounce": {
+        "short": "Bounces turn 1. Hits turn 2. 30% paralyze.",
+        "long": "Has a 30% chance to paralyze the target. This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Gust, Sky Uppercut, Thunder, and Twister, and Gust and Twister have doubled power when used against it."
+      },
+      "brickbreak": {
+        "short": "Destroys screens, even if the target is immune.",
+        "long": "If this attack does not miss and whether or not the target is immune, the effects of Reflect and Light Screen end for the opponent's side of the field before damage is calculated."
+      },
+      "bulletseed": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "camouflage": {
+        "short": "Changes user's type based on terrain. (Normal)",
+        "long": "The user's type changes based on the battle terrain. Normal type on the regular Wi-Fi terrain. Fails if the type is one of the user's current types."
+      },
+      "charge": {
+        "short": "The user's Electric attack next turn has 2× power.",
+        "long": "If the user uses an Electric-type attack on the next turn, its power will be doubled."
+      },
+      "clamp": {
+        "short": "Traps and damages the target for 2-5 turns.",
+        "long": "Prevents the target from switching for two to five turns. Causes damage to the target equal to 1/16 of its maximum HP, rounded down, at the end of each turn during effect. The target can still switch out if it uses Baton Pass. The effect ends if either the user or the target leaves the field, or if the target uses Rapid Spin or Substitute successfully. This effect is not stackable or reset by using this or another binding move."
+      },
+      "cometpunch": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "conversion": {
+        "short": "Changes user's type to match a known move.",
+        "long": "The user's type changes to match the original type of one of its known moves besides Curse, at random, but not either of its current types. Fails if the user cannot change its type, or if this move would only be able to select one of the user's current types."
+      },
+      "conversion2": {
+        "short": "User's type changes to resist last move against it.",
+        "long": "The user's type changes to match a type that resists or is immune to the type of the last move used against the user, if it was successful against the user, but not either of its current types. The determined type of the move is used rather than the original type, but considers Struggle as Normal. Fails if the last move used against the user was not successful, or if this move would only be able to select one of the user's current types."
+      },
+      "counter": {
+        "short": "If hit by physical attack, returns double damage.",
+        "long": "Deals damage to the last opposing Pokemon to hit the user with a physical attack this turn equal to twice the HP lost by the user from that attack. If that opposing Pokemon's position is no longer in use and there is another opposing Pokemon on the field, the damage is done to it instead. This move considers Hidden Power as Normal type, and only the last hit of a multi-hit attack is counted. Fails if the user was not hit by an opposing Pokemon's physical attack this turn, or if the user did not lose HP from the attack."
+      },
+      "covet": {
+        "short": "If the user has no item, it steals the target's.",
+        "long": "If this attack was successful and the user is not holding an item, it steals the target's held item. The target's item is not stolen if it is a Mail or Enigma Berry, or if the target has the Sticky Hold Ability. Items lost to this move cannot be regained with Recycle."
+      },
+      "crunch": {
+        "short": "20% chance to lower the target's Sp. Def by 1.",
+        "long": "Has a 20% chance to lower the target's Special Defense by 1 stage."
+      },
+      "curse": {
+        "short": "Curses if Ghost, else -1 Spe, +1 Atk, +1 Def.",
+        "long": "If the user is not a Ghost type, lowers the user's Speed by 1 stage and raises the user's Attack and Defense by 1 stage. If the user is a Ghost type, the user loses 1/2 of its maximum HP, rounded down and even if it would cause fainting, in exchange for the target losing 1/4 of its maximum HP, rounded down, at the end of each turn while it is active. If the target uses Baton Pass, the replacement will continue to be affected. Fails if there is no target or if the target is already affected or has a substitute."
+      },
+      "destinybond": {
+        "short": "If an opponent knocks out the user, it also faints.",
+        "long": "Until the user's next turn, if an opposing Pokemon's attack knocks the user out, that Pokemon faints as well, unless the attack was Doom Desire or Future Sight."
+      },
+      "detect": {
+        "short": "Prevents moves from affecting the user this turn.",
+        "long": "The user is protected from most attacks made by other Pokemon during this turn. This move has an X/65536 chance of being successful, where X starts at 65535 and halves, rounded down, each time this move is successfully used. After the fourth successful use in a row, X drops to 118 and continues with seemingly random values from 0-65535 on subsequent successful uses. X resets to 65535 if this move fails or if the user's last move used is not Detect, Endure, or Protect. Fails if the user moves last this turn."
+      },
+      "dig": {
+        "short": "Digs underground turn 1, strikes turn 2.",
+        "long": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Earthquake and Magnitude, which have doubled power when used against it, and is also unaffected by weather."
+      },
+      "disable": {
+        "short": "For 2-5 turns, disables the target's last move.",
+        "long": "For 2 to 5 turns, the target's last move used becomes disabled. Fails if one of the target's moves is already disabled, if the target has not made a move, if the target no longer knows the move, or if the move has 0 PP."
+      },
+      "dive": {
+        "short": "Dives underwater turn 1, strikes turn 2.",
+        "long": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Surf and Whirlpool, which have doubled power when used against it, and is also unaffected by weather."
+      },
+      "doomdesire": {
+        "short": "Hits two turns after being used.",
+        "long": "Deals typeless damage that cannot be a critical hit two turns after this move is used. Damage is calculated against the target on use, and at the end of the final turn that damage is dealt to the Pokemon at the position the original target had at the time. Fails if this move or Future Sight is already in effect for the target's position."
+      },
+      "doubleedge": {
+        "short": "Has 1/3 recoil.",
+        "long": "If the target lost HP, the user takes recoil damage equal to 1/3 the HP lost by the target, rounded down, but not less than 1 HP."
+      },
+      "doubleslap": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "dreameater": {
+        "short": "User gains 1/2 HP inflicted. Sleeping target only.",
+        "long": "The target is unaffected by this move unless it is asleep and does not have a substitute. The user recovers 1/2 the HP lost by the target, rounded down, but not less than 1 HP."
+      },
+      "earthquake": {
+        "short": "Hits adjacent Pokemon. Power doubles on Dig.",
+        "long": "Power doubles if the target is using Dig."
+      },
+      "encore": {
+        "short": "The target repeats its last move for 3-6 turns.",
+        "long": "For 3 to 6 turns, the target is forced to repeat its last move used. If the affected move runs out of PP, the effect ends. Fails if the target is already under this effect, if it has not made a move, if the move has 0 PP, or if the move is Encore, Mimic, Mirror Move, Sketch, Struggle, or Transform."
+      },
+      "endure": {
+        "short": "User survives attacks this turn with at least 1 HP.",
+        "long": "The user will survive attacks made by other Pokemon during this turn with at least 1 HP. This move has an X/65536 chance of being successful, where X starts at 65535 and halves, rounded down, each time this move is successfully used. After the fourth successful use in a row, X drops to 118 and continues with seemingly random values from 0-65535 on subsequent successful uses. X resets to 65535 if this move fails or if the user's last move used is not Detect, Endure, or Protect. Fails if the user moves last this turn."
+      },
+      "explosion": {
+        "short": "Target's Def halved during damage. User faints.",
+        "long": "The user faints after using this move. The target's Defense is halved during damage calculation. This move is prevented from executing if any active Pokemon has the Damp Ability."
+      },
+      "extrasensory": {
+        "short": "10% chance to make the target flinch.",
+        "long": "Has a 10% chance to make the target flinch. Damage doubles if the target has used Minimize while active."
+      },
+      "extremespeed": { "short": "Usually goes first.", "long": "No additional effect." },
+      "facade": {
+        "short": "Power doubles if user is burn/poison/paralyzed.",
+        "long": "Power doubles if the user is burned, paralyzed, or poisoned."
+      },
+      "fakeout": {
+        "short": "Hits first. First turn out only. 100% flinch chance.",
+        "long": "Has a 100% chance to make the target flinch. Fails unless it is the user's first turn on the field."
+      },
+      "firespin": {
+        "short": "Traps and damages the target for 2-5 turns.",
+        "long": "Prevents the target from switching for two to five turns. Causes damage to the target equal to 1/16 of its maximum HP, rounded down, at the end of each turn during effect. The target can still switch out if it uses Baton Pass. The effect ends if either the user or the target leaves the field, or if the target uses Rapid Spin or Substitute successfully. This effect is not stackable or reset by using this or another binding move."
+      },
+      "fly": {
+        "short": "Flies up on first turn, then strikes the next turn.",
+        "long": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Gust, Sky Uppercut, Thunder, and Twister, and Gust and Twister have doubled power when used against it."
+      },
+      "focuspunch": {
+        "short": "Fails if the user takes damage before it hits.",
+        "long": "The user loses its focus and does nothing if it is hit by a damaging attack this turn before it can execute the move, but it still loses PP."
+      },
+      "followme": {
+        "short": "The foes' moves target the user on the turn used.",
+        "long": "Until the end of the turn, all single-target attacks from the opposing side are redirected to the user. Such attacks are redirected to the user before they can be reflected by Magic Coat, or drawn in by the Lightning Rod Ability. This effect remains active even if the user leaves the field. Fails if it is not a Double Battle."
+      },
+      "foresight": {
+        "short": "Fighting, Normal hit Ghost. Evasiveness ignored.",
+        "long": "As long as the target remains active, its evasiveness stat stage is ignored during accuracy checks against it, and Normal- and Fighting-type attacks can hit the target if it is a Ghost type."
+      },
+      "furyattack": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "furyswipes": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "futuresight": {
+        "short": "Hits two turns after being used.",
+        "long": "Deals typeless damage that cannot be a critical hit two turns after this move is used. Damage is calculated against the target on use, and at the end of the final turn that damage is dealt to the Pokemon at the position the original target had at the time. Fails if this move or Doom Desire is already in effect for the target's position."
+      },
+      "gigadrain": {
+        "short": "User recovers 50% of the damage dealt.",
+        "long": "The user recovers 1/2 the HP lost by the target, rounded down."
+      },
+      "glare": {
+        "short": "Paralyzes the target.",
+        "long": "Paralyzes the target. This move does not ignore type immunity."
+      },
+      "growth": { "short": "Raises the user's Sp. Atk by 1.", "long": "Raises the user's Special Attack by 1 stage." },
+      "gust": {
+        "short": "Power doubles during Bounce and Fly.",
+        "long": "Power doubles if the target is using Bounce or Fly."
+      },
+      "hail": {
+        "short": "For 5 turns, hail crashes down.",
+        "long": "For 5 turns, the weather becomes Hail. At the end of each turn except the last, all active Pokemon lose 1/16 of their maximum HP, rounded down, unless they are an Ice type. Fails if the current weather is Hail."
+      },
+      "healbell": {
+        "short": "Cures the user's party of all status conditions.",
+        "long": "Every Pokemon in the user's party is cured of its non-volatile status condition. Pokemon with the Soundproof Ability are not cured."
+      },
+      "hiddenpower": {
+        "short": "Varies in power and type based on the user's IVs.",
+        "long": "This move's type and power depend on the user's individual values (IVs). Power varies between 30 and 70, and type can be any but Normal."
+      },
+      "highjumpkick": {
+        "short": "If miss, user takes 1/2 damage it would've dealt.",
+        "long": "If this attack is not successful and the target was not immune, the user loses HP equal to half of the damage the target would have taken, rounded down, but no less than 1 HP and no more than half of the target's maximum HP, as crash damage."
+      },
+      "howl": { "short": "Raises the user's Attack by 1.", "long": "Raises the user's Attack by 1 stage." },
+      "iciclespear": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "imprison": {
+        "short": "No foe can use any move known by the user.",
+        "long": "The user prevents all opposing Pokemon from using any moves that the user also knows as long as the user remains active. Fails if no opposing Pokemon know any of the user's moves."
+      },
+      "ingrain": {
+        "short": "User recovers 1/16 max HP per turn. Traps user.",
+        "long": "The user has 1/16 of its maximum HP restored at the end of each turn, but it is prevented from switching out and other Pokemon cannot force the user to switch out. The user can still switch out if it uses Baton Pass, and the replacement will remain trapped and still receive the healing effect."
+      },
+      "jumpkick": {
+        "short": "If miss, user takes 1/2 damage it would've dealt.",
+        "long": "If this attack is not successful and the target was not immune, the user loses HP equal to half of the damage the target would have taken, rounded down, but no less than 1 HP and no more than half of the target's maximum HP, as crash damage."
+      },
+      "knockoff": {
+        "short": "Target's item is lost and it cannot obtain another.",
+        "long": "The target's held item is lost for the rest of the battle, unless it has the Sticky Hold Ability. During the effect, the target cannot gain a new item by any means."
+      },
+      "leechlife": {
+        "short": "User recovers 50% of the damage dealt.",
+        "long": "The user recovers 1/2 the HP lost by the target, rounded down."
+      },
+      "leechseed": {
+        "short": "1/8 of target's HP is restored to user every turn.",
+        "long": "The Pokemon at the user's position steals 1/8 of the target's maximum HP, rounded down, at the end of each turn. If the target uses Baton Pass, the replacement will continue being leeched. If the target switches out or uses Rapid Spin, the effect ends. Grass-type Pokemon are immune to this move on use, but not its effect."
+      },
+      "lightscreen": {
+        "short": "For 5 turns, special damage to allies is halved.",
+        "long": "For 5 turns, the user and its party members take 1/2 damage from special attacks, or 2/3 damage if there are multiple active Pokemon on the user's side. Critical hits ignore this effect. It is removed from the user's side if the user or an ally is successfully hit by Brick Break. Fails if the effect is already active on the user's side."
+      },
+      "lockon": {
+        "short": "User's next move will not miss the target.",
+        "long": "Until the end of the next turn, the target cannot avoid the user's moves, even if the target is in the middle of a two-turn move. When this effect is started against the target, this and Mind Reader's effects end for every other Pokemon against that target. If the target leaves the field using Baton Pass, the replacement remains under this effect. If the user leaves the field using Baton Pass, this effect is restarted against the same target for the replacement. The effect ends if either the user or the target leaves the field."
+      },
+      "magiccoat": {
+        "short": "Bounces back certain non-damaging moves.",
+        "long": "The user is unaffected by certain non-damaging moves directed at it and will instead use such moves against the original user. If the move targets both opposing Pokemon and the Pokemon under this effect is on the left side, it will reflect the move targeting both opposing Pokemon and its ally will not be affected by the original move; otherwise, if the Pokemon under this effect is on the right side, its ally will be affected by the original move and this Pokemon will reflect the move only targeting the original user. The effect ends once a move is reflected or at the end of the turn. Moves reflected in this way can be reflected again by another Pokemon under this effect. If the user has the Soundproof Ability, it nullifies sound-based moves before this effect happens. The Lightning Rod Ability redirects Electric moves before this move takes effect."
+      },
+      "magnitude": {
+        "short": "Hits adjacent Pokemon. Power varies; 2× on Dig.",
+        "long": "The power of this move varies. 5% chances for 10 and 150 power, 10% chances for 30 and 110 power, 20% chances for 50 and 90 power, and 30% chance for 70 power. Power doubles if the target is using Dig."
+      },
+      "meanlook": {
+        "short": "Prevents the target from switching out.",
+        "long": "Prevents the target from switching out. The target can still switch out if it uses Baton Pass. If the target leaves the field using Baton Pass, the replacement will remain trapped. The effect ends if the user leaves the field, unless it uses Baton Pass, in which case the target will remain trapped."
+      },
+      "megadrain": {
+        "short": "User recovers 50% of the damage dealt.",
+        "long": "The user recovers 1/2 the HP lost by the target, rounded down."
+      },
+      "memento": {
+        "short": "Lowers target's Attack, Sp. Atk by 2. User faints.",
+        "long": "Lowers the target's Attack and Special Attack by 2 stages. The user faints. This move does not check accuracy, and can hit targets in the middle of a two-turn move. Fails entirely if the target's Attack and Special Attack stat stages are both -6."
+      },
+      "metronome": {
+        "short": "Picks a random move.",
+        "long": "A random move is selected for use, other than Counter, Covet, Destiny Bond, Detect, Endure, Focus Punch, Follow Me, Helping Hand, Metronome, Mimic, Mirror Coat, Protect, Sketch, Sleep Talk, Snatch, Struggle, Thief, or Trick."
+      },
+      "milkdrink": {
+        "short": "Heals the user by 50% of its max HP.",
+        "long": "The user restores 1/2 of its maximum HP, rounded down."
+      },
+      "mimic": {
+        "short": "The last move the target used replaces this one.",
+        "long": "While the user remains active, this move is replaced by the last move used by the target. The copied move has 5 PP. Fails if the target has not made a move, if the user has Transformed, if the user already knows the move, or if the move is Metronome, Mimic, Sketch, or Struggle."
+      },
+      "mindreader": {
+        "short": "User's next move will not miss the target.",
+        "long": "Until the end of the next turn, the target cannot avoid the user's moves, even if the target is in the middle of a two-turn move. When this effect is started against the target, this and Lock-On's effects end for every other Pokemon against that target. If the target leaves the field using Baton Pass, the replacement remains under this effect. If the user leaves the field using Baton Pass, this effect is restarted against the same target for the replacement. The effect ends if either the user or the target leaves the field."
+      },
+      "minimize": {
+        "short": "Raises the user's evasiveness by 1.",
+        "long": "Raises the user's evasiveness by 1 stage. Whether or not the user's evasiveness was changed, Astonish, Extrasensory, Needle Arm, and Stomp will have their damage doubled if used against the user while it is active."
+      },
+      "mirrorcoat": {
+        "short": "If hit by special attack, returns double damage.",
+        "long": "Deals damage to the last opposing Pokemon to hit the user with a special attack this turn equal to twice the HP lost by the user from that attack. If that opposing Pokemon's position is no longer in use and there is another opposing Pokemon on the field, the damage is done to it instead. This move considers Hidden Power as Normal type, and only the last hit of a multi-hit attack is counted. Fails if the user was not hit by an opposing Pokemon's special attack this turn, or if the user did not lose HP from the attack."
+      },
+      "mirrormove": {
+        "short": "User uses the target's last used move against it.",
+        "long": "The user uses the last move that successfully targeted the user. The copied move is used with no specific target. Fails if no move has targeted the user, if the move missed, failed, or had no effect on the user, or if the move cannot be copied by this move."
+      },
+      "moonlight": {
+        "short": "Heals the user by a weather-dependent amount.",
+        "long": "The user restores 1/2 of its maximum HP if no weather conditions are in effect, 2/3 of its maximum HP if the weather is Sun, and 1/4 of its maximum HP if the weather is Hail, Rain, or Sandstorm, all rounded down."
+      },
+      "morningsun": {
+        "short": "Heals the user by a weather-dependent amount.",
+        "long": "The user restores 1/2 of its maximum HP if no weather conditions are in effect, 2/3 of its maximum HP if the weather is Sun, and 1/4 of its maximum HP if the weather is Hail, Rain, or Sandstorm, all rounded down."
+      },
+      "mudsport": {
+        "short": "Weakens Electric-type attacks to 1/2 their power.",
+        "long": "While the user is active, all Electric-type attacks used by any active Pokemon have their power halved. Fails if this effect is already active for the user. Baton Pass can be used to transfer this effect to an ally."
+      },
+      "naturepower": {
+        "short": "Attack changes based on terrain. (Swift)",
+        "long": "This move calls another move for use depending on the battle terrain. Swift in Wi-Fi battles."
+      },
+      "needlearm": {
+        "short": "30% chance to make the target flinch.",
+        "long": "Has a 30% chance to make the target flinch. Damage doubles if the target has used Minimize while active."
+      },
+      "odorsleuth": {
+        "short": "Fighting, Normal hit Ghost. Evasiveness ignored.",
+        "long": "As long as the target remains active, its evasiveness stat stage is ignored during accuracy checks against it, and Normal- and Fighting-type attacks can hit the target if it is a Ghost type."
+      },
+      "outrage": {
+        "short": "Lasts 2-3 turns. Confuses the user afterwards.",
+        "long": "The user spends two or three turns locked into this move and becomes confused at the end of the last turn of the effect if it is not already. This move targets an opposing Pokemon at random on each turn. If the user is prevented from moving, falls asleep, becomes frozen, or the attack is not successful against the target, the effect ends without causing confusion. If this move is called by Sleep Talk, the move is used for one turn and does not confuse the user."
+      },
+      "petaldance": {
+        "short": "Lasts 2-3 turns. Confuses the user afterwards.",
+        "long": "The user spends two or three turns locked into this move and becomes confused at the end of the last turn of the effect if it is not already. This move targets an opposing Pokemon at random on each turn. If the user is prevented from moving, falls asleep, becomes frozen, or the attack is not successful against the target, the effect ends without causing confusion. If this move is called by Sleep Talk, the move is used for one turn and does not confuse the user."
+      },
+      "pinmissile": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "poisonfang": {
+        "short": "30% chance to badly poison the target.",
+        "long": "Has a 30% chance to badly poison the target."
+      },
+      "protect": {
+        "short": "Prevents moves from affecting the user this turn.",
+        "long": "The user is protected from most attacks made by other Pokemon during this turn. This move has an X/65536 chance of being successful, where X starts at 65535 and halves, rounded down, each time this move is successfully used. After the fourth successful use in a row, X drops to 118 and continues with seemingly random values from 0-65535 on subsequent successful uses. X resets to 65535 if this move fails or if the user's last move used is not Detect, Endure, or Protect. Fails if the user moves last this turn."
+      },
+      "psywave": {
+        "short": "Random damage equal to 0.5×-1.5× user's level.",
+        "long": "Deals damage to the target equal to (user's level) × (X × 10 + 50) / 100, where X is a random number from 0 to 10, rounded down, but not less than 1 HP."
+      },
+      "pursuit": {
+        "short": "Power doubles if the targeted foe is switching out.",
+        "long": "If the target is an opposing Pokemon and it switches out this turn, this move hits that Pokemon before it leaves the field. Power doubles and no accuracy check is done if the user hits an opponent switching out, and the user's turn is over; if an opponent faints from this, the replacement Pokemon becomes active immediately."
+      },
+      "rage": {
+        "short": "Raises the user's Attack by 1 if hit during use.",
+        "long": "Once this move is used and unless the target protected itself, the user's Attack is raised by 1 stage every time it is hit by another Pokemon's attack as long as this move is chosen for use."
+      },
+      "raindance": {
+        "short": "For 5 turns, heavy rain powers Water moves.",
+        "long": "For 5 turns, the weather becomes Rain. The damage of Water-type attacks is multiplied by 1.5 and the damage of Fire-type attacks is multiplied by 0.5 during the effect. Fails if the current weather is Rain."
+      },
+      "rapidspin": {
+        "short": "Frees user from hazards, binding, Leech Seed.",
+        "long": "If this move is successful, the effects of Leech Seed and binding moves end for the user, and Spikes are removed from the user's side of the field."
+      },
+      "razorwind": {
+        "short": "Charges, then hits foe(s) turn 2.",
+        "long": "This attack charges on the first turn and executes on the second."
+      },
+      "recover": {
+        "short": "Heals the user by 50% of its max HP.",
+        "long": "The user restores 1/2 of its maximum HP, rounded down."
+      },
+      "recycle": {
+        "short": "Restores the item the user last used.",
+        "long": "The user regains the item last used by a Pokemon in its current position on the field, even if that Pokemon was not the user. Fails if the user is holding an item, if no items have been used at the user's position, or if the item was lost to Covet, Knock Off, or Thief. Items thrown with Fling can be regained."
+      },
+      "reflect": {
+        "short": "For 5 turns, physical damage to allies is halved.",
+        "long": "For 5 turns, the user and its party members take 1/2 damage from physical attacks, or 2/3 damage if there are multiple active Pokemon on the user's side. Critical hits ignore this effect. It is removed from the user's side if the user or an ally is successfully hit by Brick Break. Fails if the effect is already active on the user's side."
+      },
+      "revenge": {
+        "short": "Damage doubles if user is hit by the target.",
+        "long": "Damage doubles if the user was hit by a Pokemon in the target's current position this turn, and that Pokemon was the last to hit the user."
+      },
+      "roar": {
+        "short": "Forces the target to switch to a random ally.",
+        "long": "The target is forced to switch out and be replaced with a random unfainted ally. Fails if the target is the last unfainted Pokemon in its party, if the target used Ingrain previously or has the Suction Cups Ability, or if the user's level is lower than the target's and X × (user's level + target's level) / 256 + 1 is less than or equal to (target's level / 4), rounded down, where X is a random number from 0 to 255."
+      },
+      "rockblast": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "rockslide": {
+        "short": "30% chance to make the foe(s) flinch.",
+        "long": "Has a 30% chance to make the target flinch."
+      },
+      "roleplay": {
+        "short": "User replaces its Ability with the target's.",
+        "long": "The user's Ability changes to match the target's Ability. Fails if the target's Ability is Wonder Guard."
+      },
+      "safeguard": {
+        "short": "For 5 turns, protects user's party from status.",
+        "long": "For 5 turns, the user and its party members cannot have non-volatile status conditions or confusion inflicted on them by other Pokemon. Pokemon on the user's side cannot become affected by Yawn but can fall asleep from its effect. Fails if the effect is already active on the user's side."
+      },
+      "sandstorm": {
+        "short": "For 5 turns, a sandstorm rages.",
+        "long": "For 5 turns, the weather becomes Sandstorm. At the end of each turn except the last, all active Pokemon lose 1/16 of their maximum HP, rounded down, unless they are a Ground, Rock, or Steel type, or have the Sand Veil Ability. Fails if the current weather is Sandstorm."
+      },
+      "sandtomb": {
+        "short": "Traps and damages the target for 2-5 turns.",
+        "long": "Prevents the target from switching for two to five turns. Causes damage to the target equal to 1/16 of its maximum HP, rounded down, at the end of each turn during effect. The target can still switch out if it uses Baton Pass. The effect ends if either the user or the target leaves the field, or if the target uses Rapid Spin or Substitute successfully. This effect is not stackable or reset by using this or another binding move."
+      },
+      "secretpower": {
+        "short": "Effect varies with terrain. (30% paralysis chance)",
+        "long": "Has a 30% chance to cause a secondary effect on the target based on the battle terrain. Causes paralysis on the regular Wi-Fi terrain."
+      },
+      "selfdestruct": {
+        "short": "Target's Def halved during damage. User faints.",
+        "long": "The user faints after using this move. The target's Defense is halved during damage calculation. This move is prevented from executing if any active Pokemon has the Damp Ability."
+      },
+      "sheercold": {
+        "short": "OHKOs the target. Fails if user is a lower level.",
+        "long": "Deals damage to the target equal to the target's maximum HP. Ignores accuracy and evasiveness modifiers. This attack's accuracy is equal to (user's level - target's level + 30)%, and fails if the target is at a higher level. Pokemon with the Sturdy Ability are immune."
+      },
+      "sketch": {
+        "short": "Permanently copies the last move target used.",
+        "long": "This move is permanently replaced by the last move used by the target. The copied move has the maximum PP for that move. Fails if the target has not made a move, if the user has Transformed, or if the move is Sketch, Struggle, or any move the user knows."
+      },
+      "skillswap": {
+        "short": "The user and the target trade Abilities.",
+        "long": "The user swaps its Ability with the target's Ability. Fails if either the user or the target's Ability is Wonder Guard."
+      },
+      "skullbash": {
+        "short": "Raises user's Defense by 1 on turn 1. Hits turn 2.",
+        "long": "This attack charges on the first turn and executes on the second. Raises the user's Defense by 1 stage on the first turn."
+      },
+      "skyattack": {
+        "short": "Charges, then hits turn 2. 30% flinch. High crit.",
+        "long": "Has a 30% chance to make the target flinch and a higher chance for a critical hit. This attack charges on the first turn and executes on the second."
+      },
+      "skyuppercut": {
+        "short": "Can hit Pokemon using Bounce or Fly.",
+        "long": "This move can hit a target using Bounce or Fly."
+      },
+      "slackoff": {
+        "short": "Heals the user by 50% of its max HP.",
+        "long": "The user restores 1/2 of its maximum HP, rounded down."
+      },
+      "sleeptalk": {
+        "short": "User must be asleep. Uses another known move.",
+        "long": "One of the user's known moves, besides this move, is selected for use at random. Fails if the user is not asleep. The selected move does not have PP deducted from it, but if it currently has 0 PP it will fail to be used. This move cannot select Assist, Bide, Focus Punch, Metronome, Mirror Move, Sleep Talk, Uproar, or any two-turn move."
+      },
+      "smellingsalts": {
+        "short": "Damage doubles if target is paralyzed; cures it.",
+        "long": "Damage doubles if the target is paralyzed. If this move is successful, the target is cured of paralysis."
+      },
+      "snatch": {
+        "short": "User steals certain support moves to use itself.",
+        "long": "If another Pokemon uses certain non-damaging moves this turn, the user steals that move to use itself. If multiple Pokemon use this move this turn, the applicable moves are stolen by each of those Pokemon in turn order, and only the last user in turn order will gain the effects."
+      },
+      "softboiled": {
+        "short": "Heals the user by 50% of its max HP.",
+        "long": "The user restores 1/2 of its maximum HP, rounded down."
+      },
+      "solarbeam": {
+        "short": "Charges turn 1. Hits turn 2. No charge in sunlight.",
+        "long": "This attack charges on the first turn and executes on the second. Damage is halved if the weather is Hail, Rain, or Sandstorm. If the weather is Sun, the move completes in one turn."
+      },
+      "spiderweb": {
+        "short": "Prevents the target from switching out.",
+        "long": "Prevents the target from switching out. The target can still switch out if it uses Baton Pass. If the target leaves the field using Baton Pass, the replacement will remain trapped. The effect ends if the user leaves the field, unless it uses Baton Pass, in which case the target will remain trapped."
+      },
+      "spikecannon": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "spikes": {
+        "short": "Hurts grounded foes on switch-in. Max 3 layers.",
+        "long": "Sets up a hazard on the opposing side of the field, damaging each opposing Pokemon that switches in, unless it is a Flying-type Pokemon or has the Levitate Ability. Can be used up to three times before failing. Opponents lose 1/8 of their maximum HP with one layer, 1/6 of their maximum HP with two layers, and 1/4 of their maximum HP with three layers, all rounded down. Can be removed from the opposing side if any opposing Pokemon uses Rapid Spin successfully."
+      },
+      "spite": {
+        "short": "Lowers the PP of the target's last move by 2-5.",
+        "long": "Causes the target's last move used to lose 2 to 5 PP, at random. Fails if the target has not made a move, if the move has 0 or 1 PP, or if it no longer knows the move."
+      },
+      "spitup": {
+        "short": "More power with more uses of Stockpile.",
+        "long": "Damage is multiplied by the user's Stockpile count. This move does not apply damage variance and cannot be a critical hit. Fails if the user's Stockpile count is 0. Unless this move misses, the user's Stockpile count resets to 0."
+      },
+      "stockpile": {
+        "short": "Raises user's Stockpile count by 1. Max 3 uses.",
+        "long": "The user's Stockpile count increases by 1. Fails if the user's Stockpile count is 3. The user's Stockpile count is reset to 0 when it is no longer active."
+      },
+      "stomp": {
+        "short": "30% chance to make the target flinch.",
+        "long": "Has a 30% chance to make the target flinch. Damage doubles if the target has used Minimize while active."
+      },
+      "stringshot": { "short": "Lowers the foe(s) Speed by 1.", "long": "Lowers the target's Speed by 1 stage." },
+      "struggle": {
+        "short": "User loses 1/4 the HP lost by the target.",
+        "long": "Deals typeless damage to a random opposing Pokemon. If this move was successful, the user takes damage equal to 1/4 the HP lost by the target, rounded down, but not less than 1 HP, and the Rock Head Ability does not prevent this. This move is automatically used if none of the user's known moves can be selected."
+      },
+      "stunspore": {
+        "short": "Paralyzes the target.",
+        "long": "Paralyzes the target. This move does not ignore type immunity."
+      },
+      "submission": {
+        "short": "Has 1/4 recoil.",
+        "long": "If the target lost HP, the user takes recoil damage equal to 1/4 the HP lost by the target, rounded down, but not less than 1 HP."
+      },
+      "substitute": {
+        "short": "User takes 1/4 its max HP to put in a substitute.",
+        "long": "The user takes 1/4 of its maximum HP, rounded down, and puts it into a substitute to take its place in battle. The substitute is removed once enough damage is inflicted on it, or if the user switches out or faints. Baton Pass can be used to transfer the substitute to an ally, and the substitute will keep its remaining HP. Until the substitute is broken, it receives damage from all attacks made by other Pokemon and shields the user from status effects and stat stage changes caused by other Pokemon. The user still takes normal damage from weather and status effects while behind its substitute. If the substitute breaks during a multi-hit attack, the user will take damage from any remaining hits. If a substitute is created while the user is trapped by a binding move, the binding effect ends immediately. Fails if the user does not have enough HP remaining to create a substitute without fainting, or if it already has a substitute."
+      },
+      "sunnyday": {
+        "short": "For 5 turns, intense sunlight powers Fire moves.",
+        "long": "For 5 turns, the weather becomes Sun. The damage of Fire-type attacks is multiplied by 1.5 and the damage of Water-type attacks is multiplied by 0.5 during the effect. Fails if the current weather is Sun."
+      },
+      "surf": {
+        "short": "Hits foes. Power doubles against Dive.",
+        "long": "Power doubles if the target is using Dive."
+      },
+      "swallow": {
+        "short": "Heals the user based on uses of Stockpile.",
+        "long": "The user restores its HP based on its Stockpile count. Restores 1/4 of its maximum HP if it's 1, 1/2 of its maximum HP if it's 2, both rounded half down, and all of its HP if it's 3. Fails if the user's Stockpile count is 0. The user's Stockpile count resets to 0."
+      },
+      "sweetscent": {
+        "short": "Lowers the foe(s) evasiveness by 1.",
+        "long": "Lowers the target's evasiveness by 1 stage."
+      },
+      "synthesis": {
+        "short": "Heals the user by a weather-dependent amount.",
+        "long": "The user restores 1/2 of its maximum HP if no weather conditions are in effect, 2/3 of its maximum HP if the weather is Sun, and 1/4 of its maximum HP if the weather is Hail, Rain, or Sandstorm, all rounded down."
+      },
+      "tailglow": {
+        "short": "Raises the user's Sp. Atk by 2.",
+        "long": "Raises the user's Special Attack by 2 stages."
+      },
+      "takedown": {
+        "short": "Has 1/4 recoil.",
+        "long": "If the target lost HP, the user takes recoil damage equal to 1/4 the HP lost by the target, rounded down, but not less than 1 HP."
+      },
+      "taunt": {
+        "short": "For 2 turns, the target can't use status moves.",
+        "long": "For 2 turns, prevents the target from using non-damaging moves."
+      },
+      "teleport": { "short": "Fails when used.", "long": "Fails when used." },
+      "thief": {
+        "short": "If the user has no item, it steals the target's.",
+        "long": "If this attack was successful and the user is not holding an item, it steals the target's held item. The target's item is not stolen if it is a Mail or Enigma Berry, or if the target has the Sticky Hold Ability. Items lost to this move cannot be regained with Recycle."
+      },
+      "thrash": {
+        "short": "Lasts 2-3 turns. Confuses the user afterwards.",
+        "long": "The user spends two or three turns locked into this move and becomes confused at the end of the last turn of the effect if it is not already. This move targets an opposing Pokemon at random on each turn. If the user is prevented from moving, falls asleep, becomes frozen, or the attack is not successful against the target, the effect ends without causing confusion. If this move is called by Sleep Talk, the move is used for one turn and does not confuse the user."
+      },
+      "thunder": {
+        "short": "30% chance to paralyze. Can't miss in rain.",
+        "long": "Has a 30% chance to paralyze the target. This move can hit a target using Bounce or Fly. If the weather is Rain, this move does not check accuracy. If the weather is Sun, this move's accuracy is 50%."
+      },
+      "toxic": { "short": "Badly poisons the target.", "long": "Badly poisons the target." },
+      "transform": {
+        "short": "Copies target's stats, moves, types, and Ability.",
+        "long": "The user transforms into the target. The target's current stats, stat stages, types, moves, Ability, weight, IVs, species, and sprite are copied. The user's level and HP remain the same and each copied move receives only 5 PP. This move fails if the target has transformed."
+      },
+      "trick": {
+        "short": "User switches its held item with the target's.",
+        "long": "The user swaps its held item with the target's held item. Fails if both the user and the target have no held item, if either is holding a Mail, if either is under the effect of Knock Off, or if the target has the Sticky Hold Ability."
+      },
+      "triplekick": {
+        "short": "Hits 3 times. Each hit can miss, but power rises.",
+        "long": "Hits three times. Power increases to 20 for the second hit and 30 for the third. This move checks accuracy for each hit, and the attack ends if the target avoids a hit. If one of the hits breaks the target's substitute, it will take damage for the remaining hits."
+      },
+      "twister": {
+        "short": "20% chance to make the foe(s) flinch.",
+        "long": "Has a 20% chance to make the target flinch. Power doubles if the target is using Bounce or Fly."
+      },
+      "uproar": {
+        "short": "Lasts 2-5 turns. Active Pokemon cannot sleep.",
+        "long": "The user spends two to five turns locked into this move. This move targets an opposing Pokemon at random on each turn. During effect, no active Pokemon can fall asleep by any means, and Pokemon that are already asleep wake up as their turn starts or at the end of each turn, including the last one. If the user is prevented from moving or the attack is not successful against the target during one of the turns, the effect ends."
+      },
+      "volttackle": {
+        "short": "Has 1/3 recoil.",
+        "long": "If the target lost HP, the user takes recoil damage equal to 1/3 the HP lost by the target, rounded down, but not less than 1 HP."
+      },
+      "waterfall": { "short": "No additional effect.", "long": "No additional effect." },
+      "watersport": {
+        "short": "Weakens Fire-type attacks to 1/2 their power.",
+        "long": "While the user is active, all Fire-type attacks used by any active Pokemon have their power halved. Fails if this effect is already active for the user. Baton Pass can be used to transfer this effect to an ally."
+      },
+      "weatherball": {
+        "short": "Damage doubles and type varies during weather.",
+        "long": "Damage doubles if a weather condition is active, and this move's type changes to match. Ice type during Hail, Water type during Rain, Rock type during Sandstorm, and Fire type during Sun."
+      },
+      "whirlpool": {
+        "short": "Traps and damages the target for 2-5 turns.",
+        "long": "Prevents the target from switching for two to five turns. Causes damage to the target equal to 1/16 of its maximum HP, rounded down, at the end of each turn during effect. The target can still switch out if it uses Baton Pass. The effect ends if either the user or the target leaves the field, or if the target uses Rapid Spin or Substitute successfully. This effect is not stackable or reset by using this or another binding move."
+      },
+      "whirlwind": {
+        "short": "Forces the target to switch to a random ally.",
+        "long": "The target is forced to switch out and be replaced with a random unfainted ally. Fails if the target is the last unfainted Pokemon in its party, if the target used Ingrain previously or has the Suction Cups Ability, or if the user's level is lower than the target's and X × (user's level + target's level) / 256 + 1 is less than or equal to (target's level / 4), rounded down, where X is a random number from 0 to 255."
+      },
+      "wish": {
+        "short": "Next turn, heals 50% of the recipient's max HP.",
+        "long": "At the end of the next turn, the Pokemon at the user's position has 1/2 of its maximum HP restored to it, rounded down. Fails if this move is already in effect for the user's position."
+      },
+      "wrap": {
+        "short": "Traps and damages the target for 2-5 turns.",
+        "long": "Prevents the target from switching for two to five turns. Causes damage to the target equal to 1/16 of its maximum HP, rounded down, at the end of each turn during effect. The target can still switch out if it uses Baton Pass. The effect ends if either the user or the target leaves the field, or if the target uses Rapid Spin or Substitute successfully. This effect is not stackable or reset by using this or another binding move."
+      }
+    },
+    "abilities": {
+      "arenatrap": {
+        "short": "Prevents opposing Pokemon from choosing to switch out unless they are airborne.",
+        "long": "Prevents opposing Pokemon from choosing to switch out unless they are airborne."
+      },
+      "blaze": {
+        "short": "At 1/3 or less of its max HP, this Pokemon's Fire-type attacks have 1.5× power.",
+        "long": "When this Pokemon has 1/3 or less of its maximum HP, rounded down, its Fire-type attacks have their power multiplied by 1.5."
+      },
+      "chlorophyll": {
+        "short": "If Sun is active, this Pokemon's Speed is doubled.",
+        "long": "If Sun is active, this Pokemon's Speed is doubled."
+      },
+      "colorchange": {
+        "short": "This Pokemon's type changes to the type of a move it's hit by, unless it has the type.",
+        "long": "This Pokemon's type changes to match the type of the last move that hit it, unless that type is already one of its types. This effect applies after each hit from a multi-hit move. This effect does not happen if this Pokemon did not lose HP from the attack."
+      },
+      "cutecharm": {
+        "short": "1/3 chance of infatuating Pokemon of the opposite gender if they make contact.",
+        "long": "There is a 1/3 chance a Pokemon making contact with this Pokemon will become infatuated if it is of the opposite gender. This effect does not happen if this Pokemon did not lose HP from the attack."
+      },
+      "damp": {
+        "short": "Prevents Explosion and Self-Destruct while this Pokemon is active.",
+        "long": "While this Pokemon is active, Explosion and Self-Destruct are prevented from having an effect."
+      },
+      "effectspore": {
+        "short": "10% chance of poison/paralysis/sleep on others making contact with this Pokemon.",
+        "long": "10% chance a Pokemon making contact with this Pokemon will be poisoned, paralyzed, or fall asleep. This effect does not happen if this Pokemon did not lose HP from the attack."
+      },
+      "flamebody": {
+        "short": "1/3 chance a Pokemon making contact with this Pokemon will be burned.",
+        "long": "1/3 chance a Pokemon making contact with this Pokemon will be burned. This effect does not happen if this Pokemon did not lose HP from the attack."
+      },
+      "flashfire": {
+        "short": "This Pokemon's Fire attacks do 1.5× damage if hit by one Fire move; Fire immunity.",
+        "long": "This Pokemon is immune to Fire-type moves, as long as it is not frozen. The first time it is hit by a Fire-type move, damage from its Fire-type attacks will be multiplied by 1.5 as long as it remains active and has this Ability. If this Pokemon has a non-volatile status condition, is a Fire type, or has a substitute, Will-O-Wisp will not activate this Ability."
+      },
+      "forecast": {
+        "short": "Castform's type changes to the current weather condition's type, except Sandstorm.",
+        "long": "If this Pokemon is a Castform, its type changes to the current weather condition's type, except Sandstorm."
+      },
+      "illuminate": { "short": "No competitive use.", "long": "No competitive use." },
+      "innerfocus": {
+        "short": "This Pokemon cannot be made to flinch.",
+        "long": "This Pokemon cannot be made to flinch."
+      },
+      "intimidate": {
+        "short": "On switch-in, this Pokemon lowers the Attack of opponents by 1 stage.",
+        "long": "On switch-in, this Pokemon lowers the Attack of opposing Pokemon by 1 stage. Pokemon behind a substitute are immune."
+      },
+      "keeneye": {
+        "short": "Prevents other Pokemon from lowering this Pokemon's accuracy stat stage.",
+        "long": "Prevents other Pokemon from lowering this Pokemon's accuracy stat stage."
+      },
+      "levitate": {
+        "short": "This Pokemon is immune to Ground.",
+        "long": "This Pokemon is immune to Ground-type attacks and the effects of Spikes and the Arena Trap Ability."
+      },
+      "lightningrod": {
+        "short": "This Pokemon draws single-target Electric moves used by opponents to itself.",
+        "long": "If this Pokemon is not the target of a single-target Electric-type move used by an opposing Pokemon, this Pokemon redirects that move to itself. This effect considers Hidden Power a Normal-type move."
+      },
+      "liquidooze": {
+        "short": "This Pokemon damages those draining HP from it for as much as they would heal.",
+        "long": "This Pokemon damages those draining HP from it for as much as they would heal. This effect does not consider Dream Eater."
+      },
+      "magnetpull": {
+        "short": "Prevents Steel-type Pokemon from choosing to switch out, other than this Pokemon.",
+        "long": "Prevents Steel-type Pokemon from choosing to switch out, other than this Pokemon."
+      },
+      "minus": {
+        "short": "If an active Pokemon has the Plus Ability, this Pokemon's Sp. Atk is 1.5×.",
+        "long": "If an active Pokemon has the Plus Ability, this Pokemon's Special Attack is multiplied by 1.5."
+      },
+      "oblivious": {
+        "short": "This Pokemon cannot be infatuated. Gaining this Ability while infatuated cures it.",
+        "long": "This Pokemon cannot be infatuated. Gaining this Ability while infatuated cures it."
+      },
+      "overgrow": {
+        "short": "At 1/3 or less of its max HP, this Pokemon's Grass-type attacks have 1.5× power.",
+        "long": "When this Pokemon has 1/3 or less of its maximum HP, rounded down, its Grass-type attacks have their power multiplied by 1.5."
+      },
+      "owntempo": {
+        "short": "This Pokemon cannot be confused.",
+        "long": "This Pokemon cannot be confused. Gaining this Ability while confused cures it."
+      },
+      "pickup": { "short": "No competitive use.", "long": "No competitive use." },
+      "plus": {
+        "short": "If an active Pokemon has the Minus Ability, this Pokemon's Sp. Atk is 1.5×.",
+        "long": "If an active Pokemon has the Minus Ability, this Pokemon's Special Attack is multiplied by 1.5."
+      },
+      "poisonpoint": {
+        "short": "1/3 chance a Pokemon making contact with this Pokemon will be poisoned.",
+        "long": "1/3 chance a Pokemon making contact with this Pokemon will be poisoned. This effect does not happen if this Pokemon did not lose HP from the attack."
+      },
+      "pressure": {
+        "short": "If this Pokemon is the target of a move, that move loses one additional PP.",
+        "long": "If this Pokemon is the target of another Pokemon's move, that move loses one additional PP."
+      },
+      "raindish": {
+        "short": "If Rain is active, this Pokemon heals 1/16 of its max HP each turn.",
+        "long": "If Rain is active, this Pokemon restores 1/16 of its maximum HP, rounded down, at the end of each turn."
+      },
+      "rockhead": {
+        "short": "This Pokemon does not take recoil damage besides Struggle and crash damage.",
+        "long": "This Pokemon does not take recoil damage, except Struggle. Does not affect crash damage."
+      },
+      "roughskin": {
+        "short": "Pokemon making contact with this Pokemon lose 1/16 of their max HP.",
+        "long": "Pokemon making contact with this Pokemon lose 1/16 of their maximum HP, rounded down. This effect does not happen if this Pokemon did not lose HP from the attack."
+      },
+      "serenegrace": {
+        "short": "This Pokemon's moves have their secondary effect chance doubled.",
+        "long": "This Pokemon's moves have their secondary effect chance doubled."
+      },
+      "shadowtag": {
+        "short": "Prevents opposing Pokemon from choosing to switch out.",
+        "long": "Prevents opposing Pokemon from choosing to switch out."
+      },
+      "shielddust": {
+        "short": "This Pokemon is not affected by the secondary effect of another Pokemon's attack.",
+        "long": "This Pokemon is not affected by the secondary effect of another Pokemon's attack. Attacks with secondary effects that are prevented include those with a chance (even 100%) to paralyze, sleep, freeze, burn, poison, confuse, cause this Pokemon to flinch, or cause this Pokemon's stat stages to be lowered. The secondary effect added by King's Rock is also prevented against this Pokemon."
+      },
+      "soundproof": {
+        "short": "This Pokemon is immune to sound-based moves, including Heal Bell.",
+        "long": "This Pokemon is immune to sound-based moves, including Heal Bell."
+      },
+      "static": {
+        "short": "1/3 chance a Pokemon making contact with this Pokemon will be paralyzed.",
+        "long": "1/3 chance a Pokemon making contact with this Pokemon will be paralyzed. This effect does not happen if this Pokemon did not lose HP from the attack."
+      },
+      "stench": { "short": "No competitive use.", "long": "No competitive use." },
+      "stickyhold": {
+        "short": "This Pokemon cannot lose its held item due to another Pokemon's Ability or attack.",
+        "long": "This Pokemon cannot lose its held item due to another Pokemon's attack, even if the attack knocks out this Pokemon. A Sticky Barb will be transferred to other Pokemon regardless of this Ability."
+      },
+      "sturdy": {
+        "short": "OHKO moves fail when used against this Pokemon.",
+        "long": "OHKO moves fail when used against this Pokemon."
+      },
+      "swarm": {
+        "short": "At 1/3 or less of its max HP, this Pokemon's Bug-type attacks have 1.5× power.",
+        "long": "When this Pokemon has 1/3 or less of its maximum HP, rounded down, its Bug-type attacks have their power multiplied by 1.5."
+      },
+      "swiftswim": {
+        "short": "If Rain is active, this Pokemon's Speed is doubled.",
+        "long": "If Rain is active, this Pokemon's Speed is doubled."
+      },
+      "synchronize": {
+        "short": "If another Pokemon burns/poisons/paralyzes this Pokemon, it also gets that status.",
+        "long": "If another Pokemon burns, paralyzes, or poisons this Pokemon, that Pokemon receives the same non-volatile status condition. If another Pokemon badly poisons this Pokemon, that Pokemon becomes poisoned."
+      },
+      "thickfat": {
+        "short": "Fire-/Ice-type moves against this Pokemon deal damage with a halved Sp. Atk stat.",
+        "long": "If a Pokemon uses a Fire- or Ice-type attack against this Pokemon, that Pokemon's Special Attack is halved when calculating the damage to this Pokemon."
+      },
+      "torrent": {
+        "short": "At 1/3 or less of its max HP, this Pokemon's Water-type attacks have 1.5× power.",
+        "long": "When this Pokemon has 1/3 or less of its maximum HP, rounded down, its Water-type attacks have their power multiplied by 1.5."
+      },
+      "trace": {
+        "short": "On switch-in, or when it can, this Pokemon copies a random adjacent foe's Ability.",
+        "long": "On switch-in, this Pokemon copies a random opposing Pokemon's Ability."
+      },
+      "truant": {
+        "short": "This Pokemon skips every other turn instead of using a move.",
+        "long": "This Pokemon skips every other turn instead of using a move. If this Pokemon replaces a Pokemon that fainted during end-of-turn effects, its first turn will be skipped."
+      },
+      "voltabsorb": {
+        "short": "This Pokemon heals 1/4 its max HP when hit by a damaging Electric move; immunity.",
+        "long": "This Pokemon is immune to damaging Electric-type moves and restores 1/4 of its maximum HP, rounded down, when hit by one."
+      },
+      "wonderguard": {
+        "short": "This Pokemon is only damaged by supereffective moves and indirect damage.",
+        "long": "This Pokemon is only damaged by supereffective moves and indirect damage."
+      }
+    },
+    "items": {
+      "aguavberry": {
+        "short": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -SpD Nature. Single use.",
+        "long": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -SpD Nature. Single use."
+      },
+      "blackbelt": {
+        "short": "Holder's Fighting-type attacks have 1.1× power.",
+        "long": "Holder's Fighting-type attacks have 1.1× power."
+      },
+      "blackglasses": {
+        "short": "Holder's Dark-type attacks have 1.1× power.",
+        "long": "Holder's Dark-type attacks have 1.1× power."
+      },
+      "charcoal": {
+        "short": "Holder's Fire-type attacks have 1.1× power.",
+        "long": "Holder's Fire-type attacks have 1.1× power."
+      },
+      "dragonfang": {
+        "short": "Holder's Dragon-type attacks have 1.1× power.",
+        "long": "Holder's Dragon-type attacks have 1.1× power."
+      },
+      "figyberry": {
+        "short": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -Atk Nature. Single use.",
+        "long": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -Atk Nature. Single use."
+      },
+      "hardstone": {
+        "short": "Holder's Rock-type attacks have 1.1× power.",
+        "long": "Holder's Rock-type attacks have 1.1× power."
+      },
+      "iapapaberry": {
+        "short": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -Def Nature. Single use.",
+        "long": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -Def Nature. Single use."
+      },
+      "laxincense": {
+        "short": "The accuracy of attacks against the holder is 0.95×.",
+        "long": "The accuracy of attacks against the holder is 0.95×."
+      },
+      "leafstone": {
+        "short": "Evolves certain species of Pokemon when used.",
+        "long": "Evolves Gloom into Vileplume, Weepinbell into Victreebel, Exeggcute into Exeggutor or Alolan Exeggutor, Nuzleaf into Shiftry, and Pansage into Simisage when used."
+      },
+      "lightball": {
+        "short": "If held by a Pikachu, its Special Attack is doubled.",
+        "long": "If held by a Pikachu, its Special Attack is doubled."
+      },
+      "magnet": {
+        "short": "Holder's Electric-type attacks have 1.1× power.",
+        "long": "Holder's Electric-type attacks have 1.1× power."
+      },
+      "magoberry": {
+        "short": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -Spe Nature. Single use.",
+        "long": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -Spe Nature. Single use."
+      },
+      "mentalherb": {
+        "short": "Holder is cured if it is infatuated. Single use.",
+        "long": "Holder is cured if it is infatuated. Single use."
+      },
+      "metalcoat": {
+        "short": "Holder's Steel-type attacks have 1.1× power.",
+        "long": "Holder's Steel-type attacks have 1.1× power. Evolves Onix into Steelix and Scyther into Scizor when traded."
+      },
+      "miracleseed": {
+        "short": "Holder's Grass-type attacks have 1.1× power.",
+        "long": "Holder's Grass-type attacks have 1.1× power."
+      },
+      "mysticwater": {
+        "short": "Holder's Water-type attacks have 1.1× power.",
+        "long": "Holder's Water-type attacks have 1.1× power."
+      },
+      "nevermeltice": {
+        "short": "Holder's Ice-type attacks have 1.1× power.",
+        "long": "Holder's Ice-type attacks have 1.1× power."
+      },
+      "poisonbarb": {
+        "short": "Holder's Poison-type attacks have 1.1× power.",
+        "long": "Holder's Poison-type attacks have 1.1× power."
+      },
+      "seaincense": {
+        "short": "Holder's Water-type attacks have 1.05× power.",
+        "long": "Holder's Water-type attacks have 1.05× power."
+      },
+      "sharpbeak": {
+        "short": "Holder's Flying-type attacks have 1.1× power.",
+        "long": "Holder's Flying-type attacks have 1.1× power."
+      },
+      "silkscarf": {
+        "short": "Holder's Normal-type attacks have 1.1× power.",
+        "long": "Holder's Normal-type attacks have 1.1× power."
+      },
+      "silverpowder": {
+        "short": "Holder's Bug-type attacks have 1.1× power.",
+        "long": "Holder's Bug-type attacks have 1.1× power."
+      },
+      "sitrusberry": {
+        "short": "Restores 30 HP when at 1/2 max HP or less. Single use.",
+        "long": "Restores 30 HP when at 1/2 max HP or less. Single use."
+      },
+      "softsand": {
+        "short": "Holder's Ground-type attacks have 1.1× power.",
+        "long": "Holder's Ground-type attacks have 1.1× power."
+      },
+      "souldew": {
+        "short": "If held by a Latias or a Latios, its Sp. Atk and Sp. Def are 1.5×.",
+        "long": "If held by a Latias or a Latios, its Sp. Atk and Sp. Def are 1.5×."
+      },
+      "spelltag": {
+        "short": "Holder's Ghost-type attacks have 1.1× power.",
+        "long": "Holder's Ghost-type attacks have 1.1× power."
+      },
+      "thunderstone": {
+        "short": "Evolves certain species of Pokemon when used.",
+        "long": "Evolves Pikachu into Raichu or Alolan Raichu, Eevee into Jolteon, and Eelektrik into Eelektross when used."
+      },
+      "twistedspoon": {
+        "short": "Holder's Psychic-type attacks have 1.1× power.",
+        "long": "Holder's Psychic-type attacks have 1.1× power."
+      },
+      "wikiberry": {
+        "short": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -SpA Nature. Single use.",
+        "long": "Restores 1/8 max HP at 1/2 max HP or less; confuses if -SpA Nature. Single use."
+      }
+    }
+  }
+}

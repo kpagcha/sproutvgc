@@ -1,0 +1,636 @@
+{
+  "pokemon": {
+    "abra": { "stats": [25, 20, 15, 105, 105, 90], "abilities": [] },
+    "aerodactyl": { "stats": [80, 105, 65, 60, 60, 130], "abilities": [] },
+    "alakazam": { "stats": [55, 50, 45, 135, 135, 120], "abilities": [] },
+    "arbok": { "stats": [60, 85, 69, 65, 65, 80], "abilities": [] },
+    "arcanine": { "stats": [90, 110, 80, 80, 80, 95], "abilities": [] },
+    "articuno": { "stats": [90, 85, 100, 125, 125, 85], "abilities": [] },
+    "beedrill": { "stats": [65, 80, 40, 45, 45, 75], "abilities": [] },
+    "bellsprout": { "stats": [50, 75, 35, 70, 70, 40], "abilities": [] },
+    "blastoise": { "stats": [79, 83, 100, 85, 85, 78], "abilities": [] },
+    "bulbasaur": { "abilities": [] },
+    "butterfree": { "stats": [60, 45, 50, 80, 80, 70], "abilities": [] },
+    "caterpie": { "abilities": [] },
+    "chansey": { "stats": [250, 5, 5, 105, 105, 50], "abilities": [] },
+    "charizard": { "stats": [78, 84, 78, 85, 85, 100], "abilities": [] },
+    "charmander": { "stats": [39, 52, 43, 50, 50, 65], "abilities": [] },
+    "charmeleon": { "stats": [58, 64, 58, 65, 65, 80], "abilities": [] },
+    "clefable": { "types": ["normal"], "stats": [95, 70, 73, 85, 85, 60], "abilities": [] },
+    "clefairy": { "types": ["normal"], "stats": [70, 45, 48, 60, 60, 35], "abilities": [] },
+    "cloyster": { "stats": [50, 95, 180, 85, 85, 70], "abilities": [] },
+    "cubone": { "stats": [50, 50, 95, 40, 40, 35], "abilities": [] },
+    "dewgong": { "stats": [90, 70, 80, 95, 95, 70], "abilities": [] },
+    "diglett": { "stats": [10, 55, 25, 45, 45, 95], "abilities": [] },
+    "ditto": { "abilities": [] },
+    "dodrio": { "stats": [60, 110, 70, 60, 60, 100], "abilities": [] },
+    "doduo": { "abilities": [] },
+    "dragonair": { "abilities": [] },
+    "dragonite": { "abilities": [] },
+    "dratini": { "abilities": [] },
+    "drowzee": { "stats": [60, 48, 45, 90, 90, 42], "abilities": [] },
+    "dugtrio": { "stats": [35, 80, 50, 70, 70, 120], "abilities": [] },
+    "eevee": { "stats": [55, 55, 50, 65, 65, 55], "abilities": [] },
+    "ekans": { "stats": [35, 60, 44, 40, 40, 55], "abilities": [] },
+    "electabuzz": { "stats": [65, 83, 57, 85, 85, 105], "abilities": [] },
+    "electrode": { "stats": [60, 50, 70, 80, 80, 140], "abilities": [] },
+    "exeggcute": { "stats": [60, 40, 80, 60, 60, 40], "abilities": [] },
+    "exeggutor": { "stats": [95, 95, 85, 125, 125, 55], "abilities": [] },
+    "farfetchd": { "stats": [52, 65, 55, 58, 58, 60], "abilities": [] },
+    "fearow": { "abilities": [] },
+    "flareon": { "stats": [65, 130, 60, 110, 110, 65], "abilities": [] },
+    "gastly": { "stats": [30, 35, 30, 100, 100, 80], "abilities": [] },
+    "gengar": { "stats": [60, 65, 60, 130, 130, 110], "abilities": [] },
+    "geodude": { "abilities": [] },
+    "gloom": { "stats": [60, 65, 70, 85, 85, 40], "abilities": [] },
+    "golbat": { "stats": [75, 80, 70, 75, 75, 90], "abilities": [] },
+    "goldeen": { "stats": [45, 67, 60, 50, 50, 63], "abilities": [] },
+    "golduck": { "stats": [80, 82, 78, 80, 80, 85], "abilities": [] },
+    "golem": { "stats": [80, 110, 130, 55, 55, 45], "abilities": [] },
+    "graveler": { "abilities": [] },
+    "grimer": { "stats": [80, 80, 50, 40, 40, 25], "abilities": [] },
+    "growlithe": { "stats": [55, 70, 45, 50, 50, 60], "abilities": [] },
+    "gyarados": { "stats": [95, 125, 79, 100, 100, 81], "abilities": [] },
+    "haunter": { "stats": [45, 50, 45, 115, 115, 95], "abilities": [] },
+    "hitmonchan": { "stats": [50, 105, 79, 35, 35, 76], "abilities": [] },
+    "hitmonlee": { "stats": [50, 120, 53, 35, 35, 87], "abilities": [] },
+    "horsea": { "stats": [30, 40, 70, 70, 70, 60], "abilities": [] },
+    "hypno": { "stats": [85, 73, 70, 115, 115, 67], "abilities": [] },
+    "ivysaur": { "abilities": [] },
+    "jigglypuff": { "types": ["normal"], "stats": [115, 45, 20, 25, 25, 20], "abilities": [] },
+    "jolteon": { "stats": [65, 65, 60, 110, 110, 130], "abilities": [] },
+    "jynx": { "stats": [65, 50, 35, 95, 95, 95], "abilities": [] },
+    "kabuto": { "stats": [30, 80, 90, 45, 45, 55], "abilities": [] },
+    "kabutops": { "stats": [60, 115, 105, 70, 70, 80], "abilities": [] },
+    "kadabra": { "stats": [40, 35, 30, 120, 120, 105], "abilities": [] },
+    "kakuna": { "abilities": [] },
+    "kangaskhan": { "stats": [105, 95, 80, 40, 40, 90], "abilities": [] },
+    "kingler": { "abilities": [] },
+    "koffing": { "stats": [40, 65, 95, 60, 60, 35], "abilities": [] },
+    "krabby": { "abilities": [] },
+    "lapras": { "stats": [130, 85, 80, 95, 95, 60], "abilities": [] },
+    "lickitung": { "stats": [90, 55, 75, 60, 60, 30], "abilities": [] },
+    "machamp": { "stats": [90, 130, 80, 65, 65, 55], "abilities": [] },
+    "machoke": { "stats": [80, 100, 70, 50, 50, 45], "abilities": [] },
+    "machop": { "abilities": [] },
+    "magikarp": { "stats": [20, 10, 55, 20, 20, 80], "abilities": [] },
+    "magmar": { "stats": [65, 95, 57, 85, 85, 93], "abilities": [] },
+    "magnemite": { "types": ["electric"], "stats": [25, 35, 70, 95, 95, 45], "abilities": [] },
+    "magneton": { "types": ["electric"], "stats": [50, 60, 95, 120, 120, 70], "abilities": [] },
+    "mankey": { "stats": [40, 80, 35, 35, 35, 70], "abilities": [] },
+    "marowak": { "stats": [60, 80, 110, 50, 50, 45], "abilities": [] },
+    "meowth": { "abilities": [] },
+    "metapod": { "abilities": [] },
+    "mew": { "abilities": [] },
+    "mewtwo": { "stats": [106, 110, 90, 154, 154, 130], "abilities": [] },
+    "moltres": { "stats": [90, 100, 90, 125, 125, 90], "abilities": [] },
+    "mrmime": { "types": ["psychic"], "stats": [40, 45, 65, 100, 100, 90], "abilities": [] },
+    "muk": { "stats": [105, 105, 75, 65, 65, 50], "abilities": [] },
+    "nidoking": { "stats": [81, 92, 77, 75, 75, 85], "abilities": [] },
+    "nidoqueen": { "stats": [90, 82, 87, 75, 75, 76], "abilities": [] },
+    "nidoranf": { "abilities": [] },
+    "nidoranm": { "abilities": [] },
+    "nidorina": { "abilities": [] },
+    "nidorino": { "abilities": [] },
+    "ninetales": { "stats": [73, 76, 75, 100, 100, 100], "abilities": [] },
+    "oddish": { "stats": [45, 50, 55, 75, 75, 30], "abilities": [] },
+    "omanyte": { "stats": [35, 40, 100, 90, 90, 35], "abilities": [] },
+    "omastar": { "stats": [70, 60, 125, 115, 115, 55], "abilities": [] },
+    "onix": { "stats": [35, 45, 160, 30, 30, 70], "abilities": [] },
+    "paras": { "stats": [35, 70, 55, 55, 55, 25], "abilities": [] },
+    "parasect": { "stats": [60, 95, 80, 80, 80, 30], "abilities": [] },
+    "persian": { "abilities": [] },
+    "pidgeot": { "stats": [83, 80, 75, 70, 70, 91], "abilities": [] },
+    "pidgeotto": { "abilities": [] },
+    "pidgey": { "abilities": [] },
+    "pikachu": { "stats": [35, 55, 30, 50, 50, 90], "abilities": [] },
+    "pinsir": { "stats": [65, 125, 100, 55, 55, 85], "abilities": [] },
+    "poliwag": { "abilities": [] },
+    "poliwhirl": { "abilities": [] },
+    "poliwrath": { "stats": [90, 85, 95, 70, 70, 70], "abilities": [] },
+    "ponyta": { "abilities": [] },
+    "porygon": { "stats": [65, 60, 70, 75, 75, 40], "abilities": [] },
+    "primeape": { "stats": [65, 105, 60, 60, 60, 95], "abilities": [] },
+    "psyduck": { "stats": [50, 52, 48, 50, 50, 55], "abilities": [] },
+    "raichu": { "stats": [60, 90, 55, 90, 90, 100], "abilities": [] },
+    "rapidash": { "abilities": [] },
+    "raticate": { "stats": [55, 81, 60, 50, 50, 97], "abilities": [] },
+    "rattata": { "stats": [30, 56, 35, 25, 25, 72], "abilities": [] },
+    "rhydon": { "abilities": [] },
+    "rhyhorn": { "abilities": [] },
+    "sandshrew": { "stats": [50, 75, 85, 30, 30, 40], "abilities": [] },
+    "sandslash": { "stats": [75, 100, 110, 55, 55, 65], "abilities": [] },
+    "scyther": { "stats": [70, 110, 80, 55, 55, 105], "abilities": [] },
+    "seadra": { "stats": [55, 65, 95, 95, 95, 85], "abilities": [] },
+    "seaking": { "stats": [80, 92, 65, 80, 80, 68], "abilities": [] },
+    "seel": { "stats": [65, 45, 55, 70, 70, 45], "abilities": [] },
+    "shellder": { "stats": [30, 65, 100, 45, 45, 40], "abilities": [] },
+    "slowbro": { "stats": [95, 75, 110, 80, 80, 30], "abilities": [] },
+    "slowpoke": { "abilities": [] },
+    "snorlax": { "stats": [160, 110, 65, 65, 65, 30], "abilities": [] },
+    "spearow": { "abilities": [] },
+    "squirtle": { "stats": [44, 48, 65, 50, 50, 43], "abilities": [] },
+    "starmie": { "stats": [60, 75, 85, 100, 100, 115], "abilities": [] },
+    "staryu": { "stats": [30, 45, 55, 70, 70, 85], "abilities": [] },
+    "tangela": { "stats": [65, 55, 115, 100, 100, 60], "abilities": [] },
+    "tauros": { "stats": [75, 100, 95, 70, 70, 110], "abilities": [] },
+    "tentacool": { "stats": [40, 40, 35, 100, 100, 70], "abilities": [] },
+    "tentacruel": { "stats": [80, 70, 65, 120, 120, 100], "abilities": [] },
+    "vaporeon": { "stats": [130, 65, 60, 110, 110, 65], "abilities": [] },
+    "venomoth": { "stats": [70, 65, 60, 90, 90, 90], "abilities": [] },
+    "venonat": { "stats": [60, 55, 50, 40, 40, 45], "abilities": [] },
+    "venusaur": { "abilities": [] },
+    "victreebel": { "stats": [80, 105, 65, 100, 100, 70], "abilities": [] },
+    "vileplume": { "stats": [75, 80, 85, 100, 100, 50], "abilities": [] },
+    "voltorb": { "abilities": [] },
+    "vulpix": { "stats": [38, 41, 40, 65, 65, 65], "abilities": [] },
+    "wartortle": { "stats": [59, 63, 80, 65, 65, 58], "abilities": [] },
+    "weedle": { "abilities": [] },
+    "weepinbell": { "stats": [65, 90, 50, 85, 85, 55], "abilities": [] },
+    "weezing": { "stats": [65, 90, 120, 85, 85, 60], "abilities": [] },
+    "wigglytuff": { "types": ["normal"], "stats": [140, 70, 45, 50, 50, 45], "abilities": [] },
+    "zapdos": { "stats": [90, 90, 85, 125, 125, 100], "abilities": [] },
+    "zubat": { "stats": [40, 45, 35, 40, 40, 55], "abilities": [] }
+  },
+  "moves": {
+    "acid": { "category": "physical", "pp": 30, "target": "normal" },
+    "acidarmor": { "pp": 40 },
+    "agility": { "pp": 30 },
+    "barrier": { "pp": 30 },
+    "bide": { "pp": 10, "priority": 0 },
+    "bind": { "accuracy": 75 },
+    "bite": { "type": "normal", "pp": 25 },
+    "blizzard": { "power": 120, "accuracy": 90, "pp": 5, "target": "normal" },
+    "bodyslam": { "pp": 15 },
+    "bonemerang": { "pp": 10 },
+    "bubble": { "power": 20, "pp": 30, "target": "normal" },
+    "clamp": { "category": "special", "accuracy": 75, "pp": 10 },
+    "cometpunch": { "pp": 15 },
+    "confuseray": { "pp": 10 },
+    "confusion": { "pp": 25 },
+    "constrict": { "pp": 35 },
+    "conversion": { "pp": 30, "target": "normal" },
+    "counter": { "power": 1, "priority": -1 },
+    "crabhammer": { "category": "special", "power": 90, "accuracy": 85, "pp": 10 },
+    "cut": { "pp": 30 },
+    "defensecurl": { "pp": 40 },
+    "dig": { "power": 100, "pp": 10 },
+    "disable": { "accuracy": 55 },
+    "dizzypunch": { "pp": 10 },
+    "doubleedge": { "power": 100, "pp": 15 },
+    "doublekick": { "pp": 30 },
+    "doubleslap": { "pp": 10 },
+    "doubleteam": { "pp": 15 },
+    "dragonrage": { "power": 1, "pp": 10 },
+    "dreameater": { "pp": 15 },
+    "earthquake": { "pp": 10 },
+    "eggbomb": { "pp": 10 },
+    "ember": { "pp": 25 },
+    "explosion": { "power": 170, "pp": 5, "target": "normal" },
+    "fireblast": { "power": 120, "pp": 5 },
+    "firepunch": { "category": "special", "pp": 15 },
+    "firespin": { "power": 15, "accuracy": 70, "pp": 15 },
+    "fissure": { "pp": 5 },
+    "flamethrower": { "power": 95, "pp": 15 },
+    "flash": { "accuracy": 70 },
+    "fly": { "power": 70, "pp": 15 },
+    "focusenergy": { "pp": 30 },
+    "furyswipes": { "pp": 15 },
+    "glare": { "accuracy": 75, "pp": 30 },
+    "growl": { "pp": 40 },
+    "growth": { "type": "normal", "pp": 40 },
+    "guillotine": { "pp": 5 },
+    "gust": { "type": "normal", "category": "physical", "pp": 35 },
+    "harden": { "pp": 30 },
+    "haze": { "pp": 30, "target": "self" },
+    "headbutt": { "pp": 15 },
+    "highjumpkick": { "power": 85, "pp": 20 },
+    "hornattack": { "pp": 25 },
+    "horndrill": { "pp": 5 },
+    "hydropump": { "power": 120, "pp": 5 },
+    "hyperbeam": { "category": "physical", "pp": 5 },
+    "hyperfang": { "pp": 15 },
+    "icebeam": { "power": 95, "pp": 10 },
+    "icepunch": { "category": "special", "pp": 15 },
+    "jumpkick": { "power": 70, "pp": 25 },
+    "karatechop": { "type": "normal", "pp": 25 },
+    "kinesis": { "pp": 15 },
+    "leechlife": { "power": 20, "pp": 15 },
+    "leechseed": { "pp": 10 },
+    "leer": { "pp": 30 },
+    "lick": { "power": 20, "pp": 30 },
+    "lightscreen": { "pp": 30, "target": "self" },
+    "lovelykiss": { "pp": 10 },
+    "lowkick": { "power": 50, "accuracy": 90 },
+    "meditate": { "pp": 40 },
+    "megadrain": { "pp": 10 },
+    "megakick": { "pp": 5 },
+    "metronome": { "pp": 10 },
+    "mimic": { "accuracy": 100, "pp": 10 },
+    "minimize": { "pp": 20 },
+    "mirrormove": { "target": "self" },
+    "mist": { "pp": 30, "target": "self" },
+    "nightshade": { "category": "physical", "power": 1, "pp": 15 },
+    "peck": { "pp": 35 },
+    "petaldance": { "power": 70, "pp": 20 },
+    "pinmissile": { "power": 14, "accuracy": 85 },
+    "poisongas": { "accuracy": 55, "pp": 40, "target": "normal" },
+    "poisonpowder": { "pp": 35 },
+    "poisonsting": { "pp": 35 },
+    "pound": { "pp": 35 },
+    "psychic": { "pp": 10 },
+    "psywave": { "power": 1, "accuracy": 80, "pp": 15 },
+    "quickattack": { "pp": 30 },
+    "razorleaf": { "category": "special", "pp": 25, "target": "normal" },
+    "razorwind": { "category": "physical", "accuracy": 75, "pp": 10, "target": "normal" },
+    "recover": { "pp": 20 },
+    "reflect": { "target": "self" },
+    "rest": { "pp": 10 },
+    "roar": { "accuracy": 100, "priority": 0 },
+    "rockslide": { "accuracy": 90, "pp": 10, "target": "normal" },
+    "rockthrow": { "accuracy": 65, "pp": 15 },
+    "rollingkick": { "pp": 15 },
+    "sandattack": { "type": "normal", "pp": 15 },
+    "scratch": { "pp": 35 },
+    "screech": { "accuracy": 85, "pp": 40 },
+    "seismictoss": { "power": 1 },
+    "selfdestruct": { "power": 130, "pp": 5, "target": "normal" },
+    "sharpen": { "pp": 30 },
+    "sing": { "pp": 15 },
+    "skullbash": { "power": 100, "pp": 15 },
+    "skyattack": { "pp": 5 },
+    "slash": { "power": 70 },
+    "sleeppowder": { "pp": 15 },
+    "sludge": { "category": "physical" },
+    "smog": { "category": "physical", "power": 20 },
+    "softboiled": { "pp": 10 },
+    "solarbeam": { "pp": 10 },
+    "sonicboom": { "category": "physical", "power": 1 },
+    "spikecannon": { "pp": 15 },
+    "splash": { "pp": 40 },
+    "spore": { "pp": 15 },
+    "strength": { "pp": 15 },
+    "stringshot": { "pp": 40 },
+    "struggle": { "accuracy": 100, "pp": 10 },
+    "stunspore": { "pp": 30 },
+    "submission": { "pp": 25 },
+    "substitute": { "pp": 10 },
+    "superfang": { "power": 1, "pp": 10 },
+    "surf": { "power": 95, "pp": 15, "target": "allAdjacentFoes" },
+    "swift": { "category": "physical" },
+    "swordsdance": { "pp": 30 },
+    "tackle": { "power": 35, "accuracy": 95, "pp": 35 },
+    "tailwhip": { "pp": 30 },
+    "teleport": { "priority": 0 },
+    "thrash": { "power": 90, "pp": 20 },
+    "thunder": { "power": 120, "pp": 10 },
+    "thunderbolt": { "power": 95, "pp": 15 },
+    "thunderpunch": { "category": "special", "pp": 15 },
+    "thundershock": { "pp": 30 },
+    "thunderwave": { "accuracy": 100 },
+    "toxic": { "accuracy": 85, "pp": 10 },
+    "transform": { "pp": 10 },
+    "triattack": { "category": "physical", "pp": 10 },
+    "vinewhip": { "category": "special", "power": 35, "pp": 10 },
+    "visegrip": { "pp": 30 },
+    "waterfall": { "category": "special", "pp": 15 },
+    "watergun": { "pp": 25 },
+    "whirlwind": { "accuracy": 85, "priority": 0 },
+    "wingattack": { "power": 35, "pp": 35 },
+    "withdraw": { "pp": 40 },
+    "wrap": { "accuracy": 85 }
+  },
+  "text": {
+    "moves": {
+      "absorb": {
+        "short": "User recovers 50% of the damage dealt.",
+        "long": "The user recovers 1/2 the HP lost by the target, rounded down. If this move breaks the target's substitute, the user does not recover any HP."
+      },
+      "acid": {
+        "short": "33% chance to lower the target's Defense by 1.",
+        "long": "Has a 33% chance to lower the target's Defense by 1 stage."
+      },
+      "amnesia": { "short": "Raises the user's Special by 2.", "long": "Raises the user's Special by 2 stages." },
+      "aurorabeam": {
+        "short": "33% chance to lower the target's Attack by 1.",
+        "long": "Has a 33% chance to lower the target's Attack by 1 stage."
+      },
+      "barrage": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. Damage is calculated once for the first hit and used for every hit. If one of the hits breaks the target's substitute, the move ends."
+      },
+      "bide": {
+        "short": "Waits 2-3 turns; deals double the damage taken.",
+        "long": "The user spends two or three turns locked into this move and then, on the second or third turn after using this move, the user attacks the opponent, inflicting double the damage in HP it lost during those turns. This move ignores type immunity and cannot be avoided even if the target is using Dig or Fly. The user can choose to switch out during the effect. If the user switches out or is prevented from moving during this move's use, the effect ends. During the effect, if the opposing Pokemon switches out or uses Confuse Ray, Conversion, Focus Energy, Glare, Haze, Leech Seed, Light Screen, Mimic, Mist, Poison Gas, Poison Powder, Recover, Reflect, Rest, Soft-Boiled, Splash, Stun Spore, Substitute, Supersonic, Teleport, Thunder Wave, Toxic, or Transform, the previous damage dealt to the user will be added to the total."
+      },
+      "bind": {
+        "short": "Prevents the target from moving for 2-5 turns.",
+        "long": "The user spends two to five turns using this move. Has a 3/8 chance to last two or three turns, and a 1/8 chance to last four or five turns. The damage calculated for the first turn is used for every other turn. The user cannot select a move and the target cannot execute a move during the effect, but both may switch out. If the user switches out, the target remains unable to execute a move during that turn. If the target switches out, the user uses this move again automatically, and if it had 0 PP at the time, it becomes 63. If the user or the target switch out, or the user is prevented from moving, the effect ends. This move can prevent the target from moving even if it has type immunity, but will not deal damage."
+      },
+      "bite": {
+        "short": "10% chance to make the target flinch.",
+        "long": "Has a 10% chance to make the target flinch."
+      },
+      "blizzard": { "short": "10% chance to freeze the target.", "long": "Has a 10% chance to freeze the target." },
+      "bodyslam": { "short": "30% chance to paralyze the target.", "long": "Has a 30% chance to paralyze the target." },
+      "bonemerang": {
+        "short": "Hits 2 times in one turn.",
+        "long": "Hits twice. If the first hit breaks the target's substitute, the move ends."
+      },
+      "bubble": {
+        "short": "33% chance to lower the target's Speed by 1.",
+        "long": "Has a 33% chance to lower the target's Speed by 1 stage."
+      },
+      "bubblebeam": {
+        "short": "33% chance to lower the target's Speed by 1.",
+        "long": "Has a 33% chance to lower the target's Speed by 1 stage."
+      },
+      "clamp": {
+        "short": "Prevents the target from moving for 2-5 turns.",
+        "long": "The user spends two to five turns using this move. Has a 3/8 chance to last two or three turns, and a 1/8 chance to last four or five turns. The damage calculated for the first turn is used for every other turn. The user cannot select a move and the target cannot execute a move during the effect, but both may switch out. If the user switches out, the target remains unable to execute a move during that turn. If the target switches out, the user uses this move again automatically, and if it had 0 PP at the time, it becomes 63. If the user or the target switch out, or the user is prevented from moving, the effect ends. This move can prevent the target from moving even if it has type immunity, but will not deal damage."
+      },
+      "cometpunch": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. Damage is calculated once for the first hit and used for every hit. If one of the hits breaks the target's substitute, the move ends."
+      },
+      "constrict": {
+        "short": "33% chance to lower the target's Speed by 1.",
+        "long": "Has a 33% chance to lower the target's Speed by 1 stage."
+      },
+      "conversion": {
+        "short": "User becomes the same type as the target.",
+        "long": "Causes the user's types to become the same as the current types of the target."
+      },
+      "counter": {
+        "short": "If hit by Normal/Fighting move, deals 2× damage.",
+        "long": "Deals damage to the opposing Pokemon equal to twice the damage dealt by the last move used in the battle. This move ignores type immunity. Fails if the user moves first, or if the opposing side's last move was Counter, had 0 power, or was not Normal or Fighting type. Fails if the last move used by either side did 0 damage and was not Confuse Ray, Conversion, Focus Energy, Glare, Haze, Leech Seed, Light Screen, Mimic, Mist, Poison Gas, Poison Powder, Recover, Reflect, Rest, Soft-Boiled, Splash, Stun Spore, Substitute, Supersonic, Teleport, Thunder Wave, Toxic, or Transform."
+      },
+      "defensecurl": { "short": "Raises the user's Defense by 1.", "long": "Raises the user's Defense by 1 stage." },
+      "dig": {
+        "short": "Digs underground turn 1, strikes turn 2.",
+        "long": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Bide, Swift, and Transform. If the user is fully paralyzed on the second turn, it continues avoiding attacks until it switches out or successfully executes the second turn of this move or Fly."
+      },
+      "disable": {
+        "short": "For 0-7 turns, disables one of the target's moves.",
+        "long": "For 0 to 7 turns, one of the target's known moves that has at least 1 PP remaining becomes disabled, at random. Fails if one of the target's moves is already disabled, or if none of the target's moves have PP remaining. If any Pokemon uses Haze, this effect ends. Whether or not this move was successful, it counts as a hit for the purposes of the opponent's use of Rage."
+      },
+      "dizzypunch": { "short": "No additional effect.", "long": "No additional effect." },
+      "doubleedge": {
+        "short": "Has 1/4 recoil.",
+        "long": "If the target lost HP, the user takes recoil damage equal to 1/4 the HP lost by the target, rounded down, but not less than 1 HP. If this move breaks the target's substitute, the user does not take any recoil damage."
+      },
+      "doublekick": {
+        "short": "Hits 2 times in one turn.",
+        "long": "Hits twice. Damage is calculated once for the first hit and used for both hits. If the first hit breaks the target's substitute, the move ends."
+      },
+      "doubleslap": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. Damage is calculated once for the first hit and used for every hit. If one of the hits breaks the target's substitute, the move ends."
+      },
+      "dreameater": {
+        "short": "User gains 1/2 HP inflicted. Sleeping target only.",
+        "long": "The target is unaffected by this move unless it is asleep. The user recovers 1/2 the HP lost by the target, rounded down, but not less than 1 HP. If this move breaks the target's substitute, the user does not recover any HP."
+      },
+      "earthquake": { "short": "No additional effect.", "long": "No additional effect." },
+      "explosion": {
+        "short": "Target's Def halved during damage. User faints.",
+        "long": "The user faints after using this move, unless this move broke the target's substitute. The target's Defense is halved during damage calculation."
+      },
+      "fireblast": { "short": "30% chance to burn the target.", "long": "Has a 30% chance to burn the target." },
+      "firespin": {
+        "short": "Prevents the target from moving for 2-5 turns.",
+        "long": "The user spends two to five turns using this move. Has a 3/8 chance to last two or three turns, and a 1/8 chance to last four or five turns. The damage calculated for the first turn is used for every other turn. The user cannot select a move and the target cannot execute a move during the effect, but both may switch out. If the user switches out, the target remains unable to execute a move during that turn. If the target switches out, the user uses this move again automatically, and if it had 0 PP at the time, it becomes 63. If the user or the target switch out, or the user is prevented from moving, the effect ends. This move can prevent the target from moving even if it has type immunity, but will not deal damage."
+      },
+      "fissure": {
+        "short": "Deals 65535 damage. Fails if target is faster.",
+        "long": "Deals 65535 damage to the target. Fails if the target's Speed is greater than the user's."
+      },
+      "fly": {
+        "short": "Flies up on first turn, then strikes the next turn.",
+        "long": "This attack charges on the first turn and executes on the second. On the first turn, the user avoids all attacks other than Bide, Swift, and Transform. If the user is fully paralyzed on the second turn, it continues avoiding attacks until it switches out or successfully executes the second turn of this move or Dig."
+      },
+      "focusenergy": {
+        "short": "Quarters the user's chance for a critical hit.",
+        "long": "While the user remains active, its chance for a critical hit is quartered. Fails if the user already has the effect. If any Pokemon uses Haze, this effect ends."
+      },
+      "furyattack": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. Damage is calculated once for the first hit and used for every hit. If one of the hits breaks the target's substitute, the move ends."
+      },
+      "furyswipes": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. Damage is calculated once for the first hit and used for every hit. If one of the hits breaks the target's substitute, the move ends."
+      },
+      "growl": { "short": "Lowers the target's Attack by 1.", "long": "Lowers the target's Attack by 1 stage." },
+      "growth": { "short": "Raises the user's Special by 1.", "long": "Raises the user's Special by 1 stage." },
+      "guillotine": {
+        "short": "Deals 65535 damage. Fails if target is faster.",
+        "long": "Deals 65535 damage to the target. Fails if the target's Speed is greater than the user's."
+      },
+      "gust": { "short": "No additional effect.", "long": "No additional effect." },
+      "haze": {
+        "short": "Resets all stat changes. Removes foe's status.",
+        "long": "Resets the stat stages of both Pokemon to 0 and removes stat reductions due to burn and paralysis. Resets Toxic counters to 0 and removes the effect of confusion, Disable, Focus Energy, Leech Seed, Light Screen, Mist, and Reflect from both Pokemon. Removes the opponent's non-volatile status condition."
+      },
+      "highjumpkick": {
+        "short": "User takes 1 HP of damage if it misses.",
+        "long": "If this attack misses the target, the user takes 1 HP of crash damage. If the user has a substitute, the crash damage is dealt to the target's substitute if it has one, otherwise no crash damage is dealt."
+      },
+      "horndrill": {
+        "short": "Deals 65535 damage. Fails if target is faster.",
+        "long": "Deals 65535 damage to the target. Fails if the target's Speed is greater than the user's."
+      },
+      "hyperbeam": {
+        "short": "Can't move next turn if target or sub is not KOed.",
+        "long": "If this move is successful, the user must recharge on the following turn and cannot select a move, unless the target or its substitute was knocked out by this move."
+      },
+      "jumpkick": {
+        "short": "User takes 1 HP of damage if it misses.",
+        "long": "If this attack misses the target, the user takes 1 HP of crash damage. If the user has a substitute, the crash damage is dealt to the target's substitute if it has one, otherwise no crash damage is dealt."
+      },
+      "leechlife": {
+        "short": "User recovers 50% of the damage dealt.",
+        "long": "The user recovers 1/2 the HP lost by the target, rounded down."
+      },
+      "leechseed": {
+        "short": "1/16 of target's HP is restored to user every turn.",
+        "long": "At the end of each of the target's turns, The Pokemon at the user's position steals 1/16 of the target's maximum HP, rounded down and multiplied by the target's current Toxic counter if it has one, even if the target currently has less than that amount of HP remaining. If the target switches out or any Pokemon uses Haze, this effect ends. Grass-type Pokemon are immune to this move."
+      },
+      "leer": { "short": "Lowers the target's Defense by 1.", "long": "Lowers the target's Defense by 1 stage." },
+      "lightscreen": {
+        "short": "While active, user's Special is 2× when damaged.",
+        "long": "While the user remains active, its Special is doubled when taking damage. Critical hits ignore this effect. If any Pokemon uses Haze, this effect ends."
+      },
+      "lowkick": {
+        "short": "30% chance to make the target flinch.",
+        "long": "Has a 30% chance to make the target flinch."
+      },
+      "megadrain": {
+        "short": "User recovers 50% of the damage dealt.",
+        "long": "The user recovers 1/2 the HP lost by the target, rounded down."
+      },
+      "metronome": {
+        "short": "Picks a random move.",
+        "long": "A random move is selected for use, other than Metronome or Struggle."
+      },
+      "mimic": {
+        "short": "Random move known by the target replaces this.",
+        "long": "While the user remains active, this move is replaced by a random move known by the target, even if the user already knows that move. The copied move keeps the remaining PP for this move, regardless of the copied move's maximum PP. Whenever one PP is used for a copied move, one PP is used for this move."
+      },
+      "minimize": {
+        "short": "Raises the user's evasiveness by 1.",
+        "long": "Raises the user's evasiveness by 1 stage."
+      },
+      "mirrormove": {
+        "short": "User uses the target's last used move against it.",
+        "long": "The user uses the last move used by the target. Fails if the target has not made a move since the user switched in, or if the last move used was Mirror Move."
+      },
+      "mist": {
+        "short": "While active, user is protected from stat drops.",
+        "long": "While the user remains active, it is protected from having its stat stages lowered by other Pokemon, unless caused by the secondary effect of a move. Fails if the user already has the effect. If any Pokemon uses Haze, this effect ends."
+      },
+      "nightshade": {
+        "short": "Damage = user's level. Can hit Normal types.",
+        "long": "Deals damage to the target equal to the user's level. This move ignores type immunity."
+      },
+      "petaldance": {
+        "short": "Lasts 3-4 turns. Confuses the user afterwards.",
+        "long": "Whether or not this move is successful, the user spends three or four turns locked into this move and becomes confused immediately after its move on the last turn of the effect, even if it is already confused. If the user is prevented from moving, the effect ends without causing confusion. During the effect, this move's accuracy is overwritten every turn with the current calculated accuracy including stat stage changes, but not to less than 1/256 or more than 255/256."
+      },
+      "pinmissile": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. Damage is calculated once for the first hit and used for every hit. If one of the hits breaks the target's substitute, the move ends."
+      },
+      "poisongas": { "short": "Poisons the target.", "long": "Poisons the target." },
+      "poisonsting": { "short": "20% chance to poison the target.", "long": "Has a 20% chance to poison the target." },
+      "psychic": {
+        "short": "33% chance to lower the target's Special by 1.",
+        "long": "Has a 33% chance to lower the target's Special by 1 stage."
+      },
+      "psywave": {
+        "short": "Random damage from 1 to (user's level × 1.5 - 1).",
+        "long": "Deals damage to the target equal to a random number from 1 to (user's level × 1.5 - 1), rounded down, but not less than 1 HP."
+      },
+      "rage": {
+        "short": "Lasts forever. Raises user's Attack by 1 when hit.",
+        "long": "Once this move is successfully used, the user automatically uses this move every turn and can no longer switch out. During the effect, the user's Attack is raised by 1 stage every time it is hit by the opposing Pokemon, and this move's accuracy is overwritten every turn with the current calculated accuracy including stat stage changes, but not to less than 1/256 or more than 255/256."
+      },
+      "razorleaf": { "short": "High critical hit ratio.", "long": "Has a higher chance for a critical hit." },
+      "razorwind": {
+        "short": "Charges turn 1. Hits turn 2.",
+        "long": "This attack charges on the first turn and executes on the second."
+      },
+      "recover": {
+        "short": "Heals the user by 50% of its max HP.",
+        "long": "The user restores 1/2 of its maximum HP, rounded down. Fails if (user's maximum HP - user's current HP + 1) is divisible by 256."
+      },
+      "reflect": {
+        "short": "While active, the user's Defense is doubled.",
+        "long": "While the user remains active, its Defense is doubled when taking damage. Critical hits ignore this protection. This effect can be removed by Haze."
+      },
+      "rest": {
+        "short": "User sleeps 2 turns and restores HP and status.",
+        "long": "The user falls asleep for the next two turns and restores all of its HP, curing itself of any non-volatile status condition in the process. This does not remove the user's stat penalty for burn or paralysis. Fails if the user has full HP."
+      },
+      "roar": { "short": "No competitive use.", "long": "No competitive use." },
+      "rockslide": { "short": "No additional effect.", "long": "No additional effect." },
+      "seismictoss": {
+        "short": "Damage = user's level. Can hit Ghost types.",
+        "long": "Deals damage to the target equal to the user's level. This move ignores type immunity."
+      },
+      "selfdestruct": {
+        "short": "Target's Def halved during damage. User faints.",
+        "long": "The user faints after using this move, unless the target's substitute was broken by the damage. The target's Defense is halved during damage calculation."
+      },
+      "skullbash": {
+        "short": "Charges turn 1. Hits turn 2.",
+        "long": "This attack charges on the first turn and executes on the second."
+      },
+      "skyattack": {
+        "short": "Charges turn 1. Hits turn 2.",
+        "long": "This attack charges on the first turn and executes on the second."
+      },
+      "sludge": { "short": "40% chance to poison the target.", "long": "Has a 40% chance to poison the target." },
+      "softboiled": {
+        "short": "Heals the user by 50% of its max HP.",
+        "long": "The user restores 1/2 of its maximum HP, rounded down. Fails if (user's maximum HP - user's current HP + 1) is divisible by 256."
+      },
+      "solarbeam": {
+        "short": "Charges turn 1. Hits turn 2.",
+        "long": "This attack charges on the first turn and executes on the second."
+      },
+      "sonicboom": {
+        "short": "Always does 20 HP of damage.",
+        "long": "Deals 20 HP of damage to the target. This move ignores type immunity."
+      },
+      "spikecannon": {
+        "short": "Hits 2-5 times in one turn.",
+        "long": "Hits two to five times. Has a 3/8 chance to hit two or three times, and a 1/8 chance to hit four or five times. Damage is calculated once for the first hit and used for every hit. If one of the hits breaks the target's substitute, the move ends."
+      },
+      "stomp": {
+        "short": "30% chance to make the target flinch.",
+        "long": "Has a 30% chance to make the target flinch."
+      },
+      "stringshot": { "short": "Lowers the target's Speed by 1.", "long": "Lowers the target's Speed by 1 stage." },
+      "struggle": {
+        "short": "User loses 1/2 the HP lost by the target.",
+        "long": "Deals Normal-type damage. If this move was successful, the user takes damage equal to 1/2 the HP lost by the target, rounded down, but not less than 1 HP. This move is automatically used if none of the user's known moves can be selected."
+      },
+      "submission": {
+        "short": "Has 1/4 recoil.",
+        "long": "If the target lost HP, the user takes recoil damage equal to 1/4 the HP lost by the target, rounded down, but not less than 1 HP. If this move breaks the target's substitute, the user does not take any recoil damage."
+      },
+      "substitute": {
+        "short": "User takes 1/4 its max HP to put in a Substitute.",
+        "long": "The user takes 1/4 of its maximum HP, rounded down, and puts it into a substitute to take its place in battle. The substitute has 1 HP plus the HP used to create it, and is removed once enough damage is inflicted on it or 255 damage is inflicted at once, or if the user switches out or faints. Until the substitute is broken, it receives damage from all attacks made by the opposing Pokemon and shields the user from status effects and stat stage changes caused by the opponent, unless the effect is Disable, Leech Seed, sleep, primary paralysis, or secondary confusion and the user's substitute did not break. The user still takes normal damage from status effects while behind its substitute, unless the effect is confusion damage, which is applied to the opposing Pokemon's substitute instead. If the substitute breaks during a multi-hit attack, the attack ends. Fails if the user does not have enough HP remaining to create a substitute, or if it already has a substitute. The user will create a substitute and then faint if its current HP is exactly 1/4 of its maximum HP."
+      },
+      "superfang": {
+        "short": "Damage = 1/2 target's current HP. Hits Ghosts.",
+        "long": "Deals damage to the target equal to half of its current HP, rounded down, but not less than 1 HP. This move ignores type immunity."
+      },
+      "surf": { "short": "No additional effect.", "long": "No additional effect." },
+      "swift": {
+        "short": "Never misses, even against Dig and Fly.",
+        "long": "This move does not check accuracy and hits even if the target is using Dig or Fly."
+      },
+      "tailwhip": { "short": "Lowers the target's Defense by 1.", "long": "Lowers the target's Defense by 1 stage." },
+      "takedown": {
+        "short": "Has 1/4 recoil.",
+        "long": "If the target lost HP, the user takes recoil damage equal to 1/4 the HP lost by the target, rounded down, but not less than 1 HP. If this move breaks the target's substitute, the user does not take any recoil damage."
+      },
+      "teleport": { "short": "Fails when used.", "long": "Fails when used." },
+      "thrash": {
+        "short": "Lasts 3-4 turns. Confuses the user afterwards.",
+        "long": "Whether or not this move is successful, the user spends three or four turns locked into this move and becomes confused immediately after its move on the last turn of the effect, even if it is already confused. If the user is prevented from moving, the effect ends without causing confusion. During the effect, this move's accuracy is overwritten every turn with the current calculated accuracy including stat stage changes, but not to less than 1/256 or more than 255/256."
+      },
+      "thunder": { "short": "10% chance to paralyze the target.", "long": "Has a 10% chance to paralyze the target." },
+      "toxic": { "short": "Badly poisons the target.", "long": "Badly poisons the target." },
+      "transform": {
+        "short": "Copies target's stats, moves, types, and species.",
+        "long": "The user transforms into the target. The target's current stats, stat stages, types, moves, DVs, species, and sprite are copied. The user's level and HP remain the same and each copied move receives only 5 PP. This move can hit a target using Dig or Fly."
+      },
+      "triattack": { "short": "No additional effect.", "long": "No additional effect." },
+      "twineedle": {
+        "short": "Hits 2 times. Last hit has 20% chance to poison.",
+        "long": "Hits twice, with the second hit having a 20% chance to poison the target. If the first hit breaks the target's substitute, the move ends."
+      },
+      "waterfall": { "short": "No additional effect.", "long": "No additional effect." },
+      "whirlwind": { "short": "No competitive use.", "long": "No competitive use." },
+      "wrap": {
+        "short": "Prevents the target from moving for 2-5 turns.",
+        "long": "The user spends two to five turns using this move. Has a 3/8 chance to last two or three turns, and a 1/8 chance to last four or five turns. The damage calculated for the first turn is used for every other turn. The user cannot select a move and the target cannot execute a move during the effect, but both may switch out. If the user switches out, the target remains unable to execute a move during that turn. If the target switches out, the user uses this move again automatically, and if it had 0 PP at the time, it becomes 63. If the user or the target switch out, or the user is prevented from moving, the effect ends. This move can prevent the target from moving even if it has type immunity, but will not deal damage."
+      }
+    },
+    "abilities": {},
+    "items": {
+      "leafstone": {
+        "short": "Evolves certain species of Pokemon when used.",
+        "long": "Evolves Gloom into Vileplume, Weepinbell into Victreebel, Exeggcute into Exeggutor or Alolan Exeggutor, Nuzleaf into Shiftry, and Pansage into Simisage when used."
+      },
+      "thunderstone": {
+        "short": "Evolves certain species of Pokemon when used.",
+        "long": "Evolves Pikachu into Raichu or Alolan Raichu, Eevee into Jolteon, and Eelektrik into Eelektross when used."
+      }
+    }
+  }
+}

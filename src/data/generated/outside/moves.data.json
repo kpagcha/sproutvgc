@@ -190,7 +190,7 @@
     "priority": 0,
     "target": "self",
     "flags": [],
-    "learners": ["clamperl"]
+    "learners": ["clamperl", "huntail", "gorebyss"]
   },
   "behemothbash": {
     "type": "steel",
@@ -368,8 +368,7 @@
     "pp": 20,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact"],
-    "learners": ["phantump", "grookey", "thwackey"]
+    "flags": ["contact"]
   },
   "breakneckblitz": {
     "type": "normal",
@@ -520,7 +519,7 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact"],
-    "learners": ["clamperl"]
+    "learners": ["clamperl", "huntail", "gorebyss"]
   },
   "clangoroussoulblaze": {
     "type": "dragon",
@@ -725,7 +724,7 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact", "punch", "sheerforce"],
-    "learners": ["ledyba", "spinda"]
+    "learners": ["ledyba", "ledian", "spinda"]
   },
   "doomdesire": {
     "type": "steel",
@@ -956,7 +955,7 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact"],
-    "learners": ["morgrem"],
+    "learners": ["morgrem", "grimmsnarlgmax"],
     "signature": true
   },
   "falseswipe": {
@@ -1120,8 +1119,7 @@
     "pp": 20,
     "priority": 0,
     "target": "normal",
-    "flags": ["bypasssub", "reflectable"],
-    "learners": ["pidgey", "skitty", "patrat"]
+    "flags": ["bypasssub", "reflectable"]
   },
   "freezeshock": {
     "type": "ice",
@@ -2459,7 +2457,7 @@
     "priority": 0,
     "target": "adjacentFoe",
     "flags": ["bypasssub"],
-    "learners": ["rattata", "raticatealolatotem"]
+    "learners": ["rattata", "raticate"]
   },
   "megadrain": {
     "type": "grass",
@@ -2617,7 +2615,7 @@
     "priority": 0,
     "target": "normal",
     "flags": ["sheerforce", "bullet"],
-    "learners": ["skitty"]
+    "learners": ["skitty", "delcatty"]
   },
   "mudsport": {
     "type": "ground",
@@ -2627,8 +2625,7 @@
     "pp": 16,
     "priority": 0,
     "target": "all",
-    "flags": [],
-    "learners": ["clamperl", "bidoof", "panpour"]
+    "flags": []
   },
   "multiattack": {
     "type": "normal",
@@ -2787,7 +2784,7 @@
     "priority": 0,
     "target": "normal",
     "flags": ["bypasssub", "reflectable"],
-    "learners": ["bidoof", "gumshoostotem"]
+    "learners": ["bidoof", "bibarel", "gumshoostotem"]
   },
   "ominouswind": {
     "type": "ghost",
@@ -3107,8 +3104,7 @@
     "pp": 20,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact"],
-    "learners": ["marowakalolatotem", "beautifly", "taillow"]
+    "flags": ["contact"]
   },
   "razorleaf": {
     "type": "grass",
@@ -3129,7 +3125,7 @@
     "priority": 0,
     "target": "allAdjacentFoes",
     "flags": ["charge"],
-    "learners": ["spearow"]
+    "learners": ["spearow", "fearow"]
   },
   "refresh": {
     "type": "normal",
@@ -3139,8 +3135,7 @@
     "pp": 20,
     "priority": 0,
     "target": "self",
-    "flags": [],
-    "learners": ["taillow", "clamperl"]
+    "flags": []
   },
   "relicsong": {
     "type": "normal",
@@ -3217,7 +3212,7 @@
     "priority": 0,
     "target": "normal",
     "flags": ["contact", "sheerforce"],
-    "learners": ["bidoof"]
+    "learners": ["bidoof", "bibarel"]
   },
   "rocksmash": {
     "type": "fighting",
@@ -3268,7 +3263,7 @@
     "priority": 0,
     "target": "all",
     "flags": [],
-    "learners": ["paras", "bibarel"]
+    "learners": ["paras", "parasect", "bibarel"]
   },
   "ruination": {
     "type": "dark",
@@ -3882,8 +3877,7 @@
     "pp": 20,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact"],
-    "learners": ["machop", "clobbopus", "obstagoon"]
+    "flags": ["contact"]
   },
   "subzeroslammer": {
     "type": "ice",
@@ -4310,8 +4304,7 @@
     "pp": 12,
     "priority": 0,
     "target": "normal",
-    "flags": ["contact"],
-    "learners": ["skitty", "glameow"]
+    "flags": ["contact"]
   },
   "watergun": {
     "type": "water",

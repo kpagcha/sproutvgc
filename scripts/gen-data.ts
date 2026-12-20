@@ -39,6 +39,7 @@ import { CALC_REPO, ensureCalc } from './damageCalc.ts'
 import { STARTS } from '../src/data/regulationDates.ts'
 import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
+import { TYPES } from '../src/data/types.ts'
 import {
   DAMAGE_HANDLED,
   DAMAGE_FIXED,
@@ -551,6 +552,119 @@ function legalSpecies(dex: ModdedDex, rules: RuleTable): Species[] {
   )
 }
 
+/** A Pokémon's abilities in slot order, once each. Whether one is the hidden ability makes no difference in competitive
+ * play, so it isn't kept. */
+const abilitiesOf = (s: Species) => [
+  ...new Set(
+    (['0', '1', 'H', 'S'] as const).flatMap((slot) => {
+      const a = (s.abilities as Record<string, string | undefined>)[slot]
+      return a ? [toId(a)] : []
+    }),
+  ),
+]
+/** A move's PP as Champions has it: capped at 20, then PP Ups always applied (`calculatePP` in its scripts). */
+const championsPp = (m: Move) => (m.noPPBoosts ? m.pp : (m.pp / 5 + 1) * 4)
+const TYPE_IDS = new Set<string>(TYPES)
+
+/**
+ * Each generation's own data, for the dex's pages per generation (`/dex/gen4/pokemon/garchomp`) and its lists' tabs:
+ * what that generation's games had (Showdown's `gen1` … `gen9` mods), as the differences from the Champions dex's data
+ * the app already has for every entry it shows, legal or Not legal (`outside/gen<N>.json`), and every Pokémon's moves
+ * in those games (`outside/gen<N>.learnsets.json`). The differences: a Pokémon's types, base stats (Gen 1's Special both
+ * Special Attack and Special Defense) and abilities (none before Gen 3); a move's type, category, power, accuracy,
+ * PP (the game's, before PP Ups), priority and target; and Showdown's text of a move, ability or item where that
+ * generation's differs. A generation's moves are each Pokémon's with a source in that generation's games (Showdown tags them
+ * by generation: "4L10"), its pre-evolutions' and base forme's too, but not Virtual Console's transfers ("7V"); kept as
+ * positions in the generation's sorted list of moves, which takes a third of the room the IDs would.
+ */
+async function writeGenerations(
+  dex: ModdedDex,
+  genDexes: readonly ModdedDex[],
+  masks: Record<string, Record<string, number>>,
+  movesById: ReadonlyMap<string, Move>,
+) {
+  const baseText = dex.loadTextData()
+  for (const [i, genDex] of genDexes.entries()) {
+    const g = i + 1
+    const inGen = (key: string) =>
+      Object.keys(masks[key]!)
+        .filter((id) => masks[key]![id]! & (1 << i))
+        .sort()
+    const abilities = new Set(inGen('abilities'))
+    const moves = inGen('moves')
+    const moveSet = new Set(moves)
+    /** The fields of `now` that differ from `then`. */
+    const diff = (now: Record<string, unknown>, then: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(then[k])))
+    const pokemonOf = (s: Species, gen: number | null, has: (a: string) => boolean) => {
+      const st = s.baseStats
+      return {
+        types: s.types.map(toId),
+        stats: [st.hp, st.atk, st.def, st.spa, st.spd, st.spe],
+        abilities: gen !== null && gen < 3 ? [] : abilitiesOf(s).filter(has),
+      }
+    }
+    const genMoves = new Map(genDex.moves.all().map((m) => [m.id, m]))
+    const moveOf = (m: Move, pp: number) => ({
+      // Curse's "???" (Gens 2 to 4) isn't a type the app draws: it keeps its later one.
+      ...(TYPE_IDS.has(toId(m.type)) && { type: toId(m.type) }),
+      category: toId(m.category),
+      power: m.basePower,
+      accuracy: m.accuracy,
+      pp,
+      priority: m.priority,
+      target: m.target,
+    })
+    const pokemon: Record<string, Record<string, unknown>> = {}
+    for (const id of inGen('pokemon')) {
+      const d = diff(
+        pokemonOf(genDex.species.get(id), g, (a) => abilities.has(a)),
+        pokemonOf(dex.species.get(id), null, () => true),
+      )
+      if (Object.keys(d).length) pokemon[id] = d
+    }
+    const moveDiffs: Record<string, Record<string, unknown>> = {}
+    for (const id of moves) {
+      const m = genMoves.get(id)
+      const then = movesById.get(id)
+      if (!m || !then) continue
+      const d = diff(moveOf(m, m.pp), moveOf(then, championsPp(then)))
+      if (Object.keys(d).length) moveDiffs[id] = d
+    }
+    const genText = genDex.loadTextData()
+    const text: Record<string, Record<string, { short: string; long: string }>> = {}
+    for (const [key, table] of [
+      ['moves', 'Moves'],
+      ['abilities', 'Abilities'],
+      ['items', 'Items'],
+    ] as const) {
+      text[key] = {}
+      for (const id of inGen(key)) {
+        const now = genText[table][id]
+        const then = baseText[table][id]
+        if (!now?.shortDesc) continue
+        if (then && now.shortDesc === then.shortDesc && now.desc === then.desc) continue
+        text[key][id] = { short: now.shortDesc, long: now.desc }
+      }
+    }
+    await writeJson(`outside/gen${g}.json`, { pokemon, moves: moveDiffs, text })
+
+    const learnsets: Record<string, number[]> = {}
+    const position = new Map(moves.map((m, at) => [m, at]))
+    for (const id of inGen('pokemon')) {
+      const learned = new Set(
+        genDex.species
+          .getFullLearnset(id)
+          .flatMap((l) => Object.entries(l.learnset))
+          .filter(([move, from]) => moveSet.has(move) && from.some((x) => x[0] === String(g) && !x.includes('V')))
+          .map(([move]) => move),
+      )
+      if (learned.size) learnsets[id] = [...learned].map((m) => position.get(m)!).sort((a, b) => a - b)
+    }
+    await writeJson(`outside/gen${g}.learnsets.json`, { moves, pokemon: learnsets })
+  }
+}
+
 async function main() {
   const saved = readFileSync(SOURCES_FILE, 'utf8')
   const parsed = JSON.parse(saved) as Partial<Sources>
@@ -721,15 +835,29 @@ async function main() {
   // A Not legal Pokémon's moves as of the last game it was in (Zubat's Sword and Shield ones): Gen 9's move pool keeps
   // only moves with a Gen 9 source, which a Pokémon from an older game has none of. Its sources and its pre-evolutions'
   // and base forme's, those of its latest generation; not Virtual Console's nor Let's Go's transfers ("7V", "8V"),
-  // which aren't a game it was in.
+  // which aren't a game it was in. From Gen 9's dex, which links every Pokémon to its pre-evolutions: the Champions
+  // dex leaves out those it doesn't have, and with them their moves (Togepi's egg moves, which Togekiss passes on).
+  // Its latest generation is the last whose games have it (a forme's own: Gigantamax's Sword and Shield, though its
+  // species is in Scarlet and Violet), as the dex's tabs per generation have it, not the latest of its sources, which an
+  // event of a game it isn't in can give (Meltan's Gen 9 one); else, for one no generation's games have, the latest of
+  // its own sources.
+  const gen9 = Dex.mod('gen9')
+  const gameDexes = Array.from({ length: 9 }, (_, i) => Dex.mod(`gen${i + 1}`))
   const lastGameMoves = (id: string) => {
-    const sources = dex.species
-      .getFullLearnset(id)
+    const chain = gen9.species.getFullLearnset(id)
+    const learnsets = chain.length ? chain : dex.species.getFullLearnset(id)
+    const sources = learnsets
       .flatMap((l) => Object.entries(l.learnset))
       .map(([move, from]) => [move, from.filter((x) => !x.includes('V'))] as const)
-    const own = dex.species.getFullLearnset(id)[0]
+    const inGame = gameDexes.flatMap((d, i) => {
+      const s = d.species.get(id)
+      return s.exists !== false && s.num > 0 && !s.isNonstandard ? [i + 1] : []
+    })
+    const own = learnsets[0]
     const gens = Object.values(own?.learnset ?? {}).flatMap((from) => from.filter((x) => !x.includes('V')))
-    const last = Math.max(0, ...gens.map((x) => Number(x[0])).filter(Number.isFinite))
+    const last = inGame.length
+      ? Math.max(...inGame)
+      : Math.max(0, ...gens.map((x) => Number(x[0])).filter(Number.isFinite))
     return new Set(sources.filter(([, from]) => from.some((x) => Number(x[0]) === last)).map(([move]) => move))
   }
   // The Not legal entries' scope: the legal Pokémon and the Not legal ones (the legal ones' moves Champions', the Not
@@ -833,8 +961,7 @@ async function main() {
           // 0 for status moves, and for moves whose power varies (Low Kick, Gyro Ball): their text says how.
           power: m.basePower,
           accuracy: m.accuracy,
-          // As Champions has it: PP capped at 20, then PP Ups always applied (`calculatePP` in its scripts).
-          pp: m.noPPBoosts ? m.pp : (m.pp / 5 + 1) * 4,
+          pp: championsPp(m),
           priority: m.priority,
           target: m.target,
           flags: MOVE_FLAGS.filter((f) =>
@@ -894,15 +1021,7 @@ async function main() {
         return {
           types: s.types.map(toId),
           stats: [st.hp, st.atk, st.def, st.spa, st.spd, st.spe],
-          // In slot order. Whether one is the hidden ability makes no difference in competitive play, so it isn't kept.
-          abilities: [
-            ...new Set(
-              (['0', '1', 'H', 'S'] as const).flatMap((slot) => {
-                const a = (s.abilities as Record<string, string | undefined>)[slot]
-                return a ? [toId(a)] : []
-              }),
-            ),
-          ],
+          abilities: abilitiesOf(s),
           weight: s.weightkg,
           icon: scope.pokemonCell.get(id),
           ...(!ownSprites.has(id) && { noSprite: true }),
@@ -1235,6 +1354,8 @@ async function main() {
       }),
     ),
   )
+
+  await writeGenerations(dex, genDexes, generations, movesById)
 
   // The team rules, for the team builder: the format's (its size, its moves a set, Species Clause, how many of each item
   // Item Clause allows, none without it) and the regulation's we keep by hand (`teamRules.ts`).
