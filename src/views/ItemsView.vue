@@ -11,6 +11,7 @@ import { passesGroups } from '@/lib/filterGroups'
 import type { TermFilters, TermKind } from '@/lib/searchTerms'
 import { useUrlFilters } from '@/composables/useUrlFilters'
 import ItemList, { type ExtraItem } from '@/components/ItemList.vue'
+import SectionNav from '@/components/SectionNav.vue'
 import FilterSearch from '@/components/FilterSearch.vue'
 import type { ItemCategory } from '@/data/itemCategories'
 import { useActiveQuery } from '@/composables/useActiveQuery'
@@ -29,7 +30,9 @@ import {
 import GenTabs from '@/components/outside/GenTabs.vue'
 import { useGenTab } from '@/components/outside/useGenTab'
 
-// Every item the regulation has, by kind (held items, berries, Mega Stones), with its short description (`ItemList`);
+// Every item the regulation has, by kind (held items, berries, Mega Stones; in other generations Z-Crystals, evolution
+// items, fossils, Poké Balls, TRs and others too), with its short description (`ItemList`), a row of links to the kinds
+// stuck to the top while there's more than one;
 // in a generation's tab (`useGenTab`), the ones its games have instead, legal or not, the ones the regulation doesn't
 // have with Showdown's text, each with that generation's where it differs, leading to its page in that generation.
 const route = useActiveQuery()
@@ -104,11 +107,17 @@ const groups = computed(() => {
   )
 })
 
+const sections = computed(() =>
+  groups.value.length > 1 ? groups.value.map((g) => ({ id: `items-${g.kind}`, label: t(`items.kind.${g.kind}`) })) : [],
+)
+
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
 const termRows = useId()
 </script>
 
 <template>
+  <!-- Its kinds, a row of links stuck to the top, the one being read marked. -->
+  <SectionNav v-if="sections.length" :sections />
   <!-- The heading and the search, and the list, in panels of their own on phones, one panel on wider screens. -->
   <div class="panels">
     <div class="panel">
@@ -134,7 +143,7 @@ const termRows = useId()
     </div>
     <div class="panel" :class="{ previewing: preview }">
       <div :id="termRows" class="term-rows bleed"></div>
-      <section v-for="g in groups" :key="g.kind">
+      <section v-for="g in groups" :id="`items-${g.kind}`" :key="g.kind">
         <h2>{{ t(`items.kind.${g.kind}`) }}</h2>
         <ItemList :items="g.items" :gen="gen ? generationParam(gen) : undefined" />
       </section>
@@ -146,6 +155,10 @@ const termRows = useId()
 <style scoped>
 .list-search {
   margin-bottom: 12px;
+}
+/* Room above a kind scrolled to for the row of links stuck to the top. */
+section {
+  scroll-margin-top: 48px;
 }
 .previewing section {
   opacity: 0.75;

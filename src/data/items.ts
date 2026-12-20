@@ -5,7 +5,18 @@ import DATA from '@/data/generated/items.data.json'
 import type { ItemId, PokemonId } from '@/data/dex'
 import type { ItemCategory } from '@/data/itemCategories'
 
-export const ITEM_KINDS = ['held', 'berry', 'mega'] as const
+/** In the order the items list shows them: the ones used in battles first. */
+export const ITEM_KINDS = [
+  'held',
+  'berry',
+  'mega',
+  'zcrystal',
+  'evolution',
+  'fossil',
+  'pokeball',
+  'tr',
+  'other',
+] as const
 export type ItemKind = (typeof ITEM_KINDS)[number]
 
 export interface Item {

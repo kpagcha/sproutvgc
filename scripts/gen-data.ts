@@ -192,7 +192,16 @@ interface Item extends Entry {
   isBerry: boolean
   /** The Pokémon it only works for (Mega Stones, Ogerpon's masks). */
   itemUser?: string[]
+  /** A Z-Crystal's Z-Move: its own name, or true for a type's. */
+  zMove?: string | true
+  isPokeball?: boolean
 }
+
+/** Items with no use in a battle nor to evolve: what they're worth, or what they were for outside battles. Kept by hand
+ * (Showdown doesn't tell them apart). */
+const NO_BATTLE_ITEMS = new Set(['bignugget', 'bottlecap', 'goldbottlecap', 'mail', 'prettyfeather', 'rarebone'])
+/** Fossils, revived into Pokémon. */
+const FOSSIL = /Fossil|^Old Amber$/
 interface RuleTable {
   isBannedSpecies(species: Species): boolean
   isBanned(thing: string): boolean
@@ -782,6 +791,30 @@ async function main() {
   if (uncategorized.length)
     throw new Error(`Items with no category; place them in scripts/itemCategories.ts:\n  ${uncategorized.join('\n  ')}`)
   const speciesId = (name: string) => dex.species.get(name).id
+  // What evolves a Pokémon, from Showdown's evolution data, and Milcery's Sweets (cosmetic formes there).
+  const evolutionItems = new Set(
+    dex.species
+      .all()
+      .flatMap((sp) =>
+        (sp as Species & { evoItem?: string }).evoItem ? [toId((sp as { evoItem: string }).evoItem)] : [],
+      ),
+  )
+  /** An item's kind: a Mega Stone, a berry, a Z-Crystal, a Poké Ball, a TR, an item that evolves a Pokémon and does
+   * nothing in a battle (Metal Coat, King's Rock, Deep Sea Tooth do, so they're held items), a fossil, an item of no
+   * use in a battle, or else a held item. */
+  const itemKind = (it: Item): string => {
+    // Its effects in a battle: its event handlers.
+    const battle = Object.entries(it).some(([k, v]) => /^on[A-Z]/.test(k) && typeof v === 'function')
+    if (it.megaStone) return 'mega'
+    if (it.isBerry) return 'berry'
+    if (it.zMove) return 'zcrystal'
+    if (it.isPokeball) return 'pokeball'
+    if (/^TR\d\d$/.test(it.name)) return 'tr'
+    if (!battle && (evolutionItems.has(it.id) || / Sweet$/.test(it.name))) return 'evolution'
+    if (FOSSIL.test(it.name)) return 'fossil'
+    if (NO_BATTLE_ITEMS.has(it.id)) return 'other'
+    return 'held'
+  }
   const FEW_LEARNERS = 3
   /** The scope of some Pokémon (in Pokédex order), each one's moves (`movePool`), and the moves their learnsets keep. */
   const scope = (
@@ -994,7 +1027,7 @@ async function main() {
         const megas = Object.entries(it.megaStone ?? {}).map(([from, to]) => [speciesId(from), speciesId(to)] as const)
         return {
           icon: s.itemCell.get(id),
-          kind: megas.length ? 'mega' : it.isBerry ? 'berry' : 'held',
+          kind: itemKind(it),
           category: categoryOf(id),
           // The Megas it brings out that count, by the Pokémon holding it.
           ...(megas.length && { megas: Object.fromEntries(megas.filter(([, to]) => s.has.has(to))) }),
