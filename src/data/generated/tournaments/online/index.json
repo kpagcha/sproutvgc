@@ -22,6 +22,167 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "texas-throwdown-5-uspa-tryout-2026": {
+    "id": "texas-throwdown-5-uspa-tryout-2026",
+    "n": 1797621363,
+    "key": "6b258673d5f70d6bd1a1b6f5",
+    "format": 1,
+    "name": "Texas Throwdown #5 [USPA Tryout]",
+    "date": "2026-12-19",
+    "players": 28,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2869, "name": "SyncTours" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b258673d5f70d6bd1a1b6f5/standings",
+    "teams": 28,
+    "winner": {
+      "player": "mastermind212",
+      "country": "US",
+      "team": ["annihilape", "rillaboom", "ninetalesalola", "heatran", "raichumegay", "staraptormega"]
+    }
+  },
+  "pokemon-dominicana-champions-league-20-2026": {
+    "id": "pokemon-dominicana-champions-league-20-2026",
+    "n": 1797390531,
+    "key": "6b2200c30b0fde77631df13b",
+    "format": 1,
+    "name": "Pokemon Dominicana - Champions League #20",
+    "date": "2026-12-19",
+    "players": 18,
+    "topCut": 4,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 826, "name": "Smilegazer League" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2200c30b0fde77631df13b/standings",
+    "teams": 18,
+    "winner": {
+      "player": "rickinch",
+      "country": "DO",
+      "team": ["froslassmega", "kingambit", "basculegion", "sneasler", "garchomp", "salamencemega"]
+    }
+  },
+  "chadweezy95-m-d-20-shiny-regis-tm-ep46-2026": {
+    "id": "chadweezy95-m-d-20-shiny-regis-tm-ep46-2026",
+    "n": 1797466967,
+    "key": "6b232b570b0fde77631dfa92",
+    "format": 1,
+    "name": "⛩️Chadweezy95 M-D $20 | SHINY REGIS | TM Ep46!⛩️",
+    "date": "2026-12-18",
+    "players": 27,
+    "topCut": 8,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2687, "name": "Chadweezy95" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b232b570b0fde77631dfa92/standings",
+    "teams": 27,
+    "winner": {
+      "player": "BIlllmads",
+      "country": "PH",
+      "team": ["raichumegay", "salamencemega", "kingambit", "rillaboom", "sneasler", "basculegion"]
+    }
+  },
+  "vgc-indigo-league-11-prize-shiny-zangoose-2026": {
+    "id": "vgc-indigo-league-11-prize-shiny-zangoose-2026",
+    "n": 1797191717,
+    "key": "6b1ef825d3a8bbad63669022",
+    "format": 1,
+    "name": "VGC Indigo League #11 (Prize: Shiny Zangoose)",
+    "date": "2026-12-18",
+    "players": 20,
+    "topCut": 4,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2847, "name": "Champions International " },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1ef825d3a8bbad63669022/standings",
+    "teams": 20,
+    "winner": {
+      "player": "Mopppped",
+      "country": "US",
+      "team": ["charizardmegay", "floettemega", "basculegion", "garchomp", "kingambit", "whimsicott"]
+    }
+  },
+  "friday-fight-night-86-50-prize-team-report-m-d-2026": {
+    "id": "friday-fight-night-86-50-prize-team-report-m-d-2026",
+    "n": 1797064010,
+    "key": "6b1d054ad3a8bbad63667e92",
+    "format": 1,
+    "name": "Friday Fight Night 86! $50 Prize & Team Report M-D",
+    "date": "2026-12-18",
+    "players": 52,
+    "topCut": 19,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1107, "name": "Team Rainbow Gaming" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1d054ad3a8bbad63667e92/standings",
+    "teams": 52,
+    "winner": {
+      "player": "Maruki",
+      "country": "US",
+      "team": ["whimsicott", "gholdengo", "regidrago", "incineroar", "raichumegay", "basculegion"]
+    }
+  },
+  "matcha-bye-bye-2026-tour": {
+    "id": "matcha-bye-bye-2026-tour",
+    "n": 1796986802,
+    "key": "6b1bd7b2d3a8bbad636670ab",
+    "format": 1,
+    "name": "☕🫖🍵MATCHA BYE BYE 2026 TOUR🍵🫖☕",
+    "date": "2026-12-18",
+    "players": 24,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2812, "name": "Oak Stadium" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1bd7b2d3a8bbad636670ab/standings",
+    "teams": 24,
+    "winner": {
+      "player": "Hélio Neto",
+      "country": "BR",
+      "team": ["basculegionf", "golisopodmega", "archaludon", "pelipper", "raichumegax", "sneasler"]
+    }
+  },
+  "champions-collective-21-2026": {
+    "id": "champions-collective-21-2026",
+    "n": 1796738401,
+    "key": "6b180d6110f9412be58b899a",
+    "format": 1,
+    "name": "Champions Collective #21",
+    "date": "2026-12-18",
+    "players": 16,
+    "topCut": 7,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2636, "name": "Champions Collective FR" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b180d6110f9412be58b899a/standings",
+    "teams": 16,
+    "winner": {
+      "player": "Cfoowl",
+      "country": "FR",
+      "team": ["tyranitarmega", "excadrill", "staraptormega", "gholdengo", "milotic", "sinistcha"]
+    }
+  },
   "power-creep-championship-prizes-for-top-4-2026": {
     "id": "power-creep-championship-prizes-for-top-4-2026",
     "n": 1796686505,
@@ -66,6 +227,29 @@
       "player": "RelentlessRogue",
       "country": "US",
       "team": ["swampertmega", "pelipper", "archaludon", "sinistcha", "staraptormega", "gholdengo"]
+    }
+  },
+  "reg-m-d-crown-fight-bo3-tour-95-2026": {
+    "id": "reg-m-d-crown-fight-bo3-tour-95-2026",
+    "n": 1791584580,
+    "key": "6ac969448a8383117e3e816c",
+    "format": 1,
+    "name": "REG. M-D|👑CROWN FIGHT Bo3 TOUR #95👑",
+    "date": "2026-12-18",
+    "players": 35,
+    "topCut": 16,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1723, "name": "Kampfstube" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ac969448a8383117e3e816c/standings",
+    "teams": 35,
+    "winner": {
+      "player": "Leon000",
+      "country": "CH",
+      "team": ["whimsicott", "charizardmegay", "garchomp", "floettemega", "basculegion", "incineroar"]
     }
   },
   "pomelo-late-night-practice-m-d-2026-66ba61": {

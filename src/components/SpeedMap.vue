@@ -263,6 +263,9 @@ function labelsOf(x: MapSide): Label[] {
   }
   return out
 }
+/** A label at its side's pinned Speed (the pin's own, or the photo finish's stamp there): tapped, it lets the pin go,
+ * a bigger target than the pin's mark. */
+const unpins = (s: Side, l: Label) => (l.kind === 'probe' || l.kind === 'stamp') && props.pinned?.[s] === l.speed
 /**
  * A side as the other's Speed read (hovered, pinned or lit) leaves it: each of its builds, its sets and its Speed known
  * going with the order against that one Speed alone, what no longer fits muted; where the order holds narrowed to
@@ -431,8 +434,13 @@ const readouts = computed(() =>
               v-for="l in h.labels"
               :key="l.kind === 'stamp' ? 'stamp' : `${l.kind}${l.speed}`"
               class="num"
-              :class="[`k-${l.kind}`, l.kind === 'probe' ? h.pin?.fit : l.kind === 'ghost' ? h.ghost?.fit : '']"
+              :class="[
+                `k-${l.kind}`,
+                l.kind === 'probe' ? h.pin?.fit : l.kind === 'ghost' ? h.ghost?.fit : '',
+                { tap: unpins(h.x.s, l) },
+              ]"
               :style="{ left: `${l.left}px` }"
+              @click="unpins(h.x.s, l) && emit('pin', h.x.s, null)"
               >{{ l.text ?? l.speed }}</span
             >
           </div>
@@ -967,8 +975,8 @@ const readouts = computed(() =>
 .num.k-mark {
   color: var(--text);
 }
-/* The photo finish's stamp: its Speed and share, framed in its side's color and tilted, as a race result stamped on
-   the line; gliding with it. */
+/* The photo finish's stamp: its Speed and share, framed in its side's color, as a race result stamped on the line;
+   gliding with it. */
 .num.k-stamp {
   z-index: 2;
   padding: 0 6px;
@@ -976,8 +984,17 @@ const readouts = computed(() =>
   color: var(--side);
   background: var(--panel);
   border: 1.5px solid var(--side);
-  rotate: -3deg;
   transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* A label at the Speed pinned: tapped, it lets the pin go; its target a little past it, for a finger. */
+.num.tap {
+  z-index: 4;
+  cursor: pointer;
+}
+.num.tap::before {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
 }
 .num.k-probe {
   font-weight: bold;
