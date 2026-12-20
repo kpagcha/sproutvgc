@@ -667,6 +667,14 @@ details {
   font-weight: normal;
 }
 @media (max-width: 560px) {
+  /* Phones: each label above what it's of, its chips the whole width. */
+  .relations {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .relations dd + dt {
+    margin-top: 8px;
+  }
   .sprite-col {
     display: contents;
   }
