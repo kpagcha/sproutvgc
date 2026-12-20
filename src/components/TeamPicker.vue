@@ -28,6 +28,7 @@ import { MOVES } from '@/data/moves'
 import { NATURE_IDS, natureEffects, natureName } from '@/data/natures'
 import { loadLearnsets, movesOf, POKEMON } from '@/data/pokemon'
 import { RULES } from '@/data/rules'
+import type { PooledView } from '@/lib/damage'
 import { t } from '@/i18n'
 import { description } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
@@ -43,7 +44,10 @@ import FilterSearch from '@/components/FilterSearch.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
 import Marked from '@/components/Marked'
 import MoveTable from '@/components/MoveTable.vue'
+import AverageOption from '@/components/AverageOption.vue'
+import MoreToggle from '@/components/MoreToggle.vue'
 import PointsPicker from '@/components/PointsPicker.vue'
+import { PRESETS } from '@/components/SpreadPresets.vue'
 import StepBack from '@/components/StepBack.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SortHeader from '@/components/SortHeader.vue'
@@ -65,12 +69,12 @@ const props = defineProps<{
   data: MetaData | null
   snapshot: MetaSnapshot | undefined
   /** For its stat points (`points`): the Pokémon its stats are of (its Mega while it Mega Evolves), its common
-   * spreads, and whether it can be at every set (the damage calculator's), is, and its pooled points and stats. */
+   * spreads, whether it can be at its average build (the damage calculator's: its nature's step offering an average
+   * nature too), and, at it, its points and stats and what of it is averaged. */
   battler?: PokemonId | null
   spreads?: readonly Spread[]
   canPool?: boolean
-  atSets?: boolean
-  pooled?: { points: readonly number[]; stats: readonly number[] }
+  pooled?: PooledView
   /** There's a step before this one to go back to (`back`). */
   canBack?: boolean
   /** It's walking through the set, so its item, moves, nature and stat points can be skipped, left as they are (`skip`):
@@ -116,6 +120,8 @@ const emit = defineEmits<{
   /** Its stat points' step: the set changed in place, at every set or not, its nature to be picked again. */
   change: [patch: Partial<Member>]
   sets: [on: boolean]
+  /** Its nature's step's average nature picked. */
+  averageNature: []
   nature: []
 }>()
 
@@ -461,13 +467,21 @@ const abilityRows = computed(() => {
     .sort((a, b) => (b.share ?? -1) - (a.share ?? -1))
 })
 
-// Natures: its sets' by share, then the rest by name.
+// Natures: its sets' by share, then the rest by name; the most used alone (up to `PRESETS`, as its common spreads)
+// until unfolded, the one it has kept in sight. With none used, all of them.
 const natureRows = computed(() => {
   const shares = shareMap(sets.value?.natures)
   return [...NATURE_IDS]
     .sort((a, b) => (shares[b] ?? -1) - (shares[a] ?? -1) || natureName(a).localeCompare(natureName(b)))
     .map((id) => ({ id, share: shares[id], effects: natureEffects(id) }))
 })
+const allNatures = shallowRef(false)
+const natureTop = computed(() => Math.min(PRESETS, natureRows.value.filter((r) => r.share !== undefined).length))
+const natureShown = computed(() =>
+  allNatures.value || !natureTop.value
+    ? natureRows.value
+    : natureRows.value.filter((r, i) => i < natureTop.value || r.id === props.member.nature),
+)
 
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
 const termRows = useId()
@@ -498,7 +512,6 @@ const termRows = useId()
       :pokemon="battler ?? member.pokemon!"
       :spreads="spreads ?? []"
       :can-pool
-      :at-sets
       :pooled
       @change="emit('change', $event)"
       @sets="emit('sets', $event)"
@@ -700,21 +713,31 @@ const termRows = useId()
       </li>
     </ul>
 
-    <ul v-else-if="field === 'nature'" class="rows">
-      <li v-for="r in natureRows" :key="r.id">
-        <button type="button" class="row" :class="{ on: member.nature === r.id }" @click="emit('pick', r.id)">
-          <span class="row-name">{{ natureName(r.id) }}</span>
-          <span v-if="r.effects" class="effects"
-            ><span class="up"><ChevronsUp :size="12" :stroke-width="3" />{{ t(`stat.${r.effects.plus}`) }}</span
-            ><span class="down"
-              ><ChevronsDown :size="12" :stroke-width="3" />{{ t(`stat.${r.effects.minus}`) }}</span
-            ></span
+    <template v-else-if="field === 'nature'">
+      <ul class="rows">
+        <li v-for="r in natureShown" :key="r.id">
+          <button
+            type="button"
+            class="row"
+            :class="{ on: member.nature === r.id && !pooled?.mult }"
+            @click="emit('pick', r.id)"
           >
-          <span v-else class="effects muted">{{ t('builder.neutral') }}</span>
-          <span class="share">{{ r.share === undefined ? '' : percent(r.share) }}</span>
-        </button>
-      </li>
-    </ul>
+            <span class="row-name">{{ natureName(r.id) }}</span>
+            <span v-if="r.effects" class="effects"
+              ><span class="up"><ChevronsUp :size="12" :stroke-width="3" />{{ t(`stat.${r.effects.plus}`) }}</span
+              ><span class="down"
+                ><ChevronsDown :size="12" :stroke-width="3" />{{ t(`stat.${r.effects.minus}`) }}</span
+              ></span
+            >
+            <span v-else class="effects muted">{{ t('builder.neutral') }}</span>
+            <span class="share">{{ r.share === undefined ? '' : percent(r.share) }}</span>
+          </button>
+        </li>
+      </ul>
+      <MoreToggle v-if="natureTop" v-model:all="allNatures" :n="natureRows.length" :top="natureTop" />
+      <!-- Where it can be at its average build: its nature averaged over its common builds, after them. -->
+      <AverageOption v-if="canPool" :on="!!pooled?.mult" @pick="emit('averageNature')" />
+    </template>
   </div>
 </template>
 

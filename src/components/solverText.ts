@@ -6,7 +6,7 @@ import type { Points } from '@/lib/team'
 import { statValue, type NatureEffect } from '@/lib/stats'
 import { STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
-import type { Fighter } from '@/lib/damage'
+import { averaged, type Fighter } from '@/lib/damage'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
 
 // The damage solver's sides in words, for its bands.
@@ -41,15 +41,15 @@ export const spreadParts = (
 export function pointsParts(f: Fighter): SpreadPart[] | null {
   const m = f.member
   const parts = spreadParts(
-    m.nature,
+    averaged(f).nature ? null : m.nature,
     m.points,
     m.points.flatMap((n, i) => (n ? [i] : [])),
   )
   return parts.length ? parts : null
 }
-/** The same in words, for a label read out: "2 HP / 32 Atk, nature raising it / 32 Spe"; at every set, said so. */
+/** The same in words, for a label read out: "2 HP / 32 Atk, nature raising it / 32 Spe"; averaged, said so. */
 export function pointsLabel(f: Fighter): string {
-  if (f.sets) return t('compare.atSets')
+  if (averaged(f).points) return t('calc.sets.averagedShort')
   const parts = pointsParts(f)
   return parts ? parts.map(partWords).join(' / ') : t('calc.bands.noPoints')
 }

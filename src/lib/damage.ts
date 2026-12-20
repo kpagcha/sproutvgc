@@ -25,6 +25,7 @@ import ITEM_NAMES from '@/data/generated/items.names.en.json'
 import type { MetaData } from '@/data/meta'
 import { isSpread, MOVES } from '@/data/moves'
 import { DAMAGE_FIXED, SPECIES_AS } from '@/lib/battleRules'
+import { natureEffectOn } from '@/data/natures'
 import { POKEMON, STATS } from '@/data/pokemon'
 import { chart, TYPES, type TypeId } from '@/data/types'
 import { commonMember, isMega, type TournamentBuilds } from '@/lib/commonSet'
@@ -77,8 +78,12 @@ export interface Fighter {
   side: SideEffect[]
   /** The layers of Spikes it switched in on. */
   spikes: number
-  /** At every set: its stats the meta's sets of it pooled by usage (`pooledStats`), not its own nature and points. */
+  /** At its average build: its stats the meta's sets of it pooled by usage (`pooledStats`), its nature, its stat points
+   * or both averaged (`own` the part that's its own). */
   sets: boolean
+  /** At its average build, the part that's its own rather than averaged: its nature (its points those of the sets with
+   * it) or its stat points (its nature's effect the sets' mean); neither, both averaged. */
+  own?: 'nature' | 'points'
   /** Its moves' options against the other (a critical hit, one target alone…), by the move: a move picked again finds
    * them as left. */
   hitOpts?: Partial<Record<MoveId, HitOptions>>
@@ -791,25 +796,73 @@ const pooledOf = (f: Fighter, data: MetaData | null | undefined) => {
 }
 export const canPool = (f: Fighter, data: MetaData | null | undefined) => !!pooledOf(f, data)
 
-/** A side's stats at every set (`PokemonMeta.pooled`), for the Pokémon it battles as, rounded to whole stats. */
-export function pooledStats(f: Fighter, data: MetaData | null | undefined): number[] | null {
+/** What of a side is averaged over its sets: its nature, its stat points, or both (`Fighter.own`). */
+export const averaged = (f: Fighter) => ({
+  nature: !!f.sets && f.own !== 'nature',
+  points: !!f.sets && f.own !== 'points',
+})
+
+/** A side at its average build: what the nature (one of the two) or both averaged become. Averaging a part, the other
+ * stays as it is; neither left averaged, it's at its own. */
+export function withAverage(f: Fighter, part: 'nature' | 'points', on: boolean): Pick<Fighter, 'sets' | 'own'> {
+  const a = averaged(f)
+  const next = { ...a, [part]: on }
+  if (!next.nature && !next.points) return { sets: false, own: undefined }
+  return { sets: true, own: next.nature && next.points ? undefined : next.nature ? 'points' : 'nature' }
+}
+
+/** A side's stat points and each stat's nature multiplier at its average build (`PokemonMeta.pooled`): averaged, the
+ * sets' (its points those of the sets with its nature, where the meta has them), else its own. */
+function pooledParts(f: Fighter, data: MetaData | null | undefined) {
   const pool = pooledOf(f, data)
+  if (!pool) return null
+  const a = averaged(f)
+  const nature = f.member.nature
+  const ofNature = (a.points && !a.nature && nature && pool.natures?.[nature]) || null
+  const points = ofNature ?? (a.points ? pool.points : f.member.points)
+  const mult = a.nature
+    ? pool.mult
+    : STATS.map((stat) => {
+        const e = nature ? natureEffectOn(nature, stat) : 'neutral'
+        return e === 'up' ? 1.1 : e === 'down' ? 0.9 : 1
+      })
+  return { points, mult, ofNature: ofNature ? nature : null }
+}
+
+/** A side's stats at its average build, for the Pokémon it battles as, rounded to whole stats. */
+export function pooledStats(f: Fighter, data: MetaData | null | undefined): number[] | null {
+  const parts = pooledParts(f, data)
   const id = battlerOf(f)
-  if (!pool || !id) return null
+  if (!parts || !id) return null
   return POKEMON[id].stats.map((base, i) =>
-    i ? Math.round((base + 20 + pool.points[i]!) * pool.mult[i]!) : Math.round(base + 75 + pool.points[0]!),
+    i ? Math.round((base + 20 + parts.points[i]!) * parts.mult[i]!) : Math.round(base + 75 + parts.points[0]!),
   )
 }
 
-/** At every set, its pooled points (means, `STATS` order) and the stats they give, for its stat points to show locked;
- * else none. */
-export function pooledView(
-  f: Fighter,
-  data: MetaData | null | undefined,
-): { points: readonly number[]; stats: readonly number[] } | undefined {
-  const pool = f.sets ? pooledOf(f, data) : null
-  const stats = pool && pooledStats(f, data)
-  return pool && stats ? { points: pool.points, stats } : undefined
+/** At its average build, for its stat points to show: its points (the sets' means where averaged, then locked), the
+ * stats they give, and, its nature averaged, each stat's mean multiplier; else none. */
+export interface PooledView {
+  points: readonly number[]
+  stats: readonly number[]
+  /** Its stat points averaged: shown as given, taking no input. */
+  lockPoints: boolean
+  /** Its nature averaged: each stat's mean nature multiplier, its points giving the stat through it. */
+  mult: readonly number[] | null
+  /** Its points averaged over the sets with its nature (the meta having them), that nature. */
+  ofNature: string | null
+}
+export function pooledView(f: Fighter, data: MetaData | null | undefined): PooledView | undefined {
+  const parts = f.sets ? pooledParts(f, data) : null
+  const stats = parts && pooledStats(f, data)
+  if (!parts || !stats) return undefined
+  const a = averaged(f)
+  return {
+    points: parts.points,
+    stats,
+    lockPoints: a.points,
+    mult: a.nature ? parts.mult : null,
+    ofNature: parts.ofNature,
+  }
 }
 
 /** A side as it battles in the meta shown: at every set, its pooled stats on it (`pooled`); else as it is. */

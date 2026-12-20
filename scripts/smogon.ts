@@ -16,7 +16,7 @@ const CUTOFFS = [1760, 1630, 1500, 0] as const
 
 /** How much of each list to keep: Smogon's own moveset files show about as much. Less than 1% is noise. Speeds are
  * kept whole (`speeds`), as the app adds them up: what's left out would be left out of its totals too. */
-const KEEP = { list: 10, spreads: 6, min: 0.01 }
+const KEEP = { list: 10, spreads: 6, min: 0.01, natures: 6, natureMin: 0.05 }
 // Its moves, every one over `KEEP.min`: its meta page shows its whole movepool with the share of each (its sets' view
 // the top `KEEP.list` of them).
 const KEEP_MOVES = Infinity
@@ -55,7 +55,7 @@ export interface MetaEntry {
   spreads: { nature: string; points: number[]; share: number }[]
   speeds: { points: number; nature: string; share: number }[]
   natures: Share[]
-  pooled: { points: number[]; mult: number[] }
+  pooled: { points: number[]; mult: number[]; natures?: Record<string, number[]> }
   prev?: { rank: number; usage?: number }
   /** In a family's snapshot, the regulations it was legal in, when not all of those it adds up. */
   legalIn?: string[]
@@ -287,11 +287,16 @@ export function build(raw: Raw, known: Known, strict: boolean, p: Period) {
       let total = 0
       const mult = [0, 0, 0, 0, 0, 0]
       const pm = [0, 0, 0, 0, 0, 0]
+      const byNature = new Map<string, { w: number; points: number[] }>()
       for (const [spread, w] of Object.entries(spreads)) {
         const [nature, points] = spread.split(':') as [string, string]
         const effect = NATURE_EFFECTS[nature.toLowerCase()]
         const p = points.split('/').map(Number)
         total += w
+        let n = byNature.get(nature.toLowerCase())
+        if (!n) byNature.set(nature.toLowerCase(), (n = { w: 0, points: [0, 0, 0, 0, 0, 0] }))
+        n.w += w
+        p.forEach((x, i) => (n.points[i]! += w * x))
         STAT_KEYS.forEach((stat, i) => {
           const m = effect?.[0] === stat ? 1.1 : effect?.[1] === stat ? 0.9 : 1
           mult[i]! += w * m
@@ -299,9 +304,19 @@ export function build(raw: Raw, known: Known, strict: boolean, p: Period) {
         })
       }
       if (!total) return { points: [0, 0, 0, 0, 0, 0], mult: [1, 1, 1, 1, 1, 1] }
+      // Its common natures' own mean points, for a nature set with its points averaged: those on enough of its sets.
+      const natures = [...byNature]
+        .filter(([, n]) => n.w / total >= KEEP.natureMin)
+        .sort((a, b) => b[1].w - a[1].w)
+        .slice(0, KEEP.natures)
       return {
         points: pm.map((x, i) => Math.round((x / mult[i]!) * 100) / 100),
         mult: mult.map((x) => round(x / total)),
+        ...(natures.length && {
+          natures: Object.fromEntries(
+            natures.map(([id, n]) => [id, n.points.map((x) => Math.round((x / n.w) * 100) / 100)]),
+          ),
+        }),
       }
     }
     /** Its natures, from every spread, as shares, the rare ones left out. */

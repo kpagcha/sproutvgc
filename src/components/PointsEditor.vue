@@ -16,8 +16,9 @@ import { ChartColumn } from '@lucide/vue'
 // are left to spend is on `TeamSlot`'s line it unfolds from. Each stat takes no more than are left. Its most common
 // spreads (`spreads`, the meta's) in a dialog over the page (`SpreadPresets`) from a button at its foot, each setting the
 // points and the nature and closing it, those of the nature it has already tinted; the button on one row with Clear and
-// Confirm (which folds it). Locked (`locked`, the damage calculator's Every set): its points and stats those given, the
-// sets' pooled, dimmed and taking no input, as they're derived rather than set; no Clear.
+// Confirm (which folds it). Locked (`locked`, the damage calculator's average stat points): its points and stats those
+// given, the sets' pooled, dimmed and taking no input, as they're derived rather than set; no Clear. Its nature
+// averaged (`mult`), its points still set, the stats they give through the sets' mean multipliers.
 const props = defineProps<{
   pokemon: PokemonId
   nature: string | null
@@ -30,6 +31,9 @@ const props = defineProps<{
   noActions?: boolean
   /** Its points and stats derived, not set: shown as given (in `STATS` order), dimmed and taking no input. */
   locked?: { points: readonly number[]; stats: readonly number[] }
+  /** Its nature averaged (the damage calculator's average build): each stat's mean multiplier, in `STATS` order, its
+   * points giving the stat through it, no nature's marks. */
+  mult?: readonly number[] | null
 }>()
 const points = defineModel<Points>('points', { required: true })
 const emit = defineEmits<{ preset: [spread: Spread]; confirm: [] }>()
@@ -40,14 +44,16 @@ const rows = computed(() =>
   STATS.map((stat, i) => {
     const base = POKEMON[props.pokemon].stats[i]!
     const lock = props.locked
+    const effect = props.nature && !props.mult ? natureEffectOn(props.nature, stat) : 'neutral'
     if (lock) {
       const p = Math.round(lock.points[i]!)
-      return { stat, i, effect: 'neutral' as const, base, points: p, limit: MAX_POINTS, value: lock.stats[i] }
+      return { stat, i, effect, base, points: p, limit: MAX_POINTS, value: lock.stats[i] }
     }
-    const effect = props.nature ? natureEffectOn(props.nature, stat) : 'neutral'
     const p = points.value[i]!
     const limit = Math.max(p, Math.min(MAX_POINTS, p + left.value))
-    return { stat, i, effect, base, points: p, limit, value: undefined }
+    const m = props.mult?.[i]
+    const value = m === undefined ? undefined : i ? Math.round((base + 20 + p) * m) : base + 75 + p
+    return { stat, i, effect, base, points: p, limit, value }
   }),
 )
 function set(i: number, p: number) {

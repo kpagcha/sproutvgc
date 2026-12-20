@@ -125,8 +125,9 @@ export interface PokemonMeta {
   speeds?: { points: number; nature: string; share: number }[]
   /** Its sets pooled into one, every spread counting by how often it's run: per stat (`STATS` order), the nature's
    * mean multiplier and the points' mean under it, its mean stat (base + 20 + points) × multiplier (HP's base + 75 +
-   * points). What the damage calculator's Every set is at. */
-  pooled?: { points: number[]; mult: number[] }
+   * points). What the damage calculator's average build is at. Its common natures' own mean points (`natures`, by
+   * Showdown ID), for a nature set with its points averaged. */
+  pooled?: { points: number[]; mult: number[]; natures?: Record<string, number[]> }
   /** Its sets' natures (by Showdown ID), from all of them, most common first. */
   natures?: Share<string>[]
   /** Its sets the shares of its lists are of, where the source counts them (tournaments' team lists). */

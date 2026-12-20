@@ -49,6 +49,7 @@ import {
 import {
   abilityOf,
   atSets,
+  averaged,
   battlerOf,
   canPool,
   commonSet,
@@ -63,6 +64,7 @@ import {
   leadOf,
   metaFoes,
   pooledView,
+  withAverage,
   priorityOf,
   speedOf,
   usesAttacked,
@@ -593,7 +595,7 @@ function choose(k: Slot, id: PokemonId) {
     item: item ?? null,
     ability: abilities.length === 1 ? abilities[0]! : null,
   }
-  setSide(k, { ...emptyFighter(member), side: fighterOf(k).side, sets: fighterOf(k).sets })
+  setSide(k, { ...emptyFighter(member), side: fighterOf(k).side, sets: fighterOf(k).sets, own: fighterOf(k).own })
 }
 /** The set being put together skipped: one of its common sets loaded (`i`, the most common first), the picker closed. */
 function loadCommon(i: number) {
@@ -601,7 +603,7 @@ function loadCommon(i: number) {
   const set = commonPreview.value[i]
   if (!p?.common || !set) return
   const f = clearOfMate(p.side, setFighter(p.common, set.member))
-  setSide(p.side, { ...f, side: fighterOf(p.side).side, sets: fighterOf(p.side).sets })
+  setSide(p.side, { ...f, side: fighterOf(p.side).side, sets: fighterOf(p.side).sets, own: fighterOf(p.side).own })
   // Its item taken by its mate, that step next, to pick another.
   picking.value = f.member.item || !set.member.item ? null : { side: p.side, field: 'item' }
 }
@@ -644,8 +646,13 @@ function pick(value: string) {
     const member = { ...m, item: (value || null) as ItemId | null }
     setSide(p.side, { ...fighterOf(p.side), member, mega: !!stoneMega(member) })
   } else if (p.field === 'ability') patchMember(p.side, { ability: value as AbilityId })
-  // A nature picked, it's at its own rather than at every set.
-  else if (p.field === 'nature') setSide(p.side, { ...fighterOf(p.side), member: { ...m, nature: value }, sets: false })
+  // A nature picked, it's its own rather than averaged; its stat points stay as they are, averaged or not.
+  else if (p.field === 'nature')
+    setSide(p.side, {
+      ...fighterOf(p.side),
+      member: { ...m, nature: value },
+      ...withAverage(fighterOf(p.side), 'nature', false),
+    })
   else if (typeof p.field === 'number') {
     const moves = [...m.moves]
     // No move, the slot left empty; a move the set has elsewhere can't be picked again (the picker greys it out).
@@ -741,7 +748,7 @@ async function common(k: SideKey) {
 }
 function clearSide(k: SideKey) {
   menuSide.value = null
-  setSide(k, { ...emptyFighter(), side: sides.value[k].side, sets: sides.value[k].sets })
+  setSide(k, { ...emptyFighter(), side: sides.value[k].side, sets: sides.value[k].sets, own: sides.value[k].own })
 }
 const savedTeams = computed(() => teams.value.filter((tm) => tm.members.some((m) => m.pokemon)))
 /** A most common set loaded where its mate holds its item already, or a Mega Stone past the most Megas: without it. */
@@ -907,22 +914,35 @@ const pickerPoints = computed(() => {
     battler: battlerOf(f),
     spreads: spreadsOf(f),
     canPool: canPool(f, data.value),
-    atSets: !!f.sets && !!foughtOf(k).pooled,
-    pooled: pooledView(f, data.value),
+    pooled: foughtOf(k).pooled ? pooledView(f, data.value) : undefined,
   }
 })
-/** Its stat points or nature set from their step: at its own rather than at every set. */
+/** Its stat points or nature set from their step (a common spread, both): each its own rather than averaged. */
 function pointsChange(patch: Partial<Member>) {
   const k = picking.value?.side
   if (!k) return
-  setSide(k, { ...fighterOf(k), member: { ...fighterOf(k).member, ...patch }, sets: false })
+  let f = fighterOf(k)
+  if (patch.points) f = { ...f, ...withAverage(f, 'points', false) }
+  if ('nature' in patch) f = { ...f, ...withAverage(f, 'nature', false) }
+  setSide(k, { ...f, member: { ...f.member, ...patch } })
   if (props.inverse) unwork(k, 'points')
 }
+/** Its stat points averaged over its sets, or its own again; its nature as it is. */
 function pointsSets(on: boolean) {
   const k = picking.value?.side
   if (!k) return
-  setSide(k, { ...fighterOf(k), sets: on })
+  setSide(k, { ...fighterOf(k), ...withAverage(fighterOf(k), 'points', on) })
   if (props.inverse) unwork(k, 'points')
+}
+/** Its nature averaged over its sets, from the natures' step: on to the next step as a nature picked is. */
+function averageNature() {
+  const p = picking.value
+  if (!p) return
+  setSide(p.side, { ...fighterOf(p.side), ...withAverage(fighterOf(p.side), 'nature', true) })
+  if (props.inverse) unwork(p.side, 'nature')
+  const alone = (props.inverse && (p.side === 'a' || p.side === 'b')) || !!fromBands.value
+  const next = p.back ?? (alone ? null : nextField(fighterOf(p.side).member, 'nature'))
+  picking.value = next === null ? null : { side: p.side, field: next }
 }
 const natureAgain = () =>
   picking.value && (picking.value = { side: picking.value.side, field: 'nature', back: 'points' })
@@ -939,7 +959,7 @@ const hasBoth = computed(() => !!(battlerOf(sides.value.a) && battlerOf(sides.va
 function loadSolverSide(k: Slot, id: PokemonId) {
   const f = clearOfMate(k, commonSet(id, data.value, builds.value))
   const member = { ...f.member, moves: f.member.moves.map(() => null) as Member['moves'] }
-  setSide(k, { ...f, member, side: fighterOf(k).side, sets: fighterOf(k).sets })
+  setSide(k, { ...f, member, side: fighterOf(k).side, sets: fighterOf(k).sets, own: fighterOf(k).own })
 }
 /** A partner's slot: with none, the picker's Pokémon step for it; its card's parts, their steps. */
 function partnerPart(k: Partner, f: Field) {
@@ -1043,16 +1063,15 @@ function fillKnown() {
     let built = false
     if (!member.ability && c.ability) member.ability = c.ability
     if (!member.item && !w.item && c.item && !stoneMega({ ...member, item: c.item })) member.item = c.item
-    if (!member.nature && !w.nature && c.nature) {
+    if (!member.nature && !w.nature && !averaged(f).nature && c.nature) {
       member.nature = c.nature
       built = true
     }
-    if (!w.points && !f.sets && member.points.every((n) => !n) && c.points.some(Boolean)) {
+    if (!w.points && !averaged(f).points && member.points.every((n) => !n) && c.points.some(Boolean)) {
       member.points = [...c.points] as typeof member.points
       built = true
     }
-    if (member.ability !== m.ability || member.item !== m.item || built)
-      setSide(k, { ...f, member, ...(built && { sets: false }) })
+    if (member.ability !== m.ability || member.item !== m.item || built) setSide(k, { ...f, member })
   }
 }
 
@@ -1646,7 +1665,7 @@ function back() {
 }
 function face(f: Fighter) {
   if (battlerOf(sides.value.b)) previous.value = [...previous.value, sides.value.b].slice(-PREVIOUS_MAX)
-  setSide('b', { ...f, side: sides.value.b.side, sets: sides.value.b.sets })
+  setSide('b', { ...f, side: sides.value.b.side, sets: sides.value.b.sets, own: sides.value.b.own })
   open.value = { ...open.value, b: true }
   // From the Meta tab, on to the damage tab, at the two.
   if (props.against) toTab('damage', '#calc-duel')
@@ -1850,7 +1869,7 @@ function face(f: Fighter) {
             :class="`side-${k}`"
             @update:fighter="setSide(k, $event)"
             @field="picking = { side: k, field: $event }"
-            @clear="setSide(k, { ...emptyFighter(), side: sides[k].side, sets: sides[k].sets })"
+            @clear="setSide(k, { ...emptyFighter(), side: sides[k].side, sets: sides[k].sets, own: sides[k].own })"
             :data
             :side-open="sideOpen"
             :moves-folded="movesFolded[k].value"
@@ -2155,6 +2174,7 @@ function face(f: Fighter) {
         @close="picking = null"
         @change="pointsChange"
         @sets="pointsSets"
+        @average-nature="averageNature"
         @nature="natureAgain"
         ><ReuseCommon
       /></TeamPicker>

@@ -4,7 +4,7 @@ import { ability, item, pokemon } from '@/data/dex'
 import { natureName } from '@/data/natures'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { battlerOf, type Fighter } from '@/lib/damage'
+import { averaged, battlerOf, type Fighter } from '@/lib/damage'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
 import type { Field } from '@/lib/team'
 import ItemIcon from '@/components/ItemIcon.vue'
@@ -43,6 +43,7 @@ const chips = computed((): Chip[] => {
   const f = props.fighter
   const w = props.work
   const m = f.member
+  const avg = averaged(f)
   const list: Chip[] = []
   if (w.item && !props.fixed) list.push({ field: 'item', label: partLabel('item'), worked: true })
   else
@@ -54,6 +55,7 @@ const chips = computed((): Chip[] => {
     })
   if (m.ability) list.push({ field: 'ability', label: refName(ability(m.ability)) })
   if (w.nature) list.push({ field: 'nature', label: partLabel('nature'), worked: true })
+  else if (avg.nature) list.push({ field: 'nature', label: t('calc.sets.natureAverage'), muted: true })
   else
     list.push({
       field: 'nature',
@@ -61,7 +63,8 @@ const chips = computed((): Chip[] => {
       muted: !m.nature,
     })
   if (w.points) list.push({ field: 'points', label: partLabel('points'), worked: true })
-  else list.push({ field: 'points', label: pointsLabel(f), muted: f.sets, parts: f.sets ? null : pointsParts(f) })
+  else
+    list.push({ field: 'points', label: pointsLabel(f), muted: avg.points, parts: avg.points ? null : pointsParts(f) })
   return list
 })
 const partName = (f: Field) =>

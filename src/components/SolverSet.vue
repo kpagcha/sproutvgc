@@ -6,7 +6,7 @@ import { natureName } from '@/data/natures'
 import { itemBound, POKEMON, STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import type { Fighter } from '@/lib/damage'
+import type { Fighter, PooledView } from '@/lib/damage'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
 import { natureEffectOn } from '@/data/natures'
 import { MAX_POINTS, statValue } from '@/lib/stats'
@@ -34,8 +34,8 @@ const props = defineProps<{
   mon?: boolean
   /** The part being picked, outlined. */
   active: Field | null
-  /** At every set, its points and stats pooled. */
-  pooled?: { points: readonly number[]; stats: readonly number[] }
+  /** At its average build, its points and stats, and what of it is averaged. */
+  pooled?: PooledView
 }>()
 const emit = defineEmits<{ field: [f: Field]; work: [w: OpponentUnknowns]; mega: [] }>()
 
@@ -46,13 +46,15 @@ const m = computed(() => props.fighter.member)
 const mega = computed(() => stoneMega(m.value))
 /** Its item can't be another (a Mega's stone, Ogerpon's mask): never worked out. */
 const itemFixed = computed(() => !!mega.value || (!!m.value.pokemon && itemBound(m.value.pokemon)))
-const atSets = computed(() => !!props.fighter.sets && !!props.pooled)
+/** Its stat points averaged, and its nature. */
+const avgPoints = computed(() => !!props.pooled?.lockPoints)
+const avgNature = computed(() => !!props.pooled?.mult)
 /** How many stat points are left to spend, or over, said in full, as the team builder's slot does; none when all are
  * spent, at every set or while they're worked out. */
 const left = computed(() => pointsLeft(m.value))
 const leftText = computed(() => {
   const n = left.value
-  if (!n || atSets.value || w.value.points) return ''
+  if (!n || avgPoints.value || w.value.points) return ''
   if (n > 0) return n === 1 ? t('builder.pointToSpend') : t('builder.pointsToSpend', { n })
   return n === -1 ? t('builder.pointOver') : t('builder.pointsOver', { n: -n })
 })
@@ -63,24 +65,21 @@ const setWork = (part: keyof OpponentUnknowns, on: boolean) =>
 /** What its nature does: the stat it raises and the one it lowers, if any. */
 const natureEffects = computed(() => {
   const n = m.value.nature
-  if (!n) return []
+  if (!n || avgNature.value) return []
   return STATS.flatMap((stat) => {
     const e = natureEffectOn(n, stat)
     return e === 'neutral' ? [] : [{ stat, effect: e }]
   }).sort((x) => (x.effect === 'up' ? -1 : 1))
 })
-/** Each stat as the compact row shows it: its shorthand over the stat it gives (at every set, the pooled one). */
+/** Each stat as the compact row shows it: its shorthand over the stat it gives (at its average build, the averaged
+ * one). */
 const cells = computed(() =>
   STATS.map((stat, i) => {
-    const effect = m.value.nature && !atSets.value ? natureEffectOn(m.value.nature, stat) : 'neutral'
+    const effect = m.value.nature && !avgNature.value ? natureEffectOn(m.value.nature, stat) : 'neutral'
     const base = POKEMON[props.battler]!.stats[i]!
-    const points = atSets.value ? Math.round(props.pooled!.points[i]!) : m.value.points[i]!
-    return {
-      stat,
-      effect,
-      points,
-      value: atSets.value ? props.pooled!.stats[i]! : statValue(base, points, effect, i === 0),
-    }
+    const p = props.pooled
+    const points = p ? Math.round(p.points[i]!) : m.value.points[i]!
+    return { stat, effect, points, value: p ? p.stats[i]! : statValue(base, points, effect, i === 0) }
   }),
 )
 </script>
@@ -165,8 +164,9 @@ const cells = computed(() =>
           <template v-if="w.nature"
             ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
           >
+          <template v-else-if="avgNature">{{ t('calc.sets.natureAverage') }}</template>
           <template v-else-if="m.nature"
-            ><span :class="{ struck: atSets }">{{ natureName(m.nature) }}</span
+            ><span>{{ natureName(m.nature) }}</span
             ><span v-for="e in natureEffects" :key="e.stat" class="nature-eff"
               ><EffectTag :effect="e.effect" :stat="e.stat" /></span
           ></template>
@@ -180,7 +180,9 @@ const cells = computed(() =>
          their step. Worked out, dashed. Holding its Mega Stone, whether it Mega Evolves under them. -->
     <div class="part points">
       <span class="part-head">
-        <span class="part-label">{{ t('builder.points') }}</span>
+        <span class="part-label">{{
+          avgPoints && !w.points ? t('calc.sets.pointsAveraged') : t('builder.points')
+        }}</span>
         <span v-if="leftText" class="left" :class="{ over: left < 0 }"
           ><CircleAlert :size="14" aria-hidden="true" />{{ leftText }}</span
         >
@@ -198,7 +200,7 @@ const cells = computed(() =>
           :key="String(w.points)"
           type="button"
           class="field points-field"
-          :class="{ worked: w.points, active: active === 'points', derived: atSets && !w.points }"
+          :class="{ worked: w.points, active: active === 'points', derived: avgPoints && !w.points }"
           :aria-label="t('builder.editPoints')"
           @click="emit('field', 'points')"
         >
@@ -486,9 +488,6 @@ const cells = computed(() =>
 .field:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-.struck {
-  text-decoration: line-through;
 }
 /* Its points: a row per stat, its name, a thin bar, its points and its total, lined up down the rows. */
 .points-field {

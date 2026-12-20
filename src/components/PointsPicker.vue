@@ -5,7 +5,9 @@ import type { PokemonId } from '@/data/dex'
 import { percent, type Spread } from '@/data/meta'
 import { natureEffects, natureName } from '@/data/natures'
 import { t } from '@/i18n'
+import type { PooledView } from '@/lib/damage'
 import { pointsLeft, type Member, type Points } from '@/lib/team'
+import AverageOption from '@/components/AverageOption.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PointsEditor from '@/components/PointsEditor.vue'
 import { PRESETS } from '@/components/SpreadPresets.vue'
@@ -16,27 +18,32 @@ import { natureTip } from '@/components/natureTip'
 // (the meta's, the first `PRESETS` until unfolded), each setting its points and nature and closing it; then, after a rule, its own, cleared
 // from a bin, its nature named
 // (tapped, the natures' picker, coming back here: `nature`) over its sliders (`PointsEditor`), what's left to spend
-// over them, the bin clearing them at the row's end; and, after a rule, where it can be (the damage calculator's, `canPool`), at every set, its sets pooled by
-// usage, said under it, its sliders then showing the pooled points and stats, dimmed and locked (`pooled`), its own
-// kept for when it's off again, and its nature crossed out. At its foot, closing it (`done`), its points as they are.
+// over them, the bin clearing them at the row's end; and, after a rule, where it can be (the damage calculator's, `canPool`), its points averaged
+// over its sets by usage (those with its nature, its nature set), its sliders then showing the averaged
+// points and stats, dimmed and locked, said so over them (`pooled.lockPoints`), its own kept for when it's off again.
+// Its nature averaged (from the natures' step), it says so, its points giving their stats through the sets' mean
+// multipliers (`pooled.mult`). At its foot, closing it (`done`), its points as they are.
 const props = defineProps<{
   member: Member
   /** The Pokémon its stats are of: its Mega while it Mega Evolves. */
   pokemon: PokemonId
   spreads: readonly Spread[]
   canPool?: boolean
-  atSets?: boolean
-  pooled?: { points: readonly number[]; stats: readonly number[] }
+  /** At its average build, its points and stats, and what of it is averaged. */
+  pooled?: PooledView
 }>()
 const emit = defineEmits<{ change: [patch: Partial<Member>]; sets: [on: boolean]; nature: []; done: [] }>()
 
 const all = shallowRef(false)
 const spreads = computed(() => (all.value ? props.spreads : props.spreads.slice(0, PRESETS)))
+/** Its stat points averaged, and its nature. */
+const avgPoints = computed(() => !!props.pooled?.lockPoints)
+const avgNature = computed(() => !!props.pooled?.mult)
 const isAt = (s: Spread) =>
-  !props.atSets && s.nature === props.member.nature && s.points.every((p, i) => p === props.member.points[i])
-const effects = computed(() => (props.member.nature ? natureEffects(props.member.nature) : null))
+  !props.pooled && s.nature === props.member.nature && s.points.every((p, i) => p === props.member.points[i])
+const effects = computed(() => (props.member.nature && !avgNature.value ? natureEffects(props.member.nature) : null))
 const left = computed(() => pointsLeft(props.member))
-const locked = computed(() => (props.atSets ? props.pooled : undefined))
+const locked = computed(() => (avgPoints.value ? props.pooled : undefined))
 /** A common spread picked: its points and nature set, and the step closed, nothing left to set. */
 function pickSpread(sp: Spread) {
   emit('change', { points: [...sp.points], nature: sp.nature })
@@ -72,7 +79,12 @@ const points = computed({
 
     <section class="part">
       <div class="part-head">
-        <span v-if="!atSets && left !== 0" class="left" :class="{ over: left < 0 }" aria-live="polite"
+        <span v-if="avgPoints" class="averaged">{{
+          pooled?.ofNature
+            ? t('calc.sets.averagedOf', { nature: natureName(pooled.ofNature) })
+            : t('calc.sets.averaged')
+        }}</span>
+        <span v-else-if="left !== 0" class="left" :class="{ over: left < 0 }" aria-live="polite"
           ><CircleAlert :size="14" aria-hidden="true" />{{
             left > 0
               ? left === 1
@@ -87,7 +99,7 @@ const points = computed({
           v-tip="t('builder.clearPoints')"
           type="button"
           class="trash"
-          :disabled="atSets || member.points.every((p) => !p)"
+          :disabled="avgPoints || member.points.every((p) => !p)"
           :aria-label="t('builder.clearPoints')"
           @click="emit('change', { points: [0, 0, 0, 0, 0, 0] })"
         >
@@ -99,10 +111,12 @@ const points = computed({
         <button
           type="button"
           class="btn quiet small nature"
-          :class="{ placeholder: !member.nature, struck: atSets }"
+          :class="{ placeholder: !member.nature && !avgNature }"
           @click="emit('nature')"
         >
-          <span class="nature-name">{{ member.nature ? natureName(member.nature) : t('builder.nature') }}</span>
+          <span class="nature-name">{{
+            avgNature ? t('calc.sets.average') : member.nature ? natureName(member.nature) : t('builder.nature')
+          }}</span>
           <span v-if="effects" class="effects"
             ><span class="up"><ChevronsUp :size="12" :stroke-width="3" />{{ t(`stat.${effects.plus}`) }}</span
             ><span class="down"
@@ -111,22 +125,18 @@ const points = computed({
           >
         </button>
       </p>
-      <PointsEditor v-model:points="points" :pokemon :nature="member.nature" :spreads no-actions :locked />
+      <PointsEditor
+        v-model:points="points"
+        :pokemon
+        :nature="member.nature"
+        :spreads
+        no-actions
+        :locked
+        :mult="pooled?.mult"
+      />
     </section>
 
-    <p v-if="canPool" class="or muted">{{ t('builder.orSets') }}</p>
-    <section v-if="canPool" class="part">
-      <button
-        type="button"
-        class="btn quiet small sets"
-        :class="{ on: atSets }"
-        :aria-pressed="!!atSets"
-        @click="emit('sets', !atSets)"
-      >
-        <span class="box" aria-hidden="true"></span>{{ t('calc.sets.toggle') }}
-      </button>
-      <p class="sets-note muted">{{ t('calc.sets.tip') }}</p>
-    </section>
+    <AverageOption v-if="canPool" :on="avgPoints" @pick="emit('sets', !avgPoints)" />
 
     <button type="button" class="done" @click="emit('done')">{{ t('picker.done') }}</button>
   </div>
@@ -283,9 +293,12 @@ const points = computed({
   font-weight: normal;
   color: var(--muted);
 }
-/* At every set, its nature isn't what it battles with. */
-.nature.struck .nature-name {
-  text-decoration: line-through;
+/* Its stat points averaged, said over them where what's left to spend would be. */
+.averaged {
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: bold;
+  color: var(--accent);
 }
 .effects {
   display: inline-flex;
@@ -302,23 +315,5 @@ const points = computed({
 }
 .down {
   color: var(--bad);
-}
-/* Every set: a checkbox's square, filled while on. */
-.sets {
-  align-self: flex-start;
-  gap: 6px;
-}
-.box {
-  width: 11px;
-  height: 11px;
-  border: 1px solid currentColor;
-}
-.sets.on .box {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-.sets-note {
-  margin: 0;
-  font-size: 0.85em;
 }
 </style>

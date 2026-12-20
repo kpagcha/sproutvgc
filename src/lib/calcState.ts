@@ -115,7 +115,8 @@ export function encodeFighter(f: Fighter): string {
   if (f.fainted) flags.push(`f${f.fainted}`)
   if (f.attacked) flags.push(`r${f.attacked}`)
   if (f.spikes) flags.push(`k${f.spikes}`)
-  if (f.sets) flags.push('e')
+  // At its average build: `e` both averaged, `en` its own nature (its points averaged), `ep` its own points.
+  if (f.sets) flags.push(f.own === 'nature' ? 'en' : f.own === 'points' ? 'ep' : 'e')
   for (const s of SIDE_EFFECTS) if (f.side.includes(s)) flags.push(SIDE_CODES[s])
   return [
     m.pokemon,
@@ -150,7 +151,10 @@ export function decodeFighter(s: unknown): Fighter | null {
     if (tok === 'n') f.mega = false
     else if (tok === 'a') f.abilityOn = true
     else if (tok === 'e') f.sets = true
-    else if (/^h\d+(_\d+)?$/.test(tok)) f.hp = clamp(Number(tok.slice(1).replace('_', '.')), 0.01, 100)
+    else if (tok === 'en' || tok === 'ep') {
+      f.sets = true
+      f.own = tok === 'en' ? 'nature' : 'points'
+    } else if (/^h\d+(_\d+)?$/.test(tok)) f.hp = clamp(Number(tok.slice(1).replace('_', '.')), 0.01, 100)
     else if (/^f\d$/.test(tok)) f.fainted = clamp(Number(tok.slice(1)), 0, 5)
     else if (/^r\d$/.test(tok)) f.attacked = clamp(Number(tok.slice(1)), 0, MAX_ATTACKED)
     else if (/^k\d$/.test(tok)) f.spikes = clamp(Number(tok.slice(1)), 0, MAX_SPIKES)
