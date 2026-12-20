@@ -6,6 +6,7 @@
 // list's. They're kept in the URL as filter groups (`filterGroups.ts`, `?f=`, `?fm=`). On a list of teams (`bound`), a
 // Pokémon can carry details, an item, ability, nature and moves (`with`), that the one Pokémon has to have: a build.
 
+import type { Component, InjectionKey } from 'vue'
 import { available, availableIds, type PokemonId, type Ref } from '@/data/dex'
 import { SUBKINDS, type Subkind } from '@/data/conditions'
 import { NATURE_IDS, natureName } from '@/data/natures'
@@ -31,6 +32,28 @@ import { parseGroups, formatGroups, type Filters } from '@/lib/filterGroups'
 
 /** A term that's a dex entry (or a type): named and linked as one. */
 export type RefTerm = Ref<'type' | 'ability' | 'move' | 'item' | 'pokemon'>
+/** The kinds of dex entry a term scope (`TermScope`) answers for. */
+export type ScopeKind = 'ability' | 'move' | 'item' | 'pokemon'
+/**
+ * The dex entries a list's terms are, in place of the regulation's: a dex list's generation tab gives its generation's,
+ * legal or Not legal (`src/components/outside/termScope.ts`), to its search and filters (`TERM_SCOPE`), named, drawn
+ * and linked as the dex shows them there. Nothing else gives one, so nothing else knows of the Not legal entries.
+ */
+export interface TermScope {
+  /** A kind's entries, for picking. */
+  ids: (kind: ScopeKind) => readonly string[]
+  has: (kind: ScopeKind, id: string) => boolean
+  name: (kind: ScopeKind, id: string) => string
+  /** An entry by name, linked: props `kind`, `id`. */
+  link: Component
+  /** A Pokémon's or item's icon: props `kind`, `id`, `scale`. */
+  icon: Component
+}
+/** The term scope of the list a filter search is on, if any (`provide`d by the list). */
+export const TERM_SCOPE: InjectionKey<() => TermScope | null> = Symbol('termScope')
+const isScopeKind = (kind: string): kind is ScopeKind =>
+  kind === 'ability' || kind === 'move' || kind === 'item' || kind === 'pokemon'
+
 /** A term that isn't: named by `termName`. */
 export type ExtraTerm =
   | { kind: 'category'; id: Category }
@@ -80,12 +103,14 @@ const EXTRA_NAME: Record<ExtraKind, (id: string) => MessageKey> = {
   debut: () => 'filter.debut.new',
 }
 
-/** A term's name: a dex entry's own (a build's, its details after it), or what the site calls a category, flag, reach,
- * rarity or kind. */
-export const termName = (term: Term): string =>
+/** A term's name: a dex entry's own (a build's, its details after it; as `scope` names it, given one), or what the
+ * site calls a category, flag, reach, rarity or kind. */
+export const termName = (term: Term, scope?: TermScope | null): string =>
   isExtraKind(term.kind)
     ? t(EXTRA_NAME[term.kind](term.id), { n: term.kind === 'priority' ? priorityIdLabel(term.id) : '' })
-    : [refName(term as RefTerm), ...(term.with ?? []).map(detailName)].join(' · ')
+    : scope && isScopeKind(term.kind)
+      ? scope.name(term.kind, term.id)
+      : [refName(term as RefTerm), ...(term.with ?? []).map(detailName)].join(' · ')
 
 /** A kind's terms that aren't dex entries, by name. */
 export const extraOptions = (kind: ExtraKind) =>
@@ -93,23 +118,29 @@ export const extraOptions = (kind: ExtraKind) =>
 
 /**
  * Every term of a kind, for the advanced mode's picks (`FilterAdder`): types in their usual order, what isn't a dex
- * entry as the site lists it, the dex's entries by name (Pokémon but for the formes that only look different).
+ * entry as the site lists it, the dex's entries by name (Pokémon but for the formes that only look different), or
+ * `scope`'s.
  */
-export function termOptions(kind: TermKind): { id: string; name: string }[] {
+export function termOptions(kind: TermKind, scope?: TermScope | null): { id: string; name: string }[] {
   if (kind === 'type') return TYPES.map((id) => ({ id, name: typeName(id) }))
   if (isExtraKind(kind)) return extraOptions(kind)
-  return (availableIds(kind) as string[])
-    .filter((id) => kind !== 'pokemon' || !POKEMON[id as PokemonId].cosmetic)
-    .map((id) => ({ id, name: refName({ kind, id } as RefTerm) }))
-    .sort((a, b) => a.name.localeCompare(b.name, locale.value))
+  const options =
+    scope && isScopeKind(kind)
+      ? scope.ids(kind).map((id) => ({ id, name: scope.name(kind, id) }))
+      : (availableIds(kind) as string[])
+          .filter((id) => kind !== 'pokemon' || !POKEMON[id as PokemonId].cosmetic)
+          .map((id) => ({ id, name: refName({ kind, id } as RefTerm) }))
+  return options.sort((a, b) => a.name.localeCompare(b.name, locale.value))
 }
 
-/** A term of `kind` and `id`, if it's one: a type, a dex entry the regulation has, or a known category, flag, rarity or kind. */
-export function toTerm(kind: string, id: string): Term | null {
+/** A term of `kind` and `id`, if it's one: a type, a dex entry the regulation has (or `scope`, given one), or a known
+ * category, flag, rarity or kind. */
+export function toTerm(kind: string, id: string, scope?: TermScope | null): Term | null {
   if (isExtraKind(kind)) return EXTRA[kind].includes(id) ? ({ kind, id } as Term) : null
   const term = { kind, id } as Term
   if (kind === 'type') return isType(id) ? term : null
-  if (kind !== 'ability' && kind !== 'move' && kind !== 'item' && kind !== 'pokemon') return null
+  if (!isScopeKind(kind)) return null
+  if (scope) return scope.has(kind, id) ? term : null
   return available(term as RefTerm) ? term : null
 }
 
@@ -119,11 +150,17 @@ export function toDetail(kind: string, id: string): Detail | null {
   return (DETAIL_KINDS as readonly string[]).includes(kind) ? (toTerm(kind, id) as Detail | null) : null
 }
 
-/** The filters in `?f=` and `?fm=` of the `kinds` given, leaving out any the regulation doesn't have; a Pokémon's
- * details too where the list takes them (`bound`), else the Pokémon alone. */
-export const parseTermFilters = (f: unknown, fm: unknown, kinds: readonly TermKind[], bound = false): TermFilters =>
+/** The filters in `?f=` and `?fm=` of the `kinds` given, leaving out any the regulation (or `scope`) doesn't have; a
+ * Pokémon's details too where the list takes them (`bound`), else the Pokémon alone. */
+export const parseTermFilters = (
+  f: unknown,
+  fm: unknown,
+  kinds: readonly TermKind[],
+  bound = false,
+  scope?: TermScope | null,
+): TermFilters =>
   parseGroups(f, fm, (kind, id, details) => {
-    const term = (kinds as readonly string[]).includes(kind) ? toTerm(kind, id) : null
+    const term = (kinds as readonly string[]).includes(kind) ? toTerm(kind, id, scope) : null
     if (!term || !bound || term.kind !== 'pokemon') return term
     const found: Detail[] = []
     for (const d of details) {

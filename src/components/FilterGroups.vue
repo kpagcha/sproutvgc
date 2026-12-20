@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { inject } from 'vue'
 import { FunnelX } from '@lucide/vue'
 import { t } from '@/i18n'
 import type { MessageKey } from '@/i18n'
@@ -23,6 +24,7 @@ import { refName } from '@/i18n/refName'
 import {
   isExtraKind,
   termName,
+  TERM_SCOPE,
   type Detail,
   detailName,
   type RefTerm,
@@ -46,6 +48,8 @@ const props = defineProps<{
   /** On a list of teams, what a Pokémon's sets run, the most first, to narrow its filter to a build by. */
   details?: (id: PokemonId) => readonly Detail[]
 }>()
+// A dex list's generation tab's entries, named and linked as the dex shows them there (`TermScope`).
+const scope = inject(TERM_SCOPE, () => null)
 const countWith = (old: Term) => (term: Term) => props.count?.(replaced(model.value, old, term)) ?? 0
 
 const flip = (join: Join): Join => (join === 'any' ? 'all' : 'any')
@@ -103,6 +107,7 @@ async function clearAll() {
             <span class="muted">{{ t(`filter.kind.${f.kind}` as MessageKey) }}:</span>
             <TypeIcon v-if="f.kind === 'type'" :type="f.id as TypeId" />
             <span v-if="isExtraKind(f.kind)">{{ termName(f) }}</span>
+            <component :is="scope()!.link" v-else-if="scope() && f.kind !== 'type'" :kind="f.kind" :id="f.id" />
             <DexRef v-else :to="f as Ref" :meta />
             <template v-for="w in f.with ?? []" :key="filterKey(w)">
               <span class="muted" aria-hidden="true">·</span>
@@ -123,7 +128,7 @@ async function clearAll() {
             <button
               type="button"
               class="remove"
-              :aria-label="t('filter.remove', { name: termName(f) })"
+              :aria-label="t('filter.remove', { name: termName(f, scope()) })"
               @click="setTerm(g, i, j, null)"
             >
               ×

@@ -1,9 +1,17 @@
-import { computed, onScopeDispose, ref, watch, type Ref } from 'vue'
+import { computed, inject, onScopeDispose, ref, watch, type Ref } from 'vue'
 import { useSearch, type SectionKind } from '@/composables/useSearch'
 import { t, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { fold, split, type Marks } from '@/lib/search'
-import { extraOptions, isExtraKind, termOptions, type Term, type TermKind } from '@/lib/searchTerms'
+import {
+  extraOptions,
+  isExtraKind,
+  TERM_SCOPE,
+  termOptions,
+  type ScopeKind,
+  type Term,
+  type TermKind,
+} from '@/lib/searchTerms'
 
 export interface TermOption {
   term: Term
@@ -48,6 +56,9 @@ export function useTermPicker(opts: {
   // a snapshot without sets has no moves or items to filter by), and with none of them, not run at all.
   const searched = computed(() => opts.kinds().some((k) => k === 'type' || !isExtraKind(k)))
   const { results } = useSearch(() => (searched.value ? opts.text.value : ''), SECTION_KINDS)
+  // On a dex list's generation tab, its entries in place of the dex's search's (`TermScope`): by name, those starting
+  // with the text first.
+  const scope = inject(TERM_SCOPE, () => null)
 
   const groups = computed((): TermGroup[] => {
     const q = fold(opts.text.value.trim())
@@ -84,12 +95,35 @@ export function useTermPicker(opts: {
             })
             .slice(0, PER_KIND),
     }))
-    const sections = (r?.sections ?? [])
-      .filter((s) => kinds.includes(s.kind as TermKind))
-      .map((s) => ({
-        kind: s.kind as TermKind,
-        options: s.hits.flatMap((h) => offer({ kind: s.kind, id: h.id } as Term, h.name, h.parts)).slice(0, PER_KIND),
-      }))
+    const sc = scope()
+    const sections = sc
+      ? (SECTION_KINDS as readonly string[])
+          .filter((k): k is ScopeKind => kinds.includes(k as TermKind))
+          .map((kind) => ({
+            kind: kind as TermKind,
+            options: sc
+              .ids(kind)
+              .flatMap((id) => {
+                const name = sc.name(kind, id)
+                const parts = split(name, q)
+                return parts ? [{ id, name, parts }] : []
+              })
+              .sort((a, b) => +!!a.parts[0] - +!!b.parts[0] || a.name.localeCompare(b.name))
+              .reduce<TermOption[]>(
+                // Counted only until there are enough: a generation's entries are many.
+                (found, h) =>
+                  found.length < PER_KIND ? [...found, ...offer({ kind, id: h.id } as Term, h.name, h.parts)] : found,
+                [],
+              ),
+          }))
+      : (r?.sections ?? [])
+          .filter((s) => kinds.includes(s.kind as TermKind))
+          .map((s) => ({
+            kind: s.kind as TermKind,
+            options: s.hits
+              .flatMap((h) => offer({ kind: s.kind, id: h.id } as Term, h.name, h.parts))
+              .slice(0, PER_KIND),
+          }))
     return [{ kind: 'type' as TermKind, options: types }, ...extras, ...sections].filter((g) => g.options.length)
   })
   const options = computed(() => groups.value.flatMap((g) => g.options))

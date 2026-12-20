@@ -32,6 +32,7 @@ import {
 import GenTabs from '@/components/outside/GenTabs.vue'
 import { genAbilityTag, type DexTag } from '@/components/outside/genTags'
 import { useGenTab } from '@/components/outside/useGenTab'
+import { provideGenTerms } from '@/components/outside/termScope'
 
 // Every ability the regulation has, by name in the reader's language, with its tag when few have it (`RareTag`) and
 // its short description; in a generation's tab (`useGenTab`), the ones its games have instead, legal or not, the ones
@@ -78,7 +79,13 @@ const initial = useRoute().query.q
 const query = ref(typeof initial === 'string' ? initial : '')
 // In a generation's tab, also the abilities new in it (`debut`).
 const kinds = computed((): TermKind[] => (gen.value ? ['pokemon', 'debut'] : ['pokemon']))
-const filters = useUrlFilters(() => kinds.value)
+// In a generation's tab, its search's and filters' Pokémon are its games', legal or not.
+const termScope = provideGenTerms(gen)
+const filters = useUrlFilters(
+  () => kinds.value,
+  false,
+  () => termScope.value,
+)
 const preview = shallowRef<TermFilters | null>(null)
 type Row = (typeof abilities.value)[number]
 const matches = (a: Row, f: Term) =>

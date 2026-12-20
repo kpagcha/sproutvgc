@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { inject } from 'vue'
 import { Plus } from '@lucide/vue'
 import type { ItemId, PokemonId } from '@/data/dex'
 import type { TypeId } from '@/data/types'
 import { t, type MessageKey } from '@/i18n'
 import type { TermGroup, TermOption } from '@/composables/useTermPicker'
-import type { TermKind } from '@/lib/searchTerms'
+import { TERM_SCOPE, type TermKind } from '@/lib/searchTerms'
 import ItemIcon from '@/components/ItemIcon.vue'
 import Marked from '@/components/Marked'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -28,6 +29,8 @@ defineProps<{
 }>()
 const emit = defineEmits<{ pick: [option: TermOption | number]; hover: [index: number | null] }>()
 const optionId = (id: string, i: number) => `${id}-${i}`
+// A dex list's generation tab's entries, drawn from either sheet (`TermScope`).
+const scope = inject(TERM_SCOPE, () => null)
 
 const KIND_LABEL: Record<TermKind, MessageKey> = {
   type: 'filter.kind.type',
@@ -76,6 +79,13 @@ const KIND_LABEL: Record<TermKind, MessageKey> = {
         @mouseenter="emit('hover', indexOf(o))"
       >
         <TypeIcon v-if="o.term.kind === 'type'" :type="o.term.id as TypeId" />
+        <component
+          :is="scope()!.icon"
+          v-else-if="scope() && (o.term.kind === 'item' || o.term.kind === 'pokemon')"
+          :kind="o.term.kind"
+          :id="o.term.id"
+          :scale="o.term.kind === 'item' ? 0.67 : 1"
+        />
         <ItemIcon v-else-if="o.term.kind === 'item'" :id="o.term.id as ItemId" :scale="0.67" />
         <PokemonIcon v-else-if="o.term.kind === 'pokemon'" :id="o.term.id as PokemonId" />
         <span v-if="o.term.kind !== 'type'" class="option-name"><Marked :p="o.parts" /></span>

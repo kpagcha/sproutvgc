@@ -1,5 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  inject,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import { Search, SlidersHorizontal } from '@lucide/vue'
 import { useMediaQuery } from '@vueuse/core'
 import type { ItemId, PokemonId } from '@/data/dex'
@@ -11,6 +22,7 @@ import { isPlain, noFilters, replaced, without, withFilter, withoutLast } from '
 import {
   searchedBy,
   termName,
+  TERM_SCOPE,
   type Detail,
   type RefTerm,
   type Term,
@@ -186,6 +198,8 @@ onMounted(() => {
 onBeforeUnmount(() => resized?.disconnect())
 watch(placeholder, measure, { flush: 'post' })
 defineExpose({ focus: (options?: FocusOptions) => input.value?.focus(options) })
+// A dex list's generation tab's entries as its terms, if it's on one (`TermScope`).
+const scope = inject(TERM_SCOPE, () => null)
 const picker = useTermPicker({
   text,
   kinds: () => props.kinds,
@@ -373,6 +387,13 @@ const phone = useMediaQuery('(max-width: 720px)')
     <div v-if="chips.length" class="chips">
       <span v-for="(term, i) in chips" :key="`${term.kind}:${term.id}:${i}`" class="chip">
         <TypeIcon v-if="term.kind === 'type'" :type="term.id" />
+        <component
+          :is="scope()!.icon"
+          v-else-if="scope() && (term.kind === 'item' || term.kind === 'pokemon')"
+          :kind="term.kind"
+          :id="term.id"
+          :scale="term.kind === 'item' ? 0.67 : 0.75"
+        />
         <ItemIcon v-else-if="term.kind === 'item'" :id="term.id as ItemId" :scale="0.67" />
         <PokemonIcon v-else-if="term.kind === 'pokemon'" :id="term.id as PokemonId" :scale="0.75" />
         <DetailMenu
@@ -385,12 +406,12 @@ const phone = useMediaQuery('(max-width: 720px)')
           >{{ termName(term)
           }}<span v-if="!term.with?.length" class="with-hint">{{ t('filter.details.add') }}</span></DetailMenu
         >
-        <span v-else-if="term.kind !== 'type'">{{ termName(term) }}</span>
+        <span v-else-if="term.kind !== 'type'">{{ termName(term, scope()) }}</span>
         <slot name="chip" :term />
         <button
           type="button"
           class="remove"
-          :aria-label="t('filter.remove', { name: termName(term) })"
+          :aria-label="t('filter.remove', { name: termName(term, scope()) })"
           @click.stop="remove(term)"
         >
           ×

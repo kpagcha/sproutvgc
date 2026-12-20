@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, inject, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { ItemId, PokemonId } from '@/data/dex'
 import type { TypeId } from '@/data/types'
 import { t, type MessageKey } from '@/i18n'
 import { fold, split, type Marks } from '@/lib/search'
-import { termOptions, toTerm, type Term, type TermKind } from '@/lib/searchTerms'
+import { TERM_SCOPE, termOptions, toTerm, type Term, type TermKind } from '@/lib/searchTerms'
 import ItemIcon from '@/components/ItemIcon.vue'
 import Marked from '@/components/Marked'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -24,6 +24,8 @@ const props = defineProps<{
   taken: readonly Term[]
 }>()
 const emit = defineEmits<{ add: [term: Term] }>()
+// A dex list's generation tab's entries in place of the regulation's (`TermScope`).
+const scope = inject(TERM_SCOPE, () => null)
 
 const open = ref(false)
 const kind = ref<TermKind>(props.kinds[0]!)
@@ -45,7 +47,7 @@ const listing = ref(false)
 const active = ref(0)
 
 const all = computed(() =>
-  termOptions(kind.value).filter((o) => !props.taken.some((x) => x.kind === kind.value && x.id === o.id)),
+  termOptions(kind.value, scope()).filter((o) => !props.taken.some((x) => x.kind === kind.value && x.id === o.id)),
 )
 const options = computed((): { id: string; name: string; parts: Marks }[] => {
   const q = fold(text.value.trim())
@@ -63,7 +65,7 @@ watch(kind, async () => {
 })
 
 function pick(id: string) {
-  const term = toTerm(kind.value, id)
+  const term = toTerm(kind.value, id, scope())
   if (!term) return
   emit('add', term)
   text.value = ''
@@ -142,6 +144,13 @@ function close() {
           @mousemove="active = i"
         >
           <TypeIcon v-if="kind === 'type'" :type="o.id as TypeId" />
+          <component
+            :is="scope()!.icon"
+            v-else-if="scope() && (kind === 'item' || kind === 'pokemon')"
+            :kind
+            :id="o.id"
+            :scale="kind === 'item' ? 0.67 : 1"
+          />
           <ItemIcon v-else-if="kind === 'item'" :id="o.id as ItemId" :scale="0.67" />
           <PokemonIcon v-else-if="kind === 'pokemon'" :id="o.id as PokemonId" />
           <span v-if="kind !== 'type'" class="option-name"><Marked :p="o.parts" /></span>

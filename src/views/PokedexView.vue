@@ -56,6 +56,7 @@ import OutsideIcon from '@/components/outside/OutsideIcon'
 import OutsideRef from '@/components/outside/OutsideRef'
 import GenTabs from '@/components/outside/GenTabs.vue'
 import { useGenTab } from '@/components/outside/useGenTab'
+import { provideGenTerms } from '@/components/outside/termScope'
 
 // Every Pokémon the regulation has, with its types, abilities and base stats, sortable by its name and stats. Formes
 // that only look different (Vivillon's patterns) are left to their species' page. Its links are `AppLink`s and its
@@ -66,6 +67,8 @@ import { useGenTab } from '@/components/outside/useGenTab'
 // records (`src/data/outside.ts`), their IDs passing as `PokemonId`s here, each row saying which it is (`outside`).
 const route = useActiveQuery()
 const { gen, ready } = useGenTab()
+// In a generation's tab, its search's and filters' Pokémon, abilities and moves are its games', legal or not.
+const termScope = provideGenTerms(gen)
 const listed = (id: PokemonId) => !POKEMON[id].cosmetic
 /** Whether a Pokémon has a row in the tab shown, but formes that only look different: in Champions', a legal one; in a
  * generation's, one its games have. */
@@ -144,7 +147,7 @@ const kinds = computed((): TermKind[] => [
   ...(gen.value ? (['debut'] as const) : []),
 ])
 const filters = computed({
-  get: () => parseTermFilters(route.value.f, route.value.fm, kinds.value),
+  get: () => parseTermFilters(route.value.f, route.value.fm, kinds.value, false, termScope.value),
   set: (f: TermFilters) => void router.replace({ query: { ...route.value, ...formatTermFilters(f) } }),
 })
 const preview = shallowRef<TermFilters | null>(null)
