@@ -12,6 +12,7 @@ import { PRESETS } from '@/components/SpreadPresets.vue'
 import { natureTip } from '@/components/natureTip'
 
 // A slot's stat points in the picker's drawer, its set's last step (`TeamPicker`, `points`): its common spreads listed
+// under a line saying to use one, between rules as the ways after it,
 // (the meta's, the first `PRESETS` until unfolded), each setting its points and nature and closing it; then, after a rule, its own, cleared
 // from a bin by its heading, its nature named
 // (tapped, the natures' picker, coming back here: `nature`) over its sliders (`PointsEditor`), what's left to spend
@@ -50,7 +51,7 @@ const points = computed({
 <template>
   <div class="points-picker">
     <section v-if="spreads.length" class="part">
-      <h3 class="part-head">{{ t('builder.spreads') }}</h3>
+      <p class="or muted">{{ t('builder.spreads') }}</p>
       <div class="spreads">
         <button
           v-for="(sp, i) in spreads"

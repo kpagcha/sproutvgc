@@ -662,6 +662,20 @@ function pick(value: string) {
   picking.value = next === null ? null : { side: p.side, field: next, ...(common && { common }) }
 }
 
+/** Walking through a set (not one part alone, nor back to a step), its parts can be skipped: its moves all at once,
+ * on to its nature, as a side whose damage taken alone counts needs none. */
+const pickerCanSkip = computed(() => {
+  const p = picking.value
+  if (!p || p.back) return false
+  return !((props.inverse && (p.side === 'a' || p.side === 'b')) || fromBands.value)
+})
+function skipStep() {
+  const p = picking.value
+  if (!p) return
+  const next = nextField(fighterOf(p.side).member, typeof p.field === 'number' ? 3 : p.field)
+  picking.value = next === null ? null : { side: p.side, field: next }
+}
+
 /** The parts of a set the inverse tab can work out, by the picker's step. */
 const WORKABLE = { item: 'item', nature: 'nature', points: 'points' } as const
 const workableOf = (f: Field | undefined) =>
@@ -2128,7 +2142,9 @@ function face(f: Fighter) {
         :snapshot
         v-bind="pickerPoints"
         :can-back="pickerCanBack"
+        :can-skip="pickerCanSkip"
         @pick="pick"
+        @skip="skipStep"
         @back="pickerBack"
         @close="picking = null"
         @change="pointsChange"
@@ -2177,7 +2193,9 @@ function face(f: Fighter) {
           :snapshot
           v-bind="pickerPoints"
           :can-back="pickerCanBack"
+          :can-skip="pickerCanSkip"
           @pick="pick"
+          @skip="skipStep"
           @back="pickerBack"
           @close="picking = null"
           @change="pointsChange"

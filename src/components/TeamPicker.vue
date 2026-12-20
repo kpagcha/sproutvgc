@@ -8,6 +8,7 @@ import {
   SlidersHorizontal,
   ChevronsDown,
   ChevronsUp,
+  SkipForward,
   Star,
   X,
 } from '@lucide/vue'
@@ -72,6 +73,9 @@ const props = defineProps<{
   pooled?: { points: readonly number[]; stats: readonly number[] }
   /** There's a step before this one to go back to (`back`). */
   canBack?: boolean
+  /** It's walking through the set, so its item, moves, nature and stat points can be skipped, left as they are (`skip`):
+   * its moves all at once, as a set's damage taken needs none. */
+  canSkip?: boolean
   /** Whose set it is, when that's one of two sides (the damage calculator's): its heading a band in that side's
    * color, its Pokémon step saying whose. */
   side?: 'yours' | 'opponent'
@@ -102,6 +106,8 @@ const emit = defineEmits<{
   build: [id: PokemonId]
   close: []
   back: []
+  /** Its Skip: on past this part (past all its moves), left as it is. */
+  skip: []
   /** Its stat points' step: the set changed in place, at every set or not, its nature to be picked again. */
   change: [patch: Partial<Member>]
   sets: [on: boolean]
@@ -458,6 +464,15 @@ const termRows = useId()
     <div class="picker-head" :class="side && `side ${side}`">
       <StepBack v-if="canBack" @back="emit('back')" />
       <h2>{{ title }}</h2>
+      <button
+        v-if="canSkip && field !== 'pokemon' && field !== 'ability'"
+        type="button"
+        class="skip"
+        @click="emit('skip')"
+      >
+        {{ typeof field === 'number' ? t('builder.skipMoves') : t('builder.skip')
+        }}<SkipForward :size="14" aria-hidden="true" />
+      </button>
       <button type="button" class="close" :aria-label="t('builder.closePicker')" @click="emit('close')">
         <X :size="18" aria-hidden="true" />
       </button>
@@ -722,6 +737,28 @@ const termRows = useId()
   flex: 1;
   margin: 0;
   font-size: calc(13px * var(--display-scale, 1) * var(--text-scale));
+}
+/* Skipping the part: a small outlined button in the heading's color, before its close. */
+.skip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 0.8125em;
+  font-weight: bold;
+  color: inherit;
+  background: none;
+  border: 2px solid currentColor;
+  cursor: pointer;
+}
+.skip:hover {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+.skip:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
 }
 .close {
   padding: 2px;

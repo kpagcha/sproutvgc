@@ -10,7 +10,7 @@ import ItemIcon from '@/components/ItemIcon.vue'
 // Right after a Pokémon's picked, in the picker over what's next: its most common whole sets at the tournaments, one
 // tap each to load (`sets`, `commonSets`), as the Teams page's build step offers its common builds: the item's icon,
 // item, ability and nature, its moves under them, its share of the sets; or putting the set together a part at a time,
-// as the picker goes on to.
+// as the picker goes on to. Both read as what to do, each a line between rules.
 defineProps<{ sets: readonly CommonSet[] }>()
 const emit = defineEmits<{ load: [i: number] }>()
 
@@ -22,7 +22,7 @@ const head = (s: CommonSet) =>
 
 <template>
   <div class="offer">
-    <p class="common-head">{{ t('builder.commonSetsHead') }}</p>
+    <p class="or muted">{{ t('builder.commonSetsHead') }}</p>
     <ul class="common-sets">
       <li v-for="(s, i) in sets" :key="i">
         <button type="button" class="common-set" @click="emit('load', i)">
@@ -52,14 +52,6 @@ const head = (s: CommonSet) =>
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-.common-head {
-  margin: 0;
-  font-size: 0.75em;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
 }
 .common-sets {
   display: flex;
@@ -108,7 +100,7 @@ const head = (s: CommonSet) =>
   padding-left: 8px;
   font-size: 0.85em;
 }
-/* A rule either side of it, between the two ways. */
+/* A rule either side of each way to fill it. */
 .or {
   display: flex;
   align-items: center;

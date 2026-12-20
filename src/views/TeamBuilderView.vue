@@ -242,6 +242,16 @@ function pick(value: string) {
     next === null ? null : { slot: p.slot, field: next, ...(p.pin && { pin: true }), ...(common && { common }) }
 }
 
+/** Walking through a set (not back to a step), its parts can be skipped: its moves all at once. */
+const pickerCanSkip = computed(() => !!picking.value && !picking.value.back)
+function skipStep() {
+  const p = picking.value
+  const team = current.value
+  if (!p || !team) return
+  const next = nextField(team.members[p.slot]!, typeof p.field === 'number' ? 3 : p.field)
+  picking.value = next === null ? null : { slot: p.slot, field: next, ...(p.pin && { pin: true }) }
+}
+
 /** The slot being picked for's stat points' step: the Pokémon its stats are of (its Mega while it Mega Evolves), its
  * common spreads. */
 const pickerPoints = computed(() => {
@@ -1003,10 +1013,12 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         :snapshot
         v-bind="pickerPoints"
         :can-back="pickerCanBack"
+        :can-skip="pickerCanSkip"
         :counts="pickCounts"
         :counts-label="t('builder.pairs.group')"
         :switch-tip="pickSwitch"
         @pick="pick"
+        @skip="skipStep"
         @switch="switchPick"
         @back="pickerBack"
         @close="picking = null"
@@ -1027,10 +1039,12 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           :snapshot
           v-bind="pickerPoints"
           :can-back="pickerCanBack"
+          :can-skip="pickerCanSkip"
           :counts="pickCounts"
           :counts-label="t('builder.pairs.group')"
           :switch-tip="pickSwitch"
           @pick="pick"
+          @skip="skipStep"
           @switch="switchPick"
           @back="pickerBack"
           @close="picking = null"
