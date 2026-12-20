@@ -992,7 +992,12 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         </div>
         <p class="or muted">{{ t('calc.orPick') }}</p>
       </div>
-      <CommonSetOffer v-if="commonPreview.length" :sets="commonPreview" @load="loadCommon" />
+      <CommonSetOffer
+        v-if="commonPreview.length && picking"
+        :sets="commonPreview"
+        :first="picking.field"
+        @load="loadCommon"
+      />
     </DefineCommon>
 
     <!-- On wide screens, the picker as a drawer over the page, the slot left clear. -->
@@ -1014,6 +1019,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         v-bind="pickerPoints"
         :can-back="pickerCanBack"
         :can-skip="pickerCanSkip"
+        :set-of="commonPreview.length ? picking.common : undefined"
         :counts="pickCounts"
         :counts-label="t('builder.pairs.group')"
         :switch-tip="pickSwitch"
@@ -1040,6 +1046,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           v-bind="pickerPoints"
           :can-back="pickerCanBack"
           :can-skip="pickerCanSkip"
+          :set-of="commonPreview.length ? picking.common : undefined"
           :counts="pickCounts"
           :counts-label="t('builder.pairs.group')"
           :switch-tip="pickSwitch"

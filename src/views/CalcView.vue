@@ -2105,7 +2105,12 @@ function face(f: Fighter) {
         </button>
         <p v-if="!commonPreview.length" class="or muted">{{ t('calc.orPick') }}</p>
       </div>
-      <CommonSetOffer v-if="commonPreview.length" :sets="commonPreview" @load="loadCommon" />
+      <CommonSetOffer
+        v-if="commonPreview.length && picking"
+        :sets="commonPreview"
+        :first="picking.field"
+        @load="loadCommon"
+      />
       <div v-else-if="picking?.field === 'pokemon'" class="quick">
         <div class="quick-load">
           <button type="button" class="btn quiet small" @click="pasteInstead">
@@ -2143,6 +2148,7 @@ function face(f: Fighter) {
         v-bind="pickerPoints"
         :can-back="pickerCanBack"
         :can-skip="pickerCanSkip"
+        :set-of="commonPreview.length ? picking.common : undefined"
         @pick="pick"
         @skip="skipStep"
         @back="pickerBack"
@@ -2194,6 +2200,7 @@ function face(f: Fighter) {
           v-bind="pickerPoints"
           :can-back="pickerCanBack"
           :can-skip="pickerCanSkip"
+          :set-of="commonPreview.length ? picking.common : undefined"
           @pick="pick"
           @skip="skipStep"
           @back="pickerBack"

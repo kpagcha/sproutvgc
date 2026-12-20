@@ -76,6 +76,11 @@ const props = defineProps<{
   /** It's walking through the set, so its item, moves, nature and stat points can be skipped, left as they are (`skip`):
    * its moves all at once, as a set's damage taken needs none. */
   canSkip?: boolean
+  /** The Pokémon whose common sets are offered over the step (its forme picked, a Mega's own): the heading names its
+   * set rather than the step, as loading one sets it all (by the Pokémon's own name, a Mega's sets showing its stone),
+   * and its Skip names the part it skips. */
+  setOf?: PokemonId
+
   /** Whose set it is, when that's one of two sides (the damage calculator's): its heading a band in that side's
    * color, its Pokémon step saying whose. */
   side?: 'yours' | 'opponent'
@@ -155,9 +160,18 @@ watch(() => props.field, focusSearch)
 
 const title = computed(() => {
   const f = props.field
+  if (props.setOf) return t('builder.setOf', { name: refName(pokemon(pickedAs(props.setOf).pokemon)) })
   if (typeof f === 'number') return t('builder.pickMove', { n: f + 1 })
   if (f === 'pokemon' && props.side) return t(props.side === 'yours' ? 'compare.pickYours' : 'compare.pickOpponent')
   return t(`builder.pick.${f}`)
+})
+
+/** Its Skip's label: the moves', else, under its set's heading, the part's, else Skip alone. */
+const skipLabel = computed(() => {
+  const f = props.field
+  if (typeof f === 'number') return t('builder.skipMoves')
+  if (props.setOf && (f === 'item' || f === 'nature' || f === 'points')) return t(`builder.skipPart.${f}`)
+  return t('builder.skip')
 })
 
 // The search's text and filters, started afresh for each part picked.
@@ -470,8 +484,7 @@ const termRows = useId()
         class="skip"
         @click="emit('skip')"
       >
-        {{ typeof field === 'number' ? t('builder.skipMoves') : t('builder.skip')
-        }}<SkipForward :size="14" aria-hidden="true" />
+        {{ skipLabel }}<SkipForward :size="14" aria-hidden="true" />
       </button>
       <button type="button" class="close" :aria-label="t('builder.closePicker')" @click="emit('close')">
         <X :size="18" aria-hidden="true" />

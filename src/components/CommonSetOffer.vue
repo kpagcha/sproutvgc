@@ -5,13 +5,19 @@ import { natureName } from '@/data/natures'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { CommonSet } from '@/lib/commonSet'
+import type { Field } from '@/lib/team'
 import ItemIcon from '@/components/ItemIcon.vue'
 
 // Right after a Pokémon's picked, in the picker over what's next: its most common whole sets at the tournaments, one
 // tap each to load (`sets`, `commonSets`), as the Teams page's build step offers its common builds: the item's icon,
 // item, ability and nature, its moves under them, its share of the sets; or putting the set together a part at a time,
-// as the picker goes on to. Both read as what to do, each a line between rules.
-defineProps<{ sets: readonly CommonSet[] }>()
+// as the picker goes on to, saying which part it starts with (`first`). Both read as what to do, each a line between
+// rules.
+const props = defineProps<{ sets: readonly CommonSet[]; first: Field }>()
+const orPick = () => {
+  const f = props.first
+  return t(`builder.orPickFrom.${typeof f === 'number' ? 'moves' : f === 'pokemon' ? 'item' : f}`)
+}
 const emit = defineEmits<{ load: [i: number] }>()
 
 const head = (s: CommonSet) =>
@@ -43,7 +49,7 @@ const head = (s: CommonSet) =>
         </button>
       </li>
     </ul>
-    <p class="or muted">{{ t('builder.orPickYourself') }}</p>
+    <p class="or muted">{{ orPick() }}</p>
   </div>
 </template>
 
