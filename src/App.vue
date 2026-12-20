@@ -414,6 +414,7 @@ const fadeVariants = {
                   {{ t(backLink(r)!.label) }}
                 </RouterLink>
                 <FavoritesMenu :page="String(r.name)" />
+                <div :id="`back-after-${String(r.name)}`" class="back-after"></div>
                 <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
               </div>
               <component :is="Component" />
@@ -430,13 +431,15 @@ const fadeVariants = {
             :transition="PAGE"
             :on-animation-complete="onPageAnimated"
           >
-            <!-- Beside the way back, the page's favorites of its kind, then a place for its own actions on the same row,
-                 at its end (the speed tiers' Reset all). -->
+            <!-- Beside the way back, the page's favorites of its kind, a place for what the page adds after them (the
+                 dex entries' games, `GenMenu`), then a place for its own actions on the same row, at its end (the speed
+                 tiers' Reset all). -->
             <div v-if="backLink(r)" class="back-row">
               <RouterLink :to="backLink(r)!.to" class="back font-display">
                 {{ t(backLink(r)!.label) }}
               </RouterLink>
               <FavoritesMenu :page="String(r.name)" />
+              <div :id="`back-after-${String(r.name)}`" class="back-after"></div>
               <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
             </div>
             <component :is="Component" />
@@ -619,6 +622,12 @@ const fadeVariants = {
   align-items: stretch;
   gap: 8px;
   margin-bottom: 12px;
+}
+.back-after {
+  display: flex;
+}
+.back-after:empty {
+  display: none;
 }
 .back-actions {
   display: flex;

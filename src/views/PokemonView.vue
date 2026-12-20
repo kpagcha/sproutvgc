@@ -41,13 +41,24 @@ import TypeIcon from '@/components/TypeIcon'
 import { MOVES, type Move } from '@/data/moves'
 import {
   dexMove,
+  dexName,
   dexPokemon,
+  generationsOf,
+  genMove,
+  genPokemon,
+  genStats,
+  genText,
+  generationParam,
+  inGeneration,
   isOutside,
+  learnsetOf,
+  loadGenLearnsets,
   loadOutsideLearnsets,
   outsideIds,
   outsideName,
   outsideSpriteUrl,
   outsideText,
+  parseGeneration,
   type DexId,
   type DexPokemon,
   type OutsideId,
@@ -57,18 +68,28 @@ import OutsideChips from '@/components/outside/OutsideChips.vue'
 import OutsideIcon from '@/components/outside/OutsideIcon'
 import OutsideRef from '@/components/outside/OutsideRef'
 import OutsideTitle from '@/components/outside/OutsideTitle.vue'
+import OutsideNote from '@/components/outside/OutsideNote.vue'
 import EvolutionTree from '@/components/outside/EvolutionTree.vue'
-import GenLinks from '@/components/outside/GenLinks.vue'
+import GenMenu from '@/components/outside/GenMenu.vue'
 import { evolutionTree } from '@/components/outside/evolutions'
+import { genAbilityTag, genMoveTag, outsideTag } from '@/components/outside/genTags'
 
 // One Pokémon: its sprite, types, abilities and base stats, how it changes (Mega Evolution, other formes) and evolves,
 // how types hit it, and its moves.
 const route = useRoute()
 const id = computed(() => String(route.params.id) as PokemonId)
 const ref_ = computed(() => pokemon(id.value))
-// A Not legal one (`src/data/outside.ts`, loaded by the router before the page opens) has a page of its own below.
-const outside = computed(() => !available(ref_.value) && isOutside('pokemon', id.value))
-const exists = computed(() => available(ref_.value))
+// A Not legal one (`src/data/outside.ts`, loaded by the router before the page opens) has a page of its own below; so
+// does any one as a generation's games had it (`/dex/gen4/pokemon/garchomp`), that generation's data loaded by the
+// router too.
+const gen = computed(() => parseGeneration(route.params.gen))
+const known = computed(() => available(ref_.value) || isOutside('pokemon', id.value))
+const outside = computed(() =>
+  gen.value ? known.value && inGeneration('pokemon', id.value, gen.value) : !available(ref_.value) && known.value,
+)
+const exists = computed(() => !gen.value && available(ref_.value))
+/** In a generation whose games don't have it: its name, and the pages it has. */
+const notInGen = computed(() => !!gen.value && known.value && !outside.value)
 const mon = computed(() => POKEMON[id.value])
 
 // Its abilities, each with its tag when few have it (`RareTag`).
@@ -131,33 +152,65 @@ const sections = computed(() =>
 )
 
 // A Not legal Pokémon's page: the same, from its own records, what it refers to legal or Not legal. No meta page,
-// favorite star or visit among the recently viewed: nothing outside the dex knows of it.
+// favorite star or visit among the recently viewed: nothing outside the dex knows of it. A page of a generation's: any
+// Pokémon that generation's games have, legal or not, the same from its record as that generation had it (`genPokemon`),
+// its base stats as they are (not as Champions shows them), Gen 1's Special one stat, and what it refers to leading to
+// their pages in that generation.
 const canHover = window.matchMedia('(hover: hover)').matches
-const omon = computed(() => (outside.value ? dexPokemon(id.value as DexId<'pokemon'>)! : null))
+const omon = computed(() => {
+  if (!outside.value) return null
+  const oid = id.value as DexId<'pokemon'>
+  return gen.value ? genPokemon(gen.value, oid)! : dexPokemon(oid)!
+})
 const oid = computed(() => id.value as OutsideId<'pokemon'>)
-const oStats = computed(() => (omon.value ? statRows(omon.value) : []))
-const oTotal = computed(() => omon.value?.stats.reduce((a, b) => a + b, 0) ?? 0)
-/** Its abilities, each with its short text: ours for a legal one, Showdown's for a Not legal one. */
-const oAbilities = computed(() =>
-  (omon.value?.abilities ?? []).map((a) =>
-    isOutside('ability', a)
-      ? { id: a, outside: true, short: outsideText('ability', a)?.short ?? '' }
-      : { id: a, outside: false, short: description('ability', a as AbilityId)?.short ?? '' },
-  ),
+/** On a Not legal one's Champions page, the last generation whose games have it: its moves are those it had there. */
+const lastGen = computed(() => generationsOf('pokemon', id.value).at(-1))
+/** Its stats' rows, each with the stat as Champions shows it on hover; in a generation's page, as they are. */
+const oStats = computed(() => {
+  if (!omon.value) return []
+  if (!gen.value) return statRows(omon.value).map((r) => ({ ...r, tip: t('stats.inGame', { game: r.game }) }))
+  return genStats(gen.value, omon.value.stats).map(({ s, value }) => ({
+    s,
+    base: value,
+    tip: undefined,
+    width: barWidth(value),
+    color: statColor(value),
+  }))
+})
+const oTotal = computed(() => oStats.value.reduce((a, r) => a + r.base, 0))
+const oTotalTip = computed(() =>
+  gen.value || !omon.value ? undefined : t('stats.inGame', { game: gameTotal(omon.value) }),
 )
-/** The species' formes in either set, this one among them, and the ones that only look different, apart. */
+/** Its abilities, each with its short text: ours for a legal one, Showdown's for a Not legal one, or that generation's
+ * where it differs. */
+const oAbilities = computed(() =>
+  (omon.value?.abilities ?? []).map((a) => {
+    // Its tag (Signature, Exclusive): in that generation; on a Not legal one's Champions page, a Not legal ability's
+    // signature alone.
+    const tag = gen.value ? genAbilityTag(gen.value, a) : isOutside('ability', a) ? outsideTag('ability', a) : undefined
+    const own = gen.value && genText(gen.value, 'ability', a)
+    if (own) return { id: a, outside: true, short: own.short, tag }
+    return isOutside('ability', a)
+      ? { id: a, outside: true, short: outsideText('ability', a)?.short ?? '', tag }
+      : { id: a, outside: false, short: description('ability', a as AbilityId)?.short ?? '', tag }
+  }),
+)
+/** Whether the page's generation, if any, has a Pokémon. */
+const inPageGen = (p: string) => !gen.value || inGeneration('pokemon', p, gen.value)
+/** The species' formes in either set (those of the page's generation), this one among them, and the ones that only
+ * look different, apart. */
 const oFamily = computed((): DexId<'pokemon'>[] => {
   if (!omon.value) return []
   const species = omon.value.base ?? id.value
   return [...availableIds('pokemon'), ...outsideIds('pokemon')]
-    .filter((p) => (dexPokemon(p)?.base ?? p) === species)
+    .filter((p) => (dexPokemon(p)?.base ?? p) === species && inPageGen(p))
     .sort()
 })
 const oFormes = computed(() => oFamily.value.filter((p) => !dexPokemon(p)!.cosmetic))
 const oLooks = computed(() => oFamily.value.filter((p) => dexPokemon(p)!.cosmetic))
 const oOthers = (ids: readonly string[]) => ids.some((p) => p !== id.value)
 /** Its whole evolutionary family, in either set. */
-const oTree = computed(() => (omon.value ? evolutionTree(id.value) : null))
+const oTree = computed(() => (omon.value ? evolutionTree(id.value, inPageGen) : null))
 const oRelated = computed(() => oOthers(oFormes.value) || oOthers(oLooks.value) || !!oTree.value)
 const oRelatedLabel = computed(() => {
   const forms = oOthers(oFormes.value) || oOthers(oLooks.value)
@@ -171,11 +224,31 @@ const oSections = computed(() =>
   ].filter((x) => x.shown),
 )
 // Its moves: the legal ones as `MoveTable` has them, the Not legal ones given it as rows of their own (`extra`).
-// Battle-only formes learn what the forme they change from does.
+// Battle-only formes learn what the forme they change from does. In a generation, every one as a row of its own, as
+// that generation had it, with its text there where it differs.
 const oMoves = shallowRef<{ legal: MoveId[]; extra: ExtraMove[] } | null>(null)
 watchEffect(async () => {
   if (!outside.value) return
   const current = id.value
+  const g = gen.value
+  if (g) {
+    const sets = await loadGenLearnsets(g)
+    if (id.value !== current || gen.value !== g) return
+    oMoves.value = {
+      legal: [],
+      extra: learnsetOf(sets, current as DexId<'pokemon'>).map((m) => ({
+        id: m,
+        name: dexName('move', m),
+        data: genMove(g, m) as Move,
+        short:
+          genText(g, 'move', m)?.short ??
+          (isOutside('move', m) ? outsideText('move', m)?.short : description('move', m as MoveId)?.short) ??
+          '',
+        tag: genMoveTag(g, sets, m),
+      })),
+    }
+    return
+  }
   const from = omon.value?.battleOnly
   const sets = await loadOutsideLearnsets()
   if (id.value !== current) return
@@ -190,6 +263,7 @@ watchEffect(async () => {
               name: outsideName('move', m),
               data: dexMove(m) as Move,
               short: outsideText('move', m)?.short ?? '',
+              tag: outsideTag('move', m),
             },
           ]
         : [],
@@ -200,7 +274,9 @@ watchEffect(async () => {
 
 <template>
   <template v-if="exists">
-    <!-- Its sections, a row of links stuck to the top, the one being read marked. -->
+    <!-- Its pages as Champions has it and as each generation had it, a drop-down in the row of the way back; then its
+         sections, a row of links stuck to the top, the one being read marked. -->
+    <GenMenu :gen kind="pokemon" :id />
     <SectionNav :sections="sections" />
 
     <div id="dex-stats" class="panel head">
@@ -231,7 +307,6 @@ watchEffect(async () => {
             >{{ t('pokemon.meta') }} ›</RouterLink
           >
         </div>
-        <GenLinks kind="pokemon" :id />
         <dl class="abilities">
           <template v-for="a in abilities" :key="a.ref.id">
             <dt>
@@ -304,7 +379,9 @@ watchEffect(async () => {
     </div>
   </template>
   <template v-else-if="omon">
+    <GenMenu :gen kind="pokemon" :id />
     <SectionNav :sections="oSections" />
+    <OutsideNote v-if="!gen" :games="lastGen" />
 
     <div id="dex-stats" class="panel head">
       <div class="sprite-col">
@@ -323,16 +400,24 @@ watchEffect(async () => {
         </p>
       </div>
       <div class="facts">
-        <OutsideTitle :name="outsideName('pokemon', oid)" class="entry-title" />
+        <OutsideTitle :name="dexName('pokemon', oid)" class="entry-title" />
         <div class="types">
           <RouterLink v-for="ty in omon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
             <TypeIcon v-tip="typeName(ty)" :type="ty" />
           </RouterLink>
         </div>
-        <GenLinks kind="pokemon" :id />
-        <dl class="abilities">
+        <dl v-if="oAbilities.length" class="abilities">
           <template v-for="a in oAbilities" :key="a.id">
-            <dt><OutsideRef kind="ability" :id="a.id" :tip="canHover && a.outside ? a.short : undefined" /></dt>
+            <dt>
+              <OutsideRef kind="ability" :id="a.id" :gen :tip="canHover && a.outside ? a.short : undefined" /><RareTag
+                v-if="a.tag"
+                v-tip="a.tag.tip"
+                class="tag"
+                :tag="a.tag.tag"
+                :icon="a.tag.icon"
+                :tip="a.tag.tip"
+              />
+            </dt>
             <dd class="muted">
               <template v-if="a.outside">{{ a.short }}</template>
               <DexText v-else :text="a.short" />
@@ -342,9 +427,9 @@ watchEffect(async () => {
         <p v-if="omon.battleOnly" class="origin">
           <template v-for="(part, i) in tSlots(omon.mega ? 'pokemon.megaFrom' : 'pokemon.changesFrom')" :key="i">
             <template v-if="typeof part === 'string'">{{ part }}</template>
-            <OutsideRef v-else-if="part.slot === 'pokemon'" kind="pokemon" :id="omon.battleOnly" />
+            <OutsideRef v-else-if="part.slot === 'pokemon'" kind="pokemon" :id="omon.battleOnly" :gen />
             <span v-else-if="part.slot === 'item' && omon.item" class="with-icon"
-              ><OutsideIcon kind="item" :id="omon.item" /><OutsideRef kind="item" :id="omon.item"
+              ><OutsideIcon kind="item" :id="omon.item" /><OutsideRef kind="item" :id="omon.item" :gen
             /></span>
           </template>
         </p>
@@ -352,7 +437,7 @@ watchEffect(async () => {
           <template v-for="(part, i) in tSlots('pokemon.holds')" :key="i">
             <template v-if="typeof part === 'string'">{{ part }}</template>
             <span v-else class="with-icon"
-              ><OutsideIcon kind="item" :id="omon.item" /><OutsideRef kind="item" :id="omon.item"
+              ><OutsideIcon kind="item" :id="omon.item" /><OutsideRef kind="item" :id="omon.item" :gen
             /></span>
           </template>
         </p>
@@ -362,14 +447,14 @@ watchEffect(async () => {
           <tbody>
             <tr v-for="st in oStats" :key="st.s">
               <th class="muted">{{ t(`stat.${st.s}`) }}</th>
-              <td v-tip="t('stats.inGame', { game: st.game })" class="r num">{{ st.base }}</td>
+              <td v-tip="st.tip" class="r num">{{ st.base }}</td>
               <td class="bar-cell">
                 <span class="track"><span class="bar" :style="{ width: st.width, background: st.color }"></span></span>
               </td>
             </tr>
             <tr class="total">
               <th v-tip="t('stats.baseTotalFull')" class="muted">{{ t('stat.bst') }}</th>
-              <td v-tip="t('stats.inGame', { game: gameTotal(omon) })" class="r num">{{ oTotal }}</td>
+              <td v-tip="oTotalTip" class="r num">{{ oTotal }}</td>
               <td></td>
             </tr>
           </tbody>
@@ -381,22 +466,39 @@ watchEffect(async () => {
       <dl class="relations">
         <template v-if="oTree">
           <dt class="muted">{{ t('pokemon.secEvolutions') }}</dt>
-          <dd><EvolutionTree :tree="oTree" :current="id" /></dd>
+          <dd><EvolutionTree :tree="oTree" :current="id" :gen /></dd>
         </template>
         <template v-if="oOthers(oFormes)">
           <dt class="muted">{{ t('pokemon.formes') }}</dt>
-          <dd><OutsideChips :ids="oFormes" :current="id" formes /></dd>
+          <dd><OutsideChips :ids="oFormes" :current="id" formes :gen /></dd>
         </template>
       </dl>
       <details v-if="oOthers(oLooks)">
         <summary class="muted">{{ t('pokemon.looks', { n: oLooks.length }) }}</summary>
-        <OutsideChips :ids="oLooks" :current="id" formes />
+        <OutsideChips :ids="oLooks" :current="id" formes :gen />
       </details>
     </div>
 
     <div id="dex-moves" class="panel">
-      <h2>{{ t('pokemon.moves') }}</h2>
-      <MoveTable v-if="oMoves" :ids="oMoves.legal" :extra="oMoves.extra" descriptions :kinds="MOVE_KINDS" />
+      <h2>
+        {{ t('pokemon.moves')
+        }}<span v-if="!gen && lastGen" class="muted moves-games"> · {{ t(`gen.games.${lastGen}`) }}</span>
+      </h2>
+      <MoveTable
+        v-if="oMoves"
+        :ids="oMoves.legal"
+        :extra="oMoves.extra"
+        descriptions
+        :kinds="MOVE_KINDS"
+        :gen="gen ? generationParam(gen) : undefined"
+      />
+    </div>
+  </template>
+  <template v-else-if="notInGen && gen">
+    <GenMenu :gen kind="pokemon" :id />
+    <div class="panel">
+      <OutsideTitle :name="dexName('pokemon', id as DexId<'pokemon'>)" />
+      <p>{{ t('gen.notIn', { games: t(`gen.games.${gen}`) }) }}</p>
     </div>
   </template>
   <div v-else class="panel">
@@ -557,6 +659,10 @@ watchEffect(async () => {
 }
 details {
   margin-top: 8px;
+}
+/* The games its moves are from, after the heading: as the heading's size, not its weight. */
+.moves-games {
+  font-weight: normal;
 }
 @media (max-width: 560px) {
   .sprite-col {

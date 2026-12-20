@@ -292,6 +292,9 @@ happen in `--bad` and bold, why after it in the text's color. No thick colored e
 stands out without shouting.
 
 - **Done:** speed solver (`.callout` in `SpeedReverse`).
+- **Not for:** a page's standing caveat (the dex's Not legal entries'): even in `--warn` it read as a warning, too
+  loud. That's a small dashed card instead, as wide as its text, muted, as the caveat tags (`LegalTag`), the lead in
+  the text's color (`OutsideNote`).
 - **Could go:** the damage solver when no build fits; any "nothing matches" state worth more than a muted line.
 
 ## 13. Tabs that change the page are links

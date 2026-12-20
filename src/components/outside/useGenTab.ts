@@ -1,10 +1,11 @@
 import { computed, onActivated, onDeactivated, shallowRef, watch, watchEffect } from 'vue'
 import { useRoute } from 'vue-router'
-import { generationsLoaded, loadGenerations, loadOutside, outsideLoaded, parseGeneration } from '@/data/outside'
+import { generationLoaded, loadGeneration, parseGeneration } from '@/data/outside'
 
 // The dex lists' tab (`GenTabs`), a path each: Champions, the regulation's entries, at the bare path
 // (`/dex/pokemon`), or a generation's (`/dex/gen4/pokemon`), whose games' entries it then shows, legal or Not legal.
-// A generation's tab loads the Not legal entries and which generations each entry is in; `ready` once they're in. On a
+// A generation's tab loads that generation's own data (`loadGeneration`: with it the Not legal entries and which
+// generations each entry is in); `ready` once they're in. On a
 // page kept alive while away, it follows the route only while the page is shown, as `useActiveQuery` does.
 export function useGenTab() {
   const route = useRoute()
@@ -23,8 +24,8 @@ export function useGenTab() {
   onDeactivated(() => (active = false))
   const gen = computed(() => parseGeneration(param.value))
   watchEffect(() => {
-    if (gen.value) void Promise.all([loadOutside(), loadGenerations()])
+    if (gen.value) void loadGeneration(gen.value)
   })
-  const ready = computed(() => !!gen.value && outsideLoaded() && generationsLoaded())
+  const ready = computed(() => !!gen.value && generationLoaded(gen.value))
   return { gen, ready }
 }

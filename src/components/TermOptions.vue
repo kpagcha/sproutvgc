@@ -42,6 +42,7 @@ const KIND_LABEL: Record<TermKind, MessageKey> = {
   rarity: 'filter.kind.rarity',
   itemCategory: 'filter.kind.itemCategory',
   subkind: 'filter.kind.subkind',
+  debut: 'filter.kind.debut',
 }
 </script>
 

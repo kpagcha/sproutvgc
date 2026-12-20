@@ -45,9 +45,9 @@ export interface Hit {
   to: RouteLocationRaw
   /** Whether the reader has starred it. */
   fav: boolean
-  /** One of the dex's Not legal entries (`outside`), with what's shown of it as given: its icon's style, its short
-   * text, and the latest generation that has it. */
-  outside?: { icon?: Record<string, string>; short: string; gen?: string }
+  /** One of the dex's Not legal entries (`outside`), with what's shown of it as given: its icon's style and its short
+   * text. */
+  outside?: { icon?: Record<string, string>; short: string }
 }
 
 /** The dex's Not legal entries found by name, from `src/components/outside/outsideSearch.ts`, loaded on demand by a
@@ -56,7 +56,7 @@ interface OutsideSearch {
   outsideHits(
     kind: 'pokemon' | 'move' | 'ability' | 'item',
     q: string,
-  ): { id: string; name: string; parts: Marks; icon?: Record<string, string>; short: string; gen?: string }[]
+  ): { id: string; name: string; parts: Marks; icon?: Record<string, string>; short: string }[]
 }
 const outsideSearch = shallowRef<OutsideSearch | null>(null)
 let outsideLoading: Promise<void> | undefined
@@ -137,7 +137,9 @@ export interface SearchResults {
   meta: ((typeof META_SECTIONS)[number] & { hits: MetaHit[]; more: number })[]
   types: { id: TypeId; parts: Marks }[]
   natures: { id: string; parts: Marks }[]
-  sections: ((typeof SECTIONS)[number] & { hits: Hit[]; more: number })[]
+  /** The dex's entries, by category: the regulation's, and apart, its Not legal ones (`outside`), all of them: no list
+   * has them alone, to show the rest. */
+  sections: ((typeof SECTIONS)[number] & { hits: Hit[]; more: number; outside: Hit[] })[]
 }
 
 /** A result as the recent searches keep it once opened (`useRecentSearches`), where it leads not yet a path; a page of
@@ -230,8 +232,8 @@ const byRelevance =
 /**
  * The dex searched by name in the reader's language, as the home and search pages do it: types, and `kinds`; with
  * `pages`, the site's pages too; given the `meta` shown, the meta pages of its Pokémon and of the moves, abilities and
- * items their sets run; with `outside`, the dex's Not legal entries too, among the regulation's, each once (loaded once
- * something's searched for).
+ * items their sets run; with `outside`, the dex's Not legal entries too, in each category apart from the regulation's
+ * (loaded once something's searched for).
  */
 export function useSearch(
   query: () => string,
@@ -280,7 +282,8 @@ export function useSearch(
       return parts ? [{ id, parts }] : []
     }).sort((a, b) => natureName(a.id).localeCompare(natureName(b.id), locale.value))
     // The reader's favorites first, then names starting with the search, then the rest, each alphabetically. Pokémon
-    // formes that only look different are left to their species.
+    // formes that only look different are left to their species. The Not legal ones (`outside`) after them, apart.
+    const found = outside ? outsideSearch.value : null
     const sections = SECTIONS.filter((s) => kinds.includes(s.kind))
       .map((section) => {
         const ids: string[] = availableIds(section.kind)
@@ -293,14 +296,28 @@ export function useSearch(
             return parts ? [{ id, name, parts, to: { name: section.route, params: { id } }, fav: isFavorite(ref) }] : []
           })
         const kind = section.kind
-        const found = outside && kind !== 'condition' ? outsideSearch.value : null
-        if (found && kind !== 'condition')
-          for (const { id, name, parts, ...shown } of found.outsideHits(kind, q))
-            hits.push({ id, name, parts, to: { name: section.route, params: { id } }, fav: false, outside: shown })
-        hits.sort(byRelevance((a, b) => a.name.localeCompare(b.name, locale.value)))
-        return { ...section, hits: hits.slice(0, LIMIT), more: Math.max(0, hits.length - LIMIT) }
+        const others =
+          found && kind !== 'condition'
+            ? found.outsideHits(kind, q).map(({ id, name, parts, ...shown }): Hit => ({
+                id,
+                name,
+                parts,
+                to: { name: section.route, params: { id } },
+                fav: false,
+                outside: shown,
+              }))
+            : []
+        const order = byRelevance<Hit>((a, b) => a.name.localeCompare(b.name, locale.value))
+        hits.sort(order)
+        others.sort(order)
+        return {
+          ...section,
+          hits: hits.slice(0, LIMIT),
+          more: Math.max(0, hits.length - LIMIT),
+          outside: others,
+        }
       })
-      .filter((s) => s.hits.length)
+      .filter((s) => s.hits.length || s.outside.length)
     return { pages: pages ? searchPages(q) : [], meta: searchMeta(q), types, natures, sections }
   })
 
@@ -309,24 +326,20 @@ export function useSearch(
   const only = computed((): Found | null => {
     const r = results.value
     if (!r) return null
-    const hits = r.sections.flatMap((s) => s.hits)
+    const hits = r.sections.flatMap((s) => [...s.hits, ...s.outside])
     const [found, ...others] = r.meta
     const small = r.types.length + r.natures.length
     if (found && (others.length || found.hits.length > 1 || found.more || r.pages.length || small)) return null
     if (found) {
       const m = found.hits[0]!
-      const dex = r.sections.find((s) => s.kind === found.kind)
-      const same = hits.length === 1 && dex?.hits[0]?.id === m.id && !dex.more
+      const own = r.sections.find((s) => s.kind === found.kind)
+      const same = hits.length === 1 && own?.hits[0]?.id === m.id && !own.more
       return hits.length && !same ? null : foundMeta(found, m)
     }
     if (r.pages.length === 1 && !small && !hits.length) return foundPage(r.pages[0]!)
     if (r.pages.length) return null
     if (small === 1 && !hits.length) return r.types.length ? foundType(r.types[0]!.id) : foundNature(r.natures[0]!.id)
-    if (hits.length === 1 && !small && !r.sections[0]!.more)
-      return foundDex(
-        r.sections.find((s) => s.hits.length)!,
-        hits[0]!,
-      )
+    if (hits.length === 1 && !small && !r.sections.some((s) => s.more)) return foundDex(r.sections[0]!, hits[0]!)
     return null
   })
 

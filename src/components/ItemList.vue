@@ -28,18 +28,22 @@ export interface ExtraItem {
 // (by share at first), its description under its name (unless `noDescriptions`), its share a number with its bar under
 // it.
 const props = defineProps<{
-  items: readonly { id: ItemId; parts?: Marks | null; extra?: ExtraItem }[]
+  /** Each item, and its text if given, in place of its description (a generation's). */
+  items: readonly { id: ItemId; parts?: Marks | null; extra?: ExtraItem; text?: string }[]
   shares?: Partial<Record<ItemId, number>>
   noDescriptions?: boolean
+  /** In the dex, a generation's part of its paths (`gen4`): each item leads to its page in that generation. */
+  gen?: string
 }>()
 
 const rows = computed(() =>
   props.items.map((it) => ({
     ...it,
     name: it.extra?.name ?? refName(item(it.id)),
-    text: it.extra?.text ?? description('item', it.id)?.short ?? '',
+    text: it.text ?? it.extra?.text ?? description('item', it.id)?.short ?? '',
   })),
 )
+const params = (id: string): Record<string, string> => (props.gen ? { id, gen: props.gen } : { id })
 
 type Key = 'name' | 'share'
 const { key, desc, toggle, sorted } = useSort({
@@ -77,10 +81,10 @@ useRowColumns(useTemplateRef('head'))
       v-for="it in rows"
       :key="it.id"
       class="entry"
-      v-memo="[it.id, it.name, it.text, marksKey(it.parts), !!it.extra]"
+      v-memo="[it.id, it.name, it.text, marksKey(it.parts), !!it.extra, gen]"
     >
       <dt>
-        <AppLink :to="{ name: 'item', params: { id: it.id } }" class="name">
+        <AppLink :to="{ name: 'item', params: params(it.id) }" class="name">
           <span v-if="it.extra" class="sheet-icon" :style="it.extra.icon" aria-hidden="true"></span>
           <ItemIcon v-else :id="it.id" />
           <span>

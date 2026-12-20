@@ -19,16 +19,33 @@ import DexText from '@/components/DexText'
 import FilterSearch from '@/components/FilterSearch.vue'
 import RareTag, { rareTagTip } from '@/components/RareTag'
 import { useActiveQuery } from '@/composables/useActiveQuery'
-import { inGeneration, outsideIds, outsideName, outsideText } from '@/data/outside'
+import {
+  debutsIn,
+  generationParam,
+  genPokemon,
+  genText,
+  inGeneration,
+  outsideIds,
+  outsideName,
+  outsideText,
+} from '@/data/outside'
 import GenTabs from '@/components/outside/GenTabs.vue'
+import { genAbilityTag, type DexTag } from '@/components/outside/genTags'
 import { useGenTab } from '@/components/outside/useGenTab'
 
 // Every ability the regulation has, by name in the reader's language, with its tag when few have it (`RareTag`) and
 // its short description; in a generation's tab (`useGenTab`), the ones its games have instead, legal or not, the ones
-// the regulation doesn't have with Showdown's.
+// the regulation doesn't have with Showdown's text, each with that generation's where it differs, leading to its page
+// in that generation.
 const route = useActiveQuery()
 const { gen, ready } = useGenTab()
 const inTab = (id: string) => !gen.value || (ready.value && inGeneration('ability', id, gen.value))
+/** Its tag (Signature, Exclusive), as `RareTag` draws it: the regulation's, or in the tab's generation. */
+const tagOf = (id: string): DexTag | undefined => {
+  if (gen.value) return genAbilityTag(gen.value, id as AbilityId)
+  const tag = abilityTag(id as AbilityId)
+  return tag && { tag, tip: rareTagTip(tag) }
+}
 const abilities = computed(() =>
   [
     ...availableIds('ability')
@@ -36,9 +53,10 @@ const abilities = computed(() =>
       .map((id) => ({
         id,
         name: refName(ability(id)),
-        text: description('ability', id)?.short ?? '',
-        tag: abilityTag(id),
-        outside: false,
+        text: (gen.value && genText(gen.value, 'ability', id)?.short) || (description('ability', id)?.short ?? ''),
+        tag: tagOf(id),
+        // Showdown's text, as it is, rather than ours.
+        plain: !!gen.value && !!genText(gen.value, 'ability', id),
       })),
     ...(gen.value
       ? outsideIds('ability')
@@ -46,9 +64,9 @@ const abilities = computed(() =>
           .map((id) => ({
             id: id as string as AbilityId,
             name: outsideName('ability', id),
-            text: outsideText('ability', id)?.short ?? '',
-            tag: undefined,
-            outside: true,
+            text: genText(gen.value!, 'ability', id)?.short ?? outsideText('ability', id)?.short ?? '',
+            tag: tagOf(id),
+            plain: true,
           }))
       : []),
   ].sort((a, b) => a.name.localeCompare(b.name, locale.value)),
@@ -58,11 +76,16 @@ const abilities = computed(() =>
 // and the Pokémon to filter them by, those it can have (`?f=`, `?fm=`).
 const initial = useRoute().query.q
 const query = ref(typeof initial === 'string' ? initial : '')
-const kinds: TermKind[] = ['pokemon']
-const filters = useUrlFilters(() => kinds)
+// In a generation's tab, also the abilities new in it (`debut`).
+const kinds = computed((): TermKind[] => (gen.value ? ['pokemon', 'debut'] : ['pokemon']))
+const filters = useUrlFilters(() => kinds.value)
 const preview = shallowRef<TermFilters | null>(null)
 type Row = (typeof abilities.value)[number]
-const matches = (a: Row, f: Term) => f.kind === 'pokemon' && POKEMON[f.id].abilities.includes(a.id)
+const matches = (a: Row, f: Term) =>
+  f.kind === 'debut'
+    ? !!gen.value && debutsIn('ability', a.id, gen.value)
+    : f.kind === 'pokemon' &&
+      (gen.value ? (genPokemon(gen.value, f.id)?.abilities ?? []) : POKEMON[f.id].abilities).includes(a.id)
 const passes = (a: Row, f: TermFilters) => passesGroups(f, (x) => matches(a, x))
 const count = (f: TermFilters) => abilities.value.filter((a) => passes(a, f)).length
 const named = computed(() => {
@@ -78,6 +101,9 @@ const shown = computed(() => {
   })
 })
 const drawn = useGradualRows(shown)
+/** A row's link: its page in the tab's generation, if any. */
+const linkParams = (id: string): Record<string, string> =>
+  gen.value ? { gen: generationParam(gen.value), id } : { id }
 
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
 const termRows = useId()
@@ -95,8 +121,10 @@ const termRows = useId()
           >{{ t('lists.toMeta') }} ›</RouterLink
         >
       </div>
-      <p v-if="gen" class="muted">{{ t('abilities.introGen', { games: t(`gen.games.${gen}`) }) }}</p>
-      <p v-else class="muted">{{ t('abilities.intro', { reg: REGULATION }) }}</p>
+      <p v-if="gen" class="muted">
+        {{ t('abilities.introGen', { games: t(`gen.games.${gen}`), n: abilities.length }) }}
+      </p>
+      <p v-else class="muted">{{ t('abilities.intro', { reg: REGULATION, n: abilities.length }) }}</p>
       <FilterSearch
         :rows-at="termRows"
         v-model:text="query"
@@ -115,16 +143,28 @@ const termRows = useId()
       <dl v-show="shown.length" class="entries">
         <!-- Each entry drawn again only when what it shows changes, not with every change to the page (the search's text,
              its options, the count it shows). -->
-        <div v-for="a in drawn" :key="a.id" class="entry" v-memo="[a.id, a.name, a.text, marksKey(a.parts), a.outside]">
+        <div
+          v-for="a in drawn"
+          :key="a.id"
+          class="entry"
+          v-memo="[a.id, a.name, a.text, marksKey(a.parts), a.plain, gen]"
+        >
           <dt>
-            <AppLink :to="{ name: 'ability', params: { id: a.id } }">
+            <AppLink :to="{ name: 'ability', params: linkParams(a.id) }">
               <Marked v-if="a.parts" :p="a.parts" />
               <template v-else>{{ a.name }}</template>
             </AppLink>
-            <RareTag v-if="a.tag" v-tip:group="rareTagTip(a.tag)" class="tag" :tag="a.tag" />
+            <RareTag
+              v-if="a.tag"
+              v-tip:group="a.tag.tip"
+              class="tag"
+              :tag="a.tag.tag"
+              :icon="a.tag.icon"
+              :tip="a.tag.tip"
+            />
           </dt>
           <dd class="muted">
-            <template v-if="a.outside">{{ a.text }}</template>
+            <template v-if="a.plain">{{ a.text }}</template>
             <DexText v-else :text="a.text" />
           </dd>
         </div>

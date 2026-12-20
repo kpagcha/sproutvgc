@@ -15,13 +15,23 @@ import FilterSearch from '@/components/FilterSearch.vue'
 import type { ItemCategory } from '@/data/itemCategories'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { cellStyle } from '@/lib/sprites'
-import { dexItem, inGeneration, outsideIds, outsideName, outsideText, OUTSIDE_SHEETS } from '@/data/outside'
+import {
+  debutsIn,
+  dexItem,
+  generationParam,
+  genText,
+  inGeneration,
+  outsideIds,
+  outsideName,
+  outsideText,
+  OUTSIDE_SHEETS,
+} from '@/data/outside'
 import GenTabs from '@/components/outside/GenTabs.vue'
 import { useGenTab } from '@/components/outside/useGenTab'
 
 // Every item the regulation has, by kind (held items, berries, Mega Stones), with its short description (`ItemList`);
 // in a generation's tab (`useGenTab`), the ones its games have instead, legal or not, the ones the regulation doesn't
-// have with Showdown's.
+// have with Showdown's text, each with that generation's where it differs, leading to its page in that generation.
 const route = useActiveQuery()
 const { gen, ready } = useGenTab()
 const inTab = (id: string) => !gen.value || (ready.value && inGeneration('item', id, gen.value))
@@ -36,6 +46,7 @@ const items = computed(() =>
         category: ITEMS[id].category as ItemCategory | undefined,
         outside: false,
         extra: undefined as ExtraItem | undefined,
+        text: gen.value ? genText(gen.value, 'item', id)?.short : undefined,
       })),
     ...(gen.value
       ? outsideIds('item')
@@ -54,6 +65,7 @@ const items = computed(() =>
                 text: outsideText('item', oid)?.short ?? '',
                 icon: cellStyle('items', data.icon, 1, OUTSIDE_SHEETS.item),
               },
+              text: genText(gen.value!, 'item', oid)?.short,
             }
           })
       : []),
@@ -64,11 +76,17 @@ const items = computed(() =>
 // what they're for to filter them by (`?f=`, `?fm=`).
 const initial = useRoute().query.q
 const query = ref(typeof initial === 'string' ? initial : '')
-const kinds: TermKind[] = ['itemCategory']
-const filters = useUrlFilters(() => kinds)
+// In a generation's tab, also the items new in it (`debut`).
+const kinds = computed((): TermKind[] => (gen.value ? ['itemCategory', 'debut'] : ['itemCategory']))
+const filters = useUrlFilters(() => kinds.value)
 const preview = shallowRef<TermFilters | null>(null)
 type Row = (typeof items.value)[number]
-const passes = (it: Row, f: TermFilters) => passesGroups(f, (x) => x.kind === 'itemCategory' && it.category === x.id)
+const passes = (it: Row, f: TermFilters) =>
+  passesGroups(f, (x) =>
+    x.kind === 'debut'
+      ? !!gen.value && debutsIn('item', it.id, gen.value)
+      : x.kind === 'itemCategory' && it.category === x.id,
+  )
 const count = (f: TermFilters) => items.value.filter((it) => passes(it, f)).length
 const named = computed(() => {
   const q = fold(query.value.trim())
@@ -100,8 +118,8 @@ const termRows = useId()
         <h1>{{ t('title.items') }}</h1>
         <RouterLink v-if="!gen" :to="{ name: 'itemRankings' }" class="other-page">{{ t('lists.toMeta') }} ›</RouterLink>
       </div>
-      <p v-if="gen" class="muted">{{ t('items.introGen', { games: t(`gen.games.${gen}`) }) }}</p>
-      <p v-else class="muted">{{ t('items.intro', { reg: REGULATION }) }}</p>
+      <p v-if="gen" class="muted">{{ t('items.introGen', { games: t(`gen.games.${gen}`), n: items.length }) }}</p>
+      <p v-else class="muted">{{ t('items.intro', { reg: REGULATION, n: items.length }) }}</p>
       <FilterSearch
         :rows-at="termRows"
         v-model:text="query"
@@ -118,7 +136,7 @@ const termRows = useId()
       <div :id="termRows" class="term-rows bleed"></div>
       <section v-for="g in groups" :key="g.kind">
         <h2>{{ t(`items.kind.${g.kind}`) }}</h2>
-        <ItemList :items="g.items" />
+        <ItemList :items="g.items" :gen="gen ? generationParam(gen) : undefined" />
       </section>
       <p v-if="!groups.length && (!gen || ready)" class="muted">{{ t('items.none') }}</p>
     </div>

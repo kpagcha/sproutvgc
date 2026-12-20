@@ -1,22 +1,27 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { dexName, type DexId } from '@/data/outside'
+import { dexName, generationParam, type DexId, type Generation } from '@/data/outside'
 import type { Branch } from '@/components/outside/evolutions'
 import OutsideIcon from '@/components/outside/OutsideIcon'
 
 // One stage of an evolutionary family (`EvolutionTree`) and, to its right, what it evolves into, each joined to it by a
 // line: one evolution on the same line, several stacked, the line branching to each. The page's own (`current`) shown
-// but not a link. A Not legal one by the name and icon it comes with (`evolutionTree`), the records not needed.
-const props = defineProps<{ branch: Branch; current: string }>()
+// but not a link. A Not legal one by the name and icon it comes with (`evolutionTree`), the records not needed. With
+// `gen`, each leads to its page in that generation.
+const props = defineProps<{ branch: Branch; current: string; gen?: Generation | null }>()
 const id = computed(() => props.branch.id as DexId<'pokemon'>)
+const to = computed(() => ({
+  name: 'pokemon',
+  params: { id: id.value, ...(props.gen && { gen: generationParam(props.gen) }) },
+}))
 </script>
 
 <template>
   <div class="branch">
     <component
       :is="id === current ? 'span' : RouterLink"
-      :to="id === current ? undefined : { name: 'pokemon', params: { id } }"
+      :to="id === current ? undefined : to"
       class="chip"
       :class="{ current: id === current }"
       :aria-current="id === current ? 'page' : undefined"
@@ -26,7 +31,7 @@ const id = computed(() => props.branch.id as DexId<'pokemon'>)
     </component>
     <ul v-if="branch.kids.length" class="kids" :class="{ one: branch.kids.length === 1 }">
       <li v-for="k in branch.kids" :key="k.id" class="kid">
-        <EvolutionBranch :branch="k" :current />
+        <EvolutionBranch :branch="k" :current :gen />
       </li>
     </ul>
   </div>

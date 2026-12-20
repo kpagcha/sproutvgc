@@ -1,7 +1,8 @@
 // The terms a list is filtered by (`FilterSearch`): typed into its search box and picked from what the text finds, or
 // added in the advanced mode's groups: a type, an ability, a move, an item or a Pokémon, or what isn't a dex entry of
 // its own (a move's category, flag, reach or priority, a move's or ability's rarity, Signature or Exclusive, an item's
-// category, a condition's kind). What passing one means is the
+// category, a condition's kind, whether an entry is new in the dex's generation tab shown, `debut`). What passing one
+// means is the
 // list's. They're kept in the URL as filter groups (`filterGroups.ts`, `?f=`, `?fm=`). On a list of teams (`bound`), a
 // Pokémon can carry details, an item, ability, nature and moves (`with`), that the one Pokémon has to have: a build.
 
@@ -39,6 +40,10 @@ export type ExtraTerm =
   | { kind: 'rarity'; id: Rarity }
   | { kind: 'itemCategory'; id: ItemCategory }
   | { kind: 'subkind'; id: Subkind }
+  | { kind: 'debut'; id: Debut }
+/** Whether an entry came in the generation of the dex's tab shown (`debut`): its one term. */
+export const DEBUTS = ['new'] as const
+export type Debut = (typeof DEBUTS)[number]
 /** What narrows a Pokémon term to a build: an item, ability, nature or move (a nature not a dex entry, named by
  * `detailName`). */
 export type Detail = Ref<'item' | 'ability' | 'move'> | { kind: 'nature'; id: string }
@@ -60,6 +65,7 @@ export const EXTRA: Record<ExtraKind, readonly string[]> = {
   rarity: RARITIES,
   itemCategory: ITEM_CATEGORIES,
   subkind: SUBKINDS,
+  debut: DEBUTS,
 }
 export const isExtraKind = (kind: string): kind is ExtraKind => kind in EXTRA
 
@@ -71,6 +77,7 @@ const EXTRA_NAME: Record<ExtraKind, (id: string) => MessageKey> = {
   rarity: (id) => `rareTag.${id}` as MessageKey,
   itemCategory: (id) => `itemCategory.${id}` as MessageKey,
   subkind: (id) => `conditions.sub1.${id}` as MessageKey,
+  debut: () => 'filter.debut.new',
 }
 
 /** A term's name: a dex entry's own (a build's, its details after it), or what the site calls a category, flag, reach,

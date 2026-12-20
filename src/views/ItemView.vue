@@ -13,34 +13,66 @@ import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonChips from '@/components/PokemonChips.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import RefInteractions from '@/components/RefInteractions.vue'
-import { dexItem, isOutside, outsideName, outsideText, type DexId, type OutsideId } from '@/data/outside'
+import {
+  dexItem,
+  dexName,
+  genText,
+  inGeneration,
+  isOutside,
+  outsideText,
+  parseGeneration,
+  type DexId,
+  type OutsideId,
+} from '@/data/outside'
 import OutsideChips from '@/components/outside/OutsideChips.vue'
 import OutsideIcon from '@/components/outside/OutsideIcon'
 import OutsideRef from '@/components/outside/OutsideRef'
 import OutsideTitle from '@/components/outside/OutsideTitle.vue'
-import GenLinks from '@/components/outside/GenLinks.vue'
-import ShowdownText from '@/components/outside/ShowdownText.vue'
+import OutsideNote from '@/components/outside/OutsideNote.vue'
+import GenMenu from '@/components/outside/GenMenu.vue'
 
 // One item: its description, the Mega Evolutions it brings out or the Pokémon it's for, and what it does to types
 // beyond the chart.
 const route = useRoute()
 const id = computed(() => String(route.params.id) as ItemId)
 const ref_ = computed(() => item(id.value))
-const exists = computed(() => available(ref_.value))
+// As a generation's games had it (`/dex/gen4/items/leftovers`), a page of its own below, as a Not legal one's.
+const gen = computed(() => parseGeneration(route.params.gen))
+const known = computed(() => available(ref_.value) || isOutside('item', id.value))
+const exists = computed(() => !gen.value && available(ref_.value))
+const inGen = computed(() => !!gen.value && known.value && inGeneration('item', id.value, gen.value))
 const data = computed(() => ITEMS[id.value])
 const text = computed(() => description('item', id.value))
 const megas = computed(() => Object.entries(data.value.megas ?? {}) as [PokemonId, PokemonId][])
 
 // A Not legal item's page (`src/data/outside.ts`, loaded by the router before the page opens): Showdown's text, and the
 // Megas it brings out or the Pokémon it's for, legal or Not legal. No meta page, interactions, favorite star or visit
-// among the recently viewed.
+// among the recently viewed. A page of a generation's: any item its games have, its text there where it differs, and
+// what it refers to leading to their pages in that generation.
 const oid = computed(() => id.value as string as OutsideId<'item'>)
-const odata = computed(() => (!exists.value && isOutside('item', id.value) ? dexItem(oid.value)! : null))
-const otext = computed(() => outsideText('item', oid.value))
-const oMegas = computed(() => Object.entries(odata.value?.megas ?? {}) as [DexId<'pokemon'>, DexId<'pokemon'>][])
+const odata = computed(() => {
+  if (gen.value) return inGen.value ? dexItem(oid.value)! : null
+  return !exists.value && isOutside('item', id.value) ? dexItem(oid.value)! : null
+})
+/** Its text: Showdown's, a generation's where it differs, else a Not legal one's; else ours (`ours`). */
+const otext = computed(
+  () =>
+    (gen.value && genText(gen.value, 'item', id.value)) ||
+    (isOutside('item', id.value) ? outsideText('item', oid.value) : undefined),
+)
+const ours = computed(() => (otext.value ? undefined : description('item', id.value)))
+const inPageGen = (p: string) => !gen.value || inGeneration('pokemon', p, gen.value)
+const oMegas = computed(() =>
+  (Object.entries(odata.value?.megas ?? {}) as [DexId<'pokemon'>, DexId<'pokemon'>][]).filter(
+    ([from, to]) => inPageGen(from) && inPageGen(to),
+  ),
+)
+const oUsers = computed(() => (odata.value?.users ?? []).filter(inPageGen))
 </script>
 
 <template>
+  <GenMenu :gen kind="item" :id />
+  <OutsideNote v-if="!gen && odata" />
   <div class="panel">
     <template v-if="exists">
       <div class="head">
@@ -54,7 +86,6 @@ const oMegas = computed(() => Object.entries(odata.value?.megas ?? {}) as [DexId
             >
           </div>
           <span class="muted">{{ t(`items.kind1.${data.kind}`) }}</span>
-          <GenLinks kind="item" :id class="gens" />
         </div>
       </div>
       <p v-if="text"><DexText :text="text.long ?? text.short" /></p>
@@ -84,26 +115,32 @@ const oMegas = computed(() => Object.entries(odata.value?.megas ?? {}) as [DexId
       <div class="head">
         <OutsideIcon kind="item" :id="oid" :scale="2" />
         <div>
-          <OutsideTitle :name="outsideName('item', oid)" />
+          <OutsideTitle :name="dexName('item', oid)" />
           <span class="muted">{{ t(`items.kind1.${odata.kind}`) }}</span>
-          <GenLinks kind="item" :id class="gens" />
         </div>
       </div>
-      <ShowdownText v-if="otext" :text="otext.long" />
+      <p v-if="otext">{{ otext.long }}</p>
+      <p v-else-if="ours"><DexText :text="ours.long ?? ours.short" /></p>
       <section v-if="oMegas.length">
         <h2>{{ t('item.megas') }}</h2>
         <ul class="megas">
           <li v-for="[from, to] in oMegas" :key="to">
-            <span class="mon"><OutsideIcon kind="pokemon" :id="from" /><OutsideRef kind="pokemon" :id="from" /></span>
+            <span class="mon"
+              ><OutsideIcon kind="pokemon" :id="from" /><OutsideRef kind="pokemon" :id="from" :gen
+            /></span>
             <span class="muted" aria-hidden="true">→</span>
-            <span class="mon"><OutsideIcon kind="pokemon" :id="to" /><OutsideRef kind="pokemon" :id="to" /></span>
+            <span class="mon"><OutsideIcon kind="pokemon" :id="to" /><OutsideRef kind="pokemon" :id="to" :gen /></span>
           </li>
         </ul>
       </section>
-      <section v-if="odata.users?.length">
+      <section v-if="oUsers.length">
         <h2>{{ t('item.users') }}</h2>
-        <OutsideChips :ids="odata.users" />
+        <OutsideChips :ids="oUsers" :gen />
       </section>
+    </template>
+    <template v-else-if="gen && known">
+      <OutsideTitle :name="dexName('item', oid)" />
+      <p>{{ t('gen.notIn', { games: t(`gen.games.${gen}`) }) }}</p>
     </template>
     <p v-else>{{ t('item.notFound', { id, reg: REGULATION }) }}</p>
   </div>
@@ -118,9 +155,6 @@ const oMegas = computed(() => Object.entries(odata.value?.megas ?? {}) as [DexId
 }
 .head .entry-title {
   margin: 0;
-}
-.gens {
-  margin-top: 4px;
 }
 section {
   margin-top: 16px;

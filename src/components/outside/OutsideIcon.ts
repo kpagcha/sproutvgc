@@ -9,14 +9,17 @@ import { cellStyle } from '@/lib/sprites'
 // beside it; nothing until the Not legal entries are loaded. Functional, as there can be hundreds on a page.
 type Props = { scale?: number } & ({ kind: 'pokemon'; id: DexId<'pokemon'> } | { kind: 'item'; id: DexId<'item'> })
 
+/** A Pokémon's icon's style, legal or Not legal, at `scale`: from the sheet that has it. */
+export const pokemonIconStyle = (id: DexId<'pokemon'>, scale = 1) =>
+  isOutside('pokemon', id)
+    ? cellStyle('pokemon', dexPokemon(id)!.icon, scale, OUTSIDE_SHEETS.pokemon)
+    : POKEMON[id as keyof typeof POKEMON] && cellStyle('pokemon', POKEMON[id as keyof typeof POKEMON].icon, scale)
+
 const OutsideIcon: FunctionalComponent<Props> = (props) => {
   const scale = props.scale ?? 1
   const style =
     props.kind === 'pokemon'
-      ? isOutside('pokemon', props.id)
-        ? cellStyle('pokemon', dexPokemon(props.id)!.icon, scale, OUTSIDE_SHEETS.pokemon)
-        : POKEMON[props.id as keyof typeof POKEMON] &&
-          cellStyle('pokemon', POKEMON[props.id as keyof typeof POKEMON].icon, scale)
+      ? pokemonIconStyle(props.id, scale)
       : isOutside('item', props.id)
         ? cellStyle('items', dexItem(props.id)!.icon, scale, OUTSIDE_SHEETS.item)
         : ITEMS[props.id as keyof typeof ITEMS] && cellStyle('items', ITEMS[props.id as keyof typeof ITEMS].icon, scale)

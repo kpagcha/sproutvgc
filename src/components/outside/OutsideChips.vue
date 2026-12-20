@@ -2,14 +2,19 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { locale } from '@/i18n'
-import { dexName, type DexId } from '@/data/outside'
+import { dexName, generationParam, type DexId, type Generation } from '@/data/outside'
 import OutsideIcon from '@/components/outside/OutsideIcon'
 
 // Pokémon as a row of links to their dex pages, legal or Not legal, each with its icon, by name: `PokemonChips` for a
 // Not legal entry's page. `current`, if among them, is the page's own Pokémon: shown, but
-// not a link. `formes` names a species' formes by the forme alone. IDs as strings: Vue can't infer props from the union
-// of every Pokémon's.
-const props = defineProps<{ ids: readonly string[]; current?: string; formes?: boolean }>()
+// not a link. `formes` names a species' formes by the forme alone. With `gen`, on a page of that generation's, each
+// leads to its page in that generation (the caller gives those its games have). IDs as strings: Vue can't infer props
+// from the union of every Pokémon's.
+const props = defineProps<{ ids: readonly string[]; current?: string; formes?: boolean; gen?: Generation | null }>()
+const linkTo = (id: string) => ({
+  name: 'pokemon',
+  params: { id, ...(props.gen && { gen: generationParam(props.gen) }) },
+})
 const mons = computed(() =>
   props.ids
     .map((s) => {
@@ -27,7 +32,7 @@ const mons = computed(() =>
     <li v-for="m in mons" :key="m.id">
       <component
         :is="m.id === current ? 'span' : RouterLink"
-        :to="m.id === current ? undefined : { name: 'pokemon', params: { id: m.id } }"
+        :to="m.id === current ? undefined : linkTo(m.id)"
         class="chip"
         :class="{ current: m.id === current }"
         :aria-current="m.id === current ? 'page' : undefined"

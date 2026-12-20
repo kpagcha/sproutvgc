@@ -8,12 +8,13 @@ import ScrollRow from '@/components/ScrollRow.vue'
 // The dex lists' tabs, a page each (`useGenTab`): Champions, the regulation's entries, then each generation by number
 // and its games, newest first, in one row that scrolls sideways when it doesn't fit. `from` leaves out the generations
 // before it, which had none of the list's entries (abilities came in Gen 3). The query (the search, the filters) is
-// kept.
+// kept. An entry's page has its own pages in a drop-down instead (`GenMenu`).
 const props = defineProps<{ gen: Generation | null; query: LocationQuery; from?: Generation }>()
 const tabs = computed(() => [
   { gen: null, label: t('dex.champions') },
   ...GENERATIONS.filter((g) => g >= (props.from ?? 1)).map((g) => ({ gen: g, label: t(`gen.games.${g}`) })),
 ])
+const to = (g: Generation | null) => ({ params: { gen: g ? generationParam(g) : '' }, query: props.query })
 </script>
 
 <template>
@@ -22,7 +23,7 @@ const tabs = computed(() => [
       <RouterLink
         v-for="tab in tabs"
         :key="tab.gen ?? 0"
-        :to="{ params: { gen: tab.gen ? generationParam(tab.gen) : '' }, query }"
+        :to="to(tab.gen)"
         class="tab tactile"
         :class="{ on: tab.gen === gen }"
         :aria-current="tab.gen === gen ? 'page' : undefined"

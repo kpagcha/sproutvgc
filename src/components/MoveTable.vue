@@ -2,7 +2,7 @@
 import Marked from '@/components/Marked'
 import { computed, onUnmounted, ref, shallowRef, useId, useTemplateRef, watch, watchEffect } from 'vue'
 import { move, type MoveId, type PokemonId } from '@/data/dex'
-import { CATEGORIES, hasPriority, MOVES, moveTag, reachOf, type Move } from '@/data/moves'
+import { CATEGORIES, hasPriority, MOVES, moveTag, reachOf, type Move, type RareTag as Tag } from '@/data/moves'
 import { loadLearnsets, movesOf } from '@/data/pokemon'
 import { TYPES } from '@/data/types'
 import type { MessageKey } from '@/i18n'
@@ -33,6 +33,10 @@ export interface ExtraMove {
   name: string
   data: Move
   short: string
+  /** Its tag for how few have it, if any, with its icon's style and what it means, as given (`RareTag`'s). */
+  tag?: { tag: Tag; icon?: Record<string, string>; tip: string }
+  /** Whether it's new in the dex's generation tab shown (the `debut` filter). */
+  debut?: boolean
 }
 
 // A table of moves with their type, category, power, accuracy and PP, sortable by any of them, searched by name and
@@ -76,7 +80,11 @@ const props = defineProps<{
   groups?: readonly { label: string; ids: readonly MoveId[] }[]
   /** Rows besides `ids`' (`ExtraMove`): the dex's Not legal moves. */
   extra?: readonly ExtraMove[]
+  /** In the dex, a generation's part of its paths (`gen4`): its moves lead to their pages in that generation, and their
+   * category to its list there. */
+  gen?: string
 }>()
+const genParams = computed((): Record<string, string> => (props.gen ? { gen: props.gen } : {}))
 
 // A move the set has already, picked again: its row lit red a moment, saying why, nothing picked.
 const REFUSED_MS = 2000
@@ -97,8 +105,24 @@ onUnmounted(() => clearTimeout(refusedTimer))
 // Its links are `AppLink`s and its icons and descriptions functional components: RouterLinks and full components in
 // each of hundreds of rows take a while to mount.
 const rows = computed(() => [
-  ...props.ids.map((id) => ({ id, name: refName(move(id)), data: MOVES[id], tag: moveTag(MOVES[id]), extra: false })),
-  ...(props.extra ?? []).map((e) => ({ id: e.id as MoveId, name: e.name, data: e.data, tag: undefined, extra: true })),
+  ...props.ids.map((id) => ({
+    id,
+    name: refName(move(id)),
+    data: MOVES[id],
+    tag: moveTag(MOVES[id]),
+    tagShown: undefined as ExtraMove['tag'],
+    debut: false,
+    extra: false,
+  })),
+  ...(props.extra ?? []).map((e) => ({
+    id: e.id as MoveId,
+    name: e.name,
+    data: e.data,
+    tag: e.tag?.tag,
+    tagShown: e.tag,
+    debut: !!e.debut,
+    extra: true,
+  })),
 ])
 const extraShort = computed(() => new Map((props.extra ?? []).map((e) => [e.id, e.short])))
 
@@ -127,6 +151,7 @@ function matches(r: (typeof rows.value)[number], f: Term): boolean | null {
   if (f.kind === 'reach') return reachOf(r.data) === f.id
   if (f.kind === 'priority') return hasPriority(r.data, f.id)
   if (f.kind === 'rarity') return r.tag?.kind === f.id
+  if (f.kind === 'debut') return r.debut
   if (f.kind === 'pokemon') return learnsets.value ? movesOf(learnsets.value, f.id).includes(r.id) : null
   return false
 }
@@ -314,6 +339,9 @@ const termRows = useId()
           v-memo="[
             r.id,
             r.name,
+            'data' in r ? r.data : null,
+            'tagShown' in r ? r.tagShown : null,
+            gen,
             marksKey(r.parts),
             shares,
             under,
@@ -346,12 +374,23 @@ const termRows = useId()
                 <Marked v-if="r.parts" :p="r.parts" />
                 <template v-else>{{ r.name }}</template>
               </button>
-              <AppLink v-else :to="{ name: shares ? 'metaMove' : 'move', params: { id: r.id } }" class="name">
+              <AppLink
+                v-else
+                :to="{ name: shares ? 'metaMove' : 'move', params: { id: r.id, ...genParams } }"
+                class="name"
+              >
                 <Marked v-if="r.parts" :p="r.parts" />
                 <template v-else>{{ r.name }}</template>
               </AppLink>
               <span v-if="refused === r.id" class="refused-note" role="alert">{{ t('builder.inSet') }}</span>
-              <RareTag v-if="r.tag" v-tip:group="rareTagTip(r.tag)" class="tag" :tag="r.tag" />
+              <RareTag
+                v-if="r.tag"
+                v-tip:group="r.tagShown?.tip ?? rareTagTip(r.tag)"
+                class="tag"
+                :tag="r.tag"
+                :icon="r.tagShown?.icon"
+                :tip="r.tagShown?.tip"
+              />
               <div v-if="descriptions && below && !stacked" class="muted below">
                 <DexText :text="shortOf(r.id)" />
               </div>
@@ -364,7 +403,7 @@ const termRows = useId()
             </div>
             <div role="cell" class="category">
               <CategoryIcon v-if="pick" :category="r.data.category" />
-              <AppLink v-else :to="{ name: 'moves', query: { f: `category:${r.data.category}` } }"
+              <AppLink v-else :to="{ name: 'moves', params: genParams, query: { f: `category:${r.data.category}` } }"
                 ><CategoryIcon :category="r.data.category"
               /></AppLink>
             </div>

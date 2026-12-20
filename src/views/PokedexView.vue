@@ -13,7 +13,7 @@ import {
 } from '@/data/dex'
 import { REGULATION } from '@/data/format'
 import { POKEMON, STATS, gameStats, gameTotal, loadLearnsets, movesOf, speciesOf, type StatId } from '@/data/pokemon'
-import { locale, t } from '@/i18n'
+import { locale, t, type MessageKey } from '@/i18n'
 import { shortText } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { fold, marksKey, sliceMarks, split, type Marks } from '@/lib/search'
@@ -36,10 +36,15 @@ import Marked from '@/components/Marked'
 import FilterSearch from '@/components/FilterSearch.vue'
 import { useSlashFocus } from '@/composables/useSlashFocus'
 import {
+  debutsIn,
   dexPokemon,
+  generationParam,
+  genPokemon,
+  genText,
   inGeneration,
   isOutside,
-  loadOutsideLearnsets,
+  learnsetOf,
+  loadGenLearnsets,
   outsideIds,
   outsideName,
   outsideText,
@@ -54,9 +59,10 @@ import { useGenTab } from '@/components/outside/useGenTab'
 // Every Pokémon the regulation has, with its types, abilities and base stats, sortable by its name and stats. Formes
 // that only look different (Vivillon's patterns) are left to their species' page. Its links are `AppLink`s and its
 // icons functional components: RouterLinks and full components in each of hundreds of rows take a while to mount.
-// In a generation's tab (`useGenTab`), the Pokémon its games have instead, legal or not, the ones the regulation
-// doesn't have from their own records (`src/data/outside.ts`); their IDs pass as `PokemonId`s here, each row saying
-// which it is (`outside`).
+// In a generation's tab (`useGenTab`), the Pokémon its games have instead, legal or not, each as that generation had it
+// (`genPokemon`: its types, abilities and base stats, shown as they are rather than as Champions shows them, Gen 1's
+// Special one column), leading to its page in that generation; the ones the regulation doesn't have from their own
+// records (`src/data/outside.ts`), their IDs passing as `PokemonId`s here, each row saying which it is (`outside`).
 const route = useActiveQuery()
 const { gen, ready } = useGenTab()
 const listed = (id: PokemonId) => !POKEMON[id].cosmetic
@@ -84,14 +90,17 @@ const rowOf = (id: PokemonId, data: DexPokemon, outside: boolean) => {
     outside,
   }
 }
-const rows = computed(() => [
-  ...availableIds('pokemon')
-    .filter(inList)
-    .map((id) => rowOf(id, POKEMON[id], false)),
-  ...(gen.value ? outsideIds('pokemon').filter(inList) : []).map((id) =>
-    rowOf(id as string as PokemonId, dexPokemon(id)!, true),
-  ),
-])
+const rows = computed(() => {
+  const g = gen.value
+  return [
+    ...availableIds('pokemon')
+      .filter(inList)
+      .map((id) => rowOf(id, g ? genPokemon(g, id)! : POKEMON[id], false)),
+    ...(g ? outsideIds('pokemon').filter(inList) : []).map((id) =>
+      rowOf(id as string as PokemonId, genPokemon(g!, id)!, true),
+    ),
+  ]
+})
 type Row = (typeof rows.value)[number]
 
 // Sorted by name, formes go under their species, or, when the regulation doesn't have it, under the forme they change
@@ -111,8 +120,12 @@ const counts = computed(() => ({
 
 // An ability's short description on hover. Not on touch screens, where a tap follows the link.
 const canHover = window.matchMedia('(hover: hover)').matches
-const abilityTip = (a: Ref) =>
-  canHover ? (isOutside('ability', a.id) ? outsideText('ability', a.id)?.short : shortText(a)) : undefined
+const abilityTip = (a: Ref) => {
+  if (!canHover) return undefined
+  const own = gen.value && genText(gen.value, 'ability', a.id)
+  if (own) return own.short
+  return isOutside('ability', a.id) ? outsideText('ability', a.id)?.short : shortText(a)
+}
 
 // The search (`?q=`) and the filters (`?f=`, `?fm=`), one box (`FilterSearch`), kept in the URL: the text finds
 // Pokémon by name, and the types, abilities and moves to filter them by. While a term is highlighted in its options
@@ -122,32 +135,38 @@ const query = computed({
   get: () => (typeof route.value.q === 'string' ? route.value.q : ''),
   set: (q: string) => void router.replace({ query: { ...route.value, q: q || undefined } }),
 })
-const kinds: TermKind[] = [...FILTER_KINDS]
+// In a generation's tab, also the Pokémon new in it (`debut`).
+const kinds = computed((): TermKind[] => (gen.value ? [...FILTER_KINDS, 'debut'] : [...FILTER_KINDS]))
 const filters = computed({
-  get: () => parseTermFilters(route.value.f, route.value.fm, kinds),
+  get: () => parseTermFilters(route.value.f, route.value.fm, kinds.value),
   set: (f: TermFilters) => void router.replace({ query: { ...route.value, ...formatTermFilters(f) } }),
 })
 const preview = shallowRef<TermFilters | null>(null)
 
-// Filtering by move needs the learnsets, which load once there's a move to filter by, or text that could find one.
-// The Not legal Pokémon's, in a generation's tab, the same way.
+// Filtering by move needs the learnsets, which load once there's a move to filter by, or text that could find one. In
+// a generation's tab, that generation's, the same way.
 const learnsets = ref<Record<PokemonId, MoveId[]> | null>(null)
-const outsideSets = shallowRef<Record<string, DexId<'move'>[]> | null>(null)
+const genSets = shallowRef<{ gen: number; sets: Record<string, DexId<'move'>[]> } | null>(null)
 watchEffect(async () => {
   const wanted = query.value || allFilters(filters.value).some((f) => f.kind === 'move')
-  if (!learnsets.value && wanted) learnsets.value = await loadLearnsets()
-  if (!outsideSets.value && wanted && ready.value) outsideSets.value = await loadOutsideLearnsets()
+  const g = gen.value
+  if (!g && !learnsets.value && wanted) learnsets.value = await loadLearnsets()
+  if (g && genSets.value?.gen !== g && wanted && ready.value) {
+    const sets = await loadGenLearnsets(g)
+    if (gen.value === g) genSets.value = { gen: g, sets }
+  }
 })
 /** Whether a row passes a term (`pokemonFilters.ts`'s `passes`, for either set): move terms only once the learnsets
  * are in. */
 function matches(r: Row, f: Term): boolean | null {
   if (f.kind === 'type') return r.data.types.includes(f.id)
   if (f.kind === 'ability') return (r.data.abilities as string[]).includes(f.id)
+  if (f.kind === 'debut') return !!gen.value && debutsIn('pokemon', r.id, gen.value)
   if (f.kind !== 'move') return false
-  if (!r.outside) return learnsets.value ? movesOf(learnsets.value, r.id).includes(f.id) : null
-  const sets = outsideSets.value
+  if (!gen.value) return learnsets.value ? movesOf(learnsets.value, r.id).includes(f.id) : null
+  const sets = genSets.value?.gen === gen.value ? genSets.value.sets : null
   if (!sets) return null
-  return (sets[r.id]?.length ? sets[r.id]! : (sets[r.data.battleOnly ?? r.id] ?? [])).includes(f.id)
+  return learnsetOf(sets, r.id).includes(f.id)
 }
 const passes = (r: Row, f: TermFilters) => passesGroups(f, (x) => matches(r, x))
 /** How many of the list these filters would leave: offered with each term. */
@@ -175,8 +194,23 @@ const shown = computed(() => {
   })
 })
 
-// Its stats as the game shows them (`gameStats`), worked out once a row.
-const statsOf = computed(() => new Map(rows.value.map((r) => [r.id, gameStats(r.data)])))
+// Its stats as the game shows them (`gameStats`), worked out once a row; in a generation's tab, its base stats as they
+// are. Gen 1 had one Special stat: its column the Special Attack one's, relabeled, Special Defense's left out.
+const statsOf = computed(() => new Map(rows.value.map((r) => [r.id, gen.value ? r.data.stats : gameStats(r.data)])))
+const statCols = computed(() =>
+  STATS.filter((s) => gen.value !== 1 || s !== 'spd').map((s) => ({
+    s,
+    i: STATS.indexOf(s),
+    label: (gen.value === 1 && s === 'spa' ? 'stat.spc' : `stat.${s}`) as MessageKey,
+  })),
+)
+const totalOf = (r: Row) =>
+  gen.value ? statCols.value.reduce((sum, c) => sum + statsOf.value.get(r.id)![c.i]!, 0) : gameTotal(r.data)
+/** A row's link: its page in the tab's generation, if any. */
+const linkOf = (id: string) => ({
+  name: 'pokemon',
+  params: (gen.value ? { gen: generationParam(gen.value), id } : { id }) as Record<string, string>,
+})
 
 type Key = 'name' | StatId | 'total'
 // By name, a forme sorts as its parent, and the tie keeps it after it (IDs are in alphabetical order, a species' first).
@@ -188,7 +222,7 @@ const { key, desc, toggle, sorted } = useSort({
         ? byId.value.get(r.parent)!.name
         : r.name
       : k === 'total'
-        ? gameTotal(r.data)
+        ? totalOf(r)
         : statsOf.value.get(r.id)![STATS.indexOf(k)]!,
   initial: 'name' as Key,
   startsDesc: (k) => k !== 'name',
@@ -286,7 +320,7 @@ const widest = computed(() => {
 const { entered, restoring } = usePageEntered()
 const drawn = useGradualRows(lines)
 useRowColumns(useTemplateRef('head'))
-const SKELETON = ['grow', '', 'wide-only', ...STATS.map(() => 'wide-only r'), 'r']
+const SKELETON = computed(() => ['grow', '', 'wide-only', ...statCols.value.map(() => 'wide-only r'), 'r'])
 
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
 const termRows = useId()
@@ -320,7 +354,13 @@ const termRows = useId()
     </div>
     <div class="panel" :class="{ previewing: preview }">
       <div :id="termRows" class="term-rows bleed"></div>
-      <div v-if="sorted.length || (gen && !ready)" class="dex-table" :class="{ restoring }" role="table">
+      <div
+        v-if="sorted.length || (gen && !ready)"
+        class="dex-table"
+        :class="{ restoring }"
+        :style="{ '--stats': statCols.length + 1 }"
+        role="table"
+      >
         <div ref="head" class="row head" role="row">
           <SortHeader
             class="name-head"
@@ -344,14 +384,14 @@ const termRows = useId()
           <div role="columnheader">{{ t('pokedex.types') }}</div>
           <div role="columnheader" class="wide-only">{{ t('pokedex.abilities') }}</div>
           <SortHeader
-            v-for="s in STATS"
-            :key="s"
+            v-for="c in statCols"
+            :key="c.s"
             class="wide-only"
-            :label="t(`stat.${s}`)"
+            :label="t(c.label)"
             right
-            :active="key === s"
+            :active="key === c.s"
             :desc="desc"
-            @sort="toggle(s)"
+            @sort="toggle(c.s)"
           />
           <SortHeader
             v-if="!phone"
@@ -383,13 +423,15 @@ const termRows = useId()
               statIndex,
               locale,
               r.outside,
+              r.data,
+              gen,
             ]"
             class="row"
             :class="{ child, last, parent, context }"
             role="row"
           >
             <div role="cell" class="grow name-cell">
-              <AppLink :to="{ name: 'pokemon', params: { id: r.id } }" class="mon">
+              <AppLink :to="linkOf(r.id)" class="mon">
                 <OutsideIcon v-if="r.outside" kind="pokemon" :id="r.id" />
                 <PokemonIcon v-else :id="r.id" />
                 <span class="label">
@@ -409,9 +451,10 @@ const termRows = useId()
               <ul class="abilities">
                 <li v-for="a in r.abilities" :key="a.id">
                   <OutsideRef
-                    v-if="r.outside"
+                    v-if="gen"
                     kind="ability"
                     :id="a.id"
+                    :gen
                     :tip="abilityTip(a)"
                     :tip-group="`abilities:${r.id}`"
                   />
@@ -419,10 +462,10 @@ const termRows = useId()
                 </li>
               </ul>
             </div>
-            <div v-for="(v, i) in statsOf.get(r.id)" :key="i" role="cell" class="wide-only r num stat">
-              {{ v }}
+            <div v-for="c in statCols" :key="c.s" role="cell" class="wide-only r num stat">
+              {{ statsOf.get(r.id)![c.i] }}
             </div>
-            <div v-if="!phone || statIndex < 0" role="cell" class="r num total">{{ gameTotal(r.data) }}</div>
+            <div v-if="!phone || statIndex < 0" role="cell" class="r num total">{{ totalOf(r) }}</div>
             <div v-else role="cell" class="r num stat">
               {{ statsOf.get(r.id)![statIndex] }}
             </div>
@@ -444,7 +487,7 @@ const termRows = useId()
   --row-height: 2.3em;
   --name-min: 11em;
   --name-max: 15em;
-  --cols: fit-content(var(--name-max)) var(--types) minmax(0, 1fr) repeat(7, var(--num));
+  --cols: fit-content(var(--name-max)) var(--types) minmax(0, 1fr) repeat(var(--stats, 7), var(--num));
 }
 @media (max-width: 720px) {
   .dex-table {

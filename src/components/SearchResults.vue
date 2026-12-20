@@ -71,35 +71,54 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
     <RouterLink :to="{ path: s.list, query: { q: query } }" class="section-head">
       <span class="section-title font-display">{{ t(s.title) }} <span class="arrow">›</span></span>
     </RouterLink>
-    <ul v-if="s.kind === 'pokemon'" class="chip-hits">
+    <ul v-if="s.kind === 'pokemon' && s.hits.length" class="chip-hits">
       <li v-for="h in s.hits" :key="h.id">
         <RouterLink :to="h.to" class="chip-hit" @click="opened(foundDex(s, h))">
-          <span v-if="h.outside" class="sheet-icon" :style="h.outside.icon" aria-hidden="true"></span>
-          <PokemonIcon v-else :id="h.id as PokemonId" />
+          <PokemonIcon :id="h.id as PokemonId" />
           <span><Marked :p="h.parts" /></span
           ><Star v-if="h.fav" class="fav-star" :size="12" :stroke-width="2.5" aria-hidden="true" />
-          <span v-if="h.outside?.gen" class="muted">{{ h.outside.gen }}</span>
         </RouterLink>
       </li>
     </ul>
-    <dl v-else class="entries">
+    <dl v-else-if="s.hits.length" class="entries">
       <template v-for="h in s.hits" :key="h.id">
         <dt>
           <RouterLink :to="h.to" class="entry-name" @click="opened(foundDex(s, h))">
-            <span v-if="h.outside?.icon" class="sheet-icon" :style="h.outside.icon" aria-hidden="true"></span>
-            <ItemIcon v-else-if="s.kind === 'item' && !h.outside" :id="h.id as ItemId" />
+            <ItemIcon v-if="s.kind === 'item'" :id="h.id as ItemId" />
             <span><Marked :p="h.parts" /></span
             ><Star v-if="h.fav" class="fav-star" :size="12" :stroke-width="2.5" aria-hidden="true" />
-            <span v-if="h.outside?.gen" class="muted gen">{{ h.outside.gen }}</span>
           </RouterLink>
         </dt>
-        <dd v-if="h.outside" class="muted">{{ h.outside.short }}</dd>
-        <dd v-else class="muted"><DexText :text="short(s.kind, h.id)" /></dd>
+        <dd class="muted"><DexText :text="short(s.kind, h.id)" /></dd>
       </template>
     </dl>
     <RouterLink v-if="s.more" :to="{ path: s.list, query: { q: query } }" class="more">
       {{ t('home.more', { n: s.more }) }}
     </RouterLink>
+    <!-- The dex's Not legal ones found (the home and area pages'), under a heading of their own, all of them: no list
+         has them alone, to show the rest. -->
+    <div v-if="s.outside.length" class="outside">
+      <h3 class="sub-title">{{ t('legality.notInChampions') }}</h3>
+      <ul v-if="s.kind === 'pokemon'" class="chip-hits">
+        <li v-for="h in s.outside" :key="h.id">
+          <RouterLink :to="h.to" class="chip-hit" @click="opened(foundDex(s, h))">
+            <span class="sheet-icon" :style="h.outside?.icon" aria-hidden="true"></span>
+            <span><Marked :p="h.parts" /></span>
+          </RouterLink>
+        </li>
+      </ul>
+      <dl v-else class="entries">
+        <template v-for="h in s.outside" :key="h.id">
+          <dt>
+            <RouterLink :to="h.to" class="entry-name" @click="opened(foundDex(s, h))">
+              <span v-if="h.outside?.icon" class="sheet-icon" :style="h.outside.icon" aria-hidden="true"></span>
+              <span><Marked :p="h.parts" /></span>
+            </RouterLink>
+          </dt>
+          <dd class="muted">{{ h.outside?.short }}</dd>
+        </template>
+      </dl>
+    </div>
   </section>
   <section v-if="results.types.length" class="panel section">
     <RouterLink to="/dex/types" class="section-head">
@@ -223,6 +242,17 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
 }
 .more {
   align-self: flex-start;
+}
+/* A category's Not legal entries, under a smaller heading of their own. */
+.outside {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sub-title {
+  margin: 0;
+  font-size: 0.9em;
+  color: var(--muted);
 }
 .none {
   text-align: center;
