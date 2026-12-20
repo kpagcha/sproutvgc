@@ -220,7 +220,7 @@ const label = computed(() =>
       <p class="subject"><PokemonIcon :id="props.id" />{{ refName(pokemon(props.id)) }}</p>
       <slot name="speed" />
       <div class="done-row">
-        <button type="button" class="btn primary" @click="step = null">{{ t('speedPick.done') }}</button>
+        <button type="button" class="done" @click="step = null">{{ t('speedPick.done') }}</button>
       </div>
     </div>
     <!-- A Pokémon's build, the page's (`build`), under a heading as the Speed step's. -->
@@ -372,5 +372,28 @@ const label = computed(() =>
 .done-row {
   display: flex;
   justify-content: flex-end;
+  margin-top: 12px;
+}
+/* Closing it, as the damage calculator's stat points' step does (`PointsPicker`'s `.done`): as wide as its label, a
+   2px ink border on the alternate panel, bold, no hard shadow. */
+.done {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 2px 14px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9375em;
+  font-weight: bold;
+  background: var(--panel-alt);
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+.done:hover {
+  background: var(--hover);
+}
+.done:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 </style>

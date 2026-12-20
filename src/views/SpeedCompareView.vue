@@ -1314,6 +1314,8 @@ function resetAll() {
             >
               <StatPlate
                 editable
+                sprite
+                :types="POKEMON[side.id].types"
                 :id="side.id"
                 :label="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
                 :speed="side.speed!"
@@ -1428,6 +1430,8 @@ function resetAll() {
               >
                 <StatPlate
                   editable
+                  sprite
+                  :types="POKEMON[side.id].types"
                   :id="side.id"
                   :label="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
                   :speed="side.speed!"
