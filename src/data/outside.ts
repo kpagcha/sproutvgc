@@ -1,6 +1,6 @@
-// The entries the dex shows besides the regulation's, tagged Not legal: the Pokémon, moves, abilities and items Champions
-// or Scarlet and Violet have that the regulation doesn't (`src/data/generated/outside/`, by `npm run gen-data`). For the
-// dex alone: nothing else knows they exist. The shared records (`POKEMON`, `MOVES`, `ITEMS`, `ABILITIES`, the
+// The entries the dex shows besides the regulation's, Not legal: the Pokémon, moves, abilities and items of every
+// generation's games that the regulation doesn't have (`src/data/generated/outside/`, by `npm run gen-data`), in the
+// dex's tabs per generation (`/dex/gen4/pokemon`). For the dex alone: nothing else knows they exist. The shared records (`POKEMON`, `MOVES`, `ITEMS`, `ABILITIES`, the
 // learnsets, `refName`'s names) never hold them, and ESLint allows this module only in the dex's views and
 // `src/components/outside/` (`eslint.config.ts`).
 //
@@ -161,6 +161,32 @@ export const dexPokemon = (id: DexId<'pokemon'>): DexPokemon | undefined => eith
 export const dexMove = (id: DexId<'move'>): DexMove | undefined => either(MOVES, 'move', id)
 export const dexAbility = (id: DexId<'ability'>): DexAbility | undefined => either(ABILITIES, 'ability', id)
 export const dexItem = (id: DexId<'item'>): DexItem | undefined => either(ITEMS, 'item', id)
+
+/** The generations, 1 to 9: the dex's tabs, each the entries its games have. */
+export const GENERATIONS = [9, 8, 7, 6, 5, 4, 3, 2, 1] as const
+export type Generation = (typeof GENERATIONS)[number]
+/** A generation from a dex list's path (`gen4` in `/dex/gen4/pokemon`), if it names one. */
+export const parseGeneration = (v: unknown): Generation | null => GENERATIONS.find((g) => `gen${g}` === v) ?? null
+/** A generation's part of a dex list's path. */
+export const generationParam = (g: Generation) => `gen${g}`
+
+/** The generations each entry is in, legal or Not legal, a bit each (Gen 1's the lowest), once loaded. */
+const generations = shallowRef<Record<OutsideKind, Record<string, number>> | null>(null)
+let loadingGenerations: Promise<void> | undefined
+/** Loads which generations each entry is in, once. */
+export function loadGenerations(): Promise<void> {
+  return (loadingGenerations ??= import('@/data/generated/outside/generations.json').then((m) => {
+    const g = m.default as Record<string, Record<string, number>>
+    generations.value = { pokemon: g.pokemon!, move: g.moves!, ability: g.abilities!, item: g.items! }
+  }))
+}
+export const generationsLoaded = () => generations.value !== null
+/** Whether a generation's games have an entry (false until loaded). */
+export const inGeneration = (kind: OutsideKind, id: string, gen: Generation): boolean =>
+  !!((generations.value?.[kind][id] ?? 0) & (1 << (gen - 1)))
+/** The generations whose games have an entry, oldest first (none until loaded). */
+export const generationsOf = (kind: OutsideKind, id: string): Generation[] =>
+  [...GENERATIONS].reverse().filter((g) => inGeneration(kind, id, g))
 
 /** The Pokémon that can have an ability, legal or Not legal: for a Not legal ability. */
 export const outsideHolders = (id: OutsideId<'ability'>): DexId<'pokemon'>[] => records.value?.holders[id] ?? []

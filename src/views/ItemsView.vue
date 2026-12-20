@@ -15,40 +15,47 @@ import FilterSearch from '@/components/FilterSearch.vue'
 import type { ItemCategory } from '@/data/itemCategories'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { cellStyle } from '@/lib/sprites'
-import { dexItem, outsideIds, outsideName, outsideText, OUTSIDE_SHEETS } from '@/data/outside'
-import OutsideSwitch from '@/components/outside/OutsideSwitch.vue'
-import { useOutsideSwitch } from '@/components/outside/useOutsideSwitch'
+import { dexItem, inGeneration, outsideIds, outsideName, outsideText, OUTSIDE_SHEETS } from '@/data/outside'
+import GenTabs from '@/components/outside/GenTabs.vue'
+import { useGenTab } from '@/components/outside/useGenTab'
 
 // Every item the regulation has, by kind (held items, berries, Mega Stones), with its short description (`ItemList`);
-// with the switch on (`useOutsideSwitch`), the ones it doesn't have too, among them, tagged, with Showdown's.
-const { on: showOutside, ready } = useOutsideSwitch(useActiveQuery())
+// in a generation's tab (`useGenTab`), the ones its games have instead, legal or not, the ones the regulation doesn't
+// have with Showdown's.
+const route = useActiveQuery()
+const { gen, ready } = useGenTab()
+const inTab = (id: string) => !gen.value || (ready.value && inGeneration('item', id, gen.value))
 const items = computed(() =>
   [
-    ...availableIds('item').map((id) => ({
-      id,
-      name: refName(item(id)),
-      kind: ITEMS[id].kind,
-      category: ITEMS[id].category as ItemCategory | undefined,
-      outside: false,
-      extra: undefined as ExtraItem | undefined,
-    })),
-    ...(ready.value
-      ? outsideIds('item').map((oid) => {
-          const data = dexItem(oid)!
-          const name = outsideName('item', oid)
-          return {
-            id: oid as string as ItemId,
-            name,
-            kind: data.kind,
-            category: data.category,
-            outside: true,
-            extra: {
+    ...availableIds('item')
+      .filter(inTab)
+      .map((id) => ({
+        id,
+        name: refName(item(id)),
+        kind: ITEMS[id].kind,
+        category: ITEMS[id].category as ItemCategory | undefined,
+        outside: false,
+        extra: undefined as ExtraItem | undefined,
+      })),
+    ...(gen.value
+      ? outsideIds('item')
+          .filter(inTab)
+          .map((oid) => {
+            const data = dexItem(oid)!
+            const name = outsideName('item', oid)
+            return {
+              id: oid as string as ItemId,
               name,
-              text: outsideText('item', oid)?.short ?? '',
-              icon: cellStyle('items', data.icon, 1, OUTSIDE_SHEETS.item),
-            },
-          }
-        })
+              kind: data.kind,
+              category: data.category,
+              outside: true,
+              extra: {
+                name,
+                text: outsideText('item', oid)?.short ?? '',
+                icon: cellStyle('items', data.icon, 1, OUTSIDE_SHEETS.item),
+              },
+            }
+          })
       : []),
   ].sort((a, b) => a.name.localeCompare(b.name, locale.value)),
 )
@@ -57,15 +64,11 @@ const items = computed(() =>
 // what they're for to filter them by (`?f=`, `?fm=`).
 const initial = useRoute().query.q
 const query = ref(typeof initial === 'string' ? initial : '')
-const KINDS = ['itemCategory'] as const
-const kinds = computed((): TermKind[] => (showOutside.value ? [...KINDS, 'legality'] : [...KINDS]))
-const filters = useUrlFilters(() => kinds.value)
+const kinds: TermKind[] = ['itemCategory']
+const filters = useUrlFilters(() => kinds)
 const preview = shallowRef<TermFilters | null>(null)
 type Row = (typeof items.value)[number]
-const passes = (it: Row, f: TermFilters) =>
-  passesGroups(f, (x) =>
-    x.kind === 'legality' ? (x.id === 'notLegal') === it.outside : x.kind === 'itemCategory' && it.category === x.id,
-  )
+const passes = (it: Row, f: TermFilters) => passesGroups(f, (x) => x.kind === 'itemCategory' && it.category === x.id)
 const count = (f: TermFilters) => items.value.filter((it) => passes(it, f)).length
 const named = computed(() => {
   const q = fold(query.value.trim())
@@ -91,12 +94,14 @@ const termRows = useId()
   <!-- The heading and the search, and the list, in panels of their own on phones, one panel on wider screens. -->
   <div class="panels">
     <div class="panel">
+      <GenTabs :gen :query="route" />
       <!-- Their usage rankings, as they link here. -->
       <div class="title-row">
         <h1>{{ t('title.items') }}</h1>
         <RouterLink :to="{ name: 'itemRankings' }" class="other-page">{{ t('lists.toMeta') }} ›</RouterLink>
       </div>
-      <p class="muted">{{ t('items.intro', { reg: REGULATION }) }}</p>
+      <p v-if="gen" class="muted">{{ t('items.introGen', { games: t(`gen.games.${gen}`) }) }}</p>
+      <p v-else class="muted">{{ t('items.intro', { reg: REGULATION }) }}</p>
       <FilterSearch
         :rows-at="termRows"
         v-model:text="query"
@@ -107,9 +112,7 @@ const termRows = useId()
         :name-count="named"
         :kinds
         :count
-      >
-        <template #end><OutsideSwitch v-model="showOutside" /></template>
-      </FilterSearch>
+      />
     </div>
     <div class="panel" :class="{ previewing: preview }">
       <div :id="termRows" class="term-rows bleed"></div>
@@ -117,7 +120,7 @@ const termRows = useId()
         <h2>{{ t(`items.kind.${g.kind}`) }}</h2>
         <ItemList :items="g.items" />
       </section>
-      <p v-if="!groups.length" class="muted">{{ t('items.none') }}</p>
+      <p v-if="!groups.length && (!gen || ready)" class="muted">{{ t('items.none') }}</p>
     </div>
   </div>
 </template>

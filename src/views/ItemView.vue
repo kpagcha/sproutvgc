@@ -18,6 +18,7 @@ import OutsideChips from '@/components/outside/OutsideChips.vue'
 import OutsideIcon from '@/components/outside/OutsideIcon'
 import OutsideRef from '@/components/outside/OutsideRef'
 import OutsideTitle from '@/components/outside/OutsideTitle.vue'
+import GenLinks from '@/components/outside/GenLinks.vue'
 import ShowdownText from '@/components/outside/ShowdownText.vue'
 
 // One item: its description, the Mega Evolutions it brings out or the Pokémon it's for, and what it does to types
@@ -53,6 +54,7 @@ const oMegas = computed(() => Object.entries(odata.value?.megas ?? {}) as [DexId
             >
           </div>
           <span class="muted">{{ t(`items.kind1.${data.kind}`) }}</span>
+          <GenLinks kind="item" :id class="gens" />
         </div>
       </div>
       <p v-if="text"><DexText :text="text.long ?? text.short" /></p>
@@ -84,6 +86,7 @@ const oMegas = computed(() => Object.entries(odata.value?.megas ?? {}) as [DexId
         <div>
           <OutsideTitle :name="outsideName('item', oid)" />
           <span class="muted">{{ t(`items.kind1.${odata.kind}`) }}</span>
+          <GenLinks kind="item" :id class="gens" />
         </div>
       </div>
       <ShowdownText v-if="otext" :text="otext.long" />
@@ -115,6 +118,9 @@ const oMegas = computed(() => Object.entries(odata.value?.megas ?? {}) as [DexId
 }
 .head .entry-title {
   margin: 0;
+}
+.gens {
+  margin-top: 4px;
 }
 section {
   margin-top: 16px;

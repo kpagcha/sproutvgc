@@ -24,11 +24,10 @@ import RareTag, { rareTagTip } from '@/components/RareTag'
 import SortHeader from '@/components/SortHeader.vue'
 import TypeIcon from '@/components/TypeIcon'
 import FilterSearch from '@/components/FilterSearch.vue'
-import LegalityTag from '@/components/LegalityTag.vue'
 import SkeletonRows from '@/components/SkeletonRows.vue'
 
 /** A row the caller gives besides its moves, which the shared records don't have: the dex's Not legal moves, given by
- * its views, shown muted and tagged Not legal, their text as given (Showdown's). */
+ * its views, their text as given (Showdown's). */
 export interface ExtraMove {
   id: string
   name: string
@@ -128,7 +127,6 @@ function matches(r: (typeof rows.value)[number], f: Term): boolean | null {
   if (f.kind === 'reach') return reachOf(r.data) === f.id
   if (f.kind === 'priority') return hasPriority(r.data, f.id)
   if (f.kind === 'rarity') return r.tag?.kind === f.id
-  if (f.kind === 'legality') return (f.id === 'notLegal') === r.extra
   if (f.kind === 'pokemon') return learnsets.value ? movesOf(learnsets.value, f.id).includes(r.id) : null
   return false
 }
@@ -270,10 +268,7 @@ const termRows = useId()
       :name-count="named"
       :kinds
       :count
-    >
-      <!-- Beside the box, what the page puts there (the dex's switch for the moves not in the regulation). -->
-      <template v-if="$slots.searchEnd" #end><slot name="searchEnd" /></template>
-    </FilterSearch>
+    />
   </div>
   <div :class="{ panel: panels, 'table-box': stacked }">
     <div :id="termRows" class="term-rows" :class="{ bleed: panels }"></div>
@@ -330,7 +325,6 @@ const termRows = useId()
             picked,
             current,
             refused === r.id,
-            'extra' in r && r.extra,
           ]"
           class="row"
           :class="
@@ -340,7 +334,6 @@ const termRows = useId()
                   picked: picked?.includes(r.id),
                   current: current === r.id,
                   refused: refused === r.id,
-                  extra: r.extra,
                 }
           "
           :data-move="r.id"
@@ -359,7 +352,6 @@ const termRows = useId()
               </AppLink>
               <span v-if="refused === r.id" class="refused-note" role="alert">{{ t('builder.inSet') }}</span>
               <RareTag v-if="r.tag" v-tip:group="rareTagTip(r.tag)" class="tag" :tag="r.tag" />
-              <LegalityTag v-if="r.extra" class="tag" />
               <div v-if="descriptions && below && !stacked" class="muted below">
                 <DexText :text="shortOf(r.id)" />
               </div>
@@ -516,10 +508,6 @@ const termRows = useId()
 }
 .row.current .pick {
   color: var(--text);
-}
-/* A row the caller gave besides its moves (`extra`: the dex's Not legal ones): muted, as the news' gone entries. */
-.row.extra > * {
-  opacity: 0.7;
 }
 /* How few learn it: its tag after the name. */
 .tag {

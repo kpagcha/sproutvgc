@@ -13,10 +13,9 @@ import AppLink from '@/components/AppLink'
 import DexText from '@/components/DexText'
 import ItemIcon from '@/components/ItemIcon.vue'
 import SortHeader from '@/components/SortHeader.vue'
-import LegalityTag from '@/components/LegalityTag.vue'
 
 /** What the caller gives of an item the shared records don't have (the dex's Not legal ones, given by its view): its
- * name, its text as given (Showdown's), and the style that draws its icon. Shown muted and tagged Not legal. */
+ * name, its text as given (Showdown's), and the style that draws its icon. */
 export interface ExtraItem {
   name: string
   text: string
@@ -78,7 +77,6 @@ useRowColumns(useTemplateRef('head'))
       v-for="it in rows"
       :key="it.id"
       class="entry"
-      :class="{ extra: it.extra }"
       v-memo="[it.id, it.name, it.text, marksKey(it.parts), !!it.extra]"
     >
       <dt>
@@ -89,7 +87,6 @@ useRowColumns(useTemplateRef('head'))
             <Marked v-if="it.parts" :p="it.parts" />
             <template v-else>{{ it.name }}</template>
           </span>
-          <LegalityTag v-if="it.extra" />
         </AppLink>
       </dt>
       <dd class="muted">
@@ -138,10 +135,6 @@ useRowColumns(useTemplateRef('head'))
   width: calc((100% - 12px) * var(--share, 0));
   height: 3px;
   background: var(--accent);
-}
-/* An item the caller gave (`extra`: the dex's Not legal ones): muted, as the news' gone entries. */
-.entry.extra > * {
-  opacity: 0.7;
 }
 /* The dex's list: name, then description. */
 .entries {

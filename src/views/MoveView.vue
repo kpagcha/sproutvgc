@@ -32,6 +32,7 @@ import {
 } from '@/data/outside'
 import OutsideChips from '@/components/outside/OutsideChips.vue'
 import OutsideTitle from '@/components/outside/OutsideTitle.vue'
+import GenLinks from '@/components/outside/GenLinks.vue'
 import ShowdownText from '@/components/outside/ShowdownText.vue'
 
 // One move: its numbers, whom it hits, its description and flags, what it does to types beyond the chart, and the
@@ -114,6 +115,7 @@ watchEffect(async () => {
         /></RouterLink>
         <RareTag v-else-if="tag" v-tip="rareTagTip(tag)" class="tag" :tag />
       </div>
+      <GenLinks kind="move" :id class="gens" />
       <dl class="numbers">
         <div>
           <dt class="muted">{{ t('move.power') }}</dt>
@@ -171,6 +173,7 @@ watchEffect(async () => {
         /></RouterLink>
         <CategoryIcon :category="odata.category" :scale="2" />
       </div>
+      <GenLinks kind="move" :id class="gens" />
       <dl class="numbers">
         <div>
           <dt class="muted">{{ t('move.power') }}</dt>
@@ -221,6 +224,9 @@ watchEffect(async () => {
   align-items: center;
   gap: 6px;
   margin-bottom: 12px;
+}
+.gens {
+  margin: -4px 0 12px;
 }
 /* How few learn it: its tag, a size up with the badges. */
 .tag {

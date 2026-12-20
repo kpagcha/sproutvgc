@@ -226,7 +226,8 @@ export const router = createRouter({
       },
     },
     {
-      path: '/dex/abilities',
+      // Each list's tabs per generation, a path each (`useGenTab`): `/dex/gen4/abilities`; Champions' bare.
+      path: '/dex/:gen(gen[1-9])?/abilities',
       name: 'abilities',
       component: () => import('@/views/AbilitiesView.vue'),
       meta: {
@@ -251,7 +252,7 @@ export const router = createRouter({
       },
     },
     {
-      path: '/dex/pokemon',
+      path: '/dex/:gen(gen[1-9])?/pokemon',
       name: 'pokedex',
       component: () => import('@/views/PokedexView.vue'),
       meta: {
@@ -276,7 +277,7 @@ export const router = createRouter({
       },
     },
     {
-      path: '/dex/moves',
+      path: '/dex/:gen(gen[1-9])?/moves',
       name: 'moves',
       component: () => import('@/views/MovesView.vue'),
       meta: {
@@ -300,7 +301,7 @@ export const router = createRouter({
       },
     },
     {
-      path: '/dex/items',
+      path: '/dex/:gen(gen[1-9])?/items',
       name: 'items',
       component: () => import('@/views/ItemsView.vue'),
       meta: {
@@ -967,9 +968,10 @@ router.beforeResolve(async (to) => {
   await startNames(to)
 })
 
-// A dex entry's page waits for the dex's Not legal entries (`src/data/outside.ts`) when its ID isn't one the regulation
-// has, so a link to a Not legal one opens on it rather than on "not found". A guard on every navigation, not the
-// routes' own `beforeEnter`, which moving from one entry to another doesn't run.
+// A dex entry's page waits for the generations each entry is in (`src/data/outside.ts`), for its line of them, and for
+// the dex's Not legal entries when its ID isn't one the regulation has, so a link to a Not legal one opens on it rather
+// than on "not found". A guard on every navigation, not the routes' own `beforeEnter`, which moving from one entry to
+// another doesn't run.
 const DEX_ENTRIES: Record<string, 'pokemon' | 'move' | 'ability' | 'item'> = {
   pokemon: 'pokemon',
   move: 'move',
@@ -978,8 +980,9 @@ const DEX_ENTRIES: Record<string, 'pokemon' | 'move' | 'ability' | 'item'> = {
 }
 router.beforeResolve(async (to) => {
   const kind = DEX_ENTRIES[String(to.name)]
-  if (!kind || available({ kind, id: String(to.params.id) } as Ref)) return
+  if (!kind) return
   // eslint-disable-next-line no-restricted-syntax -- loads them for the dex's pages alone
-  const { loadOutside } = await import('@/data/outside')
-  await loadOutside().catch(() => undefined)
+  const { loadGenerations, loadOutside } = await import('@/data/outside')
+  const legal = available({ kind, id: String(to.params.id) } as Ref)
+  await Promise.all([loadGenerations(), legal || loadOutside()]).catch(() => undefined)
 })

@@ -15,6 +15,7 @@ import RareTag, { rareTagTip } from '@/components/RareTag'
 import { isOutside, outsideHolders, outsideName, outsideText, type OutsideId } from '@/data/outside'
 import OutsideChips from '@/components/outside/OutsideChips.vue'
 import OutsideTitle from '@/components/outside/OutsideTitle.vue'
+import GenLinks from '@/components/outside/GenLinks.vue'
 import ShowdownText from '@/components/outside/ShowdownText.vue'
 
 // One ability: whether it's a signature one or only one Pokémon has it (`RareTag`), its description, what it does to types beyond the chart, and the legal Pokémon that can have it.
@@ -52,6 +53,7 @@ const otext = computed(() => outsideText('ability', oid.value))
         /></RouterLink>
         <RareTag v-else v-tip="rareTagTip(tag)" class="tag" :tag />
       </div>
+      <GenLinks kind="ability" :id class="gens" />
       <!-- The long description; the short one is for the list, and stands in when there's nothing more to say. -->
       <p v-if="text"><DexText :text="text.long ?? text.short" /></p>
 
@@ -70,6 +72,7 @@ const otext = computed(() => outsideText('ability', oid.value))
     </template>
     <template v-else-if="outside">
       <OutsideTitle :name="outsideName('ability', oid)" />
+      <GenLinks kind="ability" :id class="gens" />
       <ShowdownText v-if="otext" :text="otext.long" />
       <section v-if="outsideHolders(oid).length">
         <h2>{{ t('ability.pokemon') }}</h2>
@@ -85,6 +88,9 @@ const otext = computed(() => outsideText('ability', oid.value))
   display: flex;
   align-items: center;
   gap: 6px;
+  margin-bottom: 12px;
+}
+.gens {
   margin-bottom: 12px;
 }
 /* Its tag, a size up, as a move's on its page. */

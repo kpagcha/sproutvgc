@@ -42,7 +42,6 @@ const KIND_LABEL: Record<TermKind, MessageKey> = {
   rarity: 'filter.kind.rarity',
   itemCategory: 'filter.kind.itemCategory',
   subkind: 'filter.kind.subkind',
-  legality: 'filter.kind.legality',
 }
 </script>
 

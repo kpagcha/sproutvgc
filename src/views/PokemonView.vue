@@ -57,6 +57,9 @@ import OutsideChips from '@/components/outside/OutsideChips.vue'
 import OutsideIcon from '@/components/outside/OutsideIcon'
 import OutsideRef from '@/components/outside/OutsideRef'
 import OutsideTitle from '@/components/outside/OutsideTitle.vue'
+import EvolutionTree from '@/components/outside/EvolutionTree.vue'
+import GenLinks from '@/components/outside/GenLinks.vue'
+import { evolutionTree } from '@/components/outside/evolutions'
 
 // One Pokémon: its sprite, types, abilities and base stats, how it changes (Mega Evolution, other formes) and evolves,
 // how types hit it, and its moves.
@@ -108,11 +111,14 @@ watchEffect(async () => {
   if (id.value === current) learnset.value = movesOf(sets, current)
 })
 
+// Its whole evolutionary family, the regulation's Pokémon in it (`evolutionTree`).
+const tree = computed(() => (exists.value ? evolutionTree(id.value, true) : null))
+
 // Its sections, as the row of links at its top lists them (as its meta page's do): those it shows. The one of how it
 // evolves and its forms is named after what it has of them.
-const related = computed(() => others(formes.value) || others(looks.value) || !!mon.value.prevo || !!mon.value.evos)
+const related = computed(() => others(formes.value) || others(looks.value) || !!tree.value)
 const relatedLabel = computed(() => {
-  const evolves = !!mon.value.prevo || !!mon.value.evos
+  const evolves = !!tree.value
   const forms = others(formes.value) || others(looks.value)
   return t(evolves && forms ? 'pokemon.secFamily' : evolves ? 'pokemon.secEvolutions' : 'pokemon.formes')
 })
@@ -150,13 +156,17 @@ const oFamily = computed((): DexId<'pokemon'>[] => {
 const oFormes = computed(() => oFamily.value.filter((p) => !dexPokemon(p)!.cosmetic))
 const oLooks = computed(() => oFamily.value.filter((p) => dexPokemon(p)!.cosmetic))
 const oOthers = (ids: readonly string[]) => ids.some((p) => p !== id.value)
-const oRelated = computed(
-  () => oOthers(oFormes.value) || oOthers(oLooks.value) || !!omon.value?.prevo || !!omon.value?.evos,
-)
+/** Its whole evolutionary family, in either set. */
+const oTree = computed(() => (omon.value ? evolutionTree(id.value, false) : null))
+const oRelated = computed(() => oOthers(oFormes.value) || oOthers(oLooks.value) || !!oTree.value)
+const oRelatedLabel = computed(() => {
+  const forms = oOthers(oFormes.value) || oOthers(oLooks.value)
+  return t(oTree.value && forms ? 'pokemon.secFamily' : oTree.value ? 'pokemon.secEvolutions' : 'pokemon.formes')
+})
 const oSections = computed(() =>
   [
     { id: 'dex-stats', label: t('usageMon.secStats'), shown: true },
-    { id: 'dex-family', label: t('pokemon.secFamily'), shown: oRelated.value },
+    { id: 'dex-family', label: oRelatedLabel.value, shown: oRelated.value },
     { id: 'dex-moves', label: t('pokemon.moves'), shown: true },
   ].filter((x) => x.shown),
 )
@@ -221,6 +231,7 @@ watchEffect(async () => {
             >{{ t('pokemon.meta') }} ›</RouterLink
           >
         </div>
+        <GenLinks kind="pokemon" :id />
         <dl class="abilities">
           <template v-for="a in abilities" :key="a.ref.id">
             <dt>
@@ -272,13 +283,9 @@ watchEffect(async () => {
 
     <div v-if="related" id="dex-family" class="panel">
       <dl class="relations">
-        <template v-if="mon.prevo">
-          <dt class="muted">{{ t('pokemon.evolvesFrom') }}</dt>
-          <dd><PokemonChips :ids="[mon.prevo]" /></dd>
-        </template>
-        <template v-if="mon.evos">
-          <dt class="muted">{{ t('pokemon.evolvesInto') }}</dt>
-          <dd><PokemonChips :ids="mon.evos" /></dd>
+        <template v-if="tree">
+          <dt class="muted">{{ t('pokemon.secEvolutions') }}</dt>
+          <dd><EvolutionTree :tree :current="id" /></dd>
         </template>
         <template v-if="others(formes)">
           <dt class="muted">{{ t('pokemon.formes') }}</dt>
@@ -322,6 +329,7 @@ watchEffect(async () => {
             <TypeIcon v-tip="typeName(ty)" :type="ty" />
           </RouterLink>
         </div>
+        <GenLinks kind="pokemon" :id />
         <dl class="abilities">
           <template v-for="a in oAbilities" :key="a.id">
             <dt><OutsideRef kind="ability" :id="a.id" :tip="canHover && a.outside ? a.short : undefined" /></dt>
@@ -371,13 +379,9 @@ watchEffect(async () => {
 
     <div v-if="oRelated" id="dex-family" class="panel">
       <dl class="relations">
-        <template v-if="omon.prevo">
-          <dt class="muted">{{ t('pokemon.evolvesFrom') }}</dt>
-          <dd><OutsideChips :ids="[omon.prevo]" /></dd>
-        </template>
-        <template v-if="omon.evos">
-          <dt class="muted">{{ t('pokemon.evolvesInto') }}</dt>
-          <dd><OutsideChips :ids="omon.evos" /></dd>
+        <template v-if="oTree">
+          <dt class="muted">{{ t('pokemon.secEvolutions') }}</dt>
+          <dd><EvolutionTree :tree="oTree" :current="id" /></dd>
         </template>
         <template v-if="oOthers(oFormes)">
           <dt class="muted">{{ t('pokemon.formes') }}</dt>
@@ -539,11 +543,13 @@ watchEffect(async () => {
   padding-top: 6px;
   font-weight: bold;
 }
+/* Each label centered on what it's of: a row of chips, or the evolutions' tree, beside its first stage when there's
+   one. */
 .relations {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 10px;
-  align-items: baseline;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: center;
   margin: 0;
 }
 .relations dd {
