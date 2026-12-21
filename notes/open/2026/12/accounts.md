@@ -382,7 +382,13 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
 5. **Favorites sync**: the same merge, `useFavorites.apply`.
 6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. The speed deck's growth is
    fixed before this (`notes/archived/2026/12/speed-quiz-deck.md`).
-7. **Ship**: account deletion, the privacy page, docs, changelog, the flag on.
+7. **Deleting the account**: Settings' Account section, **Delete account**, confirmed first. The auth user deleted, its
+   rows going with it (`on delete cascade`): teams, favorites, quiz progress, shared links (which stop working). This
+   device's copy kept unless the reader chooses to clear it too. How: the Edge Function planned (`delete-account`,
+   under UI), or simpler, a database function in a migration (`delete_account()`, `security definer`, deleting
+   `auth.users` where `id = auth.uid()`, callable by signed-in users alone): no Edge Function to deploy, and it runs on
+   the local stack as it is. Decide when it's built.
+8. **Ship**: the privacy page, docs, changelog, the flag on.
 
 ## Later
 
