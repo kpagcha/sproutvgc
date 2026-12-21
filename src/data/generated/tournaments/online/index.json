@@ -22,6 +22,52 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "extreme-speed-m-d-2026": {
+    "id": "extreme-speed-m-d-2026",
+    "n": 1797547149,
+    "key": "6b24648d0b0fde77631e03b7",
+    "format": 1,
+    "name": "Extreme Speed M-D",
+    "date": "2026-12-20",
+    "players": 16,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 848, "name": "Ewokpadawan " },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b24648d0b0fde77631e03b7/standings",
+    "teams": 16,
+    "winner": {
+      "player": "Francisco A",
+      "country": "MX",
+      "team": ["basculegion", "ninetalesalola", "sinistcha", "latiasmega", "heatran", "annihilape"]
+    }
+  },
+  "raichu-rivalry-2026-6205fe": {
+    "id": "raichu-rivalry-2026-6205fe",
+    "n": 1796526871,
+    "key": "6b14d31775e96b8a5f6205fe",
+    "format": 1,
+    "name": "Raichu Rivalry",
+    "date": "2026-12-20",
+    "players": 34,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2798, "name": "Raichu Rivalry VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b14d31775e96b8a5f6205fe/standings",
+    "teams": 34,
+    "winner": {
+      "player": "maxibon1334",
+      "country": "AU",
+      "team": ["archaludon", "pelipper", "basculegion", "sneasler", "raichumegax", "golisopodmega"]
+    }
+  },
   "texas-throwdown-5-uspa-tryout-2026": {
     "id": "texas-throwdown-5-uspa-tryout-2026",
     "n": 1797621363,
@@ -158,6 +204,52 @@
       "player": "MegaHappy_Dragonite",
       "country": "GB",
       "team": ["sneasler", "froslassmega", "heatran", "primarina", "regieleki", "rillaboom"]
+    }
+  },
+  "dmv-open-4-2026": {
+    "id": "dmv-open-4-2026",
+    "n": 1796747551,
+    "key": "6b18311f13afd1a674546c75",
+    "format": 1,
+    "name": "DMV Open 4",
+    "date": "2026-12-19",
+    "players": 19,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2206, "name": "KingDomVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b18311f13afd1a674546c75/standings",
+    "teams": 19,
+    "winner": {
+      "player": "jnrsalvador",
+      "country": "US",
+      "team": ["incineroar", "rillaboom", "basculegion", "sneasler", "floettemega", "garchompmegaz"]
+    }
+  },
+  "80-donuts-grand-championship-qualifier-2-2026": {
+    "id": "80-donuts-grand-championship-qualifier-2-2026",
+    "n": 1796613654,
+    "key": "6b16261613afd1a674545d12",
+    "format": 1,
+    "name": "[$80] Donuts Grand Championship Qualifier #2",
+    "date": "2026-12-19",
+    "players": 139,
+    "topCut": 23,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2859, "name": "Donut's Bakery" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b16261613afd1a674545d12/standings",
+    "teams": 139,
+    "winner": {
+      "player": "Valerian",
+      "country": "US",
+      "team": ["sneasler", "rillaboom", "kingambit", "basculegion", "froslassmega", "salamencemega"]
     }
   },
   "rookideevgc-qualifier-prize-shiny-archaludon-2026": {
@@ -825,6 +917,29 @@
       "player": "Crivo94",
       "country": "IT",
       "team": ["floettemega", "incineroar", "rillaboom", "garchompmegaz", "basculegion", "sneasler"]
+    }
+  },
+  "hit-break-12-poke-mon-champions-2026": {
+    "id": "hit-break-12-poke-mon-champions-2026",
+    "n": 1797102432,
+    "key": "6b1d9b600b0fde77631dc7e1",
+    "format": 1,
+    "name": "🇧🇷 Hit Break #12 | Pokémon Champions",
+    "date": "2026-12-15",
+    "players": 11,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2612, "name": "Hit Legends TCG" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1d9b600b0fde77631dc7e1/standings",
+    "teams": 11,
+    "winner": {
+      "player": "Gabriel França",
+      "country": "BR",
+      "team": ["froslassmega", "sneasler", "rillaboom", "heatran", "primarina", "raichumegay"]
     }
   },
   "vgc-umbrenews-15-12-2026-44-champion": {
