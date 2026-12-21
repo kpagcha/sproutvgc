@@ -3,34 +3,42 @@
 Written 2026-12-21. The why behind Supabase, the alternatives and premium later: `notes/ideas/2026/11/backend.md`.
 This is the first slice of it, concretely.
 
-## Handoff (2026-12-21)
+## Handoff (2026-12-21, end of day)
 
-**Done:** setup (step 1: the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
-migrations, `.env`, the keep-alive and backup workflows, both run green) and sign-in (step 2: the client,
-`useAccount`, the sign-in page `/sign-in` with the providers' logos, the header's account, Settings' Account section,
-the drawer's links), on the dev server only (`VITE_ACCOUNTS` in `.env.development`). See Steps for the detail.
+**Done:** step 1, setup (the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
+migrations, `.env`, the keep-alive and backup workflows, both run green); step 2, sign-in (the client, `useAccount`, the
+sign-in page `/sign-in` with the providers' logos, the header's account menu, Settings' Account section, the drawer's
+links), on the dev server only (`VITE_ACCOUNTS` in `.env.development`); and the dev setup below. Step 7, deleting the
+account, was added to Steps. See Steps for the detail.
 
 **Next: step 3, teams sync** (see Sync, and the bus, the three-way merge and `useTeams.apply` there). Read
-`src/composables/useTeams.ts` and `src/lib/team.ts` first.
+`src/composables/useTeams.ts` and `src/lib/team.ts` first. Mind that the teams and favorites in localStorage are the
+same on both backends (one origin, `localhost:5173`): sync's base (`sproutvgc.sync.v1`) must be kept per backend, or
+cleared on switching between `just dev` and `just dev-hosted`.
 
-**Before going on, for the owner:**
+**The dev setup** (decided and built 2026-12-21; for the owner, the short version is in `docs/maintenance.md`,
+"Running it locally"; the detail in `docs/architecture.md`, Accounts):
 
-- **Check Discord and Google sign-in in the browser** (nothing has been tried yet): `just dev`, Sign in in the header,
-  each provider, landing back on the page started from; once from a dev server on another port (the `localhost:*`
-  redirect wildcard); signing out; a reload staying signed in; then both users listed in Supabase, Authentication →
-  Users. A Discord account with no email signing in ("Allow users without an email").
-- **The dev server on Supabase run locally, decided and set up 2026-12-21**, as close to production as can be. The
-  dev server's default (`VITE_SUPABASE_LOCAL` in `.env.development`): `just dev` starts it first (Docker; the CLI
-  pinned in the justfile, run with `npx`; `supabase/config.jsonc`, project `sproutvgc`, only the database, its API,
-  Auth and Studio), and `just dev-hosted` uses the real project. Signing in is with Discord and Google, the same apps,
-  their secrets in the gitignored `supabase/.env.local`; another user is another Discord or Google account, or a test user (added the same day: any name, as from Discord or Google, its metadata in that provider's shape, a Pokémon for a picture; `src/dev/testUsers.ts`). Checked:
-  the migrations apply, a signed-in user writes a team, a signed-out request is refused. Rejected: a mocked account (no
-  sync), a second hosted project, a fake Discord for the local stack to sign in through (closest to production, too
-  much work for now). Supabase has no mock library
-  of its own; the local stack is its answer. The teams and favorites in localStorage are the same on both backends
-  (same origin); sync's base (`sproutvgc.sync.v1`) should be kept per backend, or cleared on switching.
-- **For the owner, once**: the local callback `http://localhost:54321/auth/v1/callback` added to the Discord app's
-  redirects and the Google client's authorized redirect URIs, and the four values filled in `supabase/.env.local`.
+- `just dev` starts Supabase run locally first (Docker, Docker Desktop running; the CLI pinned in the justfile, run
+  with `npx`; `supabase/config.jsonc`, project `sproutvgc`: only the database, its API, Auth and Studio at
+  `http://127.0.0.1:54323`; the migrations applied as it starts), then the dev server on it (`VITE_SUPABASE_LOCAL` in
+  `.env.development`). Ctrl+C stops the dev server alone; the containers keep running (`unless-stopped`) until
+  `just supabase stop`. `just supabase db reset` starts the data over. `just dev-hosted` runs on the real project.
+- Signing in on it: Discord and Google as in production, through the same apps (the local callback
+  `http://localhost:54321/auth/v1/callback` added to both; their secrets in the gitignored `supabase/.env.local`, read
+  as the stack starts), and under them a "Dev only" box of test users (`src/dev/DevSignIn.vue`, `src/dev/testUsers.ts`,
+  `signInLocal`): any name, as from Discord or Google, its metadata in that provider's shape, a Pokémon's sprite as
+  its picture, a random one with New user, the users made before as chips. Never in the production build; the real
+  project has email off anyway.
+- Rejected: a mocked account (no sync), a second hosted project, a fake Discord for the local stack to sign in
+  through (closest to production, too much work for now). Supabase has no mock library of its own.
+
+**Still to try in the browser:**
+
+- Discord on the local stack works (the owner, 2026-12-21). Google there, and the test users, not tried yet.
+- The real project (`just dev-hosted`): Discord and Google, landing back on the page started from, once from another
+  port (the `localhost:*` redirect wildcard), signing out, a reload staying signed in, the users in Supabase's
+  Authentication → Users, a Discord account with no email ("Allow users without an email").
 
 ## Scope
 
