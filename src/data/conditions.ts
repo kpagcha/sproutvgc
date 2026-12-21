@@ -1,6 +1,6 @@
 // The conditions with an entry of their own: what moves, abilities and items leave behind on a Pokémon, its side or
 // the field. Only some get one: those several sources cause or interact with, or that last across turns in a way
-// worth looking up (`notes/conditions.md`); the rest are explained on their move's page. Which moves, abilities and
+// worth looking up (`notes/archived/2026/10/conditions.md`); the rest are explained on their move's page. Which moves, abilities and
 // items cause each is generated (`conditions.json`, by `npm run gen-data`), and so is whether the regulation has it:
 // a condition is in the game when something the regulation has causes it.
 

@@ -1,4 +1,4 @@
-// Official tournaments from Limitless VGC (notes/usage-stats.md): each event of a regulation, its whole field's
+// Official tournaments from Limitless VGC (notes/reference/usage-stats.md): each event of a regulation, its whole field's
 // standings (every player's placing, record, whether they made Day 2 and the top cut, and when they dropped), the team
 // each one brought, as whole sets (Pokémon, item, ability, nature, moves; no stat points, which team lists don't have),
 // and every round's matches. Which events a regulation has, and of what type, comes from limitlessvgc.com's lists, whose

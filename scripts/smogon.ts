@@ -1,4 +1,4 @@
-// The meta from Smogon's usage stats (notes/usage-stats.md): Pokémon Showdown's ladder for a regulation's format over
+// The meta from Smogon's usage stats (notes/reference/usage-stats.md): Pokémon Showdown's ladder for a regulation's format over
 // each month it has (`smogon` in `sources.json`), as a snapshot per month and rating cutoff, in the shape
 // `src/data/meta.ts` reads.
 // Each snapshot takes the month's `chaos` JSON (usage and sets, weighted by the cutoff) and its usage table (how often

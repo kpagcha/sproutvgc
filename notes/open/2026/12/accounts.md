@@ -1,0 +1,340 @@
+# Accounts: synced favorites, quiz progress and teams, teams shared by link
+
+Written 2026-12-21. Nothing built yet. The why behind Supabase, the alternatives and premium later: `notes/ideas/2026/11/backend.md`.
+This is the first slice of it, concretely.
+
+## Scope
+
+- **Sign in** with Discord or Google. Not GitHub (few VGC players would use it). Email magic links once we have a
+  domain: Supabase's built-in sender is rate-limited to a few emails an hour, for testing. Real email needs a sending
+  service (Resend's free tier: 3,000 a month), sent from our own domain to be delivered reliably. Someone signing in
+  with Discord and Google under one verified email gets one account (Supabase links them).
+- **Synced across devices**, signed in:
+  - favorites (`sproutvgc.favorites.v1`, `useFavorites`): entries, meta entries, setups, tournaments, players;
+  - quiz progress: the type quiz's deck (`sproutvgc.quiz.v1`, `srs.ts`), the speed quiz's progress and deck
+    (`sproutvgc.speedQuiz.v1`, `sproutvgc.speedQuiz.deck.v1`, `speedQuiz.ts`);
+  - teams (`sproutvgc.teams.v1`, `useTeams`), each team on its own; the open team stays per device.
+- **A team shared by link**: a short unique link (`/t/k3f9xq`) to the team **as it was when shared**, that anyone
+  opens, signed in or not, to see it and copy it into their own teams.
+- Not in this slice: settings, quiz settings, theme, recents, page history, the tiers' saved state (all per device, as
+  now); public profiles; comments; link previews with the team in Discord (see Later).
+
+## Principles
+
+- **Local-first.** localStorage stays what the UI reads and writes. Signed out, nothing changes and nothing of
+  Supabase loads. Signed in, a sync layer copies changes up and pulls others' down. Offline, it catches up later.
+- **The stores don't know about the server.** `useFavorites`, `useTeams`, `srs.ts` and `speedQuiz.ts` only tell a
+  tiny bus they changed and accept a merged value back. The sync layer imports them, never the reverse, so the
+  router's cheap imports (`hasFavorites`) stay cheap.
+- **Never lose data.** The first sign-in on a device merges, it never replaces. Deleting the account and signing out
+  never touch this device's copy unless asked.
+- **Behind a flag** (`VITE_ACCOUNTS`) until the whole slice is in.
+
+## Supabase setup (owner, once)
+
+1. Project in an EU region (Frankfurt), free tier.
+2. Auth providers: Discord (an app in Discord's developer portal) and Google (an OAuth client in Google Cloud), their
+   client IDs and secrets entered in Supabase, never in the repo.
+3. Redirect URLs allowed: `https://kpagcha.github.io/sproutvgc/**`, `http://localhost:5173/**`,
+   `http://localhost:4173/sproutvgc/**`.
+4. The schema below, kept in the repo as `supabase/migrations/0001_accounts.sql` and run in the SQL editor (or with
+   the Supabase CLI, run with `npx`, not added to the dependencies).
+5. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`. The anon key is public by design. What protects the
+   data is row-level security. The service-role key never goes in the repo or the app.
+6. The keep-alive step and the backup workflow (see Pausing and backups).
+
+## Schema
+
+```sql
+-- Favorites and quiz progress: one JSON document per user and key.
+create table public.user_state (
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  key        text not null check (key in ('favorites', 'quiz.types', 'quiz.speed')),
+  data       jsonb not null check (octet_length(data::text) < 1024 * 1024),  -- see Caps
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+
+-- Teams: one row per team, the id the builder already gives it.
+create table public.teams (
+  user_id     uuid not null default auth.uid() references auth.users on delete cascade,
+  id          text not null,
+  data        jsonb not null check (octet_length(data::text) < 16 * 1024),  -- the Team, notes included
+  updated     bigint not null,             -- the team's own `updated` (ms), what merges compare
+  deleted     boolean not null default false, -- kept a while so a stale device doesn't bring it back
+  primary key (user_id, id)
+);
+
+-- Shared teams: a frozen copy each, made when shared. Its team can change or go; the link stays as it was.
+create table public.shared_teams (
+  slug       text primary key check (slug ~ '^[A-Za-z0-9]{8}$'),
+  user_id    uuid not null default auth.uid() references auth.users on delete cascade,
+  team_id    text not null,               -- which of the owner's teams it was copied from
+  data       jsonb not null check (octet_length(data::text) < 16 * 1024),  -- the Team, notes only if chosen
+  hash       text not null,               -- of `data`, to give back the same link for an unchanged team
+  created_at timestamptz not null default now(),
+  unique (user_id, hash)
+);
+
+alter table public.user_state enable row level security;
+alter table public.teams enable row level security;
+alter table public.shared_teams enable row level security;
+create policy own on public.user_state for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy own on public.teams for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+-- Made and removed by their owner; never edited (frozen).
+create policy own_read on public.shared_teams for select using (user_id = auth.uid());
+create policy own_insert on public.shared_teams for insert with check (user_id = auth.uid());
+create policy own_delete on public.shared_teams for delete using (user_id = auth.uid());
+
+-- A shared team, read by its slug alone. A function rather than a policy: a policy letting anyone read rows would let
+-- anyone list them all.
+create function public.shared_team(slug text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select s.data from public.shared_teams s where s.slug = shared_team.slug
+$$;
+revoke all on function public.shared_team(text) from public;
+grant execute on function public.shared_team(text) to anon, authenticated;
+```
+
+Also: the caps' triggers (see Caps), and a monthly purge of `deleted` rows older than 90 days (`pg_cron`, or skip it:
+they're small).
+
+## Caps
+
+Decided 2026-12-21. The anon key is public, so anyone signed in can write to the API directly, not only through the
+app. Row-level security checks whose a row is, not how many there are, so one account with a script could fill the
+free 500 MB database in minutes, and the project would go read-only for everyone. Caps per user, enforced in the
+database by triggers counting the user's rows (the app checks too, only to say so kindly), bound what one account can
+do. They don't stop abuse.
+
+|                                            | Cap per user | Per row (JSON text) | Worst case |
+| ------------------------------------------ | ------------ | ------------------- | ---------- |
+| Teams (`teams`, deleted ones included)     | 500          | 16 KB               | 8 MB       |
+| Shared links (`shared_teams`)              | 1,000        | 16 KB               | 16 MB      |
+| Favorites and quiz progress (`user_state`) | 3 rows       | 1 MB                | 3 MB       |
+
+About 27 MB an account at worst, so about 18 accounts to fill the database. Each needs a Discord or Google account of
+its own, which is real work. Real users never meet the caps: most will have under 20 teams, and sharing an unchanged
+team gives back its link, so even a version shared after every change over a season is a few hundred links.
+
+- **Sizes are of the JSON text** (`octet_length(data::text)`), not `pg_column_size`: Postgres compresses large values,
+  so the stored size depends on the content, and a cap on it would be hard to predict.
+- **A team** is about 1 KB without notes. Notes are at most 2,000 characters, up to 8 KB in UTF-8 if all emoji, so
+  16 KB leaves room.
+- **The type quiz's deck** is bounded: about 3,150 cards in all (324 single types, about 70 "tick all that apply", 2,754
+  dual types). At about 140 bytes a card, the whole deck learned is about 430 KB.
+- **The speed quiz's deck has no bound today.** A card is added for every miss and every close pair, and pairs of
+  Pokémon at sets hardly repeat, so it grows with play. Measured: about 140 bytes a card (100 cards 14 KB, 1,000
+  cards 140 KB, 10,000 cards 1.4 MB). Someone answering 100 questions a day could reach 10,000 cards in under a year.
+  That's a problem without accounts too: localStorage holds about 5 MB per site, shared by every key. So **the speed
+  deck gets a cap of 3,000 cards** (about 420 KB). Past it, the best-known cards go first (graduated, longest
+  interval). One missed again comes back as a new card anyway.
+- **The speed quiz's progress** (levels, and each Pokémon's answers) stays small: about 30 KB with every legal
+  Pokémon answered.
+- **No daily limit** on shares: the total cap already bounds the damage.
+- **Warning before the limit**: the backup workflow fails, so GitHub emails the owner, when the database passes
+  300 MB, whether from abuse or growth.
+- **Past the cap**: shares are refused with "You have 1,000 shared links. Stop sharing some to share more." Someone
+  with more than 500 teams on a device syncs the 500 changed last; the rest stay on that device, with a line saying so.
+
+## Pausing and backups
+
+The free tier's two weak spots, decided 2026-12-21.
+
+**Pausing.** A free project with no requests for 7 days is paused (with an email first). Every request then fails
+until it's restored from the dashboard, which takes a few minutes. Data is kept, but a project left paused for long
+(about 90 days; check Supabase's docs) can only be recovered from a downloaded backup. Local-first, a pause breaks
+little: the site, tools, quizzes and each browser's teams keep working. Sync waits and catches up after a restore.
+What a pause does break: shared links (someone opening a team from Discord gets nothing) and signing in. Signed-in
+users' visits keep the project awake, so the risk is mostly before launch and in the quiet early weeks. Planned:
+
+1. **Keep-alive**: a step in a workflow that already runs every 6 hours every day (`online-tournaments.yml` or
+   `upstream-check.yml`) calls a `ping()` database function with the anon key. It has to reach the database, not just
+   auth, to count as activity:
+   ```sql
+   create function public.ping() returns int language sql stable as $$ select 1 $$;
+   grant execute on function public.ping() to anon;
+   ```
+   ```sh
+   curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{}'
+   ```
+   GitHub turns off scheduled workflows in a repo with no commits for 60 days. The data workflows commit regularly,
+   so that holds while the site is maintained.
+2. **The shared page tells failures apart**: the lookup worked and found nothing ("This team isn't shared anymore")
+   versus the request failed ("Couldn't load this team, try again later", with a retry). Otherwise a pause or a
+   network error looks like a deleted team.
+
+**Backups.** The free tier has no backups to restore (daily backups come with Pro, $25/month). Each user's browser
+still holds their own copy, and the merge rules never let an empty server erase it. That protects users, not the
+server (shared links, a user's other devices). So a workflow backs the database up:
+
+- `backup.yml`, daily on a schedule, plus `workflow_dispatch`.
+- `pg_dump` of the `public` tables and of `auth.users` and `auth.identities`. Teams and state reference the users, so
+  a restore without them leaves rows nobody owns. The data only (`--data-only`): the schema is in
+  `supabase/migrations/`.
+- The connection string goes in a repo secret (`SUPABASE_DB_URL`). Use the **session pooler's** string: the direct
+  connection is IPv6-only on the free tier, and GitHub's runners have no IPv6. The `pg_dump` installed has to match
+  the server's Postgres major version.
+- **Encrypted before it leaves the runner**, with `age`, to a public key kept in the repo. Its private key stays with
+  the owner, offline (a password manager). It's personal data (emails, names), and the repo is public. Never commit a
+  dump, nor upload one unencrypted as an artifact: a public repo's artifacts can be downloaded by any GitHub user.
+- **Stored** in Cloudflare R2 (free up to 10 GB, and Cloudflare may host the link-preview Worker too) or a private
+  GitHub repo. To decide.
+- **Kept**: the last 14 daily dumps and the last 12 weekly ones; older ones deleted by the same workflow.
+- **Restore** written down as a step in `docs/maintenance.md`, and tried once against a scratch project before launch:
+  a backup never restored isn't one.
+- On failure the workflow fails, so GitHub emails the owner.
+
+## Link previews
+
+Discord (and X, WhatsApp, Bluesky, Slack) previews a link from its page's meta tags, without running JavaScript.
+GitHub Pages has no file for `/t/k3f9xq`, so it serves `404.html` with the site's general tags: every shared team
+previews as "sproutvgc · Pokémon Champions dex". The options, recorded 2026-12-21:
+
+1. **The general card.** No work, the link works. Fine to launch with.
+2. **A Cloudflare Worker for `/t/*`.** It reads the team (`shared_team`) and gives preview bots a small page with the
+   team's tags (title: its name; description: the six Pokémon with their items). Everyone else is sent on to the
+   site's `/t/:slug`. It can't sit on `kpagcha.github.io`, so share links live on the Worker's address. Free (100k
+   requests a day), about 50 lines.
+3. **The team's picture in the preview.** The browser already draws it (`ShareTeamImage`). On sharing, it draws it
+   once (a shared team never changes) and uploads it to Supabase Storage (`shares/<slug>.png`, 1 GB free), deleted
+   with its link. The Worker's `og:image` points at it. No image code on a server. Goes with 2.
+4. **The whole site on Cloudflare Pages.** `/t/*` on the site's own address, and any other page could have tags of
+   its own. A new deploy and a new address, so only together with a custom domain. Probably not needed: with a
+   custom domain, its DNS on Cloudflare (proxied), GitHub Pages can keep hosting the site while a Worker route
+   catches only `<domain>/t/*`.
+
+A Supabase Edge Function can't do 2: on Supabase's default domain, functions serve HTML as plain text.
+
+**Decided:** 1 as the baseline, and 2 tried from the start on `workers.dev` (3 when 2 works). A domain will be bought
+eventually, and then share links move to it.
+
+### The Worker (option 2)
+
+- In the repo as `workers/share/` (`wrangler.toml`, `index.ts`), deployed with `npx wrangler deploy`: by hand at first,
+  then from a workflow (`CLOUDFLARE_API_TOKEN` secret) when it changes.
+- `GET /t/:slug`:
+  - **Preview bots** (user agent: `Discordbot`, `Twitterbot`, `facebookexternalhit`, `Slackbot`, `WhatsApp`,
+    `TelegramBot`, `Bluesky`): a page with `og:title`, `og:description`, `og:url`, `og:site_name`, `twitter:card`, and
+    `og:image` once 3 is in. Names in English from a small table of the six Pokémon's and items' names (the
+    generated names, copied in at deploy, or fetched from the site's own JSON). A slug with no team, or Supabase
+    unreachable: the general tags, never an error page.
+  - **Everyone else**: a 302 to `https://kpagcha.github.io/sproutvgc/t/<slug>`. No page in between, no flash.
+- Cached (the Cache API): a found team for a day (it never changes; only Stop sharing ends it), a missing one or a
+  failure for a few minutes.
+- Its calls to Supabase count as activity too, so they help keep the project awake.
+- Anything but `/t/*`: a 302 to the site.
+
+### Moving to a domain later
+
+- **Links already posted keep working**: the Worker stays deployed on `workers.dev` too (Cloudflare serves both), and
+  never gets turned off there.
+- New links on the domain: `VITE_SHARE_ORIGIN` changed, the Worker given a route on it.
+- With the domain, decide whether the site moves to it too (GitHub Pages with a custom domain, through Cloudflare's
+  proxy; `seoPages`' URLs, the sitemap, the OAuth redirect URLs in Supabase, Discord and Google, and a redirect from
+  the old address all follow), and with it whether option 4 is worth it.
+
+## The app
+
+### Client and auth
+
+- `src/lib/account/client.ts`: creates the Supabase client, imported only dynamically. It loads when someone signs in,
+  when a shared link opens, or on start if `sproutvgc.account` (a flag saved at sign-in) says this device is signed
+  in. Check the chunk's size; if `@supabase/supabase-js` is heavy, `@supabase/auth-js` plus `@supabase/postgrest-js`
+  is enough.
+- PKCE flow (`flowType: 'pkce'`): the provider sends back to the page with `?code=`, which works through the build's
+  `404.html` like any route. The client exchanges it, and the router drops it from the URL. Where the reader was goes
+  in sessionStorage before leaving, and they land back there.
+- `useAccount()`: the user (name and avatar from the provider), `signIn(provider)`, `signOut()`, the sync status
+  (synced, syncing, offline, error).
+
+### Sync (`src/lib/account/sync.ts`)
+
+- A bus (`src/lib/syncBus.ts`, no imports): each store calls `changed('teams')` after saving. The sync layer pushes
+  that key's changes, debounced (2 s). It pulls on sign-in, on start, and when the tab comes back into view
+  (`visibilitychange`). No Realtime in this slice: devices catch up on focus.
+- **Three-way merge** for favorites and teams. For each key it keeps the last copy it synced in
+  `sproutvgc.sync.v1` (the base). Added locally = in local, not in the base; removed locally = in the base, not in
+  local; the same for the server's copy. The result is the base plus both sides' additions, minus both sides'
+  removals. The stores don't change shape and need no deletion records of their own.
+  - **Favorites**: items by their identity (`identity()` in `useFavorites`), in order: the base's, then the additions
+    as they come.
+  - **Teams**: by id. A team changed on both sides keeps the later `updated`. Deleted on one side, changed on the
+    other: the change wins (it brings the team back rather than losing work). Local deletions push as
+    `deleted = true`.
+- **First sign-in on a device** (no base): the union of both sides; the same team on both keeps the later `updated`.
+- **Quiz decks**, merged per card: the card answered last wins. For that, `CardState` gets `at` (when last answered,
+  ms). Older cards without it count as 0 and fall back to more answers (`reps + lapses`). `tick` is the larger of the
+  two, `seed` the server's, `newToday` the larger when `day` matches.
+- **The speed quiz's progress** (levels, misses, each Pokémon's answers): the whole document, the later one wins (it
+  gets an `updated`). Merging its levels makes no sense.
+- **Quiz documents are pushed less often**: a deck can be a few hundred KB and changes on every answer, so it's pushed
+  every 30 s while quizzing and when the tab is hidden, not 2 s after each change.
+- Each store gets `apply(merged)`, which writes localStorage and its ref, so the open page updates in place. Another
+  tab picks it up from the `storage` event, as now.
+- Errors: the push is retried on the next change or focus. Nothing blocks the UI, and the status shows in the account
+  menu.
+
+### Sharing a team
+
+- In the builder's team menu: **Share link**. Signed out, it offers to sign in first. It asks one thing, "Include
+  notes" (off by default), then saves a frozen copy in `shared_teams` under a slug: 8 characters from
+  `crypto.getRandomValues` (base62), chosen by the client, made again on a uniqueness clash. Then it copies the link.
+- **Frozen, decided 2026-12-21**: the link shows the team as it was when shared. Players post a team to have it
+  rated, or to show what they brought to an event; a link that changed would leave the replies about a team readers
+  no longer see. Pokepaste links and team sheets are frozen too.
+  - Sharing again after edits makes a new link. Sharing it unchanged (same `hash` of what's shared, notes included or
+    not) gives back the link it already has.
+  - Deleting the team leaves its links working.
+  - The builder lists a team's links (when, with notes or not), each with **Stop sharing**, which deletes that copy.
+- **Anonymous, decided 2026-12-21**: the shared page shows the team's name, not who shared it. The provider's name is
+  often a real full name (Google's), not something to put on a public page. Later, maybe: a display name the user
+  picks, shown only if they set one.
+- The page `/t/:slug` (`SharedTeamView`): the team as `TeamSets`, its name, and **Copy to my teams** (works signed
+  out too: it saves into localStorage like an import), the paste, and the share image (`ShareTeamImage`). It is not
+  prerendered and not in the sitemap (`noindex`). A slug with no team: "This team isn't shared anymore."
+- The link is short and plain. The address it's given out on comes from `VITE_SHARE_ORIGIN`: the Worker's
+  (`https://sproutvgc.<account>.workers.dev/t/k3f9xq`, see Link previews), or the site's own
+  (`https://kpagcha.github.io/sproutvgc/t/k3f9xq`) without it. The page itself is always the site's `/t/:slug`.
+
+### UI
+
+- The header: a **Sign in** button where settings are; signed in, the avatar and a menu (sync status, Settings, Sign
+  out).
+- Settings, an **Account** section: signed in as, the providers, what syncs, Sign out ("keep this device's copy" by
+  default, or remove it), **Delete account**.
+- Deleting the account needs the service role, so it's an Edge Function (`delete-account`). It deletes the auth user,
+  and the rows go with it (`on delete cascade`). Shared links stop working.
+- The team builder's saved teams list: a cloud mark for synced ones isn't needed (everything syncs signed in); a
+  "Shared" tag for a team with a link is.
+
+### Privacy
+
+- A privacy page (`/privacy`, in the footer and `seoPages`): what is stored (the provider's ID, name, avatar and
+  email; favorites, quiz progress, teams), where (Supabase, EU), why, how to delete it. No analytics, no cookies beyond
+  the session's.
+- The changelog entry when it ships.
+
+## Docs to update when it lands
+
+`docs/architecture.md` (the account and sync layer, the schema, the env), `docs/features/site.md` (header, settings,
+privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared page), `docs/features/quizzes.md`
+(progress synced), `CLAUDE.md` (env vars, `supabase/`), `notes/archived/2026/10/team-builder.md` ("No URL sharing in v1").
+
+## Steps
+
+1. **Setup**: the Supabase project, providers, migration, env (owner, with the SQL from here), the keep-alive step,
+   the backup workflow and its key.
+2. **Auth**: the client, `useAccount`, sign in and out, the header button, Settings' Account section, behind
+   `VITE_ACCOUNTS`.
+3. **Teams sync**: the bus, the three-way merge, `useTeams.apply`.
+4. **Share links**: the menu item, `shared_team`, `/t/:slug`, and the Worker on `workers.dev` for previews.
+5. **Favorites sync**: the same merge, `useFavorites.apply`.
+6. **Quiz progress sync**: `CardState.at`, the speed deck's cap of 3,000 cards (worth doing before accounts too), the
+   per-card merge, the speed quiz's progress.
+7. **Ship**: account deletion, the privacy page, docs, changelog, the flag on.
+
+## Later
+
+- The team's picture in link previews (option 3 of Link previews); a domain of our own.
+- Realtime sync between open devices; settings synced; the team-vs-meta alerts.

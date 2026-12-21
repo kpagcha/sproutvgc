@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-sproutvgc is a competitive Pokémon dex (in the spirit of the Smogon and Showdown dexes): a Vue 3 + TypeScript + Vite SPA, deployed to GitHub Pages at `https://kpagcha.github.io/sproutvgc/`. It's organized in four areas, in the order Meta (first, as what sets the site apart), Tools, Quizzes, Dex (`src/lib/areas.ts`; the plan behind them is in the untracked `notes/competitive.md`): the **dex** (`/dex`), what exists in the regulation, a list page and an entry page per category; **Meta** (`/meta`), what players use and how it does (the rankings, each Pokémon's meta page, the speed, bulk and power tiers, the tournaments, the teams); **Tools** (`/tools`: the damage calculator and its solver, the speed comparison and its solver, the team builder, the type matchups and chart); and **Quizzes** (`/quizzes`: speed, types). Besides them: a home page, settings, a changelog and credits. English only for now (the i18n stays, for when there's more than one language).
+sproutvgc is a competitive Pokémon dex (in the spirit of the Smogon and Showdown dexes): a Vue 3 + TypeScript + Vite SPA, deployed to GitHub Pages at `https://kpagcha.github.io/sproutvgc/`. It's organized in four areas, in the order Meta (first, as what sets the site apart), Tools, Quizzes, Dex (`src/lib/areas.ts`; the plan behind them is in `notes/reference/competitive.md`): the **dex** (`/dex`), what exists in the regulation, a list page and an entry page per category; **Meta** (`/meta`), what players use and how it does (the rankings, each Pokémon's meta page, the speed, bulk and power tiers, the tournaments, the teams); **Tools** (`/tools`: the damage calculator and its solver, the speed comparison and its solver, the team builder, the type matchups and chart); and **Quizzes** (`/quizzes`: speed, types). Besides them: a home page, settings, a changelog and credits. English only for now (the i18n stays, for when there's more than one language).
 
 ## Feature docs
 
@@ -22,6 +22,10 @@ What each page does, in detail, is in `docs/features/`. Before changing a page, 
 - The site's shell: area pages, home page, settings, changelog, credits, header and navigation → `docs/features/site.md`
 
 The detail behind the generated data, the meta and tournament data, the views and the CI workflows is in `docs/architecture.md`; read the part concerned before working on it.
+
+## Notes
+
+Internal notes (plans, ideas, handoffs, the reasoning behind decisions) are in `notes/`, by status: `reference/` (background kept up to date, no dates), then `ideas/`, `open/`, `current/` and `archived/`, each by the year and month the note was written (`notes/open/2026/12/accounts.md`). A new note goes under the month it's written; when its status changes it moves to the same year and month under another status, with the links to it and the index in `notes/README.md` updated in the same change. `notes/scratch/` is for throwaway files and isn't tracked.
 
 ## Commands
 

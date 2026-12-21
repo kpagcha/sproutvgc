@@ -3,7 +3,7 @@
 // (`record`). The build stages are each Pokémon uninvested (no points, a neutral nature), then at its most used set,
 // then at any of its top sets (from a share of them up); progressive, each adds the next once the closest pairs of the
 // one before are steady. What the reader shows they don't know (a miss, a close pair) is saved as an SM-2 card
-// (`srs.ts`) and asked again on schedule. The plan: notes/speed-quiz.md.
+// (`srs.ts`) and asked again on schedule. The plan: notes/archived/2026/10/speed-quiz.md.
 
 import type { PokemonId } from '@/data/dex'
 import type { MetaData } from '@/data/meta'

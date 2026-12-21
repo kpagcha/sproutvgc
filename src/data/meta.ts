@@ -8,7 +8,7 @@
 // source, is a matter of changing it. The reader picks among them by regulation, dataset and players (`MetaCard`); the
 // default is the current regulation's latest dataset.
 // Tournaments are snapshots too, made on demand for whichever of a regulation's events are picked (`tournaments.ts`).
-// Sources and their formats: notes/usage-stats.md.
+// Sources and their formats: notes/reference/usage-stats.md.
 
 import type { AbilityId, ItemId, MoveId, PokemonId } from '@/data/dex'
 import { computed, ref } from 'vue'

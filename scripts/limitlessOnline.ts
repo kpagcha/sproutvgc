@@ -1,4 +1,4 @@
-// Online tournaments from Limitless (notes/online-tournaments.md): the grassroots events run on play.limitlesstcg.com,
+// Online tournaments from Limitless (notes/archived/2026/12/online-tournaments.md): the grassroots events run on play.limitlesstcg.com,
 // every one of Pokémon Champions' (Regulation M, from M-A's start), from its documented public API
 // (`play.limitlesstcg.com/api`, docs.limitlesstcg.com/developer.html), not the undocumented one the official events
 // come from (`limitlessVgc.ts`). Its list of VGC events (paged back to M-A's start) gives each one's format and
