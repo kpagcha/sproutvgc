@@ -53,7 +53,7 @@ This is the first slice of it, concretely.
    publishable key (`sb_publishable_…`, what the anon key was) and a secret key (`sb_secret_…`, what the service-role
    key was). The publishable key is public by design. What protects the data is row-level security. The secret key
    never goes in the repo or the app. **Done 2026-12-21.**
-6. The keep-alive workflow (**done 2026-12-21**) and the backup workflow (see Pausing and backups).
+6. The keep-alive workflow (**done 2026-12-21**) and the backup workflow (**done 2026-12-21**; see Pausing and backups).
 
 ## Schema
 
@@ -338,7 +338,8 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
 ## Steps
 
 1. **Setup**: the Supabase project, providers, migration, env (owner, with the SQL from here), the keep-alive step,
-   the backup workflow and its key.
+   the backup workflow and its key. **Done 2026-12-21**, but for trying a restore against a scratch project (before
+   launch).
 2. **Auth**: the client, `useAccount`, sign in and out, the header button, Settings' Account section, behind
    `VITE_ACCOUNTS`.
 3. **Teams sync**: the bus, the three-way merge, `useTeams.apply`.
