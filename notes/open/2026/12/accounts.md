@@ -53,7 +53,7 @@ This is the first slice of it, concretely.
    publishable key (`sb_publishable_…`, what the anon key was) and a secret key (`sb_secret_…`, what the service-role
    key was). The publishable key is public by design. What protects the data is row-level security. The secret key
    never goes in the repo or the app. **Done 2026-12-21.**
-6. The keep-alive step and the backup workflow (see Pausing and backups).
+6. The keep-alive workflow (**done 2026-12-21**) and the backup workflow (see Pausing and backups).
 
 ## Schema
 
@@ -164,18 +164,12 @@ little: the site, tools, quizzes and each browser's teams keep working. Sync wai
 What a pause does break: shared links (someone opening a team from Discord gets nothing) and signing in. Signed-in
 users' visits keep the project awake, so the risk is mostly before launch and in the quiet early weeks. Planned:
 
-1. **Keep-alive**: a step in a workflow that already runs every 6 hours every day (`online-tournaments.yml` or
-   `upstream-check.yml`) calls a `ping()` database function with the publishable key. It has to reach the database, not just
-   auth, to count as activity:
-   ```sql
-   create function public.ping() returns int language sql stable as $$ select 1 $$;
-   grant execute on function public.ping() to anon;
-   ```
-   ```sh
-   curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" -d '{}'
-   ```
-   GitHub turns off scheduled workflows in a repo with no commits for 60 days. The data workflows commit regularly,
-   so that holds while the site is maintained.
+1. **Keep-alive**: `.github/workflows/keep-alive.yml`, once a day, calls the database's `ping()` with the URL and
+   publishable key read from `.env`. It has to reach the database, not just auth, to count as activity. A workflow of
+   its own rather than a step in a data workflow, so a Supabase outage never fails the tournaments' runs; a failed
+   call fails the run, and GitHub emails the owner (the project may be paused: restore it from the dashboard). GitHub
+   turns off scheduled workflows in a repo with no commits for 60 days; the data workflows commit regularly, so that
+   holds while the site is maintained. **Done 2026-12-21.**
 2. **The shared page tells failures apart**: the lookup worked and found nothing ("This team isn't shared anymore")
    versus the request failed ("Couldn't load this team, try again later", with a retry). Otherwise a pause or a
    network error looks like a deleted team.
