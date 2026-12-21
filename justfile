@@ -6,18 +6,31 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 default:
     @just --list
 
-# Dev server with hot reload (also reachable from a phone on the same Wi-Fi)
-dev:
+# Dev server with hot reload (also on a phone on the Wi-Fi), on Supabase run locally in Docker, started first (test users)
+dev: supabase-up
+    npm run dev
+
+# Dev server on the real Supabase project, signing in with Discord or Google (its data is the site's: real users')
+dev-hosted $VITE_SUPABASE_LOCAL="false":
     npm run dev
 
 # Dev server with Vue's per-component timings in the Performance panel (which components re-render; durations inflated)
-dev-profile $VITE_PROFILE="true":
+dev-profile $VITE_PROFILE="true": supabase-up
     npm run dev
 
 # Dev server on the meta mocked up (src/dev/mockMeta.ts): gap, first or tagged, a new regulation's first weeks and months
 # (M-D), or aggregates (`just dev-mock aggregates M-C`), each regulation's and family's months added up
-dev-mock $VITE_MOCK_REGULATION="gap" $VITE_REGULATION="M-D":
+dev-mock $VITE_MOCK_REGULATION="gap" $VITE_REGULATION="M-D": supabase-up
     npm run dev
+
+# The local Supabase stack's CLI: stop, status, db reset (the migrations again, data gone); Studio: http://127.0.0.1:54323
+supabase *args:
+    npx --yes supabase@3.7.0 {{args}}
+
+# Start the local Supabase stack, if it isn't running (a couple of seconds when it is)
+[private]
+supabase-up:
+    npx --yes supabase@3.7.0 start
 
 # Check the curated text's markers, type-check and build the production site into dist/
 build:

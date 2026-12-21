@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { t } from '@/i18n'
-import { PROVIDER_NAMES, PROVIDERS, useAccount, type Provider } from '@/composables/useAccount'
+import { LOCAL, PROVIDER_NAMES, PROVIDERS, useAccount, type Provider } from '@/composables/useAccount'
 import discordLogo from '@/assets/brands/discord.svg'
 import googleLogo from '@/assets/brands/google.svg'
 
@@ -13,6 +13,9 @@ const props = defineProps<{ from: string; large?: boolean }>()
 
 const LOGOS: Record<Provider, string> = { discord: discordLogo, google: googleLogo }
 
+// Supabase run locally has no providers: test users instead (dev only).
+const DevSignIn = LOCAL ? defineAsyncComponent(() => import('@/dev/DevSignIn.vue')) : null
+
 const router = useRouter()
 const { state, failed, signIn } = useAccount()
 const returnTo = computed(() => location.origin + router.resolve({ name: 'signIn', query: { from: props.from } }).href)
@@ -20,8 +23,9 @@ const returnTo = computed(() => location.origin + router.resolve({ name: 'signIn
 
 <template>
   <div class="sign-in" :class="{ large }">
+    <component :is="DevSignIn" v-if="DevSignIn" />
     <button
-      v-for="p in PROVIDERS"
+      v-for="p in DevSignIn ? [] : PROVIDERS"
       :key="p"
       type="button"
       class="btn provider"

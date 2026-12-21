@@ -102,6 +102,14 @@ Two workflows look after it, and GitHub emails you when either fails:
   **Actions**. A failure saying the database is over 300 MB means it's nearing the free tier's 500 MB: look at
   **Database → Tables** for what grew.
 
+### Running it locally
+
+Start **Docker Desktop** first: `just dev` runs a copy of the accounts database on this computer (Docker) before the
+dev server, and signing in there is as **Test user 1** or **2**, not Discord or Google. It keeps running until
+`just supabase stop` or a restart. Its data is throwaway: `just supabase db reset` starts it over. Studio, to look at
+it: `http://127.0.0.1:54323`. To try the real sign-in, `just dev-hosted` uses the real project (real users' data). The
+rest: `just --list`.
+
 ### Restoring a backup
 
 You need `age` 1.3 or later (the key is post-quantum; `winget install FiloSottile.age`) and `psql`, and the

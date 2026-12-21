@@ -8,15 +8,22 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 let client: Promise<SupabaseClient> | null = null
 
+/** The dev server's: Supabase run locally (`just dev`, `supabase/config.jsonc`), on the host the page was opened on (a
+ * phone on the LAN reaches it too), with the local stack's fixed demo key. `just dev-hosted` uses the real project. */
+const LOCAL = import.meta.env.DEV && import.meta.env.VITE_SUPABASE_LOCAL === 'true'
+const API_URL = LOCAL ? `http://${location.hostname}:54321` : import.meta.env.VITE_SUPABASE_URL
+const KEY = LOCAL ? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' : import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+
 export function supabase(): Promise<SupabaseClient> {
   client ??= import('@supabase/supabase-js').then(({ createClient }) =>
-    createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, {
+    createClient(API_URL, KEY, {
       auth: {
         flowType: 'pkce',
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true,
-        storageKey: 'sproutvgc.auth',
+        // Supabase run locally keeps its session apart from the real project's.
+        storageKey: LOCAL ? 'sproutvgc.auth.local' : 'sproutvgc.auth',
       },
     }),
   )

@@ -19,15 +19,15 @@ the drawer's links), on the dev server only (`VITE_ACCOUNTS` in `.env.developmen
   each provider, landing back on the page started from; once from a dev server on another port (the `localhost:*`
   redirect wildcard); signing out; a reload staying signed in; then both users listed in Supabase, Authentication →
   Users. A Discord account with no email signing in ("Allow users without an email").
-- **Consider a fake sign-in for the dev server**, so working on the account's UI and sync doesn't take a round trip
-  to Discord or Google each time. Options:
-  - **A mocked account** (`VITE_ACCOUNTS=mock`, like `just dev-mock`): `useAccount` signed in as a made-up user, no
-    Supabase. Enough for the UI; not for sync, whose rows need a real user for row-level security.
-  - **A dev-only email and password user** in a second Supabase project (free plans allow two): real sessions and
-    sync, signing in from a dev-only form, no provider. The production project keeps email off.
-  - **Supabase run locally** (`npx supabase start`, Docker): the whole backend on this machine, the migrations applied
-    to it, test users made freely. The most faithful, the most to install.
-  - Not anonymous sign-ins on the real project: we turned them off on purpose (see Caps).
+- **Working on accounts without Discord or Google: Supabase run locally, decided and set up 2026-12-21.**
+  The dev server's default (`VITE_SUPABASE_LOCAL` in `.env.development`): `just dev` starts it first (Docker; the CLI
+  pinned in the justfile, run with `npx`; `supabase/config.jsonc`, project `sproutvgc`, only the database, its API,
+  Auth and Studio), and `just dev-hosted` uses the real project. The sign-in page offers Test user 1 and 2 (email and
+  password, made the first time; the same one in two browsers for sync, the other for row-level security). Checked:
+  the migrations apply, a signed-in user writes a team, a signed-out request is refused. Rejected: a mocked account
+  (no sync), a second hosted project with email on (one more project to keep migrated and awake). Supabase has no
+  mock library of its own; the local stack is its answer. The teams and favorites in localStorage are the same on both
+  backends (same origin); sync's base (`sproutvgc.sync.v1`) should be kept per backend, or cleared on switching.
 
 ## Scope
 
