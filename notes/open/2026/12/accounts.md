@@ -1,7 +1,33 @@
 # Accounts: synced favorites, quiz progress and teams, teams shared by link
 
-Written 2026-12-21. Nothing built yet. The why behind Supabase, the alternatives and premium later: `notes/ideas/2026/11/backend.md`.
+Written 2026-12-21. The why behind Supabase, the alternatives and premium later: `notes/ideas/2026/11/backend.md`.
 This is the first slice of it, concretely.
+
+## Handoff (2026-12-21)
+
+**Done:** setup (step 1: the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
+migrations, `.env`, the keep-alive and backup workflows, both run green) and sign-in (step 2: the client,
+`useAccount`, the sign-in page `/sign-in` with the providers' logos, the header's account, Settings' Account section,
+the drawer's links), on the dev server only (`VITE_ACCOUNTS` in `.env.development`). See Steps for the detail.
+
+**Next: step 3, teams sync** (see Sync, and the bus, the three-way merge and `useTeams.apply` there). Read
+`src/composables/useTeams.ts` and `src/lib/team.ts` first.
+
+**Before going on, for the owner:**
+
+- **Check Discord and Google sign-in in the browser** (nothing has been tried yet): `just dev`, Sign in in the header,
+  each provider, landing back on the page started from; once from a dev server on another port (the `localhost:*`
+  redirect wildcard); signing out; a reload staying signed in; then both users listed in Supabase, Authentication →
+  Users. A Discord account with no email signing in ("Allow users without an email").
+- **Consider a fake sign-in for the dev server**, so working on the account's UI and sync doesn't take a round trip
+  to Discord or Google each time. Options:
+  - **A mocked account** (`VITE_ACCOUNTS=mock`, like `just dev-mock`): `useAccount` signed in as a made-up user, no
+    Supabase. Enough for the UI; not for sync, whose rows need a real user for row-level security.
+  - **A dev-only email and password user** in a second Supabase project (free plans allow two): real sessions and
+    sync, signing in from a dev-only form, no provider. The production project keeps email off.
+  - **Supabase run locally** (`npx supabase start`, Docker): the whole backend on this machine, the migrations applied
+    to it, test users made freely. The most faithful, the most to install.
+  - Not anonymous sign-ins on the real project: we turned them off on purpose (see Caps).
 
 ## Scope
 

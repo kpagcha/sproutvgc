@@ -56,7 +56,6 @@ async function clearAll() {
       <button type="button" class="btn" @click="signOut()">{{ t('account.signOut') }}</button>
     </div>
     <template v-else>
-      <p class="muted">{{ t('account.intro') }}</p>
       <SignInButtons from="/settings" />
     </template>
   </div>
@@ -80,7 +79,6 @@ async function clearAll() {
         <input type="radio" name="theme" :value="m" :checked="mode === m" @change="setMode(m)" />
         <span class="opt-text">
           <span class="opt-name font-display">{{ t(`theme.${m}`) }}</span>
-          <span v-if="m === 'auto'" class="muted small">{{ t('theme.autoDesc') }}</span>
         </span>
       </label>
     </div>

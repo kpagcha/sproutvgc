@@ -5,7 +5,7 @@ import { t } from '@/i18n'
 import { ACCOUNTS, useAccount } from '@/composables/useAccount'
 import SignInButtons from '@/components/SignInButtons.vue'
 
-// The sign-in page (`/sign-in?from=<path>`): what an account is for, a button per provider with its logo. The header's
+// The sign-in page (`/sign-in?from=<path>`): a button per provider with its logo. The header's
 // and the drawer's Sign in lead here, `from` the page they were on. The provider sends the reader back here, and once
 // signed in it goes on to `from` (the home page when there's none, or it isn't a path in the site). A sign-in that
 // failed stays here, saying so. Signed in already, it goes on at once.
@@ -32,9 +32,7 @@ watch(
   <div class="sign-in-page">
     <div class="panel card">
       <h1>{{ t('title.signIn') }}</h1>
-      <p class="intro">{{ t('account.intro') }}</p>
       <SignInButtons :from large />
-      <p class="muted small">{{ t('account.optional') }}</p>
     </div>
   </div>
 </template>
@@ -43,23 +41,27 @@ watch(
 .sign-in-page {
   display: flex;
   justify-content: center;
-  padding: 24px 0;
+  padding: 48px 0;
 }
+/* Room around the title and the buttons: a page with little on it, not a crowded panel. */
 .card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 28px;
   width: 100%;
-  max-width: 380px;
+  max-width: 420px;
+  padding: 32px 36px 36px;
 }
 .card h1 {
   margin: 0;
+  text-align: center;
 }
-.intro {
-  margin: 0;
-}
-.small {
-  margin: 4px 0 0;
-  font-size: 0.9em;
+@media (max-width: 480px) {
+  .sign-in-page {
+    padding: 24px 0;
+  }
+  .card {
+    padding: 24px 20px 28px;
+  }
 }
 </style>

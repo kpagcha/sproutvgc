@@ -77,7 +77,6 @@ export const messages = {
   'nav.close': 'Close menu',
   'nav.settings': 'Settings',
   'title.settings': 'Settings',
-  'theme.autoDesc': 'Follows your device.',
   'lang.label': 'Language',
   'settings.clearTitle': 'Clear all data',
   'settings.clearWarning': 'Erases everything this site has saved in this browser.',
@@ -89,9 +88,7 @@ export const messages = {
   // Accounts (src/composables/useAccount.ts).
   'account.title': 'Account',
   'title.signIn': 'Sign in',
-  'account.optional': 'Optional: everything on the site works without an account.',
   'account.signIn': 'Sign in',
-  'account.intro': 'Keep your teams, favorites and quiz progress on every device.',
   'account.continueWith': 'Continue with {provider}',
   'account.signingIn': 'Signing in…',
   'account.signedInWith': 'Signed in with {provider}',

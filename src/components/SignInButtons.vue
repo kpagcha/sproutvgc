@@ -58,7 +58,7 @@ const returnTo = computed(() => location.origin + router.resolve({ name: 'signIn
 /* The sign-in page's: taller, the whole card's width. */
 .large {
   max-width: none;
-  gap: 10px;
+  gap: 14px;
 }
 .large .provider {
   padding: 10px 14px;
