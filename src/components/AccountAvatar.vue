@@ -34,7 +34,6 @@ const initial = computed(() => props.account.name.trim().charAt(0).toUpperCase()
 .avatar {
   flex: none;
   display: block;
-  border: 1px solid var(--ink, var(--border));
   border-radius: 2px;
   object-fit: cover;
 }
