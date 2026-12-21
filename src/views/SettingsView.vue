@@ -3,15 +3,14 @@ import { THEME_MODES, useTheme } from '@/composables/useTheme'
 import { LOCALES, locale, setLocale, t, type Locale } from '@/i18n'
 import { confirmDialog } from '@/composables/useConfirm'
 import { cutoffs, metaCutoff, players, setMetaCutoff } from '@/data/meta'
-import { ACCOUNTS, PROVIDER_NAMES, useAccount } from '@/composables/useAccount'
+import { ACCOUNTS, PROVIDER_NAMES, signInRoute, useAccount } from '@/composables/useAccount'
 import AccountAvatar from '@/components/AccountAvatar.vue'
-import SignInButtons from '@/components/SignInButtons.vue'
 
 const { mode, setMode } = useTheme()
 // The language is a choice only while there's more than one (English only for now).
 const multilingual = Object.keys(LOCALES).length > 1
 
-// The account: who's signed in, or the providers to sign in with (`VITE_ACCOUNTS` only).
+// The account: who's signed in, or Sign in, to the sign-in page, back here after (`VITE_ACCOUNTS` only).
 const { account, signOut } = useAccount()
 
 // Erases everything the site has saved in this browser (every `sproutvgc.` key: favorites, recently viewed, the quiz's
@@ -52,9 +51,9 @@ async function clearAll() {
       </div>
       <button type="button" class="btn" @click="signOut()">{{ t('account.signOut') }}</button>
     </div>
-    <template v-else>
-      <SignInButtons from="/settings" />
-    </template>
+    <p v-else>
+      <RouterLink :to="signInRoute('/settings#account')">{{ t('account.signIn') }}</RouterLink>
+    </p>
   </div>
 
   <div v-if="multilingual" class="panel">

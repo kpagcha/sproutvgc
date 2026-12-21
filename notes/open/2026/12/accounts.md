@@ -23,9 +23,10 @@ the drawer's links), on the dev server only (`VITE_ACCOUNTS` in `.env.developmen
   dev server's default (`VITE_SUPABASE_LOCAL` in `.env.development`): `just dev` starts it first (Docker; the CLI
   pinned in the justfile, run with `npx`; `supabase/config.jsonc`, project `sproutvgc`, only the database, its API,
   Auth and Studio), and `just dev-hosted` uses the real project. Signing in is with Discord and Google, the same apps,
-  their secrets in the gitignored `supabase/.env.local`; another user is another Discord or Google account. Checked:
-  the migrations apply, a signed-in user writes a team, a signed-out request is refused. Rejected: test users by email
-  and password (unlike production), a mocked account (no sync), a second hosted project. Supabase has no mock library
+  their secrets in the gitignored `supabase/.env.local`; another user is another Discord or Google account, or a test user (added the same day: any name, as from Discord or Google, its metadata in that provider's shape, a Pokémon for a picture; `src/dev/testUsers.ts`). Checked:
+  the migrations apply, a signed-in user writes a team, a signed-out request is refused. Rejected: a mocked account (no
+  sync), a second hosted project, a fake Discord for the local stack to sign in through (closest to production, too
+  much work for now). Supabase has no mock library
   of its own; the local stack is its answer. The teams and favorites in localStorage are the same on both backends
   (same origin); sync's base (`sproutvgc.sync.v1`) should be kept per backend, or cleared on switching.
 - **For the owner, once**: the local callback `http://localhost:54321/auth/v1/callback` added to the Discord app's

@@ -105,7 +105,7 @@ Two workflows look after it, and GitHub emails you when either fails:
 ### Running it locally
 
 Start **Docker Desktop** first: `just dev` runs a copy of the accounts database on this computer (Docker) before the
-dev server, signing in with Discord and Google as the site does (another user: another Discord or Google account).
+dev server, signing in with Discord and Google as the site does, or as a test user of any name from the "Dev only" box under them.
 Their secrets are in `supabase/.env.local`, never committed; on a new computer, copy them in from the Discord and Google
 consoles. It keeps running until
 `just supabase stop` or a restart. Its data is throwaway: `just supabase db reset` starts it over. Studio, to look at

@@ -1,6 +1,6 @@
 import { readonly, shallowRef } from 'vue'
 import type { Router } from 'vue-router'
-import type { Session, User } from '@supabase/supabase-js'
+import type { Session, SupabaseClient, User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/account/client'
 
 // The reader's account: signed in with Discord or Google (Supabase Auth), or not. Nothing loads for a reader who has
@@ -13,6 +13,9 @@ import { supabase } from '@/lib/account/client'
 
 /** Whether the app offers signing in at all. */
 export const ACCOUNTS = import.meta.env.VITE_ACCOUNTS === 'true'
+/** Dev only: Supabase run locally (the dev server's default), where test users can sign in too (`src/dev/testUsers.ts`):
+ * made by email and password, shown as the provider they stand for (`test_provider` in their metadata). */
+export const LOCAL = import.meta.env.DEV && import.meta.env.VITE_SUPABASE_LOCAL === 'true'
 
 export const PROVIDERS = ['discord', 'google'] as const
 export type Provider = (typeof PROVIDERS)[number]
@@ -77,9 +80,10 @@ function accountOf(u: User): Account {
       text(m.preferred_username) ??
       '',
     avatar: text(m.avatar_url) ?? text(m.picture),
-    provider: PROVIDERS.includes(provider as Provider) ? (provider as Provider) : null,
+    provider: providerOf(provider === 'email' && LOCAL ? m.test_provider : provider),
   }
 }
+const providerOf = (p: unknown) => (PROVIDERS.includes(p as Provider) ? (p as Provider) : null)
 
 function apply(session: Session | null) {
   account.value = session ? accountOf(session.user) : null
@@ -151,6 +155,21 @@ async function signIn(provider: Provider, returnTo: string) {
     if (error) throw error
   } catch {
     store('session', RETURNING, false)
+    failed.value = true
+    state.value = account.value ? 'in' : 'out'
+  }
+}
+
+/** Dev only, local Supabase: signs in with the session `make` gives (a test user's, `src/dev/testUsers.ts`). */
+export async function signInLocal(make: (sb: SupabaseClient) => Promise<Session>) {
+  if (!LOCAL) return
+  failed.value = false
+  state.value = 'loading'
+  try {
+    apply(await make(await supabase()))
+    void listen()
+  } catch (e) {
+    console.warn('Signing in as a test user failed (is local Supabase running? `just dev` starts it)', e)
     failed.value = true
     state.value = account.value ? 'in' : 'out'
   }

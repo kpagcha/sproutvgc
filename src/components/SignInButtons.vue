@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
 import { useRouter } from 'vue-router'
 import { t } from '@/i18n'
-import { PROVIDER_NAMES, PROVIDERS, signInRoute, useAccount, type Provider } from '@/composables/useAccount'
+import { LOCAL, PROVIDER_NAMES, PROVIDERS, signInRoute, useAccount, type Provider } from '@/composables/useAccount'
 import discordLogo from '@/assets/brands/discord.svg'
 import googleLogo from '@/assets/brands/google.svg'
 
@@ -12,6 +12,9 @@ import googleLogo from '@/assets/brands/google.svg'
 const props = defineProps<{ from: string; large?: boolean }>()
 
 const LOGOS: Record<Provider, string> = { discord: discordLogo, google: googleLogo }
+
+// On Supabase run locally (the dev server's default), test users under the providers (dev only).
+const DevSignIn = LOCAL ? defineAsyncComponent(() => import('@/dev/DevSignIn.vue')) : null
 
 const router = useRouter()
 const { state, failed, signIn } = useAccount()
@@ -32,6 +35,7 @@ const returnTo = computed(() => location.origin + router.resolve(signInRoute(pro
       <span>{{ t('account.continueWith', { provider: PROVIDER_NAMES[p] }) }}</span>
     </button>
     <p v-if="failed && state !== 'loading'" class="bad note" role="alert">{{ t('account.failed') }}</p>
+    <component :is="DevSignIn" v-if="DevSignIn" class="dev" />
   </div>
 </template>
 
@@ -66,6 +70,10 @@ const returnTo = computed(() => location.origin + router.resolve(signInRoute(pro
 .large .logo {
   width: 22px;
   height: 22px;
+}
+/* Room for the "Dev only" label on its top edge. */
+.dev {
+  margin-top: 14px;
 }
 .note {
   margin: 0;
