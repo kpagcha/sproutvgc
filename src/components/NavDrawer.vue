@@ -6,7 +6,7 @@ import { t } from '@/i18n'
 import { AREAS, areaOf, sectionOf, type AreaId, type Section } from '@/lib/areas'
 import { useTheme } from '@/composables/useTheme'
 import { AREA_ICONS, SECTION_ICONS } from '@/components/areaIcons'
-import { ACCOUNTS, useAccount } from '@/composables/useAccount'
+import { ACCOUNTS, signInRoute, useAccount } from '@/composables/useAccount'
 import AccountAvatar from '@/components/AccountAvatar.vue'
 
 // Narrow screens' header: a drawer from the right, its toggle at the bar's end, in two panes. Down its left a rail of
@@ -103,7 +103,7 @@ const { account } = useAccount()
               </RouterLink>
               <RouterLink
                 v-else
-                :to="{ name: 'signIn', query: { from: route.name === 'signIn' ? route.query.from : route.fullPath } }"
+                :to="signInRoute(route.name === 'signIn' ? route.query.from : route.fullPath)"
                 class="rail-item small"
                 :class="{ on: route.name === 'signIn' }"
               >

@@ -156,6 +156,11 @@ async function signIn(provider: Provider, returnTo: string) {
   }
 }
 
+/** The sign-in page, to go on to `from` once signed in: left out of the URL for the home page, where it goes anyway. */
+export function signInRoute(from: unknown) {
+  return { name: 'signIn', query: typeof from === 'string' && from !== '/' ? { from } : {} }
+}
+
 /** Ends this device's session; other devices stay signed in. */
 async function signOut() {
   try {

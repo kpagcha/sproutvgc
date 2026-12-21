@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { t } from '@/i18n'
-import { PROVIDER_NAMES, PROVIDERS, useAccount, type Provider } from '@/composables/useAccount'
+import { PROVIDER_NAMES, PROVIDERS, signInRoute, useAccount, type Provider } from '@/composables/useAccount'
 import discordLogo from '@/assets/brands/discord.svg'
 import googleLogo from '@/assets/brands/google.svg'
 
@@ -15,7 +15,7 @@ const LOGOS: Record<Provider, string> = { discord: discordLogo, google: googleLo
 
 const router = useRouter()
 const { state, failed, signIn } = useAccount()
-const returnTo = computed(() => location.origin + router.resolve({ name: 'signIn', query: { from: props.from } }).href)
+const returnTo = computed(() => location.origin + router.resolve(signInRoute(props.from)).href)
 </script>
 
 <template>

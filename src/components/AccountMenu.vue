@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { CircleUserRound } from '@lucide/vue'
 import { t } from '@/i18n'
-import { PROVIDER_NAMES, useAccount } from '@/composables/useAccount'
+import { PROVIDER_NAMES, signInRoute, useAccount } from '@/composables/useAccount'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import AccountAvatar from '@/components/AccountAvatar.vue'
 
@@ -18,12 +18,7 @@ const from = computed(() => (route.name === 'signIn' ? route.query.from : route.
 </script>
 
 <template>
-  <RouterLink
-    v-if="!account"
-    :to="{ name: 'signIn', query: { from } }"
-    class="account-link"
-    :class="{ active: route.name === 'signIn' }"
-  >
+  <RouterLink v-if="!account" :to="signInRoute(from)" class="account-link" :class="{ active: route.name === 'signIn' }">
     <CircleUserRound class="label" :size="16" :stroke-width="2.5" aria-hidden="true" />
     <span class="label">{{ t('account.signIn') }}</span>
   </RouterLink>
