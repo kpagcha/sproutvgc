@@ -7,4 +7,9 @@ interface ImportMetaEnv {
   readonly VITE_PROFILE?: string
   // Dev only: the meta mocked up (`src/dev/mockMeta.ts`, `just dev-mock <mode>`).
   readonly VITE_MOCK_REGULATION?: string
+  // Accounts (`src/lib/account/`): the Supabase project's URL and publishable key (.env, public by design), and
+  // whether the app offers signing in at all (on in .env.development until accounts ship).
+  readonly VITE_SUPABASE_URL: string
+  readonly VITE_SUPABASE_PUBLISHABLE_KEY: string
+  readonly VITE_ACCOUNTS?: string
 }

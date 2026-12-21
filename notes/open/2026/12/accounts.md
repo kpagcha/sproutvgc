@@ -341,7 +341,11 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
    the backup workflow and its key. **Done 2026-12-21**, but for trying a restore against a scratch project (before
    launch).
 2. **Auth**: the client, `useAccount`, sign in and out, the header button, Settings' Account section, behind
-   `VITE_ACCOUNTS`.
+   `VITE_ACCOUNTS`. **Written 2026-12-21**, on in `.env.development` only: `src/lib/account/client.ts`,
+   `src/composables/useAccount.ts` (`initAccount` from `main.ts`), `AccountMenu` in the header after Settings (decided:
+   header and Settings both), `SignInButtons`, `AccountAvatar`, Settings' `#account`, a link to it in the phones'
+   drawer. No sync status yet (nothing syncs). To try on the dev server: sign in with each provider, from a port other
+   than 5173 too (the `localhost:*` redirect wildcard).
 3. **Teams sync**: the bus, the three-way merge, `useTeams.apply`.
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, and the Worker on `workers.dev` for previews.
 5. **Favorites sync**: the same merge, `useFavorites.apply`.

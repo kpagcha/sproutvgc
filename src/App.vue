@@ -19,6 +19,8 @@ import NavPill from '@/components/NavPill.vue'
 import NavProgress from '@/components/NavProgress.vue'
 import { KeptPage, Page } from '@/components/PageFrame'
 import NavDrawer from '@/components/NavDrawer.vue'
+import AccountMenu from '@/components/AccountMenu.vue'
+import { ACCOUNTS } from '@/composables/useAccount'
 import AreaMenu from '@/components/AreaMenu.vue'
 import AreaNav from '@/components/AreaNav.vue'
 import { AREAS, type AreaId } from '@/lib/areas'
@@ -379,6 +381,7 @@ const fadeVariants = {
               <Settings class="label" :size="16" :stroke-width="2.5" aria-hidden="true" />
               <span class="label">{{ t('nav.settings') }}</span>
             </RouterLink>
+            <AccountMenu v-if="ACCOUNTS" />
           </template>
         </nav>
       </div>

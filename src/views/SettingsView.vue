@@ -3,10 +3,16 @@ import { THEME_MODES, useTheme } from '@/composables/useTheme'
 import { LOCALES, locale, setLocale, t, type Locale } from '@/i18n'
 import { confirmDialog } from '@/composables/useConfirm'
 import { cutoffs, metaCutoff, players, setMetaCutoff } from '@/data/meta'
+import { ACCOUNTS, PROVIDER_NAMES, useAccount } from '@/composables/useAccount'
+import AccountAvatar from '@/components/AccountAvatar.vue'
+import SignInButtons from '@/components/SignInButtons.vue'
 
 const { mode, setMode } = useTheme()
 // The language is a choice only while there's more than one (English only for now).
 const multilingual = Object.keys(LOCALES).length > 1
+
+// The account: who's signed in, or the providers to sign in with (`VITE_ACCOUNTS` only).
+const { account, signOut } = useAccount()
 
 // Erases everything the site has saved in this browser (every `sproutvgc.` key: favorites, recently viewed, the quiz's
 // deck, settings and preferences), once confirmed, then reloads so nothing read from it lingers in memory.
@@ -35,6 +41,24 @@ async function clearAll() {
     <p>
       <RouterLink to="/changelog">{{ t('title.changelog') }}</RouterLink>
     </p>
+  </div>
+
+  <div v-if="ACCOUNTS" id="account" class="panel">
+    <h2>{{ t('account.title') }}</h2>
+    <div v-if="account" class="who">
+      <AccountAvatar :account :size="40" />
+      <div class="who-text">
+        <span class="font-display strong">{{ account.name }}</span>
+        <span v-if="account.provider" class="muted">{{
+          t('account.signedInWith', { provider: PROVIDER_NAMES[account.provider] })
+        }}</span>
+      </div>
+      <button type="button" class="btn" @click="signOut()">{{ t('account.signOut') }}</button>
+    </div>
+    <template v-else>
+      <p class="muted">{{ t('account.intro') }}</p>
+      <SignInButtons />
+    </template>
   </div>
 
   <div v-if="multilingual" class="panel">
@@ -153,6 +177,19 @@ async function clearAll() {
 }
 .strong {
   font-weight: bold;
+}
+/* Who's signed in: their picture, name and provider, Sign out after them. */
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.who-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-right: auto;
 }
 .btn.danger {
   margin-top: 4px;

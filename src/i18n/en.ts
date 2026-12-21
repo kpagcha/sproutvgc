@@ -86,6 +86,17 @@ export const messages = {
     'Erase all your sproutvgc data in this browser? Your favorites and your type quiz progress will be lost for good.',
   'settings.clearConfirmButton': 'Erase everything',
 
+  // Accounts (src/composables/useAccount.ts).
+  'account.title': 'Account',
+  'account.signIn': 'Sign in',
+  'account.intro': 'Keep your teams, favorites and quiz progress on every device.',
+  'account.continueWith': 'Continue with {provider}',
+  'account.signingIn': 'Signing in…',
+  'account.signedInWith': 'Signed in with {provider}',
+  'account.signOut': 'Sign out',
+  'account.failed': "Couldn't sign in. Try again.",
+  'account.menu': 'Your account',
+
   // The site's areas (src/lib/areas.ts) and the pages not built yet.
   'nav.dex': 'Dex',
   'nav.meta': 'Meta',
