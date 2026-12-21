@@ -10,9 +10,10 @@ default:
 dev: supabase-up
     npm run dev
 
-# Dev server on the real Supabase project (its data is the site's: real users')
+# Dev server on the real Supabase project (its data is the site's: real users'), at http://localhost:5174: a port of its
+# own, so its localStorage (teams, favorites, the session) is kept apart from the local stack's
 dev-hosted $VITE_SUPABASE_LOCAL="false":
-    npm run dev
+    npm run dev -- --port 5174 --strictPort
 
 # Dev server with Vue's per-component timings in the Performance panel (which components re-render; durations inflated)
 dev-profile $VITE_PROFILE="true": supabase-up

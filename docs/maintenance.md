@@ -109,7 +109,8 @@ dev server, signing in with Discord and Google as the site does, or as a test us
 Their secrets are in `supabase/.env.local`, never committed; on a new computer, copy them in from the Discord and Google
 consoles. It keeps running until
 `just supabase stop` or a restart. Its data is throwaway: `just supabase db reset` starts it over. Studio, to look at
-it: `http://127.0.0.1:54323`. `just dev-hosted` uses the real project instead (real users' data). The
+it: `http://127.0.0.1:54323`. `just dev-hosted` uses the real project instead (real users' data), at `http://localhost:5174`: its teams
+and favorites are kept apart from the local copy's. The
 rest: `just --list`.
 
 ### Restoring a backup

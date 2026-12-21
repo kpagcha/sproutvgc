@@ -12,9 +12,8 @@ links), on the dev server only (`VITE_ACCOUNTS` in `.env.development`); and the 
 account, was added to Steps. See Steps for the detail.
 
 **Next: step 3, teams sync** (see Sync, and the bus, the three-way merge and `useTeams.apply` there). Read
-`src/composables/useTeams.ts` and `src/lib/team.ts` first. Mind that the teams and favorites in localStorage are the
-same on both backends (one origin, `localhost:5173`): sync's base (`sproutvgc.sync.v1`) must be kept per backend, or
-cleared on switching between `just dev` and `just dev-hosted`.
+`src/composables/useTeams.ts` and `src/lib/team.ts` first. Sync's base (`sproutvgc.sync.v1`) is kept per user
+(decided 2026-12-21, see Sync), which also keeps the two backends' apart: each has its own `auth.users`, so its own IDs.
 
 **The dev setup** (decided and built 2026-12-21; for the owner, the short version is in `docs/maintenance.md`,
 "Running it locally"; the detail in `docs/architecture.md`, Accounts):
@@ -23,7 +22,9 @@ cleared on switching between `just dev` and `just dev-hosted`.
   with `npx`; `supabase/config.jsonc`, project `sproutvgc`: only the database, its API, Auth and Studio at
   `http://127.0.0.1:54323`; the migrations applied as it starts), then the dev server on it (`VITE_SUPABASE_LOCAL` in
   `.env.development`). Ctrl+C stops the dev server alone; the containers keep running (`unless-stopped`) until
-  `just supabase stop`. `just supabase db reset` starts the data over. `just dev-hosted` runs on the real project.
+  `just supabase stop`. `just supabase db reset` starts the data over. `just dev-hosted` runs on the real project, at
+  port 5174 (decided 2026-12-21): localStorage is per origin, so the teams made while testing on the local stack
+  never reach the real project's first sync.
 - Signing in on it: Discord and Google as in production, through the same apps (the local callback
   `http://localhost:54321/auth/v1/callback` added to both; their secrets in the gitignored `supabase/.env.local`, read
   as the stack starts), and under them a "Dev only" box of test users (`src/dev/DevSignIn.vue`, `src/dev/testUsers.ts`,
@@ -36,8 +37,8 @@ cleared on switching between `just dev` and `just dev-hosted`.
 **Still to try in the browser:**
 
 - Discord on the local stack works (the owner, 2026-12-21). Google there, and the test users, not tried yet.
-- The real project (`just dev-hosted`): Discord and Google, landing back on the page started from, once from another
-  port (the `localhost:*` redirect wildcard), signing out, a reload staying signed in, the users in Supabase's
+- The real project (`just dev-hosted`, port 5174, which tries the `localhost:*` redirect wildcard): Discord and
+  Google, landing back on the page started from, signing out, a reload staying signed in, the users in Supabase's
   Authentication → Users, a Discord account with no email ("Allow users without an email").
 
 ## Scope
@@ -305,7 +306,10 @@ eventually, and then share links move to it.
   that key's changes, debounced (2 s). It pulls on sign-in, on start, and when the tab comes back into view
   (`visibilitychange`). No Realtime in this slice: devices catch up on focus.
 - **Three-way merge** for favorites and teams. For each key it keeps the last copy it synced in
-  `sproutvgc.sync.v1` (the base). Added locally = in local, not in the base; removed locally = in the base, not in
+  `sproutvgc.sync.v1` (the base), **per user** (`{ [userId]: … }`, decided 2026-12-21): someone else signing in on the
+  device, with no base of their own, gets the first sign-in's union, never a merge against another user's base that
+  would read their server as having deleted everything. Signing out keeps the user's base, so signing back in merges
+  three ways again rather than bringing back what was deleted signed out. Added locally = in local, not in the base; removed locally = in the base, not in
   local; the same for the server's copy. The result is the base plus both sides' additions, minus both sides'
   removals. The stores don't change shape and need no deletion records of their own.
   - **Favorites**: items by their identity (`identity()` in `useFavorites`), in order: the base's, then the additions
