@@ -61,6 +61,47 @@ domain lives where they do. Porkbun or Namecheap are fine too. Vercel's registra
 What follows a domain: `notes/open/2026/12/accounts.md`, Link previews, Moving to a domain later (share links, OAuth
 redirect URLs, `seoPages`' URLs and the sitemap, a redirect from `kpagcha.github.io/sproutvgc`), and email sign-in.
 
+## All the options
+
+Considered so far, and others that could work. Prices and limits as we know them in December 2026; check before
+choosing.
+
+### Hosting the site
+
+| Option                                             | Cost                          | Good                                                                                   | Catch                                                                                  |
+| -------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **GitHub Pages** (now)                             | Free (public repo)            | Nothing to change; deploys from Actions                                                | No server code: link previews need a Worker on another address; private repo needs Pro |
+| **GitHub Pages behind Cloudflare** (with a domain) | Domain only                   | Keeps Pages; a Worker route catches `/t/*` on the site's own address                   | DNS through Cloudflare's proxy (SSL mode "Full")                                       |
+| **Cloudflare Pages**                               | Free                          | Commercial use, unlimited bandwidth, Workers built in, SPA fallback                    | New deploy step and address; Pages Functions' free quota (100k requests a day)         |
+| **Vercel** Hobby / Pro                             | Free / $20 a month per member | Easiest custom domain, functions for previews, PR previews                             | Hobby non-commercial; doesn't replace the workflows                                    |
+| **Netlify**                                        | Free tier, then paid          | Like Vercel: functions, redirects, PR previews                                         | Usage-based limits on the free tier; same as Vercel for the workflows                  |
+| **A VPS** (Hetzner, about €4 a month)              | €4+ a month                   | Runs anything: the site, the workflows, the backups, even Postgres instead of Supabase | We patch, secure and back it up ourselves                                              |
+
+### Running the workflows
+
+| Option                                       | Cost                               | Good                               | Catch                                                                                  |
+| -------------------------------------------- | ---------------------------------- | ---------------------------------- | -------------------------------------------------------------------------------------- |
+| **GitHub Actions, public repo** (now)        | Free, unlimited                    | Everything works as is             | The code is public                                                                     |
+| **GitHub Actions, private repo, GitHub Pro** | $4 a month                         | Same workflows; Pages from private | 3,000 minutes a month; about half used (see above)                                     |
+| **Actions with a self-hosted runner**        | A machine that's on                | Unlimited minutes, private or not  | Our own machine or a VPS must stay up; a private repo still needs Pro for Pages        |
+| **Vercel crons, Workflow, Sandbox**          | Pro + usage                        | Next to a Vercel-hosted site       | Everything rewritten against GitHub's API; metered                                     |
+| **Cloudflare Workers cron triggers**         | Free / $5 a month                  | Cheap, next to the Worker          | Short jobs only (seconds to minutes); no repo, no tools: only the keep-alive would fit |
+| **GitLab CI**                                | 400 free minutes a month (private) | A full CI like Actions             | Moving the repo, or mirroring it; fewer free minutes than GitHub Pro                   |
+
+### Keeping the code private without paying
+
+- **Split the repo**: the site public, a private repo for what's worth hiding, if anything ever is. Little in ours is.
+- **Public as now**: nothing secret is in it (see above).
+
+### The domain
+
+| Registrar                           | Good                                                              | Catch                                              |
+| ----------------------------------- | ----------------------------------------------------------------- | -------------------------------------------------- |
+| **Cloudflare Registrar** (the pick) | At cost, no markup on renewals; DNS and Workers in the same place | DNS must be Cloudflare's; not every extension sold |
+| **Porkbun**                         | Cheap, simple, free WHOIS privacy                                 | DNS elsewhere if we want Cloudflare's proxy        |
+| **Namecheap**                       | Popular, cheap first year                                         | Renewals cost more                                 |
+| **Vercel**                          | One click if hosted there                                         | Marked up; only worth it on Vercel                 |
+
 ## Leaning
 
 GitHub Pages and Actions, public, as now: free, no limits. With a domain, bought at Cloudflare, the site served by
