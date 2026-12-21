@@ -105,9 +105,11 @@ Two workflows look after it, and GitHub emails you when either fails:
 ### Running it locally
 
 Start **Docker Desktop** first: `just dev` runs a copy of the accounts database on this computer (Docker) before the
-dev server, and signing in there is as **Test user 1** or **2**, not Discord or Google. It keeps running until
+dev server, signing in with Discord and Google as the site does (another user: another Discord or Google account).
+Their secrets are in `supabase/.env.local`, never committed; on a new computer, copy them in from the Discord and Google
+consoles. It keeps running until
 `just supabase stop` or a restart. Its data is throwaway: `just supabase db reset` starts it over. Studio, to look at
-it: `http://127.0.0.1:54323`. To try the real sign-in, `just dev-hosted` uses the real project (real users' data). The
+it: `http://127.0.0.1:54323`. `just dev-hosted` uses the real project instead (real users' data). The
 rest: `just --list`.
 
 ### Restoring a backup

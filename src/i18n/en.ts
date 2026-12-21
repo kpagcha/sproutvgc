@@ -90,7 +90,6 @@ export const messages = {
   'title.signIn': 'Sign in',
   'account.signIn': 'Sign in',
   'account.continueWith': 'Continue with {provider}',
-  'account.signingIn': 'Signing in…',
   'account.signedInWith': 'Signed in with {provider}',
   'account.signOut': 'Sign out',
   'account.failed': "Couldn't sign in. Try again.",

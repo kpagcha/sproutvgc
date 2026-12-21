@@ -6,11 +6,11 @@ set windows-shell := ["powershell.exe", "-NoLogo", "-Command"]
 default:
     @just --list
 
-# Dev server with hot reload (also on a phone on the Wi-Fi), on Supabase run locally in Docker, started first (test users)
+# Dev server with hot reload (also on a phone on the Wi-Fi), on Supabase run locally in Docker, started first
 dev: supabase-up
     npm run dev
 
-# Dev server on the real Supabase project, signing in with Discord or Google (its data is the site's: real users')
+# Dev server on the real Supabase project (its data is the site's: real users')
 dev-hosted $VITE_SUPABASE_LOCAL="false":
     npm run dev
 

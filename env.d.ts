@@ -12,7 +12,6 @@ interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string
   readonly VITE_SUPABASE_PUBLISHABLE_KEY: string
   readonly VITE_ACCOUNTS?: string
-  // Dev only: Supabase run locally (on in .env.development; `just dev-hosted` turns it off), signing in as test users
-  // rather than with a provider.
+  // Dev only: Supabase run locally (on in .env.development; `just dev-hosted` turns it off).
   readonly VITE_SUPABASE_LOCAL?: string
 }

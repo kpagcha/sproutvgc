@@ -156,36 +156,6 @@ async function signIn(provider: Provider, returnTo: string) {
   }
 }
 
-/** Dev only: Supabase run locally (the dev server's default, `supabase/config.jsonc`), where signing in is as a test
- * user. */
-export const LOCAL = import.meta.env.DEV && import.meta.env.VITE_SUPABASE_LOCAL === 'true'
-
-/** Dev only, local Supabase: signs in as test user `n` by email and password, making the user the first time. Two
- * users, to sign in as the same one in two browsers (sync) or as different ones (each kept to their own rows). */
-async function signInAsTest(n: number) {
-  if (!LOCAL) return
-  failed.value = false
-  state.value = 'loading'
-  const email = `test${n}@sproutvgc.local`
-  const password = 'sproutvgc-test'
-  try {
-    const sb = await supabase()
-    let res: { data: { session: Session | null }; error: Error | null } = await sb.auth.signInWithPassword({
-      email,
-      password,
-    })
-    if (res.error && 'code' in res.error && res.error.code === 'invalid_credentials')
-      res = await sb.auth.signUp({ email, password, options: { data: { full_name: `Test user ${n}` } } })
-    if (res.error) throw res.error
-    apply(res.data.session)
-    void listen()
-  } catch (e) {
-    console.warn('Local sign-in failed (is `just supabase start` running?)', e)
-    failed.value = true
-    state.value = account.value ? 'in' : 'out'
-  }
-}
-
 /** Ends this device's session; other devices stay signed in. */
 async function signOut() {
   try {
@@ -197,5 +167,5 @@ async function signOut() {
 }
 
 export function useAccount() {
-  return { account: readonly(account), state: readonly(state), failed: readonly(failed), signIn, signInAsTest, signOut }
+  return { account: readonly(account), state: readonly(state), failed: readonly(failed), signIn, signOut }
 }

@@ -1,6 +1,6 @@
 {
   "$schema": "https://supabase.com/schemas/config/v1.json",
-  // The local stack for the dev server (`just supabase`, `just dev-local`): the hosted project's settings are made in
+  // The local stack for the dev server (`just dev` starts it): the hosted project's settings are made in
   // its dashboard, never pushed from here. Only what the app uses runs (the database, its API, Auth, Studio).
   // For detailed configuration reference documentation, visit:
   // https://supabase.com/docs/guides/local-development/cli/config
@@ -190,7 +190,9 @@
     // in emails.
     "site_url": "http://localhost:5173/",
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
-    // "external_url": "",
+    // On localhost, not 127.0.0.1: Google takes plain http only for localhost. The providers' callback is this plus
+    // `/callback`.
+    "external_url": "http://localhost:54321/auth/v1",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
     "additional_redirect_urls": ["http://localhost:*/**", "http://127.0.0.1:*/**"],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
@@ -381,6 +383,17 @@
     // `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
     // `twitter`, `x`, `slack_oidc`, `spotify`, `workos`, `zoom`.
     "external": {
+      "discord": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_DISCORD_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_DISCORD_SECRET)",
+        "email_optional": true
+      },
+      "google": {
+        "enabled": true,
+        "client_id": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)",
+        "secret": "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+      },
       "apple": {
         "enabled": false,
         "client_id": "",
