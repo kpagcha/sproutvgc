@@ -14,4 +14,6 @@ interface ImportMetaEnv {
   readonly VITE_ACCOUNTS?: string
   // Dev only: Supabase run locally (on in .env.development; `just dev-hosted` turns it off).
   readonly VITE_SUPABASE_LOCAL?: string
+  // Dev only: the teams cap the sync assumes (`src/lib/account/sync.ts`), lowered to try past it; unset, the server's.
+  readonly VITE_TEAMS_CAP?: string
 }

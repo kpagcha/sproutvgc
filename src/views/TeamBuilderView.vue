@@ -618,13 +618,15 @@ const switchPick = () => (pickBy.value = pickBy.value === 'team' ? 'usage' : 'te
 // The meta's side of the team's Defense and Offense, worked out once per dataset when the browser is idle.
 const balance = useMetaBalance(snapshot, data)
 // Signed in, a line under the saved teams when syncing them isn't going well: offline, failed (with Try again), or
-// teams past the account's cap kept here. Nothing when all is well.
+// the open team past the account's cap, kept here. Nothing when all is well.
 const { sync, retrySync } = useAccount()
 const syncProblem = computed(() => {
   const s = sync.value
   return s && (s.status === 'offline' || s.status === 'error') ? s.status : null
 })
-const localOnly = computed(() => sync.value?.localOnly ?? 0)
+/** The open team is past the account's cap, kept on this device alone. */
+const localOnly = computed(() => !!current.value && !!sync.value?.localOnly.includes(current.value.id))
+const teamsCap = computed(() => sync.value?.cap ?? 0)
 
 // The saved teams on one row while they fit; past it, a button showing the open one, opening every team in a dialog
 // over the page (`ModalDialog`; closed as a team opens). The row is kept laid out (hidden) while folded, measured to
@@ -747,9 +749,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           {{ t('builder.sync.retry') }}
         </button>
       </p>
-      <p v-if="localOnly" class="sync-note muted">
-        {{ localOnly === 1 ? t('builder.sync.localOne') : t('builder.sync.localMany', { n: localOnly }) }}
-      </p>
+      <p v-if="localOnly" class="sync-note muted">{{ t('builder.sync.localOnly', { cap: teamsCap }) }}</p>
       <ModalDialog v-model:open="menuOpen" :label="t('builder.saved')">
         <div class="panel saved-dialog">
           <!-- Its heading, and at its end the way to delete them all, quiet, as the site's other clearing is. -->

@@ -18,15 +18,18 @@ import type { Team } from '@/lib/team'
 export type SyncStatus = 'syncing' | 'synced' | 'offline' | 'error'
 export interface SyncState {
   status: SyncStatus
-  /** Teams past the server's cap, kept on this device alone. */
-  localOnly: number
+  /** The teams past the server's cap, kept on this device alone, by id. */
+  localOnly: string[]
+  /** That cap. */
+  cap: number
 }
 
 const BASE = 'sproutvgc.sync.v1'
 /** Changes are pushed this long after the last one. */
 const DEBOUNCE_MS = 2000
-/** The server's cap on a user's teams (`supabase/migrations/0002_caps.sql`). */
-const TEAMS_CAP = 200
+/** The server's cap on a user's teams (`supabase/migrations/0002_caps.sql`). Dev only, lowered with
+ *  `VITE_TEAMS_CAP` to see the teams past it kept on the device. */
+const TEAMS_CAP = (import.meta.env.DEV && Number(import.meta.env.VITE_TEAMS_CAP)) || 200
 
 type Base = Record<string, { teams?: Team[] }>
 
@@ -84,8 +87,8 @@ function merge(base: Map<string, Team>, local: Map<string, Team>, server: Map<st
 /** This device's teams as synced: the blank ones left out, each as the store would read it back. */
 const localTeams = () => byId(syncedTeams().flatMap((t) => teamOf(t) ?? []))
 
-/** One round: pull, merge, push, hand back. Returns how many teams the cap kept on this device. */
-async function syncTeams(sb: SupabaseClient, user: string): Promise<number> {
+/** One round: pull, merge, push, hand back. Returns the teams the cap kept on this device. */
+async function syncTeams(sb: SupabaseClient, user: string): Promise<string[]> {
   const base = baseTeams(user)
   const local = localTeams()
   const { data, error } = await sb.from('teams').select('id, data, deleted')
@@ -116,7 +119,7 @@ async function syncTeams(sb: SupabaseClient, user: string): Promise<number> {
       .upsert(push.map((t) => ({ user_id: user, id: t.id, data: t, updated: t.updated, deleted: false })))
     if (error) throw error
   }
-  if (user !== current) return held.size // Signed out, or someone else signed in, meanwhile: nothing handed back.
+  if (user !== current) return [...held] // Signed out, or someone else signed in, meanwhile: nothing handed back.
 
   // Handed back at once, with no await from here: a team edited while this round ran keeps the edit (pushed next).
   const now = localTeams()
@@ -133,7 +136,7 @@ async function syncTeams(sb: SupabaseClient, user: string): Promise<number> {
     user,
     [...merged.values()].filter((t) => !held.has(t.id)),
   )
-  return held.size
+  return [...held]
 }
 
 /** Whether this device's teams differ from the copy last synced. */
@@ -145,7 +148,7 @@ function dirty(user: string) {
 
 let current: string | null = null
 let report: (s: SyncState) => void = () => {}
-let localOnly = 0
+let localOnly: string[] = []
 let timer: ReturnType<typeof setTimeout> | undefined
 let running: Promise<void> | null = null
 /** A round was asked for while one ran: another follows it. */
@@ -163,13 +166,13 @@ function run(force: boolean) {
   }
   if (!force && !dirty(user)) return
   running = (async () => {
-    report({ status: 'syncing', localOnly })
+    report({ status: 'syncing', localOnly, cap: TEAMS_CAP })
     try {
       localOnly = await syncTeams(await supabase(), user)
-      if (user === current) report({ status: 'synced', localOnly })
+      if (user === current) report({ status: 'synced', localOnly, cap: TEAMS_CAP })
     } catch {
       // Tried again on the next change, on coming back into view or online.
-      if (user === current) report({ status: navigator.onLine ? 'error' : 'offline', localOnly })
+      if (user === current) report({ status: navigator.onLine ? 'error' : 'offline', localOnly, cap: TEAMS_CAP })
     }
   })().finally(() => {
     running = null
@@ -193,7 +196,7 @@ export function startSync(user: string, onState: (s: SyncState) => void) {
   current = user
   again = false
   report = onState
-  localOnly = 0
+  localOnly = []
   onChanged(() => {
     clearTimeout(timer)
     timer = setTimeout(() => run(false), DEBOUNCE_MS)

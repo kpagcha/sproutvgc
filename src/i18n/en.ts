@@ -1734,8 +1734,8 @@ export const messages = {
   'builder.sync.offline': 'Offline: your teams sync once back online.',
   'builder.sync.error': "Couldn't sync your teams.",
   'builder.sync.retry': 'Try again',
-  'builder.sync.localOne': '1 team is kept on this device only: your account is full.',
-  'builder.sync.localMany': '{n} teams are kept on this device only: your account is full.',
+  'builder.sync.localOnly':
+    'Your account has reached its limit of {cap} teams. This team is only saved on this device.',
   'builder.defaultName': 'Team {n}',
   'builder.untitled': 'Untitled team',
   'builder.imported': 'Imported team',
