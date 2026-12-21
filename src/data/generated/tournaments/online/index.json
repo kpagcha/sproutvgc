@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "outlanders-trainers-camp-encampment-4-2026": {
+    "id": "outlanders-trainers-camp-encampment-4-2026",
+    "n": 1797669008,
+    "key": "6b264090d5f70d6bd1a1c112",
+    "format": 1,
+    "name": "Outlanders Trainers' Camp: Encampment #4",
+    "date": "2026-12-20",
+    "players": 11,
+    "topCut": 4,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2841, "name": "Outlanders Trainers' Camp" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b264090d5f70d6bd1a1c112/standings",
+    "teams": 11,
+    "winner": {
+      "player": "alt24",
+      "country": "ID",
+      "team": ["raichumegay", "rillaboom", "incineroar", "annihilape", "basculegion", "floettemega"]
+    }
+  },
   "extreme-speed-m-d-2026": {
     "id": "extreme-speed-m-d-2026",
     "n": 1797547149,
@@ -43,6 +66,29 @@
       "player": "Francisco A",
       "country": "MX",
       "team": ["basculegion", "ninetalesalola", "sinistcha", "latiasmega", "heatran", "annihilape"]
+    }
+  },
+  "sunday-showdown-10-2026": {
+    "id": "sunday-showdown-10-2026",
+    "n": 1797320030,
+    "key": "6b20ed5e0b0fde77631de98b",
+    "format": 1,
+    "name": "Sunday Showdown #10",
+    "date": "2026-12-20",
+    "players": 19,
+    "topCut": 0,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2416, "name": "BoTS PTCG Pocket" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b20ed5e0b0fde77631de98b/standings",
+    "teams": 19,
+    "winner": {
+      "player": "Red55",
+      "country": "IN",
+      "team": ["whimsicott", "regidrago", "indeedeef", "sneasler", "charizardmegay", "metagrossmega"]
     }
   },
   "raichu-rivalry-2026-6205fe": {
@@ -1193,6 +1239,29 @@
       "player": "Altkyle",
       "country": "GB",
       "team": ["salamencemega", "sneasler", "raichumegay", "arcaninehisui", "kingambit", "rillaboom"]
+    }
+  },
+  "regidrago-rampage-themed-cup-1-2026": {
+    "id": "regidrago-rampage-themed-cup-1-2026",
+    "n": 1796402166,
+    "key": "6b12ebf6ada8eea1c94d8f5e",
+    "format": 1,
+    "name": "Regidrago Rampage - Themed Cup #1",
+    "date": "2026-12-14",
+    "players": 28,
+    "topCut": 16,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2416, "name": "BoTS PTCG Pocket" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b12ebf6ada8eea1c94d8f5e/standings",
+    "teams": 28,
+    "winner": {
+      "player": "Shawns_hinoarashi",
+      "country": "IN",
+      "team": ["latias", "raichumegax", "espathra", "kommoo", "dragonitemega", "incineroar"]
     }
   },
   "prof-kai-s-4-year-anniversary-2026": {
