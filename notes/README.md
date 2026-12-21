@@ -31,6 +31,7 @@ None.
 ### Open
 
 - 2026-12 · [Accounts: synced favorites, quiz progress and teams, teams shared by link](open/2026/12/accounts.md)
+- 2026-12 · [Speed quiz: a deck that stops growing](open/2026/12/speed-quiz-deck.md)
 
 ### Ideas
 

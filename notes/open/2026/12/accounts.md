@@ -126,9 +126,9 @@ team gives back its link, so even a version shared after every change over a sea
 - **The speed quiz's deck has no bound today.** A card is added for every miss and every close pair, and pairs of
   Pokémon at sets hardly repeat, so it grows with play. Measured: about 140 bytes a card (100 cards 14 KB, 1,000
   cards 140 KB, 10,000 cards 1.4 MB). Someone answering 100 questions a day could reach 10,000 cards in under a year.
-  That's a problem without accounts too: localStorage holds about 5 MB per site, shared by every key. So **the speed
-  deck gets a cap of 3,000 cards** (about 420 KB). Past it, the best-known cards go first (graduated, longest
-  interval). One missed again comes back as a new card anyway.
+  That's a problem without accounts too: localStorage holds about 5 MB per site, shared by every key. **Fixed in the
+  quiz itself, before accounts** (`notes/open/2026/12/speed-quiz-deck.md`): cards for misses only, mastered cards
+  retired, cards saved compactly (about 50 bytes), and a backstop of 10,000 cards (about 500 KB).
 - **The speed quiz's progress** (levels, and each Pokémon's answers) stays small: about 30 KB with every legal
   Pokémon answered.
 - **No daily limit** on shares: the total cap already bounds the damage.
@@ -330,8 +330,8 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
 3. **Teams sync**: the bus, the three-way merge, `useTeams.apply`.
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, and the Worker on `workers.dev` for previews.
 5. **Favorites sync**: the same merge, `useFavorites.apply`.
-6. **Quiz progress sync**: `CardState.at`, the speed deck's cap of 3,000 cards (worth doing before accounts too), the
-   per-card merge, the speed quiz's progress.
+6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. The speed deck's growth is
+   fixed before this (`notes/open/2026/12/speed-quiz-deck.md`).
 7. **Ship**: account deletion, the privacy page, docs, changelog, the flag on.
 
 ## Later
