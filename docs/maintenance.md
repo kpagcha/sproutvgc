@@ -91,6 +91,34 @@ calc …`. Smogon's damage calc (built from its GitHub repo, pinned in `scripts/
 
    The site deploys on its own in a few minutes (GitHub, the **Actions** tab, shows it running). Then close the issue.
 
+## The accounts database
+
+Sign-in, synced data and shared team links live in a Supabase project (the plan: `notes/open/2026/12/accounts.md`).
+Two workflows look after it, and GitHub emails you when either fails:
+
+- **Keep the accounts database awake** (daily): a failure may mean the project is paused. Supabase's dashboard,
+  the project, **Restore project**.
+- **Back up the accounts database** (daily): an encrypted dump, kept 30 days (Sunday's 90) under the run, in
+  **Actions**. A failure saying the database is over 300 MB means it's nearing the free tier's 500 MB: look at
+  **Database → Tables** for what grew.
+
+### Restoring a backup
+
+You need `age` 1.3 or later (the key is post-quantum; `winget install FiloSottile.age`) and `psql`, and the
+private key (`sproutvgc-backup.key`) from where you keep it.
+
+1. Download the dump: GitHub, **Actions**, a run of "Back up the accounts database", its artifact
+   (`accounts-<date>`). Or `gh run download <run id>`. Unzip it to get `accounts-<date>.sql.gz.age`.
+2. Decrypt it: `age -d -i sproutvgc-backup.key accounts-<date>.sql.gz.age | gunzip > accounts.sql`.
+3. **Into a new project** (the old one lost): create it, run `supabase/migrations/` in order in its SQL editor, then
+   `psql "<its session pooler connection string>" -f accounts.sql`. Then point everything at it: `.env`'s URL and key,
+   the Discord and Google sign-in redirect URLs, the providers and URL configuration in its dashboard, and the
+   `SUPABASE_DB_URL` secret. Everyone signs in again.
+4. **Into the same project** (a bad change): empty the tables to bring back first (`truncate public.teams;` and so
+   on, in the SQL editor), and restore only their part of `accounts.sql`, its `COPY public.…` blocks.
+
+Try it once against a scratch project before relying on it.
+
 ## If something's off
 
 - The site didn't update: GitHub, **Actions**, the latest run of "Deploy". Its log says what failed.

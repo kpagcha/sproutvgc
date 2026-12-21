@@ -183,17 +183,21 @@ server (shared links, a user's other devices). So a workflow backs the database 
   a restore without them leaves rows nobody owns. The data only (`--data-only`): the schema is in
   `supabase/migrations/`.
 - The connection string goes in a repo secret (`SUPABASE_DB_URL`). Use the **session pooler's** string: the direct
-  connection is IPv6-only on the free tier, and GitHub's runners have no IPv6. The `pg_dump` installed has to match
-  the server's Postgres major version.
+  connection is IPv6-only on the free tier, and GitHub's runners have no IPv6. `pg_dump` has to be at least the
+  server's version: the workflow installs PostgreSQL's latest client, which dumps older servers.
 - **Encrypted before it leaves the runner**, with `age`, to a public key kept in the repo. Its private key stays with
   the owner, offline (a password manager). It's personal data (emails, names), and the repo is public. Never commit a
   dump, nor upload one unencrypted as an artifact: a public repo's artifacts can be downloaded by any GitHub user.
-- **Stored** in Cloudflare R2 (free up to 10 GB, and Cloudflare may host the link-preview Worker too) or a private
-  GitHub repo. To decide.
-- **Kept**: the last 14 daily dumps and the last 12 weekly ones; older ones deleted by the same workflow.
+- **Stored as the workflow's artifacts, decided 2026-12-21**: no other account nor token, and encrypted, it doesn't
+  matter who can download them. Not a private repo: git keeps every old dump in its history. Cloudflare R2 if we
+  ever want them longer.
+- **Kept**: 30 days, Sunday's 90 (a public repo's artifacts are kept at most 90 days). GitHub deletes them.
 - **Restore** written down as a step in `docs/maintenance.md`, and tried once against a scratch project before launch:
   a backup never restored isn't one.
-- On failure the workflow fails, so GitHub emails the owner.
+- On failure the workflow fails, so GitHub emails the owner. It also fails when the database passes 300 MB.
+- **Written 2026-12-21** (`.github/workflows/backup.yml`), with the public key in `supabase/backup.pub`: a
+  post-quantum one (`age1pq1…`), which takes age 1.3 or later, so the workflow installs age's own release (v1.4.0,
+  pinned by checksum), not Ubuntu's older package. Runs once the `SUPABASE_DB_URL` secret is set.
 
 ## Link previews
 
