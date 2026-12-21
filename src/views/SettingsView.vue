@@ -38,9 +38,6 @@ async function clearAll() {
 <template>
   <div class="panel">
     <h1>{{ t('title.settings') }}</h1>
-    <p>
-      <RouterLink to="/changelog">{{ t('title.changelog') }}</RouterLink>
-    </p>
   </div>
 
   <div v-if="ACCOUNTS" id="account" class="panel">
