@@ -1060,7 +1060,7 @@ export const messages = {
     'Common Pokémon come up more than rare ones, and those you miss more, up to {n}× as often.',
   'speedQuiz.about.reviewTitle': 'Saved pairs',
   'speedQuiz.about.review':
-    "Pairs you miss, and close pairs you get right, are saved for SM-2 spaced repetition: a miss is asked again after {a} and then {b} more questions; right answers come back after 1 day, 6 days, and then longer gaps. Saved pairs come first when due, and don't move your level.",
+    "Pairs you miss are saved for SM-2 spaced repetition: a miss is asked again after {a} and then {b} more questions; right answers come back after 1 day, 6 days, and then longer gaps, until the pair is learned and leaves. Saved pairs come first when due, and don't move your level.",
   'speedQuiz.about.reset':
     'Reset progress starts the quiz over: level 1 and base, no progress with any Pokémon and no saved pairs. Your settings stay.',
 

@@ -31,7 +31,6 @@ None.
 ### Open
 
 - 2026-12 · [Accounts: synced favorites, quiz progress and teams, teams shared by link](open/2026/12/accounts.md)
-- 2026-12 · [Speed quiz: a deck that stops growing](open/2026/12/speed-quiz-deck.md)
 
 ### Ideas
 
@@ -42,6 +41,7 @@ None.
 
 ### Archived
 
+- 2026-12 · [Speed quiz: a deck that stops growing](archived/2026/12/speed-quiz-deck.md)
 - 2026-12 · [Not legal entries in the dex](archived/2026/12/not-in-champions.md)
 - 2026-12 · [Tournament Pokémon](archived/2026/12/tournament-pokemon.md)
 - 2026-12 · [Teams page](archived/2026/12/teams.md)

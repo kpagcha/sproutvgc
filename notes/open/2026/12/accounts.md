@@ -122,12 +122,12 @@ team gives back its link, so even a version shared after every change over a sea
 - **A team** is about 1 KB without notes. Notes are at most 2,000 characters, up to 8 KB in UTF-8 if all emoji, so
   16 KB leaves room.
 - **The type quiz's deck** is bounded: about 3,150 cards in all (324 single types, about 70 "tick all that apply", 2,754
-  dual types). At about 140 bytes a card, the whole deck learned is about 430 KB.
-- **The speed quiz's deck has no bound today.** A card is added for every miss and every close pair, and pairs of
+  dual types). At about 50 bytes a card, saved compactly, the whole deck learned is about 160 KB.
+- **The speed quiz's deck had no bound.** A card is added for every miss and every close pair, and pairs of
   Pokémon at sets hardly repeat, so it grows with play. Measured: about 140 bytes a card (100 cards 14 KB, 1,000
   cards 140 KB, 10,000 cards 1.4 MB). Someone answering 100 questions a day could reach 10,000 cards in under a year.
   That's a problem without accounts too: localStorage holds about 5 MB per site, shared by every key. **Fixed in the
-  quiz itself, before accounts** (`notes/open/2026/12/speed-quiz-deck.md`): cards for misses only, mastered cards
+  quiz itself, before accounts** (`notes/archived/2026/12/speed-quiz-deck.md`): cards for misses only, mastered cards
   retired, cards saved compactly (about 50 bytes), and a backstop of 10,000 cards (about 500 KB).
 - **The speed quiz's progress** (levels, and each Pokémon's answers) stays small: about 30 KB with every legal
   Pokémon answered.
@@ -331,7 +331,7 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, and the Worker on `workers.dev` for previews.
 5. **Favorites sync**: the same merge, `useFavorites.apply`.
 6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. The speed deck's growth is
-   fixed before this (`notes/open/2026/12/speed-quiz-deck.md`).
+   fixed before this (`notes/archived/2026/12/speed-quiz-deck.md`).
 7. **Ship**: account deletion, the privacy page, docs, changelog, the flag on.
 
 ## Later

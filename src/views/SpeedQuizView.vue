@@ -9,7 +9,7 @@ import { locale, t, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { isNew } from '@/data/regulationNews'
 import { regulationShares } from '@/data/tournaments'
-import { LEARN_STEPS, deckStats, emptyDeck, grade, loadDeck, pickNext, saveDeck } from '@/lib/srs'
+import { LEARN_STEPS, cap, deckStats, emptyDeck, grade, loadDeck, pickNext, retire, saveDeck } from '@/lib/srs'
 import {
   DECK_KEY,
   DOWN_MISSES,
@@ -17,10 +17,12 @@ import {
   EASIER_EVERY,
   LEVELS,
   LEVEL_GAPS,
+  MAX_CARDS,
   MISS_MAX,
   POOLS,
   QUICK_MS,
   QUICK_RUN,
+  RETIRE_DAYS,
   STAGES,
   STREAK_UP,
   TIE_EVERY,
@@ -34,8 +36,6 @@ import {
   fromCard,
   generate,
   ladderAround,
-  levelOf,
-  gap,
   loadProgress,
   loadSettings,
   normalize,
@@ -173,11 +173,13 @@ function onAnswered(right: boolean, quick: boolean) {
   answered.value = true
   event.value = record(progress, q, right, quick, settings.value, hasSets.value)
   saveProgress(progress)
-  // Saved: a miss, a close pair, or one saved already; the rest only move the learning steps' clock.
+  // Saved: a miss, or one saved already, taken out once mastered; the rest only move the learning steps' clock.
   const d = deck.value
-  const close = levelOf(gap(q.a.speed, q.b.speed)) === LEVELS
-  if (d.cards[q.id] || !right || close) grade(d, q.id, right ? (quick ? 5 : 3) : 1)
-  else d.tick++
+  if (d.cards[q.id] || !right) {
+    grade(d, q.id, right ? (quick ? 5 : 3) : 1)
+    if (right) retire(d, q.id, RETIRE_DAYS)
+    else cap(d, MAX_CARDS)
+  } else d.tick++
   saveDeck(d, DECK_KEY)
   triggerRef(deck)
   session.seen++
@@ -218,7 +220,8 @@ next()
 // ---- Progress ----
 const stats = computed(() => {
   void deck.value.tick
-  return deckStats(deck.value)
+  const s = deckStats(deck.value)
+  return { ...s, seen: s.seen + (deck.value.retired ?? 0) }
 })
 const percent = (n: number, of: number) => (of ? Math.round((100 * n) / of) : 0)
 /** The Pokémon asked about with enough answers to tell, the least known first, each as its standing colors it. */

@@ -28,10 +28,13 @@ export interface CardState {
 }
 
 export interface Deck {
-  v: 1
+  v: 2
   /** Number of answers ever given; the clock for learning steps. */
   tick: number
   cards: Record<string, CardState>
+  /** Cards taken out of the deck once mastered (`retire`) or past its cap (`cap`), so counts of those seen don't go
+   * down as they leave. */
+  retired?: number
   /** New cards introduced on `day`, and today's allowance. */
   day: string
   newToday: number
@@ -68,7 +71,7 @@ export function newSeed(): number {
 }
 
 export function emptyDeck(newLimit = DEFAULT_NEW_LIMIT): Deck {
-  return { v: 1, tick: 0, cards: {}, day: today(), newToday: 0, newLimit, seed: newSeed() }
+  return { v: 2, tick: 0, cards: {}, day: today(), newToday: 0, newLimit, seed: newSeed() }
 }
 
 /** Roll the daily new-card counter over when the date changes. */
@@ -207,18 +210,75 @@ export function deckStats(deck: Deck, now = Date.now(), skip?: (id: string) => b
   return { seen: cards.length, learning, due, mature }
 }
 
+/**
+ * Take a card out of the deck once its interval reaches `days` (on a right answer): SM-2 would rarely ask it again by
+ * then. Missed again later, it comes back as a new card. Whether it was taken out.
+ */
+export function retire(deck: Deck, id: string, days: number): boolean {
+  const c = deck.cards[id]
+  if (!c || c.step >= 0 || c.interval < days) return false
+  delete deck.cards[id]
+  deck.retired = (deck.retired ?? 0) + 1
+  return true
+}
+
+/** Keep the deck to `max` cards, the best known going first: graduated, the longest interval. */
+export function cap(deck: Deck, max: number): void {
+  const ids = Object.keys(deck.cards)
+  if (ids.length <= max) return
+  const known = (c: CardState) => (c.step >= 0 ? -1 : c.interval)
+  ids.sort((a, b) => known(deck.cards[b]!) - known(deck.cards[a]!))
+  for (const id of ids.slice(0, ids.length - max)) delete deck.cards[id]
+  deck.retired = (deck.retired ?? 0) + ids.length - max
+}
+
 const STORAGE_KEY = 'sproutvgc.quiz.v1'
 
-/** A deck saved under `key`: the type quiz's by default, or another quiz's own. */
+/** A card as saved: its fields in order, without their names, a third of the size. */
+type SavedCard = [
+  ease: number,
+  interval: number,
+  reps: number,
+  lapses: number,
+  due: number,
+  step: number,
+  learnAt: number,
+]
+
+const packCard = (c: CardState): SavedCard => [
+  Math.round(c.ease * 100) / 100,
+  c.interval,
+  c.reps,
+  c.lapses,
+  c.due,
+  c.step,
+  c.learnAt,
+]
+const unpackCard = ([ease, interval, reps, lapses, due, step, learnAt]: SavedCard): CardState => ({
+  ease,
+  interval,
+  reps,
+  lapses,
+  due,
+  step,
+  learnAt,
+})
+
+type SavedDeck = Omit<Deck, 'v' | 'cards'> & { v: 2; cards: Record<string, SavedCard> }
+/** A deck as saved before cards were packed. */
+type DeckV1 = Omit<Deck, 'v'> & { v: 1 }
+
+/** A deck saved under `key`: the type quiz's by default, or another quiz's own. Read from either version. */
 export function loadDeck(key = STORAGE_KEY): Deck {
   try {
     const raw = localStorage.getItem(key)
     if (raw) {
-      const d = JSON.parse(raw) as Deck
-      if (d && d.v === 1 && d.cards) {
+      const d = JSON.parse(raw) as SavedDeck | DeckV1
+      if (d?.cards && (d.v === 1 || d.v === 2)) {
+        const cards =
+          d.v === 2 ? Object.fromEntries(Object.entries(d.cards).map(([id, c]) => [id, unpackCard(c)])) : d.cards
         // Decks saved before seeds existed get one now; their seen cards are unaffected.
-        d.seed ??= newSeed()
-        return d
+        return { ...d, v: 2, cards, seed: d.seed ?? newSeed() }
       }
     }
   } catch {
@@ -229,7 +289,10 @@ export function loadDeck(key = STORAGE_KEY): Deck {
 
 export function saveDeck(deck: Deck, key = STORAGE_KEY): void {
   try {
-    localStorage.setItem(key, JSON.stringify(deck))
+    const cards: Record<string, SavedCard> = {}
+    for (const id in deck.cards) cards[id] = packCard(deck.cards[id]!)
+    const saved: SavedDeck = { ...deck, cards }
+    localStorage.setItem(key, JSON.stringify(saved))
   } catch {
     // Storage unavailable: progress stays in memory for this session.
   }

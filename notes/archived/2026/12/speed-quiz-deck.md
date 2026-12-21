@@ -1,6 +1,6 @@
 # Speed quiz: a deck that stops growing
 
-Written 2026-12-21. Agreed, nothing built. The quiz itself: `notes/archived/2026/10/speed-quiz.md`.
+Written 2026-12-21. Built 2026-12-21, as planned below. The quiz itself: `notes/archived/2026/10/speed-quiz.md`.
 
 ## The problem
 
@@ -45,4 +45,4 @@ lot of them, so the deck is trimmed by mastery instead, with a count cap only as
 - 90 days to retire: maybe shorter (60) if decks still grow large in practice.
 - Retiring the type quiz's mastered cards too: its deck is bounded (about 3,150 cards in all), so there's no need, and
   retired cards there would come back as new ones to learn. Leave it.
-- Docs to update when it lands: `docs/features/quizzes.md`.
+- Docs: `docs/features/quizzes.md`.

@@ -2,8 +2,9 @@
 // how close the two Speeds are (`LEVEL_GAPS`), and the reader's level, per build stage, follows how they answer
 // (`record`). The build stages are each Pokémon uninvested (no points, a neutral nature), then at its most used set,
 // then at any of its top sets (from a share of them up); progressive, each adds the next once the closest pairs of the
-// one before are steady. What the reader shows they don't know (a miss, a close pair) is saved as an SM-2 card
-// (`srs.ts`) and asked again on schedule. The plan: notes/archived/2026/10/speed-quiz.md.
+// one before are steady. A miss is saved as an SM-2 card (`srs.ts`) and asked again on schedule, until mastered
+// (`RETIRE_DAYS`). The plan: notes/archived/2026/10/speed-quiz.md; the deck's bounds:
+// notes/archived/2026/12/speed-quiz-deck.md.
 
 import type { PokemonId } from '@/data/dex'
 import type { MetaData } from '@/data/meta'
@@ -175,6 +176,10 @@ export function standingOf(r: MonRecord | undefined): Standing {
 const PROGRESS_KEY = 'sproutvgc.speedQuiz.v1'
 /** The saved pairs' deck (`srs.ts`). */
 export const DECK_KEY = 'sproutvgc.speedQuiz.deck.v1'
+/** A saved pair whose interval reaches this many days on a right answer leaves the deck, mastered. */
+export const RETIRE_DAYS = 90
+/** The most saved pairs kept, the best known going first past it. */
+export const MAX_CARDS = 10_000
 
 const freshStage = (level = 1): StageProgress => ({ level, at: level, window: [], streak: 0, quick: 0 })
 
