@@ -11,9 +11,24 @@ sign-in page `/sign-in` with the providers' logos, the header's account menu, Se
 links), on the dev server only (`VITE_ACCOUNTS` in `.env.development`); and the dev setup below. Step 7, deleting the
 account, was added to Steps. See Steps for the detail.
 
-**Step 3, teams sync, written 2026-12-21, not tried in the browser yet** (see Steps). Next after trying it: step 4,
-share links. Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart:
-each has its own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
+**Step 3, teams sync: written and committed 2026-12-21, partly tried** (see Steps for what and how). Tried by the
+owner on the local stack: a team made, deleted and imported comes and goes in Studio's `teams`; the cap's line, with
+`VITE_TEAMS_CAP=1`. Left to try, then on to step 4, share links:
+
+- Two windows signed in as the same test user (a normal and a private one): made, edited, starred, deleted in one,
+  shown in the other on focus; both edited; deleted in one and edited in the other (comes back); a team blank (no
+  Pokémon) never syncs; each window's open team its own; signing out and back in, and in as another user.
+- The two error lines, in Firefox (the owner's browser): offline with File → Work Offline (Alt shows the menu bar;
+  Firefox's throttling has no Offline); a failed round with the Network panel's Request Blocking, the pattern
+  `rest/v1/teams` (sign-in still works), Try again then failing until it's removed.
+- Typing in a team's notes while rounds run: nothing lost.
+
+Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart: each has its
+own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
+
+**Env overrides on the dev server** (found 2026-12-21): Vite ranks `.env.development` over `.env.local`, so a variable
+set in `.env.development`, even empty, can't be changed from `.env.local`: use `.env.development.local`.
+`VITE_TEAMS_CAP` is left unset in `.env.development` for that reason, so `.env.local` works for it.
 
 **The dev setup** (decided and built 2026-12-21; for the owner, the short version is in `docs/maintenance.md`,
 "Running it locally"; the detail in `docs/architecture.md`, Accounts):
@@ -392,7 +407,9 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
    than 5173 too (the `localhost:*` redirect wildcard).
 3. **Teams sync**: the bus, the three-way merge, `useTeams.apply`. **Written 2026-12-21**: `src/lib/syncBus.ts`
    (`changed`, `onChanged`), `src/lib/account/sync.ts` (`startSync`, `stopSync`, started by `useAccount`'s `follow`
-   as the signed-in user changes), `useTeams`' `teamOf`, `syncedTeams` and `applySynced`, a line under the builder's saved teams only when syncing isn't going well (offline; failed, with Try again; past the cap), decided after trying it in the account menu. Decided while building it:
+   as the signed-in user changes), `useTeams`' `teamOf`, `syncedTeams` and `applySynced`, a line under the builder's saved teams only when syncing isn't going well (offline; failed, with Try again; the open
+   team past the cap), decided after trying a status in the account menu ("Teams synced" and the like: the wrong place,
+   and nothing to say when all is well). Decided while building it:
    - **No tombstones**: a team deleted is deleted from `teams` outright. With a base per device, a stale device reads
      the server's lack of it as a deletion; only a device with no base (a first sign-in) brings it back, which the
      union would anyway. The `deleted` column stays, unused (rows with it set read as absent).
@@ -402,12 +419,12 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      later, if it's ever slow.
    - **A team edited while a round runs** keeps the edit (the hand-back skips it; the base takes the merge, so the next
      round pushes the edit).
-   - **Over the cap**: the new teams changed last go up, the rest stay, said under the saved teams.
+   - **Over the cap**: the new teams changed last go up, the rest stay. With one of them open, under the saved teams:
+     "Your account has reached its limit of 200 teams. This team is only saved on this device." Plain sentences, no
+     team names in it. `VITE_TEAMS_CAP` (dev only, in `.env.local`) lowers the app's cap to try it; the server's stays.
    - **Signing out keeps the device's teams**, so someone else then signing in there gets them in their account (the
      union). As the plan says; "remove this device's copy" on signing out is for step 7's Settings work.
-     To try: two browsers (or a normal and a private window) signed in as the same test user: a team made, edited,
-     starred, deleted in one shows in the other on focus; edits on both while one is offline; signing in as another
-     user; the line under the saved teams offline.
+     What's left to try: the handoff, at the top.
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, and the Worker on `workers.dev` for previews.
 5. **Favorites sync**: the same merge, `useFavorites.apply`.
 6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. The speed deck's growth is
