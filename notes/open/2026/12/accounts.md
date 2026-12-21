@@ -32,18 +32,34 @@ This is the first slice of it, concretely.
 
 ## Supabase setup (owner, once)
 
-1. Project in an EU region (Frankfurt), free tier.
+1. Project in an EU region, free tier. **Done 2026-12-21**: `eu-west-1` (Ireland).
 2. Auth providers: Discord (an app in Discord's developer portal) and Google (an OAuth client in Google Cloud), their
-   client IDs and secrets entered in Supabase, never in the repo.
-3. Redirect URLs allowed: `https://kpagcha.github.io/sproutvgc/**`, `http://localhost:5173/**`,
-   `http://localhost:4173/sproutvgc/**`.
+   client IDs and secrets entered in Supabase, never in the repo. The Email provider off (on by default): no email
+   sign-in until the domain, and left on, anyone could make accounts through the public API. Anonymous sign-ins off.
+   Discord with "Allow users without an email" ticked: we never email anyone, and without it a Discord account with
+   no verified email can't sign in. Those accounts aren't linked to a Google one by email; they stay separate.
+   **Done 2026-12-21**: Discord, and Google (the app published, scopes `openid`, `userinfo.email`,
+   `userinfo.profile`, no logo so no review; its sign-in screen names `<project>.supabase.co` until a custom domain).
+3. Authentication → URL Configuration. Site URL `https://kpagcha.github.io/sproutvgc/` (where Supabase sends anyone
+   with no redirect given; its default is `http://localhost:3000`). Redirect URLs: `https://kpagcha.github.io/sproutvgc/**`
+   and `http://localhost:*/**` (any port: the dev server's, the preview's; `*` matches all but `.` and `/`). Test the
+   port wildcard once; if it's refused, list the ports. A phone on the LAN needs its own (`http://192.168.x.x:5173/**`).
+   **Done 2026-12-21.**
 4. The schema below, kept in the repo as `supabase/migrations/0001_accounts.sql` and run in the SQL editor (or with
-   the Supabase CLI, run with `npx`, not added to the dependencies).
-5. `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`. The anon key is public by design. What protects the
-   data is row-level security. The service-role key never goes in the repo or the app.
+   the Supabase CLI, run with `npx`, not added to the dependencies). **Done 2026-12-21**: `0001_accounts.sql`, then
+   `0002_caps.sql` (caps lowered to 200 teams and 400 links). Checked with the publishable key: `ping` and
+   `shared_team` answer, `teams` refuses, `cap_teams` isn't callable.
+5. `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env`. The project has Supabase's newer keys: a
+   publishable key (`sb_publishable_…`, what the anon key was) and a secret key (`sb_secret_…`, what the service-role
+   key was). The publishable key is public by design. What protects the data is row-level security. The secret key
+   never goes in the repo or the app. **Done 2026-12-21.**
 6. The keep-alive step and the backup workflow (see Pausing and backups).
 
 ## Schema
+
+What runs is `supabase/migrations/0001_accounts.sql`, which adds to this sketch: the caps' triggers, `ping()`, and the
+grants (policies for signed-in users only, the tables closed to signed-out ones, execute only on `shared_team` and
+`ping`).
 
 ```sql
 -- Favorites and quiz progress: one JSON document per user and key.
@@ -101,7 +117,7 @@ they're small).
 
 ## Caps
 
-Decided 2026-12-21. The anon key is public, so anyone signed in can write to the API directly, not only through the
+Decided 2026-12-21. The publishable key is public, so anyone signed in can write to the API directly, not only through the
 app. Row-level security checks whose a row is, not how many there are, so one account with a script could fill the
 free 500 MB database in minutes, and the project would go read-only for everyone. Caps per user, enforced in the
 database by triggers counting the user's rows (the app checks too, only to say so kindly), bound what one account can
@@ -109,13 +125,13 @@ do. They don't stop abuse.
 
 |                                            | Cap per user | Per row (JSON text) | Worst case |
 | ------------------------------------------ | ------------ | ------------------- | ---------- |
-| Teams (`teams`, deleted ones included)     | 500          | 16 KB               | 8 MB       |
-| Shared links (`shared_teams`)              | 1,000        | 16 KB               | 16 MB      |
+| Teams (`teams`, deleted ones included)     | 200          | 16 KB               | 3.2 MB     |
+| Shared links (`shared_teams`)              | 400          | 16 KB               | 6.4 MB     |
 | Favorites and quiz progress (`user_state`) | 3 rows       | 1 MB                | 3 MB       |
 
-About 27 MB an account at worst, so about 18 accounts to fill the database. Each needs a Discord or Google account of
+About 13 MB an account at worst, so about 40 accounts to fill the database. Each needs a Discord or Google account of
 its own, which is real work. Real users never meet the caps: most will have under 20 teams, and sharing an unchanged
-team gives back its link, so even a version shared after every change over a season is a few hundred links.
+team gives back its link, so even a version shared after every change over a season stays under the cap.
 
 - **Sizes are of the JSON text** (`octet_length(data::text)`), not `pg_column_size`: Postgres compresses large values,
   so the stored size depends on the content, and a cap on it would be hard to predict.
@@ -134,8 +150,8 @@ team gives back its link, so even a version shared after every change over a sea
 - **No daily limit** on shares: the total cap already bounds the damage.
 - **Warning before the limit**: the backup workflow fails, so GitHub emails the owner, when the database passes
   300 MB, whether from abuse or growth.
-- **Past the cap**: shares are refused with "You have 1,000 shared links. Stop sharing some to share more." Someone
-  with more than 500 teams on a device syncs the 500 changed last; the rest stay on that device, with a line saying so.
+- **Past the cap**: shares are refused with "You have 400 shared links. Stop sharing some to share more." Someone
+  with more than 200 teams on a device syncs the 200 changed last; the rest stay on that device, with a line saying so.
 
 ## Pausing and backups
 
@@ -149,14 +165,14 @@ What a pause does break: shared links (someone opening a team from Discord gets 
 users' visits keep the project awake, so the risk is mostly before launch and in the quiet early weeks. Planned:
 
 1. **Keep-alive**: a step in a workflow that already runs every 6 hours every day (`online-tournaments.yml` or
-   `upstream-check.yml`) calls a `ping()` database function with the anon key. It has to reach the database, not just
+   `upstream-check.yml`) calls a `ping()` database function with the publishable key. It has to reach the database, not just
    auth, to count as activity:
    ```sql
    create function public.ping() returns int language sql stable as $$ select 1 $$;
    grant execute on function public.ping() to anon;
    ```
    ```sh
-   curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" -H "apikey: $ANON_KEY" -H "Content-Type: application/json" -d '{}'
+   curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" -d '{}'
    ```
    GitHub turns off scheduled workflows in a repo with no commits for 60 days. The data workflows commit regularly,
    so that holds while the site is maintained.
