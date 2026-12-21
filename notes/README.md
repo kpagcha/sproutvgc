@@ -34,6 +34,7 @@ None.
 
 ### Ideas
 
+- 2026-12 · [Hosting, a private repo and a domain](ideas/2026/12/hosting.md)
 - 2026-12 · [Damage solver: chained hits](ideas/2026/12/chained-hits.md)
 - 2026-11 · [Minimal backend (accounts, synced teams and favorites, premium later)](ideas/2026/11/backend.md)
 - 2026-10 · [Ability quiz](ideas/2026/10/ability-quiz.md)
