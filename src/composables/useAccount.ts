@@ -6,9 +6,10 @@ import { supabase } from '@/lib/account/client'
 // The reader's account: signed in with Discord or Google (Supabase Auth), or not. Nothing loads for a reader who has
 // never signed in: the client comes only on signing in, or on start when this device was signed in last time (a flag
 // kept beside the session), or when the reader comes back from the provider. Signing in leaves for the provider's page
-// and comes back to the page it left, `?code=` added, which the client trades for a session; the code and any error
-// are then taken out of the URL. Signing out ends this device's session alone. Offered only with `VITE_ACCOUNTS` (on the
-// dev server for now). The plan: notes/open/2026/12/accounts.md.
+// and comes back to the sign-in page (`SignInView`, which then goes on to the page it was opened from), `?code=` added,
+// which the client trades for a session; the code and any error are then taken out of the URL. Signing out ends this
+// device's session alone. Offered only with `VITE_ACCOUNTS` (on the dev server for now). The plan:
+// notes/open/2026/12/accounts.md.
 
 /** Whether the app offers signing in at all. */
 export const ACCOUNTS = import.meta.env.VITE_ACCOUNTS === 'true'
@@ -86,20 +87,33 @@ function apply(session: Session | null) {
   store('local', FLAG, !!session)
 }
 
-let listening = false
 /** Loads the client and reads the session: picked up from storage, or traded for the code just returned with. */
-async function connect() {
+async function readSession(): Promise<Session | null> {
   const sb = await supabase()
-  if (!listening) {
-    listening = true
-    // Signing in or out in another tab, a token refreshed or revoked.
-    sb.auth.onAuthStateChange((_event, session) => apply(session))
-  }
   const { data } = await sb.auth.getSession()
-  apply(data.session)
+  return data.session
 }
 
-/** On start: back from the provider, or signed in on this device before, the session is picked up. */
+let listening = false
+/** From then on, signing in or out in another tab, a token refreshed or revoked. */
+async function listen() {
+  if (listening) return
+  listening = true
+  const sb = await supabase()
+  sb.auth.onAuthStateChange((_event, session) => apply(session))
+}
+
+/** The code and any error out of the URL, the page left as it was. */
+async function dropReturnParams(router: Router) {
+  await router.isReady()
+  const r = router.currentRoute.value
+  if (!RETURN_PARAMS.some((k) => k in r.query)) return
+  const query = Object.fromEntries(Object.entries(r.query).filter(([k]) => !RETURN_PARAMS.includes(k)))
+  await router.replace({ query, hash: r.hash })
+}
+
+/** On start: back from the provider, or signed in on this device before, the session is picked up. Back from the
+ * provider, the URL is cleaned before the session shows, so the sign-in page going on from there isn't undone by it. */
 export function initAccount(router: Router) {
   if (!ACCOUNTS) return
   const params = new URLSearchParams(location.search)
@@ -107,22 +121,24 @@ export function initAccount(router: Router) {
   store('session', RETURNING, false)
   if (!returning && !stored('local', FLAG)) return
   state.value = 'loading'
-  void connect()
-    .catch(() => apply(null))
-    .finally(() => {
-      if (!returning) return
-      failed.value = state.value !== 'in'
-      // The code and any error out of the URL, the page left as it was.
-      void router.isReady().then(() => {
-        const r = router.currentRoute.value
-        const query = Object.fromEntries(Object.entries(r.query).filter(([k]) => !RETURN_PARAMS.includes(k)))
-        void router.replace({ query, hash: r.hash })
-      })
-    })
+  void (async () => {
+    let session: Session | null = null
+    try {
+      session = await readSession()
+    } catch {
+      // The client didn't load (offline) or the code was refused: signed out.
+    }
+    if (returning) {
+      await dropReturnParams(router).catch(() => {})
+      failed.value = !session
+    }
+    apply(session)
+    if (session) void listen()
+  })()
 }
 
-/** Leaves for the provider's sign-in, to come back to this page. */
-async function signIn(provider: Provider) {
+/** Leaves for the provider's sign-in, to come back to `returnTo` (a full URL the project's redirect URLs allow). */
+async function signIn(provider: Provider, returnTo: string) {
   failed.value = false
   state.value = 'loading'
   store('session', RETURNING, true)
@@ -130,7 +146,7 @@ async function signIn(provider: Provider) {
     const sb = await supabase()
     const { error } = await sb.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: location.origin + location.pathname + location.search },
+      options: { redirectTo: returnTo },
     })
     if (error) throw error
   } catch {

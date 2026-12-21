@@ -344,7 +344,10 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
    `VITE_ACCOUNTS`. **Written 2026-12-21**, on in `.env.development` only: `src/lib/account/client.ts`,
    `src/composables/useAccount.ts` (`initAccount` from `main.ts`), `AccountMenu` in the header after Settings (decided:
    header and Settings both), `SignInButtons`, `AccountAvatar`, Settings' `#account`, a link to it in the phones'
-   drawer. No sync status yet (nothing syncs). To try on the dev server: sign in with each provider, from a port other
+   drawer. Then a sign-in page of its own (`/sign-in?from=`, `SignInView`), the providers' logos (official: Google's G from
+   gstatic, Discord's symbol in blurple; credited), a person in a circle (`CircleUserRound`) before "Sign in" in the
+   header and drawer, which lead to it; the provider returns there, and it goes on to `from`. No sync status yet
+   (nothing syncs). To try on the dev server: sign in with each provider, from a port other
    than 5173 too (the `localhost:*` redirect wildcard).
 3. **Teams sync**: the bus, the three-way merge, `useTeams.apply`.
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, and the Worker on `workers.dev` for previews.

@@ -88,6 +88,8 @@ export const messages = {
 
   // Accounts (src/composables/useAccount.ts).
   'account.title': 'Account',
+  'title.signIn': 'Sign in',
+  'account.optional': 'Optional: everything on the site works without an account.',
   'account.signIn': 'Sign in',
   'account.intro': 'Keep your teams, favorites and quiz progress on every device.',
   'account.continueWith': 'Continue with {provider}',
@@ -1153,6 +1155,8 @@ export const messages = {
   'credits.iconsTitle': 'Type and category icons, logo',
   'credits.uiIconsTitle': 'Interface icons',
   'credits.flagsTitle': 'Country flags',
+  'credits.brandsTitle': 'Sign-in logos',
+  'credits.brandsNote': 'Trademarks of their owners',
   'credits.license': '{license} license',
   'credits.trademarks': 'Pokémon and Pokémon character and type names are trademarks of Nintendo.',
 

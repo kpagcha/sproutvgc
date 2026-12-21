@@ -57,7 +57,7 @@ async function clearAll() {
     </div>
     <template v-else>
       <p class="muted">{{ t('account.intro') }}</p>
-      <SignInButtons />
+      <SignInButtons from="/settings" />
     </template>
   </div>
 

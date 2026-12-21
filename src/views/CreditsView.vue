@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { metaProviders } from '@/data/meta'
 import { EVENTS, ONLINE_PROVIDER } from '@/data/tournaments'
 import { t, tSplit } from '@/i18n'
+import { ACCOUNTS } from '@/composables/useAccount'
 
 // Where everything comes from, a line each: what it is, then its source and, in small print, its license or a note;
 // the legal notices under them.
@@ -72,6 +73,14 @@ const tournaments = EVENTS[0]?.provider
         <dd>
           <a href="https://www.flaticon.com/uicons" rel="noopener">Uicons by Flaticon</a>
           <span class="note">{{ t('credits.license', { license: 'Flaticon' }) }}</span>
+        </dd>
+      </div>
+      <div v-if="ACCOUNTS">
+        <dt>{{ t('credits.brandsTitle') }}</dt>
+        <dd>
+          <a href="https://discord.com/branding" rel="noopener">Discord</a>,
+          <a href="https://developers.google.com/identity/branding-guidelines" rel="noopener">Google</a>
+          <span class="note">{{ t('credits.brandsNote') }}</span>
         </dd>
       </div>
       <div>

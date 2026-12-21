@@ -1,23 +1,35 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import { t } from '@/i18n'
-import { PROVIDER_NAMES, PROVIDERS, useAccount } from '@/composables/useAccount'
+import { PROVIDER_NAMES, PROVIDERS, useAccount, type Provider } from '@/composables/useAccount'
+import discordLogo from '@/assets/brands/discord.svg'
+import googleLogo from '@/assets/brands/google.svg'
 
-// A button per provider, one under another: leaves for its sign-in page and comes back here. While leaving, they wait;
-// a sign-in that failed says so under them.
+// A button per provider, its logo (the brands' own: Google's sign-in guidelines ask for its "G" as it is) before
+// "Continue with …", one under another. Each leaves for the provider's sign-in, which comes back to the sign-in page,
+// going on from there to `from` (a path in the site). While leaving they wait; a sign-in that failed says so under them.
+const props = defineProps<{ from: string; large?: boolean }>()
+
+const LOGOS: Record<Provider, string> = { discord: discordLogo, google: googleLogo }
+
+const router = useRouter()
 const { state, failed, signIn } = useAccount()
+const returnTo = computed(() => location.origin + router.resolve({ name: 'signIn', query: { from: props.from } }).href)
 </script>
 
 <template>
-  <div class="sign-in">
+  <div class="sign-in" :class="{ large }">
     <button
       v-for="p in PROVIDERS"
       :key="p"
       type="button"
-      class="btn"
+      class="btn provider"
       :disabled="state === 'loading'"
-      @click="signIn(p)"
+      @click="signIn(p, returnTo)"
     >
-      {{ t('account.continueWith', { provider: PROVIDER_NAMES[p] }) }}
+      <img :src="LOGOS[p]" alt="" class="logo" />
+      <span>{{ t('account.continueWith', { provider: PROVIDER_NAMES[p] }) }}</span>
     </button>
     <p v-if="state === 'loading'" class="muted note" role="status">{{ t('account.signingIn') }}</p>
     <p v-else-if="failed" class="bad note" role="alert">{{ t('account.failed') }}</p>
@@ -29,8 +41,32 @@ const { state, failed, signIn } = useAccount()
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  gap: 6px;
-  max-width: 280px;
+  gap: 8px;
+  max-width: 300px;
+}
+.provider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.logo {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+/* The sign-in page's: taller, the whole card's width. */
+.large {
+  max-width: none;
+  gap: 10px;
+}
+.large .provider {
+  padding: 10px 14px;
+  font-size: 1.05em;
+}
+.large .logo {
+  width: 22px;
+  height: 22px;
 }
 .note {
   margin: 0;

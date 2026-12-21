@@ -212,7 +212,11 @@ function backLink(r: RouteLocationNormalizedLoaded): { to: RouteLocationRaw; lab
 // The header link to highlight: Search on the home page, Settings on its own, else the area the page is in (its
 // section is the sub-navigation's, `AreaNav`).
 const section = computed(() =>
-  route.name === 'home' ? 'search' : route.name === 'settings' ? 'settings' : (route.meta.area ?? null),
+  route.name === 'home'
+    ? 'search'
+    : route.name === 'settings' || route.name === 'signIn'
+      ? String(route.name)
+      : (route.meta.area ?? null),
 )
 
 /** The header's links: Search (the home page, with its search box focused), one per area, and Settings. Each area's

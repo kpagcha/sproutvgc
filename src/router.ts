@@ -857,6 +857,13 @@ export const router = createRouter({
       meta: { titleKey: 'title.settings' },
     },
     {
+      // Signing in (`VITE_ACCOUNTS` only; without it the page goes on to `from` at once). Not meant to be found.
+      path: '/sign-in',
+      name: 'signIn',
+      component: () => import('@/views/SignInView.vue'),
+      meta: { titleKey: 'title.signIn' },
+    },
+    {
       path: '/changelog',
       name: 'changelog',
       component: () => import('@/views/ChangelogView.vue'),

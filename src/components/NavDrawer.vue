@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { Menu, Moon, Settings, Sun, X } from '@lucide/vue'
+import { CircleUserRound, Menu, Moon, Settings, Sun, X } from '@lucide/vue'
 import { t } from '@/i18n'
 import { AREAS, areaOf, sectionOf, type AreaId, type Section } from '@/lib/areas'
 import { useTheme } from '@/composables/useTheme'
@@ -48,7 +48,8 @@ onBeforeUnmount(() => {
 const { theme, setMode } = useTheme()
 const toggleTheme = () => setMode(theme.value === 'dark' ? 'light' : 'dark')
 
-// The account at the foot, after Settings: a link to Settings' Account section, the reader's picture once signed in.
+// The account at the foot, after Settings: signed out, Sign in, to the sign-in page (back here once signed in); signed
+// in, the reader's picture, to Settings' Account section.
 const { account } = useAccount()
 </script>
 
@@ -95,10 +96,21 @@ const { account } = useAccount()
               <Settings :size="18" aria-hidden="true" />
               <span>{{ t('nav.settings') }}</span>
             </RouterLink>
-            <RouterLink v-if="ACCOUNTS" :to="{ name: 'settings', hash: '#account' }" class="rail-item small">
-              <AccountAvatar v-if="account" :account :size="18" />
-              <span>{{ account ? t('account.title') : t('account.signIn') }}</span>
-            </RouterLink>
+            <template v-if="ACCOUNTS">
+              <RouterLink v-if="account" :to="{ name: 'settings', hash: '#account' }" class="rail-item small">
+                <AccountAvatar :account :size="18" />
+                <span>{{ t('account.title') }}</span>
+              </RouterLink>
+              <RouterLink
+                v-else
+                :to="{ name: 'signIn', query: { from: route.name === 'signIn' ? route.query.from : route.fullPath } }"
+                class="rail-item small"
+                :class="{ on: route.name === 'signIn' }"
+              >
+                <CircleUserRound :size="18" aria-hidden="true" />
+                <span>{{ t('account.signIn') }}</span>
+              </RouterLink>
+            </template>
           </div>
         </div>
         <!-- The area picked: its name, then its sections, a section's pages under it. -->
