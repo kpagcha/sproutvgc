@@ -28,6 +28,7 @@ import { confirmDialog } from '@/composables/useConfirm'
 import { useMeta } from '@/composables/useMeta'
 import { useMetaBalance } from '@/composables/useMetaBalance'
 import { useTeams } from '@/composables/useTeams'
+import { useAccount } from '@/composables/useAccount'
 import { useStepBack } from '@/composables/useStepBack'
 import { commonForme, commonMember, commonSets as commonSetsOf } from '@/lib/commonSet'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
@@ -616,6 +617,15 @@ const pickSwitch = computed(() =>
 const switchPick = () => (pickBy.value = pickBy.value === 'team' ? 'usage' : 'team')
 // The meta's side of the team's Defense and Offense, worked out once per dataset when the browser is idle.
 const balance = useMetaBalance(snapshot, data)
+// Signed in, a line under the saved teams when syncing them isn't going well: offline, failed (with Try again), or
+// teams past the account's cap kept here. Nothing when all is well.
+const { sync, retrySync } = useAccount()
+const syncProblem = computed(() => {
+  const s = sync.value
+  return s && (s.status === 'offline' || s.status === 'error') ? s.status : null
+})
+const localOnly = computed(() => sync.value?.localOnly ?? 0)
+
 // The saved teams on one row while they fit; past it, a button showing the open one, opening every team in a dialog
 // over the page (`ModalDialog`; closed as a team opens). The row is kept laid out (hidden) while folded, measured to
 // know when it fits again; a team's chip drawn once for both.
@@ -731,6 +741,15 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           <span class="muted saved-count">{{ t('builder.teamsCount', { n: teams.length }) }}</span>
         </button>
       </div>
+      <p v-if="syncProblem" class="sync-note muted">
+        {{ t(`builder.sync.${syncProblem}`) }}
+        <button v-if="syncProblem === 'error'" type="button" class="btn quiet small" @click="retrySync">
+          {{ t('builder.sync.retry') }}
+        </button>
+      </p>
+      <p v-if="localOnly" class="sync-note muted">
+        {{ localOnly === 1 ? t('builder.sync.localOne') : t('builder.sync.localMany', { n: localOnly }) }}
+      </p>
       <ModalDialog v-model:open="menuOpen" :label="t('builder.saved')">
         <div class="panel saved-dialog">
           <!-- Its heading, and at its end the way to delete them all, quiet, as the site's other clearing is. -->
@@ -1222,6 +1241,15 @@ section {
 .saved-count {
   font-size: 0.85em;
   white-space: nowrap;
+}
+/* Syncing the teams not going well, under them. */
+.sync-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 8px 0 0;
+  font-size: 0.85em;
 }
 /* On phones, the open one's name and how many teams over its Pokémon, so the button keeps to the screen. */
 @media (max-width: 720px) {

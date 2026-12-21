@@ -1,8 +1,11 @@
 import { computed, ref, watch } from 'vue'
 import { emptyMember, MOVE_SLOTS, newTeam, NOTES_MAX, TEAM_SIZE, type Member, type Team } from '@/lib/team'
+import { changed } from '@/lib/syncBus'
 
 // The team builder's teams, saved in this browser as they're edited, and the one open. The starred ones first, then
 // the latest changed. A team saved by an older shape is read as far as it goes, the rest of each slot left empty.
+// Signed in, the account's sync layer copies them to the server and back (`src/lib/account/sync.ts`), told of changes
+// through the bus and handing merged teams back through `applySynced`; the open team stays this device's.
 
 const KEY = 'sproutvgc.teams.v1'
 
@@ -25,26 +28,27 @@ function member(x: unknown): Member {
   return m
 }
 
+/** A team as stored (here, or on the server), read as far as it goes; null if it isn't one. */
+export function teamOf(x: unknown): Team | null {
+  if (!x || typeof x !== 'object' || typeof (x as Team).id !== 'string') return null
+  const t = x as Partial<Team> & { id: string }
+  return {
+    id: t.id,
+    name: typeof t.name === 'string' ? t.name : '',
+    members: Array.from({ length: TEAM_SIZE }, (_, i) => member(t.members?.[i])),
+    starred: !!t.starred,
+    // Which slot Mega Evolves in its insights: a slot, none (null), or unset (the first with its stone).
+    ...((t.mega === null || Number.isInteger(t.mega)) && { mega: t.mega }),
+    ...(typeof t.notes === 'string' && t.notes && { notes: t.notes.slice(0, NOTES_MAX) }),
+    updated: Number(t.updated) || 0,
+  }
+}
+
 function read(): Stored {
   try {
     const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
     if (!raw || typeof raw !== 'object' || !Array.isArray((raw as Stored).teams)) return { teams: [], open: null }
-    const teams = (raw as Stored).teams.flatMap((t): Team[] =>
-      t && typeof t.id === 'string'
-        ? [
-            {
-              id: t.id,
-              name: typeof t.name === 'string' ? t.name : '',
-              members: Array.from({ length: TEAM_SIZE }, (_, i) => member(t.members?.[i])),
-              starred: !!t.starred,
-              // Which slot Mega Evolves in its insights: a slot, none (null), or unset (the first with its stone).
-              ...((t.mega === null || Number.isInteger(t.mega)) && { mega: t.mega }),
-              ...(typeof t.notes === 'string' && t.notes && { notes: t.notes.slice(0, NOTES_MAX) }),
-              updated: Number(t.updated) || 0,
-            },
-          ]
-        : [],
-    )
+    const teams = (raw as Stored).teams.flatMap((t) => teamOf(t) ?? [])
     const open = (raw as Stored).open
     return { teams, open: teams.some((t) => t.id === open) ? open : null }
   } catch {
@@ -61,6 +65,7 @@ function save() {
   } catch {
     // Storage unavailable: the teams last for this page load.
   }
+  changed('teams')
 }
 watch(state, save, { deep: true })
 
@@ -69,8 +74,25 @@ window.addEventListener('storage', (e) => {
   if (e.key === KEY) state.value = read()
 })
 
-/** Whether a team has nothing in it: not worth keeping. */
+/** Whether a team has nothing in it: not worth keeping, nor syncing. */
 const blank = (t: Team) => t.members.every((m) => !m.pokemon)
+
+/** For the sync layer: a copy of the teams it syncs, all but the blank ones. */
+export function syncedTeams(): Team[] {
+  return JSON.parse(JSON.stringify(state.value.teams.filter((t) => !blank(t)))) as Team[]
+}
+
+/** For the sync layer: the merged teams back, `put` added or replacing theirs, `drop` gone. The open team stays open
+ *  while it's there; the open page and other tabs follow. */
+export function applySynced(put: Team[], drop: string[]) {
+  if (!put.length && !drop.length) return
+  const byId = new Map(put.map((t) => [t.id, t]))
+  const gone = new Set(drop)
+  const teams = state.value.teams.flatMap((t) => (gone.has(t.id) ? [] : [byId.get(t.id) ?? t]))
+  const have = new Set(teams.map((t) => t.id))
+  for (const t of put) if (!have.has(t.id)) teams.push(t)
+  state.value = { teams, open: teams.some((t) => t.id === state.value.open) ? state.value.open : null }
+}
 
 export function useTeams() {
   const teams = computed(() =>

@@ -2,13 +2,14 @@ import { readonly, shallowRef } from 'vue'
 import type { Router } from 'vue-router'
 import type { Session, SupabaseClient, User } from '@supabase/supabase-js'
 import { supabase } from '@/lib/account/client'
+import type { SyncState } from '@/lib/account/sync'
 
 // The reader's account: signed in with Discord or Google (Supabase Auth), or not. Nothing loads for a reader who has
 // never signed in: the client comes only on signing in, or on start when this device was signed in last time (a flag
 // kept beside the session), or when the reader comes back from the provider. Signing in leaves for the provider's page
 // and comes back to the sign-in page (`SignInView`, which then goes on to the page it was opened from), `?code=` added,
 // which the client trades for a session; the code and any error are then taken out of the URL. Signing out ends this
-// device's session alone. Offered only with `VITE_ACCOUNTS` (on the dev server for now). The plan:
+// device's session alone. Signed in, the teams sync (`src/lib/account/sync.ts`, loaded then). Offered only with `VITE_ACCOUNTS` (on the dev server for now). The plan:
 // notes/open/2026/12/accounts.md.
 
 /** Whether the app offers signing in at all. */
@@ -44,6 +45,8 @@ const account = shallowRef<Account | null>(null)
 const state = shallowRef<AccountState>('out')
 /** The last sign-in failed (shown until the next one). */
 const failed = shallowRef(false)
+/** How syncing goes, signed in. */
+const sync = shallowRef<SyncState | null>(null)
 
 // Every access to storage in a try: it throws where storage is blocked.
 type Where = 'local' | 'session'
@@ -89,6 +92,33 @@ function apply(session: Session | null) {
   account.value = session ? accountOf(session.user) : null
   state.value = session ? 'in' : 'out'
   store('local', FLAG, !!session)
+  follow(session?.user.id ?? null)
+}
+
+/** The user whose data syncs, and the sync layer, loaded the first time someone is signed in. */
+let syncing: string | null = null
+let syncLayer: Promise<typeof import('@/lib/account/sync')> | null = null
+/** Syncs the user signed in, from when they are; stops on signing out. */
+function follow(user: string | null) {
+  if (user === syncing) return
+  syncing = user
+  sync.value = null
+  if (!user && !syncLayer) return
+  syncLayer ??= import('@/lib/account/sync')
+  void syncLayer.then(
+    (m) => {
+      if (user !== syncing) return
+      if (user)
+        m.startSync(user, (s) => {
+          if (user === syncing) sync.value = s
+        })
+      else m.stopSync()
+    },
+    () => {
+      syncLayer = null // Didn't load (offline): tried again on the next sign-in or start.
+      syncing = null
+    },
+  )
 }
 
 /** Loads the client and reads the session: picked up from storage, or traded for the code just returned with. */
@@ -180,6 +210,15 @@ export function signInRoute(from: unknown) {
   return { name: 'signIn', query: typeof from === 'string' && from !== '/' ? { from } : {} }
 }
 
+/** Syncs again now, after a round failed. */
+function retrySync() {
+  const user = syncing
+  if (!user) return
+  void syncLayer?.then((m) => {
+    if (user === syncing) m.syncNow()
+  })
+}
+
 /** Ends this device's session; other devices stay signed in. */
 async function signOut() {
   try {
@@ -191,5 +230,13 @@ async function signOut() {
 }
 
 export function useAccount() {
-  return { account: readonly(account), state: readonly(state), failed: readonly(failed), signIn, signOut }
+  return {
+    account: readonly(account),
+    state: readonly(state),
+    failed: readonly(failed),
+    sync: readonly(sync),
+    retrySync,
+    signIn,
+    signOut,
+  }
 }

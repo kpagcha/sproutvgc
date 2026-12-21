@@ -11,9 +11,9 @@ sign-in page `/sign-in` with the providers' logos, the header's account menu, Se
 links), on the dev server only (`VITE_ACCOUNTS` in `.env.development`); and the dev setup below. Step 7, deleting the
 account, was added to Steps. See Steps for the detail.
 
-**Next: step 3, teams sync** (see Sync, and the bus, the three-way merge and `useTeams.apply` there). Read
-`src/composables/useTeams.ts` and `src/lib/team.ts` first. Sync's base (`sproutvgc.sync.v1`) is kept per user
-(decided 2026-12-21, see Sync), which also keeps the two backends' apart: each has its own `auth.users`, so its own IDs.
+**Step 3, teams sync, written 2026-12-21, not tried in the browser yet** (see Steps). Next after trying it: step 4,
+share links. Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart:
+each has its own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
 
 **The dev setup** (decided and built 2026-12-21; for the owner, the short version is in `docs/maintenance.md`,
 "Running it locally"; the detail in `docs/architecture.md`, Accounts):
@@ -315,8 +315,8 @@ eventually, and then share links move to it.
   - **Favorites**: items by their identity (`identity()` in `useFavorites`), in order: the base's, then the additions
     as they come.
   - **Teams**: by id. A team changed on both sides keeps the later `updated`. Deleted on one side, changed on the
-    other: the change wins (it brings the team back rather than losing work). Local deletions push as
-    `deleted = true`.
+    other: the change wins (it brings the team back rather than losing work). Local deletions delete the
+    row (no tombstones, see step 3).
 - **First sign-in on a device** (no base): the union of both sides; the same team on both keeps the later `updated`.
 - **Quiz decks**, merged per card: the card answered last wins. For that, `CardState` gets `at` (when last answered,
   ms). Older cards without it count as 0 and fall back to more answers (`reps + lapses`). `tick` is the larger of the
@@ -390,7 +390,24 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
    header and drawer, which lead to it; the provider returns there, and it goes on to `from`. No sync status yet
    (nothing syncs). To try on the dev server: sign in with each provider, from a port other
    than 5173 too (the `localhost:*` redirect wildcard).
-3. **Teams sync**: the bus, the three-way merge, `useTeams.apply`.
+3. **Teams sync**: the bus, the three-way merge, `useTeams.apply`. **Written 2026-12-21**: `src/lib/syncBus.ts`
+   (`changed`, `onChanged`), `src/lib/account/sync.ts` (`startSync`, `stopSync`, started by `useAccount`'s `follow`
+   as the signed-in user changes), `useTeams`' `teamOf`, `syncedTeams` and `applySynced`, a line under the builder's saved teams only when syncing isn't going well (offline; failed, with Try again; past the cap), decided after trying it in the account menu. Decided while building it:
+   - **No tombstones**: a team deleted is deleted from `teams` outright. With a base per device, a stale device reads
+     the server's lack of it as a deletion; only a device with no base (a first sign-in) brings it back, which the
+     union would anyway. The `deleted` column stays, unused (rows with it set read as absent).
+   - **Blank teams** (no Pokémon) aren't synced: the builder makes one on New team and drops it when another opens.
+   - **Each round pulls every row** (`id, data, deleted`; 200 at most, about 1 KB each), then merges and pushes. Simple
+     and never overwrites a change it hasn't seen; a server-side revision column to pull only what changed is for
+     later, if it's ever slow.
+   - **A team edited while a round runs** keeps the edit (the hand-back skips it; the base takes the merge, so the next
+     round pushes the edit).
+   - **Over the cap**: the new teams changed last go up, the rest stay, said under the saved teams.
+   - **Signing out keeps the device's teams**, so someone else then signing in there gets them in their account (the
+     union). As the plan says; "remove this device's copy" on signing out is for step 7's Settings work.
+     To try: two browsers (or a normal and a private window) signed in as the same test user: a team made, edited,
+     starred, deleted in one shows in the other on focus; edits on both while one is offline; signing in as another
+     user; the line under the saved teams offline.
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, and the Worker on `workers.dev` for previews.
 5. **Favorites sync**: the same merge, `useFavorites.apply`.
 6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. The speed deck's growth is
