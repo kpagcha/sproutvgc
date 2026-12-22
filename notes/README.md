@@ -27,6 +27,7 @@ and this index in the same change.
 ### Current
 
 - 2026-12 · [Redesign: five pages, one look](current/2026/12/redesign.md)
+- 2026-12 · [Redesign, fresh start: the prompt](current/2026/12/redesign-fresh-start.md)
 
 ### Open
 
