@@ -912,3 +912,10 @@ details > summary {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
+/* The header's search's results open on a narrow screen, over their backdrop (`HeaderSearch`): likewise. */
+@media (max-width: 560px) {
+  :root:has(.header-search > .backdrop) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+}

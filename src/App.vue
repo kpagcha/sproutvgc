@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
-import { useRoute, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationRaw } from 'vue-router'
+import { computed, ref, shallowRef, useTemplateRef, watch, watchEffect } from 'vue'
+import { useRoute, type RouteLocationNormalizedLoaded, type RouteLocationRaw } from 'vue-router'
 import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import { FADE, PAGE } from '@/lib/motion'
 import { pageEntered, pageEntering, pageExited, pageKey, setPageWaits } from '@/lib/pageExit'
@@ -11,7 +11,7 @@ import { generatedName, refName } from '@/i18n/refName'
 import type { GeneratedKind } from '@/i18n'
 import type { Ref } from '@/data/dex'
 import { GAME_NAME, REGULATION } from '@/data/format'
-import { ChevronDown, Moon, Search, Settings, Sun } from '@lucide/vue'
+import { ChevronDown, Moon, Settings, Sun } from '@lucide/vue'
 import { useTheme } from '@/composables/useTheme'
 import FavoritesMenu from '@/components/FavoritesMenu.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -22,6 +22,7 @@ import NavDrawer from '@/components/NavDrawer.vue'
 import AccountMenu from '@/components/AccountMenu.vue'
 import { ACCOUNTS } from '@/composables/useAccount'
 import AreaMenu from '@/components/AreaMenu.vue'
+import HeaderSearch from '@/components/HeaderSearch.vue'
 import AreaNav from '@/components/AreaNav.vue'
 import { AREAS, type AreaId } from '@/lib/areas'
 import { INCLUDED_KEYS } from '@/lib/teamWindow'
@@ -29,17 +30,13 @@ import { eventOf, playerOf } from '@/data/tournaments'
 import { loadedOnlinePlayers, loadedPlayers } from '@/data/tournamentPlayers'
 import { NATURE_IDS, natureName } from '@/data/natures'
 import logoUrl from '@/assets/logo.png'
-import { searchFocus } from '@/composables/useSearch'
 import { useSlashSearch } from '@/composables/useSlashFocus'
 
 const route = useRoute()
 
-// "/" on a page with no search of its own: the site's, the home page's box focused, as the header's Search link does.
-const router = useRouter()
-useSlashSearch(() => {
-  searchFocus.value = true
-  if (route.name !== 'home') void router.push('/')
-})
+// "/" on a page with no search of its own: the site's, the header's box.
+const headerSearch = useTemplateRef('headerSearch')
+useSlashSearch(() => headerSearch.value?.focus())
 
 function setMeta(selector: string, content: string) {
   document.head.querySelector(selector)?.setAttribute('content', content)
@@ -210,18 +207,13 @@ function backLink(r: RouteLocationNormalizedLoaded): { to: RouteLocationRaw; lab
   return (typeof r.name === 'string' ? LISTS[r.name] : undefined) ?? null
 }
 
-// The header link to highlight: Search on the home page, Settings on its own, else the area the page is in (its
-// section is the sub-navigation's, `AreaNav`).
+// The header link to highlight: Settings on its own page, else the area the page is in (its section is the
+// sub-navigation's, `AreaNav`).
 const section = computed(() =>
-  route.name === 'home'
-    ? 'search'
-    : route.name === 'settings' || route.name === 'signIn'
-      ? String(route.name)
-      : (route.meta.area ?? null),
+  route.name === 'settings' || route.name === 'signIn' ? String(route.name) : (route.meta.area ?? null),
 )
 
-/** The header's links: Search (the home page, with its search box focused), one per area, and Settings. Each area's
- * sections drop down from its link on hover. */
+/** The header's links, one per area, its sections dropping down from it on hover. */
 const NAV: { to: string; section: AreaId; label: MessageKey }[] = AREAS.map((a) => ({
   to: `/${a.id}`,
   section: a.id,
@@ -266,7 +258,7 @@ const multilingual = CODES.length > 1
 const nextLocale = () => setLocale(CODES[(CODES.indexOf(locale.value) + 1) % CODES.length]!)
 const toggleTheme = () => setMode(theme.value === 'dark' ? 'light' : 'dark')
 
-// Narrow screens fold the areas, the theme and Settings into a drawer (`NavDrawer`), the bar left the logo and Search.
+// Narrow screens fold the areas, the theme and Settings into a drawer (`NavDrawer`), the bar left the logo and the search.
 const compactQuery = window.matchMedia('(max-width: 560px)')
 const compact = ref(compactQuery.matches)
 compactQuery.addEventListener('change', (e) => (compact.value = e.matches))
@@ -320,21 +312,12 @@ const fadeVariants = {
             >sprout<span>vgc</span></span
           ></RouterLink
         >
+        <HeaderSearch ref="headerSearch" class="site-search" />
         <nav class="nav font-display" :class="{ compact }">
-          <!-- The active highlight is one element that slides between links. -->
-          <NavPill :section :compact />
-          <RouterLink
-            to="/"
-            :class="{ active: section === 'search' }"
-            aria-keyshortcuts="/"
-            @click="searchFocus = true"
-          >
-            <Search class="label" :size="16" :stroke-width="2.5" aria-hidden="true" />
-            <span class="label">{{ t('nav.search') }}</span>
-            <kbd v-if="!compact" class="label hotkey" aria-hidden="true">/</kbd>
-          </RouterLink>
           <NavDrawer v-if="compact" />
           <template v-else>
+            <!-- The active highlight is one element that slides between links. -->
+            <NavPill :section />
             <div v-for="n in NAV" :key="n.to" class="area-link">
               <RouterLink
                 :to="n.to"
@@ -361,19 +344,13 @@ const fadeVariants = {
             <button
               v-if="multilingual"
               type="button"
-              class="quick first"
+              class="quick"
               :aria-label="`${t('lang.label')}: ${LOCALES[locale]}`"
               @click="nextLocale"
             >
               <span class="label">{{ locale.toUpperCase() }}</span>
             </button>
-            <button
-              type="button"
-              class="quick"
-              :class="{ first: !multilingual }"
-              :aria-label="t('theme.label')"
-              @click="toggleTheme"
-            >
+            <button type="button" class="quick" :aria-label="t('theme.label')" @click="toggleTheme">
               <component
                 :is="theme === 'dark' ? Moon : Sun"
                 class="label"
@@ -382,9 +359,8 @@ const fadeVariants = {
                 aria-hidden="true"
               />
             </button>
-            <RouterLink to="/settings" class="end" :class="{ active: section === 'settings' }">
+            <RouterLink to="/settings" :class="{ active: section === 'settings' }" :aria-label="t('nav.settings')">
               <Settings class="label" :size="16" :stroke-width="2.5" aria-hidden="true" />
-              <span class="label">{{ t('nav.settings') }}</span>
             </RouterLink>
             <AccountMenu v-if="ACCOUNTS" />
           </template>
@@ -514,12 +490,19 @@ const fadeVariants = {
 .logo:hover {
   text-decoration: none;
 }
+/* After the logo, as wide as the links leave it, up to a point; on narrow screens, all of it. */
+.site-search {
+  flex: 1 1 180px;
+  min-width: 0;
+  max-width: 280px;
+}
 .nav {
   position: relative;
   display: flex;
   gap: 4px;
-  /* Sits beside the logo when it fits, else drops to its own row (scrolling sideways as a last resort). */
-  flex: 1 0 auto;
+  /* At the bar's end, the search taking what's left; drops to its own row when they don't fit. */
+  flex: 0 0 auto;
+  margin-left: auto;
   max-width: 100%;
   overflow-x: auto;
   scrollbar-width: none;
@@ -544,9 +527,6 @@ const fadeVariants = {
     background: var(--hover);
   }
 }
-.nav .end {
-  margin-left: auto;
-}
 /* The language and theme switches, before Settings at the end, as its link looks. */
 .nav .quick {
   display: flex;
@@ -564,12 +544,6 @@ const fadeVariants = {
   .nav .quick:hover {
     background: var(--hover);
   }
-}
-.nav .quick.first {
-  margin-left: auto;
-}
-.nav .quick + .end {
-  margin-left: 0;
 }
 /* The areas' menus hang below the bar, so nothing may clip them: the links fit without scrolling. */
 .nav:not(.compact) {
@@ -595,24 +569,6 @@ const fadeVariants = {
 }
 .nav .label {
   position: relative;
-}
-/* The key that opens the search from anywhere, after its name, as the search boxes hint at it; not on touch screens,
-   which usually have no keyboard to press it on. */
-.nav .hotkey {
-  min-width: 18px;
-  padding: 2px 4px;
-  font:
-    11px/1 Verdana,
-    sans-serif;
-  text-align: center;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 2px;
-}
-@media (hover: none) and (pointer: coarse) {
-  .nav .hotkey {
-    display: none;
-  }
 }
 
 /* The area's sections, a row of their own under the bar, apart from it by a faint line; on phones, in the drawer. */
@@ -662,10 +618,16 @@ const fadeVariants = {
   text-decoration: none;
 }
 
-/* Narrow screens: one row, the logo's picture alone (its name kept for screen readers), Search and the drawer's toggle. */
+/* Narrow screens: one row, the logo's picture alone (its name kept for screen readers), the search and the drawer's toggle. */
 @media (max-width: 560px) {
   .bar {
+    /* The search's panel spans it (`HeaderSearch`). */
+    position: relative;
     flex-wrap: nowrap;
+    gap: 12px;
+  }
+  .site-search {
+    max-width: none;
   }
   .logo .word {
     position: absolute;
@@ -674,10 +636,6 @@ const fadeVariants = {
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-  /* Search right after the logo, the drawer's toggle at the end. */
-  .nav {
-    flex: 1 1 auto;
   }
 }
 

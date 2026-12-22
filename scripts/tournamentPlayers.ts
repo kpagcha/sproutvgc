@@ -16,6 +16,15 @@ interface Placed {
 
 export type PlayerRow = [name: string, country: string, events: [number, number, number, number, number, string[]][]]
 
+/** The players in short (`playerNames.json`, beside each `players.json`), for the site's search to find them without
+ * loading their events: by the same slug or handle, their name, country and number of events. */
+export const playerNamesOf = (
+  players: Record<string, readonly [name: string, country: string, events: readonly unknown[]]>,
+): Record<string, [name: string, country: string, events: number]> =>
+  Object.fromEntries(
+    Object.entries(players).map(([id, [name, country, events]]) => [id, [name, country, events.length]]),
+  )
+
 /** A name as a slug: lowercased, accents dropped, anything but letters and digits a dash (any script's letters kept). */
 const slugOf = (name: string) =>
   name

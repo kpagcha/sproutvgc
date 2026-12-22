@@ -6,8 +6,10 @@ import type { ItemId, PokemonId } from '@/data/dex'
 import { description, isDescribed } from '@/i18n/descriptions'
 import {
   foundDex,
+  foundEvent,
   foundMeta,
   foundPage,
+  foundPlayer,
   foundNature,
   foundType,
   type Found,
@@ -15,6 +17,7 @@ import {
   type SectionKind,
 } from '@/composables/useSearch'
 import { useRememberFound } from '@/composables/useRecentSearches'
+import CountryFlag from '@/components/CountryFlag'
 import TypeIcon from '@/components/TypeIcon'
 import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -22,8 +25,9 @@ import DexText from '@/components/DexText'
 
 // The dex searched, grouped by category (`useSearch`), after the site's pages and the meta pages (on the home page), the
 // reader's favorites first and starred: the home page's results, and an area's.
+// `loading`: the tournaments and players still on their way, so nothing found isn't said yet.
 // `remember`: each result opened is kept among the recent searches (the home page's, the site's search).
-const props = defineProps<{ query: string; results: SearchResults; remember?: boolean }>()
+const props = defineProps<{ query: string; results: SearchResults; loading?: boolean; remember?: boolean }>()
 const rememberFound = useRememberFound()
 const opened = (f: Found) => props.remember && rememberFound(f)
 
@@ -145,17 +149,56 @@ const short = (kind: SectionKind, id: string) => (isDescribed(kind) ? (descripti
       </li>
     </ul>
   </section>
+  <!-- The tournaments and their players, official and online. -->
+  <section v-if="results.events.hits.length" class="panel section">
+    <RouterLink :to="results.events.list" class="section-head">
+      <span class="section-title font-display">{{ t('title.tournaments') }} <span class="arrow">›</span></span>
+    </RouterLink>
+    <ul class="chip-hits">
+      <li v-for="h in results.events.hits" :key="h.event.id">
+        <RouterLink :to="h.to" class="chip-hit" @click="opened(foundEvent(h))">
+          <CountryFlag v-if="h.event.category === 'official'" :code="h.event.country" />
+          <span><Marked :p="h.parts" /></span
+          ><Star v-if="h.fav" class="fav-star" :size="12" :stroke-width="2.5" aria-hidden="true" />
+          <span v-if="h.event.category === 'online'" class="muted">{{ t('tournaments.online') }}</span>
+        </RouterLink>
+      </li>
+    </ul>
+    <RouterLink v-if="results.events.more" :to="results.events.list" class="more">
+      {{ t('home.more', { n: results.events.more }) }}
+    </RouterLink>
+  </section>
+  <section v-if="results.players.hits.length" class="panel section">
+    <RouterLink :to="results.players.list" class="section-head">
+      <span class="section-title font-display">{{ t('title.tournamentPlayers') }} <span class="arrow">›</span></span>
+    </RouterLink>
+    <ul class="chip-hits">
+      <li v-for="h in results.players.hits" :key="`${h.player.online}:${h.player.id}`">
+        <RouterLink :to="h.to" class="chip-hit" @click="opened(foundPlayer(h))">
+          <CountryFlag :code="h.player.country" />
+          <span><Marked :p="h.parts" /></span
+          ><Star v-if="h.fav" class="fav-star" :size="12" :stroke-width="2.5" aria-hidden="true" />
+          <span v-if="h.player.online" class="muted">{{ t('tournaments.online') }}</span>
+        </RouterLink>
+      </li>
+    </ul>
+    <RouterLink v-if="results.players.more" :to="results.players.list" class="more">
+      {{ t('home.more', { n: results.players.more }) }}
+    </RouterLink>
+  </section>
   <p
     v-if="
       !results.pages.length &&
       !results.meta.length &&
       !results.types.length &&
       !results.natures.length &&
-      !results.sections.length
+      !results.sections.length &&
+      !results.events.hits.length &&
+      !results.players.hits.length
     "
     class="muted none"
   >
-    {{ t('home.none') }}
+    {{ t(loading ? 'search.loading' : 'home.none') }}
   </p>
 </template>
 

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
+import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { SPRING_WAAPI } from '@/lib/motion'
 
 // The header's active highlight: one element, behind the links, that slides from the link it was on to the new one.
 // Not a motion `layout-id`, whose animation runs on the main thread and stalls while the next page renders: this one
 // animates a transform with the Web Animations API, which the browser runs on its own. It finds the active link itself
 // (`.active`, among the nav's links and the areas' links) whenever `section` changes, and keeps to it as
-// the nav's layout changes (resizing, folding up, the language, fonts loading).
-const props = defineProps<{ section: string | null; compact: boolean }>()
+// the nav's layout changes (resizing, the language, fonts loading).
+const props = defineProps<{ section: string | null }>()
 
 const pill = useTemplateRef('pill')
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -66,15 +66,6 @@ function observe() {
 watch(
   () => props.section,
   () => place(true),
-  { flush: 'post' },
-)
-watch(
-  () => props.compact,
-  () =>
-    void nextTick(() => {
-      observe()
-      place(false)
-    }),
   { flush: 'post' },
 )
 onMounted(() => {

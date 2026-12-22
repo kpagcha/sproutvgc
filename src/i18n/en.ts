@@ -749,6 +749,8 @@ export const messages = {
   'home.metaFalling': 'Falling',
   'home.metaMoversTip': 'The biggest changes in usage since the data before, in percentage points',
   'search.pages': 'Pages',
+  'search.all': 'See all results',
+  'search.loading': 'Searching…',
   'search.meta': 'Meta entries',
   'recent.title': 'Recently viewed',
   'recent.clear': 'Clear',

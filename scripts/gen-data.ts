@@ -71,7 +71,7 @@ import {
   type TournamentEvent,
   type UpcomingEvent,
 } from './limitlessVgc.ts'
-import { playersOf } from './tournamentPlayers.ts'
+import { playerNamesOf, playersOf } from './tournamentPlayers.ts'
 import { matchesOf, teamIndexOf } from './teamIndex.ts'
 import { SearchIndex } from './tournamentSearch.ts'
 import {
@@ -1832,7 +1832,9 @@ async function main() {
   }
   await writeJson('tournaments/index.json', events)
   await writeJson('tournaments/usage.json', usage)
-  await writeJson('tournaments/players.json', playersOf(playerEvents))
+  const players = playersOf(playerEvents)
+  await writeJson('tournaments/players.json', players)
+  await writeJson('tournaments/playerNames.json', playerNamesOf(players))
   await writeTeamIndexes('tournaments/teams', teamEvents)
   for (const [key, file] of search.files()) await writeJson(`tournaments/search/${key}.json`, file)
   // Its most common builds, those listed (`listedBuilds`: on 1% of its sets, past the first 10 run by 2 teams): `[sets, [[item, ability, nature, moves, share], …]]`, the Pokémon by their sets.
@@ -1962,13 +1964,15 @@ async function main() {
   // An event's files no longer in the index (a run stopped midway, an event since left out) go.
   if (existsSync(onlineOut)) {
     const own = new Set(Object.keys(onlineEvents).flatMap((id) => [`${id}.json`, `${id}.rounds.json`]))
-    const fixed = new Set(['index.json', 'usage.json', 'players.json', 'skipped.json'])
+    const fixed = new Set(['index.json', 'usage.json', 'players.json', 'playerNames.json', 'skipped.json'])
     for (const f of readdirSync(onlineOut))
       if (f.endsWith('.json') && !fixed.has(f) && !own.has(f)) rmSync(join(onlineOut, f))
   }
   await writeJson('tournaments/online/index.json', onlineEvents)
   await writeJson('tournaments/online/usage.json', onlineUsage)
-  await writeJson('tournaments/online/players.json', onlinePlayersOf(onlinePlayers))
+  const handles = onlinePlayersOf(onlinePlayers)
+  await writeJson('tournaments/online/players.json', handles)
+  await writeJson('tournaments/online/playerNames.json', playerNamesOf(handles))
   await writeTeamIndexes('tournaments/online/teams', onlineTeamEvents)
   for (const [key, file] of onlineSearch.files()) await writeJson(`tournaments/online/search/${key}.json`, file)
   await writeJson(

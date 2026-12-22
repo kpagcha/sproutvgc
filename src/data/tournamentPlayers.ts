@@ -5,8 +5,9 @@
 // events' players apart (`generated/tournaments/online/players.json`), by their Limitless handle (lowercased) rather than
 // a slug, never matched to official players: loaded with the online events, on asking (`loadOnlinePlayers`).
 
-import { shallowReactive } from 'vue'
+import { shallowReactive, shallowRef } from 'vue'
 import type { PokemonId } from '@/data/dex'
+import { fold } from '@/lib/search'
 import { EVENTS, loadOnlineEvents, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
 
 type Row = [name: string, country: string, events: [number, number, number, number, 0 | 1 | 2, PokemonId[]][]]
@@ -103,6 +104,35 @@ export function loadOnlinePlayers(): Promise<Map<string, TournamentPlayer>> {
 /** A category's players. */
 export const loadPlayersOf = (category: TournamentCategory) =>
   category === 'online' ? loadOnlinePlayers() : loadPlayers()
+
+/** A player in short, for the site's search: their slug (an online one's handle), and how many events they've played. */
+export interface PlayerName {
+  id: string
+  name: string
+  country: string
+  events: number
+  online: boolean
+  /** Their name, folded for the search. */
+  folded: string
+}
+const NAME_FILES = import.meta.glob<Record<string, [name: string, country: string, events: number]>>(
+  ['./generated/tournaments/playerNames.json', './generated/tournaments/online/playerNames.json'],
+  { import: 'default' },
+)
+/** Every player's name, the official ones first, each category's by how many events they've played; none until loaded
+ * (`loadPlayerNames`). */
+export const PLAYER_NAMES = shallowRef<readonly PlayerName[]>([])
+let names: Promise<void> | undefined
+export function loadPlayerNames(): Promise<void> {
+  const load = async (path: string, online: boolean) =>
+    Object.entries((await NAME_FILES[path]?.()) ?? {})
+      .map(([id, [name, country, events]]): PlayerName => ({ id, name, country, events, online, folded: fold(name) }))
+      .sort((a, b) => b.events - a.events)
+  return (names ??= Promise.all([
+    load('./generated/tournaments/playerNames.json', false),
+    load('./generated/tournaments/online/playerNames.json', true),
+  ]).then((all) => void (PLAYER_NAMES.value = all.flat())))
+}
 
 /** A player's key: their name, its case and spacing aside, and their country, as the generator tells players apart. */
 const keyOf = (name: string, country: string) => `${name.trim().replace(/\s+/g, ' ').toLowerCase()}\u0000${country}`
