@@ -68,8 +68,8 @@ The inspiration is the **buttons** in the two screenshots, not the scenes, the c
 
 ## How to work
 
-1. **Start small.** On one sheet, show three directions that differ in idea, not only in color. Each has the same five pieces with real data: a main card with a Pokémon, a link to another page, a small button, a section title with a few rows of data under it, and a tab or form picker. Show each resting, hovered and selected.
-2. Stop there and let me choose or mix. Draw the whole page only after that.
+1. **Start small.** On one sheet, show one direction, finished to the level of the screenshots: a main card with a Pokémon, a link to another page, a small button, a section title with a few rows of data under it, and a tab or form picker, with real data. Show each resting, hovered and selected.
+2. Stop there and let me react. Draw the whole page only once I like the pieces.
 3. Put each round in a new artifact, never over one I've seen. Write no app code until the look is settled.
 4. **Check before showing.** Look at every piece zoomed in, on desktop and phone, in light and dark, and at the frames of each animation. Fix anything misaligned, clipped by accident, overlapping, or hard to read. Put it beside the screenshots and ask whether it's as finished; if not, keep going.
 5. Keep replies brief and end with one question. Log my comments in my own words, with what was decided, in a new note beside this one.
