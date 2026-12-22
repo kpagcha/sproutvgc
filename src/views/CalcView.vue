@@ -40,7 +40,10 @@ import {
 import { goalDamage, type GoalBuild } from '@/lib/damageGoal'
 import {
   NEUTRAL,
+  readyHits,
+  relinked,
   reverseDamage,
+  withoutHits,
   type HitSeen,
   type Observation,
   type OpponentUnknowns,
@@ -262,7 +265,9 @@ const damageEx = shallowRef<DamageExample | null>(null)
 const inExample = computed(() => !!example.value || !!damageEx.value)
 /** The hits seen with a move and a result: what's kept and worked out (a partner's while it's on the field). */
 const seen = computed(() =>
-  hits.value.filter((h): h is HitSeen => !!h.move && !!h.saw && (!h.with || !!partners.value[h.with])),
+  readyHits(hits.value, (h) => !!h.move && !!h.saw && (!h.with || !!partners.value[h.with])).filter(
+    (h): h is HitDraft & HitSeen => !!h.move && !!h.saw,
+  ),
 )
 const observations = computed<Observation[]>(() => [
   ...(first.value ? [{ by: 'speed' as const, first: first.value }] : []),
@@ -422,7 +427,7 @@ watch(
   (now, was) =>
     PARTNERS.forEach((k, i) => {
       if (now[i] === was[i]) return
-      hits.value = hits.value.filter((h) => h.with !== k)
+      hits.value = withoutHits(hits.value, (h) => h.with === k)
       firsts.value = { ...firsts.value, [k]: null }
     }),
 )
@@ -1629,7 +1634,7 @@ function hitMovePicked(mv: MoveId) {
   const i = hitMove.value
   if (i === null) return
   const by = hitAttacker(hits.value[i]!)
-  hits.value = hits.value.map((h, j) => (j === i ? { ...h, move: mv } : h))
+  hits.value = relinked(hits.value.map((h, j) => (j === i ? { ...h, move: mv } : h)))
   hitMove.value = null
   // Into the attacker's set, in its first empty slot, while it has one.
   const moves = [...fighterOf(by).member.moves]

@@ -16,21 +16,30 @@ import { NATURE_IDS, natureEffectOn } from '@/data/natures'
 import { itemBound, POKEMON, STATS } from '@/data/pokemon'
 import { battlerOf, hit, leadOf, speedOf, type Battlefield, type Fighter } from '@/lib/damage'
 import {
+  chainFit,
+  chainsOf,
   dealtStats,
   defendedOf,
   fitOf,
+  inChain,
   ITEM_MIN,
   mergeColumns,
   NEUTRAL,
   opponentSpreads,
   POINT_VALUES,
+  takenIds,
   takenInert,
+  takenOf,
   takenStats,
   weighted,
+  type HitSeen,
   type Observation,
   type OpponentUnknowns,
+  type Partner,
   type ReverseResult,
   type ReverseRow,
+  type SpeedSeen,
+  type Taken,
   type Weighted,
 } from '@/lib/damageReverse'
 import { barsOf, statAxis, type StatAxis } from '@/lib/statAxis'
@@ -53,6 +62,8 @@ export interface GoalInput {
   yours: Fighter
   theirs: Fighter
   field: Battlefield
+  /** The partners on the field: their hits count in a row with one of yours (`countedFor`). */
+  partners?: Partial<Record<Partner, Fighter>>
   /** The meta's entries of the two's battlers (a stone holder's, its Mega's). */
   entryYours: PokemonMeta | undefined
   entryTheirs: PokemonMeta | undefined
@@ -126,16 +137,24 @@ export interface GoalResult {
   link?: GoalLink
 }
 
+/** What of what was seen is yours' to work out from: what's between yours and the opponent alone, and a partner's hits
+ * in a row with one of yours. The rest seen with a partner is the opponent's build's to narrow. */
+export const countedFor = (obs: readonly Observation[]) =>
+  chainsOf(obs).filter((c) => (Array.isArray(c) ? c.some((h) => !h.with) : !c.with))
+
 type Build = { nature: string | null; points: readonly number[]; item: ItemId | null }
 /** A build of the opponent's tried, with its weight among its sets. */
 type Theirs = Build & { w: number; spread: number; itemIdx: number }
-/** What a hit's calc gave at full HP: its rolls, and what the defender keeps of it. */
-type Rolled = { rolls: readonly number[]; saved: boolean; sitrus: boolean } | null
+/** What a hit's calc gave at full HP: its rolls, and whether the defender holds on to 1 HP. */
+type Rolled = { rolls: readonly number[]; saved: boolean } | null
 
 export function goalDamage(input: GoalInput): { total: number; steps: Generator<unknown, GoalResult | null> } {
   const { field, workYours, workTheirs } = input
-  // Yours and the opponent alone: what was seen with a partner (`with`) is the opponent's build's to narrow, not yours'.
-  const obs = input.obs.filter((o) => !o.with)
+  const partnerOf = (o: HitSeen) => {
+    const f = o.with && input.partners?.[o.with]
+    return f && battlerOf(f) ? f : null
+  }
+  const obs = countedFor(input.obs).filter((c) => !Array.isArray(c) || c.every((h) => !h.with || partnerOf(h)))
   const none = {
     total: 0,
     steps: (function* () {
@@ -154,15 +173,35 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
 
   // What each hit hangs on, of yours and of theirs: the stats the calc reads (`calc`) and those what it did hangs on
   // (`used`: the defender's HP too).
-  const plans = obs.map((o) => {
-    if (o.by === 'speed') return { o, mine: { calc: [5], used: [5] }, theirs: { calc: [5], used: [5] } }
+  // Hits in a row on a Pokémon (`chainsOf`) are one, hanging on what each of them does (`links`); a partner's in one, on
+  // nothing of yours.
+  type On = { calc: number[]; used: number[] }
+  type HitPlan = { o: HitSeen; mine: On; theirs: On }
+  type Plan = { o: HitSeen | SpeedSeen; mine: On; theirs: On; links?: HitPlan[] }
+  const partners = new Map<Partner, Fighter>()
+  for (const h of obs.flat())
+    if (h.by !== 'speed' && h.with && !partners.has(h.with))
+      partners.set(h.with, { ...partnerOf(h)!, hp: 100, sets: false, pooled: undefined })
+  const planOf = (o: HitSeen): HitPlan => {
     if (o.by === 'a') {
-      const t = takenStats(o.move, yours, field)
-      const c = dealtStats(o.move, yours)
-      return { o, mine: { calc: c, used: c }, theirs: t }
+      const att = o.with ? partners.get(o.with)! : yours
+      const c = o.with ? [] : dealtStats(o.move, yours)
+      return { o, mine: { calc: c, used: c }, theirs: takenStats(o.move, att, field) }
     }
     const c = dealtStats(o.move, theirs)
     return { o, mine: takenStats(o.move, theirs, field), theirs: { calc: c, used: c } }
+  }
+  const plans = obs.map((u): Plan => {
+    if (!Array.isArray(u)) return { o: u, mine: { calc: [5], used: [5] }, theirs: { calc: [5], used: [5] } }
+    const links = u.map(planOf)
+    if (!inChain(u)) return links[0]!
+    const union = (of: (p: HitPlan) => number[]) => [...new Set(links.flatMap(of))].sort()
+    return {
+      o: u[0]!,
+      mine: { calc: union((p) => p.mine.calc), used: union((p) => p.mine.used) },
+      theirs: { calc: union((p) => p.theirs.calc), used: union((p) => p.theirs.used) },
+      links,
+    }
   })
   const ours = [...new Set(plans.flatMap((p) => p.mine.used))].sort()
   const tooMany = workYours.points && ours.length > MAX_OURS
@@ -237,32 +276,30 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   const ref = others.reduce((x, y) => (y.w > x.w ? y : x))
   const refThem = fighter(theirs, ref)
   const rollsAt = new Map<string, string>()
-  const rollsWith = (pi: number, it: ItemId | null) => {
-    const key = `${pi}|${it}`
+  const rollsWith = (o: HitSeen, it: ItemId | null) => {
+    const key = `${o.by}|${o.move}|${JSON.stringify(o.opts ?? {})}|${it}`
     let r = rollsAt.get(key)
     if (r === undefined) {
-      const { o } = plans[pi]!
       const me = fighter(yours, { nature: my.nature, points: my.points, item: it })
-      if (o.by === 'speed') r = ''
-      else
-        try {
-          const opts = { ...o.opts, lean: true }
-          const h = o.by === 'a' ? hit(me, refThem, o.move, field, opts) : hit(refThem, me, o.move, field, opts)
-          r = h ? h.rolls.join() : ''
-        } catch {
-          r = ''
-        }
+      try {
+        const opts = { ...o.opts, lean: true }
+        const h = o.by === 'a' ? hit(me, refThem, o.move, field, opts) : hit(refThem, me, o.move, field, opts)
+        r = h ? h.rolls.join() : ''
+      } catch {
+        r = ''
+      }
       rollsAt.set(key, r)
     }
     return r
   }
   const KEPT = new Set<string>(['focussash', 'sitrusberry'])
   const itemKeyMine = (pi: number, it: ItemId | null) => {
-    const { o } = plans[pi]!
+    const { o, links } = plans[pi]!
     if (o.by === 'speed') return !it || ITEMS[it]?.category !== 'speed' ? '-' : it
     if (!it) return '-'
     if (o.by === 'b' && KEPT.has(it)) return it
-    return rollsWith(pi, it) === rollsWith(pi, null) ? '-' : it
+    const hits = links ? links.map((l) => l.o).filter((h) => !h.with) : [o]
+    return hits.every((h) => rollsWith(h, it) === rollsWith(h, null)) ? '-' : it
   }
   // Worked out, the items its sets don't run that change a hit: each tried, those changing nothing (a type's booster
   // for another type's move) left out.
@@ -274,9 +311,13 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
     }
 
   const itemKeyTheirs = (pi: number, it: ItemId | null) => {
-    const { o, theirs: th } = plans[pi]!
+    const { o, theirs: th, links } = plans[pi]!
     if (o.by === 'speed') return !it || ITEMS[it]?.category !== 'speed' ? '-' : it
-    return (o.by === 'b' ? inert(it, o.move, false) : takenInert(it, o.move, th.calc)) ? '-' : (it ?? '')
+    return (links ?? [{ o, theirs: th }]).every((l) =>
+      l.o.by === 'b' ? inert(it, l.o.move, false) : takenInert(it, l.o.move, l.theirs.calc),
+    )
+      ? '-'
+      : (it ?? '')
   }
   // Your items alike for every hit, one.
   const myItemGroups = new Map<string, (ItemId | null)[]>()
@@ -291,12 +332,103 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   // Each hit's work: your calc values in order, so those between two dealing the same rolls go unasked.
   const valueOf = (base: readonly number[], s: number, p: number, e: NatureEffect) => statValue(base[s]!, p, e, !s)
   let total = 0
-  for (const p of plans) total += p.mine.calc.length === 1 ? 12 : 70
+  for (const p of plans) total += p.links || p.mine.calc.length === 1 ? 12 : 70
   total *= myItemList.length * others.length
 
   const memos = new Map<string, Map<string, Rolled | number | null>>()
   const yourSpeed = new Map<string, number | null>()
   const theirSpeed = new Map<string, number | null>()
+
+  // A chain's hits as asked of the calc, those alike the same number, and its fits by them.
+  type Asked = { taken: Taken | null; id: number }
+  const idOfTaken = takenIds()
+  const linkMemo = new Map<string, Asked>()
+  const chainMemo = new Map<string, number>()
+  /**
+   * A chain at one of the opponent's builds, for every point of yours it hangs on: each of its hits asked at the values
+   * of yours it reads (in order where it's one, those between two alike unasked), then every build's fit from those.
+   */
+  function* fillChain(pi: number, myItem: ItemId | null, rep: string, j: number, table: Float64Array) {
+    const { mine, links } = plans[pi]!
+    const ob = others[j]!
+    const radix = MAX_POINTS + 1
+    const asked = links!.map((l, li) => {
+      const { calc } = l.mine
+      const key = `${pi}|${li}|${itemKeyMine(pi, myItem)}|${itemKeyTheirs(pi, ob.item)}|${l.theirs.calc.map((s) => valueOf(theirBase, s, ob.points[s]!, theirEffect(ob.nature, s))).join()}`
+      const picks = Array.from(product(calc.map(myPoints)), (p) => [...p]).map((pts) => ({
+        pts,
+        at: pts.reduce((n, p) => n * radix + p, 0),
+        vals: calc.map((s, k) => valueOf(myBase, s, pts[k]!, myEffect(rep, s))),
+      }))
+      const out: Asked[] = []
+      const ask = (c: (typeof picks)[number]): Asked => {
+        const k = `${key}|${c.vals.join()}`
+        let t = linkMemo.get(k)
+        if (!t) {
+          const points = [...my.points]
+          calc.forEach((s, i) => (points[s] = c.pts[i]!))
+          const me = l.o.with ? partners.get(l.o.with)! : fighter(yours, { nature: rep, points, item: myItem })
+          const them = fighter(theirs, ob)
+          let taken: Taken | null = null
+          try {
+            taken =
+              l.o.by === 'a'
+                ? takenOf(me, them, l.o.move, field, l.o.opts, li ? undefined : Math.max(0.01, l.o.before ?? 100))
+                : takenOf(them, me, l.o.move, field, l.o.opts, li ? undefined : hpOf(l.o.before, myBase, points))
+          } catch (e) {
+            console.error(`Goal: ${l.o.move} left out`, e)
+          }
+          linkMemo.set(k, (t = { taken, id: idOfTaken(taken) }))
+        }
+        out[c.at] = t
+        return t
+      }
+      if (calc.length === 1) {
+        const order = [...picks].sort((x, y) => x.vals[0]! - y.vals[0]!)
+        const fill = (lo: number, hi: number) => {
+          const a = ask(order[lo]!)
+          const b = ask(order[hi]!)
+          if (hi - lo <= 1) return
+          if (a.id === b.id) {
+            for (let k = lo + 1; k < hi; k++) {
+              linkMemo.set(`${key}|${order[k]!.vals.join()}`, a)
+              out[order[k]!.at] = a
+            }
+            return
+          }
+          const mid = (lo + hi) >> 1
+          fill(lo, mid)
+          fill(mid, hi)
+        }
+        fill(0, order.length - 1)
+      } else picks.forEach(ask)
+      return out
+    })
+    yield
+    const head = links![0]!.o
+    const places = links!.map((l) => l.mine.calc.map((s) => mine.used.indexOf(s)))
+    const hpAt = mine.used.indexOf(0)
+    const theirMax = valueOf(theirBase, 0, ob.points[0]!, 'neutral')
+    for (const pts of product(mine.used.map(myPoints))) {
+      const maxHp = head.by === 'a' ? theirMax : valueOf(myBase, 0, hpAt < 0 ? my.points[0]! : pts[hpAt]!, 'neutral')
+      const hp =
+        head.by === 'a'
+          ? Math.max(1, Math.round((maxHp * Math.min(100, head.before ?? 100)) / 100))
+          : Math.min(maxHp, head.before ?? maxHp)
+      const hits = places.map((of, li) => asked[li]![of.reduce((x, k) => x * radix + pts[k]!, 0)]!)
+      let key = `${pi}|${maxHp}`
+      for (const h of hits) key += `|${h.id}`
+      let fit = chainMemo.get(key)
+      if (fit === undefined) {
+        fit = chainFit(
+          hits.map((h, li) => ({ saw: links![li]!.o.saw, taken: h.taken })),
+          { maxHp, hp },
+        )
+        chainMemo.set(key, fit)
+      }
+      table[pts.reduce((n, p) => n * radix + p, 0) * others.length + j] = fit
+    }
+  }
 
   function* steps(): Generator<unknown, GoalResult | null> {
     // fit[pi]: for each of your item groups, nature groups and points in the hit's `used` stats (mixed radix), each of
@@ -305,7 +437,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
     const J = others.length
     const fits: Float64Array[][][] = []
     for (let pi = 0; pi < plans.length; pi++) {
-      const { o, mine, theirs: th } = plans[pi]!
+      const { o, mine, theirs: th, links } = plans[pi]!
       const perItem: Float64Array[][] = []
       for (let mi = 0; mi < myItemList.length; mi++) {
         const myItem = myItemList[mi]![0]!
@@ -313,6 +445,11 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         for (let gi = 0; gi < myGroups.length; gi++) {
           const rep = myGroups[gi]!.rep
           const table = new Float64Array(radix ** mine.used.length * J)
+          if (links) {
+            for (let j = 0; j < J; j++) yield* fillChain(pi, myItem, rep, j, table)
+            perGroup.push(table)
+            continue
+          }
           // Your values the calc reads, each with the points giving it.
           // Copied as they come: the pick yielded is one array, reused.
           const combos = Array.from(product(mine.calc.map(myPoints)), (p) => [...p]).map((pts) => ({
@@ -353,7 +490,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
                   const opts = { ...o.opts, lean: true }
                   const h = o.by === 'a' ? hit(me, them, o.move, field, opts) : hit(them, me, o.move, field, opts)
                   const d = h && (o.by === 'a' ? defendedOf(h, them, me, field) : defendedOf(h, me, them, field))
-                  r = h && d ? { rolls: h.rolls, saved: d.saved, sitrus: d.sitrus } : null
+                  r = h && d ? { rolls: h.rolls, saved: d.saved } : null
                 } catch (e) {
                   console.error(`Goal: ${o.move} left out`, e)
                   r = null
@@ -412,7 +549,6 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
                     maxHp,
                     hp: cur,
                     saved: rolled.saved && cur === maxHp,
-                    sitrus: rolled.sitrus,
                   })
                 }
                 let at = 0
@@ -820,7 +956,7 @@ function mySets(
 function same(a: Rolled | number | null, b: Rolled | number | null) {
   if (a === b) return true
   if (!a || !b || typeof a === 'number' || typeof b === 'number') return false
-  if (a.saved !== b.saved || a.sitrus !== b.sitrus || a.rolls.length !== b.rolls.length) return false
+  if (a.saved !== b.saved || a.rolls.length !== b.rolls.length) return false
   for (let i = 0; i < a.rolls.length; i++) if (a.rolls[i] !== b.rolls[i]) return false
   return true
 }

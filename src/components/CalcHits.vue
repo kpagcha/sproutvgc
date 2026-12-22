@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from 'vue'
-import { Check, ChevronDown, Copy, Crosshair, Plus, Trash2, Zap } from '@lucide/vue'
+import { ArrowLeftRight, Check, ChevronDown, Copy, Crosshair, Ellipsis, Plus, Trash2, Zap } from '@lucide/vue'
 import { move, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
 import { loadLearnsets, movesOf as learnsetOf } from '@/data/pokemon'
@@ -16,8 +16,9 @@ import {
   type Fighter,
   type HitOptions,
 } from '@/lib/damage'
-import { inPercent, type Partner, type Saw } from '@/lib/damageReverse'
+import { canFollow, inPercent, relinked, withoutHits, type Partner, type Saw } from '@/lib/damageReverse'
 import HpBar from '@/components/HpBar.vue'
+import OptionsMenu from '@/components/OptionsMenu.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
 
@@ -35,6 +36,8 @@ export interface HitDraft {
   move: MoveId | null
   saw: Saw | null
   before?: number
+  /** From what the hit above on the same Pokémon left (`HitSeen`'s `after`). */
+  after?: true
   opts?: HitOptions
   /** Its number a goal, that or better for yours (`Saw`'s `bound`), kept while it has none or an outcome instead. */
   bound?: boolean
@@ -114,28 +117,23 @@ const addLabel = (x: { by: 'a' | 'b'; with?: Partner }) =>
 const maxHpOf = (k: Slot) => statsOf(fighterOf(k) ?? props.yours)?.hp ?? 0
 
 const patch = (i: number, p: Partial<HitDraft>) =>
-  (hits.value = hits.value.map((h, j) => (j === i ? { ...h, ...p } : h)))
-const remove = (i: number) => (hits.value = hits.value.filter((_, j) => j !== i))
-/** A hit added: its defender's HP before it where the last hit on it left it (its HP before less what it lost), else
- * full (none before, a KO, or only Survived or 2 hits known). */
+  (hits.value = relinked(hits.value.map((h, j) => (j === i ? { ...h, ...p } : h))))
+const remove = (i: number) => (hits.value = withoutHits(hits.value, (_, j) => j === i))
+/** A hit added: after the one above on the same Pokémon where it can be, what's seen being in order; from full HP with
+ * something of yours worked out, outcomes wanted being often apart. */
 function add(by: 'a' | 'b', w?: Partner) {
-  // The last on the same defender: the opponent whoever hit it, or the one the opponent hit.
-  const last = hits.value.filter((h) => h.by === by && (by === 'a' || h.with === w)).at(-1)
-  const lost = last?.saw && 'n' in last.saw ? last.saw.n : null
-  const left = last && lost !== null ? (last.before ?? maxOf(last)) - lost : null
-  const before = left !== null && left > 0 && left < maxOf(last!) ? left : undefined
-  hits.value = [
+  hits.value = relinked<HitDraft>([
     ...hits.value,
     {
       by,
       move: movesOf(attackerOf({ by, with: w }))[0] ?? null,
       saw: null,
-      ...(before && { before }),
+      ...(!props.goal && { after: true as const }),
       // A goal is yours' alone: a partner's hits are seen ones.
       ...(props.goal && !w && { bound: true }),
       ...(w && { with: w }),
     },
-  ]
+  ])
   emit('added')
 }
 function setOpt(i: number, key: 'crit' | 'single', on: boolean) {
@@ -180,6 +178,8 @@ function typedBefore(i: number, e: Event) {
 const maxOf = (h: HitDraft) => (inPercent(h) ? 100 : maxHpOf(defenderOf(h)) || 1)
 /** Its HP before it, in percent, for the bar. */
 const beforePct = (h: HitDraft) => ((h.before ?? maxOf(h)) / maxOf(h)) * 100
+/** From what the hit above left, or from an HP of its own (full at first). */
+const toggleAfter = (i: number) => patch(i, { after: hits.value[i]!.after ? undefined : true, before: undefined })
 /** The bar moved: its HP points (whole percent, or yours' side's HP), full as none set. */
 function slid(i: number, pct: number) {
   const max = maxOf(hits.value[i]!)
@@ -437,42 +437,64 @@ async function copyLine(i: number) {
         </span>
         <!-- The defender's HP before it: full unless said. -->
         <span class="before">
-          <span class="muted">{{ t('calc.hits.from') }}</span>
-          <!-- The calc's HP bar, compact: the opponent's by whole percent (as the game shows it), yours' by HP. -->
-          <HpBar
-            :model-value="beforePct(h)"
-            :max="maxOf(h)"
-            :label="beforeLabel(h)"
-            compact
-            class="before-bar"
-            @update:model-value="slid(i, $event)"
-          />
-          <input
-            class="num-in"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            :max="maxOf(h)"
-            :value="h.before ?? maxOf(h)"
-            :aria-label="beforeLabel(h)"
-            @change="typedBefore(i, $event)"
-          />
-          <span class="muted of">{{ inPercent(h) ? '%' : t('calc.hits.unit.hpOf', { max: maxOf(h) }) }}</span>
-          <!-- In the HP's group, so they never wrap onto a line of their own: its calc line copied, and taking it off. -->
+          <!-- With a hit above on it, the label a toggle: from an HP of its own, or from what that hit left. -->
           <button
-            v-tip.brief="copiedAt === i ? t('calc.copied') : t('calc.hits.copy')"
+            v-if="canFollow(hits, i)"
+            v-tip="t(h.after ? 'calc.hits.fromHp' : 'calc.hits.fromAfter')"
             type="button"
-            class="copy-line"
-            :class="{ copied: copiedAt === i }"
-            :disabled="!h.move"
-            :aria-label="copiedAt === i ? t('calc.copied') : t('calc.hits.copy')"
-            @click="copyLine(i)"
+            class="btn mod from"
+            :class="{ on: h.after }"
+            :aria-pressed="!!h.after"
+            :aria-label="t('calc.hits.fromAfter')"
+            @click="toggleAfter(i)"
           >
-            <component :is="copiedAt === i ? Check : Copy" :size="16" aria-hidden="true" />
+            {{ t('calc.hits.from') }}<ArrowLeftRight :size="11" aria-hidden="true" />
           </button>
-          <button type="button" class="remove" :aria-label="t('calc.hits.remove')" @click="remove(i)">
-            <Trash2 :size="16" aria-hidden="true" />
-          </button>
+          <!-- As wide as the toggle, HP in its icon's place, so every row's bar starts at the same place. -->
+          <span v-else class="muted from"
+            >{{ t('calc.hits.from') }}<span class="from-hp">{{ t('calc.hits.hp') }}</span></span
+          >
+          <span v-if="h.after">{{ t('calc.hits.after') }}</span>
+          <template v-else>
+            <!-- The calc's HP bar, compact: the opponent's by whole percent (as the game shows it), yours' by HP. -->
+            <HpBar
+              :model-value="beforePct(h)"
+              :max="maxOf(h)"
+              :label="beforeLabel(h)"
+              compact
+              class="before-bar"
+              @update:model-value="slid(i, $event)"
+            />
+            <input
+              class="num-in"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              :max="maxOf(h)"
+              :value="h.before ?? maxOf(h)"
+              :aria-label="beforeLabel(h)"
+              @change="typedBefore(i, $event)"
+            />
+            <span class="muted of">{{ inPercent(h) ? '%' : t('calc.hits.unit.hpOf', { max: maxOf(h) }) }}</span>
+          </template>
+          <!-- What can be done with it, a menu at the row's end: its calc line copied (saying so in place), taken off. In
+               the HP's group, so it never wraps onto a line of its own. -->
+          <OptionsMenu v-slot="{ close }" class="hit-menu" :title="t('calc.hits.menu')" no-tip :icon="Ellipsis">
+            <button
+              type="button"
+              class="menu-item"
+              :class="{ copied: copiedAt === i }"
+              :disabled="!h.move"
+              @click="copyLine(i)"
+            >
+              <component :is="copiedAt === i ? Check : Copy" :size="14" aria-hidden="true" />{{
+                copiedAt === i ? t('calc.copied') : t('calc.hits.copy')
+              }}
+            </button>
+            <button type="button" class="menu-item danger" @click="(close(), remove(i))">
+              <Trash2 :size="14" aria-hidden="true" />{{ t('calc.hits.remove') }}
+            </button>
+          </OptionsMenu>
         </span>
       </li>
     </ol>
@@ -607,7 +629,7 @@ async function copyLine(i: number) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   padding: 8px 0 8px 8px;
   font-size: 0.9em;
   border-left: 4px solid var(--accent);
@@ -680,10 +702,29 @@ async function copyLine(i: number) {
 }
 .before-bar {
   flex: 1;
-  min-width: 90px;
+  min-width: 72px;
 }
-/* Its "/ 192 HP" one line, the bar giving way instead. */
+/* What it's from, the toggle or the label alone: the same box either way. */
+.mod.from,
+.from {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  white-space: nowrap;
+}
+span.from {
+  border: 1px solid transparent;
+}
+/* Its HP no wider than the toggle's icon to the row, running into the room after it. */
+.from-hp {
+  width: 11px;
+  font-size: 0.9em;
+}
+/* Its "/ 192" one line, the bar giving way instead; "%" as wide, so the bars of hits either way line up. */
 .of {
+  min-width: 2.7em;
   white-space: nowrap;
 }
 /* What it did: its choices joined, the one picked lit in the selection's color, its border ink; none picked, a dashed
@@ -764,7 +805,9 @@ button.seg:hover {
 .num-in::placeholder {
   color: var(--muted);
 }
+/* "% lost" as wide as "HP lost", for what follows to line up. */
 .unit {
+  min-width: 3.4em;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -841,40 +884,12 @@ button.seg:hover {
   appearance: none;
   -webkit-appearance: none;
 }
-/* Its calc line copied: quiet, muted until pointed at, a tick in the good color once copied. */
-.copy-line {
-  display: inline-flex;
+/* Its menu at the row's end; its line just copied, in the good color. */
+.hit-menu {
   margin-left: auto;
-  padding: 4px;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  cursor: pointer;
 }
-.copy-line:hover:not(:disabled),
-.copy-line:focus-visible {
-  color: var(--text);
-  background: var(--panel-alt);
-}
-.copy-line.copied {
+.hit-menu .menu-item.copied {
   color: var(--good);
-}
-.copy-line:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-/* Taking a hit off: destructive, in the bad color, as the side's Clear is, a wash of it when pointed at. */
-.remove {
-  display: inline-flex;
-  padding: 4px;
-  color: var(--bad);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.remove:hover,
-.remove:focus-visible {
-  background: color-mix(in srgb, var(--bad) 14%, var(--panel));
 }
 .controls {
   display: flex;

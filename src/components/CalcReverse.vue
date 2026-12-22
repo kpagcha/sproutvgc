@@ -9,7 +9,15 @@ import { natureName } from '@/data/natures'
 import { locale, t, tSlots, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { battlerOf, type Battlefield, type Fighter } from '@/lib/damage'
-import { goalDamage, THRESHOLDS, type GoalBuild, type GoalResult, type GoalRow, type GoalShape } from '@/lib/damageGoal'
+import {
+  countedFor,
+  goalDamage,
+  THRESHOLDS,
+  type GoalBuild,
+  type GoalResult,
+  type GoalRow,
+  type GoalShape,
+} from '@/lib/damageGoal'
 import {
   reverseDamage,
   type Observation,
@@ -109,6 +117,7 @@ function start() {
         entryYours: props.data?.[setsAs(props.yours.member) ?? yourId.value] ?? undefined,
         entryTheirs,
         baseEntryTheirs: baseEntry,
+        partners: props.partners,
         workYours: props.workYours,
         workTheirs: props.work,
         obs: props.obs,
@@ -145,9 +154,9 @@ function start() {
 }
 watch(() => [props.work, props.workYours, props.obs, props.data] as const, start, { immediate: true })
 watchDebounced(() => [props.yours, props.theirs, props.partners, props.field] as const, start, { debounce: 150 })
-/** Something of yours worked out, what was seen with a partner isn't counted (`goalDamage` is yours' and the
- * opponent's alone): said under what it works out. */
-const partnersLeftOut = computed(() => !!props.workYours && props.obs.some((o) => !!o.with))
+/** Something of yours worked out, what was seen with a partner isn't counted but in a row with a hit of yours
+ * (`countedFor`): said under what it works out. */
+const partnersLeftOut = computed(() => !!props.workYours && countedFor(props.obs).flat().length < props.obs.length)
 
 /** What's being answered, in a line: the parts of each set worked out, or none (whether what's set fits). */
 const partsOf = (w: OpponentUnknowns | null) => {

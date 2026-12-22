@@ -31,7 +31,7 @@ import {
 import { emptyMember, MOVE_SLOTS, stoneMega, type Points } from '@/lib/team'
 import { MAX_POINTS } from '@/lib/stats'
 import { TTL } from '@/lib/tiersState'
-import type { HitSeen, Partner, Saw } from '@/lib/damageReverse'
+import { relinked, type HitSeen, type Partner, type Saw } from '@/lib/damageReverse'
 
 const SIDE_CODES: Record<SideEffect, string> = {
   reflect: 'R',
@@ -200,7 +200,7 @@ export function decodeField(s: unknown): Battlefield {
 // The inverse calc's hits seen (`?h=`), in the order entered: `adragonclaw-p42.bflareblitz-h51-b120-c`, each whose move
 // (`a` yours, `b` the opponent's) and its ID, then what it did (`p<n>` the opponent's HP lost in percent, `h<n>` yours'
 // in HP, `k` a knockout, `l` survived, `t` knocked out on the second hit), then `b<n>` the defender's HP before (the
-// opponent's in percent, yours' in HP; full unless given), `o` a number as a goal, that or better for yours (`bound`),
+// opponent's in percent, yours' in HP; full unless given) or `a`, from what the hit above on it left (`after`), `o` a number as a goal, that or better for yours (`bound`),
 // `c` a critical hit, `s` one target alone, `wc` or `wd` against a partner rather than yours (`HitSeen`'s `with`:
 // yours', `c`, or the opponent's, `d`).
 const SAW_CODES = { ko: 'k', lived: 'l', two: 't' } as const
@@ -212,7 +212,7 @@ export function encodeHits(hits: readonly HitSeen[]): string {
       return [
         `${h.by}${h.move}`,
         saw,
-        h.before !== undefined && `b${h.before}`,
+        h.after ? 'a' : h.before !== undefined && `b${h.before}`,
         'n' in w && w.bound && 'o',
         h.opts?.crit && 'c',
         h.opts?.single && 's',
@@ -225,7 +225,7 @@ export function encodeHits(hits: readonly HitSeen[]): string {
 }
 export function decodeHits(s: unknown): HitSeen[] {
   if (typeof s !== 'string' || !s) return []
-  return s.split('.').flatMap((tok): HitSeen[] => {
+  const hits = s.split('.').flatMap((tok): HitSeen[] => {
     const [head, ...codes] = tok.split('-')
     const by = head?.[0]
     const move = head?.slice(1) as MoveId
@@ -235,12 +235,14 @@ export function decodeHits(s: unknown): HitSeen[] {
     let crit = false
     let single = false
     let bound = false
+    let after = false
     let partner: Partner | undefined
     for (const c of codes) {
       const num = /^([phb])(\d+)$/.exec(c)
       if (num?.[1] === 'b') before = clamp(Number(num[2]), 1, by === 'a' ? 100 : 9999)
       else if (num)
         saw = { kind: num[1] === 'p' ? 'pct' : 'hp', n: clamp(Number(num[2]), 0, num[1] === 'p' ? 100 : 9999) }
+      else if (c === 'a') after = true
       else if (c === 'c') crit = true
       else if (c === 'o') bound = true
       else if (c === 's') single = true
@@ -258,12 +260,13 @@ export function decodeHits(s: unknown): HitSeen[] {
         by,
         move,
         saw,
-        ...(before !== undefined && { before }),
+        ...(after ? { after } : before !== undefined && { before }),
         ...(Object.keys(opts).length && { opts }),
         ...(partner && { with: partner }),
       },
     ]
   })
+  return relinked(hits)
 }
 
 /** The calc as last left, put back when it's opened bare, for `TTL` since it was last changed (as the speed pages). */

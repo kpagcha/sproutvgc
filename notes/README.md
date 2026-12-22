@@ -35,13 +35,13 @@ None.
 ### Ideas
 
 - 2026-12 · [Hosting, a private repo and a domain](ideas/2026/12/hosting.md)
-- 2026-12 · [Damage solver: chained hits](ideas/2026/12/chained-hits.md)
 - 2026-11 · [Minimal backend (accounts, synced teams and favorites, premium later)](ideas/2026/11/backend.md)
 - 2026-10 · [Ability quiz](ideas/2026/10/ability-quiz.md)
 - 2026-10 · [Item tags](ideas/2026/10/item-tags.md)
 
 ### Archived
 
+- 2026-12 · [Damage solver: chained hits](archived/2026/12/chained-hits.md)
 - 2026-12 · [Accounts: synced favorites, quiz progress and teams, teams shared by link](archived/2026/12/accounts.md)
 - 2026-12 · [Speed quiz: a deck that stops growing](archived/2026/12/speed-quiz-deck.md)
 - 2026-12 · [Not legal entries in the dex](archived/2026/12/not-in-champions.md)

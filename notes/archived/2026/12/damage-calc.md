@@ -102,4 +102,4 @@ own, no Tidy up dialog.
 ## Later
 
 - **Chained hits:** a hit's "from" as "after the hit above", so two different moves in a row can be entered (a 2HKO
-  with High Horsepower then Wood Hammer). Written up in `notes/ideas/2026/12/chained-hits.md`.
+  with High Horsepower then Wood Hammer). Written up in `notes/archived/2026/12/chained-hits.md`.

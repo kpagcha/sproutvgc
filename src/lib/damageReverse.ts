@@ -54,6 +54,8 @@ export interface HitSeen {
   opts?: HitOptions
   /** The defender's HP before it: the opponent's in percent (as the game shows it), yours' in HP; full unless said. */
   before?: number
+  /** From what the hit above on the same Pokémon left (`chainsOf`), in place of `before`. */
+  after?: true
   /** Another on the field in yours' place (`Partner`): your partner, or the opponent's own partner (its hits on the
    * opponent, `a`, and the opponent's on it, `b`, its HP in percent as the opponent's is). */
   with?: Partner
@@ -77,29 +79,43 @@ export const POINT_VALUES = [...Array(MAX_POINTS + 1).keys()]
 export const NEUTRAL = 'serious'
 const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
 
-/** What the defender has that the calc's rolls don't show: Focus Sash or Sturdy holding it at 1 HP from full (`saved`),
- * a Sitrus Berry healing it a quarter once at half or under (`sitrus`). */
+/** What the defender has that the calc's rolls don't show: Focus Sash or Sturdy holding it at 1 HP from full (`saved`). */
 export interface Defended {
   maxHp: number
   hp: number
   saved: boolean
-  sitrus: boolean
 }
 
-/** What a defender keeps of a hit: Focus Sash or Sturdy at full HP (`koChances`' rule, the threats'), its Sitrus Berry. */
-export function defendedOf(h: Hit, def: Fighter, att: Fighter, field: Battlefield): Defended {
-  const magic = field.effects.includes('magicRoom')
-  const sash = def.member.item === 'focussash' && !magic
+/** Whether a hit from full HP leaves a defender at 1: Focus Sash or Sturdy, a move hitting once. */
+function holdsOn(h: Hit, def: Fighter, att: Fighter, field: Battlefield) {
+  const sash = def.member.item === 'focussash' && !field.effects.includes('magicRoom')
   const sturdy = abilityOf(def) === 'sturdy' && !BREAKERS.has(abilityOf(att) ?? '')
+  return (sash || sturdy) && h.hits <= 1
+}
+const healsBy = (def: Fighter, field: Battlefield) =>
+  def.member.item === 'sitrusberry' && !field.effects.includes('magicRoom')
+/** What's left once a Sitrus Berry heals it a quarter. */
+const healed = (left: number, maxHp: number) => Math.min(maxHp, left + Math.floor(maxHp / 4))
+
+/** What a defender keeps of a hit: Focus Sash or Sturdy at full HP (`koChances`' rule, the threats'). */
+export function defendedOf(h: Hit, def: Fighter, att: Fighter, field: Battlefield): Defended {
   return {
     maxHp: h.maxHp,
     hp: h.hp,
-    saved: (sash || sturdy) && h.hp === h.maxHp && h.hits <= 1,
-    sitrus: def.member.item === 'sitrusberry' && !magic,
+    saved: h.hp === h.maxHp && holdsOn(h, def, att, field),
   }
 }
 
-/** The share of a hit's rolls that give what was seen, from the defender's HP as it was. */
+/** Whether what's left after a hit, in percent, is what was shown (`target`, what the screen had before less what was
+ * lost): the HP bar a whole percent, before and after, however the game rounds it, so within a point; none left, a
+ * knockout. Bound, the opponent losing at least it: under a point over it, a knockout always. */
+function atShown(left: number, maxHp: number, target: number, bound?: boolean) {
+  const pct = (left / maxHp) * 100
+  if (bound) return left <= 0 || pct < target + 1
+  return left <= 0 ? target <= 0 : target > 0 && Math.abs(pct - target) < 1
+}
+
+/** The share of the rolls of a hit on its own that give what was seen, from the defender's HP as it was. */
 export function fitOf(rolls: readonly number[], saw: Saw, d: Defended): number {
   if (!rolls.length) return 0
   const knocks = (r: number) => r >= d.hp && !d.saved
@@ -117,29 +133,13 @@ export function fitOf(rolls: readonly number[], saw: Saw, d: Defended): number {
       for (const r of rolls) if (saw.bound ? dealt(r) <= saw.n : dealt(r) === saw.n) n++
       return n / rolls.length
     case 'pct': {
-      // The HP bar a whole percent, before and after, however the game rounds it: what's left within a point of what
-      // was shown; none left, a knockout. Bound, the opponent losing at least it: what's left under a point over it, a
-      // knockout always.
       const target = hpShown((d.hp / d.maxHp) * 100) - saw.n
-      for (const r of rolls) {
-        const left = d.hp - dealt(r)
-        const pct = (left / d.maxHp) * 100
-        if (
-          saw.bound ? left <= 0 || pct < target + 1 : left <= 0 ? target <= 0 : target > 0 && Math.abs(pct - target) < 1
-        )
-          n++
-      }
+      for (const r of rolls) if (atShown(d.hp - dealt(r), d.maxHp, target, saw.bound)) n++
       return n / rolls.length
     }
-    case 'two': {
-      for (const r1 of rolls) {
-        if (knocks(r1)) continue
-        let left = d.hp - dealt(r1)
-        if (d.sitrus && left <= d.maxHp / 2) left = Math.min(d.maxHp, left + Math.floor(d.maxHp / 4))
-        for (const r2 of rolls) if (r2 >= left) n++
-      }
-      return n / rolls.length ** 2
-    }
+    // Two of it in a row, a chain's to work out (`chainFit`).
+    case 'two':
+      return 0
   }
 }
 
@@ -162,6 +162,222 @@ const ON_TARGET_HP = new Set([
 ])
 /** Moves whose power hangs on the user's HP. */
 const ON_USER_HP = new Set(['eruption', 'waterspout', 'dragonenergy', 'flail', 'reversal'])
+
+// Hits in a row on the same Pokémon, each from what the one before left (`after`).
+
+/** Whether a move can follow another hit: one whose damage hangs on the HP left can't, the calc asked once for all of
+ * what the hit before may leave. */
+const follows = (move: MoveId | null) => !move || !(ON_TARGET_HP.has(move) || move === 'brine')
+/** What a hit in a chain needs, a draft's too, its move or result maybe not yet in. */
+interface Link {
+  by: 'a' | 'b'
+  move: MoveId | null
+  saw: Saw | null
+  after?: true
+  with?: Partner
+}
+/** Who a hit is on: the opponent, whoever hit it, or the one the opponent hit. */
+const targetOf = (h: Link) => (h.by === 'a' ? 'b' : (h.with ?? 'a'))
+/** The hit before one on the same Pokémon, its place in the list; -1 for none. */
+function hitAbove(hits: readonly Link[], i: number) {
+  for (let j = i - 1; j >= 0; j--) if (targetOf(hits[j]!) === targetOf(hits[i]!)) return j
+  return -1
+}
+/** Whether a hit can be after the one above on the same Pokémon: there's one, which didn't knock it out. */
+export function canFollow(hits: readonly Link[], i: number): boolean {
+  const above = hits[hitAbove(hits, i)]
+  return !!above && above.saw?.kind !== 'ko' && above.saw?.kind !== 'two' && follows(hits[i]!.move)
+}
+/** The hits, those after one they can't follow any more on their own. */
+export const relinked = <T extends Link>(hits: readonly T[]): T[] =>
+  hits.map((h, i) => (h.after && !canFollow(hits, i) ? { ...h, after: undefined } : h))
+/** The hits but those left out, what came after one of them on its own. */
+export function withoutHits<T extends Link>(hits: readonly T[], out: (h: T, i: number) => boolean): T[] {
+  const cut = hits.map((h, i) => {
+    const above = h.after ? hitAbove(hits, i) : -1
+    return above >= 0 && out(hits[above]!, above) ? { ...h, after: undefined } : h
+  })
+  return relinked(cut.filter((_, i) => !out(hits[i]!, i)))
+}
+/** The hits that are in (`ready`), one after another that isn't waiting for it. */
+export function readyHits<T extends Link>(hits: readonly T[], ready: (h: T) => boolean): T[] {
+  const ok: boolean[] = []
+  hits.forEach((h, i) => ok.push(ready(h) && (!h.after || ok[hitAbove(hits, i)] !== false)))
+  return hits.filter((_, i) => ok[i])
+}
+/** Whether hits are worked out as a chain (`chainFit`): some in a row, or one that knocked out on the second. */
+export const inChain = (hits: readonly HitSeen[]) => hits.length > 1 || hits[0]?.saw.kind === 'two'
+/** What was seen, each on its own but the hits in a row on a Pokémon, together. */
+export function chainsOf(obs: readonly Observation[]): (SpeedSeen | HitSeen[])[] {
+  const out: (SpeedSeen | HitSeen[])[] = []
+  const hits = obs.filter((o) => o.by !== 'speed')
+  const last = new Map<string, HitSeen[]>()
+  for (const o of obs) {
+    if (o.by === 'speed') {
+      out.push(o)
+      continue
+    }
+    const on = last.get(targetOf(o))
+    if (on && o.after && canFollow(hits, hits.indexOf(o))) on.push(o)
+    else {
+      const chain = [o]
+      out.push(chain)
+      last.set(targetOf(o), chain)
+    }
+  }
+  return out
+}
+
+/** A hit's rolls on a defender as it is then: whether they leave it at 1 HP (Focus Sash, Sturdy), and whether its
+ * berry, softening it, is eaten. */
+interface TakenAt {
+  rolls: readonly number[]
+  saved: boolean
+  eaten: boolean
+}
+/** What a hit does to a defender by how the hits before left it: at full HP or not, with its item or without
+ * (`(item ? 0 : 2) + (full ? 0 : 1)`). */
+export interface Taken {
+  at: readonly TakenAt[]
+  /** Its Sitrus Berry heals it. */
+  sitrus: boolean
+  /** The move takes its item. */
+  takes: boolean
+}
+/** Abilities softening a hit at full HP. */
+const ON_FULL_HP = new Set(['multiscale', 'shadowshield', 'terashell'])
+/** Moves taking or burning a berry. */
+const TAKES_BERRY = new Set(['bugbite', 'pluck', 'incinerate'])
+/** A defender as the hits before left it, made once each (so the calc's Pokémon for it is too, `lean`). */
+const variants = new WeakMap<Fighter, Map<string, Fighter>>()
+function variantOf(def: Fighter, hp: number, item: boolean) {
+  if (def.hp === hp && item) return def
+  let of = variants.get(def)
+  if (!of) variants.set(def, (of = new Map()))
+  const key = `${hp}|${item}`
+  let f = of.get(key)
+  if (!f) of.set(key, (f = { ...def, hp, member: item ? def.member : { ...def.member, item: null } }))
+  return f
+}
+/** A hit of a chain, asked of the calc at every way the hits before can leave its defender; `hurt`, its HP in percent
+ * where it's not full. Null where the calc has no answer. */
+export function takenOf(
+  att: Fighter,
+  def: Fighter,
+  move: MoveId,
+  field: Battlefield,
+  opts: HitOptions | undefined,
+  hurt = 99,
+): Taken | null {
+  const it = def.member.item
+  const berry = !!it?.endsWith('berry')
+  // A Mega Stone or Ogerpon's mask stays.
+  const loses = !!it && !stoneMega(def.member) && !(def.member.pokemon && itemBound(def.member.pokemon))
+  const onHp = ON_FULL_HP.has(abilityOf(def) ?? '') || !follows(move)
+  const less = hurt < 100 ? hurt : 99
+  const ask = (hp: number, item: boolean) => {
+    const d = variantOf(def, hp, item)
+    const h = hit(att, d, move, field, { ...opts, lean: true })
+    return h && { rolls: h.rolls, saved: holdsOn(h, d, att, field) }
+  }
+  const pair = (item: boolean) => {
+    const h = ask(less, item)
+    return h && ([onHp ? ask(100, item) : h, h] as const)
+  }
+  const own = pair(true)
+  const bare = loses ? pair(false) : own
+  if (!own?.[0] || !bare?.[0]) return null
+  const most = (r: readonly number[]) => Math.max(...r)
+  const all = [own[0], own[1], bare[0], bare[1]]
+  return {
+    at: all.map((x, i) => ({ ...x, eaten: i < 2 && berry && loses && most(x.rolls) < most(all[i + 2]!.rolls) })),
+    sitrus: healsBy(def, field),
+    takes: loses && ((move === 'knockoff' && abilityOf(def) !== 'stickyhold') || (berry && TAKES_BERRY.has(move))),
+  }
+}
+/** Numbers what hits do (`takenOf`), those alike the same, so a chain's fit is worked out once for each. */
+export function takenIds() {
+  const ids = new Map<string, number>()
+  return (t: Taken | null) => {
+    const key = t
+      ? `${t.sitrus}${t.takes}|${t.at.map((x) => `${x.rolls.join('.')}${x.saved}${x.eaten}`).join('|')}`
+      : ''
+    let id = ids.get(key)
+    if (id === undefined) ids.set(key, (id = ids.size))
+    return id
+  }
+}
+
+/**
+ * The chance hits in a row give what was seen, all of them: what each may leave of the defender (its HP, whether it has
+ * its item) carried to the next, by how likely it is. One the calc has no answer for is passed over.
+ */
+export function chainFit(links: readonly { saw: Saw; taken: Taken | null }[], d: { maxHp: number; hp: number }) {
+  const { maxHp } = d
+  // A KO on the second hit is two of it, the first survived.
+  const steps = links
+    .flatMap(({ saw, taken }) =>
+      saw.kind === 'two'
+        ? [
+            { saw: { kind: 'lived' } as Saw, taken },
+            { saw: { kind: 'ko' } as Saw, taken },
+          ]
+        : [{ saw, taken }],
+    )
+    .filter((s): s is { saw: Saw; taken: Taken } => !!s.taken)
+  /** `shown`, the percent on the screen where a hit before said it; 0, its own rounded. */
+  type State = { hp: number; item: boolean; shown: number; p: number }
+  let states: State[] = [{ hp: d.hp, item: true, shown: 0, p: 1 }]
+  let met = 0
+  steps.forEach(({ saw, taken }, k) => {
+    const last = k === steps.length - 1
+    // Knocked out by a hit wanted to do at least so much: the rest is met where it's only more of it.
+    const enough =
+      saw.kind === 'pct' &&
+      !!saw.bound &&
+      steps.slice(k + 1).every((s) => s.saw.kind === 'ko' || (s.saw.kind === 'pct' && s.saw.bound))
+    const next = new Map<number, State>()
+    for (const s of states) {
+      const full = s.hp === maxHp
+      const t = taken.at[(s.item ? 0 : 2) + (full ? 0 : 1)]!
+      const p = s.p / t.rolls.length
+      const target = saw.kind === 'pct' ? (s.shown || hpShown((s.hp / maxHp) * 100)) - saw.n : 0
+      for (const r of t.rolls) {
+        const lost = r < s.hp ? r : full && t.saved ? s.hp - 1 : s.hp
+        let left = s.hp - lost
+        const gives =
+          saw.kind === 'ko'
+            ? left <= 0
+            : saw.kind === 'hp'
+              ? saw.bound
+                ? lost <= saw.n
+                : lost === saw.n
+              : saw.kind === 'pct'
+                ? atShown(left, maxHp, target, saw.bound)
+                : left > 0
+        if (!gives) continue
+        if (last || (left <= 0 && enough)) {
+          met += p
+          continue
+        }
+        if (left <= 0) continue
+        let item = s.item && !t.eaten && !(taken.takes && lost > 0)
+        let shown = saw.kind === 'pct' && !saw.bound ? target : 0
+        if (item && taken.sitrus && lost > 0 && left <= maxHp / 2) {
+          left = healed(left, maxHp)
+          item = false
+          shown = 0
+        }
+        const key = (left * 2 + (item ? 1 : 0)) * 101 + shown
+        const was = next.get(key)
+        if (was) was.p += p
+        else next.set(key, { hp: left, item, shown, p })
+      }
+    }
+    states = [...next.values()]
+  })
+  return steps.length ? met : 1
+}
 
 /** The opponent's stats a hit on it hangs on (`calc`), and those that what it was seen to do hangs on (`used`: its HP
  * too, which what's left is of). */
@@ -272,6 +488,8 @@ function extremeSpreads(
   return out.sort((x, y) => x.bulk - y.bulk).map((x) => x.spread)
 }
 
+/** How many builds of a chain are worked out before the page is given a frame. */
+const CHAIN_SLICE = 256
 /** The least share of the opponent's sets an item needs to be tried. */
 export const ITEM_MIN = 0.03
 /** The least share of the opponent's sets a spread needs to be in the table, and the most it takes of them. */
@@ -479,15 +697,23 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
     }
   const base = POKEMON[id].stats
 
-  // What each hit hangs on of the opponent; the order seen, its Speed.
-  const plans = obs.map((o) => {
-    if (o.by === 'speed') return { o, calc: [5], used: [5] }
+  // What each hit hangs on of the opponent; the order seen, its Speed. Hits in a row on a Pokémon (`chainsOf`) are one,
+  // hanging on what each of them does (`links`).
+  type Plan = { o: Observation; calc: number[]; used: number[]; links?: { o: HitSeen; calc: number[] }[] }
+  const planOf = (o: HitSeen): Plan & { o: HitSeen } => {
     if (o.by === 'a') {
       const { calc, used } = takenStats(o.move, otherOf(o)!, field)
       return { o, calc, used }
     }
     const calc = dealtStats(o.move, theirs)
     return { o, calc, used: calc }
+  }
+  const plans = chainsOf(obs).map((c): Plan => {
+    if (!Array.isArray(c)) return { o: c, calc: [5], used: [5] }
+    const links = c.map(planOf)
+    if (!inChain(c)) return links[0]!
+    const union = (of: (p: Plan) => number[]) => [...new Set(links.flatMap(of))].sort()
+    return { o: c[0]!, calc: union((p) => p.calc), used: union((p) => p.used), links }
   })
   const S = [...new Set(plans.flatMap((p) => p.used))].sort()
   const { spreads: theirSpreads, source } = opponentSpreads(entry, input.baseEntry, m, work, S, POKEMON[id].stats)
@@ -526,6 +752,7 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
   const analytic = abilityOf(theirs) === 'analytic'
   const itemKey = (it: ItemId | null) =>
     plans
+      .flatMap((p): Pick<Plan, 'o' | 'calc'>[] => p.links ?? [p])
       .map((p) =>
         (
           p.o.by === 'speed'
@@ -589,14 +816,18 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
   // The calc's hits, by the hit, item and the values of what it reads.
   const rollMemo = new Map<string, { h: Hit; d: Defended } | null>()
   const toHit = new Set<string>()
+  /** The steps filling the chains' tables takes, a slice of `CHAIN_SLICE` builds each. */
+  let slices = 0
   for (const { pi, ii, gi } of jobs) {
-    const calc = plans[pi]!.calc
     const rep = groupList[gi]!.rep
-    for (const pts of assignments(calc.map(pointsOf)))
-      toHit.add(`${pi}|${ii}|${calc.map((s, k) => valueOf(s, pts[k]!, effectOf(rep, s))).join()}`)
+    const { links, used } = plans[pi]!
+    if (links) slices += Math.floor(used.reduce((n, s) => n * pointsOf(s).length, 1) / CHAIN_SLICE)
+    for (const [li, { calc }] of (links ?? [plans[pi]!]).entries())
+      for (const pts of assignments(calc.map(pointsOf)))
+        toHit.add(`${pi}|${ii}|${li}|${calc.map((s, k) => valueOf(s, pts[k]!, effectOf(rep, s))).join()}`)
   }
   // Then each nature group and item: what fits, and the strips' averages.
-  total = toHit.size + 3 * groupList.length * itemList.length
+  total = toHit.size + slices + 3 * groupList.length * itemList.length
 
   const otherSpeed = new Map<Partner | 'a', number | null>()
   /** The Speed of the one an order was seen against, as the calc has it. */
@@ -606,9 +837,74 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
     return otherSpeed.get(k)!
   }
   const speedMemo = new Map<string, number>()
+  const idOfTaken = takenIds()
+  const linkMemo = new Map<string, { taken: Taken | null; id: number }>()
+  const chainMemo = new Map<string, number>()
+  /** A chain's table: each of its hits asked at every value it reads, then every build's fit from those. */
+  function* chainTable(pi: number, ii: number, gi: number): Generator<unknown, Float64Array> {
+    const { used, links } = plans[pi]!
+    const rep = groupList[gi]!.rep
+    const item = itemList[ii]!.rep
+    const table = new Float64Array(radix ** used.length)
+    const asked: { taken: Taken | null; id: number }[][] = []
+    for (const [li, { o, calc }] of links!.entries()) {
+      const at: { taken: Taken | null; id: number }[] = []
+      for (const pts of assignments(calc.map(pointsOf))) {
+        const key = `${pi}|${ii}|${li}|${calc.map((s, k) => valueOf(s, pts[k]!, effectOf(rep, s))).join()}`
+        let t = linkMemo.get(key)
+        if (!t) {
+          const points = [...m.points]
+          calc.forEach((s, k) => (points[s] = pts[k]!))
+          const cand = fighterAt({ nature: rep, points, item })
+          const other = otherOf(o)!
+          let taken: Taken | null = null
+          try {
+            taken =
+              o.by === 'a'
+                ? takenOf(other, cand, o.move, field, o.opts, li ? undefined : theirHp(o))
+                : takenOf(cand, other, o.move, field, o.opts, li ? undefined : otherWith(o).hp)
+          } catch (e) {
+            console.error(`Reverse: ${o.move} left out`, e)
+          }
+          linkMemo.set(key, (t = { taken, id: idOfTaken(taken) }))
+          yield
+        }
+        at[indexOf(pts)] = t
+      }
+      asked.push(at)
+    }
+    // The first hit's HP: the opponent's by its points, the others' known.
+    const head = links![0]!.o
+    const other = head.by === 'b' ? otherWith(head) : null
+    const otherMax = (other && statsOf(other)?.hp) ?? 1
+    const places = links!.map((l) => l.calc.map((s) => used.indexOf(s)))
+    let n = 0
+    for (const pts of assignments(used.map(pointsOf))) {
+      if (++n % CHAIN_SLICE === 0) yield
+      const maxHp = other ? otherMax : valueOf(0, pts[used.indexOf(0)]!, 'neutral')
+      const hp = Math.max(1, Math.round((maxHp * (other ? other.hp : theirHp(head))) / 100))
+      const hits = places.map((of, li) => asked[li]![of.reduce((x, k) => x * radix + pts[k]!, 0)]!)
+      let key = `${pi}|${maxHp}`
+      for (const h of hits) key += `|${h.id}`
+      let fit = chainMemo.get(key)
+      if (fit === undefined) {
+        fit = chainFit(
+          hits.map((h, li) => ({ saw: links![li]!.o.saw, taken: h.taken })),
+          { maxHp, hp },
+        )
+        chainMemo.set(key, fit)
+      }
+      table[indexOf(pts)] = fit
+    }
+    return table
+  }
   function* steps(): Generator<unknown, ReverseResult | null> {
     for (const { pi, ii, gi } of jobs) {
-      const { o, calc, used } = plans[pi]!
+      const { o, calc, used, links } = plans[pi]!
+      if (links) {
+        fitTables.set(tableKey(pi, ii, gi), yield* chainTable(pi, ii, gi))
+        continue
+      }
       const rep = groupList[gi]!.rep
       const item = itemList[ii]!.rep
       const table = new Float64Array(radix ** used.length)
