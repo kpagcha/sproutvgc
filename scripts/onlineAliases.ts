@@ -25,6 +25,7 @@ export const ALIASES: {
     king: 'kingsrock',
     kings: 'kingsrock',
     leftover: 'leftovers',
+    leftoverts: 'leftovers',
     sitrusbarry: 'sitrusberry',
     whiteerb: 'whiteherb',
     choppleberry: 'chopleberry',
@@ -56,6 +57,10 @@ export const ALIASES: {
   },
   abilities: {
     chlorophll: 'chlorophyll',
+    chloropyll: 'chlorophyll',
+    blaxe: 'blaze',
+    intimate: 'intimidate',
+    solisrock: 'solidrock',
     poisontourch: 'poisontouch',
     roughtskin: 'roughskin',
     cursebody: 'cursedbody',
@@ -96,6 +101,7 @@ export const ALIASES: {
     icewindy: 'icywind',
     sacretsword: 'sacredsword',
     rooster: 'roost',
+    protec: 'protect',
   },
   natures: {
     adament: 'adamant',
