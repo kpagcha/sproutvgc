@@ -7,7 +7,7 @@ The handoff for the redesign. **Read it whole before drawing or building anythin
 - **Stage 2 of 4** (the look, on a Pokémon's meta page only). No app code is written, and none is before stage 4.
 - **Liked:** the page from the "blue and yellow" round: its layout, its colors, its layered buttons and tiles. Its flaw was contrast in some buttons ("On the bulk tiers"): a thin gold icon on mid blue, light streaks behind the words.
 - **Turned down since:** the pixel style with its palettes, then the three flat styles (Badge, Art card, Broadcast), "your absolute worse".
-- **Waiting for the owner:** the look of [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe), redrawn after "that's a start" (log, 9). It isn't approved.
+- **Waiting for the owner:** the look of [Blue and gold, HOME renders](https://claude.ai/artifact/ERwvahPjKuzRojCqrxXrBT) (which artwork behind the Pokémon, which typeface). It isn't approved.
 - **Next:** if it's liked, redraw Garchomp's page from the blue and yellow round with these pieces, then ask to settle stage 2. If not, correct the pieces, not the whole page.
 
 ## The art style wanted
@@ -20,11 +20,18 @@ The owner's reference is Pokémon Champions' menus (two screenshots, sent in the
 
 What that means in practice:
 
-- **Built in layers:** a dark outer line, a white inner line, a lit face, a solid lip, a soft shadow.
+- **Built in layers:** a line of color, a white inner line, a lit face, and a regular soft shadow. No solid lip or hard shadow under it ("they just look like thicker borders").
+- **The plate:** a slanted shape with two opposite corners swept and two tight, for buttons, titles, bars and cards alike. A section's title is a plate followed by two slanted strokes.
 - **Composed, not decorated:** a large faint icon behind the title, lettering with depth, the Pokémon or item on artwork at the other end, breaking the frame.
 - **A family of shapes:** a big card, a wide bar with one swept corner, a round medallion with a ribbon, a nameplate, a counter. Not one plate repeated, nor flat blocks.
 - **States change many parts at once:** face, lettering, icon, artwork.
-- **Animated by shape, not by the usual transforms** (no lift, scale or slide): the gold breaks in from where the pointer came, with a jagged edge or as the three stripes; a light runs round the Pokémon's outline; an icon fills up, or its needle swings; one form's silhouette flows into the next; digits melt into the next number; the theme changes behind the three stripes. Short, reversible half way, off under reduced motion.
+- **One way to change:** the wide stripe opens until it's the whole face, and another opens in it. Nothing random, one idea per piece, under 350 ms, reversible half way, off under reduced motion. Not lift, scale or slide.
+- **Additions on a click only**, where it means something (favorite, copied, a build picked): a thin ring that opens and tiny specks that fly off, as YouTube's like.
+- **The stripe:** one wide band in a clearly different color (gold, or the Pokémon's first type) and a narrow one on each side, see-through or in the second type. It holds the artwork, never placed at random. Others for variety: dim light rays, the Pokémon's own shape large and pale, shards in both types, blades of light for speed.
+- **The faint type icon behind a Pokémon's name** stays, and the second type shows as a second stripe.
+- **Sparkles** are dust: many, minuscule, hardly visible. No four-pointed stars.
+- **Pokémon:** HOME renders on the larger cards, not pixel sprites, with a shadow of their own shape. Never an ellipse under them.
+- **Explosions behind items** vary: points, reach and lean come from the item, so no two match.
 - **Exact:** one function draws every frame, its corners concentric; Pokémon are placed by their real pixels, icons by their real bounds; nothing cut by an edge unless it plainly goes past it.
 - **Rich where it leads, calm where it's read:** tables and lists stay quiet; artwork goes on the top card, forms, builds, teammates and links.
 - **Nothing behind words** (streaks, dust, pixels), and text at 4.5:1 or more.
@@ -61,7 +68,7 @@ What that means in practice:
 - Five pages: `/meta/pokemon`, `/meta/pokemon/garchomp`, `/tools/calc` (Damage, Solver, Meta), `/tools/compare-speeds` (Yours vs opponents, Solver; Speed order only picks up the styles), `/meta/tiers/speed` (every View, "Your Pokémon").
 - UI and UX first: an idea that makes a page slower to read or harder to use is dropped. It must solve the page's problem, not restyle it. The owner allowed going "as far from our current style as you want".
 - Content at most 960px wide (928px to work with), nothing past it.
-- Kept: navigation, content, features, URLs and their query, pixel sprites, type badges.
+- Kept: navigation, content, features, URLs and their query, type badges; pixel sprites only where they're small.
 - Never: capitals and slogans, content hidden behind taps, drawn or traced icons, long text.
 - Icons are Flaticon's UIcons, not Lucide: Bold Straight, with their Solid Straight twins for the filled state. Leave out ones that look cut (the arm, `muscle`, open at its side: the power tiers take `boxing-glove`).
 - The same thing looks and works the same on every page; one type scale, one spacing scale; every state drawn; AA contrast, thumb-sized targets, keyboard; reduced motion respected.
@@ -94,16 +101,18 @@ Each of the first three ends by stopping for the owner's answer.
 
 - **Go back to this note and the references before proposing.** The flat styles came from answering a complaint about contrast by removing the finish.
 - **Small first:** agree on a sheet of a few pieces before redrawing a page. The owner minds long waits.
+- **A new artifact each round.** Don't overwrite one the owner has seen: a design they liked was lost that way.
 - **Look at every drawing**, desktop and phone, light and dark, zoomed in to 4×, and at the frames of each animation, before sending it: alignment, baselines, clipped tips, borders, what touches what.
 - Reply briefly; say what's proposed and ask one question.
-- The pieces' source is in `notes/scratch/s3/` (untracked; the artifact holds it readable too): `node mk.mjs` builds it, `shot.cjs`, `zoom.cjs` and `anim.cjs` take the pictures to check. It animates with GSAP and its MorphSVG plugin (free licence); whether the app takes them on is for stage 4.
+- The latest pieces' source is in `notes/scratch/s4/` (untracked, plain scripts, no library; it takes its fonts and item pictures from `s3/`); the round before is in `notes/scratch/s3/` (untracked; the artifact holds it readable too): `node mk.mjs` builds it, `shot.cjs`, `zoom.cjs` and `anim.cjs` take the pictures to check. It animates with GSAP and its MorphSVG plugin (free licence); whether the app takes them on is for stage 4.
 - Page prototypes are in `notes/scratch/s2/` (untracked): a Vite config that swaps `MetaPokemonView.vue` for a prototype on the app's real data. They're lost with the machine they were made on; the artifacts below keep the pages as rendered, with their styles.
 
 ## Artifacts (private to the owner)
 
 | Artifact                                                                                 | What                                                   | Verdict                                   |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
-| [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe)      | Cards, bars, buttons, tiles, builds, medallions, usage | Redrawn after "a start"; waiting          |
+| [Blue and gold, HOME renders](https://claude.ai/artifact/ERwvahPjKuzRojCqrxXrBT)         | The same pieces redrawn, four artworks, four typefaces | Waiting                                   |
+| [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe)      | Cards, bars, buttons, tiles, builds, medallions, usage | "Better", much to change (log, 10)        |
 | [Garchomp page, live 2](https://claude.ai/artifact/DSoS2aLAEDUmiJEvYsN1yu)               | The whole page in blue and yellow                      | The one preferred; button contrast to fix |
 | [Garchomp page, blue and yellow](https://claude.ai/artifact/53BaYNo6aVjahJWVgzg95b)      | The same round beside the one before                   | The same                                  |
 | [Three blue and gold styles](https://claude.ai/artifact/7of4kcwucFnLyuACskazLN)          | Badge, Art card, Broadcast                             | Turned down                               |
@@ -122,3 +131,4 @@ In the owner's words where quoted, oldest first; all on 2026-12-22 or just befor
 7. **On the three flat styles.** "that's your absolute worse... do you remember what I told you about the reference artstyle?"
 8. **This note.** "you should create a handoff document that drives this redesign and tracks important decisions and comments such as this, so when context is cleared we don't waste time like we just did".
 9. **On the finished pieces.** "that's a start but I expect more finess. the details, the micro animations (don't use the usual transform, use original creative animations, perhaps there is a cool library), transitions, use flaticons instead of lucide. be very careful about the details. I see many things misaligned, borders cuttof off weird, or just off. you need to check your output before being done". Redrawn in the same artifact.
+10. **On the redrawn pieces.** "that's better but could do with more finess and polish. also some of the animations and transitions are a bit random and excessive. also don't be afraid of animations that _add_ something, like youtube like icon with the sparkles. the build chips have something missing, I can't tell what. in general the sparkles (when you use them) should not be that visible but there should be many of them but miniscule. in general the triple stripe artwork is randomly placed and does not look good, we'd prefer the one from champions which is a wide stripe with a distinctly different color […] and then two small ones to the sides, same color but with transparency. you could add variants too or come up with differnet approoaches for these backgrounds. We do not want circular shadows underneath pokemons […] we'd rather do regular shadow. We don't want hard shadows on these cards but actual regular shadow […]. I do not like the style of the section headers, the general concept of the stripes is fine, but I prefer this shape (in general strokes)" (a screenshot of a slanted plate, "How it does at the tournaments"). "in previous rounds I liked how you added a second stripe for the second type in dual pokemons […]. i did like the use of the faint type icon behind the pokemon name we definitely want this. unfortunately I think you edited the artifact but I liked a design where behind the pokemon sprite there would be a "light rays" dim effect […] add as variant. the shape behind items it a good concept but looks a bit weird, perhaps its shape should be randomized a bit […]. let's try different fonts too. also I just pushed to main a sprite variant that uses home renders, let's use these sprites for the larger cards […]. overall this redesign has a ai generated stink, you need to thoroughly review your output, finess, be creative, be original, quality control". Redrawn in a new artifact; the build cards now show the Pokémon holding its item, how many teams, and each move's type and power.
