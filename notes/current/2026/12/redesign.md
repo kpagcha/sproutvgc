@@ -96,4 +96,6 @@ on desktop and phone, with November's M-C data for strong players.
 - **Once approved:** a `DESIGN.md`; `look.css` folded into `main.css` and `retro.css` retired; then the areas in turn,
   each with its phone layout: Meta, Tools, Dex, Quizzes, home.
 - **No longer used**, to delete then: `AreaMenu.vue`, `AreaNav.vue`, `NavPill.vue`.
-- **To settle:** the calculator's tour still tells the set before the damage.
+- **The calculator**, redone after the owner found it lacking beside the other two: a stage across the page rather than
+  the old form recolored.
+- **To settle:** on phones, the calculator's tour tells the set before the damage, which is over it there.

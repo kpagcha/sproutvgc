@@ -51,6 +51,7 @@ import {
   atSets,
   averaged,
   battlerOf,
+  bestHit,
   canPool,
   commonSet,
   setFighter,
@@ -93,6 +94,7 @@ import CalcHitMove from '@/components/CalcHitMove.vue'
 import FolderTabs from '@/components/FolderTabs.vue'
 import CalcThreats from '@/components/CalcThreats.vue'
 import CalcSide from '@/components/CalcSide.vue'
+import CalcStage from '@/components/CalcStage.vue'
 import CalcSummary from '@/components/CalcSummary.vue'
 import CalcVerdict from '@/components/CalcVerdict.vue'
 import CommonSetOffer from '@/components/CommonSetOffer.vue'
@@ -104,6 +106,7 @@ import { confirmDialog } from '@/composables/useConfirm'
 import { useStepBack } from '@/composables/useStepBack'
 import PokemonIcon from '@/components/PokemonIcon'
 import ScrollRow from '@/components/ScrollRow.vue'
+import SolverSet from '@/components/SolverSet.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import SideDrawer from '@/components/SideDrawer.vue'
@@ -559,6 +562,23 @@ const pickerOpen = computed({
     if (!on) picking.value = null
   },
 })
+// The damage tab's stage (`CalcStage`): the two, their sets and hits; the move each shows, tapped on its list, else its
+// hardest (an unknown one picked again, that).
+const staged = computed(() => !props.inverse && !props.against)
+const stageEl = useTemplateRef<InstanceType<typeof CalcStage>>('stageEl')
+const tapped = shallowRef<Record<SideKey, MoveId | null>>({ a: null, b: null })
+const onStage = computed(() => {
+  const of = (k: SideKey): MoveId | null => {
+    const me = fought.value[k]
+    const other = fought.value[k === 'a' ? 'b' : 'a']
+    if (!staged.value || !battlerOf(me) || !battlerOf(other)) return null
+    const attacks = me.member.moves.filter((mv): mv is MoveId => !!mv && MOVES[mv]?.category !== 'status')
+    const mv = tapped.value[k]
+    if (mv && attacks.includes(mv)) return mv
+    return bestHit(attacks.map((x) => hit(me, other, x, field.value, me.hitOpts?.[x])))?.move ?? null
+  }
+  return { a: of('a'), b: of('b') }
+})
 const sideEls = shallowRef<Partial<Record<SideKey, InstanceType<typeof CalcSide> | null>>>({})
 const setSideEl = (k: SideKey, el: unknown) => {
   sideEls.value[k] = el as InstanceType<typeof CalcSide> | null
@@ -576,7 +596,8 @@ const partnerEl = (k: Partner): HTMLElement | null => {
 const drawerAnchor = computed(() => {
   const k = picking.value?.side
   if (!k) return null
-  return k === 'a' || k === 'b' ? (sideEls.value[k]?.card ?? null) : partnerEl(k)
+  if (k !== 'a' && k !== 'b') return partnerEl(k)
+  return (staged.value && wide.value ? stageEl.value?.cards[k] : sideEls.value[k]?.card) ?? null
 })
 const drawer = shallowRef<InstanceType<typeof SideDrawer> | null>(null)
 const pickerBox = shallowRef<HTMLElement | null>(null)
@@ -609,6 +630,7 @@ function loadCommon(i: number) {
 }
 const [DefineCommon, ReuseCommon] = createReusableTemplate()
 const [DefineBody, ReuseBody] = createReusableTemplate()
+const [DefineActions, ReuseActions] = createReusableTemplate<{ side: SideKey }>()
 const [DefineDock, ReuseDock] = createReusableTemplate()
 // The reader's teams, a side loading one of their Pokémon: in the side's Load menu and in its picker's.
 const [DefineTeams, ReuseTeams] = createReusableTemplate<{ side: Slot; done: () => void }>()
@@ -1090,7 +1112,7 @@ function checkDock() {
   if (!dock) return void (duelPast.value = false)
   const line = parseFloat(getComputedStyle(dock).top) + 0.5
   if (!wide.value) return void (duelPast.value = dock.getBoundingClientRect().top <= line)
-  const head = document.querySelector('#calc-duel .side-head')
+  const head = document.querySelector(staged.value ? '.calc-stage' : '#calc-duel .side-head')
   duelPast.value = !!head && head.getBoundingClientRect().bottom <= line
 }
 useEventListener(window, 'scroll', checkDock, { passive: true })
@@ -1529,9 +1551,9 @@ const { start: startTour } = props.inverse
           }
           return [
             { title: 'tour.calc.introTitle', text: 'tour.calc.intro', stage: () => stageDamage(false) },
-            { el: '#calc-duel', title: 'tour.calc.pickTitle', text: 'tour.calc.pick', side: 'top' },
+            { el: '.calc-stage', title: 'tour.calc.pickTitle', text: 'tour.calc.pick', side: 'top' },
             {
-              el: '#calc-a .body',
+              el: wide.value ? '#stage-set-a' : '#calc-a .body',
               title: 'tour.calc.sidesTitle',
               text: wide.value ? 'tour.calc.sides' : 'tour.calc.sidesPhone',
               params,
@@ -1676,6 +1698,7 @@ function face(f: Fighter) {
 <template>
   <div
     class="calc"
+    :class="{ staged }"
     :style="{
       '--nav-h': `${navH}px`,
       '--bar-h': `${fieldOpen && !fieldCompact ? 0 : barH}px`,
@@ -1707,6 +1730,33 @@ function face(f: Fighter) {
         </div>
       </div>
     </DefineDock>
+
+    <DefineActions v-slot="{ side }">
+      <button
+        v-if="side === 'b' && previousId"
+        v-tip="t('calc.back', { name: refName(pokemon(previousId)) })"
+        type="button"
+        class="btn small back-to"
+        :class="wide ? 'on-band' : 'quiet'"
+        :aria-label="t('calc.back', { name: refName(pokemon(previousId)) })"
+        @click="back"
+      >
+        <Undo2 :size="14" aria-hidden="true" /><PokemonIcon :id="previousId" :scale="0.75" />
+      </button>
+      <!-- What a side can do with its set, in a dialog over the page: load one (its common set, a paste, a
+             Pokémon of the reader's teams), copy it, swap the two sides, clear it. -->
+      <button
+        v-tip="canHover ? t('calc.setMenu') : undefined"
+        type="button"
+        :class="wide ? ['btn', 'on-band', { on: menuSide === side }] : ['set-menu', { open: menuSide === side }]"
+        aria-haspopup="dialog"
+        :aria-expanded="menuSide === side"
+        :aria-label="t('calc.setMenu')"
+        @click="menuSide = side"
+      >
+        <Ellipsis :size="16" aria-hidden="true" />
+      </button>
+    </DefineActions>
 
     <DefineTeams v-slot="{ side, done }">
       <div v-for="tm in savedTeams" :key="tm.id" class="load-team">
@@ -1743,6 +1793,32 @@ function face(f: Fighter) {
     <!-- The field's bar and the sides, together: on phones what sticks of them (the bar, the sides' bands) scrolls away
          with them once they're past; on wide screens the bar sticks the whole page down. -->
     <div class="stick-scope">
+      <!-- The two on the stage, and under it the answer: who moves first and who wins one on one. -->
+      <CalcStage
+        v-if="staged"
+        ref="stageEl"
+        :a="fought.a"
+        :b="fought.b"
+        :field
+        :labels
+        :moves="onStage"
+        :wide
+        @pick="picking = { side: $event, field: 'pokemon' }"
+        @open="tapBand"
+      >
+        <template #actions="{ side }"><ReuseActions :side /></template>
+        <template #set="{ side }">
+          <SolverSet
+            :fighter="fought[side]"
+            :battler="battlerOf(fought[side])!"
+            :active="picking?.side === side ? picking.field : null"
+            :pooled="pooledView(fought[side], data)"
+            @field="picking = { side, field: $event }"
+            @mega="setSide(side, { ...fought[side], mega: !fought[side].mega })"
+          />
+        </template>
+      </CalcStage>
+      <CalcVerdict v-if="staged" :a="fought.a" :b="fought.b" :field />
       <!-- The field's conditions, a bar on the page (no panel) stuck under the row of links as the page scrolls, so
          they're at hand beside the sides; unfolded, scrolling away with the page, what's unfolded in a soft box. -->
       <div
@@ -1793,8 +1869,6 @@ function face(f: Fighter) {
 
       <!-- On wide screens, the two in short stuck over the sides' panels once their bands are past, and on down. -->
       <ReuseDock v-if="wide && hasAny && !against" />
-      <!-- The answer first: who moves first and how a one-on-one goes, over the two. -->
-      <CalcVerdict v-if="!inverse && !against" :a="fought.a" :b="fought.b" :field />
       <div
         id="calc-duel"
         class="duel"
@@ -1880,6 +1954,9 @@ function face(f: Fighter) {
             :inverse
             :plated="wide && !!plates[k]"
             :alone="against"
+            :staged="staged ? (wide ? 'wide' : 'narrow') : undefined"
+            :shown-move="onStage[k]"
+            @show="tapped = { ...tapped, [k]: $event }"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
             :item-known="inverse && sources[k] === 'none'"
             @work="(w: OpponentUnknowns) => panelWork(k, w)"
@@ -1910,32 +1987,7 @@ function face(f: Fighter) {
                 />
               </button>
             </template>
-            <template #actions>
-              <button
-                v-if="k === 'b' && previousId"
-                v-tip="t('calc.back', { name: refName(pokemon(previousId)) })"
-                type="button"
-                class="btn small back-to"
-                :class="wide ? 'on-band' : 'quiet'"
-                :aria-label="t('calc.back', { name: refName(pokemon(previousId)) })"
-                @click="back"
-              >
-                <Undo2 :size="14" aria-hidden="true" /><PokemonIcon :id="previousId" :scale="0.75" />
-              </button>
-              <!-- What a side can do with its set, in a dialog over the page: load one (its common set, a paste, a
-                 Pokémon of the reader's teams), copy it, swap the two sides, clear it. -->
-              <button
-                v-tip="canHover ? t('calc.setMenu') : undefined"
-                type="button"
-                :class="wide ? ['btn', 'on-band', { on: menuSide === k }] : ['set-menu', { open: menuSide === k }]"
-                aria-haspopup="dialog"
-                :aria-expanded="menuSide === k"
-                :aria-label="t('calc.setMenu')"
-                @click="menuSide = k"
-              >
-                <Ellipsis :size="16" aria-hidden="true" />
-              </button>
-            </template>
+            <template #actions><ReuseActions :side="k" /></template>
           </CalcSide>
         </template>
         <!-- The Meta tab: yours against the most used, beside yours (under it on phones). -->
@@ -2512,6 +2564,9 @@ function face(f: Fighter) {
   }
   .duel.aligned {
     align-items: stretch;
+  }
+  .staged .duel.aligned > :deep(section) {
+    grid-row: span 2 !important;
   }
   .duel.aligned > :deep(section) {
     display: grid;

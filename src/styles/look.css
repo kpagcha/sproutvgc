@@ -530,10 +530,6 @@ h3 {
 :root:root:root .calc .head-panel {
   margin-bottom: 8px;
 }
-:root:root:root .calc .stick-scope > .verdict {
-  margin-block: 8px 16px;
-  padding: 0;
-}
 :root:root:root .calc .field-toggle {
   background: none;
   padding-left: 0;
@@ -588,5 +584,184 @@ h3 {
   :root:root:root .side .side-head {
     top: 4px;
     right: 40px;
+  }
+}
+
+/* ---------- The damage tab's stage ---------- */
+/* Its page runs edge to edge, all but the stage and the verdict keeping the page's margins. */
+:root:root:root .calc.staged {
+  --edge: 32px;
+  gap: 0;
+}
+:root:root:root .calc.staged .stick-scope {
+  gap: 0;
+}
+:root:root:root .calc.staged > .head-panel {
+  margin: 0;
+  padding: 0 var(--edge) 12px;
+}
+:root:root:root .calc.staged h1 {
+  font-size: 30px;
+}
+:root:root:root .calc.staged .field-bar {
+  margin: 0;
+  padding: 8px var(--edge) 4px;
+}
+:root:root:root .calc.staged .duel {
+  padding-top: 8px;
+}
+:root:root:root .calc.staged .duel > .side {
+  gap: 20px;
+  padding-inline: var(--edge);
+}
+:root:root:root .calc.staged #calc-threats {
+  margin-inline: var(--edge);
+}
+@media (max-width: 720px) {
+  :root:root:root .calc.staged {
+    --edge: 16px;
+  }
+}
+
+/* The set on the stage: its parts in the stage's own color, a wash apart from it, their names said by what they hold. */
+:root:root:root .calc-stage .set {
+  --ink: transparent;
+  --text: currentColor;
+  --muted: currentColor;
+  --warn: currentColor;
+  --bad: currentColor;
+  --accent: currentColor;
+  gap: 6px;
+}
+:root:root:root .calc-stage .part {
+  gap: 4px;
+}
+:root:root:root .calc-stage .part-label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+:root:root:root .calc-stage .part-head {
+  min-height: 0;
+}
+:root:root:root .calc-stage .field {
+  min-height: 34px;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border: 0;
+}
+:root:root:root .calc-stage .field:hover,
+:root:root:root .calc-stage .field.on {
+  background: color-mix(in srgb, currentColor 26%, transparent);
+}
+:root:root:root .calc-stage .pbar {
+  background: color-mix(in srgb, currentColor 25%, transparent);
+}
+:root:root:root .calc-stage .pfill {
+  background: currentColor;
+}
+:root:root:root .calc-stage .btn {
+  min-height: 28px;
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border: 0;
+}
+
+/* A move's row: its name, what it does to it and its range on one line, its bar the line under; the one on the stage in
+   its type's color. */
+:root:root:root .staged .damages {
+  margin: 0;
+  padding: 0;
+}
+:root:root:root .staged .damage {
+  margin: 0;
+  padding: 0 12px;
+  background: none;
+}
+:root:root:root .staged .damage .move-name {
+  font-size: 17px;
+}
+:root:root:root .staged .damage .pct {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+:root:root:root .staged .damage .bar {
+  height: 4px;
+  background: var(--border);
+  border: 0;
+}
+:root:root:root .staged .damage.picked {
+  --dmg: currentColor;
+  --muted: currentColor;
+  --text: currentColor;
+  --good: currentColor;
+  --bad: currentColor;
+  --accent: currentColor;
+  --link: currentColor;
+  color: var(--tc-fg);
+  background: var(--tc);
+}
+:root:root:root .staged .damage.picked :is(.ko, a) {
+  color: inherit;
+}
+:root:root:root .staged .damage.picked .type-badge {
+  outline: 1px solid rgb(255 255 255 / 0.85);
+}
+:root:root:root .staged .damage.picked .bar {
+  background: color-mix(in srgb, currentColor 28%, transparent);
+}
+:root:root:root .staged .damage.picked :is(.mod, .desc, .copy) {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border-color: transparent;
+}
+:root:root:root .staged .damage.picked .mod.on {
+  color: var(--tc);
+  background: var(--tc-fg);
+}
+@container (min-width: 440px) {
+  :root:root:root .staged .damage .head {
+    grid-template-columns: minmax(0, 1fr) auto auto 122px auto;
+    grid-template-areas: 'name note verdict range fold' 'bar bar bar bar bar';
+    gap: 6px 12px;
+    min-height: 56px;
+    padding: 10px 0 8px;
+  }
+  :root:root:root .staged .damage .range {
+    text-align: right;
+  }
+}
+
+/* Its fields open pickers, and look it: no arrows, for the names' room. */
+:root:root:root .calc-stage .drop {
+  display: none;
+}
+@media (hover: hover) {
+  :root:root:root .staged .damage .move-btn .edit {
+    display: none;
+  }
+}
+
+/* The two in short, stuck to the top past the stage: its colors, side by side as on it. */
+:root:root:root .bands {
+  gap: 0;
+}
+:root:root:root .band {
+  border: 0;
+  box-shadow: none;
+}
+:root:root:root .band[data-type] {
+  color: var(--tc-fg);
+  background: var(--tc);
+}
+:root:root:root .band[data-type] button {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border-color: transparent;
+}
+@media (min-width: 900px) {
+  :root:root:root .duel.against {
+    column-gap: 32px;
   }
 }

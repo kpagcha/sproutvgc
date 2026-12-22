@@ -7,7 +7,6 @@ import { refName } from '@/i18n/refName'
 import { battlerOf, leadOf, oneOnOne, speedOf, type Battlefield, type Fighter, type Hit, type Lead } from '@/lib/damage'
 import { buildQuery, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
 import AppLink from '@/components/AppLink'
-import PokemonIcon from '@/components/PokemonIcon'
 
 // Over the damage calculator's two sides, who moves first, as the speed comparison's verdict: each one's Speed as it
 // battles (the calc's: stages, item, ability, Tailwind, paralysis), turned over under Trick Room, outlined in the
@@ -37,19 +36,15 @@ const verdict = computed(() => {
   if (d.winner === 'tie') return t('calc.oneOnOne.tie')
   return t(d.sure ? 'calc.oneOnOne.wins' : 'calc.oneOnOne.likely', { name: name(d.winner) })
 })
-const rows = computed(() =>
-  (['a', 'b'] as const).map((k) => {
-    const h = duel.value?.[k] ?? null
-    // Its priority in the battle (Grassy Glide's in Grassy Terrain).
-    const p = h?.priority ?? 0
-    return {
-      k,
-      id: ids.value[k]!,
-      move: h ? refName(move(h.move)) : null,
-      prio: p > 0 ? `+${p}` : p < 0 ? `−${-p}` : null,
-      ko: koText(h),
-    }
-  }),
+/** The trade behind it, each one's hardest hit: "Garchomp: OHKO with Earthquake. …". */
+const trade = computed(() =>
+  (['a', 'b'] as const)
+    .map((k) => {
+      const h = duel.value?.[k] ?? null
+      const hit = h ? ` ${t('calc.oneOnOne.with', { move: refName(move(h.move)) })}` : ''
+      return `${name(k)}: ${koText(h)}${hit}`
+    })
+    .join('. '),
 )
 
 // The speed pages, at the two's builds (Speed's nature effect and points, its stage, and what of the speed pages'
@@ -91,61 +86,54 @@ const compareQuery = computed(() => ({
     :class="{ yours: lead === 'a', theirs: lead === 'b' }"
     :aria-label="t('calc.verdict')"
   >
-    <!-- Who moves first, the two Speeds, and the speed pages. -->
-    <p class="line">
-      <PokemonIcon v-if="lead !== 'tie'" :id="ids[lead]!" />
-      <strong class="font-stage says">{{
+    <!-- Who moves first, the two Speeds; who wins one on one; and the speed pages. -->
+    <p class="says">
+      <strong class="font-stage">{{
         lead === 'tie' ? t('calc.speedTie') : t('calc.movesFirst', { name: name(lead) })
       }}</strong>
       <span class="speeds">
         <span v-if="trickRoom" class="tr-tag" :aria-label="t('speed.mod.trickroom')">{{ t('speed.trShort') }}</span>
-        <b>{{ speeds.a }}</b> <span class="muted">{{ t('calc.vs') }}</span> <b>{{ speeds.b }}</b>
-      </span>
-      <span class="links">
-        <AppLink v-tip="t('calc.tiersTip')" :to="{ name: 'speedTiers', query: tiersQuery }"
-          >{{ t('title.speedTiers') }} ›</AppLink
-        >
-        <AppLink v-tip="t('calc.compareTip')" :to="{ name: 'speedCompare', query: compareQuery }"
-          >{{ t('title.speedCompare') }} ›</AppLink
-        >
+        {{ speeds.a }} {{ t('calc.vs') }} {{ speeds.b }}
       </span>
     </p>
-    <!-- The one-on-one: who wins, and each one's hardest hit, in its side's color. -->
-    <p v-if="duel" class="line duel">
-      <span class="muted">{{ t('calc.oneOnOne.label') }}</span>
-      <strong>{{ verdict }}</strong>
-      <span v-for="r in rows" :key="r.k" class="trade" :class="{ theirs: r.k === 'b' }">
-        <PokemonIcon :id="r.id" />
-        <b>{{ r.ko }}</b>
-        <span v-if="r.move" class="muted">{{ t('calc.oneOnOne.with', { move: r.move }) }}</span>
-        <span v-if="r.prio" class="prio">{{ t('calc.priority', { n: r.prio }) }}</span>
-      </span>
+    <p v-if="duel" class="says" :aria-label="`${t('calc.oneOnOne.label')} ${verdict}`">
+      <strong v-tip="trade" class="font-stage" tabindex="0">{{ verdict }}</strong>
+      <span class="speeds">{{ t('calc.oneOnOne.short') }}</span>
+    </p>
+    <p class="links">
+      <AppLink v-tip="t('calc.tiersTip')" :to="{ name: 'speedTiers', query: tiersQuery }"
+        >{{ t('title.speedTiers') }} ›</AppLink
+      >
+      <AppLink v-tip="t('calc.compareTip')" :to="{ name: 'speedCompare', query: compareQuery }"
+        >{{ t('title.speedCompare') }} ›</AppLink
+      >
     </p>
   </section>
 </template>
 
 <style scoped>
-/* The answer, over the two: who wins large, how in a line under it. */
-.verdict {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 0;
-}
-.line {
+/* The answer, a strip in ink under the stage: who moves first, and who wins. */
+:root:root:root .verdict {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 6px 40px;
+  margin: 0;
+  padding: 12px 32px;
+  color: var(--bg);
+  background: var(--text);
+}
+p {
   margin: 0;
 }
 .says {
-  font-size: 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
 }
-@media (max-width: 720px) {
-  .says {
-    font-size: 24px;
-  }
+.says strong {
+  font-size: 28px;
 }
 .speeds {
   font-variant-numeric: tabular-nums;
@@ -155,42 +143,29 @@ const compareQuery = computed(() => ({
   padding: 1px 6px;
   font-size: 0.8em;
   font-weight: bold;
-  color: var(--panel);
-  background: var(--text);
+  color: var(--text);
+  background: var(--bg);
 }
 .links {
   display: flex;
-  flex-wrap: wrap;
   gap: 4px 16px;
   margin-left: auto;
-  font-size: 0.9em;
-  font-weight: bold;
+  font-size: 14px;
+  font-weight: 600;
 }
-.duel {
-  font-size: 0.9em;
+.links a {
+  color: inherit;
 }
-/* On phones, the links on a line of their own, from its start. */
-@media (max-width: 899px) {
+@media (max-width: 720px) {
+  :root:root:root .verdict {
+    gap: 4px 20px;
+    padding: 10px 16px 12px;
+  }
+  .says strong {
+    font-size: 22px;
+  }
   .links {
-    flex-basis: 100%;
     margin-left: 0;
   }
-}
-/* Each side's hardest hit, its color down its edge. */
-.trade {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  padding-left: 8px;
-  border-left: 0;
-}
-.trade.theirs {
-  border-left-color: transparent;
-}
-.prio {
-  padding: 0 4px;
-  font-size: 0.85em;
-  border: 1px solid var(--border);
 }
 </style>

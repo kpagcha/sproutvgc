@@ -66,6 +66,10 @@ const props = defineProps<{
   itemKnown?: boolean
   /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
   plated?: boolean
+  /** Its Pokémon and hit are on the stage over it (`CalcStage`): no heading here, and on wide screens no set. */
+  staged?: 'wide' | 'narrow'
+  /** The move the stage shows. */
+  shownMove?: MoveId | null
 }>()
 const emit = defineEmits<{
   'update:fighter': [f: Fighter]
@@ -78,6 +82,8 @@ const emit = defineEmits<{
   work: [w: OpponentUnknowns]
   movesFolded: [folded: boolean]
   battleFolded: [folded: boolean]
+  /** A move tapped, for the stage to show. */
+  show: [mv: MoveId]
 }>()
 // `title`: in place of whose it is on the band (the solver's readout, `StatPlate`), the band then taller round it.
 const slots = defineSlots<{ actions(): unknown; title?(): unknown }>()
@@ -144,7 +150,11 @@ const onSide = computed(() => [
 </script>
 
 <template>
-  <section class="side panel soft-badges" :class="{ theirs }" :data-type="shown ? POKEMON[shown].types[0] : undefined">
+  <section
+    class="side panel soft-badges"
+    :class="{ theirs, staged }"
+    :data-type="shown ? POKEMON[shown].types[0] : undefined"
+  >
     <!-- Its counts of the battle (allies fainted, times hit), in In battle and in the row of the move each changes. -->
     <DefineFainted>
       <CalcCounter
@@ -197,7 +207,7 @@ const onSide = computed(() => [
         </button>
       </div>
     </DefineSet>
-    <div class="side-head" :class="{ plated: !!slots.title }">
+    <div v-if="staged !== 'wide'" class="side-head" :class="{ plated: !!slots.title }">
       <h2>
         <slot name="title"
           ><button type="button" class="side-title" @click="emit('field', 'pokemon')">{{ label }}</button></slot
@@ -208,7 +218,7 @@ const onSide = computed(() => [
 
     <!-- Its damage first, what the page is opened for, then the set behind it; the solver, which works from the set, the
          set first, as with none picked yet. -->
-    <ReuseSet v-if="inverse || !shown" />
+    <ReuseSet v-if="staged !== 'wide' && (!staged || !shown)" />
 
     <!-- Its moves against the other side. -->
     <div class="results" :class="{ folded: movesFolded }">
@@ -242,6 +252,7 @@ const onSide = computed(() => [
             :hit="h.hit"
             :idle="!otherName || inverse"
             :active="active === h.i"
+            :picked="!!staged && !!h.mv && h.mv === shownMove"
             :theirs
             :crit="!!(h.mv && opts[h.mv]?.crit)"
             :hits="h.mv ? opts[h.mv]?.hits : undefined"
@@ -252,6 +263,7 @@ const onSide = computed(() => [
             :open="!!h.mv && !!unfolded[h.mv]"
             @update:open="h.mv && (unfolded = { ...unfolded, [h.mv]: $event })"
             @pick="emit('field', h.i)"
+            @show="h.mv && emit('show', h.mv)"
             @crit="h.mv && setOpt(h.mv, { crit: $event })"
             @hits="h.mv && setOpt(h.mv, { hits: $event })"
             @single="h.mv && setOpt(h.mv, { single: $event })"
@@ -276,7 +288,7 @@ const onSide = computed(() => [
       </template>
     </div>
 
-    <ReuseSet v-if="!inverse && shown" />
+    <ReuseSet v-if="staged === 'narrow' && shown" />
 
     <!-- What the battle adds to it. -->
     <div class="battle">

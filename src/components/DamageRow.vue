@@ -37,9 +37,13 @@ const props = defineProps<{
   stockpile: number | undefined
   /** For a move returning the damage its user took, the other's moves it can answer. */
   answerable?: readonly MoveId[]
+  /** The one the stage shows, in its type's color. */
+  picked?: boolean
 }>()
 const emit = defineEmits<{
   pick: []
+  /** Tapped: the stage's to show. */
+  show: []
   crit: [on: boolean]
   hits: [n: number]
   single: [on: boolean]
@@ -51,6 +55,12 @@ const doubling = computed(() => (props.id ? DOUBLING[props.id] : undefined))
 // It hits both foes in this battle (Expanding Force in Psychic Terrain too), so it can hit one alone.
 const spread = computed(() => props.hit?.spread ?? (!!m.value && isSpread(m.value)))
 const open = defineModel<boolean>('open', { default: false })
+function tap() {
+  // Read before it's set: the parent holds it, so it's only changed on the next render.
+  const unfold = !open.value
+  open.value = unfold
+  if (unfold) emit('show')
+}
 
 const m = computed(() => (props.id ? MOVES[props.id] : undefined))
 const kind = computed(() => koKind(props.hit))
@@ -116,9 +126,14 @@ const blockedText = tSplit('calc.blockedBy', 'what')
       <Plus :size="14" aria-hidden="true" />{{ t('calc.pickMove') }}
     </button>
   </li>
-  <li v-else class="damage" :class="[kind, { theirs, open, none: hit?.none, 'status-move': status, idle }]">
+  <li
+    v-else
+    class="damage"
+    :class="[kind, { theirs, open, picked, none: hit?.none, 'status-move': status, idle }]"
+    :data-type="picked ? m?.type : undefined"
+  >
     <!-- The row tapped anywhere but its name unfolds it; its name picks another move in its place. -->
-    <div class="head" @click="open = !open">
+    <div class="head" @click="tap">
       <span class="name">
         <button
           type="button"
@@ -143,7 +158,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
         ><span class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span></span
       >
       <!-- Unfolding it: its rolls, and the rest. -->
-      <button type="button" class="fold" :aria-expanded="open" :aria-label="t('calc.rolls')" @click.stop="open = !open">
+      <button type="button" class="fold" :aria-expanded="open" :aria-label="t('calc.rolls')" @click.stop="tap">
         <component :is="open ? ChevronUp : ChevronDown" :size="16" aria-hidden="true" />
       </button>
       <template v-if="!idle">

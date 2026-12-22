@@ -303,6 +303,7 @@ export const messages = {
   'calc.speedTie': 'Speed tie: either can move first',
   'calc.vs': 'vs',
   'calc.oneOnOne.label': 'One on one:',
+  'calc.oneOnOne.short': 'one on one',
   'calc.oneOnOne.wins': '{name} wins',
   'calc.oneOnOne.likely': '{name} likely wins',
   'calc.oneOnOne.tie': 'The Speed tie decides it',

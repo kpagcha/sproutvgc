@@ -17,6 +17,8 @@ On its branch, awaiting the owner's go-ahead; approved, it replaces the patterns
   on it, whichever reads. The page round it stays neutral, and only the Pokémon in hand is colored.
 - **Sections are headings and room**, not outlined boxes; no hard shadows, no small capitals.
 - **Names and share bars are in ink:** blue is for links in text and where you are.
+- **Pick a row, it takes the stage:** the rankings' Pokémon and the calculator's moves, the picked row in the color it
+  brings.
 - **The answer first:** what a page is opened for comes over what it's worked out from (the calculator's verdict).
 
 ## Handoff

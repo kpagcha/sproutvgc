@@ -226,8 +226,8 @@ watch(
 watch(() => pageKey(route), pageEntering)
 // The pages kept when left, by route name (see the template).
 const KEPT = new Set<unknown>(['pokedex', 'moves', 'rankings'])
-/** The pages that run to the screen's edges, their own padding theirs: the rankings, with their stage. */
-const FULL = new Set<unknown>(['rankings'])
+/** The pages that run to the screen's edges, their own padding theirs: the rankings and the damage calculator, with their stages. */
+const FULL = new Set<unknown>(['rankings', 'calc'])
 const onPageAnimated = (definition: unknown) => definition === 'center' && pageEntered()
 // Both animate `transform` (and `opacity`) rather than motion's `x` and `y`, which it animates on the main thread: the
 // browser animates these on its own, so the next page rendering can't stall them.
@@ -361,6 +361,14 @@ main.wrap {
 .full > main.wrap {
   max-width: none;
   padding: 0;
+}
+.full .back-row {
+  padding: 16px 32px 0;
+}
+@media (max-width: 720px) {
+  .full .back-row {
+    padding-inline: 16px;
+  }
 }
 
 /* Its parts as tall as each other, the tallest's height: the way back, the favorites and the page's own actions. */

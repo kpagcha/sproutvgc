@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Plus } from '@lucide/vue'
+import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { battlerOf, type Fighter } from '@/lib/damage'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
@@ -37,6 +38,7 @@ const sides = computed(() =>
       :key="s.k"
       class="band"
       :class="[`band-${s.k}`, { empty: !s.has, picking: picking === s.k }]"
+      :data-type="s.has ? POKEMON[battlerOf(s.f)!].types[0] : undefined"
     >
       <SolverChips
         v-if="s.has"
