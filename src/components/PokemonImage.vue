@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { usePokemonImages } from '@/composables/usePokemonImages'
 import { homeUrl, spriteUrl, type Pokemon } from '@/data/pokemon'
 
-// A Pokémon's large image, legal or Not legal: its Pokémon HOME render or its pixel sprite, as the reader picks in
+// A Pokémon's large image, legal or Not legal: its pixel sprite or its Pokémon HOME render, as the reader picks in
 // Settings; its sprite with no render, and with neither its icon (the slot). Its size is the page's to give.
 const props = defineProps<{
   id: string

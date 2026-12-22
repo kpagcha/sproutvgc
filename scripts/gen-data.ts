@@ -963,7 +963,7 @@ async function main() {
   if (outsideUnsprited.length)
     console.log(`Not legal Pokémon with no sprite, their pages showing their icon: ${outsideUnsprited.join(', ')}`)
 
-  // And its Pokémon HOME render, the image shown large unless the reader picks the sprites; with none, its sprite is.
+  // And its Pokémon HOME render, the image shown large if the reader picks it; with none, its sprite is.
   const homeFile = homeFiles(await pokeapiCsv(sources.pokeapi, 'pokemon.csv'))
   const homeNames = new Map<string, string>()
   const homeUnknown = new Set<string>()

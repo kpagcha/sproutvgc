@@ -62,7 +62,7 @@ item or ability the regulation has whose Showdown code changes Speed (`onModifyS
 
 ## 5. Sprites
 
-- [ ] gen-data warns "No gen5 sprite yet": nothing to do, the page shows the HOME render, or the icon. Recheck next repin.
+- [ ] gen-data warns "No gen5 sprite yet": nothing to do, the page shows the icon, or the HOME render if picked in Settings. Recheck next repin.
 - [ ] gen-data warns "No HOME render known for these legal Pokémon": find each one's file in PokéAPI's sprites repo
       (`sprites/pokemon/other/home/`) and add it to `BY_HAND` in `scripts/homeRenders.ts` (`null` if it has none).
 - [ ] "No HOME render for these legal Pokémon": nothing to do, the page shows the sprite. Recheck next repin.
