@@ -3,7 +3,7 @@ name: Keep the accounts database awake
 # Supabase pauses a free project after 7 days without requests, and while it's paused sign-in, sync and shared team
 # links fail. Once a day this calls the database's `ping()` (`supabase/migrations/0001_accounts.sql`) with the
 # project's URL and publishable key from `.env`, both public. A failed call fails the run, so GitHub emails the owner:
-# the project may already be paused (restore it from Supabase's dashboard). The plan: notes/open/2026/12/accounts.md.
+# the project may already be paused (restore it from Supabase's dashboard). The plan: notes/archived/2026/12/accounts.md.
 on:
   schedule:
     # Off the hour, when GitHub, busiest then, delays or drops scheduled runs most.

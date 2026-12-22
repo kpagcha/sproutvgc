@@ -1,4 +1,4 @@
--- Accounts: favorites and quiz progress, teams, shared teams. The plan: notes/open/2026/12/accounts.md.
+-- Accounts: favorites and quiz progress, teams, shared teams. The plan: notes/archived/2026/12/accounts.md.
 -- Run once, in the SQL editor of the Supabase project (or `npx supabase db push`).
 
 -- ---- Tables ----

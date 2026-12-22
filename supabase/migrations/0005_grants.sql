@@ -1,7 +1,7 @@
 -- What signed-in users may do with each table, said outright. The migrations before relied on Supabase granting it by
 -- default to new tables, which the local stack does and the hosted project doesn't: nothing synced there (403). Row-level
 -- security still keeps each user to their own rows. A new table needs its grants in its migration. The plan:
--- notes/open/2026/12/accounts.md.
+-- notes/archived/2026/12/accounts.md.
 
 revoke all on public.user_state, public.teams, public.shared_teams from anon, authenticated;
 

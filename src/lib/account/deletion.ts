@@ -5,7 +5,7 @@ import { SPEED_DECK_KEY, SPEED_PROGRESS_KEY, TYPE_DECK_KEY } from '@/lib/quizSav
 
 // Deleting the account (`supabase/migrations/0004_delete_account.sql`), and what a device signed in to it does once it
 // learns it was: wipe what synced, once. The server keeps a deleted account's ID, and a device wipes only on finding
-// its own there, never because a sign-in ended or the server had nothing. The plan: notes/open/2026/12/accounts.md.
+// its own there, never because a sign-in ended or the server had nothing. The plan: notes/archived/2026/12/accounts.md.
 
 /** What was last synced, per user (`sync.ts`). */
 export const SYNC_KEY = 'sproutvgc.sync.v1'

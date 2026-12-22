@@ -93,7 +93,7 @@ calc …`. Smogon's damage calc (built from its GitHub repo, pinned in `scripts/
 
 ## The accounts database
 
-Sign-in, synced data and shared team links live in a Supabase project (the plan: `notes/open/2026/12/accounts.md`).
+Sign-in, synced data and shared team links live in a Supabase project (the plan: `notes/archived/2026/12/accounts.md`).
 Two workflows look after it, and GitHub emails you when either fails:
 
 - **Keep the accounts database awake** (daily): a failure may mean the project is paused. Supabase's dashboard,

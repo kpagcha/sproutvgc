@@ -3,7 +3,7 @@ import { t } from '@/i18n'
 import type { Team } from '@/lib/team'
 
 // A shared team's link, copied or handed to the device's share sheet as it is: previews show the site's general card
-// (GitHub Pages can't give each team a card of its own). The plan: notes/open/2026/12/accounts.md, Link previews.
+// (GitHub Pages can't give each team a card of its own). The plan: notes/archived/2026/12/accounts.md, Link previews.
 
 /** The server's cap on a user's links (`supabase/migrations/0002_caps.sql`). */
 export const SHARES_CAP = 400

@@ -6,7 +6,7 @@ name: Back up the accounts database
 # and a public repository's artifacts can be downloaded by anyone signed in to GitHub. Only the owner's private key,
 # kept offline, opens it. Kept as an artifact for 30 days, Sunday's for 90. It also fails when the database passes
 # 300 MB of the free tier's 500, so GitHub emails the owner. How to restore one: docs/maintenance.md. The plan:
-# notes/open/2026/12/accounts.md.
+# notes/archived/2026/12/accounts.md.
 on:
   schedule:
     # Off the hour, when GitHub, busiest then, delays or drops scheduled runs most.

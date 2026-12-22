@@ -2,7 +2,7 @@
 -- theirs: teams, favorites, quiz progress, shared links, sessions. What stays is its ID, random, in `deleted_accounts`,
 -- so the other devices signed in to it learn it was deleted, whenever they next ask, and sign out and wipe their copy:
 -- an account's sign-in ending, or its data not being there, could be something else. The plan:
--- notes/open/2026/12/accounts.md.
+-- notes/archived/2026/12/accounts.md.
 
 create table public.deleted_accounts (
   id         uuid primary key,

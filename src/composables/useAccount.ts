@@ -12,7 +12,7 @@ import type { SyncState } from '@/lib/account/sync'
 // device's session alone. Signed in, the teams, favorites and quiz progress sync (`src/lib/account/sync.ts`, loaded then).
 // The account deleted, here or on another device, this one signs out and wipes what synced, once (`leave`): on another,
 // it's found out before syncing, or, the sign-in ended since, on start, by the user's ID kept in the flag. Offered only with `VITE_ACCOUNTS` (`.env`; the dev server always). The plan:
-// notes/open/2026/12/accounts.md.
+// notes/archived/2026/12/accounts.md.
 
 /** Whether the app offers signing in at all. */
 export const ACCOUNTS = import.meta.env.VITE_ACCOUNTS === 'true'

@@ -41,7 +41,7 @@
 - Teams saved in this browser as they're edited (`sproutvgc.teams.v1`), a list on the builder's page: name, its six
   icons, open / rename / duplicate / delete. Starring one pins it to the top of that list; not among the site's
   favorites (no `FavoritesPanel` / `FavoritesMenu`).
-- No URL sharing in v1 (see below). Since built with accounts: `notes/open/2026/12/accounts.md`.
+- No URL sharing in v1 (see below). Since built with accounts: `notes/archived/2026/12/accounts.md`.
 
 ## Future ideas
 

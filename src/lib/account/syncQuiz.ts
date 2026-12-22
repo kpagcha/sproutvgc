@@ -12,7 +12,7 @@ import type { Progress } from '@/lib/speedQuiz'
 // more answers, so a question answered on a new device doesn't replace months of them. Decks can be large, so only the
 // row's `updated_at` is asked for first: the same as last synced, the server has nothing new, and this device's goes up
 // as it is. As the favorites, a push only goes through on the row as it was read. The plan:
-// notes/open/2026/12/accounts.md.
+// notes/archived/2026/12/accounts.md.
 
 /** What was last synced: the row's `updated_at`, the deck's base and when the levels last changed. */
 export interface QuizBase {

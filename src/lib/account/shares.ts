@@ -9,7 +9,7 @@ import type { Team } from '@/lib/team'
 // changed, it updates the team's latest link to it, or, keeping a link for each version (`history`), makes a new one, the
 // others left as they were. Deleting the team leaves its links; Stop sharing deletes one, or all of them. The database
 // caps them (`supabase/migrations/0002_caps.sql`; updating: `0003_update_shares.sql`). Loaded only when a link is shared, listed or opened. The plan:
-// notes/open/2026/12/accounts.md.
+// notes/archived/2026/12/accounts.md.
 
 /** A link of the signed-in user's, with the team as it was shared. */
 export interface SharedLink {

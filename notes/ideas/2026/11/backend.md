@@ -1,7 +1,7 @@
 # Minimal backend (accounts, synced teams and favorites, premium later)
 
 Written 2026-11-16. Nothing built yet; this is the plan for when we want it. The first slice, concretely (sync of
-favorites, quiz progress and teams, teams shared by link): `notes/open/2026/12/accounts.md` (2026-12-21).
+favorites, quiz progress and teams, teams shared by link): `notes/archived/2026/12/accounts.md` (2026-12-21).
 
 Goal: accounts (for future premium features), syncing the reader's teams, favorites and starred setups across
 devices, without paying for a VPS or running a server. The site stays static on GitHub Pages; the browser talks

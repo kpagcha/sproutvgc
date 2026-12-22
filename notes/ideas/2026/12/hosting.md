@@ -1,7 +1,7 @@
 # Hosting, a private repo and a domain
 
 Written 2026-12-21. Nothing decided; for when we buy a domain or want the repo private. Related:
-`notes/open/2026/12/accounts.md` (link previews, the domain).
+`notes/archived/2026/12/accounts.md` (link previews, the domain).
 
 ## What happened
 
@@ -58,7 +58,7 @@ Any registrar works with GitHub Pages (a `CNAME`, and the DNS records GitHub ask
 the pick: at cost, no markup on renewals, and the link previews already plan on Cloudflare's DNS and a Worker, so the
 domain lives where they do. Porkbun or Namecheap are fine too. Vercel's registrar only if we host on Vercel.
 
-What follows a domain: `notes/open/2026/12/accounts.md`, Link previews, Moving to a domain later (share links, OAuth
+What follows a domain: `notes/archived/2026/12/accounts.md`, Link previews, Moving to a domain later (share links, OAuth
 redirect URLs, `seoPages`' URLs and the sitemap, a redirect from `kpagcha.github.io/sproutvgc`), and email sign-in.
 
 ## All the options

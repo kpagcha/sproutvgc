@@ -29,7 +29,7 @@ import type { Team } from '@/lib/team'
 // The quizzes: `syncQuiz.ts`.
 //
 // Every round asks first whether the account was deleted, on another device: its data gone from the server would read as
-// deleted piece by piece. If so nothing syncs, and `useAccount` signs out and wipes this device's. The plan: notes/open/2026/12/accounts.md.
+// deleted piece by piece. If so nothing syncs, and `useAccount` signs out and wipes this device's. The plan: notes/archived/2026/12/accounts.md.
 
 export type SyncStatus = 'syncing' | 'synced' | 'offline' | 'error'
 export interface SyncState {

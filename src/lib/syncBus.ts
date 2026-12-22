@@ -1,6 +1,6 @@
 // What the stores tell the account's sync layer: that something it syncs changed, saved in this browser. The stores
 // don't know about the server: they call `changed` after saving, and the sync layer, loaded only once signed in, listens.
-// No imports, so a store importing it stays as cheap as it was. The plan: notes/open/2026/12/accounts.md.
+// No imports, so a store importing it stays as cheap as it was. The plan: notes/archived/2026/12/accounts.md.
 
 export type SyncKey = 'teams' | 'favorites' | 'quiz.types' | 'quiz.speed'
 

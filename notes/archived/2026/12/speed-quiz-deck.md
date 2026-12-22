@@ -16,7 +16,7 @@ a year. Why it matters:
 - localStorage holds about 5 MB for the whole site, shared with teams, favorites and the type quiz. Once it's full,
   saving fails silently (`saveDeck` catches it), and the quiz stops keeping progress without a word.
 - The whole deck is turned into JSON and saved after every answer, slower as it grows.
-- Synced with accounts (`notes/open/2026/12/accounts.md`), each push sends it all, and the server caps a document
+- Synced with accounts (`notes/archived/2026/12/accounts.md`), each push sends it all, and the server caps a document
   at 1 MB.
 
 ## What a cap mustn't do

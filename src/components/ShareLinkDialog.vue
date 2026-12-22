@@ -15,7 +15,7 @@ import SharedLinks from '@/components/SharedLinks.vue'
 // left as they were. The link shown with Copy, the share sheet where there is one, and Stop sharing, which deletes it
 // and closes the dialog. Not copied on its own: Safari won't let a page copy once a
 // request has come between the tap and it. Under it, the team's other links (`SharedLinks`). At the cap, a way to stop
-// sharing every link, confirmed, the link then made. The plan: notes/open/2026/12/accounts.md.
+// sharing every link, confirmed, the link then made. The plan: notes/archived/2026/12/accounts.md.
 const props = defineProps<{ team: Team }>()
 /** Closed: the team's links may have changed (made, updated, stopped), for the builder to look again. */
 const emit = defineEmits<{ closed: [] }>()

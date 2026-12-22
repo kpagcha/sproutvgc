@@ -10,7 +10,7 @@ import PokemonIcon from '@/components/PokemonIcon'
 
 // The signed-in user's shared links, the latest first, each with when it was shared (leading to it), and Copy, the share sheet where there is one, and Stop sharing,
 // confirmed. One team's (the team builder's Share link dialog), or all, each with its team's name and Pokémon
-// (Settings', a deleted team's links among them). The plan: notes/open/2026/12/accounts.md.
+// (Settings', a deleted team's links among them). The plan: notes/archived/2026/12/accounts.md.
 const props = defineProps<{
   /** One team's links alone. */
   teamId?: string

@@ -3,42 +3,21 @@
 Written 2026-12-21. The why behind Supabase, the alternatives and premium later: `notes/ideas/2026/11/backend.md`.
 This is the first slice of it, concretely.
 
-## Handoff (2026-12-22, end of day)
+## State
 
-**Accounts are on** (`VITE_ACCOUNTS=true` in `.env`, 2026-12-22; live once pushed). **Next:** the checks on the live site
-(step 8, under Steps), and those from before it not done yet.
+**Finished 2026-12-22**: every step built, accounts on (`VITE_ACCOUNTS=true` in `.env`) and live, checked there by the
+owner. The owner's desktop and phone, signed in with Google, sync. What's put off is in Later, at the end. How it works
+now is in `docs/architecture.md`, Accounts; looking after it, in `docs/maintenance.md`.
 
-**Done:** step 1, setup (the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
-migrations, `.env`, the keep-alive and backup workflows, both run green); step 2, sign-in (the client, `useAccount`, the
-sign-in page `/sign-in` with the providers' logos, the header's account menu, Settings' Account section, the drawer's
-links), on the dev server only (`VITE_ACCOUNTS` in `.env.development`); and the dev setup below. Step 7, deleting the
-account, was added to Steps. See Steps for the detail.
+**Found on going live:** nothing synced on the real project (403 on `teams`): signed-in users had no permission on any
+table there, as the hosted project grants none by default and the local stack did. `0005_grants.sql` says the grants
+outright, and `supabase/config.jsonc` has the local stack give none either.
 
-**Step 3, teams sync: done 2026-12-22** (see Steps for what and how). Tried by the owner on the local stack: a team
-made, deleted and imported comes and goes in Studio's `teams`; the cap's line, with `VITE_TEAMS_CAP=1`.
+**Migrations on the real project:** 0001 to 0005 all run, through the Supabase CLI (`just migrations`, `just migrate`,
+`docs/maintenance.md`, "Changing the database").
 
-**Step 4, share links: done 2026-12-22**, tried by the owner (see Steps, and Sharing a team for the decisions).
-
-**Found on going live (2026-12-22):** nothing synced on the real project (403 on `teams`): signed-in users had no
-permission on any table there, as the hosted project doesn't grant it by default and the local stack did.
-`0005_grants.sql` says the grants outright, and `supabase/config.jsonc` has the local stack give none either. Since then the owner's desktop and phone,
-signed in with Google, sync: 1 team and 5 became the same 6 on both.
-
-**Migrations on the real project:** 0001 to 0005 all run (2026-12-22), through the Supabase CLI (`just migrations`,
-`just migrate`, `docs/maintenance.md`, "Changing the database"). Step 5 needs none.
-
-**Step 5, favorites sync: done 2026-12-22** (see Steps). Tried by the owner on the local stack: a favorite starred in one
-window shows in another signed in as the same user. The rest (stars at the same time, unstarring, clearing, two tabs)
-run in a throwaway script against the local stack. Not seen: the line in the home page's favorites when syncing fails.
-
-**Step 6, quiz progress sync: written 2026-12-22**, not tried in the browser yet (see Steps). Run in a throwaway script
-against the local stack, two devices. To try there, two windows on one user: answers in one show in the other's Progress
-on focus (30 s after the first answer, or on leaving the tab); a quiz open in both; Reset progress in one; the speed
-quiz's level; the line in the Progress panel when offline.
-
-**Step 7, deleting the account: written 2026-12-22**, not tried in the browser yet (see Steps). Run in a throwaway script
-against the local stack, on six devices. To try there, two windows on one user: Delete account in Settings in one, then
-the other clicked into: both signed out and empty.
+**Backups:** the workflow runs daily. No restore into a scratch project is recorded here: `docs/maintenance.md`,
+"Restoring a backup", asks for one.
 
 Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart: each has its
 own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
@@ -65,13 +44,6 @@ set in `.env.development`, even empty, can't be changed from `.env.local`: use `
   project has email off anyway.
 - Rejected: a mocked account (no sync), a second hosted project, a fake Discord for the local stack to sign in
   through (closest to production, too much work for now). Supabase has no mock library of its own.
-
-**Still to try in the browser:**
-
-- Discord on the local stack works (the owner, 2026-12-21). Google there, and the test users, not tried yet.
-- The real project (`just dev-hosted`, port 5174, which tries the `localhost:*` redirect wildcard): Discord and
-  Google, landing back on the page started from, signing out, a reload staying signed in, the users in Supabase's
-  Authentication → Users, a Discord account with no email ("Allow users without an email").
 
 ## Scope
 
@@ -484,7 +456,7 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      was defined), which sync would have taken for everything unstarred.
    - **Fixed in the teams' sync too**: two tabs syncing at once, one could take a team the other had just pulled for one
      deleted (the base already in storage, the tab's own list not updated yet). Both stores now read from storage afresh.
-6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. **Written 2026-12-22.** The speed deck's growth is
+6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. **Done 2026-12-22.** The speed deck's growth is
    fixed before this (`notes/archived/2026/12/speed-quiz-deck.md`).
    Decided while building it:
    - **A base for the decks too** (each card's ID and when it was answered): a union would bring back the cards of a deck
@@ -501,7 +473,7 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      compresses them. Fields packed tighter would make that 27 KB, gzipped too 24 KB: not worth it, a third less for a
      format of its own. Fewer cards is what would save space.
 
-7. **Deleting the account**: Settings' Account section, **Delete account**, confirmed by typing the account's name. **Written 2026-12-22**
+7. **Deleting the account**: Settings' Account section, **Delete account**, confirmed by typing the account's name. **Done 2026-12-22**
    (`supabase/migrations/0004_delete_account.sql`, `src/lib/account/deletion.ts`). Decided:
    - **A database function** (`delete_account()`), not an Edge Function: nothing more to deploy, and it runs on the local
      stack.
@@ -514,13 +486,7 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      back from the account).
    - Backups keep a deleted account up to 90 days (for the privacy page); restoring one deletes them again
      (`docs/maintenance.md`).
-8. **Ship**: the privacy page and the docs, **done 2026-12-22**. Left, the owner's:
-   - Before: on `just dev-hosted`, Discord and Google sign-in, signing out, a reload, a team shared, a test account
-     deleted; steps 6 and 7 in the browser; the backup workflow run once by hand (0004's table in it), and a backup
-     restored into a scratch project.
-   - `VITE_ACCOUNTS=true` in `.env`, a commit of its own, so turning it off is reverting it.
-   - After, on the live site: both providers, a shared link in a private window and pasted into Discord, and the
-     privacy page's address in the Discord and Google apps' settings.
+8. **Ship**: the privacy page, the docs, and accounts on, a commit of its own. **Done 2026-12-22.**
 
 ## Later
 

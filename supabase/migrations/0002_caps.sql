@@ -1,4 +1,4 @@
--- Lower caps per user: 200 teams (was 500), 400 shared links (was 1,000). The plan: notes/open/2026/12/accounts.md.
+-- Lower caps per user: 200 teams (was 500), 400 shared links (was 1,000). The plan: notes/archived/2026/12/accounts.md.
 
 create or replace function public.cap_teams() returns trigger
 language plpgsql security definer set search_path = '' as $$

@@ -16,7 +16,7 @@ import TeamSets from '@/components/TeamSets.vue'
 // in the team builder), as a paste, as an image. Read through `shared_team` (`src/lib/account/shares.ts`). A link no
 // longer shared says so; a request that failed (offline, the project paused) says that instead, with a retry, so neither
 // looks like the other. Not meant to be found: served by the build's `404.html`, which GitHub Pages answers with a 404.
-// The plan: notes/open/2026/12/accounts.md.
+// The plan: notes/archived/2026/12/accounts.md.
 const route = useRoute()
 const router = useRouter()
 const { create } = useTeams()

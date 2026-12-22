@@ -4,7 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 // never signs in doesn't download it. PKCE: the provider sends the reader back with `?code=` in the URL, which the
 // client trades for a session as it starts (`detectSessionInUrl`). The session is kept in localStorage under the site's
 // prefix, so clearing all data in Settings signs out too. The URL and key are public by design (`.env`): the database's
-// row-level security is what keeps each user to their own rows. The plan: notes/open/2026/12/accounts.md.
+// row-level security is what keeps each user to their own rows. The plan: notes/archived/2026/12/accounts.md.
 
 let client: Promise<SupabaseClient> | null = null
 
