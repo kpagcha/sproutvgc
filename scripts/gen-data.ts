@@ -72,7 +72,7 @@ import {
   type TournamentEvent,
   type UpcomingEvent,
 } from './limitlessVgc.ts'
-import { playerNamesOf, playersOf } from './tournamentPlayers.ts'
+import { playerNamesOf, playersByRegulation, playersOf } from './tournamentPlayers.ts'
 import { matchesOf, teamIndexOf } from './teamIndex.ts'
 import { SearchIndex } from './tournamentSearch.ts'
 import {
@@ -1805,7 +1805,7 @@ async function main() {
   // Every event's teams in short, to search them all at once (`tournaments/search/<regulation>.json`,
   // `tournamentSearch.ts`).
   const search = new SearchIndex()
-  // Every event's standings, for its players across them (`tournaments/players.json`, `tournamentPlayers.ts`).
+  // Every event's standings, for its players across them (`tournaments/players/`, `tournamentPlayers.ts`).
   const playerEvents: Parameters<typeof playersOf>[0][number][] = []
   // Every team of each regulation's events, for the Teams page (`teamIndex.ts`), the oldest event first.
   const teamEvents: TeamEvent[] = []
@@ -1867,7 +1867,10 @@ async function main() {
   await writeJson('tournaments/index.json', events)
   await writeJson('tournaments/usage.json', usage)
   const players = playersOf(playerEvents)
-  await writeJson('tournaments/players.json', players)
+  const regulationsOf = (index: Record<string, { n: number; regulation: string }>) =>
+    new Map(Object.values(index).map((e) => [e.n, e.regulation]))
+  for (const [key, part] of playersByRegulation(players, regulationsOf(events)))
+    await writeJson(`tournaments/players/${key}.json`, part)
   await writeJson('tournaments/playerNames.json', playerNamesOf(players))
   await writeTeamIndexes('tournaments/teams', teamEvents)
   for (const [key, file] of search.files()) await writeJson(`tournaments/search/${key}.json`, file)
@@ -1998,14 +2001,15 @@ async function main() {
   // An event's files no longer in the index (a run stopped midway, an event since left out) go.
   if (existsSync(onlineOut)) {
     const own = new Set(Object.keys(onlineEvents).flatMap((id) => [`${id}.json`, `${id}.rounds.json`]))
-    const fixed = new Set(['index.json', 'usage.json', 'players.json', 'playerNames.json', 'skipped.json'])
+    const fixed = new Set(['index.json', 'usage.json', 'playerNames.json', 'skipped.json'])
     for (const f of readdirSync(onlineOut))
       if (f.endsWith('.json') && !fixed.has(f) && !own.has(f)) rmSync(join(onlineOut, f))
   }
   await writeJson('tournaments/online/index.json', onlineEvents)
   await writeJson('tournaments/online/usage.json', onlineUsage)
   const handles = onlinePlayersOf(onlinePlayers)
-  await writeJson('tournaments/online/players.json', handles)
+  for (const [key, part] of playersByRegulation(handles, regulationsOf(onlineEvents)))
+    await writeJson(`tournaments/online/players/${key}.json`, part)
   await writeJson('tournaments/online/playerNames.json', playerNamesOf(handles))
   await writeTeamIndexes('tournaments/online/teams', onlineTeamEvents)
   for (const [key, file] of onlineSearch.files()) await writeJson(`tournaments/online/search/${key}.json`, file)

@@ -724,9 +724,9 @@ const toListed = (e: OnlineEvent): ApiListed => ({
   players: e.players,
 })
 
-/** The online players across every event (`tournaments/online/players.json`), by their Limitless handle (lowercased),
+/** The online players across every event (`tournaments/online/players/`), by their Limitless handle (lowercased),
  * each with the name and country of their latest event and their events, the latest first: `[event number, placing,
- * wins, losses, how far they made it (0 Swiss, 2 the top cut), their six's Pokémon]`, as `players.json`'s rows. */
+ * wins, losses, how far they made it (0 Swiss, 2 the top cut), their six's Pokémon]`, as the official players' rows. */
 export function onlinePlayersOf(
   events: readonly { n: number; date: string; standings: Record<string, OnlineStanding> }[],
 ): Record<string, [string, string, [number, number, number, number, number, string[]][]]> {

@@ -1,9 +1,11 @@
-// The official tournaments' players across every event generated (`generated/tournaments/players.json`, written by
-// `scripts/tournamentPlayers.ts`): each one by a slug of their name, with their name and country as their latest event
-// has them and their events, the latest first: placing, record, how far they made it and their six's Pokémon. Events
-// under way aren't in it, as nothing that adds events up counts them until they're generated for good. The online
-// events' players apart (`generated/tournaments/online/players.json`), by their Limitless handle (lowercased) rather than
-// a slug, never matched to official players: loaded with the online events, on asking (`loadOnlinePlayers`).
+// The official tournaments' players across every event generated (`generated/tournaments/players/`, a file per
+// regulation with its events' alone, written by `scripts/tournamentPlayers.ts`): each one by a slug of their name, with
+// their name and country as their latest event has them and their events, the latest first: placing, record, how far
+// they made it and their six's Pokémon. Events under way aren't in it, as nothing that adds events up counts them until
+// they're generated for good. The online
+// events' players apart (`generated/tournaments/online/players/`), by their Limitless handle (lowercased) rather than
+// a slug, never matched to official players: loaded with the online events, on asking (`loadOnlinePlayers`). The Players
+// tab loads only the regulations its window takes (`loadPlayersIn`); a player's page, every one.
 
 import { shallowReactive, shallowRef } from 'vue'
 import type { PokemonId } from '@/data/dex'
@@ -53,6 +55,8 @@ function playerOf(
     return event ? [{ event, placing, wins, losses, stage: STAGES[stage]!, team }] : []
   })
   if (!runs.length) return undefined
+  // The latest first, put back in order when they're of several files.
+  runs.sort((a, b) => b.event.date.localeCompare(a.event.date) || b.event.n - a.event.n)
   const sum = (f: (r: PlayerRun) => number) => runs.reduce((n, r) => n + f(r), 0)
   return {
     slug,
@@ -67,37 +71,70 @@ function playerOf(
   }
 }
 
-const FILE = import.meta.glob<Record<string, Row>>('./generated/tournaments/players.json', { import: 'default' })
+type Part = Record<string, Row>
+const PARTS: Record<TournamentCategory, Record<string, () => Promise<Part>>> = {
+  official: import.meta.glob<Part>('./generated/tournaments/players/*.json', { import: 'default' }),
+  online: import.meta.glob<Part>('./generated/tournaments/online/players/*.json', { import: 'default' }),
+}
+
+/** The players of a category's files given, by slug or handle: each one's events of them all, the latest first. */
+async function playersFrom(category: TournamentCategory, paths: string[]): Promise<Map<string, TournamentPlayer>> {
+  const [events, ...parts] = await Promise.all([
+    category === 'online' ? loadOnlineEvents() : EVENTS,
+    ...paths.map((path) => PARTS[category][path]!()),
+  ])
+  const byN = category === 'online' ? new Map(events.map((e) => [e.n, e])) : BY_N
+  const rows = new Map<string, Row>()
+  for (const part of parts)
+    for (const [slug, row] of Object.entries(part)) {
+      const before = rows.get(slug)
+      rows.set(slug, before ? [row[0], row[1], [...before[2], ...row[2]]] : row)
+    }
+  const out = new Map<string, TournamentPlayer>()
+  for (const [slug, row] of rows) {
+    const p = playerOf(slug, row, byN)
+    if (!p) continue
+    out.set(slug, p)
+  }
+  return out
+}
+
+const loads = new Map<string, Promise<Map<string, TournamentPlayer>>>()
+/** The players of some regulations' events of a category, each with their runs at those alone; a failed load is tried
+ * again on the next asking. */
+export function loadPlayersIn(
+  category: TournamentCategory,
+  regulations: readonly string[],
+): Promise<Map<string, TournamentPlayer>> {
+  const files = new Set(regulations.map((r) => `/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`))
+  const paths = Object.keys(PARTS[category])
+    .filter((path) => files.has(path.slice(path.lastIndexOf('/'))))
+    .sort()
+  const key = `${category}:${paths.join()}`
+  let load = loads.get(key)
+  if (!load) {
+    loads.set(key, (load = playersFrom(category, paths)))
+    load.catch(() => loads.delete(key))
+  }
+  return load
+}
 
 /** Every player, by slug, loaded once; and, once in, for what's named after one (a player's page's title). */
 export const loadedPlayers = shallowReactive(new Map<string, TournamentPlayer>())
 let players: Promise<Map<string, TournamentPlayer>> | undefined
 export function loadPlayers(): Promise<Map<string, TournamentPlayer>> {
-  return (players ??= (Object.values(FILE)[0]?.() ?? Promise.resolve<Record<string, Row>>({})).then((rows) => {
-    for (const [slug, row] of Object.entries(rows)) {
-      const p = playerOf(slug, row)
-      if (p) loadedPlayers.set(slug, p)
-    }
+  return (players ??= playersFrom('official', Object.keys(PARTS.official)).then((all) => {
+    for (const [slug, p] of all) loadedPlayers.set(slug, p)
     return loadedPlayers
   }))
 }
 
-const ONLINE_FILE = import.meta.glob<Record<string, Row>>('./generated/tournaments/online/players.json', {
-  import: 'default',
-})
 /** Every online player, by handle, loaded once with the online events. */
 export const loadedOnlinePlayers = shallowReactive(new Map<string, TournamentPlayer>())
 let onlinePlayers: Promise<Map<string, TournamentPlayer>> | undefined
 export function loadOnlinePlayers(): Promise<Map<string, TournamentPlayer>> {
-  return (onlinePlayers ??= Promise.all([
-    loadOnlineEvents(),
-    Object.values(ONLINE_FILE)[0]?.() ?? Promise.resolve<Record<string, Row>>({}),
-  ]).then(([events, rows]) => {
-    const byN = new Map(events.map((e) => [e.n, e]))
-    for (const [handle, row] of Object.entries(rows)) {
-      const p = playerOf(handle, row, byN)
-      if (p) loadedOnlinePlayers.set(handle, p)
-    }
+  return (onlinePlayers ??= playersFrom('online', Object.keys(PARTS.online)).then((all) => {
+    for (const [handle, p] of all) loadedOnlinePlayers.set(handle, p)
     return loadedOnlinePlayers
   }))
 }

@@ -180,8 +180,8 @@ const sections = computed(() => [
           @reset="resetIncluded"
         />
         <span class="cats">
-          <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
-          <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+          <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" />
+          <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" />
           <select
             v-if="withOnline"
             v-model="minPlayers"

@@ -32,6 +32,7 @@ const who = defineModel<TeamsWho>('who', { required: true })
 const minPlayers = defineModel<MinPlayers>('minPlayers', { required: true })
 const emit = defineEmits<{ reset: [] }>()
 
+// One always on: the last one on, turned off, turns the other on.
 const withOfficial = computed({
   get: () => categories.value.includes('official'),
   set: (on: boolean) => (categories.value = on ? ['official', 'online'] : ['online']),
@@ -51,8 +52,8 @@ const label = computed(() => t(changed.value ? 'tournaments.filtersChanged' : 't
 
 <template>
   <div class="tournament-filters">
-    <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
-    <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+    <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" />
+    <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" />
     <template v-if="phone">
       <button
         type="button"

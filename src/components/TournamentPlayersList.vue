@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import { ChevronDown } from '@lucide/vue'
-import { loadOnlinePlayers, loadPlayers, type PlayerRun, type TournamentPlayer } from '@/data/tournamentPlayers'
+import { loadOnlineEvents, ONLINE_EVENTS, type TournamentCategory } from '@/data/tournaments'
+import { loadPlayersIn, type PlayerRun, type TournamentPlayer } from '@/data/tournamentPlayers'
 import { locale, t } from '@/i18n'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
 import { useSort } from '@/composables/useSort'
@@ -18,7 +19,8 @@ import TournamentFilters from '@/components/TournamentFilters.vue'
 // placing, and the six they brought to their latest; sorted by any of those (by top cuts first, then Day 2s, then
 // matches won over lost), searched by name (`?q=`). Their numbers over the events and runs the tournaments' tabs'
 // filters take (`TournamentFilters`, `useTeamsWindow`: the window, by default the latest regulation's, the categories,
-// the online events' size and whose runs), those with none left out. The first `PAGE` rows, more on asking. The
+// the online events' size and whose runs), those with none left out. The first `PAGE` rows, more on asking. Only
+// the players of the regulations those events are of are loaded, the rows before staying, faded, meanwhile. The
 // official events' players by default; the online ones' too, or alone, each their own row, by their Limitless handle
 // (never matched to an official player: no Day 2s, their pages at an address of their own).
 const PAGE = 50
@@ -40,28 +42,43 @@ const {
 const withOfficial = computed(() => categories.value.includes('official'))
 const withOnline = computed(() => categories.value.includes('online'))
 
-// Each category's players, loaded once asked for.
-const officialAll = shallowRef<Map<string, TournamentPlayer> | null>(null)
-const onlineAll = shallowRef<Map<string, TournamentPlayer> | null>(null)
+// The players of the regulations the events taken are of, by category, loaded as they're needed; null while the online
+// events themselves aren't in, as which regulations those are isn't known yet.
+const needed = computed(() =>
+  withOnline.value && !ONLINE_EVENTS.value.length
+    ? null
+    : categories.value
+        .map((category) => ({
+          category,
+          regulations: [
+            ...new Set(shownEvents.value.filter((e) => e.category === category).map((e) => e.regulation)),
+          ].sort(),
+        }))
+        .filter((x) => x.regulations.length),
+)
+const neededKey = computed(() => needed.value && JSON.stringify(needed.value))
+const loaded = shallowRef<{ key: string; players: [TournamentCategory, Map<string, TournamentPlayer>][] } | null>(null)
 const failed = shallowRef(false)
 watch(
-  [withOfficial, withOnline],
-  ([official, online]) => {
-    if (official && !officialAll.value)
-      loadPlayers().then(
-        (p) => (officialAll.value = p),
-        () => (failed.value = true),
-      )
-    if (online && !onlineAll.value)
-      loadOnlinePlayers().then(
-        (p) => (onlineAll.value = p),
-        () => (failed.value = true),
-      )
+  neededKey,
+  (key) => {
+    failed.value = false
+    const fail = () => {
+      if (neededKey.value === key) failed.value = true
+    }
+    if (key === null) return void loadOnlineEvents().catch(fail)
+    void Promise.all(
+      needed.value!.map(
+        async ({ category, regulations }) => [category, await loadPlayersIn(category, regulations)] as const,
+      ),
+    ).then((players) => {
+      if (neededKey.value === key) loaded.value = { key, players: players.map(([c, p]) => [c, p]) }
+    }, fail)
   },
   { immediate: true },
 )
-/** Every category picked is in. */
-const all = computed(() => (!withOfficial.value || !!officialAll.value) && (!withOnline.value || !!onlineAll.value))
+/** The players needed are in. */
+const ready = computed(() => !!loaded.value && loaded.value.key === neededKey.value)
 /** The events the filters take. */
 const inWindow = computed(() => new Set(shownEvents.value.map((e) => e.id)))
 /** How far a run must have made it to count. */
@@ -94,14 +111,14 @@ const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
 
 // Each player's numbers over the runs the filters take, those with none left out; ordered by top cuts, Day 2s and
 // matches won over lost, the order ties keep whatever the sort.
-const rows = computed((): Row[] => {
-  if (!all.value) return []
+// While the players they need load, the rows before.
+const rows = computed((before?: Row[]): Row[] => {
+  if (!ready.value) return before ?? []
   const events = inWindow.value
   const out: Row[] = []
-  const players = [
-    ...(withOfficial.value ? [...officialAll.value!.values()].map((p) => [p, false] as const) : []),
-    ...(withOnline.value ? [...onlineAll.value!.values()].map((p) => [p, true] as const) : []),
-  ]
+  const players = loaded.value!.players.flatMap(([category, all]) =>
+    [...all.values()].map((p) => [p, category === 'online'] as const),
+  )
   for (const [p, online] of players) {
     const runs = p.runs.filter((r) => events.has(r.event.id) && counts(r))
     if (!runs.length) continue
@@ -167,6 +184,15 @@ const visible = computed(() => sorted.value.slice(0, shown.value))
 const more = computed(() => Math.min(PAGE * 2, sorted.value.length - shown.value))
 
 const num = (n: number) => n.toLocaleString(locale.value)
+/** How many, and of which regulation when the events are all of one; as it was while the players needed load. */
+const countText = computed((before?: string): string => {
+  if (!ready.value && before) return before
+  const n = num(found.value.length)
+  const [reg, ...others] = new Set(shownEvents.value.map((e) => e.regulation))
+  return reg && !others.length
+    ? t('players.countIn', { n, reg: t('meta.regulation', { reg }) })
+    : t('players.count', { n })
+})
 const pct = (r: Row) =>
   (r.wins + r.losses ? rate(r) : 0).toLocaleString(locale.value, { style: 'percent', maximumFractionDigits: 0 })
 const header = (k: Key, label: string, right = true) => ({
@@ -201,16 +227,16 @@ const headers = computed(() => [
       />
     </div>
     <p v-if="failed" class="muted">{{ t('players.none') }}</p>
-    <p v-else-if="!all" class="muted">{{ t('players.loading') }}</p>
+    <p v-else-if="!loaded" class="muted">{{ t('players.loading') }}</p>
     <template v-else>
       <!-- How many. -->
-      <p class="muted small count">{{ t('players.count', { n: num(found.length) }) }}</p>
+      <p class="muted small count">{{ countText }}</p>
       <p v-if="!found.length" class="muted">{{ t('players.none') }}</p>
       <div
         v-else
         role="table"
-        class="dex-table"
-        :class="{ online: !withOfficial }"
+        class="dex-table meta-swap"
+        :class="{ online: !withOfficial, 'meta-stale': !ready }"
         :aria-label="t('title.tournamentPlayers')"
       >
         <div role="row" class="row head">

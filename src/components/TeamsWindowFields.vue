@@ -51,7 +51,8 @@ const isDefault = computed(
     who.value === 'all',
 )
 
-// Official and other events, each on or off as the tournaments' timeline has them, one always on.
+// Official and other events, each on or off as the tournaments' timeline has them, one always on: the last one on,
+// turned off, turns the other on.
 const withOfficial = computed({
   get: () => cats.value.includes('official'),
   set: (on: boolean) => (cats.value = on ? ['official', 'online'] : ['online']),
@@ -75,7 +76,7 @@ const regulations = computed(() => {
   return list
 })
 /** The latest regulation: picked, the default, which follows the next one when it starts. */
-const latest = computed(() => props.events[0]?.regulation)
+const latest = computed(() => regulationOf({ kind: 'regulation', regulation: '' }, props.events))
 function pickRegulation(reg: string) {
   window.value = { kind: 'regulation', regulation: reg === latest.value ? '' : reg }
 }
@@ -142,8 +143,8 @@ const shortDate = (d: string) =>
       <template v-if="categories">
         <span class="label">{{ t('teams.cat.label') }}</span>
         <span class="controls">
-          <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" :disabled="!withOnline" />
-          <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" :disabled="!withOfficial" />
+          <CheckChip v-model="withOfficial" :label="t('tournaments.category.official')" />
+          <CheckChip v-model="withOnline" :label="t('tournaments.category.online')" />
         </span>
       </template>
 

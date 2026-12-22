@@ -1,5 +1,5 @@
-// The official tournaments' players across every event (`tournaments/players.json`), for the Players tab and each
-// player's page without loading every event's standings: each player by a slug of their name (their country's code
+// The official tournaments' players across every event (`tournaments/players/<regulation>.json`, each with its events'
+// alone, `playersByRegulation`), for the Players tab and each player's page without loading every event's standings: each player by a slug of their name (their country's code
 // added when two players share it), with their name and country as their latest event has them, and their events, the
 // latest first, each `[event number, placing, wins, losses, how far they made it (0 Day 1, 1 Day 2, 2 the top cut), their
 // six's Pokémon]`. A player is their name, its case and spacing aside, and their country.
@@ -16,7 +16,27 @@ interface Placed {
 
 export type PlayerRow = [name: string, country: string, events: [number, number, number, number, number, string[]][]]
 
-/** The players in short (`playerNames.json`, beside each `players.json`), for the site's search to find them without
+/** The players cut by regulation (`players/<regulation>.json`, `mc`), so the Players tab loads those its window takes
+ * alone: each regulation's players, by the same slug or handle, with their events of it; their name and country still as
+ * their latest event of all has them, so the parts agree. `regulations`: each event's, by its number. */
+export function playersByRegulation(
+  players: Record<string, PlayerRow>,
+  regulations: ReadonlyMap<number, string>,
+): Map<string, Record<string, PlayerRow>> {
+  const out = new Map<string, Record<string, PlayerRow>>()
+  for (const [id, [name, country, events]] of Object.entries(players))
+    for (const e of events) {
+      const regulation = regulations.get(e[0])
+      if (!regulation) throw new Error(`No regulation for event ${e[0]}, which ${id} played`)
+      const key = regulation.toLowerCase().replace(/[^a-z0-9]/g, '')
+      let part = out.get(key)
+      if (!part) out.set(key, (part = {}))
+      ;(part[id] ??= [name, country, []])[2].push(e)
+    }
+  return out
+}
+
+/** The players in short (`playerNames.json`, beside each `players/`), for the site's search to find them without
  * loading their events: by the same slug or handle, their name, country and number of events. */
 export const playerNamesOf = (
   players: Record<string, readonly [name: string, country: string, events: readonly unknown[]]>,

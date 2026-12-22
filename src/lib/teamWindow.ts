@@ -1,6 +1,6 @@
 // Which events the tournaments' pages count (the Events, Pokémon and Players tabs, the Teams page, a Pokémon's and a
 // build's pages at the tournaments; `?w=`): by default the latest regulation's (its `regulation` left empty, so it
-// follows a new one); or the recent ones, the weeks up to the latest event within its regulation (so the window never
+// follows a new one; the official events' latest while they're counted, `latestOf`); or the recent ones, the weeks up to the latest event within its regulation (so the window never
 // comes up empty between events, nor mixes two rosters), a regulation's, those since one event, those picked one by one,
 // or those between two dates. Of the categories picked (`?cat=`): official, online or both.
 
@@ -21,9 +21,13 @@ export const RECENT_SPANS = [7, 14, 28, 56, 91] as const
 /** The latest regulation's events: a regulation window naming none. */
 export const DEFAULT_WINDOW: TeamWindow = { kind: 'regulation', regulation: '' }
 export const isDefaultWindow = (w: TeamWindow) => w.kind === 'regulation' && !w.regulation
+/** The event the latest regulation and the recent weeks go by, of those given (the latest first): the latest official
+ * one, else the latest. A regulation's online events start weeks before its official ones, so going by the latest of
+ * all would leave the official events out as soon as the online ones are added to them. */
+const latestOf = (events: readonly TournamentEvent[]) => events.find((e) => e.category === 'official') ?? events[0]
 /** The regulation a regulation window takes, of the events given (the latest first): the latest when it names none. */
 export const regulationOf = (w: Extract<TeamWindow, { kind: 'regulation' }>, events: readonly TournamentEvent[]) =>
-  w.regulation || events[0]?.regulation || ''
+  w.regulation || latestOf(events)?.regulation || ''
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -68,7 +72,7 @@ const dayOf = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400000
 export function eventsOfWindow(w: TeamWindow, events: readonly TournamentEvent[]): TournamentEvent[] {
   switch (w.kind) {
     case 'recent': {
-      const latest = events[0]
+      const latest = latestOf(events)
       if (!latest) return []
       const end = dayOf(latest.date)
       return events.filter((e) => e.regulation === latest.regulation && end - dayOf(e.date) <= w.days)

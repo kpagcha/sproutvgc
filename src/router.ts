@@ -83,9 +83,16 @@ function prefetchEvent(to: RouteLocationNormalized) {
   })
 }
 
-/** Every tournament player, for the Players tab and a player's page to find on its way. */
+/** Every tournament player, for a player's page to find on its way. */
 function prefetchPlayers() {
   void import('@/data/tournamentPlayers').then((p) => void p.loadPlayers().catch(() => {}))
+}
+/** The Players tab's, on its default window alone: the latest regulation's. Any other it loads itself. */
+async function prefetchLatestPlayers(to: RouteLocationNormalized) {
+  if (to.query.w || to.query.reg || to.query.cat === 'online') return
+  const [p, t] = await Promise.all([import('@/data/tournamentPlayers'), import('@/data/tournaments')])
+  const latest = t.EVENTS[0]?.regulation
+  if (latest) await p.loadPlayersIn('official', [latest]).catch(() => undefined)
 }
 
 /** The meta's data a page shows (`meta.metaData`), on its way as navigation starts: the snapshot its URL names, else the
@@ -475,7 +482,7 @@ export const router = createRouter({
         headKey: 'head.tournamentPlayers',
         keywordsKey: 'keywords.tournamentPlayers',
         recent: once('tournamentPlayers'),
-        prefetch: prefetchPlayers,
+        prefetch: prefetchLatestPlayers,
         ...inArea('meta', 'tournaments'),
       },
     },
