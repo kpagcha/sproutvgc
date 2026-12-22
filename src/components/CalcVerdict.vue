@@ -94,7 +94,9 @@ const compareQuery = computed(() => ({
     <!-- Who moves first, the two Speeds, and the speed pages. -->
     <p class="line">
       <PokemonIcon v-if="lead !== 'tie'" :id="ids[lead]!" />
-      <strong>{{ lead === 'tie' ? t('calc.speedTie') : t('calc.movesFirst', { name: name(lead) }) }}</strong>
+      <strong class="font-stage says">{{
+        lead === 'tie' ? t('calc.speedTie') : t('calc.movesFirst', { name: name(lead) })
+      }}</strong>
       <span class="speeds">
         <span v-if="trickRoom" class="tr-tag" :aria-label="t('speed.mod.trickroom')">{{ t('speed.trShort') }}</span>
         <b>{{ speeds.a }}</b> <span class="muted">{{ t('calc.vs') }}</span> <b>{{ speeds.b }}</b>
@@ -123,21 +125,12 @@ const compareQuery = computed(() => ({
 </template>
 
 <style scoped>
-/* Outlined in the color of the one ahead, as the speed comparison's verdict; two lines, each wrapping as it must. */
+/* The answer, over the two: who wins large, how in a line under it. */
 .verdict {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   margin: 0;
-  padding-block: 10px;
-}
-.verdict.yours {
-  outline: 3px solid var(--accent);
-  outline-offset: -1px;
-}
-.verdict.theirs {
-  outline: 3px solid var(--opponent);
-  outline-offset: -1px;
 }
 .line {
   display: flex;
@@ -145,6 +138,14 @@ const compareQuery = computed(() => ({
   align-items: center;
   gap: 4px 10px;
   margin: 0;
+}
+.says {
+  font-size: 32px;
+}
+@media (max-width: 720px) {
+  .says {
+    font-size: 24px;
+  }
 }
 .speeds {
   font-variant-numeric: tabular-nums;
@@ -182,10 +183,10 @@ const compareQuery = computed(() => ({
   align-items: center;
   gap: 2px 6px;
   padding-left: 8px;
-  border-left: 4px solid var(--accent);
+  border-left: 0;
 }
 .trade.theirs {
-  border-left-color: var(--opponent);
+  border-left-color: transparent;
 }
 .prio {
   padding: 0 4px;

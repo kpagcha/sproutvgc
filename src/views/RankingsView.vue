@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onDeactivated, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import tippy, { type Instance } from 'tippy.js'
+import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { useRouter } from 'vue-router'
 import { ability, item, move, pokemon, type MoveId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
@@ -52,6 +53,7 @@ import { useNewcomers } from '@/composables/useNewcomers'
 import { rankingColumns } from '@/lib/newcomers'
 import RankingsTabs from '@/components/RankingsTabs.vue'
 import BandTabs from '@/components/BandTabs.vue'
+import MonStage from '@/components/MonStage.vue'
 import MetaTypes from '@/components/MetaTypes.vue'
 import LegalTag from '@/components/LegalTag.vue'
 import { usePreviousMeta } from '@/composables/usePreviousMeta'
@@ -534,7 +536,7 @@ useRowColumns(useTemplateRef('head'))
 // forme's tag wrapping alike, so the rows keep their height from one to the other).
 const columns = computed(() => {
   const set = showItem.value || showAbility.value || showMoves.value
-  const list: { cell: string; xl: string | null; md: string | null; sm: string | null }[] = [
+  const list: { cell: string; xl: string | null; lg?: string | null; md: string | null; sm: string | null }[] = [
     { cell: 'r', xl: 'var(--num)', md: 'var(--num)', sm: 'var(--num)' },
     { cell: 'grow', xl: 'var(--name)', md: 'minmax(var(--name), 1fr)', sm: 'minmax(0, 1fr)' },
     { cell: 'wide-only', xl: 'var(--types)', md: 'var(--types)', sm: null },
@@ -543,8 +545,8 @@ const columns = computed(() => {
     list.push(...STATS.map(() => ({ cell: 'wide-only r', xl: 'var(--stat)', md: 'var(--num)', sm: null })))
     list.push({ cell: 'r', xl: 'var(--stat)', md: 'var(--num)', sm: 'var(--num)' })
   }
-  if (showItem.value) list.push({ cell: 'xl-only', xl: 'auto', md: null, sm: null })
-  if (showAbility.value) list.push({ cell: 'xl-only', xl: 'var(--ability)', md: null, sm: null })
+  if (showItem.value) list.push({ cell: 'lg-only', xl: 'auto', lg: 'auto', md: null, sm: null })
+  if (showAbility.value) list.push({ cell: 'lg-only', xl: 'var(--ability)', lg: 'var(--ability)', md: null, sm: null })
   if (showMoves.value) list.push({ cell: 'xl-only', xl: 'minmax(0, 1fr)', md: null, sm: null })
   if (showUsage.value)
     list.push({
@@ -559,394 +561,594 @@ const columns = computed(() => {
   return list
 })
 const skeleton = computed(() => columns.value.map((c) => c.cell))
-const widths = (size: 'xl' | 'md' | 'sm') =>
+/** The columns' widths at a size; `lg`, the widest's but for the moves, as the narrower's where a column doesn't say. */
+const widths = (size: 'xl' | 'lg' | 'md' | 'sm') =>
   columns.value
-    .map((c) => c[size])
+    .map((c) => (size === 'lg' ? (c.lg ?? c.md) : c[size]))
     .filter(Boolean)
     .join(' ')
-const colVars = computed(() => ({ '--cols-xl': widths('xl'), '--cols-md': widths('md'), '--cols-sm': widths('sm') }))
+const colVars = computed(() => ({
+  '--cols-xl': widths('xl'),
+  '--cols-lg': widths('lg'),
+  '--cols-md': widths('md'),
+  '--cols-sm': widths('sm'),
+}))
+
+// The stage beside the list (`MonStage`; over it where there's no room beside): the Pokémon picked, a row's click away,
+// in the URL (`?mon=`) when it isn't the one it opens on: the headline's climber, else the most used.
+const wide = useMediaQuery('(min-width: 1200px)')
+/** The biggest climb into the top since the month before, the page's headline, when there's one worth telling. */
+const HEADLINE_TOP = 20
+const HEADLINE_MIN = 3
+const climber = computed(() => {
+  const up = rows.value.filter((r) => r.rank <= HEADLINE_TOP && (r.climb ?? 0) >= HEADLINE_MIN)
+  return up.sort((a, b) => b.climb! - a.climb!)[0]
+})
+const opensOn = computed(() => rows.value.find((r) => r.rank === 1)?.id)
+const picked = computed<PokemonId | undefined>(() => {
+  const q = query.value.mon
+  return typeof q === 'string' && data.value?.[q as PokemonId] ? (q as PokemonId) : opensOn.value
+})
+function pick(id: PokemonId) {
+  void router.replace({ query: { ...query.value, mon: id === opensOn.value ? undefined : id } })
+}
+/** A click anywhere on a row picks it, its name too the first time; its links otherwise, and its name once it's
+ * picked, lead where they do. */
+function onRowClick(e: MouseEvent) {
+  if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  const at = e.target as Element
+  const id = at.closest<HTMLElement>('[data-mon]')?.dataset.mon as PokemonId | undefined
+  if (!id || !data.value?.[id]) return
+  const link = at.closest('a, button')
+  if (link && !(link.classList.contains('mon') && id !== picked.value)) return
+  e.preventDefault()
+  e.stopPropagation()
+  if (id !== picked.value) pick(id)
+}
+const stageEl = useTemplateRef<{ $el: HTMLElement }>('stageEl')
+const { height: stageH } = useElementSize(() => stageEl.value?.$el, undefined, { box: 'border-box' })
 
 // The spot in the list for its search's options, as its first rows (`FilterSearch`'s `rowsAt`).
 const termRows = useId()
 </script>
 
 <template>
-  <!-- The tabs to the other usage lists, stuck to the top, then the controls and the table in panels of their own. -->
-  <div>
-    <RankingsTabs current="pokemon" :sections />
-    <div id="sec-list" class="panel section">
-      <!-- The data shown on the title's line; what shapes the list (its search and filters, then its columns and, where
+  <!-- The list and what's after it, and the stage: beside them on wide screens, over them on the rest. -->
+  <div class="select" :style="{ '--stage-h': `${stageH}px` }">
+    <MonStage
+      v-if="picked && data"
+      ref="stageEl"
+      :id="picked"
+      class="stage-side"
+      :data
+      :snapshot
+      :narrow="!wide"
+      @pick="pick"
+    />
+    <div v-else class="stage-side stage-wait"></div>
+    <div class="list-side">
+      <RankingsTabs current="pokemon" :sections />
+      <div id="sec-list" class="panel section">
+        <!-- The data shown on the title's line; what shapes the list (its search and filters, then its columns and, where
            the set columns don't fit (but on phones), the switch that shows sets) a toolbar under it. -->
-      <RankingsHead :title="t('title.pokemonRankings')" favorites="rankings">
-        <div v-if="snapshot" class="source">
-          <MetaDialog news="pokemon" />
-          <!-- The way to the teams those Pokémon are brought on at tournaments: the Teams page. -->
-          <AppLink :to="{ name: 'teams' }" class="btn small quiet tinted teams-link" v-tip="t('usage.teamsTip')"
-            ><UsersRound :size="16" aria-hidden="true" /><span>{{ t('usage.teams') }}</span></AppLink
-          >
-        </div>
-      </RankingsHead>
-      <template v-if="snapshot">
-        <div class="find-row">
-          <div class="find">
-            <FilterSearch
-              :rows-at="termRows"
-              ref="termSearch"
-              v-model:text="search"
-              v-model:filters="filters"
-              v-model:preview="preview"
-              hotkey="/"
-              :subject="t('filter.subject.pokemon')"
-              :name-count="named"
-              :kinds="termKinds"
-              :count
+        <RankingsHead :title="t('title.pokemonRankings')" favorites="rankings">
+          <div v-if="snapshot" class="source">
+            <MetaDialog news="pokemon" />
+            <!-- The way to the teams those Pokémon are brought on at tournaments: the Teams page. -->
+            <AppLink :to="{ name: 'teams' }" class="btn small quiet tinted teams-link" v-tip="t('usage.teamsTip')"
+              ><UsersRound :size="16" aria-hidden="true" /><span>{{ t('usage.teams') }}</span></AppLink
             >
-              <template #end>
-                <SegmentedControl v-model="view" class="soft view-pick" :label="t('usage.columns')" :options="views" />
-                <template v-if="hasSets && !phone">
-                  <label class="btn switch sets-switch" :class="{ on: showSets }">
-                    <input type="checkbox" :checked="showSets" @change="toggleSets" />
-                    {{ t('usage.sets') }}
-                  </label>
-                  <span class="muted sets-desc">{{ t('usage.setsDesc') }}</span>
-                </template>
-              </template>
-            </FilterSearch>
           </div>
-        </div>
-      </template>
-      <p v-else class="muted">{{ t('usage.none', { reg: REGULATION }) }}</p>
-    </div>
-    <div
-      v-if="snapshot"
-      class="panel meta-swap"
-      :class="{ 'meta-stale': loading, previewing: preview }"
-      :aria-busy="loading"
-    >
-      <div :id="termRows" class="term-rows bleed"></div>
-      <div
-        v-if="!data || shown.length"
-        class="dex-table"
-        :class="{ restoring, 'with-sets': setsShown, 'with-terms': shareTerms.length }"
-        :style="colVars"
-        role="table"
-        @pointermove="onBarMove"
-        @pointerleave="hideBarTip"
-      >
-        <div ref="head" class="row head" role="row">
-          <SortHeader
-            :label="t('usage.rank')"
-            :tip="previous ? t('usage.rankSince', { dates: sinceLabel(previous, snapshot) }) : t('usage.rankFull')"
-            :class="{ 'with-climb': previous }"
-            right
-            :active="key === 'rank'"
-            :desc="desc"
-            @sort="toggle('rank')"
-          />
-          <SortHeader :label="t('usage.pokemon')" :active="key === 'name'" :desc="desc" @sort="toggle('name')" />
-          <div role="columnheader" class="wide-only">{{ t('pokedex.types') }}</div>
-          <template v-if="stats">
-            <SortHeader
-              v-for="s in STATS"
-              :key="s"
-              class="wide-only"
-              :label="t(`stat.${s}`)"
-              right
-              :active="key === s"
-              :desc="desc"
-              @sort="toggle(s)"
-            />
-            <SortHeader
-              v-if="!phone"
-              :label="t('stat.bst')"
-              :tip="t('stat.bstFull')"
-              right
-              :active="key === 'total'"
-              :desc="desc"
-              @sort="toggle('total')"
-            />
-            <StatPickHeader
-              v-else
-              :column="statColumn"
-              :active="key === statColumn"
-              :desc
-              @sort="toggle(statColumn)"
-              @pick="pickStat"
-            />
-          </template>
-          <div v-if="showItem" role="columnheader" class="xl-only">
-            <span v-tip="t('usage.itemTip')" class="tipped">{{ t('usage.item') }}</span>
-          </div>
-          <div v-if="showAbility" role="columnheader" class="xl-only">
-            <span v-tip="t('usage.abilityTip')" class="tipped">{{ t('usage.ability') }}</span>
-          </div>
-          <div v-if="showMoves" role="columnheader" class="xl-only">
-            <span v-tip="t('usage.movesTip')" class="tipped">{{ t('usage.moves') }}</span>
-          </div>
-          <SortHeader
-            v-if="showUsage"
-            :label="t('usage.usage')"
-            :tip="t('usage.usageTip')"
-            right
-            :active="key === 'usage'"
-            :desc="desc"
-            @sort="toggle('usage')"
-          />
-          <div
-            v-for="x in shareTerms"
-            :key="`${x.kind}:${x.id}`"
-            v-tip="t('usage.termShareTip', { name: refName(x) })"
-            role="columnheader"
-            class="wide-only r term-head"
-          >
-            <ItemIcon v-if="x.kind === 'item'" :id="x.id" :scale="0.67" /><span v-else class="term-name">{{
-              refName(x)
-            }}</span>
-          </div>
-          <SortHeader
-            v-if="showBrought"
-            class="wide-only"
-            :label="t('usage.brought')"
-            :tip="t('usage.broughtTip')"
-            right
-            :active="key === 'brought'"
-            :desc="desc"
-            @sort="toggle('brought')"
-          />
-        </div>
-        <SkeletonRows v-if="!entered || !data" :cells="skeleton" height="2.3em" />
-        <template v-else>
-          <!-- Each row drawn again only when what it shows changes, not with every change to the page (the search's text, its
-               options, the count it shows): hundreds of rows take a while. -->
-          <div
-            v-for="r in drawn"
-            :key="r.id"
-            v-memo="[
-              r,
-              previous,
-              showItem,
-              showAbility,
-              showMoves,
-              showUsage,
-              showBrought,
-              setsShown,
-              stats,
-              phone,
-              statIndex,
-              shareTerms,
-              top,
-              locale,
-              newsTip,
-            ]"
-            class="row"
-            :class="{ rare: rare(r), 'no-data': r.noData }"
-            role="row"
-          >
-            <div role="cell" class="r num muted rank">
-              {{ r.noData ? '—' : r.rank
-              }}<span
-                v-if="previous"
-                v-tip:group="markTip(r)"
-                class="climb"
-                :class="r.climb ? (r.climb > 0 ? 'up' : 'down') : r.fresh && 'fresh'"
-                ><template v-if="r.climb || r.fresh"
-                  ><span aria-hidden="true">{{ r.climb ? (r.climb > 0 ? '▲' : '▼') : '✦' }}</span
-                  ><span class="visually-hidden">{{ markTip(r) }}</span></template
-                ></span
+        </RankingsHead>
+        <p v-if="climber" class="headline font-stage">
+          <button type="button" @click="pick(climber.id)">
+            {{ t('stage.climbs', { name: climber.species, n: climber.climb!, rank: climber.rank }) }}
+          </button>
+        </p>
+        <template v-if="snapshot">
+          <div class="find-row">
+            <div class="find">
+              <FilterSearch
+                :rows-at="termRows"
+                ref="termSearch"
+                v-model:text="search"
+                v-model:filters="filters"
+                v-model:preview="preview"
+                hotkey="/"
+                :subject="t('filter.subject.pokemon')"
+                :name-count="named"
+                :kinds="termKinds"
+                :count
               >
-            </div>
-            <div role="cell" class="grow">
-              <AppLink :to="{ name: 'metaPokemon', params: { id: r.id } }" class="mon">
-                <PokemonIcon :id="r.id" />
-                <span class="label">
-                  <span class="name">{{ r.species }}</span>
-                  <span v-if="r.forme" class="forme">{{ r.forme }}</span>
-                  <!-- New to the regulation, or, in a family's data, legal in only some of it: wrapping as the forme. -->
-                  <span v-if="r.fresh_" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span>
-                  <LegalTag
-                    v-if="r.legalIn && snapshot?.regulations"
-                    :legal-in="r.legalIn"
-                    :regulations="snapshot.regulations"
+                <template #end>
+                  <SegmentedControl
+                    v-model="view"
+                    class="soft view-pick"
+                    :label="t('usage.columns')"
+                    :options="views"
                   />
-                </span>
-              </AppLink>
+                  <template v-if="hasSets && !phone">
+                    <label v-tip="t('usage.setsDesc')" class="btn switch sets-switch" :class="{ on: showSets }">
+                      <input type="checkbox" :checked="showSets" @change="toggleSets" />
+                      {{ t('usage.sets') }}
+                    </label>
+                  </template>
+                </template>
+              </FilterSearch>
             </div>
-            <div role="cell" class="wide-only">
-              <span class="types">
-                <AppLink v-for="ty in POKEMON[r.id].types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
-                  <TypeIcon :type="ty" />
-                </AppLink>
-              </span>
-            </div>
+          </div>
+        </template>
+        <p v-else class="muted">{{ t('usage.none', { reg: REGULATION }) }}</p>
+      </div>
+      <div
+        v-if="snapshot"
+        class="panel meta-swap"
+        :class="{ 'meta-stale': loading, previewing: preview }"
+        :aria-busy="loading"
+      >
+        <div :id="termRows" class="term-rows bleed"></div>
+        <div
+          v-if="!data || shown.length"
+          class="dex-table"
+          :class="{ restoring, 'with-sets': setsShown, 'with-terms': shareTerms.length }"
+          :style="colVars"
+          role="table"
+          @pointermove="onBarMove"
+          @pointerleave="hideBarTip"
+          @click.capture="onRowClick"
+        >
+          <div ref="head" class="row head" role="row">
+            <SortHeader
+              :label="t('usage.rank')"
+              :tip="previous ? t('usage.rankSince', { dates: sinceLabel(previous, snapshot) }) : t('usage.rankFull')"
+              :class="{ 'with-climb': previous }"
+              right
+              :active="key === 'rank'"
+              :desc="desc"
+              @sort="toggle('rank')"
+            />
+            <SortHeader :label="t('usage.pokemon')" :active="key === 'name'" :desc="desc" @sort="toggle('name')" />
+            <div role="columnheader" class="wide-only">{{ t('pokedex.types') }}</div>
             <template v-if="stats">
-              <div v-for="(v, i) in statsOf.get(r.id)" :key="i" role="cell" class="wide-only r num">{{ v }}</div>
-              <div v-if="!phone || statIndex < 0" role="cell" class="r num total">{{ gameTotal(POKEMON[r.id]) }}</div>
-              <div v-else role="cell" class="r num">{{ statsOf.get(r.id)![statIndex] }}</div>
+              <SortHeader
+                v-for="s in STATS"
+                :key="s"
+                class="wide-only"
+                :label="t(`stat.${s}`)"
+                right
+                :active="key === s"
+                :desc="desc"
+                @sort="toggle(s)"
+              />
+              <SortHeader
+                v-if="!phone"
+                :label="t('stat.bst')"
+                :tip="t('stat.bstFull')"
+                right
+                :active="key === 'total'"
+                :desc="desc"
+                @sort="toggle('total')"
+              />
+              <StatPickHeader
+                v-else
+                :column="statColumn"
+                :active="key === statColumn"
+                :desc
+                @sort="toggle(statColumn)"
+                @pick="pickStat"
+              />
             </template>
-            <div v-if="showItem" role="cell" class="xl-only">
-              <AppLink
-                v-if="r.item"
-                v-tip:group="!canHover && refName(r.item)"
-                :to="{ name: 'metaItem', params: { id: r.item.id } }"
-                class="item shared"
-                :style="{ '--share': r.item.share ?? 0 }"
-                :data-share="r.item.share ?? 0"
-                :data-kind="r.item.kind"
-                :data-id="r.item.id"
-                :aria-label="refName(r.item)"
+            <div v-if="showItem" role="columnheader" class="lg-only">
+              <span v-tip="t('usage.itemTip')" class="tipped">{{ t('usage.item') }}</span>
+            </div>
+            <div v-if="showAbility" role="columnheader" class="lg-only">
+              <span v-tip="t('usage.abilityTip')" class="tipped">{{ t('usage.ability') }}</span>
+            </div>
+            <div v-if="showMoves" role="columnheader" class="xl-only">
+              <span v-tip="t('usage.movesTip')" class="tipped">{{ t('usage.moves') }}</span>
+            </div>
+            <SortHeader
+              v-if="showUsage"
+              :label="t('usage.usage')"
+              :tip="t('usage.usageTip')"
+              right
+              :active="key === 'usage'"
+              :desc="desc"
+              @sort="toggle('usage')"
+            />
+            <div
+              v-for="x in shareTerms"
+              :key="`${x.kind}:${x.id}`"
+              v-tip="t('usage.termShareTip', { name: refName(x) })"
+              role="columnheader"
+              class="wide-only r term-head"
+            >
+              <ItemIcon v-if="x.kind === 'item'" :id="x.id" :scale="0.67" /><span v-else class="term-name">{{
+                refName(x)
+              }}</span>
+            </div>
+            <SortHeader
+              v-if="showBrought"
+              class="wide-only"
+              :label="t('usage.brought')"
+              :tip="t('usage.broughtTip')"
+              right
+              :active="key === 'brought'"
+              :desc="desc"
+              @sort="toggle('brought')"
+            />
+          </div>
+          <SkeletonRows v-if="!entered || !data" :cells="skeleton" height="2.3em" />
+          <template v-else>
+            <!-- Each row drawn again only when what it shows changes, not with every change to the page (the search's text, its
+               options, the count it shows): hundreds of rows take a while. -->
+            <div
+              v-for="r in drawn"
+              :key="r.id"
+              v-memo="[
+                r,
+                previous,
+                showItem,
+                showAbility,
+                showMoves,
+                showUsage,
+                showBrought,
+                setsShown,
+                stats,
+                phone,
+                statIndex,
+                shareTerms,
+                top,
+                locale,
+                newsTip,
+                r.id === picked,
+              ]"
+              class="row"
+              :class="{ rare: rare(r), 'no-data': r.noData, picked: r.id === picked, 'on-type': r.id === picked }"
+              :data-type="r.id === picked ? POKEMON[r.id].types[0] : undefined"
+              :data-mon="r.id"
+              :aria-selected="r.id === picked"
+              role="row"
+            >
+              <div role="cell" class="r num muted rank">
+                {{ r.noData ? '—' : r.rank
+                }}<span
+                  v-if="previous"
+                  v-tip:group="markTip(r)"
+                  class="climb"
+                  :class="r.climb ? (r.climb > 0 ? 'up' : 'down') : r.fresh && 'fresh'"
+                  ><template v-if="r.climb || r.fresh"
+                    ><span aria-hidden="true">{{
+                      r.climb ? `${r.climb > 0 ? '▲' : '▼'}${Math.abs(r.climb)}` : '✦'
+                    }}</span
+                    ><span class="visually-hidden">{{ markTip(r) }}</span></template
+                  ></span
+                >
+              </div>
+              <div role="cell" class="grow">
+                <AppLink :to="{ name: 'metaPokemon', params: { id: r.id } }" class="mon">
+                  <PokemonIcon :id="r.id" />
+                  <span class="label">
+                    <span class="name">{{ r.species }}</span>
+                    <span v-if="r.forme" class="forme">{{ r.forme }}</span>
+                    <!-- New to the regulation, or, in a family's data, legal in only some of it: wrapping as the forme. -->
+                    <span v-if="r.fresh_" v-tip:group="newsTip" class="news-tag">{{ t('news.tag') }}</span>
+                    <LegalTag
+                      v-if="r.legalIn && snapshot?.regulations"
+                      :legal-in="r.legalIn"
+                      :regulations="snapshot.regulations"
+                    />
+                  </span>
+                </AppLink>
+              </div>
+              <div role="cell" class="wide-only">
+                <span class="types">
+                  <AppLink v-for="ty in POKEMON[r.id].types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
+                    <TypeIcon :type="ty" />
+                  </AppLink>
+                </span>
+              </div>
+              <template v-if="stats">
+                <div v-for="(v, i) in statsOf.get(r.id)" :key="i" role="cell" class="wide-only r num">{{ v }}</div>
+                <div v-if="!phone || statIndex < 0" role="cell" class="r num total">{{ gameTotal(POKEMON[r.id]) }}</div>
+                <div v-else role="cell" class="r num">{{ statsOf.get(r.id)![statIndex] }}</div>
+              </template>
+              <div v-if="showItem" role="cell" class="lg-only">
+                <AppLink
+                  v-if="r.item"
+                  v-tip:group="!canHover && refName(r.item)"
+                  :to="{ name: 'metaItem', params: { id: r.item.id } }"
+                  class="item shared"
+                  :style="{ '--share': r.item.share ?? 0 }"
+                  :data-share="r.item.share ?? 0"
+                  :data-kind="r.item.kind"
+                  :data-id="r.item.id"
+                  :aria-label="refName(r.item)"
+                >
+                  <ItemIcon :id="r.item.id" />
+                </AppLink>
+              </div>
+              <div v-if="showAbility" role="cell" class="lg-only grow">
+                <ul v-if="r.ability" class="chips">
+                  <li>
+                    <span
+                      class="shared"
+                      :style="{ '--share': r.ability.share ?? 0 }"
+                      :data-share="r.ability.share ?? 0"
+                      :data-kind="r.ability.kind"
+                      :data-id="r.ability.id"
+                      ><DexRef :to="r.ability" meta
+                    /></span>
+                  </li>
+                </ul>
+              </div>
+              <div v-if="showMoves" role="cell" class="xl-only grow">
+                <ul class="chips">
+                  <li v-for="m in r.moves" :key="m.id">
+                    <span
+                      class="shared"
+                      :style="{ '--share': m.share ?? 0 }"
+                      :data-share="m.share ?? 0"
+                      :data-kind="m.kind"
+                      :data-id="m.id"
+                      ><DexRef :to="m" meta
+                    /></span>
+                  </li>
+                </ul>
+              </div>
+              <div
+                v-if="showUsage"
+                role="cell"
+                class="r num meter usage"
+                :style="{ '--share': (r.usage ?? 0) / (top || 1) }"
               >
-                <ItemIcon :id="r.item.id" />
-              </AppLink>
-            </div>
-            <div v-if="showAbility" role="cell" class="xl-only grow">
-              <ul v-if="r.ability" class="chips">
-                <li>
+                {{ r.usage === undefined ? '—' : percent(r.usage) }}
+              </div>
+              <div
+                v-for="x in shareTerms"
+                :key="`${x.kind}:${x.id}`"
+                role="cell"
+                class="wide-only r num meter term-share"
+                :style="{ '--share': shareOf(r.id, x) ?? 0 }"
+              >
+                {{ shareOf(r.id, x) === undefined ? '—' : percent(shareOf(r.id, x)!) }}
+              </div>
+              <div
+                v-if="showBrought"
+                role="cell"
+                class="wide-only r num meter brought"
+                :style="{ '--share': r.brought ?? 0 }"
+              >
+                {{ r.brought === undefined ? '—' : percent(r.brought) }}
+              </div>
+              <!-- On phones, each filter's share of its sets, on a line of its own under the row: its name (an item's
+                 icon before it) and its share, its bar along its foot. -->
+              <div v-if="phone && shareTerms.length" role="cell" class="term-line">
+                <span
+                  v-for="x in shareTerms"
+                  :key="`${x.kind}:${x.id}`"
+                  class="part shared"
+                  :style="{ '--share': shareOf(r.id, x) ?? 0 }"
+                  ><ItemIcon v-if="x.kind === 'item'" :id="x.id" :scale="0.67" />{{ refName(x) }}
+                  <span class="term-pct">{{
+                    shareOf(r.id, x) === undefined ? '—' : percent(shareOf(r.id, x)!)
+                  }}</span></span
+                >
+              </div>
+              <!-- Under xl, what the set columns hold, on a line of its own, as chips, when the reader shows sets: the
+                 item (told by its icon) and the ability, then the moves. -->
+              <div v-if="setsShown" role="cell" class="set-line">
+                <AppLink
+                  v-if="r.item"
+                  :to="{ name: 'metaItem', params: { id: r.item.id } }"
+                  class="part shared"
+                  :style="{ '--share': r.item.share ?? 0 }"
+                  :data-share="r.item.share ?? 0"
+                  :data-kind="r.item.kind"
+                  :data-id="r.item.id"
+                >
+                  <ItemIcon :id="r.item.id" :scale="0.67" />{{ refName(r.item) }}
+                </AppLink>
+                <span
+                  v-if="r.ability"
+                  class="part shared"
+                  :style="{ '--share': r.ability.share ?? 0 }"
+                  :data-share="r.ability.share ?? 0"
+                  :data-kind="r.ability.kind"
+                  :data-id="r.ability.id"
+                  ><DexRef :to="r.ability" meta
+                /></span>
+                <span v-if="r.moves.length" class="moves">
                   <span
-                    class="shared"
-                    :style="{ '--share': r.ability.share ?? 0 }"
-                    :data-share="r.ability.share ?? 0"
-                    :data-kind="r.ability.kind"
-                    :data-id="r.ability.id"
-                    ><DexRef :to="r.ability" meta
-                  /></span>
-                </li>
-              </ul>
-            </div>
-            <div v-if="showMoves" role="cell" class="xl-only grow">
-              <ul class="chips">
-                <li v-for="m in r.moves" :key="m.id">
-                  <span
-                    class="shared"
+                    v-for="m in r.moves"
+                    :key="m.id"
+                    class="part shared"
                     :style="{ '--share': m.share ?? 0 }"
                     :data-share="m.share ?? 0"
                     :data-kind="m.kind"
                     :data-id="m.id"
                     ><DexRef :to="m" meta
                   /></span>
-                </li>
-              </ul>
+                </span>
+              </div>
             </div>
-            <div
-              v-if="showUsage"
-              role="cell"
-              class="r num meter usage"
-              :style="{ '--share': (r.usage ?? 0) / (top || 1) }"
-            >
-              {{ r.usage === undefined ? '—' : percent(r.usage) }}
-            </div>
-            <div
-              v-for="x in shareTerms"
-              :key="`${x.kind}:${x.id}`"
-              role="cell"
-              class="wide-only r num meter term-share"
-              :style="{ '--share': shareOf(r.id, x) ?? 0 }"
-            >
-              {{ shareOf(r.id, x) === undefined ? '—' : percent(shareOf(r.id, x)!) }}
-            </div>
-            <div
-              v-if="showBrought"
-              role="cell"
-              class="wide-only r num meter brought"
-              :style="{ '--share': r.brought ?? 0 }"
-            >
-              {{ r.brought === undefined ? '—' : percent(r.brought) }}
-            </div>
-            <!-- On phones, each filter's share of its sets, on a line of its own under the row: its name (an item's
-                 icon before it) and its share, its bar along its foot. -->
-            <div v-if="phone && shareTerms.length" role="cell" class="term-line">
-              <span
-                v-for="x in shareTerms"
-                :key="`${x.kind}:${x.id}`"
-                class="part shared"
-                :style="{ '--share': shareOf(r.id, x) ?? 0 }"
-                ><ItemIcon v-if="x.kind === 'item'" :id="x.id" :scale="0.67" />{{ refName(x) }}
-                <span class="term-pct">{{
-                  shareOf(r.id, x) === undefined ? '—' : percent(shareOf(r.id, x)!)
-                }}</span></span
-              >
-            </div>
-            <!-- Under xl, what the set columns hold, on a line of its own, as chips, when the reader shows sets: the
-                 item (told by its icon) and the ability, then the moves. -->
-            <div v-if="setsShown" role="cell" class="set-line">
-              <AppLink
-                v-if="r.item"
-                :to="{ name: 'metaItem', params: { id: r.item.id } }"
-                class="part shared"
-                :style="{ '--share': r.item.share ?? 0 }"
-                :data-share="r.item.share ?? 0"
-                :data-kind="r.item.kind"
-                :data-id="r.item.id"
-              >
-                <ItemIcon :id="r.item.id" :scale="0.67" />{{ refName(r.item) }}
-              </AppLink>
-              <span
-                v-if="r.ability"
-                class="part shared"
-                :style="{ '--share': r.ability.share ?? 0 }"
-                :data-share="r.ability.share ?? 0"
-                :data-kind="r.ability.kind"
-                :data-id="r.ability.id"
-                ><DexRef :to="r.ability" meta
-              /></span>
-              <span v-if="r.moves.length" class="moves">
-                <span
-                  v-for="m in r.moves"
-                  :key="m.id"
-                  class="part shared"
-                  :style="{ '--share': m.share ?? 0 }"
-                  :data-share="m.share ?? 0"
-                  :data-kind="m.kind"
-                  :data-id="m.id"
-                  ><DexRef :to="m" meta
-                /></span>
-              </span>
-            </div>
-          </div>
-        </template>
+          </template>
+        </div>
+        <p v-else class="muted">{{ t('usage.noMatch') }}</p>
+        <MoreToggle v-if="data" v-model:all="allRows" :n="shown.length" :top="FOLDED" />
+        <!-- What the faded rows and the filters' shares mean, in one quiet line, when there are any. -->
+        <p v-if="anyRare || termSets" class="fine-print">
+          <template v-if="anyRare">{{ t('usage.rare', { share: percent(RARE) }) }}</template>
+          <template v-if="anyRare && termSets">{{ ' ' }}</template>
+          <template v-if="termSets">{{ t('usage.termSets', { share: percent(MIN_SHARE) }) }}</template>
+        </p>
       </div>
-      <p v-else class="muted">{{ t('usage.noMatch') }}</p>
-      <MoreToggle v-if="data" v-model:all="allRows" :n="shown.length" :top="FOLDED" />
-      <!-- What the faded rows and the filters' shares mean, in one quiet line, when there are any. -->
-      <p v-if="anyRare || termSets" class="fine-print">
-        <template v-if="anyRare">{{ t('usage.rare', { share: percent(RARE) }) }}</template>
-        <template v-if="anyRare && termSets">{{ ' ' }}</template>
-        <template v-if="termSets">{{ t('usage.termSets', { share: percent(MIN_SHARE) }) }}</template>
-      </p>
-    </div>
-    <NewcomersPanel
-      v-if="newcomers && newcomerSets && newcomersReg"
-      id="sec-newcomers"
-      class="section"
-      :regulation="newcomersReg"
-      :sets="newcomerSets"
-      :columns="newcomers"
-      remember="newcomers:pokemon"
-    />
-    <!-- The trends: the ladder's since the month before, or the official or online tournaments', picked over them. -->
-    <RankingTrends
-      v-if="trendsPanel"
-      id="sec-trends"
-      class="section"
-      :rows="trendsPanel.rows"
-      :since
-      :about="trendsPanel.about"
-      :tips="trendsPanel.tips"
-      :message="trendsPanel.message"
-      :remember="trendsPanel.remember"
-    >
-      <template v-if="trendTabs.length > 1" #band>
-        <BandTabs :label="t('trends.title')" :current="trendsSource" :tabs="trendTabs" />
-      </template>
-      <template #entry="{ row }"
-        ><PokemonIcon :id="row.id" /><span>{{ row.species }}</span
-        ><span v-if="row.forme" class="forme">{{ row.forme }}</span></template
+      <NewcomersPanel
+        v-if="newcomers && newcomerSets && newcomersReg"
+        id="sec-newcomers"
+        class="section"
+        :regulation="newcomersReg"
+        :sets="newcomerSets"
+        :columns="newcomers"
+        remember="newcomers:pokemon"
+      />
+      <!-- The trends: the ladder's since the month before, or the official or online tournaments', picked over them. -->
+      <RankingTrends
+        v-if="trendsPanel"
+        id="sec-trends"
+        class="section"
+        :rows="trendsPanel.rows"
+        :since
+        :about="trendsPanel.about"
+        :tips="trendsPanel.tips"
+        :message="trendsPanel.message"
+        :remember="trendsPanel.remember"
       >
-    </RankingTrends>
-    <MetaTypes v-if="typesShown" id="sec-types" class="section" :data="data!" :prev-data="prevData" :since />
+        <template v-if="trendTabs.length > 1" #band>
+          <BandTabs :label="t('trends.title')" :current="trendsSource" :tabs="trendTabs" />
+        </template>
+        <template #entry="{ row }"
+          ><PokemonIcon :id="row.id" /><span>{{ row.species }}</span
+          ><span v-if="row.forme" class="forme">{{ row.forme }}</span></template
+        >
+      </RankingTrends>
+      <MetaTypes v-if="typesShown" id="sec-types" class="section" :data="data!" :prev-data="prevData" :since />
+    </div>
   </div>
 </template>
 
 <style scoped>
+.select {
+  display: flex;
+  flex-direction: column;
+}
+#sec-list {
+  margin-bottom: 14px;
+}
+.list-side {
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
+  container: list / inline-size;
+}
+.stage-wait {
+  min-height: 330px;
+  background: var(--rail);
+}
+@media (min-width: 1200px) {
+  .select {
+    flex-direction: row-reverse;
+    align-items: flex-start;
+  }
+  .stage-side {
+    flex: 0 0 clamp(430px, 38%, 560px);
+  }
+  .stage-wait {
+    height: 100dvh;
+  }
+  .list-side {
+    padding: 8px 24px 0;
+  }
+}
+/* Narrower: the stage's foot stuck at the top, the table's header under it; the links to the page's panels in place. */
+@media (max-width: 1199px) {
+  .list-side {
+    --stuck-h: 52px !important;
+  }
+  .list-side :deep(.section-nav) {
+    position: static;
+  }
+}
+/* What moved most, from the data: the page's headline, a tap from its Pokémon. */
+.headline {
+  margin: 0 0 14px;
+  font-size: 30px;
+}
+.headline button {
+  padding: 0;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.headline button:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+@media (max-width: 720px) {
+  .headline {
+    font-size: 25px;
+  }
+}
+/* The names in the text's color: the picked row's is the page's color, not a column of links. */
+.mon,
+.chips :deep(a) {
+  color: var(--text);
+}
+/* What it searches by said to screen readers alone: the page's subject is plain. */
+.find :deep(.hint) {
+  position: absolute;
+  clip-path: inset(50%);
+}
+/* Phones: the list as near the top as it goes: the title and its data one line, the way to the panels under the list
+   left to the scroll. */
+@media (max-width: 720px) {
+  #sec-list {
+    margin-bottom: 12px;
+    padding-top: 12px;
+  }
+  .list-side :deep(.section-nav) {
+    display: none;
+  }
+  .list-side :deep(h1) {
+    font-size: 30px;
+  }
+  .list-side :deep(.rankings-head) {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .list-side :deep(.source-slot) {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .list-side .source {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0;
+    width: auto;
+  }
+  .list-side .source :deep(.news-label),
+  .list-side .source :deep(.news-tag) {
+    display: none;
+  }
+  .teams-link span {
+    display: none;
+  }
+  .headline {
+    margin-bottom: 10px;
+    font-size: 21px;
+  }
+}
+/* A row is a pick; the one picked in its Pokémon's color, as the stage is. */
+.dex-table .row[data-mon] {
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .dex-table .row[data-mon]:not(.picked):hover {
+    background: var(--hover);
+  }
+}
+.row.picked :deep(a),
+.row.picked .forme,
+.row.picked .muted,
+.row.picked .climb {
+  color: inherit;
+}
+.row.picked :is(.meter, .shared)::after {
+  background: currentColor;
+}
 /* A panel scrolled to from the row of links lands under what's stuck to the top. */
 .section {
   scroll-margin-top: calc(var(--stuck-h, 0px) + 12px);
@@ -958,18 +1160,28 @@ const termRows = useId()
   --types: calc(64px * var(--icon-scale, 1) + 14px);
   --num: minmax(3em, auto);
   --stat: minmax(3em, 1fr);
-  --name: 13em;
-  --ability: 9em;
+  --name: 11.5em;
+  --ability: 8em;
   --usage: 4.5em;
   --row-height: 2.3em;
   --cols: var(--cols-md);
 }
-@media (min-width: 1100px) {
+@container list (min-width: 640px) {
+  .dex-table {
+    --cols: var(--cols-lg);
+  }
+}
+@container list (max-width: 639.9px) {
+  .dex-table .lg-only {
+    display: none;
+  }
+}
+@container list (min-width: 1000px) {
   .dex-table {
     --cols: var(--cols-xl);
   }
 }
-@media (max-width: 1099px) {
+@container list (max-width: 999.9px) {
   .dex-table .xl-only {
     display: none;
   }
@@ -1048,7 +1260,7 @@ const termRows = useId()
 :is(.set-line, .term-line) .part:has(.sheet-icon) {
   padding-left: 2px;
 }
-@media (max-width: 1099px) {
+@container list (max-width: 999.9px) {
   .dex-table .set-line {
     display: flex;
   }
@@ -1088,7 +1300,7 @@ const termRows = useId()
 .shared::after {
   width: calc(100% * var(--share, 0));
   height: 2px;
-  background: var(--muted);
+  background: var(--border-strong);
 }
 /* A chip's along its inside foot, clear of its border. */
 :is(.set-line, .term-line) .part.shared::before,
@@ -1177,12 +1389,9 @@ const termRows = useId()
   gap: 0 4px;
 }
 .forme {
-  padding: 0 5px;
   font-size: 0.85em;
   color: var(--muted);
   white-space: nowrap;
-  border: 1px solid var(--border);
-  border-radius: 3px;
 }
 .types {
   display: flex;
@@ -1199,15 +1408,15 @@ const termRows = useId()
    wide for every rank. */
 .climb {
   display: inline-block;
-  width: 1em;
-  margin-left: 3px;
-  font-size: 0.75em;
+  width: 2.2em;
+  margin-left: 4px;
+  font-size: 0.8em;
   text-align: left;
   white-space: nowrap;
 }
 /* Every rank its mark's room after it, empty or not, so the ranks line up, and "#" over them rather than the marks. */
 .with-climb :deep(.sort) {
-  margin-right: calc(3px + 0.75em);
+  margin-right: calc(4px + 1.76em);
 }
 .up {
   color: var(--good);
@@ -1243,9 +1452,8 @@ const termRows = useId()
   flex: 1 1 0;
   min-width: 0;
 }
-@media (min-width: 1100px) {
-  .sets-switch,
-  .sets-desc {
+@container list (min-width: 1000px) {
+  .sets-switch {
     display: none;
   }
 }
@@ -1294,7 +1502,7 @@ const termRows = useId()
   bottom: 3px;
   width: calc((100% - 2 * var(--inset)) * var(--share, 0));
   height: 3px;
-  background: var(--accent);
+  background: var(--text);
 }
 .brought::after {
   bottom: 4px;

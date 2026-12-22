@@ -1,5 +1,6 @@
 import './styles/main.css'
 import './styles/retro.css'
+import './styles/look.css'
 
 import { createApp } from 'vue'
 import App from './App.vue'

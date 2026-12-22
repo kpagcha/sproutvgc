@@ -1732,14 +1732,14 @@ function face(f: Fighter) {
     <section id="calc-top" class="head-panel">
       <div class="head">
         <h1>{{ t('title.calc') }}<SetupStar /></h1>
+        <!-- Its tabs, on the title's row. -->
+        <div class="calc-tabs">
+          <FolderTabs :model-value="tab" :label="t('calc.tabs')" :options="tabs" @update:model-value="toTab" />
+        </div>
         <TourToggle v-if="!against" class="head-tour" @start="startTour" />
         <MetaDialog v-if="snapshot" class="head-meta" />
       </div>
     </section>
-    <!-- Its two tabs, folder tabs on a rule across the page, the one shown joined to it. -->
-    <div class="calc-tabs">
-      <FolderTabs :model-value="tab" :label="t('calc.tabs')" :options="tabs" @update:model-value="toTab" />
-    </div>
     <!-- The field's bar and the sides, together: on phones what sticks of them (the bar, the sides' bands) scrolls away
          with them once they're past; on wide screens the bar sticks the whole page down. -->
     <div class="stick-scope">
@@ -1793,6 +1793,8 @@ function face(f: Fighter) {
 
       <!-- On wide screens, the two in short stuck over the sides' panels once their bands are past, and on down. -->
       <ReuseDock v-if="wide && hasAny && !against" />
+      <!-- The answer first: who moves first and how a one-on-one goes, over the two. -->
+      <CalcVerdict v-if="!inverse && !against" :a="fought.a" :b="fought.b" :field />
       <div
         id="calc-duel"
         class="duel"
@@ -1815,6 +1817,7 @@ function face(f: Fighter) {
             v-if="!wide"
             :id="`band-${k}`"
             class="side-band"
+            :data-type="battlerOf(sides[k]) ? POKEMON[battlerOf(sides[k])!].types[0] : undefined"
             :class="[`band-${k}`, { open: open[k] && !!battlerOf(sides[k]), theirs: k === 'b' }]"
           >
             <!-- The solver's: its icon and its set as chips, each opening its picker step. -->
@@ -2094,8 +2097,6 @@ function face(f: Fighter) {
       </div>
     </template>
     <template v-if="!inverse && !against">
-      <CalcVerdict :a="fought.a" :b="fought.b" :field />
-
       <!-- What the opponent could knock yours out with: every move it learns, at its sets. -->
       <CalcThreats
         v-if="battlerOf(sides.a) && battlerOf(sides.b)"
@@ -2301,7 +2302,7 @@ function face(f: Fighter) {
 /* The sides, who moves first and yours against the meta set apart, a touch less on phones, where the page is short
    of room. */
 .calc > .verdict {
-  margin-top: 16px;
+  margin-top: 0;
 }
 /* The field's bar and the sides: their own column on phones, so what sticks of them sticks within it; on wide screens
    no box of its own, the bar sticking within the whole page. */
@@ -2316,9 +2317,6 @@ function face(f: Fighter) {
   }
 }
 @media (max-width: 899px) {
-  .calc > .verdict {
-    margin-top: 8px;
-  }
 }
 /* The row of links' own gap under it is the page's. */
 /* Over what sticks under it (the field's bar, the sides' bands on phones), which, scrolling away past the sides,
@@ -2502,7 +2500,7 @@ function face(f: Fighter) {
 .duel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 16px;
+  column-gap: 0;
 }
 /* Scrolled to (a row of the meta's list making it the opponent), clear of the row of links stuck to the top. */
 .duel > :deep(section) {

@@ -5,6 +5,7 @@ import { ChevronDown, Plus } from '@lucide/vue'
 import { pokemon, type MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import type { MetaData } from '@/data/meta'
+import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import {
@@ -81,6 +82,7 @@ const emit = defineEmits<{
 // `title`: in place of whose it is on the band (the solver's readout, `StatPlate`), the band then taller round it.
 const slots = defineSlots<{ actions(): unknown; title?(): unknown }>()
 
+const [DefineSet, ReuseSet] = createReusableTemplate()
 const [DefineFainted, ReuseFainted] = createReusableTemplate()
 const [DefineAttacked, ReuseAttacked] = createReusableTemplate()
 const set = (patch: Partial<Fighter>) => emit('update:fighter', { ...props.fighter, ...patch })
@@ -142,7 +144,7 @@ const onSide = computed(() => [
 </script>
 
 <template>
-  <section class="side panel soft-badges" :class="{ theirs }">
+  <section class="side panel soft-badges" :class="{ theirs }" :data-type="shown ? POKEMON[shown].types[0] : undefined">
     <!-- Its counts of the battle (allies fainted, times hit), in In battle and in the row of the move each changes. -->
     <DefineFainted>
       <CalcCounter
@@ -164,6 +166,37 @@ const onSide = computed(() => [
         @update:model-value="set({ attacked: $event })"
       />
     </DefineAttacked>
+    <DefineSet>
+      <div class="body">
+        <!-- Its set a part each (`SolverSet`); on the solver, what can be worked out switched from its heading; its
+           Pokémon a field of its own where no readout on its band shows it. -->
+        <SolverSet
+          v-if="shown"
+          :ref="setCard"
+          :fighter
+          :battler="shown"
+          :work
+          :item-known
+          :mon="!plated"
+          :active
+          :pooled
+          @field="emit('field', $event)"
+          @work="emit('work', $event)"
+          @mega="set({ mega: !fighter.mega })"
+        />
+        <!-- With none yet, one button picking it, glowing for yours until its picker opens. -->
+        <button
+          v-else
+          :ref="setCard"
+          type="button"
+          class="pick-mon"
+          :class="{ active: active === 'pokemon', beckon: !theirs && !active }"
+          @click="emit('field', 'pokemon')"
+        >
+          <Plus :size="18" aria-hidden="true" />{{ t(theirs ? 'compare.pickOpponent' : 'compare.pickYours') }}
+        </button>
+      </div>
+    </DefineSet>
     <div class="side-head" :class="{ plated: !!slots.title }">
       <h2>
         <slot name="title"
@@ -173,35 +206,9 @@ const onSide = computed(() => [
       <span class="side-actions"><slot name="actions" /></span>
     </div>
 
-    <div class="body">
-      <!-- Its set a part each (`SolverSet`); on the solver, what can be worked out switched from its heading; its
-           Pokémon a field of its own where no readout on its band shows it. -->
-      <SolverSet
-        v-if="shown"
-        :ref="setCard"
-        :fighter
-        :battler="shown"
-        :work
-        :item-known
-        :mon="!plated"
-        :active
-        :pooled
-        @field="emit('field', $event)"
-        @work="emit('work', $event)"
-        @mega="set({ mega: !fighter.mega })"
-      />
-      <!-- With none yet, one button picking it, glowing for yours until its picker opens. -->
-      <button
-        v-else
-        :ref="setCard"
-        type="button"
-        class="pick-mon"
-        :class="{ active: active === 'pokemon', beckon: !theirs && !active }"
-        @click="emit('field', 'pokemon')"
-      >
-        <Plus :size="18" aria-hidden="true" />{{ t(theirs ? 'compare.pickOpponent' : 'compare.pickYours') }}
-      </button>
-    </div>
+    <!-- Its damage first, what the page is opened for, then the set behind it; the solver, which works from the set, the
+         set first, as with none picked yet. -->
+    <ReuseSet v-if="inverse || !shown" />
 
     <!-- Its moves against the other side. -->
     <div class="results" :class="{ folded: movesFolded }">
@@ -268,6 +275,8 @@ const onSide = computed(() => [
         </ul>
       </template>
     </div>
+
+    <ReuseSet v-if="!inverse && shown" />
 
     <!-- What the battle adds to it. -->
     <div class="battle">

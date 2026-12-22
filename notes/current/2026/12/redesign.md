@@ -1,7 +1,9 @@
 # Redesign: the brief
 
 Written 2026-12-22, from an interview with the owner and a look at twelve live pages at 1440px and 390px (light theme
-only). Approved the same day; the three directions are drawn, awaiting the owner's pick. No app code yet.
+only). Approved the same day; the three directions were drawn, and the owner picked A, the
+character select, with C's rank lines. The prototype is on `/meta/pokemon`, `/meta/pokemon/:id` and `/tools/calc`,
+awaiting the owner's go-ahead (below).
 
 ## The job
 
@@ -85,3 +87,13 @@ on desktop and phone, with November's M-C data for strong players.
    states.
 3. **System:** `DESIGN.md`; the rules it replaces taken out of `CLAUDE.md` and `docs/visual-changes.md`.
 4. **Rollout:** an area at a time, with before and after screenshots.
+
+## The prototype
+
+- **Redone:** the navigation everywhere, the rankings, a Pokémon's meta page, the calculator's Damage tab. The rest of
+  the site has the new colors, type and navigation over its old layout: usable, but half dressed (the home page's cards
+  keep a shadow).
+- **Once approved:** a `DESIGN.md`; `look.css` folded into `main.css` and `retro.css` retired; then the areas in turn,
+  each with its phone layout: Meta, Tools, Dex, Quizzes, home.
+- **No longer used**, to delete then: `AreaMenu.vue`, `AreaNav.vue`, `NavPill.vue`.
+- **To settle:** the calculator's tour still tells the set before the damage.

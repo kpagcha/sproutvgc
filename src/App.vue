@@ -1,33 +1,25 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch, watchEffect } from 'vue'
+import { ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter, type RouteLocationNormalizedLoaded, type RouteLocationRaw } from 'vue-router'
 import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import { FADE, PAGE } from '@/lib/motion'
 import { pageEntered, pageEntering, pageExited, pageKey, setPageWaits } from '@/lib/pageExit'
 import { compareMode } from '@/lib/tiersState'
-import { LOCALES, locale, setLocale, t, typeName, type Locale, type MessageKey } from '@/i18n'
+import { t, typeName, type MessageKey } from '@/i18n'
 import { isType } from '@/data/types'
 import { generatedName, refName } from '@/i18n/refName'
 import type { GeneratedKind } from '@/i18n'
 import type { Ref } from '@/data/dex'
 import { GAME_NAME, REGULATION } from '@/data/format'
-import { ChevronDown, Moon, Search, Settings, Sun } from '@lucide/vue'
-import { useTheme } from '@/composables/useTheme'
 import FavoritesMenu from '@/components/FavoritesMenu.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
-import NavPill from '@/components/NavPill.vue'
+import SiteRail from '@/components/SiteRail.vue'
+import SiteTabs from '@/components/SiteTabs.vue'
 import NavProgress from '@/components/NavProgress.vue'
 import { KeptPage, Page } from '@/components/PageFrame'
-import NavDrawer from '@/components/NavDrawer.vue'
-import AccountMenu from '@/components/AccountMenu.vue'
-import { ACCOUNTS } from '@/composables/useAccount'
-import AreaMenu from '@/components/AreaMenu.vue'
-import AreaNav from '@/components/AreaNav.vue'
-import { AREAS, type AreaId } from '@/lib/areas'
 import { eventOf, playerOf } from '@/data/tournaments'
 import { loadedOnlinePlayers, loadedPlayers } from '@/data/tournamentPlayers'
 import { NATURE_IDS, natureName } from '@/data/natures'
-import logoUrl from '@/assets/logo.png'
 import { searchFocus } from '@/composables/useSearch'
 import { useSlashSearch } from '@/composables/useSlashFocus'
 
@@ -209,64 +201,8 @@ function backLink(r: RouteLocationNormalizedLoaded): { to: RouteLocationRaw; lab
   return (typeof r.name === 'string' ? LISTS[r.name] : undefined) ?? null
 }
 
-// The header link to highlight: Search on the home page, Settings on its own, else the area the page is in (its
-// section is the sub-navigation's, `AreaNav`).
-const section = computed(() =>
-  route.name === 'home'
-    ? 'search'
-    : route.name === 'settings' || route.name === 'signIn'
-      ? String(route.name)
-      : (route.meta.area ?? null),
-)
-
-/** The header's links: Search (the home page, with its search box focused), one per area, and Settings. Each area's
- * sections drop down from its link on hover. */
-const NAV: { to: string; section: AreaId; label: MessageKey }[] = AREAS.map((a) => ({
-  to: `/${a.id}`,
-  section: a.id,
-  label: a.label,
-}))
-
-// The area whose sections drop down (`AreaMenu`), and its link: opened by a mouse over the link (a touch goes to the
-// area's page) or the keyboard's focus on it, closed a moment after the pointer leaves both it and the menu, so it can
-// cross from one to the other, and at once by going anywhere or Escape.
-const menuArea = shallowRef<AreaId | null>(null)
-const menuAnchor = shallowRef<HTMLElement | null>(null)
-let closing = 0
-function openMenu(id: AreaId, el: HTMLElement) {
-  clearTimeout(closing)
-  menuAnchor.value = el
-  menuArea.value = id
-}
-function closeMenu(now = false) {
-  clearTimeout(closing)
-  if (now) menuArea.value = null
-  else closing = window.setTimeout(() => (menuArea.value = null), 160)
-}
-const keepMenu = () => clearTimeout(closing)
-function onAreaPointer(e: PointerEvent, id: AreaId) {
-  if (e.pointerType !== 'touch') openMenu(id, e.currentTarget as HTMLElement)
-}
-function onAreaFocus(e: FocusEvent, id: AreaId) {
-  const el = e.currentTarget as HTMLElement
-  if (el.matches(':focus-visible')) openMenu(id, el)
-}
-watch(
-  () => route.fullPath,
-  () => closeMenu(true),
-)
-window.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenu(true))
-
-// The bar switches the language and the theme too, beside Settings: the language to the next one (while there's more
-// than one: English only for now), the theme to the other of light and dark (from what shows, the device's when on auto).
-const { theme, setMode } = useTheme()
-const CODES = Object.keys(LOCALES) as Locale[]
-const multilingual = CODES.length > 1
-const nextLocale = () => setLocale(CODES[(CODES.indexOf(locale.value) + 1) % CODES.length]!)
-const toggleTheme = () => setMode(theme.value === 'dark' ? 'light' : 'dark')
-
-// Narrow screens fold the areas, the theme and Settings into a drawer (`NavDrawer`), the bar left the logo and Search.
-const compactQuery = window.matchMedia('(max-width: 560px)')
+// The navigation: down the page's left on wide screens (`SiteRail`), tabs at the screen's foot on the rest (`SiteTabs`).
+const compactQuery = window.matchMedia('(max-width: 1199px)')
 const compact = ref(compactQuery.matches)
 compactQuery.addEventListener('change', (e) => (compact.value = e.matches))
 
@@ -290,6 +226,8 @@ watch(
 watch(() => pageKey(route), pageEntering)
 // The pages kept when left, by route name (see the template).
 const KEPT = new Set<unknown>(['pokedex', 'moves', 'rankings'])
+/** The pages that run to the screen's edges, their own padding theirs: the rankings, with their stage. */
+const FULL = new Set<unknown>(['rankings'])
 const onPageAnimated = (definition: unknown) => definition === 'center' && pageEntered()
 // Both animate `transform` (and `opacity`) rather than motion's `x` and `y`, which it animates on the main thread: the
 // browser animates these on its own, so the next page rendering can't stall them.
@@ -312,314 +250,117 @@ const fadeVariants = {
   <MotionConfig reduced-motion="user">
     <!-- A page change slow to show, a bar across the top of the window. -->
     <NavProgress />
-    <header class="site-header">
-      <div class="wrap bar">
-        <RouterLink to="/" class="logo font-display"
-          ><img :src="logoUrl" alt="" width="45" height="36" /><span class="word"
-            >sprout<span>vgc</span></span
-          ></RouterLink
-        >
-        <nav class="nav font-display" :class="{ compact }">
-          <!-- The active highlight is one element that slides between links. -->
-          <NavPill :section :compact />
-          <RouterLink
-            to="/"
-            :class="{ active: section === 'search' }"
-            aria-keyshortcuts="/"
-            @click="searchFocus = true"
-          >
-            <Search class="label" :size="16" :stroke-width="2.5" aria-hidden="true" />
-            <span class="label">{{ t('nav.search') }}</span>
-            <kbd v-if="!compact" class="label hotkey" aria-hidden="true">/</kbd>
-          </RouterLink>
-          <NavDrawer v-if="compact" />
-          <template v-else>
-            <div v-for="n in NAV" :key="n.to" class="area-link">
-              <RouterLink
-                :to="n.to"
-                :class="{ active: section === n.section }"
-                aria-haspopup="true"
-                :aria-expanded="menuArea === n.section"
-                @pointerenter="onAreaPointer($event, n.section)"
-                @pointerleave="closeMenu()"
-                @focus="onAreaFocus($event, n.section)"
-                @blur="closeMenu()"
-              >
-                <span class="label">{{ t(n.label) }}</span>
-                <ChevronDown
-                  class="label caret"
-                  :class="{ open: menuArea === n.section }"
-                  :size="12"
-                  :stroke-width="2.5"
-                  aria-hidden="true"
-                />
-              </RouterLink>
-            </div>
-            <AreaMenu :current="menuArea" :anchor="menuAnchor" @enter="keepMenu" @leave="closeMenu()" />
-            <!-- The language while there's more than one. -->
-            <button
-              v-if="multilingual"
-              type="button"
-              class="quick first"
-              :aria-label="`${t('lang.label')}: ${LOCALES[locale]}`"
-              @click="nextLocale"
-            >
-              <span class="label">{{ locale.toUpperCase() }}</span>
-            </button>
-            <button
-              type="button"
-              class="quick"
-              :class="{ first: !multilingual }"
-              :aria-label="t('theme.label')"
-              @click="toggleTheme"
-            >
-              <component
-                :is="theme === 'dark' ? Moon : Sun"
-                class="label"
-                :size="16"
-                :stroke-width="2.5"
-                aria-hidden="true"
-              />
-            </button>
-            <RouterLink to="/settings" class="end" :class="{ active: section === 'settings' }">
-              <Settings class="label" :size="16" :stroke-width="2.5" aria-hidden="true" />
-              <span class="label">{{ t('nav.settings') }}</span>
-            </RouterLink>
-            <AccountMenu v-if="ACCOUNTS" />
-          </template>
-        </nav>
-      </div>
-      <div v-if="route.meta.area" class="wrap sub">
-        <AreaNav />
-      </div>
-    </header>
-    <main class="wrap">
-      <RouterView v-slot="{ Component, route: r }">
-        <!-- Keyed by route rather than URL so query and param changes (matchup picks, the selected type) don't replay it.
+    <div class="site">
+      <SiteRail v-if="!compact" />
+      <div class="page-col" :class="{ full: FULL.has(route.name) }">
+        <main class="wrap">
+          <RouterView v-slot="{ Component, route: r }">
+            <!-- Keyed by route rather than URL so query and param changes (matchup picks, the selected type) don't replay it.
              On phones, popLayout lifts the leaving page out of the flow so both pages slide side by side. -->
-        <AnimatePresence
-          :mode="isPhone ? 'popLayout' : 'wait'"
-          :initial="false"
-          :custom="direction"
-          :on-exit-complete="pageExited"
-        >
-          <!-- On desktop the dex tables' pages are kept when left (`KeptPage`), so coming back doesn't render them again.
-               Not on phones, whose sliding pages (a TransitionGroup) can't hold a KeepAlive. -->
-          <KeepAlive v-if="!isPhone" include="KeptPage">
-            <component
-              :is="KEPT.has(r.name) ? KeptPage : Page"
-              :key="pageKey(r)"
-              :variants="fadeVariants"
-              initial="enter"
-              animate="center"
-              exit="exit"
-              :transition="FADE"
-              :on-animation-complete="onPageAnimated"
+            <AnimatePresence
+              :mode="isPhone ? 'popLayout' : 'wait'"
+              :initial="false"
+              :custom="direction"
+              :on-exit-complete="pageExited"
             >
-              <div v-if="backLink(r)" class="back-row">
-                <RouterLink :to="backLink(r)!.to" class="back font-display">
-                  {{ t(backLink(r)!.label) }}
-                </RouterLink>
-                <FavoritesMenu :page="String(r.name)" />
-                <div :id="`back-after-${String(r.name)}`" class="back-after"></div>
-                <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
-              </div>
-              <component :is="Component" />
-            </component>
-          </KeepAlive>
-          <motion.div
-            v-else
-            :key="pageKey(r)"
-            :custom="direction"
-            :variants="pageVariants"
-            initial="enter"
-            animate="center"
-            exit="exit"
-            :transition="PAGE"
-            :on-animation-complete="onPageAnimated"
-          >
-            <!-- Beside the way back, the page's favorites of its kind, a place for what the page adds after them (the
+              <!-- On desktop the dex tables' pages are kept when left (`KeptPage`), so coming back doesn't render them again.
+               Not on phones, whose sliding pages (a TransitionGroup) can't hold a KeepAlive. -->
+              <KeepAlive v-if="!isPhone" include="KeptPage">
+                <component
+                  :is="KEPT.has(r.name) ? KeptPage : Page"
+                  :key="pageKey(r)"
+                  :variants="fadeVariants"
+                  initial="enter"
+                  animate="center"
+                  exit="exit"
+                  :transition="FADE"
+                  :on-animation-complete="onPageAnimated"
+                >
+                  <div v-if="backLink(r)" class="back-row">
+                    <RouterLink :to="backLink(r)!.to" class="back font-display">
+                      {{ t(backLink(r)!.label) }}
+                    </RouterLink>
+                    <FavoritesMenu :page="String(r.name)" />
+                    <div :id="`back-after-${String(r.name)}`" class="back-after"></div>
+                    <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
+                  </div>
+                  <component :is="Component" />
+                </component>
+              </KeepAlive>
+              <motion.div
+                v-else
+                :key="pageKey(r)"
+                :custom="direction"
+                :variants="pageVariants"
+                initial="enter"
+                animate="center"
+                exit="exit"
+                :transition="PAGE"
+                :on-animation-complete="onPageAnimated"
+              >
+                <!-- Beside the way back, the page's favorites of its kind, a place for what the page adds after them (the
                  dex entries' games, `GenMenu`), then a place for its own actions on the same row, at its end (the speed
                  tiers' Reset all). -->
-            <div v-if="backLink(r)" class="back-row">
-              <RouterLink :to="backLink(r)!.to" class="back font-display">
-                {{ t(backLink(r)!.label) }}
-              </RouterLink>
-              <FavoritesMenu :page="String(r.name)" />
-              <div :id="`back-after-${String(r.name)}`" class="back-after"></div>
-              <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
-            </div>
-            <component :is="Component" />
-          </motion.div>
-        </AnimatePresence>
-      </RouterView>
-    </main>
-    <!-- The bare minimum, on one line: the copyright in short, the way to the credits (the whole of it and the rest of
+                <div v-if="backLink(r)" class="back-row">
+                  <RouterLink :to="backLink(r)!.to" class="back font-display">
+                    {{ t(backLink(r)!.label) }}
+                  </RouterLink>
+                  <FavoritesMenu :page="String(r.name)" />
+                  <div :id="`back-after-${String(r.name)}`" class="back-after"></div>
+                  <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
+                </div>
+                <component :is="Component" />
+              </motion.div>
+            </AnimatePresence>
+          </RouterView>
+        </main>
+        <!-- The bare minimum, on one line: the copyright in short, the way to the credits (the whole of it and the rest of
          the notices there), and the changelog. -->
-    <footer class="wrap footer muted">
-      <span>{{ t('credits.copyrightShort') }}</span>
-      <span aria-hidden="true">·</span>
-      <RouterLink to="/credits">{{ t('title.credits') }}</RouterLink>
-      <span aria-hidden="true">·</span>
-      <RouterLink to="/changelog">{{ t('title.changelog') }}</RouterLink>
-    </footer>
+        <footer class="wrap footer muted">
+          <span>{{ t('credits.copyrightShort') }}</span>
+          <span aria-hidden="true">·</span>
+          <RouterLink to="/credits">{{ t('title.credits') }}</RouterLink>
+          <span aria-hidden="true">·</span>
+          <RouterLink to="/changelog">{{ t('title.changelog') }}</RouterLink>
+        </footer>
+      </div>
+    </div>
+    <SiteTabs v-if="compact" />
     <ConfirmDialog />
   </MotionConfig>
 </template>
 
 <style scoped>
+.site {
+  display: flex;
+  flex: 1 0 auto;
+}
+.page-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-bottom: var(--tabs-room);
+}
 .wrap {
   width: 100%;
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 0 16px;
+  max-width: 1160px;
+  padding: 0 32px;
 }
-
-.site-header {
-  background: var(--panel);
-  border-bottom: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  margin-bottom: 16px;
+main.wrap {
+  padding-top: 24px;
 }
-
-.bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  min-height: 44px;
-  padding-top: 4px;
-  padding-bottom: 4px;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: calc(20px * var(--display-scale, 1));
-  font-weight: bold;
-  letter-spacing: -0.5px;
-  color: var(--logo-sprout);
-}
-.logo img {
-  /* Pixel art, drawn at its own size: scaled to anything but a whole multiple, it loses pixels. */
-  image-rendering: pixelated;
-}
-.logo .word span {
-  color: var(--logo-vgc);
-}
-.logo:hover {
-  text-decoration: none;
-}
-.nav {
-  position: relative;
-  display: flex;
-  gap: 4px;
-  /* Sits beside the logo when it fits, else drops to its own row (scrolling sideways as a last resort). */
-  flex: 1 0 auto;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.nav a {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex: none;
-  white-space: nowrap;
-  position: relative;
-  padding: 4px 8px;
-  border-radius: 3px;
-  color: var(--text);
-}
-.nav a:hover {
-  text-decoration: none;
-}
-/* Touch screens fire :hover on tap (and keep it), which would flash under the pill as it slides over. */
-@media (hover: hover) {
-  .nav a:hover:not(.active) {
-    background: var(--hover);
+@media (max-width: 720px) {
+  .wrap {
+    padding: 0 16px;
+  }
+  main.wrap {
+    padding-top: 14px;
   }
 }
-.nav .end {
-  margin-left: auto;
-}
-/* The language and theme switches, before Settings at the end, as its link looks. */
-.nav .quick {
-  display: flex;
-  align-items: center;
-  flex: none;
-  padding: 4px 8px;
-  font: inherit;
-  color: var(--text);
-  background: none;
-  border: none;
-  border-radius: 3px;
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .nav .quick:hover {
-    background: var(--hover);
-  }
-}
-.nav .quick.first {
-  margin-left: auto;
-}
-.nav .quick + .end {
-  margin-left: 0;
-}
-/* The areas' menus hang below the bar, so nothing may clip them: the links fit without scrolling. */
-.nav:not(.compact) {
-  overflow: visible;
-}
-.nav .area-link {
-  position: relative;
-  display: flex;
-}
-/* The caret saying an area's sections drop down from it, turned while they do; not where nothing hovers. */
-.nav .caret {
-  margin-left: -2px;
-  opacity: 0.6;
-  transition: transform 0.16s ease-out;
-}
-.nav .caret.open {
-  transform: rotate(180deg);
-}
-@media (hover: none) {
-  .nav .caret {
-    display: none;
-  }
-}
-.nav .label {
-  position: relative;
-}
-/* The key that opens the search from anywhere, after its name, as the search boxes hint at it; not on touch screens,
-   which usually have no keyboard to press it on. */
-.nav .hotkey {
-  min-width: 18px;
-  padding: 2px 4px;
-  font:
-    11px/1 Verdana,
-    sans-serif;
-  text-align: center;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 2px;
-}
-@media (hover: none) and (pointer: coarse) {
-  .nav .hotkey {
-    display: none;
-  }
-}
-
-/* The area's sections, a row of their own under the bar, apart from it by a faint line; on phones, in the drawer. */
-.sub {
-  border-top: 1px solid var(--border);
-}
-@media (max-width: 560px) {
-  .sub {
-    display: none;
-  }
+.full > main.wrap {
+  max-width: none;
+  padding: 0;
 }
 
 /* Its parts as tall as each other, the tallest's height: the way back, the favorites and the page's own actions. */
@@ -653,29 +394,13 @@ const fadeVariants = {
   box-shadow: var(--shadow);
   color: var(--muted);
 }
+.back::before {
+  content: '‹';
+}
 .back:hover {
   background: var(--panel-alt);
   color: var(--text);
   text-decoration: none;
-}
-
-/* Narrow screens: one row, the logo's picture alone (its name kept for screen readers), Search and the drawer's toggle. */
-@media (max-width: 560px) {
-  .bar {
-    flex-wrap: nowrap;
-  }
-  .logo .word {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-  /* Search right after the logo, the drawer's toggle at the end. */
-  .nav {
-    flex: 1 1 auto;
-  }
 }
 
 main {

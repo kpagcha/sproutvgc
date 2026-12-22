@@ -8,6 +8,17 @@ page off once it's carried over; add an entry for every new pattern.
 learned) updates this note in the same piece of work, without being asked. Small tweaks (a margin, a size, a word)
 don't go in: the note is for what carries over, not a changelog.
 
+## The redesign's prototype
+
+On its branch, awaiting the owner's go-ahead; approved, it replaces the patterns below. On `/meta/pokemon`,
+`/meta/pokemon/:id` and `/tools/calc`, over `src/styles/look.css`:
+
+- **A Pokémon brings the color:** `data-type` on an element and `.on-type` put it in its type's fill, with ink or white
+  on it, whichever reads. The page round it stays neutral, and only the Pokémon in hand is colored.
+- **Sections are headings and room**, not outlined boxes; no hard shadows, no small capitals.
+- **Names and share bars are in ink:** blue is for links in text and where you are.
+- **The answer first:** what a page is opened for comes over what it's worked out from (the calculator's verdict).
+
 ## Handoff
 
 Where things stand, and how to take them on to the other pages.

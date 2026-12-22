@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { CircleUserRound, Menu, Moon, Settings, Sun, X } from '@lucide/vue'
 import { t } from '@/i18n'
@@ -16,6 +16,8 @@ import AccountAvatar from '@/components/AccountAvatar.vue'
 // tiers') indented under it on a guide line. Each link is marked only on its own page: a section's not on its pages'.
 // Going anywhere closes it, as do the backdrop and Escape.
 
+// `noToggle`: opened by the page's own (`show`, on an area) rather than a toggle here (the bottom tabs, `SiteTabs`).
+defineProps<{ noToggle?: boolean }>()
 const route = useRoute()
 const open = ref(false)
 const toggle = useTemplateRef('toggle')
@@ -29,6 +31,12 @@ watch(open, (on) => {
   if (on) picked.value = areaOf(route.meta.area)?.id ?? 'meta'
 })
 const area = computed(() => areaOf(picked.value)!)
+async function show(id: AreaId) {
+  open.value = true
+  await nextTick()
+  picked.value = id
+}
+defineExpose({ show })
 /** The section's own row marked: on its pages but those listed under it. */
 const onSection = (s: Section) => sectionOf(route) === s.key && !s.subs?.some((x) => x.route === route.name)
 
@@ -55,6 +63,7 @@ const { account } = useAccount()
 
 <template>
   <button
+    v-if="!noToggle"
     ref="toggle"
     type="button"
     class="drawer-toggle"

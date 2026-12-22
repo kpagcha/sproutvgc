@@ -812,13 +812,13 @@ const sections = computed(() =>
     { id: 'sec-abilities', label: t('usageMon.abilities'), shown: true },
     { id: 'sec-moves', label: t('usageMon.moves'), shown: moves.value.length > 0 },
     { id: 'sec-items', label: t('usageMon.items'), shown: items.value.length > 0 },
+    { id: 'sec-history', label: t('usageMon.secHistory'), shown: months.value.length > 1 },
+    { id: 'sec-teammates', label: t('usageMon.teammates'), shown: teammates.value.length > 0 },
     { id: 'sec-newcomers', label: t('usageMon.secNewcomers'), shown: !!newcomers.value },
     { id: 'sec-builds', label: t('usageMon.secBuilds'), shown: builds.value.length + recentBuilds.value.length > 0 },
     { id: 'sec-speed', label: t('usageMon.speed'), shown: spread.value.length > 0 },
     { id: 'sec-spreads', label: t('usageMon.secSpreads'), shown: spreads.value.length > 0 || natures.value.length > 0 },
-    { id: 'sec-history', label: t('usageMon.secHistory'), shown: months.value.length > 1 },
     { id: 'sec-tournaments', label: t('usageMon.secTournaments'), shown: tournamentsShown.value },
-    { id: 'sec-teammates', label: t('usageMon.teammates'), shown: teammates.value.length > 0 },
     { id: 'sec-matchups', label: t('pokemon.defense'), shown: true },
   ].filter((x) => x.shown),
 )
@@ -836,7 +836,13 @@ const sections = computed(() =>
     <SectionNav v-if="m" :sections="sections" />
     <SectionNav v-else-if="noData" :sections="noDataSections" />
 
-    <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading, 'with-menu': noData }">
+    <div
+      id="sec-stats"
+      class="panel head on-type meta-swap"
+      :class="{ 'meta-stale': loading, 'with-menu': noData }"
+      :data-type="mon.types[0]"
+    >
+      <span class="slab" :class="{ single: !mon.types[1] }" :data-type="mon.types[1]" aria-hidden="true"></span>
       <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
       <div class="sprite-col">
         <img
@@ -1043,25 +1049,6 @@ const sections = computed(() =>
     </template>
 
     <template v-if="m">
-      <!-- Its abilities, a panel of their own: each with the share of its sets running it and what it does. -->
-      <section id="sec-abilities" class="panel abilities-panel meta-swap" :class="{ 'meta-stale': loading }">
-        <div class="panel-head">
-          <h2>{{ t('usageMon.abilities') }}</h2>
-          <ListOptions />
-        </div>
-        <ul class="abilities">
-          <li v-for="(a, i) in abilities" :key="a.key" :class="{ main: i === 0 && a.share }">
-            <span class="ability-head">
-              <DexRef :to="a.ref" meta class="ability-name" />
-              <span class="num">{{ a.share === undefined ? `<${percent(LIST_MIN)}` : percent(a.share) }}</span>
-            </span>
-            <span class="bar" :style="{ '--share': a.share ?? 0 }"></span>
-            <p v-if="showDescriptions" class="muted small ability-desc">
-              <DexText :text="description('ability', a.key)?.short ?? ''" />
-            </p>
-          </li>
-        </ul>
-      </section>
       <!-- What its sets run: moves, items, abilities. -->
       <div class="cards meta-swap" :class="{ 'meta-stale': loading }">
         <section v-if="moves.length" id="sec-moves" class="panel card moves-card">
@@ -1083,16 +1070,132 @@ const sections = computed(() =>
           <!-- Its sets' top, or its whole movepool: under the list, as every folded list's. -->
           <MoreToggle v-model:all="movepool" :top="SETS_MOVES" />
         </section>
-        <section v-if="items.length" id="sec-items" class="panel card items-card">
-          <div class="panel-head">
-            <h2>{{ t('usageMon.items') }}</h2>
-            <ListOptions />
-          </div>
-          <p v-if="megaStones.length" class="muted small builds-of">{{ t('usageMon.itemsMegas') }}</p>
-          <ItemList :items="items" :shares="itemShares" :no-descriptions="!showDescriptions" />
-        </section>
+        <div class="items-card">
+          <!-- Its abilities, a panel of their own: each with the share of its sets running it and what it does. -->
+          <section id="sec-abilities" class="panel abilities-panel meta-swap" :class="{ 'meta-stale': loading }">
+            <div class="panel-head">
+              <h2>{{ t('usageMon.abilities') }}</h2>
+              <ListOptions />
+            </div>
+            <ul class="abilities">
+              <li v-for="(a, i) in abilities" :key="a.key" :class="{ main: i === 0 && a.share }">
+                <span class="ability-head">
+                  <DexRef :to="a.ref" meta class="ability-name" />
+                  <span class="num">{{ a.share === undefined ? `<${percent(LIST_MIN)}` : percent(a.share) }}</span>
+                </span>
+                <span class="bar" :style="{ '--share': a.share ?? 0 }"></span>
+                <p v-if="showDescriptions" class="muted small ability-desc">
+                  <DexText :text="description('ability', a.key)?.short ?? ''" />
+                </p>
+              </li>
+            </ul>
+          </section>
+          <section v-if="items.length" id="sec-items" class="panel card">
+            <div class="panel-head">
+              <h2>{{ t('usageMon.items') }}</h2>
+              <ListOptions />
+            </div>
+            <p v-if="megaStones.length" class="muted small builds-of">{{ t('usageMon.itemsMegas') }}</p>
+            <ItemList :items="items" :shares="itemShares" :no-descriptions="!showDescriptions" />
+          </section>
+        </div>
       </div>
     </template>
+
+    <!-- How it's going, and who with. -->
+    <div class="pair">
+      <!-- Its usage over the months of the dataset's series, one line across the regulations, each named over its months. -->
+      <section v-if="months.length > 1" id="sec-history" class="panel">
+        <h2>{{ t('usageMon.history') }}</h2>
+        <div ref="monthRunsEl" class="month-runs">
+          <div class="month-chart" :style="{ width: `${monthChart.width}px` }">
+            <div v-if="monthChart.runs.length > 1" class="month-regs">
+              <span
+                v-for="run in monthChart.runs"
+                :key="run.regulation"
+                class="month-reg"
+                :style="{ width: `${run.width}px` }"
+                >{{ t('meta.regulation', { reg: run.regulation }) }}</span
+              >
+            </div>
+            <div class="month-plot">
+              <svg
+                class="month-svg"
+                :width="monthChart.width"
+                :height="MONTH_PAD + MONTH_PLOT + 4"
+                :viewBox="`0 0 ${monthChart.width} ${MONTH_PAD + MONTH_PLOT + 4}`"
+                aria-hidden="true"
+              >
+                <line
+                  v-for="x in monthChart.dividers"
+                  :key="`d${x}`"
+                  class="month-divider"
+                  :x1="x"
+                  :x2="x"
+                  y1="0"
+                  :y2="MONTH_PAD + MONTH_PLOT"
+                />
+                <line
+                  class="month-base"
+                  x1="0"
+                  :x2="monthChart.width"
+                  :y1="MONTH_PAD + MONTH_PLOT"
+                  :y2="MONTH_PAD + MONTH_PLOT"
+                />
+                <path v-for="(d, i) in monthChart.areas" :key="`a${i}`" class="month-area" :d="d" />
+                <path v-for="(d, i) in monthChart.lines" :key="`l${i}`" class="month-line" :d="d" />
+              </svg>
+              <div class="month-cols">
+                <ol
+                  v-for="run in monthChart.runs"
+                  :key="run.regulation"
+                  class="months"
+                  :aria-label="`${t('usageMon.history')}, ${t('meta.regulation', { reg: run.regulation })}`"
+                >
+                  <li
+                    v-for="(x, i) in run.months"
+                    :key="x.id"
+                    v-tip="
+                      x.usage === undefined
+                        ? t('usageMon.monthNone', { dates: x.dates })
+                        : t('usageMon.month', { dates: x.dates, usage: percent(x.usage), rank: x.rank ?? '' })
+                    "
+                    :class="{ current: x.current }"
+                  >
+                    <span class="month-cell" :style="{ height: `${MONTH_PAD + MONTH_PLOT + 4}px` }">
+                      <template v-if="monthChart.ys[run.start + i] != null">
+                        <span class="month-value" :style="{ top: `${monthChart.ys[run.start + i]! - 18}px` }">{{
+                          percent(x.usage!)
+                        }}</span>
+                        <span class="month-dot" :style="{ top: `${monthChart.ys[run.start + i]}px` }"></span>
+                      </template>
+                      <span v-else class="month-value muted" :style="{ top: `${MONTH_PAD + MONTH_PLOT - 18}px` }"
+                        >—</span
+                      >
+                    </span>
+                    <span class="month-label">{{ x.label }}</span>
+                    <span class="month-rank muted">{{ x.rank ? `#${x.rank}` : '' }}</span>
+                  </li>
+                </ol>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Its teammates, each a link to its own page here. -->
+      <section
+        v-if="m && teammates.length"
+        id="sec-teammates"
+        class="panel meta-swap"
+        :class="{ 'meta-stale': loading }"
+      >
+        <h2 v-tip="t('usageMon.teammatesTip', { share: percent(TEAMMATE_MIN) })" class="tipped-head">
+          {{ t('usageMon.teammates') }}
+        </h2>
+        <TeammateList :mates="teammates" />
+      </section>
+    </div>
 
     <!-- What's new to a new regulation's meta: what its sets run at the unofficial tournaments that they don't here. -->
     <NewcomersPanel
@@ -1297,83 +1400,6 @@ const sections = computed(() =>
       </section>
     </template>
 
-    <!-- Its usage over the months of the dataset's series, one line across the regulations, each named over its months. -->
-    <section v-if="months.length > 1" id="sec-history" class="panel">
-      <h2>{{ t('usageMon.history') }}</h2>
-      <div ref="monthRunsEl" class="month-runs">
-        <div class="month-chart" :style="{ width: `${monthChart.width}px` }">
-          <div v-if="monthChart.runs.length > 1" class="month-regs">
-            <span
-              v-for="run in monthChart.runs"
-              :key="run.regulation"
-              class="month-reg"
-              :style="{ width: `${run.width}px` }"
-              >{{ t('meta.regulation', { reg: run.regulation }) }}</span
-            >
-          </div>
-          <div class="month-plot">
-            <svg
-              class="month-svg"
-              :width="monthChart.width"
-              :height="MONTH_PAD + MONTH_PLOT + 4"
-              :viewBox="`0 0 ${monthChart.width} ${MONTH_PAD + MONTH_PLOT + 4}`"
-              aria-hidden="true"
-            >
-              <line
-                v-for="x in monthChart.dividers"
-                :key="`d${x}`"
-                class="month-divider"
-                :x1="x"
-                :x2="x"
-                y1="0"
-                :y2="MONTH_PAD + MONTH_PLOT"
-              />
-              <line
-                class="month-base"
-                x1="0"
-                :x2="monthChart.width"
-                :y1="MONTH_PAD + MONTH_PLOT"
-                :y2="MONTH_PAD + MONTH_PLOT"
-              />
-              <path v-for="(d, i) in monthChart.areas" :key="`a${i}`" class="month-area" :d="d" />
-              <path v-for="(d, i) in monthChart.lines" :key="`l${i}`" class="month-line" :d="d" />
-            </svg>
-            <div class="month-cols">
-              <ol
-                v-for="run in monthChart.runs"
-                :key="run.regulation"
-                class="months"
-                :aria-label="`${t('usageMon.history')}, ${t('meta.regulation', { reg: run.regulation })}`"
-              >
-                <li
-                  v-for="(x, i) in run.months"
-                  :key="x.id"
-                  v-tip="
-                    x.usage === undefined
-                      ? t('usageMon.monthNone', { dates: x.dates })
-                      : t('usageMon.month', { dates: x.dates, usage: percent(x.usage), rank: x.rank ?? '' })
-                  "
-                  :class="{ current: x.current }"
-                >
-                  <span class="month-cell" :style="{ height: `${MONTH_PAD + MONTH_PLOT + 4}px` }">
-                    <template v-if="monthChart.ys[run.start + i] != null">
-                      <span class="month-value" :style="{ top: `${monthChart.ys[run.start + i]! - 18}px` }">{{
-                        percent(x.usage!)
-                      }}</span>
-                      <span class="month-dot" :style="{ top: `${monthChart.ys[run.start + i]}px` }"></span>
-                    </template>
-                    <span v-else class="month-value muted" :style="{ top: `${MONTH_PAD + MONTH_PLOT - 18}px` }">—</span>
-                  </span>
-                  <span class="month-label">{{ x.label }}</span>
-                  <span class="month-rank muted">{{ x.rank ? `#${x.rank}` : '' }}</span>
-                </li>
-              </ol>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- Its official tournaments, the latest first, by regulation: each event's share of teams with it against the
          events before's, and the top cut's teams with it, each event leading to its standings narrowed to them. -->
     <section v-if="tournamentsShown" id="sec-tournaments" ref="tournamentsEl" class="panel">
@@ -1518,14 +1544,6 @@ const sections = computed(() =>
       </p>
     </section>
 
-    <!-- Its teammates, each a link to its own page here. -->
-    <section v-if="m && teammates.length" id="sec-teammates" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-      <h2 v-tip="t('usageMon.teammatesTip', { share: percent(TEAMMATE_MIN) })" class="tipped-head">
-        {{ t('usageMon.teammates') }}
-      </h2>
-      <TeammateList :mates="teammates" />
-    </section>
-
     <!-- Its types' matchups defending, last: not of the meta, so shown with or without its data. -->
     <section id="sec-matchups" class="panel">
       <h2>{{ t('pokemon.defense') }}</h2>
@@ -1538,6 +1556,138 @@ const sections = computed(() =>
 </template>
 
 <style scoped>
+/* The heading, the page's stage: in the colors of its types, its second's a slab behind the sprite, which stands at the
+   middle between who it is and its stats, those on the page's own color to read. */
+:root:root:root .head {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 288px minmax(320px, 0.95fr);
+  align-items: center;
+  gap: 0 20px;
+  min-height: 312px;
+  padding: 20px 24px;
+}
+.slab {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tc);
+  clip-path: polygon(46% 0, 100% 0, 100% 100%, 36% 100%);
+}
+.slab.single {
+  background: rgb(255 255 255 / 0.22);
+}
+.head .facts {
+  grid-area: 1 / 1;
+}
+.head .sprite-col {
+  grid-area: 1 / 2;
+  align-self: end;
+  margin-bottom: -20px;
+}
+.head .sprite {
+  width: 288px;
+  height: 288px;
+}
+.head :deep(h1) {
+  font-size: 60px;
+  font-weight: 800;
+  line-height: 0.92;
+}
+.head :deep(.other-page),
+.head .to-mon a {
+  color: inherit;
+}
+.head :deep(.pokemon-chips .chip) {
+  color: inherit;
+  background: rgb(0 0 0 / 0.16);
+  border: 0;
+}
+.head :deep(.pokemon-chips .chip.current) {
+  color: var(--tc);
+  background: var(--tc-fg);
+}
+.head .weight {
+  position: absolute;
+  right: 24px;
+  bottom: 4px;
+}
+:root:root:root .head .stats-col {
+  grid-area: 1 / 3;
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  padding: 14px 16px;
+  color: var(--text);
+  background: var(--panel);
+}
+.used-row:not(.secondary) {
+  font-size: 20px;
+}
+@media (max-width: 1000px) {
+  :root:root:root .head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    margin-inline: -32px;
+  }
+  .head .stats-col {
+    grid-area: 2 / 1 / auto / span 2 !important;
+    margin-top: 20px;
+  }
+  .slab {
+    clip-path: polygon(68% 0, 100% 0, 100% 100%, 50% 100%);
+  }
+}
+@media (max-width: 720px) {
+  :root:root:root .head {
+    margin-inline: -16px;
+    padding: 14px 16px;
+  }
+  .head .facts {
+    grid-area: 1 / 1 / auto / span 2;
+  }
+  .head .facts .types {
+    --icon-scale: 1;
+    margin-bottom: 84px;
+  }
+  .head .weight {
+    position: static;
+    order: -1;
+    padding: 8px 8px 0 0;
+    text-align: right;
+  }
+  .icon-sprite :deep(.sheet-icon) {
+    zoom: 0.8;
+  }
+  .head .sprite-col {
+    grid-area: 1 / 1 / auto / span 2;
+    z-index: -1;
+    align-self: start;
+    justify-self: end;
+    margin: -8px -16px 0 0;
+  }
+  .head .sprite {
+    width: 192px;
+    height: 192px;
+  }
+  .head :deep(h1) {
+    font-size: 46px;
+  }
+}
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 0 40px;
+  align-items: start;
+}
+.pair > :only-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1000px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* The sprite, centered in what's left over its weight, which sits at the bottom left. */
 .sprite-col {
   flex: none;
@@ -1695,12 +1845,7 @@ const sections = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 10px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-}
-.abilities li.main {
-  border-color: var(--accent);
+  padding: 4px 0;
 }
 .ability-head {
   display: flex;
@@ -1838,7 +1983,7 @@ const sections = computed(() =>
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   grid-template-areas: 'moves items';
-  gap: 0 16px;
+  gap: 0 40px;
   align-items: start;
 }
 .moves-card {
@@ -1920,7 +2065,7 @@ h2 {
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(100% * var(--share, 0));
-  background: var(--accent);
+  background: var(--text);
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -2437,56 +2582,6 @@ h2 {
   }
   .ev-sub > .ev-what {
     padding-left: 0;
-  }
-}
-/* Phones, as its dex entry: the name and types beside the sprite, then its use and the stats below, at the left. */
-@media (max-width: 560px) {
-  .sprite-col {
-    display: contents;
-  }
-  .sprite-col .sprite {
-    margin: 0;
-  }
-  .weight {
-    grid-column: 1 / -1;
-    order: 1;
-  }
-  .head.with-menu .entry-title {
-    padding-right: 24px;
-  }
-  .head {
-    display: grid;
-    grid-template-columns: 96px minmax(0, 1fr);
-    grid-template-areas:
-      'sprite title'
-      'sprite types';
-    gap: 8px 12px;
-  }
-  .facts {
-    display: contents;
-  }
-  .facts > * {
-    grid-column: 1 / -1;
-  }
-  .facts .entry-title {
-    grid-area: title;
-    align-self: end;
-  }
-  .head .types {
-    grid-area: types;
-    align-self: start;
-  }
-  .sprite {
-    grid-area: sprite;
-    width: 96px;
-    height: 96px;
-  }
-  .icon-sprite :deep(.sheet-icon) {
-    zoom: 0.5;
-  }
-  .stats-col {
-    grid-column: 1 / -1;
-    margin: 8px 0 0;
   }
 }
 </style>

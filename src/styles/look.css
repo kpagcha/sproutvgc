@@ -1,0 +1,592 @@
+/* The character select look (notes/current/2026/12/redesign.md), over main.css and retro.css while it's a prototype: a
+   neutral frame and flat surfaces, no outlined boxes nor hard shadows, sections told apart by their headings and the room
+   around them, and one loud thing a page: the stage, in the colors of its Pokémon's types. Its rules start with
+   `:root:root:root`, one more than retro.css's, so they win over them. Where it's kept, retro.css's own go. */
+
+:root {
+  --font-body: 'Saira', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Saira Condensed', 'Arial Narrow', 'Saira', sans-serif;
+  --badge-family: 'Saira', 'Segoe UI', system-ui, sans-serif;
+  /* The bottom tabs' height under 1200px, for what sticks to the screen's foot to clear them. */
+  --tabs-room: 0px;
+  --ink: #d3d7dc;
+  --line: #d3d7dc;
+  --hard: none;
+  --hard-sm: none;
+  --hard-xs: none;
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel-alt: #f1f3f5;
+  --rail: #eceef1;
+  --text: #15171c;
+  --muted: #5b6068;
+  --border: #dfe2e6;
+  --border-strong: #a9aeb6;
+  --link: #1d4fc4;
+  --accent: #2456c9;
+  --hover: #eceef1;
+  --sel: #dfe5f1;
+  --good: #1f7a34;
+  --found: #e4e7eb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ink: #3b3f47;
+    --line: #3b3f47;
+    --hard: none;
+    --hard-sm: none;
+    --hard-xs: none;
+    --bg: #1b1d22;
+    --panel: #1b1d22;
+    --panel-alt: #26292f;
+    --rail: #24272d;
+    --text: #f0f1f3;
+    --muted: #a5abb4;
+    --border: #353941;
+    --border-strong: #6a707a;
+    --link: #9dbcff;
+    --accent: #4d7be8;
+    --hover: #2d3038;
+    --sel: #33405c;
+    --good: #79cf8a;
+    --found: #30343c;
+  }
+}
+:root[data-theme='dark'] {
+  --ink: #3b3f47;
+  --line: #3b3f47;
+  --hard: none;
+  --hard-sm: none;
+  --hard-xs: none;
+  --bg: #1b1d22;
+  --panel: #1b1d22;
+  --panel-alt: #26292f;
+  --rail: #24272d;
+  --text: #f0f1f3;
+  --muted: #a5abb4;
+  --border: #353941;
+  --border-strong: #6a707a;
+  --link: #9dbcff;
+  --accent: #4d7be8;
+  --hover: #2d3038;
+  --sel: #33405c;
+  --good: #79cf8a;
+  --found: #30343c;
+}
+@media (max-width: 1199px) {
+  :root {
+    --tabs-room: calc(58px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* ---------- Type ---------- */
+body {
+  font-size: 15px;
+  line-height: 1.4;
+}
+@media (max-width: 720px) {
+  body {
+    font-size: 16px;
+  }
+}
+h1,
+h2,
+.font-stage {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+h1 {
+  font-size: 40px;
+}
+h2 {
+  font-size: 27px;
+}
+h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+:is(table, .dex-table, .num) {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Surfaces ---------- */
+/* A section, not a card: its heading and the room over it set it apart. */
+:root:root:root .panel {
+  --panel-pad: 0px;
+  --panel-bleed: 0px;
+  margin-bottom: 40px;
+  border: 0;
+  box-shadow: none;
+}
+/* What does hold itself apart: over the page, or a part with a band or a wash of its own. */
+:root:root:root :is(.panel.banded, .panel.sunken, .panel.tinted, .panel.side, .panel.solver-panel) {
+  --panel-pad: 14px;
+}
+:root:root:root .panel:is(.sunken, .tinted) {
+  background: var(--panel-alt);
+}
+:root:root:root :is(dialog, .modal-dialog, .confirm, [popover], [role='dialog'], .side-drawer) .panel,
+:root:root:root .panel:is(dialog, [role='dialog'], .nav-drawer, .pop, .popup, .menu) {
+  --panel-pad: 16px;
+  margin-bottom: 0;
+  background: var(--panel);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 0.28);
+}
+:root:root:root .panel.banded > :is(summary, .band) {
+  color: var(--text);
+  background: var(--rail);
+  border-bottom: 0;
+}
+:root:root:root .tippy-box[data-theme~='sproutvgc'] {
+  font-size: 13px;
+  color: var(--bg);
+  background: var(--text);
+  border: 0;
+}
+:root:root:root .tippy-box[data-theme~='sproutvgc'] > .tippy-arrow {
+  color: var(--text);
+}
+
+/* ---------- Controls ---------- */
+:root:root:root .btn {
+  min-height: 34px;
+  padding: 4px 12px;
+  font-weight: 600;
+  background: var(--rail);
+  border: 0;
+}
+:root:root:root .btn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 14%, var(--panel));
+  transform: none;
+}
+:root:root:root .btn.small {
+  min-height: 30px;
+  padding: 3px 10px;
+}
+:root:root:root .btn.quiet {
+  color: var(--text);
+  background: transparent;
+}
+:root:root:root .btn.quiet:is(:hover, .on):not(:disabled) {
+  background: var(--hover);
+}
+:root:root:root .btn:is(.primary, .inverted):not(.quiet) {
+  color: var(--bg);
+  background: var(--text);
+}
+:root:root:root .btn:is(.primary, .inverted):not(.quiet):hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text) 84%, var(--bg));
+}
+:root:root:root .btn.data-stale {
+  box-shadow: inset 0 -2px var(--warn);
+}
+:root:root:root .tactile {
+  background: var(--panel-alt);
+  border-color: transparent;
+}
+:root:root:root .tactile:is(button, label):hover:not(:disabled) {
+  background: var(--hover);
+  transform: none;
+}
+:root:root:root .tactile.on {
+  color: var(--bg);
+  background: var(--text);
+}
+:root:root:root :is(select, input[type='number'], input[type='search'], textarea) {
+  border: 0;
+  border-bottom: 2px solid var(--border-strong);
+}
+:root:root:root :is(select, textarea, input:not([type='radio'], [type='checkbox'])):focus {
+  border-color: var(--text);
+}
+:root:root:root :focus-visible {
+  outline: 3px solid var(--text);
+  outline-offset: 2px;
+}
+:root:root:root .back {
+  padding: 4px 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+}
+
+/* ---------- Types ---------- */
+:root:root:root [data-type='normal'] {
+  --tc: #9a9ca0;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='fighting'] {
+  --tc: #f08019;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='flying'] {
+  --tc: #8bbcf0;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='poison'] {
+  --tc: #8f45c7;
+  --tc-fg: #ffffff;
+}
+:root:root:root [data-type='ground'] {
+  --tc: #a0622d;
+  --tc-fg: #ffffff;
+}
+:root:root:root [data-type='rock'] {
+  --tc: #b5ab7a;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='bug'] {
+  --tc: #99a821;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='ghost'] {
+  --tc: #6b4a86;
+  --tc-fg: #ffffff;
+}
+:root:root:root [data-type='steel'] {
+  --tc: #6b9fb4;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='fire'] {
+  --tc: #d53a28;
+  --tc-fg: #ffffff;
+}
+:root:root:root [data-type='water'] {
+  --tc: #2b74d3;
+  --tc-fg: #ffffff;
+}
+:root:root:root [data-type='grass'] {
+  --tc: #3f9f3a;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='electric'] {
+  --tc: #f5c518;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='psychic'] {
+  --tc: #ec4a7e;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='ice'] {
+  --tc: #5fd0ea;
+  --tc-fg: #15171c;
+}
+:root:root:root [data-type='dragon'] {
+  --tc: #4b5fd9;
+  --tc-fg: #ffffff;
+}
+:root:root:root [data-type='dark'] {
+  --tc: #4a4247;
+  --tc-fg: #ffffff;
+}
+:root:root:root [data-type='fairy'] {
+  --tc: #ea86dd;
+  --tc-fg: #15171c;
+}
+:root:root:root :is(.type-badge, .category-badge) {
+  border: 0;
+  box-shadow: none;
+}
+:root:root:root .type-badge {
+  color: var(--tc-fg);
+}
+:root:root:root .type-badge .label {
+  font-weight: 600;
+  text-shadow: none;
+  text-transform: none;
+}
+:root:root:root :is(a, button):hover :is(.type-badge, .category-badge) {
+  box-shadow: none;
+  transform: none;
+}
+:root:root:root .category-badge .glyph {
+  filter: none;
+}
+
+/* ---------- The stage ---------- */
+/* What's in the colors of a Pokémon's types: `data-type` its first, on the element; its second's a slab behind it. */
+:root:root:root .on-type {
+  --muted: currentColor;
+  --good: currentColor;
+  --bad: currentColor;
+  --link: currentColor;
+  color: var(--tc-fg);
+  background: var(--tc);
+}
+/* A type's badge on its own color, told from it by a line. */
+:root:root:root .on-type .type-badge {
+  outline: 1px solid rgb(255 255 255 / 0.85);
+}
+
+/* Search boxes: a field, not a box. */
+:root:root:root .filter-search .box {
+  border: 0;
+  border-bottom: 2px solid var(--border-strong);
+}
+:root:root:root .filter-search .box:focus-within {
+  border-color: var(--text);
+}
+:root:root:root .advanced-toggle {
+  margin-left: 0;
+}
+
+/* No small capitals: a label reads as it's written. */
+:root:root:root :is(#app, .modal-dialog, .side-drawer, .nav-drawer) * {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+/* A list's entries in the text's color: a column of names, not of links; a bar's length says a share, in it too. */
+:root:root:root :is(.dex-table, .abilities, .builds, .mates, .items) a:not(.build-teams) {
+  color: inherit;
+}
+:root:root:root :is(.meter, .share)::after {
+  background: var(--text);
+}
+:root:root:root .on-type :is(.meter, .share)::after {
+  background: currentColor;
+}
+/* A build, a spread: a column on a wash, no outline; the most run told by its place. */
+:root:root:root :is(.build, .spread-card) {
+  background: var(--panel-alt);
+  border-color: transparent;
+}
+
+/* ---------- The calculator's face-off ---------- */
+/* The two meet in the middle, each in its Pokémon's color, their parts flat under them. */
+:root:root:root .side {
+  --ink: transparent;
+  background: none;
+}
+:root:root:root .side .body {
+  margin: 0;
+  padding-inline: 0;
+  background: none;
+  border: 0;
+}
+:root:root:root .side .results {
+  margin-top: 0;
+}
+:root:root:root .side .part-toggle {
+  padding-block: 0;
+  font-size: 18px;
+  color: var(--text);
+  background: none;
+  border: 0;
+}
+:root:root:root .side .part-label {
+  font-size: 14px;
+}
+:root:root:root .side:not([data-type]) .side-head {
+  color: var(--text);
+  background: var(--rail);
+}
+:root:root:root :is(.side[data-type] .side-head, .side-band[data-type]) {
+  color: var(--tc-fg);
+  background: var(--tc);
+  border: 0;
+}
+@media (max-width: 899px) {
+  :root:root:root .side[data-type] .side-head {
+    color: var(--text);
+    background: none;
+  }
+}
+@media (min-width: 900px) {
+  :root:root:root .side-head.plated {
+    position: relative;
+    height: 196px;
+    padding: 0;
+    overflow: hidden;
+  }
+  :root:root:root .side-head.plated h2 {
+    height: 100%;
+    font-size: 15px;
+  }
+  :root:root:root .side-head.plated .plate-open {
+    width: 100%;
+    height: 100%;
+  }
+  :root:root:root .side-head.plated .side-actions {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+  }
+  :root:root:root .side.theirs .side-head.plated .side-actions {
+    right: 12px;
+    left: auto;
+  }
+  :root:root:root .side-head.plated .btn {
+    color: inherit;
+    background: none;
+  }
+  :root:root:root .side-head .plate,
+  :root:root:root .side-head .inner {
+    --side: currentColor;
+    --ink: transparent;
+    height: 100%;
+    color: inherit;
+    background: none;
+    clip-path: none;
+  }
+  /* The sprites face off at the middle, twice their size, who each is at the outer edges. */
+  :root:root:root .side-head .plate {
+    padding: 0;
+  }
+  :root:root:root .side-head .inner {
+    grid-template-columns: minmax(0, 1fr) 192px;
+    grid-template-rows: 1fr auto auto;
+    gap: 4px 12px;
+    align-items: end;
+    padding: 46px 0 14px 16px;
+  }
+  :root:root:root .side.theirs .side-head .inner {
+    grid-template-columns: 192px minmax(0, 1fr);
+    padding: 46px 16px 14px 0;
+  }
+  :root:root:root .side-head .inner > :not(.big-sprite) {
+    grid-column: 1;
+  }
+  :root:root:root .side.theirs .side-head .inner > :not(.big-sprite) {
+    grid-column: 2;
+  }
+  :root:root:root .side-head .big-sprite {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    width: 192px;
+    height: 192px;
+    margin: -60px 0 -14px;
+  }
+  :root:root:root .side.theirs .side-head .big-sprite {
+    grid-column: 1;
+  }
+  :root:root:root .side-head .top {
+    flex-wrap: wrap;
+  }
+  :root:root:root .side-head .plate .name {
+    flex: 0 1 auto;
+    max-width: 100%;
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  :root:root:root .side-head .plate :is(.label, .base) {
+    color: inherit;
+  }
+  :root:root:root .side-head .plate .label {
+    position: absolute;
+    top: 16px;
+    left: 58px;
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+  }
+  :root:root:root .side.theirs .side-head .plate .label {
+    right: 58px;
+    left: auto;
+  }
+  :root:root:root .side-head .plate .tag {
+    padding: 0;
+    color: inherit;
+    background: none;
+  }
+  :root:root:root .side-head .plate .type-badge {
+    outline: 1px solid rgb(255 255 255 / 0.85);
+  }
+  :root:root:root .side-head .plate .gauge {
+    background: color-mix(in srgb, currentColor 25%, transparent);
+    border: 0;
+  }
+  :root:root:root .duel > .side > :not(.side-head) {
+    margin-inline: 0;
+  }
+  :root:root:root .duel > .side-a {
+    padding-right: 24px;
+  }
+  :root:root:root .duel > .side-b {
+    padding-left: 24px;
+  }
+  :root:root:root .duel > .side-a .side-head {
+    margin-right: -24px;
+  }
+  :root:root:root .duel > .side-b .side-head {
+    margin-left: -24px;
+  }
+}
+/* A hit's length in ink on both sides: whose it is, its place says. */
+:root:root:root .damage {
+  --dmg: var(--text);
+}
+
+/* The calculator's heading one row: its title, its tabs, its data. The page is short: the row of links to its parts
+   goes. */
+:root:root:root .calc > .section-nav {
+  display: none;
+}
+:root:root:root .calc .calc-tabs {
+  margin: 0;
+}
+:root:root:root .calc .head-panel {
+  margin-bottom: 8px;
+}
+:root:root:root .calc .stick-scope > .verdict {
+  margin-block: 8px 16px;
+  padding: 0;
+}
+:root:root:root .calc .field-toggle {
+  background: none;
+  padding-left: 0;
+}
+@media (max-width: 899px) {
+  :root:root:root .calc h1 {
+    font-size: 30px;
+  }
+  :root:root:root .calc .calc-tabs {
+    order: 1;
+    flex: 1;
+  }
+  :root:root:root .calc .head-meta {
+    order: 2;
+  }
+  :root:root:root .calc .head-tour {
+    margin-right: auto;
+  }
+}
+
+/* Tabs: words over a thick rule, not folders. */
+:root:root:root .folder-tabs {
+  gap: 20px;
+  padding: 0;
+}
+:root:root:root .folder-tabs .tab {
+  flex: none;
+  margin: 0;
+  padding: 4px 0;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+}
+:root:root:root .folder-tabs .tab.on {
+  border-color: var(--text);
+}
+:root:root:root .calc .calc-tabs {
+  border: 0;
+}
+@media (max-width: 899px) {
+  /* The title's row whole: its name, star and tour. */
+  :root:root:root .calc .head {
+    justify-content: flex-start;
+  }
+  :root:root:root .calc .head h1 {
+    width: auto;
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 899px) {
+  /* A side's menu clear of its moves' fold arrow. */
+  :root:root:root .side .side-head {
+    top: 4px;
+    right: 40px;
+  }
+}
