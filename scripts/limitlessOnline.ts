@@ -47,8 +47,10 @@ const LATE_RECHECK_DAYS = 30
 /** How often the whole list of events is read again, to find those Limitless lists late (results published days
  * after); between those, each run reads the latest pages alone, until one has nothing new. */
 const FULL_LIST_HOURS = 24
-/** How long after its start an event is read: one-day events, over by then (and its pairings checked all played). */
-const SETTLE_HOURS = 24
+/** How long after its start an event not over yet (`isOver`) is waited for: past it, one left unfinished (abandoned,
+ * or a bracket Limitless shows unlike the others) is read as it stands. Until then, its pairings are read again on
+ * each run. */
+const OVER_WITHIN_DAYS = 3
 /** The least time between two requests, and how many times one is tried on a 429 or a server's error. */
 const GAP_MS = 250
 const TRIES = 8
@@ -375,6 +377,7 @@ export class LimitlessOnline {
     }
     let read = 0
     let waiting = 0
+    let underWay = 0
     // By day, not time: an event kept knows only its day, so a run that keeps them all (`--update-showdown`) writes the
     // index in the same order as one that reads them anew, and the two don't conflict.
     const day = (e: ApiListed) => e.date.slice(0, 10)
@@ -408,8 +411,8 @@ export class LimitlessOnline {
           continue
         }
       }
-      // Under way, or just over: next run.
-      if (Date.parse(e.date) > now - SETTLE_HOURS * 3600_000) continue
+      const age = now - Date.parse(e.date)
+      if (age < 0) continue
       if ((max && read >= max) || (budget && Date.now() - started > budget)) {
         waiting++
         if (was) skipped[key] = was
@@ -418,9 +421,18 @@ export class LimitlessOnline {
       read++
       let got: Awaited<ReturnType<LimitlessOnline['read']>>
       try {
-        got = await this.read(key, !!was)
+        // Read before and not over then (neither kept nor left out), its responses are read again, while it may yet
+        // end: past that, the cache's are taken as they are.
+        const pending = existsSync(join(this.cache, `events/${key}/pairings.json`))
+        got = await this.read(key, !!was || (pending && age < (OVER_WITHIN_DAYS + 1) * 86400_000))
       } catch (error) {
         if (!(error instanceof Offline)) throw error
+        if (was) skipped[key] = was
+        continue
+      }
+      // Under way: the next run.
+      if (!isOver(got.details, got.pairings) && age < OVER_WITHIN_DAYS * 86400_000) {
+        underWay++
         if (was) skipped[key] = was
         continue
       }
@@ -477,12 +489,13 @@ export class LimitlessOnline {
       console.log(
         `${waiting} online events left to read on the next runs (${max && read >= max ? `at most ${max} a run` : 'out of time'})`,
       )
+    if (underWay) console.log(`${underWay} online events under way, read again on the next runs`)
     return { events, skipped }
   }
 
   /**
-   * An event read into its index entry, standings and rounds, or why it's left out: its pairings not all played yet
-   * (null: next run), no team lists or too few, or, unless its regulation was set by hand (`check`), a `CUSTOM` one
+   * An event read into its index entry, standings and rounds, or why it's left out: no placings yet (null: next run),
+   * no team lists or too few, or, unless its regulation was set by hand (`check`), a `CUSTOM` one
    * whose teams aren't its regulation's (tera types, or Pokémon `roster` hasn't, on most of them).
    */
   build(
@@ -495,7 +508,8 @@ export class LimitlessOnline {
   ): OnlineRead | { skip: Skipped['reason']; why: string } | null {
     const pokemonOf = (id: string) => speciesOf(known, id)
     const field = all.filter((p): p is ApiStanding & { placing: number } => typeof p.placing === 'number')
-    if (!field.length || pairings.some((m) => m.player2 && (m.winner === undefined || m.winner === null))) return null
+    // Over (`isOver`), or past the wait for it and taken as it stands: a match left undecided counts for neither player.
+    if (!field.length) return null
     if (new Set(field.map((p) => p.placing)).size < field.length)
       return { skip: 'teams', why: 'played by teams of players, several sharing a placing' }
     const withLists = field.filter((p) => Array.isArray(p.decklist) && p.decklist.length)
@@ -620,6 +634,25 @@ export function nameRegulation(name: string): string | null {
   if (!m) return null
   const code = m[1]!.replace(/[\s-]/g, '').toUpperCase()
   return code.length === 2 ? `${code[0]}-${code[1]}` : code
+}
+
+/**
+ * Whether an event is over, as Limitless has no word for it: every match decided, each Swiss phase's rounds all played,
+ * and its top cut's final played: a coded bracket's `T2-1`, a double one's `F` (and its reset, `R`, if played), or,
+ * uncoded (a round per stage), every round of it.
+ */
+export function isOver(details: ApiDetails, pairings: readonly ApiPairing[]) {
+  const phases = details.phases ?? []
+  if (!phases.length || !pairings.length) return false
+  if (pairings.some((m) => m.player2 && (m.winner === undefined || m.winner === null))) return false
+  return phases.every((p) => {
+    const inPhase = pairings.filter((m) => m.phase === p.phase)
+    const rounds = new Set(inPhase.map((m) => m.round)).size
+    if (!inPhase.length) return false
+    if (/swiss/i.test(p.type)) return rounds >= p.rounds
+    if (inPhase.some((m) => m.match === 'T2-1' || m.match === 'F')) return true
+    return !inPhase.some((m) => m.match) && rounds >= p.rounds
+  })
 }
 
 /**
