@@ -1139,7 +1139,8 @@ const termRows = useId()
   align-items: center;
   gap: 4px 16px;
 }
-/* The way to the Teams page, beside the data shown: a quiet button, on phones on a line of its own under it. */
+/* The way to the Teams page, beside the data shown: a quiet button. On phones the two stay side by side, so together
+   they go on a line under the title (`RankingsHead`) rather than stacked beside it. */
 .teams-link {
   gap: 6px;
   font-weight: normal;
@@ -1148,9 +1149,7 @@ const termRows = useId()
 }
 @media (max-width: 720px) {
   .source {
-    display: grid;
-    justify-items: start;
-    gap: 6px;
+    gap: 6px 8px;
   }
 }
 /* Every row as tall as one with its item (its icon and the bar under it, the tallest of a row's cells), so the rows keep
