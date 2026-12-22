@@ -309,6 +309,7 @@
     "short": "If held by a Drampa, this item allows it to Mega Evolve in battle.",
     "long": "If held by a Drampa, this item allows it to Mega Evolve in battle."
   },
+  "drashberry": { "available": false },
   "dreadplate": { "available": false },
   "dreamball": { "available": false },
   "dubiousdisc": { "available": false },
@@ -322,6 +323,7 @@
     "long": "If held by an Eelektross, this item allows it to Mega Evolve in battle."
   },
   "eeviumz": { "available": false },
+  "eggantberry": { "available": false },
   "ejectbutton": {
     "available": true,
     "short": "If holder survives a hit, it immediately switches out to a chosen ally. Single use.",
@@ -450,6 +452,7 @@
   "ghostgem": { "available": false },
   "ghostiumz": { "available": false },
   "ghostmemory": { "available": false },
+  "ginemaberry": { "available": false },
   "glalitite": {
     "available": true,
     "short": "If held by a Glalie, this item allows it to Mega Evolve in battle.",
@@ -869,6 +872,7 @@
     "long": "If the terrain is Psychic Terrain, raises holder's Sp. Def by 1 stage. Single use."
   },
   "psychiumz": { "available": false },
+  "pumkinberry": { "available": false },
   "punchingglove": { "available": false },
   "pyroarite": {
     "available": true,
@@ -1116,6 +1120,7 @@
   "throatspray": { "available": false },
   "thunderstone": { "available": false },
   "timerball": { "available": false },
+  "tougaberry": { "available": false },
   "toxicorb": {
     "available": true,
     "short": "At the end of every turn, this item attempts to badly poison the holder.",
@@ -1287,6 +1292,7 @@
     "short": "Halves damage taken from a supereffective Ice-type attack. Single use.",
     "long": "Halves damage taken from a supereffective Ice-type attack. Single use."
   },
+  "yagoberry": { "available": false },
   "zapplate": { "available": false },
   "zeraorite": { "available": false },
   "zoomlens": {
