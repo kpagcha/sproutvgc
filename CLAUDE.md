@@ -27,6 +27,8 @@ The detail behind the generated data, the meta and tournament data, the views an
 
 Internal notes (plans, ideas, handoffs, the reasoning behind decisions) are in `notes/`, by status: `reference/` (background kept up to date, no dates), then `ideas/`, `open/`, `current/` and `archived/`, each by the year and month the note was written (`notes/archived/2026/12/accounts.md`). A new note goes under the month it's written; when its status changes it moves to the same year and month under another status, with the links to it and the index in `notes/README.md` updated in the same change. `notes/scratch/` is for throwaway files and isn't tracked.
 
+A redesign is under way: before any work on it, read its handoff, `notes/current/2026/12/redesign.md` (where it stands, the art style wanted, what was turned down), and keep it up to date with every decision and comment.
+
 ## Commands
 
 ```sh

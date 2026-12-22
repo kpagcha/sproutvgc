@@ -1,0 +1,119 @@
+# Redesign: five pages, one look
+
+The handoff for the redesign. **Read it whole before drawing or building anything**, and update it in the same turn as any decision or comment from the owner: add the comment to the log in their words, then change "Where it stands" and the rules it affects. What the owner says beats what's written here.
+
+## Where it stands (2026-12-22)
+
+- **Stage 2 of 4** (the look, on a Pokémon's meta page only). No app code is written, and none is before stage 4.
+- **Liked:** the page from the "blue and yellow" round: its layout, its colors, its layered buttons and tiles. Its flaw was contrast in some buttons ("On the bulk tiers"): a thin gold icon on mid blue, light streaks behind the words.
+- **Turned down since:** the pixel style with its palettes, then the three flat styles (Badge, Art card, Broadcast), "your absolute worse".
+- **Waiting for the owner:** the look of [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe). It isn't approved.
+- **Next:** if it's liked, redraw Garchomp's page from the blue and yellow round with these pieces, then ask to settle stage 2. If not, correct the pieces, not the whole page.
+
+## The art style wanted
+
+The owner's reference is Pokémon Champions' menus (two screenshots, sent in the chat): the finish of its buttons, not a copy of them. In the owner's words:
+
+> notice for example how the buttons are built: they have a shadow, and two borders. on the left a cool icon and text on top, this text looks 3d as it has a blurred white shadow, a harder dark shadow, a color border and a gradient fill. then on the right we have the pokemon figure on a shadow. and the background of the button is a solid color with very subtle kind of random sparkles or dust, and the large stripe at the center surrounded by two much narrower stripes, with transparency. and then when active many of these elements change color to convey the state. I am not saying copy exactly this button. but use as level of finess and curation we want in our site, not just for buttons but EVERYTHING on the page. without it being overwhelming of course.
+
+> I did not intend exactly for you to EXACTLY replicate it, but to take the finess of it, the composition, the artwork, and inspire yourself into making different widgets and components with this approach and even beyond. […] I want to see more creation and creativity.
+
+What that means in practice:
+
+- **Built in layers:** a dark outer line, a white inner line, a lit face, a solid lip, a soft shadow.
+- **Composed, not decorated:** a large faint icon behind the title, lettering with depth, the Pokémon or item on artwork at the other end, breaking the frame.
+- **A family of shapes:** a big card, a wide bar with one swept corner, a round medallion with a ribbon, a nameplate, a counter. Not one plate repeated, nor flat blocks.
+- **States change many parts at once:** face, lettering, icon, artwork.
+- **Rich where it leads, calm where it's read:** tables and lists stay quiet; artwork goes on the top card, forms, builds, teammates and links.
+- **Nothing behind words** (streaks, dust, pixels), and text at 4.5:1 or more.
+- **Mixed with** lolesports.com (hype, hierarchy) and curated dashboards (Stripe, Claude, Supabase: order, clear numbers). "Sexy and cool", sharp and hype; not cute, not generic.
+- **Never a ripoff:** no Champions purple and lime, layout, assets or branding.
+
+**Color:** blue and gold, on warm paper (navy in dark). 60/30/10: paper, blue, gold; gold for what's picked, current or most important. On the last sheet: blue `#2c56cf` to `#1b3c9f`, navy `#0e1a4a`, gold `#ffcf33`, paper `#f1ecdf`. Icons on gold are navy, or white on blue: never thin gold lines on blue.
+
+## Turned down, not to go back to
+
+| What                                                                     | Why                                                      |
+| ------------------------------------------------------------------------ | -------------------------------------------------------- |
+| Heavy black bars, rulers, flags, oversized numbers on every panel        | Too much, solved nothing                                 |
+| Everything stripped back, one framed panel, words as tabs                | Didn't like it                                           |
+| A golden section at the top of the page                                  | "too noisy"                                              |
+| Champions' own colors                                                    | "otherwise it looks like a ripoff"                       |
+| Color breaking into pixels; pine and coral, ink and mint, wine and honey | "this pixel was terrible"; blue and gold preferred       |
+| Flat styles: Badge, Art card, Broadcast                                  | "your absolute worse": they dropped the finish asked for |
+
+## A Pokémon's meta page: decided
+
+- Top panel: rank and usage lead, the ability shows, and the stats keep the site's original bars, colored by how strong the stat is, no percentages. Usage by month is compact at its bottom, only when there's usage data. Its artwork must line up (stripes were misaligned once).
+- Moves × builds as one grid, polished and light: small filled cells. The search box is always above the moves. "All moves" and "All builds" expand in place, not on another page.
+- The highlighted build: clear but toned down, never clipped at the top.
+- Speed: the panel with the Pokémon placed at their most common Speeds is loved. Slower Pokémon aren't dimmed. The track mustn't be a solid bar fighting the builds' bars.
+- "Common spreads" (not "Most common"): like the top panel's stats, with the points and natures, and how much each nature is used.
+- Teammates and type matchups are separate panels.
+- Tournaments: the section as the owner last pushed it to `main`.
+- No "mega item" text.
+- Hard cases to draw each time: `charizardmegay`, `taurospaldeablaze`, `rotomwash` (six forms), `vivillon`, `kingambit` (two Speeds one apart), `regieleki` (no usage data).
+
+## Rules
+
+- Five pages: `/meta/pokemon`, `/meta/pokemon/garchomp`, `/tools/calc` (Damage, Solver, Meta), `/tools/compare-speeds` (Yours vs opponents, Solver; Speed order only picks up the styles), `/meta/tiers/speed` (every View, "Your Pokémon").
+- UI and UX first: an idea that makes a page slower to read or harder to use is dropped. It must solve the page's problem, not restyle it. The owner allowed going "as far from our current style as you want".
+- Content at most 960px wide (928px to work with), nothing past it.
+- Kept: navigation, content, features, URLs and their query, pixel sprites, type badges.
+- Never: capitals and slogans, content hidden behind taps, drawn or traced icons (Lucide, or what the repo has), long text.
+- The same thing looks and works the same on every page; one type scale, one spacing scale; every state drawn; AA contrast, thumb-sized targets, keyboard; reduced motion respected.
+- Work on the session's branch. No pull request, `main` untouched. Attempts older than this redesign (other branches, artifacts, their notes) aren't to be looked at.
+
+**To measure against, today's site** (first screen, 1440×900 and 390×844):
+
+| Page                                    | Desktop                                  | Phone                  |
+| --------------------------------------- | ---------------------------------------- | ---------------------- |
+| Rankings: first Pokémon                 | 374px down, 15 rows in view              | 455px down             |
+| Garchomp: first move, first item, Speed | 655, 675, 1662px down                    | 976, 1459, 2853px down |
+| Calculator, both picked: first damage   | 800px down                               | 925px down             |
+| Speed comparison: who moves first       | 300px down                               | 452px down             |
+| Speed tiers: first Pokémon              | about 375 to 405px down, 11 rows in view | about 4 rows in view   |
+
+**What's wrong today:** rankings and speed tiers have too many controls before the first Pokémon (the tiers' Speeds are also small and pale); the calculator is mostly empty before a pick, and the damage comes after the whole set; the comparison's answer is a plain line over heavy controls; everywhere, blocks look alike and nothing leads.
+
+## Stages
+
+Each of the first three ends by stopping for the owner's answer.
+
+1. **Audit and interview:** done.
+2. **The look, on a Pokémon's meta page only:** under way.
+3. **The other four pages**, once the look is approved: finish the Pokémon's page, say what's wrong with each and what widgets they share, then draw all five at 960px and on a phone, light and dark, with real data, every calculator tab, both comparison tabs, the tiers By Pokémon and the views whose rows differ, states, open menus, the hard cases, and today's page beside each.
+4. **Build:** tokens and shared components, then the pages. The bulk and power tiers keep matching the speed tiers; tell the owner before touching other pages. Update the feature docs, `docs/visual-changes.md` and `CLAUDE.md`. Check 1920, 1440, 1200, 1024 and 390 wide, light and dark, by keyboard and with real clicks; `npm run lint` and `npm run build`; then before and after screenshots, and what isn't done.
+
+**Traps when building:** `retro.css`'s `:root:root` beats scoped styles and squares corners with `!important`; broad selectors leak (`.calc .verdict`); `CalcSide`, `SolverSet`, `DamageRow`, `StatPlate`, `SolverBands` and `CalcSummary` are shared by the calculator's tabs; the comparison is one route and view, and `SpeedMap`, `SpeedPickDrawer` and `SpeedShare` are used elsewhere too; the tiers' views draw rows with `SpeedOdds`, `SpeedOddsRow` and `SpeedRanges`, and `BalanceTiersView` and `TierLadder` share their styles; tours, sticky bands and the picker's drawer find elements by selector; the calculator's sides line up through a subgrid; `DamageRow`'s open state is its parent's; first-visit tours cover screenshots; sprites are backgrounds, so wait for them.
+
+## Working on it
+
+- **Go back to this note and the references before proposing.** The flat styles came from answering a complaint about contrast by removing the finish.
+- **Small first:** agree on a sheet of a few pieces before redrawing a page. The owner minds long waits.
+- **Look at every drawing**, desktop and phone, light and dark, before sending it.
+- Reply briefly; say what's proposed and ask one question.
+- Prototypes are in `notes/scratch/s2/` (untracked): a Vite config that swaps `MetaPokemonView.vue` for a prototype on the app's real data. They're lost with the machine they were made on; the artifacts below keep the pages as rendered, with their styles.
+
+## Artifacts (private to the owner)
+
+| Artifact                                                                                 | What                                                   | Verdict                                   |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe)      | Cards, bars, buttons, tiles, builds, medallions, usage | Waiting                                   |
+| [Garchomp page, live 2](https://claude.ai/artifact/DSoS2aLAEDUmiJEvYsN1yu)               | The whole page in blue and yellow                      | The one preferred; button contrast to fix |
+| [Garchomp page, blue and yellow](https://claude.ai/artifact/53BaYNo6aVjahJWVgzg95b)      | The same round beside the one before                   | The same                                  |
+| [Three blue and gold styles](https://claude.ai/artifact/7of4kcwucFnLyuACskazLN)          | Badge, Art card, Broadcast                             | Turned down                               |
+| [Garchomp page, color and components](https://claude.ai/artifact/LhNSZaCq6qFDSQaMYuncBr) | The pixel style and its components                     | Turned down                               |
+
+## Log
+
+In the owner's words where quoted, oldest first; all on 2026-12-22 or just before.
+
+1. **Three approaches.** "A is superior", with the hard cases to solve, teammates and matchups apart, usage by month moved to the top panel, the old spreads panel kept, the Speed panel "really like", the grid "a bit barebones and the filled cells are too much visually", and "I still kind of want to see more blueprint of lolesports.com and the dashboards I mentioned".
+2. **Third round.** The golden top "too noisy", original stat bars back, lists expand in place, search above the moves, slower Pokémon not dimmed, "Common spreads".
+3. **Champions experiment asked for.** "I really like the interface in pokemon champions itself, especially the look on these buttons. they have states and animations too. […] let's try a deeper redesign […] I'd still like to see a mix of the aforementioned designs, so you can go as far from our current style as you want."
+4. **On that experiment.** "looks good", then: the active build cut off, the Speed track and bars in conflict, spreads to rework, not Champions' accent, and the finish described under "The art style wanted".
+5. **On the blue and yellow round.** "that's alright, we could settle it but tweak it a bit. I am not sold on the colors, let's change them, and apply the 60/30/10 rule […] the highlighted build still clips the top, and the highlight effect overall is a bit too much, tone it down. the stripes in the top card are misaligned", plus a section with an array of components, common ones with more variants.
+6. **On the pixel style.** "nope on the chosen style, we preferred the previous one... we preferred the blue and golden from before too, it was just bad in some buttons like this, bad contrast. but I still expect a different style proposal, but this pixel was terrible. you took forever to make".
+7. **On the three flat styles.** "that's your absolute worse... do you remember what I told you about the reference artstyle?"
+8. **This note.** "you should create a handoff document that drives this redesign and tracks important decisions and comments such as this, so when context is cleared we don't waste time like we just did".
