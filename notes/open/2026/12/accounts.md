@@ -21,7 +21,8 @@ teams; a made-up slug ("isn't shared anymore"); Stop sharing one, in the dialog 
 in Settings; the cap's line and Stop sharing all (the server's cap lowered for it, by hand in Studio's SQL editor);
 sharing again after an edit (the same link, updated; "Updated <date>" in the lists) and with New link for each version
 ticked (a new one). `0003_update_shares.sql` is to run on the local stack (`npx supabase migration up`, or `just
-supabase db reset`) and in the real project's SQL editor.
+supabase db reset`) and on the real project with `just migrate` (decided 2026-12-22: the CLI keeps which migrations
+have run there, `just migrations`; linked once and 0001, 0002 marked as run by hand, `docs/maintenance.md`).
 
 Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart: each has its
 own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.

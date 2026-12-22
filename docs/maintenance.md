@@ -113,6 +113,18 @@ it: `http://127.0.0.1:54323`. `just dev-hosted` uses the real project instead (r
 and favorites are kept apart from the local copy's. The
 rest: `just --list`.
 
+### Changing the database
+
+A change to the database is a new file in `supabase/migrations/` (`0004_<what>.sql`, numbered after the last). The
+local copy runs it with `just supabase migration up` (or `just supabase db reset`, its data gone); the real project
+with `just migrate`, which lists what it hasn't had and asks first. `just migrations` shows which have run there.
+
+Both need this computer linked to the real project, once: `just supabase link --project-ref <ref>` (the ref is in the
+dashboard's address, `supabase.com/dashboard/project/<ref>`; it asks for the database password, from **Project
+Settings → Database**). The link is kept in `supabase/.temp/`, never committed. Migrations run by hand in the SQL
+editor aren't listed as run: tell the CLI they were with `just supabase migration repair --status applied <number>`
+(0001 and 0002 were, on 2026-12-21).
+
 ### Restoring a backup
 
 You need `age` 1.3 or later (the key is post-quantum; `winget install FiloSottile.age`) and `psql`, and the
@@ -121,7 +133,8 @@ private key (`sproutvgc-backup.key`) from where you keep it.
 1. Download the dump: GitHub, **Actions**, a run of "Back up the accounts database", its artifact
    (`accounts-<date>`). Or `gh run download <run id>`. Unzip it to get `accounts-<date>.sql.gz.age`.
 2. Decrypt it: `age -d -i sproutvgc-backup.key accounts-<date>.sql.gz.age | gunzip > accounts.sql`.
-3. **Into a new project** (the old one lost): create it, run `supabase/migrations/` in order in its SQL editor, then
+3. **Into a new project** (the old one lost): create it, link this computer to it and run the migrations
+   (`just supabase link --project-ref <its ref>`, then `just migrate`; see Changing the database), then
    `psql "<its session pooler connection string>" -f accounts.sql`. Then point everything at it: `.env`'s URL and key,
    the Discord and Google sign-in redirect URLs, the providers and URL configuration in its dashboard, and the
    `SUPABASE_DB_URL` secret. Everyone signs in again.

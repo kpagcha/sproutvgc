@@ -28,6 +28,14 @@ dev-mock $VITE_MOCK_REGULATION="gap" $VITE_REGULATION="M-D": supabase-up
 supabase *args:
     npx --yes supabase@3.7.0 {{args}}
 
+# The real project's migrations: which of supabase/migrations/ have run there (linked once: `just supabase link --project-ref <ref>`)
+migrations:
+    npx --yes supabase@3.7.0 migration list --linked
+
+# Run on the real project the migrations it hasn't had yet (it lists them and asks first)
+migrate:
+    npx --yes supabase@3.7.0 db push --linked
+
 # Start the local Supabase stack, if it isn't running (a couple of seconds when it is)
 [private]
 supabase-up:
