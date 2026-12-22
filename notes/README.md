@@ -26,7 +26,7 @@ and this index in the same change.
 
 ### Current
 
-None.
+- 2026-12 · [More zazz: Garchomp's meta page first](current/2026/12/redesign-zazz.md)
 
 ### Open
 
