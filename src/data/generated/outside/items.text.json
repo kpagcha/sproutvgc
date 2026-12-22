@@ -41,8 +41,8 @@
     "long": "Cannot be eaten by the holder. No effect when eaten with Bug Bite or Pluck."
   },
   "berry": {
-    "short": "(Gen 2) Restores 10 HP when at 1/2 max HP or less. Single use.",
-    "long": "(Gen 2) Restores 10 HP when at 1/2 max HP or less. Single use."
+    "short": "(Gen 2) Restores 10 HP when below 1/2 max HP. Single use.",
+    "long": "(Gen 2) Restores 10 HP when below 1/2 max HP. Single use."
   },
   "berryjuice": {
     "short": "Restores 20 HP when at 1/2 max HP or less. Single use.",
@@ -209,6 +209,10 @@
     "short": "Evolves Seadra into Kingdra when traded.",
     "long": "Evolves Seadra into Kingdra when traded."
   },
+  "drashberry": {
+    "short": "Holder is cured if it is poisoned. Only removable by Knock Off. Single use.",
+    "long": "Holder is cured if it is poisoned. Only removable by Knock Off. Single use."
+  },
   "dreadplate": {
     "short": "Holder's Dark-type attacks have 1.2× power. Judgment is Dark type.",
     "long": "Holder's Dark-type attacks have 1.2× power. Judgment is Dark type."
@@ -240,6 +244,10 @@
   "eeviumz": {
     "short": "If held by an Eevee with Last Resort, it can use Extreme Evoboost.",
     "long": "If held by an Eevee with Last Resort, it can use Extreme Evoboost."
+  },
+  "eggantberry": {
+    "short": "Holder is cured of infatuation. Only removable by Knock Off. Single use.",
+    "long": "Holder is cured of infatuation. Only removable by Knock Off. Single use."
   },
   "ejectpack": {
     "short": "If the holder's stat stages are lowered, it switches to a chosen ally. Single use.",
@@ -378,9 +386,13 @@
     "long": "If holder has a Ghost move, this item allows it to use a Ghost Z-Move."
   },
   "ghostmemory": { "short": "Holder's Multi-Attack is Ghost type.", "long": "Holder's Multi-Attack is Ghost type." },
+  "ginemaberry": {
+    "short": "Restores holder's lowered stat stages to 0. Only removable by Knock Off. Single use.",
+    "long": "Restores holder's lowered stat stages to 0. Only removable by Knock Off. Single use."
+  },
   "goldberry": {
-    "short": "(Gen 2) Restores 30 HP when at 1/2 max HP or less. Single use.",
-    "long": "(Gen 2) Restores 30 HP when at 1/2 max HP or less. Single use."
+    "short": "(Gen 2) Restores 30 HP when below 1/2 max HP. Single use.",
+    "long": "(Gen 2) Restores 30 HP when below 1/2 max HP. Single use."
   },
   "goldbottlecap": {
     "short": "Used for Hyper Training. All of a Pokemon's stats are calculated with an IV of 31.",
@@ -827,6 +839,10 @@
     "short": "If holder has a Psychic move, this item allows it to use a Psychic Z-Move.",
     "long": "If holder has a Psychic move, this item allows it to use a Psychic Z-Move."
   },
+  "pumkinberry": {
+    "short": "Holder is cured if it is frozen. Only removable by Knock Off. Single use.",
+    "long": "Holder is cured if it is frozen. Only removable by Knock Off. Single use."
+  },
   "punchingglove": {
     "short": "Holder's punch-based attacks have 1.1× power and do not make contact.",
     "long": "Holder's punch-based attacks have 1.1× power and do not make contact."
@@ -1056,6 +1072,10 @@
   "timerball": {
     "short": "A Poke Ball that becomes better the more turns there are in a battle.",
     "long": "A Poke Ball that becomes better the more turns there are in a battle."
+  },
+  "tougaberry": {
+    "short": "Holder is cured of confusion. Only removable by Knock Off. Single use.",
+    "long": "Holder is cured of confusion. Only removable by Knock Off. Single use."
   },
   "toxicplate": {
     "short": "Holder's Poison-type attacks have 1.2× power. Judgment is Poison type.",
@@ -1517,6 +1537,10 @@
   "wikiberry": {
     "short": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpA Nature. Single use.",
     "long": "Restores 1/3 max HP at 1/4 max HP or less; confuses if -SpA Nature. Single use."
+  },
+  "yagoberry": {
+    "short": "Holder is cured if it is burned. Only removable by Knock Off. Single use.",
+    "long": "Holder is cured if it is burned. Only removable by Knock Off. Single use."
   },
   "zapplate": {
     "short": "Holder's Electric-type attacks have 1.2× power. Judgment is Electric type.",
