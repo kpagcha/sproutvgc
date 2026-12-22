@@ -1,24 +1,32 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabase } from '@/lib/account/client'
-import { onChanged } from '@/lib/syncBus'
+import { onChanged, type SyncKey } from '@/lib/syncBus'
+import { applyFavorites, identity, isStored, syncedFavorites, type Stored } from '@/composables/useFavorites'
 import { applySynced, syncedTeams, teamOf } from '@/composables/useTeams'
 import type { Team } from '@/lib/team'
 
-// Signed in, the teams copied to the server and back. Local-first: this browser's teams stay what the builder reads and
-// writes; this layer, loaded only once signed in (`useAccount`), pulls the server's, merges, pushes what differs and
+// Signed in, the teams and favorites copied to the server and back. Local-first: this browser's stay what the app reads
+// and writes; this layer, loaded only once signed in (`useAccount`), pulls the server's, merges, pushes what differs and
 // hands the merge back to the store. It runs on signing in (or starting signed in), 2 s after a change (the stores tell
 // the bus), when the tab comes back into view or its window gets the focus (two windows side by side are both in view),
-// back online, and at once when the tab is hidden with a change waiting.
+// back online, and at once when the tab is hidden with a change waiting. Each kind of data is a part of its own
+// (`PARTS`): a change runs its part alone, the rest run them all, and one failing doesn't stop the others.
 //
-// A three-way merge, per team: against the copy last synced (the base, kept per user, so another account signing in on
+// The teams, a row each: a three-way merge, per team, against the copy last synced (the base, kept per user, so another account signing in on
 // this device never merges against it: with no base, it's the union of both sides). Changed on one side only, that
 // side's; on both, the later `updated`, with a star toggled on the other side; deleted on one side and changed on the other, the change (it comes back rather
 // than losing work). Blank teams (no Pokémon) stay on the device. Past the server's cap, the teams changed last are
-// pushed and the rest kept on this device (`localOnly`). The plan: notes/open/2026/12/accounts.md.
+// pushed and the rest kept on this device (`localOnly`).
+//
+// The favorites, one row for the whole list: the same merge, by what each one is (`identity`): added on either side,
+// kept; removed on either side, gone. Two devices pushing at once would have the second overwrite the first, whose
+// favorites would then read as removed, so a push only goes through on the row as it was pulled (its `updated_at`);
+// otherwise it's pulled and merged again. The plan: notes/open/2026/12/accounts.md.
 
 export type SyncStatus = 'syncing' | 'synced' | 'offline' | 'error'
 export interface SyncState {
-  status: SyncStatus
+  /** How each part's last round went. */
+  status: Record<SyncKey, SyncStatus>
   /** The teams past the server's cap, kept on this device alone, by id. */
   localOnly: string[]
   /** That cap. */
@@ -32,7 +40,15 @@ const DEBOUNCE_MS = 2000
  *  `VITE_TEAMS_CAP` to see the teams past it kept on the device. */
 const TEAMS_CAP = (import.meta.env.DEV && Number(import.meta.env.VITE_TEAMS_CAP)) || 200
 
-type Base = Record<string, { teams?: Team[] }>
+/** How many times a push refused, the row changed since it was pulled, is pulled and merged again. */
+const TRIES = 3
+
+/** What was last synced, per user: the teams, and the favorites' identities. */
+interface Synced {
+  teams?: Team[]
+  favorites?: string[]
+}
+type Base = Record<string, Synced>
 
 function readBase(): Base {
   try {
@@ -45,10 +61,11 @@ function readBase(): Base {
 function baseTeams(user: string): Map<string, Team> {
   return byId((readBase()[user]?.teams ?? []).flatMap((t) => teamOf(t) ?? []))
 }
-function writeBaseTeams(user: string, teams: Team[]) {
+const baseFavorites = (user: string) => new Set(readBase()[user]?.favorites ?? [])
+function writeBase(user: string, synced: Synced) {
   try {
     const base = readBase()
-    base[user] = { ...base[user], teams }
+    base[user] = { ...base[user], ...synced }
     localStorage.setItem(BASE, JSON.stringify(base))
   } catch {
     // Storage unavailable: the next sync merges as a first one, the union, losing nothing.
@@ -95,7 +112,7 @@ function later(b: Team | undefined, s: Team, l: Team): Team {
 /** This device's teams as synced: the blank ones left out, each as the store would read it back. */
 const localTeams = () => byId(syncedTeams().flatMap((t) => teamOf(t) ?? []))
 
-/** One round: pull, merge, push, hand back. Returns the teams the cap kept on this device. */
+/** The teams' round: pull, merge, push, hand back. Returns the teams the cap kept on this device. */
 async function syncTeams(sb: SupabaseClient, user: string): Promise<string[]> {
   const base = baseTeams(user)
   const local = localTeams()
@@ -140,102 +157,191 @@ async function syncTeams(sb: SupabaseClient, user: string): Promise<string[]> {
     else drop.push(id)
   }
   applySynced(put, drop)
-  writeBaseTeams(
-    user,
-    [...merged.values()].filter((t) => !held.has(t.id)),
-  )
+  writeBase(user, { teams: [...merged.values()].filter((t) => !held.has(t.id)) })
   return [...held]
 }
 
+/** The favorites' round: pull, merge, push if the row is still as pulled (or start over), hand back. */
+async function syncFavorites(sb: SupabaseClient, user: string) {
+  for (let i = 0; i < TRIES; i++) {
+    const { data: row, error } = await sb
+      .from('user_state')
+      .select('data, updated_at')
+      .eq('key', 'favorites')
+      .maybeSingle<{ data: unknown; updated_at: string }>()
+    if (error) throw error
+    if (user !== current) return
+    const base = baseFavorites(user)
+    const local = syncedFavorites()
+    const localIds = new Set(local.map(identity))
+    const rows: unknown[] = Array.isArray(row?.data) ? row.data : []
+    const serverIds = new Set(rows.filter(isStored).map(identity))
+    // The server's in their order, without those removed here, then those added here. What this version doesn't know (a
+    // later one's) stays in the row as it is.
+    const kept = rows.filter((k) => !isStored(k) || localIds.has(identity(k)) || !base.has(identity(k)))
+    const added = local.filter((k) => !serverIds.has(identity(k)) && !base.has(identity(k)))
+    const next = [...kept, ...added]
+    if (added.length || kept.length < rows.length) {
+      const table = sb.from('user_state')
+      const { data: pushed, error } = row
+        ? await table
+            .update({ data: next })
+            .eq('user_id', user)
+            .eq('key', 'favorites')
+            .eq('updated_at', row.updated_at)
+            .select('key')
+        : await table.insert({ user_id: user, key: 'favorites', data: next }).select('key')
+      // Another device's push came first: its row changed (none matched), or made meanwhile (a unique violation).
+      if (error ? error.code === '23505' : !pushed?.length) continue
+      if (error) throw error
+    }
+    if (user !== current) return // Signed out, or someone else signed in, meanwhile: nothing handed back.
+    const merged: Stored[] = next.filter(isStored)
+    applyFavorites(merged, local)
+    writeBase(user, { favorites: merged.map(identity) })
+    return
+  }
+  throw new Error('The favorites kept changing on the server')
+}
+
+/** Whether this device's favorites differ from those last synced. */
+function favoritesDirty(user: string) {
+  const base = baseFavorites(user)
+  const local = syncedFavorites()
+  return base.size !== local.length || local.some((k) => !base.has(identity(k)))
+}
+
 /** Whether this device's teams differ from the copy last synced. */
-function dirty(user: string) {
+function teamsDirty(user: string) {
   const base = baseTeams(user)
   const local = localTeams()
   return base.size !== local.size || [...local].some(([id, t]) => !same(t, base.get(id)))
 }
 
+/** What syncs, each on its own: whether it changed here since it last synced, and its round. */
+const PARTS: Record<SyncKey, { dirty: (user: string) => boolean; round: Round }> = {
+  teams: {
+    dirty: teamsDirty,
+    round: async (sb, user) => {
+      const held = await syncTeams(sb, user)
+      if (user === current) localOnly = held
+    },
+  },
+  favorites: { dirty: favoritesDirty, round: syncFavorites },
+}
+type Round = (sb: SupabaseClient, user: string) => Promise<void>
+const KEYS = Object.keys(PARTS) as SyncKey[]
+
 let current: string | null = null
-let report: (s: SyncState) => void = () => {}
+let onState: (s: SyncState) => void = () => {}
+let status: SyncState['status'] = { teams: 'syncing', favorites: 'syncing' }
 let localOnly: string[] = []
 let timer: ReturnType<typeof setTimeout> | undefined
+/** The parts changed since, waiting on the timer. */
+const waiting = new Set<SyncKey>()
 let running: Promise<void> | null = null
-/** A round was asked for while one ran: another follows it. */
-let again = false
+/** The parts a round was asked for while one ran: another follows it. */
+const again = new Set<SyncKey>()
 /** When the last round started (ms). */
 let lastRound = 0
 /** Coming back to the tab sets off both the tab's and the window's events: one round for them. */
 const PULL_GAP_MS = 3000
 
-/** A round now (`force`), or only if something changed here (a change's timer, the tab hidden). */
-function run(force: boolean) {
-  clearTimeout(timer)
-  timer = undefined
+function report(keys: SyncKey[], to: SyncStatus) {
+  status = { ...status }
+  for (const k of keys) status[k] = to
+  onState({ status, localOnly, cap: TEAMS_CAP })
+}
+
+/** A round of these parts now. */
+function run(keys: SyncKey[]) {
   const user = current
-  if (!user) return
+  if (!user || !keys.length) return
   if (running) {
-    again = true
+    keys.forEach((k) => again.add(k))
     return
   }
-  if (!force && !dirty(user)) return
-  lastRound = Date.now()
   running = (async () => {
-    report({ status: 'syncing', localOnly, cap: TEAMS_CAP })
-    try {
-      localOnly = await syncTeams(await supabase(), user)
-      if (user === current) report({ status: 'synced', localOnly, cap: TEAMS_CAP })
-    } catch {
-      // Tried again on the next change, on coming back into view, to the window or online.
-      if (user === current) report({ status: navigator.onLine ? 'error' : 'offline', localOnly, cap: TEAMS_CAP })
-    }
+    report(keys, 'syncing')
+    await Promise.all(
+      keys.map(async (k) => {
+        try {
+          await PARTS[k].round(await supabase(), user)
+          if (user === current) report([k], 'synced')
+        } catch {
+          // Tried again on the next change, on coming back into view, to the window or online.
+          if (user === current) report([k], navigator.onLine ? 'error' : 'offline')
+        }
+      }),
+    )
   })().finally(() => {
     running = null
     // A change, or another user signing in, while it ran.
-    if (again) {
-      again = false
-      run(true)
-    }
+    const next = [...again]
+    again.clear()
+    run(next)
   })
 }
 
-/** The server's changes pulled, on coming back to the tab or window: unless a round runs or has just started. */
+/** A round of everything, whatever changed here. */
+function runAll() {
+  clearTimer()
+  lastRound = Date.now()
+  run(KEYS)
+}
+
+/** A round of the parts told to have changed, if they differ from what was last synced (handing a merge back tells the
+ *  bus too). */
+function runWaiting() {
+  const user = current
+  const keys = user ? [...waiting].filter((k) => PARTS[k].dirty(user)) : []
+  clearTimer()
+  run(keys)
+}
+
+function clearTimer() {
+  clearTimeout(timer)
+  timer = undefined
+  waiting.clear()
+}
+
+/** The server's changes pulled, on coming back to the tab or window: unless a round runs or one has just started. */
 function pull() {
-  if (!running && Date.now() - lastRound >= PULL_GAP_MS) run(true)
+  if (!running && Date.now() - lastRound >= PULL_GAP_MS) runAll()
 }
 function onVisibility() {
   if (document.visibilityState === 'visible') pull()
-  else if (timer !== undefined) run(false)
+  else if (timer !== undefined) runWaiting()
 }
-const onOnline = () => run(true)
 
-/** Syncs `user`'s teams from now on: a round at once, then on changes, focus and coming back online. */
-export function startSync(user: string, onState: (s: SyncState) => void) {
+/** Syncs `user`'s data from now on: a round at once, then on changes, focus and coming back online. */
+export function startSync(user: string, told: (s: SyncState) => void) {
   stopSync()
   current = user
-  again = false
-  report = onState
+  again.clear()
+  onState = told
   localOnly = []
-  lastRound = 0
-  onChanged(() => {
+  onChanged((key) => {
+    waiting.add(key)
     clearTimeout(timer)
-    timer = setTimeout(() => run(false), DEBOUNCE_MS)
+    timer = setTimeout(runWaiting, DEBOUNCE_MS)
   })
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('focus', pull)
-  window.addEventListener('online', onOnline)
-  run(true)
+  window.addEventListener('online', runAll)
+  runAll()
 }
 
 /** A round now (the reader asking to try again). */
-export const syncNow = () => run(true)
+export const syncNow = () => runAll()
 
-/** Stops syncing (signed out). This device's teams and the user's base stay, for signing back in. */
+/** Stops syncing (signed out). This device's data and the user's base stay, for signing back in. */
 export function stopSync() {
   current = null
-  report = () => {}
-  clearTimeout(timer)
-  timer = undefined
+  onState = () => {}
+  clearTimer()
   onChanged(null)
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('focus', pull)
-  window.removeEventListener('online', onOnline)
+  window.removeEventListener('online', runAll)
 }

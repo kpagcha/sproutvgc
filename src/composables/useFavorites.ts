@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import type { Kind, Ref } from '@/data/dex'
 import { isVisit as isSetup, setupKey, type PageVisit } from '@/composables/useRecent'
+import { changed } from '@/lib/syncBus'
 
 // The entries the reader has starred, saved in this browser, the meta entries they've starred (a Pokémon's, a move's,
 // an ability's or an item's meta page), and the
@@ -11,11 +12,16 @@ import { isVisit as isSetup, setupKey, type PageVisit } from '@/composables/useR
 // setup is one favorite per page and query, so a page can have several. Entries the regulation no longer has stay
 // saved, and show again if it brings them back. Imports nothing from the dex's data, so the router can check for
 // favorites without loading it.
+// Signed in, the account's sync layer copies them to the server and back (`src/lib/account/sync.ts`), told of changes
+// through the bus and handing the merged list back through `applyFavorites`.
 
 const KEY = 'sproutvgc.favorites.v1'
 
 /** The categories that can be starred: those with an entry page of their own. */
 const KINDS: readonly Kind[] = ['pokemon', 'move', 'ability', 'item', 'condition']
+/** A meta entry's key's prefix, before its Pokémon's ID, or its kind and ID. Up here as the favorites are read, just
+ *  below, as this module loads. */
+const META = 'meta:'
 
 /** A tournament or a player starred: an event's ID, an official player's slug or an online player's handle, with their
  * name (and country) as they were when starred, and whether it's an online event's. */
@@ -34,20 +40,21 @@ const isStarred = (v: unknown): v is StarredPage =>
   typeof (v as StarredPage).id === 'string' &&
   typeof (v as StarredPage).name === 'string'
 
-type Stored = string | PageVisit | StarredPage
+/** A favorite as saved, here and on the server. */
+export type Stored = string | PageVisit | StarredPage
 
 const starredKey = (s: Pick<StarredPage, 'fav' | 'id' | 'online'>) => `${s.online ? 'online:' : ''}${s.fav}:${s.id}`
-const identity = (s: Stored) => (typeof s === 'string' ? s : isStarred(s) ? starredKey(s) : setupKey(s))
+/** What makes two of them the same favorite. */
+export const identity = (s: Stored) => (typeof s === 'string' ? s : isStarred(s) ? starredKey(s) : setupKey(s))
+
+/** Whether something read back is a favorite this version knows. */
+export const isStored = (k: unknown): k is Stored =>
+  (typeof k === 'string' && (toRef(k) !== null || k.startsWith(META))) || isSetup(k) || isStarred(k)
 
 function parse(raw: string | null): Stored[] {
   try {
     const keys: unknown = raw ? JSON.parse(raw) : []
-    return Array.isArray(keys)
-      ? keys.filter(
-          (k): k is Stored =>
-            (typeof k === 'string' && (toRef(k) !== null || k.startsWith(META))) || isSetup(k) || isStarred(k),
-        )
-      : []
+    return Array.isArray(keys) ? keys.filter(isStored) : []
   } catch {
     return []
   }
@@ -62,6 +69,8 @@ function read(): Stored[] {
 }
 
 const keys = ref<Stored[]>(read())
+/** The last save failed: storage lacks what's here. */
+let unsaved = false
 
 // Starring in another tab shows here too.
 window.addEventListener('storage', (e) => {
@@ -72,14 +81,33 @@ function save() {
   try {
     if (keys.value.length) localStorage.setItem(KEY, JSON.stringify(keys.value))
     else localStorage.removeItem(KEY)
+    unsaved = false
   } catch {
-    // Storage unavailable: the favorites last for this page load.
+    unsaved = true // Storage unavailable: the favorites last for this page load.
   }
+  changed('favorites')
+}
+
+/** For the sync layer: the favorites as saved, read afresh. Another tab's sync may have just saved them, and the base it
+ *  merges against, with its `storage` event yet to come: read from `keys`, what it brought would look unstarred here. */
+export const syncedFavorites = (): Stored[] => (unsaved ? keys.value : read())
+
+/** For the sync layer: the merged favorites back, in their order. Those starred or unstarred since `before`, what the
+ *  merge was made from, stay so. */
+export function applyFavorites(merged: Stored[], before: Stored[]) {
+  const now = syncedFavorites()
+  const ids = (list: Stored[]) => new Set(list.map(identity))
+  const [had, have, got] = [ids(before), ids(now), ids(merged)]
+  const next = [
+    ...merged.filter((k) => have.has(identity(k)) || !had.has(identity(k))),
+    ...now.filter((k) => !had.has(identity(k)) && !got.has(identity(k))),
+  ]
+  if (JSON.stringify(next) === JSON.stringify(now)) return
+  keys.value = next
+  save()
 }
 
 const keyOf = (ref: Ref) => `${ref.kind}:${ref.id}`
-/** A meta entry's key's prefix, before its Pokémon's ID, or its kind and ID. */
-const META = 'meta:'
 /** A meta entry's key: a Pokémon's as it always was, the others' with their kind. */
 const metaKeyOf = (ref: Ref) => (ref.kind === 'pokemon' ? META + ref.id : `${META}${ref.kind}:${ref.id}`)
 /** The meta entry a key is of. */

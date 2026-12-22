@@ -57,13 +57,16 @@ function read(): Stored {
 }
 
 const state = ref<Stored>(read())
+/** The last save failed: storage lacks what's here. */
+let unsaved = false
 
 function save() {
   try {
     if (state.value.teams.length) localStorage.setItem(KEY, JSON.stringify(state.value))
     else localStorage.removeItem(KEY)
+    unsaved = false
   } catch {
-    // Storage unavailable: the teams last for this page load.
+    unsaved = true // Storage unavailable: the teams last for this page load.
   }
   changed('teams')
 }
@@ -77,21 +80,27 @@ window.addEventListener('storage', (e) => {
 /** Whether a team has nothing in it: not worth keeping, nor syncing. */
 const blank = (t: Team) => t.members.every((m) => !m.pokemon)
 
+/** The teams as saved, read afresh. Another tab's sync may have just saved them, and the base it merges against, with
+ *  its `storage` event yet to come: from `state`, a team it brought would look deleted here. */
+const saved = (): Team[] => (unsaved ? (JSON.parse(JSON.stringify(state.value.teams)) as Team[]) : read().teams)
+
 /** For the sync layer: a copy of the teams it syncs, all but the blank ones. */
 export function syncedTeams(): Team[] {
-  return JSON.parse(JSON.stringify(state.value.teams.filter((t) => !blank(t)))) as Team[]
+  return saved().filter((t) => !blank(t))
 }
 
 /** For the sync layer: the merged teams back, `put` added or replacing theirs, `drop` gone. The open team stays open
- *  while it's there; the open page and other tabs follow. */
+ *  while it's there; the open page and other tabs follow. Saved at once, not by the watcher a moment later: the base is
+ *  written next, and another tab mustn't find it ahead of the teams. */
 export function applySynced(put: Team[], drop: string[]) {
   if (!put.length && !drop.length) return
   const byId = new Map(put.map((t) => [t.id, t]))
   const gone = new Set(drop)
-  const teams = state.value.teams.flatMap((t) => (gone.has(t.id) ? [] : [byId.get(t.id) ?? t]))
+  const teams = saved().flatMap((t) => (gone.has(t.id) ? [] : [byId.get(t.id) ?? t]))
   const have = new Set(teams.map((t) => t.id))
   for (const t of put) if (!have.has(t.id)) teams.push(t)
   state.value = { teams, open: teams.some((t) => t.id === state.value.open) ? state.value.open : null }
+  save()
 }
 
 export function useTeams() {

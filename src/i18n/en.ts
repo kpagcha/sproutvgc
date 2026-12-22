@@ -1432,6 +1432,8 @@ export const messages = {
   'favorites.menuEmpty': 'None starred here yet: the star by a page’s title adds it.',
   'favorites.addSetup': 'Add this setup to favorites',
   'favorites.removeSetup': 'Remove this setup from favorites',
+  'favorites.sync.offline': 'Offline: your favorites sync once back online.',
+  'favorites.sync.error': "Couldn't sync your favorites.",
   'favorites.clear': 'Clear',
   'favorites.clearConfirm': 'Remove all {n} favorites? This can’t be undone.',
   'favorites.clearConfirmButton': 'Remove all',

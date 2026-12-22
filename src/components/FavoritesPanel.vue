@@ -6,6 +6,7 @@ import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { SECTIONS } from '@/composables/useSearch'
 import { useFavorites, type Group } from '@/composables/useFavorites'
+import { useAccount } from '@/composables/useAccount'
 import { confirmDialog } from '@/composables/useConfirm'
 import EntryChip from '@/components/EntryChip.vue'
 import PageChip, { shownVisit } from '@/components/PageChip.vue'
@@ -15,7 +16,7 @@ import StarredChip from '@/components/StarredChip.vue'
 // (in the search's order), each alphabetically, as chips (`EntryChip`); then the setups starred (the speed tiers', a comparison's), in the order they
 // // were starred (`PageChip`), and the tournaments and players starred, likewise (`StarredChip`). Those the regulation doesn't have are left out (and kept, for when it has them again).
 // Nothing shows until something is starred. It starts folded on every visit. It can be cleared, whole or a row at a
-// time, once confirmed, as starring them again would take a while.
+// time, once confirmed, as starring them again would take a while. Signed in, a line under them when they aren't syncing.
 const {
   favorites,
   metaEntries,
@@ -68,6 +69,12 @@ const count = computed(
     tournaments.value.length +
     players.value.length,
 )
+
+const { sync, retrySync } = useAccount()
+const syncProblem = computed(() => {
+  const s = sync.value?.status.favorites
+  return s === 'offline' || s === 'error' ? s : null
+})
 
 async function confirmClear() {
   const ok = await confirmDialog({
@@ -176,6 +183,12 @@ async function confirmClearKind(kind: Group, title: string) {
         </dd>
       </template>
     </dl>
+    <p v-if="syncProblem" class="sync-note muted">
+      {{ t(`favorites.sync.${syncProblem}`) }}
+      <button v-if="syncProblem === 'error'" type="button" class="btn quiet small" @click="retrySync">
+        {{ t('builder.sync.retry') }}
+      </button>
+    </p>
   </details>
 </template>
 
@@ -221,6 +234,14 @@ async function confirmClearKind(kind: Group, title: string) {
 .banded .count {
   color: inherit;
   opacity: 0.75;
+}
+.sync-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 10px 0 0;
+  font-size: 0.85em;
 }
 /* A row per category: its name, then its favorites, the name centered on their first line (as tall as a chip): not on
    their baseline, which a chip starting with an icon has at the icon's foot. */

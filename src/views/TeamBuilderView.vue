@@ -663,8 +663,8 @@ watchDebounced(
 )
 const shareChanged = computed(() => !!sharedHash.value && !!nowHash.value && nowHash.value !== sharedHash.value)
 const syncProblem = computed(() => {
-  const s = sync.value
-  return s && (s.status === 'offline' || s.status === 'error') ? s.status : null
+  const s = sync.value?.status.teams
+  return s === 'offline' || s === 'error' ? s : null
 })
 /** The open team is past the account's cap, kept on this device alone. */
 const localOnly = computed(() => !!current.value && !!sync.value?.localOnly.includes(current.value.id))

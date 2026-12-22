@@ -5,7 +5,7 @@ This is the first slice of it, concretely.
 
 ## Handoff (2026-12-22, end of day)
 
-**Next:** finish trying step 4 (below), then step 5, favorites sync.
+**Next:** step 6, quiz progress sync.
 
 **Done:** step 1, setup (the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
 migrations, `.env`, the keep-alive and backup workflows, both run green); step 2, sign-in (the client, `useAccount`, the
@@ -16,23 +16,14 @@ account, was added to Steps. See Steps for the detail.
 **Step 3, teams sync: done 2026-12-22** (see Steps for what and how). Tried by the owner on the local stack: a team
 made, deleted and imported comes and goes in Studio's `teams`; the cap's line, with `VITE_TEAMS_CAP=1`.
 
-**Step 4, share links: written and committed 2026-12-22, partly tried** (see Steps, and Sharing a team for the
-decisions: one link per team, updated in place, unless New link for each version; notes always shared; Copy copies
-the link alone; the Share button amber with a dot when the team changed since its link). Seen working by the owner on
-the local stack: Link making the link at once, Copy, the link updated after an edit ("Updated <date>" in Settings'
-Shared links). Left to try there: Link signed out (to the sign-in page and back); the same link twice unchanged; New
-link for each version ticked (a new link after an edit); Stop sharing in the dialog (closes it), one in the list and
-in Settings; a deleted team's link in Settings; `/t/<slug>` in a private window (signed out) and Copy to my teams; a
-made-up slug ("isn't shared anymore"); a failed lookup (Firefox's Request Blocking on `rpc/shared_team`); the Share
-button's amber and dot after an edit, gone once shared or undone, and the line under Link in both wordings; the cap's
-line and Stop sharing all (the server's cap lowered by hand in Studio's SQL editor, put back after).
+**Step 4, share links: done 2026-12-22**, tried by the owner (see Steps, and Sharing a team for the decisions).
 
-**Migrations on the real project** (2026-12-22): now through the Supabase CLI (`just migrations`, `just migrate`,
-`docs/maintenance.md`, "Changing the database"; the CLI targets the local stack unless `--remote`, which the recipes
-pass). This computer is signed in (`just supabase login`) and linked to the real project. Left: marking 0001 and 0002,
-run by hand, as run (`just supabase migration repair --remote --status applied 0001 0002`; a first try without
-`--remote` went to the local stack, harmless), then `just migrate` for 0003. `just migrations` says where it stands.
-Until 0003 is in, sharing a changed team and the lists of links fail on the real project.
+**Migrations on the real project:** 0001 to 0003 all run (2026-12-22), through the Supabase CLI (`just migrations`,
+`just migrate`, `docs/maintenance.md`, "Changing the database"). Step 5 needs none.
+
+**Step 5, favorites sync: done 2026-12-22** (see Steps). Tried by the owner on the local stack: a favorite starred in one
+window shows in another signed in as the same user. The rest (stars at the same time, unstarring, clearing, two tabs)
+run in a throwaway script against the local stack. Not seen: the line in the home page's favorites when syncing fails.
 
 Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart: each has its
 own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
@@ -347,8 +338,8 @@ text on its default domain; a custom domain is a paid add-on on Pro).
   three ways again rather than bringing back what was deleted signed out. Added locally = in local, not in the base; removed locally = in the base, not in
   local; the same for the server's copy. The result is the base plus both sides' additions, minus both sides'
   removals. The stores don't change shape and need no deletion records of their own.
-  - **Favorites**: items by their identity (`identity()` in `useFavorites`), in order: the base's, then the additions
-    as they come.
+  - **Favorites**: items by their identity (`identity()` in `useFavorites`), in order: the server's, then this
+    device's additions.
   - **Teams**: by id. A team changed on both sides keeps the later `updated`, with a star toggled on the other side
     (starring doesn't change `updated`, so as not to reorder the teams; added 2026-12-22). Deleted on one side, changed on the
     other: the change wins (it brings the team back rather than losing work). Local deletions delete the
@@ -456,7 +447,7 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
    - **Signing out keeps the device's teams**, so someone else then signing in there gets them in their account (the
      union). As the plan says; "remove this device's copy" on signing out is for step 7's Settings work.
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, the link copied as it is (see Link previews; the Worker
-   waits for the domain). **Written 2026-12-22, partly tried** (the handoff, at the top): `src/lib/account/shares.ts`
+   waits for the domain). **Done 2026-12-22**: `src/lib/account/shares.ts`
    (the requests), `src/lib/shareLink.ts` (the link and the share sheet), `ShareLinkDialog` (the Share menu's Link),
    `SharedLinks` (a team's links in the dialog; all of them in Settings' Account section), `SharedTeamView`
    (`/t/:slug`), and `supabase/migrations/0003_update_shares.sql` (updating a link in place). Decided while building it:
@@ -468,7 +459,18 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
    - **No `VITE_SHARE_ORIGIN`** until the domain: the link is the site's own address.
    - **The hash** is SHA-256 where the page is secure; the dev server over the LAN has no `crypto.subtle`, so a hash of
      its own there (the same team then gets a second link, harmless).
-5. **Favorites sync**: the same merge, `useFavorites.apply`.
+5. **Favorites sync**: the same merge, `useFavorites`' `syncedFavorites` and `applyFavorites`. **Done 2026-12-22.**
+   Decided while building it:
+   - **One row for the whole list, so pushes are checked**: a push only goes through on the row as it was pulled (its
+     `updated_at`), else it's pulled and merged again (3 tries). Otherwise two devices pushing at once lose one's
+     star, which that device then reads as removed. Step 6's documents need the same.
+   - **`sync.ts` in parts** (`PARTS`), one per kind of data, each with its own round and status: step 6 adds its own.
+   - **Favorites a version doesn't know** are left in the server's row, so an older tab doesn't delete them.
+   - **A failure shows** in the home page's favorites panel alone, as the teams' does in the builder.
+   - **Fixed on the way**: with a meta entry starred, the favorites were read as none on loading (`META` used before it
+     was defined), which sync would have taken for everything unstarred.
+   - **Fixed in the teams' sync too**: two tabs syncing at once, one could take a team the other had just pulled for one
+     deleted (the base already in storage, the tab's own list not updated yet). Both stores now read from storage afresh.
 6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. The speed deck's growth is
    fixed before this (`notes/archived/2026/12/speed-quiz-deck.md`).
 7. **Deleting the account**: Settings' Account section, **Delete account**, confirmed first. The auth user deleted, its
