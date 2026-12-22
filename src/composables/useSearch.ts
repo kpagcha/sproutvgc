@@ -7,11 +7,19 @@ import { TYPES, type TypeId } from '@/data/types'
 import { NATURE_IDS, natureName } from '@/data/natures'
 import { loadDescriptions } from '@/i18n/descriptions'
 import { loadDexNames, refName } from '@/i18n/refName'
-import { fold, split, type Marks } from '@/lib/search'
+import { fold, mayMatch, split, type Marks } from '@/lib/search'
 import { useFavorites } from '@/composables/useFavorites'
 import { AREAS } from '@/lib/areas'
 import type { MetaData } from '@/data/meta'
-import { loadEventUsage } from '@/data/tournaments'
+import {
+  EVENTS,
+  LIVE_EVENTS,
+  loadEventUsage,
+  loadOnlineEvents,
+  ONLINE_EVENTS,
+  type TournamentEvent,
+} from '@/data/tournaments'
+import { loadPlayerNames, PLAYER_NAMES, type PlayerName } from '@/data/tournamentPlayers'
 import { ranksOf, usersOf, type UsageField } from '@/lib/entryUsage'
 import type { RecentIcon, RecentResult } from '@/composables/useRecentSearches'
 
@@ -31,9 +39,6 @@ export const SECTIONS: { kind: SectionKind; title: MessageKey; desc: MessageKey;
     route: 'condition',
   },
 ]
-
-/** Set by the header's Search link, for the home page to focus its search box (now, or once it mounts) and clear. */
-export const searchFocus = ref(false)
 
 /** A section shows this many results at most, and links to its list, searched the same way, for the rest. */
 const LIMIT = 8
@@ -103,6 +108,41 @@ function loadTournamentPokemon() {
   return tournamentsLoading
 }
 
+/** A tournament found by its name, or an online one by its organizer's (its name then unmarked). */
+export interface EventHit {
+  event: TournamentEvent
+  parts: Marks
+  to: RouteLocationRaw
+  fav: boolean
+}
+/** A tournaments' player found by their name. */
+export interface PlayerHit {
+  player: PlayerName
+  parts: Marks
+  to: RouteLocationRaw
+  fav: boolean
+}
+/** Some of what's found, and how many more there are, on the list `list` leads to. */
+export interface Few<H> {
+  hits: H[]
+  more: number
+  list: RouteLocationRaw
+}
+/** The tournaments and their players are searched for from this many letters: there are tens of thousands. */
+const FAR_FROM = 2
+/** Whether what finding them needs is in: the online events and every player's name (`loadFar`). */
+const farReady = ref(false)
+let farLoading: Promise<void> | undefined
+const loadFar = () =>
+  (farLoading ??= Promise.allSettled([loadOnlineEvents(), loadPlayerNames()]).then(() => void (farReady.value = true)))
+/** The tournaments' names folded, kept from one search to the next. */
+const foldedEvents = new WeakMap<TournamentEvent, string>()
+function foldedEvent(e: TournamentEvent) {
+  let s = foldedEvents.get(e)
+  if (s === undefined) foldedEvents.set(e, (s = fold(e.name)))
+  return s
+}
+
 export type MetaKind = 'pokemon' | 'move' | 'ability' | 'item'
 
 /** The meta's categories, in the dex's order: their rankings, their entries' meta pages' route, and, but for the
@@ -137,6 +177,9 @@ export interface SearchResults {
   meta: ((typeof META_SECTIONS)[number] & { hits: MetaHit[]; more: number })[]
   types: { id: TypeId; parts: Marks }[]
   natures: { id: string; parts: Marks }[]
+  /** The tournaments and their players (`tournaments`). */
+  events: Few<EventHit>
+  players: Few<PlayerHit>
   /** The dex's entries, by category: the regulation's, and apart, its Not legal ones (`outside`), all of them: no list
    * has them alone, to show the rest. */
   sections: ((typeof SECTIONS)[number] & { hits: Hit[]; more: number; outside: Hit[] })[]
@@ -172,6 +215,9 @@ export const foundType = (id: TypeId): Found => ({
   name: typeName(id),
   icon: { kind: 'type', id },
 })
+
+export const foundEvent = (h: EventHit): Found => ({ to: h.to, name: h.event.name })
+export const foundPlayer = (h: PlayerHit): Found => ({ to: h.to, name: h.player.name })
 
 /** Loads what searching needs, in the background: every category's names and descriptions, and which Pokémon the
  * tournaments have. */
@@ -233,17 +279,63 @@ const byRelevance =
  * The dex searched by name in the reader's language, as the home and search pages do it: types, and `kinds`; with
  * `pages`, the site's pages too; given the `meta` shown, the meta pages of its Pokémon and of the moves, abilities and
  * items their sets run; with `outside`, the dex's Not legal entries too, in each category apart from the regulation's
- * (loaded once something's searched for).
+ * (loaded once something's searched for); with `tournaments`, the tournaments, official and online, and their players
+ * (loaded then too, `loading` meanwhile).
  */
 export function useSearch(
   query: () => string,
   kinds: readonly SectionKind[] = SECTIONS.map((s) => s.kind),
-  { pages = false, meta, outside = false }: { pages?: boolean; meta?: () => MetaData | null; outside?: boolean } = {},
+  {
+    pages = false,
+    meta,
+    outside = false,
+    tournaments = false,
+  }: { pages?: boolean; meta?: () => MetaData | null; outside?: boolean; tournaments?: boolean } = {},
 ) {
-  const { isFavorite, isMetaFavorite } = useFavorites()
+  const { isFavorite, isMetaFavorite, isPageFavorite } = useFavorites()
   watchEffect(() => {
     if (outside && query().trim()) void loadOutsideSearch()
   })
+  const farAsked = computed(() => tournaments && query().trim().length >= FAR_FROM)
+  watchEffect(() => {
+    if (farAsked.value) void loadFar()
+  })
+  /** Whether the tournaments and players are still on their way. */
+  const loading = computed(() => farAsked.value && !farReady.value)
+  /** The first few, the starred ones before the rest. */
+  function few<H extends { fav: boolean }>(all: H[], list: RouteLocationRaw): Few<H> {
+    const hits = [...all.filter((h) => h.fav), ...all.filter((h) => !h.fav)]
+    return { hits: hits.slice(0, LIMIT), more: Math.max(0, hits.length - LIMIT), list }
+  }
+  /** The tournaments matching the folded query `q`: the official ones first, the latest first. */
+  function searchEvents(q: string) {
+    const all: readonly TournamentEvent[] = farAsked.value ? [...LIVE_EVENTS, ...EVENTS, ...ONLINE_EVENTS.value] : []
+    const hits = all.flatMap((event): EventHit[] => {
+      const parts =
+        (mayMatch(foldedEvent(event), q) && split(event.name, q)) ||
+        (event.category === 'online' && split(event.organizer.name, q) ? [event.name] : null)
+      if (!parts) return []
+      const fav = isPageFavorite({ fav: 'tournament', id: event.id, online: event.category === 'online' })
+      return [{ event, parts, to: { name: 'tournament', params: { id: event.id } }, fav }]
+    })
+    return few(hits, { name: 'tournaments', query: { q: query() } })
+  }
+  /** The players matching it: the official events' first, those with more events first. */
+  function searchPlayers(q: string) {
+    const all = farAsked.value ? PLAYER_NAMES.value : []
+    const hits = all.flatMap((player): PlayerHit[] => {
+      const parts = mayMatch(player.folded, q) && split(player.name, q)
+      if (!parts) return []
+      const { id, online } = player
+      const to = { name: online ? 'onlinePlayerRecord' : 'playerRecord', params: { player: id } }
+      return [{ player, parts, to, fav: isPageFavorite({ fav: 'player', id, online }) }]
+    })
+    // Their list over every event, official and online, of any size: it takes the latest regulation's official ones
+    // unless told.
+    const dates = [...EVENTS, ...ONLINE_EVENTS.value].map((e) => e.date).sort()
+    const w = dates.length ? `dates-${dates[0]}~${dates.at(-1)}` : undefined
+    return few(hits, { name: 'tournamentPlayers', query: { q: query(), w, cat: 'both', min: '0' } })
+  }
   /** The meta snapshot's entries matching the folded query `q`, by category: the starred meta entries first,
    * then by usage; the Pokémon with no usage data there but some from the tournaments after those with. */
   function searchMeta(q: string): SearchResults['meta'] {
@@ -318,11 +410,20 @@ export function useSearch(
         }
       })
       .filter((s) => s.hits.length || s.outside.length)
-    return { pages: pages ? searchPages(q) : [], meta: searchMeta(q), types, natures, sections }
+    return {
+      pages: pages ? searchPages(q) : [],
+      meta: searchMeta(q),
+      types,
+      natures,
+      sections,
+      events: searchEvents(q),
+      players: searchPlayers(q),
+    }
   })
 
   /** The only result, if the search has exactly one: Enter opens it. An entry found as both its meta page and its
-   * dex entry is one result, its meta page. */
+   * dex entry is one result, its meta page. The tournaments and players found count only with nothing else: a player's
+   * name shouldn't keep a Pokémon's from opening. */
   const only = computed((): Found | null => {
     const r = results.value
     if (!r) return null
@@ -340,8 +441,11 @@ export function useSearch(
     if (r.pages.length) return null
     if (small === 1 && !hits.length) return r.types.length ? foundType(r.types[0]!.id) : foundNature(r.natures[0]!.id)
     if (hits.length === 1 && !small && !r.sections.some((s) => s.more)) return foundDex(r.sections[0]!, hits[0]!)
-    return null
+    if (hits.length || small || loading.value) return null
+    const [event, player] = [r.events.hits, r.players.hits]
+    if (event.length + player.length !== 1) return null
+    return event[0] ? foundEvent(event[0]) : foundPlayer(player[0]!)
   })
 
-  return { results, only }
+  return { results, only, loading }
 }

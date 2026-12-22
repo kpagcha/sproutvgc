@@ -243,11 +243,20 @@ export const changeText = (now: number, before: number) => (!before && now ? t('
 export const shiftOf = (now: number, before: number | undefined) =>
   before === undefined || before === now ? '' : now > before ? 'rise' : 'fall'
 
+/** The formatters of `eventDate`, kept: making one is slow, and a page names a hundred days or more. */
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
 /** An event's day, in the reader's language. */
-export const eventDate = (date: string, year = true) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString(locale.value, {
-    day: 'numeric',
-    month: 'short',
-    ...(year && { year: 'numeric' }),
-    timeZone: 'UTC',
-  })
+export function eventDate(date: string, year = true) {
+  const key = `${locale.value}:${year}`
+  let format = dateFormats.get(key)
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale.value, {
+      day: 'numeric',
+      month: 'short',
+      ...(year && { year: 'numeric' }),
+      timeZone: 'UTC',
+    })
+    dateFormats.set(key, format)
+  }
+  return format.format(new Date(`${date}T00:00:00Z`))
+}

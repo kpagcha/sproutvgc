@@ -1,0 +1,148 @@
+// The Pokémon HOME renders the large images of a Pokémon are drawn from, from PokéAPI's sprites repo at the commit
+// pinned in `sources.json` (`home`): which of its files is each Pokémon's, and the file as the site serves it. Its files
+// are named after PokéAPI's own number for a Pokémon (`10034.png`), or the species' number and the look for a forme that
+// only looks different (`666-garden.png`).
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import sharp from 'sharp'
+
+export const HOME_REPO = 'https://github.com/PokeAPI/sprites.git'
+const HOME_RAW = 'https://raw.githubusercontent.com/PokeAPI/sprites'
+/** Twice the 192px they're shown at, for screens of two pixels to one. */
+const SIZE = 384
+const QUALITY = 80
+/** Files fetched at once. */
+const AT_ONCE = 12
+
+interface HomeSpecies {
+  id: string
+  num: number
+  forme: string
+}
+
+/** Species whose looks have files named after them: `<number>-<look>`. */
+const NAMED_LOOKS = new Set([
+  'arceus',
+  'burmy',
+  'cherrim',
+  'deerling',
+  'gastrodon',
+  'genesect',
+  'shellos',
+  'silvally',
+  'vivillon',
+])
+
+/** Pokémon whose file can't be told from PokéAPI's names; null for those it's known to have none of. */
+const BY_HAND: Record<string, string | null> = {
+  basculegionf: '10248',
+  darmanitangalar: '10177',
+  greninjabond: '10116',
+  indeedeef: '10186',
+  marowakalolatotem: '10149',
+  // Showdown's is the family of three, PokéAPI's the family of four.
+  maushold: '10257',
+  mausholdfour: '925',
+  meowsticf: '10025',
+  meowsticfmega: '10326',
+  meowsticmmega: '10314',
+  mimikyubustedtotem: '10145',
+  mimikyutotem: '10144',
+  // Showdown's is the red core, PokéAPI's the meteor.
+  minior: '10136',
+  miniormeteor: '774',
+  necrozmadawnwings: '10156',
+  necrozmaduskmane: '10155',
+  ogerponcornerstone: '10275',
+  ogerponcornerstonetera: null,
+  ogerponhearthflame: '10274',
+  ogerponhearthflametera: null,
+  ogerpontealtera: null,
+  ogerponwellspring: '10273',
+  ogerponwellspringtera: null,
+  oinkolognef: '10254',
+  pichuspikyeared: null,
+  pikachualola: '10099',
+  pikachuhoenn: '10095',
+  pikachukalos: '10098',
+  pikachuoriginal: '10094',
+  pikachupartner: '10148',
+  pikachusinnoh: '10096',
+  pikachuunova: '10097',
+  pikachuworld: '10160',
+  raticatealolatotem: '10093',
+  rockruffdusk: '10151',
+  squawkabillyblue: '10260',
+  squawkabillywhite: '10262',
+  squawkabillyyellow: '10261',
+  taurospaldeaaqua: '10252',
+  taurospaldeablaze: '10251',
+  taurospaldeacombat: '10250',
+  toxtricitygmax: '10219',
+  urshifugmax: '10226',
+  vivillonpokeball: '666-poke-ball',
+  // With no render of their own, their regular form's, which they look like.
+  eeveestarter: '133',
+  pikachustarter: '25',
+  poltchageistartisan: '1012',
+  polteageistantique: '855',
+  sinistchamasterpiece: '1013',
+  sinisteaantique: '854',
+}
+
+const slug = (forme: string) => forme.toLowerCase().replace(/[^a-z0-9]+/g, '-')
+
+/**
+ * Each Pokémon's file, without its extension: null for one known to have none, undefined for one it can't tell. `pokemonCsv` is PokéAPI's `pokemon.csv`,
+ * whose names are ours but for their punctuation (`raichu-mega-x`); a species it has under a forme's name alone
+ * (`aegislash-shield`) is at its National Pokédex number.
+ */
+export function homeFiles(pokemonCsv: readonly Record<string, string>[]) {
+  const byName = new Map(pokemonCsv.map((row) => [row.identifier!.replace(/[^a-z0-9]/g, ''), row.id!]))
+  return (s: HomeSpecies, base: string): string | null | undefined => {
+    if (s.id in BY_HAND) return BY_HAND[s.id]
+    if (s.forme && base === 'alcremie' && s.forme !== 'Gmax') return `${s.num}-${slug(s.forme)}-strawberry-sweet`
+    if (s.forme && NAMED_LOOKS.has(base)) return `${s.num}-${slug(s.forme)}`
+    return byName.get(s.id) ?? (s.forme ? undefined : String(s.num))
+  }
+}
+
+/** The renders at a commit, as the site serves them (WebP), through a cache of what they're made into. */
+export class HomeRenders {
+  private cache: string
+  private commit: string
+  private get: (url: string) => Promise<Buffer | null>
+  constructor(cache: string, commit: string, get: (url: string) => Promise<Buffer | null>) {
+    this.cache = join(cache, 'home', commit, `${SIZE}q${QUALITY}`)
+    this.commit = commit
+    this.get = get
+  }
+
+  /** A render, or null if the repo has none. */
+  async file(name: string): Promise<Buffer | null> {
+    const cached = join(this.cache, `${name}.webp`)
+    const missing = `${cached}.missing`
+    if (existsSync(cached)) return readFileSync(cached)
+    if (existsSync(missing)) return null
+    const png = await this.get(`${HOME_RAW}/${this.commit}/sprites/pokemon/other/home/${name}.png`)
+    const webp = png && (await sharp(png).resize(SIZE, SIZE).webp({ quality: QUALITY }).toBuffer())
+    mkdirSync(this.cache, { recursive: true })
+    writeFileSync(webp ? cached : missing, webp ?? '')
+    return webp
+  }
+
+  /** Several, by a key each, a few at a time; those the repo has none of are left out. */
+  async files(names: ReadonlyMap<string, string>): Promise<Map<string, Buffer>> {
+    const queue = [...names]
+    const found = new Map<string, Buffer>()
+    const worker = async () => {
+      for (let next = queue.shift(); next; next = queue.shift()) {
+        const body = await this.file(next[1])
+        if (body) found.set(next[0], body)
+      }
+    }
+    await Promise.all(Array.from({ length: AT_ONCE }, worker))
+    return found
+  }
+}

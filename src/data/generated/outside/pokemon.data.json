@@ -5563,6 +5563,7 @@
     "abilities": ["embodyaspectcornerstone"],
     "weight": 39.8,
     "icon": 595,
+    "noHome": true,
     "base": "ogerpon",
     "forme": "Cornerstone-Tera",
     "battleOnly": "ogerponcornerstone",
@@ -5586,6 +5587,7 @@
     "abilities": ["embodyaspecthearthflame"],
     "weight": 39.8,
     "icon": 597,
+    "noHome": true,
     "base": "ogerpon",
     "forme": "Hearthflame-Tera",
     "battleOnly": "ogerponhearthflame",
@@ -5598,6 +5600,7 @@
     "abilities": ["embodyaspectteal"],
     "weight": 39.8,
     "icon": 598,
+    "noHome": true,
     "base": "ogerpon",
     "forme": "Teal-Tera",
     "battleOnly": "ogerpon"
@@ -5620,6 +5623,7 @@
     "abilities": ["embodyaspectwellspring"],
     "weight": 39.8,
     "icon": 600,
+    "noHome": true,
     "base": "ogerpon",
     "forme": "Wellspring-Tera",
     "battleOnly": "ogerponwellspring",
@@ -5950,6 +5954,7 @@
     "abilities": ["static"],
     "weight": 2,
     "icon": 636,
+    "noHome": true,
     "base": "pichu",
     "forme": "Spiky-eared"
   },
@@ -6008,6 +6013,7 @@
     "abilities": ["lightningrod"],
     "weight": 6,
     "icon": 642,
+    "noHome": true,
     "base": "pikachu",
     "forme": "Belle"
   },
@@ -6018,6 +6024,7 @@
     "abilities": ["lightningrod"],
     "weight": 6,
     "icon": 643,
+    "noHome": true,
     "base": "pikachu",
     "forme": "Cosplay"
   },
@@ -6058,6 +6065,7 @@
     "abilities": ["lightningrod"],
     "weight": 6,
     "icon": 647,
+    "noHome": true,
     "base": "pikachu",
     "forme": "Libre"
   },
@@ -6088,6 +6096,7 @@
     "abilities": ["lightningrod"],
     "weight": 6,
     "icon": 650,
+    "noHome": true,
     "base": "pikachu",
     "forme": "PhD"
   },
@@ -6098,6 +6107,7 @@
     "abilities": ["lightningrod"],
     "weight": 6,
     "icon": 651,
+    "noHome": true,
     "base": "pikachu",
     "forme": "Pop-Star"
   },
@@ -6108,6 +6118,7 @@
     "abilities": ["lightningrod"],
     "weight": 6,
     "icon": 652,
+    "noHome": true,
     "base": "pikachu",
     "forme": "Rock-Star"
   },

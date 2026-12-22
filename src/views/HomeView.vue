@@ -5,7 +5,7 @@ import { AREA_ICONS, SECTION_ICONS } from '@/components/areaIcons'
 import { t } from '@/i18n'
 import { GAME_NAME, REGULATION } from '@/data/format'
 import { AREAS, type AreaId } from '@/lib/areas'
-import { preloadSearch, searchFocus, useSearch } from '@/composables/useSearch'
+import { preloadSearch, useSearch } from '@/composables/useSearch'
 import { useSlashFocus } from '@/composables/useSlashFocus'
 import { useMeta } from '@/composables/useMeta'
 import FavoritesPanel from '@/components/FavoritesPanel.vue'
@@ -57,18 +57,8 @@ const query = computed({
 // background, ready to search by the time anyone types.
 onMounted(preloadSearch)
 
-// The header's Search link focuses the box, whether it brought us here or we were here already. Without scrolling:
-// the box is at the top, and on phones the page may still be sliding in.
+// "/" focuses this page's box rather than the header's.
 const box = useTemplateRef('box')
-function focusBox() {
-  if (!searchFocus.value) return
-  searchFocus.value = false
-  box.value?.focus({ preventScroll: true })
-}
-onMounted(focusBox)
-watch(searchFocus, focusBox)
-
-// "/" focuses the box too, as on the speed tiers.
 useSlashFocus(() => box.value?.focus({ preventScroll: true }))
 
 // The site's search: its pages, the meta pages of the Pokémon in the meta shown (first, as the site leads with it),
@@ -86,10 +76,11 @@ const newcomers = computed(() => {
   if (!s || !d || !named.value) return null
   return [rankingColumns(s, d, 'pokemon')[0]!, rankingColumns(s, d, 'item')[0]!]
 })
-const { results, only } = useSearch(() => query.value, undefined, {
+const { results, only, loading } = useSearch(() => query.value, undefined, {
   pages: true,
   meta: () => meta.value,
   outside: true,
+  tournaments: true,
 })
 function openOnly() {
   if (!only.value) return
@@ -166,7 +157,7 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
         <RecentSearches v-if="showRecent" :active @open="record" />
       </div>
     </div>
-    <SearchResults v-if="results" :query :results remember />
+    <SearchResults v-if="results" :query :results :loading remember />
     <template v-else>
       <LiveTournaments />
       <RegulationNews strip />

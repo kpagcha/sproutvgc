@@ -57,7 +57,8 @@ const tournaments = EVENTS[0]?.provider
         <dt>{{ t('credits.spritesTitle') }}</dt>
         <dd>
           <a href="https://play.pokemonshowdown.com/sprites/" rel="noopener">Pokémon Showdown</a>,
-          <a href="https://www.smogon.com/dex/" rel="noopener">Smogon</a>
+          <a href="https://www.smogon.com/dex/" rel="noopener">Smogon</a>,
+          <a href="https://github.com/PokeAPI/sprites" rel="noopener">PokéAPI</a>
         </dd>
       </div>
       <div>

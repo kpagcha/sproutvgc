@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { ChevronDown, ChevronRight, ChevronUp, X } from '@lucide/vue'
 import { eventOf, underWay, type Slot, type Standing } from '@/data/tournaments'
 import { t } from '@/i18n'
+import { eventDate } from '@/lib/monEvents'
 import { medalOf } from '@/lib/tournamentStats'
 import AppLink from '@/components/AppLink'
 import CopyPaste from '@/components/CopyPaste.vue'
@@ -18,7 +19,7 @@ import TeamSets from '@/components/TeamSets.vue'
 // clicked anywhere but a link, or its chevron: `toggle`), their whole sets (`TeamSets`, those `marked` marked) and the
 // way to copy them as a paste (`CopyPaste`) or open them in the team builder (`OpenInBuilder`). One whose team isn't known at all (at an event under way, before its
 // team lists are out) has nothing where it'd be, and nothing to unfold. On a tournament's standings, and on a build's page, where the event is
-// named under the player (`showEvent`), leading to its standings. Where it's already one level of a list unfolded (the
+// named under the player after its date (`showEvent`), leading to its standings. Where it's already one level of a list unfolded (the
 // teams page's compositions), its sets open in a dialog over the page instead (`dialog`), `open` and `toggle` unused:
 // the row then the one way to it, its name and event plain text, their links in the dialog.
 const props = defineProps<{
@@ -43,6 +44,7 @@ function rowClick(e: MouseEvent) {
 }
 const ordinal = (n: number) => `#${n}`
 const eventName = () => eventOf(props.event)?.name
+const eventDay = () => eventOf(props.event)?.date
 /** Its first placing has won it: not while it's under way, when they only lead. */
 const champion = () => props.s.placing === 1 && !underWay(props.event)
 </script>
@@ -65,13 +67,16 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
             <CountryFlag :code="s.country" /></span
           ><span v-if="champion()" class="champion">{{ t('tournaments.champion') }}</span></span
         >
-        <span v-if="showEvent && dialog && s.team.length" class="event-name small">{{ eventName() }}</span>
-        <AppLink
-          v-else-if="showEvent"
-          :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }"
-          class="event-name small"
-          >{{ eventName() }}</AppLink
-        >
+        <span v-if="showEvent" class="event small">
+          <time v-if="eventDay()" :datetime="eventDay()" class="event-date">{{ eventDate(eventDay()!) }}</time>
+          <span v-if="dialog && s.team.length" class="event-name">{{ eventName() }}</span>
+          <AppLink
+            v-else
+            :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }"
+            class="event-name"
+            >{{ eventName() }}</AppLink
+          >
+        </span>
       </span>
       <span
         v-tip="s.dropped ? t('tournaments.droppedTip', { round: s.dropped }) : undefined"
@@ -135,9 +140,14 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
             <AppLink :to="{ name: 'tournamentPlayer', params: { id: event, placing: String(s.placing) } }"
               >{{ s.player }} <CountryFlag :code="s.country"
             /></AppLink>
-            <AppLink :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }">{{
-              eventName()
-            }}</AppLink>
+            <span>
+              <span v-if="eventDay()" class="muted"
+                ><time :datetime="eventDay()">{{ eventDate(eventDay()!) }}</time> ·
+              </span>
+              <AppLink :to="{ name: 'tournament', params: { id: event }, query: { open: String(s.placing) } }">{{
+                eventName()
+              }}</AppLink>
+            </span>
           </p>
           <TeamSets :team="s.team" :marked />
           <p class="team-tools stacked">
@@ -233,9 +243,24 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
   flex-direction: column;
   min-width: 0;
 }
-.event-name {
-  overflow: hidden;
+/* The event's date, always whole, then its name, cut short where it doesn't fit. */
+.event {
+  display: flex;
+  min-width: 0;
   color: var(--muted);
+}
+.event-date {
+  flex: none;
+  white-space: nowrap;
+}
+.event-date::after {
+  content: '·';
+  margin: 0 0.35em;
+}
+.event-name {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -344,7 +369,7 @@ a.event-name:hover {
   margin: 0 4px 8px;
   overflow-wrap: anywhere;
 }
-.sets-links a:first-child {
+.sets-links > a:first-child {
   font-weight: bold;
 }
 .team-tools.stacked {
@@ -386,6 +411,13 @@ a.event-name:hover {
   }
   .player-col {
     grid-area: player;
+  }
+  /* The date over the event's name, which has little room as it is. */
+  .event {
+    flex-direction: column;
+  }
+  .event-date::after {
+    content: none;
   }
   .team {
     /* Its icons at their desktop size: six in a row where they fit, else three by two (below, by the row's width). */

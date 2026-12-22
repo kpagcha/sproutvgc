@@ -1,13 +1,15 @@
-import { onActivated, onBeforeUnmount, onDeactivated, onMounted } from 'vue'
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowReactive } from 'vue'
 
 // "/" focuses a search, as on sites with one: the page's own, where it has one (`useSlashFocus`), else the site's
-// (`useSlashSearch`, the fallback `App.vue` gives: the home page's box). Not while typing elsewhere, with a modifier,
+// (`useSlashSearch`, the fallback `App.vue` gives: the header's box). Not while typing elsewhere, with a modifier,
 // nor with a dialog over the page. A page's listens only while it's shown: a page kept when left (`KeepAlive`) stops
 // while it's away.
 
 type Focus = () => boolean | void
 /** The pages' searches shown, the latest last: the one "/" focuses. */
-const pages: Focus[] = []
+const pages = shallowReactive<Focus[]>([])
+/** Whether "/" is the site's search's: the page shown has none of its own. */
+export const slashFree = computed(() => !pages.length)
 let fallback: (() => void) | undefined
 
 function onKey(e: KeyboardEvent) {

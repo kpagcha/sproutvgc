@@ -345,8 +345,6 @@ export function loadFamilies(): Promise<void> {
 /** The Pokémon in evolutionary families, by ID (none until loaded). */
 export const familyMembers = (): Readonly<Record<string, FamilyMember>> => families.value ?? {}
 
-/** A Pokémon's gen5 sprite, a 96×96 image: the legal ones' folder holds the Not legal ones' too. */
-export const outsideSpriteUrl = (id: OutsideId<'pokemon'>) => `${import.meta.env.BASE_URL}sprites/pokemon/${id}.png`
 /** The Not legal entries' icon sheets, laid out as the legal ones (`sprites.json`). */
 export const OUTSIDE_SHEETS = {
   pokemon: `${import.meta.env.BASE_URL}sprites/outside-pokemon.webp`,
