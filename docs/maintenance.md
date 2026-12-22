@@ -123,7 +123,7 @@ Both need this computer signed in to Supabase and linked to the real project, on
 browser), then `just supabase link --project-ref <ref>` (the ref is in the
 dashboard's address, `supabase.com/dashboard/project/<ref>`; it asks for the database password, from **Project
 Settings → Database**). The link is kept in `supabase/.temp/`, never committed. Migrations run by hand in the SQL
-editor aren't listed as run: tell the CLI they were with `just supabase migration repair --status applied <number>`
+editor aren't listed as run: tell the CLI they were with `just supabase migration repair --remote --status applied <number>` (`--remote`: without it the CLI works on the local copy)
 (0001 and 0002 were, on 2026-12-21).
 
 ### Restoring a backup

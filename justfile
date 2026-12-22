@@ -30,11 +30,11 @@ supabase *args:
 
 # The real project's migrations: which of supabase/migrations/ have run there (linked once: `just supabase link --project-ref <ref>`)
 migrations:
-    npx --yes supabase@3.7.0 migration list --linked
+    npx --yes supabase@3.7.0 migration list --remote
 
 # Run on the real project the migrations it hasn't had yet (it lists them and asks first)
 migrate:
-    npx --yes supabase@3.7.0 db push --linked
+    npx --yes supabase@3.7.0 db push --remote
 
 # Start the local Supabase stack, if it isn't running (a couple of seconds when it is)
 [private]
