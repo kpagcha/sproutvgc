@@ -26,7 +26,7 @@ and this index in the same change.
 
 ### Current
 
-None.
+- [New look: rounds and comments](current/2026/12/new-look.md)
 
 ### Open
 
