@@ -9,7 +9,7 @@ import type { SyncState } from '@/lib/account/sync'
 // kept beside the session), or when the reader comes back from the provider. Signing in leaves for the provider's page
 // and comes back to the sign-in page (`SignInView`, which then goes on to the page it was opened from), `?code=` added,
 // which the client trades for a session; the code and any error are then taken out of the URL. Signing out ends this
-// device's session alone. Signed in, the teams and favorites sync (`src/lib/account/sync.ts`, loaded then). Offered only with `VITE_ACCOUNTS` (on the dev server for now). The plan:
+// device's session alone. Signed in, the teams, favorites and quiz progress sync (`src/lib/account/sync.ts`, loaded then). Offered only with `VITE_ACCOUNTS` (on the dev server for now). The plan:
 // notes/open/2026/12/accounts.md.
 
 /** Whether the app offers signing in at all. */

@@ -6,8 +6,8 @@ import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { SECTIONS } from '@/composables/useSearch'
 import { useFavorites, type Group } from '@/composables/useFavorites'
-import { useAccount } from '@/composables/useAccount'
 import { confirmDialog } from '@/composables/useConfirm'
+import SyncNote from '@/components/SyncNote.vue'
 import EntryChip from '@/components/EntryChip.vue'
 import PageChip, { shownVisit } from '@/components/PageChip.vue'
 import StarredChip from '@/components/StarredChip.vue'
@@ -69,12 +69,6 @@ const count = computed(
     tournaments.value.length +
     players.value.length,
 )
-
-const { sync, retrySync } = useAccount()
-const syncProblem = computed(() => {
-  const s = sync.value?.status.favorites
-  return s === 'offline' || s === 'error' ? s : null
-})
 
 async function confirmClear() {
   const ok = await confirmDialog({
@@ -183,12 +177,7 @@ async function confirmClearKind(kind: Group, title: string) {
         </dd>
       </template>
     </dl>
-    <p v-if="syncProblem" class="sync-note muted">
-      {{ t(`favorites.sync.${syncProblem}`) }}
-      <button v-if="syncProblem === 'error'" type="button" class="btn quiet small" @click="retrySync">
-        {{ t('builder.sync.retry') }}
-      </button>
-    </p>
+    <SyncNote part="favorites" />
   </details>
 </template>
 
@@ -234,14 +223,6 @@ async function confirmClearKind(kind: Group, title: string) {
 .banded .count {
   color: inherit;
   opacity: 0.75;
-}
-.sync-note {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin: 10px 0 0;
-  font-size: 0.85em;
 }
 /* A row per category: its name, then its favorites, the name centered on their first line (as tall as a chip): not on
    their baseline, which a chip starting with an icon has at the icon's foot. */

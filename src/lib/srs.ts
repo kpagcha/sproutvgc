@@ -7,6 +7,8 @@
 // few other cards (LEARN_STEPS, counted in answers, not time) until it is
 // answered correctly enough times to graduate again.
 
+import { TYPE_DECK_KEY } from '@/lib/quizSaved'
+
 const MIN_EASE = 1.3
 /** Cards to wait before re-asking a card in learning, per step. */
 export const LEARN_STEPS = [3, 8]
@@ -25,6 +27,8 @@ export interface CardState {
   step: number
   /** Deck tick at which a learning card is due again. */
   learnAt: number
+  /** When it was last answered (s), 0 or none for a card saved before this was kept: what merging decks compares. */
+  at?: number
 }
 
 export interface Deck {
@@ -102,6 +106,7 @@ export function grade(deck: Deck, id: string, quality: number, now = Date.now())
     deck.newToday++
   }
   deck.tick++
+  c.at = Math.floor(now / 1000)
 
   if (quality < 3) {
     // Only forgetting a graduated card costs ease; misses while still learning
@@ -232,8 +237,6 @@ export function cap(deck: Deck, max: number): void {
   deck.retired = (deck.retired ?? 0) + ids.length - max
 }
 
-const STORAGE_KEY = 'sproutvgc.quiz.v1'
-
 /** A card as saved: its fields in order, without their names, a third of the size. */
 type SavedCard = [
   ease: number,
@@ -243,18 +246,15 @@ type SavedCard = [
   due: number,
   step: number,
   learnAt: number,
+  at?: number,
 ]
 
-const packCard = (c: CardState): SavedCard => [
-  Math.round(c.ease * 100) / 100,
-  c.interval,
-  c.reps,
-  c.lapses,
-  c.due,
-  c.step,
-  c.learnAt,
-]
-const unpackCard = ([ease, interval, reps, lapses, due, step, learnAt]: SavedCard): CardState => ({
+const packCard = (c: CardState): SavedCard => {
+  const card: SavedCard = [Math.round(c.ease * 100) / 100, c.interval, c.reps, c.lapses, c.due, c.step, c.learnAt]
+  if (c.at) card.push(c.at)
+  return card
+}
+const unpackCard = ([ease, interval, reps, lapses, due, step, learnAt, at]: SavedCard): CardState => ({
   ease,
   interval,
   reps,
@@ -262,38 +262,102 @@ const unpackCard = ([ease, interval, reps, lapses, due, step, learnAt]: SavedCar
   due,
   step,
   learnAt,
+  ...(at && { at }),
 })
 
-type SavedDeck = Omit<Deck, 'v' | 'cards'> & { v: 2; cards: Record<string, SavedCard> }
+export type SavedDeck = Omit<Deck, 'v' | 'cards'> & { v: 2; cards: Record<string, SavedCard> }
 /** A deck as saved before cards were packed. */
 type DeckV1 = Omit<Deck, 'v'> & { v: 1 }
 
-/** A deck saved under `key`: the type quiz's by default, or another quiz's own. Read from either version. */
-export function loadDeck(key = STORAGE_KEY): Deck {
-  try {
-    const raw = localStorage.getItem(key)
-    if (raw) {
-      const d = JSON.parse(raw) as SavedDeck | DeckV1
-      if (d?.cards && (d.v === 1 || d.v === 2)) {
-        const cards =
-          d.v === 2 ? Object.fromEntries(Object.entries(d.cards).map(([id, c]) => [id, unpackCard(c)])) : d.cards
-        // Decks saved before seeds existed get one now; their seen cards are unaffected.
-        return { ...d, v: 2, cards, seed: d.seed ?? newSeed() }
-      }
-    }
-  } catch {
-    // Storage unavailable or corrupt: start fresh in memory.
-  }
-  return emptyDeck()
+export function packDeck(deck: Deck): SavedDeck {
+  const cards: Record<string, SavedCard> = {}
+  for (const id in deck.cards) cards[id] = packCard(deck.cards[id]!)
+  return { ...deck, cards }
 }
 
-export function saveDeck(deck: Deck, key = STORAGE_KEY): void {
+/** A deck as saved, here in either version or on the server; null for anything else. */
+export function unpackDeck(raw: unknown): Deck | null {
+  const d = raw as SavedDeck | DeckV1 | null
+  if (!d?.cards || (d.v !== 1 && d.v !== 2)) return null
+  const cards = d.v === 2 ? Object.fromEntries(Object.entries(d.cards).map(([id, c]) => [id, unpackCard(c)])) : d.cards
+  // Decks saved before seeds existed get the same one on every read, so they don't look changed. The server's have no limit.
+  return { ...d, v: 2, cards, seed: d.seed ?? 0, newLimit: d.newLimit ?? DEFAULT_NEW_LIMIT }
+}
+
+/** The deck saved under `key`, null with none or an unreadable one. */
+export function savedDeck(key: string): Deck | null {
   try {
-    const cards: Record<string, SavedCard> = {}
-    for (const id in deck.cards) cards[id] = packCard(deck.cards[id]!)
-    const saved: SavedDeck = { ...deck, cards }
-    localStorage.setItem(key, JSON.stringify(saved))
+    return unpackDeck(JSON.parse(localStorage.getItem(key) ?? 'null'))
+  } catch {
+    return null // Storage unavailable or corrupt.
+  }
+}
+
+/** A deck saved under `key`, the type quiz's by default, or another quiz's own; a fresh one, in memory, with none. */
+export const loadDeck = (key = TYPE_DECK_KEY): Deck => savedDeck(key) ?? emptyDeck()
+
+export function saveDeck(deck: Deck, key = TYPE_DECK_KEY): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(packDeck(deck)))
   } catch {
     // Storage unavailable: progress stays in memory for this session.
+  }
+}
+
+// ---- Merging, for the account's sync ----
+
+/** What's kept of a deck once synced, to merge against: when each card was last answered, and what a reset changes. */
+export interface DeckBase {
+  cards: Record<string, number>
+  tick: number
+  seed?: number
+  retired?: number
+}
+
+export const baseOf = (d: Deck): DeckBase => ({
+  cards: Object.fromEntries(Object.entries(d.cards).map(([id, c]) => [id, c.at ?? 0])),
+  tick: d.tick,
+  seed: d.seed,
+  ...(d.retired && { retired: d.retired }),
+})
+
+/** Of a card answered on both sides, the one answered last; before that was kept, the one answered more. */
+function latest(l: CardState, s: CardState): CardState {
+  const by = (l.at ?? 0) - (s.at ?? 0) || l.reps + l.lapses - s.reps - s.lapses
+  return by < 0 ? s : l
+}
+
+/**
+ * This device's deck and the server's, both changed since `base` (null on a first sync: everything on either side is
+ * kept). A card on both is the one answered last. A card on one side alone, there when last synced, was taken out of the
+ * other (a reset, or mastered): gone, unless answered since. The learning steps' clock is the larger, each side's cards
+ * in learning moved along with it, so they don't all come due at once.
+ */
+export function mergeDecks(base: DeckBase | null, local: Deck, server: Deck): Deck {
+  const tick = Math.max(local.tick, server.tick)
+  const cards: Record<string, CardState> = {}
+  for (const id of new Set([...Object.keys(server.cards), ...Object.keys(local.cards)])) {
+    const l = local.cards[id]
+    const s = server.cards[id]
+    const c = l && s ? latest(l, s) : (l ?? s)!
+    if (!(l && s) && base && id in base.cards && base.cards[id] === (c.at ?? 0)) continue
+    cards[id] = c.step >= 0 ? { ...c, learnAt: c.learnAt + tick - (c === l ? local : server).tick } : c
+  }
+  const [lr, sr] = [local.retired ?? 0, server.retired ?? 0]
+  const retired = base ? Math.max(0, lr + sr - (base.retired ?? 0)) : Math.max(lr, sr)
+  return {
+    v: 2,
+    tick,
+    cards,
+    ...(retired && { retired }),
+    // Today's new cards: the most either side has had.
+    day: local.day > server.day ? local.day : server.day,
+    newToday:
+      local.day === server.day
+        ? Math.max(local.newToday, server.newToday)
+        : (local.day > server.day ? local : server).newToday,
+    newLimit: local.newLimit,
+    // Rolled again by a reset here; otherwise the server's, so the devices have one order.
+    seed: base && local.seed !== base.seed ? local.seed : server.seed,
   }
 }

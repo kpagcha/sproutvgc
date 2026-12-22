@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The speed quiz: who moves first, or a tie, between two Pokémon (`lib/speedQuiz.ts`). Questions come from the
 // reader's level and build stage, saved pairs that are due coming first (`srs.ts`, a deck of its own).
-import { computed, reactive, ref, shallowRef, triggerRef, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, shallowRef, triggerRef, watch } from 'vue'
 import { ChevronDown, ChevronUp } from '@lucide/vue'
 import { availableIds, pokemon, type PokemonId } from '@/data/dex'
 import { has, pastRoster, snapshots } from '@/data/meta'
@@ -11,7 +11,6 @@ import { isNew } from '@/data/regulationNews'
 import { regulationShares } from '@/data/tournaments'
 import { LEARN_STEPS, cap, deckStats, emptyDeck, grade, loadDeck, pickNext, retire, saveDeck } from '@/lib/srs'
 import {
-  DECK_KEY,
   DOWN_MISSES,
   EARLIER_EVERY,
   EASIER_EVERY,
@@ -54,6 +53,9 @@ import {
   type NewShares,
   type Weighted,
 } from '@/lib/speedQuiz'
+import { onReplaced, SPEED_DECK_KEY } from '@/lib/quizSaved'
+import { changed } from '@/lib/syncBus'
+import SyncNote from '@/components/SyncNote.vue'
 import ChoiceDialog from '@/components/ChoiceDialog.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -68,7 +70,21 @@ const settings = ref(loadSettings())
 // Closed until the reader opens them, then as they left them.
 const { open: settingsOpen, onToggle: onSettingsToggle } = useOpenState('sproutvgc.speedQuiz.settingsOpen', false)
 const progress = reactive(loadProgress())
-const deck = shallowRef(loadDeck(DECK_KEY))
+const deck = shallowRef(loadDeck(SPEED_DECK_KEY))
+
+/** Saves the levels and the deck, and tells the account's sync. */
+function save() {
+  saveProgress(progress)
+  saveDeck(deck.value, SPEED_DECK_KEY)
+  changed('quiz.speed')
+}
+// Saved from outside this page (synced, or answered in another tab): taken in, the question on screen left as it is.
+onBeforeUnmount(
+  onReplaced('quiz.speed', () => {
+    Object.assign(progress, loadProgress())
+    deck.value = loadDeck(SPEED_DECK_KEY)
+  }),
+)
 
 /** Whether the data shown has its Pokémon's sets: without, uninvested alone. */
 const hasSets = computed(() => !!snapshot.value && has(snapshot.value, 'speeds') && !!data.value)
@@ -172,7 +188,6 @@ function onAnswered(right: boolean, quick: boolean) {
   const q = current.value!
   answered.value = true
   event.value = record(progress, q, right, quick, settings.value, hasSets.value)
-  saveProgress(progress)
   // Saved: a miss, or one saved already, taken out once mastered; the rest only move the learning steps' clock.
   const d = deck.value
   if (d.cards[q.id] || !right) {
@@ -180,7 +195,7 @@ function onAnswered(right: boolean, quick: boolean) {
     if (right) retire(d, q.id, RETIRE_DAYS)
     else cap(d, MAX_CARDS)
   } else d.tick++
-  saveDeck(d, DECK_KEY)
+  save()
   triggerRef(deck)
   session.seen++
   if (right) session.right++
@@ -258,9 +273,8 @@ const { open: monsOpen, onToggle: onMonsToggle } = useOpenState('sproutvgc.speed
 async function reset() {
   if (!(await confirmDialog({ message: t('speedQuiz.resetConfirm'), confirm: t('quiz.reset'), danger: true }))) return
   Object.assign(progress, emptyProgress())
-  saveProgress(progress)
   deck.value = emptyDeck(deck.value.newLimit)
-  saveDeck(deck.value, DECK_KEY)
+  save()
   next()
 }
 // ---- Settings: each a choice, with what each option means ----
@@ -411,6 +425,7 @@ const levelRows = computed(() =>
           <dd class="num">{{ stats.due }}</dd>
         </dl>
         <button type="button" class="btn" @click="reset">{{ t('quiz.reset') }}</button>
+        <SyncNote part="quiz.speed" />
       </div>
 
       <details class="panel settings" :open="settingsOpen" @toggle="onSettingsToggle">

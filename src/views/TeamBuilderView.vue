@@ -72,6 +72,7 @@ import TeamBalance from '@/components/TeamBalance.vue'
 import TeamPicker from '@/components/TeamPicker.vue'
 import TeamSlot from '@/components/TeamSlot.vue'
 import TeamSpeed from '@/components/TeamSpeed.vue'
+import SyncNote from '@/components/SyncNote.vue'
 import TeamAtTournaments from '@/components/TeamAtTournaments.vue'
 
 // The team builder: a team's six slots, laid out as a tournament team's sets (`TeamSlot`), each part a button opening
@@ -623,7 +624,7 @@ const switchPick = () => (pickBy.value = pickBy.value === 'team' ? 'usage' : 'te
 const balance = useMetaBalance(snapshot, data)
 // Signed in, a line under the saved teams when syncing them isn't going well: offline, failed (with Try again), or
 // the open team past the account's cap, kept here. Nothing when all is well.
-const { sync, retrySync, account } = useAccount()
+const { sync, account } = useAccount()
 // Shared by link, signed in (`ShareLinkDialog`); signed out, the sign-in page first, back here after.
 const linkDialog = useTemplateRef<InstanceType<typeof ShareLinkDialog>>('linkDialog')
 const router = useRouter()
@@ -662,10 +663,6 @@ watchDebounced(
   { debounce: 300, deep: true, immediate: true },
 )
 const shareChanged = computed(() => !!sharedHash.value && !!nowHash.value && nowHash.value !== sharedHash.value)
-const syncProblem = computed(() => {
-  const s = sync.value?.status.teams
-  return s === 'offline' || s === 'error' ? s : null
-})
 /** The open team is past the account's cap, kept on this device alone. */
 const localOnly = computed(() => !!current.value && !!sync.value?.localOnly.includes(current.value.id))
 const teamsCap = computed(() => sync.value?.cap ?? 0)
@@ -785,12 +782,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           <span class="muted saved-count">{{ t('builder.teamsCount', { n: teams.length }) }}</span>
         </button>
       </div>
-      <p v-if="syncProblem" class="sync-note muted">
-        {{ t(`builder.sync.${syncProblem}`) }}
-        <button v-if="syncProblem === 'error'" type="button" class="btn quiet small" @click="retrySync">
-          {{ t('builder.sync.retry') }}
-        </button>
-      </p>
+      <SyncNote part="teams" />
       <p v-if="localOnly" class="sync-note muted">{{ t('builder.sync.localOnly', { cap: teamsCap }) }}</p>
       <ModalDialog v-model:open="menuOpen" :label="t('builder.saved')">
         <div class="panel saved-dialog">

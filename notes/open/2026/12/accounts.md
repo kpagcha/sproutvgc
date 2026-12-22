@@ -5,7 +5,7 @@ This is the first slice of it, concretely.
 
 ## Handoff (2026-12-22, end of day)
 
-**Next:** step 6, quiz progress sync.
+**Next:** try step 6, quiz progress sync (below), then step 7, deleting the account.
 
 **Done:** step 1, setup (the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
 migrations, `.env`, the keep-alive and backup workflows, both run green); step 2, sign-in (the client, `useAccount`, the
@@ -24,6 +24,11 @@ made, deleted and imported comes and goes in Studio's `teams`; the cap's line, w
 **Step 5, favorites sync: done 2026-12-22** (see Steps). Tried by the owner on the local stack: a favorite starred in one
 window shows in another signed in as the same user. The rest (stars at the same time, unstarring, clearing, two tabs)
 run in a throwaway script against the local stack. Not seen: the line in the home page's favorites when syncing fails.
+
+**Step 6, quiz progress sync: written 2026-12-22**, not tried in the browser yet (see Steps). Run in a throwaway script
+against the local stack, two devices. To try there, two windows on one user: answers in one show in the other's Progress
+on focus (30 s after the first answer, or on leaving the tab); a quiz open in both; Reset progress in one; the speed
+quiz's level; the line in the Progress panel when offline.
 
 Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart: each has its
 own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
@@ -199,7 +204,7 @@ team gives back its link, so even a version shared after every change over a sea
   cards 140 KB, 10,000 cards 1.4 MB). Someone answering 100 questions a day could reach 10,000 cards in under a year.
   That's a problem without accounts too: localStorage holds about 5 MB per site, shared by every key. **Fixed in the
   quiz itself, before accounts** (`notes/archived/2026/12/speed-quiz-deck.md`): cards for misses only, mastered cards
-  retired, cards saved compactly (about 50 bytes), and a backstop of 10,000 cards (about 500 KB).
+  retired, cards saved compactly (about 50 bytes), and a backstop of 10,000 cards (8,000 since step 6).
 - **The speed quiz's progress** (levels, and each Pokémon's answers) stays small: about 30 KB with every legal
   Pokémon answered.
 - **No daily limit** on shares: the total cap already bounds the damage.
@@ -345,7 +350,7 @@ text on its default domain; a custom domain is a paid add-on on Pro).
     other: the change wins (it brings the team back rather than losing work). Local deletions delete the
     row (no tombstones, see step 3).
 - **First sign-in on a device** (no base): the union of both sides; the same team on both keeps the later `updated`.
-- **Quiz decks**, merged per card: the card answered last wins. For that, `CardState` gets `at` (when last answered,
+- **Quiz decks** (as built, see step 6), merged per card: the card answered last wins. For that, `CardState` gets `at` (when last answered,
   ms). Older cards without it count as 0 and fall back to more answers (`reps + lapses`). `tick` is the larger of the
   two, `seed` the server's, `newToday` the larger when `day` matches.
 - **The speed quiz's progress** (levels, misses, each Pokémon's answers): the whole document, the later one wins (it
@@ -471,8 +476,23 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      was defined), which sync would have taken for everything unstarred.
    - **Fixed in the teams' sync too**: two tabs syncing at once, one could take a team the other had just pulled for one
      deleted (the base already in storage, the tab's own list not updated yet). Both stores now read from storage afresh.
-6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. The speed deck's growth is
+6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. **Written 2026-12-22.** The speed deck's growth is
    fixed before this (`notes/archived/2026/12/speed-quiz-deck.md`).
+   Decided while building it:
+   - **A base for the decks too** (each card's ID and when it was answered): a union would bring back the cards of a deck
+     reset, and those mastered, from the server at once. A deck missing or unreadable is a first sync, not a reset.
+   - **The open quiz takes the merge in**: it keeps its deck in memory and saves it whole, so its next answer would undo
+     it. Two quiz tabs overwriting each other is fixed by the same.
+   - **30 s from the first answer not pushed**, not since the last one, which would never come while playing.
+   - **`updated_at` asked for first**, the deck downloaded only when it changed: quizzing on one device only uploads.
+   - **The speed quiz's levels and Pokémon**, whole: played on two devices offline, the later one wins and the other's
+     are lost (its saved pairs still merge). On a first sync, the one with more answers.
+   - **The daily limit isn't synced** (a setting); today's new cards are, the larger count.
+   - **The size**: a speed deck of 10,000 cards with long names nearly filled the row's 1 MB, so `MAX_CARDS` is 8,000
+     (about 815 KB at worst). Measured on made-up decks: 1,000 cards are 83 KB of JSON but 36 KB on disk, as Postgres
+     compresses them. Fields packed tighter would make that 27 KB, gzipped too 24 KB: not worth it, a third less for a
+     format of its own. Fewer cards is what would save space.
+
 7. **Deleting the account**: Settings' Account section, **Delete account**, confirmed first. The auth user deleted, its
    rows going with it (`on delete cascade`): teams, favorites, quiz progress, shared links (which stop working). This
    device's copy kept unless the reader chooses to clear it too. How: the Edge Function planned (`delete-account`,

@@ -1023,6 +1023,8 @@ export const messages = {
   'practice.focusNote': 'Only cards involving the picked types. None picked: all types.',
   'practice.empty': 'No cards match these options.',
   'quiz.reset': 'Reset progress',
+  'quiz.sync.offline': 'Offline: your quiz progress syncs once back online.',
+  'quiz.sync.error': "Couldn't sync your quiz progress.",
   'quiz.resetConfirm': 'Reset all quiz progress?',
   'quiz.howItWorks': 'How it works',
   'speedQuiz.prompt.base': 'Who moves first, both at base?',

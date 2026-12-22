@@ -1,5 +1,15 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, ref, shallowRef, triggerRef, useTemplateRef, watch } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  ref,
+  shallowRef,
+  triggerRef,
+  useTemplateRef,
+  watch,
+} from 'vue'
 import { TYPES } from '@/data/types'
 import { t } from '@/i18n'
 import { deckStats, emptyDeck, grade, loadDeck, pickNext, rollDay, saveDeck } from '@/lib/srs'
@@ -15,6 +25,9 @@ import {
 } from '@/lib/quiz'
 import { CHOICES, LIMITS, defaultSettings, loadSettings, normalize, saveSettings } from '@/lib/quizSettings'
 import { loadPractice, pickPractice, practicePool, savePractice } from '@/lib/practice'
+import { onReplaced } from '@/lib/quizSaved'
+import { changed } from '@/lib/syncBus'
+import SyncNote from '@/components/SyncNote.vue'
 import QuizCard from '@/components/QuizCard.vue'
 import TypePicker from '@/components/TypePicker.vue'
 import { confirmDialog } from '@/composables/useConfirm'
@@ -32,6 +45,19 @@ if (deck.value.duals !== undefined) {
   saveSettings(settings.value)
 }
 rollDay(deck.value, settings.value.newPerDay)
+/** Saves the deck, and tells the account's sync. */
+function save() {
+  saveDeck(deck.value)
+  changed('quiz.types')
+}
+// Saved from outside this page (synced, or answered in another tab): taken in, the card on screen left as it is.
+onBeforeUnmount(
+  onReplaced('quiz.types', () => {
+    deck.value = loadDeck()
+    rollDay(deck.value, settings.value.newPerDay)
+    if (!current.value) next()
+  }),
+)
 const { basic, dual } = getCurriculum()
 
 const graduated = computed(() => {
@@ -124,7 +150,7 @@ function onAnswered(correct: boolean, ms: number) {
   const secs = c.kind === 'mult' ? settings.value.slowMult : settings.value.slowMulti
   const slow = secs > 0 && ms > secs * 1000
   grade(deck.value, c.id, correct ? (slow ? 3 : 5) : 1)
-  saveDeck(deck.value)
+  save()
   triggerRef(deck)
   session.value.seen++
   if (correct) session.value.correct++
@@ -161,7 +187,7 @@ const devBasicIds = computed(() => {
   return [...order.single, ...order.multi]
 })
 function devDone() {
-  saveDeck(deck.value)
+  save()
   triggerRef(deck)
   next()
 }
@@ -185,7 +211,7 @@ const weakSpots = computed(() => {
 
 function learnMore() {
   deck.value.newLimit += settings.value.learnMoreStep
-  saveDeck(deck.value)
+  save()
   triggerRef(deck)
   next()
 }
@@ -212,7 +238,7 @@ watch(
     if (s.newPerDay !== newPerDay) {
       deck.value.newLimit = Math.max(0, deck.value.newLimit + s.newPerDay - newPerDay)
       newPerDay = s.newPerDay
-      saveDeck(deck.value)
+      save()
       triggerRef(deck)
     }
     saveSettings(s)
@@ -246,7 +272,7 @@ const QUESTION_LABELS = {
 async function reset() {
   if (!(await confirmDialog({ message: t('quiz.resetConfirm'), confirm: t('quiz.reset'), danger: true }))) return
   deck.value = emptyDeck(settings.value.newPerDay)
-  saveDeck(deck.value)
+  save()
   session.value = { seen: 0, correct: 0 }
   current.value = null
   await restart()
@@ -349,6 +375,7 @@ async function reset() {
           <button type="button" class="btn" @click="reset">{{ t('quiz.reset') }}</button>
         </div>
         <p class="muted side-note">{{ t('practice.note') }}</p>
+        <SyncNote part="quiz.types" />
       </div>
 
       <details class="panel settings">

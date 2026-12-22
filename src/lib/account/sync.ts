@@ -3,12 +3,14 @@ import { supabase } from '@/lib/account/client'
 import { onChanged, type SyncKey } from '@/lib/syncBus'
 import { applyFavorites, identity, isStored, syncedFavorites, type Stored } from '@/composables/useFavorites'
 import { applySynced, syncedTeams, teamOf } from '@/composables/useTeams'
+import { quizDirty, syncQuiz, type QuizBase } from '@/lib/account/syncQuiz'
+import type { QuizKey } from '@/lib/quizSaved'
 import type { Team } from '@/lib/team'
 
-// Signed in, the teams and favorites copied to the server and back. Local-first: this browser's stay what the app reads
+// Signed in, the teams, favorites and quiz progress copied to the server and back. Local-first: this browser's stay what the app reads
 // and writes; this layer, loaded only once signed in (`useAccount`), pulls the server's, merges, pushes what differs and
 // hands the merge back to the store. It runs on signing in (or starting signed in), 2 s after a change (the stores tell
-// the bus), when the tab comes back into view or its window gets the focus (two windows side by side are both in view),
+// the bus; 30 s after a quiz's first answer not synced yet), when the tab comes back into view or its window gets the focus (two windows side by side are both in view),
 // back online, and at once when the tab is hidden with a change waiting. Each kind of data is a part of its own
 // (`PARTS`): a change runs its part alone, the rest run them all, and one failing doesn't stop the others.
 //
@@ -21,7 +23,9 @@ import type { Team } from '@/lib/team'
 // The favorites, one row for the whole list: the same merge, by what each one is (`identity`): added on either side,
 // kept; removed on either side, gone. Two devices pushing at once would have the second overwrite the first, whose
 // favorites would then read as removed, so a push only goes through on the row as it was pulled (its `updated_at`);
-// otherwise it's pulled and merged again. The plan: notes/open/2026/12/accounts.md.
+// otherwise it's pulled and merged again.
+//
+// The quizzes: `syncQuiz.ts`. The plan: notes/open/2026/12/accounts.md.
 
 export type SyncStatus = 'syncing' | 'synced' | 'offline' | 'error'
 export interface SyncState {
@@ -36,6 +40,9 @@ export interface SyncState {
 const BASE = 'sproutvgc.sync.v1'
 /** Changes are pushed this long after the last one. */
 const DEBOUNCE_MS = 2000
+/** A quiz's, large and changing on every answer, this long after the first one not pushed yet. */
+const QUIZ_MS = 30_000
+const isQuiz = (key: SyncKey) => key.startsWith('quiz.')
 /** The server's cap on a user's teams (`supabase/migrations/0002_caps.sql`). Dev only, lowered with
  *  `VITE_TEAMS_CAP` to see the teams past it kept on the device. */
 const TEAMS_CAP = (import.meta.env.DEV && Number(import.meta.env.VITE_TEAMS_CAP)) || 200
@@ -43,8 +50,8 @@ const TEAMS_CAP = (import.meta.env.DEV && Number(import.meta.env.VITE_TEAMS_CAP)
 /** How many times a push refused, the row changed since it was pulled, is pulled and merged again. */
 const TRIES = 3
 
-/** What was last synced, per user: the teams, and the favorites' identities. */
-interface Synced {
+/** What was last synced, per user: the teams, the favorites' identities, and each quiz's. */
+interface Synced extends Partial<Record<QuizKey, QuizBase>> {
   teams?: Team[]
   favorites?: string[]
 }
@@ -218,8 +225,19 @@ function teamsDirty(user: string) {
   return base.size !== local.size || [...local].some(([id, t]) => !same(t, base.get(id)))
 }
 
+const quizPart = (quiz: QuizKey): Part => ({
+  dirty: (user) => quizDirty(quiz, readBase()[user]?.[quiz]),
+  round: (sb, user) =>
+    syncQuiz(sb, quiz, {
+      user,
+      base: () => readBase()[user]?.[quiz],
+      save: (base) => writeBase(user, { [quiz]: base }),
+      live: () => user === current,
+    }),
+})
+
 /** What syncs, each on its own: whether it changed here since it last synced, and its round. */
-const PARTS: Record<SyncKey, { dirty: (user: string) => boolean; round: Round }> = {
+const PARTS: Record<SyncKey, Part> = {
   teams: {
     dirty: teamsDirty,
     round: async (sb, user) => {
@@ -228,17 +246,26 @@ const PARTS: Record<SyncKey, { dirty: (user: string) => boolean; round: Round }>
     },
   },
   favorites: { dirty: favoritesDirty, round: syncFavorites },
+  'quiz.types': quizPart('quiz.types'),
+  'quiz.speed': quizPart('quiz.speed'),
 }
-type Round = (sb: SupabaseClient, user: string) => Promise<void>
+interface Part {
+  dirty: (user: string) => boolean
+  round: (sb: SupabaseClient, user: string) => Promise<void>
+}
 const KEYS = Object.keys(PARTS) as SyncKey[]
 
 let current: string | null = null
 let onState: (s: SyncState) => void = () => {}
-let status: SyncState['status'] = { teams: 'syncing', favorites: 'syncing' }
+let status: SyncState['status'] = {
+  teams: 'syncing',
+  favorites: 'syncing',
+  'quiz.types': 'syncing',
+  'quiz.speed': 'syncing',
+}
 let localOnly: string[] = []
-let timer: ReturnType<typeof setTimeout> | undefined
-/** The parts changed since, waiting on the timer. */
-const waiting = new Set<SyncKey>()
+/** The parts changed since, each waiting on its timer. */
+const waiting = new Map<SyncKey, ReturnType<typeof setTimeout>>()
 let running: Promise<void> | null = null
 /** The parts a round was asked for while one ran: another follows it. */
 const again = new Set<SyncKey>()
@@ -285,24 +312,24 @@ function run(keys: SyncKey[]) {
 
 /** A round of everything, whatever changed here. */
 function runAll() {
-  clearTimer()
+  clearTimers()
   lastRound = Date.now()
   run(KEYS)
 }
 
-/** A round of the parts told to have changed, if they differ from what was last synced (handing a merge back tells the
- *  bus too). */
-function runWaiting() {
+/** A round of these parts, told to have changed, if they differ from what was last synced (handing a merge back tells
+ *  the bus too). */
+function runWaiting(keys: SyncKey[]) {
   const user = current
-  const keys = user ? [...waiting].filter((k) => PARTS[k].dirty(user)) : []
-  clearTimer()
-  run(keys)
+  clearTimers(keys)
+  if (user) run(keys.filter((k) => PARTS[k].dirty(user)))
 }
 
-function clearTimer() {
-  clearTimeout(timer)
-  timer = undefined
-  waiting.clear()
+function clearTimers(keys: Iterable<SyncKey> = [...waiting.keys()]) {
+  for (const k of keys) {
+    clearTimeout(waiting.get(k))
+    waiting.delete(k)
+  }
 }
 
 /** The server's changes pulled, on coming back to the tab or window: unless a round runs or one has just started. */
@@ -311,7 +338,7 @@ function pull() {
 }
 function onVisibility() {
   if (document.visibilityState === 'visible') pull()
-  else if (timer !== undefined) runWaiting()
+  else runWaiting([...waiting.keys()])
 }
 
 /** Syncs `user`'s data from now on: a round at once, then on changes, focus and coming back online. */
@@ -322,9 +349,13 @@ export function startSync(user: string, told: (s: SyncState) => void) {
   onState = told
   localOnly = []
   onChanged((key) => {
-    waiting.add(key)
-    clearTimeout(timer)
-    timer = setTimeout(runWaiting, DEBOUNCE_MS)
+    // Put off by the next change, but a quiz's, which would be for as long as it's played.
+    if (isQuiz(key) && waiting.has(key)) return
+    clearTimers([key])
+    waiting.set(
+      key,
+      setTimeout(() => runWaiting([key]), isQuiz(key) ? QUIZ_MS : DEBOUNCE_MS),
+    )
   })
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('focus', pull)
@@ -339,7 +370,7 @@ export const syncNow = () => runAll()
 export function stopSync() {
   current = null
   onState = () => {}
-  clearTimer()
+  clearTimers()
   onChanged(null)
   document.removeEventListener('visibilitychange', onVisibility)
   window.removeEventListener('focus', pull)

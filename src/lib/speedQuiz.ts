@@ -11,6 +11,7 @@ import type { MetaData } from '@/data/meta'
 import { POKEMON, speciesOf } from '@/data/pokemon'
 import { speedBuilds, speedStat } from '@/lib/speed'
 import type { NatureEffect } from '@/lib/stats'
+import { SPEED_PROGRESS_KEY } from '@/lib/quizSaved'
 
 /** What each Pokémon is at: base (no stat points, a neutral nature: its Speed as the game has it, not its base stat),
  * its most used set, or any of its top sets. */
@@ -152,6 +153,8 @@ export interface Progress {
   misses: Partial<Record<PokemonId, number>>
   /** The answers about each Pokémon: right of all, and the latest (`MON_WINDOW`), `1` right and `0` missed. */
   mons: Partial<Record<PokemonId, MonRecord>>
+  /** When it was last saved (ms), an answer or a reset: what the account's sync compares. */
+  updated?: number
 }
 
 export interface MonRecord {
@@ -173,13 +176,11 @@ export function standingOf(r: MonRecord | undefined): Standing {
   return share >= MON_SOLID ? 'solid' : share >= MON_FAIR ? 'fair' : 'weak'
 }
 
-const PROGRESS_KEY = 'sproutvgc.speedQuiz.v1'
-/** The saved pairs' deck (`srs.ts`). */
-export const DECK_KEY = 'sproutvgc.speedQuiz.deck.v1'
 /** A saved pair whose interval reaches this many days on a right answer leaves the deck, mastered. */
 export const RETIRE_DAYS = 90
-/** The most saved pairs kept, the best known going first past it. */
-export const MAX_CARDS = 10_000
+/** The most saved pairs kept, the best known going first past it: what fits in the account's row (1 MB), the levels
+ * and Pokémon in it too. */
+export const MAX_CARDS = 8_000
 
 const freshStage = (level = 1): StageProgress => ({ level, at: level, window: [], streak: 0, quick: 0 })
 
@@ -188,7 +189,7 @@ export const emptyProgress = (): Progress => ({ v: 1, unlocked: 'base', stages: 
 
 export function loadProgress(): Progress {
   try {
-    const p = JSON.parse(localStorage.getItem(PROGRESS_KEY) ?? 'null') as Progress | null
+    const p = JSON.parse(localStorage.getItem(SPEED_PROGRESS_KEY) ?? 'null') as Progress | null
     if (p?.v === 1 && STAGES.includes(p.unlocked) && p.stages && p.misses) {
       // Saved before each Pokémon's answers were kept.
       p.mons ??= {}
@@ -201,8 +202,9 @@ export function loadProgress(): Progress {
 }
 
 export function saveProgress(p: Progress) {
+  p.updated = Date.now()
   try {
-    localStorage.setItem(PROGRESS_KEY, JSON.stringify(p))
+    localStorage.setItem(SPEED_PROGRESS_KEY, JSON.stringify(p))
   } catch {
     // Storage unavailable: progress stays in memory for this session.
   }
