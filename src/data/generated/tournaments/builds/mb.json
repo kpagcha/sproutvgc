@@ -11,7 +11,8 @@
       ["chopleberry", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0337],
       ["blackglasses", "defiant", "adamant", ["kowtowcleave", "lowkick", "protect", "suckerpunch"], 0.0192],
       ["chopleberry", "defiant", "adamant", ["kowtowcleave", "lowkick", "protect", "suckerpunch"], 0.0144],
-      ["lifeorb", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0144]
+      ["lifeorb", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0144],
+      ["occaberry", "defiant", "adamant", ["ironhead", "kowtowcleave", "protect", "suckerpunch"], 0.0144]
     ]
   ],
   "charizardmegay": [
@@ -39,7 +40,17 @@
       ["sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "partingshot", "protect"], 0.0305],
       ["sitrusberry", "intimidate", "impish", ["fakeout", "flareblitz", "partingshot", "protect"], 0.0305],
       ["passhoberry", "intimidate", "adamant", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0244],
-      ["sitrusberry", "intimidate", "adamant", ["fakeout", "flareblitz", "partingshot", "throatchop"], 0.0244]
+      ["sitrusberry", "intimidate", "adamant", ["fakeout", "flareblitz", "partingshot", "throatchop"], 0.0244],
+      ["charcoal", "intimidate", "brave", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0183],
+      ["passhoberry", "intimidate", "careful", ["fakeout", "flareblitz", "partingshot", "throatchop"], 0.0183],
+      ["sitrusberry", "intimidate", "careful", ["fakeout", "flareblitz", "lashout", "partingshot"], 0.0183],
+      ["blackglasses", "intimidate", "relaxed", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0122],
+      ["charcoal", "intimidate", "adamant", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0122],
+      ["chopleberry", "intimidate", "adamant", ["darkestlariat", "fakeout", "flareblitz", "partingshot"], 0.0122],
+      ["passhoberry", "intimidate", "relaxed", ["fakeout", "flareblitz", "partingshot", "protect"], 0.0122],
+      ["passhoberry", "intimidate", "sassy", ["fakeout", "partingshot", "protect", "throatchop"], 0.0122],
+      ["sitrusberry", "intimidate", "relaxed", ["fakeout", "flareblitz", "partingshot", "protect"], 0.0122],
+      ["sitrusberry", "intimidate", "sassy", ["fakeout", "flareblitz", "helpinghand", "partingshot"], 0.0122]
     ]
   ],
   "garchomp": [
@@ -54,7 +65,10 @@
       ["choicescarf", "roughskin", "jolly", ["dragonclaw", "earthquake", "rockslide", "stompingtantrum"], 0.0395],
       ["lifeorb", "roughskin", "jolly", ["dragonclaw", "earthquake", "protect", "rocktomb"], 0.0395],
       ["sitrusberry", "roughskin", "adamant", ["dragonclaw", "protect", "rockslide", "stompingtantrum"], 0.0263],
-      ["sitrusberry", "roughskin", "jolly", ["dragonclaw", "protect", "rockslide", "stompingtantrum"], 0.0263]
+      ["sitrusberry", "roughskin", "jolly", ["dragonclaw", "protect", "rockslide", "stompingtantrum"], 0.0263],
+      ["expertbelt", "roughskin", "jolly", ["dragonclaw", "protect", "rockslide", "stompingtantrum"], 0.0132],
+      ["roseliberry", "roughskin", "jolly", ["dragonclaw", "earthquake", "protect", "rockslide"], 0.0132],
+      ["sitrusberry", "roughskin", "jolly", ["dragonclaw", "earthquake", "protect", "rocktomb"], 0.0132]
     ]
   ],
   "basculegion": [
@@ -94,7 +108,17 @@
       ["focussash", "poisontouch", "jolly", ["closecombat", "coaching", "fakeout", "poisonjab"], 0.0385],
       ["focussash", "poisontouch", "jolly", ["closecombat", "direclaw", "fakeout", "feint"], 0.0385],
       ["focussash", "poisontouch", "jolly", ["closecombat", "fakeout", "poisonjab", "rockslide"], 0.0288],
-      ["focussash", "poisontouch", "jolly", ["closecombat", "fakeout", "poisonjab", "rocktomb"], 0.0288]
+      ["focussash", "poisontouch", "jolly", ["closecombat", "fakeout", "poisonjab", "rocktomb"], 0.0288],
+      ["lifeorb", "poisontouch", "adamant", ["closecombat", "fakeout", "poisonjab", "rockslide"], 0.0288],
+      ["whiteherb", "unburden", "jolly", ["closecombat", "fakeout", "gunkshot", "protect"], 0.0288],
+      ["focussash", "poisontouch", "adamant", ["closecombat", "direclaw", "fakeout", "rockslide"], 0.0192],
+      ["focussash", "poisontouch", "adamant", ["closecombat", "fakeout", "poisonjab", "rockslide"], 0.0192],
+      ["focussash", "poisontouch", "jolly", ["closecombat", "coaching", "direclaw", "fakeout"], 0.0192],
+      ["focussash", "poisontouch", "jolly", ["closecombat", "direclaw", "fakeout", "protect"], 0.0192],
+      ["focussash", "poisontouch", "jolly", ["closecombat", "direclaw", "fakeout", "rockslide"], 0.0192],
+      ["focussash", "poisontouch", "jolly", ["closecombat", "fakeout", "poisonjab", "protect"], 0.0192],
+      ["focussash", "unburden", "jolly", ["closecombat", "direclaw", "fakeout", "protect"], 0.0192],
+      ["whiteherb", "unburden", "jolly", ["closecombat", "direclaw", "fakeout", "rockslide"], 0.0192]
     ]
   ],
   "sylveon": [
@@ -139,7 +163,12 @@
       ["colburberry", "hospitality", "bold", ["lifedew", "matchagotcha", "ragepowder", "trickroom"], 0.0225],
       ["colburberry", "hospitality", "bold", ["matchagotcha", "protect", "ragepowder", "shadowball"], 0.0225],
       ["colburberry", "hospitality", "calm", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0225],
-      ["colburberry", "hospitality", "relaxed", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0225]
+      ["colburberry", "hospitality", "relaxed", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0225],
+      ["kasibberry", "hospitality", "bold", ["lifedew", "matchagotcha", "protect", "ragepowder"], 0.0225],
+      ["kasibberry", "hospitality", "calm", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0225],
+      ["kasibberry", "hospitality", "relaxed", ["matchagotcha", "protect", "ragepowder", "trickroom"], 0.0225],
+      ["occaberry", "hospitality", "bold", ["lifedew", "matchagotcha", "protect", "ragepowder"], 0.0225],
+      ["occaberry", "hospitality", "bold", ["matchagotcha", "ragepowder", "shadowball", "trickroom"], 0.0225]
     ]
   ],
   "venusaur": [
@@ -169,7 +198,9 @@
       ["sitrusberry", "armortail", "relaxed", ["helpinghand", "psychic", "thunderbolt", "trickroom"], 0.05],
       ["colburberry", "armortail", "sassy", ["helpinghand", "lowkick", "psychic", "trickroom"], 0.0375],
       ["sitrusberry", "armortail", "bold", ["helpinghand", "psychic", "thunderbolt", "trickroom"], 0.0375],
-      ["sitrusberry", "armortail", "calm", ["protect", "psychic", "thunderbolt", "trickroom"], 0.0375]
+      ["sitrusberry", "armortail", "calm", ["protect", "psychic", "thunderbolt", "trickroom"], 0.0375],
+      ["sitrusberry", "armortail", "calm", ["helpinghand", "psychic", "thunderbolt", "trickroom"], 0.025],
+      ["sitrusberry", "armortail", "relaxed", ["helpinghand", "psychicnoise", "thunderbolt", "trickroom"], 0.025]
     ]
   ],
   "staraptormega": [

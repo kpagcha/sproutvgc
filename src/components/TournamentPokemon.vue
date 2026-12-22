@@ -6,6 +6,7 @@ import type { TeamEntry } from '@/data/teams'
 import type { TournamentEvent } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
+import { beforeLabel } from '@/lib/monEvents'
 import { pokemonStatsOf, usageOf, type TeamsPokemonStat } from '@/lib/teamStats'
 import { medalOf, usageMovers, type Day, type PokemonStat } from '@/lib/tournamentStats'
 import { windowBefore, type TeamsWho } from '@/lib/teamWindow'
@@ -22,7 +23,7 @@ import SideLayout from '@/components/SideLayout.vue'
 // the trends against the window before (`windowBefore`, `UsageMovers`); not the off-meta standouts, which over many
 // events would fill with one-off top cuts. Which teams count is the tournaments' tabs' filters (`TournamentFilters`,
 // `useTeamsWindow`: `?w=`, `?cat=`, `?min=`, `?who=`, remembered as last left), the Teams page's choice too, so they all
-// count the same teams. Win rates from the players' records. Each Pokémon leads to its page at the
+// count the same teams. Win rates from the teams' matches, byes left out. Each Pokémon leads to its page at the
 // tournaments, over the same events (`TournamentMonView`); its best placing to that player's page at the event. The
 // tabs stuck to the top as the page scrolls, on phones too, the row of links to its panels under them (`SectionNav`), as
 // the rankings have them.
@@ -33,6 +34,7 @@ defineProps<{ tabs: { value: string; label: string; to: NamedLocation }[] }>()
 const beforeEvents = shallowRef<readonly TournamentEvent[]>([])
 const {
   query,
+  kept,
   resetIncluded,
   window,
   categories,
@@ -52,12 +54,11 @@ const DAY_OF: Record<TeamsWho, Day> = { all: 'all', day2: 'day2', topcut: 'cut' 
 const stats = computed(() => pokemonStatsOf(windowTeams.value))
 
 /** Its page at the tournaments (`TournamentMonView`), over the same events. */
-const to = (s: { id: PokemonId }): NamedLocation => {
-  const kept = Object.fromEntries(
-    (['w', 'cat', 'who'] as const).flatMap((k) => (typeof query.value[k] === 'string' ? [[k, query.value[k]]] : [])),
-  )
-  return { name: 'tournamentMon', params: { id: s.id }, query: kept }
-}
+const to = (s: { id: PokemonId }): NamedLocation => ({
+  name: 'tournamentMon',
+  params: { id: s.id },
+  query: kept.value,
+})
 /** A team's placing: that player's page at the event, a medal in the top cut's top 8, whose it was and where. */
 const placingOf = (x: TeamEntry) => ({
   label: `#${x.placing}`,
@@ -81,14 +82,8 @@ const movers = computed(() => {
   return usageMovers(new Map(stats.value.map((s) => [s.id, s.usage])), share)
 })
 const moversAbout = computed(() => {
-  const b = before.value
   if (!movers.value) return t('tournaments.moversNone')
-  const against = b.regulation
-    ? t('tournaments.trendBeforeReg', { reg: b.regulation })
-    : b.events.length === 1
-      ? b.events[0]!.name
-      : t('tournaments.trendBefore', { n: b.events.length })
-  return t('tournaments.moversAbout', { before: against })
+  return t('tournaments.moversAbout', { before: beforeLabel(before.value) })
 })
 
 /** Its panels, as the row of links at its top lists them: the usage, and the trends once there are Pokémon. */

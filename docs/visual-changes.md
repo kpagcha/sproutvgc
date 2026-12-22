@@ -441,6 +441,14 @@ narrowed out of sight says so. The same filters on every tab of a page, and reme
 - **Done:** the tournaments' Events, Pokémon and Players tabs (`TournamentFilters`).
 - **Could go:** the Teams page, whose dialog of the same settings (`TeamsWindow`) is a button saying them in short.
 
+## 24. The whole trend, what's picked in full
+
+A line chart under filters keeps showing everything there is, what the filters take in full and the rest faded, rather
+than redrawing with only what's picked: a filter down to one event still has its context, and a change is always against
+what came before it. Rows under it follow the filters.
+
+- **Done:** a Pokémon's page at the tournaments (`MonTrend`), drawn as its meta page's usage by month.
+
 ## Not kept
 
 ### Common values as cards

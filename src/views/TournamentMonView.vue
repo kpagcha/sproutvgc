@@ -1,43 +1,46 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { ChevronRight } from '@lucide/vue'
+import { useElementSize, useMediaQuery, useWindowSize } from '@vueuse/core'
 import { useRoute } from 'vue-router'
 import { available, pokemon, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { POKEMON, splitForme } from '@/data/pokemon'
 import type { TeamEntry } from '@/data/teams'
-import type { Standing } from '@/data/tournaments'
-import { locale, t } from '@/i18n'
+import { loadEventUsage, type EventUsage, type Standing } from '@/data/tournaments'
+import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { NamedLocation } from '@/lib/links'
+import { eventRows, monBefore, trendOf, type MonNumbers } from '@/lib/monEvents'
 import { buildsAndMates } from '@/lib/teamFilters'
-import { betterPlaced, CORE_SIZES, MIN_TEAMS, numbersOf, topCores, usageOf, winRate } from '@/lib/teamStats'
-import { medalOf } from '@/lib/tournamentStats'
-import { formatCategories, formatWindow } from '@/lib/teamWindow'
+import { betterPlaced, CORE_SIZES, numbersOf, topCores, usageOf } from '@/lib/teamStats'
+import { formatWindow, regulationOf } from '@/lib/teamWindow'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
-import { useUnfolded } from '@/composables/useUnfolded'
 import AppLink from '@/components/AppLink'
 import BuildCards from '@/components/BuildCards.vue'
-import MoreToggle from '@/components/MoreToggle.vue'
+import MonEvents from '@/components/MonEvents.vue'
+import MonStats from '@/components/MonStats.vue'
+import MonTrend from '@/components/MonTrend.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SideLayout from '@/components/SideLayout.vue'
-import StandingRow from '@/components/StandingRow.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import StandingRow from '@/components/StandingRow.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
 
 // A Pokémon at the tournaments (`/meta/tournaments/pokemon/:id`, from the tournaments' Pokémon tab): over the events the
 // Teams page's choice takes (`useTeamsWindow`: `?w=`, `?cat=`, `?who=`, remembered as last left), its usage, teams,
-// win rate (the players' records), top cut and best placing; its builds and teammates on its teams (`buildsAndMates`, as
-// an event's standings filtered by it have them), its best-placed teams; and beside them its most common cores (each
-// the way to the Teams page with it) and its usage at each event.
+// win rate, top cut and best placing; its builds and teammates on its teams (`buildsAndMates`, as
+// an event's standings filtered by it have them) and its best-placed teams; and beside them its most
+// common cores (each the way to the Teams page with it). First, its usage over the events (`monEvents.ts`): a chart of every one there is,
+// those of the window marked (`MonTrend`), and a row for each of the window's, against the events before it (`MonEvents`).
 
 const route = useRoute()
 const id = computed(() => String(route.params.id) as PokemonId)
 const known = computed(() => !!POKEMON[id.value])
 
 const {
-  query,
+  kept,
   resetIncluded,
   window,
   categories,
@@ -54,10 +57,41 @@ const {
 
 /** Its teams of those counted. */
 const teams = computed(() => windowTeams.value.filter((x) => x.team.some(([p]) => p === id.value)))
-const numbers = computed(() => numbersOf(teams.value, total.value))
-const rate = computed(() => (numbers.value && numbers.value.n >= MIN_TEAMS ? winRate(numbers.value) : null))
 /** The share of all the teams counted that made the top cut, its own against it. */
 const fieldCut = computed(() => windowTeams.value.filter((x) => x.stage === 2).length / (total.value || 1))
+const numbers = computed<MonNumbers | null>(() => {
+  const x = numbersOf(teams.value, total.value)
+  return x && { ...x, total: total.value, cut: x.cut / x.n, fieldCut: fieldCut.value }
+})
+
+// Every event's few numbers, for its trend: the online ones' only once they count. Null until those that count are in,
+// so nothing is set against half of them.
+const officialUsage = shallowRef<Record<string, EventUsage> | null>(null)
+const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
+void loadEventUsage().then((u) => (officialUsage.value = u))
+const online = computed(() => categories.value.includes('online'))
+watch(
+  online,
+  (on) => {
+    if (on && !onlineUsage.value) void loadEventUsage('online').then((u) => (onlineUsage.value = u))
+  },
+  { immediate: true },
+)
+const usage = computed(() => {
+  if (!online.value) return officialUsage.value
+  return officialUsage.value && onlineUsage.value ? { ...officialUsage.value, ...onlineUsage.value } : null
+})
+/** Its usage over the events before the window, as the Pokémon tab's trends have it. */
+const before = computed(() =>
+  usage.value ? monBefore(id.value, usage.value, window.value, shownEvents.value, pool.value, who.value) : null,
+)
+/** Its usage at each event of the window it was brought to, the latest first; and over every event there is, those of
+ * the window marked. */
+const rows = computed(() => (usage.value ? eventRows(id.value, usage.value, shownEvents.value, who.value) : []))
+const trend = computed(() =>
+  usage.value ? trendOf(id.value, usage.value, pool.value, new Set(shownEvents.value.map((e) => e.id)), who.value) : [],
+)
+const EVENTS_TOP = 5
 
 const term = computed(() => ({ kind: 'pokemon' as const, id: id.value }))
 const TOP = 10
@@ -81,8 +115,8 @@ const standingOf = (x: TeamEntry): Standing & { placing: number } => ({
 const marked = (slot: Standing['team'][number]) => slot[0] === id.value
 
 /** Its most common cores with it, of the size picked (2, its teammates, unless another is): their share of its teams;
- * each shown by the rest of its Pokémon, it being in every one. */
-const CORES = 10
+ * each shown by the rest of its Pokémon, it being in every one. Those shown: `coresShown`. */
+const CORES = 40
 const coreSize = ref('2')
 const coreSizes = CORE_SIZES.map((n) => ({ value: String(n), label: String(n) }))
 const order = computed(() => new Map([...usageOf(windowTeams.value).keys()].map((p, i) => [p, i])))
@@ -92,58 +126,65 @@ const cores = computed(() =>
     .slice(0, CORES)
     .map((c) => ({ ...c, mons: [id.value, ...c.mons.filter((p) => p !== id.value)] })),
 )
-
-/** Its teams at each event of the window it was brought to, the latest first, and their share of the event's teams. */
-const perEvent = computed(() => {
-  const all = new Map<string, number>()
-  const mine = new Map<string, number>()
-  for (const x of windowTeams.value) all.set(x.event.id, (all.get(x.event.id) ?? 0) + 1)
-  for (const x of teams.value) mine.set(x.event.id, (mine.get(x.event.id) ?? 0) + 1)
-  return shownEvents.value
-    .filter((e) => all.get(e.id) && mine.get(e.id))
-    .map((e) => ({ event: e, usage: mine.get(e.id)! / all.get(e.id)!, teams: mine.get(e.id)! }))
-})
-const topUsage = computed(() => Math.max(0.01, ...perEvent.value.map((x) => x.usage)))
-/** The latest `EVENTS_TOP` until unfolded, remembered for the visit (`useUnfolded`). */
-const EVENTS_TOP = 10
-const eventsAll = useUnfolded(() => `tournamentMon:events:${id.value}`)
-const eventsShown = computed(() => (eventsAll.value ? perEvent.value : perEvent.value.slice(0, EVENTS_TOP)))
-
-/** The window's choice, kept on the way to the Teams page. */
-const kept = computed(() =>
-  Object.fromEntries(
-    (['w', 'cat', 'who'] as const).flatMap((k) => (typeof query.value[k] === 'string' ? [[k, query.value[k]]] : [])),
-  ),
+/** What's stuck to the top, the row of links, for the side column to stick under it. */
+const sectionNav = useTemplateRef<{ $el: HTMLElement }>('sectionNav')
+const { height: navHeight } = useElementSize(() => sectionNav.value?.$el, undefined, { box: 'border-box' })
+/** How many cores are shown: beside the rest, as many as the window's height fits, stuck, with the panel's label, sizes
+ * and foot; under it (narrower than `SideLayout`'s column), `CORES_NARROW`. */
+const CORES_NARROW = 10
+const CORES_MIN = 5
+const wide = useMediaQuery('(min-width: 1100px)')
+const { height: windowHeight } = useWindowSize()
+const coresPanel = useTemplateRef<HTMLElement>('coresPanel')
+const coresList = useTemplateRef<HTMLElement>('coresList')
+const coresFit = ref(CORES_NARROW)
+watch(
+  [coresPanel, coresList, wide, windowHeight, navHeight],
+  ([panel, list]) => {
+    const row = (list?.firstElementChild as HTMLElement | null | undefined)?.offsetHeight
+    if (!wide.value) coresFit.value = CORES_NARROW
+    else if (panel && list && row) {
+      const gap = parseFloat(getComputedStyle(list).rowGap) || 0
+      // The column's room (`SideLayout`): 12px over and under it, and 8px for its panel's shadow.
+      const room = windowHeight.value - navHeight.value - 32 - (panel.offsetHeight - list.offsetHeight)
+      coresFit.value = Math.max(CORES_MIN, Math.floor((room + gap) / (row + gap)))
+    }
+  },
+  { immediate: true, flush: 'post' },
 )
+const coresShown = computed(() => cores.value.slice(0, coresFit.value))
+
 const teamsWith = (mons: readonly PokemonId[]): NamedLocation => ({
   name: 'teams',
   query: { ...kept.value, core: mons.join(',') },
 })
+/** Its cores of the size picked, on the Teams page. */
+const allCores = computed<NamedLocation>(() => ({
+  name: 'teams',
+  query: { ...kept.value, core: id.value, view: 'cores', size: coreSize.value },
+}))
 /** The events picked, for a build's page to count the same (the window named even when it's the default, so that page
  * doesn't put back another last left). */
 const windowQuery = computed(() => ({
-  w: formatWindow(window.value) ?? 'recent',
-  cat: formatCategories(categories.value),
-  who: who.value === 'all' ? undefined : who.value,
+  ...kept.value,
+  w: formatWindow(window.value) ?? `reg-${regulationOf({ kind: 'regulation', regulation: '' }, pool.value)}`,
 }))
 
 const name = computed(() => splitForme(id.value, refName(pokemon(id.value))))
 const monName = (p: PokemonId) => refName(pokemon(p))
 // Its sections, as the row of links at its top lists them: those it shows.
 const sections = computed(() => [
+  { id: 'sec-events', label: t('tournamentMon.events') },
   ...(detail.value.builds.length ? [{ id: 'sec-builds', label: t('tournamentMon.builds') }] : []),
   { id: 'sec-best', label: t('tournamentMon.best') },
   { id: 'sec-cores', label: t('tournamentMon.cores') },
-  { id: 'sec-events', label: t('tournamentMon.events') },
 ])
-
-const count = (n: number) => n.toLocaleString(locale.value)
 </script>
 
 <template>
-  <div v-if="known">
+  <div v-if="known" :style="{ '--band-height': `${navHeight}px` }">
     <!-- Its sections, a row of links stuck to the top, the one being read marked. -->
-    <SectionNav v-if="numbers" :sections="sections" />
+    <SectionNav v-if="numbers" ref="sectionNav" :sections="sections" />
     <div class="panel heading">
       <div class="what">
         <h1 class="mon-title">
@@ -175,126 +216,82 @@ const count = (n: number) => n.toLocaleString(locale.value)
         </div>
       </div>
       <!-- Its numbers over the window, to the right of what it is. -->
-      <div v-if="numbers && !(loading && !total)" class="stats" :class="{ 'meta-stale': loading }">
-        <div class="stat">
-          <span class="label muted">{{ t('tournamentMon.stat.usage') }}</span>
-          <strong class="num">{{ percent(numbers.share) }}</strong>
-          <span class="muted small">{{ t('tournamentMon.ofTeams', { n: count(numbers.n), of: count(total) }) }}</span>
-        </div>
-        <div class="stat">
-          <span class="label muted">{{ t('tournamentMon.stat.winRate') }}</span>
-          <strong class="num" :class="rate === null ? 'muted' : rate >= 0.5 ? 'up' : 'down'">{{
-            rate === null ? '—' : percent(rate)
-          }}</strong>
-          <span class="muted small num">{{ count(numbers.wins) }}–{{ count(numbers.losses) }}</span>
-        </div>
-        <div class="stat">
-          <span class="label muted">{{ t('tournamentMon.stat.cut') }}</span>
-          <strong class="num">{{ percent(numbers.cut / numbers.n) }}</strong>
-          <span class="muted small">{{ t('tournamentMon.fieldCut', { n: percent(fieldCut) }) }}</span>
-        </div>
-        <div class="stat">
-          <span class="label muted">{{ t('tournamentMon.stat.best') }}</span>
-          <AppLink
-            :to="{
-              name: 'tournamentPlayer',
-              params: { id: numbers.best.event.id, placing: String(numbers.best.placing) },
-            }"
-            class="best-link"
-          >
-            <strong class="num placing" :class="numbers.best.stage === 2 ? medalOf(numbers.best.placing) : undefined"
-              >#{{ numbers.best.placing }}</strong
-            >
-            <span class="small who">{{ numbers.best.player }}</span>
-          </AppLink>
-          <span class="muted small event">{{ numbers.best.event.name }}</span>
-        </div>
-      </div>
+      <MonStats v-if="numbers && !(loading && !total)" :numbers :before :class="{ 'meta-stale': loading }" />
     </div>
 
     <p v-if="!shownEvents.length" class="panel muted">{{ t('teams.noEvents') }}</p>
     <p v-else-if="loading && !total" class="panel muted">{{ t('teams.loading') }}</p>
     <p v-else-if="!numbers" class="panel muted">{{ t('tournamentMon.none') }}</p>
-    <template v-else>
-      <SideLayout>
-        <section v-if="detail.builds.length" id="sec-builds" class="panel banded">
-          <h2 class="band">{{ t('tournamentMon.builds') }}</h2>
-          <BuildCards
-            :pokemon="id"
-            :builds="detail.builds"
-            :window="windowQuery"
-            :remember="`tournamentMon:builds:${id}`"
+    <SideLayout v-else>
+      <!-- Its usage over every event there is, those of the window marked, then a row for each of the window's. -->
+      <section id="sec-events" class="panel banded">
+        <h2 class="band">{{ t('tournamentMon.events') }}</h2>
+        <p v-if="!usage" class="muted">{{ t('teams.loading') }}</p>
+        <template v-else>
+          <MonTrend v-if="trend.length > 1" :id :points="trend" class="trend" />
+          <MonEvents
+            v-if="rows.length"
+            :id
+            :rows
+            :top="EVENTS_TOP"
+            :remember="`tournamentMon:${id}`"
+            :regulations="regs.includes(',')"
           />
-        </section>
-        <section id="sec-best" class="panel banded">
-          <h2 class="band">{{ t('tournamentMon.best') }}</h2>
-          <ol class="best-teams">
-            <li v-for="x in best" :key="`${x.event.id}:${x.placing}`">
-              <StandingRow :s="standingOf(x)" :event="x.event.id" :open="false" :marked show-event dialog />
+        </template>
+      </section>
+      <section v-if="detail.builds.length" id="sec-builds" class="panel banded">
+        <h2 class="band">{{ t('tournamentMon.builds') }}</h2>
+        <BuildCards
+          :pokemon="id"
+          :builds="detail.builds"
+          :window="windowQuery"
+          :remember="`tournamentMon:builds:${id}`"
+        />
+      </section>
+      <section id="sec-best" class="panel banded">
+        <h2 class="band">{{ t('tournamentMon.best') }}</h2>
+        <ol class="best-teams">
+          <li v-for="x in best" :key="`${x.event.id}:${x.placing}`">
+            <StandingRow :s="standingOf(x)" :event="x.event.id" :open="false" :marked show-event dialog />
+          </li>
+        </ol>
+        <p class="foot">
+          <AppLink :to="teamsWith([id])">{{ t('tournamentMon.allTeams') }} ›</AppLink>
+        </p>
+      </section>
+      <!-- A plain panel, a small label heading it, as the Events tab's column: the bands are the main column's. -->
+      <template #side>
+        <!-- Its most common cores of a size, each the way to the Teams page with it: of 2, its teammates. -->
+        <section id="sec-cores" ref="coresPanel" class="panel">
+          <h2 class="side-label">{{ t('tournamentMon.cores') }}</h2>
+          <SegmentedControl
+            v-model="coreSize"
+            class="core-size"
+            :label="t('tournamentMon.coreSize')"
+            :options="coreSizes"
+          />
+          <p v-if="!cores.length" class="muted small">{{ t('tournamentMon.noCores') }}</p>
+          <ol v-else ref="coresList" class="cores">
+            <!-- Each a chip leading to the teams with it: the rest of its Pokémon, its share, an arrow. -->
+            <li v-for="c in coresShown" :key="c.key">
+              <AppLink
+                v-tip="c.mons.map(monName).join(' · ')"
+                :to="teamsWith(c.mons)"
+                class="core"
+                :aria-label="c.mons.map(monName).join(', ')"
+              >
+                <span class="core-mons"><PokemonIcon v-for="p in c.mons.slice(1)" :id="p" :key="p" /></span>
+                <span class="num small">{{ percent(c.numbers.share) }}</span>
+                <ChevronRight :size="14" class="go" aria-hidden="true" />
+              </AppLink>
             </li>
           </ol>
-          <p class="foot">
-            <AppLink :to="teamsWith([id])">{{ t('tournamentMon.allTeams', { n: count(numbers.n) }) }} ›</AppLink>
+          <p v-if="cores.length" class="foot">
+            <AppLink :to="allCores">{{ t('tournamentMon.allCores') }} ›</AppLink>
           </p>
         </section>
-
-        <template #side>
-          <!-- Its most common cores of a size, each the way to the Teams page with it: of 2, its teammates. -->
-          <section id="sec-cores" class="panel banded">
-            <h2 class="band">{{ t('tournamentMon.cores') }}</h2>
-            <SegmentedControl
-              v-model="coreSize"
-              class="core-size"
-              :label="t('tournamentMon.coreSize')"
-              :options="coreSizes"
-            />
-            <p v-if="!cores.length" class="muted small">{{ t('tournamentMon.noCores') }}</p>
-            <ol v-else class="cores">
-              <!-- Each a chip leading to the teams with it: the rest of its Pokémon, its share, an arrow. -->
-              <li v-for="c in cores" :key="c.key">
-                <AppLink
-                  v-tip="c.mons.map(monName).join(' · ')"
-                  :to="teamsWith(c.mons)"
-                  class="core"
-                  :aria-label="c.mons.map(monName).join(', ')"
-                >
-                  <span class="core-mons"><PokemonIcon v-for="p in c.mons.slice(1)" :id="p" :key="p" /></span>
-                  <span class="num small">{{ percent(c.numbers.share) }}</span>
-                  <ChevronRight :size="14" class="go" aria-hidden="true" />
-                </AppLink>
-              </li>
-            </ol>
-          </section>
-          <!-- Its usage at each event, the latest first. -->
-          <section id="sec-events" class="panel banded">
-            <h2 class="band">{{ t('tournamentMon.events') }}</h2>
-            <ol class="events">
-              <li v-for="x in eventsShown" :key="x.event.id">
-                <!-- Its name, and its size under it. -->
-                <span class="event-what">
-                  <AppLink
-                    :to="{ name: 'tournament', params: { id: x.event.id }, query: { f: `pokemon:${id}` } }"
-                    class="event-name small"
-                    >{{ x.event.name }}</AppLink
-                  >
-                  <span class="muted size">{{ t('tournaments.players', { n: count(x.event.players) }) }}</span>
-                </span>
-                <!-- Its teams there, the bar their share of the event's. -->
-                <span class="num small meter" :style="{ '--share': x.usage / topUsage }">{{
-                  x.teams === 1 ? t('tournamentMon.oneTeam') : t('tournamentMon.nTeams', { n: count(x.teams) })
-                }}</span>
-              </li>
-            </ol>
-            <MoreToggle
-              v-if="perEvent.length > EVENTS_TOP"
-              v-model:all="eventsAll"
-              :n="perEvent.length"
-              :top="EVENTS_TOP"
-            />
-          </section>
-        </template>
-      </SideLayout>
-    </template>
+      </template>
+    </SideLayout>
   </div>
   <div v-else class="panel">
     <p class="muted">{{ t('tournamentMon.unknown') }}</p>
@@ -338,10 +335,10 @@ h1.mon-title {
   align-items: center;
   gap: 6px 12px;
 }
-/* Its numbers, a block each, as many to a row as fit. */
 /* What it is and the window at its left, its numbers at its right, a block each in a row; where they don't fit beside
    it, under it. */
 .heading {
+  --best-max: 16rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -351,58 +348,12 @@ h1.mon-title {
 .what {
   min-width: 0;
 }
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(7rem, max-content));
-  gap: 12px 24px;
-}
-@media (max-width: 720px) {
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-.stat {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  /* A long event or player name cut short rather than widening its block. */
-  max-width: 13rem;
-}
-.stat .label {
+.side-label {
+  margin: 0 0 6px;
   font-size: 0.8em;
-  font-weight: bold;
-  letter-spacing: 0.06em;
+  color: var(--muted);
   text-transform: uppercase;
-}
-.stat strong {
-  font-size: 1.5em;
-}
-.stat .up {
-  color: var(--good);
-}
-.stat .down {
-  color: var(--bad);
-}
-.best-link {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-width: 0;
-  color: inherit;
-}
-.placing {
-  padding: 0 4px;
-}
-.who,
-.event {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.best-link:hover .who {
-  color: var(--accent);
+  letter-spacing: 0.04em;
 }
 .best-teams {
   margin: 0;
@@ -418,14 +369,16 @@ h1.mon-title {
 }
 /* Room above a section scrolled to for the row of links stuck to the top. */
 section {
-  scroll-margin-top: 48px;
+  scroll-margin-top: calc(var(--band-height, 36px) + 12px);
 }
-/* Its cores and its events: a row each, what it is, then its number. */
+.trend {
+  margin-bottom: 12px;
+}
+/* Its cores: a row each, what it is, then its number. */
 .core-size {
   margin-bottom: 10px;
 }
-.cores,
-.events {
+.cores {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -433,8 +386,7 @@ section {
   padding: 0;
   list-style: none;
 }
-.cores li,
-.events li {
+.cores li {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -485,48 +437,5 @@ section {
   .core-mons {
     flex: none;
   }
-}
-.event-what {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.size {
-  font-size: 0.75em;
-}
-.event-name {
-  min-width: 0;
-  overflow: hidden;
-  color: inherit;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.event-name:hover {
-  color: var(--accent);
-}
-/* Its teams at an event, a bar along the bottom for their share of its teams, against its highest. */
-.meter {
-  position: relative;
-  flex: none;
-  min-width: 3.5rem;
-  padding-bottom: 4px;
-  text-align: right;
-}
-.meter::before,
-.meter::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-}
-.meter::before {
-  right: 0;
-  height: 1px;
-  background: var(--border);
-}
-.meter::after {
-  width: calc(100% * var(--share, 0));
-  height: 3px;
-  background: var(--accent);
 }
 </style>

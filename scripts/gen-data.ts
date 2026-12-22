@@ -38,6 +38,7 @@ import { MEGAS } from './teamRules.ts'
 import { CALC_REPO, ensureCalc } from './damageCalc.ts'
 import { STARTS } from '../src/data/regulationDates.ts'
 import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
+import { listedBuilds } from '../src/lib/listedBuilds.ts'
 import { SPEED_ABILITIES, SPEED_ITEMS } from '../src/lib/speed.ts'
 import { TYPES } from '../src/data/types.ts'
 import {
@@ -71,7 +72,7 @@ import {
   type UpcomingEvent,
 } from './limitlessVgc.ts'
 import { playersOf } from './tournamentPlayers.ts'
-import { teamIndexOf } from './teamIndex.ts'
+import { matchesOf, teamIndexOf } from './teamIndex.ts'
 import { SearchIndex } from './tournamentSearch.ts'
 import {
   LimitlessOnline,
@@ -452,7 +453,7 @@ async function writeArchive(regulation: string, since: string, available: Record
 }
 
 /** An event's teams for the Teams page's index, with its regulation. */
-type TeamEvent = { id: string; regulation: string; standings: Parameters<typeof teamIndexOf>[0][number]['standings'] }
+type TeamEvent = Parameters<typeof teamIndexOf>[0][number] & { regulation: string }
 
 /** Each regulation's teams index, `<folder>/<reg>.json` (`mc`), the files of regulations no longer listed removed. */
 async function writeTeamIndexes(folder: string, events: readonly TeamEvent[]) {
@@ -1740,12 +1741,11 @@ async function main() {
         n[3] = Math.min(n[3]!, Number(placing))
       }
     }
-    const mons = (placing: number) => new Set((standings[placing]?.team ?? []).map(([mon]) => mon))
-    for (const r of Object.values(rounds))
-      for (const [a, b, won] of r.matches) {
-        if (b === null || won === 0) continue
-        for (const p of mons(won === 1 ? a : b)) if (pokemon[p]) pokemon[p][4]!++
-        for (const p of mons(won === 1 ? b : a)) if (pokemon[p]) pokemon[p][5]!++
+    for (const [placing, [won, lost]] of matchesOf(rounds))
+      for (const p of new Set((standings[placing]?.team ?? []).map(([mon]) => mon))) {
+        if (!pokemon[p]) continue
+        pokemon[p][4]! += won
+        pokemon[p][5]! += lost
       }
     into[id] = { teams, pokemon }
   }
@@ -1795,16 +1795,12 @@ async function main() {
         mkdirSync(tournamentsOut, { recursive: true })
         for (const [file, text] of Object.entries(kept.files)) writeFileSync(join(tournamentsOut, file), text)
         const standings = JSON.parse(kept.files[`${kept.event.id}.json`]!) as Record<string, Standing>
-        addUsage(
-          usage,
-          kept.event.id,
-          standings,
-          JSON.parse(kept.files[`${kept.event.id}.rounds.json`]!) as Record<string, Round>,
-        )
+        const rounds = JSON.parse(kept.files[`${kept.event.id}.rounds.json`]!) as Record<string, Round>
+        addUsage(usage, kept.event.id, standings, rounds)
         addBuilds(builds, r, standings)
         search.add(r, kept.event.id, standings)
         playerEvents.push({ n: kept.event.n, date: kept.event.date, standings })
-        teamEvents.push({ id: kept.event.id, regulation: r, standings })
+        teamEvents.push({ id: kept.event.id, regulation: r, standings, matches: matchesOf(rounds) })
         continue
       }
       const found = await limitless.event(n, r, knownSets, r === reg)
@@ -1830,6 +1826,7 @@ async function main() {
         id: event.id,
         regulation: r,
         standings: Object.fromEntries(standings.map(({ placing, ...s }) => [placing, s])),
+        matches: matchesOf(rounds),
       })
     }
   }
@@ -1838,17 +1835,18 @@ async function main() {
   await writeJson('tournaments/players.json', playersOf(playerEvents))
   await writeTeamIndexes('tournaments/teams', teamEvents)
   for (const [key, file] of search.files()) await writeJson(`tournaments/search/${key}.json`, file)
-  // Its most common builds, as many as a tournament snapshot keeps (`BUILDS` in `tournaments.ts`), those on under 1% of
-  // its sets left out: `[sets, [[item, ability, nature, moves, share], …]]`, the Pokémon by their sets.
+  // Its most common builds, those listed (`listedBuilds`: on 1% of its sets, past the first 10 run by 2 teams): `[sets, [[item, ability, nature, moves, share], …]]`, the Pokémon by their sets.
   const buildRows = (byMon: Map<string, { sets: number; builds: Map<string, number> }>) =>
     [...byMon]
       .sort((a, b) => b[1].sets - a[1].sets || a[0].localeCompare(b[0]))
       .map(([mon, c]) => {
-        const top = [...c.builds]
+        const sorted = [...c.builds]
           .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-          .map(([key, n]) => [...(JSON.parse(key) as unknown[]), Math.round((n / c.sets) * 1e4) / 1e4])
-          .filter((b) => (b[4] as number) >= 0.01)
-          .slice(0, 10)
+          .map(([key, n]) => ({ key, n }))
+        const top = listedBuilds(sorted, c.sets).map(({ key, n }) => [
+          ...(JSON.parse(key) as unknown[]),
+          Math.round((n / c.sets) * 1e4) / 1e4,
+        ])
         return [mon, [c.sets, top]]
       })
   for (const [r, byMon] of builds)
@@ -1959,7 +1957,7 @@ async function main() {
     onlineSearch.add(event.regulation, event.id, standings)
     addParts(event.regulation, standings)
     onlinePlayers.push({ n: event.n, date: event.date, standings })
-    onlineTeamEvents.push({ id: event.id, regulation: event.regulation, standings })
+    onlineTeamEvents.push({ id: event.id, regulation: event.regulation, standings, matches: matchesOf(rounds) })
   }
   // An event's files no longer in the index (a run stopped midway, an event since left out) go.
   if (existsSync(onlineOut)) {

@@ -7,6 +7,7 @@ import type { Build } from '@/data/meta'
 import { POKEMON } from '@/data/pokemon'
 import { buildParam, listed, type Slot } from '@/data/tournaments'
 import { filterKey } from '@/lib/filterGroups'
+import { listedBuilds } from '@/lib/listedBuilds'
 import { toDetail, type Detail, type Term } from '@/lib/searchTerms'
 
 /** What a team can be filtered by. */
@@ -35,8 +36,8 @@ export function teamHas(team: readonly Slot[], f: Term) {
 }
 
 /** A Pokémon filter's builds on the teams given (the teams with it), from their team lists (one narrowed to a build,
- * its sets that are), the most run first, each's moves the most run first, as its meta page has them; and its teammates
- * on those teams, the most often with it first; `top` of each. */
+ * its sets that are), those listed (`listedBuilds`), the most run first, each's moves the most run first, as its meta page has them; and its teammates
+ * on those teams, the most often with it first, `top` of them. */
 export function buildsAndMates(
   teams: readonly { team: readonly Slot[] }[],
   f: Term,
@@ -55,17 +56,17 @@ export function buildsAndMates(
     if (x) x.n++
     else tally.set(key, { slot, n: 1 })
   }
-  const builds = [...tally.values()]
-    .sort((a, b) => b.n - a.n)
-    .slice(0, top)
-    .map(({ slot: [, item, ability, nature, moves], n }) => ({
-      item: item as ItemId | null,
-      ability: ability as AbilityId | null,
-      nature,
-      moves: [...moves].sort((x, y) => (moveCount.get(y) ?? 0) - (moveCount.get(x) ?? 0)),
-      share: n / sets.length,
-      teams: n,
-    }))
+  const builds = listedBuilds(
+    [...tally.values()].sort((a, b) => b.n - a.n),
+    sets.length,
+  ).map(({ slot: [, item, ability, nature, moves], n }) => ({
+    item: item as ItemId | null,
+    ability: ability as AbilityId | null,
+    nature,
+    moves: [...moves].sort((x, y) => (moveCount.get(y) ?? 0) - (moveCount.get(x) ?? 0)),
+    share: n / sets.length,
+    teams: n,
+  }))
   const mateCount = new Map<PokemonId, number>()
   for (const s of withIt)
     for (const p of new Set(s.team.map(([x]) => x))) if (p !== id) mateCount.set(p, (mateCount.get(p) ?? 0) + 1)

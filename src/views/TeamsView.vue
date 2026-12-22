@@ -290,9 +290,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
       <!-- The cores explorer: beside the teams from 1100px, stuck as they scroll; narrower, above them. -->
       <aside ref="sideCol" class="side-col">
         <section class="panel banded" :class="{ 'meta-stale': loading }">
-          <div class="band">
-            <span>{{ t('teams.core.title') }}</span>
-          </div>
+          <h2 class="band">{{ t('teams.core.title') }}</h2>
           <CoreExplorer v-model="slots" :teams="counted" :total />
         </section>
       </aside>

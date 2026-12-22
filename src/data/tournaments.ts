@@ -9,6 +9,7 @@
 import { shallowReactive, shallowRef } from 'vue'
 import type { AbilityId, ItemId, MoveId, PokemonId } from '@/data/dex'
 import type { Build, MetaData, MetaSnapshot, PokemonMeta, Share, TournamentPlayers } from '@/data/meta'
+import { listedBuilds } from '@/lib/listedBuilds'
 
 /** What kind of event: Limitless VGC's types. */
 export type EventType =
@@ -444,10 +445,10 @@ export function addBuilds(
       }
     out[id] = {
       sets,
-      builds: [...counts.values()]
-        .sort((p, q) => q.n - p.n)
-        .slice(0, BUILDS)
-        .map(({ build, n }) => ({ ...build, share: sets ? Math.round((n / sets) * 1e4) / 1e4 : 0 })),
+      builds: listedBuilds(
+        [...counts.values()].sort((p, q) => q.n - p.n),
+        sets,
+      ).map(({ build, n }) => ({ ...build, share: Math.round((n / sets) * 1e4) / 1e4 })),
     }
   }
   return out
@@ -721,9 +722,6 @@ interface Counts {
   builds: Tally<string>
 }
 
-/** How many builds of a Pokémon are kept: its most common, as many as fit a look. */
-const BUILDS = 10
-
 function addUp(teams: Slot[][]): MetaData {
   const counts = new Map<PokemonId, Counts>()
   for (const team of teams) {
@@ -766,14 +764,17 @@ function addUp(teams: Slot[][]): MetaData {
         abilities: c.abilities.top(c.listed, KEEP.list),
         natures: c.natures.top(c.listed, KEEP.list),
         teammates: c.teammates.top(c.sets, KEEP.list),
-        builds: c.builds.top(c.listed, BUILDS).map(({ id, share }) => {
+        builds: listedBuilds(
+          [...c.builds].map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n),
+          c.listed,
+        ).map(({ id, n }) => {
           const [item, ability, nature, moves] = JSON.parse(id) as [
             ItemId | null,
             AbilityId | null,
             string | null,
             MoveId[],
           ]
-          return { item, ability, nature, moves, share }
+          return { item, ability, nature, moves, share: round(n / c.listed) }
         }),
       }
       data[pokemon] = meta

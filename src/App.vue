@@ -24,6 +24,7 @@ import { ACCOUNTS } from '@/composables/useAccount'
 import AreaMenu from '@/components/AreaMenu.vue'
 import AreaNav from '@/components/AreaNav.vue'
 import { AREAS, type AreaId } from '@/lib/areas'
+import { INCLUDED_KEYS } from '@/lib/teamWindow'
 import { eventOf, playerOf } from '@/data/tournaments'
 import { loadedOnlinePlayers, loadedPlayers } from '@/data/tournamentPlayers'
 import { NATURE_IDS, natureName } from '@/data/natures'
@@ -197,7 +198,7 @@ function backLink(r: RouteLocationNormalizedLoaded): { to: RouteLocationRaw; lab
     return { to: { name: 'tournamentPlayers', query: { cat: 'online' } }, label: 'players.allPlayers' }
   // A Pokémon's page at the tournaments leads back to every Pokémon there, over the same events.
   if (r.name === 'tournamentMon') {
-    const query = Object.fromEntries(['w', 'cat', 'who'].map((k) => [k, r.query[k]]))
+    const query = Object.fromEntries(INCLUDED_KEYS.map((k) => [k, r.query[k]]))
     return { to: { name: 'tournamentsPokemon', query }, label: 'title.tournamentsPokemon' }
   }
   // A build leads back to its Pokémon's meta page.

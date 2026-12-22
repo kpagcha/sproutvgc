@@ -91,16 +91,35 @@ type TipEl = HTMLElement & {
   _tipGroup?: string
   _tipPlacement?: Placement
   _tipBrief?: boolean
+  _tipAt?: boolean
+  _tipSlow?: boolean
 }
 type TipValue = TipContent | false | null | undefined
 
 // Grouped tips share one singleton tooltip that glides between its targets.
 // Membership changes are batched per tick so several joining at once don't rebuild it each time, except for a tip just
 // pointed at (`wake`), whose group is updated right away so that it shows.
+// A slow group (a chart that scrolls sideways) waits longer to show, and hides as soon as anything scrolls, so its
+// tooltip doesn't chase what passes under the pointer; on a screen with no hover, its taps show it as any other's.
+const SLOW_MS = 500
+function slowProps() {
+  let onScroll: (() => void) | null = null
+  return {
+    onShow(instance: Instance) {
+      onScroll = () => instance.hide()
+      document.addEventListener('scroll', onScroll, { capture: true, passive: true })
+    },
+    onHide() {
+      if (onScroll) document.removeEventListener('scroll', onScroll, { capture: true })
+      onScroll = null
+    },
+  }
+}
 interface Group {
   members: Set<Instance>
   singleton?: CreateSingletonInstance
   queued: boolean
+  slow: boolean
 }
 const groups = new Map<string, Group>()
 
@@ -112,11 +131,13 @@ function update(name: string, group: Group) {
   } else if (group.singleton) {
     group.singleton.setInstances(members)
   } else {
-    // A short hide delay keeps it visible while the pointer crosses to a neighbour. Each member keeps its placement.
+    // A short hide delay keeps it visible while the pointer crosses to a neighbour. Each member keeps its placement, and
+    // what it's placed by (`.at`).
     group.singleton = createSingleton(members, {
-      delay: [200, 60],
+      delay: [group.slow ? SLOW_MS : 200, 60],
+      ...(group.slow && slowProps()),
       moveTransition: 'transform 0.12s ease-out',
-      overrides: ['placement'],
+      overrides: ['placement', 'getReferenceClientRect'],
     })
   }
 }
@@ -157,10 +178,13 @@ function create(el: TipEl, content: TipContent, groupName?: string, now = false)
     content,
     ...(el._tipPlacement && { placement: el._tipPlacement }),
     ...(el._tipBrief && briefProps()),
+    ...(el._tipAt && {
+      getReferenceClientRect: () => (el.querySelector('[data-tip-at]') ?? el).getBoundingClientRect(),
+    }),
   })
   if (!groupName) return
   let group = groups.get(groupName)
-  if (!group) groups.set(groupName, (group = { members: new Set(), queued: false }))
+  if (!group) groups.set(groupName, (group = { members: new Set(), queued: false, slow: !!el._tipSlow }))
   group.members.add(el._tip)
   if (now) update(groupName, group)
   else sync(groupName, group)
@@ -207,11 +231,16 @@ function wake(this: TipEl, e: Event) {
 // v-tip:group="text": joins a named group sharing one moving tooltip.
 // v-tip.right="text" (or .left, .bottom): placed there rather than above.
 // v-tip.brief="text": hidden on its own a moment after it shows (`BRIEF_MS`).
+// v-tip.at="text": placed by the part of the element marked `data-tip-at`, not the whole of it (a chart's tall column,
+// its tooltip over its point).
+// v-tip:group.slow="text": the group's waits longer to show, and hides on scroll (`SLOW_MS`).
 const PLACEMENTS = ['right', 'left', 'bottom'] as const
 export const vTip: Directive<TipEl, TipValue> = {
   mounted(el, { value, arg, modifiers }) {
     el._tipPlacement = PLACEMENTS.find((p) => modifiers[p])
     el._tipBrief = !!modifiers.brief
+    el._tipAt = !!modifiers.at
+    el._tipSlow = !!modifiers.slow && !noHover
     if (value) arm(el, value, arg)
   },
   updated(el, { value, oldValue, arg }) {

@@ -5,12 +5,16 @@ import { t } from '@/i18n'
 
 // A row of buttons or chips on one line, scrolling sideways when they don't fit, with no scrollbar: the edge where
 // more is cut off fades out, and on screens with a mouse an arrow there brings in the next one cut off, the wheel
-// scrolling it too while over it (no arrows on phones' widths). On touch screens, a swipe. Its children are laid out with a gap of `--gap` (6px).
+// scrolling it too while over it (no arrows on phones' widths), and it can be dragged. On touch screens, a swipe. Its children are laid out with a gap of `--gap` (6px).
 const props = defineProps<{
   /** On phones (as wide as 720px), its children wrap onto more lines instead. */
   wrapOnPhones?: boolean
   /** What the arrows bring in one at a time, a selector within it, when not its children (the chips of a tree). */
   stepBy?: string
+  /** The wheel over it left to the page: for something tall, such as a chart, that the page is scrolled past. */
+  noWheel?: boolean
+  /** The arrows bring in as many as fit rather than one: for a long row, such as a chart's points. */
+  byPage?: boolean
 }>()
 
 const track = useTemplateRef<HTMLElement>('track')
@@ -37,7 +41,7 @@ watch(
 onUpdated(update)
 onBeforeUnmount(() => observer?.disconnect())
 
-/** Brings in the next child (or `stepBy`) cut off on that side, whole. */
+/** Brings in the next child (or `stepBy`) cut off on that side, whole; with `byPage`, as many as fit from it on. */
 function step(dir: -1 | 1) {
   const el = track.value
   if (!el) return
@@ -55,8 +59,8 @@ function step(dir: -1 | 1) {
       ? spans.filter((s) => s.end > right + 1).sort((a, b) => a.end - b.end)[0]
       : spans.filter((s) => s.start < left - 1).sort((a, b) => b.start - a.start)[0]
   if (!target) return
-  // Past the edge's fade, so the one brought in shows whole.
-  const x = dir > 0 ? target.end - el.clientWidth + FADE : target.start - FADE
+  // Past the edge's fade, so the one brought in shows whole: at the far edge it came from, or, by the page, at the other.
+  const x = dir > 0 !== !!props.byPage ? target.end - el.clientWidth + FADE : target.start - FADE
   el.scrollTo({ left: x, behavior: 'smooth' })
 }
 const FADE = 24
@@ -64,10 +68,50 @@ const FADE = 24
 // The wheel scrolls it sideways while there's more that way; at its ends, the page scrolls as usual.
 function onWheel(e: WheelEvent) {
   const el = track.value
-  if (!el || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
+  if (props.noWheel || !el || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
   if ((e.deltaY > 0 && !canRight.value) || (e.deltaY < 0 && !canLeft.value)) return
   e.preventDefault()
   el.scrollLeft += e.deltaY
+}
+
+// Dragged sideways with the mouse, from anywhere on it, its links and buttons too: a drag from `DRAG_FROM` px, which
+// then doesn't click what it started on. Touch scrolls it on its own.
+const DRAG_FROM = 5
+const dragging = shallowRef(false)
+let drag: { x: number; left: number } | null = null
+let dragged = false
+function dragStart(e: PointerEvent) {
+  dragged = false
+  if (e.pointerType !== 'mouse' || e.button !== 0 || !track.value || !(canLeft.value || canRight.value)) return
+  drag = { x: e.clientX, left: track.value.scrollLeft }
+}
+function dragMove(e: PointerEvent) {
+  const el = track.value
+  if (!drag || !el) return
+  // Let go of outside the row, before the drag took the pointer.
+  if (!(e.buttons & 1)) return dragEnd()
+  const by = e.clientX - drag.x
+  if (!dragging.value) {
+    if (Math.abs(by) < DRAG_FROM) return
+    dragging.value = dragged = true
+    el.setPointerCapture(e.pointerId)
+  }
+  el.scrollLeft = drag.left - by
+}
+function dragEnd() {
+  drag = null
+  dragging.value = false
+  // The click that ends a drag comes right after; any later one is its own.
+  setTimeout(() => (dragged = false))
+}
+function onClick(e: MouseEvent) {
+  if (!dragged) return
+  e.preventDefault()
+  e.stopPropagation()
+}
+/** The browser's own dragging of a link or an image, which would take over from it. */
+function onNativeDrag(e: DragEvent) {
+  if (drag) e.preventDefault()
 }
 </script>
 
@@ -76,9 +120,15 @@ function onWheel(e: WheelEvent) {
     <div
       ref="track"
       class="track"
-      :class="{ 'fade-left': canLeft, 'fade-right': canRight }"
+      :class="{ 'fade-left': canLeft, 'fade-right': canRight, draggable: canLeft || canRight, dragging }"
       @scroll.passive="update"
       @wheel="onWheel"
+      @pointerdown="dragStart"
+      @pointermove="dragMove"
+      @pointerup="dragEnd"
+      @pointercancel="dragEnd"
+      @dragstart="onNativeDrag"
+      @click.capture="onClick"
     >
       <slot />
     </div>
@@ -125,6 +175,14 @@ function onWheel(e: WheelEvent) {
 }
 .track::-webkit-scrollbar {
   display: none;
+}
+/* Dragged, its text isn't selected. */
+.track.draggable {
+  user-select: none;
+}
+.track.dragging,
+.track.dragging :slotted(*) {
+  cursor: grabbing;
 }
 .track > :slotted(*) {
   flex: none;

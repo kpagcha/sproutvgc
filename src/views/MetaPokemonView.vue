@@ -2,7 +2,7 @@
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { useIntersectionObserver } from '@vueuse/core'
 import { useRoute } from 'vue-router'
-import { ChevronDown, ChevronRight, ChevronsDown, ChevronsUp, Ellipsis, Info, Swords, Trophy } from '@lucide/vue'
+import { ChevronsDown, ChevronsUp, Ellipsis, Info, Swords, Trophy } from '@lucide/vue'
 import { ability, available, availableIds, move, pokemon, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
@@ -29,7 +29,6 @@ import {
 } from '@/data/meta'
 import { isNew } from '@/data/regulationNews'
 import {
-  baselineOf,
   eventsOf,
   buildsRegulation,
   EVENTS,
@@ -42,8 +41,8 @@ import {
   type EventUsage,
   type EventsPicked,
   type RegulationBuilds,
-  type TournamentEvent,
 } from '@/data/tournaments'
+import { eventsIn } from '@/data/teams'
 import { natureEffectOn, natureName } from '@/data/natures'
 import { locale, t, tSlots, typeName } from '@/i18n'
 import { description } from '@/i18n/descriptions'
@@ -54,19 +53,21 @@ import { commonSpeed, odds, reachOf, setSpread, type SpreadPoint } from '@/lib/s
 import { MAX_POINTS, statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
 import { attackOf } from '@/lib/teamBalance'
-import { medalOf, MIN_MATCHES, pooledUsage } from '@/lib/tournamentStats'
+import { bestAt, eventRows, monBefore, monNumbers, points } from '@/lib/monEvents'
+import { betterPlaced, MIN_TEAMS } from '@/lib/teamStats'
 import { useListOptions } from '@/composables/useListOptions'
 import { useMeta } from '@/composables/useMeta'
-import { isUnfolded, setUnfolded, useUnfolded } from '@/composables/useUnfolded'
-import { createReusableTemplate } from '@vueuse/core'
+import { useUnfolded } from '@/composables/useUnfolded'
 import { useSpeedOptions } from '@/composables/useSpeedOptions'
 import AppLink from '@/components/AppLink'
+import BestTeams from '@/components/BestTeams.vue'
 import BuildCards from '@/components/BuildCards.vue'
 import NewcomersPanel from '@/components/NewcomersPanel.vue'
 import { useNewcomers } from '@/composables/useNewcomers'
 import { pokemonColumns } from '@/lib/newcomers'
-import { formatCategories, formatWindow } from '@/lib/teamWindow'
-import CountryFlag from '@/components/CountryFlag'
+import { eventsOfWindow, formatCategories, formatWindow, parseMinPlayers } from '@/lib/teamWindow'
+import MonEvents from '@/components/MonEvents.vue'
+import MonStats from '@/components/MonStats.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import DefenseResults from '@/components/DefenseResults.vue'
 import ItemList from '@/components/ItemList.vue'
@@ -118,13 +119,6 @@ const climb = computed(() => (m.value?.prev ? m.value.prev.rank - m.value.rank :
 const change = computed(() =>
   m.value?.usage !== undefined && m.value.prev?.usage !== undefined ? m.value.usage - m.value.prev.usage : undefined,
 )
-const points = (x: number) =>
-  (x * 100).toLocaleString(locale.value, {
-    signDisplay: 'exceptZero',
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  })
-
 // Its stats as the game shows them (`gameStats`), each a bar colored by its base stat (`statColor`), set against the Pokémon it'll face: every Pokémon in the snapshot,
 // each counting as much as it's used (its usage, the share of teams with it), so the long tail barely counts. Their
 // middle half is a band behind the bar, their median a tick through it, and the share of them it's above is said on
@@ -256,16 +250,22 @@ const spreads = computed(() =>
 // Until its regulation has had an event, those of the regulation before it, said so over them (`buildsRegulation`).
 // Which events count for its builds: the official ones always, and the online ones too while the Pokémon has no usage
 // data in the dataset shown (new to the regulation, or too rare), their teams the most there is of it then. Its
-// tournaments are the official events, its online ones folded under a row of their own (`tournamentItems`).
+// tournaments are the official events, the online ones alone while its regulation has had none (`noOfficial`).
 /** No data of its own in the dataset shown: a new regulation's new Pokémon before its first month, or one too rare. */
 const noData = computed(() => !!data.value && !m.value)
 const eventsPicked = computed<EventsPicked>(() => (noData.value ? 'both' : 'official'))
-// The online events and their few numbers, loaded once: the tournaments' row of them.
+/** Whether the regulation its data is of has had no official event: its unofficial ones count then. */
+const noOfficial = computed(() => !!snapshot.value && !eventsOf(snapshot.value.regulation).length)
+// The online events, and every one's few numbers, only while they count here: there are thousands.
 const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
-void loadOnlineEvents()
-void loadEventUsage('online').then((u) => (onlineUsage.value = u))
-/** Every event, official and online, the latest first. */
-const pickedEvents = computed(() => [...EVENTS, ...ONLINE_EVENTS.value].sort((a, b) => b.date.localeCompare(a.date)))
+watch(
+  [noOfficial, eventsPicked],
+  ([none, picked]) => {
+    if (none || picked !== 'official') void loadOnlineEvents()
+    if (none && !onlineUsage.value) void loadEventUsage('online').then((u) => (onlineUsage.value = u))
+  },
+  { immediate: true },
+)
 
 const regulationBuilds = shallowRef<{
   /** The regulation shown, and the one the builds are of; the events picked, and those the builds are of (the official
@@ -361,13 +361,12 @@ const monAt = (regulation: string, used: EventsPicked = 'official') => ({
 const monAtTournaments = computed(() => {
   const regulation = snapshot.value?.regulation
   if (!regulation) return { name: 'tournamentMon', params: { id: id.value } }
-  const official = EVENTS.some((e) => e.category === 'official' && e.regulation === regulation)
   return {
     name: 'tournamentMon',
     params: { id: id.value },
     query: {
       w: formatWindow({ kind: 'regulation', regulation }),
-      ...(!official && { cat: formatCategories(['official', 'online']) }),
+      ...(noOfficial.value && { cat: formatCategories(['official', 'online']) }),
     },
   }
 })
@@ -570,147 +569,62 @@ watch([monthRunsEl, months], async () => {
 })
 const topMonth = computed(() => Math.max(...months.value.map((x) => x.usage ?? 0), 0.0001))
 
-// Its official tournaments, every regulation's, the latest first, each regulation's a run of its own: how many of each
-// event's teams had it, the whole field's and the top cut's, from every event's few numbers (`loadEventUsage`), so no standings load. Its usage set against the events before each, pooled, as the
-// event's own page sets its movers' (`baselineOf`: its regulation's earlier ones, or for its first the regulation's
-// before), but for the first event of all and the online events, which have no trends. A regulation it wasn't legal
-// in is its divider alone. Not of the meta shown, so shown with or without its data, and only when some event had it.
+// Its tournaments, an overview of its page there (`monAtTournaments`): that page's numbers over the same events, those of
+// the regulation its data is of (`monEvents.ts`, from every event's few numbers, so no standings load), its best teams,
+// and its usage at the latest official events: the regulation's, or, while it has had none, the regulation before's.
 const officialUsage = shallowRef<Record<string, EventUsage> | null>(null)
 void loadEventUsage().then((u) => (officialUsage.value = u))
-/** Every event's few numbers, official and online (their IDs apart: the generator keeps online events' from official
- * ones'); the official ones' until the online ones are in. */
-const eventUsage = computed(() => {
-  const o = officialUsage.value
-  const n = onlineUsage.value
-  return o && n ? { ...o, ...n } : o
+/** The fewest players an online event counted has, as that page's default. */
+const ONLINE_MIN = Number(parseMinPlayers(undefined))
+const overview = computed(() => {
+  const regulation = snapshot.value?.regulation
+  const official = officialUsage.value
+  if (!regulation || !official || (noOfficial.value && !(onlineUsage.value && ONLINE_EVENTS.value.length))) return null
+  const usage = noOfficial.value ? { ...official, ...onlineUsage.value } : official
+  const pool = (noOfficial.value ? eventsIn(['official', 'online']) : eventsIn(['official'])).filter(
+    (e) => e.category !== 'online' || e.players >= ONLINE_MIN,
+  )
+  const window = { kind: 'regulation', regulation } as const
+  const events = eventsOfWindow(window, pool)
+  const numbers = monNumbers(id.value, usage, events)
+  return numbers && { regulation, numbers, before: monBefore(id.value, usage, window, events, pool) }
 })
-// Its teams' win rate at the official tournaments of the regulation shown, every event's matches added up (as each
-// event's Pokémon tab counts them), from the same few numbers; none under the whole field's minimum of matches.
+/** Its best placing's player, from that event's standings, loaded once the panel is near the screen (as its best teams). */
+const overviewNumbers = computed(() => {
+  const o = overview.value
+  if (!o) return null
+  const { best } = o.numbers
+  return { ...o.numbers, best: { ...best, player: playerOf(best.event.id, best.placing)?.player } }
+})
+// Its teams' win rate, under its name: the same numbers', from as many teams up.
 const winRate = computed(() => {
-  const u = officialUsage.value
-  const r = snapshot.value?.regulation
-  if (!u || !r) return null
-  let wins = 0
-  let losses = 0
-  for (const e of eventsOf(r)) {
-    const [, , , , w = 0, l = 0] = u[e.id]?.pokemon[id.value] ?? []
-    wins += w
-    losses += l
-  }
-  return wins + losses >= MIN_MATCHES.all
-    ? { rate: wins / (wins + losses), wins, games: wins + losses, regulation: r }
+  const o = overview.value
+  if (!o || o.numbers.n < MIN_TEAMS) return null
+  const { wins, losses } = o.numbers
+  const games = wins + losses
+  return games
+    ? {
+        rate: wins / games,
+        tip: t(noOfficial.value ? 'usageMon.winRateTipOnline' : 'usageMon.winRateTip', {
+          wins: wins.toLocaleString(locale.value),
+          games: games.toLocaleString(locale.value),
+          regulation: o.regulation,
+        }),
+      }
     : null
 })
-interface EventRow {
-  event: TournamentEvent
-  usage: number
-  /** Its share of the teams at the events before, pooled, and what they are; null for the first event of all. */
-  before: number | null
-  beforeLabel: string
-  cut: number
-  cutOf: number
-  /** Its teams there, whole field. */
-  teams: number
-}
-const allRuns = computed(() => {
-  const u = eventUsage.value
-  if (!u) return []
-  const runs: { regulation: string; legal: boolean; events: EventRow[] }[] = []
-  for (const e of pickedEvents.value) {
-    const x = u[e.id]
-    if (!x) continue
-    // A run per regulation, by its latest event: online events of one can go on after the next has started.
-    let run = runs.find((x) => x.regulation === e.regulation)
-    if (!run) runs.push((run = { regulation: e.regulation, legal: false, events: [] }))
-    const [all = 0, , cut = 0] = x.pokemon[id.value] ?? []
-    const [teams, , cutTeams] = x.teams
-    const b = baselineOf(e)
-    const pooled = b.events.length
-      ? pooledUsage(
-          u,
-          b.events.map((y) => y.id),
-          'all',
-        )
-      : null
-    run.events.push({
-      event: e,
-      usage: teams ? all / teams : 0,
-      before: pooled?.teams ? (pooled.share.get(id.value) ?? 0) : null,
-      beforeLabel: b.regulation
-        ? t('tournaments.trendBeforeReg', { reg: b.regulation })
-        : b.events.length === 1
-          ? b.events[0]!.name
-          : t('tournaments.trendBefore', { n: b.events.length }),
-      cut,
-      cutOf: cutTeams,
-      teams: all,
-    })
-  }
-  for (const r of runs) {
-    const roster = pastRoster(r.regulation)
-    r.legal = !roster || roster.includes(id.value) || r.events.some((x) => x.usage > 0)
-  }
-  return runs.some((r) => r.events.some((x) => x.usage > 0)) ? runs : []
+/** How many of the latest official events are listed, those with it alone. */
+const EVENTS_TOP = 5
+const latest = computed(() => {
+  const shown = snapshot.value?.regulation
+  const from = shown ? buildsRegulation(shown, regulationStart(shown)) : undefined
+  if (!from || !officialUsage.value) return []
+  return eventRows(id.value, officialUsage.value, eventsOf(from.regulation)).slice(0, EVENTS_TOP)
 })
-/** Its runs, the events with it alone. */
-/** The fewest players an online event has to be listed, as the timeline's default. */
-const ONLINE_MIN = 20
-const tournaments = computed(() =>
-  allRuns.value
-    .map((r) => ({
-      ...r,
-      events: r.events.filter((x) => x.usage > 0 && (x.event.category !== 'online' || x.event.players >= ONLINE_MIN)),
-    }))
-    .filter((r) => r.events.length),
-)
-// The online events, many and mostly small, folded under one row after the regulation's official events, "Other
-// events", unfolding to them. The official events a row each, as they are.
-type EvItem = { kind: 'event'; row: EventRow } | { kind: 'other'; events: EventRow[] }
-const tournamentItems = computed(() =>
-  tournaments.value.map((r) => {
-    const items: EvItem[] = r.events
-      .filter((x) => x.event.category !== 'online')
-      .map((row) => ({ kind: 'event', row }) as EvItem)
-    const other = r.events.filter((x) => x.event.category === 'online')
-    if (other.length) items.push({ kind: 'other', events: other })
-    return { ...r, items }
-  }),
-)
-/** The rows shown until unfolded, across the regulations: the first `EV_TOP`. */
-const EV_TOP = 10
-const [DefineEvRow, ReuseEvRow] = createReusableTemplate<{ x: EventRow; sub: boolean }>()
-const eventsAll = useUnfolded(() => `metaEvents:${id.value}`)
-const itemCount = computed(() => tournamentItems.value.reduce((n, r) => n + (r.legal ? r.items.length : 0), 0))
-const shownRuns = computed(() => {
-  if (eventsAll.value) return tournamentItems.value
-  let left = EV_TOP
-  const out: typeof tournamentItems.value = []
-  for (const r of tournamentItems.value) {
-    if (left <= 0) break
-    if (!r.legal) {
-      out.push(r)
-      continue
-    }
-    out.push({ ...r, items: r.items.slice(0, left) })
-    left -= r.items.length
-  }
-  return out
-})
-/** Whether a regulation's other events are unfolded, by Pokémon: kept for the visit, as the folded lists are, so they're
- * as left coming back from an event. */
-const otherKey = (regulation: string) => `metaEventsOther:${id.value}:${regulation}`
-const otherOpen = (regulation: string) => isUnfolded(otherKey(regulation))
-const toggleOther = (regulation: string) => setUnfolded(otherKey(regulation), !otherOpen(regulation))
-// The panel stays once it has had events with it, so that picking other events with none of it there says so rather
-// than taking the panel, and its options, away; another Pokémon starts over.
-const tournamentsKept = shallowRef(false)
-watch(id, () => (tournamentsKept.value = false))
-watch(tournaments, (r) => r.length && (tournamentsKept.value = true), { immediate: true })
-const tournamentsShown = computed(() => tournaments.value.length > 0 || tournamentsKept.value)
-const teamsText = (n: number) => (n === 1 ? t('usageMon.evTeam') : t('usageMon.evTeams', { n }))
+const tournamentsShown = computed(() => !!overview.value || latest.value.length > 0 || topPicks.value.length > 0)
 
 // Its top teams, leading the panel: its best-placed team at each event (its placing from every event's few numbers,
-// `best`), the `TOP_TEAMS` best of them (the latest first among those placed alike), shown the latest first; the player
+// `best`), the `TOP_TEAMS` best of them, whatever their regulation (`betterPlaced`), shown the latest first; the player
 // and their six from those events' standings, the few it takes loaded once the panel is near the screen. Each leads to
 // the player's page there.
 const TOP_TEAMS = 3
@@ -718,11 +632,8 @@ const topPicks = computed(() => {
   const u = officialUsage.value
   if (!u) return []
   // `EVENTS` is the latest first, and the sort keeps that order among those placed alike.
-  return EVENTS.flatMap((e) => {
-    const best = u[e.id]?.pokemon[id.value]?.[3]
-    return best ? [{ event: e, placing: best }] : []
-  })
-    .sort((a, b) => a.placing - b.placing)
+  return EVENTS.flatMap((e) => bestAt(id.value, u, e) ?? [])
+    .sort((a, b) => (betterPlaced(a, b) ? -1 : betterPlaced(b, a) ? 1 : 0))
     .slice(0, TOP_TEAMS)
     .sort((a, b) => b.event.date.localeCompare(a.event.date))
 })
@@ -740,25 +651,12 @@ const topTeams = computed(() =>
   }),
 )
 watch(
-  [topPicks, tournamentsNear],
-  ([picks, near]) => {
-    if (near) for (const x of picks) loadStandings(x.event.id).catch(() => undefined)
+  [topPicks, () => overview.value?.numbers.best, tournamentsNear] as const,
+  ([picks, best, near]) => {
+    if (near) for (const x of [...picks, ...(best ? [best] : [])]) loadStandings(x.event.id).catch(() => undefined)
   },
   { immediate: true },
 )
-
-const topEvent = computed(() =>
-  Math.max(...tournaments.value.flatMap((r) => r.events.flatMap((x) => [x.usage, x.before ?? 0])), 0.0001),
-)
-/** Which way its usage went since the events before, for its bar and change. */
-const shiftOf = (x: EventRow) => (x.before === null || x.before === x.usage ? '' : x.usage > x.before ? 'rise' : 'fall')
-const eventDate = (date: string) =>
-  new Date(`${date}T00:00:00Z`).toLocaleDateString(locale.value, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  })
 
 // Its teammates, the least of it, last: the data keeps the ten most common, those on at least this share of its teams.
 const TEAMMATE_MIN = LIST_MIN
@@ -877,17 +775,7 @@ const sections = computed(() =>
           </span>
           <span v-if="winRate" class="used-part"
             ><Trophy class="used-icon" :size="14" aria-hidden="true" /><strong>{{ percent(winRate.rate) }}</strong>
-            <span
-              v-tip="
-                t('usageMon.winRateTip', {
-                  wins: winRate.wins.toLocaleString(locale),
-                  games: winRate.games.toLocaleString(locale),
-                  regulation: winRate.regulation,
-                })
-              "
-              class="muted tipped"
-              >{{ t('usageMon.winRate') }}</span
-            ></span
+            <span v-tip="winRate.tip" class="muted tipped">{{ t('usageMon.winRate') }}</span></span
           >
         </p>
         <div v-if="m" class="used">
@@ -914,17 +802,7 @@ const sections = computed(() =>
           <p v-if="winRate || m.brought !== undefined" class="used-row secondary">
             <span v-if="winRate" class="used-part"
               ><Trophy class="used-icon" :size="14" aria-hidden="true" /><strong>{{ percent(winRate.rate) }}</strong>
-              <span
-                v-tip="
-                  t('usageMon.winRateTip', {
-                    wins: winRate.wins.toLocaleString(locale),
-                    games: winRate.games.toLocaleString(locale),
-                    regulation: winRate.regulation,
-                  })
-                "
-                class="muted tipped"
-                >{{ t('usageMon.winRate') }}</span
-              ></span
+              <span v-tip="winRate.tip" class="muted tipped">{{ t('usageMon.winRate') }}</span></span
             >
             <span v-if="m.brought !== undefined" class="used-part"
               ><Swords class="used-icon" :size="14" aria-hidden="true" /><strong>{{ percent(m.brought) }}</strong>
@@ -1374,145 +1252,26 @@ const sections = computed(() =>
       </div>
     </section>
 
-    <!-- Its official tournaments, the latest first, by regulation: each event's share of teams with it against the
-         events before's, and the top cut's teams with it, each event leading to its standings narrowed to them. -->
+    <!-- Its tournaments, an overview of its page there: its numbers over the same events, its best teams, and its usage
+         at the latest official ones. -->
     <section v-if="tournamentsShown" id="sec-tournaments" ref="tournamentsEl" class="panel">
-      <div class="panel-head">
-        <h2>{{ t('usageMon.tournaments') }}</h2>
-      </div>
+      <h2>{{ t('usageMon.tournaments') }}</h2>
+      <template v-if="overview && overviewNumbers">
+        <p class="muted small over">
+          {{ t(noOfficial ? 'usageMon.overUnofficial' : 'usageMon.overOfficial', { reg: overview.regulation }) }}
+        </p>
+        <MonStats :numbers="overviewNumbers" :before="overview.before" />
+      </template>
       <!-- Its top teams, the latest first: a line each, its placing, the player, the event and their six, leading to
            the player's page there. -->
       <div v-if="topTeams.length" class="top-teams">
         <h3 class="top-teams-head">{{ t('usageMon.topTeams') }}</h3>
-        <ol class="top-list">
-          <li v-for="x in topTeams" :key="`${x.event.id}:${x.placing}`">
-            <AppLink
-              :to="{ name: 'tournamentPlayer', params: { id: x.event.id, placing: String(x.placing) } }"
-              class="top-team"
-            >
-              <span class="tt-placing num" :class="medalOf(x.placing)">#{{ x.placing }}</span>
-              <span class="tt-who">
-                <span class="tt-player"><CountryFlag :code="x.country" />{{ x.player }}</span>
-                <span class="tt-event muted small"
-                  >{{ x.event.name }} · <time :datetime="x.event.date">{{ eventDate(x.event.date) }}</time></span
-                >
-              </span>
-              <span class="tt-team">
-                <PokemonIcon v-for="(p, i) in x.team" :key="i" :id="p" :class="{ faded: p !== id }" />
-              </span>
-            </AppLink>
-          </li>
-        </ol>
+        <BestTeams :id :teams="topTeams" regulations />
       </div>
-      <!-- An event's row: its name, date, place and its teams with it; its usage; its top cut's teams with it. -->
-      <DefineEvRow v-slot="{ x, sub }">
-        <div class="ev-row" :class="{ missed: !x.cut, 'ev-sub': sub }" role="row">
-          <span role="cell" class="ev-what">
-            <AppLink
-              :to="{ name: 'tournament', params: { id: x.event.id }, query: { f: `pokemon:${id}` } }"
-              class="ev-name"
-              >{{ x.event.name }}</AppLink
-            >
-            <span class="muted small"
-              ><time :datetime="x.event.date">{{ eventDate(x.event.date) }}</time> ·
-              <template v-if="x.event.category === 'official'"><CountryFlag :code="x.event.country" /> · </template
-              >{{ teamsText(x.teams) }}</span
-            >
-          </span>
-          <!-- Its usage there, the row's lead number, its change in points beside it, and under them a thin bar on
-                   one scale for every event, what it gained or lost since the events before in the good or bad color. -->
-          <span
-            v-tip="
-              x.before === null
-                ? undefined
-                : t('usageMon.evUsageAt', {
-                    usage: percent(x.usage),
-                    prev: percent(x.before),
-                    before: x.beforeLabel,
-                  })
-            "
-            role="cell"
-            class="ev-usage"
-            :class="shiftOf(x)"
-            :style="{
-              '--lo': Math.min(x.before ?? x.usage, x.usage) / topEvent,
-              '--hi': Math.max(x.before ?? x.usage, x.usage) / topEvent,
-            }"
-          >
-            <span class="ev-pct num">{{ percent(x.usage) }}</span>
-            <span v-if="x.before !== null" class="ev-delta num">{{
-              !x.before && x.usage ? t('usage.new') : points(x.usage - x.before)
-            }}</span>
-            <span class="ev-bar"><span class="ev-kept"></span><span class="ev-moved"></span></span>
-          </span>
-          <!-- The top cut's teams with it, in the text's color when it made it; a faded dash when it didn't. -->
-          <span role="cell" class="num ev-cut"
-            ><span class="ev-label muted">{{ t('tournaments.day.cut') }} </span
-            ><span
-              v-if="x.cut"
-              v-tip="
-                t('usageMon.evCutBadgeTip', {
-                  cut: x.cut,
-                  of: x.cutOf,
-                  share: percent(x.cut / x.cutOf),
-                  usage: percent(x.usage),
-                })
-              "
-              class="cut-made"
-              >{{ x.cut }}/{{ x.cutOf }}</span
-            ><span v-else v-tip="t('usageMon.evCutNone', { of: x.cutOf })" class="muted">—</span></span
-          >
-        </div>
-      </DefineEvRow>
-      <p v-if="!tournaments.length" class="muted">{{ t('usageMon.evNone') }}</p>
-      <div v-else class="events-table" role="table" :aria-label="t('usageMon.tournaments')">
-        <div class="ev-row ev-head muted small" role="row">
-          <!-- Each heading's tooltip on its text, not across its column. -->
-          <span role="columnheader">{{ t('usageMon.evEvent') }}</span>
-          <span role="columnheader"
-            ><span v-tip="t('usageMon.evUsageTip')" class="tipped">{{ t('tournaments.col.usage') }}</span></span
-          >
-          <span role="columnheader" class="r"
-            ><span v-tip="t('usageMon.evCutTip')" class="tipped">{{ t('tournaments.day.cut') }}</span></span
-          >
-        </div>
-        <template v-for="r in shownRuns" :key="r.regulation">
-          <div class="ev-reg" role="row">
-            <span role="cell"
-              >{{ t('meta.regulation', { reg: r.regulation })
-              }}<span v-if="!r.legal" class="muted"> · {{ t('usageMon.evNotLegal') }}</span></span
-            >
-          </div>
-          <template v-if="r.legal">
-            <template v-for="it in r.items" :key="it.kind === 'other' ? 'other' : it.row.event.id">
-              <ReuseEvRow v-if="it.kind === 'event'" :x="it.row" :sub="false" />
-              <template v-else>
-                <!-- The online events, one row folding them. -->
-                <div class="ev-other" role="row">
-                  <span role="cell">
-                    <button
-                      type="button"
-                      class="ev-other-toggle"
-                      :aria-expanded="otherOpen(r.regulation)"
-                      @click="toggleOther(r.regulation)"
-                    >
-                      <component
-                        :is="otherOpen(r.regulation) ? ChevronDown : ChevronRight"
-                        :size="14"
-                        aria-hidden="true"
-                      />{{ t('usageMon.evOther') }}
-                    </button>
-                  </span>
-                </div>
-                <template v-if="otherOpen(r.regulation)">
-                  <ReuseEvRow v-for="x in it.events" :key="x.event.id" :x :sub="true" />
-                </template>
-              </template>
-            </template>
-          </template>
-        </template>
-      </div>
-      <MoreToggle v-if="tournaments.length" v-model:all="eventsAll" :n="itemCount" :top="EV_TOP" />
+      <template v-if="latest.length">
+        <h3 class="top-teams-head">{{ t(noOfficial ? 'usageMon.evLatest' : 'usageMon.evOfficial') }}</h3>
+        <MonEvents :id :rows="latest" :top="EVENTS_TOP" :remember="`metaMon:${id}`" :regulations="noOfficial" />
+      </template>
       <p class="links">
         <AppLink :to="monAtTournaments">{{ t('usageMon.toMon') }} ›</AppLink>
       </p>
@@ -2161,283 +1920,19 @@ h2 {
 .month-rank {
   font-size: 0.8em;
 }
-/* Its official tournaments: a row per event, its name and date, the top cut's teams with it, its share of the teams
-   against the events before's, a dumbbell on one scale for every event, and the change in points; each regulation's run
-   under a divider with its usage across them as a sparkline. An event it missed the top cut at is faded but its name.
-   On phones, the name and top cut across, its dumbbell and change under them. */
-.events-table {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(7rem, 10rem) 4.5em;
-  gap: 6px 14px;
-  align-items: center;
+.over {
+  margin: 0 0 10px;
 }
-.ev-row,
-.ev-reg {
-  display: contents;
-}
-/* A regulation's divider: its name on a faint band across, no rule, so it doesn't compete with the rows' leaders. */
-.ev-reg > span {
-  grid-column: 1 / -1;
-  margin-top: 8px;
-  padding: 3px 8px;
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-  font-weight: bold;
-}
-.ev-head .r {
-  text-align: right;
-}
-/* Its top teams: a line each, compact, its placing, the player and event, then their six. */
+/* Its top teams, ruled off from the numbers over them. */
 .top-teams {
-  margin: 6px 0 12px;
+  margin: 16px 0 12px;
+}
+.over ~ .top-teams {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
 }
 .top-teams-head {
   margin: 0 0 4px;
-}
-.top-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.top-team {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 10px;
-  padding: 4px 6px;
-  color: inherit;
-  text-decoration: none;
-  border-bottom: 1px solid var(--border);
-}
-.top-team:hover {
-  background: var(--hover);
-}
-.top-team:hover .tt-player {
-  text-decoration: underline;
-}
-.tt-placing {
-  font-weight: bold;
-}
-.tt-who {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.tt-player {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  overflow: hidden;
-  font-weight: bold;
-  color: var(--link);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.tt-event {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.tt-team {
-  --icon-scale: 1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-}
-/* Their six, this one in full, its teammates faded. */
-.tt-team .faded {
-  opacity: 0.45;
-}
-/* Narrow, the six under the player, across the whole width. */
-@media (max-width: 720px) {
-  .top-team {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .tt-team {
-    grid-column: 1 / -1;
-    justify-content: flex-start;
-  }
-}
-.ev-what {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
-  column-gap: 10px;
-  min-width: 0;
-}
-.ev-what > * {
-  grid-column: 1;
-}
-/* A dotted leader from its name and date to its usage, so the eye keeps to the row across. */
-.ev-what::after {
-  content: '';
-  grid-row: 1 / 3;
-  grid-column: 2;
-  align-self: center;
-  min-width: 12px;
-  border-bottom: 1px dotted color-mix(in srgb, var(--muted) 30%, transparent);
-}
-.ev-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ev-label {
-  display: none;
-}
-/* Its usage: the number in the text's size, its change small beside it, a thin bar under them. */
-.ev-usage {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: baseline;
-  column-gap: 8px;
-  row-gap: 4px;
-}
-.ev-pct {
-  color: var(--text);
-}
-.ev-delta {
-  font-size: 0.8em;
-  color: var(--muted);
-}
-.rise .ev-delta {
-  color: var(--good);
-}
-.fall .ev-delta {
-  color: var(--bad);
-}
-.ev-bar {
-  position: relative;
-  grid-column: 1 / -1;
-  height: 3px;
-  background: color-mix(in srgb, var(--border) 50%, transparent);
-}
-.ev-kept,
-.ev-moved {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-}
-.ev-kept {
-  left: 0;
-  width: calc(var(--lo) * 100%);
-  background: color-mix(in srgb, var(--text) 45%, transparent);
-}
-.ev-moved {
-  left: calc(var(--lo) * 100%);
-  width: calc((var(--hi) - var(--lo)) * 100%);
-}
-.rise .ev-moved {
-  background: var(--good);
-}
-.fall .ev-moved {
-  background: color-mix(in srgb, var(--bad) 45%, transparent);
-}
-.ev-cut {
-  text-align: right;
-}
-/* The online events' row: its name alone, a button unfolding them under it, indented. */
-.ev-other {
-  display: contents;
-}
-.ev-other > span {
-  grid-column: 1 / -1;
-}
-.ev-other-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  margin-left: -2px;
-  font: inherit;
-  color: var(--link);
-  text-align: left;
-  cursor: pointer;
-  background: none;
-  border: 0;
-}
-.ev-other-toggle:hover {
-  text-decoration: underline;
-}
-@media (max-width: 560px) {
-  .ev-other > span {
-    display: block;
-    padding: 10px 0;
-  }
-}
-.ev-sub > .ev-what {
-  padding-left: 18px;
-  font-size: 0.92em;
-}
-/* Made the top cut: in the text's color, against the faded dash of those that didn't. */
-.cut-made {
-  color: var(--text);
-}
-/* Missed the top cut: all but its name and usage faded. */
-.missed > .ev-what > .muted,
-.missed .ev-bar {
-  opacity: 0.5;
-}
-@media (max-width: 560px) {
-  .events-table {
-    display: block;
-  }
-  .ev-row.ev-head {
-    display: none;
-  }
-  /* A row per event, ruled off from the next: its name (wrapping rather than clipped) and date with its usage beside
-     them, then its top cut, labeled, under them. */
-  .ev-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 7rem;
-    grid-template-areas: 'what usage' 'cut .';
-    gap: 4px 16px;
-    align-items: center;
-    padding: 10px 0;
-    border-bottom: 1px solid var(--border);
-  }
-  .ev-row:last-child,
-  .ev-row:has(+ .ev-reg) {
-    border-bottom: 0;
-  }
-  .ev-reg {
-    display: block;
-  }
-  .ev-reg > span {
-    display: block;
-    margin-top: 12px;
-  }
-  .ev-what {
-    grid-area: what;
-    display: flex;
-    flex-direction: column;
-  }
-  .ev-what::after {
-    display: none;
-  }
-  .ev-name {
-    white-space: normal;
-  }
-  .ev-usage {
-    grid-area: usage;
-  }
-  .ev-cut {
-    grid-area: cut;
-    text-align: left;
-    font-size: 0.9em;
-  }
-  .ev-cut .ev-label {
-    display: inline;
-    margin-right: 6px;
-  }
-  /* An online event under its row: the whole row indented, its top cut's line too. */
-  .ev-row.ev-sub {
-    padding-left: 18px;
-  }
-  .ev-sub > .ev-what {
-    padding-left: 0;
-  }
 }
 /* Phones, as its dex entry: the name and types beside the sprite, then its use and the stats below, at the left. */
 @media (max-width: 560px) {

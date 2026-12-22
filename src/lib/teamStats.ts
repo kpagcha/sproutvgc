@@ -28,7 +28,10 @@ export const winRate = (x: Pick<TeamNumbers, 'wins' | 'losses'>) =>
 
 /** Whether a team placed better than another: the top cut first, then by placing over the field's size (5th of 1,000
  * before 5th of 30), then the larger event. */
-export function betterPlaced(a: TeamEntry, b: TeamEntry) {
+export function betterPlaced(
+  a: Pick<TeamEntry, 'event' | 'placing' | 'stage'>,
+  b: Pick<TeamEntry, 'event' | 'placing' | 'stage'>,
+) {
   if (a.stage !== b.stage) return a.stage > b.stage
   const ra = a.placing / Math.max(1, a.event.players)
   const rb = b.placing / Math.max(1, b.event.players)
@@ -44,8 +47,8 @@ export function numbersOf(teams: readonly TeamEntry[], total: number): TeamNumbe
   let best = teams[0]!
   for (const t of teams) {
     if (t.stage === 2) cut++
-    wins += t.wins
-    losses += t.losses
+    wins += t.won
+    losses += t.lost
     if (betterPlaced(t, best)) best = t
   }
   return { n: teams.length, share: total ? teams.length / total : 0, cut, wins, losses, best }
@@ -59,7 +62,7 @@ export function usageOf(teams: readonly TeamEntry[]): Map<PokemonId, number> {
 }
 
 /** A Pokémon's numbers over the teams counted (the tournaments' Pokémon tab), as an event's Pokémon tab has them, but its
- * win rate from its players' records, and its best placing the best placed of its teams (`betterPlaced`), `best` that
+ * win rate from each team's own matches won and lost, and its best placing the best placed of its teams (`betterPlaced`), `best` that
  * team's place among them all, to sort by. */
 export interface TeamsPokemonStat extends PokemonStat {
   bestTeam: TeamEntry
@@ -82,8 +85,8 @@ export function pokemonStatsOf(teams: readonly TeamEntry[]): TeamsPokemonStat[] 
         stats.set(id, s)
       }
       s.teams++
-      s.wins += x.wins
-      s.losses += x.losses
+      s.wins += x.won
+      s.losses += x.lost
       if (x.stage === 2) s.cut++
       const r = rank.get(x)!
       if (r < s.best) {

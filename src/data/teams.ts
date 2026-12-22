@@ -24,6 +24,9 @@ export interface TeamEntry {
   country: string
   wins: number
   losses: number
+  /** Its matches won and lost, what win rates count: its record less byes, a win there though no match was played. */
+  won: number
+  lost: number
   stage: Stage
   team: Slot[]
   /** Its Pokémon, sorted: the same six whatever their order (a Mega its own). */
@@ -40,10 +43,11 @@ const fileKey = (category: TournamentCategory, regulation: string) =>
 /** Whether a regulation's teams of a category were generated. */
 export const hasTeams = (category: TournamentCategory, regulation: string) => !!INDEXES[fileKey(category, regulation)]
 
-/** A row of the index read: `placing wins losses stage\tplayer\tcountry\tslots`. */
+/** A row of the index read: `placing wins losses stage\tplayer\tcountry\tslots`, its matches won and lost after the stage
+ * where they aren't its record. */
 function readRow(row: string, dict: readonly string[], event: TournamentEvent): TeamEntry {
   const [head = '', player = '', country = '', slots = ''] = row.split('\t')
-  const [placing = 0, wins = 0, losses = 0, stage = 0] = head.split(' ').map(Number)
+  const [placing = 0, wins = 0, losses = 0, stage = 0, won = wins, lost = losses] = head.split(' ').map(Number)
   const name = (n: string | undefined) => (n ? (dict[parseInt(n, 36) - 1] ?? null) : null)
   const team = slots
     .split(' ')
@@ -65,6 +69,8 @@ function readRow(row: string, dict: readonly string[], event: TournamentEvent): 
     country,
     wins,
     losses,
+    won,
+    lost,
     stage: stage as Stage,
     team,
     key: team

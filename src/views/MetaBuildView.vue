@@ -37,7 +37,7 @@ const build = computed(() => buildOfParam(String(route.query.b ?? '')))
 const exists = computed(() => available(pokemon(id.value)) && !!build.value)
 
 const {
-  query,
+  kept,
   resetIncluded,
   window,
   categories,
@@ -115,13 +115,6 @@ const best = computed(() =>
 /** The build as a set's card. */
 const slot = computed<Slot | null>(() =>
   build.value ? [id.value, build.value.item, build.value.ability, build.value.nature, build.value.moves] : null,
-)
-
-/** The window's choice, kept on the way to the Pokémon's page at the tournaments. */
-const kept = computed(() =>
-  Object.fromEntries(
-    (['w', 'cat', 'who'] as const).flatMap((k) => (typeof query.value[k] === 'string' ? [[k, query.value[k]]] : [])),
-  ),
 )
 
 const standingOf = (x: TeamEntry): Standing & { placing: number } => ({
@@ -354,6 +347,12 @@ const sections = computed(() => [
 }
 .placing {
   padding: 0 4px;
+}
+/* A medal's border and padding (3px) taken back, so its number and the line under it sit level with the other blocks',
+   and its line 0.3em shorter than the text's 1.45, for its shadow to clear the line under it. */
+.placing.medal {
+  line-height: 1.15;
+  margin-block: calc(0.15em - 3px);
 }
 .who,
 .event {
