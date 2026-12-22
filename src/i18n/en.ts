@@ -121,7 +121,6 @@ export const messages = {
   'shareLink.stopConfirm': 'Stop sharing this link? Its team will no longer be public.',
   'shareLink.stopFailed': "Couldn't stop sharing the link. Try again.",
   'shareLink.loadFailed': "Couldn't load your links.",
-  'shareLink.none': "You haven't shared any teams.",
 
   // The site's areas (src/lib/areas.ts) and the pages not built yet.
   'nav.dex': 'Dex',

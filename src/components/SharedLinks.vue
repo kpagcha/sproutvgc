@@ -77,15 +77,14 @@ async function stop(l: SharedLink) {
 </script>
 
 <template>
-  <p v-if="failed" class="muted note">
+  <p v-if="failed" class="muted note" :class="{ ruled: named }">
     {{ t('shareLink.loadFailed') }}
     <button type="button" class="btn quiet small" :disabled="loading" @click="load">
       {{ t('builder.sync.retry') }}
     </button>
   </p>
   <template v-else-if="links">
-    <p v-if="named && !links.length" class="muted note">{{ t('shareLink.none') }}</p>
-    <h3 v-if="heading && links.length" class="sub">{{ heading }}</h3>
+    <h3 v-if="heading && links.length" class="sub" :class="{ ruled: named }">{{ heading }}</h3>
     <ul v-if="links.length" class="links">
       <li v-for="l in links" :key="l.slug">
         <span v-if="named" class="team">
@@ -128,6 +127,12 @@ async function stop(l: SharedLink) {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
+}
+/* In Settings, apart from who's signed in by a rule across the panel. */
+.ruled {
+  margin: 14px 0 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
 }
 .links {
   display: flex;

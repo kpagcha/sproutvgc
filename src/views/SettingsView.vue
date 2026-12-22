@@ -52,11 +52,8 @@ async function clearAll() {
       </div>
       <button type="button" class="btn" @click="signOut()">{{ t('account.signOut') }}</button>
     </div>
-    <!-- Every team shared by link, a deleted team's too: the one place left to stop sharing those. -->
-    <template v-if="account">
-      <h3 class="sub links-head">{{ t('account.sharedLinks') }}</h3>
-      <SharedLinks :key="account.id" named />
-    </template>
+    <!-- Every team shared by link, a deleted team's too: the one place left to stop sharing those. Nothing with none. -->
+    <SharedLinks v-if="account" :key="account.id" named :heading="t('account.sharedLinks')" />
     <p v-else>
       <RouterLink :to="signInRoute('/settings#account')">{{ t('account.signIn') }}</RouterLink>
     </p>
@@ -131,12 +128,6 @@ async function clearAll() {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
-}
-/* The shared links, apart from who's signed in by a rule across the panel. */
-.links-head {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
 }
 .sub + .muted {
   margin: 0 0 8px;
