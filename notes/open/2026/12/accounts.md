@@ -3,7 +3,9 @@
 Written 2026-12-21. The why behind Supabase, the alternatives and premium later: `notes/ideas/2026/11/backend.md`.
 This is the first slice of it, concretely.
 
-## Handoff (2026-12-21, end of day)
+## Handoff (2026-12-22, end of day)
+
+**Next:** finish trying step 4 (below), then step 5, favorites sync.
 
 **Done:** step 1, setup (the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
 migrations, `.env`, the keep-alive and backup workflows, both run green); step 2, sign-in (the client, `useAccount`, the
@@ -14,15 +16,23 @@ account, was added to Steps. See Steps for the detail.
 **Step 3, teams sync: done 2026-12-22** (see Steps for what and how). Tried by the owner on the local stack: a team
 made, deleted and imported comes and goes in Studio's `teams`; the cap's line, with `VITE_TEAMS_CAP=1`.
 
-**Step 4, share links: written 2026-12-22, not tried yet** (see Steps). To try on the local stack: the Share menu's
-Link signed out (to the sign-in page and back) and signed in (the link made at once, notes and all); twice unchanged
-(the same link), after an edit (a new one); Stop sharing in the dialog (closes it); Copy (the link alone); `/t/<slug>` in a private window (signed out), Copy to my
-teams; a made-up slug ("isn't shared anymore"); Stop sharing one, in the dialog and in Settings; a deleted team's link
-in Settings; the cap's line and Stop sharing all (the server's cap lowered for it, by hand in Studio's SQL editor);
-sharing again after an edit (the same link, updated; "Updated <date>" in the lists) and with New link for each version
-ticked (a new one). `0003_update_shares.sql` is to run on the local stack (`npx supabase migration up`, or `just
-supabase db reset`) and on the real project with `just migrate` (decided 2026-12-22: the CLI keeps which migrations
-have run there, `just migrations`; linked once and 0001, 0002 marked as run by hand, `docs/maintenance.md`).
+**Step 4, share links: written and committed 2026-12-22, partly tried** (see Steps, and Sharing a team for the
+decisions: one link per team, updated in place, unless New link for each version; notes always shared; Copy copies
+the link alone; the Share button amber with a dot when the team changed since its link). Seen working by the owner on
+the local stack: Link making the link at once, Copy, the link updated after an edit ("Updated <date>" in Settings'
+Shared links). Left to try there: Link signed out (to the sign-in page and back); the same link twice unchanged; New
+link for each version ticked (a new link after an edit); Stop sharing in the dialog (closes it), one in the list and
+in Settings; a deleted team's link in Settings; `/t/<slug>` in a private window (signed out) and Copy to my teams; a
+made-up slug ("isn't shared anymore"); a failed lookup (Firefox's Request Blocking on `rpc/shared_team`); the Share
+button's amber and dot after an edit, gone once shared or undone, and the line under Link in both wordings; the cap's
+line and Stop sharing all (the server's cap lowered by hand in Studio's SQL editor, put back after).
+
+**Migrations on the real project** (2026-12-22): now through the Supabase CLI (`just migrations`, `just migrate`,
+`docs/maintenance.md`, "Changing the database"; the CLI targets the local stack unless `--remote`, which the recipes
+pass). This computer is signed in (`just supabase login`) and linked to the real project. Left: marking 0001 and 0002,
+run by hand, as run (`just supabase migration repair --remote --status applied 0001 0002`; a first try without
+`--remote` went to the local stack, harmless), then `just migrate` for 0003. `just migrations` says where it stands.
+Until 0003 is in, sharing a changed team and the lists of links fail on the real project.
 
 Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart: each has its
 own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
@@ -446,7 +456,7 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
    - **Signing out keeps the device's teams**, so someone else then signing in there gets them in their account (the
      union). As the plan says; "remove this device's copy" on signing out is for step 7's Settings work.
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, the link copied as it is (see Link previews; the Worker
-   waits for the domain). **Written 2026-12-22, not tried yet**: `src/lib/account/shares.ts`
+   waits for the domain). **Written 2026-12-22, partly tried** (the handoff, at the top): `src/lib/account/shares.ts`
    (the requests), `src/lib/shareLink.ts` (the link and the share sheet), `ShareLinkDialog` (the Share menu's Link),
    `SharedLinks` (a team's links in the dialog; all of them in Settings' Account section), `SharedTeamView`
    (`/t/:slug`), and `supabase/migrations/0003_update_shares.sql` (updating a link in place). Decided while building it:
