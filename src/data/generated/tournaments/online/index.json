@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "chadweezy95-reg-m-d-30-shiny-regis-tm-47-2026": {
+    "id": "chadweezy95-reg-m-d-30-shiny-regis-tm-47-2026",
+    "n": 1797745190,
+    "key": "6b276a26d5f70d6bd1a1cce5",
+    "format": 1,
+    "name": "⛩️Chadweezy95-Reg M-D $30|SHINY REGIS|TM 47!⛩️",
+    "date": "2026-12-20",
+    "players": 29,
+    "topCut": 8,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2687, "name": "Chadweezy95" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b276a26d5f70d6bd1a1cce5/standings",
+    "teams": 29,
+    "winner": {
+      "player": "osaka_vl",
+      "country": "US",
+      "team": ["garchompmega", "sneasler", "floettemega", "incineroar", "rillaboom", "kingambit"]
+    }
+  },
   "outlanders-trainers-camp-encampment-4-2026": {
     "id": "outlanders-trainers-camp-encampment-4-2026",
     "n": 1797669008,
@@ -89,6 +112,52 @@
       "player": "Red55",
       "country": "IN",
       "team": ["whimsicott", "regidrago", "indeedeef", "sneasler", "charizardmegay", "metagrossmega"]
+    }
+  },
+  "vgc-trainer-school-champions-m-d-3-25-for-1st-2026": {
+    "id": "vgc-trainer-school-champions-m-d-3-25-for-1st-2026",
+    "n": 1797256597,
+    "key": "6b1ff595d3a8bbad63669793",
+    "format": 1,
+    "name": "VGC Trainer School; champions M/D #3 ($25 for 1st)",
+    "date": "2026-12-20",
+    "players": 192,
+    "topCut": 19,
+    "rounds": 13,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 672, "name": "VGC Trainers School" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1ff595d3a8bbad63669793/standings",
+    "teams": 192,
+    "winner": {
+      "player": "cyanVG",
+      "country": "IN",
+      "team": ["salamencemega", "heatran", "rillaboom", "sneasler", "basculegion", "kingambit"]
+    }
+  },
+  "chaos-league-sunday-slam-123-2026": {
+    "id": "chaos-league-sunday-slam-123-2026",
+    "n": 1797173070,
+    "key": "6b1eaf4e0b0fde77631dd0b8",
+    "format": 1,
+    "name": "Chaos League Sunday Slam #123",
+    "date": "2026-12-20",
+    "players": 21,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1254, "name": "Chaos League" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1eaf4e0b0fde77631dd0b8/standings",
+    "teams": 21,
+    "winner": {
+      "player": "revelsinsleep",
+      "country": "US",
+      "team": ["salamencemega", "sneasler", "rillaboom", "metagrossmega", "glimmora", "primarina"]
     }
   },
   "raichu-rivalry-2026-6205fe": {
