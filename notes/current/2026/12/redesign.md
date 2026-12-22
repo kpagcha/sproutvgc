@@ -7,7 +7,7 @@ The handoff for the redesign. **Read it whole before drawing or building anythin
 - **Stage 2 of 4** (the look, on a Pokémon's meta page only). No app code is written, and none is before stage 4.
 - **Liked:** the page from the "blue and yellow" round: its layout, its colors, its layered buttons and tiles. Its flaw was contrast in some buttons ("On the bulk tiers"): a thin gold icon on mid blue, light streaks behind the words.
 - **Turned down since:** the pixel style with its palettes, then the three flat styles (Badge, Art card, Broadcast), "your absolute worse".
-- **Waiting for the owner:** the look of [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe). It isn't approved.
+- **Waiting for the owner:** the look of [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe), redrawn after "that's a start" (log, 9). It isn't approved.
 - **Next:** if it's liked, redraw Garchomp's page from the blue and yellow round with these pieces, then ask to settle stage 2. If not, correct the pieces, not the whole page.
 
 ## The art style wanted
@@ -24,6 +24,8 @@ What that means in practice:
 - **Composed, not decorated:** a large faint icon behind the title, lettering with depth, the Pokémon or item on artwork at the other end, breaking the frame.
 - **A family of shapes:** a big card, a wide bar with one swept corner, a round medallion with a ribbon, a nameplate, a counter. Not one plate repeated, nor flat blocks.
 - **States change many parts at once:** face, lettering, icon, artwork.
+- **Animated by shape, not by the usual transforms** (no lift, scale or slide): the gold breaks in from where the pointer came, with a jagged edge or as the three stripes; a light runs round the Pokémon's outline; an icon fills up, or its needle swings; one form's silhouette flows into the next; digits melt into the next number; the theme changes behind the three stripes. Short, reversible half way, off under reduced motion.
+- **Exact:** one function draws every frame, its corners concentric; Pokémon are placed by their real pixels, icons by their real bounds; nothing cut by an edge unless it plainly goes past it.
 - **Rich where it leads, calm where it's read:** tables and lists stay quiet; artwork goes on the top card, forms, builds, teammates and links.
 - **Nothing behind words** (streaks, dust, pixels), and text at 4.5:1 or more.
 - **Mixed with** lolesports.com (hype, hierarchy) and curated dashboards (Stripe, Claude, Supabase: order, clear numbers). "Sexy and cool", sharp and hype; not cute, not generic.
@@ -60,7 +62,8 @@ What that means in practice:
 - UI and UX first: an idea that makes a page slower to read or harder to use is dropped. It must solve the page's problem, not restyle it. The owner allowed going "as far from our current style as you want".
 - Content at most 960px wide (928px to work with), nothing past it.
 - Kept: navigation, content, features, URLs and their query, pixel sprites, type badges.
-- Never: capitals and slogans, content hidden behind taps, drawn or traced icons (Lucide, or what the repo has), long text.
+- Never: capitals and slogans, content hidden behind taps, drawn or traced icons, long text.
+- Icons are Flaticon's UIcons, not Lucide: Bold Straight, with their Solid Straight twins for the filled state. Leave out ones that look cut (the arm, `muscle`, open at its side: the power tiers take `boxing-glove`).
 - The same thing looks and works the same on every page; one type scale, one spacing scale; every state drawn; AA contrast, thumb-sized targets, keyboard; reduced motion respected.
 - Work on the session's branch. No pull request, `main` untouched. Attempts older than this redesign (other branches, artifacts, their notes) aren't to be looked at.
 
@@ -91,15 +94,16 @@ Each of the first three ends by stopping for the owner's answer.
 
 - **Go back to this note and the references before proposing.** The flat styles came from answering a complaint about contrast by removing the finish.
 - **Small first:** agree on a sheet of a few pieces before redrawing a page. The owner minds long waits.
-- **Look at every drawing**, desktop and phone, light and dark, before sending it.
+- **Look at every drawing**, desktop and phone, light and dark, zoomed in to 4×, and at the frames of each animation, before sending it: alignment, baselines, clipped tips, borders, what touches what.
 - Reply briefly; say what's proposed and ask one question.
-- Prototypes are in `notes/scratch/s2/` (untracked): a Vite config that swaps `MetaPokemonView.vue` for a prototype on the app's real data. They're lost with the machine they were made on; the artifacts below keep the pages as rendered, with their styles.
+- The pieces' source is in `notes/scratch/s3/` (untracked; the artifact holds it readable too): `node mk.mjs` builds it, `shot.cjs`, `zoom.cjs` and `anim.cjs` take the pictures to check. It animates with GSAP and its MorphSVG plugin (free licence); whether the app takes them on is for stage 4.
+- Page prototypes are in `notes/scratch/s2/` (untracked): a Vite config that swaps `MetaPokemonView.vue` for a prototype on the app's real data. They're lost with the machine they were made on; the artifacts below keep the pages as rendered, with their styles.
 
 ## Artifacts (private to the owner)
 
 | Artifact                                                                                 | What                                                   | Verdict                                   |
 | ---------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------- |
-| [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe)      | Cards, bars, buttons, tiles, builds, medallions, usage | Waiting                                   |
+| [Blue and gold, finished pieces](https://claude.ai/artifact/KB8WgYZfGKTmJSawxsbDpe)      | Cards, bars, buttons, tiles, builds, medallions, usage | Redrawn after "a start"; waiting          |
 | [Garchomp page, live 2](https://claude.ai/artifact/DSoS2aLAEDUmiJEvYsN1yu)               | The whole page in blue and yellow                      | The one preferred; button contrast to fix |
 | [Garchomp page, blue and yellow](https://claude.ai/artifact/53BaYNo6aVjahJWVgzg95b)      | The same round beside the one before                   | The same                                  |
 | [Three blue and gold styles](https://claude.ai/artifact/7of4kcwucFnLyuACskazLN)          | Badge, Art card, Broadcast                             | Turned down                               |
@@ -117,3 +121,4 @@ In the owner's words where quoted, oldest first; all on 2026-12-22 or just befor
 6. **On the pixel style.** "nope on the chosen style, we preferred the previous one... we preferred the blue and golden from before too, it was just bad in some buttons like this, bad contrast. but I still expect a different style proposal, but this pixel was terrible. you took forever to make".
 7. **On the three flat styles.** "that's your absolute worse... do you remember what I told you about the reference artstyle?"
 8. **This note.** "you should create a handoff document that drives this redesign and tracks important decisions and comments such as this, so when context is cleared we don't waste time like we just did".
+9. **On the finished pieces.** "that's a start but I expect more finess. the details, the micro animations (don't use the usual transform, use original creative animations, perhaps there is a cool library), transitions, use flaticons instead of lucide. be very careful about the details. I see many things misaligned, borders cuttof off weird, or just off. you need to check your output before being done". Redrawn in the same artifact.
