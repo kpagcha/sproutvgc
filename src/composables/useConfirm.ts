@@ -10,6 +10,8 @@ export interface ConfirmOptions {
   cancel?: string
   /** Style the confirming button as destructive, and focus Cancel first. */
   danger?: boolean
+  /** Text to type before it can be confirmed, whatever its case. */
+  type?: string
 }
 
 interface Pending extends ConfirmOptions {

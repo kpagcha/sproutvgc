@@ -82,7 +82,7 @@ export const messages = {
   'settings.clearWarning': 'Erases everything this site has saved in this browser.',
   'settings.clearUndo': "This can't be undone.",
   'settings.clearConfirm':
-    'Erase all your sproutvgc data in this browser? Your favorites and your type quiz progress will be lost for good.',
+    'Erase all your sproutvgc data in this browser? Your teams, favorites and quiz progress will be lost for good.',
   'settings.clearConfirmButton': 'Erase everything',
 
   // Accounts (src/composables/useAccount.ts).
@@ -93,6 +93,9 @@ export const messages = {
   'account.signedInWith': 'Signed in with {provider}',
   'account.signOut': 'Sign out',
   'account.failed': "Couldn't sign in. Try again.",
+  'account.delete': 'Delete account',
+  'account.deleteConfirm': "Delete your account and all its data? This can't be undone.",
+  'account.deleteFailed': "Couldn't delete your account. Try again.",
   'account.menu': 'Your account',
   'account.sharedLinks': 'Shared links',
   'title.sharedTeam': 'Shared team',
@@ -986,6 +989,7 @@ export const messages = {
   'quiz.about1':
     'Scheduling uses SM-2 spaced repetition. A miss is re-asked after 3 and then 8 more cards; correct answers come back after 1 day, 6 days, and then increasingly longer gaps. Hesitant answers grow the gaps more slowly.',
   'quiz.about2': '{n}×{n} single-type matchups and tick-all questions come first; dual types unlock after that.',
+  'confirm.type': 'Type "{text}" to confirm:',
   'confirm.cancel': 'Cancel',
   'settings.title': 'Advanced settings',
   'quiz.hints': 'Hints',

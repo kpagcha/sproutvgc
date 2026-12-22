@@ -9,7 +9,9 @@ import type { SyncState } from '@/lib/account/sync'
 // kept beside the session), or when the reader comes back from the provider. Signing in leaves for the provider's page
 // and comes back to the sign-in page (`SignInView`, which then goes on to the page it was opened from), `?code=` added,
 // which the client trades for a session; the code and any error are then taken out of the URL. Signing out ends this
-// device's session alone. Signed in, the teams, favorites and quiz progress sync (`src/lib/account/sync.ts`, loaded then). Offered only with `VITE_ACCOUNTS` (on the dev server for now). The plan:
+// device's session alone. Signed in, the teams, favorites and quiz progress sync (`src/lib/account/sync.ts`, loaded then).
+// The account deleted, here or on another device, this one signs out and wipes what synced, once (`leave`): on another,
+// it's found out before syncing, or, the sign-in ended since, on start, by the user's ID kept in the flag. Offered only with `VITE_ACCOUNTS` (on the dev server for now). The plan:
 // notes/open/2026/12/accounts.md.
 
 /** Whether the app offers signing in at all. */
@@ -34,7 +36,8 @@ export interface Account {
 /** Signed out, finding out (the client loading, a sign-in under way), or signed in. */
 export type AccountState = 'out' | 'loading' | 'in'
 
-/** This device was signed in: load the client on start to pick the session back up. */
+/** This device was signed in: load the client on start to pick the session back up. Whose, by their ID (`1` for a sign-in
+ *  before it was kept). */
 const FLAG = 'sproutvgc.account'
 /** A sign-in left for the provider from this tab: the next load is its return. */
 const RETURNING = 'sproutvgc.signingIn'
@@ -51,9 +54,9 @@ const sync = shallowRef<SyncState | null>(null)
 // Every access to storage in a try: it throws where storage is blocked.
 type Where = 'local' | 'session'
 const storageOf = (where: Where) => (where === 'local' ? localStorage : sessionStorage)
-function store(where: Where, key: string, on: boolean) {
+function store(where: Where, key: string, value: string | null) {
   try {
-    if (on) storageOf(where).setItem(key, '1')
+    if (value) storageOf(where).setItem(key, value)
     else storageOf(where).removeItem(key)
   } catch {
     // Storage unavailable: it lasts for this page load.
@@ -61,9 +64,9 @@ function store(where: Where, key: string, on: boolean) {
 }
 function stored(where: Where, key: string) {
   try {
-    return storageOf(where).getItem(key) === '1'
+    return storageOf(where).getItem(key)
   } catch {
-    return false
+    return null
   }
 }
 
@@ -91,8 +94,59 @@ const providerOf = (p: unknown) => (PROVIDERS.includes(p as Provider) ? (p as Pr
 function apply(session: Session | null) {
   account.value = session ? accountOf(session.user) : null
   state.value = session ? 'in' : 'out'
-  store('local', FLAG, !!session)
   follow(session?.user.id ?? null)
+  if (session) store('local', FLAG, session.user.id)
+  else void ended()
+}
+
+/** Signed out, but not from here: whether because the account was deleted. The flag stays until there's an answer, so
+ *  it's asked again back online or on the next start. */
+async function ended() {
+  const id = stored('local', FLAG)
+  if (!id) return // Signed out by the reader, or never in.
+  try {
+    if (id !== '1') {
+      const { accountDeleted } = await import('@/lib/account/deletion')
+      const gone = await accountDeleted(await supabase(), id)
+      if (stored('local', FLAG) !== id) return // Someone else signed in meanwhile.
+      if (gone) return await leave()
+    }
+    if (!account.value) store('local', FLAG, null)
+  } catch {
+    window.addEventListener('online', () => void resume(), { once: true })
+  }
+}
+
+let leaving = false
+/** The account was deleted: signed out, what synced wiped from this browser, and the page loaded anew, with nothing of it
+ *  left in memory. Nothing remembers the account after, so it happens once. */
+async function leave() {
+  if (leaving) return
+  leaving = true
+  follow(null)
+  store('local', FLAG, null)
+  const { wipe } = await import('@/lib/account/deletion')
+  // Its session is removed at once; telling the server, which no longer has it, isn't worth waiting on.
+  const sb = await supabase()
+  await Promise.race([sb.auth.signOut({ scope: 'local' }).catch(() => {}), new Promise((r) => setTimeout(r, 2000))])
+  wipe()
+  location.reload()
+}
+
+/** Deletes the account and everything in it, then leaves it. Whether it was. */
+async function deleteAccount(): Promise<boolean> {
+  const user = account.value?.id
+  if (!user) return false
+  follow(null) // Nothing syncs while it goes.
+  try {
+    const { deleteOnServer } = await import('@/lib/account/deletion')
+    await deleteOnServer(await supabase())
+  } catch {
+    if (account.value?.id === user) follow(user)
+    return false
+  }
+  await leave()
+  return true
 }
 
 /** The user whose data syncs, and the sync layer, loaded the first time someone is signed in. */
@@ -109,9 +163,13 @@ function follow(user: string | null) {
     (m) => {
       if (user !== syncing) return
       if (user)
-        m.startSync(user, (s) => {
-          if (user === syncing) sync.value = s
-        })
+        m.startSync(
+          user,
+          (s) => {
+            if (user === syncing) sync.value = s
+          },
+          () => void leave(),
+        )
       else m.stopSync()
     },
     () => {
@@ -152,7 +210,7 @@ export function initAccount(router: Router) {
   if (!ACCOUNTS) return
   const params = new URLSearchParams(location.search)
   const returning = stored('session', RETURNING) && RETURN_PARAMS.some((p) => params.has(p))
-  store('session', RETURNING, false)
+  store('session', RETURNING, null)
   if (!returning && !stored('local', FLAG)) return
   state.value = 'loading'
   void (async () => {
@@ -171,11 +229,23 @@ export function initAccount(router: Router) {
   })()
 }
 
+/** Back online, after a start without: the session picked up, or found ended. */
+async function resume() {
+  if (account.value) return
+  try {
+    const session = await readSession()
+    apply(session)
+    if (session) void listen()
+  } catch {
+    // Still can't: on the next start.
+  }
+}
+
 /** Leaves for the provider's sign-in, to come back to `returnTo` (a full URL the project's redirect URLs allow). */
 async function signIn(provider: Provider, returnTo: string) {
   failed.value = false
   state.value = 'loading'
-  store('session', RETURNING, true)
+  store('session', RETURNING, '1')
   try {
     const sb = await supabase()
     const { error } = await sb.auth.signInWithOAuth({
@@ -184,7 +254,7 @@ async function signIn(provider: Provider, returnTo: string) {
     })
     if (error) throw error
   } catch {
-    store('session', RETURNING, false)
+    store('session', RETURNING, null)
     failed.value = true
     state.value = account.value ? 'in' : 'out'
   }
@@ -221,6 +291,7 @@ function retrySync() {
 
 /** Ends this device's session; other devices stay signed in. */
 async function signOut() {
+  store('local', FLAG, null)
   try {
     const sb = await supabase()
     await sb.auth.signOut({ scope: 'local' })
@@ -238,5 +309,6 @@ export function useAccount() {
     retrySync,
     signIn,
     signOut,
+    deleteAccount,
   }
 }

@@ -5,7 +5,7 @@ This is the first slice of it, concretely.
 
 ## Handoff (2026-12-22, end of day)
 
-**Next:** try step 6, quiz progress sync (below), then step 7, deleting the account.
+**Next:** try steps 6 and 7 (below), then step 8, shipping.
 
 **Done:** step 1, setup (the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
 migrations, `.env`, the keep-alive and backup workflows, both run green); step 2, sign-in (the client, `useAccount`, the
@@ -18,7 +18,8 @@ made, deleted and imported comes and goes in Studio's `teams`; the cap's line, w
 
 **Step 4, share links: done 2026-12-22**, tried by the owner (see Steps, and Sharing a team for the decisions).
 
-**Migrations on the real project:** 0001 to 0003 all run (2026-12-22), through the Supabase CLI (`just migrations`,
+**Migrations on the real project:** 0001 to 0003 run (2026-12-22); **0004 left to run** (`just migrate`): until then nothing
+syncs there, as every round asks `account_deleted` first. They run through the Supabase CLI (`just migrations`,
 `just migrate`, `docs/maintenance.md`, "Changing the database"). Step 5 needs none.
 
 **Step 5, favorites sync: done 2026-12-22** (see Steps). Tried by the owner on the local stack: a favorite starred in one
@@ -29,6 +30,10 @@ run in a throwaway script against the local stack. Not seen: the line in the hom
 against the local stack, two devices. To try there, two windows on one user: answers in one show in the other's Progress
 on focus (30 s after the first answer, or on leaving the tab); a quiz open in both; Reset progress in one; the speed
 quiz's level; the line in the Progress panel when offline.
+
+**Step 7, deleting the account: written 2026-12-22**, not tried in the browser yet (see Steps). Run in a throwaway script
+against the local stack, on six devices. To try there, two windows on one user: Delete account in Settings in one, then
+the other clicked into: both signed out and empty.
 
 Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart: each has its
 own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
@@ -86,8 +91,8 @@ set in `.env.development`, even empty, can't be changed from `.env.local`: use `
 - **The stores don't know about the server.** `useFavorites`, `useTeams`, `srs.ts` and `speedQuiz.ts` only tell a
   tiny bus they changed and accept a merged value back. The sync layer imports them, never the reverse, so the
   router's cheap imports (`hasFavorites`) stay cheap.
-- **Never lose data.** The first sign-in on a device merges, it never replaces. Deleting the account and signing out
-  never touch this device's copy unless asked.
+- **Never lose data.** The first sign-in on a device merges, it never replaces. Signing out never touches
+  this device's copy; deleting the account wipes it, on every device signed in (step 7).
 - **Behind a flag** (`VITE_ACCOUNTS`) until the whole slice is in.
 
 ## Supabase setup (owner, once)
@@ -395,10 +400,7 @@ text on its default domain; a custom domain is a paid add-on on Pro).
 
 - The header: a **Sign in** button where settings are; signed in, the avatar and a menu (sync status, Settings, Sign
   out).
-- Settings, an **Account** section: signed in as, the providers, what syncs, Sign out ("keep this device's copy" by
-  default, or remove it), **Delete account**.
-- Deleting the account needs the service role, so it's an Edge Function (`delete-account`). It deletes the auth user,
-  and the rows go with it (`on delete cascade`). Shared links stop working.
+- Settings, an **Account** section: signed in as, the providers, what syncs, Sign out, **Delete account** (see step 7).
 - The team builder's saved teams list: a cloud mark for synced ones isn't needed (everything syncs signed in); a
   "Shared" tag for a team with a link is, later (decided 2026-12-22: the Share link dialog lists a team's links).
 - Settings' Account section, **Shared links** (decided 2026-12-22, built with step 4): every link the user has shared,
@@ -450,7 +452,7 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      "Your account has reached its limit of 200 teams. This team is only saved on this device." Plain sentences, no
      team names in it. `VITE_TEAMS_CAP` (dev only, in `.env.local`) lowers the app's cap to try it; the server's stays.
    - **Signing out keeps the device's teams**, so someone else then signing in there gets them in their account (the
-     union). As the plan says; "remove this device's copy" on signing out is for step 7's Settings work.
+     union). As the plan says.
 4. **Share links**: the menu item, `shared_team`, `/t/:slug`, the link copied as it is (see Link previews; the Worker
    waits for the domain). **Done 2026-12-22**: `src/lib/account/shares.ts`
    (the requests), `src/lib/shareLink.ts` (the link and the share sheet), `ShareLinkDialog` (the Share menu's Link),
@@ -493,12 +495,19 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      compresses them. Fields packed tighter would make that 27 KB, gzipped too 24 KB: not worth it, a third less for a
      format of its own. Fewer cards is what would save space.
 
-7. **Deleting the account**: Settings' Account section, **Delete account**, confirmed first. The auth user deleted, its
-   rows going with it (`on delete cascade`): teams, favorites, quiz progress, shared links (which stop working). This
-   device's copy kept unless the reader chooses to clear it too. How: the Edge Function planned (`delete-account`,
-   under UI), or simpler, a database function in a migration (`delete_account()`, `security definer`, deleting
-   `auth.users` where `id = auth.uid()`, callable by signed-in users alone): no Edge Function to deploy, and it runs on
-   the local stack as it is. Decide when it's built.
+7. **Deleting the account**: Settings' Account section, **Delete account**, confirmed by typing the account's name. **Written 2026-12-22**
+   (`supabase/migrations/0004_delete_account.sql`, `src/lib/account/deletion.ts`). Decided:
+   - **A database function** (`delete_account()`), not an Edge Function: nothing more to deploy, and it runs on the local
+     stack.
+   - **Every device signed in is signed out and wiped** of its teams, favorites and quiz progress (settings stay), this
+     one at once, the others the next time the site is open there, online. Once: nothing remembers the account after.
+   - **A device wipes only on finding the account's ID in `deleted_accounts`**, never because its sign-in ended or the
+     server had nothing. Kept for good: it's a random ID.
+   - **A device signed out before** keeps its data, no longer tied to the account. Nor is there a "remove this device's
+     copy" on signing out: Clear all data does it, once signed out (it isn't shown signed in, as everything would come
+     back from the account).
+   - Backups keep a deleted account up to 90 days (for the privacy page); restoring one deletes them again
+     (`docs/maintenance.md`).
 8. **Ship**: the privacy page, docs, changelog, the flag on.
 
 ## Later

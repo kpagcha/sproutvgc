@@ -3,6 +3,7 @@ import { supabase } from '@/lib/account/client'
 import { onChanged, type SyncKey } from '@/lib/syncBus'
 import { applyFavorites, identity, isStored, syncedFavorites, type Stored } from '@/composables/useFavorites'
 import { applySynced, syncedTeams, teamOf } from '@/composables/useTeams'
+import { accountDeleted, SYNC_KEY } from '@/lib/account/deletion'
 import { quizDirty, syncQuiz, type QuizBase } from '@/lib/account/syncQuiz'
 import type { QuizKey } from '@/lib/quizSaved'
 import type { Team } from '@/lib/team'
@@ -25,7 +26,10 @@ import type { Team } from '@/lib/team'
 // favorites would then read as removed, so a push only goes through on the row as it was pulled (its `updated_at`);
 // otherwise it's pulled and merged again.
 //
-// The quizzes: `syncQuiz.ts`. The plan: notes/open/2026/12/accounts.md.
+// The quizzes: `syncQuiz.ts`.
+//
+// Every round asks first whether the account was deleted, on another device: its data gone from the server would read as
+// deleted piece by piece. If so nothing syncs, and `useAccount` signs out and wipes this device's. The plan: notes/open/2026/12/accounts.md.
 
 export type SyncStatus = 'syncing' | 'synced' | 'offline' | 'error'
 export interface SyncState {
@@ -37,7 +41,6 @@ export interface SyncState {
   cap: number
 }
 
-const BASE = 'sproutvgc.sync.v1'
 /** Changes are pushed this long after the last one. */
 const DEBOUNCE_MS = 2000
 /** A quiz's, large and changing on every answer, this long after the first one not pushed yet. */
@@ -59,7 +62,7 @@ type Base = Record<string, Synced>
 
 function readBase(): Base {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(BASE) ?? 'null')
+    const raw: unknown = JSON.parse(localStorage.getItem(SYNC_KEY) ?? 'null')
     return raw && typeof raw === 'object' ? (raw as Base) : {}
   } catch {
     return {}
@@ -73,7 +76,7 @@ function writeBase(user: string, synced: Synced) {
   try {
     const base = readBase()
     base[user] = { ...base[user], ...synced }
-    localStorage.setItem(BASE, JSON.stringify(base))
+    localStorage.setItem(SYNC_KEY, JSON.stringify(base))
   } catch {
     // Storage unavailable: the next sync merges as a first one, the union, losing nothing.
   }
@@ -257,6 +260,7 @@ const KEYS = Object.keys(PARTS) as SyncKey[]
 
 let current: string | null = null
 let onState: (s: SyncState) => void = () => {}
+let onDeleted: () => void = () => {}
 let status: SyncState['status'] = {
   teams: 'syncing',
   favorites: 'syncing',
@@ -290,14 +294,27 @@ function run(keys: SyncKey[]) {
   }
   running = (async () => {
     report(keys, 'syncing')
+    // Tried again on the next change, on coming back into view, to the window or online.
+    const failed = (which: SyncKey[]) => user === current && report(which, navigator.onLine ? 'error' : 'offline')
+    let sb: SupabaseClient
+    try {
+      sb = await supabase()
+      if (await accountDeleted(sb, user)) {
+        if (user === current) onDeleted()
+        return
+      }
+    } catch {
+      failed(keys)
+      return
+    }
+    if (user !== current) return
     await Promise.all(
       keys.map(async (k) => {
         try {
-          await PARTS[k].round(await supabase(), user)
+          await PARTS[k].round(sb, user)
           if (user === current) report([k], 'synced')
         } catch {
-          // Tried again on the next change, on coming back into view, to the window or online.
-          if (user === current) report([k], navigator.onLine ? 'error' : 'offline')
+          failed([k])
         }
       }),
     )
@@ -341,12 +358,14 @@ function onVisibility() {
   else runWaiting([...waiting.keys()])
 }
 
-/** Syncs `user`'s data from now on: a round at once, then on changes, focus and coming back online. */
-export function startSync(user: string, told: (s: SyncState) => void) {
+/** Syncs `user`'s data from now on: a round at once, then on changes, focus and coming back online. `deleted` is called
+ *  on finding the account was deleted. */
+export function startSync(user: string, told: (s: SyncState) => void, deleted: () => void) {
   stopSync()
   current = user
   again.clear()
   onState = told
+  onDeleted = deleted
   localOnly = []
   onChanged((key) => {
     // Put off by the next change, but a quiz's, which would be for as long as it's played.
@@ -370,6 +389,7 @@ export const syncNow = () => runAll()
 export function stopSync() {
   current = null
   onState = () => {}
+  onDeleted = () => {}
   clearTimers()
   onChanged(null)
   document.removeEventListener('visibilitychange', onVisibility)

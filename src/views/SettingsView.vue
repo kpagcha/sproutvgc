@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { shallowRef } from 'vue'
 import { THEME_MODES, useTheme } from '@/composables/useTheme'
 import { LOCALES, locale, setLocale, t, type Locale } from '@/i18n'
 import { confirmDialog } from '@/composables/useConfirm'
@@ -12,7 +13,24 @@ const { mode, setMode } = useTheme()
 const multilingual = Object.keys(LOCALES).length > 1
 
 // The account: who's signed in, or Sign in, to the sign-in page, back here after (`VITE_ACCOUNTS` only).
-const { account, signOut } = useAccount()
+const { account, state, signOut, deleteAccount } = useAccount()
+
+// Deleting the account, once confirmed: the page loads anew after, signed out.
+const deleting = shallowRef(false)
+const deleteFailed = shallowRef(false)
+async function confirmDelete() {
+  const ok = await confirmDialog({
+    message: t('account.deleteConfirm'),
+    // An account with no name (the provider gave none): the button's own words.
+    type: account.value?.name.trim() || t('account.delete'),
+    confirm: t('account.delete'),
+    danger: true,
+  })
+  if (!ok) return
+  deleting.value = true
+  deleteFailed.value = !(await deleteAccount())
+  deleting.value = false
+}
 
 // Erases everything the site has saved in this browser (every `sproutvgc.` key: favorites, recently viewed, the quiz's
 // deck, settings and preferences), once confirmed, then reloads so nothing read from it lingers in memory.
@@ -50,7 +68,13 @@ async function clearAll() {
           t('account.signedInWith', { provider: PROVIDER_NAMES[account.provider] })
         }}</span>
       </div>
-      <button type="button" class="btn" @click="signOut()">{{ t('account.signOut') }}</button>
+      <div class="who-actions">
+        <button type="button" class="btn" @click="signOut()">{{ t('account.signOut') }}</button>
+        <button type="button" class="btn delete" :disabled="deleting" @click="confirmDelete">
+          {{ t('account.delete') }}
+        </button>
+      </div>
+      <p v-if="deleteFailed" class="delete-failed">{{ t('account.deleteFailed') }}</p>
     </div>
     <!-- Every team shared by link, a deleted team's too: the one place left to stop sharing those. Nothing with none. -->
     <SharedLinks v-if="account" :key="account.id" named :heading="t('account.sharedLinks')" />
@@ -108,7 +132,8 @@ async function clearAll() {
     </div>
   </div>
 
-  <div class="panel">
+  <!-- Signed out only: signed in, it'd all come back from the account, which has its own Delete account. -->
+  <div v-if="state === 'out'" class="panel">
     <h2>{{ t('settings.clearTitle') }}</h2>
     <div class="warning">
       <p>{{ t('settings.clearWarning') }}</p>
@@ -175,7 +200,7 @@ async function clearAll() {
 .strong {
   font-weight: bold;
 }
-/* Who's signed in: their picture, name and provider, Sign out after them. */
+/* Who's signed in: their picture, name and provider, the buttons after them. */
 .who {
   display: flex;
   flex-wrap: wrap;
@@ -187,6 +212,21 @@ async function clearAll() {
   flex-direction: column;
   gap: 2px;
   margin-right: auto;
+}
+/* Sign out and Delete account, a pair, the second told apart by its red alone. */
+.who-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn.delete {
+  color: var(--bad);
+}
+.delete-failed {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: bold;
+  color: var(--bad);
 }
 .btn.danger {
   margin-top: 4px;

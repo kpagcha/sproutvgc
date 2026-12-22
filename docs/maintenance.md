@@ -115,7 +115,7 @@ rest: `just --list`.
 
 ### Changing the database
 
-A change to the database is a new file in `supabase/migrations/` (`0004_<what>.sql`, numbered after the last). The
+A change to the database is a new file in `supabase/migrations/` (`0005_<what>.sql`, numbered after the last). The
 local copy runs it with `just supabase migration up` (or `just supabase db reset`, its data gone); the real project
 with `just migrate`, which lists what it hasn't had and asks first. `just migrations` shows which have run there.
 
@@ -141,6 +141,9 @@ private key (`sproutvgc-backup.key`) from where you keep it.
    `SUPABASE_DB_URL` secret. Everyone signs in again.
 4. **Into the same project** (a bad change): empty the tables to bring back first (`truncate public.teams;` and so
    on, in the SQL editor), and restore only their part of `accounts.sql`, its `COPY public.…` blocks.
+5. **Either way**, delete again the accounts deleted since the dump. In the SQL editor:
+   `delete from auth.users where id in (select id from public.deleted_accounts);`. Into a new project, that list is only
+   as recent as the dump: if the old project can still be read, copy its `deleted_accounts` over first.
 
 Try it once against a scratch project before relying on it.
 

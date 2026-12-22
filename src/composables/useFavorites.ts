@@ -15,7 +15,7 @@ import { changed } from '@/lib/syncBus'
 // Signed in, the account's sync layer copies them to the server and back (`src/lib/account/sync.ts`), told of changes
 // through the bus and handing the merged list back through `applyFavorites`.
 
-const KEY = 'sproutvgc.favorites.v1'
+export const FAVORITES_KEY = 'sproutvgc.favorites.v1'
 
 /** The categories that can be starred: those with an entry page of their own. */
 const KINDS: readonly Kind[] = ['pokemon', 'move', 'ability', 'item', 'condition']
@@ -62,7 +62,7 @@ function parse(raw: string | null): Stored[] {
 
 function read(): Stored[] {
   try {
-    return parse(localStorage.getItem(KEY))
+    return parse(localStorage.getItem(FAVORITES_KEY))
   } catch {
     return [] // Storage unavailable.
   }
@@ -74,13 +74,13 @@ let unsaved = false
 
 // Starring in another tab shows here too.
 window.addEventListener('storage', (e) => {
-  if (e.key === KEY) keys.value = parse(e.newValue)
+  if (e.key === FAVORITES_KEY) keys.value = parse(e.newValue)
 })
 
 function save() {
   try {
-    if (keys.value.length) localStorage.setItem(KEY, JSON.stringify(keys.value))
-    else localStorage.removeItem(KEY)
+    if (keys.value.length) localStorage.setItem(FAVORITES_KEY, JSON.stringify(keys.value))
+    else localStorage.removeItem(FAVORITES_KEY)
     unsaved = false
   } catch {
     unsaved = true // Storage unavailable: the favorites last for this page load.

@@ -1,15 +1,29 @@
 <script setup lang="ts">
 // Native <dialog>: showModal() gives the backdrop, inert page, focus trap, Esc and focus return.
-import { nextTick, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { t } from '@/i18n'
 import { pending } from '@/composables/useConfirm'
 
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 
+// What has to be typed first, if anything: compared without its case, spaces around it or how its accents are encoded.
+const typed = ref('')
+const plain = (s: string) => s.normalize('NFKC').trim().toLowerCase()
+const ready = computed(() => !pending.value?.type || plain(typed.value) === plain(pending.value.type))
+
 watch(pending, async (p) => {
+  typed.value = ''
   await nextTick()
-  if (p && !dialog.value?.open) dialog.value?.showModal()
+  if (!p || !dialog.value || dialog.value.open) return
+  // Esc leaves the value as it was: the last answer, unless cleared.
+  dialog.value.returnValue = ''
+  dialog.value.showModal()
 })
+
+// Enter in the field would press the form's first button, Cancel.
+function onEnter() {
+  if (ready.value) dialog.value?.close('confirm')
+}
 
 // Buttons submit a method="dialog" form, which closes the dialog with the button's value; Esc closes with ''.
 function onClose() {
@@ -31,11 +45,29 @@ function onClick(e: MouseEvent) {
       <ul v-if="pending.details?.length" class="details">
         <li v-for="d in pending.details" :key="d">{{ d }}</li>
       </ul>
+      <label v-if="pending.type" class="type">
+        {{ t('confirm.type', { text: pending.type }) }}
+        <input
+          v-model="typed"
+          type="text"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          autofocus
+          @keydown.enter.prevent="onEnter"
+        />
+      </label>
       <div class="buttons">
-        <button value="cancel" class="btn" :autofocus="pending.danger">
+        <button value="cancel" class="btn" :autofocus="pending.danger && !pending.type">
           {{ pending.cancel ?? t('confirm.cancel') }}
         </button>
-        <button value="confirm" class="btn" :class="pending.danger ? 'danger' : 'primary'" :autofocus="!pending.danger">
+        <button
+          value="confirm"
+          class="btn"
+          :class="pending.danger ? 'danger' : 'primary'"
+          :disabled="!ready"
+          :autofocus="!pending.danger && !pending.type"
+        >
           {{ pending.confirm }}
         </button>
       </div>
@@ -97,6 +129,22 @@ p:has(+ .details) {
 .details li + li {
   margin-top: 2px;
 }
+/* What to type first, its field under it. 16px, or iOS zooms in on it. */
+.type {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 16px;
+  overflow-wrap: anywhere;
+}
+.type input {
+  padding: 6px 8px;
+  background: var(--bg);
+  border: 2px solid var(--ink);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+}
 /* Two buttons with words of their own may not fit on a line. */
 .buttons {
   flex-wrap: wrap;
@@ -115,7 +163,10 @@ p:has(+ .details) {
   border-color: var(--m025-bg);
   color: var(--m025-fg);
 }
-.btn.danger:hover {
+.btn.danger:disabled {
+  opacity: 0.5;
+}
+.btn.danger:hover:not(:disabled) {
   filter: brightness(1.08);
 }
 </style>

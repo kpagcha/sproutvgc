@@ -7,7 +7,7 @@ import { changed } from '@/lib/syncBus'
 // Signed in, the account's sync layer copies them to the server and back (`src/lib/account/sync.ts`), told of changes
 // through the bus and handing merged teams back through `applySynced`; the open team stays this device's.
 
-const KEY = 'sproutvgc.teams.v1'
+export const TEAMS_KEY = 'sproutvgc.teams.v1'
 
 interface Stored {
   teams: Team[]
@@ -46,7 +46,7 @@ export function teamOf(x: unknown): Team | null {
 
 function read(): Stored {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    const raw: unknown = JSON.parse(localStorage.getItem(TEAMS_KEY) ?? 'null')
     if (!raw || typeof raw !== 'object' || !Array.isArray((raw as Stored).teams)) return { teams: [], open: null }
     const teams = (raw as Stored).teams.flatMap((t) => teamOf(t) ?? [])
     const open = (raw as Stored).open
@@ -62,8 +62,8 @@ let unsaved = false
 
 function save() {
   try {
-    if (state.value.teams.length) localStorage.setItem(KEY, JSON.stringify(state.value))
-    else localStorage.removeItem(KEY)
+    if (state.value.teams.length) localStorage.setItem(TEAMS_KEY, JSON.stringify(state.value))
+    else localStorage.removeItem(TEAMS_KEY)
     unsaved = false
   } catch {
     unsaved = true // Storage unavailable: the teams last for this page load.
@@ -74,7 +74,7 @@ watch(state, save, { deep: true })
 
 // Edited in another tab, here too.
 window.addEventListener('storage', (e) => {
-  if (e.key === KEY) state.value = read()
+  if (e.key === TEAMS_KEY) state.value = read()
 })
 
 /** Whether a team has nothing in it: not worth keeping, nor syncing. */

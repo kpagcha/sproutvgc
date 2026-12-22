@@ -64,6 +64,7 @@ jobs:
           file="accounts-$stamp.sql.gz.age"
           pg_dump "$DB_URL" --data-only --no-owner --no-privileges \
             -t auth.users -t auth.identities -t public.user_state -t public.teams -t public.shared_teams \
+            -t public.deleted_accounts \
             | gzip -9 | age -R supabase/backup.pub > "$file"
           test -s "$file"
           ls -l "$file"
