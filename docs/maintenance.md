@@ -119,7 +119,8 @@ A change to the database is a new file in `supabase/migrations/` (`0004_<what>.s
 local copy runs it with `just supabase migration up` (or `just supabase db reset`, its data gone); the real project
 with `just migrate`, which lists what it hasn't had and asks first. `just migrations` shows which have run there.
 
-Both need this computer linked to the real project, once: `just supabase link --project-ref <ref>` (the ref is in the
+Both need this computer signed in to Supabase and linked to the real project, once: `just supabase login` (in the
+browser), then `just supabase link --project-ref <ref>` (the ref is in the
 dashboard's address, `supabase.com/dashboard/project/<ref>`; it asks for the database password, from **Project
 Settings → Database**). The link is kept in `supabase/.temp/`, never committed. Migrations run by hand in the SQL
 editor aren't listed as run: tell the CLI they were with `just supabase migration repair --status applied <number>`
