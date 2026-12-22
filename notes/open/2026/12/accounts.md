@@ -12,8 +12,16 @@ links), on the dev server only (`VITE_ACCOUNTS` in `.env.development`); and the 
 account, was added to Steps. See Steps for the detail.
 
 **Step 3, teams sync: done 2026-12-22** (see Steps for what and how). Tried by the owner on the local stack: a team
-made, deleted and imported comes and goes in Studio's `teams`; the cap's line, with `VITE_TEAMS_CAP=1`. Next: step 4,
-share links.
+made, deleted and imported comes and goes in Studio's `teams`; the cap's line, with `VITE_TEAMS_CAP=1`.
+
+**Step 4, share links: written 2026-12-22, not tried yet** (see Steps). To try on the local stack: the Share menu's
+Link signed out (to the sign-in page and back) and signed in (the link made at once, notes and all); twice unchanged
+(the same link), after an edit (a new one); Stop sharing in the dialog (closes it); Copy (the link alone); `/t/<slug>` in a private window (signed out), Copy to my
+teams; a made-up slug ("isn't shared anymore"); Stop sharing one, in the dialog and in Settings; a deleted team's link
+in Settings; the cap's line and Stop sharing all (the server's cap lowered for it, by hand in Studio's SQL editor);
+sharing again after an edit (the same link, updated; "Updated <date>" in the lists) and with New link for each version
+ticked (a new one). `0003_update_shares.sql` is to run on the local stack (`npx supabase migration up`, or `just
+supabase db reset`) and in the real project's SQL editor.
 
 Sync's base (`sproutvgc.sync.v1`) is kept per user (see Sync), which also keeps the two backends' apart: each has its
 own `auth.users`, so its own IDs; and `just dev-hosted` runs on port 5174, its localStorage apart.
@@ -131,7 +139,7 @@ create table public.shared_teams (
   slug       text primary key check (slug ~ '^[A-Za-z0-9]{8}$'),
   user_id    uuid not null default auth.uid() references auth.users on delete cascade,
   team_id    text not null,               -- which of the owner's teams it was copied from
-  data       jsonb not null check (octet_length(data::text) < 16 * 1024),  -- the Team, notes only if chosen
+  data       jsonb not null check (octet_length(data::text) < 16 * 1024),  -- the Team, its notes too
   hash       text not null,               -- of `data`, to give back the same link for an unchanged team
   created_at timestamptz not null default now(),
   unique (user_id, hash)
@@ -195,7 +203,9 @@ team gives back its link, so even a version shared after every change over a sea
 - **No daily limit** on shares: the total cap already bounds the damage.
 - **Warning before the limit**: the backup workflow fails, so GitHub emails the owner, when the database passes
   300 MB, whether from abuse or growth.
-- **Past the cap**: shares are refused with "You have 400 shared links. Stop sharing some to share more." Someone
+- **Past the cap**: shares are refused with "You can't share more than 400 links. **Stop sharing all**" (decided
+  2026-12-22), the action a plain link, confirmed first: "Stop sharing all links? Your shared teams will no longer be
+  public." [Cancel] [Stop sharing all] (the danger button). Someone
   with more than 200 teams on a device syncs the 200 changed last; the rest stay on that device, with a line saying so.
 
 ## Pausing and backups
@@ -265,8 +275,13 @@ previews as "sproutvgc · Pokémon Champions dex". The options, recorded 2026-12
 
 A Supabase Edge Function can't do 2: on Supabase's default domain, functions serve HTML as plain text.
 
-**Decided:** 1 as the baseline, and 2 tried from the start on `workers.dev` (3 when 2 works). A domain will be bought
-eventually, and then share links move to it.
+**Decided (2026-12-22, replacing 2 from the start on `workers.dev`):** 1 alone. The team in the text copied with the
+link (its name and Pokémon over it) was built and dropped the same day: the dialog showed the link, and Copy pasting
+more than it showed surprised. Copy copies the link alone; the share sheet gets it with the team's name as its title. The Worker (2, then 3) waits for the domain: no Cloudflare account
+just for this. Also weighed and dropped: a static page per shared team written by a scheduled workflow (no card until
+the next deploy, a stopped link's tags kept until then, the secret key in CI), and another host for the function
+(Vercel, Netlify, Deno Deploy: still a new account). Supabase can't (its functions and Storage serve HTML as plain
+text on its default domain; a custom domain is a paid add-on on Pro).
 
 ### The Worker (option 2)
 
@@ -342,16 +357,23 @@ eventually, and then share links move to it.
 
 ### Sharing a team
 
-- In the builder's team menu: **Share link**. Signed out, it offers to sign in first. It asks one thing, "Include
-  notes" (off by default), then saves a frozen copy in `shared_teams` under a slug: 8 characters from
-  `crypto.getRandomValues` (base62), chosen by the client, made again on a uniqueness clash. Then it copies the link.
-- **Frozen, decided 2026-12-21**: the link shows the team as it was when shared. Players post a team to have it
-  rated, or to show what they brought to an event; a link that changed would leave the replies about a team readers
-  no longer see. Pokepaste links and team sheets are frozen too.
-  - Sharing again after edits makes a new link. Sharing it unchanged (same `hash` of what's shared, notes included or
-    not) gives back the link it already has.
+- In the builder's Share menu: **Link**. Signed out, it goes to the sign-in page first. Signed in, it saves a frozen
+  copy in `shared_teams` at once, its notes always with it (decided 2026-12-22: no "Include notes" step), under a slug:
+  8 characters from `crypto.getRandomValues` (base62), chosen by the client, made again on a uniqueness clash. A
+  dialog shows the link with Copy, Share (phones) and **Stop sharing**, which deletes it and closes the dialog, then
+  the team's other links.
+- **One link per team, updated, decided 2026-12-22** (replacing "frozen", 2026-12-21): most teams will have one link,
+  so sharing again after edits updates the team's latest link to the team as it is now (`0003_update_shares.sql`:
+  owners may update `data` and `hash`, `updated_at` set by the database, the lists saying "Updated <date>"). The
+  dialog's **New link for each version** (off by default, remembered on the device) keeps a link per version instead,
+  frozen, for a team posted to be rated or shown at an event, where a link that changed would leave the replies about a
+  team readers no longer see. The dialog doesn't say whether it made or updated the link.
+  - **Changed since shared** (decided 2026-12-22): the open team differing from its latest link, Share turns
+    `--warn`, amber, with a dot (as the tournaments' filters, whose is the accent; blue read as "on") and Link a line under it, "Team changed, save new changes" (or "…, share new changes"
+    with New link for each version). One small request per team opened signed in, for its latest link's hash.
+  - Sharing it unchanged (same `hash` of what's shared) gives back the link it already has.
   - Deleting the team leaves its links working.
-  - The builder lists a team's links (when, with notes or not), each with **Stop sharing**, which deletes that copy.
+  - The builder lists a team's links (when), each with **Stop sharing**, which deletes that copy.
 - **Anonymous, decided 2026-12-21**: the shared page shows the team's name, not who shared it. The provider's name is
   often a real full name (Google's), not something to put on a public page. Later, maybe: a display name the user
   picks, shown only if they set one.
@@ -371,7 +393,10 @@ eventually, and then share links move to it.
 - Deleting the account needs the service role, so it's an Edge Function (`delete-account`). It deletes the auth user,
   and the rows go with it (`on delete cascade`). Shared links stop working.
 - The team builder's saved teams list: a cloud mark for synced ones isn't needed (everything syncs signed in); a
-  "Shared" tag for a team with a link is.
+  "Shared" tag for a team with a link is, later (decided 2026-12-22: the Share link dialog lists a team's links).
+- Settings' Account section, **Shared links** (decided 2026-12-22, built with step 4): every link the user has shared,
+  a deleted team's too (its links keep working, and the builder has nowhere left to stop them), each with its team's
+  name, its date, Copy and Stop sharing.
 
 ### Privacy
 
@@ -419,7 +444,19 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      team names in it. `VITE_TEAMS_CAP` (dev only, in `.env.local`) lowers the app's cap to try it; the server's stays.
    - **Signing out keeps the device's teams**, so someone else then signing in there gets them in their account (the
      union). As the plan says; "remove this device's copy" on signing out is for step 7's Settings work.
-4. **Share links**: the menu item, `shared_team`, `/t/:slug`, and the Worker on `workers.dev` for previews.
+4. **Share links**: the menu item, `shared_team`, `/t/:slug`, the link copied as it is (see Link previews; the Worker
+   waits for the domain). **Written 2026-12-22, not tried yet**: `src/lib/account/shares.ts`
+   (the requests), `src/lib/shareLink.ts` (the link and the share sheet), `ShareLinkDialog` (the Share menu's Link),
+   `SharedLinks` (a team's links in the dialog; all of them in Settings' Account section), `SharedTeamView`
+   (`/t/:slug`), and `supabase/migrations/0003_update_shares.sql` (updating a link in place). Decided while building it:
+   - **Not copied on its own**: the link shows with Copy, as Safari won't copy once a request has come between the tap
+     and the copy.
+   - **No `noindex`**: GitHub Pages answers `404.html`, which serves `/t/*`, with a 404, which isn't indexed. Whether
+     Discord shows the general card for a 404 at all is to check when trying it; the text copied carries the team
+     either way.
+   - **No `VITE_SHARE_ORIGIN`** until the domain: the link is the site's own address.
+   - **The hash** is SHA-256 where the page is secure; the dev server over the LAN has no `crypto.subtle`, so a hash of
+     its own there (the same team then gets a second link, harmless).
 5. **Favorites sync**: the same merge, `useFavorites.apply`.
 6. **Quiz progress sync**: `CardState.at`, the per-card merge, the speed quiz's progress. The speed deck's growth is
    fixed before this (`notes/archived/2026/12/speed-quiz-deck.md`).
@@ -433,5 +470,6 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
 
 ## Later
 
-- The team's picture in link previews (option 3 of Link previews); a domain of our own.
+- A domain of our own, and with it the Worker for link previews (option 2 of Link previews), then the team's picture
+  in them (option 3).
 - Realtime sync between open devices; settings synced; the team-vs-meta alerts.

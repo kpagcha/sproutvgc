@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
-import { createReusableTemplate, useElementSize, useMediaQuery } from '@vueuse/core'
+import { createReusableTemplate, useElementSize, useMediaQuery, watchDebounced } from '@vueuse/core'
+import { shareHistory } from '@/lib/shareLink'
+import { useRouter } from 'vue-router'
 import {
   Check,
   ChevronDown,
@@ -8,6 +10,7 @@ import {
   ClipboardPaste,
   Copy,
   ImageDown,
+  Link2,
   PinOff,
   Plus,
   Share2,
@@ -28,7 +31,7 @@ import { confirmDialog } from '@/composables/useConfirm'
 import { useMeta } from '@/composables/useMeta'
 import { useMetaBalance } from '@/composables/useMetaBalance'
 import { useTeams } from '@/composables/useTeams'
-import { useAccount } from '@/composables/useAccount'
+import { ACCOUNTS, signInRoute, useAccount } from '@/composables/useAccount'
 import { useStepBack } from '@/composables/useStepBack'
 import { commonForme, commonMember, commonSets as commonSetsOf } from '@/lib/commonSet'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
@@ -54,6 +57,7 @@ import {
 } from '@/lib/team'
 import CommonSetOffer from '@/components/CommonSetOffer.vue'
 import ShareTeamImage from '@/components/ShareTeamImage.vue'
+import ShareLinkDialog from '@/components/ShareLinkDialog.vue'
 import JumpButton from '@/components/JumpButton.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
@@ -619,7 +623,45 @@ const switchPick = () => (pickBy.value = pickBy.value === 'team' ? 'usage' : 'te
 const balance = useMetaBalance(snapshot, data)
 // Signed in, a line under the saved teams when syncing them isn't going well: offline, failed (with Try again), or
 // the open team past the account's cap, kept here. Nothing when all is well.
-const { sync, retrySync } = useAccount()
+const { sync, retrySync, account } = useAccount()
+// Shared by link, signed in (`ShareLinkDialog`); signed out, the sign-in page first, back here after.
+const linkDialog = useTemplateRef<InstanceType<typeof ShareLinkDialog>>('linkDialog')
+const router = useRouter()
+function shareLink() {
+  if (account.value) linkDialog.value?.show()
+  else void router.push(signInRoute('/tools/team-builder'))
+}
+// Whether the open team has changed since its latest link (signed in): a dot on Share, and a line under Link. What its
+// latest link shares, asked as a team opens, as the reader signs in and as the dialog closes; compared, a moment after
+// each edit, with what sharing it now would share (`teamHash`).
+const sharedHash = shallowRef<string | null>(null)
+const nowHash = shallowRef<string | null>(null)
+async function checkShared() {
+  const id = current.value?.id
+  sharedHash.value = null
+  nowHash.value = null
+  if (!ACCOUNTS || !id || !account.value) return
+  try {
+    const { latestShareHash } = await import('@/lib/account/shares')
+    const hash = await latestShareHash(id)
+    if (id === current.value?.id) sharedHash.value = hash
+  } catch {
+    // Not asked (offline): no dot until the next time.
+  }
+}
+watch([() => current.value?.id, () => account.value?.id], checkShared, { immediate: true })
+watchDebounced(
+  [current, sharedHash],
+  async () => {
+    const team = current.value
+    if (!team || !sharedHash.value) return
+    const { teamHash } = await import('@/lib/account/shares')
+    const hash = await teamHash(team)
+    if (team === current.value) nowHash.value = hash
+  },
+  { debounce: 300, deep: true, immediate: true },
+)
+const shareChanged = computed(() => !!sharedHash.value && !!nowHash.value && nowHash.value !== sharedHash.value)
 const syncProblem = computed(() => {
   const s = sync.value
   return s && (s.status === 'offline' || s.status === 'error') ? s.status : null
@@ -778,9 +820,16 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           <!-- Out of the team: copied as a paste, or shared as an image (its dialog outside the menu, which closes). -->
           <OptionsMenu v-if="hasAny" :title="t('builder.share')">
             <template #button="{ open: on, toggle }">
-              <button type="button" class="btn common-all" :aria-expanded="on" @click="toggle">
+              <button
+                type="button"
+                class="btn common-all share-toggle"
+                :class="{ changed: shareChanged }"
+                :aria-expanded="on"
+                @click="toggle"
+              >
                 <Share2 :size="14" aria-hidden="true" />{{ t('builder.share') }}
                 <ChevronDown class="chevron" :class="{ open: on }" :size="14" aria-hidden="true" />
+                <span v-if="shareChanged" class="dot" aria-hidden="true" />
               </button>
             </template>
             <template #default="{ close }">
@@ -792,8 +841,24 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
               <button type="button" class="menu-item" @click="(close(), shareImage?.show())">
                 <ImageDown :size="14" aria-hidden="true" />{{ t('share.button') }}
               </button>
+              <button
+                v-if="ACCOUNTS"
+                type="button"
+                class="menu-item"
+                :class="{ 'with-sub': shareChanged }"
+                @click="(close(), shareLink())"
+              >
+                <Link2 :size="14" aria-hidden="true" />
+                <span class="item-text">
+                  {{ t('shareLink.button') }}
+                  <span v-if="shareChanged" class="item-sub">{{
+                    t(shareHistory ? 'shareLink.changedNew' : 'shareLink.changedUpdate')
+                  }}</span>
+                </span>
+              </button>
             </template>
           </OptionsMenu>
+          <ShareLinkDialog v-if="ACCOUNTS" ref="linkDialog" :team="current" @closed="checkShared" />
           <ShareTeamImage
             v-if="hasAny"
             ref="shareImage"
@@ -1543,6 +1608,40 @@ section {
 .common-all {
   font-size: 0.875em;
   font-weight: bold;
+}
+/* The team changed since its latest link: Share in the warning's color (something left to do, as the stat points left
+   to spend), a dot at its top right ringed in the panel's color, as the tournaments' filters' icon has. */
+.share-toggle {
+  position: relative;
+}
+.share-toggle.changed {
+  color: var(--warn);
+}
+.share-toggle .dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--warn);
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+}
+/* A menu item's line under it: why to pick it now. Its icon stays in line with the item's name, not centered on both. */
+.menu-item.with-sub {
+  align-items: flex-start;
+}
+.menu-item.with-sub > .lucide {
+  flex: none;
+  margin-top: calc((1lh - 14px) / 2);
+}
+.item-text {
+  display: flex;
+  flex-direction: column;
+}
+.item-sub {
+  font-size: 0.85em;
+  color: var(--muted);
 }
 .team-name {
   flex: 1;

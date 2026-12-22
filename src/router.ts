@@ -864,6 +864,13 @@ export const router = createRouter({
       meta: { titleKey: 'title.signIn' },
     },
     {
+      // A team shared by link, for anyone (`SharedTeamView`). Not meant to be found: not among the build's pages.
+      path: '/t/:slug',
+      name: 'sharedTeam',
+      component: () => import('@/views/SharedTeamView.vue'),
+      meta: { titleKey: 'title.sharedTeam', dexNames: true, descriptions: ['ability', 'move', 'item'] },
+    },
+    {
       path: '/changelog',
       name: 'changelog',
       component: () => import('@/views/ChangelogView.vue'),
