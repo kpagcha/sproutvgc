@@ -27,3 +27,17 @@ None yet.
 ### Decided
 
 Nothing yet.
+
+## Round two: the whole page in the three styles (December 22, 2026)
+
+[Sproutvgc look, round two](https://claude.ai/artifact/Ey93pPn2W1FwyLNoxR6HE9): the whole meta page of a Pokémon in Relief, Stickers and Enamel, on the site's real data, light and dark, desktop and phone. The bar at the bottom switches the style, the Pokémon (the harder cases too) and the theme.
+
+Changed from the page today, to be confirmed: usage by month is columns rather than a line, the first build is a band across the page, and the first four teammates are large links with the rest as rows.
+
+### Comments
+
+- "Can I see the whole page in all 3 styles" (on round one, which led to this)
+
+### Decided
+
+Nothing yet: no style chosen.
