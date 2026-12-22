@@ -1,7 +1,7 @@
 # Redesign: the brief
 
 Written 2026-12-22, from an interview with the owner and a look at twelve live pages at 1440px and 390px (light theme
-only). Awaiting the owner's approval; nothing is designed or built yet.
+only). Approved the same day; the three directions are drawn, awaiting the owner's pick. No app code yet.
 
 ## The job
 
@@ -17,11 +17,11 @@ Replace the site's look and its structure: layout, navigation, hierarchy. This i
 
 Competitive VGC players, in three moments that all matter. Each leads where it lives rather than one winning overall:
 
-| Moment | Where it leads | What it asks for |
-|---|---|---|
-| Quick lookup | Search, and the first screen of every page | The answer without scrolling, on a phone, one-handed |
-| Studying the meta | Meta, the dex | Scanning and comparing, moving from one Pokémon to the next |
-| Building a team | Tools | A workspace that uses a wide screen, the reader's team at hand |
+| Moment            | Where it leads                             | What it asks for                                               |
+| ----------------- | ------------------------------------------ | -------------------------------------------------------------- |
+| Quick lookup      | Search, and the first screen of every page | The answer without scrolling, on a phone, one-handed           |
+| Studying the meta | Meta, the dex                              | Scanning and comparing, moving from one Pokémon to the next    |
+| Building a team   | Tools                                      | A workspace that uses a wide screen, the reader's team at hand |
 
 Phone and desktop are both drawn from the start, each with a layout of its own, neither a squeezed version of the other.
 
@@ -37,33 +37,44 @@ Phone and desktop are both drawn from the start, each with a layout of its own, 
 
 ## What gets in the way now
 
-| Page | Seen first should be | In the way |
-|---|---|---|
-| Home | Search, and what's happening in the meta | A menu of boxed links; the meta itself starts at the fold |
-| Rankings | The top Pokémon and their usage | Four rows of navigation, then a panel of controls; half a phone's screen |
-| A Pokémon's meta page | How good it is and how it's run | Its rank and usage are small text under the forms; base stats lead |
-| Speed tiers | The ladder | Up to five bands of controls above it on a phone |
-| Tournaments | The latest results | Boxes in boxes; every event weighs the same |
-| Teams | Teams that did well | An empty core builder comes first on phones |
-| Damage calculator | The two Pokémon, then the damage | Two rows of tabs and a mostly empty page before a pick |
-| Team builder | The six | Six dashed forms, some twelve empty fields each |
+| Page                  | Seen first should be                     | In the way                                                               |
+| --------------------- | ---------------------------------------- | ------------------------------------------------------------------------ |
+| Home                  | Search, and what's happening in the meta | A menu of boxed links; the meta itself starts at the fold                |
+| Rankings              | The top Pokémon and their usage          | Four rows of navigation, then a panel of controls; half a phone's screen |
+| A Pokémon's meta page | How good it is and how it's run          | Its rank and usage are small text under the forms; base stats lead       |
+| Speed tiers           | The ladder                               | Up to five bands of controls above it on a phone                         |
+| Tournaments           | The latest results                       | Boxes in boxes; every event weighs the same                              |
+| Teams                 | Teams that did well                      | An empty core builder comes first on phones                              |
+| Damage calculator     | The two Pokémon, then the damage         | Two rows of tabs and a mostly empty page before a pick                   |
+| Team builder          | The six                                  | Six dashed forms, some twelve empty fields each                          |
 
 Across all: nearly every block has the same outline and shadow, so nothing leads; wide screens leave a third of the
 width empty; text comes in at least 40 declared sizes.
 
 ## How past attempts failed, and the test for each
 
-| Failed as | This time it passes if |
-|---|---|
-| Barely changed | In grayscale, with the text blurred, the page's structure is plainly not today's |
-| Unoriginal, generic | With the logo hidden it still couldn't be another stats site |
-| Worse to use | The top 15 in view on a desktop; no key answer further away, in taps or scrolling, than today |
-| Sloppy | One type scale, one spacing scale; no overlap or cut-off text at 390, 768 and 1440px, light and dark |
+| Failed as           | This time it passes if                                                                               |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| Barely changed      | In grayscale, with the text blurred, the page's structure is plainly not today's                     |
+| Unoriginal, generic | With the logo hidden it still couldn't be another stats site                                         |
+| Worse to use        | The top 15 in view on a desktop; no key answer further away, in taps or scrolling, than today        |
+| Sloppy              | One type scale, one spacing scale; no overlap or cut-off text at 390, 768 and 1440px, light and dark |
 
 ## Not this
 
 Cream or off-white grounds, an outlined box around every section, hard shadows, stacked rows of tabs, all-caps or
 monospace labels, purple gradients, identical rounded cards, near-black with one neon accent, decorative motion.
+
+## The three directions
+
+Drawn 2026-12-22 on [a canvas](https://claude.ai/artifact/MmDbCSUZqwpqM1wHVZxePG), private to the owner: the rankings
+on desktop and phone, with November's M-C data for strong players.
+
+| Direction           | Idea                                                       | Navigation                                        | Type              | Biggest risk                                            |
+| ------------------- | ---------------------------------------------------------- | ------------------------------------------------- | ----------------- | ------------------------------------------------------- |
+| A. Character select | Pick one from the roster; the page takes its types' colors | One tree at the side; tabs at a phone's foot      | Saira             | So much color, on long sessions                         |
+| B. Territory        | The meta as a map, area as usage, the table beside it      | The title is a sentence whose words are the menus | Schibsted Grotesk | Suits usage; other pages need a picture of their own    |
+| C. The climb        | A season's race, each line running into its row            | One green bar; a headline from the data           | Sofia Sans        | Needs months of data: a new regulation starts with none |
 
 ## Next
 
