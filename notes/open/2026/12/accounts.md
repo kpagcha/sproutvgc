@@ -5,8 +5,8 @@ This is the first slice of it, concretely.
 
 ## Handoff (2026-12-22, end of day)
 
-**Next:** the checks before turning accounts on (step 8, under Steps), then `VITE_ACCOUNTS=true` in `.env`, in a commit
-of its own.
+**Accounts are on** (`VITE_ACCOUNTS=true` in `.env`, 2026-12-22; live once pushed). **Next:** the checks on the live site
+(step 8, under Steps), and those from before it not done yet.
 
 **Done:** step 1, setup (the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
 migrations, `.env`, the keep-alive and backup workflows, both run green); step 2, sign-in (the client, `useAccount`, the
