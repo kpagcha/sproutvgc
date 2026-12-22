@@ -22,7 +22,6 @@ import {
   loadLearnsets,
   movesOf,
   speciesOf,
-  spriteUrl,
   statColor,
 } from '@/data/pokemon'
 import { t, tSlots, typeName, type MessageKey } from '@/i18n'
@@ -35,6 +34,7 @@ import ItemIcon from '@/components/ItemIcon.vue'
 import MoveTable from '@/components/MoveTable.vue'
 import PokemonChips from '@/components/PokemonChips.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import PokemonImage from '@/components/PokemonImage.vue'
 import RareTag, { rareTagTip } from '@/components/RareTag'
 import SectionNav from '@/components/SectionNav.vue'
 import TypeIcon from '@/components/TypeIcon'
@@ -56,7 +56,6 @@ import {
   loadOutsideLearnsets,
   outsideIds,
   outsideName,
-  outsideSpriteUrl,
   outsideText,
   parseGeneration,
   type DexId,
@@ -282,16 +281,9 @@ watchEffect(async () => {
     <div id="dex-stats" class="panel head">
       <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
       <div class="sprite-col">
-        <img
-          v-if="!mon.noSprite"
-          class="pixel sprite"
-          :src="spriteUrl(id)"
-          :alt="refName(ref_)"
-          width="96"
-          height="96"
-          draggable="false"
-        />
-        <span v-else class="sprite icon-sprite"><PokemonIcon :id="id" :scale="2" /></span>
+        <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
+          <PokemonIcon :id="id" :scale="2" />
+        </PokemonImage>
         <p class="weight muted">
           <span v-tip="t('pokedex.numFull')" class="num">#{{ mon.num }}</span> · {{ t('pokemon.weight') }}
           <span class="num">{{ mon.weight }} kg</span>
@@ -386,16 +378,9 @@ watchEffect(async () => {
 
     <div id="dex-stats" class="panel head">
       <div class="sprite-col">
-        <img
-          v-if="!omon.noSprite"
-          class="pixel sprite"
-          :src="outsideSpriteUrl(oid)"
-          :alt="outsideName('pokemon', oid)"
-          width="96"
-          height="96"
-          draggable="false"
-        />
-        <span v-else class="sprite icon-sprite"><OutsideIcon kind="pokemon" :id="oid" :scale="2" /></span>
+        <PokemonImage :id="oid" class="sprite" :mon="omon" :alt="outsideName('pokemon', oid)">
+          <OutsideIcon kind="pokemon" :id="oid" :scale="2" />
+        </PokemonImage>
         <p class="weight muted">
           <span v-tip="t('pokedex.numFull')" class="num">#{{ omon.num }}</span> · {{ t('pokemon.weight') }}
           <span class="num">{{ omon.weight }} kg</span>

@@ -13,7 +13,8 @@
 // Gen 9 and the format's rules apply exactly as on Showdown. Availability comes from the regulation's legal Pokémon:
 // an ability is available when one of them can have it, a move when one of them learns it.
 //
-// Sprites come from Showdown's server, trimmed to the regulation's entries (`sprites.ts`), and the meta from Smogon's
+// Sprites come from Showdown's server, trimmed to the regulation's entries (`sprites.ts`), the Pokémon HOME renders from
+// PokéAPI's sprites repo (`homeRenders.ts`), and the meta from Smogon's
 // usage stats for each regulation's format, every month of them, past regulations' too (`smogon.ts`), and the official
 // tournaments' teams from Limitless VGC (`limitlessVgc.ts`), and the online ones' from Limitless (`limitlessOnline.ts`).
 
@@ -94,6 +95,7 @@ import {
   smogonSlug,
   trimSheet,
 } from './sprites.ts'
+import { HOME_REPO, homeFiles, HomeRenders } from './homeRenders.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = join(ROOT, 'node_modules/.cache')
@@ -122,6 +124,8 @@ interface Sources {
   calc: string
   /** The day Showdown's sprites were fetched: they aren't versioned, so this keys their cache. */
   sprites: string
+  /** PokéAPI's sprites repo, for its Pokémon HOME renders (`homeRenders.ts`). */
+  home: string
   /**
    * The months of Smogon's usage stats, by regulation (`"M-C": ["2026-09"]`): every one its format has, oldest first.
    * Past regulations stay, as their history: each one listed is generated, current or not.
@@ -698,6 +702,7 @@ async function main() {
     client: parsed.client ?? latestCommit(CLIENT_REPO),
     calc: parsed.calc ?? latestCommit(CALC_REPO),
     sprites: parsed.sprites ?? today,
+    home: parsed.home ?? latestCommit(HOME_REPO),
     smogon: typeof parsed.smogon === 'object' ? parsed.smogon : {},
     limitlessvgc: typeof parsed.limitlessvgc === 'object' ? parsed.limitlessvgc : {},
   }
@@ -707,10 +712,11 @@ async function main() {
     sources.client = latestCommit(CLIENT_REPO)
     sources.calc = latestCommit(CALC_REPO)
     sources.sprites = today
+    sources.home = latestCommit(HOME_REPO)
     console.log(
       `Pinned Showdown ${sources.showdown.slice(0, 7)}, PokéAPI ${sources.pokeapi.slice(0, 7)}, ` +
         `Showdown's client ${sources.client.slice(0, 7)}, the damage calc ${sources.calc.slice(0, 7)}, ` +
-        `sprites of ${sources.sprites}`,
+        `sprites of ${sources.sprites}, HOME renders ${sources.home.slice(0, 7)}`,
     )
   } else if (process.argv.includes('--update-showdown')) {
     // Showdown alone, for the upstream check's pull request: its data changes, nothing else moves.
@@ -938,7 +944,10 @@ async function main() {
   const ownSprites = new Map<string, Buffer>()
   const fromSmogon: string[] = []
   for (const s of [...roster, ...outsidePokemon]) {
-    const sprite = await sprites.file(`gen5/${s.spriteid}.png`)
+    // A cosmetic forme (Vivillon's patterns) is its species' entry over again in Showdown's dex, `spriteid` and all, so
+    // its own sprite's name is worked out here, as the others' are there; its species' if it has none.
+    const own = s.isCosmeticForme && (await sprites.file(`gen5/${toId(s.baseSpecies)}-${toId(s.forme)}.png`))
+    const sprite = own || (await sprites.file(`gen5/${s.spriteid}.png`))
     if (sprite) ownSprites.set(s.id, sprite)
     else {
       const xy = await smogonSprites.file(`xy/${smogonSlug(s.name)}.gif`)
@@ -953,6 +962,30 @@ async function main() {
   const outsideUnsprited = outsidePokemon.filter((s) => !ownSprites.has(s.id)).map((s) => s.id)
   if (outsideUnsprited.length)
     console.log(`Not legal Pokémon with no sprite, their pages showing their icon: ${outsideUnsprited.join(', ')}`)
+
+  // And its Pokémon HOME render, the image shown large unless the reader picks the sprites; with none, its sprite is.
+  const homeFile = homeFiles(await pokeapiCsv(sources.pokeapi, 'pokemon.csv'))
+  const homeNames = new Map<string, string>()
+  const homeUnknown = new Set<string>()
+  for (const s of [...roster, ...outsidePokemon]) {
+    const file = homeFile(s, toId(s.baseSpecies))
+    if (file) homeNames.set(s.id, file)
+    else if (file === undefined) homeUnknown.add(s.id)
+  }
+  const homeRenders = await new HomeRenders(CACHE, sources.home, (url) => getBinary(url, true)).files(homeNames)
+  for (const [list, whose, log] of [
+    [roster, 'legal', console.warn],
+    [outsidePokemon, 'Not legal', console.log],
+  ] as const) {
+    const unmapped = list.filter((s) => homeUnknown.has(s.id)).map((s) => s.id)
+    if (unmapped.length)
+      log(
+        `No HOME render known for these ${whose} Pokémon; place them in scripts/homeRenders.ts: ${unmapped.join(', ')}`,
+      )
+    const missing = list.filter((s) => !homeUnknown.has(s.id) && !homeRenders.has(s.id)).map((s) => s.id)
+    if (missing.length)
+      log(`No HOME render for these ${whose} Pokémon, their pages showing their sprite: ${missing.join(', ')}`)
+  }
 
   // `num <= 0` leaves out Showdown's placeholders ("No Ability") and its fan-made CAP entries (negative numbers).
   const categories: Category[] = [
@@ -1089,6 +1122,7 @@ async function main() {
           weight: s.weightkg,
           icon: scope.pokemonCell.get(id),
           ...(!ownSprites.has(id) && { noSprite: true }),
+          ...(!homeRenders.has(id) && { noHome: true }),
           ...(s.forme && { base: toId(s.baseSpecies), forme: s.forme }),
           ...(s.isMega && { mega: true }),
           ...(battleOnly && { battleOnly: speciesId(battleOnly) }),
@@ -2034,6 +2068,13 @@ async function main() {
   rmSync(join(PUBLIC_SPRITES, 'pokemon'), { recursive: true, force: true })
   mkdirSync(join(PUBLIC_SPRITES, 'pokemon'), { recursive: true })
   for (const [id, sprite] of ownSprites) writeFileSync(join(PUBLIC_SPRITES, 'pokemon', `${id}.png`), sprite)
+  // And its HOME render, the same way.
+  rmSync(join(PUBLIC_SPRITES, 'home'), { recursive: true, force: true })
+  mkdirSync(join(PUBLIC_SPRITES, 'home'), { recursive: true })
+  for (const [id, render] of homeRenders) writeFileSync(join(PUBLIC_SPRITES, 'home', `${id}.webp`), render)
+  const homeSize = (list: readonly Species[]) =>
+    `${list.filter((s) => homeRenders.has(s.id)).length} (${(list.reduce((sum, s) => sum + (homeRenders.get(s.id)?.length ?? 0), 0) / 1e6).toFixed(1)} MB)`
+  console.log(`Wrote the HOME renders of ${homeSize(roster)} Pokémon, and ${homeSize(outsidePokemon)} Not legal`)
   console.log(
     `Wrote the sprites of ${roster.length} Pokémon and ${legalItems.length} items, and ${outsidePokemon.length} and ${outsideItems.length} Not legal`,
   )
@@ -2047,6 +2088,7 @@ async function main() {
     pokeapi: sources.pokeapi,
     client: sources.client,
     sprites: sources.sprites,
+    home: sources.home,
     smogon: sources.smogon,
     limitlessvgc: sources.limitlessvgc,
   })

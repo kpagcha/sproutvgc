@@ -15,7 +15,6 @@ import {
   loadLearnsets,
   movesOf,
   speciesOf,
-  spriteUrl,
   statColor,
 } from '@/data/pokemon'
 import {
@@ -79,6 +78,7 @@ import LegalTag from '@/components/LegalTag.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonChips from '@/components/PokemonChips.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import PokemonImage from '@/components/PokemonImage.vue'
 import ListOptions from '@/components/ListOptions.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import SectionNav from '@/components/SectionNav.vue'
@@ -737,16 +737,9 @@ const sections = computed(() =>
     <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading, 'with-menu': noData }">
       <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
       <div class="sprite-col">
-        <img
-          v-if="!mon.noSprite"
-          class="pixel sprite"
-          :src="spriteUrl(id)"
-          :alt="refName(ref_)"
-          width="96"
-          height="96"
-          draggable="false"
-        />
-        <span v-else class="sprite icon-sprite"><PokemonIcon :id="id" :scale="2" /></span>
+        <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
+          <PokemonIcon :id="id" :scale="2" />
+        </PokemonImage>
         <p class="weight muted">
           {{ t('pokemon.weight') }} <span class="num">{{ mon.weight }} kg</span>
         </p>

@@ -63,6 +63,8 @@ calc …`. Smogon's damage calc (built from its GitHub repo, pinned in `scripts/
    | `Showdown's text changed since Regulation …; say how in src/i18n/en/changes.ts` | Add one line per entry, under the new regulation, saying what changed in plain words: `'move:rockslide': 'Its chance to flinch is 20%, down from 30%.'`. It shows on the changelog.                                               |
    | `What changes Speed in the regulation, missing from src/lib/speed.ts`           | See section 2 of [regulation-change.md](regulation-change.md).                                                                                                                                                                    |
    | `No gen5 sprite yet` / `Smogon's dex's xy one instead` / `"noability"`          | Nothing.                                                                                                                                                                                                                          |
+   | `No HOME render known for these legal Pokémon`                                  | Find each one's file in <https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/other/home> and add it to `BY_HAND` in `scripts/homeRenders.ts`: its number there, or `null` if it has none.                              |
+   | `No HOME render for these legal Pokémon`                                        | Nothing: their pages show the pixel sprite.                                                                                                                                                                                       |
 
    Run `npm run gen-data` (without `--update`) again until only the "Nothing" lines are left.
 

@@ -24,8 +24,10 @@ export interface Pokemon {
   weight: number
   /** Its cell on the icon sheet. */
   icon: number
-  /** Showdown has no gen5 sprite of it yet (some new Megas): its page shows its icon instead. */
+  /** Showdown has no gen5 sprite of it yet (some new Megas): with no HOME render either, its page shows its icon. */
   noSprite?: true
+  /** It has no Pokémon HOME render: its page shows its sprite instead. */
+  noHome?: true
   /** For formes: the species and the forme as Showdown labels it ("Mega-Z"). */
   base?: PokemonId
   forme?: string
@@ -43,8 +45,10 @@ export interface Pokemon {
 
 export const POKEMON = DATA as unknown as Record<PokemonId, Pokemon>
 
-/** Its gen5 sprite, a 96×96 image. */
-export const spriteUrl = (id: PokemonId) => `${import.meta.env.BASE_URL}sprites/pokemon/${id}.png`
+/** Its gen5 sprite, a 96×96 image, or a Not legal Pokémon's (the same folder holds both). */
+export const spriteUrl = (id: string) => `${import.meta.env.BASE_URL}sprites/pokemon/${id}.png`
+/** Its Pokémon HOME render, a 384×384 image, or a Not legal Pokémon's: for its large image alone (`PokemonImage`). */
+export const homeUrl = (id: string) => `${import.meta.env.BASE_URL}sprites/home/${id}.webp`
 
 /** Base stat total. */
 /**
