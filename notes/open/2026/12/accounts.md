@@ -323,7 +323,8 @@ eventually, and then share links move to it.
   removals. The stores don't change shape and need no deletion records of their own.
   - **Favorites**: items by their identity (`identity()` in `useFavorites`), in order: the base's, then the additions
     as they come.
-  - **Teams**: by id. A team changed on both sides keeps the later `updated`. Deleted on one side, changed on the
+  - **Teams**: by id. A team changed on both sides keeps the later `updated`, with a star toggled on the other side
+    (starring doesn't change `updated`, so as not to reorder the teams; added 2026-12-22). Deleted on one side, changed on the
     other: the change wins (it brings the team back rather than losing work). Local deletions delete the
     row (no tombstones, see step 3).
 - **First sign-in on a device** (no base): the union of both sides; the same team on both keeps the later `updated`.

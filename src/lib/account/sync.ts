@@ -12,7 +12,7 @@ import type { Team } from '@/lib/team'
 //
 // A three-way merge, per team: against the copy last synced (the base, kept per user, so another account signing in on
 // this device never merges against it: with no base, it's the union of both sides). Changed on one side only, that
-// side's; on both, the later `updated`; deleted on one side and changed on the other, the change (it comes back rather
+// side's; on both, the later `updated`, with a star toggled on the other side; deleted on one side and changed on the other, the change (it comes back rather
 // than losing work). Blank teams (no Pokémon) stay on the device. Past the server's cap, the teams changed last are
 // pushed and the rest kept on this device (`localOnly`). The plan: notes/open/2026/12/accounts.md.
 
@@ -79,10 +79,17 @@ function merge(base: Map<string, Team>, local: Map<string, Team>, server: Map<st
     const s = server.get(id)
     const localChanged = !same(l, b)
     const serverChanged = !same(s, b)
-    const pick = !localChanged ? s : !serverChanged ? l : !l ? s : !s ? l : s.updated > l.updated ? s : l
+    const pick = !localChanged ? s : !serverChanged ? l : !l ? s : !s ? l : later(b, s, l)
     if (pick) out.set(id, pick)
   }
   return out
+}
+
+/** A team changed on both sides: the one changed last, keeping a star the other side toggled (starring leaves
+ *  `updated` as it was, so the teams keep their order). */
+function later(b: Team | undefined, s: Team, l: Team): Team {
+  const [win, lose] = s.updated > l.updated ? [s, l] : [l, s]
+  return b && win.starred === b.starred && lose.starred !== b.starred ? { ...win, starred: lose.starred } : win
 }
 
 /** This device's teams as synced: the blank ones left out, each as the store would read it back. */
