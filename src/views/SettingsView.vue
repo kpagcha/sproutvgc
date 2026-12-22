@@ -1,19 +1,28 @@
 <script setup lang="ts">
-import { shallowRef } from 'vue'
-import { THEME_MODES, useTheme } from '@/composables/useTheme'
+import { computed, shallowRef } from 'vue'
+import { THEME_MODES, useTheme, type ThemeMode } from '@/composables/useTheme'
 import { LOCALES, locale, setLocale, t, type Locale } from '@/i18n'
 import { confirmDialog } from '@/composables/useConfirm'
-import { cutoffs, metaCutoff, players, setMetaCutoff } from '@/data/meta'
+import { cutoffs, metaCutoff, players, setMetaCutoff, type Cutoff } from '@/data/meta'
 import { ACCOUNTS, PROVIDER_NAMES, signInRoute, useAccount } from '@/composables/useAccount'
+import ChoiceDialog from '@/components/ChoiceDialog.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import AccountAvatar from '@/components/AccountAvatar.vue'
 import SharedLinks from '@/components/SharedLinks.vue'
 
+// One panel, a row per setting: its name, then its control, what it does under it when the name doesn't say.
 const { mode, setMode } = useTheme()
+const themes = computed(() => THEME_MODES.map((value) => ({ value, label: t(`theme.${value}`) })))
+const languages = Object.entries(LOCALES).map(([value, label]) => ({ value, label }))
+const playerOptions = computed(() => cutoffs.value.map((c) => ({ value: String(c), label: players(c) })))
 // The language is a choice only while there's more than one (English only for now).
 const multilingual = Object.keys(LOCALES).length > 1
 
 // The account: who's signed in, or Sign in, to the sign-in page, back here after (`VITE_ACCOUNTS` only).
 const { account, state, signOut, deleteAccount } = useAccount()
+
+/** Whether there are shared links to show, once loaded. */
+const linksShown = shallowRef(false)
 
 // Deleting the account, once confirmed: the page loads anew after, signed out.
 const deleting = shallowRef(false)
@@ -56,151 +65,145 @@ async function clearAll() {
 <template>
   <div class="panel">
     <h1>{{ t('title.settings') }}</h1>
-  </div>
 
-  <div v-if="ACCOUNTS" id="account" class="panel">
-    <h2>{{ t('account.title') }}</h2>
-    <div v-if="account" class="who">
-      <AccountAvatar :account :size="40" />
-      <div class="who-text">
-        <span class="font-display strong">{{ account.name }}</span>
-        <span v-if="account.provider" class="muted">{{
-          t('account.signedInWith', { provider: PROVIDER_NAMES[account.provider] })
-        }}</span>
+    <section v-if="ACCOUNTS" id="account" class="row">
+      <h2>{{ t('account.title') }}</h2>
+      <div class="value">
+        <template v-if="account">
+          <div class="who">
+            <AccountAvatar :account :size="40" />
+            <div class="who-text">
+              <span class="font-display strong">{{ account.name }}</span>
+              <span v-if="account.provider" class="muted">{{
+                t('account.signedInWith', { provider: PROVIDER_NAMES[account.provider] })
+              }}</span>
+            </div>
+            <button type="button" class="btn" @click="signOut()">{{ t('account.signOut') }}</button>
+          </div>
+        </template>
+        <template v-else>
+          <RouterLink :to="signInRoute('/settings#account')" class="btn">{{ t('account.signIn') }}</RouterLink>
+          <p class="muted note">{{ t('account.why') }}</p>
+        </template>
       </div>
-      <div class="who-actions">
-        <button type="button" class="btn" @click="signOut()">{{ t('account.signOut') }}</button>
+    </section>
+
+    <!-- Every team shared by link, a deleted team's too: the one place left to stop sharing those. Nothing with none. -->
+    <section v-if="account" v-show="linksShown" class="row">
+      <h2>{{ t('account.sharedLinks') }}</h2>
+      <div class="value">
+        <SharedLinks :key="account.id" named @shown="linksShown = $event" />
+      </div>
+    </section>
+
+    <section v-if="multilingual" class="row">
+      <h2>{{ t('lang.label') }}</h2>
+      <div class="value">
+        <SegmentedControl
+          :model-value="locale"
+          :label="t('lang.label')"
+          hide-label
+          :options="languages"
+          @update:model-value="setLocale($event as Locale)"
+        />
+      </div>
+    </section>
+
+    <section class="row">
+      <h2>{{ t('theme.label') }}</h2>
+      <div class="value">
+        <SegmentedControl
+          :model-value="mode"
+          :label="t('theme.label')"
+          hide-label
+          :options="themes"
+          @update:model-value="setMode($event as ThemeMode)"
+        />
+      </div>
+    </section>
+
+    <!-- Whose teams count most in the meta's data. -->
+    <section v-if="cutoffs.length" id="usage-data" class="row">
+      <h2>{{ t('meta.settings') }}</h2>
+      <div class="value">
+        <ChoiceDialog
+          :model-value="String(metaCutoff)"
+          :label="t('meta.subset')"
+          :options="playerOptions"
+          @update:model-value="setMetaCutoff(Number($event) as Cutoff)"
+        />
+        <p class="muted note">{{ t('meta.settingsNote') }}</p>
+      </div>
+    </section>
+
+    <!-- Signed in, the account's; signed out, this browser's: clearing it signed in, it'd all come back. -->
+    <section v-if="account || state === 'out'" class="row">
+      <h2>{{ t(account ? 'account.data' : 'settings.browserData') }}</h2>
+      <div v-if="account" class="value">
         <button type="button" class="btn delete" :disabled="deleting" @click="confirmDelete">
           {{ t('account.delete') }}
         </button>
+        <p class="muted note">{{ t('account.deleteNote') }}</p>
+        <p v-if="deleteFailed" class="note delete-failed">{{ t('account.deleteFailed') }}</p>
       </div>
-      <p v-if="deleteFailed" class="delete-failed">{{ t('account.deleteFailed') }}</p>
-    </div>
-    <!-- Every team shared by link, a deleted team's too: the one place left to stop sharing those. Nothing with none. -->
-    <SharedLinks v-if="account" :key="account.id" named :heading="t('account.sharedLinks')" />
-    <p v-else>
-      <RouterLink :to="signInRoute('/settings#account')">{{ t('account.signIn') }}</RouterLink>
-    </p>
-  </div>
-
-  <div v-if="multilingual" class="panel">
-    <h2>{{ t('lang.label') }}</h2>
-    <div class="opts">
-      <label v-for="(label, code) in LOCALES" :key="code" class="opt" :class="{ on: locale === code }">
-        <input type="radio" name="lang" :value="code" :checked="locale === code" @change="setLocale(code as Locale)" />
-        <span class="opt-text">
-          <span class="opt-name font-display" :lang="code">{{ label }}</span>
-        </span>
-      </label>
-    </div>
-  </div>
-
-  <div class="panel">
-    <h2>{{ t('theme.label') }}</h2>
-    <div class="opts">
-      <label v-for="m in THEME_MODES" :key="m" class="opt" :class="{ on: mode === m }">
-        <input type="radio" name="theme" :value="m" :checked="mode === m" @change="setMode(m)" />
-        <span class="opt-text">
-          <span class="opt-name font-display">{{ t(`theme.${m}`) }}</span>
-        </span>
-      </label>
-    </div>
-  </div>
-
-  <!-- The meta's data: its source (Smogon's alone for now), then whose teams count most. -->
-  <div v-if="cutoffs.length" id="usage-data" class="panel">
-    <h2>{{ t('meta.settings') }}</h2>
-    <p class="muted">{{ t('meta.settingsIntro') }}</p>
-    <h3 class="sub">{{ t('meta.source') }}</h3>
-    <div class="opts">
-      <label class="opt on">
-        <input type="radio" name="meta-source" checked />
-        <span class="opt-text">
-          <span class="opt-name font-display">{{ t('meta.source.smogon') }}</span>
-        </span>
-      </label>
-    </div>
-    <h3 class="sub">{{ t('meta.subset') }}</h3>
-    <p class="muted small">{{ t('meta.cutoffsNote') }}</p>
-    <div class="opts">
-      <label v-for="c in cutoffs" :key="c" class="opt" :class="{ on: metaCutoff === c }">
-        <input type="radio" name="meta-players" :checked="metaCutoff === c" @change="setMetaCutoff(c)" />
-        <span class="opt-text">
-          <span class="opt-name font-display">{{ players(c) }}</span>
-        </span>
-      </label>
-    </div>
-  </div>
-
-  <!-- Signed out only: signed in, it'd all come back from the account, which has its own Delete account. -->
-  <div v-if="state === 'out'" class="panel">
-    <h2>{{ t('settings.clearTitle') }}</h2>
-    <div class="warning">
-      <p>{{ t('settings.clearWarning') }}</p>
-      <p class="strong">{{ t('settings.clearUndo') }}</p>
-      <button type="button" class="btn danger" @click="clearAll">{{ t('settings.clearTitle') }}</button>
-    </div>
+      <div v-else class="value">
+        <button type="button" class="btn delete" @click="clearAll">{{ t('settings.clearTitle') }}</button>
+        <p class="muted note">{{ t('settings.clearWarning') }}</p>
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.small {
-  font-size: calc(11px * var(--text-scale));
+h1 {
+  margin-bottom: 12px;
 }
-.sub {
-  margin: 12px 0 6px;
-  font-size: 0.85em;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.sub + .muted {
-  margin: 0 0 8px;
-}
-.opts {
+/* A setting: its name in a column of its own, its control beside it, a rule between rows. */
+.row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 4px 12px;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 8px 24px;
+  align-items: start;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
 }
-.opt {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 3px;
-  cursor: pointer;
+.row:last-child {
+  padding-bottom: 4px;
 }
-.opt:hover {
-  background: var(--hover);
-}
-.opt.on {
-  background: var(--sel);
-}
-.opt input {
-  margin-top: 3px;
-}
-.opt-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-/* Clearing all data: the warning on a red wash with a red outline, the button the confirm dialog's destructive red. */
-.warning {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 12px;
-  background: color-mix(in srgb, var(--m025-bg) 12%, transparent);
-  border: 2px solid var(--m025-bg);
-}
-.warning p {
+/* On the first line of its control, a button's height. */
+.row h2 {
   margin: 0;
+  font-size: 1em;
+  line-height: 26px;
+}
+.value {
+  min-width: 0;
+}
+/* Joined buttons as tall as the page's others, and their text as large. */
+.value :deep(.segmented) {
+  font-size: 1em;
+}
+.value :deep(.segments) {
+  min-height: 26px;
+}
+.value :deep(.segments label) {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+}
+.note {
+  margin: 8px 0 0;
+  font-size: 0.875em;
+}
+@media (max-width: 720px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .strong {
   font-weight: bold;
 }
-/* Who's signed in: their picture, name and provider, the buttons after them. */
+/* Who's signed in: their picture, name and provider, Sign out after them. */
 .who {
   display: flex;
   flex-wrap: wrap;
@@ -211,32 +214,21 @@ async function clearAll() {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
   margin-right: auto;
+  overflow-wrap: anywhere;
 }
-/* Sign out and Delete account, a pair, the second told apart by its red alone. */
-.who-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+/* What can't be undone: red text, on a button as the others. */
+/* Sign in, a link drawn as the other buttons. */
+a.btn {
+  color: var(--text);
+  text-decoration: none;
 }
 .btn.delete {
   color: var(--bad);
 }
 .delete-failed {
-  flex-basis: 100%;
-  margin: 0;
   font-weight: bold;
   color: var(--bad);
-}
-.btn.danger {
-  margin-top: 4px;
-  background: var(--m025-bg);
-  border-color: var(--m025-bg);
-  color: var(--m025-fg);
-  font-weight: bold;
-}
-.btn.danger:hover {
-  background: var(--m025-bg);
-  filter: brightness(1.08);
 }
 </style>

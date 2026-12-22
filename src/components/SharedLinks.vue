@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { Check, Copy, Link2Off, Share2 } from '@lucide/vue'
 import { locale, t } from '@/i18n'
 import { confirmDialog } from '@/composables/useConfirm'
@@ -20,6 +20,11 @@ const props = defineProps<{
   heading?: string
   /** A link left out (the one the team builder's dialog shows above them). */
   exclude?: string
+}>()
+
+const emit = defineEmits<{
+  /** Whether there's anything to show: links, or that they couldn't be loaded. */
+  shown: [shown: boolean]
 }>()
 
 const links = shallowRef<SharedLink[] | null>(null)
@@ -43,6 +48,7 @@ async function load() {
   }
 }
 onMounted(load)
+watch([links, failed], () => emit('shown', failed.value || !!links.value?.length))
 defineExpose({ load })
 
 const dates = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'medium' }))
@@ -77,27 +83,27 @@ async function stop(l: SharedLink) {
 </script>
 
 <template>
-  <p v-if="failed" class="muted note" :class="{ ruled: named }">
+  <p v-if="failed" class="muted note">
     {{ t('shareLink.loadFailed') }}
     <button type="button" class="btn quiet small" :disabled="loading" @click="load">
       {{ t('builder.sync.retry') }}
     </button>
   </p>
   <template v-else-if="links">
-    <h3 v-if="heading && links.length" class="sub" :class="{ ruled: named }">{{ heading }}</h3>
+    <h3 v-if="heading && links.length" class="sub">{{ heading }}</h3>
     <ul v-if="links.length" class="links">
       <li v-for="l in links" :key="l.slug">
-        <span v-if="named" class="team">
-          <span class="strong">{{ l.team.name || t('builder.untitled') }}</span>
-          <span class="icons">
-            <template v-for="(m, i) in l.team.members" :key="i">
-              <PokemonIcon v-if="m.pokemon" :id="m.pokemon" />
-            </template>
-          </span>
+        <span class="team">
+          <span v-if="named" class="strong">{{ l.team.name || t('builder.untitled') }}</span>
+          <a class="when" :href="shareUrl(l.slug)" target="_blank" rel="noopener">{{
+            l.updated ? t('shareLink.updatedOn', { date: dates.format(l.updated) }) : dates.format(l.created)
+          }}</a>
         </span>
-        <a class="when" :href="shareUrl(l.slug)" target="_blank" rel="noopener">{{
-          l.updated ? t('shareLink.updatedOn', { date: dates.format(l.updated) }) : dates.format(l.created)
-        }}</a>
+        <span v-if="named" class="icons">
+          <template v-for="(m, i) in l.team.members" :key="i">
+            <PokemonIcon v-if="m.pokemon" :id="m.pokemon" />
+          </template>
+        </span>
         <span class="actions">
           <button type="button" class="btn quiet small" @click="copyLink(l)">
             <component :is="copied === l.slug ? Check : Copy" :size="14" aria-hidden="true" />{{
@@ -128,12 +134,6 @@ async function stop(l: SharedLink) {
   text-transform: uppercase;
   color: var(--muted);
 }
-/* In Settings, apart from who's signed in by a rule across the panel. */
-.ruled {
-  margin: 14px 0 6px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-}
 .links {
   display: flex;
   flex-direction: column;
@@ -141,7 +141,7 @@ async function stop(l: SharedLink) {
   padding: 0;
   list-style: none;
 }
-/* A row each: the team (in Settings), when it was shared, then its actions at the end. */
+/* A row each: the team (its name in Settings) and when it was shared, its Pokémon there, then its actions at the end. */
 .links li {
   display: flex;
   flex-wrap: wrap;
@@ -151,13 +151,16 @@ async function stop(l: SharedLink) {
   border-top: 1px solid var(--border);
 }
 .links li:first-child {
+  padding-top: 0;
   border-top: 0;
 }
+/* Its name, in Settings, over when it was shared. */
 .team {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .icons {
   display: inline-flex;
