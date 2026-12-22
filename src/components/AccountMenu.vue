@@ -70,7 +70,11 @@ const from = computed(() => (route.name === 'signIn' ? route.query.from : route.
     background: var(--hover);
   }
 }
+/* A long one cut off, so it doesn't stretch the menu; whole in Settings, where it leads. */
 .name {
+  max-width: 200px;
+  overflow: hidden;
   font-weight: bold;
+  text-overflow: ellipsis;
 }
 </style>
