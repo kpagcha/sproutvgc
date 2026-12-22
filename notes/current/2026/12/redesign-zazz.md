@@ -39,4 +39,23 @@ stands in its own charts.
 
 Tried with Garchomp, Charizard Mega-Y, Rotom Wash and Regieleki.
 
+The owner's comment: "Absolute nope to pixel art or pixel fonts".
+
+Decided: no pixel fonts and no pixel decoration, on any page. Taken to mean what the round added (the Jersey fonts, the
+dithered edge, the sprite blown up as a background, item and Pokémon icons at twice their size, segmented bars, stepped
+animation), not the game's own sprites at today's sizes, which the first request keeps.
+
+## Round 2 (2026-12-22)
+
+<https://claude.ai/artifact/WDxNqnm417YihDuWdCZXf4>
+
+Same idea and interactions, the pixels out:
+
+- Type: Archivo, one variable family, heavy for the name, section titles and numbers; the body text as today.
+- Shape: a slash. The heading is cut by a diagonal stripe in the Pokémon's second color, with its sprite on a pale tint;
+  the section titles end in the same slant.
+- The rank is also a huge numeral, tone on tone, behind the name.
+- Bars and columns are flat color.
+- Page length: 3346px on desktop, 5680px on a phone.
+
 Decided: nothing yet, waiting for the owner's comments.
