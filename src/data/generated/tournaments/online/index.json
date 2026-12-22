@@ -22,6 +22,167 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "pomelo-late-night-practice-m-d-2026-f6093c": {
+    "id": "pomelo-late-night-practice-m-d-2026-f6093c",
+    "n": 1797890444,
+    "key": "6b29a18c5f0cd3586df6093c",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice (M-D)",
+    "date": "2026-12-22",
+    "players": 13,
+    "topCut": 5,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b29a18c5f0cd3586df6093c/standings",
+    "teams": 13,
+    "winner": {
+      "player": "BumPalkia",
+      "country": "US",
+      "team": ["charizardmegay", "incineroar", "garchomp", "venusaur", "sylveon", "toxapex"]
+    }
+  },
+  "pokepal-smackdown-166-champions-reg-m-d-2026": {
+    "id": "pokepal-smackdown-166-champions-reg-m-d-2026",
+    "n": 1796748041,
+    "key": "6b18330913afd1a674546c7e",
+    "format": 1,
+    "name": "Pokepal Smackdown #166 (Champions) (Reg M-D)",
+    "date": "2026-12-22",
+    "players": 48,
+    "topCut": 0,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 893, "name": "MI PokéPals" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b18330913afd1a674546c7e/standings",
+    "teams": 48,
+    "winner": {
+      "player": "Parker",
+      "country": "US",
+      "team": ["annihilape", "rillaboom", "ninetalesalola", "arcaninehisui", "salamencemega", "raichumegay"]
+    }
+  },
+  "amyverse-vgc-champions-arena-24-cash-prize-2026": {
+    "id": "amyverse-vgc-champions-arena-24-cash-prize-2026",
+    "n": 1797309191,
+    "key": "6b20c3070b0fde77631de8ba",
+    "format": 1,
+    "name": "Amyverse VGC Champions Arena #24 ❤️ Cash Prize!",
+    "date": "2026-12-21",
+    "players": 41,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2679, "name": "The Amyverse" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b20c3070b0fde77631de8ba/standings",
+    "teams": 41,
+    "winner": {
+      "player": "Redsilver",
+      "country": "FR",
+      "team": ["gengarmega", "incineroar", "rillaboom", "hippowdon", "sneasler", "kingambit"]
+    }
+  },
+  "r-vgc-weighted-monotype-tournament-m-d-2026": {
+    "id": "r-vgc-weighted-monotype-tournament-m-d-2026",
+    "n": 1797278496,
+    "key": "6b204b200b0fde77631de125",
+    "format": 1,
+    "name": "r/VGC Weighted Monotype Tournament (M-D)",
+    "date": "2026-12-21",
+    "players": 94,
+    "topCut": 18,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1379, "name": "r/VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b204b200b0fde77631de125/standings",
+    "teams": 94,
+    "winner": {
+      "player": "Wolfey",
+      "country": "US",
+      "team": ["barbaracle", "lycanroc", "aerodactyl", "terrakion", "tyranitar", "glimmora"]
+    }
+  },
+  "champions-collective-22-2026": {
+    "id": "champions-collective-22-2026",
+    "n": 1796738609,
+    "key": "6b180e3113afd1a674546bc6",
+    "format": 1,
+    "name": "Champions Collective #22",
+    "date": "2026-12-21",
+    "players": 56,
+    "topCut": 15,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2636, "name": "Champions Collective FR" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b180e3113afd1a674546bc6/standings",
+    "teams": 56,
+    "winner": {
+      "player": "BlankoLOGEL",
+      "country": "FR",
+      "team": ["raichumegay", "farigiraf", "staraptormega", "heatran", "rillaboom", "primarina"]
+    }
+  },
+  "charity-christmas-m-d-vgc-tournament-100-prize-2026": {
+    "id": "charity-christmas-m-d-vgc-tournament-100-prize-2026",
+    "n": 1796593067,
+    "key": "6b15d5ab13afd1a674545b60",
+    "format": 1,
+    "name": "Charity Christmas M-D VGC Tournament ($100 Prize)",
+    "date": "2026-12-21",
+    "players": 47,
+    "topCut": 24,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1651, "name": "Sketch Academy" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b15d5ab13afd1a674545b60/standings",
+    "teams": 47,
+    "winner": {
+      "player": "mir_merchant",
+      "country": "US",
+      "team": ["regieleki", "sneasler", "kingambit", "basculegion", "rillaboom", "salamencemega"]
+    }
+  },
+  "rookideevgc-qualifier-prize-shiny-incineroar-2026": {
+    "id": "rookideevgc-qualifier-prize-shiny-incineroar-2026",
+    "n": 1791061739,
+    "key": "6ac16eeb245696afb351590c",
+    "format": 1,
+    "name": "RookideeVGC Qualifier| Prize Shiny Incineroar",
+    "date": "2026-12-21",
+    "players": 29,
+    "topCut": 10,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-C",
+    "organizer": { "id": 2513, "name": "RookideeVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ac16eeb245696afb351590c/standings",
+    "teams": 29,
+    "winner": {
+      "player": "Kaique Amorim",
+      "country": "BR",
+      "team": ["raichumegay", "floettemega", "basculegion", "incineroar", "rillaboom", "regirock"]
+    }
+  },
   "chadweezy95-reg-m-d-30-shiny-regis-tm-47-2026": {
     "id": "chadweezy95-reg-m-d-30-shiny-regis-tm-47-2026",
     "n": 1797745190,
@@ -411,6 +572,29 @@
       "player": "Shiun",
       "country": "IT",
       "team": ["floettemega", "incineroar", "rillaboom", "basculegion", "raichumegay", "volcarona"]
+    }
+  },
+  "practica-merida-1-2026": {
+    "id": "practica-merida-1-2026",
+    "n": 1797529142,
+    "key": "6b241e36d3a8bbad6366bfad",
+    "format": 1,
+    "name": "Practica Merida #1",
+    "date": "2026-12-18",
+    "players": 12,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1495, "name": "Sucker Punch" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b241e36d3a8bbad6366bfad/standings",
+    "teams": 12,
+    "winner": {
+      "player": "LUVIER",
+      "country": "MX",
+      "team": ["primarina", "sneasler", "armarouge", "salamencemega", "regidrago", "indeedeef"]
     }
   },
   "chadweezy95-m-d-20-shiny-regis-tm-ep46-2026": {

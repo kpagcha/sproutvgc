@@ -7,11 +7,12 @@ import type { Team } from '@/lib/team'
 // Signed in, the teams copied to the server and back. Local-first: this browser's teams stay what the builder reads and
 // writes; this layer, loaded only once signed in (`useAccount`), pulls the server's, merges, pushes what differs and
 // hands the merge back to the store. It runs on signing in (or starting signed in), 2 s after a change (the stores tell
-// the bus), when the tab comes back into view or back online, and at once when the tab is hidden with a change waiting.
+// the bus), when the tab comes back into view or its window gets the focus (two windows side by side are both in view),
+// back online, and at once when the tab is hidden with a change waiting.
 //
 // A three-way merge, per team: against the copy last synced (the base, kept per user, so another account signing in on
 // this device never merges against it: with no base, it's the union of both sides). Changed on one side only, that
-// side's; on both, the later `updated`; deleted on one side and changed on the other, the change (it comes back rather
+// side's; on both, the later `updated`, with a star toggled on the other side; deleted on one side and changed on the other, the change (it comes back rather
 // than losing work). Blank teams (no Pokémon) stay on the device. Past the server's cap, the teams changed last are
 // pushed and the rest kept on this device (`localOnly`). The plan: notes/open/2026/12/accounts.md.
 
@@ -78,10 +79,17 @@ function merge(base: Map<string, Team>, local: Map<string, Team>, server: Map<st
     const s = server.get(id)
     const localChanged = !same(l, b)
     const serverChanged = !same(s, b)
-    const pick = !localChanged ? s : !serverChanged ? l : !l ? s : !s ? l : s.updated > l.updated ? s : l
+    const pick = !localChanged ? s : !serverChanged ? l : !l ? s : !s ? l : later(b, s, l)
     if (pick) out.set(id, pick)
   }
   return out
+}
+
+/** A team changed on both sides: the one changed last, keeping a star the other side toggled (starring leaves
+ *  `updated` as it was, so the teams keep their order). */
+function later(b: Team | undefined, s: Team, l: Team): Team {
+  const [win, lose] = s.updated > l.updated ? [s, l] : [l, s]
+  return b && win.starred === b.starred && lose.starred !== b.starred ? { ...win, starred: lose.starred } : win
 }
 
 /** This device's teams as synced: the blank ones left out, each as the store would read it back. */
@@ -153,6 +161,10 @@ let timer: ReturnType<typeof setTimeout> | undefined
 let running: Promise<void> | null = null
 /** A round was asked for while one ran: another follows it. */
 let again = false
+/** When the last round started (ms). */
+let lastRound = 0
+/** Coming back to the tab sets off both the tab's and the window's events: one round for them. */
+const PULL_GAP_MS = 3000
 
 /** A round now (`force`), or only if something changed here (a change's timer, the tab hidden). */
 function run(force: boolean) {
@@ -165,13 +177,14 @@ function run(force: boolean) {
     return
   }
   if (!force && !dirty(user)) return
+  lastRound = Date.now()
   running = (async () => {
     report({ status: 'syncing', localOnly, cap: TEAMS_CAP })
     try {
       localOnly = await syncTeams(await supabase(), user)
       if (user === current) report({ status: 'synced', localOnly, cap: TEAMS_CAP })
     } catch {
-      // Tried again on the next change, on coming back into view or online.
+      // Tried again on the next change, on coming back into view, to the window or online.
       if (user === current) report({ status: navigator.onLine ? 'error' : 'offline', localOnly, cap: TEAMS_CAP })
     }
   })().finally(() => {
@@ -184,8 +197,12 @@ function run(force: boolean) {
   })
 }
 
+/** The server's changes pulled, on coming back to the tab or window: unless a round runs or has just started. */
+function pull() {
+  if (!running && Date.now() - lastRound >= PULL_GAP_MS) run(true)
+}
 function onVisibility() {
-  if (document.visibilityState === 'visible') run(true)
+  if (document.visibilityState === 'visible') pull()
   else if (timer !== undefined) run(false)
 }
 const onOnline = () => run(true)
@@ -197,11 +214,13 @@ export function startSync(user: string, onState: (s: SyncState) => void) {
   again = false
   report = onState
   localOnly = []
+  lastRound = 0
   onChanged(() => {
     clearTimeout(timer)
     timer = setTimeout(() => run(false), DEBOUNCE_MS)
   })
   document.addEventListener('visibilitychange', onVisibility)
+  window.addEventListener('focus', pull)
   window.addEventListener('online', onOnline)
   run(true)
 }
@@ -217,5 +236,6 @@ export function stopSync() {
   timer = undefined
   onChanged(null)
   document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('focus', pull)
   window.removeEventListener('online', onOnline)
 }
