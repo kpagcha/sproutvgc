@@ -241,6 +241,14 @@ async function resume() {
   }
 }
 
+// Back from the provider's page without signing in, the browser may show this page as it was left (its back/forward
+// cache), still waiting: it isn't.
+window.addEventListener('pageshow', (e) => {
+  if (!e.persisted || state.value !== 'loading') return
+  store('session', RETURNING, null)
+  state.value = account.value ? 'in' : 'out'
+})
+
 /** Leaves for the provider's sign-in, to come back to `returnTo` (a full URL the project's redirect URLs allow). */
 async function signIn(provider: Provider, returnTo: string) {
   failed.value = false
