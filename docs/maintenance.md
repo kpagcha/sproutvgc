@@ -115,7 +115,8 @@ rest: `just --list`.
 
 ### Changing the database
 
-A change to the database is a new file in `supabase/migrations/` (`0005_<what>.sql`, numbered after the last). The
+A change to the database is a new file in `supabase/migrations/` (`0006_<what>.sql`, numbered after the last). A new
+table needs its `grant`s to `authenticated` in it: the real project gives none by default (nor does the local copy). The
 local copy runs it with `just supabase migration up` (or `just supabase db reset`, its data gone); the real project
 with `just migrate`, which lists what it hasn't had and asks first. `just migrations` shows which have run there.
 

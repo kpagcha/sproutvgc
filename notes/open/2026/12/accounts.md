@@ -19,7 +19,12 @@ made, deleted and imported comes and goes in Studio's `teams`; the cap's line, w
 
 **Step 4, share links: done 2026-12-22**, tried by the owner (see Steps, and Sharing a team for the decisions).
 
-**Migrations on the real project:** 0001 to 0004 all run (2026-12-22), through the Supabase CLI (`just migrations`,
+**Found on going live (2026-12-22):** nothing synced on the real project (403 on `teams`): signed-in users had no
+permission on any table there, as the hosted project doesn't grant it by default and the local stack did.
+`0005_grants.sql` says the grants outright, and `supabase/config.jsonc` has the local stack give none either. Since then the owner's desktop and phone,
+signed in with Google, sync: 1 team and 5 became the same 6 on both.
+
+**Migrations on the real project:** 0001 to 0005 all run (2026-12-22), through the Supabase CLI (`just migrations`,
 `just migrate`, `docs/maintenance.md`, "Changing the database"). Step 5 needs none.
 
 **Step 5, favorites sync: done 2026-12-22** (see Steps). Tried by the owner on the local stack: a favorite starred in one
