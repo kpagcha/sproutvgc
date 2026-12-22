@@ -5,7 +5,8 @@ This is the first slice of it, concretely.
 
 ## Handoff (2026-12-22, end of day)
 
-**Next:** try steps 6 and 7 (below), then step 8, shipping.
+**Next:** the checks before turning accounts on (step 8, under Steps), then `VITE_ACCOUNTS=true` in `.env`, in a commit
+of its own.
 
 **Done:** step 1, setup (the Supabase project in `eu-west-1`, Discord and Google sign-in, redirect URLs, the
 migrations, `.env`, the keep-alive and backup workflows, both run green); step 2, sign-in (the client, `useAccount`, the
@@ -18,8 +19,7 @@ made, deleted and imported comes and goes in Studio's `teams`; the cap's line, w
 
 **Step 4, share links: done 2026-12-22**, tried by the owner (see Steps, and Sharing a team for the decisions).
 
-**Migrations on the real project:** 0001 to 0003 run (2026-12-22); **0004 left to run** (`just migrate`): until then nothing
-syncs there, as every round asks `account_deleted` first. They run through the Supabase CLI (`just migrations`,
+**Migrations on the real project:** 0001 to 0004 all run (2026-12-22), through the Supabase CLI (`just migrations`,
 `just migrate`, `docs/maintenance.md`, "Changing the database"). Step 5 needs none.
 
 **Step 5, favorites sync: done 2026-12-22** (see Steps). Tried by the owner on the local stack: a favorite starred in one
@@ -410,9 +410,10 @@ text on its default domain; a custom domain is a paid add-on on Pro).
 ### Privacy
 
 - A privacy page (`/privacy`, in the footer and `seoPages`): what is stored (the provider's ID, name, avatar and
-  email; favorites, quiz progress, teams), where (Supabase, EU), why, how to delete it. No analytics, no cookies beyond
-  the session's.
-- The changelog entry when it ships.
+  email; favorites, quiz progress, teams), where (Supabase, EU), why, how to delete it. **Built 2026-12-22**
+  (`PrivacyView`), and what a visit without an account shares: Umami's count, GitHub Pages' logs, Google's font.
+  Contact through the repo's GitHub issues.
+- No changelog entry: it only has what each regulation changes.
 
 ## Docs to update when it lands
 
@@ -508,7 +509,13 @@ privacy), `docs/features/tools-team-builder.md` (sync, share link, the shared pa
      back from the account).
    - Backups keep a deleted account up to 90 days (for the privacy page); restoring one deletes them again
      (`docs/maintenance.md`).
-8. **Ship**: the privacy page, docs, changelog, the flag on.
+8. **Ship**: the privacy page and the docs, **done 2026-12-22**. Left, the owner's:
+   - Before: on `just dev-hosted`, Discord and Google sign-in, signing out, a reload, a team shared, a test account
+     deleted; steps 6 and 7 in the browser; the backup workflow run once by hand (0004's table in it), and a backup
+     restored into a scratch project.
+   - `VITE_ACCOUNTS=true` in `.env`, a commit of its own, so turning it off is reverting it.
+   - After, on the live site: both providers, a shared link in a private window and pasted into Discord, and the
+     privacy page's address in the Discord and Google apps' settings.
 
 ## Later
 

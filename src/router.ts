@@ -882,6 +882,12 @@ export const router = createRouter({
       component: () => import('@/views/CreditsView.vue'),
       meta: { titleKey: 'title.credits', descKey: 'desc.credits' },
     },
+    {
+      path: '/privacy',
+      name: 'privacy',
+      component: () => import('@/views/PrivacyView.vue'),
+      meta: { titleKey: 'title.privacy', descKey: 'desc.privacy' },
+    },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
   // A new page opens at the top, and going back or forward returns to where it was left. Query changes (matchup

@@ -330,6 +330,7 @@ export function seoPages(): Plugin {
         searched('quizzes/types', 'quiz'),
         { path: 'changelog', title: 'title.changelog', desc: 'desc.changelog', schema: 'WebPage' },
         { path: 'credits', title: 'title.credits', desc: 'desc.credits', schema: 'WebPage' },
+        { path: 'privacy', title: 'title.privacy', desc: 'desc.privacy', schema: 'WebPage' },
       ]
 
       // GitHub Pages redirects a path to its folder, so that's the address each is at.

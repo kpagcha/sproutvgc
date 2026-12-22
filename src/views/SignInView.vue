@@ -33,6 +33,7 @@ watch(
     <div class="panel card">
       <h1>{{ t('title.signIn') }}</h1>
       <SignInButtons :from large />
+      <RouterLink to="/privacy" class="privacy">{{ t('title.privacy') }}</RouterLink>
     </div>
   </div>
 </template>
@@ -55,6 +56,10 @@ watch(
 .card h1 {
   margin: 0;
   text-align: center;
+}
+.privacy {
+  align-self: center;
+  font-size: 0.875em;
 }
 @media (max-width: 480px) {
   .sign-in-page {
