@@ -449,6 +449,15 @@ what came before it. Rows under it follow the filters.
 
 - **Done:** a Pokémon's page at the tournaments (`MonTrend`), drawn as its meta page's usage by month.
 
+## 25. The page in place while it loads
+
+A page whose data arrives after it opens is laid out from the start: its links, headings and panels where they'll be,
+with placeholders in them (`SkeletonBone`), and everything shown at once when it's all in, rather than a "Loading…" panel
+the page then grows out of, or parts arriving one by one. Another choice of events afterwards fades what's shown instead.
+
+- **Done:** a Pokémon's page at the tournaments (`TournamentMonView`).
+- **Could go:** the Teams page, a build's page.
+
 ## Not kept
 
 ### Common values as cards

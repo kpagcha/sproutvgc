@@ -6,20 +6,36 @@ import { changeText, shiftOf, type Before, type MonNumbers } from '@/lib/monEven
 import { MIN_TEAMS, winRate } from '@/lib/teamStats'
 import { medalOf } from '@/lib/tournamentStats'
 import AppLink from '@/components/AppLink'
+import SkeletonBone from '@/components/SkeletonBone.vue'
 
 // A Pokémon's numbers over some tournaments, a block each: its usage and its change against the events before, its
 // teams' win rate (from `MIN_TEAMS` teams up), its top cut rate against the average, and its best placing. On its page
-// at the tournaments and its meta page's overview of them.
+// at the tournaments and its meta page's overview of them. Without numbers, still loading: the same blocks, placeholders
+// in them, so they take the same room.
 const props = defineProps<{
-  numbers: MonNumbers
+  numbers: MonNumbers | null
   before: Before | null
 }>()
-const rate = computed(() => (props.numbers.n >= MIN_TEAMS ? winRate(props.numbers) : null))
+const rate = computed(() => (props.numbers && props.numbers.n >= MIN_TEAMS ? winRate(props.numbers) : null))
+/** The blocks while loading: each one's label, how wide its number is, and its lines under it. */
+const LOADING = [
+  { label: 'tournamentMon.stat.usage', value: '5rem', lines: ['7rem', '6rem'] },
+  { label: 'tournamentMon.stat.winRate', value: '4rem', lines: ['4rem'] },
+  { label: 'tournamentMon.stat.cut', value: '4rem', lines: ['5.5rem'] },
+  { label: 'tournamentMon.stat.best', value: '8rem', lines: ['12rem'] },
+] as const
 const count = (n: number) => n.toLocaleString(locale.value)
 </script>
 
 <template>
-  <div class="stats">
+  <div v-if="!numbers" class="stats" aria-hidden="true">
+    <div v-for="x in LOADING" :key="x.label" class="stat">
+      <span class="label muted">{{ t(x.label) }}</span>
+      <strong><SkeletonBone :width="x.value" /></strong>
+      <span v-for="w in x.lines" :key="w" class="small"><SkeletonBone :width="w" /></span>
+    </div>
+  </div>
+  <div v-else class="stats">
     <div class="stat">
       <span class="label muted">{{ t('tournamentMon.stat.usage') }}</span>
       <span class="usage" :class="shiftOf(numbers.share, before?.share)">

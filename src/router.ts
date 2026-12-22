@@ -905,24 +905,44 @@ export const router = createRouter({
     }
     // A part of the page led to (`#usage-data`, the data dialog's way to its settings): there, a little room over it.
     if (!savedPosition && to.hash) return { el: to.hash, top: 12 }
-    if (savedPosition) await settledFor(savedPosition.top)
+    if (savedPosition && !(await settledFor(savedPosition.top))) return false
     return toMatch ? false : (savedPosition ?? { top: 0 })
   },
 })
 
+// Where the page is as it's reloaded or left for another site, for a reload to come back to. vue-router keeps it on
+// `pagehide`, too late for a reload to have it, and as the tab is hidden: alone, a reload would go back to where the
+// page was when the reader last switched tabs.
+window.addEventListener('beforeunload', () => {
+  window.history.replaceState({ ...window.history.state, scroll: { left: window.scrollX, top: window.scrollY } }, '')
+})
+
 /** Until the page is tall enough to be scrolled back to `top` and has stopped growing for a few frames, or a while has
  * gone by: a page come back to is drawn again, its panels filling in as their data comes (most of it loaded already), and
- * scrolled before then it'd stop short of where it was left. */
-async function settledFor(top: number) {
-  const until = performance.now() + 1500
+ * scrolled before then it'd stop short of where it was left. A page still loading (`aria-busy`: its placeholders are as
+ * still as the page itself, but not as tall) is waited for longer. False if the reader scrolled meanwhile: they're left
+ * where they are. */
+async function settledFor(top: number): Promise<boolean> {
+  const start = performance.now()
   let last = -1
   let still = 0
-  while (performance.now() < until) {
-    await new Promise((done) => requestAnimationFrame(done))
-    const height = document.documentElement.scrollHeight
-    still = height === last && height >= top + document.documentElement.clientHeight ? still + 1 : 0
-    if (still >= 3) return
-    last = height
+  let moved = false
+  const onMove = () => (moved = true)
+  const moves = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const
+  for (const e of moves) window.addEventListener(e, onMove, { passive: true })
+  try {
+    while (!moved) {
+      await new Promise((done) => requestAnimationFrame(done))
+      const busy = !!document.querySelector('[aria-busy="true"]')
+      if (performance.now() - start > (busy ? 8000 : 1500)) break
+      const height = document.documentElement.scrollHeight
+      still = !busy && height === last && height >= top + document.documentElement.clientHeight ? still + 1 : 0
+      if (still >= 3) break
+      last = height
+    }
+    return !moved
+  } finally {
+    for (const e of moves) window.removeEventListener(e, onMove)
   }
 }
 

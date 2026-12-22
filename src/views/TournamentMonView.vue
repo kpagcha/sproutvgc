@@ -7,7 +7,7 @@ import { available, pokemon, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { POKEMON, splitForme } from '@/data/pokemon'
 import type { TeamEntry } from '@/data/teams'
-import { loadEventUsage, type EventUsage, type Standing } from '@/data/tournaments'
+import { loadEventUsage, loadOnlineEvents, type EventUsage, type Standing } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { NamedLocation } from '@/lib/links'
@@ -24,6 +24,7 @@ import MonTrend from '@/components/MonTrend.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SideLayout from '@/components/SideLayout.vue'
 import SectionNav from '@/components/SectionNav.vue'
+import SkeletonBone from '@/components/SkeletonBone.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import StandingRow from '@/components/StandingRow.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
@@ -33,7 +34,8 @@ import TeamsWindow from '@/components/TeamsWindow.vue'
 // win rate, top cut and best placing; its builds and teammates on its teams (`buildsAndMates`, as
 // an event's standings filtered by it have them) and its best-placed teams; and beside them its most
 // common cores (each the way to the Teams page with it). First, its usage over the events (`monEvents.ts`): a chart of every one there is,
-// those of the window marked (`MonTrend`), and a row for each of the window's, against the events before it (`MonEvents`).
+// those of the window marked (`MonTrend`), and a row for each of the window's, against the events before it (`MonEvents`). While it loads, the whole
+// page is laid out with placeholders, and shows once everything it counts is in, so nothing moves (`pending`).
 
 const route = useRoute()
 const id = computed(() => String(route.params.id) as PokemonId)
@@ -68,12 +70,20 @@ const numbers = computed<MonNumbers | null>(() => {
 // so nothing is set against half of them.
 const officialUsage = shallowRef<Record<string, EventUsage> | null>(null)
 const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
-void loadEventUsage().then((u) => (officialUsage.value = u))
+/** A failed load counts as no numbers: the page shows without its trend rather than never. */
+const loadUsage = (c?: 'online') => loadEventUsage(c).catch((): Record<string, EventUsage> => ({}))
+void loadUsage().then((u) => (officialUsage.value = u))
+/** Whether the online events are known: until then, the window lacks those of its own. */
+const onlineListed = ref(false)
 const online = computed(() => categories.value.includes('online'))
 watch(
   online,
   (on) => {
-    if (on && !onlineUsage.value) void loadEventUsage('online').then((u) => (onlineUsage.value = u))
+    if (!on || onlineUsage.value) return
+    void loadUsage('online').then((u) => (onlineUsage.value = u))
+    void loadOnlineEvents()
+      .catch(() => undefined)
+      .then(() => (onlineListed.value = true))
   },
   { immediate: true },
 )
@@ -81,6 +91,19 @@ const usage = computed(() => {
   if (!online.value) return officialUsage.value
   return officialUsage.value && onlineUsage.value ? { ...officialUsage.value, ...onlineUsage.value } : null
 })
+/** Whether some of what the page counts is still loading: teams, the online events, every event's numbers. */
+const arriving = computed(() => loading.value || (online.value && !onlineListed.value) || !usage.value)
+/** Whether it has all been in once: from then on, another choice of events shows over the last one's numbers. */
+const ready = ref(false)
+watch(
+  arriving,
+  (on) => {
+    if (!on) ready.value = true
+  },
+  { immediate: true },
+)
+/** Whether the page shows placeholders: until all of it is in, or with no teams yet to show meanwhile. */
+const pending = computed(() => !ready.value || (arriving.value && !total.value))
 /** Its usage over the events before the window, as the Pokémon tab's trends have it. */
 const before = computed(() =>
   usage.value ? monBefore(id.value, usage.value, window.value, shownEvents.value, pool.value, who.value) : null,
@@ -175,7 +198,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 // Its sections, as the row of links at its top lists them: those it shows.
 const sections = computed(() => [
   { id: 'sec-events', label: t('tournamentMon.events') },
-  ...(detail.value.builds.length ? [{ id: 'sec-builds', label: t('tournamentMon.builds') }] : []),
+  ...(pending.value || detail.value.builds.length ? [{ id: 'sec-builds', label: t('tournamentMon.builds') }] : []),
   { id: 'sec-best', label: t('tournamentMon.best') },
   { id: 'sec-cores', label: t('tournamentMon.cores') },
 ])
@@ -184,7 +207,7 @@ const sections = computed(() => [
 <template>
   <div v-if="known" :style="{ '--band-height': `${navHeight}px` }">
     <!-- Its sections, a row of links stuck to the top, the one being read marked. -->
-    <SectionNav v-if="numbers" ref="sectionNav" :sections="sections" />
+    <SectionNav v-if="pending || numbers" ref="sectionNav" :sections="sections" />
     <div class="panel heading">
       <div class="what">
         <h1 class="mon-title">
@@ -210,23 +233,31 @@ const sections = computed(() => [
             :teams="total"
             @reset="resetIncluded"
           />
-          <span v-if="shownEvents.length" class="muted small"
+          <span v-if="pending" class="small"><SkeletonBone width="16rem" /></span>
+          <span v-else-if="shownEvents.length" class="muted small"
             >{{ span }} · {{ t('teams.facts.regulation', { reg: regs }) }}</span
           >
         </div>
       </div>
       <!-- Its numbers over the window, to the right of what it is. -->
-      <MonStats v-if="numbers && !(loading && !total)" :numbers :before :class="{ 'meta-stale': loading }" />
+      <MonStats
+        v-if="pending || numbers"
+        :numbers="pending ? null : numbers"
+        :before
+        :class="{ 'meta-stale': !pending && loading }"
+      />
     </div>
 
-    <p v-if="!shownEvents.length" class="panel muted">{{ t('teams.noEvents') }}</p>
-    <p v-else-if="loading && !total" class="panel muted">{{ t('teams.loading') }}</p>
-    <p v-else-if="!numbers" class="panel muted">{{ t('tournamentMon.none') }}</p>
-    <SideLayout v-else>
+    <p v-if="!pending && !shownEvents.length" class="panel muted">{{ t('teams.noEvents') }}</p>
+    <p v-else-if="!pending && !numbers" class="panel muted">{{ t('tournamentMon.none') }}</p>
+    <SideLayout v-else :aria-busy="pending">
       <!-- Its usage over every event there is, those of the window marked, then a row for each of the window's. -->
       <section id="sec-events" class="panel banded">
         <h2 class="band">{{ t('tournamentMon.events') }}</h2>
-        <p v-if="!usage" class="muted">{{ t('teams.loading') }}</p>
+        <template v-if="pending || !usage">
+          <SkeletonBone height="200px" class="trend" />
+          <SkeletonBone v-for="i in EVENTS_TOP" :key="i" height="32px" class="bone-row" />
+        </template>
         <template v-else>
           <MonTrend v-if="trend.length > 1" :id :points="trend" class="trend" />
           <MonEvents
@@ -239,9 +270,11 @@ const sections = computed(() => [
           />
         </template>
       </section>
-      <section v-if="detail.builds.length" id="sec-builds" class="panel banded">
+      <section v-if="pending || detail.builds.length" id="sec-builds" class="panel banded">
         <h2 class="band">{{ t('tournamentMon.builds') }}</h2>
+        <SkeletonBone v-if="pending" height="380px" />
         <BuildCards
+          v-else
           :pokemon="id"
           :builds="detail.builds"
           :window="windowQuery"
@@ -250,7 +283,10 @@ const sections = computed(() => [
       </section>
       <section id="sec-best" class="panel banded">
         <h2 class="band">{{ t('tournamentMon.best') }}</h2>
-        <ol class="best-teams">
+        <template v-if="pending">
+          <SkeletonBone v-for="i in BEST" :key="i" height="38px" class="bone-row" />
+        </template>
+        <ol v-else class="best-teams">
           <li v-for="x in best" :key="`${x.event.id}:${x.placing}`">
             <StandingRow :s="standingOf(x)" :event="x.event.id" :open="false" :marked show-event dialog />
           </li>
@@ -270,7 +306,10 @@ const sections = computed(() => [
             :label="t('tournamentMon.coreSize')"
             :options="coreSizes"
           />
-          <p v-if="!cores.length" class="muted small">{{ t('tournamentMon.noCores') }}</p>
+          <template v-if="pending">
+            <SkeletonBone v-for="i in coresFit" :key="i" height="34px" class="bone-core" />
+          </template>
+          <p v-else-if="!cores.length" class="muted small">{{ t('tournamentMon.noCores') }}</p>
           <ol v-else ref="coresList" class="cores">
             <!-- Each a chip leading to the teams with it: the rest of its Pokémon, its share, an arrow. -->
             <li v-for="c in coresShown" :key="c.key">
@@ -286,7 +325,7 @@ const sections = computed(() => [
               </AppLink>
             </li>
           </ol>
-          <p v-if="cores.length" class="foot">
+          <p v-if="!pending && cores.length" class="foot">
             <AppLink :to="allCores">{{ t('tournamentMon.allCores') }} ›</AppLink>
           </p>
         </section>
@@ -373,6 +412,13 @@ section {
 }
 .trend {
   margin-bottom: 12px;
+}
+/* The rows to come, while they load. */
+.bone-row + .bone-row {
+  margin-top: 10px;
+}
+.bone-core + .bone-core {
+  margin-top: 6px;
 }
 /* Its cores: a row each, what it is, then its number. */
 .core-size {
