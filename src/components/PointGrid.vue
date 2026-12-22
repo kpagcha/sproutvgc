@@ -221,14 +221,18 @@ const ariaNow = computed(() => {
       <!-- Each goal's line, one path so its corners join; its stroke a pixel or so whatever the plane's size. -->
       <svg class="contours" :viewBox="`0 0 ${N} ${N}`" preserveAspectRatio="none" aria-hidden="true">
         <path v-for="c in contours" :key="c.li" :d="c.d" :class="`lv${c.li}`" vector-effect="non-scaling-stroke" />
+        <!-- The marks in the lines' own drawing, so a mark's edge is on the line it's at. -->
+        <rect
+          v-for="r in rings"
+          :key="`${r.p}.${r.q}`"
+          class="ring"
+          :x="r.q"
+          :y="MAX_POINTS - r.p"
+          width="1"
+          height="1"
+          vector-effect="non-scaling-stroke"
+        />
       </svg>
-      <span
-        v-for="r in rings"
-        :key="`${r.p}.${r.q}`"
-        class="ring"
-        :style="{ '--p': r.p, '--q': r.q }"
-        aria-hidden="true"
-      ></span>
       <span
         v-if="hovered && !same(hovered, picked)"
         class="cursor hover"
@@ -387,6 +391,12 @@ const ariaNow = computed(() => {
   /* Square ends, half the stroke past each segment's end, so the two segments at a corner meet with no notch. */
   stroke-linecap: square;
 }
+/* The cheapest build reaching a goal: its cell's edges, over the lines. */
+.contours .ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
 .contours .lv0 {
   stroke: var(--lv0);
 }
@@ -478,7 +488,6 @@ const ariaNow = computed(() => {
   --guide: color-mix(in srgb, var(--text) 9%, transparent);
 }
 /* A cell outlined over the plane: placed by its points, `--p` up and `--q` across. */
-.ring,
 .cursor {
   position: absolute;
   left: calc(var(--q) * 100% / 33);
@@ -486,9 +495,6 @@ const ariaNow = computed(() => {
   width: calc(100% / 33);
   height: calc(100% / 33);
   pointer-events: none;
-}
-.ring {
-  box-shadow: 0 0 0 2px var(--accent);
 }
 .cursor {
   z-index: 1;
