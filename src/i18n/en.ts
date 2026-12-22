@@ -1809,6 +1809,7 @@ export const messages = {
   'builder.saved': 'Saved teams',
   'builder.mega': 'Mega',
   'builder.megaAbility': 'Its ability once it Mega Evolves',
+  'builder.teamsCountOne': '1 team',
   'builder.teamsCount': '{n} teams',
   'builder.new': 'New team',
   'builder.import': 'Import paste',

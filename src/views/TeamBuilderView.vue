@@ -92,7 +92,10 @@ const { snapshot, data } = useMeta()
 const builds = useTournamentBuilds(snapshot)
 const wide = useMediaQuery('(min-width: 900px)')
 
-const defaultName = () => t('builder.defaultName', { n: teams.value.length + 1 })
+/** The teams with something in them. The open one, just started, isn't saved until it has a Pokémon: dropped as another
+ *  opens, never synced. */
+const savedTeams = computed(() => teams.value.filter((tm) => tm.members.some((m) => m.pokemon)))
+const defaultName = () => t('builder.defaultName', { n: savedTeams.value.length + 1 })
 onMounted(() => {
   if (!current.value) {
     const latest = teams.value[0]
@@ -301,7 +304,7 @@ function hasOwn(m: Member, set: Member): boolean {
 }
 // The reader's other teams, in the picker's Pokémon step: one of their Pokémon brought in whole, its set and all, once
 // confirmed where it replaces a set of the slot's own (`hasOwn`).
-const otherTeams = computed(() => teams.value.filter((tm) => tm !== current.value && tm.members.some((m) => m.pokemon)))
+const otherTeams = computed(() => savedTeams.value.filter((tm) => tm !== current.value))
 async function loadFromTeam(m: Member, done: () => void) {
   done()
   const p = picking.value
@@ -446,7 +449,7 @@ async function removeTeam(id: string, label: string) {
 /** Every saved team deleted, once confirmed, and a new one started in their place; the dialog listing them closed. */
 async function removeAllTeams() {
   const ok = await confirmDialog({
-    message: t('builder.deleteAllConfirm', { n: teams.value.length }),
+    message: t('builder.deleteAllConfirm', { n: savedTeams.value.length }),
     confirm: t('builder.deleteAll'),
     danger: true,
   })
@@ -779,7 +782,9 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
               <span v-else class="icon-blank" aria-hidden="true"></span>
             </template>
           </span>
-          <span class="muted saved-count">{{ t('builder.teamsCount', { n: teams.length }) }}</span>
+          <span v-if="savedTeams.length" class="muted saved-count">{{
+            savedTeams.length === 1 ? t('builder.teamsCountOne') : t('builder.teamsCount', { n: savedTeams.length })
+          }}</span>
         </button>
       </div>
       <SyncNote part="teams" />
@@ -794,7 +799,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
             </button>
           </div>
           <ul class="saved-list" :aria-label="t('builder.saved')">
-            <ReuseTeam v-for="team in teams" :key="team.id" :team />
+            <ReuseTeam v-for="team in savedTeams" :key="team.id" :team />
           </ul>
         </div>
       </ModalDialog>
