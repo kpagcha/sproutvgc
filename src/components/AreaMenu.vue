@@ -95,7 +95,7 @@ const sideOf = (i: number) => {
             <component :is="SECTION_ICONS[s.key]" v-if="SECTION_ICONS[s.key]" :size="16" aria-hidden="true" />
             {{ t(s.label) }}
           </RouterLink>
-          <!-- Its pages (Usage's lists, the tournaments' events, Pokémon and players, the tiers), indented under it on
+          <!-- Its pages (Usage's lists, the tournaments' events, teams, Pokémon and players, the tiers), indented under it on
                a guide line, as the phone drawer's. -->
           <div v-if="s.subs" class="subs">
             <RouterLink

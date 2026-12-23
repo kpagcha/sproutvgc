@@ -24,26 +24,28 @@ import {
 } from '@/lib/teamStats'
 import { useSort } from '@/composables/useSort'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
+import { useTournamentTabs } from '@/composables/useTournamentTabs'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { useUrlFilters } from '@/composables/useUrlFilters'
+import BandTabs from '@/components/BandTabs.vue'
 import CoreExplorer from '@/components/CoreExplorer.vue'
 import FilterSearch from '@/components/FilterSearch.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import RankingsHead from '@/components/RankingsHead.vue'
 import CheckChip from '@/components/CheckChip.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import SortHeader from '@/components/SortHeader.vue'
 import StandingRow from '@/components/StandingRow.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
-import AppLink from '@/components/AppLink'
 
-// The teams brought to the tournaments (`/meta/teams`): of the events in a window (`teamWindow.ts`, the recent ones by
+// The tournaments' Teams tab (`/meta/tournaments/teams`), the teams brought to them: of the events in a window (`teamWindow.ts`, the recent ones by
 // default) and whose teams count, the cores explorer (`CoreExplorer`: a core of any Pokémon, its numbers, and what pairs
 // with it), then the teams themselves, found by what they run (the standings' filters, `teamFilters.ts`, a Pokémon
 // narrowed to a build) and with the core: grouped by their six (the compositions) or as their most common cores of a
 // size, each with how many, their share, top cut, win rate and best placing, a composition unfolding to every player who
 // ran it. Everything in the URL: `?w=`, `?cat=`, `?who=`, `?core=`, `?f=`, `?view=`, `?size=`, `?open=`.
+
+const tabs = useTournamentTabs()
 
 const {
   query,
@@ -60,7 +62,6 @@ const {
   total,
   span,
   regs,
-  kept,
 } = useTeamsWindow()
 
 const slots = computed<CoreSlot[]>({
@@ -255,22 +256,21 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 <template>
   <div class="teams-page">
     <div class="panel heading">
-      <RankingsHead :title="t('title.teams')">
-        <TeamsWindow
-          v-model:window="window"
-          v-model:categories="categories"
-          v-model:min-players="minPlayers"
-          v-model:who="who"
-          @reset="resetIncluded"
-          :events="pool"
-          :shown="shownEvents"
-          :teams="total"
-        />
-        <!-- The tournaments, whose teams these are: a page of theirs, first-level as one of the most used. -->
-        <template #end>
-          <AppLink :to="{ name: 'tournaments', query: kept }">{{ t('title.tournaments') }} ›</AppLink>
-        </template>
-      </RankingsHead>
+      <h1>{{ t('title.tournaments') }}</h1>
+    </div>
+    <section class="panel banded">
+      <BandTabs :label="t('tournaments.pages')" current="teams" :tabs />
+      <TeamsWindow
+        v-model:window="window"
+        v-model:categories="categories"
+        v-model:min-players="minPlayers"
+        v-model:who="who"
+        class="window"
+        @reset="resetIncluded"
+        :events="pool"
+        :shown="shownEvents"
+        :teams="total"
+      />
       <p class="muted intro">{{ t('teams.intro') }}</p>
       <p v-if="shownEvents.length" class="span-line">
         <span class="fact"
@@ -284,7 +284,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
         <span class="fact tag">{{ t('teams.facts.regulation', { reg: regs }) }}</span>
       </p>
       <p v-else class="muted">{{ t('teams.noEvents') }}</p>
-    </div>
+    </section>
 
     <div class="teams-layout">
       <!-- The cores explorer: beside the teams from 1100px, stuck as they scroll; narrower, above them. -->
@@ -554,6 +554,12 @@ const monName = (p: PokemonId) => refName(pokemon(p))
 <style scoped>
 .small {
   font-size: 0.875em;
+}
+.heading h1 {
+  margin: 0;
+}
+.window {
+  margin-bottom: 8px;
 }
 .intro {
   margin: 0 0 8px;

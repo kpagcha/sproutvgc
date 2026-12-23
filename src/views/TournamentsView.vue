@@ -19,7 +19,6 @@ import {
   type UpcomingEvent,
 } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
-import type { NamedLocation } from '@/lib/links'
 import AppLink from '@/components/AppLink'
 import FavoritesMenu from '@/components/FavoritesMenu.vue'
 import BandTabs from '@/components/BandTabs.vue'
@@ -31,6 +30,7 @@ import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
 import TournamentFilters from '@/components/TournamentFilters.vue'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
+import { useTournamentTabs } from '@/composables/useTournamentTabs'
 import { eventsOfWindow, isDefaultWindow } from '@/lib/teamWindow'
 import FilterSearch from '@/components/FilterSearch.vue'
 import { fold } from '@/lib/search'
@@ -60,15 +60,11 @@ import PokemonIcon from '@/components/PokemonIcon'
 // each asking.
 // With `players`, its Players tab instead of the timeline (`/meta/tournaments/players`): every player across the events
 // (`TournamentPlayersList`); with `pokemon`, its Pokémon tab (`/meta/tournaments/pokemon`): the Pokémon over a window of
-// events (`TournamentPokemon`); the three tabs heading the page's panel. Beside the timeline from 1100px, over it
+// events (`TournamentPokemon`); the tabs, the teams' page among them (`TeamsView`), heading the page's panel. Beside the timeline from 1100px, over it
 // narrower, the tournaments at a glance (`TournamentsSummary`): live, next, and the recent events' Pokémon and cores.
 const props = defineProps<{ upcoming?: boolean; players?: boolean; pokemon?: boolean }>()
 
-const tabs = computed((): { value: 'events' | 'pokemon' | 'players'; label: string; to: NamedLocation }[] => [
-  { value: 'events', label: t('tournaments.events'), to: { name: 'tournaments' } },
-  { value: 'pokemon', label: t('tournaments.pokemonStats'), to: { name: 'tournamentsPokemon' } },
-  { value: 'players', label: t('tournaments.playersTab'), to: { name: 'tournamentPlayers' } },
-])
+const tabs = useTournamentTabs()
 
 type Listed = TournamentEvent | UpcomingEvent
 const MAJOR: readonly (EventType | undefined)[] = ['worlds', 'international']
@@ -394,9 +390,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
         <h1>{{ t(upcoming ? 'title.upcomingTournaments' : 'title.tournaments') }}</h1>
         <FavoritesMenu v-if="!upcoming && !pokemon" in-panel :page="players ? 'tournamentPlayers' : 'tournaments'" />
       </div>
-      <nav v-if="!upcoming" class="shortcuts">
-        <AppLink :to="{ name: 'teams', query: kept }">{{ t('tournaments.toTeams') }} ›</AppLink>
-      </nav>
     </div>
     <TournamentPokemon v-if="pokemon" :tabs />
     <section v-else-if="players" class="panel banded">
@@ -747,12 +740,6 @@ const count = (n: number) => n.toLocaleString(locale.value)
   display: flex;
   align-items: center;
   gap: 10px;
-}
-.shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  font-weight: bold;
 }
 .out {
   font-weight: bold;

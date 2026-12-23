@@ -347,6 +347,44 @@ export function loadOnlineSets(regulation: string): Promise<OnlineSets | null> {
   return p
 }
 
+/** The items a Pokémon's sets run at a regulation's tournaments, most common first, and how many sets they're of. */
+export interface TournamentItems {
+  sets: number
+  items: Share<ItemId>[]
+}
+/** Each Pokémon's items at a regulation's tournaments, the official events' and the online ones' sets added up: what the
+ * solvers go by while the regulation has no usage data of its own. Empty with no events. */
+export async function loadTournamentItems(regulation: string): Promise<Partial<Record<PokemonId, TournamentItems>>> {
+  const official = tournamentSnapshot(
+    regulation,
+    eventsOf(regulation).map((e) => e.id),
+  )
+  const [events, online] = await Promise.all([official ? loadTournaments(official) : {}, loadOnlineSets(regulation)])
+  const counts = new Map<PokemonId, { sets: number; items: Map<ItemId, number> }>()
+  const add = (id: PokemonId, sets: number, items: readonly (readonly [ItemId, number])[]) => {
+    let c = counts.get(id)
+    if (!c) counts.set(id, (c = { sets: 0, items: new Map() }))
+    c.sets += sets
+    for (const [it, n] of items) c.items.set(it, (c.items.get(it) ?? 0) + n)
+  }
+  for (const [id, m] of Object.entries(events) as [PokemonId, PokemonMeta][])
+    add(
+      id,
+      m.teams ?? 0,
+      (m.items ?? []).map((x) => [x.id, (x.share ?? 0) * (m.teams ?? 0)] as const),
+    )
+  for (const [id, p] of Object.entries(online?.pokemon ?? {}) as [PokemonId, OnlineParts][])
+    add(id, p.sets, Object.entries(p.items) as [ItemId, number][])
+  const out: Partial<Record<PokemonId, TournamentItems>> = {}
+  for (const [id, { sets, items }] of counts)
+    if (sets)
+      out[id] = {
+        sets,
+        items: [...items].sort((a, b) => b[1] - a[1]).map(([it, n]) => ({ id: it, share: n / sets })),
+      }
+  return out
+}
+
 /** A player of an event in short, for the timeline's search: their placing, name, record, how far they made it (0 Day 1
  * or the Swiss, 1 Day 2, 2 the top cut) and their six. */
 export interface Entrant {

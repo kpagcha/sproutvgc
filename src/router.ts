@@ -454,9 +454,9 @@ export const router = createRouter({
         ...inArea('meta', 'tournaments'),
       },
     },
-    // The teams brought to the tournaments: their compositions and cores, what pairs with a core, and who ran them.
+    // The teams brought to the tournaments, the tab after the Events: their compositions and cores, what pairs with a core, and who ran them.
     {
-      path: '/meta/teams',
+      path: '/meta/tournaments/teams',
       name: 'teams',
       component: () => import('@/views/TeamsView.vue'),
       meta: {
@@ -467,7 +467,7 @@ export const router = createRouter({
         dexNames: true,
         descriptions: ['ability', 'move', 'item'],
         recent: once('teams'),
-        ...inArea('meta', 'teams'),
+        ...inArea('meta', 'tournaments'),
       },
     },
     // Every player across the events, the Events' tab beside it; and each player's page, all their events.
@@ -588,6 +588,8 @@ export const router = createRouter({
         ...inArea('meta', 'tournaments'),
       },
     },
+    // The teams' address while they were a section of their own.
+    { path: '/meta/teams', redirect: (to) => ({ name: 'teams', query: to.query, hash: to.hash }) },
     // Its address while it was coming soon.
     { path: '/meta/reports', redirect: { name: 'tournaments' } },
     // The tiers: one section, a page each under it; the section's own address the speed tiers'.

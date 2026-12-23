@@ -31,6 +31,8 @@ const props = defineProps<{
   theirs: Fighter
   field: Battlefield
   data: MetaData | null
+  /** The regulation whose tournaments its items are from, where they are (`useGapItems`). */
+  itemsFrom?: string
 }>()
 
 type Sort = 'threat' | 'usage'
@@ -268,6 +270,9 @@ const all = shallowRef(false)
               <template v-else-if="part.slot === 'n'">{{ ohkoCount.length }}</template>
               <template v-else-if="part.slot === 'run'">{{ ohkoRun.length }}</template>
             </template>
+            <span v-if="itemsFrom && !shownSheet" class="muted small">{{
+              ` ${t('calc.itemsFrom', { reg: itemsFrom })}`
+            }}</span>
           </p>
           <div class="table-wrap" :class="{ stale: slow }">
             <table class="grid">

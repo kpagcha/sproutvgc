@@ -12,7 +12,6 @@ import {
   TrendingUp,
   Trophy,
   Users,
-  UsersRound,
   Wrench,
 } from '@lucide/vue'
 import type { AreaId } from '@/lib/areas'
@@ -29,7 +28,6 @@ export const AREA_ICONS: Record<AreaId, Component> = {
 export const SECTION_ICONS: Record<string, Component> = {
   rankings: ChartColumn,
   tournaments: Trophy,
-  teams: UsersRound,
   tiers: ChartColumnBig,
   speedCompare: Scale,
   calc: Calculator,

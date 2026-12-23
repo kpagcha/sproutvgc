@@ -83,6 +83,7 @@ import { membersPaste } from '@/lib/pokepaste'
 import { copy } from '@/lib/clipboard'
 import { toTopAt, underBand } from '@/lib/scroll'
 import { commonForme, commonMember, commonSets } from '@/lib/commonSet'
+import { useGapItems } from '@/composables/useGapItems'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
 import { clashesOf, emptyMember, nextField, pickedAs, setsAs, stoneMega, type Field, type Member } from '@/lib/team'
 import { RULES } from '@/data/rules'
@@ -116,7 +117,7 @@ import SolverGoal from '@/components/SolverGoal.vue'
 import SolverSteps, { type SolverStep } from '@/components/SolverSteps.vue'
 import GoalParts from '@/components/GoalParts.vue'
 import StatPlate from '@/components/StatPlate.vue'
-import { goalOf, GOALS, type BuildSource } from '@/lib/solverGoal'
+import { goalOf, GOALS, type BuildSource, type ItemSource } from '@/lib/solverGoal'
 import { MAX_POINTS, statValue } from '@/lib/stats'
 import { ORDER_MOVES } from '@/lib/threats'
 import { MOVES } from '@/data/moves'
@@ -173,6 +174,13 @@ const toTab = (to: Tab, hash?: string) => {
 const { snapshot, data } = useMeta()
 // The tournaments' whole sets: the common sets to load, and the meta's Pokémon's sets.
 const builds = useTournamentBuilds(snapshot)
+// The solver's and the threats' data: the one shown, its items the tournaments' while the regulation has no data of its own.
+const {
+  itemData,
+  atTournaments,
+  from: itemsFrom,
+  loading: itemsLoading,
+} = useGapItems(snapshot, data, () => !props.against)
 const { teams } = useTeams()
 const wide = useMediaQuery('(min-width: 900px)')
 // Its sections, a row of links stuck to the top, the one being read marked: the field, the two sides' damage, and
@@ -995,7 +1003,7 @@ const itemFixed = (k: SideKey) => {
  * What's unknown is set in one place, under the question (`SolverGoal`). */
 const goal = computed(() => goalOf({ a: workYours.value, b: work.value }))
 /** Where a side's builds come from: its usage data, its base forme's (a Mega with none of its own), or none (no data
- * shown, or too rare to be in it). With none, its item can't be guessed (no items to try): kept as set. */
+ * shown, or too rare to be in it). */
 function sourceOf(k: SideKey): BuildSource {
   const f = sides.value[k]
   const id = battlerOf(f)
@@ -1007,16 +1015,25 @@ function sourceOf(k: SideKey): BuildSource {
   return 'none'
 }
 const sources = computed(() => ({ a: sourceOf('a'), b: sourceOf('b') }))
+/** Where the items tried for a side come from; with none to try, its item can't be guessed: kept as set. */
+function itemSourceOf(k: SideKey): ItemSource {
+  const f = sides.value[k]
+  const id = setsAs(f.member) ?? battlerOf(f)
+  if (id && atTournaments(id)) return 'tournaments'
+  // Still loading, nothing to say.
+  return sources.value[k] === 'none' && !itemsLoading.value ? 'none' : 'meta'
+}
+const itemSources = computed(() => ({ a: itemSourceOf('a'), b: itemSourceOf('b') }))
 /** A part known or worked out from its panel's switch, as from the question's rows: the same state, so the two agree;
  * an item with no data to guess it from stays as set. */
 function panelWork(k: SideKey, w: OpponentUnknowns) {
-  const next = sources.value[k] === 'none' ? { ...w, item: false } : w
+  const next = itemSources.value[k] === 'none' ? { ...w, item: false } : w
   if (k === 'a') workYours.value = next
   else work.value = next
 }
 if (props.inverse)
   watch(
-    sources,
+    itemSources,
     (s) => {
       if (s.a === 'none' && workYours.value.item) workYours.value = { ...workYours.value, item: false }
       if (s.b === 'none' && work.value.item) work.value = { ...work.value, item: false }
@@ -1165,7 +1182,7 @@ const idle = () => new Promise((r) => setTimeout(r, 0))
 /** How long the example is looked for, before the best one found so far is taken. */
 const EXAMPLE_BUDGET = 1500
 /** The solver's own answer, worked out at once, for the tour's example to be checked against what the page will show. */
-const entryOf = (f: Fighter) => data.value?.[setsAs(f.member) ?? battlerOf(f)!] ?? undefined
+const entryOf = (f: Fighter) => itemData.value?.[setsAs(f.member) ?? battlerOf(f)!] ?? undefined
 /** The opponent's build from what was seen, as the page works it out at its default goal. */
 const buildAnswer = (a: Fighter, b: Fighter, obs: Observation[]) =>
   drain(reverseDamage({ yours: a, theirs: b, field: emptyField(), entry: entryOf(b), work: { ...GOALS.build.b }, obs }))
@@ -1883,7 +1900,7 @@ function face(f: Fighter) {
             :plated="wide && !!plates[k]"
             :alone="against"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
-            :item-known="inverse && sources[k] === 'none'"
+            :item-known="inverse && itemSources[k] === 'none'"
             @work="(w: OpponentUnknowns) => panelWork(k, w)"
             @battle-folded="battleFolded[k].value = $event"
             @side-open="sideOpen = $event"
@@ -2056,6 +2073,8 @@ function face(f: Fighter) {
               :ids="{ a: battlerOf(fought.a), b: battlerOf(fought.b) }"
               :fixed="{ a: itemFixed('a'), b: itemFixed('b') }"
               :sources
+              :item-sources
+              :items-from
               :bases="{ a: sides.a.member.pokemon, b: sides.b.member.pokemon }"
               :idle="!hasBoth"
               @changed="fillKnown"
@@ -2086,7 +2105,7 @@ function face(f: Fighter) {
               :yours="fought.a"
               :theirs="fought.b"
               :field
-              :data
+              :data="itemData"
               :obs="observations"
               :partners="foughtPartners"
               :work
@@ -2108,7 +2127,8 @@ function face(f: Fighter) {
         :yours="fought.a"
         :theirs="fought.b"
         :field
-        :data
+        :data="itemData"
+        :items-from="itemSourceOf('b') === 'tournaments' && !itemFixed('b') ? itemsFrom : undefined"
         v-model:sheet="sheet"
       />
     </template>

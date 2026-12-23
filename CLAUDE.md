@@ -13,7 +13,7 @@ What each page does, in detail, is in `docs/features/`. Before changing a page, 
 - Meta: a Pokémon's meta page and its build pages (`/meta/pokemon/:id`, `MetaPokemonView`, `MetaBuildView`) → `docs/features/meta-pokemon.md`
 - Meta: speed, bulk and power tiers (`/meta/tiers/speed`, `/meta/tiers/bulk`, `/meta/tiers/power`) → `docs/features/meta-tiers.md`
 - Meta: tournaments, their players, standings, Pokémon and rounds (`/meta/tournaments/*`) → `docs/features/meta-tournaments.md`
-- Meta: teams and the cores explorer (`/meta/teams`) → `docs/features/meta-teams.md`
+- Meta: teams and the cores explorer (`/meta/tournaments/teams`, a tab of the tournaments) → `docs/features/meta-teams.md`
 - Tools: the area, the damage calculator, its solver and its Meta tab (`/tools/calc/*`) → `docs/features/tools-calc.md`
 - Tools: the speed comparison, speed order and speed solver (`/tools/compare-speeds/*`) → `docs/features/tools-speed.md`
 - Tools: the team builder (`/tools/team-builder`) → `docs/features/tools-team-builder.md`
