@@ -52,4 +52,15 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
 - The owner on the third round: "that's too much".
 - Fourth round, the same idea made quiet: one field in the Pokémon's color, a pale side for the data, the clasp with the
   rank where they meet, a thin line, slim bars ending in a small bright joint. No stripes, no other fields.
-- Picked: nothing yet.
+- Picked: the second round, with other colors. The owner: "I preferred the second round although 4 colors is not a good
+  choice, generally we should follow the 60/30/10 color rule. although of course this is just a card, when we see it on
+  the main page it's a different story and may be adjusted."
+
+## Step 3: the pieces
+
+One color family from the Pokémon (pale ground and panels), its ink, and one accent (coral for Garchomp): no yellow. The
+main card measures 69/24/7 without the image, the whole sheet 79/19/2. Pieces: main card, usage by month, tabs, moves
+table, build, teammate links, button, section title (with and without a link), their hover, focus and selected states,
+dark, and 360px. Rules: the clasp only where two fields meet and only for the number that matters most there; every bar
+ends in a joint; hatching is what's past or missing. Open: colors for every Pokémon, and whether the round panels are
+distinctive enough.
