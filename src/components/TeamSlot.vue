@@ -140,6 +140,7 @@ const chipText = computed(() =>
       >
         <img
           v-if="shown && !POKEMON[shown]?.noSprite"
+          v-wait
           class="pixel set-sprite"
           :src="spriteUrl(shown)"
           alt=""

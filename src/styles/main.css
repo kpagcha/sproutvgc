@@ -547,6 +547,27 @@ details > summary {
   image-rendering: pixelated;
 }
 
+/* What an icon or a large sprite shows until its image is in (`src/lib/imageWait.ts`): a block, as the skeletons' bars. */
+:root {
+  --wait-bg: color-mix(in srgb, var(--border) 45%, transparent);
+}
+img[data-wait] {
+  background: var(--wait-bg);
+  border-radius: 2px;
+  color: transparent;
+  animation: image-wait 1.2s ease-in-out infinite alternate;
+}
+@keyframes image-wait {
+  to {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  img[data-wait] {
+    animation: none;
+  }
+}
+
 /* Type and move category badges (`TypeIcon`, `CategoryIcon`), styled in retro.css. */
 .type-icon,
 .category-icon {

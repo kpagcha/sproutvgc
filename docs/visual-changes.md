@@ -467,6 +467,12 @@ panels, outlines and hard shadows are the site's own and stay in both. A group o
 
 - **Done:** everywhere, through `cellStyle`, `PokemonImage` and `retro.css`.
 
+## 27. A placeholder where art is to be
+
+An icon or a large sprite not in yet is a faint block of its size, as the skeletons' bars, after a moment so a cached one
+doesn't flicker (`src/lib/imageWait.ts`): the large sprites pulse, the icons, hundreds on a list, don't. A new large
+sprite's `<img>` takes `v-wait`; anything drawn with `cellStyle` or `iconStyle` has it already.
+
 ## Not kept
 
 ### Common values as cards

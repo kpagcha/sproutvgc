@@ -20,6 +20,7 @@ const src = computed(() => (home.value ? homeUrl(props.id) : spriteUrl(props.id)
   <img
     v-if="home || !mon.noSprite"
     :key="src"
+    v-wait
     :class="{ pixel: !home }"
     :src
     :alt

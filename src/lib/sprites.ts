@@ -8,6 +8,7 @@ import pokemonSheet from '@/assets/sprites/pokemon.webp'
 import itemMenuSheet from '@/assets/sprites/items-menu.webp'
 import itemSheet from '@/assets/sprites/items.webp'
 import { useArt } from '@/composables/useArt'
+import { waitColor } from '@/lib/imageWait'
 
 export type Sheet = keyof typeof LAYOUT
 
@@ -38,15 +39,41 @@ export function cellStyle(
 ): Record<string, string> {
   const { width, height, columns } = LAYOUT[sheet]
   const menu = art.value === 'modern' ? urls.menu : undefined
+  const url = menu ?? urls.pixel
   const x = (cell % columns) * width * scale
   const y = Math.floor(cell / columns) * height * scale
   return {
     width: `${width * scale}px`,
     height: `${height * scale}px`,
-    backgroundImage: `url(${menu ?? urls.pixel})`,
+    backgroundImage: `url(${url})`,
+    // A placeholder until the sheet is in.
+    backgroundColor: waitColor(url),
     backgroundPosition: `-${x}px -${y}px`,
     backgroundSize: scale === 1 && !menu ? 'auto' : `${columns * width * scale}px auto`,
     // Smooth art, unlike the pixel sheets (`.sheet-icon`).
     ...(menu && { imageRendering: 'auto' }),
   }
 }
+
+/** The inline style of a legal entry's icon, `scale` times its size: its cell of `sheet`, but drawn larger with the modern
+ * artwork, its own image, as the sheet's would blur. */
+export function iconStyle(sheet: Sheet, id: string, cell: number, scale = 1): Record<string, string> {
+  if (scale <= 1 || art.value === 'pixel') return cellStyle(sheet, cell, scale)
+  const { width, height } = LAYOUT[sheet]
+  const url = `${import.meta.env.BASE_URL}sprites/large/${sheet}/${id}.webp`
+  return {
+    width: `${width * scale}px`,
+    height: `${height * scale}px`,
+    backgroundImage: `url(${url})`,
+    backgroundColor: waitColor(url),
+    backgroundSize: '100% 100%',
+    imageRendering: 'auto',
+  }
+}
+
+/** Starts loading a sheet in the reader's artwork ahead of the first icon drawn from it, for it to be there sooner. */
+export function preloadSheet({ pixel, menu }: SheetUrls) {
+  waitColor((art.value === 'modern' && menu) || pixel)
+}
+/** The legal entries' sheets, as the app starts: nearly every page draws from them. */
+export const preloadSheets = () => Object.values(URLS).forEach(preloadSheet)

@@ -167,9 +167,30 @@ export async function menuSheet(
     channels: 4 as const,
     background: { r: 0, g: 0, b: 0, alpha: 0 },
   }
-  // Composited first, then encoded: a lossy WebP, a fifth of the lossless one's size.
+  // Composited first, then encoded: a lossy WebP, as light as it goes with no loss seen at the icons'
+  // size: a page's icons all wait for the whole sheet.
   const png = await sharp({ create: sheet }).composite(cells).png().toBuffer()
-  return sharp(png).webp({ quality: 80, effort: 6 }).toBuffer()
+  return sharp(png).webp({ quality: 60, alphaQuality: 60, effort: 6 }).toBuffer()
+}
+
+/**
+ * An entry's modern icon on its own, twice a `menuSheet` cell's size, for where it's drawn larger than on a list: `icon`,
+ * made that big, or with none cell `i` of `pixels`, the sheet of pixel icons.
+ */
+export async function largeIcon(
+  icon: Buffer | undefined,
+  pixels: Buffer,
+  i: number,
+  { width, height } = MENU_CELL,
+): Promise<Buffer> {
+  if (icon) return sharp(icon).webp({ quality: 80, effort: 6 }).toBuffer()
+  const [w, h] = [width / 2, height / 2]
+  const from = { left: (i % OUT_COLUMNS) * w, top: Math.floor(i / OUT_COLUMNS) * h, width: w, height: h }
+  const cell = await sharp(pixels).extract(from).png().toBuffer()
+  return sharp(cell)
+    .resize(width * 2, height * 2, { kernel: 'nearest' })
+    .webp({ lossless: true, effort: 6 })
+    .toBuffer()
 }
 
 /** How a trimmed sheet's cell `i` is placed: the app positions its background from these. */

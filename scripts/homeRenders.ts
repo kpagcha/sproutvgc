@@ -27,36 +27,41 @@ export const HOME_RENDERS: ImageKind = {
   ext: 'webp',
   make: (png) => sharp(png).resize(SIZE, SIZE).webp({ quality: QUALITY }).toBuffer(),
 }
-/** Champions' own menu icons, each as a cell of their sheet (`menuSheet`). */
-export const MENU_ICONS: ImageKind = {
-  folder: 'pokemon/versions/generation-ix/champions/icons',
-  cache: `menu-${MENU_CELL.width}x${MENU_CELL.height}`,
-  ext: 'png',
-  make: (png) =>
-    sharp(png)
-      .resize(MENU_CELL.width, MENU_CELL.height, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-      .png()
-      .toBuffer(),
+/** Champions' own menu icons, each as a cell of their sheet (`menuSheet`), or `scale` times as big. */
+export const menuIcons = (scale = 1): ImageKind => {
+  const [width, height] = [MENU_CELL.width * scale, MENU_CELL.height * scale]
+  return {
+    folder: 'pokemon/versions/generation-ix/champions/icons',
+    cache: `menu-${width}x${height}`,
+    ext: 'png',
+    make: (png) =>
+      sharp(png)
+        .resize(width, height, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+        .png()
+        .toBuffer(),
+  }
 }
-/** An item's smooth art as a cell of the items' sheet, its own margins cut off. */
-const asItemIcon = async (png: Buffer) => {
+/** An item's smooth art as a cell of the items' sheet, or `scale` times as big, its own margins cut off. */
+const asItemIcon = async (png: Buffer, scale: number) => {
   const background = { r: 0, g: 0, b: 0, alpha: 0 }
-  const margin = 3
+  const margin = 3 * scale
+  const size = ITEM_CELL.width * scale - 2 * margin
   const trimmed = await sharp(png).trim({ background }).png().toBuffer()
   return sharp(trimmed)
-    .resize(ITEM_CELL.width - 2 * margin, ITEM_CELL.height - 2 * margin, { fit: 'contain', background })
+    .resize(size, size, { fit: 'contain', background })
     .extend({ left: margin, right: margin, top: margin, bottom: margin, background })
     .png()
     .toBuffer()
 }
 /** The repo's folders of smooth item art, the first to have an item its art: Scarlet and Violet's, then the Dream
  * World's. Its `items/` itself is pixel art. */
-export const ITEM_ART: readonly ImageKind[] = ['gen9', 'dream-world'].map((folder) => ({
-  folder: `items/${folder}`,
-  cache: `items-${folder}-${ITEM_CELL.width}`,
-  ext: 'png',
-  make: asItemIcon,
-}))
+export const itemArt = (scale = 1): readonly ImageKind[] =>
+  ['gen9', 'dream-world'].map((folder) => ({
+    folder: `items/${folder}`,
+    cache: `items-${folder}-${ITEM_CELL.width * scale}`,
+    ext: 'png',
+    make: (png) => asItemIcon(png, scale),
+  }))
 /** An item's file, from its English name: `King's Rock` is `kings-rock`. */
 export const itemFile = (name: string) => slug(name.replace(/['’.]/g, ''))
 

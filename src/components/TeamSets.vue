@@ -44,6 +44,7 @@ const spread = (i: number) =>
         <div class="set-head">
           <img
             v-if="!POKEMON[mon]?.noSprite"
+            v-wait
             class="pixel set-sprite"
             :src="spriteUrl(mon)"
             alt=""

@@ -51,6 +51,7 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
       <template v-if="sprite"
         ><img
           v-if="!POKEMON[id]?.noSprite"
+          v-wait
           class="pixel big-sprite"
           :src="spriteUrl(id)"
           alt=""

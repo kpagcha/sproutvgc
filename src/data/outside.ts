@@ -11,6 +11,7 @@
 import { shallowRef } from 'vue'
 import type { AbilityId, ItemId, MoveId, PokemonId, Ref } from '@/data/dex'
 import { refName } from '@/i18n/refName'
+import { preloadSheet } from '@/lib/sprites'
 import type { Ability } from '@/data/abilities'
 import { ABILITIES } from '@/data/abilities'
 import type { Item } from '@/data/items'
@@ -92,6 +93,7 @@ let loading: Promise<void> | undefined
 
 /** Loads the Not legal entries, once. */
 export function loadOutside(): Promise<void> {
+  if (!loading) preloadSheet(OUTSIDE_SHEETS.pokemon)
   return (loading ??= Promise.all([
     import('@/data/generated/outside/outside.json'),
     import('@/data/generated/outside/pokemon.data.json'),

@@ -168,6 +168,7 @@ const title = computed(() => {
           >
             <img
               v-if="!POKEMON[s.id]?.noSprite"
+              v-wait
               class="pixel sprite"
               :src="spriteUrl(s.id)"
               alt=""

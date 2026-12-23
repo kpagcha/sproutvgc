@@ -44,6 +44,8 @@ const props = defineProps<{ kind?: NewsKind; strip?: boolean }>()
 const phase = computed(() => newsPhaseOf(selectedSnapshot.value))
 const shown = computed(() => (phase.value === 'gap' || phase.value === 'first') && hasNews(news.value))
 const open = shallowRef(false)
+// Its card drawn from the first time it's opened, as its large icons load as they're drawn; kept then, to fade out.
+const opened = shallowRef(false)
 const fan = computed(() => featuredNew(3))
 /** The strip's parade: the regulation's featured new Pokémon (`featuredNew`). */
 const parade = computed(() => featuredNew(5))
@@ -54,6 +56,7 @@ const kinds = computed(() =>
 )
 const tab = shallowRef<NewsKind>('pokemon')
 watch(open, (o) => {
+  if (o) opened.value = true
   if (!o) return
   tab.value = kinds.value.some((x) => x.k === props.kind) ? props.kind! : (kinds.value[0]?.k ?? 'pokemon')
   void loadDescriptions(['move', 'ability', 'item'])
@@ -155,7 +158,7 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
       <span class="news-label">{{ t('news.tag') }}</span>
     </button>
     <ModalDialog v-model:open="open" :label>
-      <div class="panel banded news-card">
+      <div v-if="opened" class="panel banded news-card">
         <div class="band">
           <span>{{ label }}</span>
           <button type="button" class="btn on-band close" :aria-label="t('picker.close')" @click="open = false">
@@ -183,7 +186,7 @@ const label = computed(() => t('news.title', { reg: REGULATION }))
               <ul v-if="p.k === 'pokemon' && p.entries.length" class="tiles">
                 <li v-for="e in p.entries" :key="e.id">
                   <AppLink :to="{ name: 'metaPokemon', params: { id: e.id } }" class="tile" @click="open = false">
-                    <PokemonIcon :id="e.id as PokemonId" class="tile-icon" />
+                    <PokemonIcon :id="e.id as PokemonId" :scale="1.5" class="tile-icon" />
                     <span class="tile-name">{{ nameOf(p.k, e.id) }}</span>
                     <span class="types">
                       <TypeIcon v-for="ty in POKEMON[e.id as PokemonId].types" :key="ty" :type="ty" />
@@ -435,8 +438,7 @@ ul {
   background: var(--hover);
 }
 .tile-icon {
-  transform: scale(1.5);
-  margin: 6px 0 8px;
+  margin: -1px 0 0;
 }
 .tile-name {
   font-weight: bold;
