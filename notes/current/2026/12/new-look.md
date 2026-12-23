@@ -40,4 +40,9 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
 - Four 600 × 400 crops of Garchomp: Handheld (segments, the Megas as ghosts), Overprint (three inks, the overlap the
   chart), Kit (its colors as fields, cut by its wing's curve), Plates (battle plates, usage as an HP bar with October's
   loss). Handheld recommended, its numbers to be made faster to read; Overprint close behind.
-- Picked: nothing yet. Turned down: nothing yet.
+- Turned down, all four: "these proposals are incredibly subpar after so many references I have given you. they are
+  extremely lacking, spaghetti, unoriginal, and obviously ai generated". They imitated old objects and left out the
+  dashboards the owner had called good.
+- Second round, one direction on two Pokémon (Garchomp, Mega Charizard Y): Clasp. Solid colored panels of different
+  sizes, joined by a round clasp that holds the rank; every bar and the button end in the same joint.
+- Picked: nothing yet.
