@@ -33,4 +33,11 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
   everything has its fixed place, what's in use dark, the rest a ghost, one segment shape drawing all the data) and Kit
   (each Pokémon's colors as flat fields, charts in darker shades of them). Handheld recommended, with Kit's colors from
   the Pokémon. A fourth for the previews: the dashboards' calm order, with panels built like the old battle plates.
+
+## Step 2: the previews
+
+- The owner on the reading: "Draw the four previews", no corrections.
+- Four 600 × 400 crops of Garchomp: Handheld (segments, the Megas as ghosts), Overprint (three inks, the overlap the
+  chart), Kit (its colors as fields, cut by its wing's curve), Plates (battle plates, usage as an HP bar with October's
+  loss). Handheld recommended, its numbers to be made faster to read; Overprint close behind.
 - Picked: nothing yet. Turned down: nothing yet.
