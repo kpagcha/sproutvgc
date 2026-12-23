@@ -91,7 +91,8 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898099+github-actions[bot]@users.noreply.github.com'
           git switch -c "$BRANCH"
-          git add -A scripts/sources.json src/data/generated
+          # The sprites too: the icon sheets' cells move with the entries.
+          git add -A scripts/sources.json src/data/generated src/assets/sprites public/sprites
           git commit --no-verify -m "data: repin Pokémon Showdown ($TITLE)"
           git push origin "$BRANCH"
           { echo "Showdown repinned alone and the data regenerated (\`gen-data -- --update-showdown\`), opened by the upstream check. $checks Not merged on its own: check what changes below, revise on this branch what the to-do lists, and merge."
