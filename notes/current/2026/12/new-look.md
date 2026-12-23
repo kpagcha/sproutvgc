@@ -89,3 +89,21 @@ Regieleki (no usage data), light and dark, from 360px. No app code changed: that
 - Every bar is on a scale of 100%; the months' and teammates' columns are on their own.
 - Open: Mega Stones still pixel; dark miniatures hard to see on dark; phones' page is long (about 8,500px); the static page
   can't change data set, search or sign in, so those lead to the site.
+
+## Three more pages
+
+The owner, on the page: "show me the /meta/pokemon, damage calc and speed tiers in that style, you may change layouts too
+as you see fit". One working prototype of the three, on the regulation's 313 Pokémon, the calculator the app's own
+(`src/lib/damage.ts`) bundled. No app code changed.
+
+- Rankings: the page takes its first Pokémon's colors; the first three are a podium with their renders, the list goes on
+  from the fourth; sorted, searched or filtered, the podium gives way to the whole list. A move, ability or item searched
+  shows each one's share with it.
+- Damage calculator: the two face to face, yours on its color and the opponent on the dark, the move picked in the clasp
+  between them with its range and verdict, the defender's HP under it. All eight moves at once, then who's first and who
+  wins, the field, and the two sets. The page takes your Pokémon's colors.
+- Speed tiers: the ladder split at yours: who moves before it (dark), yours (accent), ties, and who moves after, the
+  nearest eight each way; its Speed in the clasp, with how often it moves first.
+- Left out of the prototype: the calc's solver, its Meta tab, threats, options per move, average builds, pasting and
+  loading sets; the speed tiers' boosts, filters by ability and item, several found or compared; the rankings' trends and
+  new arrivals.
