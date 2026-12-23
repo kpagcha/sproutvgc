@@ -14,7 +14,7 @@ The app's code changes only after the page is approved.
 
 ## Step 1: inspiration (2026-12-23)
 
-Shown, not chosen from yet:
+Shown:
 
 1. Mexico 68 ticket: each fact a picture with its number. A build, with a tear-off stub as its link.
 2. Te Āhuru sports hall wall (2022): letters made of the pattern's own bars. Usage bars that write the number.
@@ -25,7 +25,16 @@ Shown, not chosen from yet:
 7. Du Bois's spiral chart (1900): usage by month wound around the Pokémon.
 8. Maule Seed Book (1905): the Pokémon's card as a seed packet.
 
-Picked: nothing yet. Turned down: nothing yet.
+Picked: "Use 6, 1, 5 and 8". Left out: 2, 3, 4 and 7.
 
 Where the pictures came from, as most museum sites are blocked here: Smithsonian Open Access and the Biodiversity
 Heritage Library, both on Amazon S3 (`smithsonian-open-access`, `bhl-open-data`), and `segd.org`.
+
+## Step 2: previews (2026-12-23)
+
+Shown, not chosen from yet, each the same crop of Garchomp:
+
+1. Cloth (from 6): the stats set the stripes of the Pokémon's tartan; a bar is a strip of cloth cut to its share.
+2. Ticket (from 1): lettering with rings around it, numbers over countable pictures, the stub as the button.
+3. Banknote (from 5): the Pokémon engraved, the usage in a seal shaped by its six stats, bars of microprint.
+4. Seed packet (from 8): one huge Pokémon in stippled flat inks, words along its outline, shares counted in seeds.
