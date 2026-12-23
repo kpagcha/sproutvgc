@@ -28,6 +28,28 @@ calculator, desktop, light and static.
 
 Claude's pick: C, with A's answers beside the section names.
 
+**The owner's comments:** "not loving any. bad layout, boring design. retro should be have slightly more presence. I
+want to see dark mode too. redo the artifact"
+
+**Decided:** all three dropped. Bolder layouts, a little more retro, every mockup in light and dark.
+
+## Round 2, 2026-12-23: Print
+
+A first try (a comic page of panels, a battle screen, a trading card) was stopped before it was delivered.
+
+**The owner's comments on it:** "Looks horrible, you need to take another direction and be creative. You need to take a
+look at your own suggestions and decide whether they look good. Like would a company pay you for them? If they look
+horrible you need to try again until it looks like a professional, finessed, masterful, wonderful, beautiful design"
+
+So one direction, worked on until it held up, in place of three:
+[the artifact](https://claude.ai/artifact/UCAgpk8JeWZyddX9EXaAnM) (private), desktop, light and dark.
+
+- **Idea**: the name, or the damage range, set very large, with the Pokémon standing in it; a quiet dashboard under it.
+  Each page takes its colors from its Pokémon. Mona Sans.
+- **Fun**: Garchomp stands in front of its own name; in the calculator both Pokémon stand in the damage.
+- **Retro**: halftone print: the renders' shadows, the chart's fill, and the uncertain part of a damage bar.
+- **Weak point**: a tall header; long names set smaller; a color pair to choose for each Pokémon, in both themes.
+
 **The owner's comments:** none yet.
 
 **Decided:** nothing yet.
