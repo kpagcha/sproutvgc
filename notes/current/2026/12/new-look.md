@@ -23,6 +23,10 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
   good dashboard designs but of course we'd want to push them a bit to the gaming/esports/pokemon/slightly retro style".
   The first word on what they like. The set has rounded white cards, soft gradients and one purple accent, which the
   brief rules out, so what they like in it (the order and calm, or the finish too) is still to be asked.
+- Two retro ones (a task app and a printer app: rounded white cards, thin black outlines, a solid black bottom edge,
+  flat yellow, blue, teal and coral, one in a monospace face): "here a couple of retro ones although don't particularly
+  love how they executed it specifically but yes the overall idea". Close to today's style with its corners rounded, so
+  the retro has to come from somewhere other than the outline and the shadow.
 - Suggested, provisional: Loom (data as woven thread), Pegboard (one fixed board, a build its pegs), Hide (color fields
   cut from the Pokémon's render). Loom recommended, with Pegboard's fixed places for the builds.
 - Picked: nothing yet. Turned down: nothing yet.
