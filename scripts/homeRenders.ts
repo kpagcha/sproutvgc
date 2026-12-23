@@ -42,20 +42,22 @@ export const menuIcons = (scale = 1): ImageKind => {
   }
 }
 /** An item's smooth art as a cell of the items' sheet, or `scale` times as big, its own margins cut off. */
-const asItemIcon = async (png: Buffer, scale: number) => {
+const asItemIcon = async (png: Buffer, scale: number, kernel: 'lanczos3' | 'nearest' = 'lanczos3') => {
   const background = { r: 0, g: 0, b: 0, alpha: 0 }
   const margin = 3 * scale
   const size = ITEM_CELL.width * scale - 2 * margin
   const trimmed = await sharp(png).trim({ background }).png().toBuffer()
   return sharp(trimmed)
-    .resize(size, size, { fit: 'contain', background })
+    .resize(size, size, { fit: 'contain', background, kernel })
     .extend({ left: margin, right: margin, top: margin, bottom: margin, background })
     .png()
     .toBuffer()
 }
 /** An item's smooth art added by hand (`scripts/item-art/<id>.png`), as `asItemIcon`: nothing without one, or when it's
- * too small for `scale` and would blur. */
+ * too small for `scale` and would blur. Pixel art (`item-art/pixel/`) is scaled pixel for pixel, at any size. */
 export async function addedItemArt(id: string, scale = 1): Promise<Buffer | undefined> {
+  const pixel = join(import.meta.dirname, 'item-art/pixel', `${id}.png`)
+  if (existsSync(pixel)) return asItemIcon(readFileSync(pixel), scale, 'nearest')
   const file = join(import.meta.dirname, 'item-art', `${id}.png`)
   if (!existsSync(file)) return
   const png = readFileSync(file)
