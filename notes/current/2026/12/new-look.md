@@ -18,7 +18,8 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
 
 - Blitz was read in the browser. The others turn away automated browsers, so the owner sends screenshots: Tracker,
   Mobalytics, OP.GG, Dribbble's game-stats-ui (18 shots) and esports-dashboard (11, one twice), then six more
-  dashboards. Still to come: pokemon-battle.
+  dashboards, two retro ones and pokemon-battle (three Dribbble designs, the DS and GBA battle screens, Champions,
+  Scarlet and Violet). All in, and read together on one sheet.
 - The owner on those six (Pro League, Kairo and four screens of Retro, a finance dashboard): "these are particularly
   good dashboard designs but of course we'd want to push them a bit to the gaming/esports/pokemon/slightly retro style".
   The first word on what they like. The set has rounded white cards, soft gradients and one purple accent, which the
@@ -27,6 +28,9 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
   flat yellow, blue, teal and coral, one in a monospace face): "here a couple of retro ones although don't particularly
   love how they executed it specifically but yes the overall idea". Close to today's style with its corners rounded, so
   the retro has to come from somewhere other than the outline and the shadow.
-- Suggested, provisional: Loom (data as woven thread), Pegboard (one fixed board, a build its pegs), Hide (color fields
-  cut from the Pokémon's render). Loom recommended, with Pegboard's fixed places for the builds.
+- Suggested first, from Blitz alone, and replaced since: Loom, Pegboard, Hide.
+- Suggested now: Overprint (three inks, hatching, an overlap always a comparison), Handheld (a liquid crystal panel:
+  everything has its fixed place, what's in use dark, the rest a ghost, one segment shape drawing all the data) and Kit
+  (each Pokémon's colors as flat fields, charts in darker shades of them). Handheld recommended, with Kit's colors from
+  the Pokémon. A fourth for the previews: the dashboards' calm order, with panels built like the old battle plates.
 - Picked: nothing yet. Turned down: nothing yet.
