@@ -92,6 +92,7 @@ import {
   asGen5,
   iconIndexes,
   menuSheet,
+  renderAsMenuIcon,
   sheetLayout,
   smogonSlug,
   trimSheet,
@@ -2052,7 +2053,7 @@ async function main() {
   const pokemonSheet = await trimSheet(sprites, POKEMON_ICONS, sheetMons.map(pokemonIcon))
   writeFileSync(join(SPRITES_OUT, 'pokemon.webp'), pokemonSheet)
   // And the sheet's Champions menu icons, laid out the same, for readers who pick the HOME images.
-  const menuNames = sheetMons.map((s) => [s.id, homeFile(s, toId(s.baseSpecies))] as const)
+  const menuNames = [...sheetMons, ...outsidePokemon].map((s) => [s.id, homeFile(s, toId(s.baseSpecies))] as const)
   const menuIcons = await new RepoImages(CACHE, sources.home, MENU_ICONS, (url) => getBinary(url, true)).files(
     new Map(menuNames.flatMap(([id, file]) => (file ? [[id, file] as const] : []))),
   )
@@ -2074,9 +2075,22 @@ async function main() {
   await writeJson('sprites.json', { pokemon: sheetLayout(POKEMON_ICONS), items: sheetLayout(ITEM_ICONS) })
   // The dex's Not legal entries' own sheets, the same layout, loaded by URL so they're never in the app's bundle.
   mkdirSync(PUBLIC_SPRITES, { recursive: true })
-  writeFileSync(
-    join(PUBLIC_SPRITES, 'outside-pokemon.webp'),
-    await trimSheet(sprites, POKEMON_ICONS, byId(outsidePokemon).map(pokemonIcon)),
+  const outsideMons = byId(outsidePokemon)
+  const outsideSheet = await trimSheet(sprites, POKEMON_ICONS, outsideMons.map(pokemonIcon))
+  writeFileSync(join(PUBLIC_SPRITES, 'outside-pokemon.webp'), outsideSheet)
+  // Theirs for the HOME images: the Champions menu icon of one it has, else its HOME render made small.
+  const outsideIcons = await Promise.all(
+    outsideMons.map((s) => {
+      const render = homeRenders.get(s.id)
+      return menuIcons.get(s.id) ?? (render && renderAsMenuIcon(render))
+    }),
+  )
+  const outsideMenuSheet = await menuSheet(outsideIcons, outsideSheet)
+  writeFileSync(join(PUBLIC_SPRITES, 'outside-pokemon-menu.webp'), outsideMenuSheet)
+  console.log(
+    `Wrote the Not legal Pokémon's (${(outsideMenuSheet.length / 1e6).toFixed(1)} MB): ` +
+      `${outsideMons.filter((s) => menuIcons.has(s.id)).length} Champions icons, ` +
+      `${outsideIcons.filter((icon) => !icon).length} pixel ones, the rest HOME renders`,
   )
   writeFileSync(
     join(PUBLIC_SPRITES, 'outside-items.webp'),

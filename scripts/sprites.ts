@@ -117,6 +117,28 @@ export async function trimSheet(source: SpriteSource, sheet: Sheet, indexes: num
     .toBuffer()
 }
 
+/** How big a HOME render is in a cell of the menu icons' sheet, and how far from its foot: as Champions' smaller icons. */
+const RENDER_SIZE = 50
+const RENDER_FOOT = 3
+
+/** A Pokémon HOME render as a cell of the menu icons' sheet, its own margins cut off. */
+export async function renderAsMenuIcon(render: Buffer): Promise<Buffer> {
+  const background = { r: 0, g: 0, b: 0, alpha: 0 }
+  const side = (MENU_CELL.width - RENDER_SIZE) / 2
+  const trimmed = await sharp(render).trim({ background }).png().toBuffer()
+  return sharp(trimmed)
+    .resize(RENDER_SIZE, RENDER_SIZE, { fit: 'contain', position: 'bottom', background })
+    .extend({
+      left: side,
+      right: side,
+      top: MENU_CELL.height - RENDER_SIZE - RENDER_FOOT,
+      bottom: RENDER_FOOT,
+      background,
+    })
+    .png()
+    .toBuffer()
+}
+
 /**
  * The Champions menu icons as a sheet laid out as `pixels`, the trimmed sheet of pixel icons, at twice its size: cell `i`
  * is `icons[i]`, or the pixel icon of that cell where there's none.
