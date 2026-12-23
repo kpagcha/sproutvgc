@@ -26,7 +26,7 @@ and this index in the same change.
 
 ### Current
 
-None.
+- 2026-12 · [Redesign](current/2026/12/redesign.md)
 
 ### Open
 
