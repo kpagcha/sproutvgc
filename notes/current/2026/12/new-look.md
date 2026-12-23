@@ -49,4 +49,7 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
 - Third round, the same direction: a striped band crosses the whole crop and opens around the clasp, flat fields hang
   from it (no cards), and every bar and column ends in a joint that holds its number, a thin line after it for the rest.
   Open: the colors are picked by hand, and a table hasn't been tried.
+- The owner on the third round: "that's too much".
+- Fourth round, the same idea made quiet: one field in the Pokémon's color, a pale side for the data, the clasp with the
+  rank where they meet, a thin line, slim bars ending in a small bright joint. No stripes, no other fields.
 - Picked: nothing yet.
