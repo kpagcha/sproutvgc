@@ -18,6 +18,7 @@ import { natureEffectOn, natureName } from '@/data/natures'
 import { MAX_POINTS, statValue } from '@/lib/stats'
 import { POKEMON, spriteUrl, STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
+import { shortText } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { pointsLeft, stoneMega, type Field, type Member } from '@/lib/team'
 import { emptyFighter } from '@/lib/damage'
@@ -39,7 +40,7 @@ import { natureTip } from '@/components/natureTip'
 // placeholders, each opening the Pokémon's picker: the rest needs a Pokémon first. Holding its Mega Stone, a switch at
 // the stat points line's end says whether it's the one that Mega Evolves in the team's insights (`evolved`, `mega`);
 // while it is, the card shows the Mega (its name, sprite, types and stats, and its ability after the one its sheet
-// registers). A part that breaks the team's rules (`clashes`: its Pokémon, item, ability or a move, with why) is
+// registers, what it does on hover). A part that breaks the team's rules (`clashes`: its Pokémon, item, ability or a move, with why) is
 // marked, its tooltip saying why. The first step (`hint`: the team has no Pokémon yet), its Pokémon's placeholders
 // glowing in the accent and back, in a loop, until its picker opens. A menu at its top right
 // (`OptionsMenu`) opens it in the damage calculator or the speed tiers, or clears it; in the team builder (`pinnable`)
@@ -228,7 +229,7 @@ const chipText = computed(() =>
       </button>
       <span
         v-if="megaAbility"
-        v-tip="evolved ? t('builder.megaAbility') : undefined"
+        v-tip="evolved ? (shortText(ability(megaAbility)) ?? t('builder.megaAbility')) : undefined"
         class="mega-ability muted"
         :class="{ unseen: !evolved }"
         :aria-hidden="!evolved"
