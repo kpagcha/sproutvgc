@@ -1156,13 +1156,17 @@ const rowChip = (r: OddsRow) => tagChips.get(r.key)
 /**
  * Every Pokémon shown, by base Speed (`SpeedRanges`), with no snapshot to have their sets from: those sharing one have
  * the same Speeds whatever their build, so a row each, with its Speeds at every benchmark (with the modifiers) and its
- * Pokémon by name; the rows from those moving first.
+ * Pokémon by name; the rows from those moving first. Yours is always among them, though the top, the filters or the
+ * Megas unshown leave it out.
  */
 const rangeRows = computed<RangeRow[]>(() => {
   if (bySets.value) return []
   // By base Speed, and, with an item on everyone, apart for those whose item is fixed (`itemBound`), which hold none.
   const groups = new Map<string, { base: number; m: SpeedMods; list: Entry[] }>()
-  for (const e of entries.value) {
+  const id = mine.value
+  const shown =
+    id === null || entries.value.some((e) => e.id === id) ? entries.value : [...entries.value, benchEntry(id)]
+  for (const e of shown) {
     const base = POKEMON[e.id].stats[5]
     const m = modsFor(e.id)
     const key = m === mods.value ? String(base) : `${base}:bound`
