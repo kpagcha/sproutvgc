@@ -24,3 +24,6 @@ export const goalOf = (w: { a: OpponentUnknowns; b: OpponentUnknowns }): Goal =>
 
 /** Where a side's builds come from: its usage data, its base forme's (a Mega with none of its own), or none. */
 export type BuildSource = 'meta' | 'base' | 'none'
+/** Where the items tried for a side come from: its usage data, the tournaments of a regulation with none yet
+ * (`useGapItems`), or none to try, its item then as set. */
+export type ItemSource = 'meta' | 'tournaments' | 'none'

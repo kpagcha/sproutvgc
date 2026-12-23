@@ -431,6 +431,8 @@ export const messages = {
   'calc.goal.unknown': 'Unknown',
   'calc.goal.against': 'Against',
   'calc.goal.noDataTheirs': 'No usage data for {mon}: every spread counts the same, and its item is as set.',
+  'calc.goal.noSpreadsTheirs': 'No usage data for {mon}: every spread counts the same.',
+  'calc.itemsFrom': "Items from {reg}'s tournaments.",
   'calc.goal.noDataYours': 'No usage data for {mon}: its item is as set.',
   'calc.goal.fromBase': "Going by {base}'s usage data.",
   'calc.bands.label': 'The two sides',
