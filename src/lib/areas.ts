@@ -74,14 +74,14 @@ export const AREAS: Area[] = [
         route: 'tournaments',
         label: 'nav.tournaments',
         desc: 'desc.tournaments',
-        // In its tabs' order (`TournamentsView`).
+        // In its tabs' order (`useTournamentTabs`).
         subs: [
           { route: 'tournaments', label: 'tournaments.events' },
+          { route: 'teams', label: 'nav.teams', title: 'title.teams' },
           { route: 'tournamentsPokemon', label: 'tournaments.pokemonStats' },
           { route: 'tournamentPlayers', label: 'tournaments.playersTab' },
         ],
       },
-      { key: 'teams', route: 'teams', label: 'nav.teams', desc: 'desc.teams' },
       {
         key: 'tiers',
         route: 'speedTiers',

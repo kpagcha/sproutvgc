@@ -1529,7 +1529,6 @@ export const messages = {
   'tournaments.more': 'Show {n} more · {left} left',
   'tournaments.noneUpcoming': 'No upcoming tournaments announced.',
   'tournaments.toUpcoming': 'Upcoming ({n})',
-  'tournaments.toTeams': 'Teams',
   'tournaments.summary.live': 'Live',
   'tournaments.summary.next': 'Next',
   'tournaments.summary.top': 'Top Pokémon',

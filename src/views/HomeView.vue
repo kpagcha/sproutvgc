@@ -27,7 +27,7 @@ import logoUrl from '@/assets/logo.png'
 // The front door to the whole site: the search (of the site's pages, the meta pages and the dex), the tournaments under
 // way a slim line under it (`LiveTournaments`), when there are some, and under them the areas, a card each, all alike:
 // its name over its sections, a row each (Usage's and Tournaments' rows with their tabs' links as chips, `subs`, so
-// Usage's moves, abilities and items, and the tournaments' Pokémon and players, aren't missed); Meta and Tools first, on the accent's shadow, the
+// Usage's moves, abilities and items, and the tournaments' teams, Pokémon and players, aren't missed); Meta and Tools first, on the accent's shadow, the
 // quizzes and the dex under them, their names alone; then, while a new regulation has had no official tournament, what's new to its meta (`NewcomersPanel`: its Pokémon and
 // items), the meta at a glance (`MetaHighlights`), the reader's favorites and recently viewed.
 // While searching, the results take the place of all but the search.
@@ -413,8 +413,8 @@ a.row:hover {
 }
 
 /* Narrower, Meta and Tools one under another and the quizzes and the dex side by side under them, the accent shadows smaller and the cards as far from the
-   right edge (their shadow's end) as from the left; on phones, a section's tabs under its name, Usage's two to a row,
-   the tournaments' three. */
+   right edge (their shadow's end) as from the left; on phones, a section's tabs under its name, Usage's and
+   the tournaments' two to a row, the tiers' three. */
 @media (max-width: 760px) {
   .explore {
     grid-template-columns: repeat(2, minmax(0, 1fr));
