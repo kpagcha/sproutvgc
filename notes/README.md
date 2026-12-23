@@ -26,7 +26,7 @@ and this index in the same change.
 
 ### Current
 
-None.
+- 2026-12 · [Redesign: a professional dashboard, a twinkle of fun, a dash of retro](current/2026/12/redesign-dashboard.md)
 
 ### Open
 
