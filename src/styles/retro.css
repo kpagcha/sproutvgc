@@ -454,6 +454,43 @@
   text-shadow: 1px 1px 0 rgb(0 0 0 / 0.35);
 }
 
+/* With the modern artwork picked (`useArt`), as Champions draws them: flat, slightly rounded, no frame nor shadow, and on
+   a large one the name on a dark strip beside the glyph on the type's color. */
+:root:root[data-art='modern'] :is(.type-badge, .category-badge) {
+  --badge-strip: #3a3850;
+  border: none;
+  border-radius: 4px !important;
+  box-shadow: none;
+}
+:root:root[data-art='modern'] :is(.type-badge, .category-badge).s1 {
+  height: calc(22px * var(--icon-scale, 1));
+}
+:root:root[data-art='modern'] .type-badge.s1 {
+  width: calc(22px * var(--icon-scale, 1));
+}
+:root:root[data-art='modern'] .type-badge.s1 .glyph {
+  width: calc(18px * var(--icon-scale, 1));
+  height: calc(18px * var(--icon-scale, 1));
+}
+:root:root[data-art='modern'] .category-badge .glyph {
+  filter: none;
+}
+:root:root[data-art='modern'] .type-badge.s2 {
+  gap: 0.3em;
+  padding: 0 0 0 0.3em;
+}
+:root:root[data-art='modern'] .type-badge.s2 .label {
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+  /* Capitals sit high in their line: nudged to the middle. */
+  padding-top: 0.15em;
+  font-family: system-ui, sans-serif;
+  font-size: 1em;
+  background: var(--badge-strip);
+  text-shadow: none;
+}
+
 /* Grids of large badges: fixed columns just wide enough for a badge in its cell (4px padding and a 1px border on each
    side), so the badges sit `gap` apart instead of spreading out to fill the row. */
 :root:root :is(.picker, .list) {
@@ -531,6 +568,20 @@
   :root:root :is(a, button) :is(.type-badge, .category-badge) {
     transition: none;
   }
+}
+
+/* The modern ones brighten a little instead, in place. */
+:root:root[data-art='modern'] :is(a, button:not(:disabled)):hover :is(.type-badge, .category-badge) {
+  transform: none;
+  box-shadow: none;
+  filter: brightness(1.12);
+}
+:root:root[data-art='modern'] :is(a, button).no-lift:hover :is(.type-badge, .category-badge) {
+  filter: none;
+}
+/* And selected have the ring below alone. */
+:root:root[data-art='modern'] :is(.list, .picker) .opt.on .type-badge:is(.s1, .s2) {
+  box-shadow: none;
 }
 
 /* Selected (pushed in) wins over the hover lift. */

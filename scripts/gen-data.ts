@@ -85,6 +85,7 @@ import {
 } from './limitlessOnline.ts'
 import { ONLINE_OVERRIDES } from './onlineOverrides.ts'
 import {
+  ITEM_CELL,
   ITEM_ICONS,
   POKEMON_ICONS,
   SMOGON_SPRITES,
@@ -97,7 +98,7 @@ import {
   smogonSlug,
   trimSheet,
 } from './sprites.ts'
-import { HOME_RENDERS, HOME_REPO, homeFiles, MENU_ICONS, RepoImages } from './homeRenders.ts'
+import { HOME_RENDERS, HOME_REPO, homeFiles, ITEM_ART, itemFile, MENU_ICONS, RepoImages } from './homeRenders.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = join(ROOT, 'node_modules/.cache')
@@ -2052,7 +2053,7 @@ async function main() {
   const sheetMons = [...byId(roster), ...gonePokemon]
   const pokemonSheet = await trimSheet(sprites, POKEMON_ICONS, sheetMons.map(pokemonIcon))
   writeFileSync(join(SPRITES_OUT, 'pokemon.webp'), pokemonSheet)
-  // And the sheet's Champions menu icons, laid out the same, for readers who pick the HOME images.
+  // And the sheet's Champions menu icons, laid out the same, for readers who pick the modern artwork.
   const menuNames = [...sheetMons, ...outsidePokemon].map((s) => [s.id, homeFile(s, toId(s.baseSpecies))] as const)
   const menuIcons = await new RepoImages(CACHE, sources.home, MENU_ICONS, (url) => getBinary(url, true)).files(
     new Map(menuNames.flatMap(([id, file]) => (file ? [[id, file] as const] : []))),
@@ -2066,19 +2067,40 @@ async function main() {
   )
   writeFileSync(join(SPRITES_OUT, 'pokemon-menu.webp'), monMenuSheet)
   console.log(`Wrote the Champions menu icons' sheet (${(monMenuSheet.length / 1e6).toFixed(1)} MB)`)
+  const sheetItems = [...legalItems, ...goneItems]
   const itemSheet = await trimSheet(
     sprites,
     ITEM_ICONS,
-    [...legalItems, ...goneItems].map((i) => i.spritenum),
+    sheetItems.map((i) => i.spritenum),
   )
   writeFileSync(join(SPRITES_OUT, 'items.webp'), itemSheet)
+  // And in smooth art for the modern artwork, but the Mega Stones: the repo has only the newer ones', so they all stay
+  // pixel art rather than half of them.
+  const itemNames = new Map(sheetItems.filter((i) => !i.megaStone).map((i) => [i.id, itemFile(i.name)] as const))
+  const itemArt = new Map<string, Buffer>()
+  for (const kind of ITEM_ART) {
+    const left = new Map([...itemNames].filter(([id]) => !itemArt.has(id)))
+    const found = await new RepoImages(CACHE, sources.home, kind, (url) => getBinary(url, true)).files(left)
+    for (const [id, art] of found) itemArt.set(id, art)
+  }
+  const itemMenuSheet = await menuSheet(
+    sheetItems.map((i) => itemArt.get(i.id)),
+    itemSheet,
+    ITEM_CELL,
+  )
+  writeFileSync(join(SPRITES_OUT, 'items-menu.webp'), itemMenuSheet)
+  const noItemArt = [...itemNames.keys()].filter((id) => !itemArt.has(id))
+  console.log(
+    `Wrote the smooth items' sheet (${(itemMenuSheet.length / 1e6).toFixed(1)} MB)` +
+      (noItemArt.length ? `; with no smooth art, their pixel icon instead: ${noItemArt.join(', ')}` : ''),
+  )
   await writeJson('sprites.json', { pokemon: sheetLayout(POKEMON_ICONS), items: sheetLayout(ITEM_ICONS) })
   // The dex's Not legal entries' own sheets, the same layout, loaded by URL so they're never in the app's bundle.
   mkdirSync(PUBLIC_SPRITES, { recursive: true })
   const outsideMons = byId(outsidePokemon)
   const outsideSheet = await trimSheet(sprites, POKEMON_ICONS, outsideMons.map(pokemonIcon))
   writeFileSync(join(PUBLIC_SPRITES, 'outside-pokemon.webp'), outsideSheet)
-  // Theirs for the HOME images: the Champions menu icon of one it has, else its HOME render made small.
+  // Theirs for the modern artwork: the Champions menu icon of one it has, else its HOME render made small.
   const outsideIcons = await Promise.all(
     outsideMons.map((s) => {
       const render = homeRenders.get(s.id)

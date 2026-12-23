@@ -29,6 +29,8 @@ export const ITEM_ICONS: Sheet = { file: 'itemicons-sheet.png', width: 24, heigh
 const OUT_COLUMNS = 16
 /** A cell of the menu icons' sheet: twice the pixel icons', for screens of two pixels to one. */
 export const MENU_CELL = { width: POKEMON_ICONS.width * 2, height: POKEMON_ICONS.height * 2 }
+/** And of the smooth items'. */
+export const ITEM_CELL = { width: ITEM_ICONS.width * 2, height: ITEM_ICONS.height * 2 }
 
 /** Fetches Showdown's sprites (or another server's, from `base`), through a cache keyed by the date of the fetch. */
 export class SpriteSource {
@@ -140,11 +142,15 @@ export async function renderAsMenuIcon(render: Buffer): Promise<Buffer> {
 }
 
 /**
- * The Champions menu icons as a sheet laid out as `pixels`, the trimmed sheet of pixel icons, at twice its size: cell `i`
+ * The Champions menu icons (or, with `ITEM_CELL`, the smooth items) as a sheet laid out as `pixels`, the trimmed sheet of
+ * pixel icons, at twice its size: cell `i`
  * is `icons[i]`, or the pixel icon of that cell where there's none.
  */
-export async function menuSheet(icons: readonly (Buffer | undefined)[], pixels: Buffer): Promise<Buffer> {
-  const { width, height } = MENU_CELL
+export async function menuSheet(
+  icons: readonly (Buffer | undefined)[],
+  pixels: Buffer,
+  { width, height } = MENU_CELL,
+): Promise<Buffer> {
   const place = (i: number) => ({ left: (i % OUT_COLUMNS) * width, top: Math.floor(i / OUT_COLUMNS) * height })
   const cells = await Promise.all(
     icons.map(async (icon, i) => {

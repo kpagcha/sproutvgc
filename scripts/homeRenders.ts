@@ -1,4 +1,4 @@
-// The Pokémon HOME renders the large images of a Pokémon are drawn from, and the Pokémon Champions menu icons its small
+// The modern artwork's images: the Pokémon HOME renders the large images of a Pokémon are drawn from, and the Pokémon Champions menu icons its small
 // ones are with them, from PokéAPI's sprites repo at the commit pinned in `sources.json` (`home`): which of its files is
 // each Pokémon's (the same name for both), and the file as the site serves it. Its files
 // are named after PokéAPI's own number for a Pokémon (`10034.png`), or the species' number and the look for a forme that
@@ -7,7 +7,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
-import { MENU_CELL } from './sprites.ts'
+import { ITEM_CELL, MENU_CELL } from './sprites.ts'
 
 export const HOME_REPO = 'https://github.com/PokeAPI/sprites.git'
 const HOME_RAW = 'https://raw.githubusercontent.com/PokeAPI/sprites'
@@ -22,14 +22,14 @@ interface ImageKind {
   make: (png: Buffer) => Promise<Buffer>
 }
 export const HOME_RENDERS: ImageKind = {
-  folder: 'other/home',
+  folder: 'pokemon/other/home',
   cache: `${SIZE}q${QUALITY}`,
   ext: 'webp',
   make: (png) => sharp(png).resize(SIZE, SIZE).webp({ quality: QUALITY }).toBuffer(),
 }
 /** Champions' own menu icons, each as a cell of their sheet (`menuSheet`). */
 export const MENU_ICONS: ImageKind = {
-  folder: 'versions/generation-ix/champions/icons',
+  folder: 'pokemon/versions/generation-ix/champions/icons',
   cache: `menu-${MENU_CELL.width}x${MENU_CELL.height}`,
   ext: 'png',
   make: (png) =>
@@ -38,6 +38,28 @@ export const MENU_ICONS: ImageKind = {
       .png()
       .toBuffer(),
 }
+/** An item's smooth art as a cell of the items' sheet, its own margins cut off. */
+const asItemIcon = async (png: Buffer) => {
+  const background = { r: 0, g: 0, b: 0, alpha: 0 }
+  const margin = 3
+  const trimmed = await sharp(png).trim({ background }).png().toBuffer()
+  return sharp(trimmed)
+    .resize(ITEM_CELL.width - 2 * margin, ITEM_CELL.height - 2 * margin, { fit: 'contain', background })
+    .extend({ left: margin, right: margin, top: margin, bottom: margin, background })
+    .png()
+    .toBuffer()
+}
+/** The repo's folders of smooth item art, the first to have an item its art: Scarlet and Violet's, then the Dream
+ * World's. Its `items/` itself is pixel art. */
+export const ITEM_ART: readonly ImageKind[] = ['gen9', 'dream-world'].map((folder) => ({
+  folder: `items/${folder}`,
+  cache: `items-${folder}-${ITEM_CELL.width}`,
+  ext: 'png',
+  make: asItemIcon,
+}))
+/** An item's file, from its English name: `King's Rock` is `kings-rock`. */
+export const itemFile = (name: string) => slug(name.replace(/['’.]/g, ''))
+
 /** Files fetched at once. */
 const AT_ONCE = 12
 
@@ -153,7 +175,7 @@ export class RepoImages {
     const missing = `${cached}.missing`
     if (existsSync(cached)) return readFileSync(cached)
     if (existsSync(missing)) return null
-    const png = await this.get(`${HOME_RAW}/${this.commit}/sprites/pokemon/${this.kind.folder}/${name}.png`)
+    const png = await this.get(`${HOME_RAW}/${this.commit}/sprites/${this.kind.folder}/${name}.png`)
     const made = png && (await this.kind.make(png))
     mkdirSync(this.cache, { recursive: true })
     writeFileSync(made ? cached : missing, made ?? '')

@@ -20,10 +20,11 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&display=swap" />
     <script>
-      // Apply the saved theme before first paint to avoid a flash.
+      // Apply the saved theme, and artwork (`useArt`), before first paint to avoid a flash.
       try {
         var t = localStorage.getItem('sproutvgc.theme')
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t
+        if (localStorage.getItem('sproutvgc.pokemonImages') === 'home') document.documentElement.dataset.art = 'modern'
       } catch (e) {}
     </script>
     <!-- Umami analytics: only on the live site, and without the query, which the pages rewrite on every choice. -->
