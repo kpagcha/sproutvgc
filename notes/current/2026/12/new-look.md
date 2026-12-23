@@ -76,3 +76,16 @@ dials; stats with their percentile against the Pokémon faced; items, abilities 
 moves around its item; teammates standing on their columns; matchups by multiplier. Lighter text, bold kept for numbers and
 titles. Open: Mega Stones are still pixel in the modern sheet, dark miniatures (Mega Floette) are hard to see on dark, and
 every Pokémon's colors.
+
+## Step 4: the page
+
+The owner: "Build the full page". A working page with the real data of Garchomp, Mega Charizard Y, Rotom Wash and
+Regieleki (no usage data), light and dark, from 360px. No app code changed: that waits for the owner's approval.
+
+- Colors: each Pokémon's cool color, read from its render, is the family (ground, panels, ink), and its warm one the
+  accent. Tried on all 1,405 renders, none under 4.5:1. The page measures about 70% light, 25% field and dark, 5% accent.
+- Usage by month is in the main card, so it has no section of its own.
+- Items are the app's shares, the Megas' teams counted (the pieces' sheet showed Garchomp's own sets only).
+- Every bar is on a scale of 100%; the months' and teammates' columns are on their own.
+- Open: Mega Stones still pixel; dark miniatures hard to see on dark; phones' page is long (about 8,500px); the static page
+  can't change data set, search or sign in, so those lead to the site.
