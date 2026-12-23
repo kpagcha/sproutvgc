@@ -1,56 +1,59 @@
 # Redesign, fresh start: the prompt
 
-A prompt to start the redesign over in a new session: put your links in it and paste everything under the line. It goes in steps that each end with the owner choosing, so a wrong idea costs a small preview rather than a whole page. Dropped before it: a prompt inspired by Pokémon Champions' menus, and one that took the site's retro style further ("so plain, ugly and unoriginal").
+A prompt to start the redesign over in a new session: paste the block. A professional dashboard (Stripe, Supabase, Claude) with a twinkle of fun and a dash of the site's retro look. It starts with three quick mockups, and everything goes through two reviews before the owner sees it.
 
----
+```text
+Redesign sproutvgc, a competitive Pokémon site: usage rankings, builds, tournaments, damage and speed tools. Work as a senior product designer: every choice has a reason, and every detail is finished. Start with three quick mockups and stop for me to choose. Don't go deeper before that.
 
-Find a new look for sproutvgc, a competitive Pokémon site: usage rankings, builds, tournaments, damage and speed tools. Start from scratch. We go in four steps, and **you stop at the end of each one until I choose**. Don't draw a whole page before step 4.
+THE STYLE
+- A professional dashboard, at the level of Stripe, Supabase and Claude: clear hierarchy, calm surfaces, precise spacing, excellent type, tables and charts that are a pleasure to read. About 85% of the look.
+- A twinkle of fun: a few small, inventive touches that make people smile and suit competitive Pokémon. A clever way to draw a number, a nice reaction to a click, a Pokémon used well. Few and well placed.
+- A dash of our retro look: a hint of its character, not the style itself. It could be an ink line in the right place, a crisp offset shadow on one main element, a flat block of color, our type badges. Pick one or two and use them consistently.
+- No pixel style and no pixel font. Pokémon are the HOME renders in public/sprites/home/; the small sprites stay only where they're tiny, as in table rows.
+- It should be recognizably ours: not a copy of those three, and not a generic admin template.
 
-**What it has to be:** a compact dashboard people read quickly and come back to daily, with a look so distinctive they'd recognize it from a crop with no logo. Original, rich, crafted. How it gets there is open: color, type, shape, illustration, texture, motion.
+Don't open redesign.md, its artifacts or notes/scratch/: they hold earlier attempts at other styles.
 
-**My references** (what I like about each, where I say so):
+STEP 1: THREE QUICK MOCKUPS
+- Run the site and look at /meta/pokemon/garchomp on desktop and phone. Read src/styles/main.css and src/styles/retro.css.
+- Open stripe.com, supabase.com and claude.com in a browser and look closely at the product screens they show, not only their marketing sections. Note what makes them feel solid: type sizes and weights, spacing, borders, shadows, density, how color is used. If something is blocked, tell me the hosts to allow.
+- Make three proposals on one page, in a private artifact. Each shows the same part of Garchomp's page with real numbers: the header, the main panel (Pokémon, rank, usage, stats), the start of the moves table, one small chart, a button and tabs. Desktop, light, static.
+- The three must differ in idea: layout, type, color, where the fun is and which retro touch they keep. Not one design in three colors.
+- Quick means a small scope, not a rough finish. They go through both reviews below before I see them.
+- Under each: its idea in a line, what's fun, what's retro, and its weak point. Say which one you'd pick.
+- Stop. I choose one, mix them, or ask for others.
 
-- URL: what I like
-- URL: what I like
-- URL: what I like
+STEP 2: THE SYSTEM
+- Turn the chosen one into a small system on one sheet. First the foundations: type scale, spacing scale, colors with their roles, borders, corners, shadows, motion. Then the components: buttons, links to other pages, tabs, search, tags, panels and their titles, tables, stat bars, charts, a build, a Pokémon's card, tooltips, empty and loading states.
+- Show every state (resting, hovered, focused, selected, disabled), in light and dark, on desktop and phone.
+- Each component is built from the foundations. If one needs a value of its own, change the system or drop the exception.
+- Stop. I correct the pieces.
 
-**What has already failed, so don't bring it back:** Pokémon Champions' slanted glossy buttons, flat badge or broadcast styles, a pixel art theme, and today's style (square corners, black outlines, hard shadows) with decoration added. The results were called plain, ugly, unoriginal and "AI generated". The usual safe answers fail for the same reason: rounded cards on grey, gradients and glows, a neutral page with one accent color.
+STEP 3: THE PAGE
+- Draw all of /meta/pokemon/garchomp from the system, with real data, as a working page in a private artifact. Keep its content, features and URLs (docs/features/meta-pokemon.md).
+- Check it with charizardmegay, rotomwash (six forms) and regieleki (no usage data).
+- Stop. The app's code and the other pages come only after I approve this one.
 
-Don't open `redesign.md`, its artifacts or `notes/scratch/`.
+TWO REVIEWS, EVERY TIME, BEFORE I SEE ANYTHING
+Do them on screenshots of the finished output, not on the code. Fix what you find, take new screenshots and repeat until a review finds nothing worth fixing.
 
-## Step 1: Read my references
+Review 1, the craft: is each piece well made?
+- Look at every piece zoomed in: alignment, baselines, even spacing, icons centered with their text, line weights, corners, cropped edges, text that wraps or overflows.
+- Measure what can be measured: overlaps, text contrast, touch targets, anything wider than the screen, at 360, 390, 768 and 1000px, in light and dark.
+- Try every state and animation, with the mouse, the keyboard, touch and reduced motion.
 
-- Look at `/meta/pokemon/garchomp` once, to know what the page holds.
-- Open every link in a browser and take screenshots: the whole page, then close-ups of its best parts, hover and motion included. Judge by what you see, not by the page's code or what you remember of the site. If the network blocks one, tell me all the hosts to allow in one message, and don't guess what it looks like.
-- Show me, in a private artifact, the close-ups that matter. For each reference: what makes it great, as exactly as you can (type, color, spacing, shape, how data is drawn, detail, motion), what we'd take, and what it would become on our page. Where I said what I like, start from that.
-- Say what the references have in common, and where they pull apart.
-- Only add a reference of your own if something is missing, two at most, marked as yours.
-- **Stop.** I tell you what you read right and wrong.
+Review 2, the whole: is it good, and does it belong together?
+- Look at the full screen as a design lead who has never seen it. In three seconds, what do you see first, and is it what matters most?
+- Cohesion: do all the parts use the same type sizes, spacing, corners, shadows and colors? Does any piece look like it came from another site?
+- Put it beside the Stripe, Supabase and Claude screenshots. Is it as finished? Name the weakest part and redo it.
+- Is it still fast to read and as compact as today's page? Is the fun noticed without getting in the way? Would anyone call it generic or AI generated? If so, find out why and change it.
 
-## Step 2: Previews
+With each delivery, tell me in a few lines what each review found, what you fixed and what still isn't right.
 
-- From what we agreed, make **four style previews** on one sheet. Each takes a different idea from the references, or mixes them differently, not the same layout in other colors. Take what makes them great, never copy one.
-- Each preview is the same small crop, about 600 × 400 px, so I can compare: Garchomp with its name, rank and usage, three stats, three moves with their share, and one button. Use real numbers. Static, light only, no hover, no phone, no app code.
-- Small doesn't mean rough: this is where the idea has to show. Give each its own type, color, way of drawing data and one detail nobody would expect.
-- Before showing me, look at each beside its reference. If the thing that made the reference great is gone, or it could belong to any other site, throw it away and make another.
-- Under each: its idea in a line, and its weak point.
-- **Stop.** I pick one, mix two, or turn them all down.
-
-## Step 3: The pieces
-
-- Take the chosen one further on one sheet: the Pokémon's main card, a data table, a chart, a build, a link to another page, a button, tabs and a section title. Add dark, phone width, and the hover and selected states.
-- **Stop.** I correct the pieces.
-
-## Step 4: The page
-
-- Draw all of `/meta/pokemon/garchomp` with real data, as a working page in a private artifact. Keep its content, features and URLs (`docs/features/meta-pokemon.md`). Try `charizardmegay`, `rotomwash` (six forms) and `regieleki` (no usage data) too.
-- The app's code changes only after I approve this.
-
-## Always
-
-- **Limits:** from step 3 on, content at most 960px wide, phones from 360px, text contrast of 4.5:1 or more, touch targets around 44px, keyboard and reduced motion. No slogans or filler text. No drawn or traced icons: use Lucide or Flaticon's UIcons. HOME renders are in `public/sprites/home/`, pixel sprites in `public/sprites/pokemon/`.
-- **Look before you show:** zoom in on what you made and fix what's misaligned, clipped, overlapping or hard to read.
-- **Spend little until I choose:** no subagents, no tooling beyond what the step needs. Tell me early if something is stuck.
-- **Be honest:** say which one you'd pick and why, and what isn't good yet.
-- A new artifact for each step or round. Brief messages, one question at the end.
-- Keep a short note in `notes/current/2026/12/` with my comments in my own words, what I picked and what I turned down.
+LIMITS
+- Content at most 960px wide, phones from 360px, text contrast of 4.5:1 or more, touch targets around 44px.
+- No slogans or filler text. No drawn or traced icons: use Lucide or Flaticon's UIcons.
+- If an idea makes the page slower to read or use, drop it.
+- A new artifact for each round. Brief messages, with one question at the end.
+- Keep a short note in notes/current/2026/12/ with my comments in my own words and what was decided.
+```
