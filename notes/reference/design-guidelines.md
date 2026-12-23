@@ -59,7 +59,7 @@ What to do instead:
   terminal or a control panel [6].
 - **Spend the boldness in one place**, keep the rest quiet, and remove one thing before calling it done [1].
 - **Real content throughout**, never placeholders [1].
-- **Give references**: screenshots of what's liked and what isn't [4].
+- **Give references**: screenshots of designs to take after, competitors, wireframes [4].
 - **Ask for the polish.** Visual work is kept simple unless more is asked for [2].
 
 ## Pages people work in
