@@ -26,7 +26,7 @@ and this index in the same change.
 
 ### Current
 
-None.
+- [A new look, from scratch](current/2026/12/new-look.md)
 
 ### Open
 
