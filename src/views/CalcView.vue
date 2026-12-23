@@ -83,7 +83,7 @@ import { membersPaste } from '@/lib/pokepaste'
 import { copy } from '@/lib/clipboard'
 import { toTopAt, underBand } from '@/lib/scroll'
 import { commonForme, commonMember, commonSets } from '@/lib/commonSet'
-import { useSolverData } from '@/composables/useSolverData'
+import { useGapItems } from '@/composables/useGapItems'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
 import { clashesOf, emptyMember, nextField, pickedAs, setsAs, stoneMega, type Field, type Member } from '@/lib/team'
 import { RULES } from '@/data/rules'
@@ -174,13 +174,13 @@ const toTab = (to: Tab, hash?: string) => {
 const { snapshot, data } = useMeta()
 // The tournaments' whole sets: the common sets to load, and the meta's Pokémon's sets.
 const builds = useTournamentBuilds(snapshot)
-// The solver's data: the one shown, its items the tournaments' while the regulation has no data of its own.
+// The solver's and the threats' data: the one shown, its items the tournaments' while the regulation has no data of its own.
 const {
-  solverData,
+  itemData,
   atTournaments,
   from: itemsFrom,
   loading: itemsLoading,
-} = useSolverData(snapshot, data, () => !!props.inverse)
+} = useGapItems(snapshot, data, () => !props.against)
 const { teams } = useTeams()
 const wide = useMediaQuery('(min-width: 900px)')
 // Its sections, a row of links stuck to the top, the one being read marked: the field, the two sides' damage, and
@@ -1182,7 +1182,7 @@ const idle = () => new Promise((r) => setTimeout(r, 0))
 /** How long the example is looked for, before the best one found so far is taken. */
 const EXAMPLE_BUDGET = 1500
 /** The solver's own answer, worked out at once, for the tour's example to be checked against what the page will show. */
-const entryOf = (f: Fighter) => solverData.value?.[setsAs(f.member) ?? battlerOf(f)!] ?? undefined
+const entryOf = (f: Fighter) => itemData.value?.[setsAs(f.member) ?? battlerOf(f)!] ?? undefined
 /** The opponent's build from what was seen, as the page works it out at its default goal. */
 const buildAnswer = (a: Fighter, b: Fighter, obs: Observation[]) =>
   drain(reverseDamage({ yours: a, theirs: b, field: emptyField(), entry: entryOf(b), work: { ...GOALS.build.b }, obs }))
@@ -2105,7 +2105,7 @@ function face(f: Fighter) {
               :yours="fought.a"
               :theirs="fought.b"
               :field
-              :data="solverData"
+              :data="itemData"
               :obs="observations"
               :partners="foughtPartners"
               :work
@@ -2127,7 +2127,8 @@ function face(f: Fighter) {
         :yours="fought.a"
         :theirs="fought.b"
         :field
-        :data
+        :data="itemData"
+        :items-from="itemSourceOf('b') === 'tournaments' && !itemFixed('b') ? itemsFrom : undefined"
         v-model:sheet="sheet"
       />
     </template>

@@ -79,7 +79,7 @@ const noteOf = (s: 'a' | 'b') => {
   else if (src === 'none' && s === 'b') notes.push(t('calc.goal.noSpreadsTheirs', { mon }))
   if (src === 'base' && s === 'b') notes.push(t('calc.goal.fromBase', { base: nameOf(props.bases.b) }))
   if (props.itemSources[s] === 'tournaments' && props.itemsFrom && !props.fixed[s] && on(s, 'item'))
-    notes.push(t('calc.goal.itemsFrom', { reg: props.itemsFrom }))
+    notes.push(t('calc.itemsFrom', { reg: props.itemsFrom }))
   return notes.join(' ')
 }
 const PART_LABELS: Record<GoalPart, 'builder.item' | 'builder.nature' | 'builder.points'> = {
