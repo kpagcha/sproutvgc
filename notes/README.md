@@ -21,6 +21,7 @@ and this index in the same change.
 ### Reference
 
 - [Competitive area: design and plan](reference/competitive.md)
+- [Design guidelines: getting a design that isn't generic](reference/design-guidelines.md)
 - [Dex data: architecture, sources and generation](reference/dex-data.md)
 - [Usage data sources](reference/usage-stats.md)
 
