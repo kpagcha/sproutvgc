@@ -1,28 +1,49 @@
 # Redesign, fresh start: the prompt
 
-A prompt to start the redesign over in a new session: paste everything under the line, nothing to attach. It builds on the site's own retro style. The version before it, inspired by Pokémon Champions' menus, was dropped.
+A prompt to start the redesign over in a new session: paste everything under the line. It goes in steps that each end with the owner choosing, so a wrong idea costs a small preview rather than a whole page. Dropped before it: a prompt inspired by Pokémon Champions' menus, and one that took the site's retro style further ("so plain, ugly and unoriginal").
 
 ---
 
-Give sproutvgc, a competitive Pokémon site, more zazz. Keep what it is: a **dashboardy, retro, compact** site. I don't want a new style. I want ours, taken much further.
+Find a new look for sproutvgc, a competitive Pokémon site: usage rankings, builds, tournaments, damage and speed tools. Start from scratch. We go in four steps, and **you stop at the end of each one until I choose**. Don't draw a whole page before step 4.
 
-Do it on one page first: Garchomp's meta page, `/meta/pokemon/garchomp`. Run the site and look at it, on desktop and phone, in light and dark. Read `src/styles/main.css`, `src/styles/retro.css` and `docs/features/meta-pokemon.md`. **Don't open `redesign.md`, its artifacts or `notes/scratch/`**: they hold an earlier attempt that didn't work, and I don't want it to influence you.
+**What it has to be:** a compact dashboard people read quickly and come back to daily, with a look so distinctive they'd recognize it from a crop with no logo. Original, rich, crafted. How it gets there is open: color, type, shape, illustration, texture, motion.
 
-**Keep**
+**What has already failed, so don't bring it back:** Pokémon Champions' slanted glossy buttons, flat badge or broadcast styles, a pixel art theme, and today's style (square corners, black outlines, hard shadows) with decoration added. The results were called plain, ugly, unoriginal and "AI generated". The usual safe answers fail for the same reason: rounded cards on grey, gradients and glows, a neutral page with one accent color.
 
-- **Retro:** square corners, ink outlines, hard shadows, flat type badges, pixel sprites.
-- **Dashboardy:** the numbers are the stars. Tables, bars, charts and tiles that read at a glance.
-- **Compact:** at least as much on screen as today, and nothing pushed further down the page.
-- The page's content, features and URLs.
+Don't open `redesign.md`, its artifacts or `notes/scratch/`.
 
-**Zazz is up to you.** Today it's tidy but a bit plain. I want someone to open it and think it's cool, and to find small details they enjoy the tenth time. Color, type, pattern, layout, the way data is drawn, how things react when you touch them: use whatever you think does it. Have a point of view and make bold choices, in the few places that deserve them, so the rest stays calm and quick to read. It should feel like it could only be this site, not a retro template or a generic dashboard.
+## Step 1: Inspiration
 
-**Limits:** content at most 960px wide, phones from 360px, text contrast of 4.5:1 or more, touch targets around 44px, keyboard and reduced motion. No slogans or filler text. Don't draw icons: use Lucide or Flaticon's UIcons. If an idea makes the page slower to read or use, drop it.
+- Look at `/meta/pokemon/garchomp` once, to know what the page holds.
+- Search the web widely for things that are dense with information **and** beautiful. Look mostly outside Pokémon and web dashboards: printed matter, instruments, sports, maps, packaging, signs, games, magazines, any era. Follow what surprises you.
+- **Open and look at the images.** Don't work from memory or from an article's description. If the network blocks a site you need, give me the list of hosts to allow, in one message.
+- Show me **eight references** in a private artifact, as different from each other as you can. For each: the picture, its link, the one thing that makes it great, and what it would become on our page (a stat, a usage bar, a build, a Pokémon's card). One or two lines each.
+- **Stop.** I pick the ones I like, or send you others.
 
-**How to work**
+## Step 2: Previews
 
-1. Decide on your idea and tell me in two or three sentences, then go ahead without waiting for me.
-2. Draw the whole page with its real data, as a working page in a private artifact. Don't change the app's code yet.
-3. Before showing me, look at it closely: desktop and phone, light and dark, hover and selected states. Fix whatever is misaligned, clipped, overlapping or hard to read. Put it beside today's page: if it isn't clearly more exciting and just as quick to use, keep going. Try it with `charizardmegay`, `rotomwash` (six forms) and `regieleki` (no usage data) too.
-4. Give me the link, what you'd point out in a few lines, and one question. Use a new artifact for each round.
-5. Keep a short note beside this one with my comments in my own words and what was decided.
+- From what I picked, make **four style previews** on one sheet. Each comes from a different idea, not the same layout in other colors.
+- Each preview is the same small crop, about 600 × 400 px, so I can compare: Garchomp with its name, rank and usage, three stats, three moves with their share, and one button. Use real numbers. Static, light only, no hover, no phone, no app code.
+- Small doesn't mean rough: this is where the idea has to show. Give each its own type, color, way of drawing data and one detail nobody would expect.
+- Before showing me, look at each beside its reference. If the thing that made the reference great is gone, or it could belong to any other site, throw it away and make another.
+- Under each: its idea in a line, and its weak point.
+- **Stop.** I pick one, mix two, or turn them all down.
+
+## Step 3: The pieces
+
+- Take the chosen one further on one sheet: the Pokémon's main card, a data table, a chart, a build, a link to another page, a button, tabs and a section title. Add dark, phone width, and the hover and selected states.
+- **Stop.** I correct the pieces.
+
+## Step 4: The page
+
+- Draw all of `/meta/pokemon/garchomp` with real data, as a working page in a private artifact. Keep its content, features and URLs (`docs/features/meta-pokemon.md`). Try `charizardmegay`, `rotomwash` (six forms) and `regieleki` (no usage data) too.
+- The app's code changes only after I approve this.
+
+## Always
+
+- **Limits:** from step 3 on, content at most 960px wide, phones from 360px, text contrast of 4.5:1 or more, touch targets around 44px, keyboard and reduced motion. No slogans or filler text. No drawn or traced icons: use Lucide or Flaticon's UIcons. HOME renders are in `public/sprites/home/`, pixel sprites in `public/sprites/pokemon/`.
+- **Look before you show:** zoom in on what you made and fix what's misaligned, clipped, overlapping or hard to read.
+- **Spend little until I choose:** no subagents, no tooling beyond what the step needs. Tell me early if something is stuck.
+- **Be honest:** say which one you'd pick and why, and what isn't good yet.
+- A new artifact for each step or round. Brief messages, one question at the end.
+- Keep a short note beside this one with my comments in my own words, what I picked and what I turned down.
