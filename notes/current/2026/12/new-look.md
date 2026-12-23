@@ -64,3 +64,15 @@ table, build, teammate links, button, section title (with and without a link), t
 dark, and 360px. Rules: the clasp only where two fields meet and only for the number that matters most there; every bar
 ends in a joint; hatching is what's past or missing. Open: colors for every Pokémon, and whether the round panels are
 distinctive enough.
+
+The owner on the first sheet: "that's alright but needs a second quality control pass, there's imperfections here and
+there, and it could use better designs. I expect more finess, high quality, creative components and layouts. so you have a
+good foundation but we need to take it to a professional design level." And to use the modern miniatures and items from
+main, not the pixel ones.
+
+Second pass: panels curve around the clasp, the corners of the cut rounded (a path worked out from the clasp's place);
+usage and its months in one panel, the number following the month pointed at; win rate, brought and tournament teams as
+dials; stats with their percentile against the Pokémon faced; items, abilities and natures as a ring; a build as its four
+moves around its item; teammates standing on their columns; matchups by multiplier. Lighter text, bold kept for numbers and
+titles. Open: Mega Stones are still pixel in the modern sheet, dark miniatures (Mega Floette) are hard to see on dark, and
+every Pokémon's colors.
