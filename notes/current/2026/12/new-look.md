@@ -32,9 +32,22 @@ Heritage Library, both on Amazon S3 (`smithsonian-open-access`, `bhl-open-data`)
 
 ## Step 2: previews (2026-12-23)
 
-Shown, not chosen from yet, each the same crop of Garchomp:
+Shown, each the same crop of Garchomp:
 
 1. Cloth (from 6): the stats set the stripes of the Pokémon's tartan; a bar is a strip of cloth cut to its share.
 2. Ticket (from 1): lettering with rings around it, numbers over countable pictures, the stub as the button.
 3. Banknote (from 5): the Pokémon engraved, the usage in a seal shaped by its six stats, bars of microprint.
 4. Seed packet (from 8): one huge Pokémon in stippled flat inks, words along its outline, shares counted in seeds.
+
+Picked: "let's explore seed packet". Turned down for now: cloth, ticket and banknote.
+
+## Step 3: pieces (2026-12-23)
+
+Shown, not corrected yet, in light and dark, at desktop and phone width, with their hover, selected and focus states:
+
+- Main card: the name lettered across the packet, Garchomp in stippled inks, the figures along its outline, the stats as
+  leaves growing toward their number (a mark for the median), its forms as plant markers in the soil.
+- Table: a share is ten seeds, the last one cut. Types are seeds with the type's glyph.
+- Builds: a small packet each, its flap closed, ajar on hover, open once selected.
+- Chart: a sprout per month in its regulation's bed.
+- Titles in Molle, lettered over the packet's fold; figures in Federo; the rest in Alegreya Sans.
