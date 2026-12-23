@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "pomelo-late-night-practice-m-d-2026-7ab4e4": {
+    "id": "pomelo-late-night-practice-m-d-2026-7ab4e4",
+    "n": 1797928430,
+    "key": "6b2a35eeef9304f9b97ab4e4",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice (M-D)",
+    "date": "2026-12-23",
+    "players": 12,
+    "topCut": 5,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2a35eeef9304f9b97ab4e4/standings",
+    "teams": 12,
+    "winner": {
+      "player": "mir_merchant",
+      "country": "US",
+      "team": ["regieleki", "sneasler", "kingambit", "basculegion", "rillaboom", "salamencemega"]
+    }
+  },
   "heroictitan-s-vgc-battle-arena-2026-a1d86d": {
     "id": "heroictitan-s-vgc-battle-arena-2026-a1d86d",
     "n": 1797818290,
@@ -158,6 +181,29 @@
       "player": "Venumm",
       "country": "US",
       "team": ["charizardmegay", "metagrossmega", "regidrago", "sneasler", "indeedeef", "whimsicott"]
+    }
+  },
+  "vgc-umbrenews-22-12-2026-45-champion": {
+    "id": "vgc-umbrenews-22-12-2026-45-champion",
+    "n": 1797371473,
+    "key": "6b21b651d3a8bbad6366aa95",
+    "format": 1,
+    "name": "VGC UmbreNews 22.12.2026 #45 - Champion",
+    "date": "2026-12-22",
+    "players": 24,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2471, "name": "UmbreNews" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b21b651d3a8bbad6366aa95/standings",
+    "teams": 24,
+    "winner": {
+      "player": "AndreVGC",
+      "country": "IT",
+      "team": ["tyranitarmega", "excadrill", "staraptormega", "gholdengo", "milotic", "sinistcha"]
     }
   },
   "neme-weekly-m-d-tour-79-2026": {
