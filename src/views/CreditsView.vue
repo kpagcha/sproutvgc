@@ -58,7 +58,8 @@ const tournaments = EVENTS[0]?.provider
         <dd>
           <a href="https://play.pokemonshowdown.com/sprites/" rel="noopener">Pokémon Showdown</a>,
           <a href="https://www.smogon.com/dex/" rel="noopener">Smogon</a>,
-          <a href="https://github.com/PokeAPI/sprites" rel="noopener">PokéAPI</a>
+          <a href="https://github.com/PokeAPI/sprites" rel="noopener">PokéAPI</a>,
+          <a href="https://github.com/kwsch/PKHeX" rel="noopener">PKHeX</a>
         </dd>
       </div>
       <div>

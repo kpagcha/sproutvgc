@@ -101,7 +101,7 @@ import {
   trimSheet,
 } from './sprites.ts'
 import {
-  asItemIcon,
+  addedItemArt,
   HOME_RENDERS,
   HOME_REPO,
   homeFiles,
@@ -118,8 +118,6 @@ const OUT = join(ROOT, 'src/data/generated')
 /** Sprites the app imports (hashed by Vite), and the ones it loads by URL, one per Pokémon. */
 const SPRITES_OUT = join(ROOT, 'src/assets/sprites')
 const PUBLIC_SPRITES = join(ROOT, 'public/sprites')
-/** Smooth item art added by hand, by item ID, for what PokéAPI has only as pixel art. */
-const ITEM_ART = join(ROOT, 'scripts/item-art')
 
 const SHOWDOWN_REPO = 'https://github.com/smogon/pokemon-showdown.git'
 /** Who's asking, on the requests to the sites without an API of their own for us (Limitless VGC's): the site, to be
@@ -2094,8 +2092,8 @@ async function main() {
     const icons = new Map<string, Buffer>()
     // The art added by hand first.
     for (const id of itemNames.keys()) {
-      const file = join(ITEM_ART, `${id}.png`)
-      if (existsSync(file)) icons.set(id, await asItemIcon(readFileSync(file), scale))
+      const art = await addedItemArt(id, scale)
+      if (art) icons.set(id, art)
     }
     for (const kind of itemArt(scale)) {
       const left = new Map([...itemNames].filter(([id]) => !icons.has(id)))

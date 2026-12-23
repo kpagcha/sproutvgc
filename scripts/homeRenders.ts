@@ -42,7 +42,7 @@ export const menuIcons = (scale = 1): ImageKind => {
   }
 }
 /** An item's smooth art as a cell of the items' sheet, or `scale` times as big, its own margins cut off. */
-export const asItemIcon = async (png: Buffer, scale: number) => {
+const asItemIcon = async (png: Buffer, scale: number) => {
   const background = { r: 0, g: 0, b: 0, alpha: 0 }
   const margin = 3 * scale
   const size = ITEM_CELL.width * scale - 2 * margin
@@ -52,6 +52,16 @@ export const asItemIcon = async (png: Buffer, scale: number) => {
     .extend({ left: margin, right: margin, top: margin, bottom: margin, background })
     .png()
     .toBuffer()
+}
+/** An item's smooth art added by hand (`scripts/item-art/<id>.png`), as `asItemIcon`: nothing without one, or when it's
+ * too small for `scale` and would blur. */
+export async function addedItemArt(id: string, scale = 1): Promise<Buffer | undefined> {
+  const file = join(import.meta.dirname, 'item-art', `${id}.png`)
+  if (!existsSync(file)) return
+  const png = readFileSync(file)
+  const { width, height } = await sharp(png).metadata()
+  if (Math.max(width, height) < (ITEM_CELL.width * scale) / 2) return
+  return asItemIcon(png, scale)
 }
 /** The repo's folders of smooth item art, the first to have an item its art: Scarlet and Violet's, then the Dream
  * World's. Its `items/` itself is pixel art. */
