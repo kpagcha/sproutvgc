@@ -16,8 +16,13 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
 
 ## Step 1: the references
 
-- Read: Blitz only. Tracker, Mobalytics, OP.GG and Dribbble turn away automated browsers, whatever the environment's
-  network allows; they need screenshots from the owner.
+- Blitz was read in the browser. The others turn away automated browsers, so the owner sends screenshots: Tracker,
+  Mobalytics, OP.GG, Dribbble's game-stats-ui (18 shots) and esports-dashboard (11, one twice), then six more
+  dashboards. Still to come: pokemon-battle.
+- The owner on those six (Pro League, Kairo and four screens of Retro, a finance dashboard): "these are particularly
+  good dashboard designs but of course we'd want to push them a bit to the gaming/esports/pokemon/slightly retro style".
+  The first word on what they like. The set has rounded white cards, soft gradients and one purple accent, which the
+  brief rules out, so what they like in it (the order and calm, or the finish too) is still to be asked.
 - Suggested, provisional: Loom (data as woven thread), Pegboard (one fixed board, a build its pegs), Hide (color fields
   cut from the Pokémon's render). Loom recommended, with Pegboard's fixed places for the builds.
 - Picked: nothing yet. Turned down: nothing yet.
