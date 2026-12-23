@@ -199,7 +199,9 @@ const v = computed(() => {
       <PokemonIcon :id="row.id" /><span class="names"
         ><span class="top"
           ><span class="name">{{ row.species }}</span
-          ><span class="base">{{ t('speed.baseOf', { n: POKEMON[row.id].stats[5] }) }}</span></span
+          ><span class="base"
+            ><span class="visually-hidden">{{ t('speed.base') }} </span>{{ POKEMON[row.id].stats[5] }}</span
+          ></span
         ><span class="sub"
           ><span v-if="row.forme" class="forme">{{ row.forme }}</span
           ><slot name="tags" :row="row" /></span

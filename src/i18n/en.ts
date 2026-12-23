@@ -2234,7 +2234,7 @@ export const messages = {
     "The share of the opponent's sets your Pokémon moves first against, weighted by how many of its sets run each Speed (rare builds included), not counting ties.{boost} How much the opponent is used isn't counted here: your Pokémon's summary counts that.",
   'speed.oddsInfoBoost': " On a boost's row, it's those same sets with the boost.",
   'speed.oddsNote':
-    'Spe: the Speed the row is placed at. Hover or pick it to see what else is at that Speed.\nMarks: the Speeds its sets run, taller the more common.\nFaint bar: from its slowest possible Speed to its fastest.\nTicks (Fastest possible): its benchmarks, Min− to Max+.\nHollow marks: no sets in the data, its benchmarks instead.\nDashed name: an item or ability that changes its Speed, on a row of its own.\nWith your Pokémon: its Speed is the line; marks are blue where you move first and red where they do; tap a mark, or slide along the row, to compare against it.',
+    'Spe: the Speed the row is placed at. Hover or pick it to see what else is at that Speed.\nBy the name: its base Speed.\nMarks: the Speeds its sets run, taller the more common.\nFaint bar: from its slowest possible Speed to its fastest.\nTicks (Fastest possible): its benchmarks, Min− to Max+.\nHollow marks: no sets in the data, its benchmarks instead.\nDashed name: an item or ability that changes its Speed, on a row of its own.\nWith your Pokémon: its Speed is the line; marks are blue where you move first and red where they do; tap a mark, or slide along the row, to compare against it.',
   'speed.oddsNoSets': '{name}: no sets in the data. At its benchmarks: {list}',
   'speed.oddsReach.always': 'Always',
   'speed.oddsReach.never': 'Never',
@@ -2501,7 +2501,6 @@ export const messages = {
   'speed.rangesNote':
     'One row per base Speed, its bar from Min− to Max+, its Speeds under it (Min−, 0, Max, Max+). Your Pokémon is the line: accent, you move first; red, they do.',
   'speed.base': 'Base',
-  'speed.baseOf': 'Base {n}',
   'speed.yoursAt': 'Yours {speed}',
   'speed.invest': '{build}: {pct} of its sets',
   'speed.rowLink': 'Link to this Speed: copies it',
