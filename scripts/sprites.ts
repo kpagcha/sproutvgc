@@ -141,10 +141,95 @@ export async function renderAsMenuIcon(render: Buffer): Promise<Buffer> {
     .toBuffer()
 }
 
+/** How far each pixel's color reaches when smoothing (`smoothPixels`), in pixels: more rounds corners off. */
+const SMOOTH_SIGMA = 0.8
+/** How many times larger the smoothed drawing is than the pixel art, before it's sized down. */
+const SMOOTH_SCALE = 8
+
+/**
+ * Pixel art redrawn with smooth edges, `SMOOTH_SCALE` times its size: each of its colors (and what's see-through) is
+ * blurred on its own, and every point takes the one that comes out strongest there, so the shapes keep their flat colors
+ * and outlines with their steps rounded off.
+ */
+export async function smoothPixels(png: Buffer): Promise<Buffer> {
+  const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
+  const { width: w, height: h } = info
+  // Which color each pixel is, 0 being see-through.
+  const colors = [[0, 0, 0, 0]]
+  const known = new Map<number, number>()
+  const at = new Uint16Array(w * h)
+  for (let i = 0; i < w * h; i++) {
+    const [r, g, b, a] = data.subarray(i * 4, i * 4 + 4) as unknown as [number, number, number, number]
+    if (a < 128) continue
+    const key = (r << 16) | (g << 8) | b
+    if (!known.has(key)) known.set(key, colors.push([r, g, b, 255]) - 1)
+    at[i] = known.get(key)!
+  }
+  // The weight of the pixels up to `reach` away, from each point within a pixel.
+  const reach = 2
+  const span = [...Array(reach * 2 + 1).keys()].map((i) => i - reach)
+  const weights = [...Array(SMOOTH_SCALE).keys()].map((s) => {
+    const from = (s + 0.5) / SMOOTH_SCALE - 0.5
+    return span.map((d) => Math.exp(-((d - from) ** 2) / (2 * SMOOTH_SIGMA ** 2)))
+  })
+  const totals = weights.map((ws) => ws.reduce((a, b) => a + b, 0))
+  const [W, H] = [w * SMOOTH_SCALE, h * SMOOTH_SCALE]
+  const best = new Float32Array(W * H).fill(-1)
+  const out = Buffer.alloc(W * H * 4)
+  const rows = new Float32Array(W * h)
+  colors.forEach((color, c) => {
+    // Beyond the image it's all see-through.
+    const beyond = c === 0 ? 1 : 0
+    for (let y = 0; y < h; y++)
+      for (let X = 0; X < W; X++) {
+        const x = Math.floor(X / SMOOTH_SCALE) - reach
+        const ws = weights[X % SMOOTH_SCALE]!
+        let sum = 0
+        for (let k = 0; k < ws.length; k++) {
+          const px = x + k
+          if (px < 0 || px >= w ? beyond : at[y * w + px] === c) sum += ws[k]!
+        }
+        rows[y * W + X] = sum
+      }
+    for (let Y = 0; Y < H; Y++) {
+      const y = Math.floor(Y / SMOOTH_SCALE) - reach
+      const ws = weights[Y % SMOOTH_SCALE]!
+      for (let X = 0; X < W; X++) {
+        let v = 0
+        for (let k = 0; k < ws.length; k++) {
+          const py = y + k
+          v += ws[k]! * (py < 0 || py >= h ? beyond * totals[X % SMOOTH_SCALE]! : rows[py * W + X]!)
+        }
+        const i = Y * W + X
+        if (v <= best[i]!) continue
+        best[i] = v
+        out.set(color, i * 4)
+      }
+    }
+  })
+  return sharp(out, { raw: { width: W, height: H, channels: 4 } })
+    .png()
+    .toBuffer()
+}
+
+/** Cell `i` of `pixels`, a trimmed sheet of `width`×`height` cells, smoothed (`smoothPixels`) at `scale` times its size. */
+async function smoothCell(pixels: Buffer, i: number, width: number, height: number, scale: number): Promise<Buffer> {
+  const from = { left: (i % OUT_COLUMNS) * width, top: Math.floor(i / OUT_COLUMNS) * height, width, height }
+  // With a margin, or a shape reaching the cell's edge would come out cut flat.
+  const cell = await sharp(await sharp(pixels).extract(from).png().toBuffer())
+    .extend({ top: 1, bottom: 1, left: 1, right: 1, background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png()
+    .toBuffer()
+  return sharp(await smoothPixels(cell))
+    .resize(width * scale, height * scale, { fit: 'fill' })
+    .png()
+    .toBuffer()
+}
+
 /**
  * The Champions menu icons (or, with `ITEM_CELL`, the smooth items) as a sheet laid out as `pixels`, the trimmed sheet of
  * pixel icons, at twice its size: cell `i`
- * is `icons[i]`, or the pixel icon of that cell where there's none.
+ * is `icons[i]`, or the pixel icon of that cell, smoothed, where there's none.
  */
 export async function menuSheet(
   icons: readonly (Buffer | undefined)[],
@@ -155,9 +240,7 @@ export async function menuSheet(
   const cells = await Promise.all(
     icons.map(async (icon, i) => {
       const { left, top } = place(i)
-      const from = { left: left / 2, top: top / 2, width: width / 2, height: height / 2 }
-      const input =
-        icon ?? (await sharp(pixels).extract(from).resize(width, height, { kernel: 'nearest' }).png().toBuffer())
+      const input = icon ?? (await smoothCell(pixels, i, width / 2, height / 2, 2))
       return { input, left, top }
     }),
   )
@@ -175,7 +258,7 @@ export async function menuSheet(
 
 /**
  * An entry's modern icon on its own, twice a `menuSheet` cell's size, for where it's drawn larger than on a list: `icon`,
- * made that big, or with none cell `i` of `pixels`, the sheet of pixel icons.
+ * made that big, or with none cell `i` of `pixels`, the sheet of pixel icons, smoothed.
  */
 export async function largeIcon(
   icon: Buffer | undefined,
@@ -183,13 +266,8 @@ export async function largeIcon(
   i: number,
   { width, height } = MENU_CELL,
 ): Promise<Buffer> {
-  if (icon) return sharp(icon).webp({ quality: 80, effort: 6 }).toBuffer()
-  const [w, h] = [width / 2, height / 2]
-  const from = { left: (i % OUT_COLUMNS) * w, top: Math.floor(i / OUT_COLUMNS) * h, width: w, height: h }
-  const cell = await sharp(pixels).extract(from).png().toBuffer()
-  return sharp(cell)
-    .resize(width * 2, height * 2, { kernel: 'nearest' })
-    .webp({ lossless: true, effort: 6 })
+  return sharp(icon ?? (await smoothCell(pixels, i, width / 2, height / 2, 4)))
+    .webp({ quality: 80, effort: 6 })
     .toBuffer()
 }
 
