@@ -25,6 +25,19 @@ The owner: "what I am seeing so far look straight downgrades from our current st
 - **C, the poster**: the Pokémon's type color, Archivo. 17.5% as 7 of 40 opponents. Retro: a flat block of color, the type
   badges.
 
+## Round 2: today's page, refined (waiting for the owner)
+
+The owner, asked whether to start from today's page instead of a dashboard: "Refine today's page".
+
+[Garchomp page refined](https://claude.ai/artifact/2QsrNMUXHkzCMAScSrSzHA), private; each version switches to today's page
+in place. All three keep the ink, hard shadows, paper, value-colored stat bars, blue links, every number and month.
+
+- **A, the same page, finished** (Claude's pick): Libre Franklin in place of Verdana, the name and the four numbers lead,
+  abilities in one row, share bars beside their numbers. Fun: the Pokémon's small sprite stands on its usage line.
+- **B, one sheet**: the panels joined in one inked sheet, the modern artwork, Archivo. Fun: steps to the Pokémon ranked
+  just above and below.
+- **C, louder**: a yellow name plate, blue title strips, Rubik. Fun: the Pokémon stands on its own two types' colors.
+
 ## What the references do
 
 - Stripe: 14 to 16px text, light weights, one saturated color kept for actions, white panels on hairlines.
@@ -34,6 +47,7 @@ The owner: "what I am seeing so far look straight downgrades from our current st
 ## Decided
 
 - None of round 1's three goes on.
+- The redesign starts from today's page and refines it.
 
 Claude's reading of why, not confirmed by the owner: they started from the dashboards and added a little of ours, so they
 lost what gives today's page its character (the ink outlines and hard shadows on every panel, the paper, the stat bars
