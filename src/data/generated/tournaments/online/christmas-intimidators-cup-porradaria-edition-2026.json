@@ -1,0 +1,50 @@
+{
+  "1": {
+    "handle": "x0funny",
+    "player": "X0funny",
+    "country": "BR",
+    "wins": 5,
+    "losses": 0,
+    "team": [
+      ["conkeldurr", "rockyhelmet", "ironfist", "impish", ["machpunch", "upperhand", "focuspunch"]],
+      ["infernape", "blackbelt", "ironfist", "adamant", ["upperhand", "focuspunch", "machpunch"]],
+      ["crabominablemega", "crabominite", "ironfist", "adamant", ["upperhand", "machpunch", "focuspunch"]],
+      ["farigiraf", "sitrusberry", "armortail", "calm", ["trickroom", "protect", "helpinghand", "psychic"]],
+      ["blazikenmega", "blazikenite", "speedboost", "adamant", ["detect", "flareblitz", "rockslide", "closecombat"]],
+      ["torkoal", "charcoal", "drought", "quiet", ["eruption", "helpinghand", "protect", "earthpower"]]
+    ],
+    "topCut": true
+  },
+  "2": {
+    "handle": "antzim",
+    "player": "AntZim",
+    "country": "BR",
+    "wins": 3,
+    "losses": 2,
+    "team": [
+      ["infernape", "lifeorb", "ironfist", "adamant", ["machpunch", "upperhand", "focuspunch"]],
+      ["pawmot", "brightpowder", "ironfist", "adamant", ["machpunch", "upperhand", "focuspunch"]],
+      ["crabominablemega", "crabominite", "ironfist", "adamant", ["machpunch", "focuspunch", "upperhand"]],
+      ["conkeldurr", "flameorb", "guts", "adamant", ["machpunch", "focuspunch", "upperhand"]],
+      ["basculegion", "choiceband", "swiftswim", "naughty", ["agility"]],
+      ["archaludon", "choicescarf", "stamina", "rash", ["darkpulse"]]
+    ],
+    "topCut": true
+  },
+  "3": {
+    "handle": "bernardo345",
+    "player": "Bernardo345",
+    "country": "BR",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["infernape", "focussash", "ironfist", "jolly", ["upperhand", "focuspunch", "machpunch", "protect"]],
+      ["conkeldurr", "flameorb", "guts", "brave", ["focuspunch", "machpunch", "upperhand", "protect"]],
+      ["crabominable", "lifeorb", "ironfist", "brave", ["focuspunch", "machpunch", "upperhand", "protect"]],
+      ["charizardmegay", "charizarditey", "drought", "modest", ["heatwave", "solarbeam", "overheat", "protect"]],
+      ["arbok", "choiceband", "intimidate", "jolly", ["gunkshot", "suckerpunch", "earthquake", "protect"]],
+      ["blastoisemega", "blastoisinite", "megalauncher", "modest", ["waterpulse", "darkpulse", "aurasphere", "protect"]]
+    ],
+    "topCut": true
+  }
+}
