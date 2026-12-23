@@ -1,6 +1,6 @@
 # Redesign, fresh start: the prompt
 
-A prompt to start the redesign over in a new session: paste everything under the line. It goes in steps that each end with the owner choosing, so a wrong idea costs a small preview rather than a whole page. Dropped before it: a prompt inspired by Pokémon Champions' menus, and one that took the site's retro style further ("so plain, ugly and unoriginal").
+A prompt to start the redesign over in a new session: put your links in it and paste everything under the line. It goes in steps that each end with the owner choosing, so a wrong idea costs a small preview rather than a whole page. Dropped before it: a prompt inspired by Pokémon Champions' menus, and one that took the site's retro style further ("so plain, ugly and unoriginal").
 
 ---
 
@@ -8,21 +8,28 @@ Find a new look for sproutvgc, a competitive Pokémon site: usage rankings, buil
 
 **What it has to be:** a compact dashboard people read quickly and come back to daily, with a look so distinctive they'd recognize it from a crop with no logo. Original, rich, crafted. How it gets there is open: color, type, shape, illustration, texture, motion.
 
+**My references** (what I like about each, where I say so):
+
+- URL: what I like
+- URL: what I like
+- URL: what I like
+
 **What has already failed, so don't bring it back:** Pokémon Champions' slanted glossy buttons, flat badge or broadcast styles, a pixel art theme, and today's style (square corners, black outlines, hard shadows) with decoration added. The results were called plain, ugly, unoriginal and "AI generated". The usual safe answers fail for the same reason: rounded cards on grey, gradients and glows, a neutral page with one accent color.
 
 Don't open `redesign.md`, its artifacts or `notes/scratch/`.
 
-## Step 1: Inspiration
+## Step 1: Read my references
 
 - Look at `/meta/pokemon/garchomp` once, to know what the page holds.
-- Search the web widely for things that are dense with information **and** beautiful. Look mostly outside Pokémon and web dashboards: printed matter, instruments, sports, maps, packaging, signs, games, magazines, any era. Follow what surprises you.
-- **Open and look at the images.** Don't work from memory or from an article's description. If the network blocks a site you need, give me the list of hosts to allow, in one message.
-- Show me **eight references** in a private artifact, as different from each other as you can. For each: the picture, its link, the one thing that makes it great, and what it would become on our page (a stat, a usage bar, a build, a Pokémon's card). One or two lines each.
-- **Stop.** I pick the ones I like, or send you others.
+- Open every link in a browser and take screenshots: the whole page, then close-ups of its best parts, hover and motion included. Judge by what you see, not by the page's code or what you remember of the site. If the network blocks one, tell me all the hosts to allow in one message, and don't guess what it looks like.
+- Show me, in a private artifact, the close-ups that matter. For each reference: what makes it great, as exactly as you can (type, color, spacing, shape, how data is drawn, detail, motion), what we'd take, and what it would become on our page. Where I said what I like, start from that.
+- Say what the references have in common, and where they pull apart.
+- Only add a reference of your own if something is missing, two at most, marked as yours.
+- **Stop.** I tell you what you read right and wrong.
 
 ## Step 2: Previews
 
-- From what I picked, make **four style previews** on one sheet. Each comes from a different idea, not the same layout in other colors.
+- From what we agreed, make **four style previews** on one sheet. Each takes a different idea from the references, or mixes them differently, not the same layout in other colors. Take what makes them great, never copy one.
 - Each preview is the same small crop, about 600 × 400 px, so I can compare: Garchomp with its name, rank and usage, three stats, three moves with their share, and one button. Use real numbers. Static, light only, no hover, no phone, no app code.
 - Small doesn't mean rough: this is where the idea has to show. Give each its own type, color, way of drawing data and one detail nobody would expect.
 - Before showing me, look at each beside its reference. If the thing that made the reference great is gone, or it could belong to any other site, throw it away and make another.
