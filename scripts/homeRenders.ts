@@ -42,7 +42,7 @@ export const menuIcons = (scale = 1): ImageKind => {
   }
 }
 /** An item's smooth art as a cell of the items' sheet, or `scale` times as big, its own margins cut off. */
-const asItemIcon = async (png: Buffer, scale: number) => {
+export const asItemIcon = async (png: Buffer, scale: number) => {
   const background = { r: 0, g: 0, b: 0, alpha: 0 }
   const margin = 3 * scale
   const size = ITEM_CELL.width * scale - 2 * margin

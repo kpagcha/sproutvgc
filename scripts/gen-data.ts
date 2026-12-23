@@ -100,7 +100,16 @@ import {
   smogonSlug,
   trimSheet,
 } from './sprites.ts'
-import { HOME_RENDERS, HOME_REPO, homeFiles, itemArt, itemFile, menuIcons, RepoImages } from './homeRenders.ts'
+import {
+  asItemIcon,
+  HOME_RENDERS,
+  HOME_REPO,
+  homeFiles,
+  itemArt,
+  itemFile,
+  menuIcons,
+  RepoImages,
+} from './homeRenders.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = join(ROOT, 'node_modules/.cache')
@@ -109,6 +118,8 @@ const OUT = join(ROOT, 'src/data/generated')
 /** Sprites the app imports (hashed by Vite), and the ones it loads by URL, one per Pokémon. */
 const SPRITES_OUT = join(ROOT, 'src/assets/sprites')
 const PUBLIC_SPRITES = join(ROOT, 'public/sprites')
+/** Smooth item art added by hand, by item ID, for what PokéAPI has only as pixel art. */
+const ITEM_ART = join(ROOT, 'scripts/item-art')
 
 const SHOWDOWN_REPO = 'https://github.com/smogon/pokemon-showdown.git'
 /** Who's asking, on the requests to the sites without an API of their own for us (Limitless VGC's): the site, to be
@@ -2079,8 +2090,13 @@ async function main() {
   // And in smooth art for the modern artwork, but the Mega Stones: the repo has only the newer ones', so they all stay
   // pixel art rather than half of them.
   const itemNames = new Map(sheetItems.filter((i) => !i.megaStone).map((i) => [i.id, itemFile(i.name)] as const))
-  const itemIcons = async (scale?: number) => {
+  const itemIcons = async (scale = 1) => {
     const icons = new Map<string, Buffer>()
+    // The art added by hand first.
+    for (const id of itemNames.keys()) {
+      const file = join(ITEM_ART, `${id}.png`)
+      if (existsSync(file)) icons.set(id, await asItemIcon(readFileSync(file), scale))
+    }
     for (const kind of itemArt(scale)) {
       const left = new Map([...itemNames].filter(([id]) => !icons.has(id)))
       const found = await new RepoImages(CACHE, sources.home, kind, (url) => getBinary(url, true)).files(left)
