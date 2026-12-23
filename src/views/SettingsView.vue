@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import { THEME_MODES, useTheme, type ThemeMode } from '@/composables/useTheme'
-import { POKEMON_IMAGES, usePokemonImages, type PokemonImages } from '@/composables/usePokemonImages'
+import { ARTS, useArt, type Art } from '@/composables/useArt'
 import { LOCALES, locale, setLocale, t, type Locale } from '@/i18n'
 import { confirmDialog } from '@/composables/useConfirm'
 import { cutoffs, metaCutoff, players, setMetaCutoff, type Cutoff } from '@/data/meta'
@@ -14,8 +14,8 @@ import SharedLinks from '@/components/SharedLinks.vue'
 // One panel, a row per setting: its name, then its control, what it does under it when the name doesn't say.
 const { mode, setMode } = useTheme()
 const themes = computed(() => THEME_MODES.map((value) => ({ value, label: t(`theme.${value}`) })))
-const { images, setImages } = usePokemonImages()
-const imageOptions = computed(() => POKEMON_IMAGES.map((value) => ({ value, label: t(`images.${value}`) })))
+const { art, setArt } = useArt()
+const artOptions = computed(() => ARTS.map((value) => ({ value, label: t(`art.${value}`) })))
 const languages = Object.entries(LOCALES).map(([value, label]) => ({ value, label }))
 const playerOptions = computed(() => cutoffs.value.map((c) => ({ value: String(c), label: players(c) })))
 // The language is a choice only while there's more than one (English only for now).
@@ -125,16 +125,16 @@ async function clearAll() {
       </div>
     </section>
 
-    <!-- The large image on a Pokémon's pages. -->
+    <!-- The Pokémon's and items' images, and the type and category badges. -->
     <section class="row">
-      <h2>{{ t('images.label') }}</h2>
+      <h2>{{ t('art.label') }}</h2>
       <div class="value">
         <SegmentedControl
-          :model-value="images"
-          :label="t('images.label')"
+          :model-value="art"
+          :label="t('art.label')"
           hide-label
-          :options="imageOptions"
-          @update:model-value="setImages($event as PokemonImages)"
+          :options="artOptions"
+          @update:model-value="setArt($event as Art)"
         />
       </div>
     </section>

@@ -65,6 +65,7 @@ calc …`. Smogon's damage calc (built from its GitHub repo, pinned in `scripts/
    | `No gen5 sprite yet` / `Smogon's dex's xy one instead` / `"noability"`          | Nothing.                                                                                                                                                                                                                          |
    | `No HOME render known for these legal Pokémon`                                  | Find each one's file in <https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/other/home> and add it to `BY_HAND` in `scripts/homeRenders.ts`: its number there, or `null` if it has none.                              |
    | `No HOME render for these legal Pokémon`                                        | Nothing: their pages show the pixel sprite.                                                                                                                                                                                       |
+   | `No Champions menu icon for these legal Pokémon`                                | Nothing: their pixel icon stands in.                                                                                                                                                                                              |
 
    Run `npm run gen-data` (without `--update`) again until only the "Nothing" lines are left.
 

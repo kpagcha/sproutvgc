@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usePokemonImages } from '@/composables/usePokemonImages'
+import { useArt } from '@/composables/useArt'
 import { homeUrl, spriteUrl, type Pokemon } from '@/data/pokemon'
 
 // A Pokémon's large image, legal or Not legal: its pixel sprite or its Pokémon HOME render, as the reader picks in
@@ -10,8 +10,8 @@ const props = defineProps<{
   mon: Pick<Pokemon, 'noHome' | 'noSprite'>
   alt: string
 }>()
-const { images } = usePokemonImages()
-const home = computed(() => images.value === 'home' && !props.mon.noHome)
+const { art } = useArt()
+const home = computed(() => art.value === 'modern' && !props.mon.noHome)
 const src = computed(() => (home.value ? homeUrl(props.id) : spriteUrl(props.id)))
 </script>
 

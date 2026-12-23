@@ -27,6 +27,10 @@ export const POKEMON_ICONS: Sheet = { file: 'pokemonicons-sheet.png', width: 40,
 export const ITEM_ICONS: Sheet = { file: 'itemicons-sheet.png', width: 24, height: 24, columns: 16 }
 /** Ours: rows as long as Showdown's, so the trimmed sheets keep its proportions. */
 const OUT_COLUMNS = 16
+/** A cell of the menu icons' sheet: twice the pixel icons', for screens of two pixels to one. */
+export const MENU_CELL = { width: POKEMON_ICONS.width * 2, height: POKEMON_ICONS.height * 2 }
+/** And of the smooth items'. */
+export const ITEM_CELL = { width: ITEM_ICONS.width * 2, height: ITEM_ICONS.height * 2 }
 
 /** Fetches Showdown's sprites (or another server's, from `base`), through a cache keyed by the date of the fetch. */
 export class SpriteSource {
@@ -113,6 +117,59 @@ export async function trimSheet(source: SpriteSource, sheet: Sheet, indexes: num
   return sharp(out, { raw: { width, height, channels: 4 } })
     .webp({ lossless: true, effort: 6 })
     .toBuffer()
+}
+
+/** How big a HOME render is in a cell of the menu icons' sheet, and how far from its foot: as Champions' smaller icons. */
+const RENDER_SIZE = 50
+const RENDER_FOOT = 3
+
+/** A Pokémon HOME render as a cell of the menu icons' sheet, its own margins cut off. */
+export async function renderAsMenuIcon(render: Buffer): Promise<Buffer> {
+  const background = { r: 0, g: 0, b: 0, alpha: 0 }
+  const side = (MENU_CELL.width - RENDER_SIZE) / 2
+  const trimmed = await sharp(render).trim({ background }).png().toBuffer()
+  return sharp(trimmed)
+    .resize(RENDER_SIZE, RENDER_SIZE, { fit: 'contain', position: 'bottom', background })
+    .extend({
+      left: side,
+      right: side,
+      top: MENU_CELL.height - RENDER_SIZE - RENDER_FOOT,
+      bottom: RENDER_FOOT,
+      background,
+    })
+    .png()
+    .toBuffer()
+}
+
+/**
+ * The Champions menu icons (or, with `ITEM_CELL`, the smooth items) as a sheet laid out as `pixels`, the trimmed sheet of
+ * pixel icons, at twice its size: cell `i`
+ * is `icons[i]`, or the pixel icon of that cell where there's none.
+ */
+export async function menuSheet(
+  icons: readonly (Buffer | undefined)[],
+  pixels: Buffer,
+  { width, height } = MENU_CELL,
+): Promise<Buffer> {
+  const place = (i: number) => ({ left: (i % OUT_COLUMNS) * width, top: Math.floor(i / OUT_COLUMNS) * height })
+  const cells = await Promise.all(
+    icons.map(async (icon, i) => {
+      const { left, top } = place(i)
+      const from = { left: left / 2, top: top / 2, width: width / 2, height: height / 2 }
+      const input =
+        icon ?? (await sharp(pixels).extract(from).resize(width, height, { kernel: 'nearest' }).png().toBuffer())
+      return { input, left, top }
+    }),
+  )
+  const sheet = {
+    width: OUT_COLUMNS * width,
+    height: Math.ceil(icons.length / OUT_COLUMNS) * height,
+    channels: 4 as const,
+    background: { r: 0, g: 0, b: 0, alpha: 0 },
+  }
+  // Composited first, then encoded: a lossy WebP, a fifth of the lossless one's size.
+  const png = await sharp({ create: sheet }).composite(cells).png().toBuffer()
+  return sharp(png).webp({ quality: 80, effort: 6 }).toBuffer()
 }
 
 /** How a trimmed sheet's cell `i` is placed: the app positions its background from these. */
