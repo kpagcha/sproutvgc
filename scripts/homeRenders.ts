@@ -53,58 +53,27 @@ const asItemIcon = async (png: Buffer, scale: number) => {
     .png()
     .toBuffer()
 }
-/** Small smooth art drawn far larger than it is, its edges sharpened so it doesn't blur. */
-async function enlarge(png: Buffer, size: number): Promise<Buffer> {
-  const trimmed = await sharp(png)
-    .trim({ background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    .png()
-    .toBuffer()
-  const { data, info } = await sharp(trimmed)
-    .resize(size, size, { fit: 'inside', kernel: 'cubic' })
-    .sharpen({ sigma: 6, m1: 1.2, m2: 2.2 })
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true })
-  for (let i = 3; i < data.length; i += 4) data[i] = Math.max(0, Math.min(255, (data[i]! - 128) * 5 + 128))
-  return sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } })
-    .png()
-    .toBuffer()
-}
-/** An item's smooth art added by hand (`scripts/item-art/<id>.png`), as `asItemIcon`: nothing without one. */
+/** An item's smooth art added by hand (`scripts/item-art/<id>.png`), as `asItemIcon`: nothing without one, or when it's
+ * too small for `scale` and would blur. */
 export async function addedItemArt(id: string, scale = 1): Promise<Buffer | undefined> {
   const file = join(import.meta.dirname, 'item-art', `${id}.png`)
   if (!existsSync(file)) return
   const png = readFileSync(file)
   const { width, height } = await sharp(png).metadata()
-  const small = Math.max(width, height) < ITEM_CELL.width * scale * 0.45
-  return asItemIcon(small ? await enlarge(png, ITEM_CELL.width * 7) : png, scale)
+  if (Math.max(width, height) < ITEM_CELL.width * scale * 0.45) return
+  return asItemIcon(png, scale)
 }
-/** The repo's folders of smooth item art, the first to have an item its art: Scarlet and Violet's, Sword and
- * Shield's, then the Dream World's. Its `items/` itself is pixel art. */
+/** The repo's folders of smooth item art, the first to have an item its art: Scarlet and Violet's, then the Dream
+ * World's. Its `items/` itself is pixel art. */
 export const itemArt = (scale = 1): readonly ImageKind[] =>
-  ['gen9', 'gen8', 'dream-world'].map((folder) => ({
+  ['gen9', 'dream-world'].map((folder) => ({
     folder: `items/${folder}`,
     cache: `items-${folder}-${ITEM_CELL.width * scale}`,
     ext: 'png',
     make: (png) => asItemIcon(png, scale),
   }))
-/** Items whose smooth art is under another name: the one they had before, or, for Gold and Silver's, that of the later
- * item whose icon Showdown draws them with too. */
-const RENAMED_ITEMS: Record<string, string> = {
-  leek: 'stick',
-  berry: 'oran-berry',
-  'bitter-berry': 'persim-berry',
-  'burnt-berry': 'aspear-berry',
-  'gold-berry': 'sitrus-berry',
-  'ice-berry': 'rawst-berry',
-  'mint-berry': 'chesto-berry',
-  'miracle-berry': 'lum-berry',
-  'mystery-berry': 'leppa-berry',
-  'prz-cure-berry': 'cheri-berry',
-  'psn-cure-berry': 'pecha-berry',
-  'pink-bow': 'silk-scarf',
-  'polkadot-bow': 'silk-scarf',
-}
+/** Items whose smooth art is under the name they had before. */
+const RENAMED_ITEMS: Record<string, string> = { leek: 'stick' }
 
 /** An item's file, from its English name: `King's Rock` is `kings-rock`. */
 export const itemFile = (name: string) => {

@@ -21,7 +21,7 @@ const OutsideIcon: FunctionalComponent<Props> = (props) => {
     props.kind === 'pokemon'
       ? pokemonIconStyle(props.id, scale)
       : isOutside('item', props.id)
-        ? iconStyle('items', props.id, dexItem(props.id)!.icon, scale, 'outside-items', OUTSIDE_SHEETS.item)
+        ? cellStyle('items', dexItem(props.id)!.icon, scale, OUTSIDE_SHEETS.item)
         : ITEMS[props.id as keyof typeof ITEMS] &&
           iconStyle('items', props.id, ITEMS[props.id as keyof typeof ITEMS].icon, scale)
   return style ? h('span', { class: 'sheet-icon', style, 'aria-hidden': 'true' }) : null

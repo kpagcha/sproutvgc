@@ -347,16 +347,13 @@ export function loadFamilies(): Promise<void> {
 /** The Pokémon in evolutionary families, by ID (none until loaded). */
 export const familyMembers = (): Readonly<Record<string, FamilyMember>> => families.value ?? {}
 
-/** The Not legal entries' icon sheets, laid out as the legal ones (`sprites.json`): each in modern art too. */
+/** The Not legal entries' icon sheets, laid out as the legal ones (`sprites.json`): the Pokémon's in modern art too. */
 export const OUTSIDE_SHEETS = {
   pokemon: {
     pixel: `${import.meta.env.BASE_URL}sprites/outside-pokemon.webp`,
     menu: `${import.meta.env.BASE_URL}sprites/outside-pokemon-menu.webp`,
   },
-  item: {
-    pixel: `${import.meta.env.BASE_URL}sprites/outside-items.webp`,
-    menu: `${import.meta.env.BASE_URL}sprites/outside-items-menu.webp`,
-  },
+  item: { pixel: `${import.meta.env.BASE_URL}sprites/outside-items.webp` },
 }
 
 let learnsets: Promise<Record<string, DexId<'move'>[]>> | undefined
