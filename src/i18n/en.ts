@@ -2501,6 +2501,7 @@ export const messages = {
   'speed.rangesNote':
     'One row per base Speed, its bar from Min− to Max+, its Speeds under it (Min−, 0, Max, Max+). Your Pokémon is the line: accent, you move first; red, they do.',
   'speed.base': 'Base',
+  'speed.baseOf': 'Base {n}',
   'speed.yoursAt': 'Yours {speed}',
   'speed.invest': '{build}: {pct} of its sets',
   'speed.rowLink': 'Link to this Speed: copies it',

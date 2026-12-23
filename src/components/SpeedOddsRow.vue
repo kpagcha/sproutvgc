@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { percent } from '@/data/meta'
+import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
 import type { Benchmark } from '@/lib/stats'
 import { MARK_SHARE } from '@/lib/speed'
@@ -196,7 +197,9 @@ const v = computed(() => {
       @click.capture="emit('chip', $event)"
     >
       <PokemonIcon :id="row.id" /><span class="names"
-        ><span class="name">{{ row.species }}</span
+        ><span class="top"
+          ><span class="name">{{ row.species }}</span
+          ><span class="base">{{ t('speed.baseOf', { n: POKEMON[row.id].stats[5] }) }}</span></span
         ><span class="sub"
           ><span v-if="row.forme" class="forme">{{ row.forme }}</span
           ><slot name="tags" :row="row" /></span
@@ -408,12 +411,26 @@ const v = computed(() => {
 .row.has-mine .mon:hover {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
-/* The name, and its forme and what the row is of (its build, its boost) on a line under it, smaller, wrapping. */
+/* The name, and its base Speed beside it, smaller, and its forme and what the row is of (its build, its boost) on a line
+   under it, wrapping. */
 .names {
   display: flex;
   flex-direction: column;
   min-width: 0;
   line-height: 1.15;
+}
+.top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+.base {
+  flex: none;
+  font-size: 0.8em;
+  font-weight: normal;
+  white-space: nowrap;
+  color: var(--muted);
 }
 .name {
   overflow: hidden;
