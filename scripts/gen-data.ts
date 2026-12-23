@@ -13,8 +13,8 @@
 // Gen 9 and the format's rules apply exactly as on Showdown. Availability comes from the regulation's legal Pokémon:
 // an ability is available when one of them can have it, a move when one of them learns it.
 //
-// Sprites come from Showdown's server, trimmed to the regulation's entries (`sprites.ts`), the Pokémon HOME renders from
-// PokéAPI's sprites repo (`homeRenders.ts`), and the meta from Smogon's
+// Sprites come from Showdown's server, trimmed to the regulation's entries (`sprites.ts`), the Pokémon HOME renders and
+// Champions' menu icons from PokéAPI's sprites repo (`homeRenders.ts`), and the meta from Smogon's
 // usage stats for each regulation's format, every month of them, past regulations' too (`smogon.ts`), and the official
 // tournaments' teams from Limitless VGC (`limitlessVgc.ts`), and the online ones' from Limitless (`limitlessOnline.ts`).
 
@@ -91,11 +91,12 @@ import {
   SpriteSource,
   asGen5,
   iconIndexes,
+  menuSheet,
   sheetLayout,
   smogonSlug,
   trimSheet,
 } from './sprites.ts'
-import { HOME_REPO, homeFiles, HomeRenders } from './homeRenders.ts'
+import { HOME_RENDERS, HOME_REPO, homeFiles, MENU_ICONS, RepoImages } from './homeRenders.ts'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = join(ROOT, 'node_modules/.cache')
@@ -124,7 +125,7 @@ interface Sources {
   calc: string
   /** The day Showdown's sprites were fetched: they aren't versioned, so this keys their cache. */
   sprites: string
-  /** PokéAPI's sprites repo, for its Pokémon HOME renders (`homeRenders.ts`). */
+  /** PokéAPI's sprites repo, for its Pokémon HOME renders and Champions menu icons (`homeRenders.ts`). */
   home: string
   /**
    * The months of Smogon's usage stats, by regulation (`"M-C": ["2026-09"]`): every one its format has, oldest first.
@@ -972,7 +973,9 @@ async function main() {
     if (file) homeNames.set(s.id, file)
     else if (file === undefined) homeUnknown.add(s.id)
   }
-  const homeRenders = await new HomeRenders(CACHE, sources.home, (url) => getBinary(url, true)).files(homeNames)
+  const homeRenders = await new RepoImages(CACHE, sources.home, HOME_RENDERS, (url) => getBinary(url, true)).files(
+    homeNames,
+  )
   for (const [list, whose, log] of [
     [roster, 'legal', console.warn],
     [outsidePokemon, 'Not legal', console.log],
@@ -2045,8 +2048,23 @@ async function main() {
   // As Showdown's client finds it (`getPokemonIconNum`): its own index for formes, else the National Dex number.
   const pokemonIcon = (s: Species) => iconIndex.get(s.id) ?? (s.num > 0 && s.num <= 1025 ? s.num : 0)
   mkdirSync(SPRITES_OUT, { recursive: true })
-  const pokemonSheet = await trimSheet(sprites, POKEMON_ICONS, [...byId(roster), ...gonePokemon].map(pokemonIcon))
+  const sheetMons = [...byId(roster), ...gonePokemon]
+  const pokemonSheet = await trimSheet(sprites, POKEMON_ICONS, sheetMons.map(pokemonIcon))
   writeFileSync(join(SPRITES_OUT, 'pokemon.webp'), pokemonSheet)
+  // And the sheet's Champions menu icons, laid out the same, for readers who pick the HOME images.
+  const menuNames = sheetMons.map((s) => [s.id, homeFile(s, toId(s.baseSpecies))] as const)
+  const menuIcons = await new RepoImages(CACHE, sources.home, MENU_ICONS, (url) => getBinary(url, true)).files(
+    new Map(menuNames.flatMap(([id, file]) => (file ? [[id, file] as const] : []))),
+  )
+  const noMenuIcon = roster.filter((s) => !menuIcons.has(s.id)).map((s) => s.id)
+  if (noMenuIcon.length)
+    console.warn(`No Champions menu icon for these legal Pokémon, their pixel icon instead: ${noMenuIcon.join(', ')}`)
+  const monMenuSheet = await menuSheet(
+    sheetMons.map((s) => menuIcons.get(s.id)),
+    pokemonSheet,
+  )
+  writeFileSync(join(SPRITES_OUT, 'pokemon-menu.webp'), monMenuSheet)
+  console.log(`Wrote the Champions menu icons' sheet (${(monMenuSheet.length / 1e6).toFixed(1)} MB)`)
   const itemSheet = await trimSheet(
     sprites,
     ITEM_ICONS,

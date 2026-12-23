@@ -125,7 +125,7 @@ async function clearAll() {
       </div>
     </section>
 
-    <!-- The large image on a Pokémon's pages. -->
+    <!-- The large image on a Pokémon's pages, and its icon everywhere. -->
     <section class="row">
       <h2>{{ t('images.label') }}</h2>
       <div class="value">

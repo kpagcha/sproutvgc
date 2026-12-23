@@ -1,6 +1,6 @@
 import { readonly, ref } from 'vue'
 
-/** What a Pokémon's large image is: its pixel sprite, or its Pokémon HOME render. */
+/** What a Pokémon's images are: pixel art, or its Pokémon HOME render large and its Champions menu icon small. */
 export type PokemonImages = 'pixel' | 'home'
 
 export const POKEMON_IMAGES: readonly PokemonImages[] = ['pixel', 'home']
@@ -28,5 +28,5 @@ function setImages(next: PokemonImages) {
   }
 }
 
-/** The reader's choice of large Pokémon images (Settings), on this device as the theme is. */
+/** The reader's choice of Pokémon images (Settings), on this device as the theme is. */
 export const usePokemonImages = () => ({ images: readonly(images), setImages })
