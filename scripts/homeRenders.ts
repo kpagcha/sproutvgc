@@ -27,6 +27,15 @@ export const HOME_RENDERS: ImageKind = {
   ext: 'webp',
   make: (png) => sharp(png).resize(SIZE, SIZE).webp({ quality: QUALITY }).toBuffer(),
 }
+/** A Pokémon's art added by hand (`scripts/pokemon-art/<id>.png`), as its HOME render is, for one HOME never had. */
+export async function addedPokemonArt(id: string): Promise<Buffer | undefined> {
+  const file = join(import.meta.dirname, 'pokemon-art', `${id}.png`)
+  if (!existsSync(file)) return
+  return sharp(readFileSync(file))
+    .resize(SIZE, SIZE, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .webp({ quality: QUALITY })
+    .toBuffer()
+}
 /** Champions' own menu icons, each as a cell of their sheet (`menuSheet`), or `scale` times as big. */
 export const menuIcons = (scale = 1): ImageKind => {
   const [width, height] = [MENU_CELL.width * scale, MENU_CELL.height * scale]
@@ -125,13 +134,14 @@ const BY_HAND: Record<string, string | null> = {
   miniormeteor: '774',
   necrozmadawnwings: '10156',
   necrozmaduskmane: '10155',
+  // HOME has no Terastallized Ogerpon: each is drawn as the one with its mask.
   ogerponcornerstone: '10275',
-  ogerponcornerstonetera: null,
+  ogerponcornerstonetera: '10275',
   ogerponhearthflame: '10274',
-  ogerponhearthflametera: null,
-  ogerpontealtera: null,
+  ogerponhearthflametera: '10274',
+  ogerpontealtera: '1017',
   ogerponwellspring: '10273',
-  ogerponwellspringtera: null,
+  ogerponwellspringtera: '10273',
   oinkolognef: '10254',
   pichuspikyeared: null,
   pikachualola: '10099',

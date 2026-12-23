@@ -102,6 +102,7 @@ import {
 } from './sprites.ts'
 import {
   addedItemArt,
+  addedPokemonArt,
   HOME_RENDERS,
   HOME_REPO,
   homeFiles,
@@ -989,6 +990,10 @@ async function main() {
   const homeRenders = await new RepoImages(CACHE, sources.home, HOME_RENDERS, (url) => getBinary(url, true)).files(
     homeNames,
   )
+  for (const { id } of outsidePokemon) {
+    const art = homeRenders.has(id) ? undefined : await addedPokemonArt(id)
+    if (art) homeRenders.set(id, art)
+  }
   for (const [list, whose, log] of [
     [roster, 'legal', console.warn],
     [outsidePokemon, 'Not legal', console.log],
