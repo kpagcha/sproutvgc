@@ -91,6 +91,29 @@
       "team": ["salamencemega", "raichumegay", "sneasler", "rillaboom", "arcaninehisui", "kingambit"]
     }
   },
+  "alpensee-tour-reg-m-d-89-2026": {
+    "id": "alpensee-tour-reg-m-d-89-2026",
+    "n": 1795159050,
+    "key": "6afff40aada8eea1c94ce8cc",
+    "format": 1,
+    "name": "Alpensee Tour (Reg M-D) #89",
+    "date": "2026-12-23",
+    "players": 118,
+    "topCut": 22,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2323, "name": "Alpensee eSports e.V." },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6afff40aada8eea1c94ce8cc/standings",
+    "teams": 118,
+    "winner": {
+      "player": "IdoLazer",
+      "country": "IL",
+      "team": ["whimsicott", "charizardmegay", "garchomp", "floettemega", "basculegion", "kingambit"]
+    }
+  },
   "pomelo-late-night-practice-m-d-2026-f6093c": {
     "id": "pomelo-late-night-practice-m-d-2026-f6093c",
     "n": 1797890444,
@@ -229,6 +252,29 @@
       "team": ["tyranitarmega", "sneasler", "sinistcha", "floettemega", "heatran", "latias"]
     }
   },
+  "valkrixvgc-rising-champions-league-16-2026": {
+    "id": "valkrixvgc-rising-champions-league-16-2026",
+    "n": 1797189776,
+    "key": "6b1ef0900b0fde77631dd3c2",
+    "format": 1,
+    "name": "ValkrixVGC Rising Champions League #16",
+    "date": "2026-12-22",
+    "players": 25,
+    "topCut": 16,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2778, "name": "Valkrix/ Pokemon Champions VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1ef0900b0fde77631dd3c2/standings",
+    "teams": 25,
+    "winner": {
+      "player": "LelloCartello",
+      "country": "IT",
+      "team": ["indeedeef", "regidrago", "whimsicott", "sneasler", "charizardmegay", "metagrossmega"]
+    }
+  },
   "pokepal-smackdown-166-champions-reg-m-d-2026": {
     "id": "pokepal-smackdown-166-champions-reg-m-d-2026",
     "n": 1796748041,
@@ -250,6 +296,29 @@
       "player": "Parker",
       "country": "US",
       "team": ["annihilape", "rillaboom", "ninetalesalola", "arcaninehisui", "salamencemega", "raichumegay"]
+    }
+  },
+  "christmas-intimidators-cup-porradaria-edition-2026": {
+    "id": "christmas-intimidators-cup-porradaria-edition-2026",
+    "n": 1797536472,
+    "key": "6b243ad8d3a8bbad6366c1c7",
+    "format": 1,
+    "name": "🎄Christmas Intimidators Cup - PORRADARIA EDITION",
+    "date": "2026-12-21",
+    "players": 3,
+    "topCut": 3,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2823, "name": "INTIMIDATORS VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b243ad8d3a8bbad6366c1c7/standings",
+    "teams": 3,
+    "winner": {
+      "player": "X0funny",
+      "country": "BR",
+      "team": ["conkeldurr", "infernape", "crabominablemega", "farigiraf", "blazikenmega", "torkoal"]
     }
   },
   "amyverse-vgc-champions-arena-24-cash-prize-2026": {
