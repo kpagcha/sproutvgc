@@ -46,4 +46,4 @@ Don't open `redesign.md`, its artifacts or `notes/scratch/`.
 - **Spend little until I choose:** no subagents, no tooling beyond what the step needs. Tell me early if something is stuck.
 - **Be honest:** say which one you'd pick and why, and what isn't good yet.
 - A new artifact for each step or round. Brief messages, one question at the end.
-- Keep a short note beside this one with my comments in my own words, what I picked and what I turned down.
+- Keep a short note in `notes/current/2026/12/` with my comments in my own words, what I picked and what I turned down.
