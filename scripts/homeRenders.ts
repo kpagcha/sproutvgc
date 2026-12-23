@@ -62,8 +62,14 @@ export const itemArt = (scale = 1): readonly ImageKind[] =>
     ext: 'png',
     make: (png) => asItemIcon(png, scale),
   }))
+/** Items whose smooth art is under the name they had before. */
+const RENAMED_ITEMS: Record<string, string> = { leek: 'stick' }
+
 /** An item's file, from its English name: `King's Rock` is `kings-rock`. */
-export const itemFile = (name: string) => slug(name.replace(/['’.]/g, ''))
+export const itemFile = (name: string) => {
+  const file = slug(name.replace(/['’.]/g, ''))
+  return RENAMED_ITEMS[file] ?? file
+}
 
 /** Files fetched at once. */
 const AT_ONCE = 12
