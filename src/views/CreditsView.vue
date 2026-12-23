@@ -61,7 +61,8 @@ const tournaments = EVENTS[0]?.provider
           <a href="https://github.com/PokeAPI/sprites" rel="noopener">PokéAPI</a>,
           <a href="https://github.com/KevinToodlepoot/pokemon-champions-sprites" rel="noopener"
             >pokemon-champions-sprites</a
-          >
+          >,
+          <a href="https://www.spriters-resource.com/" rel="noopener">The Spriters Resource</a>
         </dd>
       </div>
       <div>

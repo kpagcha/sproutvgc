@@ -2154,12 +2154,32 @@ async function main() {
       `${outsideMons.filter((s) => monIcons.has(s.id)).length} Champions icons, ` +
       `${outsideIcons.filter((icon) => !icon).length} pixel ones, the rest HOME renders`,
   )
-  writeFileSync(
-    join(PUBLIC_SPRITES, 'outside-items.webp'),
-    await trimSheet(
-      sprites,
-      ITEM_ICONS,
-      outsideItems.map((i) => i.spritenum),
+  const outsideItemSheet = await trimSheet(
+    sprites,
+    ITEM_ICONS,
+    outsideItems.map((i) => i.spritenum),
+  )
+  writeFileSync(join(PUBLIC_SPRITES, 'outside-items.webp'), outsideItemSheet)
+  const outsideSmooth = await itemIcons(outsideItems)
+  const outsideItemMenuSheet = await menuSheet(
+    outsideItems.map((i) => outsideSmooth.get(i.id)),
+    outsideItemSheet,
+    ITEM_CELL,
+  )
+  writeFileSync(join(PUBLIC_SPRITES, 'outside-items-menu.webp'), outsideItemMenuSheet)
+  console.log(
+    `Wrote the Not legal items' smooth sheet (${(outsideItemMenuSheet.length / 1e6).toFixed(1)} MB): ` +
+      `${outsideSmooth.size} smooth, the rest pixel icons`,
+  )
+  // Larger too, for their dex pages.
+  const outsideLarge = await itemIcons(outsideItems, 2)
+  mkdirSync(join(PUBLIC_SPRITES, 'large/outside-items'), { recursive: true })
+  await Promise.all(
+    outsideItems.map(async ({ id }, i) =>
+      writeFileSync(
+        join(PUBLIC_SPRITES, 'large/outside-items', `${id}.webp`),
+        await largeIcon(outsideLarge.get(id), outsideItemSheet, i, ITEM_CELL),
+      ),
     ),
   )
   // Each legal and Not legal Pokémon's own sprite, by its ID; the folder only ever holds the current regulation's.

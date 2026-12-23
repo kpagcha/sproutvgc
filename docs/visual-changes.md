@@ -462,7 +462,7 @@ the page then grows out of, or parts arriving one by one. Another choice of even
 
 Settings' Artwork: Pixel, or Modern (HOME renders, Champions' menu icons, smooth items, and the type and category badges
 as Champions draws them: flat, slightly rounded, a large one's name on a dark strip). Art and badges change together; the
-panels, outlines and hard shadows are the site's own and stay in both. Every legal item has smooth art, the Mega Stones all in Champions' outlined style; the Not legal ones stay pixel art, as the smooth art found for many was too small and blurred, and smoothing the pixel art itself looked worse.
+panels, outlines and hard shadows are the site's own and stay in both. Every legal item has smooth art, the Mega Stones all in Champions' outlined style; a Not legal one takes Scarlet/Violet's or Legends: Z-A's icon, else Global Link's, and with none keeps its pixel icon: art of about 30 px blurs when enlarged, and smoothing pixel art looks worse than the pixels.
 
 - **Done:** everywhere, through `cellStyle`, `PokemonImage` and `retro.css`.
 
