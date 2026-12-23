@@ -45,4 +45,8 @@ the whole of `/meta/pokemon/garchomp`. The app's code changes only after the pag
   dashboards the owner had called good.
 - Second round, one direction on two Pokémon (Garchomp, Mega Charizard Y): Clasp. Solid colored panels of different
   sizes, joined by a round clasp that holds the rank; every bar and the button end in the same joint.
+- The owner on the second round: "that's a bit better, push it further".
+- Third round, the same direction: a striped band crosses the whole crop and opens around the clasp, flat fields hang
+  from it (no cards), and every bar and column ends in a joint that holds its number, a thin line after it for the rest.
+  Open: the colors are picked by hand, and a table hasn't been tried.
 - Picked: nothing yet.
