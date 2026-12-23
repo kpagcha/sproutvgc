@@ -60,7 +60,7 @@ export async function addedItemArt(id: string, scale = 1): Promise<Buffer | unde
   if (!existsSync(file)) return
   const png = readFileSync(file)
   const { width, height } = await sharp(png).metadata()
-  if (Math.max(width, height) < (ITEM_CELL.width * scale) / 2) return
+  if (Math.max(width, height) < ITEM_CELL.width * scale * 0.45) return
   return asItemIcon(png, scale)
 }
 /** The repo's folders of smooth item art, the first to have an item its art: Scarlet and Violet's, then the Dream

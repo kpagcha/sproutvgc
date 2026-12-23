@@ -55,12 +55,20 @@ export function cellStyle(
   }
 }
 
-/** The inline style of a legal entry's icon, `scale` times its size: its cell of `sheet`, but drawn larger with the modern
- * artwork, its own image, as the sheet's would blur. */
-export function iconStyle(sheet: Sheet, id: string, cell: number, scale = 1): Record<string, string> {
-  if (scale <= 1 || art.value === 'pixel') return cellStyle(sheet, cell, scale)
+/** The inline style of an entry's icon, `scale` times its size: its cell of `sheet`, but drawn larger with the modern
+ * artwork, its own image (in `large`, a folder of `public/sprites/large/`), as the sheet's would blur. Of another sheet
+ * laid out as it, at `urls`, if given. */
+export function iconStyle(
+  sheet: Sheet,
+  id: string,
+  cell: number,
+  scale = 1,
+  large: string = sheet,
+  urls: SheetUrls = URLS[sheet],
+): Record<string, string> {
+  if (scale <= 1 || art.value === 'pixel') return cellStyle(sheet, cell, scale, urls)
   const { width, height } = LAYOUT[sheet]
-  const url = `${import.meta.env.BASE_URL}sprites/large/${sheet}/${id}.webp`
+  const url = `${import.meta.env.BASE_URL}sprites/large/${large}/${id}.webp`
   return {
     width: `${width * scale}px`,
     height: `${height * scale}px`,

@@ -2,7 +2,7 @@ import { h, type FunctionalComponent } from 'vue'
 import { ITEMS } from '@/data/items'
 import { dexItem, dexPokemon, isOutside, OUTSIDE_SHEETS, type DexId } from '@/data/outside'
 import { POKEMON } from '@/data/pokemon'
-import { cellStyle } from '@/lib/sprites'
+import { cellStyle, iconStyle } from '@/lib/sprites'
 
 // A Pokémon's or item's icon in the dex, legal or Not legal: a legal one's from the shared sheet, as `PokemonIcon` and
 // `ItemIcon` draw it, a Not legal one's from the Not legal sheet (`OUTSIDE_SHEETS`). Decorative, as its name is always
@@ -21,8 +21,9 @@ const OutsideIcon: FunctionalComponent<Props> = (props) => {
     props.kind === 'pokemon'
       ? pokemonIconStyle(props.id, scale)
       : isOutside('item', props.id)
-        ? cellStyle('items', dexItem(props.id)!.icon, scale, OUTSIDE_SHEETS.item)
-        : ITEMS[props.id as keyof typeof ITEMS] && cellStyle('items', ITEMS[props.id as keyof typeof ITEMS].icon, scale)
+        ? iconStyle('items', props.id, dexItem(props.id)!.icon, scale, 'outside-items', OUTSIDE_SHEETS.item)
+        : ITEMS[props.id as keyof typeof ITEMS] &&
+          iconStyle('items', props.id, ITEMS[props.id as keyof typeof ITEMS].icon, scale)
   return style ? h('span', { class: 'sheet-icon', style, 'aria-hidden': 'true' }) : null
 }
 OutsideIcon.props = ['kind', 'id', 'scale']

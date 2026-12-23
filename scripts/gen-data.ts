@@ -2085,31 +2085,30 @@ async function main() {
     sheetItems.map((i) => i.spritenum),
   )
   writeFileSync(join(SPRITES_OUT, 'items.webp'), itemSheet)
-  // And in smooth art for the modern artwork, but the Mega Stones: the repo has only the newer ones', so they all stay
-  // pixel art rather than half of them.
-  const itemNames = new Map(sheetItems.filter((i) => !i.megaStone).map((i) => [i.id, itemFile(i.name)] as const))
-  const itemIcons = async (scale = 1) => {
+  // And in smooth art for the modern artwork: the art added by hand first, then PokéAPI's.
+  const itemIcons = async (items: readonly { id: string; name: string }[], scale = 1) => {
     const icons = new Map<string, Buffer>()
-    // The art added by hand first.
-    for (const id of itemNames.keys()) {
+    for (const { id } of items) {
       const art = await addedItemArt(id, scale)
       if (art) icons.set(id, art)
     }
     for (const kind of itemArt(scale)) {
-      const left = new Map([...itemNames].filter(([id]) => !icons.has(id)))
+      const left = new Map(
+        items.filter(({ id }) => !icons.has(id)).map(({ id, name }) => [id, itemFile(name)] as const),
+      )
       const found = await new RepoImages(CACHE, sources.home, kind, (url) => getBinary(url, true)).files(left)
       for (const [id, art] of found) icons.set(id, art)
     }
     return icons
   }
-  const smoothItems = await itemIcons()
+  const smoothItems = await itemIcons(sheetItems)
   const itemMenuSheet = await menuSheet(
     sheetItems.map((i) => smoothItems.get(i.id)),
     itemSheet,
     ITEM_CELL,
   )
   writeFileSync(join(SPRITES_OUT, 'items-menu.webp'), itemMenuSheet)
-  const noItemArt = [...itemNames.keys()].filter((id) => !smoothItems.has(id))
+  const noItemArt = sheetItems.filter(({ id }) => !smoothItems.has(id)).map(({ id }) => id)
   console.log(
     `Wrote the smooth items' sheet (${(itemMenuSheet.length / 1e6).toFixed(1)} MB)` +
       (noItemArt.length ? `; with no smooth art, their pixel icon instead: ${noItemArt.join(', ')}` : ''),
@@ -2119,7 +2118,7 @@ async function main() {
   const largeMons = await new RepoImages(CACHE, sources.home, menuIcons(2), (url) => getBinary(url, true)).files(
     new Map(menuNames.flatMap(([id, file]) => (file && legal.has(id) ? [[id, file] as const] : []))),
   )
-  const largeItems = await itemIcons(2)
+  const largeItems = await itemIcons(legalItems, 2)
   rmSync(join(PUBLIC_SPRITES, 'large'), { recursive: true, force: true })
   for (const [folder, entries, icons, pixels, cell] of [
     ['pokemon', byId(roster), largeMons, pokemonSheet, MENU_CELL],
@@ -2155,12 +2154,32 @@ async function main() {
       `${outsideMons.filter((s) => monIcons.has(s.id)).length} Champions icons, ` +
       `${outsideIcons.filter((icon) => !icon).length} pixel ones, the rest HOME renders`,
   )
-  writeFileSync(
-    join(PUBLIC_SPRITES, 'outside-items.webp'),
-    await trimSheet(
-      sprites,
-      ITEM_ICONS,
-      outsideItems.map((i) => i.spritenum),
+  const outsideItemSheet = await trimSheet(
+    sprites,
+    ITEM_ICONS,
+    outsideItems.map((i) => i.spritenum),
+  )
+  writeFileSync(join(PUBLIC_SPRITES, 'outside-items.webp'), outsideItemSheet)
+  const outsideSmooth = await itemIcons(outsideItems)
+  const outsideItemMenuSheet = await menuSheet(
+    outsideItems.map((i) => outsideSmooth.get(i.id)),
+    outsideItemSheet,
+    ITEM_CELL,
+  )
+  writeFileSync(join(PUBLIC_SPRITES, 'outside-items-menu.webp'), outsideItemMenuSheet)
+  console.log(
+    `Wrote the Not legal items' smooth sheet (${(outsideItemMenuSheet.length / 1e6).toFixed(1)} MB): ` +
+      `${outsideSmooth.size} smooth, the rest pixel icons`,
+  )
+  // Larger too, for their dex pages.
+  const outsideLarge = await itemIcons(outsideItems, 2)
+  mkdirSync(join(PUBLIC_SPRITES, 'large/outside-items'), { recursive: true })
+  await Promise.all(
+    outsideItems.map(async ({ id }, i) =>
+      writeFileSync(
+        join(PUBLIC_SPRITES, 'large/outside-items', `${id}.webp`),
+        await largeIcon(outsideLarge.get(id), outsideItemSheet, i, ITEM_CELL),
+      ),
     ),
   )
   // Each legal and Not legal Pokémon's own sprite, by its ID; the folder only ever holds the current regulation's.
