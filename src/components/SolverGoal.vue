@@ -14,6 +14,7 @@ import {
   goalOf,
   NOTHING,
   type BuildSource,
+  type ItemSource,
   type Goal,
   type GoalPart,
 } from '@/lib/solverGoal'
@@ -35,6 +36,10 @@ const props = defineProps<{
   fixed: { a: boolean; b: boolean }
   /** Where each side's builds come from: its usage data, its base forme's, or none. */
   sources: { a: BuildSource; b: BuildSource }
+  /** Where the items tried for each side come from. */
+  itemSources: { a: ItemSource; b: ItemSource }
+  /** The regulation whose tournaments' items are tried, where they are. */
+  itemsFrom?: string
   /** Each side's Pokémon as picked (a Mega's base forme, whose data it goes by). */
   bases: { a: PokemonId | null; b: PokemonId | null }
   /** Before both are picked: a preview, the goal picked shown as the others are. */
@@ -60,17 +65,22 @@ const workOf = (g: Goal) =>
     ? { a: workYours.value, b: work.value }
     : { a: GOALS[g].a, b: anyWorked(work.value) ? work.value : GOALS[g].b }
 
-/** A side's parts that can be worked out: its item not where it can't be another, nor with no data to guess it from. */
+/** A side's parts that can be worked out: its item not where it can't be another, nor with none to try. */
 const partsOf = (s: 'a' | 'b') =>
-  GOAL_PARTS.filter((p) => !(p === 'item' && (props.fixed[s] || props.sources[s] === 'none')))
+  GOAL_PARTS.filter((p) => !(p === 'item' && (props.fixed[s] || props.itemSources[s] === 'none')))
 const nameOf = (id: PokemonId | null) => (id ? refName(pokemon(id)) : '')
-/** What a side's row says of its data: none, or its base forme's. */
+/** What a side's row says of its data: none, or its base forme's; and its items the tournaments', worked out. */
 const noteOf = (s: 'a' | 'b') => {
   const src = props.sources[s]
-  if (src === 'none')
-    return t(s === 'a' ? 'calc.goal.noDataYours' : 'calc.goal.noDataTheirs', { mon: nameOf(props.ids[s]) })
-  if (src === 'base' && s === 'b') return t('calc.goal.fromBase', { base: nameOf(props.bases.b) })
-  return ''
+  const mon = nameOf(props.ids[s])
+  const notes: string[] = []
+  if (src === 'none' && (props.itemSources[s] === 'none' || props.fixed[s]))
+    notes.push(t(s === 'a' ? 'calc.goal.noDataYours' : 'calc.goal.noDataTheirs', { mon }))
+  else if (src === 'none' && s === 'b') notes.push(t('calc.goal.noSpreadsTheirs', { mon }))
+  if (src === 'base' && s === 'b') notes.push(t('calc.goal.fromBase', { base: nameOf(props.bases.b) }))
+  if (props.itemSources[s] === 'tournaments' && props.itemsFrom && !props.fixed[s] && on(s, 'item'))
+    notes.push(t('calc.goal.itemsFrom', { reg: props.itemsFrom }))
+  return notes.join(' ')
 }
 const PART_LABELS: Record<GoalPart, 'builder.item' | 'builder.nature' | 'builder.points'> = {
   item: 'builder.item',
