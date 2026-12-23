@@ -22,6 +22,52 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "heroictitan-s-vgc-battle-arena-2026-a1d86d": {
+    "id": "heroictitan-s-vgc-battle-arena-2026-a1d86d",
+    "n": 1797818290,
+    "key": "6b2887b2d5f70d6bd1a1d86d",
+    "format": 1,
+    "name": "HeroicTitan’s VGC Battle Arena",
+    "date": "2026-12-23",
+    "players": 15,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2397, "name": "The PokeKitchen Battle Series" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2887b2d5f70d6bd1a1d86d/standings",
+    "teams": 15,
+    "winner": {
+      "player": "KST| KAMPFI",
+      "country": "DE",
+      "team": ["floettemega", "sneasler", "incineroar", "sinistcha", "kingambit", "basculegion"]
+    }
+  },
+  "tuesday-throwdowns-6-2026": {
+    "id": "tuesday-throwdowns-6-2026",
+    "n": 1797797394,
+    "key": "6b283612d5f70d6bd1a1d347",
+    "format": 1,
+    "name": "Tuesday Throwdowns #6",
+    "date": "2026-12-23",
+    "players": 15,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2251, "name": "The #1 Fanatics" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b283612d5f70d6bd1a1d347/standings",
+    "teams": 15,
+    "winner": {
+      "player": "Smalls",
+      "country": "US",
+      "team": ["salamencemega", "raichumegay", "sneasler", "rillaboom", "arcaninehisui", "kingambit"]
+    }
+  },
   "pomelo-late-night-practice-m-d-2026-f6093c": {
     "id": "pomelo-late-night-practice-m-d-2026-f6093c",
     "n": 1797890444,
@@ -43,6 +89,98 @@
       "player": "BumPalkia",
       "country": "US",
       "team": ["charizardmegay", "incineroar", "garchomp", "venusaur", "sylveon", "toxapex"]
+    }
+  },
+  "dmv-uspa-2027-tryout-tournament": {
+    "id": "dmv-uspa-2027-tryout-tournament",
+    "n": 1797868738,
+    "key": "6b294cc25f0cd3586df6025c",
+    "format": 1,
+    "name": "DMV USPA 2027 tryout tournament",
+    "date": "2026-12-22",
+    "players": 14,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2528, "name": "Yotam" },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b294cc25f0cd3586df6025c/standings",
+    "teams": 14,
+    "winner": {
+      "player": "Happynolucky549",
+      "country": "US",
+      "team": ["regidrago", "indeedeef", "gardevoirmega", "heatran", "staraptormega", "whimsicott"]
+    }
+  },
+  "vgc-especial-de-navidad-2026": {
+    "id": "vgc-especial-de-navidad-2026",
+    "n": 1797527917,
+    "key": "6b24196dd3a8bbad6366bf15",
+    "format": 1,
+    "name": "VGC: Especial de Navidad",
+    "date": "2026-12-22",
+    "players": 26,
+    "topCut": 7,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2856, "name": "MI.Team" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b24196dd3a8bbad6366bf15/standings",
+    "teams": 26,
+    "winner": {
+      "player": "Francisco Kinaszuk",
+      "country": "AR",
+      "team": ["regieleki", "rillaboom", "aegislash", "blazikenmega", "farigiraf", "primarina"]
+    }
+  },
+  "beaniest-battle-9-vgc-m-d-4xshiny-prizes-2026": {
+    "id": "beaniest-battle-9-vgc-m-d-4xshiny-prizes-2026",
+    "n": 1797445858,
+    "key": "6b22d8e2d3a8bbad6366b340",
+    "format": 1,
+    "name": "Beaniest Battle #9 VGC  M-D 4xShiny Prizes",
+    "date": "2026-12-22",
+    "players": 28,
+    "topCut": 12,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 808, "name": "Bean Battles" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b22d8e2d3a8bbad6366b340/standings",
+    "teams": 28,
+    "winner": {
+      "player": "Venumm",
+      "country": "US",
+      "team": ["charizardmegay", "metagrossmega", "regidrago", "sneasler", "indeedeef", "whimsicott"]
+    }
+  },
+  "neme-weekly-m-d-tour-79-2026": {
+    "id": "neme-weekly-m-d-tour-79-2026",
+    "n": 1797336721,
+    "key": "6b212e910b0fde77631dea2f",
+    "format": 1,
+    "name": "𝗡𝗲𝗺𝗲 𝗪𝗲𝗲𝗸𝗹𝘆 𝗠-𝐃 𝗧𝗼𝘂𝗿 🏆 #𝟕𝟵",
+    "date": "2026-12-22",
+    "players": 33,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 766, "name": "IRGamers" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b212e910b0fde77631dea2f/standings",
+    "teams": 33,
+    "winner": {
+      "player": "AlexIannoneVGC",
+      "country": "US",
+      "team": ["tyranitarmega", "sneasler", "sinistcha", "floettemega", "heatran", "latias"]
     }
   },
   "pokepal-smackdown-166-champions-reg-m-d-2026": {
