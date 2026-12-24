@@ -60,18 +60,20 @@ const typeOf = (id: string) => MOVES[id as MoveId]?.type
         <ol class="list">
           <li v-for="r in all ? c.rows.slice(0, ALL) : c.rows.slice(0, TOP)" :key="r.key">
             <AppLink v-tip:group="r.tip" :to="r.to" class="entry">
-              <template v-if="r.mon"
-                ><PokemonIcon :id="r.mon" /><span class="name">{{
-                  refName({ kind: 'pokemon', id: r.mon })
-                }}</span></template
-              >
-              <span v-if="r.mon && r.entry" class="muted sep">·</span>
-              <template v-if="r.entry">
-                <ItemIcon v-if="r.entry.kind === 'item'" :id="r.entry.id as never" />
-                <TypeIcon v-else-if="r.entry.kind === 'move' && typeOf(r.entry.id)" :type="typeOf(r.entry.id)!" />
-                <span class="name">{{ refName(ref(r.entry)) }}</span>
-              </template>
-              <span v-if="r.fresh" class="news-tag">{{ t('news.tag') }}</span>
+              <PokemonIcon v-if="r.mon" :id="r.mon" />
+              <span class="parts">
+                <span v-if="r.mon" class="part">
+                  <span class="name">{{ refName({ kind: 'pokemon', id: r.mon }) }}</span>
+                  <span v-if="r.fresh && !r.entry" class="news-tag">{{ t('news.tag') }}</span>
+                </span>
+                <span v-if="r.entry" class="part" :class="{ pick: r.mon }">
+                  <span v-if="r.mon" class="muted sep">·</span>
+                  <ItemIcon v-if="r.entry.kind === 'item'" :id="r.entry.id as never" />
+                  <TypeIcon v-else-if="r.entry.kind === 'move' && typeOf(r.entry.id)" :type="typeOf(r.entry.id)!" />
+                  <span class="name">{{ refName(ref(r.entry)) }}</span>
+                  <span v-if="r.fresh" class="news-tag">{{ t('news.tag') }}</span>
+                </span>
+              </span>
             </AppLink>
             <span v-if="r.users?.length" class="users">
               <PokemonIcon v-for="u in r.users" :id="u" :key="u" />
@@ -142,19 +144,43 @@ h3 {
   min-width: 0;
   margin: -3px 0;
 }
-/* Its icons and tags as they are; the names giving way where there's no room, ellipsized. */
-.entry > * {
+/* A Pokémon's name and its pick, each kept whole: where the two don't fit on a line, the pick goes under the name. The
+   dot between them hangs left of the pick, over room the name leaves, so at the start of a line it's clipped. */
+.parts {
+  --sep: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  min-width: 0;
+  padding: 3px 2px 3px 0;
+  overflow-x: clip;
+}
+.part {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.part:has(+ .pick) {
+  padding-right: var(--sep);
+}
+.pick {
+  margin-left: calc(-1 * var(--sep));
+}
+/* Its icons and tags as they are; a name too long for a line of its own wrapping. */
+.part > * {
   flex: none;
 }
-.entry > .name {
+.part > .name {
   flex: 0 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .sep {
-  margin: 0 2px;
+  width: var(--sep);
+  margin-right: -4px;
+  text-align: center;
 }
 .users {
   display: flex;
