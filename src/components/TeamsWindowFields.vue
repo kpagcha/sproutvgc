@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RotateCcw, Search } from '@lucide/vue'
+import { latestFirst } from '@/data/regulationDates'
+import { DEFAULT_CATEGORIES } from '@/data/teams'
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { fold } from '@/lib/search'
@@ -11,6 +13,7 @@ import {
   RECENT_DAYS,
   RECENT_SPANS,
   regulationOf,
+  sameCategories,
   type MinPlayers,
   type TeamWindow,
   type TeamsWho,
@@ -45,8 +48,7 @@ const emit = defineEmits<{ reset: [] }>()
 const isDefault = computed(
   () =>
     isDefaultWindow(window.value) &&
-    cats.value.length === 1 &&
-    cats.value[0] === 'official' &&
+    sameCategories(cats.value, DEFAULT_CATEGORIES) &&
     minPlayers.value === '20' &&
     who.value === 'all',
 )
@@ -68,12 +70,13 @@ const whoOptions = computed(() => [
 ])
 
 /** The regulations to pick from: those of the events of the categories picked, and the one picked even with none (a
- * link naming a regulation that has none of them yet), so the choice never shows empty. */
+ * link naming a regulation that has none of them yet), so the choice never shows empty. The latest started first, not
+ * by their events: an earlier regulation's can go on after the next one starts. */
 const regulations = computed(() => {
-  const list = [...new Set(props.events.map((e) => e.regulation))]
+  const list = props.events.map((e) => e.regulation)
   const w = window.value
-  if (w.kind === 'regulation' && w.regulation && !list.includes(w.regulation)) list.unshift(w.regulation)
-  return list
+  if (w.kind === 'regulation' && w.regulation) list.push(w.regulation)
+  return latestFirst(list)
 })
 /** The latest regulation: picked, the default, which follows the next one when it starts. */
 const latest = computed(() => regulationOf({ kind: 'regulation', regulation: '' }, props.events))

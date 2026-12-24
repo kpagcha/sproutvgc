@@ -10,6 +10,10 @@ export const STARTS: Record<string, string> = {
   'M-D': '2026-12-02',
 }
 
+/** Regulations, each once, the latest started first (one with no date yet before them all). */
+export const latestFirst = (regulations: Iterable<string>): string[] =>
+  [...new Set(regulations)].sort((a, b) => (STARTS[b] ?? '9999').localeCompare(STARTS[a] ?? '9999'))
+
 /** The regulation in force on a day (an ISO date): the one started last by then; none before the first. */
 export function regulationOn(date: string): string | undefined {
   let found: [string, string] | undefined

@@ -87,12 +87,13 @@ function prefetchEvent(to: RouteLocationNormalized) {
 function prefetchPlayers() {
   void import('@/data/tournamentPlayers').then((p) => void p.loadPlayers().catch(() => {}))
 }
-/** The Players tab's, on its default window alone: the latest regulation's. Any other it loads itself. */
+/** The Players tab's, on its default window alone: the latest regulation's, its online events' while it has no others.
+ * Any other it loads itself. */
 async function prefetchLatestPlayers(to: RouteLocationNormalized) {
-  if (to.query.w || to.query.reg || to.query.cat === 'online') return
-  const [p, t] = await Promise.all([import('@/data/tournamentPlayers'), import('@/data/tournaments')])
-  const latest = t.EVENTS[0]?.regulation
-  if (latest) await p.loadPlayersIn('official', [latest]).catch(() => undefined)
+  if (to.query.w || to.query.reg || to.query.cat) return
+  const [p, t] = await Promise.all([import('@/data/tournamentPlayers'), import('@/data/teams')])
+  const latest = t.LATEST_REGULATION
+  if (latest) await p.loadPlayersIn(t.DEFAULT_CATEGORIES.at(-1)!, [latest]).catch(() => undefined)
 }
 
 /** The meta's data a page shows (`meta.metaData`), on its way as navigation starts: the snapshot its URL names, else the

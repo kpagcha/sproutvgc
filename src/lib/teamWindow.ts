@@ -1,9 +1,10 @@
 // Which events the tournaments' pages count (the Events, Pokémon and Players tabs, the Teams page, a Pokémon's and a
 // build's pages at the tournaments; `?w=`): by default the latest regulation's (its `regulation` left empty, so it
-// follows a new one; the official events' latest while they're counted, `latestOf`); or the recent ones, the weeks up to the latest event within its regulation (so the window never
-// comes up empty between events, nor mixes two rosters), a regulation's, those since one event, those picked one by one,
+// follows a new one: the one started last of those with events counted); or the recent ones, the weeks up to that
+// regulation's latest event (so the window never comes up empty between events, nor mixes two rosters), a regulation's, those since one event, those picked one by one,
 // or those between two dates. Of the categories picked (`?cat=`): official, online or both.
 
+import { latestFirst } from '@/data/regulationDates'
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 
 export type TeamWindow =
@@ -21,13 +22,12 @@ export const RECENT_SPANS = [7, 14, 28, 56, 91] as const
 /** The latest regulation's events: a regulation window naming none. */
 export const DEFAULT_WINDOW: TeamWindow = { kind: 'regulation', regulation: '' }
 export const isDefaultWindow = (w: TeamWindow) => w.kind === 'regulation' && !w.regulation
-/** The event the latest regulation and the recent weeks go by, of those given (the latest first): the latest official
- * one, else the latest. A regulation's online events start weeks before its official ones, so going by the latest of
- * all would leave the official events out as soon as the online ones are added to them. */
-const latestOf = (events: readonly TournamentEvent[]) => events.find((e) => e.category === 'official') ?? events[0]
-/** The regulation a regulation window takes, of the events given (the latest first): the latest when it names none. */
+/** The regulation started last, of the events given: not that of the latest event, as one's events can go on after the
+ * next one starts. */
+const latestIn = (events: readonly TournamentEvent[]) => latestFirst(events.map((e) => e.regulation))[0]
+/** The regulation a regulation window takes, of the events given: the latest when it names none. */
 export const regulationOf = (w: Extract<TeamWindow, { kind: 'regulation' }>, events: readonly TournamentEvent[]) =>
-  w.regulation || latestOf(events)?.regulation || ''
+  w.regulation || latestIn(events) || ''
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
@@ -72,10 +72,10 @@ const dayOf = (date: string) => Date.parse(`${date}T00:00:00Z`) / 86400000
 export function eventsOfWindow(w: TeamWindow, events: readonly TournamentEvent[]): TournamentEvent[] {
   switch (w.kind) {
     case 'recent': {
-      const latest = latestOf(events)
-      if (!latest) return []
-      const end = dayOf(latest.date)
-      return events.filter((e) => e.regulation === latest.regulation && end - dayOf(e.date) <= w.days)
+      const regulation = latestIn(events)
+      const own = events.filter((e) => e.regulation === regulation)
+      const end = own[0] ? dayOf(own[0].date) : 0
+      return own.filter((e) => end - dayOf(e.date) <= w.days)
     }
     case 'regulation': {
       const reg = regulationOf(w, events)
@@ -125,11 +125,33 @@ export function windowBefore(
   return { events: w.kind === 'regulation' ? theirs : last(theirs), regulation }
 }
 
-/** The categories from the URL (`?cat=official`, `online`, `both`): official alone by default. */
-export const parseCategories = (raw: unknown): TournamentCategory[] =>
-  raw === 'online' ? ['online'] : raw === 'both' ? ['official', 'online'] : ['official']
-export const formatCategories = (c: readonly TournamentCategory[]) =>
-  c.length === 2 ? 'both' : c[0] === 'online' ? 'online' : undefined
+const categoriesId = (c: readonly TournamentCategory[]) => (c.length === 2 ? 'both' : c[0]!)
+/** Whether two choices of categories are the same. */
+export const sameCategories = (a: readonly TournamentCategory[], b: readonly TournamentCategory[]) =>
+  categoriesId(a) === categoriesId(b)
+/** The categories a URL naming none means: official alone, with a window named (`?w=`); with none, the default window's
+ * (`fallback`, `DEFAULT_CATEGORIES` in `teams.ts`), which has the online ones too while they're all it has. */
+export const impliedCategories = (
+  w: TeamWindow,
+  fallback: readonly TournamentCategory[],
+): readonly TournamentCategory[] => (isDefaultWindow(w) ? fallback : ['official'])
+/** The categories from the URL (`?cat=official`, `online`, `both`), `implied` when it names none. */
+export const parseCategories = (
+  raw: unknown,
+  implied: readonly TournamentCategory[] = ['official'],
+): TournamentCategory[] =>
+  raw === 'online'
+    ? ['online']
+    : raw === 'both'
+      ? ['official', 'online']
+      : raw === 'official'
+        ? ['official']
+        : [...implied]
+/** The categories for the URL: nothing for those it implies. */
+export const formatCategories = (
+  c: readonly TournamentCategory[],
+  implied: readonly TournamentCategory[] = ['official'],
+) => (sameCategories(c, implied) ? undefined : categoriesId(c))
 
 /** Whose teams count (`?who=`): everyone, those who made Day 2 (official events'), the top cut. */
 export type TeamsWho = 'all' | 'day2' | 'topcut'

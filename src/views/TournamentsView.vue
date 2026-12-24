@@ -52,7 +52,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // but the soonest first, each card leading to its official page (else its page on Limitless VGC), those whose
 // regulation isn't announced yet a run of their own. An event under way (`LIVE_EVENTS`) is among the rest, marked live,
 // with who leads it for now in place of who won.
-// Official events by default; the online ones too, or alone, on asking (`?cat=online`, `?cat=both`), loaded then
+// Official events by default, and the online ones too while the latest regulation has had no official one
+// (`DEFAULT_CATEGORIES`); else those too, or alone, on asking (`?cat=online`, `?cat=both`), loaded then
 // (`loadOnlineEvents`), as many as there are players at least (`?min=`). Searched by name or organizer, or by a player
 // (`?q=`), and filtered by what a team had, as an event's standings are (`?f=`: a Pokémon, one narrowed to a build, an
 // item, an ability or a move), each event found listing its players found under its card; narrowed to a regulation

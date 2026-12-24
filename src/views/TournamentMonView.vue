@@ -14,7 +14,7 @@ import type { NamedLocation } from '@/lib/links'
 import { eventRows, monBefore, trendOf, type MonNumbers } from '@/lib/monEvents'
 import { buildsAndMates } from '@/lib/teamFilters'
 import { betterPlaced, CORE_SIZES, numbersOf, topCores, usageOf } from '@/lib/teamStats'
-import { formatWindow, regulationOf } from '@/lib/teamWindow'
+import { formatCategories, formatWindow, regulationOf } from '@/lib/teamWindow'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
 import AppLink from '@/components/AppLink'
 import BuildCards from '@/components/BuildCards.vue'
@@ -191,6 +191,7 @@ const allCores = computed<NamedLocation>(() => ({
 const windowQuery = computed(() => ({
   ...kept.value,
   w: formatWindow(window.value) ?? `reg-${regulationOf({ kind: 'regulation', regulation: '' }, pool.value)}`,
+  cat: formatCategories(categories.value),
 }))
 
 const name = computed(() => splitForme(id.value, refName(pokemon(id.value))))

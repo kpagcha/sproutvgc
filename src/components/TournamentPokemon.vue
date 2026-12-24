@@ -147,7 +147,7 @@ const bandHeight = computed(() => stuckTabs.value + navHeight.value - 3)
             />
           </template>
         </PokemonStatsPanel>
-        <p v-if="!shownEvents.length" class="muted">{{ t('teams.noEvents') }}</p>
+        <p v-if="!shownEvents.length && !loading" class="muted">{{ t('teams.noEvents') }}</p>
       </section>
       <template v-if="stats.length" #side>
         <UsageMovers id="sec-movers" class="section" :movers :about="moversAbout" :to="(r) => to(r)" />

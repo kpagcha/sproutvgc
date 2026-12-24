@@ -3,6 +3,7 @@
 // written by `scripts/teamIndex.ts` (its shape there), loaded on demand, a regulation and category at a time.
 
 import type { AbilityId, ItemId, MoveId, PokemonId } from '@/data/dex'
+import { latestFirst, STARTS } from '@/data/regulationDates'
 import {
   EVENTS,
   eventOf,
@@ -42,6 +43,17 @@ const fileKey = (category: TournamentCategory, regulation: string) =>
 
 /** Whether a regulation's teams of a category were generated. */
 export const hasTeams = (category: TournamentCategory, regulation: string) => !!INDEXES[fileKey(category, regulation)]
+
+/** The regulation started last of those with any tournaments, official or online, told without loading the online ones. */
+export const LATEST_REGULATION = latestFirst([
+  ...EVENTS.map((e) => e.regulation),
+  ...Object.keys(STARTS).filter((r) => hasTeams('online', r)),
+])[0]
+/** The categories counted by default: official alone, and the online ones too while the latest regulation has had no
+ * official event, so its tournaments are never missed. */
+export const DEFAULT_CATEGORIES: readonly TournamentCategory[] = EVENTS.some((e) => e.regulation === LATEST_REGULATION)
+  ? ['official']
+  : ['official', 'online']
 
 /** A row of the index read: `placing wins losses stage\tplayer\tcountry\tslots`, its matches won and lost after the stage
  * where they aren't its record. */

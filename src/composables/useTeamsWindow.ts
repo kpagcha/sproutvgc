@@ -1,11 +1,13 @@
-import { computed, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useRouter, type LocationQuery } from 'vue-router'
 import { locale, t } from '@/i18n'
-import { eventsIn, loadTeams, type TeamEntry } from '@/data/teams'
-import { loadOnlineEvents, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
+import { latestFirst } from '@/data/regulationDates'
+import { DEFAULT_CATEGORIES, eventsIn, LATEST_REGULATION, loadTeams, type TeamEntry } from '@/data/teams'
+import { loadOnlineEvents, ONLINE_EVENTS, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
 import {
   eventsOfWindow,
   formatCategories,
+  impliedCategories,
   formatWindow,
   INCLUDED_KEYS,
   isDefaultWindow,
@@ -32,7 +34,7 @@ export function windowLabel(w: TeamWindow, events: readonly TournamentEvent[]): 
       return weeks === 1 ? t('teams.window.recentWeek') : t('teams.window.recentShort', { n: weeks })
     }
     case 'regulation':
-      return t('teams.window.regShort', { reg: regulationOf(w, events) })
+      return t('teams.window.regShort', { reg: regulationOf(w, events) || (LATEST_REGULATION ?? '') })
     case 'since':
       return t('teams.window.sinceShort', { name: events.find((e) => e.id === w.event)?.name ?? w.event })
     case 'events':
@@ -77,11 +79,16 @@ export function useTeamsWindow(
 
   const window = computed<TeamWindow>({
     get: () => parseWindow(query.value.w),
-    set: (w) => setIncluded({ w: formatWindow(w) }),
+    // The categories as they are, said or not as the new window implies them.
+    set: (w) =>
+      setIncluded({
+        w: formatWindow(w),
+        cat: formatCategories(categories.value, impliedCategories(w, DEFAULT_CATEGORIES)),
+      }),
   })
   const categories = computed<TournamentCategory[]>({
-    get: () => parseCategories(query.value.cat),
-    set: (c) => setIncluded({ cat: formatCategories(c) }),
+    get: () => parseCategories(query.value.cat, impliedCategories(window.value, DEFAULT_CATEGORIES)),
+    set: (c) => setIncluded({ cat: formatCategories(c, impliedCategories(window.value, DEFAULT_CATEGORIES)) }),
   })
   const minPlayers = computed<MinPlayers>({
     get: () => parseMinPlayers(query.value.min),
@@ -92,16 +99,24 @@ export function useTeamsWindow(
     set: (w) => setIncluded({ who: w === 'all' ? undefined : w }),
   })
 
-  // The online events, once they're asked for.
+  // The online events, once they're asked for. Until they're in, no events at all rather than the official ones alone,
+  // whose latest regulation may be another; should they fail to load, the official ones.
+  const listed = ref(ONLINE_EVENTS.value.length > 0)
+  const listing = computed(() => categories.value.includes('online') && !listed.value)
   watch(
     categories,
     (c) => {
-      if (c.includes('online')) void loadOnlineEvents()
+      if (c.includes('online') && !listed.value)
+        void loadOnlineEvents()
+          .catch(() => undefined)
+          .then(() => (listed.value = true))
     },
     { immediate: true },
   )
   const pool = computed(() =>
-    eventsIn(categories.value).filter((e) => e.category !== 'online' || e.players >= Number(minPlayers.value)),
+    listing.value
+      ? []
+      : eventsIn(categories.value).filter((e) => e.category !== 'online' || e.players >= Number(minPlayers.value)),
   )
   const shownEvents = computed(() => eventsOfWindow(window.value, pool.value))
 
@@ -111,7 +126,7 @@ export function useTeamsWindow(
     ...new Set(events.map((e) => `${e.category}:${e.regulation}`)),
   ]
   const needed = computed(() => (teams ? keysOf([...shownEvents.value, ...(extra?.() ?? [])]) : []))
-  const loading = computed(() => keysOf(shownEvents.value).some((k) => !loaded.value.has(k)))
+  const loading = computed(() => listing.value || keysOf(shownEvents.value).some((k) => !loaded.value.has(k)))
   watch(
     needed,
     (keys) => {
@@ -156,7 +171,7 @@ export function useTeamsWindow(
     return from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`
   })
   /** The regulations its events are of. */
-  const regs = computed(() => [...new Set(shownEvents.value.map((e) => e.regulation))].join(', '))
+  const regs = computed(() => latestFirst(shownEvents.value.map((e) => e.regulation)).join(', '))
   /** The window in a few words. */
   const label = computed(() => windowLabel(window.value, pool.value))
   /** Whether what's tucked away (the window, the online events' size, whose teams) is as it is by default: the

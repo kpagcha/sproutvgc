@@ -189,7 +189,7 @@ const sections = computed(() => [
       </div>
       <div class="build-head">
         <div class="build-card"><TeamSets v-if="slot" :team="[slot]" /></div>
-        <p v-if="!shownEvents.length" class="muted">{{ t('teams.noEvents') }}</p>
+        <p v-if="!shownEvents.length && !loading" class="muted">{{ t('teams.noEvents') }}</p>
         <p v-else-if="loading && !windowTeams.length" class="muted">{{ t('metaBuild.loading') }}</p>
         <p v-else-if="!own || !any" class="muted">{{ t('metaBuild.none') }}</p>
         <!-- How its teams did, a block each as the Pokémon's page at the tournaments has them, its teams with any build
