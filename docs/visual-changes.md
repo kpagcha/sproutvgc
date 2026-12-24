@@ -388,7 +388,7 @@ The panel stands out on the accent's shadow, as the home page's Meta and Tools c
 
 A list whose rows unfold to rows that would unfold again (the Teams page's compositions, to their players, to their
 sets) stops at the second: the third opens in a dialog over the page (`ModalDialog`), its band the player, the sets
-scrolling under it, and the team's actions a row each at its foot, so no label is cut short.
+scrolling under it, and the team's actions at its foot (`TeamTools`).
 
 - **Done:** the Teams page's players (`StandingRow`'s `dialog`).
 
@@ -480,6 +480,15 @@ trail, a link under its title leading to the other (a build's, Meta ›). One pa
 
 - **Done:** the tournaments' pages and the builds'.
 - **Could go:** the meta pages (Usage › Pokémon), the dex's.
+
+## 29. Actions in one row on phones
+
+A few actions of equal weight under a panel are one row across on a phone, each its icon over a short label ("Copy",
+"Image", "Team builder"), its full one kept for screen readers, not a full-width button each: stacked, three took a
+card's height and looked like the page's main thing.
+
+- **Done:** a tournament team's (`TeamTools`).
+- **Could go:** a shared team's (`SharedTeamView`).
 
 ## Not kept
 
