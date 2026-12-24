@@ -214,7 +214,11 @@ const dateOf = (r: PlayerRun) => datasetDates({ from: r.event.date, to: r.event.
               <TeamSets :team="teamOf(r)!" />
               <TeamTools
                 :team="teamOf(r)!"
-                :name="t('builder.fromTournament', { player: player.name, event: r.event.name })"
+                :event="r.event.id"
+                :player="player.name"
+                :placing="r.placing"
+                :wins="r.wins"
+                :losses="r.losses"
               />
             </template>
             <p v-else class="muted">{{ t('tournaments.noTeam') }}</p>

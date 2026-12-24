@@ -481,13 +481,14 @@ trail, a link under its title leading to the other (a build's, Meta ›). One pa
 - **Done:** the tournaments' pages and the builds'.
 - **Could go:** the meta pages (Usage › Pokémon), the dex's.
 
-## 29. Actions in one row on phones
+## 29. Share gathered in a dialog
 
-A few actions of equal weight under a panel are one row across on a phone, each its icon and a short label ("Copy",
-"Image", "Team builder"), as wide as it needs, its full one kept for screen readers, not a full-width button each: stacked, three took a
-card's height and looked like the page's main thing.
+A team's ways out are one Share button, beside the main thing to do with it (Team builder): a small dialog with a row
+each, a thumb tall (Copy link, Copy paste, Image). Before, each was a button under the team, stacked across a phone's
+screen, taking a card's height. A dialog rather than a menu where a menu would be cut off: at the foot of a panel, or
+in a dialog that scrolls.
 
-- **Done:** a tournament team's (`TeamTools`).
+- **Done:** a tournament team's (`TeamTools`, `ShareTournamentTeam`).
 - **Could go:** a shared team's (`SharedTeamView`).
 
 ## Not kept

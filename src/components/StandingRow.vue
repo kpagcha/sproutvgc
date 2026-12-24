@@ -15,7 +15,7 @@ import TeamTools from '@/components/TeamTools.vue'
 // A player of an official tournament, a row to unfold: their placing (a medal in the top 8), name (the way to their
 // page) and country, record (marked when they dropped), and the six they brought, as icons; unfolded (`open`, the row
 // clicked anywhere but a link, or its chevron: `toggle`), their whole sets (`TeamSets`, those `marked` marked) and the
-// ways to copy, share or open them (`TeamTools`). One whose team isn't known at all (at an event under way, before its
+// ways to share or open them (`TeamTools`). One whose team isn't known at all (at an event under way, before its
 // team lists are out) has nothing where it'd be, and nothing to unfold. On a tournament's standings, and on a build's page, where the event is
 // named under the player after its date (`showEvent`), leading to its standings. Where it's already one level of a list unfolded (the
 // teams page's compositions), its sets open in a dialog over the page instead (`dialog`), `open` and `toggle` unused:
@@ -104,20 +104,12 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
     <!-- Their whole sets, a card each. -->
     <template v-if="open && !dialog && s.team.length">
       <TeamSets :team="s.team" :marked />
-      <!-- The ways to copy the team as a paste, share it as an image or open it in the team builder, under its sets at
+      <!-- The ways to share the team or open it in the team builder, under its sets at
            their right. -->
-      <TeamTools
-        :team="s.team"
-        :name="t('builder.fromTournament', { player: s.player, event: eventName() ?? '' })"
-        :image="{
-          title: s.player,
-          subtitle: `#${s.placing} · ${s.wins}–${s.losses} · ${eventName() ?? ''}`,
-          file: `${s.player} ${eventName() ?? ''}`,
-        }"
-      />
+      <TeamTools :team="s.team" :event :player="s.player" :placing="s.placing" :wins="s.wins" :losses="s.losses" />
     </template>
-    <!-- Or, in `dialog` mode, the same in a dialog over the page: the player and event on its band, the ways to copy,
-         share and open the team under its sets. -->
+    <!-- Or, in `dialog` mode, the same in a dialog over the page: the player and event on its band, the ways to share
+         and open the team under its sets. -->
     <ModalDialog v-if="dialog && s.team.length" v-model:open="shown" :label="s.player">
       <div class="panel banded sets-card">
         <div class="band">
@@ -146,12 +138,11 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
           <TeamSets :team="s.team" :marked />
           <TeamTools
             :team="s.team"
-            :name="t('builder.fromTournament', { player: s.player, event: eventName() ?? '' })"
-            :image="{
-              title: s.player,
-              subtitle: `#${s.placing} · ${s.wins}–${s.losses} · ${eventName() ?? ''}`,
-              file: `${s.player} ${eventName() ?? ''}`,
-            }"
+            :event
+            :player="s.player"
+            :placing="s.placing"
+            :wins="s.wins"
+            :losses="s.losses"
             class="in-dialog"
           />
         </div>

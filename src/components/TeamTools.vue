@@ -1,26 +1,31 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import type { Slot } from '@/data/tournaments'
-import CopyPaste from '@/components/CopyPaste.vue'
+import { eventOf, type Slot } from '@/data/tournaments'
+import { t } from '@/i18n'
 import OpenInBuilder from '@/components/OpenInBuilder.vue'
-import ShareTeamImage from '@/components/ShareTeamImage.vue'
+import ShareTournamentTeam from '@/components/ShareTournamentTeam.vue'
 
-// What to do with a tournament team, under its sets at their right: copy it as a paste (`CopyPaste`), share it as an
-// image (`ShareTeamImage`, given what the image says: `image`) or open it in the team builder (`OpenInBuilder`, saved
-// there as `name`). On phones, one row across, each button its icon and a short label.
-defineProps<{
+// What to do with a tournament team, under its sets at their right: share it (`ShareTournamentTeam`: its page's link, a
+// paste, an image) or open it in the team builder (`OpenInBuilder`, saved there under its player and event). On phones,
+// half the row each.
+const props = defineProps<{
   team: Slot[]
-  name: string
-  image?: { title: string; subtitle: string; file: string }
+  /** The event's ID. */
+  event: string
+  player: string
+  placing: number
+  wins: number
+  losses: number
 }>()
+const eventName = computed(() => eventOf(props.event)?.name ?? '')
 const phone = useMediaQuery('(max-width: 560px)')
 </script>
 
 <template>
   <div class="team-tools" :class="{ phone }">
-    <CopyPaste :team :short="phone" />
-    <ShareTeamImage v-if="image" :team v-bind="image" />
-    <OpenInBuilder :team :name :short="phone" />
+    <ShareTournamentTeam v-bind="props" :event-name />
+    <OpenInBuilder :team :name="t('builder.fromTournament', { player, event: eventName })" :short="phone" />
   </div>
 </template>
 
@@ -32,27 +37,9 @@ const phone = useMediaQuery('(max-width: 560px)')
   gap: 8px;
   padding-inline: 4px;
 }
-.team-tools.phone {
-  flex-wrap: nowrap;
-  gap: 6px;
-}
-/* Across the row, each as wide as its label needs, the room left shared; a label wrapping on the narrowest. */
 .team-tools.phone :deep(> .btn) {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 38px;
-  padding: 4px;
-  font-size: 0.8125em;
-  line-height: 1.2;
-  white-space: normal;
-}
-.team-tools.phone :deep(> .btn > svg) {
-  flex: none;
-}
-.team-tools.phone :deep(.labels) {
-  text-align: left;
-}
-/* Room kept for "Copied", so copying moves nothing, not for the longer failure. */
-.team-tools.phone :deep(.labels > :last-child:not(.shown)) {
-  display: none;
+  padding-inline: 4px;
 }
 </style>

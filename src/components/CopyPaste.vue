@@ -7,9 +7,8 @@ import { copy } from '@/lib/clipboard'
 import { teamPaste } from '@/lib/pokepaste'
 
 // A tournament team's button copying it as a paste (`teamPaste`: Showdown's format, which pokepast.es takes), saying
-// for a moment that it did, or that it couldn't. Or a paste given whole (`text`: the team builder's). `short`, a
-// shorter label, for a phone's row (`TeamTools`).
-const props = defineProps<{ team?: Slot[]; text?: string; short?: boolean }>()
+// for a moment that it did, or that it couldn't. Or a paste given whole (`text`: the team builder's).
+const props = defineProps<{ team?: Slot[]; text?: string }>()
 const LABELS = {
   idle: 'tournaments.copyPaste',
   copied: 'tournaments.pasteCopied',
@@ -26,17 +25,12 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <button
-    type="button"
-    class="btn copy-paste"
-    :aria-label="short && state === 'idle' ? t(LABELS.idle) : undefined"
-    @click="copyTeam"
-  >
+  <button type="button" class="btn copy-paste" @click="copyTeam">
     <component :is="state === 'copied' ? Check : ClipboardCopy" :size="14" aria-hidden="true" />
     <!-- Every label in one cell, the one for now shown: the button as wide as the longest, whichever it says. -->
     <span class="labels" aria-live="polite">
       <span v-for="(label, s) in LABELS" :key="s" :class="{ shown: state === s }" :aria-hidden="state !== s">{{
-        t(short && s === 'idle' ? 'tournaments.copyPasteShort' : label)
+        t(label)
       }}</span>
     </span>
   </button>
