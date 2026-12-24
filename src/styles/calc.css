@@ -1,6 +1,8 @@
 /* The damage calculator's damage tab (`.calc.arcade`, `CalcView`): its own drawing of the parts it shares with the
    solver, the Meta tab and other pages, which keep theirs. A polished game interface on the site's pieces: the plates
-   filling their bands, each field a cell under its caption, each move a card edged in its type's color, thick lit bars.
+   as the site has them, each field a cell with its name in it, each move a card edged in its type's color, thick lit bars.
+   One light, from above, and three heights: what's pressed is raised (a hard shadow, flat while it's held), an empty
+   bar and what's switched on are sunk (an inner shade), and every bar's fill is rounded alike (`--gloss`). The rest is flat.
    Its selector counts four `:root`s, so it wins over the components' scoped styles and retro.css's for what it redraws.
    Blue is yours, red the opponent's, yellow what's selected, in both themes. */
 
@@ -10,8 +12,8 @@
   --sel-text: #141414;
   /* The ring round what the keyboard's on, or what's being picked. */
   --focus: var(--accent);
-  /* The light along a bar's top, and the shade along its foot. */
-  --lit: inset 0 4px 0 rgb(255 255 255 / 0.3), inset 0 -3px 0 rgb(0 0 0 / 0.18);
+  /* What's switched on, pressed in. */
+  --sunk: inset 2px 2px 0 rgb(0 0 0 / 0.24);
   /* An empty bar: a groove cut in the panel. */
   --groove: #d8cfbc;
   --groove-shade: inset 0 3px 0 rgb(0 0 0 / 0.16);
@@ -19,9 +21,7 @@
   --cell: #fffefa;
   --yours: var(--accent);
   --theirs: var(--opponent);
-  /* The window a sprite stands in, its side's color as daylight. */
-  --window-mix: 26%;
-  --window-base: #ffffff;
+  /* How much of its side's color a heading's band takes. */
   --caption-mix: 19%;
   /* What a side's set lies on. */
   --tray: #eadfc8;
@@ -29,7 +29,7 @@
   --good: #1f7a2e;
 }
 /* Dark on its own terms: panels a step lighter than the page so ink still outlines them, the sides' colors at full
-   strength, the selection a bright yellow with ink on it, the sprites in lit windows. */
+   strength, the selection a bright yellow with ink on it. */
 @media (prefers-color-scheme: dark) {
   :root:root:root:root:not([data-theme='light']) .calc.arcade {
     --panel: #24232a;
@@ -48,7 +48,6 @@
     --link: #a3c0ff;
     --groove: #17161b;
     --groove-shade: inset 0 3px 0 rgb(0 0 0 / 0.5);
-    --window-mix: 46%;
     --caption-mix: 52%;
     --tray: #1a191e;
   }
@@ -70,7 +69,6 @@
   --link: #a3c0ff;
   --groove: #17161b;
   --groove-shade: inset 0 3px 0 rgb(0 0 0 / 0.5);
-  --window-mix: 46%;
   --caption-mix: 52%;
   --tray: #1a191e;
 }
@@ -78,140 +76,56 @@
 :root:root:root:root .calc.arcade {
   color: var(--text);
 
-  /* ---------- The plates ---------- */
-  .side-head.plated {
-    gap: 8px;
-    padding: 8px 8px 11px;
-    background-image: repeating-linear-gradient(
-      0deg,
-      color-mix(in srgb, var(--ink) 20%, transparent) 0 2px,
-      transparent 2px 6px
+  /* ---------- Every bar's fill ---------- */
+  /* Lit along its top and shaded along its foot, by its height; painted over the fill's own color, so it runs unbroken
+     from what's sure into what may be. */
+  .plate.big .fill,
+  .plate.big .maybe,
+  .damage .sure,
+  .damage .maybe,
+  .hp-bar .left,
+  .prow .pfill {
+    --hi: 4px;
+    --lo: 3px;
+    --gloss: linear-gradient(
+      rgb(255 255 255 / 0.3) 0 var(--hi),
+      transparent var(--hi) calc(100% - var(--lo)),
+      rgb(0 0 0 / 0.2) calc(100% - var(--lo))
     );
-  }
-  .side-head.plated .side-actions {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-self: stretch;
-    align-items: stretch;
-  }
-  .side-head.plated .btn.on-band {
-    min-width: 34px;
-    min-height: 30px;
-    padding: 0 4px;
-    border: 2px solid var(--ink);
-    background: color-mix(in srgb, #ffffff 16%, var(--side));
-  }
-  .side-head.plated .btn.on-band:is(:hover, .on) {
-    color: var(--sel-text);
-    background: var(--sel);
   }
 
-  .plate.big {
-    --cut: 20px;
-    padding: 3px;
-  }
-  .plate.big .inner {
-    --cut: 18px;
-    grid-template-columns: 112px minmax(0, 1fr);
-    grid-template-rows: 1fr auto auto;
-    gap: 0 12px;
-    padding: 0 18px 0 0;
-    background: var(--panel);
-  }
-  .plate-open:hover .plate.big .inner {
-    background: var(--panel);
-  }
-  .plate-open:hover .plate.big .name {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
-  }
-  .plate-open:active .plate.big {
-    transform: translate(1px, 1px);
-  }
-  .plate-open:focus-visible {
-    outline: 3px solid var(--sel);
-    outline-offset: 1px;
-  }
-  /* Its sprite at its own size, pixel for pixel, in a window of its side's color, a floor under it. */
-  .plate.big .big-sprite {
-    grid-row: 1 / -1;
-    width: 112px;
-    height: 116px;
-    margin: 0;
-    padding: 4px 8px 16px;
-    background: linear-gradient(
-      color-mix(in srgb, var(--side) var(--window-mix), var(--window-base)) 0 68%,
-      color-mix(in srgb, var(--side) calc(var(--window-mix) + 24%), var(--window-base)) 68%
-    );
-    border-right: 3px solid var(--ink);
-  }
-  .plate.big .top {
-    position: static;
-    align-self: center;
-    padding-top: 8px;
-  }
-  .plate.big .name {
-    font-size: 1.45em;
-    line-height: 1.12;
-    white-space: normal;
-    text-wrap: balance;
-    letter-spacing: -0.01em;
-  }
-  .plate.big .types {
-    gap: 4px;
-    margin-left: auto;
-    padding-left: 6px;
-  }
-  /* Whose it is, a strip over the window's foot. */
+  /* ---------- The plates: the site's own, but for the HP ---------- */
+  /* Whose it is, said by its color, and read out. */
   .plate.big .label {
     position: absolute;
-    left: 3px;
-    bottom: 3px;
-    width: 109px;
-    margin: 0;
-    padding: 1px 0 2px;
-    font-size: 0.78em;
-    line-height: 1.45;
-    text-align: center;
-    color: #ffffff;
-    background: var(--side);
-    border-top: 3px solid var(--ink);
-  }
-  .plate.big {
-    position: relative;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .plate.big .gauge-row {
     gap: 0;
-    align-items: stretch;
   }
   .plate.big .tag {
-    display: grid;
-    place-items: center;
-    padding: 0 7px;
-    font-size: 0.85em;
+    padding: 0 6px;
+    line-height: 16px;
     color: var(--sel);
     background: #141414;
   }
   .plate.big .gauge {
-    height: 18px;
+    height: 16px;
     background: var(--groove);
-    border-color: var(--ink);
   }
   .plate.big .fill {
-    box-shadow: var(--lit);
+    --hi: 3px;
+    background: var(--gloss), var(--side);
   }
-  .plate.big .bottom {
-    align-items: center;
-    padding: 2px 0 5px;
-  }
-  .plate.big .base {
-    font-size: 0.85em;
-  }
-  .plate.big .value {
-    font-size: 1.95em;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+  .plate.big .maybe {
+    --hi: 3px;
+    background:
+      var(--gloss),
+      repeating-linear-gradient(-45deg, var(--side) 0 4px, color-mix(in srgb, var(--side) 40%, #ffffff) 4px 8px);
   }
 
   /* ---------- The moves ---------- */
@@ -285,22 +199,16 @@
     box-shadow: var(--groove-shade);
   }
   .damage .sure {
-    box-shadow: var(--lit);
+    background: var(--gloss), var(--dmg);
   }
   /* What it may deal past that: striped, lighter than what it deals for sure. */
   .damage .maybe {
-    background: repeating-linear-gradient(
-      -45deg,
-      var(--dmg) 0 4px,
-      color-mix(in srgb, var(--dmg) 40%, #ffffff) 4px 8px
-    );
-    border-left: 2px solid var(--ink);
+    background:
+      var(--gloss),
+      repeating-linear-gradient(-45deg, var(--dmg) 0 4px, color-mix(in srgb, var(--dmg) 40%, #ffffff) 4px 8px);
   }
   .damage .lost {
     background: repeating-linear-gradient(-45deg, #4b4a50 0 2px, #38373d 2px 4px);
-  }
-  .damage .bar > :is(.sure, .maybe, .lost)[style*='width: 0%'] {
-    border: 0;
   }
   .damage .verdict {
     min-height: 22px;
@@ -386,6 +294,10 @@
       box-shadow: var(--hard);
     }
   }
+  .damage:not(.empty, .open):active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
   .damage:not(.empty):has(.move-btn.active) {
     outline: 3px solid var(--focus);
     outline-offset: 0;
@@ -461,36 +373,42 @@
   .set {
     gap: 10px;
   }
-  /* A part: its caption, a strip of its side's color, over its value, one outline round the two. */
+  /* A part: one flat cell, its name small in its corner, the whole of it its button. */
   .set .part,
   .battle-body .part {
+    position: relative;
     gap: 0;
     background: var(--cell);
     border: 2px solid var(--ink);
-    box-shadow: var(--hard-sm);
+  }
+  .set .part > .part-head,
+  .battle-body .part > .part-label {
+    position: absolute;
+    top: 5px;
+    left: 9px;
+    z-index: 1;
+    pointer-events: none;
   }
   .set .part > .part-head {
-    min-height: 20px;
-    margin: 0;
-    padding: 1px 9px;
-    background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
-    border-bottom: 2px solid var(--ink);
+    min-height: 0;
+    gap: 8px;
   }
   .part-label {
-    font-size: 0.72em;
-    color: color-mix(in srgb, var(--text) 82%, var(--side));
+    font-size: 0.7em;
+    line-height: 1.3;
   }
   .set .left {
     margin-right: 0;
     padding: 0 6px;
-    font-size: 0.75em;
+    font-size: 0.7em;
+    line-height: 1.3;
     color: var(--sel-text);
     background: var(--sel);
   }
   .set .field {
     width: 100%;
-    min-height: 36px;
-    padding: 2px 9px;
+    min-height: 48px;
+    padding: 19px 9px 4px;
     font-size: 1.02em;
     background: transparent;
     border: 0;
@@ -503,7 +421,9 @@
     background: var(--sel);
     color: var(--sel-text);
   }
+  /* In the cell's middle, not its value's line's. */
   .set .field .drop {
+    margin-block: -15px 0;
     color: var(--text);
   }
   .set .field:focus-visible,
@@ -516,12 +436,14 @@
   }
   .set .field.mega {
     min-height: 32px;
+    padding-block: 2px;
     justify-content: center;
     border-top: 2px solid var(--ink);
   }
   .set .field.mega.on {
     color: var(--sel-text);
     background: var(--sel);
+    box-shadow: var(--sunk);
   }
   .nature-eff {
     padding: 1px 7px 1px 4px;
@@ -537,7 +459,7 @@
 
   /* Its stat points: bars that read at a glance, the stat they give the boldest. */
   .set .points-field {
-    padding: 9px 9px;
+    padding: 25px 9px 9px;
   }
   .prows {
     gap: 5px 7px;
@@ -550,10 +472,12 @@
     height: 10px;
     background: var(--groove);
     border: 1px solid var(--ink);
+    box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.16);
   }
   .prow .pfill {
-    background: var(--side);
-    box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.3);
+    --hi: 2px;
+    --lo: 2px;
+    background: var(--gloss), var(--side);
   }
   .prow .ptotal {
     font-size: 1.1em;
@@ -591,8 +515,14 @@
     border: 2px solid var(--ink);
   }
   .hp-bar .left {
-    box-shadow: var(--lit);
-    border-right: 2px solid var(--ink);
+    border-right: 0;
+  }
+  /* Its color is set on it, so its light's painted over it. */
+  .hp-bar .left::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--gloss);
   }
   .hp-bar .pct {
     left: 8px;
@@ -613,25 +543,24 @@
     color: var(--text);
     background: var(--cell);
     border: 2px solid var(--ink);
+    box-shadow: var(--hard-sm);
   }
   .hp-bar .step:hover:not(:disabled) {
     background: var(--hover);
   }
   .hp-bar .step:active:not(:disabled) {
-    color: var(--sel-text);
-    background: var(--sel);
+    transform: translate(2px, 2px);
+    box-shadow: none;
   }
   .hp-bar .step:disabled {
     background: var(--panel-alt);
+    box-shadow: none;
     opacity: 0.45;
-  }
-  .battle-body .part > .part-label {
-    padding: 2px 9px;
-    background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
-    border-bottom: 2px solid var(--ink);
   }
   .battle-body .stages {
     gap: 0;
+    margin-top: 23px;
+    border-top: 1px solid var(--border);
   }
   .battle-body .stages .stepper.stepper {
     font-size: 0.95em;
@@ -660,10 +589,12 @@
   }
   .battle-body .status {
     align-self: stretch;
-    min-height: 34px;
+    height: 48px;
+    padding: 17px 0 0 5px;
     font-size: 1em;
     background: transparent;
     border: 0;
+    border-right: 7px solid transparent;
   }
   .battle-body .status:hover {
     background: var(--hover);
@@ -671,6 +602,9 @@
   .battle-body .status:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 2px;
+  }
+  .battle-body .part:has(option:checked:not([value=''])) > .part-label {
+    color: var(--sel-text);
   }
   .battle-body .status:has(option:checked:not([value=''])) {
     color: var(--sel-text);
@@ -681,23 +615,9 @@
     background: var(--panel);
   }
 
-  /* What's on its side: its heading a button, those on named as tags. */
+  /* What's on its side: those on named as tags. */
   .side-box-head {
-    min-height: 30px;
-    padding: 0 10px;
     font-size: 0.8em;
-    color: var(--text);
-    background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
-    border: 2px solid var(--ink);
-    box-shadow: var(--hard-sm);
-  }
-  .side-box-head:hover {
-    color: var(--sel-text);
-    background: var(--sel);
-  }
-  .side-box-head:active {
-    transform: translate(2px, 2px);
-    box-shadow: none;
   }
   .side-box {
     gap: 10px;
@@ -710,16 +630,17 @@
     background: var(--sel);
     border: 1px solid var(--ink);
   }
-  .side :is(.gchip, .counter),
+  .side .gchip,
   .side-box .chip {
     min-height: 30px;
     background: var(--cell);
     box-shadow: var(--hard-sm);
   }
+  .side .counter,
   .side-box .stepper.stepper {
     min-height: 30px;
     background: var(--cell);
-    box-shadow: var(--hard-sm);
+    box-shadow: none;
   }
   .side-box .chip:hover,
   .gchip:hover {
@@ -729,7 +650,7 @@
   :is(.gchip, .side-box .chip, .damage .toggles .mod):is(.on, :active) {
     color: var(--sel-text);
     background: var(--sel);
-    box-shadow: inset 2px 2px 0 rgb(0 0 0 / 0.22);
+    box-shadow: var(--sunk);
   }
   .side .counter.on,
   .side-box .stepper.stepper.on {
@@ -768,6 +689,10 @@
   .field-toggle.on {
     box-shadow: var(--hard-sm);
   }
+  .field-toggle:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
   .field-toggle .on-count {
     color: var(--sel-text);
     background: var(--sel);
@@ -804,9 +729,10 @@
   .conditions .choice:hover {
     background: var(--hover);
   }
-  .conditions .choice.on {
+  .conditions .choice:is(.on, :active) {
     color: var(--sel-text);
     background: var(--sel);
+    box-shadow: var(--sunk);
   }
   .conditions .on .mark {
     color: var(--sel-text);
@@ -820,83 +746,11 @@
     outline-color: var(--accent);
   }
 
-  /* ---------- The result ---------- */
-  > .verdict {
-    gap: 0;
-    padding: 0;
-    overflow: hidden;
-    outline: none;
-  }
-  > .verdict > .line {
-    gap: 6px 12px;
-    padding: 9px var(--panel-pad);
-  }
-  /* Who moves first, across its side's color, as its plate's band. */
-  > .verdict > .line:first-child {
-    font-size: 1.12em;
-    background: var(--panel-alt);
-  }
-  > .verdict:is(.yours, .theirs) > .line:first-child {
-    color: #ffffff;
-    background: repeating-linear-gradient(
-        0deg,
-        color-mix(in srgb, var(--ink) 20%, transparent) 0 2px,
-        transparent 2px 6px
-      )
-      var(--lead);
-  }
-  > .verdict.yours {
-    --lead: var(--accent);
-  }
-  > .verdict.theirs {
-    --lead: var(--opponent);
-  }
-  > .verdict .line:first-child strong {
-    font-size: 1.12em;
-  }
-  > .verdict .line:first-child > .sheet-icon,
-  > .verdict .trade > .sheet-icon {
-    background-color: color-mix(in srgb, var(--lead) var(--window-mix), #ffffff) !important;
-    border: 2px solid var(--ink);
-    box-sizing: content-box;
-  }
-  > .verdict .speeds {
-    padding: 1px 10px;
-    font-size: 1.1em;
-    color: #ffffff;
-    background: #141414;
-  }
-  > .verdict .speeds .muted {
-    font-size: 0.8em;
-    color: #c9c4ba;
-  }
-  > .verdict .tr-tag {
-    color: #141414;
-    background: var(--sel);
-  }
-  > .verdict:is(.yours, .theirs) .links a {
-    color: #ffffff;
-  }
-  > .verdict .duel {
-    font-size: 1em;
-    border-top: 2px solid var(--ink);
-  }
+  /* ---------- The verdict ---------- */
+  /* Each one's hardest hit, a flat cell edged in its side's color. */
   > .verdict .trade {
-    --lead: var(--accent);
-    gap: 2px 8px;
-    padding: 0 10px 0 0;
     background: var(--cell);
     border: 2px solid var(--ink);
-    box-shadow: var(--hard-sm);
-  }
-  > .verdict .trade.theirs {
-    --lead: var(--opponent);
-  }
-  > .verdict .trade > .sheet-icon {
-    border-width: 0 2px 0 0;
-  }
-  > .verdict .trade b {
-    font-size: 1.1em;
   }
   > .verdict .prio {
     color: var(--panel);
@@ -910,12 +764,7 @@
     font-size: 1.12em;
     font-weight: bold;
     color: var(--opponent-text);
-    background: repeating-linear-gradient(
-        0deg,
-        color-mix(in srgb, var(--ink) 20%, transparent) 0 2px,
-        transparent 2px 6px
-      )
-      var(--opponent);
+    background: var(--opponent);
   }
   > .threats .segments {
     border: 2px solid var(--ink);
@@ -932,9 +781,10 @@
   > .threats .segments label:hover {
     background: var(--hover);
   }
-  > .threats .segments label.on {
+  > .threats .segments label:is(.on, :active) {
     color: var(--sel-text);
     background: var(--sel);
+    box-shadow: var(--sunk);
   }
   > .threats .threats-head {
     margin-bottom: 12px;
@@ -942,10 +792,6 @@
   > .threats .summary {
     margin-bottom: 12px;
     font-size: 1em;
-  }
-  > .threats .in-text {
-    background: color-mix(in srgb, var(--side) var(--window-mix), #ffffff);
-    border: 2px solid var(--ink);
   }
   > .threats .counted .chip {
     font-weight: bold;
@@ -1024,23 +870,24 @@
       margin-top: calc(-1 * var(--panel-pad));
       padding-right: var(--panel-pad);
     }
-    /* Its Pokémon, then each part a row: its caption at the left, its value after it, all as wide as the moves. */
-    .set .part:not(.points) {
-      display: grid;
-      grid-template-columns: 92px minmax(0, 1fr);
-    }
+    /* Its Pokémon, then each part a row: its name at the left, its value after it, all as wide as the moves. */
     .set .part:not(.points) > .part-head {
-      border-right: 2px solid var(--ink);
-      border-bottom: 0;
+      top: 0;
+      bottom: 0;
+      align-content: center;
     }
-    .set .field {
+    .set .field:not(.points-field) {
       min-height: 40px;
+      padding: 2px 9px 2px 88px;
+    }
+    .set .field:is(.mega, .mon-part > *) {
+      padding-left: 9px;
+    }
+    .set .field .drop {
+      margin-block: 0;
     }
     .set .mon-part {
       margin: 0 46px 0 0;
-    }
-    .set .mon-part.mon-part {
-      grid-template-columns: minmax(0, 1fr);
     }
     .set .mon-part > .part-head {
       display: none;
@@ -1058,6 +905,10 @@
       background: var(--cell);
       border: 2px solid var(--ink);
       box-shadow: var(--hard-sm);
+    }
+    .set-menu:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
     }
     /* Its stats one under another, their bars long enough to read. */
     .prows {
@@ -1109,13 +960,6 @@
     .set .nature-eff {
       margin-left: 2px;
       padding-inline: 2px 4px;
-    }
-    > .verdict .trade {
-      flex-wrap: nowrap;
-      font-size: 0.94em;
-    }
-    > .threats .in-text {
-      margin-block: 2px;
     }
     /* The next column showing at the edge, so it reads as sliding. */
     > .threats .grid {

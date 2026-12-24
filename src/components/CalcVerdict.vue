@@ -9,11 +9,11 @@ import { buildQuery, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
 
-// Over the damage calculator's two sides, who moves first, as the speed comparison's verdict: each one's Speed as it
-// battles (the calc's: stages, item, ability, Tailwind, paralysis), turned over under Trick Room, outlined in the
-// color of the one ahead; then the two trading their hardest hits, one on one: each one's move and how many of it
-// knock the other out, who moves first in the trade (a priority move first), and so who wins it. Under them, the ways
-// to the speed tiers (yours there, the opponent found) and the speed comparison, at their builds.
+// Under the damage calculator's two sides, how a one-on-one between them goes, trading their hardest hits: who wins it,
+// in the color of the one that does; each one's move and how many of it knock the other out; then, quieter, who moves
+// first, at each one's Speed as it battles (the calc's: stages, item, ability, Tailwind, paralysis), turned over under
+// Trick Room, with the ways to the speed tiers (yours there, the opponent found) and the speed comparison, at their
+// builds.
 const props = defineProps<{ a: Fighter; b: Fighter; field: Battlefield }>()
 
 const ids = computed(() => ({ a: battlerOf(props.a), b: battlerOf(props.b) }))
@@ -23,6 +23,11 @@ const lead = computed<Lead | null>(() =>
   speeds.value.a === null || speeds.value.b === null ? null : leadOf(speeds.value.a, speeds.value.b, props.field),
 )
 const duel = computed(() => oneOnOne(props.a, props.b, props.field))
+/** The side that wins it: none at a tie, or when neither knocks the other out. */
+const winner = computed(() => {
+  const w = duel.value?.winner
+  return w === 'a' || w === 'b' ? w : null
+})
 const name = (k: 'a' | 'b') => (ids.value[k] ? refName(pokemon(ids.value[k]!)) : '')
 
 /** A knockout in short: "OHKO", "62% 2HKO"; none in the calc's reach, said so. */
@@ -88,16 +93,32 @@ const compareQuery = computed(() => ({
   <section
     v-if="lead && ids.a && ids.b"
     class="verdict panel"
-    :class="{ yours: lead === 'a', theirs: lead === 'b' }"
+    :class="{ yours: winner === 'a', theirs: winner === 'b' }"
     :aria-label="t('calc.verdict')"
   >
+    <!-- The one-on-one: who wins, then each one's hardest hit, in its side's color. -->
+    <template v-if="duel">
+      <p class="wins">
+        <PokemonIcon v-if="winner" :id="ids[winner]!" />
+        <span
+          ><span class="one-on-one">{{ t('calc.verdict') }}</span> <strong>{{ verdict }}</strong></span
+        >
+      </p>
+      <div class="trades">
+        <p v-for="r in rows" :key="r.k" class="trade" :class="{ theirs: r.k === 'b' }">
+          <PokemonIcon :id="r.id" />
+          <b>{{ r.ko }}</b>
+          <span v-if="r.move" class="muted">{{ t('calc.oneOnOne.with', { move: r.move }) }}</span>
+          <span v-if="r.prio" class="prio">{{ t('calc.priority', { n: r.prio }) }}</span>
+        </p>
+      </div>
+    </template>
     <!-- Who moves first, the two Speeds, and the speed pages. -->
-    <p class="line">
-      <PokemonIcon v-if="lead !== 'tie'" :id="ids[lead]!" />
-      <strong>{{ lead === 'tie' ? t('calc.speedTie') : t('calc.movesFirst', { name: name(lead) }) }}</strong>
+    <p class="first">
+      <span>{{ lead === 'tie' ? t('calc.speedTie') : t('calc.movesFirst', { name: name(lead) }) }}</span>
       <span class="speeds">
         <span v-if="trickRoom" class="tr-tag" :aria-label="t('speed.mod.trickroom')">{{ t('speed.trShort') }}</span>
-        <b>{{ speeds.a }}</b> <span class="muted">{{ t('calc.vs') }}</span> <b>{{ speeds.b }}</b>
+        <b>{{ speeds.a }}</b> {{ t('calc.vs') }} <b>{{ speeds.b }}</b>
       </span>
       <span class="links">
         <AppLink v-tip="t('calc.tiersTip')" :to="{ name: 'speedTiers', query: tiersQuery }"
@@ -108,28 +129,17 @@ const compareQuery = computed(() => ({
         >
       </span>
     </p>
-    <!-- The one-on-one: who wins, and each one's hardest hit, in its side's color. -->
-    <p v-if="duel" class="line duel">
-      <span class="muted">{{ t('calc.oneOnOne.label') }}</span>
-      <strong>{{ verdict }}</strong>
-      <span v-for="r in rows" :key="r.k" class="trade" :class="{ theirs: r.k === 'b' }">
-        <PokemonIcon :id="r.id" />
-        <b>{{ r.ko }}</b>
-        <span v-if="r.move" class="muted">{{ t('calc.oneOnOne.with', { move: r.move }) }}</span>
-        <span v-if="r.prio" class="prio">{{ t('calc.priority', { n: r.prio }) }}</span>
-      </span>
-    </p>
   </section>
 </template>
 
 <style scoped>
-/* Outlined in the color of the one ahead, as the speed comparison's verdict; two lines, each wrapping as it must. */
+/* Outlined in the color of the one that wins, plain when neither does. */
 .verdict {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
-  padding-block: 10px;
+  padding-block: 12px 10px;
 }
 .verdict.yours {
   outline: 3px solid var(--accent);
@@ -139,20 +149,76 @@ const compareQuery = computed(() => ({
   outline: 3px solid var(--opponent);
   outline-offset: -1px;
 }
-.line {
+.verdict p {
+  margin: 0;
+}
+.wins {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wins strong {
+  display: block;
+  font-size: 1.4em;
+  line-height: 1.2;
+}
+.one-on-one {
+  display: block;
+  color: var(--muted);
+  font-size: 0.7em;
+  font-weight: bold;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* Each side's hardest hit, its color down its edge. */
+.trades {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.trade {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  margin: 0;
+  gap: 0 8px;
+  padding: 4px 10px 4px 16px;
+}
+.trade::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8px;
+  background: var(--accent);
+  border-right: 2px solid var(--ink);
+}
+.trade.theirs::before {
+  background: var(--opponent);
+}
+.trade b {
+  font-size: 1.15em;
+}
+.prio {
+  padding: 0 6px;
+  font-size: 0.8em;
+  font-weight: bold;
+}
+.first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  color: var(--muted);
+  font-size: 0.875em;
 }
 .speeds {
   font-variant-numeric: tabular-nums;
 }
 .tr-tag {
-  margin-right: 6px;
+  margin-right: 4px;
   padding: 1px 6px;
-  font-size: 0.8em;
+  font-size: 0.85em;
   font-weight: bold;
   color: var(--panel);
   background: var(--text);
@@ -162,34 +228,16 @@ const compareQuery = computed(() => ({
   flex-wrap: wrap;
   gap: 4px 16px;
   margin-left: auto;
-  font-size: 0.9em;
-  font-weight: bold;
 }
-.duel {
-  font-size: 0.9em;
-}
-/* On phones, the links on a line of their own, from its start. */
+/* On phones, the hits one under the other, the links on a line of their own, from its start. */
 @media (max-width: 899px) {
+  .trades {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
   .links {
     flex-basis: 100%;
     margin-left: 0;
   }
-}
-/* Each side's hardest hit, its color down its edge. */
-.trade {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  padding-left: 8px;
-  border-left: 4px solid var(--accent);
-}
-.trade.theirs {
-  border-left-color: var(--opponent);
-}
-.prio {
-  padding: 0 4px;
-  font-size: 0.85em;
-  border: 1px solid var(--border);
 }
 </style>

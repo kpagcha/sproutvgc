@@ -130,7 +130,7 @@ import TeamPicker from '@/components/TeamPicker.vue'
 // every part a button opening its picker, `TeamPicker`, the meta's searches with their shares) with its moves' damage
 // against the other under it, both ways at once, and what the battle adds to each (HP, status, stages); the battle's
 // conditions (weather, terrain, what's on the field and on each side) in a dialog, those on the field named across the
-// top; under the two, who moves first and how a one-on-one between them goes (`CalcVerdict`),
+// top; under the two, how a one-on-one between them goes and who moves first (`CalcVerdict`),
 // with the ways to the speed pages. On phones, as the speed comparison's pair: two tabs side by side, each its side's
 // color over its Pokémon in short (`CalcSummary`), stuck to the top, the one tapped opening its panel under them,
 // folding when tapped again. The numbers are Smogon's calc's (`@smogon/calc`, its Champions mechanics, doubles), `damage.ts`. A Pokémon picked comes with its most common
@@ -2326,7 +2326,7 @@ function face(f: Fighter) {
   flex-direction: column;
   gap: 16px;
 }
-/* The sides, who moves first and yours against the meta set apart, a touch less on phones, where the page is short
+/* The sides, the verdict and yours against the meta set apart, a touch less on phones, where the page is short
    of room. */
 .calc > .verdict {
   margin-top: 16px;

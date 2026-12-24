@@ -495,10 +495,14 @@ in a dialog that scrolls.
 **Where:** the damage calculator's damage tab alone (`src/styles/calc.css`, `.calc.arcade`), a trial on one page: not to
 be carried over until it's kept.
 
-- A field and its caption one outlined cell, the caption a strip of its side's color, rather than a label over a box.
-- Bars thick, lit along the top, in a groove; what matters most (the damage, the HP, the stats) the largest type.
+- A field one flat cell with its name small in it, rather than a label over a box. A colored strip per field was too
+  many bands: they're kept for a side's two sections.
+- One rule for depth: what's pressed is raised, empty bars and what's on are sunk, bars' fills are lit alike by their
+  height, the rest is flat. No line between a bar's solid and striped parts.
+- What matters most the largest type; the verdict leads with who wins, who moves first a quiet line under it.
 - A move's card edged and washed in its type's color; a knockout a filled tag at one hit, tinted at two, words past that.
-- In dark, the selection a bright yellow with ink on it, the sprites in lit windows of their side's color.
+- Sprites straight on their card, no window or square of their own.
+- In dark, the selection a bright yellow with ink on it.
 
 ## Not kept
 
