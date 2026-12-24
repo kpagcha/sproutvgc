@@ -171,30 +171,27 @@ const compareQuery = computed(() => ({
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-/* Each side's hardest hit, its color down its edge. */
+/* Each side's hardest hit, on a wash of its color. */
 .trades {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 .trade {
-  position: relative;
+  --side: var(--accent);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 8px;
-  padding: 4px 10px 4px 16px;
+  padding: 4px 10px;
+  background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
+  border: 2px solid var(--ink);
 }
-.trade::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 8px;
-  background: var(--accent);
-  border-right: 2px solid var(--ink);
+.trade.theirs {
+  --side: var(--opponent);
 }
-.trade.theirs::before {
-  background: var(--opponent);
+.trade .muted {
+  color: inherit;
 }
 .trade b {
   font-size: 1.15em;
@@ -234,6 +231,11 @@ const compareQuery = computed(() => ({
   .trades {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
+  }
+  .trade {
+    column-gap: 5px;
+    padding-inline: 6px;
+    font-size: 0.92em;
   }
   .links {
     flex-basis: 100%;

@@ -644,11 +644,11 @@
   }
 
   /* ---------- The tabs and the battle conditions ---------- */
-  .calc-tabs .folder-tabs {
+  :is(.calc-tabs, .threats) .folder-tabs {
     align-items: flex-end;
     gap: 6px;
   }
-  .calc-tabs .tab {
+  :is(.calc-tabs, .threats) .tab {
     padding: 6px 18px 7px;
     color: var(--text);
     background: var(--panel-alt);
@@ -657,10 +657,10 @@
   .bands-dock .chip:hover {
     color: var(--sel-text);
   }
-  .calc-tabs .tab:hover {
+  :is(.calc-tabs, .threats) .tab:hover {
     background: var(--hover);
   }
-  .calc-tabs .tab.on {
+  :is(.calc-tabs, .threats) .tab.on {
     padding-block: 9px 11px;
     color: var(--sel-text);
     background: var(--sel);
@@ -732,11 +732,6 @@
   }
 
   /* ---------- The verdict ---------- */
-  /* Each one's hardest hit, a flat cell edged in its side's color. */
-  > .verdict .trade {
-    background: var(--cell);
-    border: 2px solid var(--ink);
-  }
   > .verdict .prio {
     color: var(--panel);
     background: var(--text);
@@ -750,30 +745,6 @@
     font-weight: bold;
     color: var(--opponent-text);
     background: var(--opponent);
-  }
-  > .threats .segments {
-    border: 2px solid var(--ink);
-    box-shadow: var(--hard-sm);
-  }
-  > .threats .segmented {
-    flex-wrap: wrap;
-  }
-  > .threats .segments label {
-    padding: 3px 12px;
-    white-space: nowrap;
-    font-weight: bold;
-    background: var(--cell);
-  }
-  > .threats .segments label + label {
-    border-left: 2px solid var(--ink);
-  }
-  > .threats .segments label:hover {
-    background: var(--hover);
-  }
-  > .threats .segments label:is(.on, :active) {
-    color: var(--sel-text);
-    background: var(--sel);
-    box-shadow: var(--sunk);
   }
   > .threats .more-toggle {
     min-height: 30px;
@@ -872,7 +843,7 @@
     .side-band .band-empty {
       font-weight: bold;
     }
-    .calc-tabs .tab {
+    :is(.calc-tabs, .threats) .tab {
       padding-inline: 8px;
     }
     .damage.status-move .move-name {

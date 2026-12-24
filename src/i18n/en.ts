@@ -664,13 +664,10 @@ export const messages = {
   'calc.reverse.note':
     "One hit doesn't narrow it much: damage rolls span about 15%, and the opponent's HP only shows in whole percent. Each hit you add narrows it further.",
   'calc.threats.pickBoth': 'Pick both Pokémon to see what the opponent could knock yours out with.',
-  'calc.threats.sort': 'Sort by',
-  'calc.threats.byThreat': 'Threat',
-  'calc.threats.byUsage': 'Usage',
   'calc.threats.summary': '{them} can OHKO {yours} with {n} of its moves, {run} of them in its likely builds.',
   'calc.threats.summarySheet': '{them} can OHKO {yours} with {n} of its moves.',
-  'calc.threats.sheetTip':
-    'Likely builds: what players run on it, by usage. Known build: its item, ability, nature and moves as set above, as an open team sheet shows them, only its stat points varying.',
+  'calc.threats.likelyTip': 'What players run on it, by usage',
+  'calc.threats.thisTip': 'Its item, ability, nature and moves as set above, its stat points unknown',
   'calc.threats.noSheetMoves': 'Its set above has no damaging moves yet.',
   'calc.threats.moveOpts': 'Set on its moves',
   'calc.threats.hp': '{n}% HP',
@@ -2346,9 +2343,9 @@ export const messages = {
   'tour.calc.fieldTitle': 'Set the field',
   'tour.calc.field':
     '<p>Open <strong>Battle conditions</strong> to set the weather, the terrain, Trick Room and the rest of the field. Use its search to find any condition by name.</p>',
-  'tour.calc.verdictTitle': 'Who moves first',
+  'tour.calc.verdictTitle': 'Who wins',
   'tour.calc.verdict':
-    '<p>Read who moves first, at their Speeds, and who wins if the two trade their hardest hits one on one. The links take you to the speed tiers and the speed comparison with them.</p>',
+    '<p>Read who wins if the two trade their hardest hits one on one, and who moves first, at their Speeds. The links take you to the speed tiers and the speed comparison with them.</p>',
   'tour.calc.threatsTitle': 'Check the threats',
   'tour.calc.threats':
     '<p>Check every damaging move {b} learns against your {a}, over its likely builds: its damage, its chance to knock yours out in one hit or two, and how many of its builds run it.</p><p>Pick <strong>Known build</strong> to use the build set above instead.</p>',

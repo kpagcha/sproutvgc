@@ -5,12 +5,12 @@ import { computed } from 'vue'
 // `--tab-bg` (the panel's color unless the page says otherwise), outlined as panels are, covering the panel's border
 // under it so the two are one shape; the others plain text on the page. A choice of one, as radio buttons are. On
 // phones, they share the width. One `apart` stands at the far end, outlined dashed while not shown: a view of a
-// different kind from the rest (the whole of what the others split). Tabs that are pages of their own (an `href` each)
+// different kind from the rest (the whole of what the others split). A `tip` says more of one on hover. Tabs that are pages of their own (an `href` each)
 // are links: a plain click picks it as a button does (the page carrying what it carries), any other (a new tab, a
 // copied link) is the link's own; the one shown marked as the current page rather than checked.
 const props = defineProps<{
   label: string
-  options: readonly { value: T; label: string; apart?: boolean; href?: string }[]
+  options: readonly { value: T; label: string; apart?: boolean; href?: string; tip?: string }[]
 }>()
 const model = defineModel<T>({ required: true })
 const links = computed(() => props.options.some((o) => o.href))
@@ -39,6 +39,7 @@ function follow(e: MouseEvent, value: T) {
     <button
       v-for="o in options"
       :key="o.value"
+      v-tip="o.tip"
       type="button"
       role="radio"
       class="tab"

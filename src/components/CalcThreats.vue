@@ -5,22 +5,24 @@ import { ability as abilityRef, condition, move, pokemon, type MoveId, type Poke
 import { percent, type MetaData } from '@/data/meta'
 import { MOVES } from '@/data/moves'
 import { loadLearnsets, movesOf } from '@/data/pokemon'
-import { t, tSlots } from '@/i18n'
+import { locale, t, tSlots } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { abilityOf, BOOSTED, battlerOf, hpShown, type Battlefield, type Fighter } from '@/lib/damage'
 import { conditionName, fieldOf, sideOf, terrainOf, weatherOf } from '@/components/calcConditions'
 import { setsAs } from '@/lib/team'
 import { runThreats, threatMoves, threatSteps, type Threat } from '@/lib/threats'
 import { useOpenState } from '@/composables/useOpenState'
+import { useSort } from '@/composables/useSort'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import FolderTabs from '@/components/FolderTabs.vue'
+import SortHeader from '@/components/SortHeader.vue'
 import DexRef from '@/components/DexRef'
 import TypeIcon from '@/components/TypeIcon'
 
 // The threats: every damaging move the opponent learns against yours, at its sets in the meta shown (`threats.ts`),
 // each with its damage, the chance it knocks yours out in one hit and in two, and how often its sets run it; sorted by
-// threat (the likeliest knockout first) or by usage. Or at its team sheet (`sheet`, the page's URL's): its item, ability,
+// its columns' headings, the likeliest knockout first until another's picked. Or at its team sheet (`sheet`, the page's URL's): its item, ability,
 // nature and moves as its set on the calc has them, as an open team sheet shows them, its stat points what varies.
 // Everything the calc has set counts (both sides' stages, status, HP, allies fainted, times hit and what's on their side,
 // the field, and the options set on its moves' rows, the side's `hitOpts`), named over the table. Worked out a slice at a time,
@@ -35,38 +37,28 @@ const props = defineProps<{
   itemsFrom?: string
 }>()
 
-type Sort = 'threat' | 'usage'
+// Sorted by a column, as last left (`usage` as it was kept before).
+const SORTS = ['name', 'damage', 'ohko', 'two', 'run'] as const
+type Sort = (typeof SORTS)[number]
 const SORT_KEY = 'sproutvgc.calc.threatSort'
-const sort = shallowRef<Sort>('threat')
+let initial: Sort = 'ohko'
 try {
-  const s = localStorage.getItem(SORT_KEY)
-  if (s === 'threat' || s === 'usage') sort.value = s
+  const saved = localStorage.getItem(SORT_KEY)
+  initial = saved === 'usage' ? 'run' : (SORTS.find((x) => x === saved) ?? initial)
 } catch {
   // Storage unavailable: as it is.
 }
-watch(sort, (s) => {
-  try {
-    localStorage.setItem(SORT_KEY, s)
-  } catch {
-    // Storage unavailable: for this visit.
-  }
-})
 /** At its team sheet: the page's, in its URL (`?sheet=1`). */
 const sheet = defineModel<boolean>('sheet', { default: false })
 /** Its likely builds, or this build (its team sheet), as Spreads' choice reads. */
 const buildOptions = computed(() => [
-  { value: 'likely' as const, label: t('calc.builds.likely') },
-  { value: 'this' as const, label: t('calc.builds.this') },
+  { value: 'likely' as const, label: t('calc.builds.likely'), tip: t('calc.threats.likelyTip') },
+  { value: 'this' as const, label: t('calc.builds.this'), tip: t('calc.threats.thisTip') },
 ])
 const buildChoice = computed({
   get: () => (sheet.value ? 'this' : 'likely'),
   set: (v: 'likely' | 'this') => (sheet.value = v === 'this'),
 })
-const sorts = computed(() => [
-  { value: 'threat' as const, label: t('calc.threats.byThreat') },
-  { value: 'usage' as const, label: t('calc.threats.byUsage') },
-])
-
 const theirId = computed(() => battlerOf(props.theirs))
 const yourId = computed(() => battlerOf(props.yours))
 const name = (id: PokemonId) => refName(pokemon(id))
@@ -132,11 +124,30 @@ watchDebounced(() => [props.yours, props.theirs, props.field] as const, start, {
 
 /** The likeliest knockout first: in one hit, then in two, then the most damage. */
 const byThreat = (x: Threat, y: Threat) => y.ohko - x.ohko || y.two - x.two || y.maxPct - x.maxPct
-const sorted = computed(() =>
-  [...(rows.value ?? [])].sort(
-    sort.value === 'usage' ? (x, y) => (y.run ?? -1) - (x.run ?? -1) || byThreat(x, y) : byThreat,
-  ),
-)
+const ranked = computed(() => [...(rows.value ?? [])].sort(byThreat))
+const { key, desc, toggle, sorted } = useSort<Threat, Sort>({
+  rows: ranked,
+  value: (r, k) =>
+    k === 'name'
+      ? moveName(r.move)
+      : k === 'damage'
+        ? r.maxPct
+        : k === 'run'
+          ? (r.run ?? -1)
+          : k === 'two'
+            ? r.two
+            : r.ohko,
+  initial,
+  startsDesc: (k) => k !== 'name',
+  locale,
+})
+watch(key, (k) => {
+  try {
+    localStorage.setItem(SORT_KEY, k)
+  } catch {
+    // Storage unavailable: for this visit.
+  }
+})
 const ohkoCount = computed(() => (rows.value ?? []).filter((r) => r.ohko > 0))
 const ohkoRun = computed(() => ohkoCount.value.filter((r) => r.run !== null))
 /** The verdict over the table, split around the two Pokémon (and its numbers), to draw their icons in it. */
@@ -224,6 +235,9 @@ const all = shallowRef(false)
   <details ref="root" class="panel banded threats" :open @toggle="onToggle">
     <summary>{{ t('calc.threats.title') }}</summary>
     <template v-if="open">
+      <!-- Its likely builds, or this build (its item, ability, nature and moves as set on the calc): tabs, as both the
+           verdict and the moves under them are the one's picked. -->
+      <FolderTabs v-model="buildChoice" class="builds" :label="t('calc.builds.label')" :options="buildOptions" />
       <!-- The verdict first, across the panel, in the color of the side it's good for, with what the calc has set that
            counts. -->
       <div class="scene" :class="{ safe: rows?.length && !ohkoCount.length, stale: slow }">
@@ -268,66 +282,82 @@ const all = shallowRef(false)
           </li>
         </ul>
       </div>
-      <div class="controls">
-        <!-- Its likely builds, or this build: its item, ability, nature and moves as set on the calc. -->
-        <SegmentedControl
-          v-model="buildChoice"
-          :label="t('calc.builds.label')"
-          :tip="t('calc.threats.sheetTip')"
-          :options="buildOptions"
-        />
-        <SegmentedControl v-model="sort" :label="t('calc.threats.sort')" :options="sorts" />
-      </div>
       <template v-if="theirId && yourId && rows?.length">
-        <!-- Laid out as a grid, which takes a table's roles away: said again. -->
-        <table class="grid" :class="{ stale: slow }" role="table">
-          <thead role="rowgroup">
-            <tr role="row">
-              <th scope="col" role="columnheader" class="move">{{ t('calc.threats.move') }}</th>
-              <th scope="col" role="columnheader" class="damage-head">{{ t('calc.threats.damage') }}</th>
-              <th scope="col" role="columnheader" class="ohko-cell">
-                <span v-tip="t('calc.threats.ohkoTip')" class="about" tabindex="0">OHKO</span>
-              </th>
-              <th scope="col" role="columnheader" class="two-cell">
-                <span v-tip="t('calc.threats.twoTip')" class="about" tabindex="0">2HKO</span>
-              </th>
-              <th scope="col" role="columnheader" class="run-cell">
-                <span v-tip="t('calc.threats.runTip')" class="about" tabindex="0">{{ t('calc.threats.run') }}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody role="rowgroup">
-            <tr
-              v-for="r in sorted.slice(0, all ? undefined : TOP)"
-              :key="r.move"
-              role="row"
-              :data-type="MOVES[r.move].type"
-              :class="kind(r)"
-            >
-              <th scope="row" role="rowheader" class="move">
-                <TypeIcon :type="MOVES[r.move].type" /><DexRef :to="move(r.move)" meta />
-              </th>
-              <td role="cell" class="dealt">
-                <span class="bar" aria-hidden="true">
-                  <span class="lost" :style="{ width: `${barOf(r).lost}%` }"></span>
-                  <span class="sure" :style="{ width: `${barOf(r).sure}%` }"></span>
-                  <span class="maybe" :style="{ width: `${barOf(r).maybe}%` }"></span>
-                </span>
-                <span class="range">{{ r.minPct.toFixed(0) }}–{{ r.maxPct.toFixed(0) }}%</span>
-              </td>
-              <td role="cell" class="ohko-cell">
-                <span :class="r.ohko > 0 ? 'ko' : 'nil'">{{ chance(r.ohko) }}</span>
-              </td>
-              <td role="cell" class="two-cell">
-                <span :class="{ ko: r.two >= 0.5, nil: r.two <= 0 }">{{ chance(r.two) }}</span>
-              </td>
-              <td role="cell" class="run-cell">
-                <b v-if="r.run !== null">{{ percent(r.run) }}</b>
-                <span v-else class="nil">{{ hasMoves ? '<1%' : '—' }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div class="grid" :class="{ stale: slow }" role="table" :aria-label="t('calc.threats.title')">
+          <div role="row" class="tr head">
+            <SortHeader
+              class="cell move"
+              :label="t('calc.threats.move')"
+              :active="key === 'name'"
+              :desc
+              @sort="toggle('name')"
+            />
+            <SortHeader
+              class="cell dealt"
+              :label="t('calc.threats.damage')"
+              :active="key === 'damage'"
+              :desc
+              @sort="toggle('damage')"
+            />
+            <SortHeader
+              class="cell ohko-cell"
+              label="OHKO"
+              :tip="t('calc.threats.ohkoTip')"
+              right
+              :active="key === 'ohko'"
+              :desc
+              @sort="toggle('ohko')"
+            />
+            <SortHeader
+              class="cell two-cell"
+              label="2HKO"
+              :tip="t('calc.threats.twoTip')"
+              right
+              :active="key === 'two'"
+              :desc
+              @sort="toggle('two')"
+            />
+            <SortHeader
+              class="cell run-cell"
+              :label="t('calc.threats.run')"
+              :tip="t('calc.threats.runTip')"
+              right
+              :active="key === 'run'"
+              :desc
+              @sort="toggle('run')"
+            />
+          </div>
+          <div
+            v-for="r in sorted.slice(0, all ? undefined : TOP)"
+            :key="r.move"
+            role="row"
+            :data-type="MOVES[r.move].type"
+            class="tr"
+            :class="kind(r)"
+          >
+            <div role="rowheader" class="cell move">
+              <TypeIcon :type="MOVES[r.move].type" /><DexRef :to="move(r.move)" meta />
+            </div>
+            <div role="cell" class="cell dealt">
+              <span class="bar" aria-hidden="true">
+                <span class="lost" :style="{ width: `${barOf(r).lost}%` }"></span>
+                <span class="sure" :style="{ width: `${barOf(r).sure}%` }"></span>
+                <span class="maybe" :style="{ width: `${barOf(r).maybe}%` }"></span>
+              </span>
+              <span class="range">{{ r.minPct.toFixed(0) }}–{{ r.maxPct.toFixed(0) }}%</span>
+            </div>
+            <div role="cell" class="cell ohko-cell">
+              <span :class="r.ohko > 0 ? 'ko' : 'nil'">{{ chance(r.ohko) }}</span>
+            </div>
+            <div role="cell" class="cell two-cell">
+              <span :class="{ ko: r.two >= 0.5, nil: r.two <= 0 }">{{ chance(r.two) }}</span>
+            </div>
+            <div role="cell" class="cell run-cell">
+              <b v-if="r.run !== null">{{ percent(r.run) }}</b>
+              <span v-else class="nil">{{ hasMoves ? '<1%' : '—' }}</span>
+            </div>
+          </div>
+        </div>
         <MoreToggle v-if="sorted.length > TOP" v-model:all="all" :n="sorted.length" :top="TOP" />
       </template>
     </template>
@@ -344,13 +374,18 @@ const all = shallowRef(false)
 .scene {
   --side: var(--opponent);
   position: relative;
-  margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) 14px;
+  margin: 0 calc(-1 * var(--panel-pad)) 14px;
   padding: 12px var(--panel-pad);
   background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
-  border-bottom: 2px solid var(--ink);
+  border-block: 2px solid var(--ink);
 }
 .scene.safe {
   --side: var(--accent);
+}
+/* The one picked standing on the verdict, which is its own. */
+.builds {
+  margin: -4px calc(-1 * var(--panel-pad)) 0;
+  padding-inline: var(--panel-pad);
 }
 .scene p {
   margin: 0;
@@ -403,18 +438,6 @@ const all = shallowRef(false)
   background: var(--cell);
   border: 1px solid var(--ink);
 }
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin-bottom: 14px;
-}
-.about {
-  text-decoration: underline dotted;
-  text-underline-offset: 4px;
-  cursor: help;
-}
 /* What it showed, while the new one's worked out. */
 .stale > :not(.progress) {
   opacity: 0.5;
@@ -438,10 +461,7 @@ const all = shallowRef(false)
   display: block;
   border: 2px solid var(--ink);
 }
-.grid :is(thead, tbody) {
-  display: block;
-}
-.grid tr {
+.tr {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr) repeat(3, 62px);
   grid-template-areas: 'move dealt ohko two run';
@@ -449,18 +469,18 @@ const all = shallowRef(false)
   padding-right: 6px;
   background: var(--cell);
 }
-.grid tr + tr {
+.tr + .tr {
   border-top: 1px solid var(--border);
 }
-.grid tbody tr:hover {
+.tr:not(.head):hover {
   background: var(--hover);
 }
-.grid thead tr {
+.tr.head {
   font-size: 0.85em;
   background: var(--panel-alt);
   border-bottom: 2px solid var(--ink);
 }
-.grid :is(th, td) {
+.cell {
   display: flex;
   align-items: center;
   padding: 7px 10px;
@@ -472,14 +492,11 @@ const all = shallowRef(false)
   gap: 8px;
   font-weight: bold;
 }
-.grid tbody .move {
+.tr:not(.head) .move {
   background: color-mix(in srgb, var(--tc) 22%, transparent);
 }
-.damage-head,
 .dealt {
   grid-area: dealt;
-}
-.dealt {
   gap: 12px;
 }
 .dealt .bar {
@@ -508,6 +525,51 @@ const all = shallowRef(false)
 .run-cell {
   grid-area: run;
 }
+/* Its headings, each a button the whole of its cell sorting by it, the one sorted by in the selection's color. */
+.tr.head {
+  grid-template-columns: 200px minmax(0, 1fr) 62px 62px 68px;
+  padding-right: 0;
+}
+.head .cell.cell {
+  padding: 0;
+}
+.head .cell + .cell {
+  border-left: 1px solid var(--border);
+}
+.head :deep(.sort) {
+  width: 100%;
+  min-height: 32px;
+  padding: 0 10px;
+  font: inherit;
+  font-weight: bold;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.head :deep(.sort.right) {
+  justify-content: flex-end;
+  padding: 0 4px;
+}
+.head .run-cell :deep(.sort) {
+  padding-right: 10px;
+}
+.head :deep(.sort.right .arrow) {
+  position: static;
+  order: -1;
+  margin: 0;
+}
+.head :deep(.sort:hover) {
+  background: var(--hover);
+}
+.head :deep(.sort.active) {
+  color: var(--sel-text);
+  background: var(--sel);
+}
+.head :deep(.sort:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
 /* A knockout, as the moves' own: in one hit a filled tag, tinted while it's the less likely; in two, tinted. */
 .ko {
   padding: 0 6px;
@@ -525,40 +587,43 @@ const all = shallowRef(false)
 }
 /* Phones: its damage on a line of its own under its name and its chances, so nothing scrolls sideways. */
 @media (max-width: 720px) {
-  .grid tr {
+  .tr {
     grid-template-columns: minmax(0, 1fr) 50px 50px 46px;
     grid-template-areas: 'move ohko two run' 'dealt dealt dealt dealt';
     padding-right: 0;
   }
-  .grid thead tr {
-    grid-template-areas: 'move ohko two run';
+  .tr.head {
+    grid-template-columns: auto minmax(0, 1fr) 50px 50px 46px;
+    grid-template-areas: 'move dealt ohko two run';
   }
-  .damage-head {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .grid :is(th, td) {
+  .cell {
     padding: 4px 8px;
   }
   .grid .dealt {
     padding-block: 7px 8px;
   }
+  /* Its lines as far apart as its icons are tall, for one on each. */
   .summary {
     font-size: 1.1em;
+    line-height: 1.8;
   }
   .grid :is(.ohko-cell, .two-cell, .run-cell) {
     padding-inline: 0 5px;
     font-size: 0.8em;
   }
-  .grid tbody :is(.move, .ohko-cell, .two-cell, .run-cell) {
+  .tr:not(.head) :is(.move, .ohko-cell, .two-cell, .run-cell) {
     background: color-mix(in srgb, var(--tc) 22%, transparent);
   }
-  .grid tbody .move {
+  .tr:not(.head) .move {
     padding-right: 0;
     font-size: 0.95em;
+  }
+  .head :deep(.sort),
+  .head .run-cell :deep(.sort) {
+    padding-inline: 8px 5px;
+  }
+  .head :deep(.sort.right) {
+    padding-left: 0;
   }
   .ko {
     padding-inline: 3px;
@@ -566,7 +631,7 @@ const all = shallowRef(false)
   .range {
     font-size: 1em;
   }
-  .grid tr + tr {
+  .tr + .tr {
     border-top: 2px solid var(--ink);
   }
 }

@@ -502,6 +502,8 @@ be carried over until it's kept.
 - What matters most the largest type; the verdict leads with who wins, who moves first a quiet line under it.
 - A table of damages drawn as bars, the moves' own, its verdict a colored band over it; on phones two lines a row rather
   than a sideways scroll.
+- A choice of what a panel shows, folder tabs on what they change; a choice of order, the columns' own headings, the one
+  sorted by in the selection's color; neither a labeled group of buttons.
 - A move a flat cell headed by a wash of its type's color, no strip down its edge nor shadow; a knockout a filled tag at one hit, tinted at two, words past that.
 - Sprites straight on their card, no window or square of their own.
 - In dark, the selection a bright yellow with ink on it.
