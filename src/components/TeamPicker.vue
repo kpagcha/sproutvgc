@@ -35,10 +35,12 @@ import { refName } from '@/i18n/refName'
 import { allFilters, noFilters, passesGroups } from '@/lib/filterGroups'
 import { monMatches, MON_TERM_KINDS, SET_LIST } from '@/lib/monTerms'
 import { parseDexText } from '@/lib/dexText'
+import { mostUsed, newShareOf } from '@/lib/newShares'
 import { fold, split, type Marks } from '@/lib/search'
 import type { TermFilters } from '@/lib/searchTerms'
 import { clashesOf, pickedAs, setsAs, type Field, type Member } from '@/lib/team'
 import { useFavorites } from '@/composables/useFavorites'
+import { useNewShares } from '@/composables/useNewShares'
 import { GROUP_CAP, usePickerGroups, type PickerGroup } from '@/composables/usePickerGroups'
 import FilterSearch from '@/components/FilterSearch.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
@@ -205,7 +207,8 @@ const q = computed(() => fold(text.value.trim()))
 const countsN = computed(() => !!props.counts && [...props.counts.values()].some((x) => x.n !== undefined))
 
 // Each Pokémon the meta shown has, a Mega apart from the Pokémon it changes from, as the meta counts them, each at its
-// own usage, the most used first; then every other one the regulation has, by name. A Mega picked is that Pokémon
+// own usage, the most used first (a new regulation's new ones placed among them by their share of its tournaments' teams,
+// tagged as new in place of a usage); then every other one the regulation has, by name. A Mega picked is that Pokémon
 // holding its stone (`pickedAs`), so one more Mega than the team takes clashes as its stone would.
 // On the speed pages, sorted by a column's heading: usage (the default) or base Speed, either way, the most first
 // until tapped again; as last left. Those with no usage stay after the rest by usage, by name.
@@ -233,20 +236,33 @@ const sortBy = (by: MonSort['by']) =>
 const sort = computed<MonSort>(() => (props.speed ? monSort.value : { by: 'usage', desc: true }))
 const bySpeed = computed(() => sort.value.by === 'speed')
 const baseSpeed = (id: PokemonId) => POKEMON[id].stats[5]
+const { shares: newShares } = useNewShares(computed(() => props.snapshot))
+/** A new Pokémon's share, on hover alone: a tap picks it. */
+const canHover = window.matchMedia('(hover: hover)').matches
+const newTip = (share: number) => (canHover ? t('picker.newShareTip', { usage: percent(share) }) : undefined)
 const monRows = computed(() => {
   const d = props.data
+  const news = newShares.value
   const from = props.ids && new Set(props.ids)
   const listable = (id: PokemonId) => POKEMON[id] && !POKEMON[id].cosmetic && (!from || from.has(id))
   const c = props.counts
   const row = (id: PokemonId) =>
     c
-      ? { id, name: refName(pokemon(id)), usage: c.get(id)?.share, n: c.get(id)?.n }
-      : { id, name: refName(pokemon(id)), usage: d?.[id]?.usage || undefined, n: undefined }
+      ? { id, name: refName(pokemon(id)), usage: c.get(id)?.share, fresh: undefined, n: c.get(id)?.n }
+      : {
+          id,
+          name: refName(pokemon(id)),
+          usage: d?.[id]?.usage || undefined,
+          fresh: newShareOf(id, d, news),
+          n: undefined,
+        }
+  const used =
+    d && !c ? mostUsed(d, news).filter((id) => (d[id]?.usage || newShareOf(id, d, news)) && listable(id)) : []
   const ranked = c
     ? [...c.keys()].filter(listable).sort((x, y) => c.get(y)!.share - c.get(x)!.share)
-    : (d ? (Object.keys(d) as PokemonId[]) : [])
-        .filter((id) => d![id]?.usage && listable(id))
-        .sort((x, y) => (d![y]!.usage! - d![x]!.usage!) * (sort.value.desc ? 1 : -1))
+    : sort.value.desc
+      ? used
+      : used.reverse()
   const seen = new Set(ranked)
   const rest = (props.ids ?? availableIds('pokemon'))
     .filter((id) => !seen.has(id) && listable(id))
@@ -339,6 +355,8 @@ interface MonRow {
   id: PokemonId
   name: string
   usage: number | undefined
+  /** A new regulation's new Pokémon: its share of its tournaments' teams, tagged as new in place of its usage. */
+  fresh: number | undefined
   /** Its teams, where the list is by `counts`. */
   n: number | undefined
   parts: Marks | null
@@ -352,7 +370,7 @@ interface MonRow {
 }
 const monList = computed((): MonRow[] => {
   const listed = (
-    r: Pick<MonRow, 'id' | 'name' | 'usage' | 'n' | 'parts'>,
+    r: Pick<MonRow, 'id' | 'name' | 'usage' | 'fresh' | 'n' | 'parts'>,
     key: string,
     heads?: Head[],
     more?: MonRow['more'],
@@ -580,7 +598,20 @@ const termRows = useId()
         <li
           v-for="r in monList"
           :key="r.key"
-          v-memo="[r.id, r.name, r.parts?.join(' '), r.usage, r.n, r.clash, r.fav, r.on, r.mark, !!counts, switchTip]"
+          v-memo="[
+            r.id,
+            r.name,
+            r.parts?.join(' '),
+            r.usage,
+            r.fresh,
+            r.n,
+            r.clash,
+            r.fav,
+            r.on,
+            r.mark,
+            !!counts,
+            switchTip,
+          ]"
           :class="{ buildable: buildable && !r.clash }"
         >
           <!-- Its group's heading (Recent's and the favorites' fold them away when tapped, with how many they are),
@@ -643,7 +674,10 @@ const termRows = useId()
               ><span class="spe-tag">{{ t('stat.spe') }}</span
               >{{ baseSpeed(r.id) }}</span
             >
-            <span class="share">{{ r.usage === undefined ? '' : percent(r.usage) }}</span>
+            <span class="share"
+              ><span v-if="r.fresh !== undefined" v-tip="newTip(r.fresh)" class="news-tag">{{ t('news.tag') }}</span
+              ><template v-else>{{ r.usage === undefined ? '' : percent(r.usage) }}</template></span
+            >
             <span v-if="counts && countsN" class="count-n">{{ r.n === undefined ? '' : r.n.toLocaleString() }}</span>
           </button>
           <!-- Beside the row, apart from it: narrowing it to a build first, optional. -->

@@ -5,6 +5,10 @@ import type { MetaData } from '@/data/meta'
  * regulation before's, without them): their usage until it has data of its own (`useNewShares`). */
 export type NewShares = Partial<Record<PokemonId, number>>
 
+/** A new Pokémon's share, when it's what its usage is: none for one the data shown has. */
+export const newShareOf = (id: PokemonId, data: MetaData | null | undefined, news: NewShares): number | undefined =>
+  data?.[id] ? undefined : news[id]
+
 /** The Pokémon of the data shown, the most used first, a new regulation's new ones (`news`) placed among them by their
  * share. */
 export function mostUsed(data: MetaData, news: NewShares = {}): PokemonId[] {

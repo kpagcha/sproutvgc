@@ -10,6 +10,7 @@ import { refName } from '@/i18n/refName'
 import type { TournamentBuilds } from '@/lib/commonSet'
 import { battlerOf, damaging, koKind, type Battlefield, type Fighter, type Hit } from '@/lib/damage'
 import { dangerOf, leanOf, matchupSteps, shareOf, within, type Matchup } from '@/lib/metaMatchups'
+import { newShareOf, type NewShares } from '@/lib/newShares'
 import { runSliced } from '@/lib/slices'
 import FolderTabs from '@/components/FolderTabs.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
@@ -18,7 +19,7 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import TypeIcon from '@/components/TypeIcon'
 
 // Your Pokémon against the meta, the calculator's Meta tab: the most used Pokémon of the data shown, each at its most
-// common set (`metaFoes`), on the calculator's field, theirs as they come in (the weather or terrain their ability sets
+// common set (`metaFoes`; a new regulation's new ones among them, by their tournaments), on the calculator's field, theirs as they come in (the weather or terrain their ability sets
 // over it). Two views: the matchups, a row each (your hardest hit on it, its hardest on yours, who moves first, and who
 // wins trading them one on one, as a threat meter: `src/lib/metaMatchups.ts`), sorted by usage, by threat, by target or
 // by danger (threat times usage); or your moves, a column each headed by how much of the meta, by usage, it knocks out
@@ -30,6 +31,9 @@ const props = defineProps<{
   data: MetaData | null
   /** The tournaments' whole sets, the foes' most common ones. */
   builds: TournamentBuilds | null
+  /** A new regulation's new Pokémon's share of its tournaments' teams, while it has no data of its own; null until
+   * they're in. */
+  news: NewShares | null
 }>()
 const emit = defineEmits<{ pick: [f: Fighter] }>()
 
@@ -91,8 +95,9 @@ function start() {
   }
   const n = Number(top.value)
   working.value = true
+  if (!props.news) return
   stop = runSliced(
-    matchupSteps(props.yours, props.data, n, props.field, props.builds),
+    matchupSteps(props.yours, props.data, n, props.field, props.builds, props.news),
     n,
     () => {},
     (r) => {
@@ -103,7 +108,7 @@ function start() {
   )
 }
 watch(yourId, () => (rows.value = null))
-watch(() => [top.value, props.data, props.builds] as const, start, { immediate: true })
+watch(() => [top.value, props.data, props.builds, props.news] as const, start, { immediate: true })
 watchDebounced(() => [props.yours, props.field] as const, start, { debounce: 150 })
 onUnmounted(() => stop?.())
 
@@ -186,7 +191,11 @@ const all = shallowRef(false)
 const split = (id: PokemonId) => splitForme(id, refName(pokemon(id)))
 /** Its usage, the share of teams with it, on hover alone: a tap picks it. */
 const canHover = window.matchMedia('(hover: hover)').matches
-const usageTip = (usage: number) => (canHover ? t('calc.meta.usageTip', { usage: percent(usage) }) : undefined)
+const usageTip = (m: Matchup) => {
+  if (!canHover) return undefined
+  const fresh = newShareOf(m.id, props.data, props.news ?? {}) !== undefined
+  return t(fresh ? 'picker.newShareTip' : 'calc.meta.usageTip', { usage: percent(m.usage) })
+}
 const moveName = (id: MoveId) => refName(move(id))
 </script>
 
@@ -268,7 +277,7 @@ const moveName = (id: MoveId) => refName(move(id))
             <tbody>
               <tr v-for="m in sorted.slice(0, all ? undefined : TOP)" :key="m.id">
                 <th scope="row" class="who-col">
-                  <button v-tip="usageTip(m.usage)" type="button" class="who" @click="emit('pick', m.set)">
+                  <button v-tip="usageTip(m)" type="button" class="who" @click="emit('pick', m.set)">
                     <PokemonIcon :id="m.id" />
                     <span class="who-text">
                       <span class="who-name">{{ split(m.id).species }}</span>
@@ -333,7 +342,7 @@ const moveName = (id: MoveId) => refName(move(id))
               <tbody>
                 <tr v-for="m in (rows ?? []).slice(0, all ? undefined : TOP)" :key="m.id">
                   <th scope="row" class="who-col">
-                    <button v-tip="usageTip(m.usage)" type="button" class="who" @click="emit('pick', m.set)">
+                    <button v-tip="usageTip(m)" type="button" class="who" @click="emit('pick', m.set)">
                       <PokemonIcon :id="m.id" />
                       <span class="who-text">
                         <span class="who-name">{{ split(m.id).species }}</span>

@@ -18,6 +18,7 @@ import { POKEMON, splitForme, type StatId } from '@/data/pokemon'
 import { t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { passesGroups } from '@/lib/filterGroups'
+import { mostUsed } from '@/lib/newShares'
 import { formatTermFilters, parseTermFilters, type Term, type TermFilters, type TermKind } from '@/lib/searchTerms'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { NATURE_EFFECTS } from '@/lib/speed'
@@ -26,7 +27,6 @@ import {
   boostItems,
   boostsOf,
   buildKey,
-  byUsage,
   myBoostsOf,
   sideFactor,
   sideMove,
@@ -49,6 +49,7 @@ import { lastBalanceQuery, withoutMeta } from '@/lib/tiersState'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useSlashFocus } from '@/composables/useSlashFocus'
 import { useMeta } from '@/composables/useMeta'
+import { useNewShares } from '@/composables/useNewShares'
 import { usePageEntered } from '@/composables/usePageEntered'
 import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
 import CategoryIcon from '@/components/CategoryIcon'
@@ -125,6 +126,10 @@ const show = computed<Show>(() => (metaAvailable.value ? pick('show', SHOWS) : '
 const view = computed<View>(() => pick('view', VIEWS))
 const choose = (k: 'show' | 'view', v: string) => set({ [k]: v === defaults.value[k] ? undefined : v })
 const needsData = computed(() => metaAvailable.value || show.value !== 'all')
+/** A new regulation's new Pokémon's share of its tournaments' teams while it has no data of its own: their usage. */
+const { shares: newShares, loading: newSharesLoading } = useNewShares(snapshot)
+/** What the view needs isn't in yet: the data, or, for those by usage, the new Pokémon's shares. */
+const waiting = computed(() => needsData.value && (!data.value || (show.value !== 'all' && newSharesLoading.value)))
 const showLabel = (s: Show) => (s === 'all' ? t('speed.all') : t('tiers.show.common', { pct: percent(COMMON) }))
 const viewOptions = computed(() =>
   VIEWS.map((v) => ({
@@ -393,16 +398,17 @@ interface Mon {
   builds: TierBuild[]
   extra: boolean
 }
-/** The Pokémon shown, before the filters: the top by usage, or every Pokémon; and those found beyond them. */
+/** The Pokémon shown, before the filters: the top by usage (a new regulation's new ones
+ * by their share of its tournaments' teams), or every Pokémon; and those found beyond them. */
 const mons = computed<Mon[]>(() => {
   const d = data.value
   const slice: PokemonId[] =
     show.value === 'all'
       ? regulationIds.value.filter((id) => !POKEMON[id].cosmetic && megaShown(id))
       : d
-        ? byUsage(d)
-            .filter(([id, m]) => m.usage! >= COMMON && megaShown(id))
-            .map(([id]) => id)
+        ? mostUsed(d, newShares.value).filter(
+            (id) => POKEMON[id] && (d[id]?.usage ?? newShares.value[id] ?? 0) >= COMMON && megaShown(id),
+          )
         : []
   const inSlice = new Set(slice)
   const ids = [...slice, ...foundIds.value.filter((id) => !inSlice.has(id))]
@@ -881,7 +887,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
             >
           </div>
 
-          <div v-if="!entered || (needsData && !data)" class="ladder" aria-hidden="true">
+          <div v-if="!entered || waiting" class="ladder" aria-hidden="true">
             <div v-for="i in 12" :key="i" class="tier skeleton"><span class="bone"></span></div>
           </div>
           <div v-else class="ranges-wrap meta-swap" :class="{ 'meta-stale': loading }" :aria-busy="loading">

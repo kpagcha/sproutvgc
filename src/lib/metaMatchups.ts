@@ -6,6 +6,7 @@
 import type { MetaData } from '@/data/meta'
 import type { TournamentBuilds } from '@/lib/commonSet'
 import type { PokemonId } from '@/data/dex'
+import type { NewShares } from '@/lib/newShares'
 import {
   abilityOf,
   bestHit,
@@ -84,17 +85,18 @@ export function fieldWith(field: Battlefield, f: Fighter): Battlefield {
   return { ...field, ...(a && SETS_FIELD[a]) }
 }
 
-/** Every matchup of yours against the meta's `top` most used, one a step (for `runSliced`), returning them all. */
+/** Every matchup of yours against the meta's `top` most used (a new regulation's new ones among them, `news`), one a step (for `runSliced`), returning them all. */
 export function* matchupSteps(
   yours: Fighter,
   data: MetaData | null | undefined,
   top: number,
   field: Battlefield,
   builds?: TournamentBuilds | null,
+  news?: NewShares,
 ): Generator<unknown, Matchup[]> {
   const out: Matchup[] = []
   const moves = yours.member.moves.filter(damaging)
-  for (const f of metaFoes(data, top, builds)) {
+  for (const f of metaFoes(data, top, builds, news)) {
     const on = fieldWith(field, f.set)
     const hits = moves.map((mv) => hit(yours, f.set, mv, on))
     const theirsAll = f.set.member.moves

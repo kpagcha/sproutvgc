@@ -2179,6 +2179,7 @@ export const messages = {
   'news.unused': 'Not used',
   'news.tag': 'New',
   'news.tagTip': 'New in Regulation {reg}',
+  'picker.newShareTip': 'On {usage} of tournament teams',
   'news.tagGapTip': 'New in Regulation {reg}: no usage data yet',
   'meta.all': 'All',
   'picker.addAll': 'Add all',
