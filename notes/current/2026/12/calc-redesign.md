@@ -12,6 +12,10 @@ Written 2026-12-24.
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
+**Remind the owner first thing when picking this up:** the scroll row's control (the arrow over the chips' end in the
+sides' sticky bars, `ScrollRow`) should be properly aligned in its band: it sits a little higher than the chips. The
+bars are shared with the solver (`SolverBands`), which must keep its look.
+
 ## Picking it up
 
 ```sh
@@ -205,6 +209,11 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 - **A short black line beside the sticky row of links,** on desktop. It's on the live site too, so it was left alone.
 
 ### Ideas, none agreed
+
+- **Drag the sticky bars taller:** a drag on the sides' pinned bars, so a side's summary fits in two rows rather than one
+  that scrolls sideways.
+
+From before:
 
 1. What's behind a number: small tags in an open move (Life Orb, same-type bonus, super effective, rain). May need new
    calculation work.
