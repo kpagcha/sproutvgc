@@ -42,7 +42,7 @@ import {
   type Ref,
 } from '@/data/dex'
 import { POKEMON, itemBound, splitForme } from '@/data/pokemon'
-import { has, pastRoster, percent, newsPhaseOf, type PokemonMeta, type Share, usageRanks } from '@/data/meta'
+import { has, pastRoster, percent, newsPhaseOf, type PokemonMeta, type Share } from '@/data/meta'
 import { newIds } from '@/data/regulationNews'
 import { locale, t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -105,7 +105,8 @@ import SpeedOdds, { type OddsRow } from '@/components/SpeedOdds.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
 import PointsBar from '@/components/PointsBar.vue'
-import PokemonPicker from '@/components/PokemonPicker.vue'
+import PickField from '@/components/PickField.vue'
+import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 import ScrollRow from '@/components/ScrollRow.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import VersusPanel, { type VersusItem } from '@/components/VersusPanel.vue'
@@ -402,18 +403,24 @@ const mySpeed = computed(() =>
 )
 
 /**
- * Picks your Pokémon, at the meta's most common build of it when there is one, else neutral with no points. The page stays where
- * it is, so the ladder's opponents band is the first of it you see; the Speed's button shows where it landed.
+ * Picks your Pokémon, at `build` (a pasted set's, or a team's: its Choice Scarf or Iron Ball the one it holds, in place
+ * of yours'), else at the meta's most common build of it when there is one, else neutral with no points. The page stays
+ * where it is, so the ladder's opponents band is the first of it you see; the Speed's button shows where it landed.
  */
-function pickMine(id: PokemonId | null) {
-  if (!id) return
-  void router.replace({ query: { ...query.value, mine: id, ...buildOf(id), mymods: keptMods(), vs: undefined } })
+function pickMine(id: PokemonId, build?: SpeedBuild) {
+  const at = build ? { mynat: build.effect, mypts: String(build.points) } : buildOf(id)
+  void router.replace({ query: { ...query.value, mine: id, ...at, mymods: keptMods(build), vs: undefined } })
+  if (build?.toggles.length) myModsOpen.value = true
   // On phones, picked from the bar: its card opens, for its build and modifiers.
   if (phone.value) yoursOpen.value = true
 }
-/** Your modifiers for another Pokémon: its abilities aren't yours' (nor the weather they'd bring). */
-function keptMods() {
-  const kept = [...myToggles.value].filter((k) => k !== 'doubled' && k !== 'doubled2')
+/** Your modifiers for another Pokémon: its abilities aren't yours' (nor the weather they'd bring); at a build of its own,
+ * its item that build's. */
+function keptMods(build?: SpeedBuild) {
+  const kept: string[] = [...myToggles.value].filter(
+    (k) => k !== 'doubled' && k !== 'doubled2' && !(build && (k === 'scarf' || k === 'ironball')),
+  )
+  if (build) kept.push(...build.toggles)
   return kept.length ? kept.join(',') : undefined
 }
 /** A Pokémon's Speed builds in the meta, by nature effect and points (what Speed cares about), the most common first. */
@@ -833,9 +840,6 @@ const clearMods = () =>
   void router.replace({
     query: { ...query.value, stage: undefined, ...Object.fromEntries(TOGGLES.map((k) => [k, undefined])) },
   })
-/** Usage ranks, for the pickers to list by, most used first: the meta's, when there is one. */
-const ranks = computed(() => (data.value ? usageRanks(data.value) : undefined))
-
 // Finding Pokémon: those picked from the ladder's (`?find=`, comma-separated, in the order found, as many as a team
 // has), their chips marked and the rest dimmed, or shown alone; on the ladder whether the view leaves them out or not,
 // to compare several of them. Links from before, with Pokémon kept on the ladder (`?keep=`), have them found.
@@ -861,8 +865,8 @@ const chipId = (key: string) => key.split(':')[0] as PokemonId
  * it's one yours is measured against too (its most common set), as tapping its row does; a row per build, that's one
  * of its rows, tapped.
  */
-function addFound(id: PokemonId | null) {
-  if (id === null || isFound(id)) return
+function addFound(id: PokemonId) {
+  if (isFound(id)) return
   const ids = [...foundIds.value, id].slice(-MAX_FOUND)
   const e = perMon.value && mine.value !== null && id !== mine.value ? topEntry(id) : undefined
   const vs = [...vsKeys.value, ...(e ? [chipKey(e)] : [])].filter((k) => ids.includes(chipId(k)))
@@ -872,9 +876,11 @@ function addFound(id: PokemonId | null) {
     .then(() => nextTick())
     .then(() => locateFound(id))
 }
-/** Every new Pokémon of a new regulation found, after those found already (`newcomers`, its news). */
-function addAllNew() {
-  const ids = [...new Set([...foundIds.value, ...newcomers.value])].slice(0, MAX_FOUND)
+/** Several found at once, after those found already: a paste's or a team's (one alone as if picked), or every new
+ * Pokémon of a new regulation (`newcomers`, its news). */
+function addAllFound(added: readonly PokemonId[]) {
+  if (added.length === 1) return addFound(added[0]!)
+  const ids = [...new Set([...foundIds.value, ...added])].slice(0, MAX_FOUND)
   void router.replace({ query: { ...query.value, ...findQuery(ids) } })
 }
 /** One found no longer, nor measured against. */
@@ -939,8 +945,6 @@ const findMode = computed<FindMode>({
       : defaultFindMode,
   set: (m) => set('findmode', m === defaultFindMode ? undefined : m),
 })
-// The find's dialog on phones says what it finds in: the ladder, or yours' opponents on it.
-const findTitle = computed(() => (mine.value ? t('compare.opponent') : t('title.speedTiers')))
 /** What the find can add: those found already left out. */
 const findIds = computed(() => findableIds.value.filter((id) => !isFound(id)))
 /// Only it on the ladder, among its builds and boosts; with every Pokémon at the benchmarks, a row per base Speed, it'd be
@@ -1694,14 +1698,19 @@ watch(
 )
 onBeforeUnmount(() => observer?.disconnect())
 
-// "/" focuses the find (the pinned bar's, while it shows), as on sites with a search.
-const findPicker = useTemplateRef<InstanceType<typeof PokemonPicker>>('findPicker')
-const pinnedFindPicker = useTemplateRef<InstanceType<typeof PokemonPicker>>('pinnedFindPicker')
-useSlashFocus(() => {
-  const picker = (pinned.value && pinnedFindPicker.value) || findPicker.value
-  if (!picker) return false
-  picker.open()
-})
+// The find picks in a drawer beside its field (a dialog on phones), as the speed comparison's pickers do; "/" opens it,
+// as on sites with a search. Its field: the pinned bar's, while it shows, else the toolbar's.
+const findStep = shallowRef<'pokemon' | null>(null)
+const findField = useTemplateRef<InstanceType<typeof PickField>>('findField')
+const pinnedFindField = useTemplateRef<InstanceType<typeof PickField>>('pinnedFindField')
+const findAnchor = shallowRef<HTMLElement | null>(null)
+function openFind() {
+  const field = (pinned.value && pinnedFindField.value) || findField.value
+  if (!field) return false
+  findAnchor.value = field.$el as HTMLElement
+  findStep.value = 'pokemon'
+}
+useSlashFocus(() => (findStep.value || yoursStep.value ? undefined : openFind()))
 
 const isOpen = (e: Event) => (e.target as HTMLDetailsElement).open
 
@@ -1756,10 +1765,10 @@ watch(
 onBeforeUnmount(() => sidebarObserver?.disconnect())
 const barShown = computed(() => !side.value || !sidebarSeen.value)
 // On phones with none picked, the bar goes straight to picking one: the card would only ask for it.
-const yoursPicker = useTemplateRef<InstanceType<typeof PokemonPicker>>('yoursPicker')
+const yoursStep = shallowRef<'pokemon' | null>(null)
 function onBarYours() {
   if (side.value) reveal(yoursCard.value)
-  else if (phone.value && !mine.value) yoursPicker.value?.open()
+  else if (phone.value && !mine.value) yoursStep.value = 'pokemon'
   else toggleYours()
 }
 // The bar's height, for what sticks to the top under it (the controls' heading, the ladder's bar), and where its card
@@ -1973,6 +1982,29 @@ const { start: startTour } = useTour(
       </ModalDialog>
     </div>
 
+    <!-- Picking yours, and finding: out of yours' card, which is in a closed dialog on phones until it opens. -->
+    <SpeedPickDrawer
+      v-model:step="yoursStep"
+      :id="mine"
+      :anchor="yoursCard"
+      clearable
+      @clear="clearMine"
+      @pick="(id: PokemonId) => pickMine(id)"
+      @team="pickMine"
+    />
+    <SpeedPickDrawer
+      v-model:step="findStep"
+      :id="null"
+      :ids="findIds"
+      :anchor="findAnchor"
+      many
+      :news="newcomers"
+      :news-label="t('picker.news', { reg: snapshot?.regulation ?? '' })"
+      @pick="addFound"
+      @many="addAllFound"
+      @add-all="addAllFound(newcomers)"
+    />
+
     <div class="speed-layout">
       <div class="main-col">
         <!-- The page's heading, over the ladder (yours beside both): on one row, the title and its star, saving the setup
@@ -2118,23 +2150,14 @@ const { start: startTour } = useTour(
                 @update:model-value="(n: number) => (stage = String(n))"
               />
             </div>
-            <PokemonPicker
-              ref="findPicker"
-              recent
-              adds
-              :model-value="null"
-              :ids="findIds"
+            <PickField
+              :id="null"
+              ref="findField"
+              class="picker"
+              find
               :placeholder="foundIds.length ? t('speed.findMore') : t('speed.find')"
               hotkey="/"
-              :title="findTitle"
-              :tone="mine ? 'opponent' : undefined"
-              list-width-of=".find-row"
-              speed
-              :ranks
-              :news="newcomers"
-              :news-label="t('picker.news', { reg: snapshot?.regulation ?? '' })"
-              @update:model-value="addFound"
-              @add-all="addAllNew"
+              @click="openFind"
             />
             <!-- The filters' fold, beside the find. -->
             <button
@@ -2250,20 +2273,14 @@ const { start: startTour } = useTour(
           <div class="pin">
             <div v-if="pinned" class="pinned" :class="{ opponents: mine }" data-top-bar>
               <div class="find">
-                <PokemonPicker
-                  ref="pinnedFindPicker"
-                  recent
-                  adds
-                  :model-value="null"
-                  :ids="findIds"
+                <PickField
+                  :id="null"
+                  ref="pinnedFindField"
+                  class="picker"
+                  find
                   :placeholder="foundIds.length ? t('speed.findMoreShort') : t('speed.findShort')"
                   hotkey="/"
-                  :title="findTitle"
-                  :tone="mine ? 'opponent' : undefined"
-                  list-width-of=".pinned"
-                  speed
-                  :ranks
-                  @update:model-value="addFound"
+                  @click="openFind"
                 />
                 <!-- The filters, as beside the toolbar's find: joined to its end, opening them in a dialog. -->
                 <button
@@ -2622,21 +2639,7 @@ const { start: startTour } = useTour(
               </button>
             </summary>
             <div class="yours-pick">
-              <PokemonPicker
-                recent
-                :model-value="mine"
-                ref="yoursPicker"
-                :placeholder="t('speed.yoursPick')"
-                :title="t('speed.yours')"
-                tone="yours"
-                :caret="!mine"
-                list-width-of=".yours-pick"
-                speed
-                icon
-                :ranks
-                class="yours-picker"
-                @update:model-value="pickMine"
-              />
+              <PickField :id="mine" :placeholder="t('speed.yoursPick')" class="picker" @click="yoursStep = 'pokemon'" />
             </div>
             <template v-if="mine">
               <!-- Its build and modifiers, then what they come to: each a section of its own, labeled above. -->
@@ -2958,9 +2961,6 @@ const { start: startTour } = useTour(
 .find {
   flex: 1 1 14em;
   max-width: 30em;
-}
-.find :deep(.search-box) {
-  max-width: none;
 }
 /* The toolbar's first line: the options, one outlined block of cells (ink between them, the block's gaps over its
    ink), on one line; the modifiers, opened, under it. Over the find. */
@@ -3638,7 +3638,7 @@ const { start: startTour } = useTour(
   color: var(--bad);
 }
 /* The find, flashed once in the opponents' red after the page scrolls to it. */
-.find-row.flash :deep(.search) {
+.find-row.flash > .picker {
   animation: find-flash 1.2s ease-out 0.35s;
 }
 @keyframes find-flash {
@@ -3740,9 +3740,6 @@ const { start: startTour } = useTour(
 .yours-pick .picker {
   flex: 1 1 12em;
 }
-.yours-pick :deep(.search-box) {
-  max-width: none;
-}
 /* Its name, telling what the card is for on hover. */
 .tipped {
   text-decoration: underline dotted;
@@ -3764,15 +3761,6 @@ const { start: startTour } = useTour(
   margin-left: auto;
   padding: 2px 4px;
   border-color: transparent;
-}
-/* Yours' search as a button holding it: its icon, its name and the cross, raised and bold as the buttons are. */
-.yours-picker :deep(.search) {
-  font-weight: bold;
-  box-shadow: var(--hard-sm);
-  cursor: pointer;
-}
-.yours-picker :deep(.search:focus) {
-  cursor: text;
 }
 .yours-title::-webkit-details-marker {
   display: none;
