@@ -32,6 +32,8 @@ export interface UsageColumn {
   month: boolean
   current: boolean
   shown: boolean
+  /** A place kept for a regulation with nothing drawn. */
+  blank?: boolean
 }
 const props = defineProps<{
   columns: readonly UsageColumn[]
@@ -123,6 +125,8 @@ const lift = computed(() => {
   const highest = Math.min(...runs.value.map((r) => cols.value[r.start]!.numberY)) - NUMBER.height
   return Math.min(NAME.height, Math.max(0, NAME.height - highest))
 })
+/** A regulation with nothing drawn, said over its place. */
+const blank = computed(() => runs.value.find((r) => props.columns[r.start]!.blank))
 /** Each series' line: the usage data's broken where a month has none, the tournaments' from each to its next. */
 const lines = computed(() =>
   SERIES.flatMap((s) => {
@@ -140,6 +144,7 @@ const lines = computed(() =>
 
 const chart = useTemplateRef<HTMLElement>('chart')
 const at = computed(() => {
+  if (props.columns.at(-1)?.blank) return props.columns.length - 1
   const i = props.columns.findIndex((x) => x.current)
   return i < 0 ? props.columns.length - 1 : i
 })
@@ -168,7 +173,7 @@ watch(
             ><span v-tip="t('meta.regulation', { reg: r.regulation })" class="reg-name">{{ r.regulation }}</span></span
           >
         </div>
-        <div class="plot" :style="{ marginTop: `${lift}px` }">
+        <div class="plot" :style="{ marginTop: `${lift}px`, minHeight: `${base + 22}px` }">
           <svg class="svg" :width :height="base + 6" :viewBox="`0 0 ${width} ${base + 6}`" aria-hidden="true">
             <line
               v-for="r in runs.slice(1)"
@@ -184,7 +189,7 @@ watch(
           </svg>
           <ol class="cols" :aria-label="label">
             <li
-              v-for="c in cols"
+              v-for="c in cols.filter((x) => !x.blank)"
               :key="c.key"
               v-tip:usage-chart.at.slow="c.tip"
               :class="[c.main?.series, { current: c.current, shown: c.shown, now: c.regulation === regulation }]"
@@ -210,6 +215,13 @@ watch(
               >
             </li>
           </ol>
+          <p
+            v-if="blank"
+            class="blank muted"
+            :style="{ left: `${blank.start * col}px`, width: `${blank.n * col}px`, height: `${base}px` }"
+          >
+            {{ t('usageMon.noDataYet') }}
+          </p>
         </div>
       </div>
     </ScrollRow>
@@ -317,6 +329,18 @@ watch(
 .cell {
   position: relative;
   align-self: stretch;
+}
+.blank {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 6px;
+  box-sizing: border-box;
+  font-size: 0.8em;
+  text-align: center;
 }
 .tip-at {
   position: absolute;

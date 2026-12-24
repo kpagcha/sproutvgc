@@ -2922,7 +2922,6 @@ export const messages = {
   'usageMon.usageOptions': 'Usage options',
   'usageMon.weekOf': 'Week of {date}',
   'usageMon.ofTeams': 'of {n} teams',
-  'usageMon.optOverlay': 'Over the months',
   'usageMon.series.usage': 'Usage data',
   'usageMon.series.official': 'Official tournaments',
   'usageMon.series.unofficial': 'Unofficial tournaments',

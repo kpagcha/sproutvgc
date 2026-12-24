@@ -580,7 +580,21 @@ const chartEvents = (category: 'official' | 'online') =>
 const weeks = computed((): UsageColumn[] => {
   if (!noUsageYet.value || !officialUsage.value || !onlineUsage.value) return []
   const events = [...chartEvents('official'), ...chartEvents('online')].filter((e) => e.regulation === REGULATION)
-  const list = trendOf(id.value, { ...officialUsage.value, ...onlineUsage.value }, events, new Set())
+  const all = trendOf(id.value, { ...officialUsage.value, ...onlineUsage.value }, events, new Set())
+  const list = all.filter((p) => chartOptions[p.event ? 'official' : 'unofficial'].value)
+  // None of them drawn: the regulation still has its place, empty.
+  if (all.length && !list.length)
+    return ['blank-1', 'blank-2'].map((key) => ({
+      key,
+      regulation: REGULATION,
+      label: '',
+      title: '',
+      values: {},
+      month: false,
+      current: false,
+      shown: false,
+      blank: true,
+    }))
   return list.map((p, i) => ({
     key: p.key,
     regulation: p.regulation,
@@ -600,10 +614,6 @@ const usageColumns = computed(() =>
     : [...months.value, ...weeks.value],
 )
 const usageShown = computed(() => usageColumns.value.length > 1)
-/** What it draws, for its options' keys. */
-const usageSeries = computed(() =>
-  (['usage', 'official', 'unofficial'] as const).filter((s) => usageColumns.value.some((c) => s in c.values)),
-)
 
 // Its tournaments, an overview of its page there (`monAtTournaments`): that page's numbers over the same events, those of
 // the regulation its data is of (`monEvents.ts`, from every event's few numbers, so no standings load), its best teams,
@@ -916,29 +926,19 @@ const sections = computed(() =>
     <section v-if="usageShown" id="sec-usage" class="panel meta-swap" :class="{ 'meta-stale': loading }">
       <div class="usage-head">
         <h2>{{ t('usageMon.usageTitle') }}</h2>
-        <!-- Its lines' keys, the tournaments' over the months shown or not. -->
+        <!-- Its lines' keys, the tournaments' shown or not. -->
         <OptionsMenu :title="t('usageMon.usageOptions')" class="usage-options">
-          <template v-if="months.length">
-            <span class="usage-line"
-              ><span class="usage-key" aria-hidden="true"></span>{{ t('usageMon.series.usage') }}</span
-            >
-            <fieldset>
-              <legend>{{ t('usageMon.optOverlay') }}</legend>
-              <label v-for="s in ['official', 'unofficial'] as const" :key="s"
-                ><input v-model="chartOptions[s].value" type="checkbox" /><span
-                  class="usage-key"
-                  :class="s"
-                  aria-hidden="true"
-                ></span
-                >{{ t(`usageMon.series.${s}`) }}</label
-              >
-            </fieldset>
-          </template>
-          <template v-else>
-            <span v-for="s in usageSeries" :key="s" class="usage-line"
-              ><span class="usage-key" :class="s" aria-hidden="true"></span>{{ t(`usageMon.series.${s}`) }}</span
-            >
-          </template>
+          <span v-if="months.length" class="usage-line"
+            ><span class="usage-key" aria-hidden="true"></span>{{ t('usageMon.series.usage') }}</span
+          >
+          <label v-for="s in ['official', 'unofficial'] as const" :key="s"
+            ><input v-model="chartOptions[s].value" type="checkbox" /><span
+              class="usage-key"
+              :class="s"
+              aria-hidden="true"
+            ></span
+            >{{ t(`usageMon.series.${s}`) }}</label
+          >
         </OptionsMenu>
       </div>
       <UsageChart :columns="usageColumns" :regulation="snapshot?.regulation" :label="t('usageMon.usageTitle')" />
