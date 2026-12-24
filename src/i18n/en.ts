@@ -3059,6 +3059,8 @@ export const messages = {
   'more.top': 'The top {n}',
   'more.all': 'All {n}',
   'more.allPlain': 'All',
+  'more.more': 'Show more',
+  'more.less': 'Show less',
   'trends.since': 'Since {dates}.',
   'trends.rising': 'Rising',
   'trends.falling': 'Falling',

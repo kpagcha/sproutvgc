@@ -6,7 +6,7 @@ import { points, STEADY } from '@/lib/entryUsage'
 import type { NamedLocation } from '@/lib/links'
 import AppLink from '@/components/AppLink'
 import MoreToggle from '@/components/MoreToggle.vue'
-import { useUnfolded } from '@/composables/useUnfolded'
+import { useBatches } from '@/composables/useUnfolded'
 
 // The rankings' trends, a panel of their own after the list (the list's rank keeps only a mark of them: up, down or
 // new): of the entries the list shows (its search and filters), those whose usage rose and fell the most since the
@@ -39,17 +39,18 @@ const props = defineProps<{
   steady?: string
   /** In place of the columns, when there's nothing to set against yet (empty while it loads). */
   message?: string
-  /** What its unfolding is remembered under, for the visit (`useUnfolded`). */
+  /** What its unfolding is remembered under, for the visit (`useBatches`). */
   remember: string
 }>()
 defineSlots<{ entry(p: { row: R }): unknown; band?(): unknown; note?(): unknown }>()
 
-/** How many each column shows, and unfolded (`MoreToggle`, one for them all), remembered for the visit. */
+/** How many each column shows, and how many more at a time unfolded (`MoreToggle`, one for them all), remembered for
+ * the visit. */
 const MOVERS = 5
+const BATCH = 20
 /** New from this usage up: fewer come and go from one dataset to the next. */
 const NEW_MIN = 0.005
-const MOVERS_ALL = 20
-const all = useUnfolded(() => props.remember)
+const { all, shown, more } = useBatches(() => props.remember, MOVERS, BATCH)
 
 /** Usage's change where the snapshot has it, else the places'. */
 const byUsage = computed(() => props.rows.some((r) => r.change !== undefined))
@@ -61,23 +62,12 @@ const moved = computed(() =>
   }),
 )
 const floor = computed(() => (byUsage.value ? STEADY : 1))
-const rising = computed(() =>
-  moved.value
-    .filter((x) => x.d >= floor.value)
-    .sort((a, b) => b.d - a.d)
-    .slice(0, MOVERS_ALL),
-)
-const falling = computed(() =>
-  moved.value
-    .filter((x) => x.d <= -floor.value)
-    .sort((a, b) => a.d - b.d)
-    .slice(0, MOVERS_ALL),
-)
+const rising = computed(() => moved.value.filter((x) => x.d >= floor.value).sort((a, b) => b.d - a.d))
+const falling = computed(() => moved.value.filter((x) => x.d <= -floor.value).sort((a, b) => a.d - b.d))
 const fresh = computed(() =>
   props.rows
     .filter((r) => r.fresh && (r.usage === undefined || r.usage >= NEW_MIN))
-    .sort((a, b) => (b.usage ?? 0) - (a.usage ?? 0))
-    .slice(0, MOVERS_ALL),
+    .sort((a, b) => (b.usage ?? 0) - (a.usage ?? 0)),
 )
 
 // The dumbbells: each one's usage before and now, on a scale from 0 to a round share past the highest of them all.
@@ -157,7 +147,7 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
               >
             </div>
             <ol v-if="g.list.length" class="list">
-              <li v-for="x in all ? g.list : g.list.slice(0, MOVERS)" :key="x.row.id">
+              <li v-for="x in g.list.slice(0, shown)" :key="x.row.id">
                 <AppLink :to="x.row.to" class="entry"><slot name="entry" :row="x.row" /></AppLink>
                 <span
                   v-if="x.span && scale"
@@ -177,7 +167,16 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
           </section>
         </div>
       </div>
-      <MoreToggle v-if="any" v-model:all="all" :n="longest" :top="MOVERS" />
+      <MoreToggle
+        v-if="any"
+        v-model:all="all"
+        :n="longest"
+        :top="MOVERS"
+        :label="t('more.more')"
+        :less="t('more.less')"
+        :next="longest > shown"
+        @more="more"
+      />
       <p v-else class="muted none">{{ steady ?? t('trends.steady') }}</p>
     </template>
   </section>
