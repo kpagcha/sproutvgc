@@ -45,7 +45,7 @@ const props = defineProps<{
 const SERIES: readonly UsageSeries[] = ['unofficial', 'official', 'usage']
 const COL_MIN = 56
 const PAD = 22
-const PLOT = 64
+const PLOT = 44
 const base = PAD + PLOT
 /** Whether a column has more than one series. */
 const several = computed(() => props.columns.some((x) => Object.keys(x.values).length > 1))
@@ -173,7 +173,7 @@ watch(
             ><span v-tip="t('meta.regulation', { reg: r.regulation })" class="reg-name">{{ r.regulation }}</span></span
           >
         </div>
-        <div class="plot" :style="{ marginTop: `${lift}px`, minHeight: `${base + 22}px` }">
+        <div class="plot" :style="{ marginTop: `${lift}px`, minHeight: `${base + 20}px` }">
           <svg class="svg" :width :height="base + 6" :viewBox="`0 0 ${width} ${base + 6}`" aria-hidden="true">
             <line
               v-for="r in runs.slice(1)"

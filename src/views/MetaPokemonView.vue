@@ -928,32 +928,31 @@ const sections = computed(() =>
     </div>
 
     <!-- Its usage over time: the months of the dataset's series, and the tournaments of a regulation with none yet. -->
-    <section v-if="usageShown" id="sec-usage" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-      <div class="usage-head">
-        <h2>{{ t('usageMon.usageTitle') }}</h2>
-        <!-- Its lines' keys, the tournaments' shown or not. -->
-        <OptionsMenu :title="t('usageMon.usageOptions')" class="usage-options">
-          <span v-if="months.length" class="usage-line"
-            ><span class="usage-key" aria-hidden="true"></span>{{ t('usageMon.series.usage') }}</span
-          >
-          <label v-for="s in ['official', 'unofficial'] as const" :key="s"
-            ><input v-model="chartOptions[s].value" type="checkbox" /><span
-              class="usage-key"
-              :class="s"
-              aria-hidden="true"
-            ></span
-            >{{ t(`usageMon.series.${s}`) }}</label
-          >
-          <label v-if="months.length && noUsageYet"
-            ><input
-              v-model="chartOptions.past.value"
-              type="checkbox"
-              :disabled="!chartOptions.official.value && !chartOptions.unofficial.value"
-            />{{ t('usageMon.pastToo') }}</label
-          >
-        </OptionsMenu>
-      </div>
+    <section v-if="usageShown" id="sec-usage" class="panel usage-panel meta-swap" :class="{ 'meta-stale': loading }">
+      <!-- Its title for a screen reader alone: no row for it, the options in the corner beside the chart. -->
+      <h2 class="usage-title">{{ t('usageMon.usageTitle') }}</h2>
       <UsageChart :columns="usageColumns" :regulation="snapshot?.regulation" :label="t('usageMon.usageTitle')" />
+      <!-- Its lines' keys, the tournaments' shown or not. -->
+      <OptionsMenu :title="t('usageMon.usageOptions')" class="usage-options">
+        <span v-if="months.length" class="usage-line"
+          ><span class="usage-key" aria-hidden="true"></span>{{ t('usageMon.series.usage') }}</span
+        >
+        <label v-for="s in ['official', 'unofficial'] as const" :key="s"
+          ><input v-model="chartOptions[s].value" type="checkbox" /><span
+            class="usage-key"
+            :class="s"
+            aria-hidden="true"
+          ></span
+          >{{ t(`usageMon.series.${s}`) }}</label
+        >
+        <label v-if="months.length && noUsageYet"
+          ><input
+            v-model="chartOptions.past.value"
+            type="checkbox"
+            :disabled="!chartOptions.official.value && !chartOptions.unofficial.value"
+          />{{ t('usageMon.pastToo') }}</label
+        >
+      </OptionsMenu>
     </section>
 
     <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
@@ -1362,15 +1361,27 @@ const sections = computed(() =>
     margin-bottom: 10px;
   }
 }
-/* Its usage chart's heading: its options at the line's end. */
-.usage-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
+/* Its usage chart, as low as it goes: the chart, and its options in a narrow column of their own at the top right, so
+   that no number runs under them. */
+.usage-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 4px;
+  padding-block: 8px;
 }
-.usage-head h2 {
+.usage-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.usage-options {
+  margin-top: -2px;
 }
 .usage-line {
   display: flex;
