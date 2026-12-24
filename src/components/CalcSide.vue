@@ -186,6 +186,7 @@ const onSide = computed(() => [
         :work
         :item-known
         :mon="!plated"
+        :pencils="arcade"
         :active
         :pooled
         @field="emit('field', $event)"

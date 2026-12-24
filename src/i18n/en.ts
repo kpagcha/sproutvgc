@@ -2338,7 +2338,7 @@ export const messages = {
     "<p>Here, your {a} faces {b}, each at its most common set. Tap any part of a set to change it, and a side's band to open or fold its card.</p><p>Use the <strong>…</strong> button at the set's top right to apply its most common set, paste or copy a set, load one of your teams' Pokémon, or swap the two sides.</p>",
   'tour.calc.movesTitle': 'Read the damage',
   'tour.calc.moves':
-    "<p>Each row is one of its moves against the other: the damage as a share of the target's HP, and how many hits it takes to knock it out. Here, {move} deals {range} to {b}.</p><p>Tap a row for every roll and the move's options, such as a critical hit. Tap its name to pick another move.</p><p>The opponent's card shows its moves on yours the same way.</p>",
+    "<p>Each row is one of its moves against the other: the damage as a share of the target's HP, and how many hits it takes to knock it out. Here, {move} deals {range} to {b}.</p><p>Tap a move's bar for every roll and its options, such as a critical hit. Tap its name to pick another move.</p><p>The opponent's card shows its moves on yours the same way.</p>",
   'tour.calc.battleTitle': 'Set what happened in battle',
   'tour.calc.battle':
     "<p>Set what the battle has changed: HP left, status, stat stages and, under <strong>This side</strong>, what's on its side, such as screens, Tailwind or Helping Hand.</p>",

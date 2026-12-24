@@ -505,8 +505,12 @@ be carried over until it's kept.
   than a sideways scroll.
 - A choice of what a panel shows, folder tabs on what they change; a choice of order, the columns' own headings, the one
   sorted by in the selection's color; neither a labeled group of buttons.
-- A move a flat cell headed by a wash of its type's color, no strip down its edge nor shadow; a knockout a filled tag at one hit, tinted at two, words past that. Its number is
-  written on its bar, and its two buttons are cells joined at its end rather than icons floating by its name.
+- A move a flat cell headed by a wash of its type's color, no strip down its edge nor shadow; a knockout a filled tag at
+  one hit, tinted at two, words past that. Its number is written on its bar.
+- An icon per meaning: a pencil opens an editor or picker, an arrow drops or folds in place, an ⓘ says more. They're quiet,
+  in one column and with no box of their own: the whole line or cell is the button. A bordered square round each made the
+  least of the row its loudest part.
+- The sides' blue and red stay the site's: brighter ones in dark were too much.
 - Settings always in view rather than folded: one of several a box dropping its list, on or off a box or a tile of its
   own, the rare ones behind a More that counts what's on in it. The color of what's on says it, so no tags nor count.
 - Tiles of icon and name in a grid wide enough for every name on one line: some on one and some on two don't line up.

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
-import { Check, ChevronDown, ChevronUp, Copy, Crosshair, Pencil, Plus, Zap } from '@lucide/vue'
+import { Check, ChevronDown, ChevronUp, Copy, Crosshair, Info, Pencil, Plus, Zap } from '@lucide/vue'
 import { move, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
 import { t, tSplit, typeName } from '@/i18n'
@@ -143,26 +143,36 @@ const blockedText = tSplit('calc.blockedBy', 'what')
         <span v-else>{{ t('calc.immuneType', { type: typeName(hit.blocked.type) }) }}</span>
       </template>
     </DefineBlocked>
-    <!-- The damage tab's: its type, category and name, picking another, and its knockout; under them its bar, what it
-         deals written on it; at its end, joined, what changes the move over what unfolds it. -->
-    <div v-if="card" class="head card-head" @click="open = !open">
-      <span class="name">
-        <button
-          type="button"
-          class="move-btn"
-          :aria-label="`${refName(move(id))}: ${t('calc.changeMove')}`"
-          @click.stop="emit('pick')"
-        >
-          <TypeIcon v-if="m" :type="m.type" />
-          <CategoryIcon v-if="m" :category="m.category" class="cat" />
-          <span class="move-name">{{ refName(move(id)) }}</span>
-        </button>
+    <!-- The damage tab's, two lines, each a button: the move (its type, category, name and knockout), picking another;
+         and what it deals, written on its bar, unfolding the rest. One with no damage its move's line alone, what
+         unfolds it in it. -->
+    <div v-if="card" class="head card-head" :class="{ single: !damage }">
+      <button
+        type="button"
+        class="line move-line"
+        :class="{ active }"
+        :aria-label="`${refName(move(id))}: ${t('calc.changeMove')}`"
+        @click="emit('pick')"
+      >
+        <TypeIcon v-if="m" :type="m.type" />
+        <CategoryIcon v-if="m" :category="m.category" class="cat" />
+        <span class="move-name">{{ refName(move(id)) }}</span>
         <ReuseMarks />
-      </span>
-      <template v-if="damage">
-        <span v-if="hit && !hit.none" v-tip="capital(hit.ko) || t('calc.noKo')" class="ko">{{ koShort(hit) }}</span>
-        <span v-else class="ko">{{ hit?.answers === null ? '' : t('calc.noEffect') }}</span>
-        <span class="bar">
+        <template v-if="damage">
+          <span v-if="hit && !hit.none" v-tip="capital(hit.ko) || t('calc.noKo')" class="ko">{{ koShort(hit) }}</span>
+          <span v-else class="ko">{{ hit?.answers === null ? '' : t('calc.noEffect') }}</span>
+        </template>
+        <Pencil :size="14" class="way" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="line dealt-line"
+        :class="{ on: open }"
+        :aria-expanded="open"
+        :aria-label="t('calc.rolls')"
+        @click="open = !open"
+      >
+        <span v-if="damage" class="bar">
           <template v-if="bar && !hit!.none">
             <span class="lost" :style="{ width: `${bar.lost}%` }"></span>
             <span class="sure" :style="{ width: `${bar.sure}%` }"></span>
@@ -175,25 +185,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
             <span v-if="note" class="bar-note">{{ note }}</span>
           </span>
         </span>
-      </template>
-      <button
-        type="button"
-        class="cell edit-cell"
-        :class="{ active }"
-        :aria-label="t('calc.changeMove')"
-        tabindex="-1"
-        @click.stop="emit('pick')"
-      >
-        <Pencil :size="14" aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        class="cell fold"
-        :aria-expanded="open"
-        :aria-label="t('calc.rolls')"
-        @click.stop="open = !open"
-      >
-        <component :is="open ? ChevronUp : ChevronDown" :size="16" aria-hidden="true" />
+        <Info :size="16" class="way" aria-hidden="true" />
       </button>
     </div>
     <!-- The row tapped anywhere but its name unfolds it; its name picks another move in its place. -->

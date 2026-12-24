@@ -23,6 +23,8 @@ import EffectTag from '@/components/EffectTag'
 // it can't be another, its nature, its points), Known or Work out, its field then a dashed placeholder. Its Pokémon on
 // its band's readout, over it; with none there (`mon`: a partner, a phone), a field of its own first.
 const props = defineProps<{
+  /** The damage tab's: a pencil on each part, rather than an arrow. */
+  pencils?: boolean
   fighter: Fighter
   /** The Pokémon it battles as (its Mega while it Mega Evolves). */
   battler: PokemonId
@@ -58,6 +60,9 @@ const leftText = computed(() => {
   if (n > 0) return n === 1 ? t('builder.pointToSpend') : t('builder.pointsToSpend', { n })
   return n === -1 ? t('builder.pointOver') : t('builder.pointsOver', { n: -n })
 })
+/** What says a part opens its picker: an arrow, or on the damage tab a pencil, as it opens a drawer, not a list. */
+const Way = computed(() => (props.pencils ? Pencil : ChevronDown))
+const waySize = computed(() => (props.pencils ? 14 : 16))
 /** A part known or worked out, from its heading's switch. */
 const setWork = (part: keyof OpponentUnknowns, on: boolean) =>
   w.value[part] !== on && emit('work', { ...w.value, [part]: on })
@@ -96,7 +101,7 @@ const cells = computed(() =>
         <span class="mon-types soft-badges"
           ><TypeIcon v-for="ty in POKEMON[battler]?.types ?? []" :key="ty" :type="ty"
         /></span>
-        <ChevronDown :size="16" class="drop" aria-hidden="true" />
+        <component :is="Way" :size="waySize" class="drop" aria-hidden="true" />
       </button>
     </div>
     <!-- Its item: what it holds, or none; worked out, dashed. -->
@@ -125,7 +130,7 @@ const cells = computed(() =>
           >
           <template v-else-if="m.item"><ItemIcon :id="m.item" />{{ refName(item(m.item)) }}</template>
           <span v-else class="muted">{{ t('builder.noItem') }}</span>
-          <ChevronDown v-if="!w.item || itemFixed" :size="16" class="drop" aria-hidden="true" />
+          <component :is="Way" v-if="!w.item || itemFixed" :size="waySize" class="drop" aria-hidden="true" />
         </button>
       </Transition>
     </div>
@@ -137,7 +142,7 @@ const cells = computed(() =>
       <button type="button" class="field" :class="{ active: active === 'ability' }" @click="emit('field', 'ability')">
         <template v-if="m.ability">{{ refName(ability(m.ability)) }}</template>
         <span v-else class="muted">{{ t('builder.ability') }}</span>
-        <ChevronDown :size="16" class="drop" aria-hidden="true" />
+        <component :is="Way" :size="waySize" class="drop" aria-hidden="true" />
       </button>
     </div>
     <!-- Its nature: worked out, dashed; at every set, crossed out (not what it battles with). -->
@@ -171,7 +176,7 @@ const cells = computed(() =>
               ><EffectTag :effect="e.effect" :stat="e.stat" /></span
           ></template>
           <span v-else class="muted">{{ t('builder.nature') }}</span>
-          <ChevronDown v-if="!w.nature" :size="16" class="drop" aria-hidden="true" />
+          <component :is="Way" v-if="!w.nature" :size="waySize" class="drop" aria-hidden="true" />
         </button>
       </Transition>
     </div>

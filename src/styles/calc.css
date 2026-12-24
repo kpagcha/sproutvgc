@@ -25,15 +25,14 @@
   --caption-mix: 19%;
   /* What a side's set lies on. */
   --tray: #eadfc8;
-  --opponent: #c4281f;
   --good: #1f7a2e;
   /* What a hit leaves, dark enough for the white damage over it. */
   --dealt-groove: #8a8375;
   /* Text over a bar, on whatever it's filled with. */
   --outlined: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
 }
-/* Dark on its own terms: panels a step lighter than the page so ink still outlines them, the sides' colors at full
-   strength, the selection a bright yellow with ink on it. */
+/* Dark on its own terms: panels a step lighter than the page so ink still outlines them, the sides'
+   colors the site's, the selection a bright yellow with ink on it. */
 @media (prefers-color-scheme: dark) {
   :root:root:root:root:not([data-theme='light']) .calc.arcade {
     --panel: #24232a;
@@ -45,8 +44,6 @@
     --hover: #4d4957;
     --sel: #ffd23f;
     --focus: #ffd23f;
-    --accent: #3d74f7;
-    --opponent: #dc3a30;
     --good: #7be07b;
     --bad: #ff8d83;
     --link: #a3c0ff;
@@ -67,8 +64,6 @@
   --hover: #4d4957;
   --sel: #ffd23f;
   --focus: #ffd23f;
-  --accent: #3d74f7;
-  --opponent: #dc3a30;
   --good: #7be07b;
   --bad: #ff8d83;
   --link: #a3c0ff;
@@ -146,23 +141,37 @@
     background: var(--cell);
     border: 2px solid var(--ink);
   }
-  /* Its name and knockout over its bar, its line in its type's color, more of it under the pointer; at its end, joined,
-     the pencil over the arrow. */
+  /* Two lines, each a button: the move's, in its type's color, over what it deals, each lit under the pointer; what
+     says what each does in one column at the end, with the set's pencils. */
   .damage .card-head {
-    --wash: 22%;
-    grid-template-columns: minmax(0, 1fr) auto 34px;
-    grid-template-rows: 34px auto;
-    grid-template-areas: 'name ko edit' 'bar bar fold';
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: none;
     gap: 0;
     padding: 0;
-    background: linear-gradient(color-mix(in srgb, var(--tc) var(--wash), transparent) 0 34px, transparent 34px);
+    cursor: auto;
   }
-  .damage .name {
-    padding-left: 8px;
-  }
-  .damage .move-btn {
+  .damage .line {
+    display: flex;
+    align-items: center;
     gap: 5px;
+    min-width: 0;
+    padding: 0 9px 0 8px;
+    font: inherit;
+    color: var(--text);
+    text-align: left;
+    background: none;
     border: 0;
+    cursor: pointer;
+  }
+  .damage .move-line {
+    --wash: 22%;
+    min-height: 34px;
+    background: color-mix(in srgb, var(--tc) var(--wash), transparent);
+  }
+  .damage .dealt-line {
+    gap: 8px;
+    padding-block: 8px;
   }
   .damage .move-name {
     margin-left: 3px;
@@ -170,38 +179,39 @@
     line-height: 1.15;
     white-space: normal;
   }
-  .damage .cell {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    align-self: stretch;
-    padding: 0;
+  .damage .way,
+  .set .field .drop,
+  .set .prows > .edit {
+    flex: none;
+    color: var(--muted);
+  }
+  .damage .way {
+    margin-left: auto;
+  }
+  .damage .ko + .way {
+    margin-left: 0;
+  }
+  .damage .dealt-line .way {
+    margin-inline: -1px;
+    border-radius: 50%;
+  }
+  .damage .line:hover .way,
+  .set .field:hover :is(.drop, .edit) {
     color: var(--text);
-    background: none;
-    border: 0;
-    border-left: 2px solid var(--ink);
-    cursor: pointer;
   }
-  .damage .edit-cell {
-    grid-area: edit;
-    border-bottom: 2px solid var(--ink);
-  }
-  .damage .cell:hover {
-    background: var(--hover);
-  }
-  .damage .cell:is(:active, .active) {
+  .damage .dealt-line.on .way {
     color: var(--sel-text);
     background: var(--sel);
-    box-shadow: var(--sunk);
   }
-  .damage :is(.cell, .move-btn):focus-visible {
+  .damage .line:focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: -2px;
   }
   .damage .bar {
     position: relative;
+    flex: 1;
+    min-width: 0;
     height: 22px;
-    margin: 8px;
   }
   .threats .bar {
     height: 10px;
@@ -264,8 +274,8 @@
   }
   /* The knockout, louder the sooner: a filled tag at one hit, a tinted one at two, words alone past that. */
   .damage .ko {
-    grid-area: ko;
-    margin: 0 8px;
+    flex: none;
+    margin: 0 3px 0 auto;
     font-size: 0.85em;
     white-space: nowrap;
   }
@@ -290,20 +300,25 @@
     color: var(--text);
     background: color-mix(in srgb, var(--opponent) 26%, var(--cell));
   }
-  /* A status move, or any with no one to hit: its line alone, the arrow beside the pencil. */
-  .damage:is(.status-move, .idle) .card-head {
-    grid-template-columns: minmax(0, 1fr) 34px 34px;
-    grid-template-rows: 34px;
-    grid-template-areas: 'name fold edit';
-    padding: 0;
+  /* A status move, or any with no one to hit: its move's line alone, what unfolds it on it before the pencil. */
+  .damage .single > .line {
+    grid-area: 1 / 1;
   }
-  .damage:is(.status-move, .idle) .edit-cell {
-    border-bottom: 0;
+  .damage .single > .move-line {
+    padding-right: 9px;
+  }
+  .damage .single > .dealt-line {
+    z-index: 1;
+    justify-self: end;
+    justify-content: center;
+    width: 34px;
+    margin-right: 28px;
+    padding: 0;
   }
   .damage.status-move {
     background: var(--panel-alt);
   }
-  .damage.status-move :is(.cat, .edit-cell) {
+  .damage.status-move :is(.cat, .line) {
     opacity: 1;
   }
   .damage:is(.status-move, .idle) .move-name {
@@ -334,11 +349,14 @@
     font-weight: bold;
   }
   @media (hover: hover) {
-    .damage .head:hover {
+    .damage .move-line:hover {
       --wash: 38%;
     }
+    .damage .dealt-line:hover {
+      background: var(--hover);
+    }
   }
-  .damage:not(.empty):has(.edit-cell.active) {
+  .damage:not(.empty):has(.move-line.active) {
     outline: 3px solid var(--focus);
     outline-offset: 0;
   }
@@ -461,7 +479,6 @@
   /* In the cell's middle, not its value's line's. */
   .set .field .drop {
     margin-block: -15px 0;
-    color: var(--text);
   }
   .set .field:focus-visible,
   .set .field.active {
@@ -495,21 +512,15 @@
   }
 
   /* Its stat points: bars that read at a glance, the stat they give the boldest. */
-  /* Its pencil a cell joined to its corner, as wide as a move's. */
+  /* Its pencil in its corner, over its stats, in the column of the others'. */
   .set .prows {
     position: static;
     padding-right: 0;
   }
   .set .prows > .edit {
-    top: 0;
-    right: 0;
+    top: 5px;
+    right: 9px;
     display: block;
-    width: 34px;
-    height: 22px;
-    padding: 3px 0;
-    color: var(--text);
-    border: solid var(--ink);
-    border-width: 0 0 2px 2px;
   }
   .set .points-field {
     position: relative;
@@ -905,7 +916,7 @@
       font-size: 1em;
     }
     .damage .ko {
-      margin-inline: 6px;
+      margin-inline: auto 1px;
       font-size: 0.8em;
     }
     .damage:is(.ohko, .two) .ko {
