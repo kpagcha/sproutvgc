@@ -60,8 +60,15 @@ const props = defineProps<{
   shares?: Partial<Record<MoveId, number>>
   /** What a move without a share shows ("<1%", under what the data keeps), rather than "—". */
   under?: string
+  /** Those new in the sets (a new regulation's), tagged after their name, with what the tag says on hover: their share
+   * places them, but isn't shown. */
+  fresh?: Readonly<Record<string, string>>
   noPp?: boolean
   noFilters?: boolean
+  /** Only the first this many of `ids` until it's searched or filtered, which goes over all of them. */
+  top?: number
+  /** Its search small, on the heading's line: the heading in the slot, what goes at the line's end in `end`. */
+  inline?: boolean
   /** The descriptions under the names, as on phones, where the table is narrow. */
   stacked?: boolean
   query?: string
@@ -172,7 +179,8 @@ const shown = computed(() => {
   // A term highlighted shows the table with it added, rather than the text's search by name.
   if (preview.value) return rows.value.flatMap((r) => (passes(r, preview.value!) ? [{ ...r, parts: null }] : []))
   const q = fold(query.value.trim())
-  return rows.value.flatMap((r) => {
+  const all = props.top === undefined || q || allFilters(filters.value).length
+  return (all ? rows.value : rows.value.slice(0, props.top)).flatMap((r) => {
     if (!passes(r, filters.value)) return []
     const parts = q ? split(r.name, q) : null
     return !q || parts ? [{ ...r, parts }] : []
@@ -286,19 +294,21 @@ const termRows = useId()
 </script>
 
 <template>
-  <div v-if="!noFilters" :class="{ panel: panels }">
+  <div v-if="!noFilters" :class="{ panel: panels, 'inline-head': inline }">
     <slot />
     <FilterSearch
       v-model:text="query"
       v-model:filters="filters"
       v-model:preview="preview"
-      class="filters"
+      :class="{ filters: !inline }"
+      :compact="inline"
       :rows-at="termRows"
       :subject="t('filter.subject.moves')"
       :name-count="named"
       :kinds
       :count
     />
+    <slot name="end" />
   </div>
   <div :class="{ panel: panels, 'table-box': stacked }">
     <div :id="termRows" class="term-rows" :class="{ bleed: panels }"></div>
@@ -350,6 +360,7 @@ const termRows = useId()
             gen,
             marksKey(r.parts),
             shares,
+            fresh,
             under,
             below,
             stacked,
@@ -388,6 +399,7 @@ const termRows = useId()
                 <Marked v-if="r.parts" :p="r.parts" />
                 <template v-else>{{ r.name }}</template>
               </AppLink>
+              <span v-if="fresh?.[r.id]" v-tip:group="fresh[r.id]" class="news-tag">{{ t('news.tag') }}</span>
               <span v-if="refused === r.id" class="refused-note" role="alert">{{ t('builder.inSet') }}</span>
               <RareTag
                 v-if="r.tag"
@@ -419,8 +431,13 @@ const termRows = useId()
             <div role="cell" class="r num">{{ r.data.power || '—' }}</div>
             <div role="cell" class="wide-only r num">{{ r.data.accuracy === true ? '—' : r.data.accuracy }}</div>
             <div v-if="!noPp" role="cell" class="wide-only r num">{{ r.data.pp }}</div>
-            <div v-if="shares" role="cell" class="r num meter" :style="{ '--share': shares[r.id] ?? 0 }">
-              {{ shares[r.id] === undefined ? (under ?? '—') : percent(shares[r.id]!) }}
+            <div
+              v-if="shares"
+              role="cell"
+              class="r num meter"
+              :style="{ '--share': fresh?.[r.id] ? 0 : (shares[r.id] ?? 0) }"
+            >
+              {{ fresh?.[r.id] ? '—' : shares[r.id] === undefined ? (under ?? '—') : percent(shares[r.id]!) }}
             </div>
             <div v-if="descriptions && stacked && shortOf(r.id)" role="cell" class="muted span-desc">
               <DexText :text="shortOf(r.id)" />
@@ -637,6 +654,41 @@ const termRows = useId()
 }
 .filters {
   margin-bottom: 12px;
+}
+/* The heading, its search small and quiet at the line's end, before the page's options; on phones on a line of its own
+   under them, as the filters picked are. */
+.inline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.inline-head :slotted(h2) {
+  margin: 0;
+}
+.inline-head :deep(.lead) {
+  flex: 0 1 260px;
+  margin-left: auto;
+}
+.inline-head :deep(.box),
+:root:root .inline-head :deep(.advanced-toggle) {
+  border: 1px solid var(--border);
+}
+:root:root .inline-head :deep(.advanced-toggle) {
+  border-left: none;
+}
+.inline-head :deep(.box:focus-within) {
+  border-color: var(--accent);
+}
+@media (max-width: 720px) {
+  .inline-head :slotted(h2) {
+    margin-right: auto;
+  }
+  .inline-head :deep(.lead) {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 /* The table with a term highlighted in the search's options: a preview, faded a little. */
 .dex-table.previewing {

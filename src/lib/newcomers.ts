@@ -171,10 +171,10 @@ const monRow = (s: OnlineSets, n: NewPokemon): NewcomerRow => ({
   fresh: n.fresh,
   tip: t('newcomers.teamsTip', { n: n.teams, teams: s.teams }),
 })
-const pairRow = (s: OnlineSets, p: NewPair, show: 'both' | 'entry' | 'mon'): NewcomerRow => ({
+const pairRow = (s: OnlineSets, p: NewPair, show: 'both' | 'mon'): NewcomerRow => ({
   key: `${p.pokemon}:${p.kind}:${p.id}`,
-  to: show === 'entry' ? toEntry(p.kind, p.id) : toMon(p.pokemon),
-  mon: show === 'entry' ? undefined : p.pokemon,
+  to: toMon(p.pokemon),
+  mon: p.pokemon,
   entry: show === 'mon' ? undefined : { kind: p.kind, id: p.id },
   fresh: show === 'mon' ? isNew('pokemon', p.pokemon) : p.fresh,
   tip: t('newcomers.setsTip', { n: p.sets, sets: s.pokemon[p.pokemon]!.sets }),
@@ -225,19 +225,6 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
         .map((p) => pairRow(s, p, 'both')),
     },
   ]
-}
-
-/** A Pokémon's meta page's: what its sets run there that they don't in the data shown, a column per kind; none for one
- * with no data shown. */
-export function pokemonColumns(s: OnlineSets, d: MetaData, id: PokemonId): NewcomerColumn[] {
-  // A Pokémon with no data here (new to the meta) has nothing to be new against: everything it runs would be.
-  if (!d[id]) return []
-  const pairs = newPairs(s, d, { pokemon: id })
-  return FIELDS.map(({ kind }) => ({
-    key: kind,
-    title: t(ENTRY_TITLES[kind]),
-    rows: pairs.filter((p) => p.kind === kind).map((p) => pairRow(s, p, 'entry')),
-  }))
 }
 
 /** A move's, item's or ability's meta page's: the Pokémon running it there that don't in the data shown, and a line
