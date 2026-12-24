@@ -82,7 +82,7 @@ import PokemonImage from '@/components/PokemonImage.vue'
 import ListOptions from '@/components/ListOptions.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import SectionNav from '@/components/SectionNav.vue'
-import NatureChips from '@/components/NatureChips.vue'
+import NatureBar from '@/components/NatureBar.vue'
 import SpreadChips from '@/components/SpreadChips.vue'
 import SpeedMons from '@/components/SpeedMons.vue'
 import SpeedShare from '@/components/SpeedShare.vue'
@@ -664,7 +664,6 @@ const noDataMoveGroups = computed(() =>
 )
 const noDataSections = computed(() => [
   { id: 'sec-stats', label: t('usageMon.secStats') },
-  ...(months.value.length > 1 ? [{ id: 'sec-history', label: t('usageMon.secHistory') }] : []),
   { id: 'sec-abilities', label: t('usageMon.abilities') },
   { id: 'sec-moves', label: t('usageMon.moves') },
   ...(newcomers.value ? [{ id: 'sec-newcomers', label: t('usageMon.secNewcomers') }] : []),
@@ -677,7 +676,6 @@ const noDataSections = computed(() => [
 const sections = computed(() =>
   [
     { id: 'sec-stats', label: t('usageMon.secStats'), shown: true },
-    { id: 'sec-history', label: t('usageMon.secHistory'), shown: months.value.length > 1 },
     { id: 'sec-abilities', label: t('usageMon.abilities'), shown: true },
     { id: 'sec-moves', label: t('usageMon.moves'), shown: moves.value.length > 0 },
     { id: 'sec-items', label: t('usageMon.items'), shown: items.value.length > 0 },
@@ -760,7 +758,8 @@ const sections = computed(() =>
                 >{{ climb > 0 ? '▲' : '▼' }}{{ Math.abs(climb) }}</span
               ><span v-else-if="previous && !m.prev" class="climb fresh">{{ t('usage.new') }}</span></span
             >
-            <span v-if="m.usage !== undefined" class="used-part"
+            <!-- Its usage only with no chart of it by month under it, which says it. -->
+            <span v-if="m.usage !== undefined && months.length < 2" class="used-part"
               ><strong>{{ percent(m.usage) }}</strong>
               <span v-tip="t('usage.usageTip')" class="muted tipped">{{ t('usageMon.usage') }}</span>
               <span v-if="change !== undefined" class="climb" :class="change > 0 ? 'up' : change < 0 && 'down'">{{
@@ -846,13 +845,9 @@ const sections = computed(() =>
           t('usageMon.toPower')
         }}</AppLink>
       </OptionsMenu>
+      <!-- Its usage over the months of the dataset's series, across the regulations, at its foot. -->
+      <UsageMonths v-if="months.length > 1" class="history" :months :label="t('usageMon.history')" />
     </div>
-
-    <!-- Its usage over the months of the dataset's series, across the regulations. -->
-    <section v-if="months.length > 1" id="sec-history" class="panel history">
-      <h2>{{ t('usageMon.history') }}</h2>
-      <UsageMonths class="history-chart" :months :label="t('usageMon.history')" />
-    </section>
 
     <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
     <template v-if="noData">
@@ -1082,11 +1077,11 @@ const sections = computed(() =>
           :trick-room="false"
           :within="monsSpan"
         >
-          <template v-if="mons.length && mostCommon !== null" #under="{ lo, span }">
-            <SpeedMons :mons :lo :span :mine="mostCommon" />
-            <p class="muted small mons-note">{{ t('usageMon.monsNote', { n: mons.length }) }}</p>
+          <template v-if="mons.length && mostCommon !== null" #over="{ lo, span, bars }">
+            <SpeedMons :mons :lo :span :bars :mine="mostCommon" />
           </template>
         </SpeedSpread>
+        <p v-if="mons.length" class="muted small mons-note">{{ t('usageMon.monsNote', { n: mons.length }) }}</p>
         <template v-if="fieldOdds">
           <p class="muted small field-note">
             <span v-tip="fieldTip" class="tipped">{{ fieldVs }}</span>
@@ -1107,7 +1102,7 @@ const sections = computed(() =>
         :class="{ 'meta-stale': loading }"
       >
         <h2 v-tip="t('usageMon.spreadsTip')" class="tipped-head">{{ t('usageMon.spreads') }}</h2>
-        <NatureChips v-if="natures.length" class="natures" :label="t('usageMon.natures')" :natures />
+        <NatureBar v-if="natures.length" class="natures" :label="t('usageMon.natures')" :natures />
         <SpreadChips v-if="spreads.length" :pokemon="id" :spreads />
         <!-- The ways to the bulk and power tiers, with it as yours there, as the Speed panel's to the speed tiers. -->
         <p class="links">
@@ -1260,29 +1255,13 @@ const sections = computed(() =>
     margin-bottom: 10px;
   }
 }
-/* Its usage by month: its name beside the chart, over it on phones. */
+/* Its usage by month, the panel's foot, a divider over it from edge to edge. */
 .history {
-  display: flex;
-  align-items: center;
-  gap: 4px 20px;
-  padding-block: 10px;
-}
-.history h2 {
-  flex: none;
-  max-width: 6em;
-  margin: 0;
-}
-.history-chart {
-  flex: 1;
-}
-@media (max-width: 720px) {
-  .history {
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .history h2 {
-    max-width: none;
-  }
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  order: 2;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
 }
 .used-part {
   display: inline-flex;

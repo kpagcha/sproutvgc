@@ -7,7 +7,8 @@ import ScrollRow from '@/components/ScrollRow.vue'
 
 // A Pokémon's usage by month, a low line chart: a column per month, oldest to latest on one scale from 0, one line
 // across the regulations, broken only where a month has none, each regulation a stripe over its months, a divider
-// between them, the month shown (`current`) marked. A month's usage and rank are its tooltip, hovered or tapped. The
+// between them, each month's usage over its point; the month shown (`current`, else the latest) standing out, with its
+// rank after its name. A month's dates, usage and rank are its tooltip. The
 // columns fill the row while they fit; past that it slides sideways (`ScrollRow`), the month shown (else the latest)
 // brought into view.
 export interface UsageMonth {
@@ -22,14 +23,14 @@ export interface UsageMonth {
 }
 const props = defineProps<{ months: readonly UsageMonth[]; label: string }>()
 
-const COL_MIN = 44
-const PAD = 8
+const COL_MIN = 54
+const PAD = 24
 const PLOT = 44
 const BASE = PAD + PLOT
 const box = useTemplateRef<HTMLElement>('box')
 const { width: room } = useElementSize(box)
 /** A column's width: an even part of the row (less `ScrollRow`'s own room at its end), or as narrow as they go. */
-const col = computed(() => Math.max(COL_MIN, Math.floor((room.value - 4) / props.months.length)))
+const col = computed(() => Math.max(COL_MIN, (room.value - 12) / props.months.length))
 const width = computed(() => col.value * props.months.length)
 const runs = computed(() => {
   const all: { regulation: string; start: number; n: number }[] = []
@@ -39,6 +40,11 @@ const runs = computed(() => {
     else all.push({ regulation: x.regulation, start: i, n: 1 })
   })
   return all
+})
+/** The month that stands out: the one shown, else the latest. */
+const main = computed(() => {
+  const at = props.months.findIndex((x) => x.current)
+  return at < 0 ? props.months.length - 1 : at
 })
 const top = computed(() => Math.max(...props.months.map((x) => x.usage ?? 0), 0.0001))
 const ys = computed(() => props.months.map((x) => (x.usage === undefined ? null : BASE - (x.usage / top.value) * PLOT)))
@@ -73,8 +79,7 @@ watch(
     await nextTick()
     const el = chart.value?.parentElement
     if (!el) return
-    const at = props.months.findIndex((x) => x.current)
-    el.scrollLeft = Math.max(0, ((at < 0 ? props.months.length - 1 : at) + 1) * col.value - el.clientWidth + 28)
+    el.scrollLeft = Math.max(0, (main.value + 1) * col.value - el.clientWidth + 28)
   },
   { immediate: true },
 )
@@ -114,16 +119,21 @@ watch(
               v-for="(x, i) in months"
               :key="x.id"
               v-tip:usage-months.at.slow="tip(x)"
-              :class="{ current: x.current }"
+              :class="{ current: i === main }"
               :style="{ width: `${col}px` }"
               tabindex="0"
               :aria-label="tip(x)"
             >
               <span class="cell" :style="{ height: `${BASE + 6}px` }">
+                <span v-if="x.usage !== undefined" class="value" :style="{ top: `${ys[i]! - 7}px` }">{{
+                  percent(x.usage)
+                }}</span>
                 <span class="dot" :class="{ none: ys[i] === null }" data-tip-at :style="{ top: `${ys[i] ?? BASE}px` }">
                 </span>
               </span>
-              <span class="month">{{ x.label }}</span>
+              <span class="month"
+                >{{ x.label }}<template v-if="i === main && x.rank"> #{{ x.rank }}</template></span
+              >
             </li>
           </ol>
         </div>
@@ -135,6 +145,11 @@ watch(
 <style scoped>
 .usage-months {
   min-width: 0;
+}
+.chart {
+  /* Room for the latest month's name and rank past its column. */
+  box-sizing: content-box;
+  padding-right: 8px;
 }
 .regs {
   display: flex;
@@ -201,6 +216,22 @@ watch(
   position: relative;
   align-self: stretch;
 }
+/* Its usage, its foot just over its point. */
+.value {
+  position: absolute;
+  left: 50%;
+  translate: -50% -100%;
+  font-size: 0.75em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.current .value {
+  padding: 0 5px;
+  font-size: 0.95em;
+  font-weight: bold;
+  color: var(--accent-text);
+  background: var(--accent);
+}
 .dot {
   position: absolute;
   left: 50%;
@@ -223,6 +254,7 @@ li:is(:hover, .current) .dot:not(.none) {
 .month {
   font-size: 0.8em;
   line-height: 1.3;
+  white-space: nowrap;
   color: var(--muted);
 }
 li:is(:hover, .current) .month {

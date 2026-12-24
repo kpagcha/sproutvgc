@@ -30,13 +30,17 @@ const props = defineProps<{
   trickRoom: boolean
   banded?: boolean
   pickable?: boolean
-  /** What the axis reaches besides (what the slot under it draws on it); its marks thinner then. */
+  /** What the axis reaches besides (what the slot over it draws); its marks thinner then. */
   within?: { min: number; max: number }
   /** No note under it of its most common Speed: its marks aren't sets (a Pokémon with no data, at its benchmarks). */
   noNote?: boolean
 }>()
 const emit = defineEmits<{ pick: [speed: number] }>()
-defineSlots<{ under?(axis: { lo: number; span: number }): unknown }>()
+defineSlots<{
+  /** Drawn on the plot over its marks, on its axis, given how tall each mark is: it makes the plot as tall as it needs.
+   * What of it is pointed at has the tooltip itself (`data-over`). */
+  over?(axis: { lo: number; span: number; bars: readonly { speed: number; height: number }[] }): unknown
+}>()
 
 /** The other at one build: its Speed, a line through the chart. */
 const otherAt = computed(() => (props.other && !props.other.sets ? props.other.spread[0]!.speed : null))
@@ -64,6 +68,9 @@ const drawn = computed(() => {
   const list = props.spread.filter((s) => s.share >= MARK_SHARE)
   return list.length ? list : [common.value]
 })
+/** How tall each mark is drawn, in px. */
+const barHeight = (share: number) => 4 + (share / topShare.value) * 56
+const bars = computed(() => drawn.value.map((s) => ({ speed: s.speed, height: barHeight(s.share) })))
 const common = computed(() => props.spread.reduce((a, b) => (b.share > a.share ? b : a)))
 /** Whether any of its Speeds is too rare to be drawn, and that least share in words ("1%"). */
 const hidden = computed(() => drawn.value.length < props.spread.length)
@@ -126,6 +133,7 @@ function onClick(e: MouseEvent) {
   if (hit) emit('pick', drawn.value[hit.i]!.speed)
 }
 function point(e: PointerEvent) {
+  if (isOver(e)) return void markTip?.hide()
   const hit = nearest(e)
   if (!hit) return
   const { mark, i: best } = hit
@@ -150,8 +158,10 @@ function point(e: PointerEvent) {
   if (markTip.state.isVisible) void nextTick(() => markTip?.popperInstance?.update())
   else markTip.show()
 }
+/** On something the page drew over the plot, with a tooltip of its own. */
+const isOver = (e: Event) => !!(e.target as HTMLElement).closest('[data-over]')
 function onDown(e: PointerEvent) {
-  if (e.pointerType === 'mouse') return
+  if (e.pointerType === 'mouse' || isOver(e)) return
   dragging = true
   plot.value!.setPointerCapture(e.pointerId)
   point(e)
@@ -186,7 +196,7 @@ onBeforeUnmount(() => markTip?.destroy())
         ref="plot"
         class="plot"
         :class="{ touch: !canHover, pickable, thin: within }"
-        aria-hidden="true"
+        :aria-hidden="$slots.over ? undefined : 'true'"
         @pointerdown="onDown"
         @pointermove="onMove"
         @pointerup="onUp"
@@ -194,6 +204,7 @@ onBeforeUnmount(() => markTip?.destroy())
         @pointercancel="onCancel"
         @click="onClick"
       >
+        <slot name="over" :lo="axis.lo" :span="axis.span" :bars />
         <span
           v-if="otherAt !== null"
           class="other-label"
@@ -207,7 +218,7 @@ onBeforeUnmount(() => markTip?.destroy())
           :key="s.speed"
           class="mark"
           :class="[kind(s.speed), { active: active === i }]"
-          :style="{ left: at(s.speed), '--tall': s.share / topShare }"
+          :style="{ left: at(s.speed), height: `${barHeight(s.share)}px` }"
         ></span>
         <span v-if="otherAt !== null" class="line" :style="{ left: at(otherAt) }"></span>
       </div>
@@ -221,8 +232,6 @@ onBeforeUnmount(() => markTip?.destroy())
           >{{ x.speed }}</span
         >
       </div>
-      <!-- What the page draws on the same axis: the meta's Pokémon. -->
-      <slot name="under" :lo="axis.lo" :span="axis.span" />
       <!-- The marks' tooltip's content, handed to it. -->
       <div hidden>
         <div ref="tipBody" class="mark-tip">
@@ -279,7 +288,7 @@ onBeforeUnmount(() => markTip?.destroy())
    baseline on that), the other's line through, its label over it. */
 .plot {
   position: relative;
-  height: 64px;
+  min-height: 64px;
   margin-top: 20px;
 }
 /* Sliding a finger along it moves the tooltip; up and down still scroll the page. */
@@ -317,7 +326,6 @@ onBeforeUnmount(() => markTip?.destroy())
   position: absolute;
   bottom: 0;
   width: 8px;
-  height: calc(4px + var(--tall) * 56px);
   translate: -50% 0;
   background: color-mix(in srgb, var(--text) 45%, var(--panel));
   box-shadow: 0 0 0 1px var(--panel);
@@ -336,6 +344,9 @@ onBeforeUnmount(() => markTip?.destroy())
   z-index: 1;
 }
 /* On an axis wider than its own Speeds, they're nearer each other. */
+.plot.thin {
+  margin-top: 4px;
+}
 .thin .mark {
   width: 5px;
 }

@@ -492,12 +492,13 @@ in a dialog that scrolls.
 
 ## 30. Small, dense panels
 
-A meta page's panels cut to what's read at a glance, the exact numbers on hover or tapped: a chart by month 80px tall
-under a regulation stripe, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,
-natures as chips washed by their share, teammates as a grid with cells the size of their share. A list from before the
+A meta page's panels cut to what's read at a glance, the finer numbers on hover or tapped: a chart by month under
+100px tall at the heading's foot, the current month's number standing out, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,
+natures as one bar of all the sets, teammates as a grid with cells the size of their share, in their types'
+colors. A list from before the
 current regulation is folded.
 
-- **Done:** a Pokémon's meta page (`UsageMonths`, `SpreadChips`, `NatureChips`, `TeammateMap`).
+- **Done:** a Pokémon's meta page (`UsageMonths`, `SpreadChips`, `NatureBar`, `TeammateMap`).
 - **Could go:** a Pokémon's page at the tournaments (its trend, its teammates).
 
 ## Not kept

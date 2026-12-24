@@ -4,15 +4,16 @@ import { useRoute } from 'vue-router'
 import { useElementSize } from '@vueuse/core'
 import { available, pokemon, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
-import { splitForme } from '@/data/pokemon'
+import { POKEMON, splitForme } from '@/data/pokemon'
+import { TYPE_COLORS } from '@/data/typeColors'
 import { refName } from '@/i18n/refName'
 import { META_LINKS } from '@/lib/links'
 import { treemap } from '@/lib/treemap'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
 
-// A Pokémon's teammates as a grid filling the panel, each cell as large as its share of its teams (`treemap`), and as
-// deep a wash of the accent, the most common first: its icon, name (its forme under it; in the smallest cells, on hover alone) and share,
+// A Pokémon's teammates as a grid filling the panel, each cell as large as its share of its teams (`treemap`), tinted
+// in its types' colors (two, a half each, cut across), the most common first: its icon, name (its forme under it; in the smallest cells, on hover alone) and share,
 // leading to its meta page, as `TeammateList`'s rows do. Those the dex hasn't, or with no share, left out.
 const props = defineProps<{ mates: readonly { id: PokemonId; share?: number }[] }>()
 
@@ -27,7 +28,6 @@ const { width } = useElementSize(box)
 const height = computed(() => (width.value > 720 ? 250 : width.value > 480 ? 320 : 440))
 const cells = computed(() => {
   if (!width.value) return []
-  const most = shown.value[0]?.share ?? 1
   const rects = treemap(
     shown.value.map((x) => x.share),
     width.value,
@@ -35,6 +35,7 @@ const cells = computed(() => {
   )
   return shown.value.map((x, i) => {
     const r = rects[i]!
+    const [a, b] = POKEMON[x.id].types
     return {
       ...x,
       large: r.w >= 150 && r.h >= 110,
@@ -46,7 +47,8 @@ const cells = computed(() => {
         top: `${r.y}px`,
         width: `${r.w}px`,
         height: `${r.h}px`,
-        '--wash': `${Math.round((x.share / most) * 26)}%`,
+        '--a': TYPE_COLORS[a!],
+        '--b': TYPE_COLORS[b ?? a!],
       },
     }
   })
@@ -100,7 +102,11 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
   text-align: center;
   text-decoration: none;
   color: var(--text);
-  background: color-mix(in srgb, var(--accent) var(--wash), var(--panel-alt));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--a) 32%, var(--panel)) 50%,
+    color-mix(in srgb, var(--b) 32%, var(--panel)) 50%
+  );
   border: 1px solid var(--border);
 }
 .cell:is(:hover, :focus-visible) {
