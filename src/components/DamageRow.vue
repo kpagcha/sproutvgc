@@ -368,7 +368,9 @@ const blockedText = tSplit('calc.blockedBy', 'what')
             <li v-for="(r, i) in sortedRolls" :key="i" :class="{ out: i >= sortedRolls.length - koRolls }">{{ r }}</li>
           </ol>
         </div>
-        <p v-else class="rolls">
+        <!-- What would make it a sure knockout. -->
+        <slot v-if="card && !(hit.koHits === 1 && hit.koChance >= 1)" name="help" />
+        <p v-if="!card" class="rolls">
           <span class="muted">{{ t('calc.rolls') }}</span>
           <span class="roll-list">{{ hit.rolls.join(', ') }}</span>
         </p>

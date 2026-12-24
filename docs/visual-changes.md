@@ -514,6 +514,8 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
 - What a change did drawn where it's read: a thin mark where the bar ended, how far it moved over its end, in room already
   there so nothing shifts; changes close together count as one, and what a change didn't touch is unmarked. The change is named, once
   over them all: a mark that doesn't say what it's since reads as a modifier that's on.
+- What to do about a result under it, not only the result: the few smallest changes that get there, each with what it
+  gives, a tap making it.
 - A chance out of a few outcomes as that many blocks, those that make it filled, rather than a list of numbers.
 - Rows of two lines each on a fill of their own: by space alone, a row's second line reads as the next one's first.
 - A bar's stripes mixed with the empty bar under them, not with white, which goes pink or pale in dark.

@@ -5,7 +5,7 @@ Written 2026-12-24.
 
 ## In short
 
-- Branch `calc-redesign` (it was `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
+- Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
 - What was asked for is built. It's waiting on a decision: keep refining, or merge.
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
@@ -15,7 +15,7 @@ Written 2026-12-24.
 
 ```sh
 git fetch origin
-git switch calc-redesign
+git switch redesign
 npm install
 just dev-hosted   # http://localhost:5174, no Docker; or `npm run dev`
 ```
@@ -95,6 +95,7 @@ Don't bring these back without asking:
 | `src/components/CalcSide.vue`          | A side's panel. Passes `arcade` on, and each move's `before`                                   |
 | `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `card` for this tab                                        |
 | `src/components/DamageRow.vue`         | A move. `card` is this tab's; the other template is the other tabs'                            |
+| `src/components/KoHelp.vue`            | What would make a move an OHKO (`src/lib/koHelp.ts`)                                           |
 | `src/composables/useBefore.ts`         | What each move dealt before the last change                                                    |
 | `src/components/calcChanges.ts`        | What that change was, in words                                                                 |
 | `src/components/calcKo.ts`             | Knockouts in short: `koShort` (moves), `koBand` (sticky bars)                                  |
@@ -167,8 +168,8 @@ As of 2026-12-24 the code merges by itself and two docs conflict:
 
 1. What's behind a number: small tags in an open move (Life Orb, same-type bonus, super effective, rain). May need new
    calculation work.
-2. "What would make it a KO?": the smallest changes that make a chance certain, applied with a tap. Needs new
-   calculation work.
+2. "What would make it a KO?": built (`KoHelp`). Not counted: Focus Sash and Sturdy, which the move's own chance
+   doesn't count either.
 3. A danger ladder for Threats: a line from 0 to 100% of your HP, each move's badge where its damage lands, the table
    under it.
 4. A battle log: the one on one told turn by turn, under the verdict. Needs new calculation work.

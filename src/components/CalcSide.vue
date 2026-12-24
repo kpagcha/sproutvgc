@@ -21,13 +21,14 @@ import {
   usesAttacked,
   usesFainted,
 } from '@/lib/damage'
-import type { Field } from '@/lib/team'
+import { setsAs, type Field } from '@/lib/team'
 import { useBefore } from '@/composables/useBefore'
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
 import { changesText } from '@/components/calcChanges'
 import CalcConditions from '@/components/CalcConditions.vue'
 import CalcBattle from '@/components/CalcBattle.vue'
 import CalcCounter from '@/components/CalcCounter.vue'
+import KoHelp from '@/components/KoHelp.vue'
 import DamageRow from '@/components/DamageRow.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SolverSet from '@/components/SolverSet.vue'
@@ -143,6 +144,16 @@ const change = computed(() => {
 })
 
 const shown = computed(() => battlerOf(props.fighter))
+/** What its sets hold in the meta, for what would make its moves knock out. */
+const metaItems = computed(() => {
+  const id = setsAs(props.fighter.member)
+  return id ? props.data?.[id]?.items : undefined
+})
+/** A suggestion of theirs applied: the side's part and the field's as one change. */
+function applyHelp(user: Fighter, field: Battlefield) {
+  if (user !== props.fighter) emit('update:fighter', user)
+  if (field !== props.field) emit('battlefield', field)
+}
 /** At every set, its pooled points and the stats they give, for its compact row to show. */
 const pooled = computed(() => pooledView(props.fighter, props.data))
 
@@ -288,6 +299,9 @@ const onSide = computed(() => [
                 :only="FIELD_MOVES[h.mv]"
                 @field="emit('battlefield', $event)"
               />
+            </template>
+            <template v-if="arcade && h.mv" #help>
+              <KoHelp :move="h.mv" :user="fighter" :target="other" :field :items="metaItems" @apply="applyHelp" />
             </template>
           </DamageRow>
         </ul>
