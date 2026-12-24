@@ -3044,7 +3044,7 @@ export const messages = {
   'trends.tournamentLead': 'Share of teams at official tournaments, and its change in percentage points.',
   'trends.before': 'Before: {name}',
   'trends.now': 'Now: {name}',
-  'trends.newNote': 'None before',
+  'trends.newNote': 'Not in the data before',
   'trends.standIn': 'Regulation {reg} has no ladder data yet. For its own trends, see {tab}.',
   'trends.recent': 'For more recent trends, see {tab}.',
   'trends.sourceOfficial': 'Official tournaments',

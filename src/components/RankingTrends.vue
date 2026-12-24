@@ -12,7 +12,7 @@ import { useBatches } from '@/composables/useUnfolded'
 // new): of the entries the list shows (its search and filters), those whose usage rose and fell the most since the
 // dataset before, in percentage points, and those new to it, by usage, a column each, every entry leading where its row
 // does. Each riser and faller is a dumbbell: a hollow dot at its usage before, a filled one at its usage now, joined, on
-// one scale from 0 for both columns, unfolded or not, the two sides named leading the content (`sides`). A snapshot with
+// one scale from 0 for all, unfolded or not, those new a bar from 0, the two sides named leading the content (`sides`). A snapshot with
 // no usage measures the change in places (`climb`), with no chart (`since` named instead). Other trends take its shape
 // with a title of their own (`title`), their own sides, and what they count in place of usage (`lead`): the tournaments'. What's
 // under the key (the `note` slot) leads to more recent ones. A page with trends from several sources has a tab each in place of its band (the `band`
@@ -79,8 +79,8 @@ const spanOf = (x: { row: R; d: number }): Span | undefined =>
   byUsage.value && x.row.usage !== undefined ? { was: Math.max(0, x.row.usage - x.d), now: x.row.usage } : undefined
 const scale = computed(() => {
   const spans = [...rising.value, ...falling.value].flatMap((x) => spanOf(x) ?? [])
-  if (!spans.length) return null
-  const high = Math.max(...spans.flatMap((s) => [s.was, s.now]))
+  if (!byUsage.value || !(spans.length || fresh.value.length)) return null
+  const high = Math.max(...spans.flatMap((s) => [s.was, s.now]), ...fresh.value.map((r) => r.usage ?? 0))
   const step = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.25, 0.5].find((s) => high / s <= 7) ?? 1
   const steps = Math.ceil(high / step - 1e-9)
   return { top: step * steps, steps }
@@ -109,7 +109,7 @@ const groups = computed(() =>
       list: fresh.value.map((row) => ({
         row,
         value: row.usage === undefined ? '' : percent(row.usage),
-        span: undefined as Span | undefined,
+        span: byUsage.value && row.usage !== undefined ? { was: 0, now: row.usage } : undefined,
       })),
     },
   ].filter((g) => g.key !== 'fresh' || g.list.length),
@@ -136,13 +136,13 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
       <p v-else class="muted about">{{ t('trends.since', { dates: since ?? '' }) }}</p>
       <slot name="note" />
       <div v-if="any" class="fit">
-        <div class="groups" :class="{ charted: scale, three: groups.length > 2 }">
+        <div class="groups" :class="{ charted: scale }">
           <section v-for="g in groups" :key="g.key" :class="g.key">
             <div class="head">
               <h3>
                 {{ g.title }}<span v-if="g.key === 'fresh'" class="muted note">{{ t('trends.newNote') }}</span>
               </h3>
-              <span v-if="scale && g.key !== 'fresh' && g.list.length" class="axis num" aria-hidden="true"
+              <span v-if="scale && g.list.length" class="axis num" aria-hidden="true"
                 ><span>0</span><span>{{ percent0(scale.top) }}</span></span
               >
             </div>
@@ -156,9 +156,10 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
                   role="img"
                   :aria-label="spanTip(x.span)"
                   :style="{ '--steps': scale.steps }"
-                  ><i class="bar" :style="spanStyle(x.span)" /><i class="dot was" :style="{ left: at(x.span.was) }" /><i
-                    class="dot"
-                    :style="{ left: at(x.span.now) }"
+                  ><i class="bar" :style="spanStyle(x.span)" /><i
+                    v-if="g.key !== 'fresh'"
+                    class="dot was"
+                    :style="{ left: at(x.span.was) }" /><i class="dot" :style="{ left: at(x.span.now) }"
                 /></span>
                 <span class="num value">{{ x.value }}</span>
               </li>
@@ -226,14 +227,9 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px 24px;
 }
-/* Charted, the two with a chart take the room, New under them where there isn't enough for the three. */
+/* Charted, rising and falling take the room, New under them. */
 .groups.charted {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-@container (min-width: 1000px) {
-  .groups.charted.three {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 5fr) minmax(0, 3fr);
-  }
 }
 @container (max-width: 660px) {
   .groups,
@@ -242,18 +238,24 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
   }
 }
 /* New under the two, across them, two to a line. */
-@container (min-width: 660.02px) and (max-width: 999.98px) {
+@container (min-width: 660.02px) {
   .charted .fresh {
     grid-column: 1 / -1;
   }
   .charted .fresh .list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 24px;
+    gap: 0 24px;
   }
   .charted .fresh li:nth-child(2) {
     border-top: none;
   }
+  .charted .fresh .head {
+    width: calc(50% - 12px);
+  }
+}
+.fresh {
+  --tone: var(--accent);
 }
 .rising {
   --tone: var(--good);
@@ -263,13 +265,13 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
 }
 /* The name, its dumbbell and the change; the scale's ends over the dumbbells. Where a column is narrow, the dumbbell on a
    line of its own under the name. */
-.charted :is(.rising, .falling) :is(.head, li) {
+.charted :is(.head, li) {
   display: grid;
   grid-template-columns: 13em minmax(0, 1fr) 3em;
   align-items: center;
   column-gap: 12px;
 }
-.charted :is(.rising, .falling) .value {
+.charted .value {
   text-align: right;
 }
 .axis {
@@ -297,10 +299,10 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
   margin: -4px 0 0 -4px;
 }
 @container (max-width: 860px) {
-  .charted :is(.rising, .falling) :is(.head, li) {
+  .charted :is(.head, li) {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  .charted :is(.rising, .falling) li {
+  .charted li {
     padding: 4px 0;
   }
   .track {
