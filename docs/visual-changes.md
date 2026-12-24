@@ -497,8 +497,9 @@ be carried over until it's kept.
 
 - A field one flat cell with its name small in it, rather than a label over a box. A colored strip per field was too
   many bands: they're kept for a side's two sections.
-- One rule for depth: what's pressed is raised, empty bars and what's on are sunk, bars' fills are lit alike by their
-  height, the rest is flat. No line between a bar's solid and striped parts.
+- One rule for depth: hard shadows only on what lies on the page itself, panels and the buttons between them; in a
+  panel everything's flat, and sunk once pressed or on. Raising what's pressed wherever it was left like things unlike.
+  Bars' fills are lit alike by their height, with no line between a bar's solid and striped parts.
 - What matters most the largest type; the verdict leads with who wins, who moves first a quiet line under it.
 - A table of damages drawn as bars, the moves' own, its verdict a colored band over it; on phones two lines a row rather
   than a sideways scroll.

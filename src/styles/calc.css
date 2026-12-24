@@ -1,10 +1,10 @@
 /* The damage calculator's damage tab (`.calc.arcade`, `CalcView`): its own drawing of the parts it shares with the
    solver, the Meta tab and other pages, which keep theirs. A polished game interface on the site's pieces: the plates
    as the site has them, each field a cell with its name in it, each move a flat cell headed in its type's color, thick lit bars.
-   One light, from above, and three heights: what's pressed is raised (a hard shadow, flat while it's held), an empty
-   bar and what's switched on are sunk (an inner shade), and every bar's fill is rounded alike (`--gloss`). The rest is flat.
-   Its selector counts four `:root`s, so it wins over the components' scoped styles and retro.css's for what it redraws.
-   Blue is yours, red the opponent's, yellow what's selected, in both themes. */
+   One light, from above, and one rule for hard shadows: only what lies on the page itself casts one, its panels
+   (`--hard`) and the buttons between them (`--hard-sm`, flat while held). In a panel nothing does: it's flat, and sunk
+   (`--sunk`) once pressed or on, as an empty bar is (`--groove`); every bar's fill lit along its top and shaded along
+   its foot. */
 
 /* ---------- Tokens ---------- */
 :root:root:root:root .calc.arcade {
@@ -27,6 +27,8 @@
   --tray: #eadfc8;
   --opponent: #c4281f;
   --good: #1f7a2e;
+  /* What a hit leaves, dark enough for the white damage over it. */
+  --dealt-groove: #8a8375;
   /* Text over a bar, on whatever it's filled with. */
   --outlined: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
 }
@@ -49,6 +51,7 @@
     --bad: #ff8d83;
     --link: #a3c0ff;
     --groove: #17161b;
+    --dealt-groove: #17161b;
     --groove-shade: inset 0 3px 0 rgb(0 0 0 / 0.5);
     --caption-mix: 52%;
     --tray: #1a191e;
@@ -70,6 +73,7 @@
   --bad: #ff8d83;
   --link: #a3c0ff;
   --groove: #17161b;
+  --dealt-groove: #17161b;
   --groove-shade: inset 0 3px 0 rgb(0 0 0 / 0.5);
   --caption-mix: 52%;
   --tray: #1a191e;
@@ -207,6 +211,7 @@
     --lo: 2px;
   }
   :is(.damage, .threats) .bar {
+    --groove: var(--dealt-groove);
     background: var(--groove);
     border: 1px solid var(--ink);
     box-shadow: var(--groove-shade);
@@ -245,8 +250,6 @@
   .damage .on-bar .why {
     overflow: hidden;
     text-overflow: ellipsis;
-    color: var(--text);
-    text-shadow: none;
   }
   .damage .bar-note {
     min-width: 0;
@@ -492,7 +495,24 @@
   }
 
   /* Its stat points: bars that read at a glance, the stat they give the boldest. */
+  /* Its pencil a cell joined to its corner, as wide as a move's. */
+  .set .prows {
+    position: static;
+    padding-right: 0;
+  }
+  .set .prows > .edit {
+    top: 0;
+    right: 0;
+    display: block;
+    width: 34px;
+    height: 22px;
+    padding: 3px 0;
+    color: var(--text);
+    border: solid var(--ink);
+    border-width: 0 0 2px 2px;
+  }
   .set .points-field {
+    position: relative;
     padding: 25px 9px 9px;
   }
   .prows {
@@ -565,18 +585,17 @@
     color: var(--text);
     background: var(--cell);
     border: 2px solid var(--ink);
-    box-shadow: var(--hard-sm);
   }
   .hp-bar .step:hover:not(:disabled) {
     background: var(--hover);
   }
   .hp-bar .step:active:not(:disabled) {
-    transform: translate(2px, 2px);
-    box-shadow: none;
+    color: var(--sel-text);
+    background: var(--sel);
+    box-shadow: var(--sunk);
   }
   .hp-bar .step:disabled {
     background: var(--panel-alt);
-    box-shadow: none;
     opacity: 0.45;
   }
   .battle-body .stages {
@@ -647,7 +666,8 @@
   .side :is(.gchip, .chip) {
     min-height: 30px;
     background: var(--cell);
-    box-shadow: var(--hard-sm);
+    border: 2px solid var(--ink);
+    box-shadow: none;
   }
   .side :is(.counter, .side-tiles .stepper.stepper) {
     min-height: 30px;
@@ -746,13 +766,16 @@
     color: var(--text);
     background: var(--cell);
     border: 2px solid var(--ink);
-    box-shadow: var(--hard-sm);
   }
   > .threats .more-toggle:hover {
     background: var(--hover);
   }
   > .threats .more-toggle:active {
-    transform: translate(2px, 2px);
+    color: var(--sel-text);
+    background: var(--sel);
+    box-shadow: var(--sunk);
+  }
+  .bands-dock .arrow {
     box-shadow: none;
   }
 }
@@ -798,11 +821,11 @@
       color: var(--text);
       background: var(--cell);
       border: 2px solid var(--ink);
-      box-shadow: var(--hard-sm);
     }
     .set-menu:active {
-      transform: translate(2px, 2px);
-      box-shadow: none;
+      color: var(--sel-text);
+      background: var(--sel);
+      box-shadow: var(--sunk);
     }
     /* Its stats one under another, their bars long enough to read. */
     .prows {
@@ -815,6 +838,45 @@
     }
     .prow:nth-child(n) > .plabel {
       margin-left: 0;
+    }
+    /* A stage over its two steps, each with half the cell to tap. */
+    .battle-body .stages .stepper.stepper {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: 'label label' 'value value' 'down up';
+    }
+    .battle-body .stages .stepper .value {
+      width: auto;
+      padding: 2px 0 4px;
+    }
+    .battle-body .stages .stepper .step {
+      min-height: 32px;
+      border-top: 1px solid var(--border);
+    }
+    .battle-body .stages .stepper .up {
+      border-left: 1px solid var(--border);
+    }
+    /* The bands cast their panel's shadow on from it: yours cut at its foot, which its panel or the other band joins, the
+       opponent's too while its panel's open. */
+    .side-band {
+      box-shadow: var(--hard);
+      clip-path: inset(-3px -3px 0 -3px);
+    }
+    .side-band.theirs {
+      box-shadow:
+        var(--hard),
+        3px 0 0 var(--ink);
+    }
+    /* The row of links stuck over them covers their shadow too. */
+    > .section-nav {
+      box-shadow: 3px 0 0 var(--bg);
+    }
+    .duel > section {
+      box-shadow:
+        var(--hard),
+        3px 0 0 var(--ink);
+    }
+    .side-band.theirs:not(.open) {
+      clip-path: none;
     }
     /* The sides' bands: whose it is and its hardest hit, the hit in a tag. */
     .side-band {

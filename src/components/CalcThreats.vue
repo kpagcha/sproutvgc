@@ -232,7 +232,7 @@ const all = shallowRef(false)
 </script>
 
 <template>
-  <details ref="root" class="panel banded threats" :open @toggle="onToggle">
+  <details ref="root" class="panel banded threats soft-badges" :open @toggle="onToggle">
     <summary>{{ t('calc.threats.title') }}</summary>
     <template v-if="open">
       <!-- Its likely builds, or this build (its item, ability, nature and moves as set on the calc): tabs, as both the
@@ -271,9 +271,7 @@ const all = shallowRef(false)
             <b v-else-if="part.slot === 'n'" class="count">{{ ohkoCount.length }}</b>
             <template v-else-if="part.slot === 'run'">{{ ohkoRun.length }}</template>
           </template>
-          <span v-if="itemsFrom && !shownSheet" class="items-from">{{
-            ` ${t('calc.itemsFrom', { reg: itemsFrom })}`
-          }}</span>
+          <span v-if="itemsFrom && !shownSheet" class="items-from">{{ t('calc.itemsFrom', { reg: itemsFrom }) }}</span>
         </p>
         <ul v-if="theirId && yourId && counted.length" class="counted">
           <li v-for="g in counted" :key="g.who" :class="g.tone">
@@ -411,6 +409,8 @@ const all = shallowRef(false)
   border: 1px solid var(--ink);
 }
 .items-from {
+  display: block;
+  margin-top: 6px;
   font-size: 0.75em;
   font-weight: normal;
 }
@@ -431,6 +431,25 @@ const all = shallowRef(false)
 }
 .counted-who {
   font-weight: bold;
+}
+/* Phones: whose they are in a column, so each one's wrap beside it. */
+@media (max-width: 899px) {
+  .counted {
+    flex-direction: column;
+  }
+  .counted li {
+    position: relative;
+    padding-left: 7.6em;
+  }
+  .counted-who {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 7.2em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 .chip {
   padding: 0 6px;
@@ -606,6 +625,7 @@ const all = shallowRef(false)
   .summary {
     font-size: 1.1em;
     line-height: 1.8;
+    text-wrap: balance;
   }
   .grid :is(.ohko-cell, .two-cell, .run-cell) {
     padding-inline: 0 5px;

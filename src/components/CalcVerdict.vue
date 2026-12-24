@@ -129,7 +129,12 @@ const compareQuery = computed(() => ({
 </template>
 
 <style scoped>
-/* Outlined in the color of the one that wins, plain when neither does. */
+/* Lined inside its frame in the color of the one that wins, plain when neither does. */
+:root:root .verdict:is(.yours, .theirs) {
+  box-shadow:
+    inset 0 0 0 3px var(--won),
+    var(--hard);
+}
 .verdict {
   display: flex;
   flex-direction: column;
@@ -138,12 +143,10 @@ const compareQuery = computed(() => ({
   padding-block: 12px 10px;
 }
 .verdict.yours {
-  outline: 3px solid var(--accent);
-  outline-offset: -1px;
+  --won: var(--accent);
 }
 .verdict.theirs {
-  outline: 3px solid var(--opponent);
-  outline-offset: -1px;
+  --won: var(--opponent);
 }
 .verdict p {
   margin: 0;
