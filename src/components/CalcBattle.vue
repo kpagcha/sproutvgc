@@ -101,14 +101,16 @@ function setHpPoints(e: Event) {
         :value="fighter.status"
         @change="set({ status: ($event.target as HTMLSelectElement).value as Status })"
       >
-        <option v-for="s in STATUSES" :key="s" :value="s">{{ statusName(s) }}</option>
+        <option v-for="s in STATUSES" :key="s" :value="s">
+          {{ !s && quiet && !fighter.status ? t('calc.statusLabel') : statusName(s) }}
+        </option>
       </select>
     </DefineStatus>
     <!-- Its HP left: the bar, and its HP exactly, typed. -->
     <div v-if="!inverse" class="hp-row">
       <span class="hp-head">
         <span class="part-label hp-label">{{ t('stat.hp') }}</span>
-        <ReuseStatus v-if="arcade" quiet />
+        <ReuseStatus v-if="arcade" :quiet="true" />
       </span>
       <HpBar
         :model-value="fighter.hp"

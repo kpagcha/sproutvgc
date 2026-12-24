@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Ellipsis } from '@lucide/vue'
+import { Ellipsis, Eraser } from '@lucide/vue'
 import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -47,10 +47,12 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
     <button
       v-if="fighter.side.length || fighter.spikes"
       type="button"
-      class="clear"
+      v-tip="t('calc.clearConditions')"
+      class="clear no-lift"
+      :aria-label="t('calc.clearConditions')"
       @click="emit('update:fighter', { ...fighter, side: [], spikes: 0 })"
     >
-      {{ t('calc.clearConditions') }}
+      <Eraser :size="15" aria-hidden="true" />
     </button>
     <div class="tiles" role="group" :aria-label="t('calc.sideLabel')">
       <button
@@ -111,18 +113,19 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
   position: absolute;
   top: 0;
   right: 0;
-  height: 23px;
-  padding: 0 9px;
-  font: inherit;
-  font-size: 0.8em;
-  font-weight: bold;
-  color: var(--link);
+  display: grid;
+  place-items: center;
+  width: 33px;
+  height: 27px;
+  padding: 0;
+  color: var(--muted);
   background: none;
   border: 0;
   cursor: pointer;
 }
 .clear:hover {
-  text-decoration: underline;
+  color: var(--text);
+  background: var(--hover);
 }
 /* Joined, three to a row, their lines between them: the gaps the hairline's, each tile over it; the last as wide as what's
    left of its row. Each its icon and its name on one line. */
@@ -130,7 +133,7 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
-  margin-top: 23px;
+  margin-top: 27px;
   background: var(--line);
   border-top: 1px solid var(--line);
 }

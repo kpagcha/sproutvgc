@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, type Component } from 'vue'
-import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown, Ellipsis, Eraser } from '@lucide/vue'
 import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
@@ -30,7 +29,6 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ field: [f: Battlefield]; side: [key: 'a' | 'b', f: Fighter] }>()
 
-const wide = useMediaQuery('(min-width: 900px)')
 const set = (patch: Partial<Battlefield>) => emit('field', { ...props.field, ...patch })
 const has = (e: FieldEffect) => props.field.effects.includes(e)
 const toggle = (e: FieldEffect) =>
@@ -82,14 +80,11 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
           :class="{ on: k.now.key, open }"
           :data-box="k.kind"
           :aria-expanded="open"
+          :aria-label="`${t(`calc.${k.kind}`)}: ${conditionName(k.now)}`"
           @click="flip"
         >
-          <span class="slot-label">{{ t(`calc.${k.kind}`) }}</span>
-          <span class="slot-value"
-            ><component :is="iconOf(k.now)" :size="16" aria-hidden="true" /><span class="slot-name">{{
-              conditionName(k.now)
-            }}</span></span
-          >
+          <component :is="iconOf(k.now)" v-if="k.now.key" :size="16" aria-hidden="true" />
+          <span class="slot-name">{{ k.now.key ? conditionName(k.now) : t(`calc.${k.kind}`) }}</span>
           <ChevronDown :size="16" class="drop" aria-hidden="true" />
         </button>
       </template>
@@ -113,7 +108,9 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
             :aria-checked="c.key === k.now.key"
             @click="pick(k.kind, c, close)"
           >
-            <component :is="iconOf(c)" :size="16" aria-hidden="true" />{{ conditionName(c) }}
+            <component :is="iconOf(c)" :size="16" aria-hidden="true" /><span class="slot-name">{{
+              conditionName(c)
+            }}</span>
           </button>
         </div>
       </template>
@@ -129,7 +126,9 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
         :aria-pressed="has(c.key)"
         @click="toggle(c.key)"
       >
-        <component :is="c.icon" v-if="c.icon" :size="16" aria-hidden="true" />{{ conditionName(c) }}
+        <component :is="c.icon" v-if="c.icon" :size="16" aria-hidden="true" /><span class="slot-name">{{
+          conditionName(c)
+        }}</span>
       </button>
       <CalcConditionSearch
         :field
@@ -140,19 +139,19 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
       >
         <template #button="{ open, toggle: flip }">
           <button type="button" class="slot switch no-lift" :class="{ open }" :aria-expanded="open" @click="flip">
-            <Ellipsis :size="16" aria-hidden="true" />{{ t('calc.more') }}
+            <Ellipsis :size="16" aria-hidden="true" /><span class="slot-name">{{ t('calc.more') }}</span>
           </button>
         </template>
       </CalcConditionSearch>
       <button
-        v-tip="wide && t('calc.clearConditions')"
+        v-tip="t('calc.clearConditions')"
         type="button"
         class="slot switch clear no-lift"
         :disabled="!anyOn"
         :aria-label="t('calc.clearConditions')"
         @click="set({ weather: '', terrain: '', effects: [] })"
       >
-        <Eraser :size="16" aria-hidden="true" /><span class="clear-name">{{ t('calc.clearConditions') }}</span>
+        <Eraser :size="16" aria-hidden="true" />
       </button>
     </div>
   </div>
@@ -163,26 +162,29 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
   display: flex;
   flex: 1;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
 }
+/* As wide whatever's picked, so the rest stay put. */
 .pick {
-  flex: 1 1 200px;
-  min-width: 0;
+  flex: none;
+  width: 176px;
 }
 .switches {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
-/* A box, thin and barely raised, as the site's small controls; on, sunk in the selection's color. */
+/* A small box, thin and barely raised, as the site's small controls; on, sunk in the selection's color. */
 .slot {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 38px;
-  padding: 0 11px;
+  justify-content: center;
+  gap: 7px;
+  height: 30px;
+  padding: 0 10px;
   font: inherit;
+  font-size: 0.875em;
   color: var(--text);
   white-space: nowrap;
   background: var(--panel);
@@ -193,25 +195,17 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
 .pick .slot {
   width: 100%;
 }
-.slot-label {
-  color: var(--muted);
-  font-size: 0.7em;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.slot-value {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
+/* Trimmed to its capitals, so they're level with its icon's middle whatever the font. */
 .slot-name {
-  overflow: hidden;
+  min-width: 0;
+  overflow-x: clip;
   text-overflow: ellipsis;
+  text-box: trim-both cap alphabetic;
 }
 .drop {
   flex: none;
   margin-left: auto;
+  margin-right: -2px;
 }
 .slot:hover:not(:disabled),
 .option:hover {
@@ -223,12 +217,7 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
 .slot.on {
   color: var(--sel-text);
   background: var(--sel);
-}
-.slot.switch.on {
   box-shadow: var(--sunk);
-}
-.slot.on .slot-label {
-  color: inherit;
 }
 .slot:disabled {
   color: var(--muted);
@@ -246,9 +235,10 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
   min-width: 100%;
   padding: 0;
 }
-.list {
+.pick :deep(.pop) .list {
   display: flex;
   flex-direction: column;
+  gap: 0;
 }
 .option {
   display: flex;
@@ -278,40 +268,22 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
 .clear-name {
   display: none;
 }
-/* Phones: two to a row, the weather's and the terrain's names over what they are. */
+/* Phones: the weather and the terrain share a row, the rest filling the next. */
 @media (max-width: 899px) {
-  .field-row,
-  .switches {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .pick {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
   }
   .switches {
-    grid-column: 1 / -1;
+    flex: 1 0 100%;
   }
-  .pick .slot {
-    position: relative;
-    height: 50px;
-    padding: 17px 9px 0;
-  }
-  .slot-label {
-    position: absolute;
-    top: 5px;
-    left: 9px;
-  }
-  /* In its corner, the name having the box's width. */
-  .drop {
-    position: absolute;
-    top: 5px;
-    right: 9px;
+  .slot {
+    height: 34px;
   }
   .switch {
-    justify-content: center;
-    width: 100%;
-    height: 40px;
-    padding: 0 8px;
-  }
-  .clear-name {
-    display: inline;
+    flex: 1 1 auto;
+    padding: 0 7px;
   }
 }
 </style>

@@ -501,12 +501,15 @@ be carried over until it's kept.
   on the eyes, with nothing standing out.
 - Strong color for three things: the damage, a knockout, what's switched on. Bold for what's read first, not for all.
 - A field one cell with its name small in it, rather than a label over a box.
+- Rows of two lines each on a fill of their own: by space alone, a row's second line reads as the next one's first.
+- A bar's stripes mixed with the empty bar under them, not with white, which goes pink or pale in dark.
+- Text level with its icon by trimming it to its capitals (`text-box: trim-both cap alphabetic`), whatever the font.
 - Numbers after their bars, not on them: outlined white over stripes was the hardest thing to read.
 - What matters most the largest type; the verdict leads with who wins, who moves first a quiet line under it.
 - A table of damages drawn as bars, the moves' own; on phones two lines a row rather than a sideways scroll.
 - A choice of order, the columns' own headings, rather than a labeled group of buttons.
 - A knockout a filled tag at one hit, in color at two, quiet words past that.
-- An icon per meaning: a pencil opens an editor or picker, an arrow drops or folds in place, an ⓘ says more. They're quiet,
+- An icon per meaning: a pencil opens an editor or picker, an arrow drops or folds in place. They're quiet,
   in one column and with no box of their own: the whole line or cell is the button. A bordered square round each made the
   least of the row its loudest part.
 - The sides' blue and red stay the site's: brighter ones in dark were too much.

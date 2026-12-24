@@ -11,15 +11,20 @@
   /* The ring round what the keyboard's on, or what's being picked. */
   --focus: var(--accent);
   /* What's switched on, pressed in. */
-  --sunk: inset 2px 2px 0 rgb(0 0 0 / 0.24);
+  --sunk: inset 1px 1px 0 rgb(0 0 0 / 0.22);
+  /* How bright the light along a bar's top is. */
+  --shine: 0.2;
   /* An empty bar. */
   --groove: #ddd5c4;
   /* What can be pressed in a panel, and the hairline between parts. */
   --cell: #f5f0e3;
   --line: #ddd5c3;
   --hover: #ebe3d0;
-  /* How much of its side's color a knockout's words take. */
-  --ko-ink: 100%;
+  /* What a bar has already lost: two shades near enough to read as one, away from any side's color. */
+  --lost: #b5ab98;
+  --lost-alt: #c3baa8;
+  /* How much of its side's color a verdict's box takes. */
+  --caption-mix: 19%;
   --yours: var(--accent);
   --theirs: var(--opponent);
   --good: #1f7a2e;
@@ -35,7 +40,10 @@
     --focus: #e6c34f;
     --good: #7fcf86;
     --bad: #f0958a;
-    --ko-ink: 50%;
+    --lost: #55535d;
+    --lost-alt: #494751;
+    --caption-mix: 52%;
+    --shine: 0.12;
   }
 }
 :root:root:root:root[data-theme='dark'] .calc.arcade {
@@ -47,7 +55,10 @@
   --focus: #e6c34f;
   --good: #7fcf86;
   --bad: #f0958a;
-  --ko-ink: 50%;
+  --lost: #55535d;
+  --lost-alt: #494751;
+  --caption-mix: 52%;
+  --shine: 0.12;
 }
 
 :root:root:root:root .calc.arcade {
@@ -65,7 +76,7 @@
     --hi: 2px;
     --lo: 2px;
     --gloss: linear-gradient(
-      rgb(255 255 255 / 0.2) 0 var(--hi),
+      rgb(255 255 255 / var(--shine)) 0 var(--hi),
       transparent var(--hi) calc(100% - var(--lo)),
       rgb(0 0 0 / 0.14) calc(100% - var(--lo))
     );
@@ -102,7 +113,7 @@
     --lo: 2px;
     background:
       var(--gloss),
-      repeating-linear-gradient(-45deg, var(--side) 0 4px, color-mix(in srgb, var(--side) 40%, #ffffff) 4px 8px);
+      repeating-linear-gradient(-45deg, var(--side) 0 3px, color-mix(in srgb, var(--side) 45%, var(--groove)) 3px 6px);
   }
 
   /* ---------- The moves ---------- */
@@ -112,11 +123,12 @@
   .part-head + .damages {
     margin-top: 10px;
   }
-  /* Two lines on the panel itself, each a button lit under the pointer: the move's over what it deals; what says what
+  /* A cell each, as its set's parts are, so one's told from the next: two lines, each a button lit under the pointer: the move's over what it deals; what says what
      each does in one column at the end, with the set's pencils. */
   .damage:not(.empty) {
-    margin-inline: -8px;
+    margin-inline: 0;
     padding: 0;
+    background: var(--cell);
   }
   .damage .card-head {
     display: grid;
@@ -131,7 +143,7 @@
     align-items: center;
     gap: 5px;
     min-width: 0;
-    padding: 4px 17px 4px 8px;
+    padding: 4px 9px;
     font: inherit;
     color: var(--text);
     text-align: left;
@@ -146,7 +158,7 @@
     flex-wrap: wrap;
     gap: 4px 10px;
     min-height: 26px;
-    padding-bottom: 6px;
+    padding-bottom: 7px;
   }
   .damage .move-name {
     margin-left: 3px;
@@ -169,16 +181,10 @@
   }
   .damage .dealt-line .way {
     margin-right: -1px;
-    border-radius: 50%;
   }
   .damage .line:hover .way,
   .set .field:hover :is(.drop, .edit) {
     color: var(--text);
-    opacity: 1;
-  }
-  .damage .dealt-line.on .way {
-    color: var(--sel-text);
-    background: var(--sel);
     opacity: 1;
   }
   .damage .line:focus-visible,
@@ -210,18 +216,14 @@
   :is(.damage, .threats) .bar > .sure {
     background: var(--gloss), var(--dmg);
   }
-  /* What it may deal past that: striped, lighter than what it deals for sure. */
+  /* What it may deal past that: its own color striped with itself over the empty bar, as it's half there. */
   :is(.damage, .threats) .bar > .maybe {
     background:
       var(--gloss),
-      repeating-linear-gradient(-45deg, var(--dmg) 0 3px, color-mix(in srgb, var(--dmg) 50%, #ffffff) 3px 6px);
+      repeating-linear-gradient(-45deg, var(--dmg) 0 3px, color-mix(in srgb, var(--dmg) 45%, var(--groove)) 3px 6px);
   }
   :is(.damage, .threats) .bar > .lost {
-    background: repeating-linear-gradient(
-      -45deg,
-      color-mix(in srgb, var(--muted) 55%, var(--groove)) 0 2px,
-      var(--groove) 2px 4px
-    );
+    background: repeating-linear-gradient(-45deg, var(--lost) 0 3px, var(--lost-alt) 3px 6px);
   }
   /* What it deals, after its bar, in a column, so the bars end alike. */
   .damage .pct {
@@ -275,7 +277,7 @@
     justify-self: end;
     justify-content: center;
     width: 34px;
-    margin-right: 32px;
+    margin-right: 24px;
     padding: 0;
   }
   .damage .single > .dealt-line .way {
@@ -290,12 +292,9 @@
   .damage.idle .move-name {
     color: var(--text);
   }
-  /* Open, the whole of it on the cells' fill. */
-  .damage.open:not(.empty) {
-    background: var(--cell);
-  }
   .damage .details {
-    padding: 6px 17px 12px 8px;
+    padding: 9px 9px 11px;
+    border-top: 1px solid var(--line);
   }
   .damage .desc {
     background: var(--panel);
@@ -385,7 +384,7 @@
   .set .part > .part-head,
   .battle-body .part > .part-label {
     position: absolute;
-    top: 5px;
+    top: 8px;
     left: 9px;
     z-index: 1;
     pointer-events: none;
@@ -408,8 +407,8 @@
   }
   .set .field {
     width: 100%;
-    min-height: 48px;
-    padding: 19px 9px 4px;
+    min-height: 54px;
+    padding: 24px 9px 6px;
     font-size: 1.02em;
     font-weight: normal;
     background: transparent;
@@ -425,7 +424,7 @@
   }
   /* In the cell's middle, not its value's line's. */
   .set .field .drop {
-    margin-block: -15px 0;
+    margin-block: -18px 0;
   }
   .set .field:focus-visible,
   .set .field.active {
@@ -464,13 +463,13 @@
     padding-right: 0;
   }
   .set .prows > .edit {
-    top: 5px;
+    top: 8px;
     right: 9px;
     display: block;
   }
   .set .points-field {
     position: relative;
-    padding: 25px 9px 9px;
+    padding: 30px 9px 10px;
   }
   .prows {
     gap: 5px 7px;
@@ -555,7 +554,7 @@
   }
   .battle-body .stages {
     gap: 0;
-    margin-top: 23px;
+    margin-top: 27px;
     border-top: 0;
   }
   .battle-body .stages .stepper.stepper {
@@ -870,6 +869,9 @@
     :is(.calc-tabs, .threats) .tab {
       padding-inline: 8px;
     }
+    .damage .dealt-line {
+      column-gap: 8px;
+    }
     .damage .move-name {
       font-size: 1em;
     }
@@ -881,7 +883,7 @@
       padding-inline: 5px;
     }
     .damage .pct {
-      width: 6.9em;
+      width: 7.5em;
     }
     .set .nature-eff {
       margin-left: 2px;

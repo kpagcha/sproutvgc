@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
-import { Check, ChevronDown, ChevronUp, Copy, Crosshair, Info, Pencil, Plus, Zap } from '@lucide/vue'
+import { Check, ChevronDown, ChevronUp, Copy, Crosshair, Pencil, Plus, Zap } from '@lucide/vue'
 import { move, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
 import { t, tSplit, typeName } from '@/i18n'
@@ -179,7 +179,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
           </span>
           <span v-if="hit && !hit.none" class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span>
         </template>
-        <Info :size="16" class="way" aria-hidden="true" />
+        <component :is="open ? ChevronUp : ChevronDown" :size="16" class="way" aria-hidden="true" />
         <span v-if="damage && note" class="bar-note">{{ note }}</span>
       </button>
     </div>
