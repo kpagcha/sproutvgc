@@ -1,6 +1,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import { useRouter, type LocationQuery } from 'vue-router'
 import { locale, t } from '@/i18n'
+import { latestFirst } from '@/data/regulationDates'
 import { eventsIn, loadTeams, type TeamEntry } from '@/data/teams'
 import { loadOnlineEvents, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
 import {
@@ -156,7 +157,7 @@ export function useTeamsWindow(
     return from === to ? fmt(from) : `${fmt(from)} – ${fmt(to)}`
   })
   /** The regulations its events are of. */
-  const regs = computed(() => [...new Set(shownEvents.value.map((e) => e.regulation))].join(', '))
+  const regs = computed(() => latestFirst(shownEvents.value.map((e) => e.regulation)).join(', '))
   /** The window in a few words. */
   const label = computed(() => windowLabel(window.value, pool.value))
   /** Whether what's tucked away (the window, the online events' size, whose teams) is as it is by default: the
