@@ -20,9 +20,9 @@ import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
 // from its rail as tall as they're common (its most common named, their Speed alone), every mark in the color of
 // whoever moves first at it; none of the solver's dial lines under it. Either at its sets, a photo finish on the map (a
 // chequered line at your Pokémon's Speed, its share stamped over it, `finish`). Under it who moves first, a badge (a
-// share, or one Speed against one a word), what would change it and what wouldn't (`SpeedChanges`), and what it takes to outspeed as tickets, a row per side: your Pokémon's,
+// share, or one Speed against one a word), what it takes to outspeed as tickets, a row per side: your Pokémon's,
 // and the opponent's while it's at one build, each against the other's Speed (at its sets its most common and its
-// fastest), or the one read on the other's half. Then the way to the
+// fastest), or the one read on the other's half; and what would change it and what wouldn't (`SpeedChanges`). Then the way to the
 // solver with both Pokémon as they are. The pair's, and the matchups' pair tapped.
 export interface VersusMon {
   id: PokemonId
@@ -411,13 +411,11 @@ const headlineSaid = computed(() => {
           </p>
         </div>
       </section>
-      <!-- What would change it, and what wouldn't, one change at a time from the two as they're set. -->
-      <SpeedChanges v-bind="setup" :trick-room class="part" />
       <!-- What it takes to outspeed, as ticket chips: a stub of the Pokémon to outspeed at the Speed to beat, a
            perforated edge, then the answer. Linked with the map: a chip hovered lights its Speed there, tapped pins
            it. A part of its own, headed in small capitals. -->
       <section class="part read-body">
-        <h3 class="part-label">{{ t('compare.chips.lead') }}</h3>
+        <h3 class="part-label">{{ t('compare.part.points') }}</h3>
         <div v-for="row in ticketRows" :key="row.who" class="ticket-row">
           <div class="tickets">
             <button
@@ -454,6 +452,8 @@ const headlineSaid = computed(() => {
         </div>
         <p class="tickets-hint">{{ t(b.sets ? 'compare.chips.hint' : 'compare.chips.hintBoth') }}</p>
       </section>
+      <!-- What would change it, and what wouldn't, one change at a time from the two as they're set. -->
+      <SpeedChanges v-bind="setup" :trick-room class="part" />
     </div>
     <AppLink v-if="solver" :to="solver" class="to-solver">{{ t('compare.map.toSolver') }} ›</AppLink>
   </section>
@@ -469,7 +469,7 @@ const headlineSaid = computed(() => {
 .small {
   font-size: 0.875em;
 }
-/* Under the map, its parts, who moves first, what would change it and what it takes to outspeed, one under the other, each under a
+/* Under the map, its parts, who moves first, the points it takes to outspeed and what would change it, one under the other, each under a
    divider. */
 .read {
   display: flex;

@@ -2731,6 +2731,7 @@ export const messages = {
   'compare.chips.lead': 'To outspeed',
   'compare.chips.needs': 'needs',
   'compare.part.first': 'Who moves first',
+  'compare.part.points': 'Speed points needed',
   'compare.chips.common': 'most common',
   'compare.chips.fastest': 'fastest',
   'compare.chips.slowest': 'slowest',
