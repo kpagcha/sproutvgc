@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, useTemplateRef, watch, watchEffect } from 'vue'
-import { useRoute, type RouteLocationNormalizedLoaded, type RouteLocationRaw } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { AnimatePresence, MotionConfig, motion } from 'motion-v'
 import { FADE, PAGE } from '@/lib/motion'
 import { pageEntered, pageEntering, pageExited, pageKey, setPageWaits } from '@/lib/pageExit'
@@ -13,6 +13,7 @@ import type { Ref } from '@/data/dex'
 import { GAME_NAME, REGULATION } from '@/data/format'
 import { ChevronDown, Moon, Settings, Sun } from '@lucide/vue'
 import { useTheme } from '@/composables/useTheme'
+import BreadCrumbs from '@/components/BreadCrumbs.vue'
 import FavoritesMenu from '@/components/FavoritesMenu.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import NavPill from '@/components/NavPill.vue'
@@ -25,7 +26,7 @@ import AreaMenu from '@/components/AreaMenu.vue'
 import HeaderSearch from '@/components/HeaderSearch.vue'
 import AreaNav from '@/components/AreaNav.vue'
 import { AREAS, type AreaId } from '@/lib/areas'
-import { INCLUDED_KEYS } from '@/lib/teamWindow'
+import { crumbsOf } from '@/lib/crumbs'
 import { eventOf, playerOf } from '@/data/tournaments'
 import { loadedOnlinePlayers, loadedPlayers } from '@/data/tournamentPlayers'
 import { NATURE_IDS, natureName } from '@/data/natures'
@@ -156,56 +157,6 @@ watchEffect(() => {
   setMeta('meta[property="og:title"]', title)
   setMeta('meta[property="og:description"]', desc)
 })
-
-/** Entry pages lead back to their category's list (a Pokémon's, ability's, item's or move's meta page, to its rankings); the speed tiers, to Meta; the damage calculator and the speed comparison, to Tools. */
-const LISTS: Partial<Record<string, { to: RouteLocationRaw; label: MessageKey }>> = {
-  speedTiers: { to: { name: 'meta' }, label: 'nav.meta' },
-  bulkTiers: { to: { name: 'meta' }, label: 'nav.meta' },
-  powerTiers: { to: { name: 'meta' }, label: 'nav.meta' },
-  calc: { to: { name: 'tools' }, label: 'nav.tools' },
-  calcInverse: { to: { name: 'tools' }, label: 'nav.tools' },
-  calcMeta: { to: { name: 'tools' }, label: 'nav.tools' },
-  speedCompare: { to: { name: 'tools' }, label: 'nav.tools' },
-  metaPokemon: { to: { name: 'rankings' }, label: 'title.pokemonRankings' },
-  metaAbility: { to: { name: 'abilityRankings' }, label: 'title.abilityRankings' },
-  metaItem: { to: { name: 'itemRankings' }, label: 'title.itemRankings' },
-  metaMove: { to: { name: 'moveRankings' }, label: 'title.moveRankings' },
-  tournament: { to: { name: 'tournaments' }, label: 'title.tournaments' },
-  upcomingTournaments: { to: { name: 'tournaments' }, label: 'title.tournaments' },
-  ability: { to: { name: 'abilities' }, label: 'title.abilities' },
-  pokemon: { to: { name: 'pokedex' }, label: 'title.pokemon' },
-  move: { to: { name: 'moves' }, label: 'title.moves' },
-  item: { to: { name: 'items' }, label: 'title.items' },
-  condition: { to: { name: 'conditions' }, label: 'title.conditions' },
-  nature: { to: { name: 'natures' }, label: 'title.natures' },
-}
-
-// One side of the matchups page leads back to the whole page, keeping the picks (and, with tabs, that side's tab).
-function backLink(r: RouteLocationNormalizedLoaded): { to: RouteLocationRaw; label: MessageKey } | null {
-  if (r.name === 'matchupsSide') {
-    const query = { ...r.query, mode: r.params.side === 'atk' ? 'atk' : undefined }
-    return { to: { name: 'matchups', query }, label: 'nav.matchups' }
-  }
-  // A tournament's player leads back to its standings.
-  if (r.name === 'tournamentPlayer')
-    return { to: { name: 'tournament', params: { id: r.params.id } }, label: 'tournaments.standings' }
-  // A player's page leads back to every player.
-  if (r.name === 'playerRecord') return { to: { name: 'tournamentPlayers' }, label: 'players.allPlayers' }
-  if (r.name === 'onlinePlayerRecord')
-    return { to: { name: 'tournamentPlayers', query: { cat: 'online' } }, label: 'players.allPlayers' }
-  // A Pokémon's page at the tournaments leads back to every Pokémon there, over the same events.
-  if (r.name === 'tournamentMon') {
-    const query = Object.fromEntries(INCLUDED_KEYS.map((k) => [k, r.query[k]]))
-    return { to: { name: 'tournamentsPokemon', query }, label: 'title.tournamentsPokemon' }
-  }
-  // A build leads back to its Pokémon's meta page.
-  if (r.name === 'metaBuild')
-    return {
-      to: { name: 'metaPokemon', params: { id: r.params.id }, query: { meta: r.query.meta } },
-      label: 'metaBuild.back',
-    }
-  return (typeof r.name === 'string' ? LISTS[r.name] : undefined) ?? null
-}
 
 // The header link to highlight: Settings on its own page, else the area the page is in (its section is the
 // sub-navigation's, `AreaNav`).
@@ -393,10 +344,8 @@ const fadeVariants = {
               :transition="FADE"
               :on-animation-complete="onPageAnimated"
             >
-              <div v-if="backLink(r)" class="back-row">
-                <RouterLink :to="backLink(r)!.to" class="back font-display">
-                  {{ t(backLink(r)!.label) }}
-                </RouterLink>
+              <div v-if="crumbsOf(r).length" class="back-row">
+                <BreadCrumbs :crumbs="crumbsOf(r)" />
                 <FavoritesMenu :page="String(r.name)" />
                 <div :id="`back-after-${String(r.name)}`" class="back-after"></div>
                 <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
@@ -415,13 +364,11 @@ const fadeVariants = {
             :transition="PAGE"
             :on-animation-complete="onPageAnimated"
           >
-            <!-- Beside the way back, the page's favorites of its kind, a place for what the page adds after them (the
+            <!-- Beside the pages above it (`crumbsOf`), the page's favorites of its kind, a place for what the page adds after them (the
                  dex entries' games, `GenMenu`), then a place for its own actions on the same row, at its end (the speed
                  tiers' Reset all). -->
-            <div v-if="backLink(r)" class="back-row">
-              <RouterLink :to="backLink(r)!.to" class="back font-display">
-                {{ t(backLink(r)!.label) }}
-              </RouterLink>
+            <div v-if="crumbsOf(r).length" class="back-row">
+              <BreadCrumbs :crumbs="crumbsOf(r)" />
               <FavoritesMenu :page="String(r.name)" />
               <div :id="`back-after-${String(r.name)}`" class="back-after"></div>
               <div :id="`back-actions-${String(r.name)}`" class="back-actions"></div>
@@ -600,24 +547,6 @@ const fadeVariants = {
   gap: 8px;
   margin-left: auto;
 }
-.back {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: fit-content;
-  padding: 3px 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel);
-  box-shadow: var(--shadow);
-  color: var(--muted);
-}
-.back:hover {
-  background: var(--panel-alt);
-  color: var(--text);
-  text-decoration: none;
-}
-
 /* Narrow screens: one row, the logo's picture alone (its name kept for screen readers), the search and the drawer's toggle. */
 @media (max-width: 560px) {
   .bar {

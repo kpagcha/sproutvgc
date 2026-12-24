@@ -388,18 +388,10 @@ export const router = createRouter({
         ...inArea('meta', 'rankings'),
       },
     },
+    // A build's page, its address while it was the meta page's.
     {
-      // One of a Pokémon's builds (`?b=`, `buildParam`): the tournament teams that ran it.
       path: '/meta/pokemon/:id/build',
-      name: 'metaBuild',
-      component: () => import('@/views/MetaBuildView.vue'),
-      meta: {
-        metaData: 'shown',
-        titleKey: 'title.metaBuild',
-        dexNames: true,
-        descriptions: ['ability', 'move', 'item'],
-        ...inArea('meta', 'rankings'),
-      },
+      redirect: (to) => ({ name: 'metaBuild', params: to.params, query: to.query, hash: to.hash }),
     },
     {
       path: '/meta/pokemon/:id',
@@ -540,6 +532,19 @@ export const router = createRouter({
         dexNames: true,
         descriptions: ['ability', 'move', 'item'],
         recent: ({ params }) => `tournamentMon:${String(params.id)}`,
+        ...inArea('meta', 'tournaments'),
+      },
+    },
+    {
+      // One of a Pokémon's builds (`?b=`, `buildParam`): the tournament teams that ran it.
+      path: '/meta/tournaments/pokemon/:id/build',
+      name: 'metaBuild',
+      component: () => import('@/views/MetaBuildView.vue'),
+      meta: {
+        metaData: 'shown',
+        titleKey: 'title.metaBuild',
+        dexNames: true,
+        descriptions: ['ability', 'move', 'item'],
         ...inArea('meta', 'tournaments'),
       },
     },
