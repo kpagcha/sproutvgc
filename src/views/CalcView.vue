@@ -55,6 +55,7 @@ import {
   atSets,
   averaged,
   battlerOf,
+  bestHit,
   canPool,
   commonSet,
   setFighter,
@@ -98,6 +99,7 @@ import CalcHitMove from '@/components/CalcHitMove.vue'
 import FolderTabs from '@/components/FolderTabs.vue'
 import CalcThreats from '@/components/CalcThreats.vue'
 import CalcSide from '@/components/CalcSide.vue'
+import { koBand } from '@/components/calcKo'
 import CalcSummary from '@/components/CalcSummary.vue'
 import CalcFieldRow from '@/components/CalcFieldRow.vue'
 import CalcVerdict from '@/components/CalcVerdict.vue'
@@ -1110,6 +1112,14 @@ const { height: bandsH } = useElementSize(bandsEl, undefined, { box: 'border-box
 // solver's alone, once the panels are past.
 const bandsDock = useTemplateRef<HTMLElement>('bandsDock')
 const duelPast = shallowRef(false)
+/** Each side's hardest hit against the other, for the damage tab's bands on wide screens. */
+const hardest = computed(() => {
+  if (!arcade.value || !wide.value || !hasBoth.value) return { a: null, b: null }
+  const { a, b } = fought.value
+  const best = (x: Fighter, y: Fighter) =>
+    bestHit(x.member.moves.flatMap((m) => (m ? [hit(x, y, m, field.value)] : [])))
+  return { a: best(a, b), b: best(b, a) }
+})
 const NOTHING_WORKED = { a: NOTHING, b: NOTHING }
 function checkDock() {
   const dock = bandsDock.value
@@ -1731,7 +1741,17 @@ function face(f: Fighter) {
             :inert="!duelPast"
             :compact="!wide"
             @part="bandPart"
-          />
+          >
+            <!-- Its hardest hit, in view while what's under is changed. -->
+            <template #end="{ side }">
+              <span
+                v-if="hardest[side]"
+                v-tip="t('calc.hardest', { move: refName(move(hardest[side]!.move)) })"
+                class="band-ko"
+                >{{ koBand(hardest[side]!) }}</span
+              >
+            </template>
+          </SolverBands>
         </div>
       </div>
     </DefineDock>

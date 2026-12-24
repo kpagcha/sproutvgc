@@ -1,0 +1,42 @@
+import { shallowRef, watch } from 'vue'
+import type { MoveId } from '@/data/dex'
+import type { Battlefield, Fighter, Hit } from '@/lib/damage'
+
+/** Changes this close together (a stage raised twice, a number typed) count as one. */
+const TOGETHER_MS = 1200
+
+/** What a side's moves dealt before the last change to either side or the field, so each can show what the change did to
+ * it: by move, the hit as it was. Emptied when either Pokémon changes or the data loads, there being nothing to compare;
+ * a move just picked has none. */
+export function useBefore(
+  now: () => { fighter: Fighter; other: Fighter; field: Battlefield; data: unknown },
+  hits: () => readonly { mv: MoveId | null; hit: Hit | null }[],
+) {
+  const before = shallowRef<Partial<Record<MoveId, Hit>>>({})
+  const read = () => Object.fromEntries(hits().flatMap((h) => (h.mv && h.hit ? [[h.mv, h.hit]] : [])))
+  let last: Partial<Record<MoveId, Hit>> = read()
+  let at = 0
+  watch(
+    () => {
+      const { fighter, other, field, data } = now()
+      return {
+        who: `${fighter.member.pokemon} ${other.member.pokemon}`,
+        setup: JSON.stringify([fighter, other, field]),
+        data,
+      }
+    },
+    (is, was) => {
+      const same = is.setup === was.setup && is.data === was.data
+      if (is.who !== was.who || is.data !== was.data) {
+        before.value = {}
+        at = 0
+      } else if (!same) {
+        const time = Date.now()
+        if (time - at > TOGETHER_MS) before.value = last
+        at = time
+      }
+      if (!same) last = read()
+    },
+  )
+  return before
+}

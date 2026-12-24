@@ -396,6 +396,9 @@ export const messages = {
   'calc.beatUpTip':
     'A hit per party member able to fight, each as strong as its Attack: every hit counted here as this Pokémon’s, so exact for its own hit alone',
   'calc.rolls': 'Rolls',
+  'calc.rollsKo': '{n} of {of} KO',
+  'calc.was': 'Was {range}',
+  'calc.hardest': 'Hardest hit: {move}',
   'calc.copy': 'Copy',
   'calc.copied': 'Copied',
   'calc.battle': 'In battle',

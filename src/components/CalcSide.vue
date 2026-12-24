@@ -22,6 +22,7 @@ import {
   usesFainted,
 } from '@/lib/damage'
 import type { Field } from '@/lib/team'
+import { useBefore } from '@/composables/useBefore'
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
 import CalcConditions from '@/components/CalcConditions.vue'
 import CalcBattle from '@/components/CalcBattle.vue'
@@ -124,6 +125,12 @@ const hits = computed(() => {
   const empty = rows.find((r) => !r.mv)
   return rows.filter((r) => r.mv || r === empty)
 })
+
+/** What each dealt before the last change, for its bar to mark. */
+const before = useBefore(
+  () => ({ fighter: props.fighter, other: props.other, field: props.field, data: props.data }),
+  () => hits.value,
+)
 
 const shown = computed(() => battlerOf(props.fighter))
 /** At every set, its pooled points and the stats they give, for its compact row to show. */
@@ -237,6 +244,7 @@ const onSide = computed(() => [
             :id="h.mv"
             :hit="h.hit"
             :card="arcade"
+            :before="arcade && h.mv ? before[h.mv] : undefined"
             :idle="!otherName || inverse"
             :active="active === h.i"
             :theirs

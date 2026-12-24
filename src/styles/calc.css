@@ -235,6 +235,35 @@
   :is(.damage, .threats) .bar > .lost {
     background: repeating-linear-gradient(-45deg, var(--lost) 0 3px, var(--lost-alt) 3px 6px);
   }
+  /* Where its bar ended before the last change, a thin mark across it; what the change did, small over where it ends now,
+     in the room between its two lines, so nothing moves. */
+  .damage .bar {
+    position: relative;
+    overflow: visible;
+  }
+  .damage .was {
+    position: absolute;
+    inset-block: -3px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--text);
+    box-shadow: 0 0 0 1px var(--cell);
+  }
+  .damage .moved {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: clamp(1.4em, var(--at), 100% - 1.4em);
+    font-size: 10.5px;
+    font-weight: bold;
+    line-height: 11px;
+    color: var(--bad);
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+  .damage:not(.theirs) .moved.up,
+  .damage.theirs .moved:not(.up) {
+    color: var(--good);
+  }
   /* What it deals, after its bar, in a column, so the bars end alike. */
   .damage .pct {
     flex: none;
@@ -305,6 +334,42 @@
   .damage .details {
     padding: 9px 9px 11px;
     border-top: 1px solid var(--line);
+  }
+  /* Its rolls, a block each, those that knock out in its tag's color. */
+  .damage .rolls-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 4px;
+    font-size: 0.85em;
+  }
+  .damage .rolls-head b {
+    color: var(--good);
+  }
+  .damage.theirs .rolls-head b {
+    color: var(--bad);
+  }
+  .damage .blocks {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .damage .blocks li {
+    font-size: 0.9em;
+    font-variant-numeric: tabular-nums;
+    line-height: 22px;
+    text-align: center;
+    background: var(--panel);
+  }
+  .damage .blocks li.out {
+    font-weight: bold;
+    color: #ffffff;
+    background: #23803a;
+  }
+  .damage.theirs .blocks li.out {
+    background: var(--opponent);
   }
   .damage .desc {
     background: var(--panel);
@@ -379,9 +444,29 @@
     background: var(--hover);
   }
 
+  /* ---------- The sides' bands, stuck to the top once theirs are past ---------- */
+  .dock-bands .chips button:not(.chip) {
+    color: var(--text);
+  }
+  .band-ko {
+    flex: none;
+    margin-left: auto;
+    padding: 0 8px;
+    font-weight: bold;
+    font-variant-numeric: tabular-nums;
+    line-height: 24px;
+    color: #ffffff;
+    white-space: nowrap;
+    background: #141414;
+  }
+
   /* ---------- Its set ---------- */
+  /* Its item, ability and nature on one row, so its moves come sooner. */
   .set {
     gap: 8px;
+    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.18fr);
+    grid-template-areas: 'item ability nature' 'points points points';
   }
   /* A part: one cell on a faint fill, its name small in its corner, the whole of it its button. */
   .set .part,
@@ -434,9 +519,11 @@
     background: var(--sel);
     color: var(--sel-text);
   }
-  /* In the cell's middle, not its value's line's. */
+  /* In the cell's corner, by its name, its value the whole width under them. */
   .set .field .drop {
-    margin-block: -18px 0;
+    position: absolute;
+    top: 8px;
+    right: 9px;
   }
   .set .field:focus-visible,
   .set .field.active {
@@ -457,15 +544,54 @@
     background: var(--sel);
     box-shadow: var(--sunk);
   }
+  /* Level with its name's foot. */
   .nature-eff {
+    position: relative;
+    top: 1px;
+    display: inline-flex;
+    line-height: 1;
     padding: 0 4px 0 0;
     font-size: 0.85em;
     color: var(--muted);
     background: none;
     border: 0;
   }
+  .nature-eff > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .nature-eff svg {
+    margin: 0;
+    vertical-align: 0;
+  }
   .nature-eff + .nature-eff {
     margin-left: 0;
+  }
+  @media (min-width: 900px) {
+    /* Three to a row: every name on one line but the longest few, whose row grows as one. */
+    .set {
+      column-gap: 6px;
+    }
+    .set .part:not(.points) > .field {
+      flex: 1;
+      align-content: start;
+      padding-inline: 9px 5px;
+      font-size: 0.97em;
+      line-height: 1.2;
+    }
+    .set .item-part .field {
+      gap: 3px;
+    }
+    .set .nature-eff {
+      margin-left: 2px;
+      padding: 0;
+      font-size: 0.8em;
+      letter-spacing: -0.02em;
+    }
+    .set .nature-part .field {
+      gap: 4px;
+    }
   }
 
   /* Its stat points: bars that read at a glance, the stat they give the boldest. */
@@ -774,21 +900,20 @@
       margin-top: calc(-1 * var(--panel-pad));
       padding-right: var(--panel-pad);
     }
-    /* Its Pokémon, then each part a row: its name at the left, its value after it, all as wide as the moves. */
-    .set .part:not(.points) > .part-head {
-      top: 0;
-      bottom: 0;
-      align-content: center;
+    /* Its Pokémon, its item and ability side by side, its nature under them. */
+    .set {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-areas: 'item ability' 'nature nature' 'points points';
     }
-    .set .field:not(.points-field) {
+    .set.with-mon {
+      grid-template-areas: 'mon mon' 'item ability' 'nature nature' 'points points';
+    }
+    .set .mon-part > .field {
       min-height: 40px;
-      padding: 2px 9px 2px 88px;
+      padding: 2px 9px;
     }
-    .set .field:is(.mega, .mon-part > *) {
-      padding-left: 9px;
-    }
-    .set .field .drop {
-      margin-block: 0;
+    .set .mon-part .field .drop {
+      position: static;
     }
     .set .mon-part {
       margin: 0 46px 0 0;
@@ -814,17 +939,22 @@
       background: var(--sel);
       box-shadow: var(--sunk);
     }
-    /* Its stats one under another, their bars long enough to read. */
-    .prows {
-      grid-template-columns: auto minmax(0, 1fr) 2.2ch auto;
+    /* Its stats in two groups of three, each its numbers over a bar as wide as them. */
+    .set .prows {
+      grid-template-columns: repeat(2, auto minmax(0, 1fr) auto auto);
+      gap: 0 6px;
       font-size: 0.92em;
     }
     .prow > * {
-      --r: var(--r1);
-      --c: 0;
+      grid-row: calc(var(--r) * 2 - 1);
     }
-    .prow:nth-child(n) > .plabel {
-      margin-left: 0;
+    .prow > .pbar {
+      grid-row: calc(var(--r) * 2);
+      grid-column: calc(var(--c) + 1) / span 4;
+      margin: 1px 0 7px;
+    }
+    .prow:nth-child(n + 4) > :is(.plabel, .pbar) {
+      margin-left: 12px;
     }
     /* A stage over its two steps, each with half the cell to tap. */
     .battle-body .stages .stepper.stepper {

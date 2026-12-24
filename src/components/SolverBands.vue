@@ -9,7 +9,7 @@ import SolverChips from '@/components/SolverChips.vue'
 
 // The two sides in short, a band each in its side's color, side by side (on phones one under the other), stuck to
 // the top: each its Pokémon and its set as chips (`SolverChips`), each a tap opening its picker step. A side with no
-// Pokémon yet says so, a tap picking it.
+// Pokémon yet says so, a tap picking it. `end`: what follows a side's chips (the damage tab's, its hardest hit).
 const props = defineProps<{
   a: Fighter
   b: Fighter
@@ -21,6 +21,7 @@ const props = defineProps<{
   compact?: boolean
 }>()
 const emit = defineEmits<{ part: [side: 'a' | 'b', field: Field] }>()
+defineSlots<{ end?(props: { side: 'a' | 'b' }): unknown }>()
 const sides = computed(() =>
   (['a', 'b'] as const).map((k) => ({
     k,
@@ -46,6 +47,7 @@ const sides = computed(() =>
         :compact
         @part="emit('part', s.k, $event)"
       />
+      <slot v-if="s.has" name="end" :side="s.k" />
       <button
         v-else
         type="button"

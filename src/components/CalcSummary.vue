@@ -16,6 +16,7 @@ import {
   type Fighter,
 } from '@/lib/damage'
 import { conditionName, sideOf } from '@/components/calcConditions'
+import { koBand } from '@/components/calcKo'
 import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
@@ -41,15 +42,7 @@ const best = computed(() => {
   const moves = props.fighter.member.moves.filter((m) => !!m)
   return bestHit(moves.map((m) => hit(props.fighter, props.other, m!, props.field)))
 })
-const verdict = computed(() => {
-  if (props.noVerdict) return ''
-  const h = best.value
-  if (!h) return ''
-  // No knockout, or one the calc puts no chance on ("possible 5HKO"): the most it deals.
-  if (!h.koHits || !h.koChance) return `${h.maxPct.toFixed(0)}%`
-  const n = h.koHits === 1 ? 'OHKO' : `${h.koHits}HKO`
-  return h.koChance >= 1 ? n : `${Math.round(h.koChance * 100)}% ${n}`
-})
+const verdict = computed(() => (best.value ? koBand(best.value) : ''))
 const kind = computed(() => koKind(best.value))
 /** The rest of what the battle has changed of it, after its stages: its allies fainted, the times it's been hit, its
  * ability's condition met, and what's on its side. */

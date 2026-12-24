@@ -33,6 +33,8 @@ const props = defineProps<{
   /** The damage tab's: a card, its damage written on its bar and its knockout beside its name, in short, what changes
    * the move and what unfolds it at its end. */
   card?: boolean
+  /** What it dealt before the last change, marked on its bar with what the change did to it. */
+  before?: Hit
   active?: boolean
   theirs?: boolean
   crit: boolean
@@ -80,6 +82,33 @@ const bar = computed(() => {
   const maybe = ((Math.min(h.max, h.hp) - Math.min(h.min, h.hp)) / h.maxHp) * 100
   return { lost, sure, maybe }
 })
+
+const rangeOf = (h: Hit) => `${fmt(h.minPct)} – ${fmt(h.maxPct)}%`
+/** What the last change did to it: where its bar ended, where it ends now and how far that moved the most it deals, in
+ * percent of the defender's whole HP; nothing when it's as it was. */
+const moved = computed(() => {
+  const h = props.hit
+  const was = props.before
+  if (!h || !was || h.none || was.none) return null
+  const by = h.maxPct - was.maxPct
+  const shown = Math.abs(by) < 1 ? by.toFixed(1) : String(Math.round(by))
+  if (!Number(shown)) return null
+  const lost = ((h.maxHp - h.hp) / h.maxHp) * 100
+  const end = (x: Hit) => Math.min(100, lost + x.maxPct)
+  return {
+    up: by > 0,
+    by: `${by > 0 ? '+' : '−'}${shown.replace('-', '')}%`,
+    from: end(was),
+    to: end(h),
+    was: rangeOf(was),
+  }
+})
+/** Its rolls that knock out in one hit: the highest, as many as the calc's chance of it. */
+const koRolls = computed(() => {
+  const h = props.hit
+  return h?.koHits === 1 ? Math.round(h.koChance * h.rolls.length) : 0
+})
+const sortedRolls = computed(() => [...(props.hit?.rolls ?? [])].sort((a, b) => a - b))
 
 // The calc's line, to share (`DESC_ON`).
 const DESC_ON = true
@@ -173,6 +202,17 @@ const blockedText = tSplit('calc.blockedBy', 'what')
               <span class="lost" :style="{ width: `${bar.lost}%` }"></span>
               <span class="sure" :style="{ width: `${bar.sure}%` }"></span>
               <span class="maybe" :style="{ width: `${bar.maybe}%` }"></span>
+            </template>
+            <!-- Where it ended before the last change, and what that did to it, over where it ends now. -->
+            <template v-if="moved">
+              <span class="was" :style="{ left: `${moved.from}%` }"></span>
+              <span
+                v-tip="t('calc.was', { range: moved.was })"
+                class="moved"
+                :class="{ up: moved.up }"
+                :style="{ '--at': `${moved.to}%` }"
+                >{{ moved.by }}<span class="sr-only">{{ t('calc.was', { range: moved.was }) }}</span></span
+              >
             </template>
           </span>
           <span v-if="hit && !hit.none" class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span>
@@ -318,7 +358,17 @@ const blockedText = tSplit('calc.blockedBy', 'what')
       <!-- What the order does to it, whole: on its bar it may be cut short. -->
       <p v-if="card && note" class="extra muted">{{ note }}</p>
       <template v-if="damage && hit && !hit.none">
-        <p class="rolls">
+        <!-- The damage tab's: a block a roll, those that knock out filled. -->
+        <div v-if="card" class="rolls-box">
+          <p class="rolls-head muted">
+            <span>{{ t('calc.rolls') }}</span>
+            <b v-if="koRolls">{{ t('calc.rollsKo', { n: koRolls, of: hit.rolls.length }) }}</b>
+          </p>
+          <ol class="blocks">
+            <li v-for="(r, i) in sortedRolls" :key="i" :class="{ out: i >= sortedRolls.length - koRolls }">{{ r }}</li>
+          </ol>
+        </div>
+        <p v-else class="rolls">
           <span class="muted">{{ t('calc.rolls') }}</span>
           <span class="roll-list">{{ hit.rolls.join(', ') }}</span>
         </p>

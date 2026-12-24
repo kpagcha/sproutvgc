@@ -1,6 +1,14 @@
 import { t } from '@/i18n'
 import type { Hit } from '@/lib/damage'
 
+/** A side's hardest hit for its band: its knockout ("OHKO", "62% 2HKO"), or, with none the calc puts a chance on, the
+ * most it deals. */
+export function koBand(h: Hit): string {
+  if (!h.koHits || !h.koChance) return `${h.maxPct.toFixed(0)}%`
+  const n = h.koHits === 1 ? 'OHKO' : `${h.koHits}HKO`
+  return h.koChance >= 1 ? n : `${Math.round(h.koChance * 100)}% ${n}`
+}
+
 /** A knockout in short: "OHKO", "62% 2HKO", "Possible 6HKO" (one the calc puts no chance on); none in its reach, said
  * so. */
 export function koShort(h: Hit | null | undefined): string {

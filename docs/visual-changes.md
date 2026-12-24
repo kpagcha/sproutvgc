@@ -506,6 +506,11 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
 - A field one cell with its name small in it, rather than a label over a box.
 - A fill that sets cells apart is at least 1.2:1 on its panel; at 1.1:1 it's lost on a dim screen.
 - A line of text and numbers turned into one button is read by its text: an `aria-label` on it hides the numbers.
+- Results near what changes them: a tool set up once is then tried a change at a time, so what's set takes the least room
+  over what it gives, and the answer stays in the bar stuck to the top. Not the answer first: there's none before setting up.
+- What a change did drawn where it's read: a thin mark where the bar ended, how far it moved over its end, in room already
+  there so nothing shifts; changes close together count as one, and what a change didn't touch is unmarked.
+- A chance out of a few outcomes as that many blocks, those that make it filled, rather than a list of numbers.
 - Rows of two lines each on a fill of their own: by space alone, a row's second line reads as the next one's first.
 - A bar's stripes mixed with the empty bar under them, not with white, which goes pink or pale in dark.
 - Text level with its icon by trimming it to its capitals (`text-box: trim-both cap alphabetic`), whatever the font.
