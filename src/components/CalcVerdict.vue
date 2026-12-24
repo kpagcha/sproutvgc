@@ -86,13 +86,8 @@ const compareQuery = computed(() => ({
 </script>
 
 <template>
-  <section
-    v-if="lead && ids.a && ids.b"
-    class="verdict panel"
-    :class="{ yours: winner === 'a', theirs: winner === 'b' }"
-    :aria-label="t('calc.verdict')"
-  >
-    <!-- The one-on-one: who wins, then each one's hardest hit, in its side's color. -->
+  <section v-if="lead && ids.a && ids.b" class="verdict panel" :aria-label="t('calc.verdict')">
+    <!-- The one-on-one: who wins, then each one's hardest hit. -->
     <template v-if="duel">
       <p class="wins">
         <PokemonIcon v-if="winner" :id="ids[winner]!" />
@@ -129,24 +124,12 @@ const compareQuery = computed(() => ({
 </template>
 
 <style scoped>
-/* Lined inside its frame in the color of the one that wins, plain when neither does. */
-:root:root .verdict:is(.yours, .theirs) {
-  box-shadow:
-    inset 0 0 0 3px var(--won),
-    var(--hard);
-}
 .verdict {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin: 0;
   padding-block: 12px 10px;
-}
-.verdict.yours {
-  --won: var(--accent);
-}
-.verdict.theirs {
-  --won: var(--opponent);
 }
 .verdict p {
   margin: 0;
@@ -158,7 +141,7 @@ const compareQuery = computed(() => ({
 }
 .wins strong {
   display: block;
-  font-size: 1.4em;
+  font-size: 1.25em;
   line-height: 1.2;
 }
 .one-on-one {
@@ -170,7 +153,7 @@ const compareQuery = computed(() => ({
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-/* Each side's hardest hit, on a wash of its color. */
+/* Each side's hardest hit, the knockout in its side's color. */
 .trades {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -182,18 +165,13 @@ const compareQuery = computed(() => ({
   flex-wrap: wrap;
   align-items: center;
   gap: 0 8px;
-  padding: 4px 10px;
-  background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
-  border: 2px solid var(--ink);
 }
 .trade.theirs {
   --side: var(--opponent);
 }
-.trade .muted {
-  color: inherit;
-}
 .trade b {
-  font-size: 1.15em;
+  font-size: 1.05em;
+  color: color-mix(in srgb, var(--side) var(--ko-ink), var(--text));
 }
 .prio {
   padding: 0 6px;
@@ -233,7 +211,6 @@ const compareQuery = computed(() => ({
   }
   .trade {
     column-gap: 5px;
-    padding-inline: 6px;
     font-size: 0.92em;
   }
   .links {

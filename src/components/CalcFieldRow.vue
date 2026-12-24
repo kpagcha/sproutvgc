@@ -175,7 +175,7 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
   flex-wrap: wrap;
   gap: 8px;
 }
-/* A box, raised as what's pressed is; on, sunk in the selection's color. */
+/* A box, thin and barely raised, as the site's small controls; on, sunk in the selection's color. */
 .slot {
   display: flex;
   align-items: center;
@@ -183,12 +183,11 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
   height: 38px;
   padding: 0 11px;
   font: inherit;
-  font-weight: bold;
   color: var(--text);
   white-space: nowrap;
-  background: var(--cell);
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-sm);
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  box-shadow: var(--hard-xs);
   cursor: pointer;
 }
 .pick .slot {
@@ -258,7 +257,6 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
   min-height: 36px;
   padding: 4px 11px;
   font: inherit;
-  font-weight: bold;
   color: var(--text);
   text-align: left;
   background: none;
@@ -266,7 +264,7 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
   cursor: pointer;
 }
 .option + .option {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .option.on {
   color: var(--sel-text);

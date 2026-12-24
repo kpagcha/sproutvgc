@@ -1,10 +1,8 @@
 /* The damage calculator's damage tab (`.calc.arcade`, `CalcView`): its own drawing of the parts it shares with the
-   solver, the Meta tab and other pages, which keep theirs. A polished game interface on the site's pieces: the plates
-   as the site has them, each field a cell with its name in it, each move a flat cell headed in its type's color, thick lit bars.
-   One light, from above, and one rule for hard shadows: only what lies on the page itself casts one, its panels
-   (`--hard`) and the buttons between them (`--hard-sm`, flat while held). In a panel nothing does: it's flat, and sunk
-   (`--sunk`) once pressed or on, as an empty bar is (`--groove`); every bar's fill lit along its top and shaded along
-   its foot. */
+   solver, the Meta tab and other pages, which keep theirs. Loud outside, quiet inside: ink outlines and hard shadows are
+   the panels' and the plates' alone; in a panel, what can be pressed lies on a faint fill (`--cell`), what's apart is by
+   space or a hairline (`--line`). Strong color is kept for the damage, a knockout and what's switched on. Every bar's
+   fill is lit along its top and shaded along its foot. */
 
 /* ---------- Tokens ---------- */
 :root:root:root:root .calc.arcade {
@@ -14,64 +12,42 @@
   --focus: var(--accent);
   /* What's switched on, pressed in. */
   --sunk: inset 2px 2px 0 rgb(0 0 0 / 0.24);
-  /* An empty bar: a groove cut in the panel. */
-  --groove: #d8cfbc;
-  --groove-shade: inset 0 3px 0 rgb(0 0 0 / 0.16);
-  /* A cell's fill, brighter than the panel's part it's in. */
-  --cell: #fffefa;
+  /* An empty bar. */
+  --groove: #ddd5c4;
+  /* What can be pressed in a panel, and the hairline between parts. */
+  --cell: #f5f0e3;
+  --line: #ddd5c3;
+  --hover: #ebe3d0;
+  /* How much of its side's color a knockout's words take. */
+  --ko-ink: 100%;
   --yours: var(--accent);
   --theirs: var(--opponent);
-  /* How much of its side's color a heading's band takes. */
-  --caption-mix: 19%;
-  /* What a side's set lies on. */
-  --tray: #eadfc8;
   --good: #1f7a2e;
-  /* What a hit leaves, dark enough for the white damage over it. */
-  --dealt-groove: #8a8375;
-  /* Text over a bar, on whatever it's filled with. */
-  --outlined: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
 }
-/* Dark on its own terms: panels a step lighter than the page so ink still outlines them, the sides'
-   colors the site's, the selection a bright yellow with ink on it. */
+/* Dark: the site's own colors, the selection a soft yellow with ink on it. */
 @media (prefers-color-scheme: dark) {
   :root:root:root:root:not([data-theme='light']) .calc.arcade {
-    --panel: #24232a;
-    --panel-alt: #2e2c35;
-    --cell: #35333d;
-    --text: #f6f2e8;
-    --muted: #b9b3a8;
-    --border: #55525e;
-    --hover: #4d4957;
-    --sel: #ffd23f;
-    --focus: #ffd23f;
-    --good: #7be07b;
-    --bad: #ff8d83;
-    --link: #a3c0ff;
-    --groove: #17161b;
-    --dealt-groove: #17161b;
-    --groove-shade: inset 0 3px 0 rgb(0 0 0 / 0.5);
-    --caption-mix: 52%;
-    --tray: #1a191e;
+    --cell: #333239;
+    --line: #403f47;
+    --hover: #3e3d45;
+    --groove: #1a191e;
+    --sel: #e6c34f;
+    --focus: #e6c34f;
+    --good: #7fcf86;
+    --bad: #f0958a;
+    --ko-ink: 50%;
   }
 }
 :root:root:root:root[data-theme='dark'] .calc.arcade {
-  --panel: #24232a;
-  --panel-alt: #2e2c35;
-  --cell: #35333d;
-  --text: #f6f2e8;
-  --muted: #b9b3a8;
-  --border: #55525e;
-  --hover: #4d4957;
-  --sel: #ffd23f;
-  --focus: #ffd23f;
-  --good: #7be07b;
-  --bad: #ff8d83;
-  --link: #a3c0ff;
-  --groove: #17161b;
-  --dealt-groove: #17161b;
-  --groove-shade: inset 0 3px 0 rgb(0 0 0 / 0.5);
-  --caption-mix: 52%;
-  --tray: #1a191e;
+  --cell: #333239;
+  --line: #403f47;
+  --hover: #3e3d45;
+  --groove: #1a191e;
+  --sel: #e6c34f;
+  --focus: #e6c34f;
+  --good: #7fcf86;
+  --bad: #f0958a;
+  --ko-ink: 50%;
 }
 
 :root:root:root:root .calc.arcade {
@@ -86,12 +62,12 @@
   :is(.damage, .threats) .bar > .maybe,
   .hp-bar .left,
   .prow .pfill {
-    --hi: 4px;
-    --lo: 3px;
+    --hi: 2px;
+    --lo: 2px;
     --gloss: linear-gradient(
-      rgb(255 255 255 / 0.3) 0 var(--hi),
+      rgb(255 255 255 / 0.2) 0 var(--hi),
       transparent var(--hi) calc(100% - var(--lo)),
-      rgb(0 0 0 / 0.2) calc(100% - var(--lo))
+      rgb(0 0 0 / 0.14) calc(100% - var(--lo))
     );
   }
 
@@ -131,18 +107,17 @@
 
   /* ---------- The moves ---------- */
   .damages {
-    gap: 9px;
+    gap: 8px;
   }
   .part-head + .damages {
-    margin-top: 12px;
+    margin-top: 10px;
   }
+  /* Two lines on the panel itself, each a button lit under the pointer: the move's over what it deals; what says what
+     each does in one column at the end, with the set's pencils. */
   .damage:not(.empty) {
-    position: relative;
-    background: var(--cell);
-    border: 2px solid var(--ink);
+    margin-inline: -8px;
+    padding: 0;
   }
-  /* Two lines, each a button: the move's, in its type's color, over what it deals, each lit under the pointer; what
-     says what each does in one column at the end, with the set's pencils. */
   .damage .card-head {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -156,7 +131,7 @@
     align-items: center;
     gap: 5px;
     min-width: 0;
-    padding: 0 9px 0 8px;
+    padding: 4px 17px 4px 8px;
     font: inherit;
     color: var(--text);
     text-align: left;
@@ -165,17 +140,17 @@
     cursor: pointer;
   }
   .damage .move-line {
-    --wash: 22%;
-    min-height: 34px;
-    background: color-mix(in srgb, var(--tc) var(--wash), transparent);
+    min-height: 32px;
   }
   .damage .dealt-line {
-    gap: 8px;
-    padding-block: 8px;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    min-height: 26px;
+    padding-bottom: 6px;
   }
   .damage .move-name {
     margin-left: 3px;
-    font-size: 1.1em;
+    font-size: 1.05em;
     line-height: 1.15;
     white-space: normal;
   }
@@ -184,47 +159,53 @@
   .set .prows > .edit {
     flex: none;
     color: var(--muted);
+    opacity: 0.75;
   }
   .damage .way {
     margin-left: auto;
   }
-  .damage .ko + .way {
+  .damage :is(.ko, .pct) + .way {
     margin-left: 0;
   }
   .damage .dealt-line .way {
-    margin-inline: -1px;
+    margin-right: -1px;
     border-radius: 50%;
   }
   .damage .line:hover .way,
   .set .field:hover :is(.drop, .edit) {
     color: var(--text);
+    opacity: 1;
   }
   .damage .dealt-line.on .way {
     color: var(--sel-text);
     background: var(--sel);
+    opacity: 1;
   }
-  .damage .line:focus-visible {
-    outline: 3px solid var(--focus);
+  .damage .line:focus-visible,
+  .damage .move-line.active {
+    outline: 2px solid var(--focus);
     outline-offset: -2px;
   }
-  .damage .bar {
-    position: relative;
-    flex: 1;
-    min-width: 0;
-    height: 22px;
+  @media (hover: hover) {
+    .damage .line:hover {
+      background: var(--hover);
+    }
   }
-  .threats .bar {
+  .damage .bar {
+    flex: 1 1 0;
+    min-width: 0;
     height: 10px;
   }
+  .threats .bar {
+    height: 8px;
+  }
   .threats .bar > span {
-    --hi: 2px;
-    --lo: 2px;
+    --hi: 1px;
+    --lo: 1px;
   }
   :is(.damage, .threats) .bar {
-    --groove: var(--dealt-groove);
     background: var(--groove);
-    border: 1px solid var(--ink);
-    box-shadow: var(--groove-shade);
+    border: 0;
   }
   :is(.damage, .threats) .bar > .sure {
     background: var(--gloss), var(--dmg);
@@ -233,148 +214,115 @@
   :is(.damage, .threats) .bar > .maybe {
     background:
       var(--gloss),
-      repeating-linear-gradient(-45deg, var(--dmg) 0 4px, color-mix(in srgb, var(--dmg) 40%, #ffffff) 4px 8px);
+      repeating-linear-gradient(-45deg, var(--dmg) 0 3px, color-mix(in srgb, var(--dmg) 50%, #ffffff) 3px 6px);
   }
   :is(.damage, .threats) .bar > .lost {
-    background: repeating-linear-gradient(-45deg, #4b4a50 0 2px, #38373d 2px 4px);
+    background: repeating-linear-gradient(
+      -45deg,
+      color-mix(in srgb, var(--muted) 55%, var(--groove)) 0 2px,
+      var(--groove) 2px 4px
+    );
   }
-  /* What it deals, written on its bar as the HP's is on its own; what the order does to it at the bar's end. */
-  .damage .bar > .on-bar {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 0 7px;
-    font-size: 0.85em;
+  /* What it deals, after its bar, in a column, so the bars end alike. */
+  .damage .pct {
+    flex: none;
+    width: 7.4em;
     font-weight: bold;
-    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
     white-space: nowrap;
-    text-shadow: var(--outlined);
   }
-  .damage .on-bar .pct {
-    font-size: 1.12em;
-  }
-  /* Why it does nothing, on its empty bar: plain, there's no fill to stand out from. */
-  .damage .on-bar .why {
-    overflow: hidden;
-    text-overflow: ellipsis;
+  /* Why it does nothing, in its bar's place; what the order does to it, under its bar. */
+  .damage :is(.why, .bar-note) {
+    font-size: 0.85em;
+    color: var(--muted);
   }
   .damage .bar-note {
-    min-width: 0;
-    margin: 0 -4px 0 auto;
-    padding: 0 5px;
-    overflow: hidden;
-    line-height: 16px;
-    text-overflow: ellipsis;
-    color: var(--panel);
-    text-shadow: none;
-    background: var(--text);
+    flex: 0 0 100%;
   }
-  /* The knockout, louder the sooner: a filled tag at one hit, a tinted one at two, words alone past that. */
+  /* The knockout, louder the sooner: a filled tag at one hit, in color at two, quiet past that. */
   .damage .ko {
     flex: none;
-    margin: 0 3px 0 auto;
+    margin: 0 5px 0 auto;
     font-size: 0.85em;
+    font-weight: normal;
+    color: var(--muted);
     white-space: nowrap;
   }
-  .damage:is(.ohko, .two) .ko {
-    padding: 0 7px;
-    line-height: 20px;
-    border: 1px solid var(--ink);
+  .damage.two .ko {
+    font-weight: bold;
+    color: var(--good);
+  }
+  .damage.two.theirs .ko {
+    color: var(--bad);
   }
   .damage.ohko .ko {
+    padding: 0 7px;
+    font-weight: bold;
+    line-height: 20px;
     color: #ffffff;
     background: #23803a;
   }
   .damage.ohko.theirs .ko {
-    color: #ffffff;
     background: var(--opponent);
-  }
-  .damage.two .ko {
-    color: var(--text);
-    background: color-mix(in srgb, #2fa34a 34%, var(--cell));
-  }
-  .damage.two.theirs .ko {
-    color: var(--text);
-    background: color-mix(in srgb, var(--opponent) 26%, var(--cell));
   }
   /* A status move, or any with no one to hit: its move's line alone, what unfolds it on it before the pencil. */
   .damage .single > .line {
     grid-area: 1 / 1;
-  }
-  .damage .single > .move-line {
-    padding-right: 9px;
   }
   .damage .single > .dealt-line {
     z-index: 1;
     justify-self: end;
     justify-content: center;
     width: 34px;
-    margin-right: 28px;
+    margin-right: 32px;
     padding: 0;
   }
-  .damage.status-move {
-    background: var(--panel-alt);
+  .damage .single > .dealt-line .way {
+    margin: 0 auto;
   }
   .damage.status-move :is(.cat, .line) {
     opacity: 1;
   }
-  .damage:is(.status-move, .idle) .move-name {
+  .damage.status-move .move-name {
+    font-weight: normal;
+  }
+  .damage.idle .move-name {
     color: var(--text);
   }
-  /* The room it takes when open, the panel's own. */
-  .damage.open {
-    margin-inline: 0;
-    padding-inline: 0;
+  /* Open, the whole of it on the cells' fill. */
+  .damage.open:not(.empty) {
+    background: var(--cell);
   }
   .damage .details {
-    padding: 10px 9px 12px;
-    border-top: 2px solid var(--ink);
-    background: var(--panel-alt);
+    padding: 6px 17px 12px 8px;
   }
   .damage .desc {
-    background: var(--cell);
-    border: 1px solid var(--border);
+    background: var(--panel);
+    border: 0;
   }
   .damage .copy {
-    background: var(--cell);
+    background: var(--panel);
   }
   .damage .toggles .mod {
     min-height: 26px;
-    background: var(--cell);
-  }
-  .damage .roll-list {
-    font-weight: bold;
-  }
-  @media (hover: hover) {
-    .damage .move-line:hover {
-      --wash: 38%;
-    }
-    .damage .dealt-line:hover {
-      background: var(--hover);
-    }
-  }
-  .damage:not(.empty):has(.move-line.active) {
-    outline: 3px solid var(--focus);
-    outline-offset: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
   }
   .damage.empty {
     padding: 0;
   }
   .pick-move {
-    min-height: 44px;
+    min-height: 42px;
     padding: 4px 14px;
     font-size: 1em;
-    font-weight: bold;
-    background: color-mix(in srgb, var(--side) 5%, var(--panel));
-    border: 2px dashed color-mix(in srgb, var(--side) 55%, var(--border));
+    color: var(--muted);
+    background: none;
+    border: 1px dashed color-mix(in srgb, var(--muted) 60%, var(--line));
   }
   :is(.pick-move, .pick-mon):hover {
-    color: var(--sel-text);
-    background: var(--sel);
-    border: 2px solid var(--ink);
+    color: var(--text);
+    background: var(--hover);
   }
   .pick-mon {
     min-height: 60px;
@@ -395,21 +343,19 @@
   }
   .side .body {
     margin-top: -16px;
-    padding: 12px var(--panel-pad) 16px;
-    background: var(--tray);
+    padding: 14px var(--panel-pad) 16px;
+    background: none;
     border-bottom: 0;
   }
   .side .part-toggle,
   .side .results .part-toggle,
   .side .results.folded + .battle .part-toggle {
-    min-height: 36px;
-    font-size: 0.9em;
-    color: var(--text);
-    background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
-    border-block: 2px solid var(--ink);
-  }
-  .side .results.folded + .battle .part-toggle {
-    border-top: 0;
+    min-height: 34px;
+    font-size: 0.85em;
+    color: var(--muted);
+    background: var(--panel-alt);
+    border: 0;
+    border-block: 1px solid var(--line);
   }
   .side .against-icon {
     margin-left: 8px;
@@ -417,24 +363,24 @@
   .side .on-count {
     color: var(--sel-text);
     background: var(--sel);
-    outline: 1px solid var(--ink);
+    outline: 0;
   }
   .side .part-toggle:hover {
-    color: var(--sel-text);
-    background: var(--sel);
+    color: var(--text);
+    background: var(--hover);
   }
 
   /* ---------- Its set ---------- */
   .set {
-    gap: 10px;
+    gap: 8px;
   }
-  /* A part: one flat cell, its name small in its corner, the whole of it its button. */
+  /* A part: one cell on a faint fill, its name small in its corner, the whole of it its button. */
   .set .part,
   .battle-body .part {
     position: relative;
     gap: 0;
     background: var(--cell);
-    border: 2px solid var(--ink);
+    border: 0;
   }
   .set .part > .part-head,
   .battle-body .part > .part-label {
@@ -465,6 +411,7 @@
     min-height: 48px;
     padding: 19px 9px 4px;
     font-size: 1.02em;
+    font-weight: normal;
     background: transparent;
     border: 0;
     box-shadow: none;
@@ -492,7 +439,7 @@
     min-height: 32px;
     padding-block: 2px;
     justify-content: center;
-    border-top: 2px solid var(--ink);
+    border-top: 1px solid var(--line);
   }
   .set .field.mega.on {
     color: var(--sel-text);
@@ -500,12 +447,11 @@
     box-shadow: var(--sunk);
   }
   .nature-eff {
-    padding: 1px 7px 1px 4px;
+    padding: 0 4px 0 0;
     font-size: 0.85em;
-    font-weight: bold;
-    color: var(--text);
-    background: var(--panel-alt);
-    border: 1px solid var(--border);
+    color: var(--muted);
+    background: none;
+    border: 0;
   }
   .nature-eff + .nature-eff {
     margin-left: 0;
@@ -531,11 +477,11 @@
     font-size: 0.92em;
   }
   .prow .plabel {
-    font-weight: bold;
+    font-weight: normal;
   }
   .prow .pbar {
     background: var(--groove);
-    outline: 1px solid var(--ink);
+    outline: 0;
   }
   .prow .pfill {
     --hi: 1px;
@@ -561,18 +507,18 @@
     font-size: 1em;
   }
   .hp-label {
-    padding: 0 7px;
+    padding: 0;
     font-size: 0.85em;
-    line-height: 20px;
-    color: var(--sel);
-    background: #141414;
+    color: var(--muted);
+    background: none;
   }
   .num-in {
     background: var(--cell);
+    border: 1px solid var(--line);
   }
   .hp-bar .track {
-    background: repeating-linear-gradient(-45deg, #4b4a50 0 2px, #38373d 2px 4px);
-    border: 1px solid var(--ink);
+    background: var(--groove);
+    border: 0;
   }
   .hp-bar .left {
     border-right: 0;
@@ -587,7 +533,6 @@
   .hp-bar .pct {
     left: 8px;
     font-size: 0.92em;
-    text-shadow: var(--outlined);
   }
   .hp-bar {
     gap: 4px;
@@ -595,7 +540,7 @@
   .hp-bar .step {
     color: var(--text);
     background: var(--cell);
-    border: 2px solid var(--ink);
+    border: 0;
   }
   .hp-bar .step:hover:not(:disabled) {
     background: var(--hover);
@@ -606,13 +551,12 @@
     box-shadow: var(--sunk);
   }
   .hp-bar .step:disabled {
-    background: var(--panel-alt);
     opacity: 0.45;
   }
   .battle-body .stages {
     gap: 0;
     margin-top: 23px;
-    border-top: 1px solid var(--border);
+    border-top: 0;
   }
   .battle-body .stages .stepper.stepper {
     font-size: 0.95em;
@@ -620,7 +564,7 @@
     border: 0;
   }
   .battle-body .stages .stepper + .stepper {
-    border-left: 2px solid var(--ink);
+    border-left: 1px solid var(--line);
   }
   .battle-body .stages .stepper .label {
     padding-top: 5px;
@@ -638,6 +582,9 @@
   }
   .stepper.on :is(.label, .step) {
     color: var(--sel-text);
+  }
+  .battle-body .stages .stepper.on .step {
+    border-color: rgb(0 0 0 / 0.18);
   }
   /* Its status, quiet beside its HP: its name and an arrow, a tag in the selection's color once it has one. */
   .battle-body .status {
@@ -663,7 +610,6 @@
   .battle-body .status.on {
     color: var(--sel-text);
     background-color: var(--sel);
-    border-color: var(--ink);
   }
   .battle-body .status:focus-visible {
     outline: 3px solid var(--focus);
@@ -677,13 +623,13 @@
   .side :is(.gchip, .chip) {
     min-height: 30px;
     background: var(--cell);
-    border: 2px solid var(--ink);
+    border: 1px solid var(--line);
     box-shadow: none;
   }
   .side :is(.counter, .side-tiles .stepper.stepper) {
     min-height: 30px;
     background: var(--cell);
-    border: 2px solid var(--ink);
+    border: 1px solid var(--line);
     box-shadow: none;
   }
   .side :is(.gchip, .chip):hover {
@@ -712,7 +658,7 @@
   :is(.calc-tabs, .threats) .tab {
     padding: 6px 18px 7px;
     color: var(--text);
-    background: var(--panel-alt);
+    background: var(--panel);
     border-color: var(--ink);
   }
   .bands-dock .chip:hover {
@@ -725,6 +671,25 @@
     padding-block: 9px 11px;
     color: var(--sel-text);
     background: var(--sel);
+  }
+  /* The threats' builds, flat and joined: a choice in the panel, not the page's. */
+  .threats .folder-tabs {
+    align-items: stretch;
+    gap: 0;
+    border: 0;
+  }
+  .threats .folder-tabs::before {
+    display: none;
+  }
+  .threats .tab,
+  .threats .tab.on {
+    margin: 0;
+    padding: 5px 16px;
+    border: 0;
+  }
+  .threats .tab:not(.on) {
+    color: var(--muted);
+    background: var(--cell);
   }
   .conditions .choices {
     filter: drop-shadow(2px 2px 0 var(--ink));
@@ -764,19 +729,19 @@
 
   /* ---------- The threats: the opponent's, so in its red ---------- */
   > .threats > summary {
-    padding-block: 9px;
-    font-size: 1.12em;
+    padding-block: 7px;
+    font-size: 1.05em;
     font-weight: bold;
     color: var(--opponent-text);
     background: var(--opponent);
   }
   > .threats .more-toggle {
     min-height: 30px;
-    margin-top: 12px;
+    margin-top: 10px;
     padding: 0 12px 0 8px;
     color: var(--text);
     background: var(--cell);
-    border: 2px solid var(--ink);
+    border: 0;
   }
   > .threats .more-toggle:hover {
     background: var(--hover);
@@ -831,7 +796,7 @@
       height: 44px;
       color: var(--text);
       background: var(--cell);
-      border: 2px solid var(--ink);
+      border: 0;
     }
     .set-menu:active {
       color: var(--sel-text);
@@ -861,10 +826,10 @@
     }
     .battle-body .stages .stepper .step {
       min-height: 32px;
-      border-top: 1px solid var(--border);
+      border-top: 1px solid var(--line);
     }
     .battle-body .stages .stepper .up {
-      border-left: 1px solid var(--border);
+      border-left: 1px solid var(--line);
     }
     /* The bands cast their panel's shadow on from it: yours cut at its foot, which its panel or the other band joins, the
        opponent's too while its panel's open. */
@@ -890,13 +855,6 @@
       clip-path: none;
     }
     /* The sides' bands: whose it is and its hardest hit, the hit in a tag. */
-    .side-band {
-      background-image: repeating-linear-gradient(
-        0deg,
-        color-mix(in srgb, var(--ink) 20%, transparent) 0 2px,
-        transparent 2px 6px
-      );
-    }
     .side-band .name {
       font-size: 1.1em;
     }
@@ -919,8 +877,11 @@
       margin-inline: auto 1px;
       font-size: 0.8em;
     }
-    .damage:is(.ohko, .two) .ko {
+    .damage.ohko .ko {
       padding-inline: 5px;
+    }
+    .damage .pct {
+      width: 6.9em;
     }
     .set .nature-eff {
       margin-left: 2px;

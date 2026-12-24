@@ -325,14 +325,7 @@ const all = shallowRef(false)
               @sort="toggle('run')"
             />
           </div>
-          <div
-            v-for="r in sorted.slice(0, all ? undefined : TOP)"
-            :key="r.move"
-            role="row"
-            :data-type="MOVES[r.move].type"
-            class="tr"
-            :class="kind(r)"
-          >
+          <div v-for="r in sorted.slice(0, all ? undefined : TOP)" :key="r.move" role="row" class="tr" :class="kind(r)">
             <div role="rowheader" class="cell move">
               <TypeIcon :type="MOVES[r.move].type" /><DexRef :to="move(r.move)" meta />
             </div>
@@ -367,15 +360,12 @@ const all = shallowRef(false)
   --dmg: var(--opponent);
   margin: 0;
 }
-/* The verdict, across the panel right under its heading, washed in the opponent's color, or in yours when nothing it
-   has knocks yours out. */
+/* The verdict, plain under the builds' tabs. */
 .scene {
   --side: var(--opponent);
   position: relative;
-  margin: 0 calc(-1 * var(--panel-pad)) 14px;
-  padding: 12px var(--panel-pad);
-  background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
-  border-block: 2px solid var(--ink);
+  margin: 0 0 12px;
+  padding-top: 12px;
 }
 .scene.safe {
   --side: var(--accent);
@@ -389,7 +379,7 @@ const all = shallowRef(false)
   margin: 0;
 }
 .summary {
-  font-size: 1.2em;
+  font-size: 1.1em;
   font-weight: bold;
   line-height: 1.5;
 }
@@ -406,13 +396,13 @@ const all = shallowRef(false)
   padding: 0 7px;
   color: var(--opponent-text);
   background: var(--opponent);
-  border: 1px solid var(--ink);
 }
 .items-from {
   display: block;
   margin-top: 6px;
   font-size: 0.75em;
   font-weight: normal;
+  color: var(--muted);
 }
 .counted {
   display: flex;
@@ -430,7 +420,7 @@ const all = shallowRef(false)
   gap: 4px;
 }
 .counted-who {
-  font-weight: bold;
+  color: var(--muted);
 }
 /* Phones: whose they are in a column, so each one's wrap beside it. */
 @media (max-width: 899px) {
@@ -453,9 +443,7 @@ const all = shallowRef(false)
 }
 .chip {
   padding: 0 6px;
-  font-weight: bold;
   background: var(--cell);
-  border: 1px solid var(--ink);
 }
 /* What it showed, while the new one's worked out. */
 .stale > :not(.progress) {
@@ -472,13 +460,12 @@ const all = shallowRef(false)
   height: 100%;
   background: var(--side);
 }
-/* Each move a row: its name, washed in its type's color as the moves above are headed; its damage, a bar of yours' HP;
+/* Each move a row, a hairline between them: its name; its damage, a bar of yours' HP;
    its chances and how often it's run, in columns. */
 /* The type badges at their small size on phones too, as the calc's damage rows and Against the meta have them. */
 .grid {
   --icon-scale: 1;
   display: block;
-  border: 2px solid var(--ink);
 }
 .tr {
   display: grid;
@@ -486,18 +473,16 @@ const all = shallowRef(false)
   grid-template-areas: 'move dealt ohko two run';
   align-items: stretch;
   padding-right: 6px;
-  background: var(--cell);
 }
 .tr + .tr {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .tr:not(.head):hover {
   background: var(--hover);
 }
 .tr.head {
   font-size: 0.85em;
-  background: var(--panel-alt);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: 1px solid var(--border);
 }
 .cell {
   display: flex;
@@ -509,10 +494,7 @@ const all = shallowRef(false)
 .grid .move {
   grid-area: move;
   gap: 8px;
-  font-weight: bold;
-}
-.tr:not(.head) .move {
-  background: color-mix(in srgb, var(--tc) 22%, transparent);
+  padding-left: 4px;
 }
 .dealt {
   grid-area: dealt;
@@ -545,6 +527,9 @@ const all = shallowRef(false)
   grid-area: run;
 }
 /* Its headings, each a button the whole of its cell sorting by it, the one sorted by in the selection's color. */
+.head .cell:first-child :deep(.sort) {
+  padding-left: 4px;
+}
 .tr.head {
   grid-template-columns: 200px minmax(0, 1fr) 62px 62px 68px;
   padding-right: 0;
@@ -552,16 +537,12 @@ const all = shallowRef(false)
 .head .cell.cell {
   padding: 0;
 }
-.head .cell + .cell {
-  border-left: 1px solid var(--border);
-}
 .head :deep(.sort) {
   width: 100%;
   min-height: 32px;
   padding: 0 10px;
   font: inherit;
-  font-weight: bold;
-  color: var(--text);
+  color: var(--muted);
   background: none;
   border: 0;
   cursor: pointer;
@@ -582,22 +563,21 @@ const all = shallowRef(false)
   background: var(--hover);
 }
 .head :deep(.sort.active) {
-  color: var(--sel-text);
-  background: var(--sel);
+  font-weight: bold;
+  color: var(--text);
 }
 .head :deep(.sort:focus-visible) {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
-/* A knockout, as the moves' own: in one hit a filled tag, tinted while it's the less likely; in two, tinted. */
+/* A knockout, as the moves' own: in one hit a filled tag, in color while it's the less likely, as in two. */
 .ko {
-  padding: 0 6px;
   font-weight: bold;
-  line-height: 20px;
-  background: color-mix(in srgb, var(--opponent) 26%, var(--cell));
-  border: 1px solid var(--ink);
+  color: var(--bad);
 }
 .ohko .ohko-cell .ko {
+  padding: 0 6px;
+  line-height: 20px;
   color: var(--opponent-text);
   background: var(--opponent);
 }
@@ -619,7 +599,7 @@ const all = shallowRef(false)
     padding: 4px 8px;
   }
   .grid .dealt {
-    padding-block: 7px 8px;
+    padding: 7px 5px 8px 4px;
   }
   /* Its lines as far apart as its icons are tall, for one on each. */
   .summary {
@@ -630,9 +610,6 @@ const all = shallowRef(false)
   .grid :is(.ohko-cell, .two-cell, .run-cell) {
     padding-inline: 0 5px;
     font-size: 0.8em;
-  }
-  .tr:not(.head) :is(.move, .ohko-cell, .two-cell, .run-cell) {
-    background: color-mix(in srgb, var(--tc) 22%, transparent);
   }
   .tr:not(.head) .move {
     padding-right: 0;
@@ -645,14 +622,11 @@ const all = shallowRef(false)
   .head :deep(.sort.right) {
     padding-left: 0;
   }
-  .ko {
+  .ohko .ohko-cell .ko {
     padding-inline: 3px;
   }
   .range {
     font-size: 1em;
-  }
-  .tr + .tr {
-    border-top: 2px solid var(--ink);
   }
 }
 </style>

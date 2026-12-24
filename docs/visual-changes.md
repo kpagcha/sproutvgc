@@ -495,18 +495,17 @@ in a dialog that scrolls.
 **Where:** the damage calculator's damage tab alone (`src/styles/calc.css`, `.calc.arcade`), a trial on one page: not to
 be carried over until it's kept.
 
-- A field one flat cell with its name small in it, rather than a label over a box. A colored strip per field was too
-  many bands: they're kept for a side's two sections.
-- One rule for depth: hard shadows only on what lies on the page itself, panels and the buttons between them; in a
-  panel everything's flat, and sunk once pressed or on. Raising what's pressed wherever it was left like things unlike.
-  Bars' fills are lit alike by their height, with no line between a bar's solid and striped parts.
+- Loud outside, quiet inside: ink outlines and hard shadows for the panels and plates alone; in a panel a faint fill for
+  what can be pressed, space or a hairline between parts, neutral headings. The first take outlined every box, washed
+  every move in its type's color, banded every heading in its side's and wrote on the bars: each fine alone, together hard
+  on the eyes, with nothing standing out.
+- Strong color for three things: the damage, a knockout, what's switched on. Bold for what's read first, not for all.
+- A field one cell with its name small in it, rather than a label over a box.
+- Numbers after their bars, not on them: outlined white over stripes was the hardest thing to read.
 - What matters most the largest type; the verdict leads with who wins, who moves first a quiet line under it.
-- A table of damages drawn as bars, the moves' own, its verdict a colored band over it; on phones two lines a row rather
-  than a sideways scroll.
-- A choice of what a panel shows, folder tabs on what they change; a choice of order, the columns' own headings, the one
-  sorted by in the selection's color; neither a labeled group of buttons.
-- A move a flat cell headed by a wash of its type's color, no strip down its edge nor shadow; a knockout a filled tag at
-  one hit, tinted at two, words past that. Its number is written on its bar.
+- A table of damages drawn as bars, the moves' own; on phones two lines a row rather than a sideways scroll.
+- A choice of order, the columns' own headings, rather than a labeled group of buttons.
+- A knockout a filled tag at one hit, in color at two, quiet words past that.
 - An icon per meaning: a pencil opens an editor or picker, an arrow drops or folds in place, an ⓘ says more. They're quiet,
   in one column and with no box of their own: the whole line or cell is the button. A bordered square round each made the
   least of the row its loudest part.
@@ -515,7 +514,7 @@ be carried over until it's kept.
   own, the rare ones behind a More that counts what's on in it. The color of what's on says it, so no tags nor count.
 - Tiles of icon and name in a grid wide enough for every name on one line: some on one and some on two don't line up.
 - Sprites straight on their card, no window or square of their own.
-- In dark, the selection a bright yellow with ink on it.
+- In dark, the selection a soft yellow with ink on it.
 
 ## Not kept
 

@@ -124,15 +124,15 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
 .clear:hover {
   text-decoration: underline;
 }
-/* Joined, three to a row, their lines between them: the gaps the ink's, each tile over it; the last as wide as what's
+/* Joined, three to a row, their lines between them: the gaps the hairline's, each tile over it; the last as wide as what's
    left of its row. Each its icon and its name on one line. */
 .tiles {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2px;
+  gap: 1px;
   margin-top: 23px;
-  background: var(--ink);
-  border-top: 2px solid var(--ink);
+  background: var(--line);
+  border-top: 1px solid var(--line);
 }
 .tile {
   display: flex;
@@ -143,7 +143,6 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
   padding: 4px 6px 4px 9px;
   font: inherit;
   font-size: 0.88em;
-  font-weight: bold;
   line-height: 1.15;
   text-align: left;
   color: var(--text);
@@ -160,7 +159,7 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
   box-shadow: var(--sunk);
 }
 .tile.open {
-  background: var(--panel-alt);
+  background: var(--hover);
 }
 .tile:focus-visible,
 .clear:focus-visible {
@@ -173,12 +172,10 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
   line-height: 18px;
   color: var(--sel-text);
   background: var(--sel);
-  outline: 1px solid var(--ink);
 }
 .rest {
   padding: 9px;
-  background: var(--panel-alt);
-  border-top: 2px solid var(--ink);
+  border-top: 1px solid var(--line);
 }
 .spikes {
   margin: 8px;

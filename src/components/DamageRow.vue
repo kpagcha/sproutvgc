@@ -123,12 +123,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
       <Plus :size="14" aria-hidden="true" />{{ t('calc.pickMove') }}
     </button>
   </li>
-  <li
-    v-else
-    class="damage"
-    :data-type="m?.type"
-    :class="[kind, { theirs, open, none: hit?.none, 'status-move': status, idle }]"
-  >
+  <li v-else class="damage" :class="[kind, { theirs, open, none: hit?.none, 'status-move': status, idle }]">
     <DefineMarks>
       <Zap v-if="crit" :size="13" class="crit-mark" :aria-label="t('calc.crit')" />
       <Crosshair v-if="single && spread" :size="13" class="crit-mark" :aria-label="t('calc.single')" />
@@ -144,7 +139,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
       </template>
     </DefineBlocked>
     <!-- The damage tab's, two lines, each a button: the move (its type, category, name and knockout), picking another;
-         and what it deals, written on its bar, unfolding the rest. One with no damage its move's line alone, what
+         and what it deals, a bar and its range, unfolding the rest. One with no damage its move's line alone, what
          unfolds it in it. -->
     <div v-if="card" class="head card-head" :class="{ single: !damage }">
       <button
@@ -172,20 +167,20 @@ const blockedText = tSplit('calc.blockedBy', 'what')
         :aria-label="t('calc.rolls')"
         @click="open = !open"
       >
-        <span v-if="damage" class="bar">
-          <template v-if="bar && !hit!.none">
-            <span class="lost" :style="{ width: `${bar.lost}%` }"></span>
-            <span class="sure" :style="{ width: `${bar.sure}%` }"></span>
-            <span class="maybe" :style="{ width: `${bar.maybe}%` }"></span>
-          </template>
-          <span class="on-bar">
-            <span v-if="hit && !hit.none" class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span>
-            <span v-else-if="hit?.answers === null" class="why">{{ t('calc.nothingToAnswer') }}</span>
-            <span v-else-if="hit?.blocked" class="why"><ReuseBlocked /></span>
-            <span v-if="note" class="bar-note">{{ note }}</span>
+        <span v-if="damage && hit?.answers === null" class="why">{{ t('calc.nothingToAnswer') }}</span>
+        <span v-else-if="damage && hit?.none && hit.blocked" class="why"><ReuseBlocked /></span>
+        <template v-else-if="damage">
+          <span class="bar">
+            <template v-if="bar && !hit!.none">
+              <span class="lost" :style="{ width: `${bar.lost}%` }"></span>
+              <span class="sure" :style="{ width: `${bar.sure}%` }"></span>
+              <span class="maybe" :style="{ width: `${bar.maybe}%` }"></span>
+            </template>
           </span>
-        </span>
+          <span v-if="hit && !hit.none" class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span>
+        </template>
         <Info :size="16" class="way" aria-hidden="true" />
+        <span v-if="damage && note" class="bar-note">{{ note }}</span>
       </button>
     </div>
     <!-- The row tapped anywhere but its name unfolds it; its name picks another move in its place. -->
