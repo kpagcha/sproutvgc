@@ -100,13 +100,13 @@ const average = computed(() => {
   return total && props.meta ? Math.round(props.field.reduce((n, p) => n + p.speed * p.share, 0) / total) : null
 })
 /** Where the average's label goes: under its mark, or beside the most common Speed's where they'd overlap. */
-const APART = 58
+const APART = 46
 const averageAt = computed(() => {
   if (average.value === null) return 0
   const [at, own] = [x(average.value), x(mine.value)]
   const side = at < own ? -1 : 1
   const clear = Math.abs(at - own) < APART ? own + side * APART : at
-  return Math.min(Math.max(clear, 36), width.value - 36)
+  return Math.min(Math.max(clear, 24), width.value - 24)
 })
 
 /** The track: at each Speed, its color by how many of its sets are faster than it, a step at each of its Speeds. */
@@ -340,7 +340,7 @@ ul {
   position: absolute;
   width: 40px;
   translate: -50% 0;
-  opacity: 0.4;
+  opacity: 0.7;
   transition: opacity 0.12s;
 }
 .mon.lit {

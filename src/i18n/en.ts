@@ -2887,7 +2887,7 @@ export const messages = {
   'usageMon.monSpeedAbout': '{name}, about {speed}, from its natures at tournaments',
   'usageMon.speedShare': '{speed}, on {pct} of its sets',
   'usageMon.speedSets': '{pct} of its sets',
-  'usageMon.speedAverage': 'Average {speed}',
+  'usageMon.speedAverage': 'Avg {speed}',
   'usageMon.speedAverageTip': "The meta's average Speed",
   'usageMon.oddsFaster': 'Faster {pct}',
   'usageMon.oddsTies': 'Ties {pct}',
