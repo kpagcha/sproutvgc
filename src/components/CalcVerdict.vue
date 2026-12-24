@@ -164,7 +164,7 @@ const compareQuery = computed(() => ({
 .one-on-one {
   display: block;
   color: var(--muted);
-  font-size: 0.7em;
+  font-size: 0.81em;
   font-weight: bold;
   line-height: 1.3;
   letter-spacing: 0.06em;

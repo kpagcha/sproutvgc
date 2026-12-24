@@ -96,7 +96,12 @@ const cells = computed(() =>
       <span class="part-head"
         ><span class="part-label">{{ t('builder.pokemon') }}</span></span
       >
-      <button type="button" class="field" :class="{ active: active === 'pokemon' }" @click="emit('field', 'pokemon')">
+      <button
+        type="button"
+        class="field"
+        :class="{ active: active === 'pokemon', 'no-lift': pencils }"
+        @click="emit('field', 'pokemon')"
+      >
         <PokemonIcon :id="battler" class="mon-icon" />{{ refName(pokemon(battler)) }}
         <span class="mon-types soft-badges"
           ><TypeIcon v-for="ty in POKEMON[battler]?.types ?? []" :key="ty" :type="ty"

@@ -142,29 +142,27 @@ const blockedText = tSplit('calc.blockedBy', 'what')
          and what it deals, a bar and its range, unfolding the rest. One with no damage its move's line alone, what
          unfolds it in it. -->
     <div v-if="card" class="head card-head" :class="{ single: !damage }">
-      <button
-        type="button"
-        class="line move-line"
-        :class="{ active }"
-        :aria-label="`${refName(move(id))}: ${t('calc.changeMove')}`"
-        @click="emit('pick')"
-      >
+      <button type="button" class="line move-line no-lift" :class="{ active }" @click="emit('pick')">
         <TypeIcon v-if="m" :type="m.type" />
         <CategoryIcon v-if="m" :category="m.category" class="cat" />
         <span class="move-name">{{ refName(move(id)) }}</span>
         <ReuseMarks />
         <template v-if="damage">
-          <span v-if="hit && !hit.none" v-tip="capital(hit.ko) || t('calc.noKo')" class="ko">{{ koShort(hit) }}</span>
+          <!-- Read out in the calc's words, not in short. -->
+          <span v-if="hit && !hit.none" v-tip="capital(hit.ko) || t('calc.noKo')" class="ko"
+            ><span aria-hidden="true">{{ koShort(hit) }}</span
+            ><span class="sr-only">{{ capital(hit.ko) || t('calc.noKo') }}</span></span
+          >
           <span v-else class="ko">{{ hit?.answers === null ? '' : t('calc.noEffect') }}</span>
         </template>
+        <span class="sr-only">{{ t('calc.changeMove') }}</span>
         <Pencil :size="14" class="way" aria-hidden="true" />
       </button>
       <button
         type="button"
-        class="line dealt-line"
+        class="line dealt-line no-lift"
         :class="{ on: open }"
         :aria-expanded="open"
-        :aria-label="t('calc.rolls')"
         @click="open = !open"
       >
         <span v-if="damage && hit?.answers === null" class="why">{{ t('calc.nothingToAnswer') }}</span>
@@ -179,6 +177,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
           </span>
           <span v-if="hit && !hit.none" class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span>
         </template>
+        <span class="sr-only">{{ t('calc.rolls') }}</span>
         <component :is="open ? ChevronUp : ChevronDown" :size="16" class="way" aria-hidden="true" />
         <span v-if="damage && note" class="bar-note">{{ note }}</span>
       </button>
@@ -345,6 +344,14 @@ const blockedText = tSplit('calc.blockedBy', 'what')
 </template>
 
 <style scoped>
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .damage {
   /* The damage in the attacker's side's color: yours the accent, the opponent's its red. */
   --dmg: var(--accent);

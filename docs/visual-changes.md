@@ -503,6 +503,8 @@ be carried over until it's kept.
   on the eyes, with nothing standing out.
 - Strong color for three things: the damage, a knockout, what's switched on. Bold for what's read first, not for all.
 - A field one cell with its name small in it, rather than a label over a box.
+- A fill that sets cells apart is at least 1.2:1 on its panel; at 1.1:1 it's lost on a dim screen.
+- A line of text and numbers turned into one button is read by its text: an `aria-label` on it hides the numbers.
 - Rows of two lines each on a fill of their own: by space alone, a row's second line reads as the next one's first.
 - A bar's stripes mixed with the empty bar under them, not with white, which goes pink or pale in dark.
 - Text level with its icon by trimming it to its capitals (`text-box: trim-both cap alphabetic`), whatever the font.
