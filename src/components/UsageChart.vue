@@ -32,6 +32,8 @@ export interface UsageColumn {
   month: boolean
   current: boolean
   shown: boolean
+  /** A place kept for a regulation with nothing drawn. */
+  blank?: boolean
 }
 const props = defineProps<{
   columns: readonly UsageColumn[]
@@ -43,7 +45,7 @@ const props = defineProps<{
 const SERIES: readonly UsageSeries[] = ['unofficial', 'official', 'usage']
 const COL_MIN = 56
 const PAD = 22
-const PLOT = 64
+const PLOT = 44
 const base = PAD + PLOT
 /** Whether a column has more than one series. */
 const several = computed(() => props.columns.some((x) => Object.keys(x.values).length > 1))
@@ -123,6 +125,8 @@ const lift = computed(() => {
   const highest = Math.min(...runs.value.map((r) => cols.value[r.start]!.numberY)) - NUMBER.height
   return Math.min(NAME.height, Math.max(0, NAME.height - highest))
 })
+/** A regulation with nothing drawn, said over its place. */
+const blank = computed(() => runs.value.find((r) => props.columns[r.start]!.blank))
 /** Each series' line: the usage data's broken where a month has none, the tournaments' from each to its next. */
 const lines = computed(() =>
   SERIES.flatMap((s) => {
@@ -140,6 +144,7 @@ const lines = computed(() =>
 
 const chart = useTemplateRef<HTMLElement>('chart')
 const at = computed(() => {
+  if (props.columns.at(-1)?.blank) return props.columns.length - 1
   const i = props.columns.findIndex((x) => x.current)
   return i < 0 ? props.columns.length - 1 : i
 })
@@ -168,7 +173,7 @@ watch(
             ><span v-tip="t('meta.regulation', { reg: r.regulation })" class="reg-name">{{ r.regulation }}</span></span
           >
         </div>
-        <div class="plot" :style="{ marginTop: `${lift}px` }">
+        <div class="plot" :style="{ marginTop: `${lift}px`, minHeight: `${base + 20}px` }">
           <svg class="svg" :width :height="base + 6" :viewBox="`0 0 ${width} ${base + 6}`" aria-hidden="true">
             <line
               v-for="r in runs.slice(1)"
@@ -184,7 +189,7 @@ watch(
           </svg>
           <ol class="cols" :aria-label="label">
             <li
-              v-for="c in cols"
+              v-for="c in cols.filter((x) => !x.blank)"
               :key="c.key"
               v-tip:usage-chart.at.slow="c.tip"
               :class="[c.main?.series, { current: c.current, shown: c.shown, now: c.regulation === regulation }]"
@@ -210,6 +215,13 @@ watch(
               >
             </li>
           </ol>
+          <p
+            v-if="blank"
+            class="blank muted"
+            :style="{ left: `${blank.start * col}px`, width: `${blank.n * col}px`, height: `${base}px` }"
+          >
+            {{ t('usageMon.noDataYet') }}
+          </p>
         </div>
       </div>
     </ScrollRow>
@@ -288,17 +300,22 @@ watch(
 .unofficial {
   --c: var(--muted);
 }
+/* Quiet, for the page's other panels to be read first: the usage data's dimmed, unless among others. */
 .line {
   fill: none;
   stroke: var(--c);
-  stroke-width: 2;
+  stroke-width: 1.5;
   stroke-linejoin: round;
 }
-.line.official {
-  stroke-width: 1.5;
+.line.usage,
+.dot.usage {
+  --c: color-mix(in srgb, var(--accent) 65%, var(--panel));
+}
+.several :is(.line, .dot).usage,
+li:is(.current, .shown, :hover, :focus) .dot.usage {
+  --c: var(--accent);
 }
 .line.unofficial {
-  stroke-width: 1.5;
   stroke-dasharray: 4 3;
 }
 .cols {
@@ -318,6 +335,18 @@ watch(
   position: relative;
   align-self: stretch;
 }
+.blank {
+  position: absolute;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 0 6px;
+  box-sizing: border-box;
+  font-size: 0.8em;
+  text-align: center;
+}
 .tip-at {
   position: absolute;
   top: 0;
@@ -333,35 +362,23 @@ watch(
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
-.shown .value {
+li:not(.current, .shown) .value {
+  color: var(--muted);
+}
+li:is(.current, .shown) .value {
   font-weight: bold;
+}
+li:hover .value {
+  color: var(--text);
 }
 /* Of several lines, the one it's of, clear of those passing behind it. */
 .several li .value {
   padding: 0 2px;
   line-height: 1.1;
-  color: var(--c);
   background: var(--panel);
 }
-.several li.current .value {
-  padding: 0 5px;
-  line-height: 1.25;
-  color: var(--panel);
-  background: var(--c);
-}
-.several li.current.usage .value {
-  color: var(--accent-text);
-}
-.current .value {
-  z-index: 1;
-  padding: 0 5px;
-  font-size: 0.95em;
-  font-weight: bold;
-  color: var(--panel);
-  background: var(--c);
-}
-.current.usage .value {
-  color: var(--accent-text);
+.several li:not(.current, .shown) .value {
+  color: var(--c);
 }
 .dot {
   position: absolute;
@@ -372,10 +389,6 @@ watch(
   background: var(--panel);
   translate: -50% -50%;
 }
-.dot.usage {
-  width: 8px;
-  height: 8px;
-}
 .dot.none {
   border-color: var(--border);
 }
@@ -383,9 +396,9 @@ li:is(.current, .shown) .dot.main,
 li:is(:hover, :focus) .dot:not(.none) {
   background: var(--c);
 }
-.current .dot.main {
-  width: 10px;
-  height: 10px;
+:is(.current, .shown) .dot.main {
+  width: 8px;
+  height: 8px;
 }
 .label {
   font-size: 0.8em;

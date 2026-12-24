@@ -544,7 +544,12 @@ const months = computed((): UsageColumn[] => {
   const legal = (reg: string) => used.has(reg) || (pastRoster(reg)?.includes(id.value) ?? true)
   const at = snapshot.value?.standIn ?? snapshot.value?.id
   const tournaments = (s: MetaSnapshot, category: 'official' | 'online', usage: Record<string, EventUsage> | null) => {
-    if (!usage || !chartOptions[category === 'online' ? 'unofficial' : 'official'].value) return undefined
+    if (
+      !usage ||
+      !chartOptions.overMonths.value ||
+      !chartOptions[category === 'online' ? 'unofficial' : 'official'].value
+    )
+      return undefined
     const events = chartEvents(category).filter(
       (e) => e.regulation === s.regulation && e.date >= s.from && e.date <= s.to,
     )
@@ -580,7 +585,21 @@ const chartEvents = (category: 'official' | 'online') =>
 const weeks = computed((): UsageColumn[] => {
   if (!noUsageYet.value || !officialUsage.value || !onlineUsage.value) return []
   const events = [...chartEvents('official'), ...chartEvents('online')].filter((e) => e.regulation === REGULATION)
-  const list = trendOf(id.value, { ...officialUsage.value, ...onlineUsage.value }, events, new Set())
+  const all = trendOf(id.value, { ...officialUsage.value, ...onlineUsage.value }, events, new Set())
+  const list = all.filter((p) => chartOptions[p.event ? 'official' : 'unofficial'].value)
+  // None of them drawn: the regulation still has its place, empty.
+  if (all.length && !list.length)
+    return ['blank-1', 'blank-2'].map((key) => ({
+      key,
+      regulation: REGULATION,
+      label: '',
+      title: '',
+      values: {},
+      month: false,
+      current: false,
+      shown: false,
+      blank: true,
+    }))
   return list.map((p, i) => ({
     key: p.key,
     regulation: p.regulation,
@@ -600,10 +619,6 @@ const usageColumns = computed(() =>
     : [...months.value, ...weeks.value],
 )
 const usageShown = computed(() => usageColumns.value.length > 1)
-/** What it draws, for its options' keys. */
-const usageSeries = computed(() =>
-  (['usage', 'official', 'unofficial'] as const).filter((s) => usageColumns.value.some((c) => s in c.values)),
-)
 
 // Its tournaments, an overview of its page there (`monAtTournaments`): that page's numbers over the same events, those of
 // the regulation its data is of (`monEvents.ts`, from every event's few numbers, so no standings load), its best teams,
@@ -774,21 +789,16 @@ const sections = computed(() =>
     <SectionNav v-else-if="noData" :sections="noDataSections" />
 
     <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading, 'with-menu': noData }">
-      <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
-      <div class="sprite-col">
-        <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
-          <PokemonIcon :id="id" :scale="2" />
-        </PokemonImage>
-        <p class="weight muted">
-          {{ t('pokemon.weight') }} <span class="num">{{ mon.weight }} kg</span>
-        </p>
-      </div>
+      <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
+        <PokemonIcon :id="id" :scale="2" />
+      </PokemonImage>
       <div class="facts">
         <EntryTitle :to="ref_" meta />
         <div class="types">
           <AppLink v-for="ty in mon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
             <TypeIcon v-tip="typeName(ty)" :type="ty" />
           </AppLink>
+          <span v-tip="t('pokemon.weight')" class="weight muted">{{ mon.weight }} kg</span>
         </div>
         <!-- Its other formes, each a link to its meta page. -->
         <div v-if="formes.length > 1" class="formes">
@@ -913,35 +923,31 @@ const sections = computed(() =>
     </div>
 
     <!-- Its usage over time: the months of the dataset's series, and the tournaments of a regulation with none yet. -->
-    <section v-if="usageShown" id="sec-usage" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-      <div class="usage-head">
-        <h2>{{ t('usageMon.usageTitle') }}</h2>
-        <!-- Its lines' keys, the tournaments' over the months shown or not. -->
-        <OptionsMenu :title="t('usageMon.usageOptions')" class="usage-options">
-          <template v-if="months.length">
-            <span class="usage-line"
-              ><span class="usage-key" aria-hidden="true"></span>{{ t('usageMon.series.usage') }}</span
-            >
-            <fieldset>
-              <legend>{{ t('usageMon.optOverlay') }}</legend>
-              <label v-for="s in ['official', 'unofficial'] as const" :key="s"
-                ><input v-model="chartOptions[s].value" type="checkbox" /><span
-                  class="usage-key"
-                  :class="s"
-                  aria-hidden="true"
-                ></span
-                >{{ t(`usageMon.series.${s}`) }}</label
-              >
-            </fieldset>
-          </template>
-          <template v-else>
-            <span v-for="s in usageSeries" :key="s" class="usage-line"
-              ><span class="usage-key" :class="s" aria-hidden="true"></span>{{ t(`usageMon.series.${s}`) }}</span
-            >
-          </template>
-        </OptionsMenu>
-      </div>
+    <section v-if="usageShown" id="sec-usage" class="panel usage-panel meta-swap" :class="{ 'meta-stale': loading }">
+      <!-- Its title for a screen reader alone: no row for it, the options in the corner beside the chart. -->
+      <h2 class="usage-title">{{ t('usageMon.usageTitle') }}</h2>
       <UsageChart :columns="usageColumns" :regulation="snapshot?.regulation" :label="t('usageMon.usageTitle')" />
+      <!-- Its lines' keys, the tournaments' shown or not. -->
+      <OptionsMenu :title="t('usageMon.usageOptions')" class="usage-options">
+        <span v-if="months.length" class="usage-line"
+          ><span class="usage-key" aria-hidden="true"></span>{{ t('usageMon.series.usage') }}</span
+        >
+        <label v-for="s in ['official', 'unofficial'] as const" :key="s"
+          ><input v-model="chartOptions[s].value" type="checkbox" /><span
+            class="usage-key"
+            :class="s"
+            aria-hidden="true"
+          ></span
+          >{{ t(`usageMon.series.${s}`) }}</label
+        >
+        <label v-if="months.length && noUsageYet"
+          ><input
+            v-model="chartOptions.past.value"
+            type="checkbox"
+            :disabled="!chartOptions.official.value && !chartOptions.unofficial.value"
+          />{{ t('usageMon.pastToo') }}</label
+        >
+      </OptionsMenu>
     </section>
 
     <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
@@ -1252,19 +1258,12 @@ const sections = computed(() =>
 </template>
 
 <style scoped>
-/* The sprite, centered in what's left over its weight, which sits at the bottom left. */
-.sprite-col {
-  flex: none;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-}
-.sprite-col .sprite {
-  margin: auto 0;
-}
+/* Its weight, small after its types. */
 .weight {
-  margin: 0;
-  font-size: 0.85em;
+  margin-left: 4px;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* Room above each section for the row of links stuck to the top, when scrolled to it; the moves' and items' table
    headers stick under that row rather than behind it. */
@@ -1350,15 +1349,27 @@ const sections = computed(() =>
     margin-bottom: 10px;
   }
 }
-/* Its usage chart's heading: its options at the line's end. */
-.usage-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
+/* Its usage chart, as low as it goes: the chart, and its options in a narrow column of their own at the top right, so
+   that no number runs under them. */
+.usage-panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 4px;
+  padding-block: 8px;
 }
-.usage-head h2 {
+.usage-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.usage-options {
+  margin-top: -2px;
 }
 .usage-line {
   display: flex;
@@ -1685,16 +1696,6 @@ h2 {
 }
 /* Phones, as its dex entry: the name and types beside the sprite, then its use and the stats below, at the left. */
 @media (max-width: 560px) {
-  .sprite-col {
-    display: contents;
-  }
-  .sprite-col .sprite {
-    margin: 0;
-  }
-  .weight {
-    grid-column: 1 / -1;
-    order: 1;
-  }
   .head.with-menu .entry-title {
     padding-right: 24px;
   }

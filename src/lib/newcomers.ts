@@ -163,6 +163,16 @@ const META_ROUTE = { pokemon: 'metaPokemon', item: 'metaItem', ability: 'metaAbi
 const toMon = (id: PokemonId): NamedLocation => ({ name: META_ROUTE.pokemon, params: { id } })
 const toEntry = (kind: PartKind, id: string): NamedLocation => ({ name: META_ROUTE[kind], params: { id } })
 const ENTRY_TITLES = { item: 'newcomers.items', ability: 'newcomers.abilities', move: 'newcomers.moves' } as const
+const ENTRY_TIPS = {
+  item: 'newcomers.itemsTip',
+  ability: 'newcomers.abilitiesTip',
+  move: 'newcomers.movesTip',
+} as const
+const USER_TIPS = {
+  item: 'newcomers.itemUsersTip',
+  ability: 'newcomers.abilityUsersTip',
+  move: 'newcomers.moveUsersTip',
+} as const
 
 const monRow = (s: OnlineSets, n: NewPokemon): NewcomerRow => ({
   key: n.id,
@@ -189,13 +199,13 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
       {
         key: 'pokemon',
         title: t('newcomers.pokemon'),
-        tip: t('newcomers.tip'),
+        tip: t('newcomers.pokemonTip'),
         rows: newPokemon(s, d).map((n) => monRow(s, n)),
       },
       {
         key: 'picks',
         title: t('newcomers.picks'),
-        tip: t('newcomers.tip'),
+        tip: t('newcomers.picksTip'),
         rows: newPairs(s, d)
           .filter((p) => p.known)
           .map((p) => pairRow(s, p, 'both')),
@@ -207,7 +217,7 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
     {
       key: 'entries',
       title: t(ENTRY_TITLES[list]),
-      tip: t('newcomers.tip'),
+      tip: t(ENTRY_TIPS[list]),
       rows: entries.map((e) => ({
         key: e.id,
         to: toEntry(list, e.id),
@@ -219,7 +229,7 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
     {
       key: 'picks',
       title: t(list === 'item' ? 'newcomers.holders' : 'newcomers.users'),
-      tip: t('newcomers.tip'),
+      tip: t(USER_TIPS[list]),
       rows: newPairs(s, d, { kind: list })
         .filter((p) => p.known && !own.has(p.id))
         .map((p) => pairRow(s, p, 'both')),

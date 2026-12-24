@@ -279,22 +279,19 @@ watchEffect(async () => {
     <SectionNav :sections="sections" />
 
     <div id="dex-stats" class="panel head">
-      <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
-      <div class="sprite-col">
-        <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
-          <PokemonIcon :id="id" :scale="2" />
-        </PokemonImage>
-        <p class="weight muted">
-          <span v-tip="t('pokedex.numFull')" class="num">#{{ mon.num }}</span> · {{ t('pokemon.weight') }}
-          <span class="num">{{ mon.weight }} kg</span>
-        </p>
-      </div>
+      <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
+        <PokemonIcon :id="id" :scale="2" />
+      </PokemonImage>
       <div class="facts">
         <EntryTitle :to="ref_" />
         <div class="types">
           <RouterLink v-for="ty in mon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
             <TypeIcon v-tip="typeName(ty)" :type="ty" />
           </RouterLink>
+          <span class="weight muted"
+            ><span v-tip="t('pokedex.numFull')">#{{ mon.num }}</span> ·
+            <span v-tip="t('pokemon.weight')">{{ mon.weight }} kg</span></span
+          >
           <!-- Its meta page. -->
           <RouterLink :to="{ name: 'metaPokemon', params: { id } }" class="other-page"
             >{{ t('pokemon.meta') }} ›</RouterLink
@@ -377,21 +374,19 @@ watchEffect(async () => {
     <OutsideNote v-if="!gen" :games="lastGen" />
 
     <div id="dex-stats" class="panel head">
-      <div class="sprite-col">
-        <PokemonImage :id="oid" class="sprite" :mon="omon" :alt="outsideName('pokemon', oid)">
-          <OutsideIcon kind="pokemon" :id="oid" :scale="2" />
-        </PokemonImage>
-        <p class="weight muted">
-          <span v-tip="t('pokedex.numFull')" class="num">#{{ omon.num }}</span> · {{ t('pokemon.weight') }}
-          <span class="num">{{ omon.weight }} kg</span>
-        </p>
-      </div>
+      <PokemonImage :id="oid" class="sprite" :mon="omon" :alt="outsideName('pokemon', oid)">
+        <OutsideIcon kind="pokemon" :id="oid" :scale="2" />
+      </PokemonImage>
       <div class="facts">
         <OutsideTitle :name="dexName('pokemon', oid)" class="entry-title" />
         <div class="types">
           <RouterLink v-for="ty in omon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
             <TypeIcon v-tip="typeName(ty)" :type="ty" />
           </RouterLink>
+          <span class="weight muted"
+            ><span v-tip="t('pokedex.numFull')">#{{ omon.num }}</span> ·
+            <span v-tip="t('pokemon.weight')">{{ omon.weight }} kg</span></span
+          >
         </div>
         <dl v-if="oAbilities.length" class="abilities">
           <template v-for="a in oAbilities" :key="a.id">
@@ -494,19 +489,12 @@ watchEffect(async () => {
 </template>
 
 <style scoped>
-/* The sprite, centered in what's left over its weight, which sits at the bottom left. */
-.sprite-col {
-  flex: none;
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-}
-.sprite-col .sprite {
-  margin: auto 0;
-}
+/* Its weight and number, small after its types. */
 .weight {
-  margin: 0;
-  font-size: 0.85em;
+  margin: 0 8px 0 4px;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* Room above each section for the row of links stuck to the top, when scrolled to it; the moves' table headers stick
    under that row rather than behind it. */
@@ -549,7 +537,6 @@ watchEffect(async () => {
   gap: 4px;
 }
 .other-page {
-  margin-left: 8px;
   font-weight: bold;
 }
 .origin {
@@ -659,16 +646,6 @@ details {
   }
   .relations dd + dt {
     margin-top: 8px;
-  }
-  .sprite-col {
-    display: contents;
-  }
-  .sprite-col .sprite {
-    margin: 0;
-  }
-  .weight {
-    grid-column: 1 / -1;
-    order: 1;
   }
   /* Phones: the name and types beside the sprite, then the rest of the facts and the stats below, at the left. */
   .head {
