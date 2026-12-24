@@ -34,6 +34,10 @@ const props = defineProps<{
    * pages to count the same; else `regulation`'s, of `events`. */
   window?: Record<string, string | undefined>
   remember: string
+  /** The builds are only its top ones: unfolding them says how many, not "All". */
+  topOnly?: boolean
+  /** Every one of them shown, with nothing to unfold: a list folded as a whole. */
+  whole?: boolean
 }>()
 /** Where a build's page counts its teams: the events its builds were counted from. */
 const pageQuery = computed(
@@ -66,7 +70,7 @@ const top = computed(() => {
   return n * rows
 })
 const all = useUnfolded(() => props.remember)
-const shown = computed(() => (all.value ? props.builds : props.builds.slice(0, top.value)))
+const shown = computed(() => (all.value || props.whole ? props.builds : props.builds.slice(0, top.value)))
 
 // Its pages open on the data the page's links do (a tournament's regulation's), else the page's own.
 const route = useRoute()
@@ -105,7 +109,13 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
       >
     </li>
   </ol>
-  <MoreToggle v-model:all="all" :n="builds.length" :top />
+  <MoreToggle
+    v-if="!whole"
+    v-model:all="all"
+    :n="builds.length"
+    :top
+    :label="topOnly ? t('more.top', { n: builds.length }) : undefined"
+  />
 </template>
 
 <style scoped>

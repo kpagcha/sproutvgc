@@ -1,0 +1,234 @@
+<script setup lang="ts">
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { useElementSize } from '@vueuse/core'
+import { percent } from '@/data/meta'
+import { t } from '@/i18n'
+import ScrollRow from '@/components/ScrollRow.vue'
+
+// A Pokémon's usage by month, a low line chart: a column per month, oldest to latest on one scale from 0, one line
+// across the regulations, broken only where a month has none, each regulation a stripe over its months, a divider
+// between them, the month shown (`current`) marked. A month's usage and rank are its tooltip, hovered or tapped. The
+// columns fill the row while they fit; past that it slides sideways (`ScrollRow`), the month shown (else the latest)
+// brought into view.
+export interface UsageMonth {
+  id: string
+  regulation: string
+  /** Its short name ("Sep"), and its dates in full. */
+  label: string
+  dates: string
+  rank?: number
+  usage?: number
+  current: boolean
+}
+const props = defineProps<{ months: readonly UsageMonth[]; label: string }>()
+
+const COL_MIN = 44
+const PAD = 8
+const PLOT = 44
+const BASE = PAD + PLOT
+const box = useTemplateRef<HTMLElement>('box')
+const { width: room } = useElementSize(box)
+/** A column's width: an even part of the row (less `ScrollRow`'s own room at its end), or as narrow as they go. */
+const col = computed(() => Math.max(COL_MIN, Math.floor((room.value - 4) / props.months.length)))
+const width = computed(() => col.value * props.months.length)
+const runs = computed(() => {
+  const all: { regulation: string; start: number; n: number }[] = []
+  props.months.forEach((x, i) => {
+    const last = all.at(-1)
+    if (last?.regulation === x.regulation) last.n++
+    else all.push({ regulation: x.regulation, start: i, n: 1 })
+  })
+  return all
+})
+const top = computed(() => Math.max(...props.months.map((x) => x.usage ?? 0), 0.0001))
+const ys = computed(() => props.months.map((x) => (x.usage === undefined ? null : BASE - (x.usage / top.value) * PLOT)))
+const paths = computed(() => {
+  const lines: string[] = []
+  const areas: string[] = []
+  let seg: { x: number; y: number }[] = []
+  const flush = () => {
+    if (seg.length > 1) {
+      const d = seg.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ')
+      lines.push(d)
+      areas.push(`${d} L${seg.at(-1)!.x},${BASE} L${seg[0]!.x},${BASE} Z`)
+    }
+    seg = []
+  }
+  ys.value.forEach((y, i) => {
+    if (y === null) flush()
+    else seg.push({ x: (i + 0.5) * col.value, y })
+  })
+  flush()
+  return { lines, areas }
+})
+const tip = (x: UsageMonth) =>
+  x.usage === undefined
+    ? t('usageMon.monthNone', { dates: x.dates })
+    : t('usageMon.month', { dates: x.dates, usage: percent(x.usage), rank: x.rank ?? '' })
+
+const chart = useTemplateRef<HTMLElement>('chart')
+watch(
+  [chart, () => props.months, width],
+  async () => {
+    await nextTick()
+    const el = chart.value?.parentElement
+    if (!el) return
+    const at = props.months.findIndex((x) => x.current)
+    el.scrollLeft = Math.max(0, ((at < 0 ? props.months.length - 1 : at) + 1) * col.value - el.clientWidth + 28)
+  },
+  { immediate: true },
+)
+</script>
+
+<template>
+  <div ref="box" class="usage-months">
+    <ScrollRow step-by=".cols > li" by-page no-wheel>
+      <div ref="chart" class="chart" :style="{ width: `${width}px` }">
+        <div class="regs" aria-hidden="true">
+          <span
+            v-for="r in runs"
+            :key="r.start"
+            v-tip="t('meta.regulation', { reg: r.regulation })"
+            class="reg"
+            :style="{ width: `${r.n * col}px` }"
+            >{{ r.n * col > 110 ? t('meta.regulation', { reg: r.regulation }) : r.regulation }}</span
+          >
+        </div>
+        <div class="plot">
+          <svg class="svg" :width :height="BASE + 6" :viewBox="`0 0 ${width} ${BASE + 6}`" aria-hidden="true">
+            <line
+              v-for="r in runs.slice(1)"
+              :key="r.start"
+              class="divider"
+              :x1="r.start * col"
+              :x2="r.start * col"
+              y1="0"
+              :y2="BASE"
+            />
+            <line class="base" x1="0" :x2="width" :y1="BASE" :y2="BASE" />
+            <path v-for="(d, i) in paths.areas" :key="`a${i}`" class="area" :d="d" />
+            <path v-for="(d, i) in paths.lines" :key="`l${i}`" class="line" :d="d" />
+          </svg>
+          <ol class="cols" :aria-label="label">
+            <li
+              v-for="(x, i) in months"
+              :key="x.id"
+              v-tip:usage-months.at.slow="tip(x)"
+              :class="{ current: x.current }"
+              :style="{ width: `${col}px` }"
+              tabindex="0"
+              :aria-label="tip(x)"
+            >
+              <span class="cell" :style="{ height: `${BASE + 6}px` }">
+                <span class="dot" :class="{ none: ys[i] === null }" data-tip-at :style="{ top: `${ys[i] ?? BASE}px` }">
+                </span>
+              </span>
+              <span class="month">{{ x.label }}</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </ScrollRow>
+  </div>
+</template>
+
+<style scoped>
+.usage-months {
+  min-width: 0;
+}
+.regs {
+  display: flex;
+  margin-bottom: 4px;
+}
+/* The stripes apart by a transparent border, so each spans exactly its months. */
+.reg {
+  flex: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 1px 6px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background-clip: padding-box;
+  font-size: 0.75em;
+  font-weight: bold;
+  white-space: nowrap;
+}
+.reg:not(:first-child) {
+  border-left: 2px solid transparent;
+}
+.reg:not(:last-child) {
+  border-right: 2px solid transparent;
+}
+.plot {
+  position: relative;
+}
+.svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.divider {
+  stroke: var(--border);
+  stroke-dasharray: 3 3;
+}
+.base {
+  stroke: var(--border);
+}
+.area {
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.cols {
+  position: relative;
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cols li {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.cell {
+  position: relative;
+  align-self: stretch;
+}
+.dot {
+  position: absolute;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border: 2px solid var(--accent);
+  background: var(--panel);
+  translate: -50% -50%;
+}
+.dot.none {
+  border-color: var(--border);
+}
+li:is(:hover, .current) .dot:not(.none) {
+  background: var(--accent);
+}
+.current .dot {
+  width: 10px;
+  height: 10px;
+}
+.month {
+  font-size: 0.8em;
+  line-height: 1.3;
+  color: var(--muted);
+}
+li:is(:hover, .current) .month {
+  color: var(--text);
+}
+.current .month {
+  font-weight: bold;
+}
+</style>

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
-import { useIntersectionObserver } from '@vueuse/core'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { useIntersectionObserver, useMediaQuery } from '@vueuse/core'
 import { useRoute } from 'vue-router'
-import { ChevronsDown, ChevronsUp, Ellipsis, Info, Swords, Trophy } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Ellipsis, Info, Swords, Trophy } from '@lucide/vue'
 import { ability, available, availableIds, move, pokemon, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
@@ -42,14 +42,14 @@ import {
   type RegulationBuilds,
 } from '@/data/tournaments'
 import { eventsIn } from '@/data/teams'
-import { natureEffectOn, natureName } from '@/data/natures'
 import { locale, t, tSlots, typeName } from '@/i18n'
 import { description } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { MIN_SHARE, speedBuilds } from '@/lib/speed'
 import { FASTEST, type SpeedBuild } from '@/lib/speedBuild'
 import { commonSpeed, odds, reachOf, setSpread, type SpreadPoint } from '@/lib/speedLineup'
-import { MAX_POINTS, statValue } from '@/lib/stats'
+import { metaSpeeds as speedsOfMeta } from '@/lib/metaSpeeds'
+import { statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
 import { attackOf } from '@/lib/teamBalance'
 import { bestAt, eventRows, monBefore, monNumbers, points } from '@/lib/monEvents'
@@ -82,12 +82,14 @@ import PokemonImage from '@/components/PokemonImage.vue'
 import ListOptions from '@/components/ListOptions.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import SectionNav from '@/components/SectionNav.vue'
-import ShareSplit from '@/components/ShareSplit.vue'
+import NatureChips from '@/components/NatureChips.vue'
+import SpreadChips from '@/components/SpreadChips.vue'
+import SpeedMons from '@/components/SpeedMons.vue'
 import SpeedShare from '@/components/SpeedShare.vue'
 import SpeedSpread from '@/components/SpeedSpread.vue'
-import TeammateList from '@/components/TeammateList.vue'
+import TeammateMap from '@/components/TeammateMap.vue'
 import TypeIcon from '@/components/TypeIcon'
-import { natureTip } from '@/components/natureTip'
+import UsageMonths from '@/components/UsageMonths.vue'
 
 // One Pokémon in the meta shown (`useMeta`, picked on the back row). Its heading has what matters most to a player: its
 // stats as the game shows them, set against the Pokémon it'll face, each marked when its most common nature raises or
@@ -179,9 +181,11 @@ const MOVE_KINDS = ['type', 'category', 'flag', 'reach', 'priority', 'rarity'] a
 const SETS_MOVES = 10
 const learnset = shallowRef<MoveId[] | null>(null)
 watch(id, () => (learnset.value = null))
+/** Its movepool wanted for its search, which goes over all of it: from the first time the panel is focused. */
+const movesTouched = shallowRef(false)
 // At once too, and on another Pokémon: the page can open on it unfolded (`useUnfolded`, coming back to it).
 watch(
-  [movepool, id, () => !!data.value && !m.value],
+  [() => movepool.value || movesTouched.value, id, () => !!data.value && !m.value],
   async ([on, , none]) => {
     if ((!on && !none) || learnset.value) return
     const current = id.value
@@ -192,7 +196,7 @@ watch(
 )
 const moveIds = computed(() => {
   const used = moves.value.map((x) => x.ref.id)
-  if (!movepool.value || !learnset.value) return used.slice(0, SETS_MOVES)
+  if (!learnset.value) return used
   const seen = new Set(used)
   return [...used, ...learnset.value.filter((x) => !seen.has(x) && MOVES[x])]
 })
@@ -228,19 +232,8 @@ const itemShares = computed(() => {
 })
 const items = computed(() => Object.keys(itemShares.value).map((x) => ({ id: x as ItemId })))
 
-// Its most common exact spreads, a row each: its share, its nature, and a bar per stat of the points put there (out of
-// `MAX_POINTS`), the one its nature raises in the good color, the one it lowers outlined in the bad; on hover, the stat
-// it gives.
-const spreads = computed(() =>
-  (m.value?.spreads ?? []).map((s) => ({
-    ...s,
-    stats: STATS.map((stat, i) => {
-      const effect = natureEffectOn(s.nature, stat)
-      const value = statValue(mon.value.stats[i]!, s.points[i]!, effect, stat === 'hp')
-      return { stat, points: s.points[i]!, effect, value }
-    }),
-  })),
-)
+// Its most common exact spreads, a chip each (`SpreadChips`).
+const spreads = computed(() => m.value?.spreads ?? [])
 
 // Its most common builds, a card each: its rank and share of its sets, then its item, ability and nature, then its
 // moves, the most run of them first, as its moves' list has them, each with its type's badge. The data shown's own
@@ -385,6 +378,12 @@ watch(
   },
   { immediate: true },
 )
+// Only its main builds are listed, the rest on its page at the tournaments, which each list's line leads to: those on
+// `BUILD_MIN` of its sets, and its first `BUILDS_LEAST` whatever theirs.
+const BUILD_MIN = 0.05
+const BUILDS_LEAST = 5
+const topBuilds = <T extends { share: number }>(list: readonly T[]) =>
+  list.filter((b, i) => i < BUILDS_LEAST || b.share >= BUILD_MIN)
 const recentFrom = computed(() => {
   const r = newcomersReg.value
   const own = r && onlineBuilds.value?.regulation === r ? onlineBuilds.value.builds[id.value] : undefined
@@ -392,7 +391,7 @@ const recentFrom = computed(() => {
   return { ...own, regulation: r!, events: ONLINE_EVENTS.value.filter((e) => e.regulation === r) }
 })
 const recentBuilds = computed(() =>
-  (recentFrom.value?.builds ?? []).map((b) => ({
+  topBuilds(recentFrom.value?.builds ?? []).map((b) => ({
     ...b,
     moves: [...b.moves].sort((x, y) => (moveShares.value[y] ?? 0) - (moveShares.value[x] ?? 0)),
     teams: Math.round(b.share * (recentFrom.value?.sets ?? 0)),
@@ -400,13 +399,17 @@ const recentBuilds = computed(() =>
 )
 
 const builds = computed(() =>
-  buildsFrom.value.builds.map((b) => ({
+  topBuilds(buildsFrom.value.builds).map((b) => ({
     ...b,
     moves: [...b.moves].sort((x, y) => (moveShares.value[y] ?? 0) - (moveShares.value[x] ?? 0)),
     // How many teams ran it, from its share of the sets.
     teams: Math.round(b.share * (buildsFrom.value.sets ?? 0)),
   })),
 )
+
+/** The regulation before's builds, folded under its recent ones while it has some. */
+const pastOpen = useUnfolded(() => `pastBuilds:${id.value}`)
+const buildsShown = computed(() => !recentBuilds.value.length || pastOpen.value)
 
 // Its Speeds at its sets, as the speed tiers draw a row, with nothing on: the Speeds its builds reach.
 const BARE: SpeedBuild = { ...FASTEST, effect: 'neutral', points: 0 }
@@ -435,6 +438,27 @@ const metaSpeeds = computed((): SpreadPoint[] => {
     total += w
   }
   return [...bySpeed].map(([speed, w]) => ({ speed, share: w / total, builds: [] })).sort((a, b) => b.speed - a.speed)
+})
+// The meta's most used Pokémon at their most common Speed, under its own on the same axis (`SpeedMons`): the data
+// shown's, and, new to a regulation it has none of yet, those its online tournaments have (`metaSpeeds.ts`).
+const phone = useMediaQuery('(max-width: 720px)')
+const mons = computed(() => {
+  if (!data.value) return []
+  const builds = onlineBuilds.value
+  const sets = newcomerSets.value
+  const online = sets && builds && builds.regulation === newcomersReg.value ? { sets, builds: builds.builds } : null
+  return speedsOfMeta(data.value, online)
+    .filter((x) => x.id !== id.value)
+    .slice(0, phone.value ? 16 : 30)
+})
+/** How far past the next fastest a Speed is left off the axis. */
+const SPEED_GAP = 40
+const monsSpan = computed(() => {
+  const speeds = mons.value.map((x) => x.speed).sort((a, b) => a - b)
+  if (!speeds.length) return undefined
+  // One far faster than any other (Regieleki) is left past its end, rather than squeezing the rest.
+  const [next, last] = [speeds.at(-2) ?? speeds[0]!, speeds.at(-1)!]
+  return { min: speeds[0]!, max: last - next > SPEED_GAP ? next : last }
 })
 // The speed tiers with it as yours, at its most common build (as picking it there puts it).
 const commonBuild = computed(() => m.value?.speeds && speedBuilds(m.value.speeds)[0])
@@ -511,63 +535,10 @@ const months = computed(() => {
       dates: datasetDates(s),
       rank: row[i]?.[0],
       usage: row[i]?.[1],
-      current: s.id === snapshot.value?.id,
+      current: s.id === (snapshot.value?.standIn ?? snapshot.value?.id),
     }))
     .filter((x) => legal(x.regulation))
 })
-const monthRuns = computed(() => {
-  const runs: { regulation: string; months: typeof months.value }[] = []
-  for (const x of months.value) {
-    const last = runs.at(-1)
-    if (last?.regulation === x.regulation) last.months.push(x)
-    else runs.push({ regulation: x.regulation, months: [x] })
-  }
-  return runs
-})
-// A line chart, oldest to latest left to right, on one scale from 0: a column per month, its point at its usage, one
-// line across the regulations, a divider between them, broken only where a month has none.
-const MONTH_W = 56
-const MONTH_PAD = 18
-const MONTH_PLOT = 96
-const monthChart = computed(() => {
-  const base = MONTH_PAD + MONTH_PLOT
-  const ys = months.value.map((x) => (x.usage === undefined ? null : base - (x.usage / topMonth.value) * MONTH_PLOT))
-  const lines: string[] = []
-  const areas: string[] = []
-  let seg: { x: number; y: number }[] = []
-  const flush = () => {
-    if (seg.length > 1) {
-      const d = seg.map((p, i) => `${i ? 'L' : 'M'}${p.x},${p.y}`).join(' ')
-      lines.push(d)
-      areas.push(`${d} L${seg.at(-1)!.x},${base} L${seg[0]!.x},${base} Z`)
-    }
-    seg = []
-  }
-  ys.forEach((y, i) => {
-    if (y === null) flush()
-    else seg.push({ x: i * MONTH_W + MONTH_W / 2, y })
-  })
-  flush()
-  let start = 0
-  const runs = monthRuns.value.map((run) => {
-    const r = { ...run, start, width: run.months.length * MONTH_W }
-    start += run.months.length
-    return r
-  })
-  const dividers = runs.slice(1).map((r) => r.start * MONTH_W)
-  return { ys, lines, areas, runs, dividers, width: months.value.length * MONTH_W }
-})
-// Sliding sideways once it outgrows the panel, the latest at the right: the month shown brought into view.
-const monthRunsEl = useTemplateRef<HTMLElement>('monthRunsEl')
-watch([monthRunsEl, months], async () => {
-  await nextTick()
-  const box = monthRunsEl.value
-  const li = box?.querySelector<HTMLElement>('li.current')
-  if (!box || !li) return
-  const left = li.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft
-  box.scrollLeft = Math.max(0, left + li.offsetWidth - box.clientWidth + 24)
-})
-const topMonth = computed(() => Math.max(...months.value.map((x) => x.usage ?? 0), 0.0001))
 
 // Its tournaments, an overview of its page there (`monAtTournaments`): that page's numbers over the same events, those of
 // the regulation its data is of (`monEvents.ts`, from every event's few numbers, so no standings load), its best teams,
@@ -680,7 +651,6 @@ const builtMoves = computed(() =>
 const noDataMoveIds = computed(() => {
   const pool = (learnset.value ?? []).filter((x) => MOVES[x])
   if (!builtMoves.value.length) return pool
-  if (!movepool.value) return builtMoves.value
   const built = new Set(builtMoves.value)
   return [...builtMoves.value, ...pool.filter((x) => !built.has(x))]
 })
@@ -688,17 +658,17 @@ const noDataMoveGroups = computed(() =>
   builtMoves.value.length
     ? [
         { label: t('usageMon.movesBuilt'), ids: builtMoves.value },
-        ...(movepool.value ? [{ label: t('usageMon.movesRest'), ids: noDataMoveIds.value }] : []),
+        { label: t('usageMon.movesRest'), ids: noDataMoveIds.value },
       ]
     : undefined,
 )
 const noDataSections = computed(() => [
   { id: 'sec-stats', label: t('usageMon.secStats') },
+  ...(months.value.length > 1 ? [{ id: 'sec-history', label: t('usageMon.secHistory') }] : []),
   { id: 'sec-abilities', label: t('usageMon.abilities') },
   { id: 'sec-moves', label: t('usageMon.moves') },
   ...(newcomers.value ? [{ id: 'sec-newcomers', label: t('usageMon.secNewcomers') }] : []),
   ...(builds.value.length || recentBuilds.value.length ? [{ id: 'sec-builds', label: t('usageMon.secBuilds') }] : []),
-  ...(months.value.length > 1 ? [{ id: 'sec-history', label: t('usageMon.secHistory') }] : []),
   ...(tournamentsShown.value ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
   { id: 'sec-matchups', label: t('pokemon.defense') },
 ])
@@ -707,6 +677,7 @@ const noDataSections = computed(() => [
 const sections = computed(() =>
   [
     { id: 'sec-stats', label: t('usageMon.secStats'), shown: true },
+    { id: 'sec-history', label: t('usageMon.secHistory'), shown: months.value.length > 1 },
     { id: 'sec-abilities', label: t('usageMon.abilities'), shown: true },
     { id: 'sec-moves', label: t('usageMon.moves'), shown: moves.value.length > 0 },
     { id: 'sec-items', label: t('usageMon.items'), shown: items.value.length > 0 },
@@ -714,7 +685,6 @@ const sections = computed(() =>
     { id: 'sec-builds', label: t('usageMon.secBuilds'), shown: builds.value.length + recentBuilds.value.length > 0 },
     { id: 'sec-speed', label: t('usageMon.speed'), shown: spread.value.length > 0 },
     { id: 'sec-spreads', label: t('usageMon.secSpreads'), shown: spreads.value.length > 0 || natures.value.length > 0 },
-    { id: 'sec-history', label: t('usageMon.secHistory'), shown: months.value.length > 1 },
     { id: 'sec-tournaments', label: t('usageMon.secTournaments'), shown: tournamentsShown.value },
     { id: 'sec-teammates', label: t('usageMon.teammates'), shown: teammates.value.length > 0 },
     { id: 'sec-matchups', label: t('pokemon.defense'), shown: true },
@@ -727,6 +697,12 @@ const sections = computed(() =>
     <!-- The data shown, on the row of the way back: what the whole page is of. -->
     <Teleport to="#back-actions-metaPokemon" defer>
       <MetaDialog />
+    </Teleport>
+    <!-- The way to its page at the tournaments, beside it; on phones, a row of its own under that one. -->
+    <Teleport to="#back-actions-metaPokemon" defer :disabled="phone">
+      <AppLink :to="monAtTournaments" class="btn small quiet tinted to-mon"
+        ><Trophy :size="16" aria-hidden="true" /><span>{{ t('usageMon.toMonShort') }}</span></AppLink
+      >
     </Teleport>
 
     <!-- The heading: who, its stats and what its sets do to them, and how much it's used. -->
@@ -803,10 +779,6 @@ const sections = computed(() =>
             >
           </p>
         </div>
-        <!-- The way to its page at the tournaments, as that page has the way back here. -->
-        <p class="to-mon">
-          <AppLink :to="monAtTournaments">{{ t('usageMon.toMonShort') }} ›</AppLink>
-        </p>
       </div>
       <!-- Its stats as the dex has them. -->
       <div class="stats-col">
@@ -876,6 +848,12 @@ const sections = computed(() =>
       </OptionsMenu>
     </div>
 
+    <!-- Its usage over the months of the dataset's series, across the regulations. -->
+    <section v-if="months.length > 1" id="sec-history" class="panel history">
+      <h2>{{ t('usageMon.history') }}</h2>
+      <UsageMonths class="history-chart" :months :label="t('usageMon.history')" />
+    </section>
+
     <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
     <template v-if="noData">
       <section id="sec-abilities" class="panel abilities-panel meta-swap" :class="{ 'meta-stale': loading }">
@@ -893,22 +871,24 @@ const sections = computed(() =>
         </ul>
       </section>
       <section id="sec-moves" class="panel meta-swap" :class="{ 'meta-stale': loading }">
-        <div class="panel-head">
-          <h2>{{ t('usageMon.moves') }}</h2>
-          <ListOptions class="head-options" />
-        </div>
         <MoveTable
           v-if="learnset"
-          :key="movepool || !builtMoves.length ? 'pool' : 'built'"
           :ids="noDataMoveIds"
           :groups="noDataMoveGroups"
+          :top="!movepool && builtMoves.length ? builtMoves.length : undefined"
           :kinds="MOVE_KINDS"
           :descriptions="showDescriptions"
-          :no-filters="!movepool && builtMoves.length > 0"
           no-pp
           stacked
-        />
-        <p v-else class="muted">…</p>
+          inline
+        >
+          <h2>{{ t('usageMon.moves') }}</h2>
+          <template #end><ListOptions /></template>
+        </MoveTable>
+        <template v-else>
+          <h2>{{ t('usageMon.moves') }}</h2>
+          <p class="muted">…</p>
+        </template>
         <MoreToggle v-if="builtMoves.length" v-model:all="movepool" :top="builtMoves.length" />
       </section>
     </template>
@@ -935,22 +915,21 @@ const sections = computed(() =>
       </section>
       <!-- What its sets run: moves, items, abilities. -->
       <div class="cards meta-swap" :class="{ 'meta-stale': loading }">
-        <section v-if="moves.length" id="sec-moves" class="panel card moves-card">
-          <div class="panel-head">
-            <h2>{{ t('usageMon.moves') }}</h2>
-            <ListOptions class="head-options" />
-          </div>
+        <section v-if="moves.length" id="sec-moves" class="panel card moves-card" @focusin="movesTouched = true">
           <MoveTable
-            :key="movepool ? 'pool' : 'sets'"
             :ids="moveIds"
+            :top="movepool ? undefined : SETS_MOVES"
             :shares="moveShares"
             :under="`<${percent(LIST_MIN)}`"
             :descriptions="showDescriptions"
             :kinds="MOVE_KINDS"
-            :no-filters="!movepool"
             no-pp
             stacked
-          />
+            inline
+          >
+            <h2>{{ t('usageMon.moves') }}</h2>
+            <template #end><ListOptions /></template>
+          </MoveTable>
           <!-- Its sets' top, or its whole movepool: under the list, as every folded list's. -->
           <MoreToggle v-model:all="movepool" :top="SETS_MOVES" />
         </section>
@@ -1005,42 +984,56 @@ const sections = computed(() =>
           :regulation="recentFrom.regulation"
           events="online"
           :remember="`recentBuilds:${id}`"
+          top-only
         />
-        <h3 v-if="builds.length" class="builds-sub">
-          {{ t('usageMon.pastBuilds', { reg: buildsFrom.regulation ?? '' }) }}
+        <h3 v-if="builds.length" class="past-builds">
+          <button type="button" :aria-expanded="pastOpen" @click="pastOpen = !pastOpen">
+            <component :is="pastOpen ? ChevronUp : ChevronDown" :size="16" aria-hidden="true" />{{
+              t('usageMon.pastBuilds', { reg: buildsFrom.regulation ?? '' })
+            }}
+          </button>
         </h3>
       </template>
-      <p v-if="buildsFrom.events?.length" class="muted small builds-of">
-        <template v-for="(part, i) in tSlots('usageMon.buildsFromEvents')" :key="i">
-          <template v-if="typeof part === 'string'">{{ part }}</template>
-          <template v-else-if="part.slot === 'n'">{{ buildsFrom.sets!.toLocaleString(locale) }}</template>
-          <AppLink
-            v-else-if="buildsFrom.events.length === 1"
-            :to="{ name: 'tournament', params: { id: buildsFrom.events[0]!.id } }"
-            >{{ buildsFrom.events[0]!.name }}</AppLink
+      <template v-if="buildsShown">
+        <p v-if="buildsFrom.events?.length" class="muted small builds-of">
+          <template v-for="(part, i) in tSlots('usageMon.buildsFromEvents')" :key="i">
+            <template v-if="typeof part === 'string'">{{ part }}</template>
+            <template v-else-if="part.slot === 'n'">{{ buildsFrom.sets!.toLocaleString(locale) }}</template>
+            <AppLink
+              v-else-if="buildsFrom.events.length === 1"
+              :to="{ name: 'tournament', params: { id: buildsFrom.events[0]!.id } }"
+              >{{ buildsFrom.events[0]!.name }}</AppLink
+            >
+            <AppLink v-else :to="monAt(buildsFrom.regulation!, buildsFrom.used)">{{
+              t(
+                buildsFrom.used === 'online'
+                  ? 'usageMon.buildsEventsOnline'
+                  : buildsFrom.used === 'both'
+                    ? 'usageMon.buildsEventsBoth'
+                    : 'usageMon.buildsEvents',
+                { n: buildsFrom.events.length, regulation: buildsFrom.regulation! },
+              )
+            }}</AppLink>
+          </template>
+        </p>
+        <p v-else-if="buildsFrom.sets" class="muted small builds-of">
+          {{ t('usageMon.buildsOf', { n: buildsFrom.sets }) }}
+        </p>
+        <BuildCards
+          :pokemon="id"
+          :builds
+          :regulation="buildsFrom.regulation ?? snapshot?.regulation"
+          :events="buildsFrom.used"
+          :remember="`builds:${id}`"
+          top-only
+          :whole="recentBuilds.length > 0"
+        />
+        <p v-if="recentBuilds.length && buildsFrom.regulation" class="links">
+          <AppLink :to="monAt(buildsFrom.regulation, buildsFrom.used)"
+            >{{ t('usageMon.pastBuildsAll', { reg: buildsFrom.regulation }) }} ›</AppLink
           >
-          <AppLink v-else :to="monAt(buildsFrom.regulation!, buildsFrom.used)">{{
-            t(
-              buildsFrom.used === 'online'
-                ? 'usageMon.buildsEventsOnline'
-                : buildsFrom.used === 'both'
-                  ? 'usageMon.buildsEventsBoth'
-                  : 'usageMon.buildsEvents',
-              { n: buildsFrom.events.length, regulation: buildsFrom.regulation! },
-            )
-          }}</AppLink>
-        </template>
-      </p>
-      <p v-else-if="buildsFrom.sets" class="muted small builds-of">
-        {{ t('usageMon.buildsOf', { n: buildsFrom.sets }) }}
-      </p>
-      <BuildCards
-        :pokemon="id"
-        :builds
-        :regulation="buildsFrom.regulation ?? snapshot?.regulation"
-        :events="buildsFrom.used"
-        :remember="`builds:${id}`"
-      />
+        </p>
+      </template>
       <p class="links">
         <AppLink :to="monAtTournaments">{{ t('usageMon.toMonBuilds') }} ›</AppLink>
       </p>
@@ -1087,7 +1080,13 @@ const sections = computed(() =>
           :other="metaSpeeds.length ? { name: t('usageMon.field'), spread: metaSpeeds, sets: true } : null"
           :reach="reachOf(id, BARE)"
           :trick-room="false"
-        />
+          :within="monsSpan"
+        >
+          <template v-if="mons.length && mostCommon !== null" #under="{ lo, span }">
+            <SpeedMons :mons :lo :span :mine="mostCommon" />
+            <p class="muted small mons-note">{{ t('usageMon.monsNote', { n: mons.length }) }}</p>
+          </template>
+        </SpeedSpread>
         <template v-if="fieldOdds">
           <p class="muted small field-note">
             <span v-tip="fieldTip" class="tipped">{{ fieldVs }}</span>
@@ -1100,9 +1099,7 @@ const sections = computed(() =>
         </p>
       </section>
 
-      <!-- Its most common exact spreads, a card each, side by side: its rank and share of its sets on top, then its
-           nature, then a bar per stat of the points put there; the stats named down the left, staying there as the
-           cards scroll sideways on phones. -->
+      <!-- Its natures and its most common exact spreads, a chip each. -->
       <section
         v-if="spreads.length || natures.length"
         id="sec-spreads"
@@ -1110,56 +1107,8 @@ const sections = computed(() =>
         :class="{ 'meta-stale': loading }"
       >
         <h2 v-tip="t('usageMon.spreadsTip')" class="tipped-head">{{ t('usageMon.spreads') }}</h2>
-        <!-- Its natures, each its segment of the share of its sets running it, named under it; its share and what it does on
-             hover or tapped. -->
-        <ShareSplit
-          v-if="natures.length"
-          class="natures"
-          :label="t('usageMon.natures')"
-          :parts="natures"
-          :tip="(n) => natureTip(n.key, percent(n.share ?? 0))"
-        >
-          <template #part="{ part }">{{ natureName(part.key) }}</template>
-        </ShareSplit>
-        <div v-if="spreads.length" class="spreads-scroll">
-          <div class="spreads" role="table">
-            <div class="spread-labels" aria-hidden="true">
-              <span></span>
-              <span>{{ t('usageMon.nature') }}</span>
-              <span v-for="stat in STATS" :key="stat">{{ t(`stat.${stat}`) }}</span>
-            </div>
-            <div v-for="(s, i) in spreads" :key="i" class="spread-card" :class="{ main: i === 0 }" role="row">
-              <span role="cell" class="spread-head meter" :style="{ '--share': s.share ?? 0 }"
-                ><strong>#{{ i + 1 }}</strong> · {{ percent(s.share ?? 0) }}</span
-              >
-              <!-- The tooltip on its name alone, the cell being as wide as its column. -->
-              <span role="cell" class="spread-nature"
-                ><span v-tip:group.right="natureTip(s.nature)">{{ natureName(s.nature) }}</span></span
-              >
-              <span
-                v-for="x in s.stats"
-                :key="x.stat"
-                role="cell"
-                class="invest"
-                :class="x.effect"
-                :aria-label="t('usageMon.spreadStat', { stat: t(`stat.${x.stat}`), points: x.points, value: x.value })"
-              >
-                <span class="invest-bar" :style="{ '--share': x.points / MAX_POINTS }"></span>
-                <span class="invest-text" aria-hidden="true"
-                  ><span class="invest-pts" :class="{ none: !x.points }">{{ x.points }}</span
-                  ><span class="invest-val"
-                    ><component
-                      :is="x.effect === 'up' ? ChevronsUp : ChevronsDown"
-                      v-if="x.effect !== 'neutral'"
-                      :size="12"
-                      :stroke-width="3"
-                    />{{ x.value }}</span
-                  ></span
-                >
-              </span>
-            </div>
-          </div>
-        </div>
+        <NatureChips v-if="natures.length" class="natures" :label="t('usageMon.natures')" :natures />
+        <SpreadChips v-if="spreads.length" :pokemon="id" :spreads />
         <!-- The ways to the bulk and power tiers, with it as yours there, as the Speed panel's to the speed tiers. -->
         <p class="links">
           <AppLink :to="{ name: 'bulkTiers', query: { mine: id } }">{{ t('usageMon.toBulk') }} ›</AppLink>
@@ -1167,83 +1116,6 @@ const sections = computed(() =>
         </p>
       </section>
     </template>
-
-    <!-- Its usage over the months of the dataset's series, one line across the regulations, each named over its months. -->
-    <section v-if="months.length > 1" id="sec-history" class="panel">
-      <h2>{{ t('usageMon.history') }}</h2>
-      <div ref="monthRunsEl" class="month-runs">
-        <div class="month-chart" :style="{ width: `${monthChart.width}px` }">
-          <div v-if="monthChart.runs.length > 1" class="month-regs">
-            <span
-              v-for="run in monthChart.runs"
-              :key="run.regulation"
-              class="month-reg"
-              :style="{ width: `${run.width}px` }"
-              >{{ t('meta.regulation', { reg: run.regulation }) }}</span
-            >
-          </div>
-          <div class="month-plot">
-            <svg
-              class="month-svg"
-              :width="monthChart.width"
-              :height="MONTH_PAD + MONTH_PLOT + 4"
-              :viewBox="`0 0 ${monthChart.width} ${MONTH_PAD + MONTH_PLOT + 4}`"
-              aria-hidden="true"
-            >
-              <line
-                v-for="x in monthChart.dividers"
-                :key="`d${x}`"
-                class="month-divider"
-                :x1="x"
-                :x2="x"
-                y1="0"
-                :y2="MONTH_PAD + MONTH_PLOT"
-              />
-              <line
-                class="month-base"
-                x1="0"
-                :x2="monthChart.width"
-                :y1="MONTH_PAD + MONTH_PLOT"
-                :y2="MONTH_PAD + MONTH_PLOT"
-              />
-              <path v-for="(d, i) in monthChart.areas" :key="`a${i}`" class="month-area" :d="d" />
-              <path v-for="(d, i) in monthChart.lines" :key="`l${i}`" class="month-line" :d="d" />
-            </svg>
-            <div class="month-cols">
-              <ol
-                v-for="run in monthChart.runs"
-                :key="run.regulation"
-                class="months"
-                :aria-label="`${t('usageMon.history')}, ${t('meta.regulation', { reg: run.regulation })}`"
-              >
-                <li
-                  v-for="(x, i) in run.months"
-                  :key="x.id"
-                  v-tip="
-                    x.usage === undefined
-                      ? t('usageMon.monthNone', { dates: x.dates })
-                      : t('usageMon.month', { dates: x.dates, usage: percent(x.usage), rank: x.rank ?? '' })
-                  "
-                  :class="{ current: x.current }"
-                >
-                  <span class="month-cell" :style="{ height: `${MONTH_PAD + MONTH_PLOT + 4}px` }">
-                    <template v-if="monthChart.ys[run.start + i] != null">
-                      <span class="month-value" :style="{ top: `${monthChart.ys[run.start + i]! - 18}px` }">{{
-                        percent(x.usage!)
-                      }}</span>
-                      <span class="month-dot" :style="{ top: `${monthChart.ys[run.start + i]}px` }"></span>
-                    </template>
-                    <span v-else class="month-value muted" :style="{ top: `${MONTH_PAD + MONTH_PLOT - 18}px` }">—</span>
-                  </span>
-                  <span class="month-label">{{ x.label }}</span>
-                  <span class="month-rank muted">{{ x.rank ? `#${x.rank}` : '' }}</span>
-                </li>
-              </ol>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- Its tournaments, an overview of its page there: its numbers over the same events, its best teams, and its usage
          at the latest official ones. -->
@@ -1275,7 +1147,7 @@ const sections = computed(() =>
       <h2 v-tip="t('usageMon.teammatesTip', { share: percent(TEAMMATE_MIN) })" class="tipped-head">
         {{ t('usageMon.teammates') }}
       </h2>
-      <TeammateList :mates="teammates" />
+      <TeammateMap :mates="teammates" />
     </section>
 
     <!-- Its types' matchups defending, last: not of the meta, so shown with or without its data. -->
@@ -1375,10 +1247,42 @@ const sections = computed(() =>
   gap: 2px 16px;
   margin: 0;
 }
-/* The way to its page at the tournaments, under how much it's used, as that page's way back here. */
+/* The way to its page at the tournaments, as the rankings' to the teams. */
 .to-mon {
-  margin: 8px 0 0;
-  font-weight: bold;
+  align-self: center;
+  gap: 6px;
+  font-weight: normal;
+  text-decoration: none;
+}
+@media (max-width: 720px) {
+  .to-mon {
+    width: fit-content;
+    margin-bottom: 10px;
+  }
+}
+/* Its usage by month: its name beside the chart, over it on phones. */
+.history {
+  display: flex;
+  align-items: center;
+  gap: 4px 20px;
+  padding-block: 10px;
+}
+.history h2 {
+  flex: none;
+  max-width: 6em;
+  margin: 0;
+}
+.history-chart {
+  flex: 1;
+}
+@media (max-width: 720px) {
+  .history {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .history h2 {
+    max-width: none;
+  }
 }
 .used-part {
   display: inline-flex;
@@ -1468,7 +1372,7 @@ const sections = computed(() =>
 }
 /* Its natures, over its spreads. */
 .natures {
-  margin: 14px 0 20px;
+  margin: 10px 0 12px;
 }
 .stats {
   width: 100%;
@@ -1605,28 +1509,6 @@ const sections = computed(() =>
     grid-template-areas: 'moves' 'items';
   }
 }
-/* The share, as the usage list's: its number, its bar under it, out of all of its sets. */
-.meter {
-  position: relative;
-  padding-bottom: 5px;
-}
-.meter::before,
-.meter::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-}
-.meter::before {
-  right: 0;
-  height: 1px;
-  background: var(--border);
-}
-.meter::after {
-  width: calc(100% * var(--share, 0));
-  height: 3px;
-  background: var(--accent);
-}
 /* Its builds, a card each, as many to a row as fit: five on wide screens, its ten in two even rows. */
 .builds-of {
   margin: -4px 0 8px;
@@ -1636,8 +1518,27 @@ const sections = computed(() =>
   margin: 4px 0 8px;
   font-size: 1em;
 }
-.builds-sub:not(:first-of-type) {
-  margin-top: 16px;
+/* The regulation before's, folded: its heading what unfolds them. */
+.past-builds {
+  margin: 14px 0 8px;
+  font-size: 1em;
+}
+.past-builds button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px 2px 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.past-builds button:hover {
+  background: var(--hover);
+}
+.mons-note {
+  margin: 4px 0 0;
 }
 /* A list's heading, its options at the right (`ListOptions`): whether the short descriptions show. */
 .panel-head {
@@ -1651,12 +1552,8 @@ const sections = computed(() =>
   margin-bottom: 0;
 }
 /* Which events count, over the builds and the tournaments, past the heading. */
-.panel-head h2,
-.head-options {
+.panel-head h2 {
   flex: none;
-}
-.head-options {
-  margin-left: auto;
 }
 h2 {
   margin-top: 0;
@@ -1681,115 +1578,6 @@ h2 {
 .small {
   font-size: 0.85em;
 }
-/* The spreads: the stats' names down the left, then a card per spread, side by side, each the same rows (its head,
-   its nature, a stat each) at the same heights as the names, so they line up across. The most used outlined. */
-.spreads-scroll {
-  overflow-x: auto;
-}
-.spreads {
-  --spread-rows: 36px 24px repeat(6, 26px);
-  display: flex;
-  gap: 8px;
-}
-.spread-labels,
-.spread-card {
-  display: grid;
-  grid-template-rows: var(--spread-rows);
-  row-gap: 6px;
-  align-items: center;
-}
-/* The stats' names: past the cards' border and padding at their top, so they're level with their rows; scrolling
-   sideways (phones), they stay at the left, on the panel's color, the cards passing under them. */
-.spread-labels {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  flex: none;
-  width: 3em;
-  padding: 9px 0;
-  font-size: 0.85em;
-  color: var(--muted);
-  background: var(--panel);
-  box-shadow: 8px 0 0 var(--panel);
-}
-.spread-card {
-  flex: 1 0 110px;
-  min-width: 110px;
-  padding: 8px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-}
-.spread-card.main {
-  border-color: var(--accent);
-}
-/* Its rank and share of its sets, its bar under them, out of all of them. */
-.spread-head {
-  align-self: stretch;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.85em;
-  white-space: nowrap;
-}
-.spread-nature {
-  font-weight: bold;
-  white-space: nowrap;
-}
-/* A stat of a spread: a bar of its points, on a faint track, with over it the points at its start and the stat
-   they give at its end, the nature's mark after it: the bar the good color under the stat the nature raises, the cell
-   outlined in the bad around the one it lowers. */
-.invest {
-  position: relative;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  height: 22px;
-  background: color-mix(in srgb, var(--border) 40%, transparent);
-}
-.invest-bar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: calc(100% * var(--share, 0));
-  background: color-mix(in srgb, var(--accent) 45%, transparent);
-}
-.invest.up .invest-bar {
-  background: color-mix(in srgb, var(--good) 55%, transparent);
-}
-.invest.down {
-  box-shadow: inset 0 0 0 1px var(--bad);
-}
-.invest-text {
-  position: relative;
-  display: flex;
-  flex: 1;
-  justify-content: space-between;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-  padding: 0 5px;
-  font-size: 0.85em;
-  font-variant-numeric: tabular-nums;
-}
-/* Its points: those put in it set off a little, in the text's color; none, faded back. */
-.invest-pts {
-  font-weight: 500;
-}
-.invest-pts.none {
-  font-weight: normal;
-  color: var(--muted);
-  opacity: 0.5;
-}
-.invest-val {
-  display: inline-flex;
-  align-items: center;
-  font-weight: bold;
-}
-.invest.down .invest-val {
-  color: var(--bad);
-}
-.note {
-  margin: 10px 0 0;
-}
 .field-note {
   margin: 12px 0 6px;
 }
@@ -1799,119 +1587,6 @@ h2 {
   gap: 4px 20px;
   margin: 12px 0 0;
   font-weight: bold;
-}
-/* Its usage by month: a line chart, a point per month at its usage on one scale from 0, the month shown marked. One
-   line across the regulations, oldest to latest, each named over its months and a faint divider between them, sliding
-   sideways where they don't fit. */
-.month-runs {
-  overflow-x: auto;
-}
-.month-chart {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.month-regs {
-  display: flex;
-}
-/* The bands apart by a transparent border, so each spans exactly its months. */
-.month-reg {
-  flex: none;
-  box-sizing: border-box;
-  overflow: hidden;
-  padding: 3px 8px;
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-  background-clip: padding-box;
-  font-size: 0.85em;
-  font-weight: bold;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.month-reg:not(:first-child) {
-  border-left: 3px solid transparent;
-}
-.month-reg:not(:last-child) {
-  border-right: 3px solid transparent;
-}
-.month-plot {
-  position: relative;
-}
-.month-cols {
-  display: flex;
-}
-.month-divider {
-  stroke: var(--border);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-.month-svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: visible;
-  pointer-events: none;
-}
-.month-base {
-  stroke: var(--border);
-  stroke-width: 1;
-}
-.month-area {
-  fill: color-mix(in srgb, var(--accent) 12%, transparent);
-}
-.month-line {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.months {
-  position: relative;
-  display: flex;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.months li {
-  display: flex;
-  flex: none;
-  width: 56px;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-.month-cell {
-  position: relative;
-  align-self: stretch;
-}
-.month-value {
-  position: absolute;
-  left: 0;
-  right: 0;
-  font-size: 0.8em;
-  line-height: 14px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.month-dot {
-  position: absolute;
-  left: 50%;
-  width: 8px;
-  height: 8px;
-  border: 2px solid var(--accent);
-  background: var(--panel);
-  transform: translate(-50%, -50%);
-}
-.current .month-dot {
-  width: 12px;
-  height: 12px;
-  background: var(--accent);
-}
-.current .month-value,
-.current .month-label {
-  font-weight: bold;
-}
-.month-rank {
-  font-size: 0.8em;
 }
 .over {
   margin: 0 0 10px;

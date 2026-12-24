@@ -490,6 +490,16 @@ in a dialog that scrolls.
 
 - **Done:** a tournament team's (`TeamTools`) and one shared by link (`SharedTeamView`), through `TeamActions` and `ShareTeam`.
 
+## 30. Small, dense panels
+
+A meta page's panels cut to what's read at a glance, the exact numbers on hover or tapped: a chart by month 80px tall
+under a regulation stripe, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,
+natures as chips washed by their share, teammates as a grid with cells the size of their share. A list from before the
+current regulation is folded.
+
+- **Done:** a Pokémon's meta page (`UsageMonths`, `SpreadChips`, `NatureChips`, `TeammateMap`).
+- **Could go:** a Pokémon's page at the tournaments (its trend, its teammates).
+
 ## Not kept
 
 ### Common values as cards

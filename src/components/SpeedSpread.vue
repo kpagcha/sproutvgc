@@ -30,16 +30,20 @@ const props = defineProps<{
   trickRoom: boolean
   banded?: boolean
   pickable?: boolean
+  /** What the axis reaches besides (what the slot under it draws on it); its marks thinner then. */
+  within?: { min: number; max: number }
   /** No note under it of its most common Speed: its marks aren't sets (a Pokémon with no data, at its benchmarks). */
   noNote?: boolean
 }>()
 const emit = defineEmits<{ pick: [speed: number] }>()
+defineSlots<{ under?(axis: { lo: number; span: number }): unknown }>()
 
 /** The other at one build: its Speed, a line through the chart. */
 const otherAt = computed(() => (props.other && !props.other.sets ? props.other.spread[0]!.speed : null))
 const axis = computed(() => {
   const all = [props.reach.min, props.reach.max, ...drawn.value.map((s) => s.speed)]
   if (otherAt.value !== null) all.push(otherAt.value)
+  if (props.within) all.push(props.within.min, props.within.max)
   const lo = Math.min(...all)
   const hi = Math.max(...all)
   const pad = Math.max(2, (hi - lo) * 0.04)
@@ -181,7 +185,7 @@ onBeforeUnmount(() => markTip?.destroy())
       <div
         ref="plot"
         class="plot"
-        :class="{ touch: !canHover, pickable }"
+        :class="{ touch: !canHover, pickable, thin: within }"
         aria-hidden="true"
         @pointerdown="onDown"
         @pointermove="onMove"
@@ -217,6 +221,8 @@ onBeforeUnmount(() => markTip?.destroy())
           >{{ x.speed }}</span
         >
       </div>
+      <!-- What the page draws on the same axis: the meta's Pokémon. -->
+      <slot name="under" :lo="axis.lo" :span="axis.span" />
       <!-- The marks' tooltip's content, handed to it. -->
       <div hidden>
         <div ref="tipBody" class="mark-tip">
@@ -328,6 +334,15 @@ onBeforeUnmount(() => markTip?.destroy())
     0 0 0 1px var(--panel),
     0 0 0 3px var(--ink);
   z-index: 1;
+}
+/* On an axis wider than its own Speeds, they're nearer each other. */
+.thin .mark {
+  width: 5px;
+}
+@media (max-width: 720px) {
+  .thin .mark {
+    width: 3px;
+  }
 }
 .mark.first {
   background: var(--mine);
