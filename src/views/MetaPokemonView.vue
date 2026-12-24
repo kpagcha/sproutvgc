@@ -555,21 +555,13 @@ const months = computed((): UsageColumn[] => {
     const [rank, usage] = row[i] ?? []
     const official = tournaments(s, 'official', officialUsage.value)
     const unofficial = tournaments(s, 'online', onlineUsage.value)
-    const dates = datasetDates(s)
     return [
       {
         key: s.id,
         regulation: s.regulation,
         label: new Date(`${s.from}T00:00:00Z`).toLocaleDateString(locale.value, { month: 'short', timeZone: 'UTC' }),
-        tip: [
-          usage === undefined
-            ? t('usageMon.monthNone', { dates })
-            : t('usageMon.month', { dates, usage: percent(usage), rank: rank ?? '' }),
-          official !== undefined && t('usageMon.monthOfficial', { usage: percent(official) }),
-          unofficial !== undefined && t('usageMon.monthUnofficial', { usage: percent(unofficial) }),
-        ]
-          .filter(Boolean)
-          .join(' · '),
+        title: datasetDates(s),
+        month: true,
         values: {
           ...(usage !== undefined && { usage }),
           ...(official !== undefined && { official }),
@@ -593,13 +585,9 @@ const weeks = computed((): UsageColumn[] => {
     key: p.key,
     regulation: p.regulation,
     label: eventDate(p.date, false),
-    tip: p.event
-      ? t('tournamentMon.point', { event: p.event.name, date: eventDate(p.date), usage: percent(p.usage) })
-      : t('tournamentMon.week', {
-          date: eventDate(p.date),
-          usage: percent(p.usage),
-          n: p.teams.toLocaleString(locale.value),
-        }),
+    title: p.event ? `${p.event.name}, ${eventDate(p.date)}` : t('usageMon.weekOf', { date: eventDate(p.date) }),
+    teams: p.teams,
+    month: false,
     values: p.event ? { official: p.usage } : { unofficial: p.usage },
     current: i === list.length - 1 && snapshot.value?.regulation === REGULATION,
     shown: false,
@@ -612,7 +600,7 @@ const usageColumns = computed(() =>
     : [...months.value, ...weeks.value],
 )
 const usageShown = computed(() => usageColumns.value.length > 1)
-/** What it draws, for its legend: shown when there's more than its usage data. */
+/** What it draws, for its options' keys. */
 const usageSeries = computed(() =>
   (['usage', 'official', 'unofficial'] as const).filter((s) => usageColumns.value.some((c) => s in c.values)),
 )
@@ -928,23 +916,29 @@ const sections = computed(() =>
     <section v-if="usageShown" id="sec-usage" class="panel meta-swap" :class="{ 'meta-stale': loading }">
       <div class="usage-head">
         <h2>{{ t('usageMon.usageTitle') }}</h2>
-        <p v-if="usageSeries.length > 1 || usageSeries[0] !== 'usage'" class="muted legend">
-          <span v-for="s in usageSeries" :key="s"
-            ><span class="key" :class="s" aria-hidden="true"></span>{{ t(`usageMon.series.${s}`) }}</span
-          >
-        </p>
-        <OptionsMenu v-if="months.length" :title="t('usageMon.usageOptions')" class="usage-options">
-          <fieldset>
-            <legend>{{ t('usageMon.optOverlay') }}</legend>
-            <label
-              ><input v-model="chartOptions.official.value" type="checkbox" />{{ t('usageMon.series.official') }}</label
+        <!-- Its lines' keys, the tournaments' over the months shown or not. -->
+        <OptionsMenu :title="t('usageMon.usageOptions')" class="usage-options">
+          <template v-if="months.length">
+            <span class="usage-line"
+              ><span class="usage-key" aria-hidden="true"></span>{{ t('usageMon.series.usage') }}</span
             >
-            <label
-              ><input v-model="chartOptions.unofficial.value" type="checkbox" />{{
-                t('usageMon.series.unofficial')
-              }}</label
+            <fieldset>
+              <legend>{{ t('usageMon.optOverlay') }}</legend>
+              <label v-for="s in ['official', 'unofficial'] as const" :key="s"
+                ><input v-model="chartOptions[s].value" type="checkbox" /><span
+                  class="usage-key"
+                  :class="s"
+                  aria-hidden="true"
+                ></span
+                >{{ t(`usageMon.series.${s}`) }}</label
+              >
+            </fieldset>
+          </template>
+          <template v-else>
+            <span v-for="s in usageSeries" :key="s" class="usage-line"
+              ><span class="usage-key" :class="s" aria-hidden="true"></span>{{ t(`usageMon.series.${s}`) }}</span
             >
-          </fieldset>
+          </template>
         </OptionsMenu>
       </div>
       <UsageChart :columns="usageColumns" :regulation="snapshot?.regulation" :label="t('usageMon.usageTitle')" />
@@ -1356,45 +1350,21 @@ const sections = computed(() =>
     margin-bottom: 10px;
   }
 }
-/* Its usage chart's heading: its legend after it, its options at the line's end. */
+/* Its usage chart's heading: its options at the line's end. */
 .usage-head {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 16px;
-  margin-bottom: 8px;
+  justify-content: space-between;
+  margin-bottom: 4px;
 }
 .usage-head h2 {
   margin: 0;
 }
-.usage-options {
-  margin-left: auto;
-}
-.legend {
+.usage-line {
   display: flex;
-  flex-wrap: wrap;
-  gap: 2px 14px;
-  margin: 0;
-  font-size: 0.875em;
-}
-.key {
-  display: inline-block;
-  width: 18px;
-  margin-right: 6px;
-  vertical-align: middle;
-  border-top: 2px solid var(--accent);
-}
-.key.official {
-  border-color: var(--text);
-}
-.key.unofficial {
-  border-top: 2px dashed var(--muted);
-}
-@media (max-width: 720px) {
-  .legend {
-    order: 1;
-    flex-basis: 100%;
-  }
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 .used-part {
   display: inline-flex;

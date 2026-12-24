@@ -2,14 +2,14 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { percent } from '@/data/meta'
-import { t } from '@/i18n'
+import { locale, t } from '@/i18n'
 import ScrollRow from '@/components/ScrollRow.vue'
 
 // A Pokémon's usage over time, a low line chart on one scale from 0, oldest to latest: a column per month of usage data,
 // and, for a regulation with none yet, one per week of its unofficial tournaments and per official one. A line per
 // series, told apart as the tournaments' chart does (`MonTrend`): the usage data's in the accent, the official
-// tournaments' solid, the unofficial ones' dashed and muted; over the months, the tournaments' only when asked for, their
-// numbers in the tooltip. Each regulation is a band over its columns, the one the page is of highlighted. The column the
+// tournaments' solid, the unofficial ones' dashed and muted; over the months, the tournaments' only when asked for. A
+// column's tooltip has each of its series' number by its line's key (`usage-key`, the page's options' too). Each regulation is a band over its columns, the one the page is of highlighted. The column the
 // page is at stands out (`current`), and the month its data is of has its rank (`shown`: the same one, unless it stands
 // in for a regulation with none). The columns fill the row while they fit; past that it slides sideways (`ScrollRow`),
 // the current one brought into view.
@@ -19,10 +19,15 @@ export interface UsageColumn {
   regulation: string
   /** Its short name ("Sep", "Dec 7"). */
   label: string
-  tip: string
+  /** Its dates in full, or its event: its tooltip's heading. */
+  title: string
+  /** How many teams its share is of, a week's. */
+  teams?: number
   /** Its share in each series it's in. */
   values: Partial<Record<UsageSeries, number>>
   rank?: number
+  /** A month of usage data, rather than tournaments alone. */
+  month: boolean
   current: boolean
   shown: boolean
 }
@@ -35,11 +40,11 @@ const props = defineProps<{
 
 const SERIES: readonly UsageSeries[] = ['unofficial', 'official', 'usage']
 const COL_MIN = 56
-const PAD = 26
-/** Whether a column has more than one series: taller then, for the lines to be told apart. */
+const PAD = 22
+const PLOT = 64
+const base = PAD + PLOT
+/** Whether a column has more than one series. */
 const several = computed(() => props.columns.some((x) => Object.keys(x.values).length > 1))
-const plot = computed(() => (several.value ? 104 : 64))
-const base = computed(() => PAD + plot.value)
 const box = useTemplateRef<HTMLElement>('box')
 const { width: room } = useElementSize(box)
 /** A column's width: an even part of the row (less `ScrollRow`'s own room at its end), or as narrow as they go. */
@@ -55,13 +60,53 @@ const runs = computed(() => {
   return all
 })
 const top = computed(() => Math.max(...props.columns.flatMap((x) => Object.values(x.values)), 0.0001))
-const yOf = (v: number) => base.value - (v / top.value) * plot.value
+const yOf = (v: number) => base - (v / top.value) * PLOT
+/** A column's tooltip: its dates, then a line per series, its key, name and share, and the usage data's rank. */
+function tipOf(x: UsageColumn) {
+  const el = document.createElement('div')
+  el.className = 'usage-tip'
+  const add = (to: HTMLElement, className: string, text = '') => {
+    const part = to.appendChild(document.createElement('span'))
+    part.className = className
+    part.textContent = text
+    return part
+  }
+  add(el, 'usage-tip-title', x.title)
+  for (const [s, v] of rowsOf(x)) {
+    const row = add(el, 'usage-tip-row')
+    add(row, `usage-key ${s}`)
+    add(row, '', t(`usageMon.series.${s}`))
+    add(row, 'usage-tip-value', v)
+  }
+  if (x.teams) add(el, 'usage-tip-teams', t('usageMon.ofTeams', { n: x.teams.toLocaleString(locale.value) }))
+  return el
+}
+/** Its series and what each says, as text: the usage data's first, "Not used" where a month of it has none. */
+const rowsOf = (x: UsageColumn) =>
+  [...SERIES].reverse().flatMap((s): [UsageSeries, string][] => {
+    const v = x.values[s]
+    if (v === undefined) return s === 'usage' && x.month ? [[s, t('news.unused')]] : []
+    return [[s, percent(v) + (s === 'usage' && x.rank ? ` #${x.rank}` : '')]]
+  })
+/** The same in a line, for a screen reader. */
+const says = (x: UsageColumn) =>
+  `${x.title}: ${rowsOf(x)
+    .map(([s, v]) => `${t(`usageMon.series.${s}`)} ${v}`)
+    .join(', ')}`
 const cols = computed(() =>
   props.columns.map((x) => {
     const dots = SERIES.flatMap((s) => (x.values[s] === undefined ? [] : [{ series: s, y: yOf(x.values[s]!) }]))
     // Its number is the usage data's, else the tournaments': the last drawn. Over every mark, so none is under it.
     const main = dots.at(-1)
-    return { ...x, dots, main, value: main && x.values[main.series], numberY: Math.min(...dots.map((d) => d.y)) }
+    return {
+      ...x,
+      tip: tipOf(x),
+      says: says(x),
+      dots,
+      main,
+      value: main && x.values[main.series],
+      numberY: Math.min(...dots.map((d) => d.y)),
+    }
   }),
 )
 /** Each series' line: the usage data's broken where a month has none, the tournaments' from each to its next. */
@@ -134,7 +179,7 @@ watch(
               :class="[c.main?.series, { current: c.current, shown: c.shown, now: c.regulation === regulation }]"
               :style="{ width: `${col}px` }"
               tabindex="0"
-              :aria-label="c.tip"
+              :aria-label="c.says"
             >
               <span class="cell" :style="{ height: `${base + 6}px` }">
                 <span v-if="c.main" class="value" data-tip-at :style="{ top: `${c.numberY - 7}px` }">{{
@@ -171,14 +216,14 @@ watch(
 }
 .regs {
   display: flex;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 /* The bands as the tournaments' chart's, apart by a transparent border, so each spans exactly its columns. */
 .reg {
   flex: none;
   box-sizing: border-box;
   overflow: clip;
-  padding: 3px 8px;
+  padding: 1px 8px;
   background: color-mix(in srgb, var(--text) 4%, transparent);
   background-clip: padding-box;
   font-size: 0.85em;
@@ -316,7 +361,8 @@ watch(
 .dot.none {
   border-color: var(--border);
 }
-li:is(:hover, .current, .shown) .dot.main {
+li:is(.current, .shown) .dot.main,
+li:is(:hover, :focus) .dot:not(.none) {
   background: var(--c);
 }
 .current .dot.main {
@@ -334,5 +380,46 @@ li:is(:hover, .now, .shown) .label {
 }
 li:is(.current, .shown) .label {
   font-weight: bold;
+}
+</style>
+
+<!-- Out of its scope: in the tooltip and in the page's options. -->
+<style>
+.usage-key {
+  flex: none;
+  display: inline-block;
+  width: 18px;
+  border-top: 2px solid var(--accent);
+}
+.usage-key.official {
+  border-color: var(--text);
+}
+.usage-key.unofficial {
+  border-top: 2px dashed var(--muted);
+}
+.usage-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 2px;
+}
+.usage-tip-title {
+  font-weight: bold;
+}
+.usage-tip-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.usage-tip-value {
+  margin-left: auto;
+  padding-left: 12px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+}
+.usage-tip-teams {
+  text-align: right;
+  color: var(--muted);
 }
 </style>

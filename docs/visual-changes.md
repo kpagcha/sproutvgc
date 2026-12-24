@@ -507,7 +507,8 @@ colors. A list from before the
 current regulation is folded. A chart's groups (the regulations over the months) are faint bands over it, the current one's in the
 accent; under the axis, as a second row of it, they were missed. A panel joined to the one over it by a border alone was
 tried and dropped: it read as part of it, with nowhere for its legend and options. Usage data and tournaments are told
-apart by their lines (solid accent, solid ink, dashed and muted). What a chart shows isn't explained
+apart by their lines (solid accent, solid ink, dashed and muted), whose keys are in the chart's options and its
+tooltips rather than a legend over it. What a chart shows isn't explained
 under it: what matters is labeled on it, the rest in tooltips. What's behind the chart's own bars (the meta's Pokémon) is dim, with no numbers until pointed
 at, and can be hidden.
 
