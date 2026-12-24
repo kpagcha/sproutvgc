@@ -1958,6 +1958,18 @@ function face(f: Fighter) {
                   :opponent="k === 'b'"
                 />
               </button>
+              <!-- Holding its Mega Stone, whether it Mega Evolves, in the plate's corner (elsewhere under its set). -->
+              <button
+                v-if="arcade && stoneMega(sides[k].member)"
+                type="button"
+                role="switch"
+                class="mega-chip no-lift"
+                :class="{ on: sides[k].mega }"
+                :aria-checked="!!sides[k].mega"
+                @click="setSide(k, { ...sides[k], mega: !sides[k].mega })"
+              >
+                {{ t('builder.mega') }}
+              </button>
             </template>
             <template #actions>
               <button

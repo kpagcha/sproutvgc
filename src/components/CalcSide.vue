@@ -24,6 +24,7 @@ import {
 import type { Field } from '@/lib/team'
 import { useBefore } from '@/composables/useBefore'
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
+import { changesText } from '@/components/calcChanges'
 import CalcConditions from '@/components/CalcConditions.vue'
 import CalcBattle from '@/components/CalcBattle.vue'
 import CalcCounter from '@/components/CalcCounter.vue'
@@ -127,10 +128,19 @@ const hits = computed(() => {
 })
 
 /** What each dealt before the last change, for its bar to mark. */
-const before = useBefore(
+const { before, from } = useBefore(
   () => ({ fighter: props.fighter, other: props.other, field: props.field, data: props.data }),
   () => hits.value,
 )
+/** What that change was, while any of its moves deals more or less for it. */
+const change = computed(() => {
+  if (!props.arcade || !from.value) return ''
+  const moved = hits.value.some(({ mv, hit: h }) => {
+    const was = mv && before.value[mv]
+    return !!h && !!was && !h.none && !was.none && Math.abs(h.maxPct - was.maxPct) >= 0.05
+  })
+  return moved ? changesText(from.value, { fighter: props.fighter, other: props.other, field: props.field }) : ''
+})
 
 const shown = computed(() => battlerOf(props.fighter))
 /** At every set, its pooled points and the stats they give, for its compact row to show. */
@@ -193,7 +203,7 @@ const onSide = computed(() => [
         :work
         :item-known
         :mon="!plated"
-        :pencils="arcade"
+        :card="arcade"
         :active
         :pooled
         @field="emit('field', $event)"
@@ -233,6 +243,8 @@ const onSide = computed(() => [
               >
               <template v-else>{{ t('calc.movesHead') }}</template>
             </span>
+            <!-- What its moves' marks are since, once for all of them. -->
+            <span v-if="change && !movesFolded" class="change">{{ t('calc.change.after', { changes: change }) }}</span>
             <ChevronDown :size="16" class="fold-chev" :class="{ open: !movesFolded }" aria-hidden="true" />
           </button>
         </h3>
@@ -245,6 +257,7 @@ const onSide = computed(() => [
             :hit="h.hit"
             :card="arcade"
             :before="arcade && h.mv ? before[h.mv] : undefined"
+            :change
             :idle="!otherName || inverse"
             :active="active === h.i"
             :theirs
@@ -504,6 +517,13 @@ const onSide = computed(() => [
 .part-toggle:hover,
 .part-toggle:focus-visible {
   color: var(--text);
+}
+.change {
+  flex: 1;
+  font-weight: normal;
+  letter-spacing: normal;
+  text-align: right;
+  text-transform: none;
 }
 .part-title {
   display: flex;

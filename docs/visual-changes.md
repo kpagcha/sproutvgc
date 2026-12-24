@@ -503,13 +503,17 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
   every move in its type's color, banded every heading in its side's and wrote on the bars: each fine alone, together hard
   on the eyes, with nothing standing out.
 - Strong color for three things: the damage, a knockout, what's switched on. Bold for what's read first, not for all.
-- A field one cell with its name small in it, rather than a label over a box.
+- A field one cell with its name small in it, rather than a label over a box: its name quiet, its value bold, outlined
+  thin. On a faint fill alone it didn't read as a control, nor apart from the results.
+- Bars that aren't damage flat and in a softened color: at full strength they read as damage, in gray they went dull.
+- A switch only some have goes by what it changes, in room already there, not on a row of its own, so two panels side by side stay level.
 - A fill that sets cells apart is at least 1.2:1 on its panel; at 1.1:1 it's lost on a dim screen.
 - A line of text and numbers turned into one button is read by its text: an `aria-label` on it hides the numbers.
 - Results near what changes them: a tool set up once is then tried a change at a time, so what's set takes the least room
   over what it gives, and the answer stays in the bar stuck to the top. Not the answer first: there's none before setting up.
 - What a change did drawn where it's read: a thin mark where the bar ended, how far it moved over its end, in room already
-  there so nothing shifts; changes close together count as one, and what a change didn't touch is unmarked.
+  there so nothing shifts; changes close together count as one, and what a change didn't touch is unmarked. The change is named, once
+  over them all: a mark that doesn't say what it's since reads as a modifier that's on.
 - A chance out of a few outcomes as that many blocks, those that make it filled, rather than a list of numbers.
 - Rows of two lines each on a fill of their own: by space alone, a row's second line reads as the next one's first.
 - A bar's stripes mixed with the empty bar under them, not with white, which goes pink or pale in dark.
@@ -518,7 +522,7 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
 - What matters most the largest type; the verdict leads with who wins, who moves first a quiet line under it.
 - A table of damages drawn as bars, the moves' own; on phones two lines a row rather than a sideways scroll.
 - A choice of order, the columns' own headings, rather than a labeled group of buttons.
-- A knockout a filled tag at one hit, in color at two, quiet words past that.
+- A knockout a chip each, so they line up: filled at one hit, a wash of its color at two, gray past that.
 - An icon per meaning: a pencil opens an editor or picker, an arrow drops or folds in place. They're quiet,
   in one column and with no box of their own: the whole line or cell is the button. A bordered square round each made the
   least of the row its loudest part.

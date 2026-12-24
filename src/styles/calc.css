@@ -1,13 +1,16 @@
 /* The damage calculator's damage tab (`.calc.arcade`, `CalcView`): its own drawing of the parts it shares with the
    solver, the Meta tab and other pages, which keep theirs. Loud outside, quiet inside: ink outlines and hard shadows are
-   the panels' and the plates' alone; in a panel, what can be pressed lies on a faint fill (`--cell`), what's apart is by
-   space or a hairline (`--line`). Strong color is kept for the damage, a knockout and what's switched on. Every bar's
+   the panels' and the plates' alone, but for a thin outline on what's picked for a set, as the weather's and terrain's
+   boxes; in a panel, what can be pressed lies on a faint fill (`--cell`), what's apart is by space or a hairline
+   (`--line`). Strong color is kept for the damage, a knockout and what's switched on. Every bar's
    fill is lit along its top and shaded along its foot. */
 
 /* ---------- Tokens ---------- */
 :root:root:root:root .calc.arcade {
   /* What's on the selection's yellow. */
   --sel-text: #141414;
+  /* What's on, under the pointer: a touch lighter in dark, darker in light. */
+  --sel-hover: color-mix(in srgb, var(--sel) 86%, var(--text));
   /* The ring round what the keyboard's on, or what's being picked. */
   --focus: var(--accent);
   /* What's switched on, pressed in. */
@@ -84,8 +87,7 @@
   .plate.big .maybe,
   :is(.damage, .threats) .bar > .sure,
   :is(.damage, .threats) .bar > .maybe,
-  .hp-bar .left,
-  .prow .pfill {
+  .hp-bar .left {
     --hi: 2px;
     --lo: 2px;
     --gloss: linear-gradient(
@@ -127,6 +129,51 @@
     background:
       var(--gloss),
       repeating-linear-gradient(-45deg, var(--side) 0 3px, color-mix(in srgb, var(--side) 45%, var(--groove)) 3px 6px);
+  }
+
+  /* Whether it Mega Evolves: a small switch in the plate's corner, its name kept clear of it; on phones, on its field. */
+  .side-head.plated h2 {
+    position: relative;
+  }
+  .plate-open:has(+ .mega-chip) .top {
+    padding-right: 52px;
+  }
+  .mega-chip {
+    position: absolute;
+    top: 8px;
+    right: 14px;
+    z-index: 1;
+    height: 20px;
+    padding: 0 7px;
+    font: inherit;
+    font-size: 0.85em;
+    font-weight: bold;
+    line-height: 1;
+    color: var(--text);
+    background: var(--cell);
+    border: 1px solid var(--ink);
+    cursor: pointer;
+  }
+  .side.theirs .side-head .mega-chip {
+    right: 10px;
+  }
+  /* Pressed a little round it too. */
+  .mega-chip::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+  .mega-chip:hover {
+    background: var(--hover);
+  }
+  .mega-chip:is(.on, :active) {
+    color: var(--sel-text);
+    background: var(--sel);
+    box-shadow: var(--sunk);
+  }
+  .mega-chip:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 1px;
   }
 
   /* ---------- The moves ---------- */
@@ -191,6 +238,10 @@
   }
   .damage :is(.ko, .pct) ~ .way {
     margin-left: 0;
+  }
+  /* Its pencil over the middle of its arrow. */
+  .damage .move-line .way {
+    margin-right: 1px;
   }
   .damage .dealt-line .way {
     margin-right: -1px;
@@ -289,7 +340,7 @@
   .damage .bar-note {
     flex: 0 0 100%;
   }
-  /* The knockout, louder the sooner: a filled tag at one hit, in color at two, quiet past that. */
+  /* The knockout, a chip each, louder the sooner: filled at one hit, a wash of its color at two, quiet past that. */
   .damage .ko {
     flex: none;
     margin: 0 5px 0 auto;
@@ -298,17 +349,24 @@
     color: var(--muted);
     white-space: nowrap;
   }
+  .damage:is(.ohko, .two, .more) .ko {
+    padding: 0 7px;
+    line-height: 20px;
+  }
+  .damage.more .ko {
+    background: var(--panel);
+  }
   .damage.two .ko {
     font-weight: bold;
     color: var(--good);
+    background: color-mix(in srgb, var(--good) 18%, var(--cell));
   }
   .damage.two.theirs .ko {
     color: var(--bad);
+    background: color-mix(in srgb, var(--bad) 18%, var(--cell));
   }
   .damage.ohko .ko {
-    padding: 0 7px;
     font-weight: bold;
-    line-height: 20px;
     color: #ffffff;
     background: #23803a;
   }
@@ -472,7 +530,7 @@
   .set {
     gap: 8px;
     align-items: stretch;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.18fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.26fr);
     grid-template-areas: 'item ability nature' 'points points points';
   }
   /* A part: one cell on a faint fill, its name small in its corner, the whole of it its button. */
@@ -482,6 +540,10 @@
     gap: 0;
     background: var(--cell);
     border: 0;
+  }
+  /* Its set's outlined thin, so what's picked is told from what it deals. */
+  .set .part {
+    border: 1px solid var(--ink);
   }
   .set .part > .part-head,
   .battle-body .part > .part-label {
@@ -499,6 +561,11 @@
     font-size: 0.81em;
     line-height: 1.3;
   }
+  /* A part's name quiet, its value what's bold. */
+  .set .part-label,
+  .battle-body .part > .part-label {
+    font-weight: normal;
+  }
   /* What's left to spend: a warning in its own color, the yellow being what's on. */
   .set .left {
     margin-right: 0;
@@ -513,8 +580,8 @@
     width: 100%;
     min-height: 54px;
     padding: 24px 9px 6px;
-    font-size: 1.02em;
-    font-weight: normal;
+    font-size: 0.98em;
+    font-weight: bold;
     background: transparent;
     border: 0;
     box-shadow: none;
@@ -522,15 +589,17 @@
   .set .field:hover {
     background: var(--hover);
   }
+  /* Pressed, sunk in rather than in the selection's color, which is for what's on and which its quiet names, its nature's
+     colors and its bars don't read on. */
   .set .field:active {
-    background: var(--sel);
-    color: var(--sel-text);
+    background: color-mix(in srgb, var(--hover) 88%, #000000);
+    box-shadow: var(--sunk);
   }
   /* In the cell's corner, by its name, its value the whole width under them. */
   .set .field .drop {
     position: absolute;
-    top: 8px;
-    right: 9px;
+    top: 9px;
+    right: 10px;
   }
   .set .field:focus-visible,
   .set .field.active {
@@ -539,17 +608,6 @@
   }
   .set .field .muted {
     font-weight: normal;
-  }
-  .set .field.mega {
-    min-height: 32px;
-    padding-block: 2px;
-    justify-content: center;
-    border-top: 1px solid var(--line);
-  }
-  .set .field.mega.on {
-    color: var(--sel-text);
-    background: var(--sel);
-    box-shadow: var(--sunk);
   }
   /* Level with its name's foot. */
   .nature-eff {
@@ -584,8 +642,19 @@
       flex: 1;
       align-content: start;
       padding-inline: 9px 5px;
-      font-size: 0.97em;
+      font-size: 0.92em;
       line-height: 1.2;
+    }
+    .set :is(.item-part, .ability-part) .field {
+      overflow-wrap: anywhere;
+    }
+    /* In windows just wide enough for two sides, a touch smaller, so the longest items still fit. */
+    @container set (max-width: 425px) {
+      .set .part:not(.points) > .field {
+        padding-inline: 7px 3px;
+        font-size: 0.86em;
+        letter-spacing: -0.02em;
+      }
     }
     .set .item-part .field {
       gap: 3px;
@@ -601,24 +670,25 @@
     }
   }
 
-  /* Its stat points: bars that read at a glance, the stat they give the boldest. */
-  /* Its pencil in its corner, over its stats, in the column of the others'. */
+  /* Its stat points, in short: close rows, the stat they give the boldest, its colors softened and its bars flat, so
+     they don't read as damage. Its pencil in its corner, over its stats, in the column of the others'. */
   .set .prows {
     position: static;
     padding-right: 0;
   }
   .set .prows > .edit {
-    top: 8px;
-    right: 9px;
+    top: 9px;
+    right: 10px;
     display: block;
   }
   .set .points-field {
     position: relative;
-    padding: 30px 9px 10px;
+    padding: 27px 9px 6px;
   }
   .prows {
-    gap: 5px 7px;
-    font-size: 0.92em;
+    gap: 2px 7px;
+    font-size: 0.86em;
+    line-height: 1.35;
   }
   .prow .plabel {
     font-weight: normal;
@@ -628,18 +698,16 @@
     outline: 0;
   }
   .prow .pfill {
-    --hi: 1px;
-    --lo: 1px;
-    background: var(--gloss), var(--side);
+    background: color-mix(in srgb, var(--side) 65%, var(--muted));
   }
   .prow .ptotal {
-    font-size: 1.1em;
+    font-size: 1.04em;
   }
   .prow.up .ptotal {
-    color: var(--good);
+    color: color-mix(in srgb, var(--good) 65%, var(--text));
   }
   .prow.down .ptotal {
-    color: var(--bad);
+    color: color-mix(in srgb, var(--bad) 65%, var(--text));
   }
 
   /* ---------- In battle ---------- */
@@ -727,6 +795,18 @@
   .stepper.on :is(.label, .step) {
     color: var(--sel-text);
   }
+  /* On, its steps stay in its color under the pointer, a shade off. */
+  .stepper.on .step:hover:not(:disabled) {
+    background: none;
+  }
+  @media (hover: hover) {
+    .stepper.on .step:hover:not(:disabled) {
+      background: rgb(0 0 0 / 0.12);
+    }
+  }
+  .stepper.on .step:active:not(:disabled) {
+    background: rgb(0 0 0 / 0.22);
+  }
   .battle-body .stages .stepper.on .step {
     border-color: rgb(0 0 0 / 0.18);
   }
@@ -788,6 +868,17 @@
   .side :is(.counter, .side-tiles .stepper.stepper).on {
     color: var(--sel-text);
     background: var(--sel);
+  }
+  /* What's on stays in its color under the pointer, a shade off, so it's still seen to be on and to be pressed. */
+  @media (hover: hover) {
+    .field-row :is(.slot, .option).on:hover,
+    .side-tiles .tile.on:hover,
+    .conditions .choice.on:hover,
+    :is(.gchip, .side-tiles .chip, .damage .toggles .mod).on:hover,
+    .mega-chip.on:hover {
+      color: var(--sel-text);
+      background: var(--sel-hover);
+    }
   }
   /* Filled when on: no checkbox's square needed. */
   .side-tiles .chip .mark {
@@ -922,6 +1013,29 @@
     .set .mon-part .field .drop {
       position: static;
     }
+    /* Holding its Mega Stone, on two lines: its name, then its types and whether it Mega Evolves. */
+    .set .mon-part.has-mega > .field {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 4px 6px;
+      min-height: 66px;
+    }
+    .has-mega .mon-icon {
+      grid-area: 1 / 1 / span 2;
+    }
+    .has-mega .mon-types {
+      grid-area: 2 / 2;
+      margin-left: 0;
+    }
+    .has-mega .drop {
+      grid-area: 1 / 3;
+    }
+    .mon-part .mega-chip {
+      top: auto;
+      right: 8px;
+      bottom: 7px;
+      height: 24px;
+    }
     .set .mon-part {
       margin: 0 46px 0 0;
     }
@@ -950,7 +1064,7 @@
     .set .prows {
       grid-template-columns: repeat(2, auto minmax(0, 1fr) auto auto);
       gap: 0 6px;
-      font-size: 0.92em;
+      font-size: 0.86em;
     }
     .prow > * {
       grid-row: calc(var(--r) * 2 - 1);
@@ -958,7 +1072,7 @@
     .prow > .pbar {
       grid-row: calc(var(--r) * 2);
       grid-column: calc(var(--c) + 1) / span 4;
-      margin: 1px 0 7px;
+      margin: 1px 0 5px;
     }
     .prow:nth-child(n + 4) > :is(.plabel, .pbar) {
       margin-left: 12px;
@@ -1049,7 +1163,7 @@
       margin-inline: auto 1px;
       font-size: 0.8em;
     }
-    .damage.ohko .ko {
+    .damage:is(.ohko, .two, .more) .ko {
       padding-inline: 5px;
     }
     .damage .pct {

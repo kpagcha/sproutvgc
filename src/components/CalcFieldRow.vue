@@ -20,7 +20,7 @@ import { hoverTip } from '@/components/DexText'
 
 // The damage tab's battle conditions, always in view over the two sides, a row of boxes: the weather and the terrain,
 // each its name and what it is, dropping a list to pick another; the common of the field's others in the meta shown
-// (`commonKeys`), and any other that's on, each switched by a tap; More, the rest of them, and any condition found by
+// (`commonKeys`, but for `UNDER_MORE`), and any other that's on, each switched by a tap; More, the rest of them, and any condition found by
 // name, a side's too (`CalcConditionSearch`); and what clears them all. What's on in the selection's color.
 const props = defineProps<{
   field: Battlefield
@@ -37,7 +37,13 @@ const kinds = computed(() => [
   { kind: 'weather' as const, now: weatherOf(props.field.weather) ?? weathers[0]!, all: weathers },
   { kind: 'terrain' as const, now: terrainOf(props.field.terrain) ?? terrains[0]!, all: terrains },
 ])
-const common = computed(() => commonKeys(props.data))
+/** Under More however common in the meta. */
+const UNDER_MORE: readonly FieldEffect[] = ['fairyAura']
+const common = computed(() => {
+  const keys = new Set(commonKeys(props.data))
+  for (const k of UNDER_MORE) keys.delete(k)
+  return keys
+})
 const shown = computed(() => fieldEffects.filter((c) => common.value.has(c.key) || has(c.key)))
 /** What More lists before anything's typed: the less common ones. */
 const rest = computed(() => fieldEffects.filter((c) => !common.value.has(c.key)).map((c) => `field:${c.key}`))
@@ -207,7 +213,7 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
   margin-left: auto;
   margin-right: -2px;
 }
-.slot:hover:not(:disabled),
+.slot:not(.on):hover:not(:disabled),
 .option:hover {
   background: var(--hover);
 }

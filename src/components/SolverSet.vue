@@ -23,8 +23,9 @@ import EffectTag from '@/components/EffectTag'
 // it can't be another, its nature, its points), Known or Work out, its field then a dashed placeholder. Its Pokémon on
 // its band's readout, over it; with none there (`mon`: a partner, a phone), a field of its own first.
 const props = defineProps<{
-  /** The damage tab's: a pencil on each part, rather than an arrow. */
-  pencils?: boolean
+  /** The damage tab's: each part one cell with a pencil rather than an arrow, whether it Mega Evolves by its Pokémon: on its
+   * plate, or here on its field (`mon`). */
+  card?: boolean
   fighter: Fighter
   /** The Pokémon it battles as (its Mega while it Mega Evolves). */
   battler: PokemonId
@@ -61,8 +62,8 @@ const leftText = computed(() => {
   return n === -1 ? t('builder.pointOver') : t('builder.pointsOver', { n: -n })
 })
 /** What says a part opens its picker: an arrow, or on the damage tab a pencil, as it opens a drawer, not a list. */
-const Way = computed(() => (props.pencils ? Pencil : ChevronDown))
-const waySize = computed(() => (props.pencils ? 14 : 16))
+const Way = computed(() => (props.card ? Pencil : ChevronDown))
+const waySize = computed(() => (props.card ? 12 : 16))
 /** A part known or worked out, from its heading's switch. */
 const setWork = (part: keyof OpponentUnknowns, on: boolean) =>
   w.value[part] !== on && emit('work', { ...w.value, [part]: on })
@@ -92,14 +93,14 @@ const cells = computed(() =>
 <template>
   <div class="set" :class="{ 'with-mon': mon }">
     <!-- Its Pokémon, where no readout over it shows it: its icon, name and types, a tap opening its picker. -->
-    <div v-if="mon" class="part mon-part">
+    <div v-if="mon" class="part mon-part" :class="{ 'has-mega': card && mega }">
       <span class="part-head"
         ><span class="part-label">{{ t('builder.pokemon') }}</span></span
       >
       <button
         type="button"
         class="field"
-        :class="{ active: active === 'pokemon', 'no-lift': pencils }"
+        :class="{ active: active === 'pokemon', 'no-lift': card }"
         @click="emit('field', 'pokemon')"
       >
         <PokemonIcon :id="battler" class="mon-icon" />{{ refName(pokemon(battler)) }}
@@ -107,6 +108,17 @@ const cells = computed(() =>
           ><TypeIcon v-for="ty in POKEMON[battler]?.types ?? []" :key="ty" :type="ty"
         /></span>
         <component :is="Way" :size="waySize" class="drop" aria-hidden="true" />
+      </button>
+      <button
+        v-if="card && mega"
+        type="button"
+        role="switch"
+        class="mega-chip no-lift"
+        :class="{ on: fighter.mega }"
+        :aria-checked="!!fighter.mega"
+        @click="emit('mega')"
+      >
+        {{ t('builder.mega') }}
       </button>
     </div>
     <!-- Its item: what it holds, or none; worked out, dashed. -->
@@ -238,12 +250,12 @@ const cells = computed(() =>
                 />{{ c.value }}</span
               >
             </span>
-            <Pencil :size="14" class="edit" aria-hidden="true" />
+            <Pencil :size="card ? 12 : 14" class="edit" aria-hidden="true" />
           </span>
         </button>
       </Transition>
       <button
-        v-if="mega"
+        v-if="mega && !card"
         type="button"
         role="switch"
         class="field mega"

@@ -59,6 +59,7 @@ tab's look"). The ones to hold every change against:
 - **Loud outside, quiet inside.** Ink outlines and hard shadows are for the panels and the plates. In a panel: a faint
   fill for what can be pressed, space or a hairline between parts.
 - **Strong color for three things:** damage, a knockout, what's switched on. Yellow only means on or picked.
+- **A set's parts are outlined thin,** as Weather and Terrain are: outlined is what you set, filled is what it deals.
 - **Pencil opens an editor, arrow folds or drops.** No box round either.
 - **The order stays:** set up, moves, battle, verdict, threats.
 
@@ -77,6 +78,12 @@ Don't bring these back without asking:
 - No strips down the left of moves or the verdict's boxes, no hard shadows on moves, no squares behind sprites, no black
   divider in the bars, no labeled groups of buttons for sorting.
 - The bars keep the heights they have on the site.
+- Item, ability and nature have a pencil, not an arrow.
+- Every move's knockout is a chip, not the one-hit ones alone.
+- Fairy Aura is under More, however common, and in the row only while on.
+- Mega is a small switch in the plate's top corner (on phones, on the Pokémon's box), not by the stat points nor a row of
+  its own.
+- Stat points are compact, their bars and the nature's numbers in softened colors (on trial; gray was tried first).
 - No new icons: Lucide and the site's own (see `CLAUDE.md`).
 
 ## Where things are
@@ -86,9 +93,10 @@ Don't bring these back without asking:
 | `src/styles/calc.css`                  | The whole look, scoped to `.calc.arcade`: colors at the top, phones at the end                 |
 | `src/views/CalcView.vue`               | `arcade` (the Damage tab alone), the conditions' row, the sticky bars' hardest hit (`hardest`) |
 | `src/components/CalcSide.vue`          | A side's panel. Passes `arcade` on, and each move's `before`                                   |
-| `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `pencils` for this tab                                     |
+| `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `card` for this tab                                        |
 | `src/components/DamageRow.vue`         | A move. `card` is this tab's; the other template is the other tabs'                            |
 | `src/composables/useBefore.ts`         | What each move dealt before the last change                                                    |
+| `src/components/calcChanges.ts`        | What that change was, in words                                                                 |
 | `src/components/calcKo.ts`             | Knockouts in short: `koShort` (moves), `koBand` (sticky bars)                                  |
 | `src/components/CalcFieldRow.vue`      | Weather, terrain and the common conditions, over the two sides                                 |
 | `src/components/CalcSideTiles.vue`     | This side's conditions, as tiles                                                               |
@@ -115,6 +123,8 @@ Don't bring these back without asking:
 There are no tests, by choice. For a small visual change: look at it in light and dark, on desktop and at a phone's
 width, then `npm run lint` and `npm run build`. For one in a shared component, also open the Solver and Meta tabs beside
 `main`'s: they should look the same.
+
+The outlined set, the Mega chip and the compact stat points came after the last check: not looked at in a browser yet.
 
 Last checked on `5fb6762`: lint and build pass; no sideways scroll at 1280, 920, 390 and 360px. The Solver and Meta tabs
 matched the untouched page pixel for pixel while `06aae4f` was made, in light mode only.

@@ -35,6 +35,8 @@ const props = defineProps<{
   card?: boolean
   /** What it dealt before the last change, marked on its bar with what the change did to it. */
   before?: Hit
+  /** What that change was, in short. */
+  change?: string
   active?: boolean
   theirs?: boolean
   crit: boolean
@@ -100,7 +102,9 @@ const moved = computed(() => {
     by: `${by > 0 ? '+' : '−'}${shown.replace('-', '')}%`,
     from: end(was),
     to: end(h),
-    was: rangeOf(was),
+    was: props.change
+      ? t('calc.wasBefore', { range: rangeOf(was), changes: props.change })
+      : t('calc.was', { range: rangeOf(was) }),
   }
 })
 /** Its rolls that knock out in one hit: the highest, as many as the calc's chance of it. */
@@ -185,7 +189,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
           <span v-else class="ko">{{ hit?.answers === null ? '' : t('calc.noEffect') }}</span>
         </template>
         <span class="sr-only">{{ t('calc.changeMove') }}</span>
-        <Pencil :size="14" class="way" aria-hidden="true" />
+        <Pencil :size="12" class="way" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -206,12 +210,8 @@ const blockedText = tSplit('calc.blockedBy', 'what')
             <!-- Where it ended before the last change, and what that did to it, over where it ends now. -->
             <template v-if="moved">
               <span class="was" :style="{ left: `${moved.from}%` }"></span>
-              <span
-                v-tip="t('calc.was', { range: moved.was })"
-                class="moved"
-                :class="{ up: moved.up }"
-                :style="{ '--at': `${moved.to}%` }"
-                >{{ moved.by }}<span class="sr-only">{{ t('calc.was', { range: moved.was }) }}</span></span
+              <span v-tip="moved.was" class="moved" :class="{ up: moved.up }" :style="{ '--at': `${moved.to}%` }"
+                >{{ moved.by }}<span class="sr-only">{{ moved.was }}</span></span
               >
             </template>
           </span>
