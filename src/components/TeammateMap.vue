@@ -38,8 +38,9 @@ const cells = computed(() => {
     return {
       ...x,
       large: r.w >= 150 && r.h >= 110,
-      small: r.w < 90 || r.h < 84,
+      small: r.w < 100 || r.h < 92,
       tiny: r.w < 72 || r.h < 72,
+      flat: r.h < 52,
       style: {
         left: `${r.x}px`,
         top: `${r.y}px`,
@@ -61,7 +62,7 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
       <AppLink
         :to="{ name: 'metaPokemon', params: { id: x.id }, query: { meta } }"
         class="cell"
-        :class="{ large: x.large, small: x.small }"
+        :class="{ large: x.large, small: x.small, flat: x.flat }"
         v-tip:group="x.tiny ? refName(pokemon(x.id)) : false"
         :aria-label="`${refName(pokemon(x.id))}, ${percent(x.share)}`"
       >
@@ -126,5 +127,10 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
 }
 .small {
   font-size: 0.8em;
+}
+/* Too low for its share under its icon: beside it. */
+.flat {
+  flex-direction: row;
+  gap: 4px;
 }
 </style>
