@@ -285,9 +285,7 @@ const noOfficial = computed(() => !!snapshot.value && !eventsOf(snapshot.value.r
 // Its usage chart's options, and whether it draws the unofficial tournaments: over the months, when asked to, and in place
 // of them while the current regulation has no usage data.
 const chartOptions = useUsageChartOptions()
-const noUsageYet = computed(
-  () => !GENERATED_SNAPSHOTS.some((s) => s.kind !== 'tournament' && s.regulation === REGULATION),
-)
+const { noUsageYet } = chartOptions
 const chartOnline = computed(() => chartOptions.unofficial.value || noUsageYet.value)
 // The online events, and every one's few numbers, only while they count here: there are thousands.
 const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
