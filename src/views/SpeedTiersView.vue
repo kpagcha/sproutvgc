@@ -46,6 +46,7 @@ import { has, pastRoster, percent, newsPhaseOf, type PokemonMeta, type Share } f
 import { newIds } from '@/data/regulationNews'
 import { locale, t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
+import { mostUsed } from '@/lib/newShares'
 import { center, reveal } from '@/lib/scroll'
 import { FADE, PRESS } from '@/lib/motion'
 import { natureName } from '@/data/natures'
@@ -86,6 +87,7 @@ import { confirmDialog } from '@/composables/useConfirm'
 import { lastTiersQuery, withoutMeta } from '@/lib/tiersState'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useMeta } from '@/composables/useMeta'
+import { useNewShares } from '@/composables/useNewShares'
 import { useOpenState } from '@/composables/useOpenState'
 import { usePageEntered } from '@/composables/usePageEntered'
 import { useTour } from '@/composables/useTour'
@@ -175,6 +177,15 @@ const bySets = computed(() => metaAvailable.value && view.value !== 'base')
 const topN = computed(() => (show.value === 'top50' ? 50 : show.value === 'top100' ? 100 : Infinity))
 /** Whether the view needs the snapshot's data: for the sets, or to know who's most used. */
 const needsData = computed(() => bySets.value || !everyone.value)
+/** Each Pokémon's place by usage, from 1: the data's, a new regulation's new Pokémon placed among them by their share of
+ * its tournaments' teams while it has no data of its own (`useNewShares`). */
+const { shares: newShares, loading: newSharesLoading } = useNewShares(snapshot)
+const places = computed(
+  () => new Map(data.value ? mostUsed(data.value, newShares.value).map((id, i) => [id, i + 1] as const) : []),
+)
+const placeByUsage = (id: PokemonId) => places.value.get(id) ?? Infinity
+/** What the view needs isn't in yet: the data, or, for a top, the new Pokémon's shares. */
+const waiting = computed(() => needsData.value && (!data.value || (!everyone.value && newSharesLoading.value)))
 /** One of the two set (the URL saying so only away from its default), a link from before them made explicit. */
 function choose(k: 'show' | 'view', v: string) {
   const q: Record<string, unknown> = { ...query.value }
@@ -640,7 +651,7 @@ function metaChips(id: PokemonId, m: PokemonMeta, extra?: true): Entry[] {
       points: b.points,
       effect: b.effect,
       share: b.share * rest,
-      rank: m.rank,
+      rank: placeByUsage(id),
       extra: rare(b.share * rest),
     }))
   // Its boosts, at each of its builds the ladder has (whatever the field): the data counts items, abilities and spreads
@@ -650,7 +661,7 @@ function metaChips(id: PokemonId, m: PokemonMeta, extra?: true): Entry[] {
   // weather), are left out. The field's own, always shown, are how its sets play: each build boosted, at its share of
   // them times the ability's (the two taken apart as the data counts them), those under the least share left out.
   if (boostsAvailable.value && builds.length) {
-    const at = { id, ...named(id), rank: m.rank, extra }
+    const at = { id, ...named(id), rank: placeByUsage(id), extra }
     const abilityShare = (a: string) => m.abilities?.find((x) => x.id === a)?.share ?? 0
     // One whose item is fixed (a Mega, Ogerpon in a mask) has no other, nor Unburden at work, whatever the data says.
     const bound = itemBound(id)
@@ -729,13 +740,12 @@ function modsWith(id: PokemonId, boost?: Boost): SpeedMods {
 /** A chip's Speed in battle: with the modifiers, and its boost's effect among them, counted once if they have it. */
 const chipSpeed = (e: Entry) => inBattle(e.speed, modsWith(e.id, e.boost))
 const megaShown = (id: PokemonId) => showMegas.value || !POKEMON[id].mega
-/** The Pokémon shown, before the filters: the top by usage, or every Pokémon. */
+/** The Pokémon shown, before the filters: the top by usage (a new regulation's new ones
+ * among them, `places`), or every Pokémon. */
 const sliceIds = computed<PokemonId[]>(() => {
   if (show.value === 'all') return regulationIds.value.filter((id) => !POKEMON[id].cosmetic && megaShown(id))
   if (!data.value) return []
-  return (Object.entries(data.value) as [PokemonId, PokemonMeta][])
-    .filter(([id, m]) => m.rank <= topN.value && megaShown(id))
-    .map(([id]) => id)
+  return [...places.value.keys()].slice(0, topN.value).filter(megaShown)
 })
 /** A Pokémon at the benchmark picked: as the view's Speeds, or, at the sets, for one with none (marked as such). */
 function benchEntry(id: PokemonId, extra?: true): Entry {
@@ -744,13 +754,13 @@ function benchEntry(id: PokemonId, extra?: true): Entry {
     ...named(id),
     speed: benchmark(POKEMON[id].stats[5], bench.value),
     bench: bench.value,
-    rank: everyone.value ? 0 : (data.value?.[id]?.rank ?? Infinity),
+    rank: everyone.value ? 0 : placeByUsage(id),
     extra,
   }
 }
 /** Every chip the view has, before the filters. */
 const pool = computed<Entry[]>(() => {
-  if (needsData.value && !data.value) return []
+  if (waiting.value) return []
   const list: Entry[] = []
   for (const id of sliceIds.value) {
     const m = bySets.value ? data.value?.[id] : undefined
@@ -923,7 +933,7 @@ const findableIds = computed<PokemonId[]>(() =>
 )
 const findable = computed(() => new Set(findableIds.value))
 /** A Pokémon the view leaves out, showing the most used: below its top, or with no sets in the snapshot. */
-const beyondTop = (id: PokemonId) => !everyone.value && !!data.value && (data.value[id]?.rank ?? Infinity) > topN.value
+const beyondTop = (id: PokemonId) => !everyone.value && !!data.value && placeByUsage(id) > topN.value
 /** Each Pokémon found with no sets in the snapshot: why it's at the standard builds, said under the find. */
 const foundNotes = computed(() => {
   const m = needsData.value ? data.value : undefined
@@ -2486,7 +2496,7 @@ const { start: startTour } = useTour(
             </div>
           </ModalDialog>
 
-          <div v-if="!entered || (needsData && !data)" class="ladder" aria-hidden="true">
+          <div v-if="!entered || waiting" class="ladder" aria-hidden="true">
             <div v-for="i in 12" :key="i" class="tier skeleton"><span class="bone"></span></div>
           </div>
           <!-- The ladder: at the sets, a row per build or per Pokémon with its sets' Speeds, by the view; with no
