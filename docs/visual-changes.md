@@ -490,6 +490,14 @@ in a dialog that scrolls.
 
 - **Done:** a tournament team's (`TeamTools`) and one shared by link (`SharedTeamView`), through `TeamActions` and `ShareTeam`.
 
+## 30. A list's find opening the full picker
+
+A page's find is a field that opens the speed pages' drawer (`SpeedPickDrawer` with `many`) rather than a list dropping
+from it: drawn as a search box (`PickField`'s `find`), adding Pokémon one at a time, or a paste's or a team's all at
+once. "/" still opens it.
+
+- **Done:** the speed, bulk and power tiers' finds, and yours beside them.
+
 ## Not kept
 
 ### Common values as cards

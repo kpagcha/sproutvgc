@@ -92,6 +92,12 @@ const props = defineProps<{
   strict?: boolean
   /** The speed pages': each Pokémon's base Speed on its row, and the list sorted by it or by usage. */
   speed?: boolean
+  /** The Pokémon to pick from, when not every one of the regulation's (the speed tiers' find: those not found yet). */
+  ids?: readonly PokemonId[]
+  /** A new regulation's new Pokémon, a group of their own after Recent, headed `newsLabel`, with a way to add them all
+   * (`addAll`). */
+  news?: readonly PokemonId[]
+  newsLabel?: string
   /** The Teams page's: each Pokémon's teams among those counted there (how many, and their share), the list by them
    * rather than by the meta's usage, the rest after them by name. The team builder's: how well each goes with the
    * team, a share alone (no `n`): no columns' headings, its group's heading saying what it is. */
@@ -113,6 +119,8 @@ const emit = defineEmits<{
   switch: []
   /** Its Build button: on to narrowing it to a build before it's picked. */
   build: [id: PokemonId]
+  /** Every new Pokémon (`news`) added at once. */
+  addAll: []
   close: []
   back: []
   /** Its Skip: on past this part (past all its moves), left as it is. */
@@ -227,7 +235,8 @@ const bySpeed = computed(() => sort.value.by === 'speed')
 const baseSpeed = (id: PokemonId) => POKEMON[id].stats[5]
 const monRows = computed(() => {
   const d = props.data
-  const listable = (id: PokemonId) => POKEMON[id] && !POKEMON[id].cosmetic
+  const from = props.ids && new Set(props.ids)
+  const listable = (id: PokemonId) => POKEMON[id] && !POKEMON[id].cosmetic && (!from || from.has(id))
   const c = props.counts
   const row = (id: PokemonId) =>
     c
@@ -239,7 +248,7 @@ const monRows = computed(() => {
         .filter((id) => d![id]?.usage && listable(id))
         .sort((x, y) => (d![y]!.usage! - d![x]!.usage!) * (sort.value.desc ? 1 : -1))
   const seen = new Set(ranked)
-  const rest = availableIds('pokemon')
+  const rest = (props.ids ?? availableIds('pokemon'))
     .filter((id) => !seen.has(id) && listable(id))
     .map(row)
     .sort((x, y) => x.name.localeCompare(y.name))
@@ -286,15 +295,18 @@ const favRows = computed(() => {
 // The Pokémon picked lately, in this picker or any other with `recent` (the speed pages'), most recent first: a group
 // over the favorites while there's no text, those passing the filters, folding as they do. A Pokémon picked here is
 // recorded for them.
-const recentRows = computed(() => {
-  if (q.value) return []
+const rowsOf = (ids: readonly PokemonId[]) => {
+  if (q.value || !ids.length) return []
   const f = preview.value ?? filters.value
   const byId = new Map(monRows.value.map((r) => [r.id, r]))
-  return recent.value.flatMap((id) => {
+  return ids.flatMap((id) => {
     const r = byId.get(id)
     return r && monPasses(id, f) ? [{ ...r, parts: null }] : []
   })
-})
+}
+const recentRows = computed(() => rowsOf(recent.value))
+/** A new regulation's new Pokémon (`news`), a group after them. */
+const newsRows = computed(() => rowsOf(props.news ?? []))
 function pickRow(id: PokemonId) {
   if (props.strict && monClash(id)) return
   recordPick(id)
@@ -302,7 +314,7 @@ function pickRow(id: PokemonId) {
 }
 /** A group's heading in the list: the favorites', a toggle folding them, or the rest's. */
 interface Head {
-  group: 'recent' | 'favorites' | 'usage' | 'speed' | 'all'
+  group: PickerGroup | 'usage' | 'speed' | 'all'
   count?: number
   folded?: boolean
 }
@@ -313,6 +325,13 @@ const GROUPS = {
   speed: 'picker.bySpeed',
   all: 'picker.all',
 } as const
+const groupLabel = (g: Head['group']) =>
+  g === 'news'
+    ? (props.newsLabel ?? '')
+    : g === 'usage' && props.counts && props.countsLabel
+      ? props.countsLabel
+      : t(GROUPS[g])
+const foldable = (g: Head['group']): g is PickerGroup => g === 'recent' || g === 'news' || g === 'favorites'
 /** A Pokémon's row: whether it's the one the slot has (`on`: its Mega's while it holds its stone), with the headings
  * before it (a group's on its first; the favorites' folded, on the list's first) and, on the favorites' last when there
  * are more, the link to them all (`mark`: both, for the row's memo). */
@@ -348,12 +367,13 @@ const monList = computed((): MonRow[] => {
     mark: heads || more ? JSON.stringify([heads, more]) : '',
   })
   const main = monShown.value
-  // Each group leading the list (Recent, then Favorites): its heading, folding it, over its first `GROUP_CAP` (or all
+  // Each group leading the list (Recent, the news, then Favorites): its heading, folding it, over its first `GROUP_CAP` (or all
   // of them); a folded one's heading carried on to the next row drawn, so it's still there to unfold.
   const out: MonRow[] = []
   let pending: Head[] = []
   for (const [group, rows] of [
     ['recent', recentRows.value],
+    ['news', newsRows.value],
     ['favorites', favRows.value],
   ] as const) {
     if (!rows.length) continue
@@ -566,10 +586,10 @@ const termRows = useId()
           <!-- Its group's heading (Recent's and the favorites' fold them away when tapped, with how many they are),
                and before it those of the groups folded. -->
           <template v-for="h in r.heads" :key="h.group">
-            <div v-if="h.group === 'favorites' || h.group === 'recent'" class="group-row">
+            <div v-if="foldable(h.group)" class="group-row">
               <button type="button" class="group foldable" :aria-expanded="!h.folded" @click="toggleFold(h.group)">
                 <span class="fold" aria-hidden="true">{{ h.folded ? '▸' : '▾' }}</span
-                >{{ t(GROUPS[h.group]) }}<span class="count">{{ h.count }}</span>
+                >{{ groupLabel(h.group) }}<span class="count">{{ h.count }}</span>
               </button>
               <button
                 v-if="h.group === 'recent'"
@@ -579,9 +599,17 @@ const termRows = useId()
               >
                 {{ t('picker.clearRecent') }}
               </button>
+              <button
+                v-else-if="h.group === 'news'"
+                type="button"
+                class="btn quiet small group-clear"
+                @click="emit('addAll')"
+              >
+                {{ t('picker.addAll') }}
+              </button>
             </div>
             <div v-else class="group">
-              {{ h.group === 'usage' && counts && countsLabel ? countsLabel : t(GROUPS[h.group])
+              {{ groupLabel(h.group)
               }}<button
                 v-if="h.group === 'usage' && switchTip"
                 v-tip="switchTip"
