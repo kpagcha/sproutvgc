@@ -469,7 +469,7 @@ const all = shallowRef(false)
 }
 .tr {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr) repeat(3, 62px);
+  grid-template-columns: 200px minmax(0, 1fr) 74px repeat(2, 62px);
   grid-template-areas: 'move dealt ohko two run';
   align-items: stretch;
   padding-right: 6px;
@@ -507,7 +507,7 @@ const all = shallowRef(false)
 }
 .range {
   flex: none;
-  width: 5.4em;
+  width: 6.4em;
   font-size: 1.1em;
   font-weight: bold;
   text-align: right;
@@ -531,7 +531,7 @@ const all = shallowRef(false)
   padding-left: 4px;
 }
 .tr.head {
-  grid-template-columns: 200px minmax(0, 1fr) 62px 62px 68px;
+  grid-template-columns: 200px minmax(0, 1fr) 74px 62px 68px;
   padding-right: 0;
 }
 .head .cell.cell {
