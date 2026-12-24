@@ -196,17 +196,16 @@ export const messages = {
   'desc.itemRankings': 'Which items are used most in {game}, Regulation {reg}, and by which Pokémon.',
   'desc.abilityRankings': 'Which abilities are used most in {game}, Regulation {reg}, and by which Pokémon.',
   'desc.tournaments':
-    "The official {game} tournaments: each event's standings and the teams its top players brought, item, ability, nature and moves.",
+    "{game} tournaments, official and unofficial: each event's standings and the teams its top players brought, item, ability, nature and moves.",
   'desc.upcomingTournaments':
     'The official {game} tournaments still to come: Regionals, Special Events, Internationals and Worlds, by date, each with its official page.',
   'desc.tournament': "{name}: its standings and the teams its top players brought, each Pokémon's whole set.",
-  'desc.metaBuild':
-    "One of {name}'s builds at the official tournaments: how its players did, and every team that ran it.",
+  'desc.metaBuild': "One of {name}'s builds at the tournaments: how its players did, and every team that ran it.",
   'desc.tournamentPlayer': '{name}: their placing, record and team, and every match round by round.',
   'desc.teams':
     'The teams brought to {game} tournaments: the most common compositions and cores, how they did, who ran them, and what pairs best with any core.',
   'desc.tournamentPlayers':
-    'Every player of the official {game} tournaments: their events, placings, records, Day 2s and top cuts, and the teams they brought.',
+    'Every player of the {game} tournaments: their events, placings, records, Day 2s and top cuts, and the teams they brought.',
   'desc.tournamentMon':
     'How {name} does at {game} tournaments: its usage, win rate and top cuts, its builds, teammates and cores, and its best teams.',
   'desc.tournamentsPokemon':
@@ -1498,7 +1497,7 @@ export const messages = {
   'meta.kind.showdown': 'Showdown ladder',
   'meta.kind.ingame': 'In-game ranked',
   'meta.kind.tournament': 'Official tournaments',
-  'head.tournaments': 'Official tournament results and teams',
+  'head.tournaments': 'Tournament results and teams',
   'keywords.tournaments':
     '{game} tournaments, VGC regionals, {game} tournament teams, {game} tournament results, VGC team sheets, {reg} tournaments',
   'keywords.tournament': '{name}, {name} results, {name} teams, {game} tournament, VGC regional',
