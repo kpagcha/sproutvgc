@@ -47,7 +47,7 @@ import { description } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { MIN_SHARE, speedBuilds } from '@/lib/speed'
 import { FASTEST, type SpeedBuild } from '@/lib/speedBuild'
-import { commonSpeed, odds, reachOf, setSpread, type SpreadPoint } from '@/lib/speedLineup'
+import { commonSpeed, odds, setSpread, type SpreadPoint } from '@/lib/speedLineup'
 import { metaSpeeds as speedsOfMeta } from '@/lib/metaSpeeds'
 import { statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
@@ -84,8 +84,6 @@ import OptionsMenu from '@/components/OptionsMenu.vue'
 import SectionNav from '@/components/SectionNav.vue'
 import NatureBar from '@/components/NatureBar.vue'
 import SpreadChips from '@/components/SpreadChips.vue'
-import SpeedMons from '@/components/SpeedMons.vue'
-import SpeedShare from '@/components/SpeedShare.vue'
 import SpeedSpread from '@/components/SpeedSpread.vue'
 import TeammateMap from '@/components/TeammateMap.vue'
 import TypeIcon from '@/components/TypeIcon'
@@ -416,9 +414,8 @@ const BARE: SpeedBuild = { ...FASTEST, effect: 'neutral', points: 0 }
 const spread = computed(() => (m.value?.speeds ? setSpread(id.value, speedBuilds(m.value.speeds), BARE) : []))
 // Against the Pokémon it'll face, as the comparison sets one against another at its sets: every Pokémon of the dataset
 // (or its top 50 or 100, as the options at the panel's top right say, `useSpeedOptions`) at its sets, as one spread,
-// each counting as much as it's used; with its rare builds left out, as much as what's left of it. Its marks take the color of who moves first against
-// most of them, and a bar says how often it moves first, ties or moves after (`odds`, `SpeedShare`); the speed pages
-// have the rest.
+// each counting as much as it's used; with its rare builds left out, as much as what's left of it. The chart
+// says how often it moves first, ties or moves after (`odds`); the speed pages have the rest.
 const speedOptions = useSpeedOptions()
 const metaSpeeds = computed((): SpreadPoint[] => {
   const d = data.value
@@ -439,7 +436,7 @@ const metaSpeeds = computed((): SpreadPoint[] => {
   }
   return [...bySpeed].map(([speed, w]) => ({ speed, share: w / total, builds: [] })).sort((a, b) => b.speed - a.speed)
 })
-// The meta's most used Pokémon at their most common Speed, under its own on the same axis (`SpeedMons`): the data
+// The meta's most used Pokémon at their most common Speed, over its own on the same axis (`SpeedSpread`): the data
 // shown's, and, new to a regulation it has none of yet, those its online tournaments have (`metaSpeeds.ts`).
 const phone = useMediaQuery('(max-width: 720px)')
 const mons = computed(() => {
@@ -450,15 +447,6 @@ const mons = computed(() => {
   return speedsOfMeta(data.value, online)
     .filter((x) => x.id !== id.value)
     .slice(0, phone.value ? 16 : 30)
-})
-/** How far past the next fastest a Speed is left off the axis. */
-const SPEED_GAP = 40
-const monsSpan = computed(() => {
-  const speeds = mons.value.map((x) => x.speed).sort((a, b) => a - b)
-  if (!speeds.length) return undefined
-  // One far faster than any other (Regieleki) is left past its end, rather than squeezing the rest.
-  const [next, last] = [speeds.at(-2) ?? speeds[0]!, speeds.at(-1)!]
-  return { min: speeds[0]!, max: last - next > SPEED_GAP ? next : last }
 })
 // The speed tiers with it as yours, at its most common build (as picking it there puts it).
 const commonBuild = computed(() => m.value?.speeds && speedBuilds(m.value.speeds)[0])
@@ -488,14 +476,7 @@ const mySpeeds = computed((): SpreadPoint[] =>
 const fieldOdds = computed(() =>
   mySpeeds.value.length && metaSpeeds.value.length ? odds(mySpeeds.value, metaSpeeds.value, false) : null,
 )
-// What the share is of, as the options say: over the bar, and in more words in its tooltip.
-const fieldVs = computed(() => {
-  const { mine, field } = speedOptions
-  const against = field.value === 'all' ? t('usageMon.vsAll') : t('usageMon.vsTop', { n: field.value })
-  return mine.value === 'common'
-    ? t('usageMon.fieldVsCommon', { speed: mostCommon.value ?? '', field: against })
-    : t('usageMon.fieldVsSets', { field: against })
-})
+// What the odds are of, as the options say.
 const fieldTip = computed(() => {
   const { mine, field, rare } = speedOptions
   return [
@@ -1035,7 +1016,7 @@ const sections = computed(() =>
     </section>
 
     <template v-if="m">
-      <!-- Its Speeds, as the speed tiers draw a row, and the ways to them. -->
+      <!-- Its Speeds among the meta's, and the ways to the speed pages. -->
       <section v-if="spread.length" id="sec-speed" class="panel meta-swap" :class="{ 'meta-stale': loading }">
         <div class="panel-head">
           <h2>{{ t('usageMon.speed') }}</h2>
@@ -1069,25 +1050,7 @@ const sections = computed(() =>
             >
           </OptionsMenu>
         </div>
-        <SpeedSpread
-          :spread="spread"
-          tone="yours"
-          :other="metaSpeeds.length ? { name: t('usageMon.field'), spread: metaSpeeds, sets: true } : null"
-          :reach="reachOf(id, BARE)"
-          :trick-room="false"
-          :within="monsSpan"
-        >
-          <template v-if="mons.length && mostCommon !== null" #over="{ lo, span, bars }">
-            <SpeedMons :mons :lo :span :bars :mine="mostCommon" />
-          </template>
-        </SpeedSpread>
-        <p v-if="mons.length" class="muted small mons-note">{{ t('usageMon.monsNote', { n: mons.length }) }}</p>
-        <template v-if="fieldOdds">
-          <p class="muted small field-note">
-            <span v-tip="fieldTip" class="tipped">{{ fieldVs }}</span>
-          </p>
-          <SpeedShare :odds="fieldOdds" :name="refName(ref_)" :other="t('usageMon.field')" tone="yours" />
-        </template>
+        <SpeedSpread :spread :counted="mySpeeds" :field="metaSpeeds" :odds="fieldOdds" :odds-tip="fieldTip" :mons />
         <p class="links">
           <AppLink :to="{ name: 'speedTiers', query: tiersQuery }">{{ t('usageMon.toTiers') }} ›</AppLink>
           <AppLink :to="{ name: 'speedCompare', query: compareQuery }">{{ t('usageMon.toCompare') }} ›</AppLink>
@@ -1255,13 +1218,15 @@ const sections = computed(() =>
     margin-bottom: 10px;
   }
 }
-/* Its usage by month, the panel's foot, a divider over it from edge to edge. */
+/* Its usage by month, as a panel of its own joined to the heading's foot: the panels' ink border between them, from edge
+   to edge. */
 .history {
   flex: 1 0 100%;
   grid-column: 1 / -1;
   order: 2;
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
+  margin: 0 calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
+  padding: var(--panel-pad);
+  border-top: 2px solid var(--ink);
 }
 .used-part {
   display: inline-flex;
@@ -1516,9 +1481,6 @@ const sections = computed(() =>
 .past-builds button:hover {
   background: var(--hover);
 }
-.mons-note {
-  margin: 4px 0 0;
-}
 /* A list's heading, its options at the right (`ListOptions`): whether the short descriptions show. */
 .panel-head {
   display: flex;
@@ -1556,9 +1518,6 @@ h2 {
 }
 .small {
   font-size: 0.85em;
-}
-.field-note {
-  margin: 12px 0 6px;
 }
 .links {
   display: flex;

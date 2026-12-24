@@ -6,8 +6,8 @@ import { t } from '@/i18n'
 import ScrollRow from '@/components/ScrollRow.vue'
 
 // A Pokémon's usage by month, a low line chart: a column per month, oldest to latest on one scale from 0, one line
-// across the regulations, broken only where a month has none, each regulation a stripe over its months, a divider
-// between them, each month's usage over its point; the month shown (`current`, else the latest) standing out, with its
+// across the regulations, broken only where a month has none, each regulation named under its months, as a second
+// row of the axis, the area under the line cut where it ends, each month's usage over its point; the month shown (`current`, else the latest) standing out, with its
 // rank after its name. A month's dates, usage and rank are its tooltip. The
 // columns fill the row while they fit; past that it slides sideways (`ScrollRow`), the month shown (else the latest)
 // brought into view.
@@ -89,29 +89,20 @@ watch(
   <div ref="box" class="usage-months">
     <ScrollRow step-by=".cols > li" by-page no-wheel>
       <div ref="chart" class="chart" :style="{ width: `${width}px` }">
-        <div class="regs" aria-hidden="true">
-          <span
-            v-for="r in runs"
-            :key="r.start"
-            v-tip="t('meta.regulation', { reg: r.regulation })"
-            class="reg"
-            :style="{ width: `${r.n * col}px` }"
-            >{{ r.n * col > 110 ? t('meta.regulation', { reg: r.regulation }) : r.regulation }}</span
-          >
-        </div>
         <div class="plot">
           <svg class="svg" :width :height="BASE + 6" :viewBox="`0 0 ${width} ${BASE + 6}`" aria-hidden="true">
+            <line class="base" x1="0" :x2="width" :y1="BASE" :y2="BASE" />
+            <path v-for="(d, i) in paths.areas" :key="`a${i}`" class="area" :d="d" />
+            <!-- A regulation's end: the filled area and the axis cut there, the line going on over it. -->
             <line
               v-for="r in runs.slice(1)"
               :key="r.start"
-              class="divider"
+              class="cut"
               :x1="r.start * col"
               :x2="r.start * col"
               y1="0"
-              :y2="BASE"
+              :y2="BASE + 2"
             />
-            <line class="base" x1="0" :x2="width" :y1="BASE" :y2="BASE" />
-            <path v-for="(d, i) in paths.areas" :key="`a${i}`" class="area" :d="d" />
             <path v-for="(d, i) in paths.lines" :key="`l${i}`" class="line" :d="d" />
           </svg>
           <ol class="cols" :aria-label="label">
@@ -137,6 +128,19 @@ watch(
             </li>
           </ol>
         </div>
+        <!-- The regulations, a second row of the axis: each named under its months. -->
+        <div class="regs" aria-hidden="true">
+          <span
+            v-for="r in runs"
+            :key="r.start"
+            class="reg"
+            :class="{ now: main >= r.start && main < r.start + r.n }"
+            :style="{ width: `${r.n * col}px` }"
+            ><span class="reg-name">{{
+              r.n * col > 110 ? t('meta.regulation', { reg: r.regulation }) : r.regulation
+            }}</span></span
+          >
+        </div>
       </div>
     </ScrollRow>
   </div>
@@ -153,25 +157,26 @@ watch(
 }
 .regs {
   display: flex;
-  margin-bottom: 4px;
+  margin-top: 2px;
 }
-/* The stripes apart by a transparent border, so each spans exactly its months. */
 .reg {
   flex: none;
-  box-sizing: border-box;
-  overflow: hidden;
-  padding: 1px 6px;
-  background: color-mix(in srgb, var(--text) 7%, transparent);
-  background-clip: padding-box;
   font-size: 0.75em;
-  font-weight: bold;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--muted);
+}
+/* In sight while any of its months is, slid sideways. */
+.reg-name {
+  position: sticky;
+  left: 24px;
+  right: 24px;
+  display: inline-block;
   white-space: nowrap;
 }
-.reg:not(:first-child) {
-  border-left: 2px solid transparent;
-}
-.reg:not(:last-child) {
-  border-right: 2px solid transparent;
+.reg.now {
+  font-weight: bold;
+  color: var(--text);
 }
 .plot {
   position: relative;
@@ -183,9 +188,9 @@ watch(
   overflow: visible;
   pointer-events: none;
 }
-.divider {
-  stroke: var(--border);
-  stroke-dasharray: 3 3;
+.cut {
+  stroke: var(--panel);
+  stroke-width: 8;
 }
 .base {
   stroke: var(--border);

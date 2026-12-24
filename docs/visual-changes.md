@@ -496,9 +496,11 @@ A meta page's panels cut to what's read at a glance, the finer numbers on hover 
 100px tall at the heading's foot, the current month's number standing out, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,
 natures as one bar of all the sets, teammates as a grid with cells the size of their share, in their types'
 colors. A list from before the
-current regulation is folded.
+current regulation is folded. A chart's groups (the regulations over the months) are a second row of its axis, the area
+under the line cut where one ends, rather than bands over it, which read as noise. What a chart shows isn't explained
+under it: what matters is labeled on it, the rest in tooltips.
 
-- **Done:** a Pokémon's meta page (`UsageMonths`, `SpreadChips`, `NatureBar`, `TeammateMap`).
+- **Done:** a Pokémon's meta page (`UsageMonths`, `SpeedSpread`, `SpreadChips`, `NatureBar`, `TeammateMap`).
 - **Could go:** a Pokémon's page at the tournaments (its trend, its teammates).
 
 ## Not kept
