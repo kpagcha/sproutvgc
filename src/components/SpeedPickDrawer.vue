@@ -24,7 +24,7 @@ import TeamPicker from '@/components/TeamPicker.vue'
 // Pokémon picked lately and the favorites over them), or one of the reader's teams' Pokémon at its Speed build there
 // (its nature's effect, its Speed points, a Choice Scarf or Iron Ball it holds; its Mega for one holding its stone);
 // then, where the page gives one (the `speed` slot), its Speed: the meta's builds of it, its nature and points, or what
-// of them is worked out, closed by Done. With `many` (the speed tiers' find), it's for adding Pokémon alone, however
+// of them is worked out, closed by Done. With `many` (the tiers' finds), it's for adding Pokémon alone, however
 // built: a paste's all at once, a team's too. The step shown is the model: `pokemon`, `speed`, or closed.
 const props = defineProps<{
   /** The one picked, if any: the picker's row marked, and the Speed step's subject. */
@@ -41,6 +41,8 @@ const props = defineProps<{
   newsLabel?: string
   /** Several can be added at once (`many`), from a paste or a team. */
   many?: boolean
+  /** The bulk and power tiers': no base Speed on the rows, the list by usage. */
+  noSpeed?: boolean
   /** Clear offered over the list, at the end of the row of Load from your teams. */
   clearable?: boolean
   /** The Teams page's cores: the list by each Pokémon's teams counted there (`TeamPicker`'s `counts`), no Speed. */
@@ -55,8 +57,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   pick: [id: PokemonId]
-  /** One of the reader's teams' Pokémon, at its build there. */
-  team: [id: PokemonId, build: SpeedBuild]
+  /** One of the reader's teams' Pokémon, or a paste's, at its Speed build there, with its whole set. */
+  team: [id: PokemonId, build: SpeedBuild, set: Member]
   /** With `many`: a paste's or a team's Pokémon, those that can be picked. */
   many: [ids: PokemonId[]]
   addAll: []
@@ -117,12 +119,13 @@ function loadSet(m: Member): boolean {
   const id = asPicked(m)
   if (!id) return false
   const toggle = m.item ? SPEED_ITEMS[m.item] : undefined
-  emit('team', id, {
+  const build: SpeedBuild = {
     effect: m.nature ? natureEffect(m.nature) : 'neutral',
     points: m.points[5] ?? 0,
     toggles: toggle ? togglesFor(id, [toggle]) : [],
     stage: 0,
-  })
+  }
+  emit('team', id, build, m)
   then()
   return true
 }
@@ -197,7 +200,7 @@ const label = computed(() =>
       :member
       :others
       field="pokemon"
-      :speed="!props.counts"
+      :speed="!props.counts && !props.noSpeed"
       :ids="props.ids"
       :news="props.news"
       :news-label="props.newsLabel"

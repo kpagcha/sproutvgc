@@ -496,8 +496,7 @@ A page's find is a field that opens the speed pages' drawer (`SpeedPickDrawer` w
 from it: drawn as a search box (`PickField`'s `find`), adding Pokémon one at a time, or a paste's or a team's all at
 once. "/" still opens it.
 
-- **Done:** the speed tiers' find, and yours beside it.
-- **Could go:** the bulk and power tiers' find and yours, still on `PokemonPicker`.
+- **Done:** the speed, bulk and power tiers' finds, and yours beside them.
 
 ## Not kept
 
