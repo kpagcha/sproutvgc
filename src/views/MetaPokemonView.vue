@@ -25,7 +25,9 @@ import {
   pastRoster,
   percent,
   type MetaHistory,
+  type MetaSnapshot,
 } from '@/data/meta'
+import { REGULATION } from '@/data/format'
 import { isNew } from '@/data/regulationNews'
 import {
   eventsOf,
@@ -52,12 +54,13 @@ import { metaSpeeds as speedsOfMeta } from '@/lib/metaSpeeds'
 import { statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
 import { attackOf } from '@/lib/teamBalance'
-import { bestAt, eventRows, monBefore, monNumbers, points } from '@/lib/monEvents'
+import { bestAt, eventDate, eventRows, monBefore, monNumbers, points, shareAt, trendOf } from '@/lib/monEvents'
 import { betterPlaced, MIN_TEAMS } from '@/lib/teamStats'
 import { useListOptions } from '@/composables/useListOptions'
 import { useMeta } from '@/composables/useMeta'
 import { useUnfolded } from '@/composables/useUnfolded'
 import { useSpeedOptions } from '@/composables/useSpeedOptions'
+import { useUsageChartOptions } from '@/composables/useUsageChartOptions'
 import AppLink from '@/components/AppLink'
 import BestTeams from '@/components/BestTeams.vue'
 import BuildCards from '@/components/BuildCards.vue'
@@ -86,7 +89,7 @@ import SpreadChips from '@/components/SpreadChips.vue'
 import SpeedSpread from '@/components/SpeedSpread.vue'
 import TeammateMap from '@/components/TeammateMap.vue'
 import TypeIcon from '@/components/TypeIcon'
-import UsageMonths from '@/components/UsageMonths.vue'
+import UsageChart, { type UsageColumn } from '@/components/UsageChart.vue'
 
 // One Pokémon in the meta shown (`useMeta`, picked on the back row). Its heading has what matters most to a player: its
 // stats as the game shows them, set against the Pokémon it'll face, each marked when its most common nature raises or
@@ -279,13 +282,20 @@ const noData = computed(() => !!data.value && !m.value)
 const eventsPicked = computed<EventsPicked>(() => (noData.value ? 'both' : 'official'))
 /** Whether the regulation its data is of has had no official event: its unofficial ones count then. */
 const noOfficial = computed(() => !!snapshot.value && !eventsOf(snapshot.value.regulation).length)
+// Its usage chart's options, and whether it draws the unofficial tournaments: over the months, when asked to, and in place
+// of them while the current regulation has no usage data.
+const chartOptions = useUsageChartOptions()
+const noUsageYet = computed(
+  () => !GENERATED_SNAPSHOTS.some((s) => s.kind !== 'tournament' && s.regulation === REGULATION),
+)
+const chartOnline = computed(() => chartOptions.unofficial.value || noUsageYet.value)
 // The online events, and every one's few numbers, only while they count here: there are thousands.
 const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
 watch(
-  [noOfficial, eventsPicked],
-  ([none, picked]) => {
-    if (none || picked !== 'official') void loadOnlineEvents()
-    if (none && !onlineUsage.value) void loadEventUsage('online').then((u) => (onlineUsage.value = u))
+  [noOfficial, eventsPicked, chartOnline],
+  ([none, picked, charted]) => {
+    if (none || charted || picked !== 'official') void loadOnlineEvents()
+    if ((none || charted) && !onlineUsage.value) void loadEventUsage('online').then((u) => (onlineUsage.value = u))
   },
   { immediate: true },
 )
@@ -525,25 +535,89 @@ watch(
   },
   { immediate: true },
 )
-// Every regulation of its family it was legal in (M-A's, M-B's and M-C's months), a run each.
-const months = computed(() => {
+// Its usage chart's columns (`UsageChart`): every month of the series, of each regulation it was legal in (M-A's, M-B's
+// and M-C's), with the tournaments' usage over each month's days when asked for; then, while the current regulation has no
+// usage data, its tournaments, the unofficial ones by week, as its page there has them (`trendOf`).
+const months = computed((): UsageColumn[] => {
   const h = history.value
   const row = h?.pokemon[id.value]
   if (!h || !row) return []
   const used = new Set(h.snapshots.filter((_, i) => row[i]).map((s) => s.regulation))
   const legal = (reg: string) => used.has(reg) || (pastRoster(reg)?.includes(id.value) ?? true)
-  return h.snapshots
-    .map((s, i) => ({
-      id: s.id,
-      regulation: s.regulation,
-      label: new Date(`${s.from}T00:00:00Z`).toLocaleDateString(locale.value, { month: 'short', timeZone: 'UTC' }),
-      dates: datasetDates(s),
-      rank: row[i]?.[0],
-      usage: row[i]?.[1],
-      current: s.id === (snapshot.value?.standIn ?? snapshot.value?.id),
-    }))
-    .filter((x) => legal(x.regulation))
+  const at = snapshot.value?.standIn ?? snapshot.value?.id
+  const tournaments = (s: MetaSnapshot, category: 'official' | 'online', usage: Record<string, EventUsage> | null) => {
+    if (!usage || !chartOptions[category === 'online' ? 'unofficial' : 'official'].value) return undefined
+    const events = chartEvents(category).filter(
+      (e) => e.regulation === s.regulation && e.date >= s.from && e.date <= s.to,
+    )
+    return shareAt(id.value, usage, events)?.usage
+  }
+  return h.snapshots.flatMap((s, i): UsageColumn[] => {
+    if (!legal(s.regulation)) return []
+    const [rank, usage] = row[i] ?? []
+    const official = tournaments(s, 'official', officialUsage.value)
+    const unofficial = tournaments(s, 'online', onlineUsage.value)
+    const dates = datasetDates(s)
+    return [
+      {
+        key: s.id,
+        regulation: s.regulation,
+        label: new Date(`${s.from}T00:00:00Z`).toLocaleDateString(locale.value, { month: 'short', timeZone: 'UTC' }),
+        tip: [
+          usage === undefined
+            ? t('usageMon.monthNone', { dates })
+            : t('usageMon.month', { dates, usage: percent(usage), rank: rank ?? '' }),
+          official !== undefined && t('usageMon.monthOfficial', { usage: percent(official) }),
+          unofficial !== undefined && t('usageMon.monthUnofficial', { usage: percent(unofficial) }),
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        values: {
+          ...(usage !== undefined && { usage }),
+          ...(official !== undefined && { official }),
+          ...(unofficial !== undefined && { unofficial }),
+        },
+        rank,
+        current: s.id === at,
+        shown: s.id === at,
+      },
+    ]
+  })
 })
+/** The tournaments of a category the chart counts: the online ones of as many players as its page there does. */
+const chartEvents = (category: 'official' | 'online') =>
+  eventsIn([category]).filter((e) => category === 'official' || e.players >= ONLINE_MIN)
+const weeks = computed((): UsageColumn[] => {
+  if (!noUsageYet.value || !officialUsage.value || !onlineUsage.value) return []
+  const events = [...chartEvents('official'), ...chartEvents('online')].filter((e) => e.regulation === REGULATION)
+  const list = trendOf(id.value, { ...officialUsage.value, ...onlineUsage.value }, events, new Set())
+  return list.map((p, i) => ({
+    key: p.key,
+    regulation: p.regulation,
+    label: eventDate(p.date, false),
+    tip: p.event
+      ? t('tournamentMon.point', { event: p.event.name, date: eventDate(p.date), usage: percent(p.usage) })
+      : t('tournamentMon.week', {
+          date: eventDate(p.date),
+          usage: percent(p.usage),
+          n: p.teams.toLocaleString(locale.value),
+        }),
+    values: p.event ? { official: p.usage } : { unofficial: p.usage },
+    current: i === list.length - 1 && snapshot.value?.regulation === REGULATION,
+    shown: false,
+  }))
+})
+/** The latest of the regulation the page is of stands out: its tournaments' over the month standing in for it. */
+const usageColumns = computed(() =>
+  weeks.value.some((w) => w.current)
+    ? [...months.value.map((x) => ({ ...x, current: false })), ...weeks.value]
+    : [...months.value, ...weeks.value],
+)
+const usageShown = computed(() => usageColumns.value.length > 1)
+/** What it draws, for its legend: shown when there's more than its usage data. */
+const usageSeries = computed(() =>
+  (['usage', 'official', 'unofficial'] as const).filter((s) => usageColumns.value.some((c) => s in c.values)),
+)
 
 // Its tournaments, an overview of its page there (`monAtTournaments`): that page's numbers over the same events, those of
 // the regulation its data is of (`monEvents.ts`, from every event's few numbers, so no standings load), its best teams,
@@ -669,6 +743,7 @@ const noDataMoveGroups = computed(() =>
 )
 const noDataSections = computed(() => [
   { id: 'sec-stats', label: t('usageMon.secStats') },
+  ...(usageShown.value ? [{ id: 'sec-usage', label: t('usageMon.usageTitle') }] : []),
   { id: 'sec-abilities', label: t('usageMon.abilities') },
   { id: 'sec-moves', label: t('usageMon.moves') },
   ...(builds.value.length || recentBuilds.value.length ? [{ id: 'sec-builds', label: t('usageMon.secBuilds') }] : []),
@@ -680,6 +755,7 @@ const noDataSections = computed(() => [
 const sections = computed(() =>
   [
     { id: 'sec-stats', label: t('usageMon.secStats'), shown: true },
+    { id: 'sec-usage', label: t('usageMon.usageTitle'), shown: usageShown.value },
     { id: 'sec-abilities', label: t('usageMon.abilities'), shown: true },
     { id: 'sec-moves', label: t('usageMon.moves'), shown: moves.value.length > 0 },
     { id: 'sec-items', label: t('usageMon.items'), shown: items.value.length > 0 },
@@ -761,8 +837,8 @@ const sections = computed(() =>
                 >{{ climb > 0 ? '▲' : '▼' }}{{ Math.abs(climb) }}</span
               ><span v-else-if="previous && !m.prev" class="climb fresh">{{ t('usage.new') }}</span></span
             >
-            <!-- Its usage only with no chart of it by month under it, which says it. -->
-            <span v-if="m.usage !== undefined && months.length < 2" class="used-part"
+            <!-- Its usage only with no chart under it that says it. -->
+            <span v-if="m.usage !== undefined && !(usageShown && months.length)" class="used-part"
               ><strong>{{ percent(m.usage) }}</strong>
               <span v-tip="t('usage.usageTip')" class="muted tipped">{{ t('usageMon.usage') }}</span>
               <span v-if="change !== undefined" class="climb" :class="change > 0 ? 'up' : change < 0 && 'down'">{{
@@ -848,9 +924,33 @@ const sections = computed(() =>
           t('usageMon.toPower')
         }}</AppLink>
       </OptionsMenu>
-      <!-- Its usage over the months of the dataset's series, across the regulations, at its foot. -->
-      <UsageMonths v-if="months.length > 1" class="history" :months :label="t('usageMon.history')" />
     </div>
+
+    <!-- Its usage over time: the months of the dataset's series, and the tournaments of a regulation with none yet. -->
+    <section v-if="usageShown" id="sec-usage" class="panel meta-swap" :class="{ 'meta-stale': loading }">
+      <div class="usage-head">
+        <h2>{{ t('usageMon.usageTitle') }}</h2>
+        <p v-if="usageSeries.length > 1 || usageSeries[0] !== 'usage'" class="muted legend">
+          <span v-for="s in usageSeries" :key="s"
+            ><span class="key" :class="s" aria-hidden="true"></span>{{ t(`usageMon.series.${s}`) }}</span
+          >
+        </p>
+        <OptionsMenu v-if="months.length" :title="t('usageMon.usageOptions')" class="usage-options">
+          <fieldset>
+            <legend>{{ t('usageMon.optOverlay') }}</legend>
+            <label
+              ><input v-model="chartOptions.official.value" type="checkbox" />{{ t('usageMon.series.official') }}</label
+            >
+            <label
+              ><input v-model="chartOptions.unofficial.value" type="checkbox" />{{
+                t('usageMon.series.unofficial')
+              }}</label
+            >
+          </fieldset>
+        </OptionsMenu>
+      </div>
+      <UsageChart :columns="usageColumns" :regulation="snapshot?.regulation" :label="t('usageMon.usageTitle')" />
+    </section>
 
     <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
     <template v-if="noData">
@@ -1258,15 +1358,45 @@ const sections = computed(() =>
     margin-bottom: 10px;
   }
 }
-/* Its usage by month, as a panel of its own joined to the heading's foot: the panels' ink border between them, from edge
-   to edge. */
-.history {
-  flex: 1 0 100%;
-  grid-column: 1 / -1;
-  order: 2;
-  margin: 0 calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
-  padding: var(--panel-pad);
-  border-top: 2px solid var(--ink);
+/* Its usage chart's heading: its legend after it, its options at the line's end. */
+.usage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 8px;
+}
+.usage-head h2 {
+  margin: 0;
+}
+.usage-options {
+  margin-left: auto;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0;
+  font-size: 0.875em;
+}
+.key {
+  display: inline-block;
+  width: 18px;
+  margin-right: 6px;
+  vertical-align: middle;
+  border-top: 2px solid var(--accent);
+}
+.key.official {
+  border-color: var(--text);
+}
+.key.unofficial {
+  border-top: 2px dashed var(--muted);
+}
+@media (max-width: 720px) {
+  .legend {
+    order: 1;
+    flex-basis: 100%;
+  }
 }
 .used-part {
   display: inline-flex;

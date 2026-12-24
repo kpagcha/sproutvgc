@@ -230,6 +230,14 @@ export function trendOf(
     )
 }
 
+/** Its usage at some events added up (a month's), with how many teams they had; none with no teams, or, for online
+ * events, too few of them to say much (as a week's). */
+export function shareAt(id: PokemonId, usage: UsageByEvent, events: readonly TournamentEvent[]) {
+  const p = pooled(id, usage, events, 'all')
+  const least = events[0]?.category === 'online' ? WEEK_TEAMS : 1
+  return p.teams >= least ? { usage: p.share, teams: p.teams } : undefined
+}
+
 /** A change in points, signed: "+13.1". */
 export const points = (x: number) =>
   (x * 100).toLocaleString(locale.value, {

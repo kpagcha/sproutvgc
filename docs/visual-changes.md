@@ -500,16 +500,18 @@ once. "/" still opens it.
 
 ## 31. Small, dense panels
 
-A meta page's panels cut to what's read at a glance, the finer numbers on hover or tapped: a chart by month under
-100px tall at the heading's foot, the current month's number standing out, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,
+A meta page's panels cut to what's read at a glance, the finer numbers on hover or tapped: a low chart by month,
+the current one's number standing out, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,
 natures as one bar of all the sets, teammates as a grid with cells the size of their share, in their types'
 colors. A list from before the
-current regulation is folded. A chart's groups (the regulations over the months) are a second row of its axis, the area
-under the line cut where one ends, rather than bands over it, which read as noise. What a chart shows isn't explained
+current regulation is folded. A chart's groups (the regulations over the months) are faint bands over it, the current one's in the
+accent; under the axis, as a second row of it, they were missed. A panel joined to the one over it by a border alone was
+tried and dropped: it read as part of it, with nowhere for its legend and options. Usage data and tournaments are told
+apart by their lines (solid accent, solid ink, dashed and muted). What a chart shows isn't explained
 under it: what matters is labeled on it, the rest in tooltips. What's behind the chart's own bars (the meta's Pokémon) is dim, with no numbers until pointed
 at, and can be hidden.
 
-- **Done:** a Pokémon's meta page (`UsageMonths`, `SpeedSpread`, `SpreadChips`, `NatureBar`, `TeammateMap`).
+- **Done:** a Pokémon's meta page (`UsageChart`, `SpeedSpread`, `SpreadChips`, `NatureBar`, `TeammateMap`).
 - **Could go:** a Pokémon's page at the tournaments (its trend, its teammates).
 
 ## Not kept
