@@ -7,7 +7,8 @@ import { t } from '@/i18n'
 // Unfolded, the page left where it is; folded back, scrolled to the top of the list's panel when that's gone above the
 // screen (or under what's stuck to its top), rather than left far below what's now there. Which one it was is decided
 // before setting `all`: the model reads the parent's prop, which keeps its old value until the parent renders again, so
-// reading it back would take an unfolding for a folding.
+// reading it back would take an unfolding for a folding. A list that's only part of its panel is marked `data-fold`, and
+// is what's scrolled to.
 /** `n` left out where how many isn't known yet: "All" alone. */
 const props = defineProps<{ n?: number; top: number }>()
 const all = defineModel<boolean>('all', { required: true })
@@ -37,7 +38,7 @@ async function toggle() {
   all.value = unfolding
   if (unfolding) return
   await nextTick()
-  const panel = button.value?.closest('.panel') ?? button.value?.parentElement
+  const panel = button.value?.closest('[data-fold], .panel') ?? button.value?.parentElement
   if (!panel) return
   const offset = stuckBottom() + 8
   const top = panel.getBoundingClientRect().top

@@ -498,6 +498,18 @@ once. "/" still opens it.
 
 - **Done:** the speed, bulk and power tiers' finds, and yours beside them.
 
+## 31. What a change does, a row each on one axis
+
+What would change an outcome and what wouldn't, as two lists: a row per change, tried alone from what's set, its name,
+the two values after it as dots in their sides' colors joined by a line in the winner's, and the outcome in words
+("Basculegion +117"). One scale for every row of both lists (one grid, the rows `subgrid`), the gap between the two values
+now shaded down all of them, so what crosses it shows at a glance. Each number sits on its dot's outer side, so the two never
+meet, with room for it past both ends of the scale. The likeliest first, about 8, the rest folded. On a phone a row is two
+lines, the axis at full width under the rest, the winner its sprite. Replaces a muted line listing modifiers.
+
+- **Done:** the speed comparison's pair (`SpeedChanges`).
+- **Could go:** the damage calculator (what would turn a 2HKO into an OHKO, the KO line shaded).
+
 ## Not kept
 
 ### Common values as cards

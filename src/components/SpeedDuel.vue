@@ -12,6 +12,7 @@ import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import AppLink from '@/components/AppLink'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
+import SpeedChanges from '@/components/SpeedChanges.vue'
 import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
 
 // Two of the comparison's Pokémon head on, the speed solver's map read forwards (`SpeedMap`'s `whose`): yours above the
@@ -19,9 +20,9 @@ import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
 // from its rail as tall as they're common (its most common named, their Speed alone), every mark in the color of
 // whoever moves first at it; none of the solver's dial lines under it. Either at its sets, a photo finish on the map (a
 // chequered line at your Pokémon's Speed, its share stamped over it, `finish`). Under it who moves first, a badge (a
-// share, or one Speed against one a word), and what it takes to outspeed as tickets, a row per side: your Pokémon's,
+// share, or one Speed against one a word), what would change it and what wouldn't (`SpeedChanges`), and what it takes to outspeed as tickets, a row per side: your Pokémon's,
 // and the opponent's while it's at one build, each against the other's Speed (at its sets its most common and its
-// fastest), or the one read on the other's half; the modifiers that would where no nature can. Then the way to the
+// fastest), or the one read on the other's half. Then the way to the
 // solver with both Pokémon as they are. The pair's, and the matchups' pair tapped.
 export interface VersusMon {
   id: PokemonId
@@ -152,6 +153,11 @@ function buildOf(m: VersusMon): SpeedBuild {
   const top = m.spread.flatMap((p) => p.builds).reduce((x, y) => (y.share > x.share ? y : x))
   return { ...m.build, effect: top.effect, points: top.points }
 }
+/** The two as they're set, for what would change who moves first: one at its sets at its most common build. */
+const setup = computed(() => {
+  const of = (m: VersusMon) => ({ id: m.id, name: m.name, sets: m.sets, build: buildOf(m) })
+  return { a: of(props.a), b: of(props.b) }
+})
 /**
  * What each needs to outspeed the other, a ticket chip each, a row per side: your Pokémon's always, the opponent's
  * while it's at one build (at its sets it's many builds, the badge's share saying how it does). Against the other's
@@ -192,38 +198,15 @@ const chips = computed(() => {
       what: w.what && w.what !== 'read' ? t(`compare.chips.${w.what}`) : null,
       way,
       short: way ? null : t(props.trickRoom ? 'speed.over' : 'speed.short', { n: c.off }),
-      mods: way ? null : plan.mods,
-      effect: buildOf(m).effect,
     }
   })
 })
-/**
- * For each chip out of reach, the modifiers that would get there, those that do (a tie isn't), each with the points it
- * takes and, when it isn't the Pokémon's own, the nature it'd take.
- */
-const modLines = computed(() =>
-  chips.value
-    .filter((g) => g.mods)
-    .map((g) => ({
-      key: g.key,
-      who: g.who,
-      speed: g.speed,
-      mods: g
-        .mods!.filter((m) => works(m.result))
-        .map((m) => ({
-          label: m.label,
-          effect: m.effect !== g.effect ? m.effect : null,
-          points: pointsText(m.result),
-        })),
-    })),
-)
-/** The tickets a row per side, yours first, each with its modifiers' lines under it. */
+/** The tickets a row per side, yours first. */
 const ticketRows = computed(() =>
   (['a', 'b'] as const)
     .map((who) => ({
       who,
       chips: chips.value.filter((g) => g.who === who),
-      mods: modLines.value.filter((l) => l.who === who),
     }))
     .filter((r) => r.chips.length),
 )
@@ -428,6 +411,8 @@ const headlineSaid = computed(() => {
           </p>
         </div>
       </section>
+      <!-- What would change it, and what wouldn't, one change at a time from the two as they're set. -->
+      <SpeedChanges v-bind="setup" :trick-room class="part" />
       <!-- What it takes to outspeed, as ticket chips: a stub of the Pokémon to outspeed at the Speed to beat, a
            perforated edge, then the answer. Linked with the map: a chip hovered lights its Speed there, tapped pins
            it. A part of its own, headed in small capitals. -->
@@ -466,20 +451,6 @@ const headlineSaid = computed(() => {
               >
             </button>
           </div>
-          <!-- For each chip out of reach, the modifiers that would get there, a line of its own saying which Speed it's
-             for: always there, nothing folding. -->
-          <p v-for="l in row.mods" :key="l.key" class="mod-line">
-            <span>{{ t('compare.chips.withMods', { speed: l.speed }) }}</span>
-            <template v-if="l.mods.length"
-              ><template v-for="(m, i) in l.mods" :key="m.label"
-                ><span v-if="i" class="foot-sep">·</span
-                ><span class="mod"
-                  >{{ m.label }}<EffectTag v-if="m.effect" :effect="m.effect" /><b>{{ m.points }}</b></span
-                ></template
-              ></template
-            >
-            <span v-else>{{ t('speed.nothingDoes') }}</span>
-          </p>
         </div>
         <p class="tickets-hint">{{ t(b.sets ? 'compare.chips.hint' : 'compare.chips.hintBoth') }}</p>
       </section>
@@ -498,7 +469,7 @@ const headlineSaid = computed(() => {
 .small {
   font-size: 0.875em;
 }
-/* Under the map, its two parts, who moves first and what it takes to outspeed, one under the other, each under a
+/* Under the map, its parts, who moves first, what would change it and what it takes to outspeed, one under the other, each under a
    divider. */
 .read {
   display: flex;
@@ -642,10 +613,6 @@ const headlineSaid = computed(() => {
 .row-head {
   color: var(--muted);
 }
-.foot-sep {
-  margin: 0 6px;
-  opacity: 0.6;
-}
 .chip-share {
   margin-left: 2px;
   color: var(--muted);
@@ -775,26 +742,6 @@ const headlineSaid = computed(() => {
   margin: -6px 0 0;
   font-size: 0.75em;
   color: color-mix(in srgb, var(--muted) 70%, transparent);
-}
-/* A chip out of reach's modifiers: a muted line, each modifier's name, the nature it'd take when not the Pokémon's
-   own, and its points in the text's color. */
-.mod-line {
-  margin: -4px 0 0;
-  font-size: 0.8125em;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.mod-line > span:first-child {
-  margin-right: 6px;
-}
-.mod {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-.mod b {
-  color: var(--text);
 }
 /* Narrow (a phone): the badge tighter, its text a size down; each side's build row wrapping rather than cut off; a
    ticket two rows, the stub over the answer with the perforation between them, the answer wrapping if it must. */
