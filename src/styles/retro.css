@@ -83,7 +83,7 @@
   box-shadow: none;
 }
 
-:root:root .back {
+:root:root .crumbs {
   border: 2px solid var(--ink);
   box-shadow: var(--hard-sm);
 }

@@ -472,6 +472,15 @@ An icon or a large sprite not in yet is a faint block of its size, as the skelet
 doesn't flicker (`src/lib/imageWait.ts`): the large sprites pulse, the icons, hundreds on a list, don't. A new large
 sprite's `<img>` takes `v-wait`; anything drawn with `cellStyle` or `iconStyle` has it already.
 
+## 28. Breadcrumbs, the page itself left out
+
+The way back is a chip of the pages above this one, each a link, "Tournaments › Pokémon › Kecleon" (`BreadCrumbs`,
+`src/lib/crumbs.ts`). The page isn't named in it, as its title is right under. A page with several ways in has one fixed
+trail, a link under its title leading to the other (a build's, Meta ›). A page with one page above it has the single link.
+
+- **Done:** the tournaments' pages and the builds'.
+- **Could go:** the meta pages (Usage › Pokémon), the dex's.
+
 ## Not kept
 
 ### Common values as cards

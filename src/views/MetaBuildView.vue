@@ -23,7 +23,7 @@ import StandingRow from '@/components/StandingRow.vue'
 import TeamSets from '@/components/TeamSets.vue'
 import TeamsWindow from '@/components/TeamsWindow.vue'
 
-// One of a Pokémon's builds (`/meta/pokemon/:id/build?b=`, `buildParam`: the same item, ability, nature and moves), at
+// One of a Pokémon's builds (`/meta/tournaments/pokemon/:id/build?b=`, `buildParam`: the same item, ability, nature and moves), at
 // the tournaments the Teams page's choice takes (`useTeamsWindow`: `?w=`, `?cat=`, `?who=`; its links name the events
 // their builds were counted from, an older link's `?reg=` read as that regulation's): the build as a set's card, how its
 // teams did beside it as the Pokémon's page at the tournaments has its numbers (its teams and their share of the
@@ -36,24 +36,12 @@ const id = computed(() => String(route.params.id) as PokemonId)
 const build = computed(() => buildOfParam(String(route.query.b ?? '')))
 const exists = computed(() => available(pokemon(id.value)) && !!build.value)
 
-const {
-  kept,
-  resetIncluded,
-  window,
-  categories,
-  minPlayers,
-  who,
-  pool,
-  shownEvents,
-  loading,
-  windowTeams,
-  span,
-  regs,
-} = useTeamsWindow(undefined, (q) =>
-  typeof q.reg === 'string' && q.reg && q.w == null
-    ? { w: formatWindow({ kind: 'regulation', regulation: q.reg }), reg: undefined }
-    : null,
-)
+const { resetIncluded, window, categories, minPlayers, who, pool, shownEvents, loading, windowTeams, span, regs } =
+  useTeamsWindow(undefined, (q) =>
+    typeof q.reg === 'string' && q.reg && q.w == null
+      ? { w: formatWindow({ kind: 'regulation', regulation: q.reg }), reg: undefined }
+      : null,
+  )
 
 // Its links to meta pages open on the data of the latest event's regulation, the one its teams were played on.
 const regulation = computed(() => shownEvents.value[0]?.regulation)
@@ -166,7 +154,9 @@ const sections = computed(() => [
         >
       </h1>
       <p class="links">
-        <AppLink :to="{ name: 'tournamentMon', params: { id }, query: kept }">{{ t('metaBuild.toMon') }} ›</AppLink>
+        <AppLink :to="{ name: 'metaPokemon', params: { id }, query: { meta: metaOf } }"
+          >{{ t('metaBuild.toMeta') }} ›</AppLink
+        >
       </p>
       <div class="window">
         <TeamsWindow
