@@ -789,21 +789,16 @@ const sections = computed(() =>
     <SectionNav v-else-if="noData" :sections="noDataSections" />
 
     <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading, 'with-menu': noData }">
-      <!-- The sprite, and its weight as a caption under it (on phones, last, at the left). -->
-      <div class="sprite-col">
-        <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
-          <PokemonIcon :id="id" :scale="2" />
-        </PokemonImage>
-        <p class="weight muted">
-          {{ t('pokemon.weight') }} <span class="num">{{ mon.weight }} kg</span>
-        </p>
-      </div>
+      <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
+        <PokemonIcon :id="id" :scale="2" />
+      </PokemonImage>
       <div class="facts">
         <EntryTitle :to="ref_" meta />
         <div class="types">
           <AppLink v-for="ty in mon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
             <TypeIcon v-tip="typeName(ty)" :type="ty" />
           </AppLink>
+          <span v-tip="t('pokemon.weight')" class="weight muted">{{ mon.weight }} kg</span>
         </div>
         <!-- Its other formes, each a link to its meta page. -->
         <div v-if="formes.length > 1" class="formes">
@@ -1263,18 +1258,12 @@ const sections = computed(() =>
 </template>
 
 <style scoped>
-/* The sprite, its weight centered right under it. */
-.sprite-col {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
+/* Its weight, small after its types. */
 .weight {
-  margin: 0;
-  font-size: 0.85em;
-  text-align: center;
+  margin-left: 4px;
+  font-size: 0.8em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 /* Room above each section for the row of links stuck to the top, when scrolled to it; the moves' and items' table
    headers stick under that row rather than behind it. */
@@ -1707,14 +1696,6 @@ h2 {
 }
 /* Phones, as its dex entry: the name and types beside the sprite, then its use and the stats below, at the left. */
 @media (max-width: 560px) {
-  .sprite-col {
-    display: contents;
-  }
-  .weight {
-    grid-column: 1 / -1;
-    order: 1;
-    text-align: left;
-  }
   .head.with-menu .entry-title {
     padding-right: 24px;
   }
