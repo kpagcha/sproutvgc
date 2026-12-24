@@ -7,7 +7,8 @@ Written 2026-12-24.
 
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
-- What was asked for is built. It's waiting on a decision: keep refining, or merge.
+- Three additions were asked for, built one at a time. The first, what would make a move an OHKO, is done and approved,
+  with an Undo. **Next: the danger ladder**, then the battle log ([Next up](#next-up)).
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
@@ -38,6 +39,9 @@ A setup to look at, both Pokémon filled in (add it to the dev server's address)
 - **Points left warning:** a set with fewer than 66 stat points spent.
 - **Pickers:** Reset all, or open the page with no setup. "Pick your Pokémon" glows.
 
+- **KO suggestions:** unfold a move that isn't a sure OHKO. Stomping Tantrum above offers Adamant, Helping Hand and +1 Atk.
+- **What changed, and Undo:** after a change that moves the damage, at the end of the "Moves against" heading.
+
 ## Milestones
 
 | Commit    | What it is                                                                    |
@@ -47,6 +51,8 @@ A setup to look at, both Pokémon filled in (add it to the dev server's address)
 | `ea56c95` | **The current milestone:** the calm version after its audit                   |
 | `06aae4f` | Shorter setup, sticky results, marks, blocks. Not yet called a milestone      |
 | `5fb6762` | The site's own Pokémon pickers back, without the gap under them               |
+| `718f4e2` | Outlined set, Mega on the plate, KO chips, changes named                      |
+| `42d80fa` | What would make a move an OHKO                                                |
 
 To see one again: `git switch --detach <commit>`. The milestone is also recorded in `docs/visual-changes.md`; update it
 there when it moves.
@@ -80,6 +86,8 @@ Don't bring these back without asking:
 - The bars keep the heights they have on the site.
 - Item, ability and nature have a pencil, not an arrow.
 - Every move's knockout is a chip, not the one-hit ones alone.
+- KO suggestions are smallest change first, even with a surer one under it, those from 50% shown too, under the rolls. A
+  nature is its name alone, without the word "nature".
 - Fairy Aura is under More, however common, and in the row only while on.
 - Mega is a small switch in the plate's top corner (on phones, on the Pokémon's box), not by the stat points nor a row of
   its own.
@@ -117,7 +125,10 @@ Don't bring these back without asking:
 - The cells' fill (`--cell`) is at least 1.2:1 against the panel. Changing it means checking the text, the empty bars
   (`--groove`) and the lines (`--line`) on it again.
 - Pass boolean props to template pieces as `:quiet="true"`: a bare attribute arrives as an empty string.
-- `useBefore` counts changes within 1.2 seconds as one, and starts over with another Pokémon or when the data loads.
+- `useBefore` counts changes within 1.2 seconds as one, and starts over with another Pokémon, when the data
+  loads or after an Undo. Its `from` is the setup before the change: what `changesText` names and Undo goes back to.
+- Undo goes back one change, the two Pokémon and the field together (`undo` in `CalcView`). A change that moves no damage
+  shows no mark, so it has no Undo.
 
 ## Checking a change
 
@@ -125,10 +136,17 @@ There are no tests, by choice. For a small visual change: look at it in light an
 width, then `npm run lint` and `npm run build`. For one in a shared component, also open the Solver and Meta tabs beside
 `main`'s: they should look the same.
 
-The outlined set, the Mega chip and the compact stat points came after the last check: not looked at in a browser yet.
+In the IDE's browser, clicks miss when a window size is set, unless its scale is set to 100 too, and while a smooth
+scroll is still going: hover first, then click.
 
-Last checked on `5fb6762`: lint and build pass; no sideways scroll at 1280, 920, 390 and 360px. The Solver and Meta tabs
+The KO suggestions were checked in light and dark at 360px and in dark on desktop, and over 1,500 random matchups: each
+chance matched a fresh calculation, the points legal and the fewest that do. The rest since `5fb6762` (the outlined set,
+the Mega switch on phones and with long names, the chips in light) hasn't had a full pass.
+
+Last full check, on `5fb6762`: lint and build pass; no sideways scroll at 1280, 920, 390 and 360px. The Solver and Meta tabs
 matched the untouched page pixel for pixel while `06aae4f` was made, in light mode only.
+
+`npm run lint` also reads the untracked `notes/scratch/`, whose files may fail it: only errors elsewhere count.
 
 Not checked: Firefox, Safari, a real phone, and the Solver and Meta tabs in dark.
 
@@ -148,16 +166,38 @@ As of 2026-12-24 the code merges by itself and two docs conflict:
 
 `CalcView.vue` and `en.ts` changed on both sides, so build and look at the page after merging.
 
+## Next up
+
+Asked for by the owner, one at a time and in this order, a commit each. After each, stop, show it and wait. Only the
+Damage tab changes, the page's order stays, changing a setting must not feel slower (work out only what's open or on
+screen), text is short, no new icons. Check each in the browser in light and dark, desktop and phone, by using it, and a
+few results by hand. Update the docs and this note in the same change. Don't merge, deploy or open a pull request.
+
+1. ~~What would make it a KO?~~ Done (`KoHelp`).
+2. **Danger ladder for Threats.** Over the Threats table, a line from 0 to 100% of your Pokémon's HP, a KO mark at its
+   end. Each of the table's moves on it as its type badge, where its damage lands. To decide: badges landing on the same
+   spot, and moves over 100%. It has to work at 360px. Hovering or tapping a badge names the move and its damage. The
+   table stays as it is under it, and the two always agree. The table's rows are `rows` in `CalcThreats` (`Threat`:
+   `minPct`, `maxPct` of whole HP, `ohko`), worked out once the section is near the screen: draw from those, nothing
+   worked out again.
+3. **Battle log.** Under the verdict, the one on one turn by turn, in short lines: who moves first, which move, the HP
+   left as a range, until one faints. The same moves, order and field as the verdict (`oneOnOne` in `damage.ts`), never
+   contradicting it. Left out when neither side can KO; a few turns at most. Tell the owner what it leaves out (healing
+   items, damage at the end of a turn) rather than getting it wrong quietly.
+
 ## What's left
 
 ### To decide
 
-- Whether `5fb6762` becomes the milestone.
+- Which commit becomes the milestone.
 - Whether to merge. After it, "a trial on one page" in `docs/visual-changes.md` goes, and this note moves to
   `notes/archived/2026/12/`.
 
 ### Known, not fixed
 
+- **Focus Sash and Sturdy:** a move's OHKO chance doesn't count them, so neither do the KO suggestions. The Threats table
+  does.
+- **A suggested nature may cost Speed** (Adamant for Jolly), which the suggestion doesn't say.
 - **Marks past 100%:** when a move dealt over 100% before and still does, its mark sits at the bar's end. The number over
   it still says how far it moved.
 - **Long names:** in windows just over 900px, a few items and abilities ("Supreme Overlord") take two lines, their row
@@ -168,11 +208,6 @@ As of 2026-12-24 the code merges by itself and two docs conflict:
 
 1. What's behind a number: small tags in an open move (Life Orb, same-type bonus, super effective, rain). May need new
    calculation work.
-2. "What would make it a KO?": built (`KoHelp`). Not counted: Focus Sash and Sturdy, which the move's own chance
-   doesn't count either.
-3. A danger ladder for Threats: a line from 0 to 100% of your HP, each move's badge where its damage lands, the table
-   under it.
-4. A battle log: the one on one told turn by turn, under the verdict. Needs new calculation work.
 
 ## Comparison pages
 

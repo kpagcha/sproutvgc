@@ -8,9 +8,9 @@ const TOGETHER_MS = 1200
 /** What a side's moves dealt before the last change to either side or the field, so each can show what the change did to
  * it: by move, the hit as it was. Emptied when either Pokémon changes or the data loads, there being nothing to compare;
  * a move just picked has none. With it, the setup they were
- * dealt in (`from`), to name what changed. */
+ * dealt in (`from`), to name what changed and go back to it; going back (`undone`, how many times so far) empties it. */
 export function useBefore(
-  now: () => { fighter: Fighter; other: Fighter; field: Battlefield; data: unknown },
+  now: () => { fighter: Fighter; other: Fighter; field: Battlefield; data: unknown; undone: number },
   hits: () => readonly { mv: MoveId | null; hit: Hit | null }[],
 ) {
   const before = shallowRef<Partial<Record<MoveId, Hit>>>({})
@@ -20,11 +20,12 @@ export function useBefore(
   let at = 0
   watch(
     () => {
-      const { fighter, other, field, data } = now()
+      const { fighter, other, field, data, undone } = now()
       return {
         who: `${fighter.member.pokemon} ${other.member.pokemon}`,
         setup: JSON.stringify([fighter, other, field]),
         data,
+        undone,
         fighter,
         other,
         field,
@@ -32,7 +33,7 @@ export function useBefore(
     },
     (is, was) => {
       const same = is.setup === was.setup && is.data === was.data
-      if (is.who !== was.who || is.data !== was.data) {
+      if (is.who !== was.who || is.data !== was.data || is.undone !== was.undone) {
         before.value = {}
         from.value = null
         at = 0

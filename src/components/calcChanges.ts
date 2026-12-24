@@ -36,7 +36,7 @@ function fighterChanges(was: Fighter, is: Fighter): string[] {
   if (a.ability !== b.ability) list.push(swapped(a.ability && ability(a.ability), b.ability && ability(b.ability)))
   if (was.sets !== is.sets || was.own !== is.own)
     list.push(is.sets ? t('calc.change.average') : off(t('calc.change.average')))
-  if (a.nature !== b.nature && b.nature) list.push(t('calc.change.nature', { nature: natureName(b.nature) }))
+  if (a.nature !== b.nature && b.nature) list.push(natureName(b.nature))
   if (a.points.join() !== b.points.join()) list.push(t('calc.change.points'))
   if (was.hp !== is.hp) list.push(t('calc.band.hp', { pct: hpShown(is.hp) }))
   if (was.status !== is.status)

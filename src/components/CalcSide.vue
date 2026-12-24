@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
 import { ChevronDown, Plus } from '@lucide/vue'
 import { pokemon, type MoveId } from '@/data/dex'
@@ -70,11 +70,15 @@ const props = defineProps<{
   plated?: boolean
   /** The damage tab's look (`src/styles/calc.css`): its moves as cards (`DamageRow`), its battle's own layout. */
   arcade?: boolean
+  /** How many times the last change's been undone: what its moves dealt before it then goes. */
+  undone?: number
 }>()
 const emit = defineEmits<{
   'update:fighter': [f: Fighter]
   field: [f: Field]
   clear: []
+  /** Back to the setup before the last change, its own, the other side's and the field's. */
+  undo: [to: { fighter: Fighter; other: Fighter; field: Battlefield }]
   sideOpen: [open: boolean]
   /** The whole field's weather or terrain set from a move's row. */
   battlefield: [f: Battlefield]
@@ -130,7 +134,13 @@ const hits = computed(() => {
 
 /** What each dealt before the last change, for its bar to mark. */
 const { before, from } = useBefore(
-  () => ({ fighter: props.fighter, other: props.other, field: props.field, data: props.data }),
+  () => ({
+    fighter: props.fighter,
+    other: props.other,
+    field: props.field,
+    data: props.data,
+    undone: props.undone ?? 0,
+  }),
   () => hits.value,
 )
 /** What that change was, while any of its moves deals more or less for it. */
@@ -142,6 +152,14 @@ const change = computed(() => {
   })
   return moved ? changesText(from.value, { fighter: props.fighter, other: props.other, field: props.field }) : ''
 })
+
+/** Back to before that change; its button gone with it, its heading's focused. */
+const movesToggle = useTemplateRef<HTMLButtonElement>('movesToggle')
+function undo() {
+  if (!from.value) return
+  emit('undo', from.value)
+  movesToggle.value?.focus({ preventScroll: true })
+}
 
 const shown = computed(() => battlerOf(props.fighter))
 /** What its sets hold in the meta, for what would make its moves knock out. */
@@ -239,8 +257,9 @@ const onSide = computed(() => [
       <template v-if="shown">
         <!-- Its heading, "Moves against" and the other's icon (its name read out), a band across the panel, the whole
              of it folding them, its arrow at the end. -->
-        <h3 class="part-head">
+        <h3 class="part-head moves-head">
           <button
+            ref="movesToggle"
             type="button"
             class="part-toggle"
             :aria-expanded="!movesFolded"
@@ -257,6 +276,15 @@ const onSide = computed(() => [
             <!-- What its moves' marks are since, once for all of them. -->
             <span v-if="change && !movesFolded" class="change">{{ t('calc.change.after', { changes: change }) }}</span>
             <ChevronDown :size="16" class="fold-chev" :class="{ open: !movesFolded }" aria-hidden="true" />
+          </button>
+          <button
+            v-if="change && !movesFolded"
+            type="button"
+            class="undo"
+            :aria-label="t('calc.change.undoOf', { changes: change })"
+            @click="undo"
+          >
+            {{ t('calc.change.undo') }}
           </button>
         </h3>
         <p v-if="!otherName && !movesFolded && !inverse && !alone" class="muted hint">{{ t('calc.pickOther') }}</p>
@@ -532,12 +560,58 @@ const onSide = computed(() => [
 .part-toggle:focus-visible {
   color: var(--text);
 }
+/* Undoing that change: over the band, which folds the moves, before its arrow; the change's name kept clear of it. */
+.moves-head {
+  position: relative;
+}
+.undo {
+  position: absolute;
+  inset-block: 1px;
+  right: calc(var(--panel-pad) + 20px);
+  width: 48px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: bold;
+  color: var(--link);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.undo:hover {
+  text-decoration: underline;
+}
 .change {
   flex: 1;
+  margin-right: 46px;
   font-weight: normal;
   letter-spacing: normal;
   text-align: right;
+  text-wrap: balance;
   text-transform: none;
+}
+/* Phones: on a line of its own under the heading, its undoing at that line's end. */
+@media (max-width: 899px) {
+  .part-toggle:has(.change) {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .part-toggle:has(.change) .part-title {
+    flex: 0 0 calc(100% - 24px);
+  }
+  .change {
+    order: 1;
+    flex: 0 0 calc(100% - 56px);
+    margin: 0;
+    padding-block: 4px 6px;
+    text-align: left;
+  }
+  .undo {
+    top: auto;
+    right: var(--panel-pad);
+    height: 34px;
+    text-align: right;
+  }
 }
 .part-title {
   display: flex;

@@ -425,6 +425,15 @@ function setSide(k: Slot, f: Fighter) {
   if (k === 'a' || k === 'b') sides.value = { ...sides.value, [k]: next }
   else partners.value = { ...partners.value, [k]: next }
 }
+/** How many times the damage tab's last change has been undone, for its marks to go. */
+const undone = shallowRef(0)
+/** The two and the field as they were before the last change, told by the side `k`. */
+function undo(k: SideKey, to: { fighter: Fighter; other: Fighter; field: Battlefield }) {
+  setSide(k, to.fighter)
+  setSide(k === 'a' ? 'b' : 'a', to.other)
+  field.value = to.field
+  undone.value++
+}
 // What was seen is of these two: another Pokémon on either side, or the two swapped, it goes.
 watch(
   () => [sides.value.a.member.pokemon, sides.value.b.member.pokemon] as const,
@@ -1929,6 +1938,8 @@ function face(f: Fighter) {
             :plated="wide && !!plates[k]"
             :alone="against"
             :arcade
+            :undone
+            @undo="undo(k, $event)"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
             :item-known="inverse && itemSources[k] === 'none'"
             @work="(w: OpponentUnknowns) => panelWork(k, w)"
