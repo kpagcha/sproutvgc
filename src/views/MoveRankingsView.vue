@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, shallowRef, useId, useTemplateRef } from 'vu
 import { useRouter } from 'vue-router'
 import { move, pokemon, type MoveId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
-import { has, newsPhaseOf, percent, sinceLabel } from '@/data/meta'
+import { has, newsPhaseOf, percent, sinceLabel, trendSides } from '@/data/meta'
 import { isNew, newIds } from '@/data/regulationNews'
 import { hasPriority, MOVES, moveTag, priorityLabel, reachOf } from '@/data/moves'
 import { loadLearnsets, movesOf } from '@/data/pokemon'
@@ -78,6 +78,9 @@ const sections = computed(() => [
   ...(hasMoves.value && data.value ? [{ id: 'sec-niche', label: t('niche.title') }] : []),
 ])
 const since = computed(() => (previous.value ? sinceLabel(previous.value, snapshot.value) : ''))
+const sides = computed(() =>
+  previous.value && snapshot.value ? trendSides(previous.value, snapshot.value) : undefined,
+)
 /** The rank's mark's tooltip: the places gained or lost since the dataset before, or new to it. */
 const markTip = (r: { climb?: number; fresh: boolean }) =>
   r.climb
@@ -505,7 +508,15 @@ const termRows = useId()
       :columns="newcomers"
       remember="newcomers:moves"
     />
-    <RankingTrends v-if="trendsShown" id="sec-trends" class="section" :rows="shown" :since remember="trends:moves">
+    <RankingTrends
+      v-if="trendsShown"
+      id="sec-trends"
+      class="section"
+      :rows="shown"
+      :since
+      :sides
+      remember="trends:moves"
+    >
       <template #entry="{ row }"> <TypeIcon :type="row.data.type" />{{ row.name }} </template>
     </RankingTrends>
     <section

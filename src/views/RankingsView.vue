@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { ability, item, move, pokemon, type MoveId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
 import { gameStats, gameTotal, loadLearnsets, POKEMON, splitForme, STATS, type StatId } from '@/data/pokemon'
-import { sinceLabel, has, newsPhaseOf, percent } from '@/data/meta'
+import { datasetDates, sinceLabel, has, newsPhaseOf, percent, trendSides } from '@/data/meta'
 import { isNew, newIds } from '@/data/regulationNews'
 import {
   baselineOf,
@@ -159,13 +159,14 @@ const tournamentTrends = computed(() => {
     : base.events.length === 1
       ? base.events[0]!.name
       : t('tournaments.trendBefore', { n: base.events.length })
-  return { rows, about: t('trends.tournamentAbout', { now: named(weekend), before: against }) }
+  const sides = { now: named(weekend), before: against }
+  const tips = {
+    points: t('trends.tournamentPointsTip', sides),
+    new: t('trends.tournamentNewTip', sides),
+    none: t('trends.tournamentSteady'),
+  }
+  return { rows, about: t('trends.tournamentAbout', sides), tips }
 })
-const tournamentTips = computed(() => ({
-  points: t('trends.tournamentPointsTip'),
-  new: t('trends.tournamentNewTip'),
-  none: t('trends.tournamentSteady'),
-}))
 /** The online events' trends: null while they load, `early` with no week before the latest. */
 const onlineTrends = computed(() => {
   const u = onlineUsage.value
@@ -175,18 +176,22 @@ const onlineTrends = computed(() => {
   const latest = events[0]
   if (!latest) return 'early' as const
   const recent = (e: { date: string }) => day(latest.date) - day(e.date) < ONLINE_DAYS
-  const now = events.filter(recent).map((e) => e.id)
-  const before = events.filter((e) => !recent(e)).map((e) => e.id)
-  const rows = before.length ? eventTrendRows(u, now, before) : null
+  const now = events.filter(recent)
+  const before = events.filter((e) => !recent(e))
+  const ids = (list: readonly { id: string }[]) => list.map((e) => e.id)
+  const rows = before.length ? eventTrendRows(u, ids(now), ids(before)) : null
   if (!rows) return 'early' as const
   const n = (x: number) => x.toLocaleString(locale.value)
-  return { rows, about: t('trends.onlineAbout', { now: n(now.length), before: n(before.length) }) }
+  // The latest first, so a side's dates run from its last event's to its first's.
+  const dates = (list: readonly { date: string }[]) => datasetDates({ from: list.at(-1)!.date, to: list[0]!.date })
+  const sides = { reg, now: dates(now), before: dates(before) }
+  const tips = {
+    points: t('trends.onlinePointsTip', sides),
+    new: t('trends.onlineNewTip', sides),
+    none: t('trends.onlineSteady'),
+  }
+  return { rows, about: t('trends.onlineAbout', { now: n(now.length), before: n(before.length) }), tips }
 })
-const onlineTips = computed(() => ({
-  points: t('trends.onlinePointsTip'),
-  new: t('trends.tournamentNewTip'),
-  none: t('trends.onlineSteady'),
-}))
 type TrendsSource = 'ladder' | 'official' | 'online'
 /** The trends there are for the data shown: its own (the ladder's; none for a tournaments' dataset, the official
  * events' saying it better), its regulation's official events' and its online ones'. */
@@ -241,11 +246,11 @@ const trendsPanel = computed<{
     case 'ladder':
       return { rows: shown.value, remember: 'trends:pokemon' }
     case 'official':
-      return { ...tournamentTrends.value!, tips: tournamentTips.value, remember: 'trends:tournaments' }
+      return { ...tournamentTrends.value!, remember: 'trends:tournaments' }
   }
   const o = onlineTrends.value
   return o && o !== 'early'
-    ? { ...o, tips: onlineTips.value, remember: 'trends:online' }
+    ? { ...o, remember: 'trends:online' }
     : { rows: [], message: o ? t('trends.onlineEarly') : '', remember: 'trends:online' }
 })
 /** The Types panel: how the meta leans by type, from the data shown, whatever the list's search and filters. */
@@ -264,6 +269,9 @@ const sections = computed(() => [
   ...(typesShown.value ? [{ id: 'sec-types', label: t('metaTypes.title') }] : []),
 ])
 const since = computed(() => (previous.value ? sinceLabel(previous.value, snapshot.value) : ''))
+const sides = computed(() =>
+  previous.value && snapshot.value ? trendSides(previous.value, snapshot.value) : undefined,
+)
 /** The rank's mark's tooltip: the places gained or lost since the dataset before, or new to it. */
 const markTip = (r: { climb?: number; fresh: boolean }) =>
   r.climb
@@ -929,6 +937,7 @@ const termRows = useId()
       class="section"
       :rows="trendsPanel.rows"
       :since
+      :sides
       :about="trendsPanel.about"
       :tips="trendsPanel.tips"
       :message="trendsPanel.message"

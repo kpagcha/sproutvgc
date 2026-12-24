@@ -700,6 +700,16 @@ export const sinceLabel = (previous: MetaSnapshot, shown: MetaSnapshot | undefin
       ? sinceDates(previous)
       : `${t('meta.regulation', { reg: previous.regulation })}, ${sinceDates(previous)}`
 
+/** The two datasets a snapshot's trends set against each other, named for their tooltips: "Regulation M-C, November" and
+ * "October". A stand-in by the regulation its data is of, not the one it stands in for. */
+export function trendSides(previous: MetaSnapshot, shown: MetaSnapshot): { now: string; before: string } {
+  const own = standInOf(shown) ?? shown
+  const now = isAggregate(own)
+    ? t('meta.allOf', { reg: own.regulation })
+    : `${t('meta.regulation', { reg: own.regulation })}, ${sinceDates(own)}`
+  return { now, before: sinceLabel(previous, own) }
+}
+
 /** Whose teams a cutoff counts most: "Strong players (1760+)". */
 export const players = (c: Cutoff) =>
   c ? t('meta.cutoff', { players: t(`meta.players.${c}`), cutoff: c }) : t('meta.players.0')

@@ -28,6 +28,8 @@ export interface TrendRow {
 const props = defineProps<{
   rows: readonly R[]
   since?: string
+  /** The two datasets set against each other, for the columns' tooltips (`trendSides`). */
+  sides?: { now: string; before: string }
   title?: string
   about?: string
   tips?: { points: string; new: string; none: string }
@@ -105,7 +107,8 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
                 ? g.key === 'fresh'
                   ? tips.new
                   : tips.points
-                : t(g.key === 'fresh' ? 'trends.newTip' : byUsage ? 'trends.pointsTip' : 'trends.placesTip')
+                : sides &&
+                  t(g.key === 'fresh' ? 'trends.newTip' : byUsage ? 'trends.pointsTip' : 'trends.placesTip', sides)
             "
             class="tipped"
           >
