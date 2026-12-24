@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { createReusableTemplate } from '@vueuse/core'
 import { Check, ChevronDown, ChevronUp, Copy, Crosshair, Pencil, Plus, Zap } from '@lucide/vue'
 import { move, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
@@ -8,6 +9,7 @@ import { refName } from '@/i18n/refName'
 import { copy } from '@/lib/clipboard'
 import { follow, metaHref } from '@/lib/links'
 import { DOUBLING, hitChoices, isFixed, koKind, MAX_STOCKPILE, type Hit } from '@/lib/damage'
+import { koShort } from '@/components/calcKo'
 import CategoryIcon from '@/components/CategoryIcon'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -28,6 +30,9 @@ const props = defineProps<{
   id: MoveId | null
   hit: Hit | null
   idle?: boolean
+  /** The damage tab's: a card, its damage written on its bar and its knockout beside its name, in short, what changes
+   * the move and what unfolds it at its end. */
+  card?: boolean
   active?: boolean
   theirs?: boolean
   crit: boolean
@@ -47,6 +52,8 @@ const emit = defineEmits<{
   stockpile: [n: number]
   answers: [mv: MoveId]
 }>()
+const [DefineMarks, ReuseMarks] = createReusableTemplate()
+const [DefineBlocked, ReuseBlocked] = createReusableTemplate()
 const doubling = computed(() => (props.id ? DOUBLING[props.id] : undefined))
 // It hits both foes in this battle (Expanding Force in Psychic Terrain too), so it can hit one alone.
 const spread = computed(() => props.hit?.spread ?? (!!m.value && isSpread(m.value)))
@@ -122,8 +129,75 @@ const blockedText = tSplit('calc.blockedBy', 'what')
     :data-type="m?.type"
     :class="[kind, { theirs, open, none: hit?.none, 'status-move': status, idle }]"
   >
+    <DefineMarks>
+      <Zap v-if="crit" :size="13" class="crit-mark" :aria-label="t('calc.crit')" />
+      <Crosshair v-if="single && spread" :size="13" class="crit-mark" :aria-label="t('calc.single')" />
+      <span v-if="doubling && doubled" class="crit-mark doubled-mark" :aria-label="t('calc.doubled')">×2</span>
+    </DefineMarks>
+    <DefineBlocked>
+      <template v-if="hit?.blocked">
+        <span v-if="'ref' in hit.blocked"
+          >{{ blockedText[0] }}<b>{{ refName(hit.blocked.ref) }}</b
+          >{{ blockedText[1] }}</span
+        >
+        <span v-else>{{ t('calc.immuneType', { type: typeName(hit.blocked.type) }) }}</span>
+      </template>
+    </DefineBlocked>
+    <!-- The damage tab's: its type, category and name, picking another, and its knockout; under them its bar, what it
+         deals written on it; at its end, joined, what changes the move over what unfolds it. -->
+    <div v-if="card" class="head card-head" @click="open = !open">
+      <span class="name">
+        <button
+          type="button"
+          class="move-btn"
+          :aria-label="`${refName(move(id))}: ${t('calc.changeMove')}`"
+          @click.stop="emit('pick')"
+        >
+          <TypeIcon v-if="m" :type="m.type" />
+          <CategoryIcon v-if="m" :category="m.category" class="cat" />
+          <span class="move-name">{{ refName(move(id)) }}</span>
+        </button>
+        <ReuseMarks />
+      </span>
+      <template v-if="damage">
+        <span v-if="hit && !hit.none" v-tip="capital(hit.ko) || t('calc.noKo')" class="ko">{{ koShort(hit) }}</span>
+        <span v-else class="ko">{{ hit?.answers === null ? '' : t('calc.noEffect') }}</span>
+        <span class="bar">
+          <template v-if="bar && !hit!.none">
+            <span class="lost" :style="{ width: `${bar.lost}%` }"></span>
+            <span class="sure" :style="{ width: `${bar.sure}%` }"></span>
+            <span class="maybe" :style="{ width: `${bar.maybe}%` }"></span>
+          </template>
+          <span class="on-bar">
+            <span v-if="hit && !hit.none" class="pct">{{ fmt(hit.minPct) }} – {{ fmt(hit.maxPct) }}%</span>
+            <span v-else-if="hit?.answers === null" class="why">{{ t('calc.nothingToAnswer') }}</span>
+            <span v-else-if="hit?.blocked" class="why"><ReuseBlocked /></span>
+            <span v-if="note" class="bar-note">{{ note }}</span>
+          </span>
+        </span>
+      </template>
+      <button
+        type="button"
+        class="cell edit-cell"
+        :class="{ active }"
+        :aria-label="t('calc.changeMove')"
+        tabindex="-1"
+        @click.stop="emit('pick')"
+      >
+        <Pencil :size="14" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="cell fold"
+        :aria-expanded="open"
+        :aria-label="t('calc.rolls')"
+        @click.stop="open = !open"
+      >
+        <component :is="open ? ChevronUp : ChevronDown" :size="16" aria-hidden="true" />
+      </button>
+    </div>
     <!-- The row tapped anywhere but its name unfolds it; its name picks another move in its place. -->
-    <div class="head" @click="open = !open">
+    <div v-else class="head" @click="open = !open">
       <span class="name">
         <button
           type="button"
@@ -137,9 +211,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
           <Pencil :size="12" class="edit" aria-hidden="true" />
         </button>
         <CategoryIcon v-if="m" :category="m.category" class="cat" />
-        <Zap v-if="crit" :size="13" class="crit-mark" :aria-label="t('calc.crit')" />
-        <Crosshair v-if="single && spread" :size="13" class="crit-mark" :aria-label="t('calc.single')" />
-        <span v-if="doubling && doubled" class="crit-mark doubled-mark" :aria-label="t('calc.doubled')">×2</span>
+        <ReuseMarks />
       </span>
       <span v-if="status || idle" class="range"></span>
       <span v-else-if="hit?.answers === null" class="range muted">{{ t('calc.nothingToAnswer') }}</span>
@@ -164,11 +236,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
           ><span class="ko">{{ hit.ko ? capital(hit.ko) : t('calc.noKo') }}</span></span
         >
         <span v-else-if="hit?.blocked" class="verdict muted">
-          <span v-if="'ref' in hit.blocked"
-            >{{ blockedText[0] }}<b>{{ refName(hit.blocked.ref) }}</b
-            >{{ blockedText[1] }}</span
-          >
-          <span v-else>{{ t('calc.immuneType', { type: typeName(hit.blocked.type) }) }}</span>
+          <ReuseBlocked />
         </span>
         <!-- Every row a verdict's line, so they're all as tall. -->
         <span v-else class="verdict" aria-hidden="true">&nbsp;</span>
@@ -261,6 +329,8 @@ const blockedText = tSplit('calc.blockedBy', 'what')
           t('calc.hpRange', { min: hit.min, max: hit.max, of: hit.maxHp })
         }}</span>
       </div>
+      <!-- What the order does to it, whole: on its bar it may be cut short. -->
+      <p v-if="card && note" class="extra muted">{{ note }}</p>
       <template v-if="damage && hit && !hit.none">
         <p class="rolls">
           <span class="muted">{{ t('calc.rolls') }}</span>

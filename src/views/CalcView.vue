@@ -1910,7 +1910,7 @@ function face(f: Fighter) {
             :inverse
             :plated="wide && !!plates[k]"
             :alone="against"
-            :tiles="arcade"
+            :arcade
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
             :item-known="inverse && itemSources[k] === 'none'"
             @work="(w: OpponentUnknowns) => panelWork(k, w)"

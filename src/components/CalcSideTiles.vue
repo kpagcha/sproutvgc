@@ -70,6 +70,7 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
         type="button"
         class="tile no-lift"
         :class="{ open }"
+        :style="{ gridColumn: `span ${3 - (tiles.length % 3)}` }"
         :aria-expanded="open"
         @click="toggleMore"
       >
@@ -123,10 +124,11 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
 .clear:hover {
   text-decoration: underline;
 }
-/* Joined, their lines between them: the gaps the ink's, each tile over it. */
+/* Joined, three to a row, their lines between them: the gaps the ink's, each tile over it; the last as wide as what's
+   left of its row. Each its icon and its name on one line. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(62px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2px;
   margin-top: 23px;
   background: var(--ink);
@@ -134,18 +136,16 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
 }
 .tile {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 4px;
+  gap: 7px;
   min-width: 0;
-  min-height: 60px;
-  padding: 6px 2px;
+  min-height: 34px;
+  padding: 4px 6px 4px 9px;
   font: inherit;
-  font-size: 0.82em;
+  font-size: 0.88em;
   font-weight: bold;
   line-height: 1.15;
-  text-align: center;
+  text-align: left;
   color: var(--text);
   background: var(--cell);
   border: 0;
@@ -183,13 +183,16 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
 .spikes {
   margin: 8px;
 }
-/* Phones: three to a row, a name on a line. */
+/* Phones: its icon over its name. */
 @media (max-width: 899px) {
-  .tiles {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .tile {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
     min-height: 54px;
+    padding: 6px 2px;
+    font-size: 0.82em;
+    text-align: center;
   }
 }
 </style>

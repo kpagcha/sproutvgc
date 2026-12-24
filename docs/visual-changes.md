@@ -504,9 +504,11 @@ be carried over until it's kept.
   than a sideways scroll.
 - A choice of what a panel shows, folder tabs on what they change; a choice of order, the columns' own headings, the one
   sorted by in the selection's color; neither a labeled group of buttons.
-- A move a flat cell headed by a wash of its type's color, no strip down its edge nor shadow; a knockout a filled tag at one hit, tinted at two, words past that.
+- A move a flat cell headed by a wash of its type's color, no strip down its edge nor shadow; a knockout a filled tag at one hit, tinted at two, words past that. Its number is
+  written on its bar, and its two buttons are cells joined at its end rather than icons floating by its name.
 - Settings always in view rather than folded: one of several a box dropping its list, on or off a box or a tile of its
   own, the rare ones behind a More that counts what's on in it. The color of what's on says it, so no tags nor count.
+- Tiles of icon and name in a grid wide enough for every name on one line: some on one and some on two don't line up.
 - Sprites straight on their card, no window or square of their own.
 - In dark, the selection a bright yellow with ink on it.
 

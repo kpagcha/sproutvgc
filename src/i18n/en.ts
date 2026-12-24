@@ -368,6 +368,7 @@ export const messages = {
   'calc.blockedBy': 'Blocked by {what}',
   'calc.immuneType': '{type}-type Pokémon are immune',
   'calc.noKo': 'Not a KO in 4 hits',
+  'calc.possibleKo': 'Possible {ko}',
   'calc.sets.average': 'Average',
   'calc.sets.orUnknown': 'or, if unknown',
   'calc.sets.fromCommon': 'From common builds',

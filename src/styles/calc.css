@@ -27,6 +27,8 @@
   --tray: #eadfc8;
   --opponent: #c4281f;
   --good: #1f7a2e;
+  /* Text over a bar, on whatever it's filled with. */
+  --outlined: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
 }
 /* Dark on its own terms: panels a step lighter than the page so ink still outlines them, the sides' colors at full
    strength, the selection a bright yellow with ink on it. */
@@ -109,20 +111,20 @@
   }
   .plate.big .tag {
     padding: 0 6px;
-    line-height: 16px;
     color: var(--sel);
     background: #141414;
   }
   .plate.big .gauge {
-    height: 16px;
     background: var(--groove);
   }
   .plate.big .fill {
-    --hi: 3px;
+    --hi: 2px;
+    --lo: 2px;
     background: var(--gloss), var(--side);
   }
   .plate.big .maybe {
-    --hi: 3px;
+    --hi: 2px;
+    --lo: 2px;
     background:
       var(--gloss),
       repeating-linear-gradient(-45deg, var(--side) 0 4px, color-mix(in srgb, var(--side) 40%, #ffffff) 4px 8px);
@@ -140,52 +142,73 @@
     background: var(--cell);
     border: 2px solid var(--ink);
   }
-  /* Headed in its type's color, more of it under the pointer. */
-  .damage .head {
+  /* Its name and knockout over its bar, its line in its type's color, more of it under the pointer; at its end, joined,
+     the pencil over the arrow. */
+  .damage .card-head {
     --wash: 22%;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: 'name name fold' 'bar bar bar' 'verdict range range' 'note note note';
-    gap: 6px 8px;
-    padding: 7px 9px;
-    background: linear-gradient(color-mix(in srgb, var(--tc) var(--wash), transparent) 0 36px, transparent 36px);
+    grid-template-columns: minmax(0, 1fr) auto 34px;
+    grid-template-rows: 34px auto;
+    grid-template-areas: 'name ko edit' 'bar bar fold';
+    gap: 0;
+    padding: 0;
+    background: linear-gradient(color-mix(in srgb, var(--tc) var(--wash), transparent) 0 34px, transparent 34px);
   }
-  /* Wide enough, what it deals beside its name, over its bar. */
-  @container (min-width: 400px) {
-    .damage:not(.status-move) .head {
-      grid-template-areas: 'name range fold' 'bar bar bar' 'verdict note note';
-    }
+  .damage .name {
+    padding-left: 8px;
   }
   .damage .move-btn {
-    gap: 8px;
+    gap: 5px;
     border: 0;
   }
   .damage .move-name {
+    margin-left: 3px;
     font-size: 1.1em;
-    line-height: 1.25;
+    line-height: 1.15;
     white-space: normal;
   }
-  .damage .move-btn .edit {
-    opacity: 0.55;
+  .damage .cell {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    padding: 0;
+    color: var(--text);
+    background: none;
+    border: 0;
+    border-left: 2px solid var(--ink);
+    cursor: pointer;
   }
-  .damage .move-btn:hover .edit {
-    opacity: 1;
+  .damage .edit-cell {
+    grid-area: edit;
+    border-bottom: 2px solid var(--ink);
   }
-  .damage .name {
-    gap: 8px;
-    min-height: 24px;
+  .damage .cell:hover {
+    background: var(--hover);
   }
-  .damage .pct {
-    font-size: 1.45em;
-    line-height: 1.1;
-    letter-spacing: -0.02em;
+  .damage .cell:is(:active, .active) {
+    color: var(--sel-text);
+    background: var(--sel);
+    box-shadow: var(--sunk);
   }
-  .damage .fold {
-    padding: 2px 0;
+  .damage :is(.cell, .move-btn):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -2px;
+  }
+  .damage .bar {
+    position: relative;
+    height: 22px;
+    margin: 8px;
+  }
+  .threats .bar {
+    height: 10px;
+  }
+  .threats .bar > span {
+    --hi: 2px;
+    --lo: 2px;
   }
   :is(.damage, .threats) .bar {
-    height: 18px;
     background: var(--groove);
-    border: 2px solid var(--ink);
+    border: 1px solid var(--ink);
     box-shadow: var(--groove-shade);
   }
   :is(.damage, .threats) .bar > .sure {
@@ -200,13 +223,50 @@
   :is(.damage, .threats) .bar > .lost {
     background: repeating-linear-gradient(-45deg, #4b4a50 0 2px, #38373d 2px 4px);
   }
-  .damage .verdict {
-    min-height: 22px;
+  /* What it deals, written on its bar as the HP's is on its own; what the order does to it at the bar's end. */
+  .damage .bar > .on-bar {
+    position: absolute;
+    inset: 0;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 7px;
+    font-size: 0.85em;
+    font-weight: bold;
+    color: #ffffff;
+    white-space: nowrap;
+    text-shadow: var(--outlined);
+  }
+  .damage .on-bar .pct {
+    font-size: 1.12em;
+  }
+  /* Why it does nothing, on its empty bar: plain, there's no fill to stand out from. */
+  .damage .on-bar .why {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--text);
+    text-shadow: none;
+  }
+  .damage .bar-note {
+    min-width: 0;
+    margin: 0 -4px 0 auto;
+    padding: 0 5px;
+    overflow: hidden;
+    line-height: 16px;
+    text-overflow: ellipsis;
+    color: var(--panel);
+    text-shadow: none;
+    background: var(--text);
   }
   /* The knockout, louder the sooner: a filled tag at one hit, a tinted one at two, words alone past that. */
-  .damage.ohko .ko,
-  .damage.two .ko {
+  .damage .ko {
+    grid-area: ko;
+    margin: 0 8px;
+    font-size: 0.85em;
+    white-space: nowrap;
+  }
+  .damage:is(.ohko, .two) .ko {
     padding: 0 7px;
     line-height: 20px;
     border: 1px solid var(--ink);
@@ -227,31 +287,23 @@
     color: var(--text);
     background: color-mix(in srgb, var(--opponent) 26%, var(--cell));
   }
-  .damage .note {
-    grid-area: note;
-    justify-self: end;
-    padding: 0 7px;
-    font-size: 0.8em;
-    line-height: 20px;
-    color: var(--panel);
-    background: var(--text);
+  /* A status move, or any with no one to hit: its line alone, the arrow beside the pencil. */
+  .damage:is(.status-move, .idle) .card-head {
+    grid-template-columns: minmax(0, 1fr) 34px 34px;
+    grid-template-rows: 34px;
+    grid-template-areas: 'name fold edit';
+    padding: 0;
   }
-  /* A status move: the same card in one line, what it is where the others' damage is. */
+  .damage:is(.status-move, .idle) .edit-cell {
+    border-bottom: 0;
+  }
   .damage.status-move {
     background: var(--panel-alt);
   }
-  .damage.status-move .head {
-    grid-template-areas: 'name verdict fold';
-    padding-block: 7px;
-  }
-  .damage.status-move .head > :not(.name, .fold),
-  .damage.status-move .cat {
+  .damage.status-move :is(.cat, .edit-cell) {
     opacity: 1;
   }
-  .damage.status-move :is(.bar, .range) {
-    display: none;
-  }
-  .damage.status-move .move-name {
+  .damage:is(.status-move, .idle) .move-name {
     color: var(--text);
   }
   /* The room it takes when open, the panel's own. */
@@ -283,12 +335,9 @@
       --wash: 38%;
     }
   }
-  .damage:not(.empty):has(.move-btn.active) {
+  .damage:not(.empty):has(.edit-cell.active) {
     outline: 3px solid var(--focus);
     outline-offset: 0;
-  }
-  .damage .move-btn.active {
-    outline: none;
   }
   .damage.empty {
     padding: 0;
@@ -454,14 +503,12 @@
     font-weight: bold;
   }
   .prow .pbar {
-    height: 10px;
     background: var(--groove);
-    border: 1px solid var(--ink);
-    box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.16);
+    outline: 1px solid var(--ink);
   }
   .prow .pfill {
-    --hi: 2px;
-    --lo: 2px;
+    --hi: 1px;
+    --lo: 1px;
     background: var(--gloss), var(--side);
   }
   .prow .ptotal {
@@ -490,14 +537,11 @@
     background: #141414;
   }
   .num-in {
-    height: 28px;
-    font-size: 1.1em;
     background: var(--cell);
   }
   .hp-bar .track {
-    height: 28px;
     background: repeating-linear-gradient(-45deg, #4b4a50 0 2px, #38373d 2px 4px);
-    border: 2px solid var(--ink);
+    border: 1px solid var(--ink);
   }
   .hp-bar .left {
     border-right: 0;
@@ -511,20 +555,13 @@
   }
   .hp-bar .pct {
     left: 8px;
-    font-size: 0.95em;
-    text-shadow:
-      1px 1px 0 #000,
-      -1px 1px 0 #000,
-      1px -1px 0 #000,
-      -1px -1px 0 #000;
+    font-size: 0.92em;
+    text-shadow: var(--outlined);
   }
   .hp-bar {
     gap: 4px;
   }
   .hp-bar .step {
-    width: 28px;
-    height: 28px;
-    font-size: 1.15em;
     color: var(--text);
     background: var(--cell);
     border: 2px solid var(--ink);
@@ -572,28 +609,35 @@
   .stepper.on :is(.label, .step) {
     color: var(--sel-text);
   }
+  /* Its status, quiet beside its HP: its name and an arrow, a tag in the selection's color once it has one. */
   .battle-body .status {
-    align-self: stretch;
-    height: 48px;
-    padding: 17px 0 0 5px;
-    font-size: 1em;
+    align-self: center;
+    min-width: 0;
+    min-height: 0;
+    height: 22px;
+    padding: 0 20px 0 6px;
+    font-size: 0.88em;
+    color: var(--muted);
     background: transparent;
-    border: 0;
-    border-right: 7px solid transparent;
+    border: 1px solid transparent;
+    appearance: none;
+    field-sizing: content;
+    background:
+      linear-gradient(45deg, transparent 50%, currentColor 50%) right 10px center / 4px 4px no-repeat,
+      linear-gradient(-45deg, transparent 50%, currentColor 50%) right 6px center / 4px 4px no-repeat;
   }
   .battle-body .status:hover {
-    background: var(--hover);
+    color: var(--text);
+    background-color: var(--hover);
+  }
+  .battle-body .status.on {
+    color: var(--sel-text);
+    background-color: var(--sel);
+    border-color: var(--ink);
   }
   .battle-body .status:focus-visible {
     outline: 3px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .battle-body .part:has(option:checked:not([value=''])) > .part-label {
-    color: var(--sel-text);
-  }
-  .battle-body .status:has(option:checked:not([value=''])) {
-    color: var(--sel-text);
-    background: var(--sel);
+    outline-offset: 1px;
   }
   .battle-body .status option {
     color: var(--text);
@@ -795,17 +839,15 @@
     :is(.calc-tabs, .threats) .tab {
       padding-inline: 8px;
     }
-    .damage.status-move .move-name {
-      white-space: normal;
+    .damage .move-name {
+      font-size: 1em;
     }
-    .damage .pct {
-      font-size: 1.12em;
-    }
-    .damage .verdict {
-      font-size: 0.79em;
+    .damage .ko {
+      margin-inline: 6px;
+      font-size: 0.8em;
     }
     .damage:is(.ohko, .two) .ko {
-      padding-inline: 6px;
+      padding-inline: 5px;
     }
     .set .nature-eff {
       margin-left: 2px;

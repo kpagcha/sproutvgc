@@ -4,8 +4,9 @@ import { move, pokemon } from '@/data/dex'
 import { natureEffectOn } from '@/data/natures'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { battlerOf, leadOf, oneOnOne, speedOf, type Battlefield, type Fighter, type Hit, type Lead } from '@/lib/damage'
+import { battlerOf, leadOf, oneOnOne, speedOf, type Battlefield, type Fighter, type Lead } from '@/lib/damage'
 import { buildQuery, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
+import { koShort } from '@/components/calcKo'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
 
@@ -30,11 +31,6 @@ const winner = computed(() => {
 })
 const name = (k: 'a' | 'b') => (ids.value[k] ? refName(pokemon(ids.value[k]!)) : '')
 
-/** A knockout in short: "OHKO", "62% 2HKO"; none in the calc's reach, said so. */
-const koText = (h: Hit | null) =>
-  !h || !h.koHits
-    ? t('calc.oneOnOne.noKo')
-    : `${h.koChance < 1 ? `${Math.round(h.koChance * 100)}% ` : ''}${h.koHits === 1 ? 'OHKO' : `${h.koHits}HKO`}`
 const verdict = computed(() => {
   const d = duel.value
   if (!d) return ''
@@ -52,7 +48,7 @@ const rows = computed(() =>
       id: ids.value[k]!,
       move: h ? refName(move(h.move)) : null,
       prio: p > 0 ? `+${p}` : p < 0 ? `−${-p}` : null,
-      ko: koText(h),
+      ko: koShort(h),
     }
   }),
 )

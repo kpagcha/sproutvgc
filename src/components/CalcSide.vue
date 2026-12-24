@@ -65,8 +65,8 @@ const props = defineProps<{
   itemKnown?: boolean
   /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
   plated?: boolean
-  /** What's on its side as tiles always in view (`CalcBattle`). */
-  tiles?: boolean
+  /** The damage tab's look (`src/styles/calc.css`): its moves as cards (`DamageRow`), its battle's own layout. */
+  arcade?: boolean
 }>()
 const emit = defineEmits<{
   'update:fighter': [f: Fighter]
@@ -235,6 +235,7 @@ const onSide = computed(() => [
             :key="h.i"
             :id="h.mv"
             :hit="h.hit"
+            :card="arcade"
             :idle="!otherName || inverse"
             :active="active === h.i"
             :theirs
@@ -299,7 +300,7 @@ const onSide = computed(() => [
           :theirs
           :inverse
           :side-open="sideOpen"
-          :tiles
+          :arcade
           @update:fighter="emit('update:fighter', $event)"
           @side-open="emit('sideOpen', $event)"
         />

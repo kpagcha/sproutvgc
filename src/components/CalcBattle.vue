@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useId } from 'vue'
+import { createReusableTemplate } from '@vueuse/core'
 import { ChevronDown, Eraser } from '@lucide/vue'
 import { ability, condition } from '@/data/dex'
 import type { MetaData } from '@/data/meta'
@@ -42,11 +43,13 @@ const props = defineProps<{
   /** The solver's: no HP left. */
   inverse?: boolean
   sideOpen: boolean
-  /** What's on its side always in view, as tiles, rather than in a box folding (the damage tab's). */
-  tiles?: boolean
+  /** The damage tab's: its status beside its HP's name, and what's on its side always in view, as tiles, rather than
+   * in a box folding. */
+  arcade?: boolean
 }>()
 const emit = defineEmits<{ 'update:fighter': [f: Fighter]; sideOpen: [open: boolean] }>()
 
+const [DefineStatus, ReuseStatus] = createReusableTemplate<{ quiet?: boolean }>()
 const uid = useId()
 const set = (patch: Partial<Fighter>) => emit('update:fighter', { ...props.fighter, ...patch })
 const stats = computed(() => statsOf(props.fighter))
@@ -89,9 +92,24 @@ function setHpPoints(e: Event) {
 
 <template>
   <div v-if="stats" class="battle-body">
+    <DefineStatus v-slot="{ quiet }">
+      <select
+        :id="`${uid}-status`"
+        class="status"
+        :class="{ quiet, on: fighter.status }"
+        :aria-label="quiet ? t('calc.statusLabel') : undefined"
+        :value="fighter.status"
+        @change="set({ status: ($event.target as HTMLSelectElement).value as Status })"
+      >
+        <option v-for="s in STATUSES" :key="s" :value="s">{{ statusName(s) }}</option>
+      </select>
+    </DefineStatus>
     <!-- Its HP left: the bar, and its HP exactly, typed. -->
     <div v-if="!inverse" class="hp-row">
-      <span class="part-label hp-label">{{ t('stat.hp') }}</span>
+      <span class="hp-head">
+        <span class="part-label hp-label">{{ t('stat.hp') }}</span>
+        <ReuseStatus v-if="arcade" quiet />
+      </span>
       <HpBar
         :model-value="fighter.hp"
         :max="stats.hp"
@@ -132,16 +150,9 @@ function setHpPoints(e: Event) {
       </span>
     </div>
     <!-- Its status: a drop-down, plain on a soft background (no shadow), under its heading. -->
-    <div class="part">
+    <div v-if="!arcade" class="part">
       <label class="part-label" :for="`${uid}-status`">{{ t('calc.statusLabel') }}</label>
-      <select
-        :id="`${uid}-status`"
-        class="status"
-        :value="fighter.status"
-        @change="set({ status: ($event.target as HTMLSelectElement).value as Status })"
-      >
-        <option v-for="s in STATUSES" :key="s" :value="s">{{ statusName(s) }}</option>
-      </select>
+      <ReuseStatus />
     </div>
     <div v-if="conditional || overlord || rageFist" class="mods">
       <button
@@ -175,7 +186,7 @@ function setHpPoints(e: Event) {
     </div>
     <!-- What's on its side, last: its toggle, as the field's Battle conditions, folding its box; those on counted on
          the heading too. -->
-    <CalcSideTiles v-if="tiles" :fighter :field :data :theirs @update:fighter="emit('update:fighter', $event)" />
+    <CalcSideTiles v-if="arcade" :fighter :field :data :theirs @update:fighter="emit('update:fighter', $event)" />
     <div v-else class="side-box" :class="{ empty: !onSide.length }">
       <!-- Its toggle, as the field's Battle conditions; folded, those on named after it on its row. -->
       <div class="side-box-row">
@@ -312,8 +323,12 @@ function setHpPoints(e: Event) {
   gap: 6px 12px;
   font-size: 0.9em;
 }
-.hp-label {
+.hp-head {
   grid-area: label;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 .hp-bar {
   grid-area: bar;
