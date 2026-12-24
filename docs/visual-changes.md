@@ -490,6 +490,16 @@ in a dialog that scrolls.
 
 - **Done:** a tournament team's (`TeamTools`) and one shared by link (`SharedTeamView`), through `TeamActions` and `ShareTeam`.
 
+## 30. The damage tab as a game interface
+
+**Where:** the damage calculator's damage tab alone (`src/styles/calc.css`, `.calc.arcade`), a trial on one page: not to
+be carried over until it's kept.
+
+- A field and its caption one outlined cell, the caption a strip of its side's color, rather than a label over a box.
+- Bars thick, lit along the top, in a groove; what matters most (the damage, the HP, the stats) the largest type.
+- A move's card edged and washed in its type's color; a knockout a filled tag at one hit, tinted at two, words past that.
+- In dark, the selection a bright yellow with ink on it, the sprites in lit windows of their side's color.
+
 ## Not kept
 
 ### Common values as cards

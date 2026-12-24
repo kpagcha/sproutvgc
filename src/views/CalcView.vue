@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import '@/styles/calc.css'
 import { useRoute, useRouter } from 'vue-router'
 import { createReusableTemplate, useElementSize, useEventListener, useMediaQuery, watchDebounced } from '@vueuse/core'
 import {
@@ -1698,6 +1699,7 @@ function face(f: Fighter) {
 <template>
   <div
     class="calc"
+    :class="{ arcade: !inverse && !against }"
     :style="{
       '--nav-h': `${navH}px`,
       '--bar-h': `${fieldOpen && !fieldCompact ? 0 : barH}px`,
@@ -1705,6 +1707,7 @@ function face(f: Fighter) {
       '--bands-h': `${inverse || wide ? bandsH : 0}px`,
     }"
   >
+    <!-- `arcade`, over: the damage tab's own look (`src/styles/calc.css`); the other two tabs have the site's. -->
     <!-- Reset all, on the row of the way back to Tools, as on the speed pages (the app's frame has a place for it there). -->
     <Teleport :to="`#back-actions-${routeName}`" defer>
       <button v-if="hasAny" type="button" class="btn inverted" @click="resetAll">

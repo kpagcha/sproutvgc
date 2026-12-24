@@ -116,7 +116,12 @@ const blockedText = tSplit('calc.blockedBy', 'what')
       <Plus :size="14" aria-hidden="true" />{{ t('calc.pickMove') }}
     </button>
   </li>
-  <li v-else class="damage" :class="[kind, { theirs, open, none: hit?.none, 'status-move': status, idle }]">
+  <li
+    v-else
+    class="damage"
+    :data-type="m?.type"
+    :class="[kind, { theirs, open, none: hit?.none, 'status-move': status, idle }]"
+  >
     <!-- The row tapped anywhere but its name unfolds it; its name picks another move in its place. -->
     <div class="head" @click="open = !open">
       <span class="name">
