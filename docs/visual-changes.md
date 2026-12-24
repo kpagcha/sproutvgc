@@ -504,8 +504,9 @@ A meta page's panels cut to what's read at a glance, the finer numbers on hover 
 the current one's number standing out, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,
 natures as one bar of all the sets, teammates as a grid with cells the size of their share, in their types'
 colors. A list from before the
-current regulation is folded. A chart's groups (the regulations over the months) are faint bands over it, the current one's in the
-accent; under the axis, as a second row of it, they were missed. A panel joined to the one over it by a border alone was
+current regulation is folded. A chart's groups (the regulations over the months) are small names by their
+dividers, the current one's in the accent, in the chart itself where nothing runs into them; as filled bands they were the
+heaviest thing in it, and under the axis they were missed. A panel joined to the one over it by a border alone was
 tried and dropped: it read as part of it, with nowhere for its legend and options. Usage data and tournaments are told
 apart by their lines (solid accent, solid ink, dashed and muted), whose keys are in the chart's options and its
 tooltips rather than a legend over it. What a chart shows isn't explained

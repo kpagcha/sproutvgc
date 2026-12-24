@@ -9,7 +9,9 @@ import ScrollRow from '@/components/ScrollRow.vue'
 // and, for a regulation with none yet, one per week of its unofficial tournaments and per official one. A line per
 // series, told apart as the tournaments' chart does (`MonTrend`): the usage data's in the accent, the official
 // tournaments' solid, the unofficial ones' dashed and muted; over the months, the tournaments' only when asked for. A
-// column's tooltip has each of its series' number by its line's key (`usage-key`, the page's options' too). Each regulation is a band over its columns, the one the page is of highlighted. The column the
+// column's tooltip has each of its series' number by its line's key (`usage-key`, the page's options' too). Each regulation is named where its columns start, by
+// its divider, the one the page is of in the accent: in the chart's own top corner where that's clear, else moved over it by
+// what it takes (`lift`). The column the
 // page is at stands out (`current`), and the month its data is of has its rank (`shown`: the same one, unless it stands
 // in for a regulation with none). The columns fill the row while they fit; past that it slides sideways (`ScrollRow`),
 // the current one brought into view.
@@ -109,6 +111,18 @@ const cols = computed(() =>
     }
   }),
 )
+/** The room over the chart for the regulations' names (theirs and the numbers' sizes, in pixels). They go in its top
+ * corners, taking none, but for what keeps each clear of its first column's number, the lines never getting as high; all
+ * of theirs on phones, and where it slides sideways, the names then staying in sight over whatever column is there. */
+const WIDE = 640
+const NAME = { width: 28, height: 16 }
+const NUMBER = { half: 24, height: 24 }
+const lift = computed(() => {
+  if (room.value < WIDE || width.value > room.value) return NAME.height
+  if (col.value / 2 - NUMBER.half >= NAME.width) return 0
+  const highest = Math.min(...runs.value.map((r) => cols.value[r.start]!.numberY)) - NUMBER.height
+  return Math.min(NAME.height, Math.max(0, NAME.height - highest))
+})
 /** Each series' line: the usage data's broken where a month has none, the tournaments' from each to its next. */
 const lines = computed(() =>
   SERIES.flatMap((s) => {
@@ -148,16 +162,13 @@ watch(
           <span
             v-for="r in runs"
             :key="r.start"
-            v-tip="t('meta.regulation', { reg: r.regulation })"
             class="reg"
             :class="{ now: r.regulation === regulation }"
             :style="{ width: `${r.n * col}px` }"
-            ><span class="reg-name">{{
-              r.n * col > 120 ? t('meta.regulation', { reg: r.regulation }) : r.regulation
-            }}</span></span
+            ><span v-tip="t('meta.regulation', { reg: r.regulation })" class="reg-name">{{ r.regulation }}</span></span
           >
         </div>
-        <div class="plot">
+        <div class="plot" :style="{ marginTop: `${lift}px` }">
           <svg class="svg" :width :height="base + 6" :viewBox="`0 0 ${width} ${base + 6}`" aria-hidden="true">
             <line
               v-for="r in runs.slice(1)"
@@ -165,7 +176,7 @@ watch(
               class="divider"
               :x1="r.start * col"
               :x2="r.start * col"
-              y1="0"
+              :y1="-lift"
               :y2="base"
             />
             <line class="base" x1="0" :x2="width" :y1="base" :y2="base" />
@@ -182,10 +193,10 @@ watch(
               :aria-label="c.says"
             >
               <span class="cell" :style="{ height: `${base + 6}px` }">
-                <span v-if="c.main" class="value" data-tip-at :style="{ top: `${c.numberY - 7}px` }">{{
-                  percent(c.value!)
-                }}</span>
-                <span v-else class="dot none" data-tip-at :style="{ top: `${base}px` }"></span>
+                <!-- Its tooltip over the chart, not its number: there it'd open under a pointer higher up, and close. -->
+                <span class="tip-at" data-tip-at></span>
+                <span v-if="c.main" class="value" :style="{ top: `${c.numberY - 7}px` }">{{ percent(c.value!) }}</span>
+                <span v-else class="dot none" :style="{ top: `${base}px` }"></span>
                 <span
                   v-for="d in c.dots"
                   :key="d.series"
@@ -210,44 +221,45 @@ watch(
   min-width: 0;
 }
 .chart {
+  position: relative;
   /* Room for the latest column's name and rank past it. */
   box-sizing: content-box;
   padding-right: 8px;
 }
+/* Over the columns, which still get the pointer but on the names. */
 .regs {
   display: flex;
-  margin-bottom: 4px;
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
 }
-/* The bands as the tournaments' chart's, apart by a transparent border, so each spans exactly its columns. */
 .reg {
   flex: none;
   box-sizing: border-box;
   overflow: clip;
-  padding: 1px 8px;
-  background: color-mix(in srgb, var(--text) 4%, transparent);
-  background-clip: padding-box;
-  font-size: 0.85em;
-  font-weight: bold;
+  padding-left: 5px;
+  font-size: 0.75em;
+  line-height: 16px;
   white-space: nowrap;
   color: var(--muted);
 }
-.reg:not(:first-child) {
-  border-left: 3px solid transparent;
-}
-.reg:not(:last-child) {
-  border-right: 3px solid transparent;
+.reg:first-child {
+  padding-left: 0;
 }
 .reg.now {
-  color: var(--text);
-  background-color: color-mix(in srgb, var(--accent) 20%, transparent);
+  font-weight: bold;
+  color: var(--accent);
 }
 /* In sight while any of its columns is, slid sideways. */
 .reg-name {
   position: sticky;
   left: 28px;
+  pointer-events: auto;
 }
 .reg:first-child .reg-name {
-  left: 8px;
+  left: 0;
 }
 .plot {
   position: relative;
@@ -305,6 +317,12 @@ watch(
 .cell {
   position: relative;
   align-self: stretch;
+}
+.tip-at {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
 }
 /* Its usage, its foot just over its marks. */
 .value {
