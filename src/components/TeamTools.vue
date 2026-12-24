@@ -7,7 +7,7 @@ import ShareTeamImage from '@/components/ShareTeamImage.vue'
 
 // What to do with a tournament team, under its sets at their right: copy it as a paste (`CopyPaste`), share it as an
 // image (`ShareTeamImage`, given what the image says: `image`) or open it in the team builder (`OpenInBuilder`, saved
-// there as `name`). On phones, one row across, each button its icon over a short label.
+// there as `name`). On phones, one row across, each button its icon and a short label.
 defineProps<{
   team: Slot[]
   name: string
@@ -33,28 +33,26 @@ const phone = useMediaQuery('(max-width: 560px)')
   padding-inline: 4px;
 }
 .team-tools.phone {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  flex-wrap: nowrap;
+  gap: 6px;
 }
-/* Their icons level, a label wrapping on the narrowest. */
+/* Across the row, each as wide as its label needs, the room left shared; a label wrapping on the narrowest. */
 .team-tools.phone :deep(> .btn) {
-  flex-direction: column;
-  justify-content: flex-start;
-  gap: 3px;
-  min-height: 48px;
-  padding: 5px 4px;
+  flex: 1 1 auto;
+  min-height: 38px;
+  padding: 4px;
   font-size: 0.8125em;
   line-height: 1.2;
-  text-align: center;
   white-space: normal;
 }
 .team-tools.phone :deep(> .btn > svg) {
-  width: 18px;
-  height: 18px;
+  flex: none;
 }
-/* The columns set the button's width: no room kept for the copy's other labels. */
-.team-tools.phone :deep(.labels > :not(.shown)) {
+.team-tools.phone :deep(.labels) {
+  text-align: left;
+}
+/* Room kept for "Copied", so copying moves nothing, not for the longer failure. */
+.team-tools.phone :deep(.labels > :last-child:not(.shown)) {
   display: none;
 }
 </style>

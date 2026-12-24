@@ -483,8 +483,8 @@ trail, a link under its title leading to the other (a build's, Meta ›). One pa
 
 ## 29. Actions in one row on phones
 
-A few actions of equal weight under a panel are one row across on a phone, each its icon over a short label ("Copy",
-"Image", "Team builder"), its full one kept for screen readers, not a full-width button each: stacked, three took a
+A few actions of equal weight under a panel are one row across on a phone, each its icon and a short label ("Copy",
+"Image", "Team builder"), as wide as it needs, its full one kept for screen readers, not a full-width button each: stacked, three took a
 card's height and looked like the page's main thing.
 
 - **Done:** a tournament team's (`TeamTools`).
