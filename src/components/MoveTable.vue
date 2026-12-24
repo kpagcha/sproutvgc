@@ -60,6 +60,9 @@ const props = defineProps<{
   shares?: Partial<Record<MoveId, number>>
   /** What a move without a share shows ("<1%", under what the data keeps), rather than "—". */
   under?: string
+  /** Those new in the sets (a new regulation's), tagged after their name, with what the tag says on hover: their share
+   * places them, but isn't shown. */
+  fresh?: Readonly<Record<string, string>>
   noPp?: boolean
   noFilters?: boolean
   /** Only the first this many of `ids` until it's searched or filtered, which goes over all of them. */
@@ -357,6 +360,7 @@ const termRows = useId()
             gen,
             marksKey(r.parts),
             shares,
+            fresh,
             under,
             below,
             stacked,
@@ -395,6 +399,7 @@ const termRows = useId()
                 <Marked v-if="r.parts" :p="r.parts" />
                 <template v-else>{{ r.name }}</template>
               </AppLink>
+              <span v-if="fresh?.[r.id]" v-tip:group="fresh[r.id]" class="news-tag">{{ t('news.tag') }}</span>
               <span v-if="refused === r.id" class="refused-note" role="alert">{{ t('builder.inSet') }}</span>
               <RareTag
                 v-if="r.tag"
@@ -426,8 +431,13 @@ const termRows = useId()
             <div role="cell" class="r num">{{ r.data.power || '—' }}</div>
             <div role="cell" class="wide-only r num">{{ r.data.accuracy === true ? '—' : r.data.accuracy }}</div>
             <div v-if="!noPp" role="cell" class="wide-only r num">{{ r.data.pp }}</div>
-            <div v-if="shares" role="cell" class="r num meter" :style="{ '--share': shares[r.id] ?? 0 }">
-              {{ shares[r.id] === undefined ? (under ?? '—') : percent(shares[r.id]!) }}
+            <div
+              v-if="shares"
+              role="cell"
+              class="r num meter"
+              :style="{ '--share': fresh?.[r.id] ? 0 : (shares[r.id] ?? 0) }"
+            >
+              {{ fresh?.[r.id] ? '—' : shares[r.id] === undefined ? (under ?? '—') : percent(shares[r.id]!) }}
             </div>
             <div v-if="descriptions && stacked && shortOf(r.id)" role="cell" class="muted span-desc">
               <DexText :text="shortOf(r.id)" />

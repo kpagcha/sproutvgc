@@ -61,9 +61,8 @@ import { useSpeedOptions } from '@/composables/useSpeedOptions'
 import AppLink from '@/components/AppLink'
 import BestTeams from '@/components/BestTeams.vue'
 import BuildCards from '@/components/BuildCards.vue'
-import NewcomersPanel from '@/components/NewcomersPanel.vue'
 import { useNewcomers } from '@/composables/useNewcomers'
-import { pokemonColumns } from '@/lib/newcomers'
+import { newPairs, type PartKind } from '@/lib/newcomers'
 import { eventsOfWindow, formatCategories, formatWindow, parseMinPlayers } from '@/lib/teamWindow'
 import MonEvents from '@/components/MonEvents.vue'
 import MonStats from '@/components/MonStats.vue'
@@ -164,11 +163,38 @@ const stats = computed(() => {
   })
 })
 
+// What's new in its sets in a new regulation, while it has had no official tournament (`newcomers.ts`): what they run at
+// its unofficial ones that they don't in the data shown. Each is in its list among the rest, tagged, where
+// its share of its sets there puts it, with no number: they're many small, uneven events, so the tag's tooltip alone
+// says on how many. Nothing for a Pokémon with no data shown: all it runs would be new.
+const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
+const newPicks = computed(() => {
+  const s = newcomerSets.value
+  const own = s?.pokemon[id.value]
+  const shares: Record<PartKind, Record<string, number>> = { item: {}, ability: {}, move: {} }
+  const tips: Record<PartKind, Record<string, string>> = { item: {}, ability: {}, move: {} }
+  if (!s || !own || !data.value || !m.value) return { shares, tips }
+  // Its items out of its Megas' teams too, as the data shown's are (`itemShares`).
+  const withMegas = megaStones.value.reduce((n, x) => n + (s.pokemon[x.mega]?.teams ?? 0), own.teams)
+  for (const p of newPairs(s, data.value, { pokemon: id.value })) {
+    shares[p.kind][p.id] = (p.sets / own.sets) * (p.kind === 'item' ? own.teams / withMegas : 1)
+    tips[p.kind][p.id] = t('usageMon.newPick', { n: p.sets, sets: own.sets, reg: newcomersReg.value ?? '' })
+  }
+  return { shares, tips }
+})
+
 // What its sets run: its moves, a table as the dex's (type, category, power, accuracy) with the share of its sets
 // running each; its items and abilities, a list each, the share as a bar (out of all of them) and a number.
-const moves = computed(() =>
-  (m.value?.moves ?? []).flatMap((x) => (MOVES[x.id] ? [{ ref: move(x.id), share: x.share }] : [])),
-)
+// Its new ones lead, so they're among its sets' top whatever their share (the table sorts them by it).
+const moves = computed(() => {
+  const fresh = newPicks.value.shares.move
+  return [
+    ...Object.entries(fresh).map(([x, share]) => ({ ref: move(x as MoveId), share: share as number | undefined })),
+    ...(m.value?.moves ?? []).flatMap((x) =>
+      MOVES[x.id] && !(x.id in fresh) ? [{ ref: move(x.id), share: x.share }] : [],
+    ),
+  ]
+})
 const moveShares = computed(() => Object.fromEntries(moves.value.map((x) => [x.ref.id, x.share])))
 // Or its whole movepool, as its dex entry has it, searchable (`MoreToggle` under the table, "All"): the moves its sets run with
 // their share, the rest on under `LIST_MIN` of them. Remembered for the visit, per Pokémon (`useUnfolded`).
@@ -203,7 +229,11 @@ const moveIds = computed(() => {
 const LIST_MIN = 0.01
 const abilities = computed(() =>
   mon.value.abilities
-    .map((a) => ({ key: a, ref: ability(a), share: m.value?.abilities?.find((x) => x.id === a)?.share }))
+    .map((a) => ({
+      key: a,
+      ref: ability(a),
+      share: newPicks.value.shares.ability[a] ?? m.value?.abilities?.find((x) => x.id === a)?.share,
+    }))
     .sort((a, b) => (b.share ?? 0) - (a.share ?? 0)),
 )
 // Its items. The data counts a Mega apart from its base forme, its Mega Stone only on the Mega's sets, so a base forme's
@@ -215,17 +245,19 @@ const megaStones = computed(() => {
   return (Object.keys(ITEMS) as ItemId[]).flatMap((i) => {
     const mega = ITEMS[i].megas?.[id.value]
     const usage = mega ? d[mega]?.usage : undefined
-    return usage ? [{ id: i, usage }] : []
+    return mega && usage ? [{ id: i, mega, usage }] : []
   })
 })
-const itemShares = computed(() => {
+const itemShares = computed((): Partial<Record<ItemId, number>> => {
+  const fresh = newPicks.value.shares.item
   const own = m.value?.items ?? []
   const base = m.value?.usage ?? 0
   const total = base + megaStones.value.reduce((sum, x) => sum + x.usage, 0)
-  if (!megaStones.value.length) return Object.fromEntries(own.map((x) => [x.id, x.share]))
+  if (!megaStones.value.length) return { ...Object.fromEntries(own.map((x) => [x.id, x.share])), ...fresh }
   return Object.fromEntries([
     ...own.map((x) => [x.id, x.share === undefined ? undefined : (x.share * base) / total]),
     ...megaStones.value.map((x) => [x.id, x.usage / total]),
+    ...Object.entries(fresh),
   ])
 })
 const items = computed(() => Object.keys(itemShares.value).map((x) => ({ id: x as ItemId })))
@@ -331,12 +363,9 @@ const buildsFrom = computed(() => {
       }
     : { builds: [], sets: undefined, events: undefined }
 })
-// What's new to a new regulation's meta, while it has had no official tournament (`newcomers.ts`): what its sets run at
-// the regulation's unofficial ones that they don't in the data shown (with no data shown, what's new to the regulation
-// alone, and a line saying it's new to the meta itself), a panel after the heading's, left out when empty. Its builds
-// there too, its recent builds (`recentBuilds`), over those of the regulation before's official tournaments, which its
-// builds fall back to until then and still tell most; unless those are its builds already (no official ones of it).
-const { regulation: newcomersReg, sets: newcomerSets } = useNewcomers(snapshot)
+// Its builds at a new regulation's unofficial tournaments, while it has had no official one, its recent builds
+// (`recentBuilds`), over those of the regulation before's official tournaments, which its builds fall back to until then
+// and still tell most; unless those are its builds already (no official ones of it).
 /** Its page at the tournaments over a regulation's events of some categories: the way from the events its builds were
  * counted from. */
 const monAt = (regulation: string, used: EventsPicked = 'official') => ({
@@ -360,11 +389,6 @@ const monAtTournaments = computed(() => {
       ...(noOfficial.value && { cat: formatCategories(['official', 'online']) }),
     },
   }
-})
-const newcomers = computed(() => {
-  if (!newcomerSets.value || !data.value) return null
-  const columns = pokemonColumns(newcomerSets.value, data.value, id.value)
-  return columns.some((c) => c.rows.length) ? columns : null
 })
 const onlineBuilds = shallowRef<{ regulation: string; builds: Partial<Record<PokemonId, RegulationBuilds>> }>()
 watch(
@@ -647,7 +671,6 @@ const noDataSections = computed(() => [
   { id: 'sec-stats', label: t('usageMon.secStats') },
   { id: 'sec-abilities', label: t('usageMon.abilities') },
   { id: 'sec-moves', label: t('usageMon.moves') },
-  ...(newcomers.value ? [{ id: 'sec-newcomers', label: t('usageMon.secNewcomers') }] : []),
   ...(builds.value.length || recentBuilds.value.length ? [{ id: 'sec-builds', label: t('usageMon.secBuilds') }] : []),
   ...(tournamentsShown.value ? [{ id: 'sec-tournaments', label: t('usageMon.secTournaments') }] : []),
   { id: 'sec-matchups', label: t('pokemon.defense') },
@@ -660,7 +683,6 @@ const sections = computed(() =>
     { id: 'sec-abilities', label: t('usageMon.abilities'), shown: true },
     { id: 'sec-moves', label: t('usageMon.moves'), shown: moves.value.length > 0 },
     { id: 'sec-items', label: t('usageMon.items'), shown: items.value.length > 0 },
-    { id: 'sec-newcomers', label: t('usageMon.secNewcomers'), shown: !!newcomers.value },
     { id: 'sec-builds', label: t('usageMon.secBuilds'), shown: builds.value.length + recentBuilds.value.length > 0 },
     { id: 'sec-speed', label: t('usageMon.speed'), shown: spread.value.length > 0 },
     { id: 'sec-spreads', label: t('usageMon.secSpreads'), shown: spreads.value.length > 0 || natures.value.length > 0 },
@@ -877,12 +899,25 @@ const sections = computed(() =>
           <ListOptions />
         </div>
         <ul class="abilities">
-          <li v-for="(a, i) in abilities" :key="a.key" :class="{ main: i === 0 && a.share }">
+          <li
+            v-for="(a, i) in abilities"
+            :key="a.key"
+            :class="{ main: i === 0 && a.share && !newPicks.tips.ability[a.key] }"
+          >
             <span class="ability-head">
-              <DexRef :to="a.ref" meta class="ability-name" />
-              <span class="num">{{ a.share === undefined ? `<${percent(LIST_MIN)}` : percent(a.share) }}</span>
+              <span class="ability-named"
+                ><DexRef :to="a.ref" meta class="ability-name" /><span
+                  v-if="newPicks.tips.ability[a.key]"
+                  v-tip="newPicks.tips.ability[a.key]"
+                  class="news-tag"
+                  >{{ t('news.tag') }}</span
+                ></span
+              >
+              <span class="num">{{
+                newPicks.tips.ability[a.key] ? '—' : a.share === undefined ? `<${percent(LIST_MIN)}` : percent(a.share)
+              }}</span>
             </span>
-            <span class="bar" :style="{ '--share': a.share ?? 0 }"></span>
+            <span class="bar" :style="{ '--share': newPicks.tips.ability[a.key] ? 0 : (a.share ?? 0) }"></span>
             <p v-if="showDescriptions" class="muted small ability-desc">
               <DexText :text="description('ability', a.key)?.short ?? ''" />
             </p>
@@ -896,6 +931,7 @@ const sections = computed(() =>
             :ids="moveIds"
             :top="movepool ? undefined : SETS_MOVES"
             :shares="moveShares"
+            :fresh="newPicks.tips.move"
             :under="`<${percent(LIST_MIN)}`"
             :descriptions="showDescriptions"
             :kinds="MOVE_KINDS"
@@ -915,21 +951,15 @@ const sections = computed(() =>
             <ListOptions />
           </div>
           <p v-if="megaStones.length" class="muted small builds-of">{{ t('usageMon.itemsMegas') }}</p>
-          <ItemList :items="items" :shares="itemShares" :no-descriptions="!showDescriptions" />
+          <ItemList
+            :items="items"
+            :shares="itemShares"
+            :fresh="newPicks.tips.item"
+            :no-descriptions="!showDescriptions"
+          />
         </section>
       </div>
     </template>
-
-    <!-- What's new to a new regulation's meta: what its sets run at the unofficial tournaments that they don't here. -->
-    <NewcomersPanel
-      v-if="newcomers && newcomerSets && newcomersReg"
-      id="sec-newcomers"
-      :regulation="newcomersReg"
-      :sets="newcomerSets"
-      :columns="newcomers"
-      :title="t('newcomers.inSets')"
-      :remember="`newcomers:pokemon:${id}`"
-    />
 
     <!-- Its most common whole builds, a card each, side by side, wrapping: from the tournaments' team lists, so shown
          with no usage data too. -->
@@ -1317,6 +1347,11 @@ const sections = computed(() =>
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+}
+.ability-named {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 .ability-name {
   font-weight: bold;
