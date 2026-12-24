@@ -8,8 +8,7 @@ import {
   abilityOf,
   BOOSTED,
   battlerOf,
-  bestHit,
-  hit,
+  hardestHit,
   hpShown,
   koKind,
   type Battlefield,
@@ -39,8 +38,7 @@ const props = defineProps<{
 const id = computed(() => battlerOf(props.fighter))
 const best = computed(() => {
   if (props.noVerdict || !id.value || !battlerOf(props.other)) return null
-  const moves = props.fighter.member.moves.filter((m) => !!m)
-  return bestHit(moves.map((m) => hit(props.fighter, props.other, m!, props.field)))
+  return hardestHit(props.fighter, props.other, props.field)
 })
 const verdict = computed(() => (best.value ? koBand(best.value) : ''))
 const kind = computed(() => koKind(best.value))

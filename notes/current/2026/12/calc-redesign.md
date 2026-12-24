@@ -147,9 +147,6 @@ As of 2026-12-24 the code merges by itself and two docs conflict:
 
 ### Known, not fixed
 
-- **Critical hits in the bars and the verdict:** a move's own Critical hit switch changes its row, but not the sticky
-  bars' hardest hit nor the verdict. The verdict and phones' bars already worked this way. To change it, pass each move's
-  `hitOpts` to `hit()` in `oneOnOne` (`damage.ts`), `CalcSummary` and `hardest` (`CalcView`), all three together.
 - **Marks past 100%:** when a move dealt over 100% before and still does, its mark sits at the bar's end. The number over
   it still says how far it moved.
 - **Long names:** in windows just over 900px, a few items and abilities ("Supreme Overlord") take two lines, their row

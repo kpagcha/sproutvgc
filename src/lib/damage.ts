@@ -740,6 +740,11 @@ export function bestHit(hits: readonly (Hit | null)[]): Hit | null {
   return best
 }
 
+/** A side's hardest hit on the other, each of its moves at the options set on its row (`hitOpts`: a critical hit, one
+ * target alone…), so it's never at odds with the rows. */
+export const hardestHit = (x: Fighter, y: Fighter, field: Battlefield): Hit | null =>
+  bestHit(x.member.moves.map((m) => (m ? hit(x, y, m, field, x.hitOpts?.[m]) : null)))
+
 /** The two sides trading their hardest hits, one on one: each one's move, who moves first (a priority move before
  * one with less, else by Speed), and who knocks the other out first, if either does within the calc's reach; `sure`
  * when the winner's knockout is guaranteed and the loser's can't come sooner. */
@@ -754,9 +759,7 @@ export function oneOnOne(a: Fighter, b: Fighter, field: Battlefield): OneOnOne |
   const sa = speedOf(a, field)
   const sb = speedOf(b, field)
   if (sa === null || sb === null) return null
-  const best = (x: Fighter, y: Fighter) =>
-    bestHit(x.member.moves.filter((m): m is MoveId => !!m).map((m) => hit(x, y, m, field)))
-  return duelOf(a, b, field, best(a, b), best(b, a), sa, sb)
+  return duelOf(a, b, field, hardestHit(a, b, field), hardestHit(b, a, field), sa, sb)
 }
 /** `oneOnOne` from each side's hardest hit and Speed already worked out. */
 export function duelOf(

@@ -55,7 +55,7 @@ import {
   atSets,
   averaged,
   battlerOf,
-  bestHit,
+  hardestHit,
   canPool,
   commonSet,
   setFighter,
@@ -1116,9 +1116,7 @@ const duelPast = shallowRef(false)
 const hardest = computed(() => {
   if (!arcade.value || !wide.value || !hasBoth.value) return { a: null, b: null }
   const { a, b } = fought.value
-  const best = (x: Fighter, y: Fighter) =>
-    bestHit(x.member.moves.flatMap((m) => (m ? [hit(x, y, m, field.value)] : [])))
-  return { a: best(a, b), b: best(b, a) }
+  return { a: hardestHit(a, b, field.value), b: hardestHit(b, a, field.value) }
 })
 const NOTHING_WORKED = { a: NOTHING, b: NOTHING }
 function checkDock() {
