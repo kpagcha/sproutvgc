@@ -22,6 +22,98 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "vgc-3-torneo-express-reg-m-d-2026": {
+    "id": "vgc-3-torneo-express-reg-m-d-2026",
+    "n": 1798037304,
+    "key": "6b2bdf38ef9304f9b97ac4e6",
+    "format": 1,
+    "name": "VGC: #3 Torneo Express Reg M-D",
+    "date": "2026-12-24",
+    "players": 12,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2856, "name": "MI.Team" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2bdf38ef9304f9b97ac4e6/standings",
+    "teams": 12,
+    "winner": {
+      "player": "Thiago Lopez",
+      "country": "AR",
+      "team": ["tyranitarmega", "excadrill", "sneasler", "salamencemega", "primarina", "sinistcha"]
+    }
+  },
+  "off-meta-fight-club-16-2026": {
+    "id": "off-meta-fight-club-16-2026",
+    "n": 1797810397,
+    "key": "6b2868dd688eccc4e903e960",
+    "format": 1,
+    "name": "Off Meta Fight Club #16",
+    "date": "2026-12-24",
+    "players": 42,
+    "topCut": 12,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-C",
+    "organizer": { "id": 2805, "name": "DevinTLegend" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2868dd688eccc4e903e960/standings",
+    "teams": 42,
+    "winner": {
+      "player": "Henves",
+      "country": "BR",
+      "team": ["lopunnymega", "hippowdon", "arcanine", "hydreigon", "toxapex", "azumarill"]
+    }
+  },
+  "hatterene-series-weekly-17-2027-7pm-est-m-d": {
+    "id": "hatterene-series-weekly-17-2027-7pm-est-m-d",
+    "n": 1795717028,
+    "key": "6b0877a4ada8eea1c94d32e6",
+    "format": 1,
+    "name": "Hatterene Series Weekly #17 2027 - 7PM EST - M-D",
+    "date": "2026-12-24",
+    "players": 8,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 493, "name": "Hatterene Series" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0877a4ada8eea1c94d32e6/standings",
+    "teams": 8,
+    "winner": {
+      "player": "Gothicrose",
+      "country": "US",
+      "team": ["gardevoirmega", "basculegion", "garchompmegaz", "talonflame", "indeedeef", "sneasler"]
+    }
+  },
+  "curry-champions-vgc-5-2026": {
+    "id": "curry-champions-vgc-5-2026",
+    "n": 1797959557,
+    "key": "6b2aaf85ef9304f9b97ab9d2",
+    "format": 1,
+    "name": "Curry Champions VGC #5",
+    "date": "2026-12-23",
+    "players": 11,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 678, "name": "Team Curry" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2aaf85ef9304f9b97ab9d2/standings",
+    "teams": 11,
+    "winner": {
+      "player": "Byfrost1",
+      "country": "PA",
+      "team": ["zangoose", "sneasler", "floettemega", "kingambit", "rillaboom", "salamencemega"]
+    }
+  },
   "pomelo-late-night-practice-m-d-2026-7ab4e4": {
     "id": "pomelo-late-night-practice-m-d-2026-7ab4e4",
     "n": 1797928430,
@@ -89,6 +181,29 @@
       "player": "Smalls",
       "country": "US",
       "team": ["salamencemega", "raichumegay", "sneasler", "rillaboom", "arcaninehisui", "kingambit"]
+    }
+  },
+  "glory-of-champions-4-regulation-m-d-2026": {
+    "id": "glory-of-champions-4-regulation-m-d-2026",
+    "n": 1797524183,
+    "key": "6b240ad7d3a8bbad6366be01",
+    "format": 1,
+    "name": "GLORY OF CHAMPIONS #4 - REGULATION M-D",
+    "date": "2026-12-23",
+    "players": 97,
+    "topCut": 17,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1752, "name": "TenkiPK" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b240ad7d3a8bbad6366be01/standings",
+    "teams": 97,
+    "winner": {
+      "player": "Redsilver",
+      "country": "FR",
+      "team": ["gengarmega", "incineroar", "rillaboom", "hippowdon", "sneasler", "kingambit"]
     }
   },
   "alpensee-tour-reg-m-d-89-2026": {
@@ -275,6 +390,29 @@
       "team": ["indeedeef", "regidrago", "whimsicott", "sneasler", "charizardmegay", "metagrossmega"]
     }
   },
+  "hit-nexus-7-poke-mon-champions-2026": {
+    "id": "hit-nexus-7-poke-mon-champions-2026",
+    "n": 1797102796,
+    "key": "6b1d9ccc0b0fde77631dc7e8",
+    "format": 1,
+    "name": "🇧🇷 Hit Nexus #7 | Pokémon Champions",
+    "date": "2026-12-22",
+    "players": 17,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2612, "name": "Hit Legends TCG" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1d9ccc0b0fde77631dc7e8/standings",
+    "teams": 17,
+    "winner": {
+      "player": "𝗭𝟮𝗥 | Júlio Eller",
+      "country": "BR",
+      "team": ["garchompmegaz", "whimsicott", "sneasler", "floettemega", "basculegion", "kingambit"]
+    }
+  },
   "pokepal-smackdown-166-champions-reg-m-d-2026": {
     "id": "pokepal-smackdown-166-champions-reg-m-d-2026",
     "n": 1796748041,
@@ -365,6 +503,29 @@
       "player": "Wolfey",
       "country": "US",
       "team": ["barbaracle", "lycanroc", "aerodactyl", "terrakion", "tyranitar", "glimmora"]
+    }
+  },
+  "shaymin-s-xmas-showdown-150-usd-prize-2026": {
+    "id": "shaymin-s-xmas-showdown-150-usd-prize-2026",
+    "n": 1796976721,
+    "key": "6b1bb051d3a8bbad6366701c",
+    "format": 1,
+    "name": "Shaymin's Xmas Showdown🎁$150 USD Prize!",
+    "date": "2026-12-21",
+    "players": 153,
+    "topCut": 32,
+    "rounds": 14,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2710, "name": "Mahir PokéVgc" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1bb051d3a8bbad6366701c/standings",
+    "teams": 153,
+    "winner": {
+      "player": "cyanVG",
+      "country": "IN",
+      "team": ["salamencemega", "heatran", "rillaboom", "sneasler", "basculegion", "kingambit"]
     }
   },
   "champions-collective-22-2026": {
@@ -618,6 +779,29 @@
       "player": "mastermind212",
       "country": "US",
       "team": ["annihilape", "rillaboom", "ninetalesalola", "heatran", "raichumegay", "staraptormega"]
+    }
+  },
+  "mono-colour-mayhem-2026": {
+    "id": "mono-colour-mayhem-2026",
+    "n": 1797429032,
+    "key": "6b229728d3a8bbad6366b097",
+    "format": 1,
+    "name": "Mono Colour Mayhem !!",
+    "date": "2026-12-19",
+    "players": 26,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2710, "name": "Mahir PokéVgc" },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b229728d3a8bbad6366b097/standings",
+    "teams": 26,
+    "winner": {
+      "player": "Lixard",
+      "country": "IN",
+      "team": ["tyranitarmega", "meowscarada", "whimsicott", "regidrago", "basculegion", "rillaboom"]
     }
   },
   "pokemon-dominicana-champions-league-20-2026": {
