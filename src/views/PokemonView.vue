@@ -279,7 +279,7 @@ watchEffect(async () => {
     <SectionNav :sections="sections" />
 
     <div id="dex-stats" class="panel head">
-      <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
+      <!-- The sprite, and its weight as a caption under it (on phones, last, at the left). -->
       <div class="sprite-col">
         <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
           <PokemonIcon :id="id" :scale="2" />
@@ -494,19 +494,18 @@ watchEffect(async () => {
 </template>
 
 <style scoped>
-/* The sprite, centered in what's left over its weight, which sits at the bottom left. */
+/* The sprite, its weight centered right under it. */
 .sprite-col {
   flex: none;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-}
-.sprite-col .sprite {
-  margin: auto 0;
+  align-items: center;
+  gap: 4px;
 }
 .weight {
   margin: 0;
   font-size: 0.85em;
+  text-align: center;
 }
 /* Room above each section for the row of links stuck to the top, when scrolled to it; the moves' table headers stick
    under that row rather than behind it. */
@@ -663,12 +662,10 @@ details {
   .sprite-col {
     display: contents;
   }
-  .sprite-col .sprite {
-    margin: 0;
-  }
   .weight {
     grid-column: 1 / -1;
     order: 1;
+    text-align: left;
   }
   /* Phones: the name and types beside the sprite, then the rest of the facts and the stats below, at the left. */
   .head {

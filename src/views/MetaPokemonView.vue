@@ -789,7 +789,7 @@ const sections = computed(() =>
     <SectionNav v-else-if="noData" :sections="noDataSections" />
 
     <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading, 'with-menu': noData }">
-      <!-- The sprite, and its weight in the panel's bottom left corner (on phones, last, at the left). -->
+      <!-- The sprite, and its weight as a caption under it (on phones, last, at the left). -->
       <div class="sprite-col">
         <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
           <PokemonIcon :id="id" :scale="2" />
@@ -1263,19 +1263,18 @@ const sections = computed(() =>
 </template>
 
 <style scoped>
-/* The sprite, centered in what's left over its weight, which sits at the bottom left. */
+/* The sprite, its weight centered right under it. */
 .sprite-col {
   flex: none;
-  align-self: stretch;
   display: flex;
   flex-direction: column;
-}
-.sprite-col .sprite {
-  margin: auto 0;
+  align-items: center;
+  gap: 4px;
 }
 .weight {
   margin: 0;
   font-size: 0.85em;
+  text-align: center;
 }
 /* Room above each section for the row of links stuck to the top, when scrolled to it; the moves' and items' table
    headers stick under that row rather than behind it. */
@@ -1711,12 +1710,10 @@ h2 {
   .sprite-col {
     display: contents;
   }
-  .sprite-col .sprite {
-    margin: 0;
-  }
   .weight {
     grid-column: 1 / -1;
     order: 1;
+    text-align: left;
   }
   .head.with-menu .entry-title {
     padding-right: 24px;
