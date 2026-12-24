@@ -600,50 +600,36 @@
     background: var(--panel);
   }
 
-  /* What's on its side: those on named as tags. */
-  .side-box-head {
-    font-size: 0.8em;
-  }
-  .side-box {
-    gap: 10px;
-  }
-  .side-item {
-    padding: 0 7px;
-    font-weight: bold;
-    line-height: 20px;
-    color: var(--sel-text);
-    background: var(--sel);
-    border: 1px solid var(--ink);
-  }
-  .side .gchip,
-  .side-box .chip {
+  .side :is(.gchip, .chip) {
     min-height: 30px;
     background: var(--cell);
     box-shadow: var(--hard-sm);
   }
-  .side .counter,
-  .side-box .stepper.stepper {
+  .side :is(.counter, .side-tiles .stepper.stepper) {
     min-height: 30px;
     background: var(--cell);
+    border: 2px solid var(--ink);
     box-shadow: none;
   }
-  .side-box .chip:hover,
-  .gchip:hover {
+  .side :is(.gchip, .chip):hover {
     background: var(--hover);
   }
   /* What's on, pressed in. */
-  :is(.gchip, .side-box .chip, .damage .toggles .mod):is(.on, :active) {
+  :is(.gchip, .side-tiles .chip, .damage .toggles .mod):is(.on, :active) {
     color: var(--sel-text);
     background: var(--sel);
     box-shadow: var(--sunk);
   }
-  .side .counter.on,
-  .side-box .stepper.stepper.on {
+  .side :is(.counter, .side-tiles .stepper.stepper).on {
     color: var(--sel-text);
     background: var(--sel);
   }
+  /* Filled when on: no checkbox's square needed. */
+  .side-tiles .chip .mark {
+    display: none;
+  }
 
-  /* ---------- The tabs and the battle conditions ---------- */
+  /* ---------- The tabs, a move's weather and terrain ---------- */
   :is(.calc-tabs, .threats) .folder-tabs {
     align-items: flex-end;
     gap: 6px;
@@ -665,43 +651,6 @@
     color: var(--sel-text);
     background: var(--sel);
   }
-  .field-toggle {
-    min-height: 36px;
-    padding: 2px 14px;
-    font-size: 1.05em;
-    background: var(--cell);
-  }
-  .field-toggle.on {
-    box-shadow: var(--hard-sm);
-  }
-  .field-toggle:active {
-    transform: translate(2px, 2px);
-    box-shadow: none;
-  }
-  .field-toggle .on-count {
-    color: var(--sel-text);
-    background: var(--sel);
-    outline: 1px solid var(--ink);
-  }
-  .field-bar .field-on {
-    padding: 0 8px;
-    line-height: 24px;
-    color: var(--sel-text);
-    background: var(--sel);
-    border: 2px solid var(--ink);
-  }
-  .field-bar > .field-conditions {
-    padding: 12px 14px 16px;
-    background: var(--panel);
-    border: 2px solid var(--ink);
-    box-shadow: var(--hard);
-  }
-  .field-bar.compact > .field-conditions {
-    padding: 8px 10px;
-  }
-  .field-bar .group h3 {
-    font-size: 1em;
-  }
   .conditions .choices {
     filter: drop-shadow(2px 2px 0 var(--ink));
   }
@@ -722,7 +671,7 @@
   .conditions .on .mark {
     color: var(--sel-text);
   }
-  :is(.choice, .chip, .gchip, .part-toggle, .side-box-head, .tab, .btn, .step, .num-in):focus-visible {
+  :is(.choice, .chip, .gchip, .part-toggle, .tab, .btn, .step, .num-in):focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 1px;
   }

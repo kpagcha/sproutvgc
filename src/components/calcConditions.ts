@@ -147,3 +147,7 @@ export function presence(ref: Ref | null, data: MetaData): number {
 /** Whether a field or side condition is common in the meta shown (with none, in the meta so far). */
 export const isCommon = (c: Condition<string>, data: MetaData | null | undefined) =>
   data ? presence(c.ref, data) >= COMMON_MIN : COMMON_WITHOUT_META.includes(c.key)
+
+/** The field's and the sides' conditions common in the meta shown, by key. */
+export const commonKeys = (data: MetaData | null | undefined): ReadonlySet<string> =>
+  new Set([...fieldEffects, ...sideEffects, SPIKES].filter((c) => isCommon(c, data)).map((c) => c.key))

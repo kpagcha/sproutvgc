@@ -23,6 +23,7 @@ import {
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
 import CalcConditions from '@/components/CalcConditions.vue'
 import CalcConditionSearch from '@/components/CalcConditionSearch.vue'
+import CalcSideTiles from '@/components/CalcSideTiles.vue'
 import CalcCounter from '@/components/CalcCounter.vue'
 import HpBar from '@/components/HpBar.vue'
 import StageStepper from '@/components/StageStepper.vue'
@@ -41,6 +42,8 @@ const props = defineProps<{
   /** The solver's: no HP left. */
   inverse?: boolean
   sideOpen: boolean
+  /** What's on its side always in view, as tiles, rather than in a box folding (the damage tab's). */
+  tiles?: boolean
 }>()
 const emit = defineEmits<{ 'update:fighter': [f: Fighter]; sideOpen: [open: boolean] }>()
 
@@ -172,7 +175,8 @@ function setHpPoints(e: Event) {
     </div>
     <!-- What's on its side, last: its toggle, as the field's Battle conditions, folding its box; those on counted on
          the heading too. -->
-    <div class="side-box" :class="{ empty: !onSide.length }">
+    <CalcSideTiles v-if="tiles" :fighter :field :data :theirs @update:fighter="emit('update:fighter', $event)" />
+    <div v-else class="side-box" :class="{ empty: !onSide.length }">
       <!-- Its toggle, as the field's Battle conditions; folded, those on named after it on its row. -->
       <div class="side-box-row">
         <button

@@ -21,11 +21,13 @@ import OptionsMenu from '@/components/OptionsMenu.vue'
 // every condition there is (the weather, the terrain, the field's, each side's; with no `field`, the sides given alone:
 // a side's own search, in its This side box), each row saying where it applies and whether it's on, toggled by a click or Enter (the keys' one, the first until moved), the box
 // staying open with its text selected, so the next one is typed over it. Spikes' row adds a layer, back to none past
-// the most.
+// the most. Its button can be the page's own (its `button` slot, given `open` and `toggle`).
 const props = defineProps<{
   /** The field, its conditions searched too; left out for a side's own search. */
   field?: Battlefield
   sides: Partial<Record<'a' | 'b', Fighter>>
+  /** What's listed before anything's typed (`Row.id`s), rather than every one; on phones before the others. */
+  first?: readonly string[]
 }>()
 const emit = defineEmits<{
   field: [f: Battlefield]
@@ -119,7 +121,12 @@ const rows = computed<Row[]>(() => {
 const query = shallowRef('')
 const found = computed(() => {
   const q = query.value.trim().toLowerCase()
-  if (!q) return rows.value
+  if (!q) {
+    const first = rows.value.filter((r) => props.first?.includes(r.id))
+    // On phones the dialog has the room for the rest under them.
+    if (phone.value) return [...first, ...rows.value.filter((r) => !first.includes(r))]
+    return first.length ? first : rows.value
+  }
   const starts: Row[] = []
   const rest: Row[] = []
   for (const r of rows.value) {
@@ -202,7 +209,8 @@ function pick(r: Row | undefined) {
     <p v-else class="muted none">{{ t('calc.searchConditions.none') }}</p>
   </DefineBody>
   <template v-if="phone">
-    <button type="button" class="btn quiet small" :aria-expanded="open" @click="open = !open">
+    <slot v-if="$slots.button" name="button" :open :toggle="() => (open = !open)" />
+    <button v-else type="button" class="btn quiet small" :aria-expanded="open" @click="open = !open">
       <Search :size="14" aria-hidden="true" />{{ t('calc.searchConditions.short') }}
     </button>
     <ModalDialog v-model:open="open" :label="t('calc.searchConditions')" fill>
@@ -225,6 +233,7 @@ function pick(r: Row | undefined) {
     :label="t('calc.searchConditions.short')"
     align="left"
   >
+    <template v-if="$slots.button" #button="b"><slot name="button" v-bind="b" /></template>
     <Body />
   </OptionsMenu>
 </template>

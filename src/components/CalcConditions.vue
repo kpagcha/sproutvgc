@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
 import { ChevronDown, Circle, Eraser, Square } from '@lucide/vue'
 import type { MetaData } from '@/data/meta'
@@ -7,9 +7,9 @@ import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { MAX_SPIKES, type Battlefield, type FieldEffect, type Fighter, type SideEffect } from '@/lib/damage'
 import {
+  commonKeys,
   conditionName,
   fieldEffects,
-  isCommon,
   sideGroups,
   SPIKES,
   spikesOn,
@@ -17,6 +17,7 @@ import {
   weathers,
   type Condition,
 } from '@/components/calcConditions'
+import { useConditionsMore } from '@/composables/useConditionsMore'
 import ScrollRow from '@/components/ScrollRow.vue'
 import StageStepper from '@/components/StageStepper.vue'
 import { hoverTip } from '@/components/DexText'
@@ -34,6 +35,8 @@ const props = defineProps<{
   data: MetaData | null | undefined
   /** Its Clear left out: the page has it, beside the toggle unfolding these (the field's and a side's). */
   noClear?: boolean
+  /** A side's less common ones alone, unfolded: the page has the rest (`CalcSideTiles`). */
+  rest?: boolean
   /** The field's, compact: each kind one row sliding sideways, its name before it, scrolled to what's on in it (the
    * page's bar unfolded while stuck to the top). */
   rows?: boolean
@@ -67,12 +70,7 @@ const toggleSide = (s: SideEffect) => {
 }
 
 // Common or not, worked out once per meta.
-const common = computed(() => {
-  const yes = new Set<string>()
-  for (const c of [...fieldEffects, ...sideGroups.flatMap((g) => g.items), SPIKES])
-    if (isCommon(c, props.data)) yes.add(c.key)
-  return yes
-})
+const common = computed(() => commonKeys(props.data))
 const fieldCommon = computed(() => fieldEffects.filter((c) => common.value.has(c.key)))
 const fieldRare = computed(() => fieldEffects.filter((c) => !common.value.has(c.key)))
 const sideCommon = computed(() => sideGroups.flatMap((g) => g.items.filter((c) => common.value.has(c.key))))
@@ -91,31 +89,13 @@ const rareCount = computed(() =>
 )
 
 // Its More as last left (the field's, each side's), and unfolded anyway when one of what's under it is on.
-const MORE_KEY = 'sproutvgc.calc.conditionsMore'
-const moreKey = props.side?.key ?? 'field'
-function readMore(): Record<string, boolean> {
-  try {
-    const v: unknown = JSON.parse(localStorage.getItem(MORE_KEY) ?? 'null')
-    return v && typeof v === 'object' ? (v as Record<string, boolean>) : {}
-  } catch {
-    return {}
-  }
-}
 const rareOn = () => {
   const f = props.side?.fighter
   return f
     ? sideRare.value.some((g) => g.items.some((c) => f.side.includes(c.key)) || (g.spikes && f.spikes))
     : fieldRare.value.some((c) => props.field.effects.includes(c.key))
 }
-const moreOpen = shallowRef(!!readMore()[moreKey] || rareOn())
-function toggleMore() {
-  moreOpen.value = !moreOpen.value
-  try {
-    localStorage.setItem(MORE_KEY, JSON.stringify({ ...readMore(), [moreKey]: moreOpen.value }))
-  } catch {
-    // Storage unavailable: folded again next time.
-  }
-}
+const { open: moreOpen, toggle: toggleMore } = useConditionsMore(props.side?.key ?? 'field', rareOn())
 
 // In rows, each row scrolled so what's on in it is in its middle: as they're shown, and its More unfolded.
 const root = useTemplateRef<HTMLElement>('root')
@@ -192,7 +172,7 @@ const [DefineChoice, Choice] = createReusableTemplate<{ c: Condition<string>; ki
 
   <!-- One side's. -->
   <div v-if="side" class="conditions">
-    <div class="chips" role="group" :aria-label="t('calc.sideLabel')">
+    <div v-if="!rest" class="chips" role="group" :aria-label="t('calc.sideLabel')">
       <Chip
         v-for="c in sideCommon"
         :key="c.key"
@@ -216,7 +196,7 @@ const [DefineChoice, Choice] = createReusableTemplate<{ c: Condition<string>; ki
       <More />
       <Clear v-if="!noClear" />
     </div>
-    <div v-if="moreOpen" class="rare">
+    <div v-if="moreOpen || rest" class="rare" :class="{ alone: rest }">
       <div v-for="g in sideRare" :key="g.group" class="sub">
         <span class="sub-label muted">{{ t(`calc.sideGroup.${g.group}`) }}</span>
         <div class="chips" role="group" :aria-label="t(`calc.sideGroup.${g.group}`)">
@@ -423,6 +403,11 @@ const [DefineChoice, Choice] = createReusableTemplate<{ c: Condition<string>; ki
   margin-top: -6px;
   padding-top: 10px;
   border-top: 1px dashed var(--border);
+}
+.rare.alone {
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 .sub + .sub {
   margin-top: 10px;

@@ -99,6 +99,7 @@ import FolderTabs from '@/components/FolderTabs.vue'
 import CalcThreats from '@/components/CalcThreats.vue'
 import CalcSide from '@/components/CalcSide.vue'
 import CalcSummary from '@/components/CalcSummary.vue'
+import CalcFieldRow from '@/components/CalcFieldRow.vue'
 import CalcVerdict from '@/components/CalcVerdict.vue'
 import CommonSetOffer from '@/components/CommonSetOffer.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
@@ -214,6 +215,8 @@ const damageSections = computed(() => [
     : []),
 ])
 const nav = useTemplateRef<InstanceType<typeof SectionNav>>('nav')
+/** The damage tab: its own look (`src/styles/calc.css`), its conditions always in view. */
+const arcade = computed(() => !props.inverse && !props.against)
 // The field's bar, stuck under the row of links; on phones the sides' tabs stick under it (`--bar-h`, its height).
 const bar = useTemplateRef<HTMLElement>('bar')
 const { height: barH } = useElementSize(bar, undefined, { box: 'border-box' })
@@ -1699,10 +1702,10 @@ function face(f: Fighter) {
 <template>
   <div
     class="calc"
-    :class="{ arcade: !inverse && !against }"
+    :class="{ arcade }"
     :style="{
       '--nav-h': `${navH}px`,
-      '--bar-h': `${fieldOpen && !fieldCompact ? 0 : barH}px`,
+      '--bar-h': `${(arcade ? !wide : fieldOpen && !fieldCompact) ? 0 : barH}px`,
       '--band-h': `${BAND_H}px`,
       '--bands-h': `${inverse || wide ? bandsH : 0}px`,
     }"
@@ -1774,46 +1777,51 @@ function face(f: Fighter) {
         ref="bar"
         class="field-bar"
         :class="{
-          stuck: barStuck && (!fieldOpen || fieldCompact),
-          open: fieldOpen && !fieldCompact,
-          compact: fieldOpen && fieldCompact,
+          always: arcade,
+          stuck: barStuck && (arcade || !fieldOpen || fieldCompact),
+          open: !arcade && fieldOpen && !fieldCompact,
+          compact: !arcade && fieldOpen && fieldCompact,
           searching: searchOpen,
         }"
       >
-        <!-- One row: the toggle, and those on named while folded, sliding sideways where they don't fit. -->
-        <button
-          type="button"
-          class="btn field-toggle"
-          :class="{ on: fieldOpen }"
-          :aria-expanded="fieldOpen"
-          aria-controls="calc-field"
-          @click="toggleField"
-        >
-          <SlidersHorizontal :size="16" aria-hidden="true" />{{ t('calc.conditions')
-          }}<span class="on-count" :class="{ none: !fieldOn.length }">{{ fieldOn.length }}</span
-          ><ChevronDown :size="14" class="fold-chev" :class="{ open: fieldOpen }" aria-hidden="true" />
-        </button>
-        <ScrollRow v-if="!fieldOpen && fieldOn.length" class="toolbar">
-          <span v-for="c in fieldOn" :key="c!.key" class="field-on">
-            <component :is="c!.icon" v-if="c!.icon" :size="14" aria-hidden="true" />{{ conditionName(c!) }}
-          </span>
-        </ScrollRow>
-        <div v-if="fieldOpen" id="calc-field" class="field-conditions">
-          <!-- Unfolded, a row of its own over the conditions: any found by name, the field's or a side's (a drop-down,
+        <!-- The damage tab's, always in view: a box each. -->
+        <CalcFieldRow v-if="arcade" :field :sides :data @field="field = $event" @side="setSide" />
+        <template v-else>
+          <!-- One row: the toggle, and those on named while folded, sliding sideways where they don't fit. -->
+          <button
+            type="button"
+            class="btn field-toggle"
+            :class="{ on: fieldOpen }"
+            :aria-expanded="fieldOpen"
+            aria-controls="calc-field"
+            @click="toggleField"
+          >
+            <SlidersHorizontal :size="16" aria-hidden="true" />{{ t('calc.conditions')
+            }}<span class="on-count" :class="{ none: !fieldOn.length }">{{ fieldOn.length }}</span
+            ><ChevronDown :size="14" class="fold-chev" :class="{ open: fieldOpen }" aria-hidden="true" />
+          </button>
+          <ScrollRow v-if="!fieldOpen && fieldOn.length" class="toolbar">
+            <span v-for="c in fieldOn" :key="c!.key" class="field-on">
+              <component :is="c!.icon" v-if="c!.icon" :size="14" aria-hidden="true" />{{ conditionName(c!) }}
+            </span>
+          </ScrollRow>
+          <div v-if="fieldOpen" id="calc-field" class="field-conditions">
+            <!-- Unfolded, a row of its own over the conditions: any found by name, the field's or a side's (a drop-down,
                on phones a dialog), and its Clear at the row's end. -->
-          <div class="field-tools">
-            <CalcConditionSearch v-model:open="searchOpen" :field :sides @field="field = $event" @side="setSide" />
-            <button
-              type="button"
-              class="btn quiet small field-clear"
-              :disabled="!fieldOn.length"
-              @click="field = { ...field, weather: '', terrain: '', effects: [] }"
-            >
-              <Eraser :size="14" aria-hidden="true" />{{ t('calc.clearConditions') }}
-            </button>
+            <div class="field-tools">
+              <CalcConditionSearch v-model:open="searchOpen" :field :sides @field="field = $event" @side="setSide" />
+              <button
+                type="button"
+                class="btn quiet small field-clear"
+                :disabled="!fieldOn.length"
+                @click="field = { ...field, weather: '', terrain: '', effects: [] }"
+              >
+                <Eraser :size="14" aria-hidden="true" />{{ t('calc.clearConditions') }}
+              </button>
+            </div>
+            <CalcConditions :field :data no-clear :rows="fieldCompact" @field="field = $event" />
           </div>
-          <CalcConditions :field :data no-clear :rows="fieldCompact" @field="field = $event" />
-        </div>
+        </template>
       </div>
 
       <!-- On wide screens, the two in short stuck over the sides' panels once their bands are past, and on down. -->
@@ -1902,6 +1910,7 @@ function face(f: Fighter) {
             :inverse
             :plated="wide && !!plates[k]"
             :alone="against"
+            :tiles="arcade"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
             :item-known="inverse && itemSources[k] === 'none'"
             @work="(w: OpponentUnknowns) => panelWork(k, w)"
@@ -2482,6 +2491,19 @@ function face(f: Fighter) {
   padding: 12px;
   background: var(--panel-alt);
   border: 1px solid var(--border);
+}
+/* The damage tab's: its lists drop out of it, so it doesn't clip them; on phones, where it's two rows, scrolling away
+   with the page. */
+.field-bar.always {
+  max-height: none;
+  padding-bottom: 8px;
+  overflow: visible;
+}
+@media (max-width: 899px) {
+  .field-bar.always {
+    position: relative;
+    top: auto;
+  }
 }
 /* Stuck, a rule under it setting it apart from the sides scrolling under it. */
 .field-bar.stuck {

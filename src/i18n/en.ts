@@ -332,6 +332,7 @@ export const messages = {
   'calc.section.field': 'Field',
   'calc.section.damage': 'Damage',
   'calc.moreConditions': 'More ({n})',
+  'calc.more': 'More',
   'calc.pickShort': 'Pick one',
   'calc.verdict': 'One on one',
   'calc.movesFirst': '{name} moves first',
@@ -2342,7 +2343,7 @@ export const messages = {
     "<p>Set what the battle has changed: HP left, status, stat stages and, under <strong>This side</strong>, what's on its side, such as screens, Tailwind or Helping Hand.</p>",
   'tour.calc.fieldTitle': 'Set the field',
   'tour.calc.field':
-    '<p>Open <strong>Battle conditions</strong> to set the weather, the terrain, Trick Room and the rest of the field. Use its search to find any condition by name.</p>',
+    '<p>Set the weather, the terrain, Trick Room and the rest of the field here. Use <strong>More</strong> to find any condition by name.</p>',
   'tour.calc.verdictTitle': 'Who wins',
   'tour.calc.verdict':
     '<p>Read who wins if the two trade their hardest hits one on one, and who moves first, at their Speeds. The links take you to the speed tiers and the speed comparison with them.</p>',

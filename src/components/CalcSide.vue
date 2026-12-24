@@ -65,6 +65,8 @@ const props = defineProps<{
   itemKnown?: boolean
   /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
   plated?: boolean
+  /** What's on its side as tiles always in view (`CalcBattle`). */
+  tiles?: boolean
 }>()
 const emit = defineEmits<{
   'update:fighter': [f: Fighter]
@@ -297,6 +299,7 @@ const onSide = computed(() => [
           :theirs
           :inverse
           :side-open="sideOpen"
+          :tiles
           @update:fighter="emit('update:fighter', $event)"
           @side-open="emit('sideOpen', $event)"
         />
