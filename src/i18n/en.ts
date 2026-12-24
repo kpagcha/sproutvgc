@@ -2920,6 +2920,7 @@ export const messages = {
   'usageMon.toPower': 'On the power tiers',
   'usageMon.usageTitle': 'Usage',
   'usageMon.usageOptions': 'Usage options',
+  'usageMon.pastToo': 'Past months too',
   'usageMon.weekOf': 'Week of {date}',
   'usageMon.ofTeams': 'of {n} teams',
   'usageMon.series.usage': 'Usage data',

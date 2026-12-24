@@ -509,7 +509,9 @@ dividers, the current one's in the accent, in the chart itself where nothing run
 heaviest thing in it, and under the axis they were missed. A panel joined to the one over it by a border alone was
 tried and dropped: it read as part of it, with nowhere for its legend and options. Usage data and tournaments are told
 apart by their lines (solid accent, solid ink, dashed and muted), whose keys are in the chart's options and its
-tooltips rather than a legend over it. What a chart shows isn't explained
+tooltips rather than a legend over it. A chart near a page's top is quiet (a thin dimmed line,
+muted numbers, the current ones alone in bold): with three lines and filled labels it drew the eye before all else.
+What a chart shows isn't explained
 under it: what matters is labeled on it, the rest in tooltips. What's behind the chart's own bars (the meta's Pokémon) is dim, with no numbers until pointed
 at, and can be hidden.
 

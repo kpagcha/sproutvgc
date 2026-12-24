@@ -544,7 +544,12 @@ const months = computed((): UsageColumn[] => {
   const legal = (reg: string) => used.has(reg) || (pastRoster(reg)?.includes(id.value) ?? true)
   const at = snapshot.value?.standIn ?? snapshot.value?.id
   const tournaments = (s: MetaSnapshot, category: 'official' | 'online', usage: Record<string, EventUsage> | null) => {
-    if (!usage || !chartOptions[category === 'online' ? 'unofficial' : 'official'].value) return undefined
+    if (
+      !usage ||
+      !chartOptions.overMonths.value ||
+      !chartOptions[category === 'online' ? 'unofficial' : 'official'].value
+    )
+      return undefined
     const events = chartEvents(category).filter(
       (e) => e.regulation === s.regulation && e.date >= s.from && e.date <= s.to,
     )
@@ -938,6 +943,13 @@ const sections = computed(() =>
               aria-hidden="true"
             ></span
             >{{ t(`usageMon.series.${s}`) }}</label
+          >
+          <label v-if="months.length && noUsageYet"
+            ><input
+              v-model="chartOptions.past.value"
+              type="checkbox"
+              :disabled="!chartOptions.official.value && !chartOptions.unofficial.value"
+            />{{ t('usageMon.pastToo') }}</label
           >
         </OptionsMenu>
       </div>

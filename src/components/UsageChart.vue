@@ -300,17 +300,22 @@ watch(
 .unofficial {
   --c: var(--muted);
 }
+/* Quiet, for the page's other panels to be read first: the usage data's dimmed, unless among others. */
 .line {
   fill: none;
   stroke: var(--c);
-  stroke-width: 2;
+  stroke-width: 1.5;
   stroke-linejoin: round;
 }
-.line.official {
-  stroke-width: 1.5;
+.line.usage,
+.dot.usage {
+  --c: color-mix(in srgb, var(--accent) 65%, var(--panel));
+}
+.several :is(.line, .dot).usage,
+li:is(.current, .shown, :hover, :focus) .dot.usage {
+  --c: var(--accent);
 }
 .line.unofficial {
-  stroke-width: 1.5;
   stroke-dasharray: 4 3;
 }
 .cols {
@@ -357,35 +362,23 @@ watch(
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
-.shown .value {
+li:not(.current, .shown) .value {
+  color: var(--muted);
+}
+li:is(.current, .shown) .value {
   font-weight: bold;
+}
+li:hover .value {
+  color: var(--text);
 }
 /* Of several lines, the one it's of, clear of those passing behind it. */
 .several li .value {
   padding: 0 2px;
   line-height: 1.1;
-  color: var(--c);
   background: var(--panel);
 }
-.several li.current .value {
-  padding: 0 5px;
-  line-height: 1.25;
-  color: var(--panel);
-  background: var(--c);
-}
-.several li.current.usage .value {
-  color: var(--accent-text);
-}
-.current .value {
-  z-index: 1;
-  padding: 0 5px;
-  font-size: 0.95em;
-  font-weight: bold;
-  color: var(--panel);
-  background: var(--c);
-}
-.current.usage .value {
-  color: var(--accent-text);
+.several li:not(.current, .shown) .value {
+  color: var(--c);
 }
 .dot {
   position: absolute;
@@ -396,10 +389,6 @@ watch(
   background: var(--panel);
   translate: -50% -50%;
 }
-.dot.usage {
-  width: 8px;
-  height: 8px;
-}
 .dot.none {
   border-color: var(--border);
 }
@@ -407,9 +396,9 @@ li:is(.current, .shown) .dot.main,
 li:is(:hover, :focus) .dot:not(.none) {
   background: var(--c);
 }
-.current .dot.main {
-  width: 10px;
-  height: 10px;
+:is(.current, .shown) .dot.main {
+  width: 8px;
+  height: 8px;
 }
 .label {
   font-size: 0.8em;
