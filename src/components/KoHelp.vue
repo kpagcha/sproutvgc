@@ -69,7 +69,7 @@ function text(p: KoPart): string {
     case 'points':
       return t('calc.koHelp.points', { n: p.n, stat: stat(p.stat) })
     case 'nature':
-      return t('calc.change.nature', { nature: natureName(p.id) })
+      return natureName(p.id)
     case 'item':
       return p.id ? refName(item(p.id)) : t('builder.noItem')
     case 'helping':
