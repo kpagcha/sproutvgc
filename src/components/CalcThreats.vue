@@ -207,6 +207,13 @@ const counted = computed(() => {
 /** A chance in short: none, under 1%, else to the percent. */
 const chance = (x: number) => (x <= 0 ? '—' : x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`)
 const kind = (r: Threat) => (r.ohko >= 0.5 ? 'ohko' : r.ohko > 0 ? 'maybe' : r.two >= 0.5 ? 'two' : '')
+/** Its damage as a bar of yours' whole HP, as the moves' own (`DamageRow`): lost before, dealt at the least, and up to the
+ * most, never past what it has left. */
+const barOf = (r: Threat) => {
+  const hp = props.yours.hp
+  const sure = Math.min(r.minPct, hp)
+  return { lost: 100 - hp, sure, maybe: Math.min(r.maxPct, hp) - sure }
+}
 const moveName = (id: MoveId) => refName(move(id))
 
 const TOP = 10
@@ -217,8 +224,10 @@ const all = shallowRef(false)
   <details ref="root" class="panel banded threats" :open @toggle="onToggle">
     <summary>{{ t('calc.threats.title') }}</summary>
     <template v-if="open">
-      <div class="threats-head">
-        <!-- Working it out, past a moment: how far it's got, a line over the row's top, moving nothing. -->
+      <!-- The verdict first, across the panel, in the color of the side it's good for, with what the calc has set that
+           counts. -->
+      <div class="scene" :class="{ safe: rows?.length && !ohkoCount.length, stale: slow }">
+        <!-- Working it out, past a moment: how far it's got, a line over it, moving nothing. -->
         <div
           v-if="slow && progress !== null"
           class="progress"
@@ -227,97 +236,99 @@ const all = shallowRef(false)
         >
           <span :style="{ width: `${progress * 100}%` }"></span>
         </div>
-        <span class="controls">
-          <!-- Its likely builds, or this build: its item, ability, nature and moves as set on the calc. -->
-          <SegmentedControl
-            v-model="buildChoice"
-            class="soft"
-            :label="t('calc.builds.label')"
-            :tip="t('calc.threats.sheetTip')"
-            :options="buildOptions"
-          />
-          <SegmentedControl v-model="sort" class="soft" :label="t('calc.threats.sort')" :options="sorts" />
-        </span>
-      </div>
-      <p v-if="!theirId || !yourId" class="muted intro">{{ t('calc.threats.pickBoth') }}</p>
-      <template v-else>
-        <!-- What the calc has set that counts. -->
-        <ul v-if="counted.length" class="counted">
+        <p v-if="!theirId || !yourId" class="intro">{{ t('calc.threats.pickBoth') }}</p>
+        <!-- Until the first rows are in: working them out, rather than nothing. -->
+        <p v-else-if="!rows" class="intro">{{ t('calc.threats.working') }}</p>
+        <p v-else-if="!rows.length" class="intro">
+          {{ t(shownSheet ? 'calc.threats.noSheetMoves' : 'calc.threats.noMoves') }}
+        </p>
+        <!-- The two as their icons in it (who attacks, and yours), their names on hover. -->
+        <p v-else class="summary">
+          <template v-for="(part, i) in summaryParts" :key="i">
+            <template v-if="typeof part === 'string'">{{ part }}</template>
+            <span
+              v-else-if="part.slot === 'them' || part.slot === 'yours'"
+              v-tip="name(part.slot === 'them' ? theirId : yourId)"
+              class="in-text"
+              role="img"
+              :aria-label="name(part.slot === 'them' ? theirId : yourId)"
+              ><PokemonIcon :id="part.slot === 'them' ? theirId : yourId" :scale="1.25"
+            /></span>
+            <b v-else-if="part.slot === 'n'" class="count">{{ ohkoCount.length }}</b>
+            <template v-else-if="part.slot === 'run'">{{ ohkoRun.length }}</template>
+          </template>
+          <span v-if="itemsFrom && !shownSheet" class="items-from">{{
+            ` ${t('calc.itemsFrom', { reg: itemsFrom })}`
+          }}</span>
+        </p>
+        <ul v-if="theirId && yourId && counted.length" class="counted">
           <li v-for="g in counted" :key="g.who" :class="g.tone">
             <span class="counted-who">{{ g.who }}</span>
             <span v-for="x in g.list" :key="x" class="chip">{{ x }}</span>
           </li>
         </ul>
-        <!-- Until the first rows are in: working them out, rather than nothing. -->
-        <p v-if="!rows" class="muted intro">{{ t('calc.threats.working') }}</p>
-        <p v-else-if="!rows.length && progress === null" class="muted intro">
-          {{ t(shownSheet ? 'calc.threats.noSheetMoves' : 'calc.threats.noMoves') }}
-        </p>
-        <template v-if="rows && rows.length">
-          <!-- The verdict, the two as their icons in it (who attacks, and yours), their names on hover. -->
-          <p class="summary" :class="{ stale: slow }">
-            <template v-for="(part, i) in summaryParts" :key="i">
-              <template v-if="typeof part === 'string'">{{ part }}</template>
-              <span
-                v-else-if="part.slot === 'them' || part.slot === 'yours'"
-                v-tip="name(part.slot === 'them' ? theirId : yourId)"
-                class="in-text"
-                :class="part.slot === 'them' ? 'opponent' : 'yours'"
-                role="img"
-                :aria-label="name(part.slot === 'them' ? theirId : yourId)"
-                ><PokemonIcon :id="part.slot === 'them' ? theirId : yourId"
-              /></span>
-              <template v-else-if="part.slot === 'n'">{{ ohkoCount.length }}</template>
-              <template v-else-if="part.slot === 'run'">{{ ohkoRun.length }}</template>
-            </template>
-            <span v-if="itemsFrom && !shownSheet" class="muted small">{{
-              ` ${t('calc.itemsFrom', { reg: itemsFrom })}`
-            }}</span>
-          </p>
-          <div class="table-wrap" :class="{ stale: slow }">
-            <table class="grid">
-              <colgroup>
-                <col />
-                <col class="w-range" />
-                <col class="w-num" />
-                <col class="w-num" />
-                <col class="w-num" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">{{ t('calc.threats.move') }}</th>
-                  <th scope="col" class="num">{{ t('calc.threats.damage') }}</th>
-                  <th scope="col" class="num">
-                    <span v-tip="t('calc.threats.ohkoTip')" class="about" tabindex="0">OHKO</span>
-                  </th>
-                  <th scope="col" class="num">
-                    <span v-tip="t('calc.threats.twoTip')" class="about" tabindex="0">2HKO</span>
-                  </th>
-                  <th scope="col" class="num">
-                    <span v-tip="t('calc.threats.runTip')" class="about" tabindex="0">{{ t('calc.threats.run') }}</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="r in sorted.slice(0, all ? undefined : TOP)" :key="r.move" :class="kind(r)">
-                  <th scope="row" class="move">
-                    <span class="move-name"
-                      ><TypeIcon :type="MOVES[r.move].type" /><DexRef :to="move(r.move)" meta
-                    /></span>
-                  </th>
-                  <td class="num range">{{ r.minPct.toFixed(0) }}–{{ r.maxPct.toFixed(0) }}%</td>
-                  <td class="num ko">{{ chance(r.ohko) }}</td>
-                  <td class="num">{{ chance(r.two) }}</td>
-                  <td class="num">
-                    <span v-if="r.run !== null">{{ percent(r.run) }}</span>
-                    <span v-else class="muted">{{ hasMoves ? '<1%' : '—' }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <MoreToggle v-if="sorted.length > TOP" v-model:all="all" :n="sorted.length" :top="TOP" />
-        </template>
+      </div>
+      <div class="controls">
+        <!-- Its likely builds, or this build: its item, ability, nature and moves as set on the calc. -->
+        <SegmentedControl
+          v-model="buildChoice"
+          :label="t('calc.builds.label')"
+          :tip="t('calc.threats.sheetTip')"
+          :options="buildOptions"
+        />
+        <SegmentedControl v-model="sort" :label="t('calc.threats.sort')" :options="sorts" />
+      </div>
+      <template v-if="theirId && yourId && rows?.length">
+        <!-- Laid out as a grid, which takes a table's roles away: said again. -->
+        <table class="grid" :class="{ stale: slow }" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th scope="col" role="columnheader" class="move">{{ t('calc.threats.move') }}</th>
+              <th scope="col" role="columnheader" class="damage-head">{{ t('calc.threats.damage') }}</th>
+              <th scope="col" role="columnheader" class="ohko-cell">
+                <span v-tip="t('calc.threats.ohkoTip')" class="about" tabindex="0">OHKO</span>
+              </th>
+              <th scope="col" role="columnheader" class="two-cell">
+                <span v-tip="t('calc.threats.twoTip')" class="about" tabindex="0">2HKO</span>
+              </th>
+              <th scope="col" role="columnheader" class="run-cell">
+                <span v-tip="t('calc.threats.runTip')" class="about" tabindex="0">{{ t('calc.threats.run') }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody role="rowgroup">
+            <tr
+              v-for="r in sorted.slice(0, all ? undefined : TOP)"
+              :key="r.move"
+              role="row"
+              :data-type="MOVES[r.move].type"
+              :class="kind(r)"
+            >
+              <th scope="row" role="rowheader" class="move">
+                <TypeIcon :type="MOVES[r.move].type" /><DexRef :to="move(r.move)" meta />
+              </th>
+              <td role="cell" class="dealt">
+                <span class="bar" aria-hidden="true">
+                  <span class="lost" :style="{ width: `${barOf(r).lost}%` }"></span>
+                  <span class="sure" :style="{ width: `${barOf(r).sure}%` }"></span>
+                  <span class="maybe" :style="{ width: `${barOf(r).maybe}%` }"></span>
+                </span>
+                <span class="range">{{ r.minPct.toFixed(0) }}–{{ r.maxPct.toFixed(0) }}%</span>
+              </td>
+              <td role="cell" class="ohko-cell">
+                <span :class="r.ohko > 0 ? 'ko' : 'nil'">{{ chance(r.ohko) }}</span>
+              </td>
+              <td role="cell" class="two-cell">
+                <span :class="{ ko: r.two >= 0.5, nil: r.two <= 0 }">{{ chance(r.two) }}</span>
+              </td>
+              <td role="cell" class="run-cell">
+                <b v-if="r.run !== null">{{ percent(r.run) }}</b>
+                <span v-else class="nil">{{ hasMoves ? '<1%' : '—' }}</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <MoreToggle v-if="sorted.length > TOP" v-model:all="all" :n="sorted.length" :top="TOP" />
       </template>
     </template>
   </details>
@@ -325,26 +336,54 @@ const all = shallowRef(false)
 
 <style scoped>
 .threats {
+  --dmg: var(--opponent);
   margin: 0;
 }
-.threats-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px 16px;
-  margin-bottom: 16px;
+/* The verdict, across the panel right under its heading, washed in the opponent's color, or in yours when nothing it
+   has knocks yours out. */
+.scene {
+  --side: var(--opponent);
+  position: relative;
+  margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) 14px;
+  padding: 12px var(--panel-pad);
+  background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
+  border-bottom: 2px solid var(--ink);
 }
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
+.scene.safe {
+  --side: var(--accent);
+}
+.scene p {
+  margin: 0;
+}
+.summary {
+  font-size: 1.2em;
+  font-weight: bold;
+  line-height: 1.5;
+}
+.in-text {
+  display: inline-flex;
+  margin: -8px 1px;
+  vertical-align: middle;
+}
+.in-text:first-child {
+  margin-left: -4px;
+}
+/* How many can: the number that matters, as a sure knockout's tag is. */
+.count {
+  padding: 0 7px;
+  color: var(--opponent-text);
+  background: var(--opponent);
+  border: 1px solid var(--ink);
+}
+.items-from {
+  font-size: 0.75em;
+  font-weight: normal;
 }
 .counted {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 0 0 10px;
+  gap: 6px 16px;
+  margin: 10px 0 0;
   padding: 0;
   font-size: 0.85em;
   list-style: none;
@@ -356,146 +395,179 @@ const all = shallowRef(false)
   gap: 4px;
 }
 .counted-who {
-  color: var(--muted);
-}
-/* A side's name in its side's color: the opponent's red, yours the accent, as the calc's bands. */
-/* The two in the verdict: their icons in the sentence's line, underlined in their side's color. */
-.in-text {
-  display: inline-flex;
-  align-items: center;
-  margin: 0 0.15em;
-  vertical-align: middle;
-  border-bottom: 2px solid var(--side);
-}
-.in-text.opponent {
-  --side: var(--opponent);
-}
-.in-text.yours {
-  --side: var(--accent);
-}
-.counted .opponent .counted-who {
-  color: var(--opponent);
-  font-weight: bold;
-}
-.counted .yours .counted-who {
-  color: var(--accent);
   font-weight: bold;
 }
 .chip {
   padding: 0 6px;
-  border: 1px solid var(--border);
-}
-.summary {
-  margin: 0 0 14px;
-  font-size: 0.9em;
   font-weight: bold;
+  background: var(--cell);
+  border: 1px solid var(--ink);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-bottom: 14px;
 }
 .about {
   text-decoration: underline dotted;
   text-underline-offset: 4px;
   cursor: help;
 }
-.intro {
-  margin: 6px 0 10px;
-  font-size: 0.85em;
-}
 /* What it showed, while the new one's worked out. */
-.stale {
+.stale > :not(.progress) {
   opacity: 0.5;
   transition: opacity 0.15s;
 }
-.threats-head {
-  position: relative;
-}
 .progress {
   position: absolute;
-  top: -8px;
-  left: 0;
-  right: 0;
-  height: 3px;
-  background: var(--panel-alt);
+  inset: 0 0 auto;
+  height: 4px;
 }
 .progress > span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--side);
 }
-.table-wrap {
-  overflow-x: auto;
-}
+/* Each move a row: its name, washed in its type's color as the moves above are headed; its damage, a bar of yours' HP;
+   its chances and how often it's run, in columns. */
 /* The type badges at their small size on phones too, as the calc's damage rows and Against the meta have them. */
 .grid {
   --icon-scale: 1;
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9em;
-  /* Its columns as wide whatever's in them, so it doesn't shift as the numbers change: the numbers' set, the move's
-     the rest. */
-  table-layout: fixed;
+  display: block;
+  border: 2px solid var(--ink);
 }
-.w-range {
-  width: 7.5em;
+.grid :is(thead, tbody) {
+  display: block;
 }
-.w-num {
-  width: 5em;
+.grid tr {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) repeat(3, 62px);
+  grid-template-areas: 'move dealt ohko two run';
+  align-items: stretch;
+  padding-right: 6px;
+  background: var(--cell);
 }
-.grid th,
-.grid td {
-  padding: 4px 6px;
+.grid tr + tr {
+  border-top: 1px solid var(--border);
+}
+.grid tbody tr:hover {
+  background: var(--hover);
+}
+.grid thead tr {
+  font-size: 0.85em;
+  background: var(--panel-alt);
+  border-bottom: 2px solid var(--ink);
+}
+.grid :is(th, td) {
+  display: flex;
+  align-items: center;
+  padding: 7px 10px;
   text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--border);
-}
-.grid thead th {
-  font-weight: normal;
-  color: var(--muted);
-}
-.grid .num {
-  text-align: right;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.move-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+.grid .move {
+  grid-area: move;
+  gap: 8px;
   font-weight: bold;
+}
+.grid tbody .move {
+  background: color-mix(in srgb, var(--tc) 22%, transparent);
+}
+.damage-head,
+.dealt {
+  grid-area: dealt;
+}
+.dealt {
+  gap: 12px;
+}
+.dealt .bar {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.range {
+  flex: none;
+  width: 5.4em;
+  font-size: 1.1em;
+  font-weight: bold;
+  text-align: right;
   white-space: nowrap;
 }
+.grid :is(.ohko-cell, .two-cell, .run-cell) {
+  justify-content: flex-end;
+  padding-inline: 4px;
+}
+.ohko-cell {
+  grid-area: ohko;
+}
+.two-cell {
+  grid-area: two;
+}
+.run-cell {
+  grid-area: run;
+}
+/* A knockout, as the moves' own: in one hit a filled tag, tinted while it's the less likely; in two, tinted. */
 .ko {
+  padding: 0 6px;
   font-weight: bold;
+  line-height: 20px;
+  background: color-mix(in srgb, var(--opponent) 26%, var(--cell));
+  border: 1px solid var(--ink);
 }
-/* Theirs knocking yours out is bad news: the row tinted by how likely, on each cell over the panel's color, so the
-   move's cell, stuck on phones, hides what scrolls under it. */
-.grid tbody th,
-.grid tbody td {
-  background: linear-gradient(var(--tint, transparent), var(--tint, transparent)), var(--panel);
+.ohko .ohko-cell .ko {
+  color: var(--opponent-text);
+  background: var(--opponent);
 }
-tr.ohko {
-  --tint: color-mix(in srgb, var(--bad) 22%, transparent);
+.nil {
+  color: var(--muted);
 }
-tr.maybe {
-  --tint: color-mix(in srgb, var(--bad) 12%, transparent);
-}
-tr.two {
-  --tint: color-mix(in srgb, var(--bad) 5%, transparent);
-}
+/* Phones: its damage on a line of its own under its name and its chances, so nothing scrolls sideways. */
 @media (max-width: 720px) {
-  .controls {
-    margin-left: 0;
+  .grid tr {
+    grid-template-columns: minmax(0, 1fr) 50px 50px 46px;
+    grid-template-areas: 'move ohko two run' 'dealt dealt dealt dealt';
+    padding-right: 0;
   }
-  /* Narrow, the table scrolling sideways (room for the move's name), each move kept in view at its left. */
-  .grid {
-    min-width: 32em;
+  .grid thead tr {
+    grid-template-areas: 'move ohko two run';
   }
-  .grid .move,
-  .grid thead th:first-child {
-    position: sticky;
-    left: 0;
-    z-index: 1;
+  .damage-head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
-  .grid thead th:first-child {
-    background: var(--panel);
+  .grid :is(th, td) {
+    padding: 4px 8px;
+  }
+  .grid .dealt {
+    padding-block: 7px 8px;
+  }
+  .summary {
+    font-size: 1.1em;
+  }
+  .grid :is(.ohko-cell, .two-cell, .run-cell) {
+    padding-inline: 0 5px;
+    font-size: 0.8em;
+  }
+  .grid tbody :is(.move, .ohko-cell, .two-cell, .run-cell) {
+    background: color-mix(in srgb, var(--tc) 22%, transparent);
+  }
+  .grid tbody .move {
+    padding-right: 0;
+    font-size: 0.95em;
+  }
+  .ko {
+    padding-inline: 3px;
+  }
+  .range {
+    font-size: 1em;
+  }
+  .grid tr + tr {
+    border-top: 2px solid var(--ink);
   }
 }
 </style>

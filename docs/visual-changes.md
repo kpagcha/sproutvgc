@@ -500,7 +500,9 @@ be carried over until it's kept.
 - One rule for depth: what's pressed is raised, empty bars and what's on are sunk, bars' fills are lit alike by their
   height, the rest is flat. No line between a bar's solid and striped parts.
 - What matters most the largest type; the verdict leads with who wins, who moves first a quiet line under it.
-- A move's card edged and washed in its type's color; a knockout a filled tag at one hit, tinted at two, words past that.
+- A table of damages drawn as bars, the moves' own, its verdict a colored band over it; on phones two lines a row rather
+  than a sideways scroll.
+- A move a flat cell headed by a wash of its type's color, no strip down its edge nor shadow; a knockout a filled tag at one hit, tinted at two, words past that.
 - Sprites straight on their card, no window or square of their own.
 - In dark, the selection a bright yellow with ink on it.
 
