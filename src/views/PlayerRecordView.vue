@@ -11,13 +11,12 @@ import { refName } from '@/i18n/refName'
 import { medalOf } from '@/lib/tournamentStats'
 import { useFavorites } from '@/composables/useFavorites'
 import AppLink from '@/components/AppLink'
-import CopyPaste from '@/components/CopyPaste.vue'
 import CountryFlag from '@/components/CountryFlag'
 import FavoriteStar from '@/components/FavoriteStar.vue'
-import OpenInBuilder from '@/components/OpenInBuilder.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SectionNav from '@/components/SectionNav.vue'
 import TeamSets from '@/components/TeamSets.vue'
+import TeamTools from '@/components/TeamTools.vue'
 
 // A player of the official tournaments, across every event generated (`/meta/tournaments/players/:player`, from the
 // Players tab, `TournamentPlayersList`): who they are, their numbers over every event (events, record and the share won,
@@ -213,13 +212,14 @@ const dateOf = (r: PlayerRun) => datasetDates({ from: r.event.date, to: r.event.
             <p v-if="!sets.has(r.event.id)" class="muted">{{ t('tournaments.loading') }}</p>
             <template v-else-if="teamOf(r)?.length">
               <TeamSets :team="teamOf(r)!" />
-              <p class="team-tools">
-                <CopyPaste :team="teamOf(r)!" />
-                <OpenInBuilder
-                  :team="teamOf(r)!"
-                  :name="t('builder.fromTournament', { player: player.name, event: r.event.name })"
-                />
-              </p>
+              <TeamTools
+                :team="teamOf(r)!"
+                :event="r.event.id"
+                :player="player.name"
+                :placing="r.placing"
+                :wins="r.wins"
+                :losses="r.losses"
+              />
             </template>
             <p v-else class="muted">{{ t('tournaments.noTeam') }}</p>
           </div>
@@ -369,18 +369,7 @@ h2 {
   padding: 4px 4px 12px;
 }
 .team-tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 8px 0 0;
-}
-/* On phones, the three a row each, across, so no label is cut short. */
-@media (max-width: 560px) {
-  .team-tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
+  margin-top: 8px;
 }
 /* The Pokémon they brought: a shelf per count, its label (the count over its pips) at its left, the icons after it,
    each a button narrowing the tournaments to it; the one picked outlined, the rest faded meanwhile. */

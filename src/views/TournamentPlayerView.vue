@@ -8,18 +8,16 @@ import { locale, t } from '@/i18n'
 import { META_LINKS } from '@/lib/links'
 import { cutMarks, medalOf, playerMatches, type CutMark, type PlayerMatch } from '@/lib/tournamentStats'
 import AppLink from '@/components/AppLink'
-import CopyPaste from '@/components/CopyPaste.vue'
-import ShareTeamImage from '@/components/ShareTeamImage.vue'
-import OpenInBuilder from '@/components/OpenInBuilder.vue'
 import CountryFlag from '@/components/CountryFlag'
 import LiveTag from '@/components/LiveTag.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SectionNav from '@/components/SectionNav.vue'
 import TeamSets from '@/components/TeamSets.vue'
+import TeamTools from '@/components/TeamTools.vue'
 
 // A player of an official tournament (`/meta/tournaments/:id/players/:placing`): who they are, their placing (a medal
-// in the top 8), record and how far they made it, the event they played; their team, its whole sets (`TeamSets`), to copy as a paste under them (`CopyPaste`); and
-// their matches round by round, by day (Day 1, Day 2, the top cut, each with their record that day), each its round
+// in the top 8), record and how far they made it, the event they played; their team, its whole sets (`TeamSets`),
+// the ways to share or open it under them (`TeamTools`); and their matches round by round, by day (Day 1, Day 2, the top cut, each with their record that day), each its round
 // (the top cut's by name: Quarterfinals, Semifinals, Final), its result, and their opponent (placing, name, record and
 // six as icons), leading to the opponent's own page. Its sections, the team and the matches, a row of links stuck to the
 // top, the one being read marked (`SectionNav`).
@@ -184,21 +182,17 @@ const record = (w: number, l: number, ties = 0) => `${w}–${l}${ties ? `–${ti
     <section v-if="player" id="sec-team" class="panel">
       <h2>{{ t('tournaments.team') }}</h2>
       <TeamSets v-if="player.team.length" :team="player.team" />
-      <!-- The ways to copy it as a paste, share it as an image or open it in the team builder, under its sets at their
+      <!-- The ways to share it or open it in the team builder, under its sets at their
            right. -->
-      <p v-if="player.team.length" class="team-tools">
-        <CopyPaste :team="player.team" />
-        <ShareTeamImage
-          :team="player.team"
-          :title="player.player"
-          :subtitle="`#${player.placing} · ${player.wins}–${player.losses} · ${event?.name ?? ''}`"
-          :file="`${player.player} ${event?.name ?? ''}`"
-        />
-        <OpenInBuilder
-          :team="player.team"
-          :name="t('builder.fromTournament', { player: player.player, event: event?.name ?? '' })"
-        />
-      </p>
+      <TeamTools
+        v-if="player.team.length"
+        :team="player.team"
+        :event="id"
+        :player="player.player"
+        :placing="player.placing"
+        :wins="player.wins"
+        :losses="player.losses"
+      />
       <p v-else class="muted">{{ t('tournaments.noTeam') }}</p>
     </section>
 
@@ -339,21 +333,6 @@ h2 {
 /* Room above a section scrolled to for the row of links stuck to the top. */
 section {
   scroll-margin-top: 48px;
-}
-.team-tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 0;
-  padding: 0 4px;
-}
-/* On phones, the three a row each, across, so no label is cut short. */
-@media (max-width: 560px) {
-  .team-tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 .small {
   font-size: 0.875em;

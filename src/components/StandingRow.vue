@@ -6,18 +6,16 @@ import { t } from '@/i18n'
 import { eventDate } from '@/lib/monEvents'
 import { medalOf } from '@/lib/tournamentStats'
 import AppLink from '@/components/AppLink'
-import CopyPaste from '@/components/CopyPaste.vue'
-import ShareTeamImage from '@/components/ShareTeamImage.vue'
 import CountryFlag from '@/components/CountryFlag'
 import ModalDialog from '@/components/ModalDialog.vue'
-import OpenInBuilder from '@/components/OpenInBuilder.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import TeamSets from '@/components/TeamSets.vue'
+import TeamTools from '@/components/TeamTools.vue'
 
 // A player of an official tournament, a row to unfold: their placing (a medal in the top 8), name (the way to their
 // page) and country, record (marked when they dropped), and the six they brought, as icons; unfolded (`open`, the row
 // clicked anywhere but a link, or its chevron: `toggle`), their whole sets (`TeamSets`, those `marked` marked) and the
-// way to copy them as a paste (`CopyPaste`) or open them in the team builder (`OpenInBuilder`). One whose team isn't known at all (at an event under way, before its
+// ways to share or open them (`TeamTools`). One whose team isn't known at all (at an event under way, before its
 // team lists are out) has nothing where it'd be, and nothing to unfold. On a tournament's standings, and on a build's page, where the event is
 // named under the player after its date (`showEvent`), leading to its standings. Where it's already one level of a list unfolded (the
 // teams page's compositions), its sets open in a dialog over the page instead (`dialog`), `open` and `toggle` unused:
@@ -106,24 +104,12 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
     <!-- Their whole sets, a card each. -->
     <template v-if="open && !dialog && s.team.length">
       <TeamSets :team="s.team" :marked />
-      <!-- The ways to copy the team as a paste, share it as an image or open it in the team builder, under its sets at
+      <!-- The ways to share the team or open it in the team builder, under its sets at
            their right. -->
-      <p class="team-tools">
-        <CopyPaste :team="s.team" />
-        <ShareTeamImage
-          :team="s.team"
-          :title="s.player"
-          :subtitle="`#${s.placing} · ${s.wins}–${s.losses} · ${eventName() ?? ''}`"
-          :file="`${s.player} ${eventName() ?? ''}`"
-        />
-        <OpenInBuilder
-          :team="s.team"
-          :name="t('builder.fromTournament', { player: s.player, event: eventName() ?? '' })"
-        />
-      </p>
+      <TeamTools :team="s.team" :event :player="s.player" :placing="s.placing" :wins="s.wins" :losses="s.losses" />
     </template>
-    <!-- Or, in `dialog` mode, the same in a dialog over the page: the player and event on its band, the ways to copy,
-         share and open the team a row each under its sets. -->
+    <!-- Or, in `dialog` mode, the same in a dialog over the page: the player and event on its band, the ways to share
+         and open the team under its sets. -->
     <ModalDialog v-if="dialog && s.team.length" v-model:open="shown" :label="s.player">
       <div class="panel banded sets-card">
         <div class="band">
@@ -150,19 +136,15 @@ const champion = () => props.s.placing === 1 && !underWay(props.event)
             </span>
           </p>
           <TeamSets :team="s.team" :marked />
-          <p class="team-tools stacked">
-            <CopyPaste :team="s.team" />
-            <ShareTeamImage
-              :team="s.team"
-              :title="s.player"
-              :subtitle="`#${s.placing} · ${s.wins}–${s.losses} · ${eventName() ?? ''}`"
-              :file="`${s.player} ${eventName() ?? ''}`"
-            />
-            <OpenInBuilder
-              :team="s.team"
-              :name="t('builder.fromTournament', { player: s.player, event: eventName() ?? '' })"
-            />
-          </p>
+          <TeamTools
+            :team="s.team"
+            :event
+            :player="s.player"
+            :placing="s.placing"
+            :wins="s.wins"
+            :losses="s.losses"
+            class="in-dialog"
+          />
         </div>
       </div>
     </ModalDialog>
@@ -320,12 +302,7 @@ a.event-name:hover {
   border: 1px solid var(--border-strong);
 }
 .team-tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 0;
-  padding: 0 4px 12px;
+  padding-bottom: 12px;
 }
 /* Its sets' dialog: a card as wide as the screen leaves, its band the player, its sets scrolling under it. */
 .sets-card {
@@ -372,20 +349,8 @@ a.event-name:hover {
 .sets-links > a:first-child {
   font-weight: bold;
 }
-.team-tools.stacked {
-  padding: 12px 4px;
-}
-/* On phones, the three a row each, across, so no label is cut short. */
-@media (max-width: 560px) {
-  .team-tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-/* In the dialog, a row each at any width, so no label is cut short. */
-.team-tools.stacked {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
+.team-tools.in-dialog {
+  padding-block: 12px;
 }
 /* On phones, the team under the name: across the whole row, indented to the name, so its six fit on one line however
    wide the record is; under a list unfolded (`dialog`, the Teams page's), the placing at the row's left. */
