@@ -495,6 +495,8 @@ in a dialog that scrolls.
 **Where:** the damage calculator's damage tab alone (`src/styles/calc.css`, `.calc.arcade`), a trial on one page: not to
 be carried over until it's kept.
 
+**Milestone:** `3ab8059` (2026-12-24), the calm version, to come back to. Before it, the bold one: `bf4e9e0`.
+
 - Loud outside, quiet inside: ink outlines and hard shadows for the panels and plates alone; in a panel a faint fill for
   what can be pressed, space or a hairline between parts, neutral headings. The first take outlined every box, washed
   every move in its type's color, banded every heading in its side's and wrote on the bars: each fine alone, together hard
