@@ -191,7 +191,7 @@ watch(
             <li
               v-for="c in cols.filter((x) => !x.blank)"
               :key="c.key"
-              v-tip:usage-chart.at.slow="c.tip"
+              v-tip:usage-chart.at.slow.drag="c.tip"
               :class="[c.main?.series, { current: c.current, shown: c.shown, now: c.regulation === regulation }]"
               :style="{ width: `${col}px` }"
               tabindex="0"
@@ -312,7 +312,7 @@ watch(
   --c: color-mix(in srgb, var(--accent) 65%, var(--panel));
 }
 .several :is(.line, .dot).usage,
-li:is(.current, .shown, :hover, :focus) .dot.usage {
+li:is(.current, .shown, :focus-visible, [data-tip-on]) .dot.usage {
   --c: var(--accent);
 }
 .line.unofficial {
@@ -368,7 +368,7 @@ li:not(.current, .shown) .value {
 li:is(.current, .shown) .value {
   font-weight: bold;
 }
-li:hover .value {
+li[data-tip-on] .value {
   color: var(--text);
 }
 /* Of several lines, the one it's of, clear of those passing behind it. */
@@ -393,7 +393,7 @@ li:hover .value {
   border-color: var(--border);
 }
 li:is(.current, .shown) .dot.main,
-li:is(:hover, :focus) .dot:not(.none) {
+li:is(:focus-visible, [data-tip-on]) .dot:not(.none) {
   background: var(--c);
 }
 :is(.current, .shown) .dot.main {
@@ -406,7 +406,7 @@ li:is(:hover, :focus) .dot:not(.none) {
   white-space: nowrap;
   color: var(--muted);
 }
-li:is(:hover, .now, .shown) .label {
+li:is(.now, .shown, [data-tip-on]) .label {
   color: var(--text);
 }
 li:is(.current, .shown) .label {

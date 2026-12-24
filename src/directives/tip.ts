@@ -120,8 +120,49 @@ interface Group {
   singleton?: CreateSingletonInstance
   queued: boolean
   slow: boolean
+  /** The member its tooltip is at, marked `data-tip-on` meanwhile. */
+  at?: TipEl
 }
 const groups = new Map<string, Group>()
+
+// A group's tooltip is shown at a member with an event of our own (`showAt`): on a screen with no hover its only
+// trigger, as tippy's own, the click, toggles the one tooltip whichever member is tapped, so a tap on another closed it
+// rather than moving it there.
+const SHOW = 'tipshow'
+function setAt(group: Group, el?: TipEl) {
+  if (group.at === el) return
+  delete group.at?.dataset.tipOn
+  group.at = el
+  if (el) el.dataset.tipOn = ''
+}
+const followAt = (group: Group): Plugin => ({
+  fn: () => ({
+    onTrigger: (_, e) => setAt(group, e.currentTarget as TipEl),
+    onUntrigger: () => setAt(group),
+    onHide: () => setAt(group),
+  }),
+})
+/** Shows its group's tooltip at a member, moving it there if it's at another. */
+function showAt(el: TipEl) {
+  if (!el._tip && el._tipContent) rouse(el)
+  el.dispatchEvent(new Event(SHOW))
+}
+// A member not pointed at yet joins its group as the finger lifts, before tippy hears of it (this listener is the first
+// added): it would take the tap as one outside the group's, closing its tooltip and ignoring the click that follows.
+document.addEventListener(
+  'touchend',
+  (e) => {
+    const el = (e.target as Element | null)?.closest?.<TipEl>('[data-tip]')
+    if (el?._tipContent && groups.get(el._tipGroup ?? '')?.singleton?.state.isVisible) rouse(el)
+  },
+  { capture: true, passive: true },
+)
+/** On a screen with no hover, a tap on a group's member: its tooltip there, or closed if it was already. */
+function onGroupTap(this: TipEl) {
+  const group = groups.get(this._tipGroup ?? '')
+  if (group?.singleton?.state.isVisible && group.at === this) group.singleton.hide()
+  else showAt(this)
+}
 
 function update(name: string, group: Group) {
   const members = [...group.members]
@@ -134,6 +175,8 @@ function update(name: string, group: Group) {
     // A short hide delay keeps it visible while the pointer crosses to a neighbour. Each member keeps its placement, and
     // what it's placed by (`.at`).
     group.singleton = createSingleton(members, {
+      trigger: noHover ? SHOW : `mouseenter focus ${SHOW}`,
+      plugins: [followAt(group)],
       delay: [group.slow ? SLOW_MS : 200, 60],
       ...(group.slow && slowProps()),
       moveTransition: 'transform 0.12s ease-out',
@@ -183,6 +226,8 @@ function create(el: TipEl, content: TipContent, groupName?: string, now = false)
     }),
   })
   if (!groupName) return
+  el._tipGroup = groupName
+  if (noHover) el.addEventListener('click', onGroupTap)
   let group = groups.get(groupName)
   if (!group) groups.set(groupName, (group = { members: new Set(), queued: false, slow: !!el._tipSlow }))
   group.members.add(el._tip)
@@ -194,9 +239,11 @@ function destroy(el: TipEl, groupName?: string) {
   if (!el._tip) return
   const group = groupName ? groups.get(groupName) : undefined
   if (group) {
+    if (group.at === el) setAt(group)
     group.members.delete(el._tip)
     sync(groupName!, group)
   }
+  el.removeEventListener('click', onGroupTap)
   el._tip.destroy()
   delete el._tip
 }
@@ -217,13 +264,69 @@ function disarm(el: TipEl) {
   delete el._tipGroup
   for (const type of TRIGGERS) el.removeEventListener(type, wake)
 }
+function rouse(el: TipEl) {
+  const content = el._tipContent!
+  const groupName = el._tipGroup
+  disarm(el)
+  el.dataset.tip = ''
+  create(el, content, groupName, true)
+}
 function wake(this: TipEl, e: Event) {
-  const content = this._tipContent!
-  const groupName = this._tipGroup
-  disarm(this)
-  this.dataset.tip = ''
-  create(this, content, groupName, true)
+  rouse(this)
   this.dispatchEvent(new (e.constructor as typeof Event)(e.type, e))
+}
+
+// A group dragged along (`.drag`): on a touch screen, a finger held still on a member (`HOLD_MS`) shows its tooltip, which
+// then follows the finger along the members beside it, the page and the row not scrolling under it; moved before that
+// (`HOLD_SLOP`), it scrolls as ever. Lifted, the tooltip stays, as after a tap.
+const HOLD_MS = 300
+const HOLD_SLOP = 8
+let hold: { x: number; y: number; timer: number; on: boolean } | null = null
+function endHold() {
+  if (hold) clearTimeout(hold.timer)
+  hold = null
+}
+function holdStart(this: TipEl, e: TouchEvent) {
+  endHold()
+  if (e.touches.length > 1) return
+  const { clientX: x, clientY: y } = e.touches[0]!
+  const timer = window.setTimeout(() => {
+    if (!hold || !this.isConnected) return
+    hold.on = true
+    showAt(this)
+  }, HOLD_MS)
+  hold = { x, y, timer, on: false }
+}
+function holdMove(this: TipEl, e: TouchEvent) {
+  if (!hold) return
+  const { clientX: x, clientY: y } = e.touches[0]!
+  if (!hold.on) {
+    if (Math.hypot(x - hold.x, y - hold.y) > HOLD_SLOP) endHold()
+    return
+  }
+  if (e.cancelable) e.preventDefault()
+  // The member over or under the finger, at the height it was put down: it needn't keep to the row.
+  const el = document
+    .elementsFromPoint(x, hold.y)
+    .map((under) => under.closest<TipEl>('[data-tip-drag]'))
+    .find((under) => under && under.parentElement === this.parentElement)
+  if (el && !('tipOn' in el.dataset)) showAt(el)
+}
+/** The click after lifting would close it again. */
+function holdEnd(e: TouchEvent) {
+  if (hold?.on && e.cancelable) e.preventDefault()
+  endHold()
+}
+function holdMenu(e: Event) {
+  if (hold?.on) e.preventDefault()
+}
+function draggable(el: TipEl) {
+  el.dataset.tipDrag = ''
+  el.addEventListener('touchstart', holdStart, { passive: true })
+  el.addEventListener('touchmove', holdMove, { passive: false })
+  el.addEventListener('touchend', holdEnd)
+  el.addEventListener('touchcancel', endHold)
+  el.addEventListener('contextmenu', holdMenu)
 }
 
 // v-tip="text": a tooltip in place of the native title (or an element, for one that isn't text alone: kept the same
@@ -234,6 +337,7 @@ function wake(this: TipEl, e: Event) {
 // v-tip.at="text": placed by the part of the element marked `data-tip-at`, not the whole of it (a chart's tall column,
 // its tooltip over its point).
 // v-tip:group.slow="text": the group's waits longer to show, and hides on scroll (`SLOW_MS`).
+// v-tip:group.drag="text": on a touch screen, held then dragged along the group's members side by side (`HOLD_MS`).
 const PLACEMENTS = ['right', 'left', 'bottom'] as const
 export const vTip: Directive<TipEl, TipValue> = {
   mounted(el, { value, arg, modifiers }) {
@@ -241,6 +345,7 @@ export const vTip: Directive<TipEl, TipValue> = {
     el._tipBrief = !!modifiers.brief
     el._tipAt = !!modifiers.at
     el._tipSlow = !!modifiers.slow && !noHover
+    if (modifiers.drag) draggable(el)
     if (value) arm(el, value, arg)
   },
   updated(el, { value, oldValue, arg }) {
