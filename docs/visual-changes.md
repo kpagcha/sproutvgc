@@ -498,7 +498,8 @@ natures as one bar of all the sets, teammates as a grid with cells the size of t
 colors. A list from before the
 current regulation is folded. A chart's groups (the regulations over the months) are a second row of its axis, the area
 under the line cut where one ends, rather than bands over it, which read as noise. What a chart shows isn't explained
-under it: what matters is labeled on it, the rest in tooltips.
+under it: what matters is labeled on it, the rest in tooltips. What's behind the chart's own bars (the meta's Pokémon) is dim, with no numbers until pointed
+at, and can be hidden.
 
 - **Done:** a Pokémon's meta page (`UsageMonths`, `SpeedSpread`, `SpreadChips`, `NatureBar`, `TeammateMap`).
 - **Could go:** a Pokémon's page at the tournaments (its trend, its teammates).

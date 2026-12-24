@@ -47,7 +47,7 @@ import { description } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
 import { MIN_SHARE, speedBuilds } from '@/lib/speed'
 import { FASTEST, type SpeedBuild } from '@/lib/speedBuild'
-import { commonSpeed, odds, setSpread, type SpreadPoint } from '@/lib/speedLineup'
+import { commonSpeed, odds, reachOf, setSpread, type SpreadPoint } from '@/lib/speedLineup'
 import { metaSpeeds as speedsOfMeta } from '@/lib/metaSpeeds'
 import { statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
@@ -1043,6 +1043,7 @@ const sections = computed(() =>
                 }}</label
               >
             </fieldset>
+            <label><input v-model="speedOptions.meta.value" type="checkbox" />{{ t('usageMon.optMeta') }}</label>
             <label
               ><input v-model="speedOptions.rare.value" type="checkbox" />{{
                 t('usageMon.optRare', { pct: percent(MIN_SHARE) })
@@ -1050,7 +1051,16 @@ const sections = computed(() =>
             >
           </OptionsMenu>
         </div>
-        <SpeedSpread :spread :counted="mySpeeds" :field="metaSpeeds" :odds="fieldOdds" :odds-tip="fieldTip" :mons />
+        <SpeedSpread
+          :spread
+          :counted="mySpeeds"
+          :field="metaSpeeds"
+          :odds="fieldOdds"
+          :odds-tip="fieldTip"
+          :mons
+          :reach="reachOf(id, BARE)"
+          :meta="speedOptions.meta.value"
+        />
         <p class="links">
           <AppLink :to="{ name: 'speedTiers', query: tiersQuery }">{{ t('usageMon.toTiers') }} ›</AppLink>
           <AppLink :to="{ name: 'speedCompare', query: compareQuery }">{{ t('usageMon.toCompare') }} ›</AppLink>
