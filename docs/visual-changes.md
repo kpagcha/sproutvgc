@@ -488,8 +488,7 @@ each, a thumb tall (Copy link, Copy paste, Image). Before, each was a button und
 screen, taking a card's height. A dialog rather than a menu where a menu would be cut off: at the foot of a panel, or
 in a dialog that scrolls.
 
-- **Done:** a tournament team's (`TeamTools`, `ShareTournamentTeam`).
-- **Could go:** a shared team's (`SharedTeamView`).
+- **Done:** a tournament team's (`TeamTools`) and one shared by link (`SharedTeamView`), through `TeamActions` and `ShareTeam`.
 
 ## Not kept
 

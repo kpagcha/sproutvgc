@@ -109,7 +109,6 @@ export const messages = {
   'sharedTeam.missing': "This team isn't shared anymore.",
   'sharedTeam.failed': "Couldn't load this team. Try again later.",
   'sharedTeam.notes': 'Notes',
-  'sharedTeam.copy': 'Copy to my teams',
   'shareLink.button': 'Link',
   'shareLink.title': 'Share link',
   'shareLink.creating': 'Creating the link…',

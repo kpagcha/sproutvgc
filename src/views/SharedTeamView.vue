@@ -1,19 +1,18 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { SquarePen } from '@lucide/vue'
 import { t } from '@/i18n'
 import type { Slot } from '@/data/tournaments'
 import { useTeams } from '@/composables/useTeams'
 import { membersPaste } from '@/lib/pokepaste'
+import { shareUrl } from '@/lib/shareLink'
 import type { Member, Team } from '@/lib/team'
-import CopyPaste from '@/components/CopyPaste.vue'
-import ShareTeamImage from '@/components/ShareTeamImage.vue'
+import TeamActions from '@/components/TeamActions.vue'
 import TeamSets from '@/components/TeamSets.vue'
 
 // A team shared by link (`/t/<slug>`), as it was last shared, for anyone, signed in or not: its name, its sets with their
-// stat points (`TeamSets`), its notes if they were shared, and the ways to take it: into the reader's own teams (opened
-// in the team builder), as a paste, as an image. Read through `shared_team` (`src/lib/account/shares.ts`). A link no
+// stat points (`TeamSets`), its notes if they were shared, and the ways to take it (`TeamActions`): into the
+// reader's own teams, opened in the team builder, or shared on, as this link, a paste or an image. Read through `shared_team` (`src/lib/account/shares.ts`). A link no
 // longer shared says so; a request that failed (offline, the project paused) says that instead, with a retry, so neither
 // looks like the other. Not meant to be found: served by the build's `404.html`, which GitHub Pages answers with a 404.
 // The plan: notes/archived/2026/12/accounts.md.
@@ -52,6 +51,7 @@ const slots = computed(() =>
 )
 const points = computed(() => filled.value.map((m) => m.points))
 const paste = computed(() => membersPaste(team.value?.members ?? []))
+const link = computed(() => shareUrl(String(route.params.slug)))
 
 /** Saved as one of the reader's teams, and opened in the team builder. */
 function copyToMine() {
@@ -73,13 +73,7 @@ function copyToMine() {
       <h2 class="sub">{{ t('sharedTeam.notes') }}</h2>
       <p>{{ team.notes }}</p>
     </div>
-    <p class="tools">
-      <button type="button" class="btn primary" @click="copyToMine">
-        <SquarePen :size="14" aria-hidden="true" />{{ t('sharedTeam.copy') }}
-      </button>
-      <CopyPaste :text="paste" />
-      <ShareTeamImage :team="slots" :points :title="name" :file="name" />
-    </p>
+    <TeamActions class="tools" :team="slots" :points :link :paste :title="name" :file="name" @open="copyToMine" />
   </div>
   <div v-else class="panel">
     <h1>{{ t('title.sharedTeam') }}</h1>
@@ -117,16 +111,7 @@ h1 {
   text-transform: uppercase;
   color: var(--muted);
 }
-/* The ways to take it, under the sets at their right, as a tournament team's. */
 .tools {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-  margin: 16px 0 0;
-}
-.tools .primary {
-  font-size: 0.875em;
-  font-weight: bold;
+  margin-top: 16px;
 }
 </style>

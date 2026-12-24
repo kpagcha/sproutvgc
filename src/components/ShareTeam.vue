@@ -1,29 +1,28 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue'
-import { useRouter } from 'vue-router'
 import { Check, ClipboardCopy, ImageDown, Link2, Share2, X } from '@lucide/vue'
 import type { Slot } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { copy } from '@/lib/clipboard'
-import { teamPaste } from '@/lib/pokepaste'
+import type { Points } from '@/lib/team'
 import ModalDialog from '@/components/ModalDialog.vue'
 import ShareTeamImage from '@/components/ShareTeamImage.vue'
 
-// A tournament team's Share button: a dialog with the ways to, a row each: the link to its player's page there, the
-// team as a paste (`teamPaste`), both copied, the row saying so a moment and the dialog then closing, or as an image
+// A team's Share button, a tournament's or one shared by link: a dialog with the ways to, a row each: the link to its
+// page and the team as a paste, both copied, the row saying so a moment and the dialog then closing, or as an image
 // (`ShareTeamImage`, its own dialog in place of this one). A dialog rather than a menu, as it's at the foot of a panel
 // or in a dialog that scrolls, which would cut a menu off.
 const props = defineProps<{
   team: Slot[]
-  /** The event's ID and name. */
-  event: string
-  eventName: string
-  player: string
-  placing: number
-  wins: number
-  losses: number
+  points?: readonly (Points | null)[]
+  /** Its page's whole address. */
+  link: string
+  paste: string
+  /** What its image says: its title, a line under it, and the file's name. */
+  title: string
+  subtitle?: string
+  file: string
 }>()
-const router = useRouter()
 const open = ref(false)
 const image = useTemplateRef<InstanceType<typeof ShareTeamImage>>('image')
 
@@ -36,9 +35,7 @@ function show() {
   open.value = true
 }
 async function copyAs(way: Way) {
-  const page = { name: 'tournamentPlayer', params: { id: props.event, placing: String(props.placing) } }
-  const text = way === 'link' ? new URL(router.resolve(page).href, location.origin).href : teamPaste(props.team)
-  const ok = await copy(text)
+  const ok = await copy(props[way])
   said.value = { way, ok }
   clearTimeout(timer)
   // Closed once read, unless it failed: another way can be tried then.
@@ -86,14 +83,7 @@ function asImage() {
       </button>
     </div>
   </ModalDialog>
-  <ShareTeamImage
-    ref="image"
-    no-button
-    :team
-    :title="player"
-    :subtitle="`#${placing} · ${wins}–${losses} · ${eventName}`"
-    :file="`${player} ${eventName}`"
-  />
+  <ShareTeamImage ref="image" no-button :team :points :title :subtitle :file />
 </template>
 
 <style scoped>
