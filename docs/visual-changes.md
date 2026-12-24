@@ -490,7 +490,15 @@ in a dialog that scrolls.
 
 - **Done:** a tournament team's (`TeamTools`) and one shared by link (`SharedTeamView`), through `TeamActions` and `ShareTeam`.
 
-## 30. Small, dense panels
+## 30. A list's find opening the full picker
+
+A page's find is a field that opens the speed pages' drawer (`SpeedPickDrawer` with `many`) rather than a list dropping
+from it: drawn as a search box (`PickField`'s `find`), adding Pokémon one at a time, or a paste's or a team's all at
+once. "/" still opens it.
+
+- **Done:** the speed, bulk and power tiers' finds, and yours beside them.
+
+## 31. Small, dense panels
 
 A meta page's panels cut to what's read at a glance, the finer numbers on hover or tapped: a chart by month under
 100px tall at the heading's foot, the current month's number standing out, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,

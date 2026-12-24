@@ -26,6 +26,7 @@ import { itemBound, POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { useMeta } from '@/composables/useMeta'
+import { useNewShares } from '@/composables/useNewShares'
 import { useTeams } from '@/composables/useTeams'
 import {
   decodeField,
@@ -174,6 +175,8 @@ const toTab = (to: Tab, hash?: string) => {
 const { snapshot, data } = useMeta()
 // The tournaments' whole sets: the common sets to load, and the meta's Pokémon's sets.
 const builds = useTournamentBuilds(snapshot)
+// A new regulation's new Pokémon among the most used, on the Meta tab.
+const { shares: newShares, loading: newSharesLoading } = useNewShares(snapshot)
 // The solver's and the threats' data: the one shown, its items the tournaments' while the regulation has no data of its own.
 const {
   itemData,
@@ -1958,7 +1961,16 @@ function face(f: Fighter) {
           </CalcSide>
         </template>
         <!-- The Meta tab: yours against the most used, beside yours (under it on phones). -->
-        <CalcMeta v-if="against" id="calc-meta" :yours="fought.a" :field :data :builds @pick="face" />
+        <CalcMeta
+          v-if="against"
+          id="calc-meta"
+          :yours="fought.a"
+          :field
+          :data
+          :builds
+          :news="newSharesLoading ? null : newShares"
+          @pick="face"
+        />
       </div>
     </div>
 

@@ -29,6 +29,8 @@ import { natureEffectOn } from '@/data/natures'
 import { POKEMON, STATS } from '@/data/pokemon'
 import { chart, TYPES, type TypeId } from '@/data/types'
 import { commonMember, isMega, type TournamentBuilds } from '@/lib/commonSet'
+import type { NewShares } from '@/lib/newShares'
+import { MAX_POINTS, TOTAL_POINTS } from '@/lib/stats'
 import { emptyMember, setsAs, stoneMega, type Member } from '@/lib/team'
 
 const GEN = Generations.get(0)
@@ -881,18 +883,46 @@ export const commonSet = (
   builds?: TournamentBuilds | null,
 ): Fighter => setFighter(id, commonMember(id, data, builds))
 
-/** The meta's most used Pokémon, at their most common sets, up to `n`, each with its usage. */
+/** A set whose stat points no data says (a team list has none), at the usual ones for its nature: all it can in the stat
+ * its nature raises and in what goes with it (its attacks' for one raising Speed, HP for the rest), what's left in HP,
+ * or in Speed with HP full. */
+function usualPoints(m: Member): Member {
+  const raised = STATS.findIndex((s) => !!m.nature && natureEffectOn(m.nature, s) === 'up')
+  const physical = m.moves.filter((x) => x && MOVES[x].category === 'physical').length
+  const special = m.moves.filter((x) => x && MOVES[x].category === 'special').length
+  const attack = STATS.indexOf(physical > special ? 'atk' : 'spa')
+  const [hp, spe] = [STATS.indexOf('hp'), STATS.indexOf('spe')]
+  const main = raised < 0 ? attack : raised
+  const points: Member['points'] = [0, 0, 0, 0, 0, 0]
+  points[main] = MAX_POINTS
+  points[main === spe ? attack : hp] = MAX_POINTS
+  points[main === spe ? hp : spe] = TOTAL_POINTS - 2 * MAX_POINTS
+  return { ...m, points }
+}
+
+/** The meta's most used Pokémon, at their most common sets, up to `n`, each with its usage. A new regulation's new ones
+ * (`news`, their share of its tournaments' teams), which the data has nothing of, are among them at their most common
+ * whole sets there (`usualPoints`), those with any. */
 export function metaFoes(
   data: MetaData | null | undefined,
   n: number,
   builds?: TournamentBuilds | null,
+  news: NewShares = {},
 ): { id: PokemonId; usage: number; set: Fighter }[] {
   if (!data) return []
-  return (Object.keys(data) as PokemonId[])
+  const known = (Object.keys(data) as PokemonId[])
     .filter((id) => POKEMON[id] && data[id]?.usage)
-    .sort((a, b) => data[b]!.usage! - data[a]!.usage!)
+    .map((id) => ({ id, usage: data[id]!.usage!, fresh: false }))
+  const added = (Object.keys(news) as PokemonId[])
+    .filter((id) => POKEMON[id] && !data[id] && builds?.[id]?.builds.some((b) => b.moves.length))
+    .map((id) => ({ id, usage: news[id]!, fresh: true }))
+  return [...known, ...added]
+    .sort((a, b) => b.usage - a.usage)
     .slice(0, n)
-    .map((id) => ({ id, usage: data[id]!.usage!, set: commonSet(id, data, builds) }))
+    .map(({ id, usage, fresh }) => {
+      const set = commonSet(id, data, builds)
+      return { id, usage, set: fresh ? { ...set, member: usualPoints(set.member) } : set }
+    })
 }
 
 /** The verdict's kind, to color it by: a one-hit KO, two hits, three or more, or nothing. */
