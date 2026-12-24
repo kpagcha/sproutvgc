@@ -283,7 +283,7 @@ const monName = (p: PokemonId) => refName(pokemon(p))
         <span class="fact muted">{{ span }}</span>
         <span class="fact tag">{{ t('teams.facts.regulation', { reg: regs }) }}</span>
       </p>
-      <p v-else class="muted">{{ t('teams.noEvents') }}</p>
+      <p v-else-if="!loading" class="muted">{{ t('teams.noEvents') }}</p>
     </section>
 
     <div class="teams-layout">

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { RotateCcw, Search } from '@lucide/vue'
 import { latestFirst } from '@/data/regulationDates'
+import { DEFAULT_CATEGORIES } from '@/data/teams'
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { fold } from '@/lib/search'
@@ -12,6 +13,7 @@ import {
   RECENT_DAYS,
   RECENT_SPANS,
   regulationOf,
+  sameCategories,
   type MinPlayers,
   type TeamWindow,
   type TeamsWho,
@@ -46,8 +48,7 @@ const emit = defineEmits<{ reset: [] }>()
 const isDefault = computed(
   () =>
     isDefaultWindow(window.value) &&
-    cats.value.length === 1 &&
-    cats.value[0] === 'official' &&
+    sameCategories(cats.value, DEFAULT_CATEGORIES) &&
     minPlayers.value === '20' &&
     who.value === 'all',
 )
