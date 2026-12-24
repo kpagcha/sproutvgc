@@ -14,7 +14,8 @@ import { useUnfolded } from '@/composables/useUnfolded'
 // does. Each riser and faller is a dumbbell: a hollow dot at its usage before, a filled one at its usage now, joined, on
 // one scale from 0 for both columns, unfolded or not, the two sides named leading the content (`sides`). A snapshot with
 // no usage measures the change in places (`climb`), with no chart (`since` named instead). Other trends take its shape
-// with a title of their own (`title`), their own sides, and the columns' tooltips saying so (`tips`): the tournaments'. A page with trends from several sources has a tab each in place of its band (the `band`
+// with a title of their own (`title`), their own sides, and what they count in place of usage (`lead`): the tournaments'. What's
+// under the key (the `note` slot) leads to more recent ones. A page with trends from several sources has a tab each in place of its band (the `band`
 // slot, `BandTabs`), and says so in place of the columns (`message`) when the one picked has none to tell yet.
 export interface TrendRow {
   id: string
@@ -29,19 +30,24 @@ export interface TrendRow {
 const props = defineProps<{
   rows: readonly R[]
   since?: string
-  /** The two datasets set against each other, named in the chart's key and the tooltips (`trendSides`). */
+  /** The two datasets set against each other, named in the chart's key and the dumbbells' tooltips (`trendSides`). */
   sides?: { now: string; before: string }
   title?: string
-  tips?: { points: string; new: string; none: string }
+  /** What's counted, leading the content. */
+  lead?: string
+  /** Said when nothing moved. */
+  steady?: string
   /** In place of the columns, when there's nothing to set against yet (empty while it loads). */
   message?: string
   /** What its unfolding is remembered under, for the visit (`useUnfolded`). */
   remember: string
 }>()
-defineSlots<{ entry(p: { row: R }): unknown; band?(): unknown }>()
+defineSlots<{ entry(p: { row: R }): unknown; band?(): unknown; note?(): unknown }>()
 
 /** How many each column shows, and unfolded (`MoreToggle`, one for them all), remembered for the visit. */
 const MOVERS = 5
+/** New from this usage up: fewer come and go from one dataset to the next. */
+const NEW_MIN = 0.005
 const MOVERS_ALL = 20
 const all = useUnfolded(() => props.remember)
 
@@ -69,7 +75,7 @@ const falling = computed(() =>
 )
 const fresh = computed(() =>
   props.rows
-    .filter((r) => r.fresh)
+    .filter((r) => r.fresh && (r.usage === undefined || r.usage >= NEW_MIN))
     .sort((a, b) => (b.usage ?? 0) - (a.usage ?? 0))
     .slice(0, MOVERS_ALL),
 )
@@ -130,27 +136,21 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
     >
     <p v-if="message !== undefined" class="muted none">{{ message }}</p>
     <template v-else>
-      <p v-if="scale && sides" class="muted about key">
-        <span><i class="dot was" />{{ sides.before }}</span>
-        <span><i class="dot" />{{ sides.now }}</span>
-      </p>
+      <template v-if="scale && sides">
+        <p class="muted lead">{{ lead ?? t('trends.lead') }}</p>
+        <p class="about key">
+          <span><i class="dot was" />{{ t('trends.before', { name: sides.before }) }}</span>
+          <span><i class="dot" />{{ t('trends.now', { name: sides.now }) }}</span>
+        </p>
+      </template>
       <p v-else class="muted about">{{ t('trends.since', { dates: since ?? '' }) }}</p>
+      <slot name="note" />
       <div v-if="any" class="fit">
         <div class="groups" :class="{ charted: scale, three: groups.length > 2 }">
           <section v-for="g in groups" :key="g.key" :class="g.key">
             <div class="head">
-              <h3
-                v-tip="
-                  tips
-                    ? g.key === 'fresh'
-                      ? tips.new
-                      : tips.points
-                    : sides &&
-                      t(g.key === 'fresh' ? 'trends.newTip' : byUsage ? 'trends.pointsTip' : 'trends.placesTip', sides)
-                "
-                class="tipped"
-              >
-                {{ g.title }}
+              <h3>
+                {{ g.title }}<span v-if="g.key === 'fresh'" class="muted note">{{ t('trends.newNote') }}</span>
               </h3>
               <span v-if="scale && g.key !== 'fresh' && g.list.length" class="axis num" aria-hidden="true"
                 ><span>0</span><span>{{ percent0(scale.top) }}</span></span
@@ -178,7 +178,7 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
         </div>
       </div>
       <MoreToggle v-if="any" v-model:all="all" :n="longest" :top="MOVERS" />
-      <p v-else class="muted none">{{ tips?.none ?? t('trends.steady') }}</p>
+      <p v-else class="muted none">{{ steady ?? t('trends.steady') }}</p>
     </template>
   </section>
 </template>
@@ -186,6 +186,10 @@ const longest = computed(() => Math.max(0, ...groups.value.map((g) => g.list.len
 <style scoped>
 .band {
   font-size: 1rem;
+}
+/* What's counted, over the key. */
+.lead {
+  margin: 0 0 4px;
 }
 /* What they're against, leading the panel's content. */
 .about {
@@ -318,9 +322,10 @@ h3 {
   margin: 0 0 4px;
   font-size: 1em;
 }
-.tipped {
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
+.note {
+  margin-left: 8px;
+  font-size: 0.85em;
+  font-weight: normal;
 }
 .list {
   margin: 0;

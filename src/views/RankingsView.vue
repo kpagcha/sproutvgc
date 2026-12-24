@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router'
 import { ability, item, move, pokemon, type MoveId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
 import { gameStats, gameTotal, loadLearnsets, POKEMON, splitForme, STATS, type StatId } from '@/data/pokemon'
-import { datasetDates, sinceLabel, has, newsPhaseOf, percent, trendSides } from '@/data/meta'
+import { datasetDates, sinceLabel, standInOf, has, newsPhaseOf, percent, trendSides } from '@/data/meta'
 import { isNew, newIds } from '@/data/regulationNews'
 import {
   baselineOf,
@@ -17,7 +17,7 @@ import {
   ONLINE_PROVIDER,
   type EventUsage,
 } from '@/data/tournaments'
-import { locale, t } from '@/i18n'
+import { locale, t, tSlots } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { fold, split } from '@/lib/search'
 import { passesGroups, positiveFilters, allFilters } from '@/lib/filterGroups'
@@ -160,12 +160,7 @@ const tournamentTrends = computed(() => {
       ? base.events[0]!.name
       : t('tournaments.trendBefore', { n: base.events.length })
   const sides = { now: named(weekend), before: against }
-  const tips = {
-    points: t('trends.tournamentPointsTip', sides),
-    new: t('trends.tournamentNewTip', sides),
-    none: t('trends.tournamentSteady'),
-  }
-  return { rows, sides, tips }
+  return { rows, sides, lead: t('trends.tournamentLead'), steady: t('trends.tournamentSteady') }
 })
 /** The online events' trends: null while they load, `early` with no week before the latest. */
 const onlineTrends = computed(() => {
@@ -184,23 +179,27 @@ const onlineTrends = computed(() => {
   const n = (x: number) => x.toLocaleString(locale.value)
   // The latest first, so a side's dates run from its last event's to its first's.
   const dates = (list: readonly { date: string }[]) => datasetDates({ from: list.at(-1)!.date, to: list[0]!.date })
-  const sides = { reg, now: dates(now), before: dates(before) }
-  const tips = {
-    points: t('trends.onlinePointsTip', sides),
-    new: t('trends.onlineNewTip', sides),
-    none: t('trends.onlineSteady'),
+  const key = (list: readonly { date: string }[]) => t('trends.onlineSide', { dates: dates(list), n: n(list.length) })
+  return {
+    rows,
+    sides: { now: key(now), before: key(before) },
+    lead: t('trends.onlineLead', { reg }),
+    steady: t('trends.onlineSteady'),
   }
-  const key = (dates: string, list: readonly unknown[]) => t('trends.onlineSide', { dates, n: n(list.length) })
-  return { rows, sides: { now: key(sides.now, now), before: key(sides.before, before) }, tips }
 })
 type TrendsSource = 'ladder' | 'official' | 'online'
+/** The ladder's tab, named after the regulation its data is of while it stands in for another. */
+const ladderLabel = computed(() => {
+  const base = standInOf(snapshot.value)
+  return base ? t('trends.sourceLadderOf', { reg: base.regulation }) : t('trends.sourceLadder')
+})
 /** The trends there are for the data shown: its own (the ladder's; none for a tournaments' dataset, the official
  * events' saying it better), its regulation's official events' and its online ones'. */
 const trendSources = computed(() => {
   const reg = snapshot.value?.regulation
   const list: { value: TrendsSource; label: string }[] = []
   if (trendsShown.value && snapshot.value?.kind !== 'tournament')
-    list.push({ value: 'ladder', label: t('trends.sourceLadder') })
+    list.push({ value: 'ladder', label: ladderLabel.value })
   if (tournamentTrends.value) list.push({ value: 'official', label: t('trends.sourceOfficial') })
   if (reg && ONLINE_PROVIDER && hasOnlineSets(reg)) list.push({ value: 'online', label: t('trends.sourceOnline') })
   return list
@@ -225,6 +224,17 @@ const trendTabs = computed(() =>
     to: { name: 'rankings', query: { ...query.value, trends: o.value === defaultSource.value ? undefined : o.value } },
   })),
 )
+/** On the ladder's, the tab with more recent trends, if any: the official events' once one is past the ladder's data,
+ * else the online ones' of the current regulation. */
+const recentTab = computed(() => {
+  const s = snapshot.value
+  if (!s || trendsSource.value !== 'ladder') return undefined
+  const tab = (v: TrendsSource) => trendTabs.value.find((o) => o.value === v)
+  const official = tab('official')
+  if (official && eventsOf(s.regulation)[0]!.date > s.to) return official
+  return s.regulation === REGULATION ? tab('online') : undefined
+})
+const recentNote = computed(() => tSlots(snapshot.value?.standIn ? 'trends.standIn' : 'trends.recent'))
 watch(
   () => trendSources.value.length > 0 && trendsSource.value === 'online',
   (online) => {
@@ -238,7 +248,8 @@ watch(
 const trendsPanel = computed<{
   rows: readonly (TrendRow & { id: PokemonId; species: string; forme?: string })[]
   sides?: { now: string; before: string }
-  tips?: { points: string; new: string; none: string }
+  lead?: string
+  steady?: string
   message?: string
   remember: string
 } | null>(() => {
@@ -939,12 +950,22 @@ const termRows = useId()
       :rows="trendsPanel.rows"
       :since
       :sides="trendsPanel.sides"
-      :tips="trendsPanel.tips"
+      :lead="trendsPanel.lead"
+      :steady="trendsPanel.steady"
       :message="trendsPanel.message"
       :remember="trendsPanel.remember"
     >
       <template v-if="trendTabs.length > 1" #band>
         <BandTabs :label="t('trends.title')" :current="trendsSource" :tabs="trendTabs" />
+      </template>
+      <template v-if="recentTab" #note>
+        <p class="trends-note">
+          <template v-for="(part, i) in recentNote" :key="i"
+            ><template v-if="typeof part === 'string'">{{ part }}</template
+            ><AppLink v-else-if="part.slot === 'tab'" :to="recentTab.to">{{ recentTab.label }}</AppLink
+            ><template v-else>{{ REGULATION }}</template></template
+          >
+        </p>
       </template>
       <template #entry="{ row }"
         ><PokemonIcon :id="row.id" /><span>{{ row.species }}</span
@@ -956,6 +977,10 @@ const termRows = useId()
 </template>
 
 <style scoped>
+/* Where more recent trends are, under the ladder's key. */
+.trends-note {
+  margin: 0 0 10px;
+}
 /* A panel scrolled to from the row of links lands under what's stuck to the top. */
 .section {
   scroll-margin-top: calc(var(--stuck-h, 0px) + 12px);
