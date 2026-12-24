@@ -165,7 +165,7 @@ const tournamentTrends = computed(() => {
     new: t('trends.tournamentNewTip', sides),
     none: t('trends.tournamentSteady'),
   }
-  return { rows, about: t('trends.tournamentAbout', sides), tips }
+  return { rows, sides, tips }
 })
 /** The online events' trends: null while they load, `early` with no week before the latest. */
 const onlineTrends = computed(() => {
@@ -190,7 +190,8 @@ const onlineTrends = computed(() => {
     new: t('trends.onlineNewTip', sides),
     none: t('trends.onlineSteady'),
   }
-  return { rows, about: t('trends.onlineAbout', { now: n(now.length), before: n(before.length) }), tips }
+  const key = (dates: string, list: readonly unknown[]) => t('trends.onlineSide', { dates, n: n(list.length) })
+  return { rows, sides: { now: key(sides.now, now), before: key(sides.before, before) }, tips }
 })
 type TrendsSource = 'ladder' | 'official' | 'online'
 /** The trends there are for the data shown: its own (the ladder's; none for a tournaments' dataset, the official
@@ -236,7 +237,7 @@ watch(
 /** The trends picked, as the panel shows them. */
 const trendsPanel = computed<{
   rows: readonly (TrendRow & { id: PokemonId; species: string; forme?: string })[]
-  about?: string
+  sides?: { now: string; before: string }
   tips?: { points: string; new: string; none: string }
   message?: string
   remember: string
@@ -244,7 +245,7 @@ const trendsPanel = computed<{
   if (!trendSources.value.length) return null
   switch (trendsSource.value) {
     case 'ladder':
-      return { rows: shown.value, remember: 'trends:pokemon' }
+      return { rows: shown.value, sides: sides.value, remember: 'trends:pokemon' }
     case 'official':
       return { ...tournamentTrends.value!, remember: 'trends:tournaments' }
   }
@@ -937,8 +938,7 @@ const termRows = useId()
       class="section"
       :rows="trendsPanel.rows"
       :since
-      :sides
-      :about="trendsPanel.about"
+      :sides="trendsPanel.sides"
       :tips="trendsPanel.tips"
       :message="trendsPanel.message"
       :remember="trendsPanel.remember"

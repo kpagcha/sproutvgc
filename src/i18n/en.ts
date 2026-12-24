@@ -3039,13 +3039,13 @@ export const messages = {
   'trends.sourceLadder': 'Ladder trends',
   'trends.sourceOfficial': 'Official tournaments',
   'trends.sourceOnline': 'Unofficial tournaments',
-  'trends.onlineAbout': "The latest week's {now} unofficial tournaments against the {before} before.",
+  'trends.onlineSide': '{dates} ({n} tournaments)',
   'trends.onlinePointsTip':
     "Change in the share of teams at Regulation {reg}'s unofficial tournaments, in percentage points: {now} against {before}",
   'trends.onlineNewTip': "On teams at Regulation {reg}'s unofficial tournaments of {now}, on none of {before}",
   'trends.onlineSteady': "Nothing changed much at the latest week's unofficial tournaments.",
   'trends.onlineEarly': 'Trends start after the first week of unofficial tournaments.',
-  'trends.tournamentAbout': '{now} against {before}.',
+  'trends.spanTip': '{before}: {was}. {after}: {now}.',
   'trends.tournamentEvents': 'the latest {n} events',
   'trends.tournamentPointsTip':
     'Change in the share of teams at official tournaments, in percentage points: {now} against {before}',

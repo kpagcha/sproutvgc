@@ -516,6 +516,16 @@ at, and can be hidden.
 - **Done:** a Pokémon's meta page (`UsageChart`, `SpeedSpread`, `SpreadChips`, `NatureBar`, `TeammateMap`).
 - **Could go:** a Pokémon's page at the tournaments (its trend, its teammates).
 
+## 32. A change as a dumbbell
+
+The rankings' trends (`RankingTrends`): each riser and faller's usage before (hollow) and now (filled), joined, on one
+scale from 0 for all, beside its name and its change, so a Pokémon going from 2% to 7% no longer reads as one going from
+40% to 45%. What each mark is of is named once over them, dates and all, in place of the line saying it. On a narrow
+column the dumbbell goes under the name. The changes too small to see keep their number.
+
+- **Done:** the rankings of Pokémon, moves, abilities and items.
+- **Could go:** a tournament's trends, the home page's.
+
 ## Not kept
 
 ### Common values as cards
