@@ -98,6 +98,9 @@ function lastingText(x: Lasting) {
 </template>
 
 <style scoped>
+.field {
+  container-type: inline-size;
+}
 .field,
 section {
   display: grid;
@@ -205,12 +208,21 @@ p > .tag {
 .bench .num {
   margin-left: auto;
 }
-@media (max-width: 900px) {
-  .sides {
+/* By the room it has rather than the window's: beside the log, or alone. */
+@container (max-width: 760px) {
+  .active {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 420px) {
+@container (max-width: 520px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .active {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 380px) {
   .active {
     grid-template-columns: minmax(0, 1fr);
   }

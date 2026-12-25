@@ -178,6 +178,7 @@ const hp = (ref: MonRef) => {
 
 <style scoped>
 .choices {
+  container-type: inline-size;
   display: grid;
   gap: 16px;
   justify-items: start;
@@ -255,7 +256,8 @@ legend {
   background: none;
   cursor: default;
 }
-@media (max-width: 900px) {
+/* By the room it has rather than the window's: beside the log, or alone. */
+@container (max-width: 520px) {
   .sides {
     grid-template-columns: minmax(0, 1fr);
   }

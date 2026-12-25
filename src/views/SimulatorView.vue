@@ -20,6 +20,7 @@ import {
 import type { MonRef, SideId } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { useMeta } from '@/composables/useMeta'
+import SideLayout from '@/components/SideLayout.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
 import SimField from '@/components/SimField.vue'
@@ -216,24 +217,28 @@ function openSet(mon: MonRef) {
           {{ t('calc.change.undo') }}
         </button>
       </p>
-      <section class="panel">
-        <h2 v-if="result" class="result">{{ result }}</h2>
-        <SimField :view @edit="openSet" />
-      </section>
-      <section v-if="session.ask" class="panel">
-        <h2>{{ t('sim.choices', { n: view.turn }) }}</h2>
-        <SimChoices :ask="session.ask" :view :busy @play="(actions) => send({ do: 'play', actions })" />
-      </section>
-      <!-- The latest first, by the choices that come next. -->
-      <section class="panel">
-        <SimStep
-          v-for="i in steps.length"
-          :key="steps.length - i"
-          :step="steps[steps.length - i]!"
-          :busy
-          @roll="(key, value) => send({ do: 'roll', step: steps.length - i, key, value })"
-        />
-      </section>
+      <!-- What it stands at and what's next, the log beside them where there's room; under them, else. -->
+      <SideLayout class="battle">
+        <section class="panel">
+          <h2 v-if="result" class="result">{{ result }}</h2>
+          <SimField :view @edit="openSet" />
+        </section>
+        <section v-if="session.ask" class="panel">
+          <h2>{{ t('sim.choices', { n: view.turn }) }}</h2>
+          <SimChoices :ask="session.ask" :view :busy @play="(actions) => send({ do: 'play', actions })" />
+        </section>
+        <!-- The latest first, by the choices that come next. -->
+        <template #side
+          ><section class="panel log">
+            <SimStep
+              v-for="i in steps.length"
+              :key="steps.length - i"
+              :step="steps[steps.length - i]!"
+              :busy
+              @roll="(key, value) => send({ do: 'roll', step: steps.length - i, key, value })"
+            /></section
+        ></template>
+      </SideLayout>
       <SimSetDialog
         v-model:open="setOpen"
         :member="edited.member"
@@ -291,6 +296,18 @@ h2 {
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
+}
+.log {
+  padding-block: 0;
+}
+/* Wider than the site's pages, for the log beside the field. */
+@media (min-width: 1100px) {
+  .battle {
+    --side-width: 23rem;
+    --width: min(1240px, 100vw - 56px);
+    width: var(--width);
+    margin-inline: calc((100% - var(--width)) / 2);
+  }
 }
 .from-calc {
   display: flex;

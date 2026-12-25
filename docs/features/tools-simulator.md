@@ -24,6 +24,9 @@ A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the site
   between a side's Pokémon, and `p`, the choices and the outcomes chosen, packed. So it's shared with Copy link, starred
   (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
   can play out differently once Showdown is repinned.
+- **On wide screens** (1100px) the battle is wider than the site's pages, the log in a column beside the field and the choices
+  (`SideLayout`), stuck in view and scrolling on its own; narrower, it's under them. The field and the choices lay
+  themselves out by the room they have (container queries).
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
 - **Gender** is a roll of the leads' step, offered when a move or ability in the battle hangs on it. Speed ties are offered
