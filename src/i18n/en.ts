@@ -577,6 +577,9 @@ export const messages = {
   'resultBar.close': 'Close',
   'calc.bar.addHit': 'Add a hit you saw to work out what fits',
   'calc.reverse.working': 'Working out what fits…',
+  'calc.reverse.impossibleYours': 'No common build of your {yours} gives what you entered.',
+  'calc.reverse.impossibleSet':
+    "The opponent's stat points, as you set them, can't give what you entered. Check the field, both sides' HP and stages, and the moves' options.",
   'calc.reverse.impossible':
     "No spread of the opponent's gives what you entered. Check the field, both sides' HP and stages, and the moves' options.",
   'calc.reverse.exactly': '{n} pts',
@@ -626,6 +629,9 @@ export const messages = {
   'calc.grid.legendFit': 'Builds that fit the hits',
   'calc.grid.legendEdge': 'Fit boundary',
   'calc.grid.legendSure': 'Always-fit boundary',
+  'calc.grid.legendGoals': 'Chance reached: 50%, 90%, 100%',
+  'calc.grid.legendCheapest': 'Cheapest build for each',
+  'calc.grid.chance': 'chance',
   'calc.grid.legendDots': 'Common builds',
   'calc.reverse.lead.likely': 'Most likely, {pct}:',
   'calc.reverse.lead.fits': 'Fits best, {pct} of its damage rolls:',

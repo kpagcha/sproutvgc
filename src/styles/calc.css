@@ -32,6 +32,10 @@
   --caption-mix: 19%;
   --yours: var(--accent);
   --theirs: var(--opponent);
+  /* How often a build works, on the solver: always, under half, and what's written on the first. */
+  --fit: color-mix(in srgb, var(--good) 85%, var(--panel-alt));
+  --fit-pale: color-mix(in srgb, var(--good) 38%, var(--panel-alt));
+  --fit-text: #ffffff;
   /* A side's color as text or a mark on a cell or the page: lighter in dark, to be read there. */
   --yours-text: var(--accent);
   --theirs-text: var(--opponent);
@@ -49,6 +53,7 @@
     --sel-quiet: #c9a23a;
     --yours-text: #8fb2ff;
     --theirs-text: #f0958a;
+    --fit-text: #141414;
     --focus: #e6c34f;
     --good: #7fcf86;
     --warn: #ffb04d;
@@ -73,6 +78,7 @@
   --sel-quiet: #c9a23a;
   --yours-text: #8fb2ff;
   --theirs-text: #f0958a;
+  --fit-text: #141414;
   --focus: #e6c34f;
   --good: #7fcf86;
   --warn: #ffb04d;

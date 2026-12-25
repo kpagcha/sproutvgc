@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { watchDebounced } from '@vueuse/core'
+import { createReusableTemplate, watchDebounced } from '@vueuse/core'
 import { Eraser, ArrowUpRight, Info } from '@lucide/vue'
 import { item, pokemon, type ItemId } from '@/data/dex'
 import { percent, type MetaData } from '@/data/meta'
@@ -74,6 +74,8 @@ const emit = defineEmits<{
   use: [build: { nature: string | null; points: Points; item?: ItemId | null }]
   useYours: [build: { nature: string | null; points: Points; item: ItemId | null }]
 }>()
+
+const [DefinePicks, ReusePicks] = createReusableTemplate<{ r: GoalRow; hidden?: boolean }>()
 
 const theirId = computed(() => battlerOf(props.theirs))
 const theirName = computed(() => (theirId.value ? refName(pokemon(theirId.value)) : ''))
@@ -272,6 +274,13 @@ function chanceLine(r: ReverseResult) {
   if (!r.chance) return t('calc.reverse.noneRun', vals)
   return t(props.work.nature ? 'calc.reverse.chance' : 'calc.reverse.chanceSheet', vals)
 }
+/** None of what was tried gives what was entered, by what that was: with yours worked out, the builds players run on yours
+ * (your answer says whether another would); its points as set, those alone; else any spread of it. */
+const impossibleText = computed(() =>
+  goal.value
+    ? t('calc.reverse.impossibleYours', { yours: yourName.value })
+    : t(props.work.points ? 'calc.reverse.impossible' : 'calc.reverse.impossibleSet'),
+)
 /** With no spreads of it in the meta, what it's worked out against instead. */
 const sourceNote = computed(() => {
   const r = result.value
@@ -378,15 +387,8 @@ const gridPicked = (ri: number): [number, number] | null => {
   const pb = pickedBar.value
   return pb?.ri === ri && pb.q !== undefined ? [pb.p, pb.q] : null
 }
-/** A grid's goal lines, named as the strips' tags. */
-const gridLines = computed(() =>
-  THRESHOLDS.map((th, ci) => ({
-    at: th,
-    label: t(`calc.goal.tag.${ci === 0 ? '50' : ci === 1 ? '90' : '100'}` as const),
-  })),
-)
-/** A grid's chances, `[p][q]`. */
-const gridCells = (grid: readonly GoalBuild[][]) => grid.map((row) => row.map((b) => b.coverage))
+/** A grid's goal lines, named by their chance. */
+const gridLines = THRESHOLDS.map((th) => ({ at: th, label: `${Math.round(th * 100)}%` }))
 /**
  * A grid's goals, as a strip's (`goalsOn`): the cheapest cell reaching each (the fewest points in all, the most chance
  * on a tie), and short of always, where the most is first reached; each outlined on the grid.
@@ -602,6 +604,36 @@ async function use(r: ReverseRow) {
 
 <template>
   <section class="reverse">
+    <!-- What reaches each goal, and the most: a build each. -->
+    <DefinePicks v-slot="{ r, hidden }">
+      <span class="goal-picks" :class="{ curved: r.curves, unseen: hidden }">
+        <template v-for="(c, ci) in r.cells" :key="ci">
+          <span v-if="c" class="goal-pick">
+            <span class="muted">{{ thresholdLabel(THRESHOLDS[ci]!) }}</span>
+            <button
+              v-tip="t('calc.goal.useTip', { pct: percent(c.coverage) })"
+              type="button"
+              class="btn quiet small pick"
+              @click="confirmYours(c)"
+            >
+              <SpreadText :parts="spreadOf(c, goal!.ours)" />
+            </button>
+          </span>
+        </template>
+        <span v-if="r.best && !r.cells.at(-1)" class="goal-pick">
+          <span class="muted">{{ t('calc.goal.mostAt', { pct: percent(r.best.coverage) }) }}</span>
+          <button
+            v-tip="t('calc.goal.useTip', { pct: percent(r.best.coverage) })"
+            type="button"
+            class="btn quiet small pick"
+            @click="confirmYours(r.best)"
+          >
+            <SpreadText :parts="spreadOf(r.best, goal!.ours)" />
+          </button>
+        </span>
+        <span v-else-if="!r.best" class="muted">{{ t('calc.goal.none') }}</span>
+      </span>
+    </DefinePicks>
     <!-- A bar of yours picked, the tiles below: what they're now against, and the way down to them. -->
     <ResultBar
       name="damageSolverTiles"
@@ -790,32 +822,29 @@ async function use(r: ReverseRow) {
                   {{ t('calc.goal.useItem') }}
                 </button>
               </span>
-              <span v-else class="goal-main">
+              <span v-else class="goal-main" :class="{ whole: oneRow }">
                 <!-- Your points worked out: a strip per stat of yours in play, a cell per number of its points, none to
                    all, filled to the best chance there (the other stat at its best for it); tapped or slid to, that
                    build said under it with its Use; the goals' outlined. -->
                 <!-- Two of them, neither Speed: the plane of both, a cell per pair of their points, in their place. -->
                 <PointGrid
                   v-if="gridOf(r)"
-                  :cells="gridCells(gridOf(r)!)"
+                  :id="yourId!"
+                  :grid="gridOf(r)!"
                   :marks="gridMarks(gridOf(r)!)"
                   :lines="gridLines"
                   :picked="gridPicked(ri)"
                   :label="t('calc.goal.gridLabel', { a: statName(goal.ours[0]!), b: statName(goal.ours[1]!) })"
                   :row-stat="statName(goal.ours[0]!)"
                   :col-stat="statName(goal.ours[1]!)"
-                  :cell-label="
-                    (p: number, q: number, c: number) =>
-                      t('calc.goal.gridTip', {
-                        p,
-                        q,
-                        a: statName(goal!.ours[0]!),
-                        b: statName(goal!.ours[1]!),
-                        pct: percent(c),
-                      })
-                  "
+                  :parts="(b: GoalBuild) => spreadMine(b, goal!.ours)"
+                  :mods="myMods"
+                  :items="goal.itemsVary ? r.items : undefined"
+                  :use-tip="(b: GoalBuild) => t('calc.goal.useTip', { pct: percent(b.coverage) })"
                   @pick="(at: [number, number] | null) => (pickedBar = at ? { ri, k: -1, p: at[0], q: at[1] } : null)"
-                />
+                  @use="confirmYours"
+                  ><ReusePicks :r
+                /></PointGrid>
                 <template v-for="(curve, k) in gridOf(r) ? [] : (curvesOf(r) ?? [])" :key="k">
                   <PointStrip
                     v-if="stripStats.includes(k)"
@@ -851,7 +880,7 @@ async function use(r: ReverseRow) {
                 </template>
                 <!-- Under the chart, one slot: what reaches each goal, or, a bar picked, its chance and the way to use
                      it in their place; as tall as the taller, so picking one moves nothing. -->
-                <span class="pick-slot">
+                <span v-if="!gridOf(r)" class="pick-slot">
                   <span
                     v-if="r.curves"
                     class="picked-line"
@@ -880,33 +909,7 @@ async function use(r: ReverseRow) {
                       >
                         <ArrowUpRight :size="16" aria-hidden="true" /></button></span
                   ></span>
-                  <span class="goal-picks" :class="{ curved: r.curves, unseen: !!rowPicked(ri) }">
-                    <template v-for="(c, ci) in r.cells" :key="ci">
-                      <span v-if="c" class="goal-pick">
-                        <span class="muted">{{ thresholdLabel(THRESHOLDS[ci]!) }}</span>
-                        <button
-                          v-tip="t('calc.goal.useTip', { pct: percent(c.coverage) })"
-                          type="button"
-                          class="btn quiet small pick"
-                          @click="confirmYours(c)"
-                        >
-                          <SpreadText :parts="spreadOf(c, goal.ours)" />
-                        </button>
-                      </span>
-                    </template>
-                    <span v-if="r.best && !r.cells.at(-1)" class="goal-pick">
-                      <span class="muted">{{ t('calc.goal.mostAt', { pct: percent(r.best.coverage) }) }}</span>
-                      <button
-                        v-tip="t('calc.goal.useTip', { pct: percent(r.best.coverage) })"
-                        type="button"
-                        class="btn quiet small pick"
-                        @click="confirmYours(r.best)"
-                      >
-                        <SpreadText :parts="spreadOf(r.best, goal.ours)" />
-                      </button>
-                    </span>
-                    <span v-else-if="!r.best" class="muted">{{ t('calc.goal.none') }}</span>
-                  </span>
+                  <ReusePicks :r :hidden="!!rowPicked(ri)" />
                 </span>
               </span>
             </li>
@@ -926,7 +929,7 @@ async function use(r: ReverseRow) {
               ><SpreadText :mods="myMods" :parts="spreadMine(pickedBuild, goal.ours)"
             /></span>
           </h4>
-          <p v-if="!result.possible" class="warn" role="status">{{ t('calc.reverse.impossible') }}</p>
+          <p v-if="!result.possible" :class="goal ? 'muted small' : 'warn'" role="status">{{ impossibleText }}</p>
           <template v-else>
             <!-- The one build to use, first: its likeliest, or with no usage data the one fitting best. -->
             <div v-if="theirLead" class="lead" role="status">
@@ -1089,6 +1092,10 @@ async function use(r: ReverseRow) {
   border-color: var(--line);
   box-shadow: none;
   font-weight: normal;
+}
+/* On your grid's card, itself a cell. */
+:root:root .reverse .point-grid .btn {
+  background: var(--panel);
 }
 :root:root .reverse .btn:hover:not(:disabled) {
   transform: none;

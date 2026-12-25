@@ -106,6 +106,12 @@ Results placed along one line, each where it lands, as their badges. Overlapping
 badges alone past that; one pointed at stands out and the rest dim to 35%; a mark can be dragged and pinned. A badge
 is at the most a move deals, not the middle, and means the same on phones. A list is a switch away. _`CalcLadder`._
 
+## Heat grid
+
+Two stats' points against each other, a square a pair, as green as how often it works; under half still told from empty. Lines
+and the square picked are in the text's color on a rim of the plane's, so they read on any green. Beside it a card with the
+square read, its share the largest thing on it. _`HeatPlane`, `GridCard`; the solver's. On trial._
+
 ## Suggestions
 
 Under a result that falls short: at most three changes, smallest first, each with what it would give, a tap applying it. None

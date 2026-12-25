@@ -338,6 +338,8 @@ padded so the dots on the edges show whole; on phones two grids still side by si
 the pick square by square as it moves (14px a square), a cross following it, the grid not scrolling the page, since
 its squares are too small to tap one by one.
 
+- **Since 2026-12-25** yours is the same grid (`HeatPlane`, `GridCard`), with its goals' lines named outside it at their
+  ends: names written on the squares covered the green, and had to be staggered not to overlap.
 - **Done:** the damage solver's opponent's points (`FitGrid`), its strips kept only for any other stat in play, its
   table of tiles dropped where the grid shows (the readout comparing the build read across the item groups instead).
 - **Could go:** the bulk tiers' "what survives what". (Your spread's HP × Def went its own way: `PointGrid`, 15.)

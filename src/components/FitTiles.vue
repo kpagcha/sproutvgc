@@ -416,12 +416,11 @@ const spreadLabel = (r: ReverseRow) =>
 }
 .cell.fits .tile,
 .cell.some .tile {
-  background-color: var(--m2-bg);
-  border-color: color-mix(in srgb, var(--m2-fg) 40%, transparent);
+  background-color: var(--fit);
 }
 /* Under half the rolls: a paler green, the size saying how much. */
 .cell.some .tile {
-  background-color: color-mix(in srgb, var(--m2-bg) 55%, var(--panel));
+  background-color: var(--fit-pale);
 }
 .cell-text {
   position: absolute;
@@ -429,7 +428,10 @@ const spreadLabel = (r: ReverseRow) =>
   font-weight: bold;
   color: var(--muted);
 }
+.cell.some .cell-text {
+  color: var(--text);
+}
 .cell.fits .cell-text {
-  color: var(--m2-fg);
+  color: var(--fit-text);
 }
 </style>

@@ -136,7 +136,7 @@ const vStackTicks: Directive<HTMLElement> = {
 </script>
 
 <template>
-  <span class="strip-wrap" :class="{ heat }">
+  <span class="strip-wrap" :class="[side ?? 'b', { heat }]">
     <!-- Its tags over their bars. -->
     <span v-stack-ticks class="ticks" aria-hidden="true">
       <span v-for="m in marks" :key="m.p" class="tick" :style="{ '--at': (m.p + 0.5) / cells.length }">{{
@@ -162,7 +162,7 @@ const vStackTicks: Directive<HTMLElement> = {
         :class="{ mark: markedAt(p), picked: picked === p, unreachable: unreachable(p) }"
         :style="{
           '--cov': `${Math.round((c ?? 0) * 100)}%`,
-          '--heat': c ? `${Math.round(16 + 64 * c)}%` : '0%',
+          '--heat': c ? `${Math.round(16 + 69 * c)}%` : '0%',
         }"
         :aria-label="unreachable(p) ? t('calc.reverse.unreachable', { stat, n: from + p }) : cellLabel(from + p, c)"
         :aria-pressed="picked === p"
@@ -195,12 +195,17 @@ const vStackTicks: Directive<HTMLElement> = {
 </template>
 
 <style scoped>
+/* Its marks in its side's color. */
 .strip-wrap {
+  --side-text: var(--theirs-text);
   display: flex;
   flex-direction: column;
   gap: 2px;
   /* Room at the right for the lines' names. */
   padding-right: 2.8em;
+}
+.strip-wrap.a {
+  --side-text: var(--yours-text);
 }
 /* A second strip (two stats in play) set apart from the first's line under it. */
 .strip-wrap + .strip-wrap {
@@ -224,7 +229,7 @@ const vStackTicks: Directive<HTMLElement> = {
   z-index: 1;
   min-width: 0;
   padding: 0;
-  background: linear-gradient(to top, var(--m2-bg) var(--cov), transparent var(--cov));
+  background: linear-gradient(to top, var(--fit) var(--cov), transparent var(--cov));
   border: 0;
   cursor: pointer;
 }
@@ -293,7 +298,7 @@ const vStackTicks: Directive<HTMLElement> = {
   inset: 0;
   pointer-events: none;
   content: '';
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 2px var(--side-text);
 }
 .strip-cell + .strip-cell.mark::after {
   left: -1px;
@@ -345,7 +350,7 @@ const vStackTicks: Directive<HTMLElement> = {
   line-height: 1.2;
   font-weight: bold;
   white-space: nowrap;
-  color: var(--accent);
+  color: var(--side-text);
   transform: translateX(calc(var(--at) * -100%));
 }
 /* As the grid: each square full height, green as far as it fits, on the grid's ground and frame; no threshold lines,
