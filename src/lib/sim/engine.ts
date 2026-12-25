@@ -202,7 +202,8 @@ function viewOf(b: Battle): BattleView {
         item: p.item,
         ability: p.ability,
         boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
-        on: CHANGES_DAMAGE.filter((id) => id in p.volatiles),
+        // Slow Start is a count its ability keeps, down to none.
+        on: CHANGES_DAMAGE.filter((id) => id in p.volatiles || (id === p.ability && !!p.abilityState.counter)),
         slot: p.isActive ? p.position : null,
         fainted: p.fainted,
       })),

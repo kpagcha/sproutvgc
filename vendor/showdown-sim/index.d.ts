@@ -17,6 +17,7 @@ export interface SimPokemon {
   ability: string
   boosts: Record<string, number>
   volatiles: Record<string, unknown>
+  abilityState: { counter?: number }
   fainted: boolean
   isActive: boolean
   moveSlots: { id: string; pp: number; maxpp: number }[]
