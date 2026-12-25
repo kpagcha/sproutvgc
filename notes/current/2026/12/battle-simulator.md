@@ -59,5 +59,6 @@ Left:
 
 - [x] Tried by the owner; the outcomes moved from a list under each turn onto the log's lines.
 - [ ] The page designed: it's plain.
-- [ ] More ways to a team (any tournament, a search); the link from the calculator; the battle in the URL or saved.
+- [x] The link from the calculator, a set changed in the battle, the battle in the URL (2026-12-25).
+- [ ] More ways to a team (any tournament, a search).
 - [ ] In the menus, the pages to be found, the changelog, once it's ready.

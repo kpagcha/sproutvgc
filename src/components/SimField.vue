@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Pencil } from '@lucide/vue'
 import { POKEMON } from '@/data/pokemon'
 import type { PokemonId } from '@/data/dex'
 import { t } from '@/i18n'
 import { effectName, monName, signed, statName } from '@/lib/sim/words'
-import type { BattleView, Lasting, SideId } from '@/lib/sim/types'
+import type { BattleView, Lasting, MonRef, SideId } from '@/lib/sim/types'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The battle as it stands: each side's two Pokémon on the field (HP, status, stat changes, item), those on the bench
 // under them, and what lasts on the field and on each side.
 const props = defineProps<{ view: BattleView }>()
+/** A Pokémon's pencil: its set, to change. */
+const emit = defineEmits<{ edit: [mon: MonRef] }>()
 
 const known = (id: string): id is PokemonId => id in POKEMON
 const sides = computed(() =>
@@ -59,6 +62,14 @@ function lastingText(x: Lasting) {
                   <span v-if="m.item" class="muted">{{ effectName(m.item) }}</span>
                 </span>
               </div>
+              <button
+                type="button"
+                class="edit"
+                :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
+                @click="emit('edit', m.ref)"
+              >
+                <Pencil :size="16" aria-hidden="true" />
+              </button>
             </template>
             <span v-else class="muted">{{ t('sim.empty') }}</span>
           </li>
@@ -68,6 +79,14 @@ function lastingText(x: Lasting) {
             <PokemonIcon v-if="known(m.species)" :id="m.species" />
             <span>{{ monName(view, m.ref) }}</span>
             <span class="num">{{ m.fainted ? t('sim.fainted') : t('sim.hp', { hp: m.hp, max: m.maxhp }) }}</span>
+            <button
+              type="button"
+              class="edit"
+              :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
+              @click="emit('edit', m.ref)"
+            >
+              <Pencil :size="16" aria-hidden="true" />
+            </button>
           </li>
         </ul>
         <p v-if="s.lasting.length" class="tags">
@@ -150,6 +169,19 @@ ul {
 .num {
   font-size: 0.86em;
   font-variant-numeric: tabular-nums;
+}
+.edit {
+  align-self: start;
+  flex: none;
+  padding: 4px;
+  line-height: 0;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.edit:hover {
+  color: var(--text);
 }
 .tags {
   display: flex;

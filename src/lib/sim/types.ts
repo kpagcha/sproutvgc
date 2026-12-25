@@ -15,6 +15,23 @@ export interface SimSet {
   points: number[]
 }
 
+/** How the battle stands once both sides' leads are in, by Showdown's IDs: the damage calculator's matchup played out. */
+export interface Begin {
+  weather?: string
+  terrain?: string
+  /** Trick Room, Gravity and the other rooms. */
+  field?: string[]
+  sides: Partial<Record<SideId, BeginSide>>
+}
+export interface BeginSide {
+  /** Its first Pokémon's HP, in percent. */
+  hp?: number
+  status?: string
+  boosts?: Record<string, number>
+  /** Tailwind, screens, hazards; one more than once for its layers. */
+  conditions?: string[]
+}
+
 export type RollKind =
   'hit' | 'crit' | 'damage' | 'secondary' | 'hits' | 'target' | 'tie' | 'comesIn' | 'gender' | 'effect' | 'pick'
 /** A roll a step made: what it was for, what could come out, and what did. */
@@ -118,6 +135,8 @@ export interface Step {
   turn: number
   kind: 'start' | 'move' | 'switch'
   actions: Actions | null
+  /** The outcomes chosen, by their rolls' keys. */
+  chosen: Record<string, string>
   rolls: Roll[]
   events: LogEvent[]
   after: BattleView
@@ -130,8 +149,16 @@ export interface Session {
   dropped: number
 }
 
+/** What a battle is made of: played again, it comes out the same. */
+export interface Script {
+  teams: Record<SideId, SimSet[]>
+  begin: Begin | null
+  /** The start, with no actions, then each step. */
+  steps: { actions: Actions | null; chosen: Record<string, string> }[]
+}
+
 export type Command =
-  | { do: 'start'; teams: Record<SideId, SimSet[]> }
+  | { do: 'load'; script: Script }
   | { do: 'play'; actions: Actions }
   | { do: 'roll'; step: number; key: string; value: string | null }
   | { do: 'back'; steps: number }

@@ -1,20 +1,23 @@
 <script setup lang="ts">
 import { computed, shallowRef, useId } from 'vue'
+import { Pencil } from '@lucide/vue'
 import { item, move, pokemon, type MoveId } from '@/data/dex'
 import type { TeamEntry } from '@/data/teams'
 import { listed } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
+import { withPoints } from '@/lib/sim/setup'
 import { parsePaste } from '@/lib/pokepaste'
-import { BROUGHT, isEmpty, memberFromSlot, setsAs, type Member } from '@/lib/team'
+import { BROUGHT, emptyMember, isEmpty, memberFromSlot, setsAs, TEAM_SIZE, type Member } from '@/lib/team'
 import { useMeta } from '@/composables/useMeta'
 import { useRegulationTeams } from '@/composables/useRegulationTeams'
 import { useTeams } from '@/composables/useTeams'
+import SimSetDialog from '@/components/SimSetDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // A side of the battle simulator before the battle: its team, one of the reader's saved ones, one from the
 // latest tournaments or a paste, and the Pokémon it brings, in the order they're picked, the first two leading: its first
-// four until changed. Team lists have no stat points, so a tournament's take their most used ones.
+// four until changed. A set opens in a dialog to change it (`SimSetDialog`), which adds one too. Team lists have no stat points, so a tournament's take their most used ones.
 const props = defineProps<{ side: 'yours' | 'opponent' }>()
 const members = defineModel<Member[]>('members', { required: true })
 /** The places in the team of those it brings, in order. */
@@ -56,17 +59,12 @@ const events = computed(() => {
     .map((list) => ({ event: list[0]!.event, top: list.sort((a, b) => a.placing - b.placing).slice(0, PER_EVENT) }))
 })
 const entryName = (e: TeamEntry) => `${e.placing}. ${e.player}: ${e.team.map(([p]) => refName(pokemon(p))).join(', ')}`
-function withPoints(m: Member): Member {
-  const spreads = data.value?.[setsAs(m)!]?.spreads ?? data.value?.[m.pokemon!]?.spreads
-  const spread = spreads?.find((s) => s.nature === m.nature) ?? spreads?.[0]
-  return spread ? { ...m, nature: m.nature ?? spread.nature, points: [...spread.points] as Member['points'] } : m
-}
 function pickEvent(e: Event) {
   const el = e.target as HTMLSelectElement
   const [event, placing] = el.value.split('#')
   el.value = ''
   const entry = events.value.find((x) => x.event.id === event)?.top.find((x) => x.placing === Number(placing))
-  if (entry) take(entry.team.map(memberFromSlot).map(withPoints))
+  if (entry) take(entry.team.map(memberFromSlot).map((m) => withPoints(m, data.value)))
 }
 function load() {
   const read = parsePaste(pasted.value).members.filter((m) => !isEmpty(m))
@@ -79,6 +77,31 @@ function load() {
 function toggle(i: number) {
   if (brought.value.includes(i)) brought.value = brought.value.filter((x) => x !== i)
   else if (brought.value.length < BROUGHT) brought.value = [...brought.value, i]
+}
+/** The one whose set is open: its place, or the one after the last to add one. */
+const editing = shallowRef<number | null>(null)
+const dialog = computed({
+  get: () => editing.value !== null,
+  set: (on) => {
+    if (!on) editing.value = null
+  },
+})
+/** Kept as the dialog closes, which clears `editing` before it says what was done. */
+const at = shallowRef(0)
+function edit(i: number) {
+  at.value = i
+  editing.value = i
+}
+function save(m: Member) {
+  const i = at.value
+  const added = i >= members.value.length
+  members.value = added ? [...members.value, m] : members.value.map((x, k) => (k === i ? m : x))
+  if (added && brought.value.length < BROUGHT) brought.value = [...brought.value, i]
+}
+function remove() {
+  const i = at.value
+  members.value = members.value.filter((_, k) => k !== i)
+  brought.value = brought.value.filter((k) => k !== i).map((k) => (k > i ? k - 1 : k))
 }
 const movesOf = (m: Member) =>
   m.moves
@@ -125,7 +148,7 @@ const roleOf = (i: number) => {
     <template v-if="members.length">
       <p class="muted">{{ t('sim.bring', { n: brought.length, max: Math.min(BROUGHT, members.length) }) }}</p>
       <ul>
-        <li v-for="(m, i) in members" :key="i">
+        <li v-for="(m, i) in members" :key="i" class="row">
           <button
             type="button"
             class="mon"
@@ -141,10 +164,28 @@ const roleOf = (i: number) => {
             </span>
             <span class="role">{{ roleOf(i) }}</span>
           </button>
+          <button
+            type="button"
+            class="edit"
+            :aria-label="t('sim.editSet', { name: refName(pokemon(m.pokemon!)) })"
+            @click="edit(i)"
+          >
+            <Pencil :size="16" aria-hidden="true" />
+          </button>
         </li>
       </ul>
     </template>
     <p v-else class="empty">{{ t('sim.noTeam') }}</p>
+    <button v-if="members.length < TEAM_SIZE" type="button" class="btn add" @click="edit(members.length)">
+      {{ t('sim.add') }}
+    </button>
+    <SimSetDialog
+      v-model:open="dialog"
+      :member="members[at] ?? emptyMember()"
+      :others="members.filter((_, i) => i !== at)"
+      @save="save"
+      @remove="remove"
+    />
   </section>
 </template>
 
@@ -229,6 +270,27 @@ ul {
 .mon:disabled {
   color: var(--muted);
   cursor: default;
+}
+.row {
+  display: flex;
+  gap: 1px;
+}
+.edit {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  color: var(--muted);
+  background: var(--cell);
+  border: 0;
+  cursor: pointer;
+}
+.edit:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.add {
+  margin-top: 8px;
 }
 .set {
   display: grid;

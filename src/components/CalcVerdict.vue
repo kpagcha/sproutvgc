@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { move, pokemon } from '@/data/dex'
 import { natureEffectOn } from '@/data/natures'
 import { t } from '@/i18n'
+import { encodeField, encodeFighter } from '@/lib/calcState'
 import { refName } from '@/i18n/refName'
 import { accuracyOf, battlerOf, leadOf, speedOf, type Battlefield, type Fighter, type Lead } from '@/lib/damage'
 import { oneOnOne } from '@/lib/duel'
@@ -83,6 +84,12 @@ function buildOf(f: Fighter): SpeedBuild {
     stage: f.boosts[4],
   }
 }
+/** The two in the battle simulator, as they stand here. */
+const simQuery = computed(() => ({
+  a: encodeFighter(props.a),
+  b: encodeFighter(props.b),
+  f: encodeField(props.field) || undefined,
+}))
 const tr = computed(() => (trickRoom.value ? '1' : undefined))
 const tiersQuery = computed(() => ({
   mine: ids.value.a ?? undefined,
@@ -136,6 +143,7 @@ const compareQuery = computed(() => ({
         <b>{{ speeds.a }}</b> {{ t('calc.vs') }} <b>{{ speeds.b }}</b>
       </span>
       <span class="links">
+        <AppLink :to="{ name: 'simulator', query: simQuery }">{{ t('sim.playOut') }} ›</AppLink>
         <AppLink v-tip="t('calc.tiersTip')" :to="{ name: 'speedTiers', query: tiersQuery }"
           >{{ t('title.speedTiers') }} ›</AppLink
         >

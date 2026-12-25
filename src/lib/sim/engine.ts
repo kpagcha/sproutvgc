@@ -11,11 +11,13 @@ import type {
   Actions,
   Ask,
   BattleView,
+  Begin,
   Command,
   Lasting,
   MonRef,
   Roll,
   RollKind,
+  Script,
   Session,
   SideId,
   SimSet,
@@ -187,18 +189,20 @@ const lasting = (id: string, s?: { duration?: number; layers?: number }): Lastin
 
 function viewOf(b: Battle): BattleView {
   const mons = b.sides.flatMap((side) =>
-    side.pokemon.map((p) => ({
-      ref: refOf(p),
-      species: p.species.id,
-      hp: p.hp,
-      maxhp: p.maxhp,
-      status: p.fainted ? '' : p.status,
-      item: p.item,
-      ability: p.ability,
-      boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
-      slot: p.isActive ? p.position : null,
-      fainted: p.fainted,
-    })),
+    side.pokemon
+      .filter((p) => !standIn(refOf(p)))
+      .map((p) => ({
+        ref: refOf(p),
+        species: p.species.id,
+        hp: p.hp,
+        maxhp: p.maxhp,
+        status: p.fainted ? '' : p.status,
+        item: p.item,
+        ability: p.ability,
+        boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
+        slot: p.isActive ? p.position : null,
+        fainted: p.fainted,
+      })),
   )
   const conditions = (i: number) => Object.entries(b.sides[i]!.sideConditions).map(([id, s]) => lasting(id, s))
   return {
@@ -257,8 +261,20 @@ interface Played {
   chosen: Record<string, string>
   state: string
 }
-let teams: Record<SideId, SimSet[]> | null = null
+type Teams = Script['teams']
+let teams: Teams | null = null
+let begin: Begin | null = null
 let played: Played[] = []
+
+/** Where a move is aimed, when that's chosen: where it was, else (a set changed, its move now another) at the first
+ * opponent left, or itself. */
+function aimOf(b: Battle, id: SideId, kind: string, target: number | undefined): number | undefined {
+  const foes = kind === 'normal' || kind === 'any' || kind === 'adjacentFoe'
+  if (!foes && kind !== 'adjacentAllyOrSelf') return undefined
+  if (target !== undefined && (target > 0 ? foes : kind !== 'adjacentFoe')) return target
+  if (!foes) return -1
+  return b.sides[id === 'p1' ? 1 : 0]!.active.findIndex((p) => p && !p.fainted) + 1 || 1
+}
 
 /** A side's choices as Showdown reads them. */
 function choiceOf(b: Battle, id: SideId, actions: readonly Action[]): string {
@@ -268,10 +284,12 @@ function choiceOf(b: Battle, id: SideId, actions: readonly Action[]): string {
     .map((slot, i) => {
       const a = actions[i]
       if (!a || a.do === 'pass' || slot.kind === 'none') return 'pass'
+      // Asked for a switch, or for a move, that the step wasn't made for: refused.
+      if (slot.kind === 'switch' && a.do !== 'switch') throw new Error('Not a switch')
       if (a.do === 'switch') return `switch ${side.pokemon.findIndex((p) => refOf(p) === a.to) + 1}`
       // A move it's locked into comes with no target kind, but Showdown still wants a place; what it aims at is its own.
       const kind = slot.kind === 'move' ? slot.moves.find((m) => m.id === a.move)?.target : undefined
-      const target = a.target ?? (kind === undefined ? 1 : kind === 'adjacentAlly' ? i - 2 : undefined)
+      const target = kind === undefined ? 1 : kind === 'adjacentAlly' ? i - 2 : aimOf(b, id, kind, a.target)
       const mega = a.mega && slot.kind === 'move' && slot.mega ? ` ${slot.mega}` : ''
       return `move ${a.move}${target ? ` ${target}` : ''}${mega}`
     })
@@ -291,11 +309,14 @@ function record(
     act()
     const made = playing.rolls
     // The log names a Pokémon by its set's name, its place in the team.
-    const { events, at } = readLog(
+    const log = readLog(
       b.log.slice(from),
       (ident) => `${ident.slice(0, 2)}:${Number(ident.split(': ')[1])}` as MonRef,
       hp,
     )
+    const shown = log.events.map((e) => !standIn(e.who) && !standIn(e.target))
+    const events = log.events.filter((_, i) => shown[i])
+    const at = log.at.filter((_, i) => shown[i])
     const rolls = placeRolls(
       made.map((r) => ({ ...r, at: r.at - from })),
       events,
@@ -311,11 +332,11 @@ function record(
 /** What a Pokémon's gender changes. */
 const GENDERED = new Set(['attract', 'captivate', 'cutecharm', 'rivalry'])
 /** Each one's gender, to choose when something in the battle hangs on it: a set doesn't say it. */
-function genderOf(ref: MonRef, set: SimSet, chosen: Record<string, string>): string {
+function genderOf(teams: Teams, ref: MonRef, set: SimSet, chosen: Record<string, string>): string {
   const { gender, genderRatio } = Dex.species.get(set.species)
   if (gender) return gender
   const likely = genderRatio.F > genderRatio.M ? 'F' : 'M'
-  const all = SIDES.flatMap((id) => teams![id])
+  const all = SIDES.flatMap((id) => teams[id])
   if (!all.some((s) => GENDERED.has(s.ability) || s.moves.some((m) => GENDERED.has(m)))) return likely
   const key = `gender|${ref}`
   const value = chosen[key] ?? likely
@@ -324,16 +345,53 @@ function genderOf(ref: MonRef, set: SimSet, chosen: Record<string, string>): str
   return value
 }
 
-function playStart(chosen: Record<string, string>): Played {
+/** Puts the battle as `begin` says, the leads in: what their coming in did (Intimidate, a weather) gives way to it. */
+function applyBegin(b: Battle, { weather, terrain, field, sides }: Begin) {
+  const any = b.sides[0]!.active[0]!
+  if (weather) b.field.setWeather(weather, any)
+  if (terrain) b.field.setTerrain(terrain, any)
+  for (const id of field ?? []) b.field.addPseudoWeather(id, any)
+  for (const [i, id] of SIDES.entries()) {
+    const at = sides[id]
+    const lead = b.sides[i]!.active[0]!
+    if (!at) continue
+    for (const c of at.conditions ?? []) b.sides[i]!.addSideCondition(c, lead)
+    if (at.boosts) lead.setBoost(at.boosts)
+    if (at.status) lead.setStatus(at.status, null, null, true)
+    if (at.hp !== undefined && at.hp < 100) {
+      lead.sethp(Math.max(1, Math.round((lead.maxhp * at.hp) / 100)))
+      b.add('-sethp', lead, lead.getHealth)
+    }
+  }
+}
+
+/** Stands in the second place of a side of one Pokémon, already fainted: Showdown's doubles count on two a side. Its
+ * place in the team is past any real one's, and it's never shown. */
+const STAND_IN: SimSet = {
+  species: 'magikarp',
+  item: '',
+  ability: 'swiftswim',
+  nature: '',
+  moves: ['splash'],
+  points: [],
+}
+const STAND_IN_AT = 9
+const standIn = (ref: MonRef | undefined) => !!ref?.endsWith(`:${STAND_IN_AT}`)
+const filled = (sets: readonly SimSet[]) => [
+  ...sets.map((set, i) => ({ set, i })),
+  ...(sets.length < 2 ? [{ set: STAND_IN, i: STAND_IN_AT }] : []),
+]
+
+function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, string>): Played {
   const b = new Battle({ formatid: FORMAT, seed: [1, 2, 3, 4] })
   const { rolls, events, after, state } = record(b, chosen, () => {
     for (const id of SIDES)
       b.setPlayer(id, {
         name: id,
-        team: teams![id].map((s, i) => ({
+        team: filled(teams[id]).map(({ set: s, i }) => ({
           name: String(i),
           species: s.species,
-          gender: genderOf(`${id}:${i}`, s, chosen),
+          gender: genderOf(teams, `${id}:${i}`, s, chosen),
           item: s.item,
           ability: s.ability,
           nature: s.nature || 'Serious',
@@ -343,10 +401,27 @@ function playStart(chosen: Record<string, string>): Played {
           ivs: Object.fromEntries(STAT_IDS.map((stat) => [stat, 31])),
         })),
       })
+    for (const side of b.sides)
+      for (const p of side.pokemon) {
+        if (!standIn(refOf(p))) continue
+        p.hp = 0
+        p.fainted = true
+      }
     for (const id of SIDES)
-      if (!b.choose(id, `team ${teams![id].map((_, i) => i + 1).join('')}`)) throw new Error(errorOf(b, id))
+      if (
+        !b.choose(
+          id,
+          `team ${filled(teams[id])
+            .map((_, i) => i + 1)
+            .join('')}`,
+        )
+      )
+        throw new Error(errorOf(b, id))
+    // Counted again as the battle starts: the stand-in isn't one left.
+    for (const side of b.sides) if (side.pokemon.some((p) => standIn(refOf(p)))) side.pokemonLeft--
+    if (begin) applyBegin(b, begin)
   })
-  return { step: { turn: 0, kind: 'start', actions: null, rolls, events, after }, chosen, state }
+  return { step: { turn: 0, kind: 'start', actions: null, chosen, rolls, events, after }, chosen, state }
 }
 
 const errorOf = (b: Battle, id: SideId) => b.sides[id === 'p1' ? 0 : 1]!.choice.error || 'Invalid choice'
@@ -362,7 +437,7 @@ function playStep(before: string, actions: Actions, chosen: Record<string, strin
     const choices = waiting.map((id) => [id, choiceOf(b, id, actions[id])] as const)
     for (const [id, choice] of choices) if (!b.choose(id, choice)) throw new Error(errorOf(b, id))
   })
-  return { step: { turn, kind, actions, rolls, events, after }, chosen, state }
+  return { step: { turn, kind, actions, chosen, rolls, events, after }, chosen, state }
 }
 
 function session(dropped = 0): Session {
@@ -374,13 +449,30 @@ function session(dropped = 0): Session {
   }
 }
 
+/** The steps after `from`, with the choices they had, while those can still be made. */
+function playOn(from: Played[], steps: readonly Pick<Step, 'actions' | 'chosen'>[]): Played[] {
+  const out = [...from]
+  for (const { actions, chosen } of steps) {
+    try {
+      out.push(playStep(out.at(-1)!.state, actions!, chosen))
+    } catch {
+      break
+    }
+  }
+  return out
+}
+
 /** Does what the page asks and returns the battle as it stands. A choice that can't be made throws, changing nothing. */
 export function run(command: Command): Session {
   switch (command.do) {
-    case 'start': {
-      teams = command.teams
-      played = [playStart({})]
-      return session()
+    case 'load': {
+      const { script } = command
+      const [first, ...rest] = script.steps
+      const next = playOn([playStart(script.teams, script.begin, first?.chosen ?? {})], rest)
+      teams = script.teams
+      begin = script.begin
+      played = next
+      return session(1 + rest.length - next.length)
     }
     case 'play': {
       played = [...played, playStep(played.at(-1)!.state, command.actions, {})]
@@ -395,19 +487,14 @@ export function run(command: Command): Session {
       const chosen = { ...at.chosen }
       if (command.value === null) delete chosen[command.key]
       else chosen[command.key] = command.value
-      const again = played.slice(0, command.step)
-      again.push(command.step ? playStep(again.at(-1)!.state, at.step.actions!, chosen) : playStart(chosen))
-      // The steps after it, with the choices they had, while those can still be made.
-      for (const p of played.slice(command.step + 1)) {
-        const { turn, kind } = p.step
-        try {
-          const next = playStep(again.at(-1)!.state, p.step.actions!, p.chosen)
-          if (next.step.turn !== turn || next.step.kind !== kind) break
-          again.push(next)
-        } catch {
-          break
-        }
-      }
+      const before = played.slice(0, command.step)
+      const changed = before.length
+        ? playStep(before.at(-1)!.state, at.step.actions!, chosen)
+        : playStart(teams!, begin, chosen)
+      const again = playOn(
+        [...before, changed],
+        played.slice(command.step + 1).map((p) => p.step),
+      )
       const dropped = played.length - again.length
       played = again
       return session(dropped)

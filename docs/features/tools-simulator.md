@@ -12,7 +12,18 @@ A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the site
   move did to that target); those nothing came of (a paralysis that didn't stop it) share the
   turn's last line, Other rolls. An outcome the
   reader chose is said on the line in yellow, the likeliest's only once it's open. Kept while the site's open
-  (`useBattleSim`), not saved.
+  (`useBattleSim`).
+- **A set is changed** in a dialog (`SimSetDialog`: the team builder's card and picker), before the battle or during it. During it,
+  the battle is played again from its start with the same choices and outcomes, a move replaced standing in for the one it
+  replaced (`withMoves`). Steps that no longer fit are dropped, with Undo to go back.
+- **From the damage calculator:** Play it out, in the one on one's links, opens the page with the two as each team's first
+  Pokémon, the battle to start as they stood there (HP, status, stat changes, weather, terrain, rooms, what's on their sides:
+  `beginOf`). What's an ally's or one turn's (Helping Hand, Friend Guard, Fairy Aura) isn't carried over. A side can have one
+  Pokémon: a fainted stand-in, never shown, takes the second place Showdown needs (`STAND_IN`).
+- **The battle is in the URL** (`src/lib/sim/setup.ts`): `a`, `b` and `f` as the calculator writes its sides and field, with `!`
+  between a side's Pokémon, and `p`, the choices and the outcomes chosen, packed. So it's shared with Copy link, starred
+  (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
+  can play out differently once Showdown is repinned.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
 - **Gender** is a roll of the leads' step, offered when a move or ability in the battle hangs on it. Speed ties are offered

@@ -22,6 +22,10 @@ export interface SimPokemon {
   moveSlots: { id: string; pp: number; maxpp: number }[]
   side: SimSide
   getAbility(): { onStart?: unknown; onSwitchIn?: unknown }
+  sethp(hp: number): void
+  setStatus(status: string, source: SimPokemon | null, effect: null, ignoreImmunities: boolean): boolean
+  setBoost(boosts: Record<string, number>): void
+  getHealth: unknown
   trapped: boolean | 'hidden'
   getMoves(): { id: string; disabled?: boolean | string }[]
 }
@@ -35,6 +39,7 @@ export interface SimMoveRequest {
 export interface SimSide {
   id: 'p1' | 'p2'
   pokemon: SimPokemon[]
+  pokemonLeft: number
   active: (SimPokemon | null)[]
   sideConditions: Record<string, { duration?: number; layers?: number }>
   slotConditions: Record<string, unknown>[]
@@ -45,6 +50,7 @@ export interface SimSide {
     active?: (SimMoveRequest | null)[]
   } | null
   choice: { error: string }
+  addSideCondition(id: string, source: SimPokemon): boolean
 }
 export interface RollTag {
   kind: 'hit' | 'crit' | 'damage' | 'secondary' | 'hits' | 'target' | 'silent'
@@ -63,6 +69,7 @@ export interface SimEffect {
 export class Battle {
   constructor(options: { formatid: string; seed: number[] })
   log: string[]
+  add(...parts: unknown[]): void
   turn: number
   requestState: '' | 'teampreview' | 'move' | 'switch'
   ended: boolean
@@ -75,6 +82,9 @@ export class Battle {
     terrain: string
     terrainState: { duration?: number }
     pseudoWeather: Record<string, { duration?: number }>
+    setWeather(id: string, source: SimPokemon): boolean
+    setTerrain(id: string, source: SimPokemon): boolean
+    addPseudoWeather(id: string, source: SimPokemon): boolean
   }
   effect: { id: string; effectType?: string; name?: string } | null
   effectState: { target?: unknown }

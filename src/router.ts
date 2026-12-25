@@ -783,7 +783,16 @@ export const router = createRouter({
       path: '/tools/simulator',
       name: 'simulator',
       component: () => import('@/views/SimulatorView.vue'),
-      meta: { titleKey: 'title.sim', descKey: 'desc.sim', dexNames: true, ...inArea('tools') },
+      meta: {
+        metaData: 'shown',
+        titleKey: 'title.sim',
+        descKey: 'desc.sim',
+        dexNames: true,
+        descriptions: ['ability', 'move', 'item'],
+        // A battle, not the two sides a damage calc opens it with.
+        setup: (query) => (query.p ? stringQuery(query, ['meta']) : null),
+        ...inArea('tools'),
+      },
     },
     {
       // The type matchups and the type chart, one page with a tab each (`TypeToolsView`, the tab its child route), each
