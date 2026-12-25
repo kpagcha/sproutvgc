@@ -8,8 +8,7 @@ Written 2026-12-24.
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
 - Three additions were asked for, built one at a time. The first, what would make a move an OHKO, is done and approved,
-  with an Undo. The second, the danger ladder, is built and waits for the owner's word. **Next: the battle log**
-  ([Next up](#next-up)).
+  with an Undo. The second, the danger ladder, is done. **Next: the battle log** ([Next up](#next-up)).
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
@@ -94,6 +93,10 @@ Don't bring these back without asking:
   its own.
 - Stat points are compact, their bars and the nature's numbers in softened colors (on trial; gray was tried first).
 - No new icons: Lucide and the site's own (see `CLAUDE.md`).
+- On the ladder, a badge is at the most a move deals, not the middle. No flag-shaped labels, no gray ranges along its
+  rows. Phones show the damage beside each name, never its OHKO chance there: it has to mean what it does on desktop.
+- "All builds", not "Likely builds", in the Threats and the Solver.
+- The build unfolds under its move from its top edge down. Tried and dropped: sliding out like a drawer.
 
 ## Where things are
 
@@ -114,7 +117,7 @@ Don't bring these back without asking:
 | `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                  |
 | `src/components/CalcVerdict.vue`       | One on one                                                                                     |
 | `src/components/CalcThreats.vue`       | Threats                                                                                        |
-| `src/components/CalcLadder.vue`        | The danger ladder over the threats' table                                                      |
+| `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                   |
 | `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                  |
 
 ### Things to know before editing
@@ -176,9 +179,9 @@ screen), text is short, no new icons. Check each in the browser in light and dar
 few results by hand. Update the docs and this note in the same change. Don't merge, deploy or open a pull request.
 
 1. ~~What would make it a KO?~~ Done (`KoHelp`).
-2. ~~Danger ladder for Threats.~~ Built (`CalcLadder`), not yet approved. A badge is where the most a move deals ends;
-   those on the same spot pile up; any with a chance of an OHKO go past the KO mark, however far over 100%. It shows the
-   rows the table shows, so unfolding the table fills it too (about 315px tall for 45 moves at 360px).
+2. ~~Danger ladder for Threats.~~ Done (`CalcLadder`), much changed with the owner while trying it: the panel's default
+   view, with a switch to the list; labels up to ten moves; a mark to pin on the line; the build behind the most damage.
+   What it does is in `docs/features/tools-calc.md`.
 3. **Battle log.** Under the verdict, the one on one turn by turn, in short lines: who moves first, which move, the HP
    left as a range, until one faints. The same moves, order and field as the verdict (`oneOnOne` in `damage.ts`), never
    contradicting it. Left out when neither side can KO; a few turns at most. Tell the owner what it leaves out (healing
@@ -205,6 +208,9 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 
 ### Ideas, none agreed
 
+- **The ladder's build over the row below,** rather than pushing it down: nothing moves, but it covers that row's text.
+  A maybe, if the unfolding feels jittery.
+- **The 2HKO chance on the ladder** where there's no chance of an OHKO.
 - **Drag the sticky bars taller:** a drag on the sides' pinned bars, so a side's summary fits in two rows rather than one
   that scrolls sideways.
 

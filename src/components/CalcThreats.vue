@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onUnmounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { useIntersectionObserver, watchDebounced } from '@vueuse/core'
+import { useIntersectionObserver, useMediaQuery, watchDebounced } from '@vueuse/core'
 import { ability as abilityRef, condition, move, pokemon, type MoveId, type PokemonId } from '@/data/dex'
 import { percent, type MetaData } from '@/data/meta'
 import { MOVES } from '@/data/moves'
@@ -51,6 +51,26 @@ try {
 }
 /** At its team sheet: the page's, in its URL (`?sheet=1`). */
 const sheet = defineModel<boolean>('sheet', { default: false })
+/** Shown on the danger ladder (`CalcLadder`), or as a list, as last left. */
+type View = 'ladder' | 'list'
+const VIEW_KEY = 'sproutvgc.calc.threatView'
+const view = shallowRef<View>('ladder')
+try {
+  if (localStorage.getItem(VIEW_KEY) === 'list') view.value = 'list'
+} catch {
+  // Storage unavailable: the ladder.
+}
+watch(view, (v) => {
+  try {
+    localStorage.setItem(VIEW_KEY, v)
+  } catch {
+    // Storage unavailable: for this visit.
+  }
+})
+const viewOptions = computed(() => [
+  { value: 'ladder' as const, label: t('calc.threats.viewLadder') },
+  { value: 'list' as const, label: t('calc.threats.viewList') },
+])
 /** Its likely builds, or this build (its team sheet), as Spreads' choice reads. */
 const buildOptions = computed(() => [
   { value: 'likely' as const, label: t('calc.builds.likely'), tip: t('calc.threats.likelyTip') },
@@ -228,15 +248,25 @@ const barOf = (r: Threat) => {
 }
 const moveName = (id: MoveId) => refName(move(id))
 
+/** Phones: the panel's notes out of the way, where the items are from at its foot. */
+const narrow = useMediaQuery('(max-width: 720px)')
 const TOP = 10
 const all = shallowRef(false)
-/** The rows the table shows, and the ladder over it. */
-const shown = computed(() => sorted.value.slice(0, all.value ? undefined : TOP))
+/** The rows shown: as the list's sorted, or, on the ladder, which has no order of its own, the likeliest knockouts. */
+const shown = computed(() =>
+  (view.value === 'list' ? sorted.value : ranked.value).slice(0, all.value ? undefined : TOP),
+)
 </script>
 
 <template>
   <details ref="root" class="panel banded threats soft-badges" :open @toggle="onToggle">
-    <summary>{{ t('calc.threats.title') }}</summary>
+    <summary>
+      <template v-if="!yourId">{{ t('calc.threats.title') }}</template>
+      <template v-for="(part, i) in tSlots('calc.threats.titleTo')" v-else :key="i">
+        <template v-if="typeof part === 'string'">{{ part }}</template>
+        <span v-else class="title-mon"><PokemonIcon :id="yourId" class="title-icon" />{{ name(yourId) }}</span>
+      </template>
+    </summary>
     <template v-if="open">
       <!-- Its likely builds, or this build (its item, ability, nature and moves as set on the calc): tabs, as both the
            verdict and the moves under them are the one's picked. -->
@@ -274,7 +304,9 @@ const shown = computed(() => sorted.value.slice(0, all.value ? undefined : TOP))
             <b v-else-if="part.slot === 'n'" class="count">{{ ohkoCount.length }}</b>
             <template v-else-if="part.slot === 'run'">{{ ohkoRun.length }}</template>
           </template>
-          <span v-if="itemsFrom && !shownSheet" class="items-from">{{ t('calc.itemsFrom', { reg: itemsFrom }) }}</span>
+          <span v-if="itemsFrom && !shownSheet && !narrow" class="items-from">{{
+            t('calc.itemsFrom', { reg: itemsFrom })
+          }}</span>
         </p>
         <ul v-if="theirId && yourId && counted.length" class="counted">
           <li v-for="g in counted" :key="g.who" :class="g.tone">
@@ -284,8 +316,12 @@ const shown = computed(() => sorted.value.slice(0, all.value ? undefined : TOP))
         </ul>
       </div>
       <template v-if="theirId && yourId && rows?.length">
-        <CalcLadder :rows="shown" :hp="yours.hp" :class="{ faded: slow }" />
-        <div class="grid" :class="{ stale: slow }" role="table" :aria-label="t('calc.threats.title')">
+        <div class="view-row">
+          <p v-if="view === 'ladder' && !narrow" class="caption">{{ t('calc.threats.ladder') }}</p>
+          <FolderTabs v-model="view" class="view" :label="t('calc.threats.view')" :options="viewOptions" />
+        </div>
+        <CalcLadder v-if="view === 'ladder'" :rows="shown" :hp="yours.hp" :has-moves :class="{ faded: slow }" />
+        <div v-else class="grid" :class="{ stale: slow }" role="table" :aria-label="t('calc.threats.title')">
           <div role="row" class="tr head">
             <SortHeader
               class="cell move"
@@ -354,6 +390,9 @@ const shown = computed(() => sorted.value.slice(0, all.value ? undefined : TOP))
           </div>
         </div>
         <MoreToggle v-if="sorted.length > TOP" v-model:all="all" :n="sorted.length" :top="TOP" />
+        <p v-if="narrow && itemsFrom && !shownSheet" class="items-from foot">
+          {{ t('calc.itemsFrom', { reg: itemsFrom }) }}
+        </p>
       </template>
     </template>
   </details>
@@ -363,6 +402,14 @@ const shown = computed(() => sorted.value.slice(0, all.value ? undefined : TOP))
 .threats {
   --dmg: var(--opponent);
   margin: 0;
+}
+/* Its icon and name in the heading, kept together, the icon no taller than the line. */
+.title-mon {
+  white-space: nowrap;
+}
+.title-icon {
+  margin: -8px 2px -8px -2px;
+  vertical-align: middle;
 }
 /* The verdict, plain under the builds' tabs. */
 .scene {
@@ -408,6 +455,9 @@ const shown = computed(() => sorted.value.slice(0, all.value ? undefined : TOP))
   font-weight: normal;
   color: var(--muted);
 }
+.items-from.foot {
+  margin: 12px 0 0;
+}
 .counted {
   display: flex;
   flex-wrap: wrap;
@@ -448,6 +498,24 @@ const shown = computed(() => sorted.value.slice(0, all.value ? undefined : TOP))
 .chip {
   padding: 0 6px;
   background: var(--cell);
+}
+/* What the ladder shows, and the way to the list, at the end of the row in either. */
+.view-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 10px;
+}
+.caption {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.view {
+  flex: none;
+  margin-left: auto;
+  padding: 0;
+  font-size: 0.85em;
 }
 /* What it showed, while the new one's worked out. */
 .faded,

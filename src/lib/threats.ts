@@ -42,6 +42,19 @@ export interface Threat {
   /** Its damage across its sets, in percent of yours' whole HP: the least and the most. */
   minPct: number
   maxPct: number
+  /** The build dealing the most, the most common of those that do: only what of it counts for the move. */
+  top: ThreatBuild
+}
+
+/** What of a build makes a move's damage: its nature where it changes a stat the move uses, those stats' points, and its
+ * item and ability where the move would deal less without them (a fixed item, a Mega's stone, goes without saying). */
+export interface ThreatBuild {
+  /** The least it deals with this build, over the damage rolls, in percent; the most is the move's own. */
+  minPct: number
+  nature: string | null
+  points: { stat: (typeof STATS)[number]; n: number }[]
+  item: ItemId | null
+  ability: AbilityId | null
 }
 
 /** A share of what it can be, by weight, the weights adding up to 1. */
@@ -53,6 +66,9 @@ function weighted<T>(list: readonly { value: T; share?: number }[] | undefined, 
   const total = kept.reduce((s, x) => s + x.share!, 0)
   return total ? kept.map((x) => ({ value: x.value, w: x.share! / total })) : [{ value: fallback, w: 1 }]
 }
+
+/** A chance added up from shares: what's a hair off certain, by the shares' rounding, is certain. */
+const whole = (chance: number) => (chance > 1 - 1e-9 ? 1 : chance)
 
 type Spread = { nature: string | null; points: Fighter['member']['points'] }
 
@@ -279,6 +295,7 @@ export function* threatSteps(
     let two = 0
     let minPct = Infinity
     let maxPct = -Infinity
+    let most: { f: Fighter; fl: Battlefield; min: number } | null = null
     const count = (h: Hit | null, w: number, f: Fighter, fl: Battlefield) => {
       if (!h) return
       const [o, t] = koChances(h, def, f, fl)
@@ -286,7 +303,10 @@ export function* threatSteps(
       two += w * t
       if (!h.none) {
         minPct = Math.min(minPct, h.minPct)
-        maxPct = Math.max(maxPct, h.maxPct)
+        if (h.maxPct > maxPct) {
+          maxPct = h.maxPct
+          most = { f, fl, min: h.minPct }
+        }
       }
     }
     for (const g of groups.values()) {
@@ -297,9 +317,33 @@ export function* threatSteps(
         count(hit(f, def, move, fl, optsOf(move)), g.w * s.w, f, fl)
       }
     }
-    return minPct === Infinity
+    /** What counts of the build dealing the most: two more hits, without its item and without its ability. */
+    const buildOf = ({ f, fl, min }: { f: Fighter; fl: Battlefield; min: number }): ThreatBuild => {
+      const m = f.member
+      const less = (without: Partial<Fighter['member']>, at: Battlefield) => {
+        const h = hit({ ...f, member: { ...m, ...without } }, def, move, at, optsOf(move))
+        return !h || h.none || h.maxPct < maxPct
+      }
+      const bound = !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
+      return {
+        minPct: min,
+        nature: m.nature && used.some((i) => natureEffectOn(m.nature!, STATS[i]!) !== 'neutral') ? m.nature : null,
+        points: used.map((i) => ({ stat: STATS[i]!, n: m.points[i]! })),
+        item: m.item && !bound && less({ item: null }, fl) ? m.item : null,
+        ability: m.ability && less({ ability: null }, field) ? m.ability : null,
+      }
+    }
+    return !most
       ? null
-      : { move, run: runs.has(move) ? runs.get(move)! : null, ohko, two, minPct, maxPct }
+      : {
+          move,
+          run: runs.has(move) ? runs.get(move)! : null,
+          ohko: whole(ohko),
+          two: whole(two),
+          minPct,
+          maxPct,
+          top: buildOf(most),
+        }
   }
   // A move the calc throws on is left out, the rest still worked out.
   for (const move of moves) {
