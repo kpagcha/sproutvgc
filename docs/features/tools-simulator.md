@@ -11,7 +11,9 @@
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`,
     `src/lib/sim/damage.ts`: the damage calculator on the battle as it stands), and its chance to knock out. Out of its sight:
     what the turn itself decides (Counter, Payback, Round) and Fling with another Pokémon's Mega Stone. The band is in the color of the side choosing, as the pickers', with an arrow back; under
-    it, everyone's choice so far, each a way back to it. Once all are made, Play. Pokémon coming in for those that left go
+    it, everyone's choice so far, each a way back to it. While a
+    target's picked, the moves stay over the targets, to take another (on phones the one picked alone; pressed, the rest come back).
+    A move that isn't aimed says whom it's for: its damage on each, else a word ("Self", "Own side"). Once all are made, Play. Pokémon coming in for those that left go
     straight in. Undo takes the last step back with its choices kept, to change one.
   - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at
     each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined.
@@ -43,6 +45,8 @@
 - **A Pokémon in a line** is its icon and name on a wash of its side's color (`SimName`), "Opposing" only read out. `words.ts`
   marks where they go in a line (`mark`), `SimText` draws them. The log joins what belongs together (`lines.ts`): a stat
   change on several, an ability with what it did, a hit with how it landed. Turns before the last fold to their heading.
+- **The two sides share their rows** (a subgrid), so the Pokémon out and the benches are level; stat changes as big share a tag
+  (`boostTexts`: "+2 all stats").
 - **The field keeps its height** whatever comes and goes, so nothing under it moves as a turn plays out. A Mega keeps its name,
   with a tag. On phones the page scrolls to the choices, and back to the field as the turn plays out.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing

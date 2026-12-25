@@ -90,6 +90,17 @@ const SAID: Record<string, MessageKey> = {
 /** A stat change without whose: "−1 Atk (Intimidate)". */
 export const boostTail = (e: LogEvent) =>
   `${signed(e.n ?? 0)} ${statName(e.stat!)}${e.from ? ` (${effectName(e.from)})` : ''}`
+const FIVE = ['atk', 'def', 'spa', 'spd', 'spe']
+/** Stat changes, those as big said together: "+2 Atk, Spe", "+2 all stats". */
+export function boostTexts(boosts: readonly { stat: string; n: number }[]): string[] {
+  const by = new Map<number, string[]>()
+  for (const { stat, n } of boosts) by.set(n, [...(by.get(n) ?? []), stat])
+  return [...by].map(([n, stats]) => {
+    const all = FIVE.every((x) => stats.includes(x))
+    const rest = all ? stats.filter((x) => !FIVE.includes(x)) : stats
+    return `${signed(n)} ${[...(all ? [t('sim.allStats')] : []), ...rest.map(statName)].join(', ')}`
+  })
+}
 /** How a hit landed, after its damage: "super effective". */
 export const hitNote = (e: LogEvent) =>
   t(e.type === '-crit' ? 'sim.note.crit' : e.type === '-resisted' ? 'sim.note.resisted' : 'sim.note.super')

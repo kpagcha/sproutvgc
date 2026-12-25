@@ -4,8 +4,8 @@ import { Pencil } from '@lucide/vue'
 import { POKEMON } from '@/data/pokemon'
 import type { PokemonId } from '@/data/dex'
 import { t } from '@/i18n'
-import { effectName, isMega, monName, plainName, signed, statName } from '@/lib/sim/words'
-import type { BattleView, Lasting, MonRef, SideId } from '@/lib/sim/types'
+import { boostTexts, effectName, isMega, monName, plainName } from '@/lib/sim/words'
+import type { BattleView, Lasting, MonRef, MonView, SideId } from '@/lib/sim/types'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The battle as it stands: each side's two Pokémon on the field (HP, status, stat changes, item), those on the bench
@@ -33,6 +33,7 @@ const sides = computed(() =>
 const field = computed(() =>
   [props.view.weather, props.view.terrain, ...props.view.field].filter((x): x is Lasting => !!x),
 )
+const boostsOf = (m: MonView) => Object.entries(m.boosts).map(([stat, n]) => ({ stat, n }))
 function lastingText(x: Lasting) {
   const name = x.layers && x.layers > 1 ? t('sim.layers', { name: effectName(x.id), n: x.layers }) : effectName(x.id)
   if (!x.turns) return name
@@ -74,7 +75,7 @@ function lastingText(x: Lasting) {
                 <span v-if="isMega(m.species)" class="tag">{{ t('sim.megaTag') }}</span>
                 <span v-if="m.on.includes('commanding')" class="tag">{{ effectName('commander') }}</span>
                 <span v-if="m.status" class="tag">{{ effectName(m.status) }}</span>
-                <span v-for="(n, stat) in m.boosts" :key="stat" class="tag">{{ signed(n) }} {{ statName(stat) }}</span>
+                <span v-for="x in boostTexts(boostsOf(m))" :key="x" class="tag">{{ x }}</span>
               </span>
             </button>
             <span v-else class="mon none">{{ t('sim.empty') }}</span>
@@ -112,15 +113,18 @@ section {
   align-content: start;
   gap: 8px;
 }
+/* The two sides share their rows: heading, Pokémon out, bench, each level with the other's. */
 .sides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: 8px 16px;
 }
-section {
+.sides > section {
   --side: var(--accent);
+  grid-row: span 3;
+  grid-template-rows: subgrid;
 }
-section.p2 {
+.sides > section.p2 {
   --side: var(--opponent);
 }
 h3,
@@ -279,7 +283,6 @@ button {
 @container (max-width: 760px) {
   .sides {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
   }
 }
 @container (max-width: 420px) {

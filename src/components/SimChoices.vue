@@ -3,9 +3,9 @@ import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from
 import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
-import { t } from '@/i18n'
+import { t, type MessageKey } from '@/i18n'
 import { effectName, mark, monName, partsOf, plainName } from '@/lib/sim/words'
-import { expectedOf } from '@/lib/sim/damage'
+import { expectedOf, type Expected } from '@/lib/sim/damage'
 import type { Member } from '@/lib/team'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk } from '@/lib/sim/types'
 import SimName from '@/components/SimName.vue'
@@ -111,7 +111,8 @@ async function show(place: number, aim = false) {
   const held = root.value?.contains(document.activeElement)
   at.value = place
   aiming.value = aim
-  if (!held) return
+  // Its moves stay as the targets come in under them: so does the focus.
+  if (!held || aim) return
   await nextTick()
   if (playButton.value) playButton.value.focus()
   else title.value?.focus({ preventScroll: true })
@@ -129,6 +130,8 @@ function back() {
   else void show(Math.max(0, at.value - 1))
 }
 function pickMove(p: Place, m: MoveOption) {
+  // The one picked, pressed again while aiming: back to every move.
+  if (aiming.value && picks(p, m.id)) return void (aiming.value = false)
   const targets = targetsOf(p, m)
   const was = at_(p.side, p.i)
   const kept = was?.do === 'move' && was.move === m.id ? was.target : undefined
@@ -186,29 +189,54 @@ watch(
 onMounted(() => root.value?.scrollIntoView?.({ block: 'nearest' }))
 
 // ---------- The damage expected ----------
-/** What each move of the one choosing would do, by the move's ID; when aiming, the one picked's alone, its ally too. */
+const expected = (p: Place, m: MoveOption, ally: boolean) =>
+  expectedOf(props.view, props.members, p.slot.mon, m, mega.value[p.side] === p.i, ally)
+/** What each move of the one choosing would do, by the move's ID. */
 const damage = computed(() => {
   const p = now.value
-  if (p?.slot.kind !== 'move') return new Map()
-  const evolves = mega.value[p.side] === p.i
-  const picked = aiming.value ? optionOf(p, at_(p.side, p.i)) : undefined
-  const moves = picked ? [picked] : p.slot.moves
-  return new Map(moves.map((m) => [m.id, expectedOf(props.view, props.members, p.slot.mon, m, evolves, !!picked)]))
+  if (p?.slot.kind !== 'move') return new Map<string, Expected[]>()
+  return new Map(p.slot.moves.map((m) => [m.id, expected(p, m, false)]))
 })
-const aimed = (ref: MonRef) => [...damage.value.values()].flat().filter((x) => x.target === ref)
+/** What the one being aimed would, its ally too. */
+const aimed = computed(() => {
+  const p = now.value
+  const m = aiming.value && p ? optionOf(p, at_(p.side, p.i)) : undefined
+  return m ? expected(p!, m, true) : []
+})
+const aimedAt = (ref: MonRef) => aimed.value.filter((x) => x.target === ref)
 
 // ---------- In words ----------
 const typeOf = (id: string) => (id in MOVES ? MOVES[id as MoveId].type : null)
 const mon = (ref: MonRef) => props.view.mons.find((x) => x.ref === ref)!
 const icon = (ref: MonRef) => (mon(ref).species in POKEMON ? (mon(ref).species as PokemonId) : null)
 const hp = (ref: MonRef) => `${Math.ceil((mon(ref).hp / mon(ref).maxhp) * 100)}%`
+/** Everyone a move that isn't aimed hits, where it's more than its user. */
+function spreadOf({ side, i }: Place, m: MoveOption | undefined): MonRef[] {
+  if (m?.target !== 'allAdjacentFoes' && m?.target !== 'allAdjacent') return []
+  const foes = [0, 1].map((k) => monAt(side === 'p1' ? 'p2' : 'p1', k))
+  return [...foes, m.target === 'allAdjacent' ? monAt(side, 1 - i) : undefined].flatMap((x) => (x ? [x.ref] : []))
+}
+/** Whom a move that isn't aimed is for, on its button, when no damage there says it. */
+const FOR: Record<string, MessageKey> = {
+  self: 'sim.for.self',
+  adjacentAlly: 'sim.for.ally',
+  allies: 'sim.for.side',
+  allySide: 'sim.for.side',
+  allyTeam: 'sim.for.team',
+  foeSide: 'sim.for.foeSide',
+  allAdjacentFoes: 'sim.for.foes',
+  allAdjacent: 'sim.for.others',
+  all: 'sim.for.field',
+}
+const forText = (m: MoveOption) => (m.target && FOR[m.target] ? t(FOR[m.target]!) : '')
 function choiceText(p: Place): string {
   const a = at_(p.side, p.i)
   if (a?.do === 'switch') return t('sim.switchesTo', { name: mark(a.to) })
   if (a?.do !== 'move') return ''
   const target = targetsOf(p, optionOf(p, a)).find((x) => x.loc === a.target)
   const name = effectName(a.move)
-  const said = target ? t('sim.moveOn', { move: name, target: mark(target.ref) }) : name
+  const hits = target ? [target.ref] : spreadOf(p, optionOf(p, a))
+  const said = hits.length ? t('sim.moveOn', { move: name, target: hits.map(mark).join(' ') }) : name
   return mega.value[p.side] === p.i ? `${t('sim.mega')} ${said}` : said
 }
 /** The same, read out. */
@@ -225,6 +253,12 @@ const heading = computed(() => {
   if (aiming.value && a?.do === 'move') return t('sim.aim', { move: effectName(a.move) })
   if (p.slot.kind === 'switch') return t(theirs ? 'sim.whoComesInTheirs' : 'sim.whoComesIn', { name })
   return t(theirs ? 'sim.whatWillTheirs' : 'sim.whatWill', { name })
+})
+/** Where the one choosing aims already, come back to. */
+const aimedLoc = computed(() => {
+  const p = now.value
+  const a = p && at_(p.side, p.i)
+  return a?.do === 'move' ? a.target : undefined
 })
 const picks = (p: Place, what: string) => {
   const a = at_(p.side, p.i)
@@ -265,23 +299,9 @@ const picks = (p: Place, what: string) => {
       <template v-if="!now">
         <SimReady ref="playButton" v-model:chosen="chosen" :actions="made" :view :busy :turn="view.turn" @play="play" />
       </template>
-      <!-- Who it's aimed at. -->
-      <div v-else-if="aiming" class="options targets">
-        <button
-          v-for="x in targetsOf(now, optionOf(now, at_(now.side, now.i)))"
-          :key="x.loc"
-          type="button"
-          class="cell"
-          @click="aim(now, x.loc)"
-        >
-          <SimName class="name" :view :mon="x.ref" />
-          <small>{{ x.loc < 0 ? t('sim.ally') : '' }} {{ t('sim.hpLeft', { pct: hp(x.ref) }) }}</small>
-          <SimDamage v-if="aimed(x.ref).length" class="damage" :hits="aimed(x.ref)" :view alone />
-        </button>
-      </div>
       <template v-else>
         <template v-if="now.slot.kind === 'move'">
-          <div class="options moves">
+          <div class="options moves" :class="{ aiming }">
             <button
               v-for="m in now.slot.moves"
               :key="m.id"
@@ -300,6 +320,7 @@ const picks = (p: Place, what: string) => {
                 :hits="damage.get(m.id)!"
                 :view
               />
+              <span v-else-if="forText(m)" class="damage for">{{ forText(m) }}</span>
             </button>
           </div>
           <button
@@ -313,7 +334,25 @@ const picks = (p: Place, what: string) => {
             {{ t('sim.megaEvolve') }}
           </button>
         </template>
-        <div v-if="now.slot.kind === 'switch' || now.slot.canSwitch" class="bench">
+        <!-- Who it's aimed at, where the switches were: the moves stay, to see the one picked or take another. -->
+        <div v-if="aiming" class="under">
+          <p class="muted">{{ t('sim.target') }}</p>
+          <div class="options targets">
+            <button
+              v-for="x in targetsOf(now, optionOf(now, at_(now.side, now.i)))"
+              :key="x.loc"
+              type="button"
+              class="cell"
+              :class="{ on: aimedLoc === x.loc }"
+              @click="aim(now, x.loc)"
+            >
+              <SimName class="name" :view :mon="x.ref" />
+              <small>{{ x.loc < 0 ? t('sim.ally') : '' }} {{ t('sim.hpLeft', { pct: hp(x.ref) }) }}</small>
+              <SimDamage v-if="aimedAt(x.ref).length" class="damage" :hits="aimedAt(x.ref)" :view alone />
+            </button>
+          </div>
+        </div>
+        <div v-else-if="now.slot.kind === 'switch' || now.slot.canSwitch" class="bench under">
           <p v-if="now.slot.kind === 'move'" class="muted">{{ t('sim.switchTo') }}</p>
           <div class="options">
             <button
@@ -346,6 +385,11 @@ const picks = (p: Place, what: string) => {
 <style scoped>
 .choices {
   margin: 0;
+}
+/* The opponent's choices: its side's color. */
+:root:root .choices.p2 > .band {
+  color: var(--opponent-text);
+  background: var(--opponent);
 }
 :root:root .choices.p2 > .band {
   display: flex;
@@ -468,6 +512,13 @@ const picks = (p: Place, what: string) => {
 .targets .cell {
   min-height: 62px;
 }
+.for {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.cell.on .for {
+  color: inherit;
+}
 .cell small {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -497,7 +548,7 @@ const picks = (p: Place, what: string) => {
   width: fit-content;
   min-height: 34px;
 }
-.bench p {
+.under p {
   margin: 0 0 6px;
   font-size: 0.85em;
 }
@@ -527,6 +578,10 @@ const picks = (p: Place, what: string) => {
 @container (max-width: 420px) {
   .moves {
     grid-template-columns: minmax(0, 1fr);
+  }
+  /* The one picked alone, for its targets to be right under it. */
+  .moves.aiming .cell:not(.on) {
+    display: none;
   }
 }
 </style>

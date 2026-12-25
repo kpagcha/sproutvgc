@@ -1,7 +1,7 @@
 // A step's events as the log's lines, those that belong together on one: a stat change on several Pokémon or after the
 // ability behind it, Pokémon coming in, a hit with how it landed, a berry with what it gave.
 
-import { boostTail, eventText, hitNote, mark } from './words'
+import { boostTail, boostTexts, effectName, eventText, hitNote, mark } from './words'
 import type { BattleView, LogEvent } from './types'
 
 export interface LogLine {
@@ -13,6 +13,7 @@ export interface LogLine {
 }
 
 const NOTES = new Set(['-supereffective', '-resisted', '-crit'])
+const sameFrom = (a: LogEvent, b: LogEvent) => a.from === b.from
 const BOOSTS = new Set(['-boost', '-unboost'])
 
 /** The lines of `events`, up to and with `upTo`; none joined across an event in `apart` (a roll's own line goes before it). */
@@ -22,7 +23,12 @@ export function linesOf(
   upTo: number,
   apart: ReadonlySet<number>,
 ): LogLine[] {
-  const out: (LogLine & { kind?: 'boost' | 'ability' | 'switch'; who: string[]; tail?: string })[] = []
+  const out: (LogLine & {
+    kind?: 'boost' | 'ability' | 'switch'
+    who: string[]
+    tail?: string
+    changes?: LogEvent[]
+  })[] = []
   /** How each Pokémon's next hit lands. */
   const notes = new Map<string, { text: string; at: number }[]>()
   const hurt = (e: LogEvent) => e.type === '-damage' && !e.from
@@ -48,7 +54,21 @@ export function linesOf(
       const tail = boostTail(e)
       if (last?.kind === 'boost' && last.tail === tail && !last.who.includes(who)) {
         last.who.push(who)
+        last.changes = undefined
         last.text = `${last.who.map((x) => mark(x)).join(' ')} ${tail}`
+        last.events.push(i)
+        continue
+      }
+      if (
+        last?.kind === 'boost' &&
+        last.changes &&
+        last.who.length === 1 &&
+        last.who[0] === who &&
+        sameFrom(last.changes[0]!, e)
+      ) {
+        last.changes.push(e)
+        last.tail = undefined
+        last.text = `${mark(who)} ${boostTexts(last.changes.map((x) => ({ stat: x.stat!, n: x.n! }))).join(', ')}${last.changes[0]!.from ? ` (${effectName(last.changes[0]!.from)})` : ''}`
         last.events.push(i)
         continue
       }
@@ -60,7 +80,15 @@ export function linesOf(
         last.events.push(i)
         continue
       }
-      out.push({ text: `${mark(who)} ${tail}`, minor: e.minor, events: [i], kind: 'boost', who: [who], tail })
+      out.push({
+        text: `${mark(who)} ${tail}`,
+        minor: e.minor,
+        events: [i],
+        kind: 'boost',
+        who: [who],
+        tail,
+        changes: [e],
+      })
       continue
     }
     if (e.type === 'switch' && last?.kind === 'switch' && last.who[0]!.slice(0, 2) === who.slice(0, 2)) {
