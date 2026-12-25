@@ -287,7 +287,10 @@ hairline, on the same cell. _Tab: `DamageRow`'s `card`._
   share's thin bar runs under its number.
 - What the last change did: a 2px mark where it ended before, how far it moved in small type over its end, in room already
   there. The change is named once, by the heading, with Undo. _`useBefore`, `calcChanges.ts`._
-- An amount the reader sets (HP) is the bar itself, with a step at each end. _`HpBar`._
+- HP over time: a bar a turn, a column a Pokémon: what's left solid, what may be striped, then a bite for each thing
+  that took some in the two grays, the Pokémon standing where its HP ends. Folded behind its button. _`CalcLog`._
+- An amount the reader sets (HP) is the bar itself, with a step at each end. Full, as at rest, its color is faint: 38% of it
+  over `--groove`. _`HpBar`._
 
 ### Verdict chip
 
@@ -299,6 +302,11 @@ In a table that has the chance in a column of its own (the Threats' list), fille
 
 Only says something: no border, a soft fill at most, so it isn't taken for a button. The black tag with bold white or yellow
 numbers is kept for the one number that matters on a colored band.
+
+### Face-off
+
+Who wins between two: each at an end, facing the other, the loser gray; the conclusion between them, and under it a half each,
+a bar running to the middle and a line of words, no boxes. _`CalcVerdict`._
 
 ### Setting boxes
 

@@ -146,6 +146,7 @@ function setHpPoints(e: Event) {
           :label="t(`stat.${s}`)"
           :stat="t(`stat.${s}`)"
           compact
+          :pips="arcade"
           class="stage"
           @update:model-value="setStage(i, $event)"
         />

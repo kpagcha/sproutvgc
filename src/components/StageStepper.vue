@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue'
-import { Minus, Plus } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Minus, Plus } from '@lucide/vue'
 import { t } from '@/i18n'
 
 // A stat stage, as a chip among the modifiers' ("Stage − +1 +"): its label, the stage, and a step down and up on
 // either side of it, each greyed out at its end of the range. Marked as the modifiers on are while it's not 0. Speed's
 // unless given another stat (`label`, its name, and `stat`, its name in full for the steps' labels).
 // A count rather than a stage (`unsigned`: Spikes' layers) has no sign.
+// Its stages as that many small chevrons piled up in its corner too, up or down (`pips`).
 // Compact (`compact`), its label over its stage and steps, narrow enough for a row of five. A step's stage pops in,
 // a little larger and back (`steps`, so a stage only ever set elsewhere, or the page's first look, stays still), its
 // marking fading in and out with it.
@@ -17,7 +18,10 @@ const props = defineProps<{
   stat?: string
   unsigned?: boolean
   compact?: boolean
+  pips?: boolean
 }>()
+/** How far apart its chevrons are, closer the more there are, so six take the label's line and no more. */
+const pipGap = (n: number) => Math.min(3, 13 / Math.max(1, Math.abs(n) - 1))
 const model = defineModel<number>({ required: true })
 const steps = shallowRef(0)
 function step(by: number) {
@@ -35,6 +39,14 @@ const text = (n: number) => (props.unsigned ? String(n) : n > 0 ? `+${n}` : n < 
     :aria-label="stat ? t('calc.stageOf', { stat }) : t('speed.stage')"
   >
     <span class="label" aria-hidden="true">{{ label ?? t('speed.stageLabel') }}</span>
+    <span v-if="pips && model" class="pips" aria-hidden="true"
+      ><component
+        :is="model > 0 ? ChevronUp : ChevronDown"
+        v-for="n in Math.abs(model)"
+        :key="n"
+        :size="14"
+        :style="{ top: `${(n - 1) * pipGap(model)}px` }"
+    /></span>
     <button
       type="button"
       class="step down"
@@ -161,6 +173,22 @@ const text = (n: number) => (props.unsigned ? String(n) : n > 0 ? `+${n}` : n < 
   grid-area: value;
   /* As wide bold or not, whatever the stage, so stepping it moves nothing. */
   width: 3.2ch;
+}
+/* Its chevrons, in its top right corner, clear of its label. */
+.compact:has(> .pips) {
+  position: relative;
+}
+.pips {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.pips > * {
+  position: absolute;
+  left: 0;
 }
 /* Its steps each half of what the stage leaves, the sign centered in it, so a stage of two characters ("+2") has room
    and a step's hover never runs over it. */

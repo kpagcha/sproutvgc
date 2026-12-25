@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from 'vue'
 import { onClickOutside, useElementSize, useMediaQuery } from '@vueuse/core'
-import { ability, item, move, type MoveId } from '@/data/dex'
+import { ability, item, move, type MoveId, type PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { MOVES } from '@/data/moves'
 import { natureName } from '@/data/natures'
@@ -10,6 +10,7 @@ import { refName } from '@/i18n/refName'
 import type { Threat } from '@/lib/threats'
 import { chancePct, wholePct } from '@/components/calcKo'
 import DexRef from '@/components/DexRef'
+import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
 
 // The danger ladder, the threats' other view: a line of yours' whole HP, what it has lost first, as the list's bars, and
@@ -20,9 +21,11 @@ import TypeIcon from '@/components/TypeIcon'
 // unfolding under it, the build its most damage is from, its name a link to its page. At a damage on the line, pointed
 // at, dragged to or pinned there by a click or a tap, so do those whose damage range has it, or over the KO, those with a
 // chance of an OHKO, labeled where there's room.
-// One alone has its damage range on the line.
+// One alone has its damage range on the line. Yours stands at the line's far end, past the KO, in room of its own.
 // Drawn from the threats' rows alone, nothing worked out again. What deals nothing is left out.
 const props = defineProps<{
+  /** Yours, what they all hit. */
+  target: PokemonId
   rows: readonly Threat[]
   /** The HP yours has left, in percent. */
   hp: number
@@ -45,10 +48,13 @@ const LABEL_END = 8
 
 const root = useTemplateRef<HTMLElement>('root')
 const strip = useTemplateRef<HTMLElement>('strip')
-const { width } = useElementSize(root)
+const { width: fullWidth } = useElementSize(root)
 
 /** Phones: its damage alone beside each name, its chance of an OHKO and how often it's run over its build once picked. */
 const brief = useMediaQuery('(max-width: 720px)')
+/** The room yours stands in, at the line's end, and what's left for the moves. */
+const TARGET_W = 42
+const width = computed(() => Math.max(0, fullWidth.value - TARGET_W))
 const byDamage = computed(() => props.rows.filter((r) => r.maxPct > 0).sort((a, b) => a.maxPct - b.maxPct))
 const labeled = computed(() => byDamage.value.length <= LABELED)
 const koCount = computed(() => byDamage.value.filter((r) => r.ohko > 0).length)
@@ -411,6 +417,7 @@ onClickOutside(root, () => !pinned.value && clear())
         @pointerup="lineUp"
         @pointercancel="lineCancel"
       >
+        <span class="target"><PokemonIcon :id="target" /></span>
         <div class="line">
           <span v-if="lost > 0" class="lost" :style="{ width: `${at(lost)}px` }"></span>
           <Transition name="dealt">
@@ -636,8 +643,16 @@ onClickOutside(root, () => !pinned.value && clear())
 .spot.whole.split > .label {
   background: var(--cell);
 }
+/* Yours, its feet on the line. */
+.target {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% - 4px);
+  pointer-events: none;
+}
 /* The line, its scale and a little over them: what's pointed at or dragged along. */
 .strip {
+  position: relative;
   padding-top: 2px;
   cursor: ew-resize;
   user-select: none;

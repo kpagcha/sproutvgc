@@ -1,10 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { move, pokemon } from '@/data/dex'
+import { POKEMON, spriteUrl } from '@/data/pokemon'
 import { natureEffectOn } from '@/data/natures'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { accuracyOf, battlerOf, leadOf, speedOf, type Battlefield, type Fighter, type Lead } from '@/lib/damage'
+import {
+  accuracyOf,
+  battlerOf,
+  hpShown,
+  leadOf,
+  speedOf,
+  type Battlefield,
+  type Fighter,
+  type Lead,
+} from '@/lib/damage'
 import { oneOnOne } from '@/lib/duel'
 import { buildQuery, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
 import { chancePct, koShort } from '@/components/calcKo'
@@ -13,7 +23,9 @@ import CalcLog from '@/components/CalcLog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // Under the damage calculator's two sides, how a one-on-one between them goes, trading their hardest hits: who wins it,
-// in the color of the one that does; each one's move and how many of it knock the other out; the same turn by turn
+// its panel lined in the color of the one that does, the two facing each other, the one that falls gray; between them a
+// bar each running to the middle, the HP it has left when it wins (on average, `left`), striped while either may win; each
+// one's move and how many of it knock the other out; the same turn by turn
 // (`CalcLog`); then, quieter, who moves first, at each one's Speed as it battles (the calc's: stages, item, ability, Tailwind, paralysis), turned over under
 // Trick Room, with the ways to the speed tiers (yours there, the opponent found) and the speed comparison, at their
 // builds.
@@ -48,6 +60,19 @@ const odds = computed(() => {
   const pct = chancePct(Math.max(d.chance, 1 - d.chance))
   return d.winner === 'even' ? t('calc.oneOnOne.chance', { name: name(d.chance >= 0.5 ? 'a' : 'b'), pct }) : pct
 })
+/** What each has left once it's over: the winner's HP, none of the loser's; either's if it wins, when either may; nothing to
+ * say when neither knocks the other out. */
+function endOf(k: 'a' | 'b') {
+  const d = duel.value
+  if (!d?.winner) return null
+  if (winner.value && winner.value !== k) return { hp: 0, open: false, text: t('calc.log.ko') }
+  // Next to none left: it falls with the other (to Rough Skin, to its own Life Orb).
+  if (d.left[k] < 0.005) return { hp: 0, open: false, text: t('calc.oneOnOne.falls') }
+  const hp = hpShown(d.left[k] * 100)
+  return winner.value
+    ? { hp, open: false, text: t('calc.oneOnOne.left', { hp }) }
+    : { hp, open: true, text: t('calc.oneOnOne.leftIf', { hp }) }
+}
 const rows = computed(() =>
   (['a', 'b'] as const).map((k) => {
     const h = duel.value?.[k] ?? null
@@ -56,6 +81,7 @@ const rows = computed(() =>
     return {
       k,
       id: ids.value[k]!,
+      end: endOf(k),
       move: h ? refName(move(h.move)) : null,
       prio: p > 0 ? `+${p}` : p < 0 ? `−${-p}` : null,
       ko: koShort(h),
@@ -106,25 +132,48 @@ const compareQuery = computed(() => ({
     :class="{ yours: winner === 'a', theirs: winner === 'b' }"
     :aria-label="t('calc.verdict')"
   >
-    <!-- The one-on-one: who wins, then each one's hardest hit, in its side's color. -->
+    <!-- The one-on-one: the two facing each other, who wins over what each has left and its hardest hit. -->
     <template v-if="duel">
-      <p class="wins">
-        <PokemonIcon v-if="winner" :id="ids[winner]!" />
+      <div class="face-off">
         <span
-          ><span class="one-on-one">{{ t('calc.verdict') }}</span>
+          v-for="r in rows"
+          :key="r.k"
+          class="fighter"
+          :class="[r.k, { down: winner && winner !== r.k }]"
+          aria-hidden="true"
+          ><img
+            v-if="!POKEMON[r.id]?.noSprite"
+            v-wait
+            class="pixel"
+            :src="spriteUrl(r.id)"
+            alt=""
+            width="96"
+            height="96"
+            draggable="false" /><PokemonIcon v-else :id="r.id"
+        /></span>
+        <p class="wins">
+          <span class="one-on-one">{{ t('calc.verdict') }}</span>
           <strong
             >{{ verdict }} <span v-if="odds" class="odds">{{ odds }}</span></strong
-          ></span
-        >
-      </p>
-      <div class="trades">
-        <p v-for="r in rows" :key="r.k" class="trade" :class="{ theirs: r.k === 'b' }">
-          <PokemonIcon :id="r.id" />
-          <b>{{ r.ko }}</b>
-          <span v-if="r.move" class="muted">{{ t('calc.oneOnOne.with', { move: r.move }) }}</span>
-          <span v-if="r.accuracy" class="accuracy">{{ t('calc.accuracy', { n: r.accuracy }) }}</span>
-          <span v-if="r.prio" class="prio">{{ t('calc.priority', { n: r.prio }) }}</span>
+          >
         </p>
+        <div class="trades">
+          <div v-for="r in rows" :key="r.k" class="trade" :class="r.k">
+            <span v-if="r.end" class="bar" aria-hidden="true"
+              ><span :class="r.end.open ? 'maybe' : 'sure'" :style="{ width: `${r.end.hp}%` }"></span
+              ><span class="lost" :style="{ width: `${100 - r.end.hp}%` }"></span
+            ></span>
+            <p v-if="r.end" class="end">
+              <span class="sr-only">{{ name(r.k) }}</span> {{ r.end.text }}
+            </p>
+            <p class="hit">
+              <b>{{ r.ko }}</b>
+              <span v-if="r.move">{{ t('calc.oneOnOne.with', { move: r.move }) }}</span>
+              <span v-if="r.accuracy" class="accuracy">{{ t('calc.accuracy', { n: r.accuracy }) }}</span>
+              <span v-if="r.prio" class="prio">{{ t('calc.priority', { n: r.prio }) }}</span>
+            </p>
+          </div>
+        </div>
       </div>
       <CalcLog :a :b :field :duel />
     </template>
@@ -170,11 +219,6 @@ const compareQuery = computed(() => ({
 .verdict p {
   margin: 0;
 }
-.wins {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
 .wins strong {
   display: block;
   font-size: 1.4em;
@@ -193,30 +237,77 @@ const compareQuery = computed(() => ({
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-/* Each side's hardest hit, on a wash of its color. */
+/* The two at its ends, facing each other; between them who wins, then a half each. */
+.face-off {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'a wins b' 'a trades b';
+  align-items: center;
+  gap: 8px 16px;
+}
+.wins {
+  grid-area: wins;
+  text-align: center;
+}
+.fighter {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+}
+.fighter.a {
+  grid-area: a;
+  transform: scaleX(-1);
+}
+.fighter.b {
+  grid-area: b;
+}
+.fighter img {
+  width: 64px;
+  height: 64px;
+  max-width: none;
+}
+.fighter.down {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
 .trades {
+  grid-area: trades;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 4px;
 }
 .trade {
-  --side: var(--accent);
+  --dmg: var(--accent);
+  min-width: 0;
+}
+.trade.b {
+  --dmg: var(--opponent);
+  text-align: right;
+}
+/* What's left at its Pokémon's end, what's lost toward the middle. */
+.trade .bar {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
-  padding: 4px 10px;
-  background: color-mix(in srgb, var(--side) var(--caption-mix), var(--panel));
-  border: 2px solid var(--ink);
+  height: 10px;
 }
-.trade.theirs {
-  --side: var(--opponent);
+.trade.b .bar {
+  flex-direction: row-reverse;
 }
-.trade .muted {
-  color: inherit;
+.end {
+  padding-top: 6px;
+  font-size: 0.875em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
 }
-.trade b {
+.hit b {
   font-size: 1.15em;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .accuracy {
   font-size: 0.875em;
@@ -251,15 +342,21 @@ const compareQuery = computed(() => ({
   gap: 4px 16px;
   margin-left: auto;
 }
-/* On phones, the hits one under the other, the links on a line of their own, from its start. */
+/* On phones, the halves under the two rather than between them, the links on a line of their own, from its start. */
 @media (max-width: 899px) {
-  .trades {
-    grid-template-columns: minmax(0, 1fr);
+  .face-off {
+    grid-template-areas: 'a wins b' 'trades trades trades';
     gap: 8px;
   }
+  .fighter {
+    width: 48px;
+    height: 48px;
+  }
+  .fighter img {
+    width: 56px;
+    height: 56px;
+  }
   .trade {
-    column-gap: 5px;
-    padding-inline: 6px;
     font-size: 0.92em;
   }
   .links {

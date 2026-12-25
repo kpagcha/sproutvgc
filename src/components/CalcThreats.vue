@@ -324,7 +324,14 @@ const shown = computed(() =>
           <p v-if="view === 'ladder' && !narrow" class="caption">{{ t('calc.threats.ladder') }}</p>
           <FolderTabs v-model="view" class="view" :label="t('calc.threats.view')" :options="viewOptions" />
         </div>
-        <CalcLadder v-if="view === 'ladder'" :rows="shown" :hp="yours.hp" :has-moves :class="{ faded: slow }" />
+        <CalcLadder
+          v-if="view === 'ladder'"
+          :target="battlerOf(yours)!"
+          :rows="shown"
+          :hp="yours.hp"
+          :has-moves
+          :class="{ faded: slow }"
+        />
         <div v-else class="grid" :class="{ stale: slow }" role="table" :aria-label="t('calc.threats.title')">
           <div role="row" class="tr head">
             <SortHeader

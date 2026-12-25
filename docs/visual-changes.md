@@ -540,6 +540,9 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
 - Tiles of icon and name in a grid wide enough for every name on one line: some on one and some on two don't line up.
 - Sprites straight on their card, no window or square of their own.
 - In dark, the selection a soft yellow with ink on it.
+- Quiet where nothing has changed: a full HP bar and stages at 0 are faint, their color coming in when they're set. Bright green
+  bars at 100% were the loudest thing on the page.
+- A conclusion about two as a face-off, not as boxes in a box: the two at the ends, the loser gray, a bar each between them.
 
 ## Not kept
 

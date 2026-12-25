@@ -85,8 +85,8 @@
      from what's sure into what may be. */
   .plate.big .fill,
   .plate.big .maybe,
-  :is(.damage, .threats, .log) .bar > .sure,
-  :is(.damage, .threats, .log) .bar > .maybe,
+  :is(.damage, .threats, .log, .trade) .bar > .sure,
+  :is(.damage, .threats, .log, .trade) .bar > .maybe,
   .hp-bar .left {
     --hi: 2px;
     --lo: 2px;
@@ -129,6 +129,44 @@
     background:
       var(--gloss),
       repeating-linear-gradient(-45deg, var(--side) 0 3px, color-mix(in srgb, var(--side) 45%, var(--groove)) 3px 6px);
+  }
+
+  /* Its shape cut on two layers under it rather than on itself, so its sprite, at its own size, steps out over its top edge
+     onto the band. */
+  .plate.big {
+    position: relative;
+    isolation: isolate;
+    background: none;
+    clip-path: none;
+  }
+  .plate.big::before,
+  .plate.big::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--ink);
+    clip-path: var(--clip);
+  }
+  .plate.big::after {
+    inset: 2px;
+    background: var(--panel);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+  }
+  .plate.big.opponent::after {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 13px 100%, 0 calc(100% - 13px));
+  }
+  .plate-open:hover .plate.big::after {
+    background: color-mix(in srgb, var(--text) 6%, var(--panel));
+  }
+  .plate-open .plate.big .inner {
+    background: none;
+    clip-path: none;
+  }
+  .plate.big .big-sprite {
+    width: 96px;
+    height: 96px;
+    margin: -20px -12px -12px;
   }
 
   /* Whether it Mega Evolves: a small switch in the plate's corner, its name kept clear of it; on phones, on its field. */
@@ -278,20 +316,20 @@
     --hi: 1px;
     --lo: 1px;
   }
-  :is(.damage, .threats, .log) .bar {
+  :is(.damage, .threats, .log, .trade) .bar {
     background: var(--groove);
     border: 0;
   }
-  :is(.damage, .threats, .log) .bar > .sure {
+  :is(.damage, .threats, .log, .trade) .bar > .sure {
     background: var(--gloss), var(--dmg);
   }
   /* What it may deal past that: its own color striped with itself over the empty bar, as it's half there. */
-  :is(.damage, .threats, .log) .bar > .maybe {
+  :is(.damage, .threats, .log, .trade) .bar > .maybe {
     background:
       var(--gloss),
       repeating-linear-gradient(-45deg, var(--dmg) 0 3px, color-mix(in srgb, var(--dmg) 45%, var(--groove)) 3px 6px);
   }
-  :is(.damage, .threats, .log) .bar > .lost {
+  :is(.damage, .threats, .log, .trade) .bar > .lost {
     background: repeating-linear-gradient(-45deg, var(--lost) 0 3px, var(--lost-alt) 3px 6px);
   }
   /* Where its bar ended before the last change, a thin mark across it; what the change did, small over where it ends now,
@@ -804,6 +842,14 @@
     inset: 0;
     background: var(--gloss);
   }
+  /* Full, as it is at rest: its color faint, coming in with the first point lost. */
+  .hp-bar.full .left {
+    background: color-mix(in srgb, var(--left) 38%, var(--groove));
+  }
+  .hp-bar.full .pct {
+    color: var(--text);
+    text-shadow: none;
+  }
   .hp-bar .pct {
     left: 8px;
     font-size: 0.92em;
@@ -846,6 +892,10 @@
   }
   .battle-body .stages .stepper .value {
     font-size: 1.15em;
+  }
+  .battle-body .stages .stepper:not(.on) .value {
+    font-weight: normal;
+    color: var(--muted);
   }
   .battle-body .stages .stepper .step {
     padding: 6px 0;

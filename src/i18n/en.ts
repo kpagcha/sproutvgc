@@ -352,6 +352,9 @@ export const messages = {
   'calc.oneOnOne.neither': 'Neither knocks the other out',
   'calc.oneOnOne.noKo': 'No KO',
   'calc.oneOnOne.with': 'with {move}',
+  'calc.oneOnOne.left': 'About {hp}% HP left',
+  'calc.oneOnOne.falls': 'Faints too',
+  'calc.oneOnOne.leftIf': 'About {hp}% HP left if it wins',
   'calc.log': 'Turn by turn',
   'calc.log.turn': 'Turn {n}',
   'calc.log.left': '{hp}% HP',
@@ -2393,12 +2396,12 @@ export const messages = {
     "<p>Pick your Pokémon and the opponent's. Once picked, load one of its most common sets in one tap, or build the set part by part.</p>",
   'tour.calc.sidesTitle': 'Check their builds',
   'tour.calc.sides':
-    "<p>Here, your {a} faces {b}, each at its most common set. Tap any part of a set to change it.</p><p>Use the <strong>…</strong> button on a side's band to apply its most common set, paste or copy a set, load one of your teams' Pokémon, or swap the two sides.</p>",
+    "<p>Here, your {a} faces {b}, each at its most common set. Tap any part of a set to change it. A complete set folds by itself, and its arrow opens it again.</p><p>Use the <strong>…</strong> button on a side's band to apply its most common set, paste or copy a set, load one of your teams' Pokémon, or swap the two sides.</p>",
   'tour.calc.sidesPhone':
-    "<p>Here, your {a} faces {b}, each at its most common set. Tap any part of a set to change it, and a side's band to open or fold its card.</p><p>Use the <strong>…</strong> button at the set's top right to apply its most common set, paste or copy a set, load one of your teams' Pokémon, or swap the two sides.</p>",
+    "<p>Here, your {a} faces {b}, each at its most common set. Tap any part of a set to change it, and a side's band to open or fold its card. A complete set folds by itself, and its arrow opens it again.</p><p>Use the <strong>…</strong> button at the set's top right to apply its most common set, paste or copy a set, load one of your teams' Pokémon, or swap the two sides.</p>",
   'tour.calc.movesTitle': 'Read the damage',
   'tour.calc.moves':
-    "<p>Each row is one of its moves against the other: the damage as a share of the target's HP, and how many hits it takes to knock it out. Here, {move} deals {range} to {b}.</p><p>Tap a move's bar for every roll and its options, such as a critical hit. Tap its name to pick another move.</p><p>The opponent's card shows its moves on yours the same way.</p>",
+    "<p>Each row is one of a side's moves against the other: the damage as a share of the target's HP, and how many hits it takes to knock it out. Here, {move} deals {range} to {b}.</p><p>Tap a move's bar for every roll, options such as a critical hit, and what would make it an OHKO. Tap its name to pick another move.</p><p>When you change something, a mark on each bar shows where it was. Tap <strong>Undo</strong> to take the change back.</p>",
   'tour.calc.battleTitle': 'Set what happened in battle',
   'tour.calc.battle':
     "<p>Set what the battle has changed: HP left, status, stat stages and, under <strong>This side</strong>, what's on its side, such as screens, Tailwind or Helping Hand.</p>",
@@ -2407,10 +2410,10 @@ export const messages = {
     '<p>Set the weather, the terrain, Trick Room and the rest of the field here. Use <strong>More</strong> to find any condition by name.</p>',
   'tour.calc.verdictTitle': 'Who wins',
   'tour.calc.verdict':
-    '<p>Read who wins if the two trade their hardest hits one on one, and who moves first, at their Speeds. The links take you to the speed tiers and the speed comparison with them.</p>',
+    '<p>Read who wins if the two trade their hardest hits one on one, and how likely it is. Tap <strong>Turn by turn</strong> to see the HP each has left after every turn.</p><p>Under it, read who moves first, at their Speeds. The links take you to the speed tiers and the speed comparison with them.</p>',
   'tour.calc.threatsTitle': 'Check the threats',
   'tour.calc.threats':
-    '<p>Check every damaging move {b} learns against your {a}, over all the builds players run: its damage, its chance to knock yours out in one hit or two, and how many of its builds run it.</p><p>Pick <strong>Known build</strong> to use the build set above instead.</p>',
+    '<p>Check every damaging move {b} learns against your {a}, over all the builds players run.</p><p>The <strong>Ladder</strong> places each move at the most it can deal. Tap one to see the build behind it. The <strong>List</strong> has its chance to knock yours out in one hit or two, and how many of its builds run it.</p><p>Pick <strong>Known build</strong> to use the build set above instead.</p>',
   'tour.calc.tabsTitle': 'Solver and Meta',
   'tour.calc.tabs':
     '<p>Open <strong>Solver</strong> to work backwards from what you saw in battle, or <strong>Meta</strong> to check your Pokémon against the most used ones.</p>',

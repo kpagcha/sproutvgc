@@ -121,7 +121,7 @@ Don't bring these back without asking:
 | `src/components/CalcSideTiles.vue`     | This side's conditions, as tiles                                                               |
 | `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                      |
 | `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                  |
-| `src/components/CalcVerdict.vue`       | One on one                                                                                     |
+| `src/components/CalcVerdict.vue`       | One on one, a face-off                                                                         |
 | `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/duel.ts`)                                                |
 | `src/components/CalcThreats.vue`       | Threats                                                                                        |
 | `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                   |
@@ -162,6 +162,9 @@ matched the untouched page pixel for pixel while `06aae4f` was made, in light mo
 
 The review of 2026-12-25 (`6ed906a5`) and the tour's new text were checked by lint, types and the calc's own numbers, not in
 the browser.
+
+The face-off, the quiet In battle, the sprites over their plates and yours on the ladder (2026-12-25) were checked by lint
+and types only.
 
 Not checked: Firefox, Safari, a real phone, and the Solver and Meta tabs in dark.
 
