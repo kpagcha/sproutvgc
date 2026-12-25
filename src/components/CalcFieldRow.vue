@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, type Component } from 'vue'
+import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown, Ellipsis, Eraser } from '@lucide/vue'
 import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
@@ -21,7 +22,8 @@ import { hoverTip } from '@/components/DexText'
 // The damage tab's battle conditions, always in view over the two sides, a row of boxes: the weather and the terrain,
 // each its name and what it is, dropping a list to pick another; the common of the field's others in the meta shown
 // (`commonKeys`, but for `UNDER_MORE`), and any other that's on, each switched by a tap; More, the rest of them, and any condition found by
-// name, a side's too (`CalcConditionSearch`); and what clears them all. What's on in the selection's color.
+// name, a side's too (`CalcConditionSearch`); and what clears them all. What's on in the selection's color. On phones one
+// row, the weather, the terrain, More, with all the others, and what clears them, those on under it while they are.
 const props = defineProps<{
   field: Battlefield
   sides: Record<'a' | 'b', Fighter>
@@ -39,7 +41,9 @@ const kinds = computed(() => [
 ])
 /** Under More however common in the meta. */
 const UNDER_MORE: readonly FieldEffect[] = ['fairyAura']
+const phone = useMediaQuery('(max-width: 899px)')
 const common = computed(() => {
+  if (phone.value) return new Set<string>()
   const keys = new Set(commonKeys(props.data))
   for (const k of UNDER_MORE) keys.delete(k)
   return keys
@@ -66,11 +70,23 @@ function pick(kind: 'weather' | 'terrain', c: Condition<string>, close: () => vo
   set({ [kind]: c.key })
   close()
 }
+/** What a box says: what's picked, or what it's for. On phones a terrain without the word, by its glyph ("Electric"). */
+function boxName(kind: 'weather' | 'terrain', c: Condition<string>) {
+  const what = t(`calc.${kind}`)
+  if (!c.key) return what
+  return (phone.value && conditionName(c).replace(what, '').trim()) || conditionName(c)
+}
 const iconOf = (c: Condition<string>): Component | undefined => c.icon
 </script>
 
 <template>
-  <div ref="root" class="field-row" role="group" :aria-label="t('calc.conditions')">
+  <div
+    ref="root"
+    class="field-row"
+    :class="{ picked: field.weather || field.terrain }"
+    role="group"
+    :aria-label="t('calc.conditions')"
+  >
     <OptionsMenu
       v-for="k in kinds"
       :key="k.kind"
@@ -90,8 +106,8 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
           @click="flip"
         >
           <component :is="iconOf(k.now)" v-if="k.now.key" :size="16" aria-hidden="true" />
-          <span class="slot-name">{{ k.now.key ? conditionName(k.now) : t(`calc.${k.kind}`) }}</span>
-          <ChevronDown :size="16" class="drop" aria-hidden="true" />
+          <span class="slot-name">{{ boxName(k.kind, k.now) }}</span>
+          <ChevronDown v-if="!phone || !k.now.key" :size="16" class="drop" aria-hidden="true" />
         </button>
       </template>
       <template #default="{ close }">
@@ -122,20 +138,22 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
       </template>
     </OptionsMenu>
     <div class="switches">
-      <button
-        v-for="c in shown"
-        :key="c.key"
-        v-tip="c.ref && hoverTip(c.ref)"
-        type="button"
-        class="slot switch no-lift"
-        :class="{ on: has(c.key) }"
-        :aria-pressed="has(c.key)"
-        @click="toggle(c.key)"
-      >
-        <component :is="c.icon" v-if="c.icon" :size="16" aria-hidden="true" /><span class="slot-name">{{
-          conditionName(c)
-        }}</span>
-      </button>
+      <div v-if="shown.length" class="shown">
+        <button
+          v-for="c in shown"
+          :key="c.key"
+          v-tip="c.ref && hoverTip(c.ref)"
+          type="button"
+          class="slot switch no-lift"
+          :class="{ on: has(c.key) }"
+          :aria-pressed="has(c.key)"
+          @click="toggle(c.key)"
+        >
+          <component :is="c.icon" v-if="c.icon" :size="16" aria-hidden="true" /><span class="slot-name">{{
+            conditionName(c)
+          }}</span>
+        </button>
+      </div>
       <CalcConditionSearch
         :field
         :sides
@@ -144,7 +162,14 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
         @side="(k, f) => emit('side', k, f)"
       >
         <template #button="{ open, toggle: flip }">
-          <button type="button" class="slot switch no-lift" :class="{ open }" :aria-expanded="open" @click="flip">
+          <button
+            type="button"
+            class="slot switch more no-lift"
+            :class="{ open }"
+            :aria-expanded="open"
+            :aria-label="t('calc.more')"
+            @click="flip"
+          >
             <Ellipsis :size="16" aria-hidden="true" /><span class="slot-name">{{ t('calc.more') }}</span>
           </button>
         </template>
@@ -270,26 +295,49 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
-/* Its icon alone, named on phones, where it has a cell of its own. */
-.clear-name {
-  display: none;
+/* Laid out with the rest of them. */
+.shown {
+  display: contents;
 }
-/* Phones: the weather and the terrain share a row, the rest filling the next. */
+/* Phones: one row, the weather's and the terrain's boxes sharing what the others leave by what's in them; what else is on
+   under it. */
 @media (max-width: 899px) {
+  .field-row {
+    display: grid;
+    grid-template-columns: auto auto max-content max-content;
+  }
   .pick {
-    flex: 1 1 0;
     width: auto;
     min-width: 0;
   }
   .switches {
-    flex: 1 0 100%;
+    display: contents;
+  }
+  .shown {
+    display: flex;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    order: 1;
+    gap: 6px;
+    /* As wide as the row, without widening its columns. */
+    width: 0;
+    min-width: 100%;
   }
   .slot {
     height: 34px;
+    gap: 6px;
+    padding: 0 8px;
   }
-  .switch {
-    flex: 1 1 auto;
-    padding: 0 7px;
+}
+/* Tight on room, More's its icon alone: on narrow phones with a weather or a terrain picked, on the narrowest always. */
+@media (max-width: 379px) {
+  .picked .more .slot-name {
+    display: none;
+  }
+}
+@media (max-width: 345px) {
+  .more .slot-name {
+    display: none;
   }
 }
 </style>
