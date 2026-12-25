@@ -44,6 +44,8 @@ npm run bench-search  # time the search's matching over every language's names, 
 
 When a regulation changes, or Showdown changes the current one's data, follow `docs/maintenance.md` (the steps, for the owner) and, for the detail behind them, the checklist in `docs/regulation-change.md`.
 
+The site's design system, which drives the redesign of every page (its colors, sizes, edges, states, components, decisions and rollout, from the damage calculator's Damage tab), is `docs/design-system.md`: read it before restyling a page, and update it when a rule changes.
+
 The substantial visual changes made on one page, to carry over to the others where they fit, are in `docs/visual-changes.md`; update it on your own whenever a major visual change lands (a pattern added, replaced or dropped, a lesson learned), not for small tweaks.
 
 The `justfile` wraps these for the user (`just dev` (on Supabase run locally, in Docker, which it starts first; the providers' secrets in a gitignored `supabase/.env.local`), `just dev-hosted` (on the real Supabase project, at port 5174, its localStorage apart), `just dev-profile`, `just dev-mock` (the meta mocked up: `gap`, `first`, `tagged` or `aggregates`, `src/dev/mockMeta.ts`), `just supabase <args>` (the Supabase CLI: `stop`, `status`, `db reset`), `just migrations` and `just migrate` (which of `supabase/migrations/` the real project has run, and running the rest there, once linked: `docs/maintenance.md`), `just build`, `just live-tournaments`, `just preview`, which builds and then serves the production site at `http://localhost:4173/sproutvgc/`, `just gen-data`, `just check-text`, `just upstream-check`, `just flaticons`, `just bench-search`); keep it in sync when scripts change.

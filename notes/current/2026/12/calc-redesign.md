@@ -12,6 +12,8 @@ Written 2026-12-24.
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
+The design system for the rest of the site, drawn from this tab, is `docs/design-system.md`.
+
 ## Picking it up
 
 ```sh
@@ -206,8 +208,7 @@ forms, so it stays in the same exact place.
 
 - Whether a set with no item should fold by itself too. It doesn't: no item can't be told from one not picked yet.
 - Which commit becomes the milestone.
-- Whether to merge. After it, "a trial on one page" in `docs/visual-changes.md` goes, and this note moves to
-  `notes/archived/2026/12/`.
+- Whether to merge. After it, this note moves to `notes/archived/2026/12/`.
 
 ### Known, not fixed
 
@@ -242,3 +243,8 @@ Screenshots of each round beside the live site. Private to the owner's Claude ac
 - [After the audit](https://claude.ai/artifact/42NZKqyZWaNGDz2RcjaPR9)
 - [Results within reach](https://claude.ai/artifact/7w4FEW3XSgbFmHTmj84Y4s), the latest; from before the pickers were
   put back
+
+For the whole site's redesign (`docs/design-system.md`), 2026-12-25, both ending in today's colors kept:
+
+- [Panel heading colors](https://claude.ai/artifact/QcDFaUp6oTEx6yzyomVFTw), on a tournament's page
+- [Your side in other colors](https://claude.ai/artifact/5kaswM3BCnUJZZvbuCkWEi), on the Damage tab

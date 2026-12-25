@@ -492,8 +492,8 @@ in a dialog that scrolls.
 
 ## 30. The damage tab as a game interface
 
-**Where:** the damage calculator's damage tab alone (`src/styles/calc.css`, `.calc.arcade`), a trial on one page: not to
-be carried over until it's kept.
+**Where:** the damage calculator's damage tab alone (`src/styles/calc.css`, `.calc.arcade`), the base of the
+redesign of every page: its rules, values and rollout are in `docs/design-system.md`.
 
 **Milestone:** `ea56c95` (2026-12-24), the calm version after its audit, to come back to. Before it, the calm one as first
 pinned: `3ab8059`; the bold one: `bf4e9e0`.
