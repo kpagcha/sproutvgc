@@ -105,6 +105,7 @@ Don't bring these back without asking:
 | `src/styles/calc.css`                  | The whole look, scoped to `.calc.arcade`: colors at the top, phones at the end                 |
 | `src/views/CalcView.vue`               | `arcade` (the Damage tab alone), the conditions' row, the sticky bars' hardest hit (`hardest`) |
 | `src/components/CalcSide.vue`          | A side's panel. Passes `arcade` on, and each move's `before`                                   |
+| `src/composables/useSetFold.ts`        | On trial: each side's set in short or in full, and when it folds by itself                     |
 | `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `card` for this tab                                        |
 | `src/components/DamageRow.vue`         | A move. `card` is this tab's; the other template is the other tabs'                            |
 | `src/components/KoHelp.vue`            | What would make a move an OHKO (`src/lib/koHelp.ts`)                                           |
@@ -186,6 +187,13 @@ few results by hand. Update the docs and this note in the same change. Don't mer
    left as a range, until one faints. The same moves, order and field as the verdict (`oneOnOne` in `damage.ts`), never
    contradicting it. Left out when neither side can KO; a few turns at most. Tell the owner what it leaves out (healing
    items, damage at the end of a turn) rather than getting it wrong quietly.
+
+## On trial: the set in short
+
+On its own branch, `compact-set`, off `redesign` (2026-12-25), to declutter the panels so the moves lead. A complete set
+folds to a row of chips under the plate, by itself, and unfolds with its arrow; what it does is in
+`docs/features/tools-calc.md`. To decide with the owner: whether to keep it, and whether a set with no item should fold
+too.
 
 ## What's left
 

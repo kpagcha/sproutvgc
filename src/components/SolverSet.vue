@@ -35,6 +35,8 @@ const props = defineProps<{
   itemKnown?: boolean
   /** Its Pokémon a field of its own, first: where no readout over it shows it. */
   mon?: boolean
+  /** Its Pokémon's field alone, its set's parts shown elsewhere (the damage tab's on phones, over its set folding). */
+  monOnly?: boolean
   /** The part being picked, outlined. */
   active: Field | null
   /** At its average build, its points and stats, and what of it is averaged. */
@@ -91,7 +93,7 @@ const cells = computed(() =>
 </script>
 
 <template>
-  <div class="set" :class="{ 'with-mon': mon }">
+  <div class="set" :class="{ 'with-mon': mon, 'mon-only': monOnly }">
     <!-- Its Pokémon, where no readout over it shows it: its icon, name and types, a tap opening its picker. -->
     <div v-if="mon" class="part mon-part" :class="{ 'has-mega': card && mega }">
       <span class="part-head"
@@ -122,7 +124,7 @@ const cells = computed(() =>
       </button>
     </div>
     <!-- Its item: what it holds, or none; worked out, dashed. -->
-    <div class="part item-part">
+    <div v-if="!monOnly" class="part item-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.item') }}</span>
         <span v-if="work && !itemFixed && !itemKnown" class="know" role="group" :aria-label="t('builder.item')">
@@ -152,7 +154,7 @@ const cells = computed(() =>
       </Transition>
     </div>
     <!-- Its ability: never worked out. -->
-    <div class="part ability-part">
+    <div v-if="!monOnly" class="part ability-part">
       <span class="part-head"
         ><span class="part-label">{{ t('builder.ability') }}</span></span
       >
@@ -163,7 +165,7 @@ const cells = computed(() =>
       </button>
     </div>
     <!-- Its nature: worked out, dashed; at every set, crossed out (not what it battles with). -->
-    <div class="part nature-part">
+    <div v-if="!monOnly" class="part nature-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.nature') }}</span>
         <span v-if="work" class="know" role="group" :aria-label="t('builder.nature')">
@@ -200,7 +202,7 @@ const cells = computed(() =>
     <!-- Its stat points, down the right: a row per stat, its name, a thin bar of its points (none to all, its nature's
          effect in its color), its points and the stat they give, the editor's bars in short; the whole a tap opening
          their step. Worked out, dashed. Holding its Mega Stone, whether it Mega Evolves under them. -->
-    <div class="part points">
+    <div v-if="!monOnly" class="part points">
       <span class="part-head">
         <span class="part-label">{{
           avgPoints && !w.points ? t('calc.sets.pointsAveraged') : t('builder.points')

@@ -85,6 +85,7 @@ import { membersPaste } from '@/lib/pokepaste'
 import { copy } from '@/lib/clipboard'
 import { toTopAt, underBand } from '@/lib/scroll'
 import { commonForme, commonMember, commonSets } from '@/lib/commonSet'
+import { useSetFold } from '@/composables/useSetFold'
 import { useGapItems } from '@/composables/useGapItems'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
 import { clashesOf, emptyMember, nextField, pickedAs, setsAs, stoneMega, type Field, type Member } from '@/lib/team'
@@ -566,6 +567,7 @@ function swap() {
   }
   picking.value = null
   previous.value = []
+  setFold.swap()
 }
 function resetAll() {
   sides.value = { a: emptyFighter(), b: emptyFighter() }
@@ -579,6 +581,15 @@ function resetAll() {
 // right after a Pokémon's picked, the meta's entry whose most common set can be loaded instead of going on (`common`);
 // its nature picked again from its stat points' step, the step to come back to once picked (`back`).
 const picking = shallowRef<{ side: Slot; field: Field; common?: PokemonId; back?: Field } | null>(null)
+// Each side's set in short or in full, on the damage tab: in short by itself once complete, its picker closed.
+const duelEl = useTemplateRef<HTMLElement>('duelEl')
+const setFold = useSetFold(
+  sides,
+  (k) => picking.value?.side === k,
+  () => arcade.value,
+  () => duelEl.value,
+)
+const setFolded = setFold.folded
 // Its steps, the way back through them; the opponent's moves step going back into the picker it went on from.
 const { canBack: pickerCanBack, back: pickerBack } = useStepBack(picking, (p) => p.side)
 const pickerOpen = computed({
@@ -1634,6 +1645,8 @@ async function stageDamage(withSides: boolean) {
   const ex = damageEx.value
   if (!ex) return
   sides.value = withSides ? { a: ex.a, b: ex.b } : { a: emptyFighter(), b: emptyFighter() }
+  // Their sets in full, as the steps show them.
+  setFold.keepOpen(sides.value)
   field.value = emptyField()
   // On phones yours open under its band, the opponent's folded to its own.
   open.value = { a: true, b: wide.value }
@@ -1855,12 +1868,14 @@ function face(f: Fighter) {
       <ReuseDock v-if="wide && hasAny && !against" />
       <div
         id="calc-duel"
+        ref="duelEl"
         class="duel"
         :class="{
           aligned:
             !against &&
             hasBoth &&
             movesFolded.a.value === movesFolded.b.value &&
+            setFold.level.value &&
             (arcade || battleFolded.a.value === battleFolded.b.value),
           stacked: !wide,
           against,
@@ -1932,6 +1947,8 @@ function face(f: Fighter) {
             @clear="setSide(k, { ...emptyFighter(), side: sides[k].side, sets: sides[k].sets, own: sides[k].own })"
             :data
             :side-open="sideOpen"
+            :set-folded="setFolded[k]"
+            @set-folded="setFold.set(k, $event)"
             :moves-folded="movesFolded[k].value"
             :battle-folded="battleFolded[k].value"
             :inverse
