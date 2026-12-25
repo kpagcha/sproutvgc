@@ -434,8 +434,8 @@ Entries of `docs/visual-changes.md` that this changes. The rest still stand.
 | 10    | A side's answer with a 4px edge in its color                       | No edge strips: a wash, or an inset line round the whole box        |
 | 30    | A trial on one page                                                | The base of every page                                              |
 
-**Open:** entries 4 and 6 (big choice buttons, the goals' joined bar) and 9 (the Known and Work out switch) belong to the solvers and
-haven't been looked at with these rules.
+Entries 4 and 6, the solvers' big choice buttons and goal bars, stay as they are today (decided 2026-12-25). Entry 9, the Known
+and Work out switch, is looked at with the solvers.
 
 ## Rollout
 
@@ -519,7 +519,5 @@ Each page is its own commit or branch, with its feature doc, and this document w
 
 ## Open questions
 
-For the owner, roughly in the order they'll come up:
-
-1. **The big choice buttons and goal bars** of the solvers: keep as they are, or as setting boxes?
-2. **Density.** Whether long lists (rankings, dex) take cells for rows. Suggested: no, hairlines, as the Threats do.
+None for the site as a whole. What concerns one page (whether its long lists take cells for rows, how a control of its own is
+drawn) is decided when that page is redesigned, not here.
