@@ -480,6 +480,34 @@
   .duel.aligned > section {
     row-gap: 16px;
   }
+  /* In battle's heading and what's under it on rows of their own, so the headings stay level with one side's folded, whose
+     panel ends there. */
+  @media (min-width: 900px) {
+    .duel.aligned > section {
+      grid-row: span 5;
+    }
+    .duel.aligned > section > .battle {
+      display: grid;
+      grid-row: span 2;
+      grid-template-rows: subgrid;
+      row-gap: 16px;
+    }
+    .duel.aligned > section.battle-folded {
+      grid-row: span 4;
+      /* Its share of the gap after the open one's heading (half the 16px, less its border), left under the panel. */
+      margin-bottom: 6px;
+    }
+    .duel.aligned > section.battle-folded > .battle {
+      display: flex;
+      grid-row: auto;
+    }
+    .side.battle-folded:not(:has(.pick-mon)) {
+      padding-bottom: 0;
+    }
+    .side.battle-folded .battle .part-toggle {
+      border-bottom: 0;
+    }
+  }
   .side .body:not(:has(> .pick-mon)) {
     margin-top: -16px;
     padding: 14px var(--panel-pad) 16px;

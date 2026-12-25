@@ -1861,7 +1861,7 @@ function face(f: Fighter) {
             !against &&
             hasBoth &&
             movesFolded.a.value === movesFolded.b.value &&
-            battleFolded.a.value === battleFolded.b.value,
+            (arcade || battleFolded.a.value === battleFolded.b.value),
           stacked: !wide,
           against,
         }"
@@ -2589,7 +2589,8 @@ function face(f: Fighter) {
 }
 /* The two sides beside each other, once both have a Pokémon each one's five parts (heading, set, moves, battle, its
    side) on rows the two share, so each part starts level with the other's whatever they hold (before, each as short as
-   what it has); one under the other on phones. */
+   what it has; the damage tab's with one's battle folded too, its panel ending at its heading, `calc.css`); one under
+   the other on phones. */
 .duel {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

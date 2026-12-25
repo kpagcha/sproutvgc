@@ -190,7 +190,7 @@ const onSide = computed(() => [
 </script>
 
 <template>
-  <section class="side panel soft-badges" :class="{ theirs }">
+  <section class="side panel soft-badges" :class="{ theirs, 'battle-folded': battleFolded }">
     <!-- Its counts of the battle (allies fainted, times hit), in In battle and in the row of the move each changes. -->
     <DefineFainted>
       <CalcCounter
