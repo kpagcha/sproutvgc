@@ -1,6 +1,6 @@
 # Tools: battle simulator
 
-A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the sitemap yet. The plan and what's left:
+`/tools/simulator`, `SimulatorView`: in the menus, not in the sitemap yet. The plan and what's left:
 `notes/current/2026/12/battle-simulator.md`.
 
 - **Before the battle** (`SimTeam`, one a side): a saved team, one of the best placed at the latest tournaments (its stat points the
@@ -8,7 +8,9 @@ A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the site
   picked, the first two leading. Kept in localStorage (`sproutvgc.sim.v1`).
 - **The battle goes as the game's does.** The field on top (`SimField`), and under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
-    switch, then who it's aimed at. The band is in the color of the side choosing, as the pickers', with an arrow back; under
+    switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`,
+    `src/lib/sim/damage.ts`: the damage calculator on the battle as it stands), and its chance to knock out. Out of its sight:
+    what the turn itself decides (Counter, Payback, Round) and a type changed in battle (Protean). The band is in the color of the side choosing, as the pickers', with an arrow back; under
     it, everyone's choice so far, each a way back to it. Once all are made, Play. Pokémon coming in for those that left go
     straight in. Undo takes the last step back with its choices kept, to change one.
   - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at

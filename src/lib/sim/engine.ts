@@ -187,6 +187,8 @@ const lasting = (id: string, s?: { duration?: number; layers?: number }): Lastin
   ...(s?.layers && { layers: s.layers }),
 })
 
+const CHANGES_DAMAGE = ['slowstart', 'flashfire', 'charge']
+
 function viewOf(b: Battle): BattleView {
   const mons = b.sides.flatMap((side) =>
     side.pokemon
@@ -200,6 +202,7 @@ function viewOf(b: Battle): BattleView {
         item: p.item,
         ability: p.ability,
         boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
+        on: CHANGES_DAMAGE.filter((id) => id in p.volatiles),
         slot: p.isActive ? p.position : null,
         fainted: p.fainted,
       })),

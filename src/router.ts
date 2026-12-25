@@ -779,7 +779,7 @@ export const router = createRouter({
       },
     },
     {
-      // A prototype: not in the menus nor among the pages to be found yet (`notes/current/2026/12/battle-simulator.md`).
+      // In the menus, not among the pages to be found yet (`notes/current/2026/12/battle-simulator.md`).
       path: '/tools/simulator',
       name: 'simulator',
       component: () => import('@/views/SimulatorView.vue'),
@@ -791,7 +791,7 @@ export const router = createRouter({
         descriptions: ['ability', 'move', 'item'],
         // A battle, not the two sides a damage calc opens it with.
         setup: (query) => (query.p ? stringQuery(query, ['meta']) : null),
-        ...inArea('tools'),
+        ...inArea('tools', 'simulator'),
       },
     },
     {

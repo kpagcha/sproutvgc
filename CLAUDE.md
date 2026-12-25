@@ -17,7 +17,7 @@ What each page does, in detail, is in `docs/features/`. Before changing a page, 
 - Tools: the area, the damage calculator, its solver and its Meta tab (`/tools/calc/*`) → `docs/features/tools-calc.md`
 - Tools: the speed comparison, speed order and speed solver (`/tools/compare-speeds/*`) → `docs/features/tools-speed.md`
 - Tools: the team builder (`/tools/team-builder`) → `docs/features/tools-team-builder.md`
-- Tools: the battle simulator, a prototype (`/tools/simulator`) → `docs/features/tools-simulator.md`
+- Tools: the battle simulator (`/tools/simulator`) → `docs/features/tools-simulator.md`
 - Tools: the type matchups and type chart (`/tools/types/*`) → `docs/features/tools-types.md`
 - Quizzes (`/quizzes/*`) → `docs/features/quizzes.md`
 - The site's shell: area pages, home page, settings, changelog, credits, privacy, header and navigation → `docs/features/site.md`

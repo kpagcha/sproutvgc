@@ -20,7 +20,7 @@ const emit = defineEmits<{ next: []; skip: [] }>()
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  min-height: 342px;
+  min-height: 404px;
   margin: 0;
 }
 .band {

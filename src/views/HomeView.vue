@@ -184,9 +184,12 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
                    links). -->
               <div v-if="sec.subs" class="row with-subs">
                 <RouterLink :to="{ name: sec.route, params: sec.params }" class="row-label subs-name"
-                  ><component :is="SECTION_ICONS[sec.key]" :size="16" aria-hidden="true" />{{
-                    t(sec.label)
-                  }}</RouterLink
+                  ><component
+                    :is="SECTION_ICONS[sec.key]"
+                    v-if="SECTION_ICONS[sec.key]"
+                    :size="16"
+                    aria-hidden="true"
+                  />{{ t(sec.label) }}</RouterLink
                 >
                 <ul class="chips" :style="{ '--n': sec.subs.length % 2 ? sec.subs.length : 2 }">
                   <li v-for="l in sec.subs" :key="l.route">
@@ -196,7 +199,12 @@ const shownReg = computed(() => ({ reg: unbroken(snapshot.value?.regulation ?? R
               </div>
               <RouterLink v-else :to="{ name: sec.route, params: sec.params }" class="row" :class="{ soon: sec.soon }"
                 ><span class="row-label"
-                  ><component :is="SECTION_ICONS[sec.key]" :size="16" aria-hidden="true" />{{ t(sec.label) }}</span
+                  ><component
+                    :is="SECTION_ICONS[sec.key]"
+                    v-if="SECTION_ICONS[sec.key]"
+                    :size="16"
+                    aria-hidden="true"
+                  />{{ t(sec.label) }}</span
                 >
                 <span v-if="sec.soon" class="soon-tag">{{ t('soon.tag') }}</span></RouterLink
               >

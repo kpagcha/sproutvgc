@@ -5,8 +5,11 @@ import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { effectName, monName, plainName } from '@/lib/sim/words'
+import { expectedOf } from '@/lib/sim/damage'
+import type { Member } from '@/lib/team'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk } from '@/lib/sim/types'
 import PokemonIcon from '@/components/PokemonIcon'
+import SimDamage from '@/components/SimDamage.vue'
 import StepBack from '@/components/StepBack.vue'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -17,6 +20,8 @@ import TypeIcon from '@/components/TypeIcon'
 const props = defineProps<{
   ask: Ask
   view: BattleView
+  /** The sets brought, for the damage expected. */
+  members: Record<SideId, readonly Member[]>
   busy: boolean
   /** The choices of a step taken back: made again, to change one or play them. */
   kept?: Actions | null
@@ -157,6 +162,18 @@ watch(
 )
 onMounted(() => root.value?.scrollIntoView?.({ block: 'nearest' }))
 
+// ---------- The damage expected ----------
+/** What each move of the one choosing would do, by the move's ID; when aiming, the one picked's alone, its ally too. */
+const damage = computed(() => {
+  const p = now.value
+  if (p?.slot.kind !== 'move') return new Map()
+  const evolves = mega.value[p.side] === p.i
+  const picked = aiming.value ? optionOf(p, at_(p.side, p.i)) : undefined
+  const moves = picked ? [picked] : p.slot.moves
+  return new Map(moves.map((m) => [m.id, expectedOf(props.view, props.members, p.slot.mon, m, evolves, !!picked)]))
+})
+const aimed = (ref: MonRef) => [...damage.value.values()].flat().filter((x) => x.target === ref)
+
 // ---------- In words ----------
 const typeOf = (id: string) => (id in MOVES ? MOVES[id as MoveId].type : null)
 const mon = (ref: MonRef) => props.view.mons.find((x) => x.ref === ref)!
@@ -216,7 +233,7 @@ const picks = (p: Place, what: string) => {
         </button>
       </template>
       <!-- Who it's aimed at. -->
-      <div v-else-if="aiming" class="options">
+      <div v-else-if="aiming" class="options targets">
         <button
           v-for="x in targetsOf(now, optionOf(now, at_(now.side, now.i)))"
           :key="x.loc"
@@ -226,12 +243,13 @@ const picks = (p: Place, what: string) => {
         >
           <PokemonIcon v-if="icon(x.ref)" :id="icon(x.ref)!" />
           <span class="name">{{ monName(view, x.ref) }}</span>
-          <small>{{ hp(x.ref) }}</small>
+          <small>{{ t('sim.hpLeft', { pct: hp(x.ref) }) }}</small>
+          <SimDamage v-if="aimed(x.ref).length" class="damage" :hits="aimed(x.ref)" :view alone />
         </button>
       </div>
       <template v-else>
         <template v-if="now.slot.kind === 'move'">
-          <div class="options">
+          <div class="options moves">
             <button
               v-for="m in now.slot.moves"
               :key="m.id"
@@ -244,6 +262,12 @@ const picks = (p: Place, what: string) => {
               <TypeIcon v-if="typeOf(m.id)" :type="typeOf(m.id)!" />
               <span class="name">{{ effectName(m.id) }}</span>
               <small v-if="m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>
+              <SimDamage
+                v-if="!m.disabled && damage.get(m.id)?.length"
+                class="damage"
+                :hits="damage.get(m.id)!"
+                :view
+              />
             </button>
           </div>
           <button
@@ -340,7 +364,7 @@ const picks = (p: Place, what: string) => {
   display: grid;
   align-content: start;
   gap: 12px;
-  min-height: 214px;
+  min-height: 270px;
   margin-top: 12px;
 }
 .options {
@@ -349,6 +373,9 @@ const picks = (p: Place, what: string) => {
   gap: 8px;
 }
 .cell {
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 2px 8px;
   min-height: 46px;
   padding: 4px 9px;
 }
@@ -356,6 +383,13 @@ const picks = (p: Place, what: string) => {
   flex: 1;
   min-width: 0;
   font-weight: bold;
+}
+.damage {
+  flex-basis: 100%;
+}
+.moves .cell,
+.targets .cell {
+  min-height: 62px;
 }
 .cell small {
   color: var(--muted);

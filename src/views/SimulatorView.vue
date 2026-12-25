@@ -241,7 +241,15 @@ function openSet(mon: MonRef) {
       </section>
       <div class="battle">
         <SimPlayback v-if="playing" :title="playingTitle" :text @next="next" @skip="stop" />
-        <SimChoices v-else-if="session.ask" :ask="session.ask" :view :busy :kept @play="play" />
+        <SimChoices
+          v-else-if="session.ask && setup"
+          :members="setup.members"
+          :ask="session.ask"
+          :view
+          :busy
+          :kept
+          @play="play"
+        />
         <section v-else class="panel over">
           <h2>{{ result }}</h2>
         </section>

@@ -35,28 +35,28 @@ export interface Setup {
   start: Start | null
 }
 
-const WEATHER_IDS: Record<Weather, string> = {
+export const WEATHER_IDS: Record<Weather, string> = {
   '': '',
   Sun: 'sunnyday',
   Rain: 'raindance',
   Sand: 'sandstorm',
   Snow: 'snowscape',
 }
-const TERRAIN_IDS: Record<Terrain, string> = {
+export const TERRAIN_IDS: Record<Terrain, string> = {
   '': '',
   Electric: 'electricterrain',
   Grassy: 'grassyterrain',
   Psychic: 'psychicterrain',
   Misty: 'mistyterrain',
 }
-const FIELD_IDS: Partial<Record<FieldEffect, string>> = {
+export const FIELD_IDS: Partial<Record<FieldEffect, string>> = {
   gravity: 'gravity',
   magicRoom: 'magicroom',
   wonderRoom: 'wonderroom',
   trickRoom: 'trickroom',
 }
 /** What lasts on a side; the rest of the calc's is an ally's or one turn's. */
-const SIDE_IDS: Partial<Record<SideEffect, string>> = {
+export const SIDE_IDS: Partial<Record<SideEffect, string>> = {
   reflect: 'reflect',
   lightScreen: 'lightscreen',
   auroraVeil: 'auroraveil',

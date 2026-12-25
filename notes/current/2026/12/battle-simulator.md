@@ -60,7 +60,7 @@ Left:
 - [x] Tried by the owner; the outcomes moved from a list under each turn onto the log's lines.
 - [x] The flow as the game's (2026-12-25): one choice at a time, then the turn played out, all within 960px. The log beside a
       wider field was tried and turned down.
-- [ ] Its look, once the flow is tried: how long each line stays, what else the choices should say (damage, effectiveness).
+- [ ] Its look, once the flow is tried: how long each line stays (the damage expected is on the choices).
 - [x] The link from the calculator, a set changed in the battle, the battle in the URL (2026-12-25).
 - [ ] More ways to a team (any tournament, a search).
-- [ ] In the menus, the pages to be found, the changelog, once it's ready.
+- [ ] In the pages to be found and the changelog, once it's ready (in the menus since 2026-12-25). Its icon, the owner's to pick.
