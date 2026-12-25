@@ -47,29 +47,68 @@ simulator runs well in the browser before the page is designed.
 
 ## Handoff (2026-12-25)
 
-Branch `battle-simulator`, from `redesign`. The bare prototype is built, at `/tools/simulator`, linked from nowhere yet; what it
-does is in `docs/features/tools-simulator.md`.
+**Start here.** Branch `battle-simulator`, from `redesign`, in its worktree (`.claude/worktrees/battle-simulator`). Everything is
+committed. It works and is in the menus of the branch; nothing is merged. What comes next is mostly its design and look.
 
-- **Checked outside a browser:** the production worker with no Node globals; about 1,000 random battles with random outcomes
-  changed; the build, types and lint; its field, choices and steps rendered on the server. Not opened in a browser yet.
-- **Size:** the worker is 341 KB gzipped, loaded with the first battle.
-- **A trap:** Showdown's saved battles name their parts by class, which minifying renames, so it worked in dev and broke in
-  the build. `PATCHES` in `scripts/battleSim.ts` has the fix. Test the built worker after changing the bundle.
+Read first: `docs/features/tools-simulator.md` (what it does, and which file does it), then the design system. To run it:
+`npm run dev`, `/tools/simulator` (5173 is often taken, so look at the port it prints). Teams kept in the browser are per port.
 
-Left:
+### Where it stands
 
-- [x] Tried by the owner; the outcomes moved from a list under each turn onto the log's lines.
-- [x] The flow as the game's (2026-12-25): one choice at a time, then the turn played out, all within 960px. The log beside a
-      wider field was tried and turned down.
-- [x] Its design audited and redone (2026-12-25), looked at in Chrome at 360, 390, 920 and 1280px, light and dark.
-- [x] Turn odds, and rolls set before the turn (2026-12-25).
-- [x] The rarer states audited and fixed (2026-12-25): fainted, locked, over, crowded, long names, set up from the calculator.
+- Teams (saved, tournament, paste, one by one), the battle as the game asks it, the turn played out, the log with each roll's
+  outcomes, sets changed mid-battle, turn odds, rolls set beforehand, links, stars, Play it out from the calculator.
+- Audited twice in Chrome, the normal flow and the rarer states, at 360, 390 and 1280px in light and dark (920px, the normal
+  flow alone). Never tried on a real phone, in Firefox or in Safari.
+- The simulator itself: hundreds of random battles without an error, each coming out the same when played again. The damage
+  expected falls within what it deals about 97% of the time.
+
+### What the owner decided
+
+- **Never past 960px.** A wider battle, the log beside the field, was turned down.
+- **As close to the game as possible, and streamlined as the drawers' steps are:** your choices, the opponent's, then the turn
+  in the order it's worked out.
+- A Pokémon with nothing to choose (Tatsugiri in Dondozo's mouth) still shows in its place, disabled, with an edge.
+- The moves stay in sight while a target's picked. Play, Turn odds and Set rolls are there from the start, grayed out.
+- Its icon is `Gamepad2`; in the menus it's after the team builder.
+
+### Its look: what to go through
+
+Not decided, suggestions to show the owner first:
+
+- **The field is the plainest part,** and the one looked at most: small icons on flat cells, no types. The design system's side
+  plate (`StatPlate`: larger sprite, types, gauge) may fit, if it stays short enough on phones.
+- **It's tall on phones:** about 440px, 605 to 653px at its most crowded, so the choices are scrolled to. The row for the weather
+  keeps its room when empty, as does the bench, for nothing to jump.
+- **The turn playing out** is a line of text in an empty panel. The most room for character: the move's type, the hit on the bar,
+  a knockout.
+- **Its pace** (1.1s a move, 0.75s an effect, `usePlayback.ts`): asked of the owner, not answered.
+- **Set rolls is long** with spread moves; the odds and the rolls together make the tallest panel.
+- **The start page** is two lists with plain drop-downs for the tournament teams.
+- White on the accent in dark is 4.1:1, the site's own, to be fixed with the tokens.
+
+### Left to build
+
+- [ ] A search over every tournament team, by its Pokémon: only the top 8 of the 5 latest events can be picked now.
 - [ ] What decides the odds: a result opened to the rolls behind it, and that version played.
-- [ ] How long each line stays as a turn plays out, for the owner to say.
-- [ ] White on the accent in dark is 4.1:1, the site's own, fixed with the tokens (the redesign's step 1).
-- [ ] When `redesign` is merged in: the 960px rule, written in `docs/design-system.md` here, goes to its new
-      `docs/design/system.md` (Layout), the page gets a row in `docs/design/handoff.md`, and Play it out goes in the calculator's new
-      verdict (`CalcVerdict`).
-- [x] The link from the calculator, a set changed in the battle, the battle in the URL (2026-12-25).
-- [ ] More ways to a team (any tournament, a search).
-- [ ] In the pages to be found and the changelog, once it's ready (in the menus since 2026-12-25).
+- [ ] The pages to be found (`scripts/seoPages.ts`, `head.` and `keywords.` keys) and the changelog, when it's to go live.
+- [ ] Never tried on screen: the Undo by the message that later turns were removed (after a set or an outcome's changed), and a
+      move ruled out by Taunt or with no PP left.
+
+### Merging `redesign` in
+
+It has moved on, and its design docs are now `docs/design/`. A trial merge conflicts in four places:
+
+- `docs/design-system.md`, deleted there: the one rule added here (Layout: no page past 960px) goes to `docs/design/system.md`.
+- This note: pages' notes are in `docs/design/pages/` there. The page also needs its row in `docs/design/handoff.md`'s tracker.
+- `docs/features/tools-calc.md` and `notes/README.md`: a line of ours in each.
+
+It merges by itself but needs a look: `CalcVerdict.vue`, redone there as a face-off, where the Play it out link is.
+
+### Traps
+
+- After changing `scripts/battleSim.ts` or repinning Showdown, `npm run battle-sim`, then test the **built** worker: a saved
+  battle names its parts by class, which minifying renames (patched, in `PATCHES`), so it once worked in dev and broke in
+  the build.
+- `src/lib/sim/engine.ts` runs in Node as it is, handy to try things without a browser.
+- `notes/scratch/battle-sim/` has the scripts that picture every state and check the engine, with a README. Not tracked: they
+  go if the worktree does.
