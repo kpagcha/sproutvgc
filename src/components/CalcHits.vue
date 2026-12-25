@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from 'vue'
-import { ArrowLeftRight, Check, ChevronDown, Copy, Crosshair, Ellipsis, Plus, Trash2, Zap } from '@lucide/vue'
+import { ArrowLeftRight, Check, Copy, Crosshair, Ellipsis, Plus, Trash2, Zap, Pencil } from '@lucide/vue'
 import { move, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
 import { loadLearnsets, movesOf as learnsetOf } from '@/data/pokemon'
@@ -288,7 +288,7 @@ async function copyLine(i: number) {
     </ResultBar>
     <h2 v-if="!bare" class="band">{{ t('calc.hits.title') }}</h2>
     <!-- A part of the solver's panel: headed as the question over it is. -->
-    <h3 v-else class="title">{{ t('calc.hits.title') }}</h3>
+    <h3 v-else class="solver-strip">{{ t('calc.hits.title') }}</h3>
     <div class="controls">
       <!-- A hit added, yours on the opponent or its on yours; with partners on the field, theirs too, as icons alone. -->
       <span class="adds" :class="{ needed: !hits.length }">
@@ -303,9 +303,10 @@ async function copyLine(i: number) {
           :aria-label="x.with ? addLabel(x) : undefined"
           @click="add(x.by, x.with)"
         >
-          <Plus :size="14" aria-hidden="true" /><PokemonIcon :id="idOf(attackerOf(x))!" />→<PokemonIcon
-            :id="idOf(defenderOf(x))!"
-          /><span v-if="!x.with">{{ t(x.by === 'a' ? 'calc.hits.addYours' : 'calc.hits.addTheirs') }}</span>
+          <Plus :size="14" aria-hidden="true" /><PokemonIcon :id="idOf(attackerOf(x))!" /><span class="to">→</span
+          ><PokemonIcon :id="idOf(defenderOf(x))!" /><span v-if="!x.with">{{
+            t(x.by === 'a' ? 'calc.hits.addYours' : 'calc.hits.addTheirs')
+          }}</span>
         </button>
       </span>
       <!-- Which moved first, the two as their icons; tapped again, not seen. With partners, a pair each against the
@@ -332,7 +333,7 @@ async function copyLine(i: number) {
       <li v-for="(h, i) in hits" :key="i" class="hit" :class="toneOf(attackerOf(h))">
         <!-- Who hit whom, as their icons. -->
         <span class="who" role="img" :aria-label="addLabel(h)">
-          <PokemonIcon :id="idOf(attackerOf(h))!" />→<PokemonIcon :id="idOf(defenderOf(h))!" />
+          <PokemonIcon :id="idOf(attackerOf(h))!" /><span class="to">→</span><PokemonIcon :id="idOf(defenderOf(h))!" />
         </span>
         <!-- Its move: a field opening the drawer's move list, searched and filtered as the team builder's. -->
         <button
@@ -343,7 +344,7 @@ async function copyLine(i: number) {
           @click="emit('pickMove', i)"
         >
           <span class="move-name">{{ h.move ? refName(move(h.move)) : t('calc.pickMove') }}</span>
-          <ChevronDown :size="16" class="caret" aria-hidden="true" />
+          <Pencil :size="12" class="caret" aria-hidden="true" />
         </button>
         <span class="mods">
           <button
@@ -551,28 +552,47 @@ async function copyLine(i: number) {
 }
 /* Its buttons soft, as many as there are: a thin outline, no hard shadow nor lift; one on filled, outlined in ink. */
 :root:root .hits .btn:not(.primary) {
+  background: var(--panel);
   border-width: 1px;
-  border-color: var(--border);
+  border-color: var(--line);
   box-shadow: none;
   font-weight: normal;
 }
+/* What's on the panel itself rather than on a hit's cell. */
+:root:root .hits .controls .btn {
+  background: var(--cell);
+}
 :root:root .hits .btn:not(.primary):hover:not(:disabled) {
   transform: none;
+  background: var(--hover);
   box-shadow: none;
-  border-color: var(--ink);
 }
 :root:root .hits .btn:not(.primary):active:not(:disabled) {
   transform: none;
   background: color-mix(in srgb, var(--text) 10%, var(--panel));
 }
-:root:root .hits .btn.on {
-  border-color: var(--ink);
+:root:root .hits .btn.btn.on {
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
 }
-:root:root .hits .add.yours {
-  border-left: 3px solid var(--accent);
+:root:root .hits .btn.btn.on:hover:not(:disabled) {
+  background: var(--sel-hover);
 }
-:root:root .hits .add.opponent {
-  border-left: 3px solid var(--opponent);
+/* A way to add a hit, and a hit's two: the arrow between them in its attacker's side's color. */
+.add,
+.hit {
+  --side: color-mix(in srgb, var(--accent) 70%, var(--text));
+}
+:is(.add, .hit).opponent {
+  --side: color-mix(in srgb, var(--opponent) 70%, var(--text));
+}
+.to {
+  font-weight: bold;
+  color: var(--side);
+}
+.add > .to {
+  margin: 0;
 }
 .hits {
   margin: 0;
@@ -582,10 +602,6 @@ async function copyLine(i: number) {
   background: none;
   border: 0;
   box-shadow: none;
-}
-.hits.bare > .title {
-  margin: 0 0 14px;
-  font-size: 1.125em;
 }
 .needs {
   margin: 12px 0 0;
@@ -619,31 +635,28 @@ async function copyLine(i: number) {
 .hit-list {
   display: flex;
   flex-direction: column;
+  gap: 8px;
   margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
-/* A hit: its parts on one line where they fit, edged in the attacker's color; its lines as far apart as its parts, so
+/* A hit: a cell, its parts on one line where they fit; its lines as far apart as its parts, so
    the outlines of what's still wanted (4px out each) never touch. */
 .hit {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  padding: 8px 0 8px 8px;
+  padding: 8px 9px;
   font-size: 0.9em;
-  border-left: 4px solid var(--accent);
-  border-bottom: 1px solid var(--border);
-}
-.hit.opponent {
-  border-left-color: var(--opponent);
+  background: var(--cell);
 }
 .who {
   display: inline-flex;
   align-items: center;
   color: var(--muted);
 }
-/* Its move, drawn as a field: its type and name, an arrow at its end; none yet, what it asks for, muted. */
+/* Its move, drawn as a field: its name, a pencil at its end; none yet, what it asks for, muted. */
 .move {
   display: inline-flex;
   align-items: center;
@@ -655,12 +668,11 @@ async function copyLine(i: number) {
   color: inherit;
   text-align: left;
   background: var(--panel);
-  border: 1px solid var(--border-strong, var(--border));
+  border: 1px solid var(--ink);
   cursor: pointer;
 }
-.move:hover,
-.move:focus-visible {
-  background: var(--panel-alt);
+.move:hover {
+  background: var(--hover);
 }
 .move.empty {
   color: var(--muted);
@@ -727,7 +739,7 @@ span.from {
   min-width: 2.7em;
   white-space: nowrap;
 }
-/* What it did: its choices joined, the one picked lit in the selection's color, its border ink; none picked, a dashed
+/* What it did: its choices joined, the one picked lit in the selection's color, sunk; none picked, a dashed
    outline in the warning's color pulsing softly, so it's clear it's wanted. Picked or not, the same weight, nothing
    shifting. */
 .saw {
@@ -767,7 +779,7 @@ span.from {
   font: inherit;
   color: inherit;
   background: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   cursor: pointer;
 }
 .seg + .seg {
@@ -775,12 +787,16 @@ span.from {
 }
 button.seg:hover {
   z-index: 1;
-  border-color: var(--ink);
+  background: var(--hover);
 }
 .seg.on {
   z-index: 2;
+  color: var(--sel-text);
   background: var(--sel);
-  border-color: var(--ink);
+  box-shadow: var(--sunk);
+}
+button.seg.on:hover {
+  background: var(--sel-hover);
 }
 /* The number: its box, steps either side, and its unit, one choice of the group, lit once a number's in. */
 .seg.num {
@@ -795,6 +811,7 @@ button.seg:hover {
   border: 0;
   border-bottom: 2px solid var(--muted);
   outline-offset: 0;
+  color: var(--text);
   background: color-mix(in srgb, var(--text) 7%, var(--panel));
   box-shadow: none;
   text-align: center;
@@ -814,7 +831,7 @@ button.seg:hover {
 .seg.on .unit {
   color: inherit;
 }
-/* Its number a goal or exact: a sign, faint until on, then in the accent, bold. */
+/* Its number a goal or exact: a sign, faint until on, then washed. */
 .bound {
   flex: none;
   width: 18px;
@@ -833,7 +850,8 @@ button.seg:hover {
   opacity: 1;
 }
 .bound.lit {
-  color: var(--accent);
+  color: inherit;
+  background: color-mix(in srgb, currentColor 18%, transparent);
   opacity: 1;
 }
 /* As the HP bar's steps beside it, compact. */
@@ -847,8 +865,8 @@ button.seg:hover {
   font-weight: bold;
   line-height: 1;
   color: inherit;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border: 0;
   cursor: pointer;
 }
 .step:disabled {
@@ -866,9 +884,6 @@ button.seg:hover {
   gap: 4px;
   padding: 2px 8px;
   line-height: inherit;
-}
-.mod.on {
-  background: var(--sel);
 }
 .num-in {
   width: 3.6em;
@@ -930,12 +945,6 @@ button.seg:hover {
 .pair + .pair {
   margin-left: 6px;
   padding-left: 8px;
-  border-left: 1px solid var(--border);
-}
-.choice.on.yours {
-  background: var(--accent);
-}
-.choice.on.opponent {
-  background: var(--opponent);
+  border-left: 1px solid var(--line);
 }
 </style>

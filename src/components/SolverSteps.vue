@@ -122,7 +122,7 @@ watch(
   text-decoration: underline;
 }
 .step-go:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 /* What a step says, after its dot. */
@@ -147,8 +147,7 @@ watch(
   font-weight: bold;
   font-variant-numeric: tabular-nums;
   background: var(--panel);
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-xs);
+  border: 1px solid var(--ink);
 }
 /* Set: filled in ink. Reached but not set (the answer, read): outlined in ink. Not reached: faint. No colors of their
    own: the numbers say where you are, not whose. */
@@ -159,7 +158,6 @@ watch(
 .step.ahead .dot {
   color: var(--muted);
   border-color: color-mix(in srgb, var(--text) 30%, transparent);
-  box-shadow: none;
 }
 .step.ahead .tab-body {
   color: var(--muted);

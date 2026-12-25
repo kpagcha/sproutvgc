@@ -306,7 +306,7 @@ const TICKS = [0, 8, 16, 24, 32]
         v-tip="g.items.length > 1 ? g.items.map(itemName).join(', ') : undefined"
         type="button"
         role="radio"
-        class="chip tactile"
+        class="chip"
         :class="{ on: i === gi }"
         :aria-checked="i === gi"
         @click="pickGroup(i)"
@@ -325,7 +325,7 @@ const TICKS = [0, 8, 16, 24, 32]
         :key="i"
         type="button"
         role="radio"
-        class="chip tactile"
+        class="chip"
         :class="{ on: i === ni }"
         :aria-checked="i === ni"
         @click="pickNature(i)"
@@ -563,9 +563,23 @@ const TICKS = [0, 8, 16, 24, 32]
   font: inherit;
   font-size: 0.875em;
   color: var(--text);
-  /* The panel's, so only the one picked is washed (a button's own grey otherwise). */
-  background: var(--panel);
+  min-height: 28px;
+  background: var(--cell);
+  border: 1px solid var(--line);
   cursor: pointer;
+}
+.chip:hover {
+  background: var(--hover);
+}
+/* One always picked: the quieter yellow. */
+.chip.on {
+  color: var(--sel-text);
+  background: var(--sel-quiet);
+  box-shadow: var(--sunk);
+}
+.chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
 }
 .chip-icons {
   display: inline-flex;
@@ -579,7 +593,7 @@ const TICKS = [0, 8, 16, 24, 32]
   color: var(--muted);
 }
 .chip.on .chip-pct {
-  color: var(--text);
+  color: inherit;
 }
 /* The grids, and beside them (under them on phones) what's read. */
 .body {
@@ -638,7 +652,7 @@ const TICKS = [0, 8, 16, 24, 32]
   outline: none;
 }
 .svg:focus-visible {
-  outline: 2px solid var(--text);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .plots.two .frame {
@@ -734,8 +748,7 @@ const TICKS = [0, 8, 16, 24, 32]
   gap: 6px;
   min-height: 9em;
   padding: 10px 12px;
-  background: color-mix(in srgb, var(--text) 5%, var(--panel));
-  border: 1px solid var(--border);
+  background: var(--cell);
 }
 .ro-fit {
   display: flex;
@@ -815,7 +828,7 @@ const TICKS = [0, 8, 16, 24, 32]
   align-self: stretch;
   margin: auto 0 0;
   padding-top: 6px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .ro-foot {
   display: flex;
@@ -887,6 +900,9 @@ const TICKS = [0, 8, 16, 24, 32]
   color: var(--muted);
 }
 @media (max-width: 899px) {
+  .chip {
+    min-height: 34px;
+  }
   .body {
     grid-template-columns: minmax(0, 1fr);
   }

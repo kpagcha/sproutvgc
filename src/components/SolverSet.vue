@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { createReusableTemplate } from '@vueuse/core'
 import { ChevronDown, ChevronsDown, ChevronsUp, CircleAlert, Pencil } from '@lucide/vue'
 import { ability, item, pokemon, type PokemonId } from '@/data/dex'
 import { natureName } from '@/data/natures'
@@ -23,7 +24,7 @@ import EffectTag from '@/components/EffectTag'
 // it can't be another, its nature, its points), Known or Work out, its field then a dashed placeholder. Its Pokémon on
 // its band's readout, over it; with none there (`mon`: a partner, a phone), a field of its own first.
 const props = defineProps<{
-  /** The damage tab's: each part one cell with a pencil rather than an arrow, whether it Mega Evolves by its Pokémon: on its
+  /** The damage tab's and the solver's: each part one cell with a pencil rather than an arrow, whether it Mega Evolves by its Pokémon: on its
    * plate, or here on its field (`mon`). */
   card?: boolean
   fighter: Fighter
@@ -66,7 +67,11 @@ const leftText = computed(() => {
 /** What says a part opens its picker: an arrow, or on the damage tab a pencil, as it opens a drawer, not a list. */
 const Way = computed(() => (props.card ? Pencil : ChevronDown))
 const waySize = computed(() => (props.card ? 12 : 16))
-/** A part known or worked out, from its heading's switch. */
+/** Its item can be worked out: on the solver, and neither fixed nor with nothing to guess it from. */
+const canItem = computed(() => !!props.work && !itemFixed.value && !props.itemKnown)
+// Known or worked out, a part's switch: at its cell's foot on a card, else at its heading's end.
+const [DefineKnow, ReuseKnow] = createReusableTemplate<{ part: keyof OpponentUnknowns }>()
+/** A part known or worked out, from its switch. */
 const setWork = (part: keyof OpponentUnknowns, on: boolean) =>
   w.value[part] !== on && emit('work', { ...w.value, [part]: on })
 
@@ -94,6 +99,22 @@ const cells = computed(() =>
 
 <template>
   <div class="set" :class="{ 'with-mon': mon, 'mon-only': monOnly }">
+    <DefineKnow v-slot="{ part }">
+      <span class="know" role="group" :aria-label="t(`builder.${part}`)">
+        <button
+          type="button"
+          class="known"
+          :class="{ on: !w[part] }"
+          :aria-pressed="!w[part]"
+          @click="setWork(part, false)"
+        >
+          {{ t('calc.set.known') }}
+        </button>
+        <button type="button" :class="{ on: w[part] }" :aria-pressed="w[part]" @click="setWork(part, true)">
+          <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
+        </button>
+      </span>
+    </DefineKnow>
     <!-- Its Pokémon, where no readout over it shows it: its icon, name and types, a tap opening its picker. -->
     <div v-if="mon" class="part mon-part" :class="{ 'has-mega': card && mega }">
       <span class="part-head"
@@ -127,14 +148,7 @@ const cells = computed(() =>
     <div v-if="!monOnly" class="part item-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.item') }}</span>
-        <span v-if="work && !itemFixed && !itemKnown" class="know" role="group" :aria-label="t('builder.item')">
-          <button type="button" :class="{ on: !w.item }" :aria-pressed="!w.item" @click="setWork('item', false)">
-            {{ t('calc.set.known') }}
-          </button>
-          <button type="button" :class="{ on: w.item }" :aria-pressed="w.item" @click="setWork('item', true)">
-            <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-          </button>
-        </span>
+        <ReuseKnow v-if="!card && canItem" part="item" />
       </span>
       <Transition name="swap" mode="out-in">
         <button
@@ -152,6 +166,7 @@ const cells = computed(() =>
           <component :is="Way" v-if="!w.item || itemFixed" :size="waySize" class="drop" aria-hidden="true" />
         </button>
       </Transition>
+      <ReuseKnow v-if="card && canItem" part="item" />
     </div>
     <!-- Its ability: never worked out. -->
     <div v-if="!monOnly" class="part ability-part">
@@ -168,14 +183,7 @@ const cells = computed(() =>
     <div v-if="!monOnly" class="part nature-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.nature') }}</span>
-        <span v-if="work" class="know" role="group" :aria-label="t('builder.nature')">
-          <button type="button" :class="{ on: !w.nature }" :aria-pressed="!w.nature" @click="setWork('nature', false)">
-            {{ t('calc.set.known') }}
-          </button>
-          <button type="button" :class="{ on: w.nature }" :aria-pressed="w.nature" @click="setWork('nature', true)">
-            <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-          </button>
-        </span>
+        <ReuseKnow v-if="!card && work" part="nature" />
       </span>
       <Transition name="swap" mode="out-in">
         <button
@@ -198,6 +206,7 @@ const cells = computed(() =>
           <component :is="Way" v-if="!w.nature" :size="waySize" class="drop" aria-hidden="true" />
         </button>
       </Transition>
+      <ReuseKnow v-if="card && work" part="nature" />
     </div>
     <!-- Its stat points, down the right: a row per stat, its name, a thin bar of its points (none to all, its nature's
          effect in its color), its points and the stat they give, the editor's bars in short; the whole a tap opening
@@ -210,14 +219,7 @@ const cells = computed(() =>
         <span v-if="leftText" class="left" :class="{ over: left < 0 }"
           ><CircleAlert :size="14" aria-hidden="true" />{{ leftText }}</span
         >
-        <span v-if="work" class="know" role="group" :aria-label="t('builder.points')">
-          <button type="button" :class="{ on: !w.points }" :aria-pressed="!w.points" @click="setWork('points', false)">
-            {{ t('calc.set.known') }}
-          </button>
-          <button type="button" :class="{ on: w.points }" :aria-pressed="w.points" @click="setWork('points', true)">
-            <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-          </button>
-        </span>
+        <ReuseKnow v-if="!card && work" part="points" />
       </span>
       <Transition name="swap" mode="out-in">
         <button
@@ -256,6 +258,7 @@ const cells = computed(() =>
           </span>
         </button>
       </Transition>
+      <ReuseKnow v-if="card && work" part="points" />
       <button
         v-if="mega && !card"
         type="button"

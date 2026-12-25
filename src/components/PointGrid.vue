@@ -423,14 +423,14 @@ const ariaNow = computed(() => {
   position: relative;
   display: block;
   aspect-ratio: 1;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   cursor: crosshair;
   /* Dragged with a finger any way, cells are picked in turn: too small to land a finger on one. */
   touch-action: none;
   user-select: none;
 }
 .plane:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--text);
   outline-offset: 2px;
 }
 .cells {
@@ -498,7 +498,7 @@ const ariaNow = computed(() => {
 }
 .cursor {
   z-index: 1;
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--text);
   outline-offset: 1px;
 }
 .cursor.hover {

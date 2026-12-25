@@ -4,6 +4,7 @@ import { createReusableTemplate } from '@vueuse/core'
 import { ChevronDown, Plus } from '@lucide/vue'
 import { pokemon, type MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
+import { itemBound } from '@/data/pokemon'
 import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -21,7 +22,7 @@ import {
   usesAttacked,
   usesFainted,
 } from '@/lib/damage'
-import { setsAs, type Field } from '@/lib/team'
+import { setsAs, stoneMega, type Field } from '@/lib/team'
 import { useBefore } from '@/composables/useBefore'
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
 import { changesText } from '@/components/calcChanges'
@@ -54,7 +55,7 @@ const props = defineProps<{
   active: Field | null
   data: MetaData | null | undefined
   sideOpen: boolean
-  /** The damage tab's: its set in short, a row of chips, rather than a cell a part. */
+  /** The damage tab's and the solver's: its set in short, a row of chips, rather than a cell a part. */
   setFolded?: boolean
   /** Its moves folded away, its heading alone. */
   movesFolded: boolean
@@ -71,7 +72,7 @@ const props = defineProps<{
   itemKnown?: boolean
   /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
   plated?: boolean
-  /** The damage tab's look (`src/styles/calc.css`): its moves as cards (`DamageRow`), its battle's own layout. */
+  /** The damage tab's and the solver's look (`src/styles/calc.css`): its moves as cards (`DamageRow`), its battle's own layout. */
   arcade?: boolean
   /** How many times the last change's been undone: what its moves dealt before it then goes. */
   undone?: number
@@ -107,6 +108,11 @@ defineExpose({ card })
 // The damage tab's set, folding to a row of chips and back: one form fades out, then the other in, while the panel's
 // parts slide to their new heights (`useSetFold`).
 const NOT_WORKED: OpponentUnknowns = { nature: false, item: false, points: false }
+/** Its item can't be another (a Mega's stone, Ogerpon's mask): never worked out. */
+const itemFixed = computed(() => {
+  const m = props.fighter.member
+  return !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
+})
 
 // Each move's crit and hits, kept with the side (and so in the URL), and which rows are unfolded, by the move: a move
 // picked again finds them as left.
@@ -264,10 +270,27 @@ const onSide = computed(() => [
           </h3>
           <Transition name="set-swap">
             <div v-if="setFolded" class="set-short">
-              <SolverChips :fighter :work="NOT_WORKED" :fixed="false" panel :active @part="emit('field', $event)" />
+              <SolverChips
+                :fighter
+                :work="work ?? NOT_WORKED"
+                :fixed="itemFixed"
+                panel
+                :active
+                @part="emit('field', $event)"
+              />
             </div>
             <div v-else class="set-full">
-              <SolverSet :fighter :battler="shown" card :active :pooled @field="emit('field', $event)" />
+              <SolverSet
+                :fighter
+                :battler="shown"
+                card
+                :work
+                :item-known
+                :active
+                :pooled
+                @field="emit('field', $event)"
+                @work="emit('work', $event)"
+              />
             </div>
           </Transition>
         </div>

@@ -144,12 +144,7 @@ const opponentAt = computed({
           ><PokemonIcon v-if="ids.a" :id="ids.a" /><span class="row-label">{{ t('calc.goal.find') }}</span></span
         >
         <span class="ticks">
-          <label
-            v-for="p in partsOf('a')"
-            :key="p"
-            class="tick tactile"
-            :class="{ on: on('a', p), locked: locked('a', p) }"
-          >
+          <label v-for="p in partsOf('a')" :key="p" class="tick" :class="{ on: on('a', p), locked: locked('a', p) }">
             <input
               type="checkbox"
               :checked="on('a', p)"
@@ -170,7 +165,7 @@ const opponentAt = computed({
         <!-- Against its likely builds or its known build: radios drawn as the ticks are. -->
         <span v-if="goal === 'need'" class="ticks" role="radiogroup" :aria-labelledby="againstId">
           <span :id="againstId" class="muted ticks-label">{{ t('calc.goal.against') }}</span>
-          <label v-for="o in buildOptions" :key="o.value" class="tick tactile" :class="{ on: opponentAt === o.value }">
+          <label v-for="o in buildOptions" :key="o.value" class="tick either" :class="{ on: opponentAt === o.value }">
             <input
               type="radio"
               :name="againstId"
@@ -182,12 +177,7 @@ const opponentAt = computed({
         </span>
         <span v-if="goal === 'build' || opponentAt === 'likely'" class="ticks">
           <span v-if="goal === 'need'" class="muted ticks-label">{{ t('calc.goal.unknown') }}</span>
-          <label
-            v-for="p in partsOf('b')"
-            :key="p"
-            class="tick tactile"
-            :class="{ on: on('b', p), locked: locked('b', p) }"
-          >
+          <label v-for="p in partsOf('b')" :key="p" class="tick" :class="{ on: on('b', p), locked: locked('b', p) }">
             <input
               type="checkbox"
               :checked="on('b', p)"
@@ -223,7 +213,7 @@ const opponentAt = computed({
 .cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
 }
 .card {
   position: relative;
@@ -238,7 +228,7 @@ const opponentAt = computed({
   cursor: pointer;
 }
 .card + .card {
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line);
 }
 .card:hover {
   background: color-mix(in srgb, var(--text) 6%, var(--panel-alt));
@@ -250,7 +240,7 @@ const opponentAt = computed({
 }
 .card:focus-within {
   z-index: 1;
-  outline: 2px solid var(--accent);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .radio {
@@ -308,13 +298,41 @@ const opponentAt = computed({
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 8px 2px 6px;
+  min-height: 28px;
+  padding: 2px 9px 2px 7px;
   font-size: 0.875em;
+  background: var(--cell);
+  border: 1px solid var(--line);
   cursor: pointer;
+}
+.tick:hover:not(.locked) {
+  background: var(--hover);
+}
+/* Worked out: switched on. One of two, always one picked: the quieter yellow. */
+.tick.on {
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
+}
+.tick.either.on {
+  background: var(--sel-quiet);
+}
+.tick.on:not(.either, .locked):hover {
+  background: var(--sel-hover);
+}
+.tick:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
 }
 .tick input {
   margin: 0;
   accent-color: var(--text);
+}
+.tick input:focus-visible {
+  outline: none;
+}
+.tick.on input {
+  accent-color: var(--sel-text);
 }
 /* What a side's data says (none, or its base forme's), on a line of its own under its choices. */
 .note {
@@ -327,6 +345,9 @@ const opponentAt = computed({
 }
 /* On phones, a card per line, its chips after its name (under it where they don't fit), so a card's chips don't wrap. */
 @media (max-width: 720px) {
+  .tick {
+    min-height: 34px;
+  }
   .cards {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -338,7 +359,7 @@ const opponentAt = computed({
   }
   .card + .card {
     border-left: none;
-    border-top: 1px solid var(--border);
+    border-top: 1px solid var(--line);
   }
 }
 </style>

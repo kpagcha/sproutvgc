@@ -133,6 +133,8 @@ function setHpPoints(e: Event) {
         <span class="muted">/ {{ stats.hp }}</span>
       </span>
     </div>
+    <!-- The solver's, with no HP for it to go beside. -->
+    <div v-else-if="arcade" class="hp-head"><ReuseStatus :quiet="true" /></div>
     <!-- Its stat stages, a stepper each, as the speed pages' Speed stage, the five on one row. -->
     <div class="part stages-row">
       <span class="part-label">{{ t('calc.stagesShort') }}</span>

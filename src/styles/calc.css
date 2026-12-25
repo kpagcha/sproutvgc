@@ -1,5 +1,5 @@
-/* The damage calculator's damage tab (`.calc.arcade`, `CalcView`): its own drawing of the parts it shares with the
-   solver, the Meta tab and other pages, which keep theirs. Loud outside, quiet inside: ink outlines and hard shadows are
+/* The damage calculator's damage tab and solver (`.calc.arcade`, `CalcView`): their drawing of the parts they share with
+   the Meta tab and other pages, which keep theirs (the solver's own parts have it in their components). Loud outside, quiet inside: ink outlines and hard shadows are
    the panels' and the plates' alone, but for a thin outline on what's picked for a set, as the weather's and terrain's
    boxes; in a panel, what can be pressed lies on a faint fill (`--cell`), what's apart is by space or a hairline
    (`--line`). Strong color is kept for the damage, a knockout and what's switched on. Every bar's
@@ -7,6 +7,8 @@
 
 /* ---------- Tokens ---------- */
 :root:root:root:root .calc.arcade {
+  /* One picked where one always is: tabs, Known. In light, the selection's own yellow. */
+  --sel-quiet: var(--sel);
   /* What's on the selection's yellow. */
   --sel-text: #141414;
   /* What's on, under the pointer: a touch lighter in dark, darker in light. */
@@ -41,6 +43,7 @@
     --hover: #484752;
     --groove: #1a191e;
     --sel: #e6c34f;
+    --sel-quiet: #c9a23a;
     --focus: #e6c34f;
     --good: #7fcf86;
     --warn: #ffb04d;
@@ -62,6 +65,7 @@
   --hover: #484752;
   --groove: #1a191e;
   --sel: #e6c34f;
+  --sel-quiet: #c9a23a;
   --focus: #e6c34f;
   --good: #7fcf86;
   --warn: #ffb04d;
@@ -592,6 +596,16 @@
   }
 
   /* ---------- Its set ---------- */
+  /* A part worked out, on the solver: not a value set, so dashed. */
+  .side .set-short .chip.worked {
+    color: var(--muted);
+    background: none;
+    border-color: color-mix(in srgb, var(--muted) 60%, var(--line));
+  }
+  .side .set-short .chip.worked:hover {
+    color: var(--text);
+    background: var(--hover);
+  }
   /* Folding, its heading right under the plate, whose line is its top one. */
   .side .body:has(> .set-box) {
     padding-block: 0;
@@ -828,6 +842,14 @@
     background: var(--cell);
     border: 1px solid var(--line);
   }
+  /* A hit's, on its cell on the solver; the number of what it did underlined alone, in its joined choices. */
+  .hit .num-in {
+    background: var(--panel);
+  }
+  .hit .seg .num-in {
+    border: 0;
+    border-bottom: 2px solid var(--muted);
+  }
   .hp-bar .track {
     background: var(--groove);
     border: 0;
@@ -861,6 +883,9 @@
     color: var(--text);
     background: var(--cell);
     border: 0;
+  }
+  .hit .hp-bar .step {
+    background: var(--panel);
   }
   .hp-bar .step:hover:not(:disabled) {
     background: var(--hover);
@@ -1008,7 +1033,7 @@
     background: var(--panel);
     border-color: var(--ink);
   }
-  .bands-dock .chip:hover {
+  .bands-dock .chip:not(.worked):hover {
     color: var(--sel-text);
   }
   :is(.calc-tabs, .threats) .tab:hover {
@@ -1018,6 +1043,9 @@
     padding-block: 9px 11px;
     color: var(--sel-text);
     background: var(--sel);
+  }
+  .calc-tabs .tab.on {
+    background: var(--sel-quiet);
   }
   /* The threats' builds, flat and joined: a choice in the panel, not the page's. */
   .threats .folder-tabs {
@@ -1065,6 +1093,108 @@
   .choice:focus-visible {
     z-index: 1;
     outline-color: var(--accent);
+  }
+
+  /* ---------- The solver ---------- */
+  /* What of a set is worked out: a switch at its cell's foot, joined halves under a hairline; its stat points' at their
+     heading's end, before their pencil. Known, the quieter yellow, as one of the two always is. */
+  .set .know {
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .set .know > button {
+    flex: 1;
+    justify-content: center;
+    height: 24px;
+    margin: 0;
+    padding: 0 6px;
+    font-size: 0.78em;
+    white-space: nowrap;
+    border: 0;
+  }
+  .set .know > button + button {
+    border-left: 1px solid var(--line);
+  }
+  .set .know > button.on {
+    color: var(--sel-text);
+    background: var(--sel);
+    box-shadow: var(--sunk);
+  }
+  .set .know > .known.on {
+    background: var(--sel-quiet);
+  }
+  .set .know > button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+  /* Worked out, no value set: its cell dashed, its words quiet. */
+  .set .part:has(> .field.worked) {
+    background: none;
+    border: 1px dashed color-mix(in srgb, var(--muted) 60%, var(--line));
+  }
+  .set .field.worked {
+    font-weight: normal;
+    color: var(--muted);
+  }
+  @media (min-width: 900px) {
+    .set .points > .know {
+      position: absolute;
+      top: 4px;
+      right: 30px;
+      z-index: 1;
+      border: 1px solid var(--line);
+    }
+    .set .points > .know > button {
+      height: 20px;
+    }
+    /* As tall as with its stats, so switching moves nothing. */
+    .set .points-field.worked {
+      min-height: 83px;
+    }
+    /* A partner's Pokémon, with no plate to show it: a field over its set. */
+    .side .body:has(> .set-box > .mon-only) {
+      padding-top: 12px;
+    }
+    .set.mon-only {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'mon';
+      margin-bottom: 12px;
+    }
+    .set.mon-only + .set-fold {
+      border-top: 1px solid var(--line);
+    }
+    .set.mon-only .mon-part {
+      margin: 0;
+    }
+    .set.mon-only .mon-part > .part-head {
+      display: none;
+    }
+    .set.mon-only .mon-part > .field {
+      align-content: center;
+      min-height: 40px;
+      padding: 2px 10px 2px 9px;
+    }
+    .set.mon-only .mon-part .field .drop {
+      position: static;
+    }
+    .set.mon-only .mega-chip {
+      top: 9px;
+      right: 34px;
+    }
+  }
+  /* A part's heading in the solver's panel, a strip across it, as a side's parts' but with nothing to fold. */
+  .solver-strip {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    margin: 0 calc(-1 * var(--panel-pad)) 14px;
+    padding: 0 var(--panel-pad);
+    font-size: 0.85em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--panel-alt);
+    border-block: 1px solid var(--line);
   }
 
   /* ---------- The verdict ---------- */
@@ -1286,6 +1416,18 @@
     .battle-body .status,
     .num-in {
       height: 34px;
+    }
+    .hit .seg .num-in {
+      height: auto;
+    }
+    .hit .hp-bar .step {
+      width: 28px;
+    }
+    .set .know > button {
+      height: 34px;
+    }
+    .set .points-field.worked {
+      min-height: 122px;
     }
     .damage .single > .dealt-line {
       width: 44px;

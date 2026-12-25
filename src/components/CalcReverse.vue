@@ -1070,25 +1070,24 @@ async function use(r: ReverseRow) {
 </template>
 
 <style scoped>
-/* Its buttons soft, as many as there are: a thin outline, no hard shadow nor lift; one on filled, outlined in ink. */
+/* Its buttons soft, as many as there are: a thin outline, no hard shadow nor lift; one on filled. */
 :root:root .reverse .btn {
+  color: var(--text);
+  background: var(--cell);
   border-width: 1px;
-  border-color: var(--border);
+  border-color: var(--line);
   box-shadow: none;
   font-weight: normal;
 }
 :root:root .reverse .btn:hover:not(:disabled) {
   transform: none;
+  background: var(--hover);
   box-shadow: none;
-  border-color: var(--ink);
 }
 :root:root .reverse .btn:active:not(:disabled) {
   transform: none;
-  background: color-mix(in srgb, var(--text) 10%, var(--panel));
-}
-:root:root .reverse .btn.on {
-  border-color: var(--ink);
-  font-weight: bold;
+  background: color-mix(in srgb, var(--hover) 88%, #000000);
+  box-shadow: var(--sunk);
 }
 /* The readout: a tray across the panel's foot, to its edges, sunk under the hits it's worked out from. */
 .reverse {
@@ -1131,7 +1130,7 @@ async function use(r: ReverseRow) {
   left: 0;
   right: 0;
   height: 3px;
-  background: var(--panel-alt);
+  background: var(--groove);
 }
 .progress > span {
   display: block;
@@ -1139,11 +1138,10 @@ async function use(r: ReverseRow) {
   background: var(--accent);
 }
 .asks {
-  margin: 10px 0 0;
+  margin: 0;
 }
-.choice {
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+.asks + .asks {
+  margin-top: 4px;
 }
 .intro {
   margin: 10px 0 0;
@@ -1165,7 +1163,7 @@ async function use(r: ReverseRow) {
 }
 .answers.two > .answer + .answer {
   padding-top: 14px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .answer {
   display: flex;
@@ -1237,24 +1235,33 @@ async function use(r: ReverseRow) {
 }
 .headline {
   margin: 0;
-  font-size: 1.25em;
+  font-size: 1.4em;
   font-weight: bold;
 }
-/* An answer's lead: the one build to use, its label, the build and Use, on a soft box over the rest. */
+/* An answer's lead, what stands out in it: the one build to use, large, under how likely it is, and Use at its end, on a
+   cell over the rest. */
 .lead {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px 10px;
+  gap: 4px 10px;
   margin: 4px 0 6px;
-  padding: 8px 10px;
-  background: color-mix(in srgb, var(--text) 6%, var(--panel));
-  border: 1px solid var(--border);
+  padding: 9px 12px 11px;
+  background: var(--cell);
 }
 .lead-label {
-  font-weight: bold;
+  grid-column: 1;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.lead > .use-icon {
+  grid-area: 1 / 2 / span 2;
+  padding: 8px;
 }
 .lead-build {
+  grid-column: 1;
+  font-size: 1.25em;
+  font-weight: bold;
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1298,7 +1305,7 @@ async function use(r: ReverseRow) {
   padding: 8px 0;
 }
 .goal-row + .goal-row {
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .goal-chance {
   font-weight: bold;

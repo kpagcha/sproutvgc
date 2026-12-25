@@ -212,7 +212,7 @@ const vStackTicks: Directive<HTMLElement> = {
   background: var(--panel-alt);
   grid-template-columns: repeat(var(--n), minmax(0, 1fr));
   height: 40px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
   /* Dragged sideways, the bars picked in turn; vertically, the page scrolls. */
   touch-action: pan-y;
   user-select: none;
@@ -272,20 +272,20 @@ const vStackTicks: Directive<HTMLElement> = {
 .strip-cell.picked {
   position: relative;
   z-index: 2;
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--text);
 }
 /* Hover only where there's a pointer that hovers: a tap's would stay on the cell once it's unpicked. */
 @media (hover: hover) {
   .strip-cell:hover {
     position: relative;
     z-index: 2;
-    outline: 2px solid var(--ink);
+    outline: 2px solid var(--text);
   }
 }
 .strip-cell:focus-visible {
   position: relative;
   z-index: 2;
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--text);
 }
 /* Over the whole cell, its divider with the previous one too, so the outline picked around it is even on every side. */
 .strip-cell.mark::after {

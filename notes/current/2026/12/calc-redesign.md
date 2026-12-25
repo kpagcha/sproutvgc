@@ -10,7 +10,8 @@ Written 2026-12-24, updated 2026-12-25.
 - The three additions asked for are done and merged in: what would make a move an OHKO, with an Undo; the danger ladder;
   the battle log ([The additions](#the-additions)). The tab was reviewed after them, and the tour updated. **Next:** `main`
   merged in, then the rest of the site (`docs/design-system.md`, Rollout).
-- It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
+- The Damage tab is considered done for now (2026-12-25), and the Solver has the look too: a first pass, checked by types, lint
+  and build only, not in the browser. The Meta tab shares its components and must keep looking as it does on `main`.
   The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
@@ -105,27 +106,27 @@ Don't bring these back without asking:
 
 ## Where things are
 
-| File                                   | What it holds                                                                                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `src/styles/calc.css`                  | The whole look, scoped to `.calc.arcade`: colors at the top, phones at the end                 |
-| `src/views/CalcView.vue`               | `arcade` (the Damage tab alone), the conditions' row, the sticky bars' hardest hit (`hardest`) |
-| `src/components/CalcSide.vue`          | A side's panel. Passes `arcade` on, and each move's `before`                                   |
-| `src/composables/useSetFold.ts`        | Each side's set in short or in full, and when it folds by itself                               |
-| `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `card` for this tab                                        |
-| `src/components/DamageRow.vue`         | A move. `card` is this tab's; the other template is the other tabs'                            |
-| `src/components/KoHelp.vue`            | What would make a move an OHKO (`src/lib/koHelp.ts`)                                           |
-| `src/composables/useBefore.ts`         | What each move dealt before the last change                                                    |
-| `src/components/calcChanges.ts`        | What that change was, in words                                                                 |
-| `src/components/calcKo.ts`             | Knockouts in short: `koShort`, `koBand` (sticky bars); every chance and percent's rounding     |
-| `src/components/CalcFieldRow.vue`      | Weather, terrain and the common conditions, over the two sides                                 |
-| `src/components/CalcSideTiles.vue`     | This side's conditions, as tiles                                                               |
-| `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                      |
-| `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                  |
-| `src/components/CalcVerdict.vue`       | One on one, a face-off                                                                         |
-| `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/duel.ts`)                                                |
-| `src/components/CalcThreats.vue`       | Threats                                                                                        |
-| `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                   |
-| `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                  |
+| File                                   | What it holds                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/styles/calc.css`                  | The whole look, scoped to `.calc.arcade`: colors at the top, phones at the end                          |
+| `src/views/CalcView.vue`               | `arcade` (the Damage tab and the Solver), the conditions' row, the sticky bars' hardest hit (`hardest`) |
+| `src/components/CalcSide.vue`          | A side's panel. Passes `arcade` on, and each move's `before`                                            |
+| `src/composables/useSetFold.ts`        | Each side's set in short or in full, and when it folds by itself                                        |
+| `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `card` for this tab                                                 |
+| `src/components/DamageRow.vue`         | A move. `card` is this tab's; the other template is the other tabs'                                     |
+| `src/components/KoHelp.vue`            | What would make a move an OHKO (`src/lib/koHelp.ts`)                                                    |
+| `src/composables/useBefore.ts`         | What each move dealt before the last change                                                             |
+| `src/components/calcChanges.ts`        | What that change was, in words                                                                          |
+| `src/components/calcKo.ts`             | Knockouts in short: `koShort`, `koBand` (sticky bars); every chance and percent's rounding              |
+| `src/components/CalcFieldRow.vue`      | Weather, terrain and the common conditions, over the two sides                                          |
+| `src/components/CalcSideTiles.vue`     | This side's conditions, as tiles                                                                        |
+| `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                               |
+| `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                           |
+| `src/components/CalcVerdict.vue`       | One on one, a face-off                                                                                  |
+| `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/duel.ts`)                                                         |
+| `src/components/CalcThreats.vue`       | Threats                                                                                                 |
+| `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                            |
+| `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                           |
 
 ### Things to know before editing
 

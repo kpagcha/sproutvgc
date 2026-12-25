@@ -491,7 +491,7 @@ export const messages = {
   'calc.bands.label': 'The two sides',
   'calc.bands.edit': 'Change its {part}',
   'calc.set.known': 'Known',
-  'calc.set.workedFromHits': 'Calculated from the hits',
+  'calc.set.workedFromHits': 'From the hits',
   'calc.bands.worked': 'Worked out from the hits. Tap to set it yourself',
   'calc.bands.pokemon': 'Change the Pokémon',
   'calc.bands.toPanel': 'Show its panel',

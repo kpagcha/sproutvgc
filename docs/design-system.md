@@ -55,7 +55,7 @@ and nothing stood out. If a page feels heavy, the fix is to remove, not to add e
 
 ### Tokens
 
-The site's tokens are in `src/styles/main.css`. The Damage tab adds some and changes others, for now only inside
+The site's tokens are in `src/styles/main.css`. The Damage tab and the solver add some and change others, for now only inside
 `.calc.arcade` (`src/styles/calc.css`). These are the values to take site-wide.
 
 **Surfaces**
@@ -113,9 +113,10 @@ Two colors are still written out rather than named and need a token when they le
     stage not at 0, a filter, "Work out", and the count of what's on inside a folded part.
   - **No, one always is: the gold one** (`--sel-quiet`). It only says which is shown: tabs, the header's area, a view's or a
     period's joined cells, "Known", the option picked in a list.
-  - So a page at rest has gold alone, and what the reader changed stands out from it. On the Damage tab its tabs and the
+  - So a page at rest has gold alone, and what the reader changed stands out from it. On the Damage tab the
     Threats' two switches are still bright, to turn gold in the rollout's step 1.
-  - The two haven't been seen together on a page yet: look at the solver first.
+  - The solver is the first page with both (2026-12-25): Known and its grid's chips gold, Work out and its ticks bright. The
+    calculator's tabs are gold on both pages. Not yet looked at in dark by the owner.
 - **Blue is yours, red is the opponent's.** The site's own blue and red; brighter ones were tried and turned down. Where a page
   has no two sides, blue is only the site's accent and red isn't used for decoration.
 - **Green and red text are good and bad _for the reader_.** A knockout of yours is good, one of theirs bad. A verdict's
@@ -452,7 +453,8 @@ Entries of `docs/visual-changes.md` that this changes. The rest still stand.
 | 30        | A trial on one page                                                | The base of every page                                              |
 
 Entries 4 and 6, the solvers' big choice buttons and goal bars, stay as they are today (decided 2026-12-25). Entry 9, the Known
-and Work out switch, is looked at with the solvers.
+and Work out switch, is on the damage solver the foot of its part's cell, two joined halves, gold and bright; on trial, the speed
+solver's to follow.
 
 ## Rollout
 
@@ -492,7 +494,8 @@ They bring the most pages along at once. How many of the site's views use each, 
 
 ### Step 3: the pages
 
-Closest to the Damage tab first, as they share its components.
+Closest to the Damage tab first, as they share its components. The damage solver was done first of them (2026-12-25), before steps
+0 to 2, by the owner's wish; the calculator's Meta tab is what's left of row 1.
 
 | Order | Pages                                    | The answer that stands out        | Main work                                                              |
 | ----- | ---------------------------------------- | --------------------------------- | ---------------------------------------------------------------------- |
