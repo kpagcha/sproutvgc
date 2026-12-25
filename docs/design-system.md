@@ -92,12 +92,12 @@ The site's tokens are in `src/styles/main.css`. The Damage tab adds some and cha
 
 **Effects**
 
-| Token           | Value                               | For                                        |
-| --------------- | ----------------------------------- | ------------------------------------------ |
-| `--sunk`        | `inset 1px 1px 0 rgb(0 0 0 / 0.22)` | Pressed, or on                             |
-| `--gloss`       | 2px lit top, 2px shaded foot        | The fill of a bar that shows a result      |
-| `--shine`       | `0.2` light, `0.12` dark            | How bright that lit line is                |
-| `--caption-mix` | `19%` light, `52%` dark             | A side's color washed over a verdict's box |
+| Token           | Value                                         | For                                        |
+| --------------- | --------------------------------------------- | ------------------------------------------ |
+| `--sunk`        | `inset 1px 1px 0 rgb(0 0 0 / 0.22)`           | Pressed, or on                             |
+| `--gloss`       | 2px lit top, 2px shaded foot (1px in a table) | Damage and HP bars' fill                   |
+| `--shine`       | `0.2` light, `0.12` dark                      | How bright that lit line is                |
+| `--caption-mix` | `19%` light, `52%` dark                       | A side's color washed over a verdict's box |
 
 Two colors are still written out rather than named and need a token when they leave the tab: the knockout's filled green
 `#23803a` (white text on it, 5.0:1), and the black of the HP and hardest-hit tags, `#141414`, the same in both themes.
@@ -115,10 +115,11 @@ Two colors are still written out rather than named and need a token when they le
     period's joined cells, "Known", the option picked in a list.
   - So a page at rest has gold alone, and what the reader changed stands out from it. On the Damage tab its tabs and the
     Threats' two switches are still bright, to turn gold in the rollout's step 1.
+  - The two haven't been seen together on a page yet: look at the solver first.
 - **Blue is yours, red is the opponent's.** The site's own blue and red; brighter ones were tried and turned down. Where a page
   has no two sides, blue is only the site's accent and red isn't used for decoration.
-- **Green and red text are good and bad _for the reader_.** A knockout of yours is good, one of theirs bad. A verdict isn't
-  written in a side's color.
+- **Green and red text are good and bad _for the reader_.** A knockout of yours is good, one of theirs bad. A verdict's
+  words aren't in a side's color; its panel is lined inside in the winner's.
 - **Orange is unfinished.** Points left to spend. Over the limit is `--bad`.
 - **Gray is gone or out of play:** HP already lost, what a filter leaves out.
 - **Blue text is a link to another page.** A name that opens a picker is in the text's color; its pencil says it opens.
@@ -129,7 +130,7 @@ Two colors are still written out rather than named and need a token when they le
 - A cell's fill is at least **1.2:1** on its panel (now 1.22 light, 1.30 dark). At 1.1 it was lost on a dim screen. Changing
   `--cell` means checking the text, `--groove` and `--line` on it again.
 - Bars that aren't the answer (stat points) are flat and softened: `color-mix(in srgb, var(--side) 65%, var(--muted))`. At
-  full strength they read as damage; in gray they looked dull.
+  full strength they read as damage; in gray they looked dull. The owner has these colors on trial.
 - A chip with a wash of its color: 18% of it over `--cell`.
 - Stripes for what _may_ be mix the color with the empty bar (45% over `--groove`), never with white, which goes pink in
   light and pale in dark.
@@ -153,7 +154,7 @@ badges' alone.
 
 - **Bold is for what's read first,** not for everything. In a field the name is quiet and the value bold.
 - Numbers that change or line up are always `tabular-nums`, in a column of fixed width, so bars beside them end alike.
-- Nothing a reader needs is under about 10.5px. Small labels were enlarged by the audit; don't shrink them back.
+- Nothing a reader needs is under about 10.5px (the ladder's scale on phones, 9.5px, is the one exception, to be fixed). Small labels were enlarged by the audit; don't shrink them back.
 - Text beside an icon in a box is trimmed to its capitals: `text-box: trim-both cap alphabetic`. In running text, reuse
   `EffectTag` or its fix (wrapper on the baseline, icon centered itself).
 
@@ -229,7 +230,7 @@ part of a panel follow this table instead.
 - Both are quiet (`--muted`, 75% opacity), without a box of their own, in one column at the end of the rows: the whole cell or
   line is the button. A bordered square round each made the least important part of the row its loudest.
 - An arrow that folds something is **one button for both states, in the same exact place,** and turns 180°.
-- Sprites sit straight on their card, as small icons. No window or square of their own.
+- Sprites sit straight on their card, with no window or square of their own: small icons in rows, larger on the plates.
 - Type and category badges are the site's, in both artworks. They stay still inside a button about something else.
 
 ## Components
@@ -277,19 +278,22 @@ hairline, on the same cell. _Tab: `DamageRow`'s `card`._
 ### Bars
 
 - A result: `--groove`, the fill with `--gloss`, solid for what's sure and striped for what may be, unbroken between.
-- An amount that isn't a result: flat, softened, no gloss.
+- HP, a plate's or the one the reader sets: `--gloss` too.
+- An amount that's neither (stat points): flat, softened, no gloss.
 - Usage: flat, thin, in the **accent**, as today, and every other share beside it (items, abilities, moves, brought) in
   `--muted`, so the page's main number stands out. Decided 2026-12-25 over a soft and a pale blue, gray, ink, olive and cyan,
   compared on the rankings and a Pokémon's meta page.
-- The number goes **after** the bar, in a column, never on it.
+- A result's number goes **after** the bar, in a column, never on it. The HP bar the reader drags has its percent on it, and a
+  share's thin bar runs under its number.
 - What the last change did: a 2px mark where it ended before, how far it moved in small type over its end, in room already
   there. The change is named once, by the heading, with Undo. _`useBefore`, `calcChanges.ts`._
 - An amount the reader sets (HP) is the bar itself, with a step at each end. _`HpBar`._
 
 ### Verdict chip
 
-One per row so they line up, louder the better: filled at a sure thing, an 18% wash at likely, the panel's gray past that.
-_Tab: `.ko`._
+One per row so they line up, louder the bigger the result, not the surer: filled for a knockout in one hit whatever its chance
+("13% OHKO"), an 18% wash for one in two, the panel's own color past that. Filled in `#23803a` for yours, `--opponent` for theirs.
+In a table that has the chance in a column of its own (the Threats' list), filled from 50%, colored text under it. _Tab: `.ko`._
 
 ### Tag
 
@@ -326,8 +330,8 @@ two lines a row rather than a sideways scroll. _`CalcThreats`; `.dex-table` for 
 ### Scale
 
 Results placed along one line, each where it lands, as their badges. Overlapping ones pile up over their own spot. Names up to ten,
-badges alone past that; one pointed at stands out and the rest dim to 35%; a mark can be dragged and pinned. A list is a switch
-away. _`CalcLadder`._
+badges alone past that; one pointed at stands out and the rest dim to 35%; a mark can be dragged and pinned. A badge
+is at the most a move deals, not the middle, and means the same on phones. A list is a switch away. _`CalcLadder`._
 
 ### Suggestions
 
@@ -346,12 +350,12 @@ the side's color. **Proposed:** their lists take the field, row and state rules 
 ## Layout
 
 - **Order: set up, results, context, conclusion, wider picture.** On the Damage tab: set, moves, in battle, verdict, threats.
-- Two sides that are compared share their rows, so each part starts level. When one side folds a part and the other doesn't, they
-  stop sharing, and close up.
+- Two sides that are compared share their rows, so each part starts level. When one side folds its set or its moves and the
+  other doesn't, they stop sharing, and close up; with In battle folded on one side alone, the headings stay level.
 - A row that all sides depend on (the field) goes over both, not in either.
 - What's rarely needed goes last or under More; what drives the page never does.
 - Secondary panels go in a column beside the main one from 1100px (`SideLayout`).
-- Breakpoints: **900px** where two panels stand side by side, **720px** for everything else. Don't add new ones for a page; use
+- **Proposed:** two breakpoints, **900px** where two panels stand side by side, **720px** for everything else, and no new ones for a page;
   container queries for a component that must fit narrow places.
 
 ## Phones
@@ -360,15 +364,16 @@ the side's color. **Proposed:** their lists take the field, row and state rules 
   Pokémon's types in a table's row when they don't fit.
 - Restack, don't scroll sideways: a table's row in two lines, a tile's icon over its name, fields two to a row.
 - The sides' bands stick under the page's links, each with its hardest hit.
-- Targets are at least 34px tall, or extended to it; 38 to 42px in a dialog's list.
-- Text fields are 16px, or iPhones zoom in. A dialog's search box isn't focused on opening, so the keyboard stays down.
-- On a touch screen a tap does what the control does; no tooltip pops up over it.
+- Targets are about 34px tall, or extended to it (a stage's steps are 32px); 38 to 42px in a dialog's list.
+- Text fields are 16px, or iPhones zoom in (In battle's HP box isn't yet). A dialog's search box isn't focused on opening, so the keyboard stays down.
+- On a touch screen a tap does what the control does. A chip that opens an editor has no tooltip there, which would cover it.
 
 ## Motion
 
-- Every change of height that moves other things slides as one: both panels' parts together, from the heights they had to the ones
+- A change of height that moves other things slides as one: both panels' parts together, from the heights they had to the ones
   they'll have, 320ms, `cubic-bezier(0.4, 0, 0.2, 1)`. A curve that does most of its way in the first frames looks like a jump.
-  Measure with the final layout, then animate (`useSetFold`).
+  Measure with the final layout, then animate (`useSetFold`). So far only the set does: the moves, In battle and an unfolded move
+  still open and fold at once.
 - When one form replaces another, the first is gone (100ms) before the second fades in (200ms). Their words never overlap.
 - An interrupted animation goes on from where it is.
 - Small states: 0.08 to 0.15s. Arrows turn in 0.15s. Shared settings are in `src/lib/motion.ts`.
@@ -406,6 +411,8 @@ the side's color. **Proposed:** their lists take the field, row and state rules 
 | White on `--accent`, dark                         | 4.1                                 |
 | `--opponent`'s bar on `--groove`, dark            | 2.5                                 |
 
+The chips' contrast matters most: they carry the page's answer.
+
 Not checked at all yet: Firefox, Safari, a real phone, and a screen reader beyond the audit's fixes.
 
 ## What was tried and dropped
@@ -426,13 +433,14 @@ Don't bring these back without asking.
 
 Entries of `docs/visual-changes.md` that this changes. The rest still stand.
 
-| Entry | Said                                                               | Now                                                                 |
-| ----- | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
-| 8     | Fields and toggles: 2px ink on `--panel-alt`, their name over them | Fields 1px ink with the name inside; toggles a fill, joined or thin |
-| 8     | What's on is always bold                                           | Same weight on or off, so nothing shifts either way                 |
-| 8     | Item, ability and nature with a drop-down's arrow                  | A pencil: they open an editor                                       |
-| 10    | A side's answer with a 4px edge in its color                       | No edge strips: a wash, or an inset line round the whole box        |
-| 30    | A trial on one page                                                | The base of every page                                              |
+| Entry     | Said                                                               | Now                                                                 |
+| --------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| 8         | Fields and toggles: 2px ink on `--panel-alt`, their name over them | Fields 1px ink with the name inside; toggles a fill, joined or thin |
+| 8         | What's on is always bold                                           | Same weight on or off, so nothing shifts either way                 |
+| 8         | Item, ability and nature with a drop-down's arrow                  | A pencil: they open an editor                                       |
+| 10        | A side's answer with a 4px edge in its color                       | No edge strips: a wash, or an inset line round the whole box        |
+| Its rules | A verdict isn't drawn in a side's color                            | Its words aren't; its panel is lined in the winner's                |
+| 30        | A trial on one page                                                | The base of every page                                              |
 
 Entries 4 and 6, the solvers' big choice buttons and goal bars, stay as they are today (decided 2026-12-25). Entry 9, the Known
 and Work out switch, is looked at with the solvers.
