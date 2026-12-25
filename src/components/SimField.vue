@@ -25,7 +25,8 @@ const sides = computed(() =>
     return {
       id,
       active: [0, 1].map((slot) => mons.find((m) => m.slot === slot)),
-      bench: mons.filter((m) => m.slot === null),
+      // As the leads come in, those yet to aren't on the bench: they'd have it a row taller for a moment.
+      bench: mons.filter((m) => m.slot === null && (props.view.turn > 0 || Number(m.ref.slice(3)) > 1)),
       lasting: props.view.sides[id],
     }
   }),
@@ -34,6 +35,9 @@ const field = computed(() =>
   [props.view.weather, props.view.terrain, ...props.view.field].filter((x): x is Lasting => !!x),
 )
 const boostsOf = (m: MonView) => Object.entries(m.boosts).map(([stat, n]) => ({ stat, n }))
+/** Where there's little room, its turns as a number alone. */
+const shortText = (x: Lasting) =>
+  x.turns ? t('sim.lasting.short', { name: effectName(x.id), n: x.turns }) : lastingText(x)
 function lastingText(x: Lasting) {
   const name = x.layers && x.layers > 1 ? t('sim.layers', { name: effectName(x.id), n: x.layers }) : effectName(x.id)
   if (!x.turns) return name
@@ -45,13 +49,19 @@ function lastingText(x: Lasting) {
   <div class="field">
     <!-- Its room kept with nothing on, so the page doesn't move as something comes or goes. -->
     <p class="tags lasting" :aria-label="t('sim.field')">
-      <span v-for="x in field" :key="x.id" class="tag">{{ lastingText(x) }}</span>
+      <span v-for="x in field" :key="x.id" class="tag" :aria-label="lastingText(x)"
+        ><span class="wide">{{ lastingText(x) }}</span
+        ><span class="narrow">{{ shortText(x) }}</span></span
+      >
     </p>
     <div class="sides">
       <section v-for="s in sides" :key="s.id" :class="s.id">
         <div class="side-head">
           <h3>{{ t(s.id === 'p1' ? 'sim.yourSide' : 'sim.theirSide') }}</h3>
-          <span v-for="x in s.lasting" :key="x.id" class="tag">{{ lastingText(x) }}</span>
+          <span v-for="x in s.lasting" :key="x.id" class="tag" :aria-label="lastingText(x)"
+            ><span class="wide">{{ lastingText(x) }}</span
+            ><span class="narrow">{{ shortText(x) }}</span></span
+          >
         </div>
         <ul class="active">
           <li v-for="(m, i) in s.active" :key="i">
@@ -198,6 +208,8 @@ button {
 }
 .name {
   grid-area: name;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .pencil {
   grid-area: pencil;
@@ -252,16 +264,15 @@ button {
   opacity: 0.6;
   filter: grayscale(1);
 }
-/* One row however many, as the leads come in too. */
 .bench {
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 8px;
+  align-content: start;
   min-height: 34px;
 }
-.bench > :only-child {
-  max-width: 50%;
+.narrow {
+  display: none;
 }
 .benched {
   display: flex;
@@ -286,6 +297,12 @@ button {
   }
 }
 @container (max-width: 420px) {
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: inline;
+  }
   /* The icon beside the HP alone, for the name to have the cell's width. */
   .mon {
     grid-template-areas: 'name name pencil' 'icon hp hp' 'icon item item' 'tags tags tags';

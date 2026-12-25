@@ -2,7 +2,7 @@
 
 import type { LogEvent, MonRef, Roll, SideId } from './types'
 
-const toId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
+export const toId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
 /** An effect's ID: "move: Light Screen", "item: Life Orb", "Sandstorm". */
 const effectId = (s: string | undefined) => (s ? toId(s.replace(/^(move|ability|item|condition):/, '')) : undefined)
 
@@ -85,7 +85,9 @@ export function readLog(
       const [now, max] = (s ?? '').split(' ')[0]!.split('/').map(Number)
       return { hp: now ?? 0, maxhp: max }
     }
-    if (type === 'move') add({ who: refOf(a!), id: toId(b!), ...(isMon(c) && { target: refOf(c!) }) })
+    // One that hits several names just the first: who it hit is on the lines under it.
+    if (type === 'move')
+      add({ who: refOf(a!), id: toId(b!), ...(isMon(c) && !tags.has('spread') && { target: refOf(c!) }) })
     else if (type === 'switch' || type === 'drag') {
       const who = refOf(a!)
       const h = health(c)

@@ -32,6 +32,7 @@ const failed = shallowRef(false)
 function take(list: readonly Member[]) {
   const picked = JSON.parse(JSON.stringify(list.filter((m) => !isEmpty(m)))) as Member[]
   members.value = picked
+  pasting.value = false
   // From the list itself: the model still reads as before until the page takes it.
   brought.value = picked.slice(0, BROUGHT).map((_, i) => i)
 }
@@ -176,7 +177,7 @@ const roleOf = (i: number) => {
         </li>
       </ul>
     </template>
-    <p v-else class="empty">{{ t('sim.noTeam') }}</p>
+    <p v-else-if="!pasting" class="empty">{{ t('sim.noTeam') }}</p>
     <button v-if="members.length < TEAM_SIZE" type="button" class="btn add" @click="edit(members.length)">
       {{ t('sim.add') }}
     </button>

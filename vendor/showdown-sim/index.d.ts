@@ -21,7 +21,7 @@ export interface SimPokemon {
   abilityState: { counter?: number }
   fainted: boolean
   isActive: boolean
-  moveSlots: { id: string; pp: number; maxpp: number }[]
+  moveSlots: { id: string; pp: number; maxpp: number; disabledSource?: string }[]
   side: SimSide
   getAbility(): { onStart?: unknown; onSwitchIn?: unknown }
   sethp(hp: number): void

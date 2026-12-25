@@ -180,10 +180,14 @@ export function eventText(e: LogEvent, view: BattleView): string {
 
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`
 
-/** What a roll decides: "Rock Slide on Opposing Garchomp". */
-export function rollName(r: Roll, view: BattleView): string {
-  if (r.kind === 'tie') return t('sim.roll.tie')
-  if (r.kind === 'comesIn') return t('sim.roll.comesIn')
+/** What a roll decides: "Rock Slide on Opposing Garchomp"; a tie's Pokémon marked if so asked (`mark`), for a line. */
+export function rollName(r: Roll, view: BattleView, marked = false): string {
+  if (r.kind === 'tie' || r.kind === 'comesIn') {
+    const names = r.options
+      .map((o) => (marked ? mark(o.value) : monName(view, o.value as MonRef)))
+      .join(marked ? ' ' : ', ')
+    return t(r.kind === 'tie' ? 'sim.roll.tie' : 'sim.roll.comesIn', { names })
+  }
   if (r.kind === 'gender') return t('sim.roll.gender', { who: monName(view, r.source!) })
   const what = r.effect ? effectName(r.effect) : r.move ? effectName(r.move) : ''
   const source = r.source ? monName(view, r.source) : ''
@@ -217,6 +221,7 @@ export function outcomeName(r: Roll, o: Roll['options'][number], view: BattleVie
   if (r.kind === 'damage') return t('sim.roll.damage', { pct: 100 - Number(o.value) })
   if (r.kind === 'gender') return t(o.value === 'M' ? 'sim.roll.male' : 'sim.roll.female')
   if (r.kind === 'hits') return `${t('sim.roll.times', { n: o.value })} ${pct(o.p)}`
+  if (r.kind === 'tie' || r.kind === 'comesIn') return t('sim.roll.first', { name: monName(view, o.value as MonRef) })
   if (/^p[12]:\d$/.test(o.value)) return monName(view, o.value as MonRef)
   if (o.value in STAT_KEYS) return statName(o.value)
   return /^\d+$/.test(o.value) ? o.value : effectName(o.value)

@@ -5,7 +5,7 @@
 // same choices, as far as they still can be. Runs in a worker (`worker.ts`): Showdown takes a moment to start.
 
 import { Battle, Dex, FORMAT, hook, State, type RollTag, type SimPokemon } from '../../../vendor/showdown-sim/index.js'
-import { placeRolls, readLog, type Rolled } from './log.ts'
+import { placeRolls, readLog, toId, type Rolled } from './log.ts'
 import type {
   Action,
   Answer,
@@ -43,6 +43,8 @@ let playing: {
   counts: Map<string, number>
   tied: Map<string, string>
   chance?: boolean
+  /** The log's line from which the start is set as asked for. */
+  given?: number
 } | null = null
 
 // A Pokémon is told by its place in the team as brought, which the set carries: Showdown moves them round as they switch.
@@ -232,7 +234,7 @@ function viewOf(b: Battle): BattleView {
         // Slow Start is a count its ability keeps, down to none.
         on: SHOWN.filter((id) => id in p.volatiles || (id === p.ability && !!p.abilityState.counter)),
         ...(changedTypes(p) && { types: changedTypes(p) }),
-        slot: p.isActive ? p.position : null,
+        slot: p.isActive || (p.fainted && side.active[p.position] === p) ? p.position : null,
         fainted: p.fainted,
       })),
   )
@@ -270,13 +272,12 @@ function askOf(b: Battle): Ask | null {
       return {
         kind: 'move',
         mon: refOf(p),
-        moves: r.moves.map((m) => ({
-          id: m.id,
-          pp: m.pp,
-          maxpp: m.maxpp,
-          disabled: !!m.disabled || (r.moves.length > 1 && barred.has(m.id)),
-          target: m.target,
-        })),
+        moves: r.moves.map((m) => {
+          const disabled = !!m.disabled || (r.moves.length > 1 && barred.has(m.id))
+          const slot = p.moveSlots.find((x) => x.id === m.id)
+          const why = !disabled ? undefined : slot && !slot.pp ? 'pp' : toId(slot?.disabledSource ?? '')
+          return { id: m.id, pp: m.pp, maxpp: m.maxpp, disabled, ...(why && { why }), target: m.target }
+        }),
         canSwitch: !r.trapped && !p.trapped && bench.length > 0,
         mega: r.canMegaEvo ? 'mega' : r.canMegaEvoX ? 'megax' : r.canMegaEvoY ? 'megay' : null,
       }
@@ -368,6 +369,8 @@ function record(
     const shown = log.events.map((e) => !standIn(e.who) && !standIn(e.target))
     const events = log.events.filter((_, i) => shown[i])
     const at = log.at.filter((_, i) => shown[i])
+    const { given } = playing
+    if (given !== undefined) events.forEach((e, i) => at[i]! + from >= given && (e.given = true))
     const rolls = placeRolls(
       made.map((r) => ({ ...r, at: r.at - from })),
       events,
@@ -503,7 +506,10 @@ function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, str
         throw new Error(errorOf(b, id))
     // Counted again as the battle starts: the stand-in isn't one left.
     for (const side of b.sides) if (side.pokemon.some((p) => standIn(refOf(p)))) side.pokemonLeft--
-    if (begin) applyBegin(b, begin)
+    if (begin) {
+      playing!.given = b.log.length
+      applyBegin(b, begin)
+    }
   })
   return { step: { turn: 0, kind: 'start', actions: null, chosen, rolls, events, after }, chosen, state, views }
 }

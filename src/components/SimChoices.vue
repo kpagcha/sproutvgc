@@ -228,6 +228,10 @@ const FOR: Record<string, MessageKey> = {
   allAdjacent: 'sim.for.others',
   all: 'sim.for.field',
 }
+/** What leaves the others for the one it's held to, rather than ruling some out. */
+const LOCKS = new Set(['choiceband', 'choicescarf', 'choicespecs', 'encore', 'gorillatactics'])
+const whyText = (why: string) =>
+  why === 'pp' ? t('sim.why.pp') : t(LOCKS.has(why) ? 'sim.why.locked' : 'sim.why', { what: effectName(why) })
 const forText = (m: MoveOption) => (m.target && FOR[m.target] ? t(FOR[m.target]!) : '')
 function choiceText(p: Place): string {
   const a = at_(p.side, p.i)
@@ -320,7 +324,7 @@ const picks = (p: Place, what: string) => {
                 :hits="damage.get(m.id)!"
                 :view
               />
-              <span v-else-if="forText(m)" class="damage for">{{ forText(m) }}</span>
+              <span v-else-if="m.why ?? forText(m)" class="damage for">{{ m.why ? whyText(m.why) : forText(m) }}</span>
             </button>
           </div>
           <button
@@ -500,7 +504,9 @@ const picks = (p: Place, what: string) => {
 }
 .bench .name,
 .targets .name {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .options small {
   margin-left: auto;

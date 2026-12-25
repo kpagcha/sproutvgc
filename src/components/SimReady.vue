@@ -41,7 +41,7 @@ const groups = computed(() => {
     const attack = r.move && r.source && !r.effect
     const key = attack ? `${r.source}|${r.move}|${r.target ?? ''}` : r.key
     const text = !attack
-      ? rollName(r, props.view)
+      ? rollName(r, props.view, true)
       : r.target && r.target !== r.source
         ? `${mark(r.source!)} ${t('sim.moveOn', { move: effectName(r.move!), target: mark(r.target) })}`
         : `${mark(r.source!)} ${effectName(r.move!)}`

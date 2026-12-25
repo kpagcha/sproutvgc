@@ -33,7 +33,7 @@ const species = computed(() => {
   gap: 2px;
   padding-right: 5px;
   line-height: 20px;
-  white-space: nowrap;
+  max-width: 100%;
   background: color-mix(in srgb, var(--side) 18%, var(--cell));
 }
 .sim-name.p2 {

@@ -23,6 +23,7 @@ import { useMeta } from '@/composables/useMeta'
 import { usePlayback } from '@/composables/usePlayback'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
+import SimOver from '@/components/SimOver.vue'
 import SimPlayback from '@/components/SimPlayback.vue'
 import SimField from '@/components/SimField.vue'
 import SimSetDialog from '@/components/SimSetDialog.vue'
@@ -73,8 +74,16 @@ async function start() {
   const of = (s: Side) => plain(s.brought.map((i) => s.members[i]!))
   const brought = { p1: [...teams.value.p1.brought], p2: [...teams.value.p2.brought] }
   const members = { p1: of(teams.value.p1), p2: of(teams.value.p2) }
-  if (await load({ members, start: plain(teams.value.start ?? null) })) from.value = brought
+  if (await load({ members, start: plain(teams.value.start ?? null) }, [], true)) from.value = brought
 }
+/** The same battle from its start. */
+const again = () => setup.value && load(setup.value, [], true)
+/** What's missing to start, if anything. */
+const need = computed(() => {
+  const [p1, p2] = SIDES.map((x) => teams.value[x].members.length > 0)
+  if (!p1 || !p2) return t(p1 ? 'sim.need.p2' : p2 ? 'sim.need.p1' : 'sim.need.both')
+  return ready.value ? '' : t('sim.need.bring')
+})
 /** Back to the teams, with the sets as the battle has them: those changed in it, or all of them, of a battle opened. */
 function leave() {
   const members = setup.value?.members
@@ -193,10 +202,6 @@ const playingTitle = computed(() => {
   const s = playing.value && steps.value[playing.value.step]
   return !s || s.kind === 'start' ? t('sim.leads') : t('sim.turn', { n: s.turn })
 })
-const result = computed(() => {
-  const w = view.value?.winner
-  return w ? t(w === 'p1' ? 'sim.youWin' : w === 'p2' ? 'sim.theyWin' : 'sim.draw') : ''
-})
 /** The Pokémon whose set is open, kept as the dialog closes. */
 const editing = shallowRef<MonRef>('p1:0')
 const setOpen = ref(false)
@@ -217,7 +222,9 @@ function openSet(mon: MonRef) {
       <h1>{{ t('title.sim') }}<SetupStar /></h1>
       <div v-if="session" class="actions">
         <button type="button" class="btn" @click="copyLink">{{ t(copied ? 'speed.copied' : 'sim.copyLink') }}</button>
-        <button type="button" class="btn" :disabled="busy" @click="leave">{{ t('sim.new') }}</button>
+        <button v-if="session.ask || playing" type="button" class="btn" :disabled="busy" @click="leave">
+          {{ t('sim.new') }}
+        </button>
       </div>
     </div>
     <p v-if="error" class="problem" role="alert">{{ t('sim.failed', { error }) }}</p>
@@ -235,6 +242,7 @@ function openSet(mon: MonRef) {
         <button type="button" class="btn primary" :disabled="!ready || busy" @click="start">
           {{ t(busy ? 'sim.starting' : 'sim.start') }}
         </button>
+        <span v-if="need" class="muted">{{ need }}</span>
         <button v-if="lastBattle?.p" type="button" class="btn" :disabled="busy" @click="open(lastBattle)">
           {{ t('sim.last') }}
         </button>
@@ -264,10 +272,7 @@ function openSet(mon: MonRef) {
           @play="play"
           @undo="undo"
         />
-        <section v-else class="panel over">
-          <h2>{{ result }}</h2>
-          <button type="button" class="btn" :disabled="busy" @click="undo">{{ undoLabel }}</button>
-        </section>
+        <SimOver v-else :view :busy :undo="undoLabel" @again="again" @teams="leave" @undo="undo" />
         <!-- The latest turn first; the one playing out, as far as it's got. -->
         <section class="panel log">
           <template v-for="i in steps.length" :key="steps.length - i">
@@ -303,6 +308,7 @@ function openSet(mon: MonRef) {
   --groove: #cfc4ac;
   --sel-text: #141414;
   --sunk: inset 1px 1px 0 rgb(0 0 0 / 0.22);
+  --focus: var(--accent);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .sim {
@@ -311,6 +317,7 @@ function openSet(mon: MonRef) {
     --line: #4c4b55;
     --groove: #1a191e;
     --sel: #e6c34f;
+    --focus: #e6c34f;
     --muted: #b0aba1;
   }
 }
@@ -320,6 +327,7 @@ function openSet(mon: MonRef) {
   --line: #4c4b55;
   --groove: #1a191e;
   --sel: #e6c34f;
+  --focus: #e6c34f;
   --muted: #b0aba1;
 }
 .top {
@@ -347,6 +355,7 @@ h2 {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-bottom: 12px;
 }
@@ -362,17 +371,6 @@ h2 {
 }
 .log {
   padding-block: 0;
-}
-.over {
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 12px;
-  min-height: 160px;
-}
-.over h2 {
-  margin: 0;
-  font-size: 1.4em;
 }
 /* What's next, the log beside it. */
 @media (min-width: 900px) {
@@ -394,6 +392,17 @@ h2 {
   .teams {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+/* The keyboard's ring; on a band, in its text's color, the ring's own being lost there. */
+:root:root .sim :deep(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+:root:root .sim :deep(.band :focus-visible) {
+  outline-color: currentColor;
+}
+:root:root .sim :deep(.heading:focus-visible) {
+  outline: none;
 }
 /* A finger's room. */
 @media (max-width: 720px) {

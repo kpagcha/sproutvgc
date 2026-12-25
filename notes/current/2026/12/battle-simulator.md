@@ -63,6 +63,8 @@ Left:
       wider field was tried and turned down.
 - [x] Its design audited and redone (2026-12-25), looked at in Chrome at 360, 390, 920 and 1280px, light and dark.
 - [x] Turn odds, and rolls set before the turn (2026-12-25).
+- [x] The rarer states audited and fixed (2026-12-25): fainted, locked, over, crowded, long names, set up from the calculator.
+- [ ] What decides the odds: a result opened to the rolls behind it, and that version played.
 - [ ] How long each line stays as a turn plays out, for the owner to say.
 - [ ] White on the accent in dark is 4.1:1, the site's own, fixed with the tokens (the redesign's step 1).
 - [ ] When `redesign` is merged in: the 960px rule, written in `docs/design-system.md` here, goes to its new

@@ -70,7 +70,7 @@ export interface MonView {
   /** What's on it that the page needs: its ability at work (Slow Start, Flash Fire), Charge, and `commanding`, out of play
    * in Dondozo's mouth. */
   on: string[]
-  /** Its place on the field (0 or 1), or null on the bench. */
+  /** Its place on the field (0 or 1), kept once it's fainted until another comes in; null on the bench. */
   slot: number | null
   fainted: boolean
 }
@@ -96,6 +96,8 @@ export interface MoveOption {
   pp?: number
   maxpp?: number
   disabled: boolean
+  /** What rules it out, by its ID (a Choice item, Taunt); `pp`, none left. */
+  why?: string
   /** Showdown's target kind: `normal`, `adjacentAlly`, `allAdjacentFoes`… */
   target?: string
 }
@@ -117,6 +119,8 @@ export type Actions = Record<SideId, Action[]>
 /** One line of what happened. */
 export interface LogEvent {
   type: string
+  /** Part of how the battle was set to start (the damage calculator's), rather than of what happened. */
+  given?: boolean
   /** Under the move, switch or turn's end before it. */
   minor: boolean
   who?: MonRef

@@ -56,7 +56,7 @@ async function ask(question: Question): Promise<Answer | null> {
   }
 }
 
-async function send(command: Command): Promise<boolean> {
+async function send(command: Command, quiet = false): Promise<boolean> {
   if (busy.value) return false
   busy.value = true
   error.value = ''
@@ -69,7 +69,7 @@ async function send(command: Command): Promise<boolean> {
     if (!('session' in reply)) return false
     const was = session.value && setup.value
     before.value = reply.session.dropped && was ? { setup: was, steps: stepsOf(session.value!.steps) } : null
-    session.value = reply.session
+    session.value = quiet ? { ...reply.session, frames: undefined } : reply.session
     return true
   } catch (e) {
     // It didn't load, or broke: the next command starts another.
@@ -81,9 +81,9 @@ async function send(command: Command): Promise<boolean> {
   }
 }
 
-/** Plays a battle from its start. */
-async function load(to: Setup, steps: Steps = []): Promise<boolean> {
-  if (!(await send({ do: 'load', script: scriptOf(to, steps) }))) return false
+/** Plays a battle from its start; `started`, by the reader just now, its Pokémon seen coming in. */
+async function load(to: Setup, steps: Steps = [], started = false): Promise<boolean> {
+  if (!(await send({ do: 'load', script: scriptOf(to, steps) }, !started))) return false
   setup.value = to
   return true
 }

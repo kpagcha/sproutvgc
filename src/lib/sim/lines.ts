@@ -2,6 +2,7 @@
 // ability behind it, Pokémon coming in, a hit with how it landed, a berry with what it gave.
 
 import { boostTail, boostTexts, effectName, eventText, hitNote, mark } from './words'
+import { t } from '@/i18n'
 import type { BattleView, LogEvent } from './types'
 
 export interface LogLine {
@@ -16,15 +17,26 @@ const NOTES = new Set(['-supereffective', '-resisted', '-crit'])
 const sameFrom = (a: LogEvent, b: LogEvent) => a.from === b.from
 const BOOSTS = new Set(['-boost', '-unboost'])
 
+/** Whether an event only says again what the move over it did: "uses Protect", then its Protect. */
+export function isEcho(events: readonly LogEvent[], i: number): boolean {
+  const e = events[i]!
+  if (!['-singleturn', '-singlemove', '-start'].includes(e.type)) return false
+  for (let k = i - 1; k >= 0; k--)
+    if (!events[k]!.minor) return events[k]!.type === 'move' && events[k]!.who === e.who && events[k]!.id === e.id
+  return false
+}
+
 /** The lines of `events`, up to and with `upTo`; none joined across an event in `apart` (a roll's own line goes before it). */
 export function linesOf(
   events: readonly LogEvent[],
   view: BattleView,
   upTo: number,
   apart: ReadonlySet<number>,
+  /** The events a roll is shown on: said, whatever they say. */
+  rolled: ReadonlySet<number> = new Set(),
 ): LogLine[] {
   const out: (LogLine & {
-    kind?: 'boost' | 'ability' | 'switch'
+    kind?: 'boost' | 'ability' | 'switch' | 'given'
     who: string[]
     tail?: string
     changes?: LogEvent[]
@@ -45,8 +57,15 @@ export function linesOf(
       notes.set(who, [...(notes.get(who) ?? []), { text: hitNote(e), at: i }])
       continue
     }
+    // How it was set to start is on the field: a line for all of it.
+    if (e.given) {
+      const last = out.at(-1)
+      if (last?.kind === 'given') last.events.push(i)
+      else out.push({ text: t('sim.log.given'), minor: false, events: [i], kind: 'given', who: [] })
+      continue
+    }
     const text = eventText(e, view)
-    if (!text) continue
+    if (!text || (isEcho(events, i) && !rolled.has(i))) continue
     const next = events[i + 1]
     if (e.type === '-enditem' && next?.type === '-heal' && next.who === e.who && next.from === e.id) continue
     const last = apart.has(i) ? undefined : out.at(-1)

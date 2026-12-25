@@ -1,4 +1,5 @@
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
+import { isEcho } from '@/lib/sim/lines'
 import { eventText } from '@/lib/sim/words'
 import type { BattleView, Step } from '@/lib/sim/types'
 
@@ -14,7 +15,8 @@ export function usePlayback() {
   const playing = shallowRef<{ step: number; events: Step['events']; views: BattleView[]; i: number } | null>(null)
   let timer: ReturnType<typeof setTimeout> | undefined
 
-  const textAt = (p: { events: Step['events']; views: BattleView[] }, i: number) => eventText(p.events[i]!, p.views[i]!)
+  const textAt = (p: { events: Step['events']; views: BattleView[] }, i: number) =>
+    p.events[i]!.given || isEcho(p.events, i) ? '' : eventText(p.events[i]!, p.views[i]!)
   function next() {
     clearTimeout(timer)
     const p = playing.value

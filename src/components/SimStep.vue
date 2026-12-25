@@ -42,7 +42,13 @@ interface Line {
 const lines = computed(() => {
   const { events, rolls, after } = props.step
   const own = rolls.filter((r) => r.own && !isQuiet(r))
-  const said = linesOf(events, after, props.upTo ?? events.length, new Set(playing.value ? [] : own.map((r) => r.line)))
+  const said = linesOf(
+    events,
+    after,
+    props.upTo ?? events.length,
+    new Set(playing.value ? [] : own.map((r) => r.line)),
+    new Set(rolls.filter((r) => !r.own).map((r) => r.line)),
+  )
   if (playing.value) return said.map((l): Line => ({ ...l, key: `line${l.events[0]}`, rolls: [] }))
   const out: Line[] = []
   // A roll with a line of its own goes before the event it came before.
@@ -50,7 +56,7 @@ const lines = computed(() => {
   const ownBefore = (i: number) => {
     while (left.length && left[0]!.line <= i) {
       const r = left.shift()!
-      out.push({ key: r.key, text: rollName(r, after), minor: r.line > 0, rolls: [r] })
+      out.push({ key: r.key, text: rollName(r, after, true), minor: r.line > 0, rolls: [r] })
     }
   }
   for (const l of said) {
@@ -102,12 +108,14 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
     <ul v-if="unfolded || playing" class="lines">
       <li v-for="l in lines" :key="l.key" :class="{ minor: l.minor, quiet: l.named }">
         <button v-if="l.rolls.length" type="button" class="line" :aria-expanded="isOpen(l)" @click="toggle(l)">
-          <SimText :text="l.text" :view="step.after" />
-          <template v-for="r in l.rolls" :key="r.key">
-            <span v-if="r.set" class="tag"
-              >{{ l.named ? `${rollName(r, step.after)}: ` : '' }}{{ outcomeName(r, chosen(r), step.after) }}</span
-            >
-          </template>
+          <span class="said">
+            <SimText :text="l.text" :view="step.after" />
+            <template v-for="r in l.rolls" :key="r.key">
+              <span v-if="r.set" class="tag"
+                >{{ l.named ? `${rollName(r, step.after)}: ` : '' }}{{ outcomeName(r, chosen(r), step.after) }}</span
+              >
+            </template>
+          </span>
           <ChevronDown class="arrow" :size="16" aria-hidden="true" />
         </button>
         <span v-else class="line"><SimText :text="l.text" :view="step.after" /></span>
@@ -180,11 +188,18 @@ button {
   border: 0;
   cursor: pointer;
 }
-.line {
+.said {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
+  min-width: 0;
+}
+.line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   width: 100%;
   min-height: 24px;
   padding: 2px 6px;

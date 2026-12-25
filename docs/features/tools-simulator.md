@@ -49,6 +49,10 @@
   (`boostTexts`: "+2 all stats").
 - **The field keeps its height** whatever comes and goes, so nothing under it moves as a turn plays out. A Mega keeps its name,
   with a tag. On phones the page scrolls to the choices, and back to the field as the turn plays out.
+- **The rarer states:** a fainted Pokémon keeps its place, gray, until another comes in. A move ruled out says by what (`why`: "Locked
+  by Choice Scarf", "No PP left"). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
+  Set up from the calculator, the log says so in a line (`given`), the field showing it. Only a battle started here has its Pokémon
+  seen coming in, not one opened from a link. On phones what lasts is its name and turns ("Tailwind 4").
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
 - **Gender** is a roll of the leads' step, offered when a move or ability in the battle hangs on it. Speed ties are offered
