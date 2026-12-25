@@ -5,7 +5,7 @@
 // same choices, as far as they still can be. Runs in a worker (`worker.ts`): Showdown takes a moment to start.
 
 import { Battle, Dex, FORMAT, hook, State, type RollTag, type SimPokemon } from '../../../vendor/showdown-sim/index.js'
-import { readLog } from './log.ts'
+import { placeRolls, readLog, type Rolled } from './log.ts'
 import type {
   Action,
   Actions,
@@ -33,7 +33,7 @@ const MAX_OPTIONS = 20
 // ---------- Rolls ----------
 
 /** The step being played: the outcomes chosen for it, and the rolls made so far. */
-let playing: { chosen: Record<string, string>; rolls: Roll[]; counts: Map<string, number> } | null = null
+let playing: { chosen: Record<string, string>; rolls: Rolled[]; counts: Map<string, number> } | null = null
 
 // A Pokémon is told by its place in the team as brought, which the set carries: Showdown moves them round as they switch.
 const refOf = (p: SimPokemon): MonRef => `${p.side.id}:${Number(p.fullname.slice(4))}`
@@ -45,7 +45,7 @@ function roll(
   kind: RollKind,
   options: Roll['options'],
   likely: string,
-  tag: Pick<RollTag, 'source' | 'target' | 'move'> = {},
+  tag: Pick<RollTag, 'source' | 'target' | 'move' | 'added'> = {},
   /** One key however many times it comes up: a tie is sorted again after each move. */
   once = false,
 ): string {
@@ -67,9 +67,13 @@ function roll(
   const set = chosen !== undefined && options.some((o) => o.value === chosen)
   const value = set ? chosen : likely
   if (once && n) return value
+  const added = tag.added && { ...tag.added, ...tag.added.self }
+  const id = added?.status ?? added?.volatileStatus
   playing.rolls.push({
     key,
     kind,
+    at: battle.log.length,
+    ...(added && { adds: { ...(id && { id }), ...(added.boosts && { boosts: added.boosts }) } }),
     ...(source && !tied && { source: refOf(source) }),
     ...(tag.target && { target: refOf(tag.target) }),
     ...(move && !tied && { move }),
@@ -285,12 +289,17 @@ function record(
   playing = { chosen, rolls: [], counts: new Map() }
   try {
     act()
-    const { rolls } = playing
+    const made = playing.rolls
     // The log names a Pokémon by its set's name, its place in the team.
-    const events = readLog(
+    const { events, at } = readLog(
       b.log.slice(from),
       (ident) => `${ident.slice(0, 2)}:${Number(ident.split(': ')[1])}` as MonRef,
       hp,
+    )
+    const rolls = placeRolls(
+      made.map((r) => ({ ...r, at: r.at - from })),
+      events,
+      at,
     )
     // Chosen outcomes of rolls that no longer come up are kept: going back on what took them away brings them back.
     return { chosen, state: JSON.stringify(State.serializeBattle(b)), rolls, events, after: viewOf(b) }
@@ -311,7 +320,7 @@ function genderOf(ref: MonRef, set: SimSet, chosen: Record<string, string>): str
   const key = `gender|${ref}`
   const value = chosen[key] ?? likely
   const options = (['M', 'F'] as const).map((g) => ({ value: g, p: genderRatio[g] }))
-  playing!.rolls.push({ key, kind: 'gender', source: ref, options, value, set: key in chosen })
+  playing!.rolls.push({ at: 0, key, kind: 'gender', source: ref, options, value, set: key in chosen })
   return value
 }
 

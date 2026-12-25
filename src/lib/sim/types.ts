@@ -27,6 +27,11 @@ export interface Roll {
   move?: string
   /** What it's of, when not the move's own: an ability, an item, a status. */
   effect?: string
+  /** What a secondary effect does: a status, or stat changes. */
+  adds?: { id?: string; boosts?: Record<string, number> }
+  /** The event it's shown on, or, on a line of its own (`own`), the one it's shown before. */
+  line: number
+  own: boolean
   /** Each outcome with its chance: `yes` and `no`, a damage roll's 0 (the most) to 15, a number, an ID or a Pokémon. */
   options: { value: string; p: number }[]
   value: string

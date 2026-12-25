@@ -1,6 +1,6 @@
 // Showdown's battle log (sim/SIM-PROTOCOL.md) as events the page can word. A line it doesn't know is left out.
 
-import type { LogEvent, MonRef, SideId } from './types'
+import type { LogEvent, MonRef, Roll, SideId } from './types'
 
 const toId = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '')
 /** An effect's ID: "move: Light Screen", "item: Life Orb", "Sandstorm". */
@@ -44,11 +44,15 @@ export function readLog(
   lines: readonly string[],
   refOf: (ident: string) => MonRef,
   hp: Map<MonRef, number>,
-): LogEvent[] {
+): { events: LogEvent[]; at: number[] } {
   const events: LogEvent[] = []
+  /** The line each was read from. */
+  const at: number[] = []
+  let now = 0
   const isMon = (s: string | undefined) => !!s && /^p[12][a-c]?: /.test(s)
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]!
+    now = i
     // A line for one side with the exact HP, then everyone's: the first is read.
     if (line.startsWith('|split|')) {
       const own = lines[i + 1]!
@@ -58,7 +62,7 @@ export function readLog(
     }
     read(line)
   }
-  return events
+  return { events, at }
 
   function read(line: string) {
     const [, type = '', ...rest] = line.split('|')
@@ -72,7 +76,10 @@ export function readLog(
     const [a, b, c] = args
     const minor = !MAJOR.has(type)
     const from = effectId(tags.get('from'))
-    const add = (e: Omit<LogEvent, 'type' | 'minor'>) => events.push({ type, minor, ...(from && { from }), ...e })
+    const add = (e: Omit<LogEvent, 'type' | 'minor'>) => {
+      events.push({ type, minor, ...(from && { from }), ...e })
+      at.push(now)
+    }
     /** "104/172 brn", "0 fnt". */
     const health = (s: string | undefined) => {
       const [now, max] = (s ?? '').split(' ')[0]!.split('/').map(Number)
@@ -111,4 +118,68 @@ export function readLog(
       }
     } else if (MON_ONLY.has(type) && isMon(a)) add({ who: refOf(a!) })
   }
+}
+
+/** A roll before it's placed: `at`, how many lines the log had when it was made. */
+export type Rolled = Omit<Roll, 'line' | 'own'> & { at: number }
+
+/** Events that say nothing of their own on the page. */
+const SILENT = new Set(['upkeep', 'detailschange', 'win', 'tie'])
+
+/** Each roll on the event it decided: a hit, a crit or a damage roll on what the move did to that target, an ability's
+ * on what it did. One that came to nothing (a berry not found, a Static that didn't trigger) has a line of its own,
+ * where it was made. */
+export function placeRolls(rolls: readonly Rolled[], events: readonly LogEvent[], at: readonly number[]): Roll[] {
+  return rolls.map(({ at: made, ...r }) => {
+    const next = at.findIndex((x) => x >= made)
+    const after = next < 0 ? events.length : next
+    const own = { ...r, line: after, own: true }
+    const on = (line: number): Roll => (line < 0 ? own : { ...r, line, own: false })
+    /** The part of the turn it was made in: from the move (or the like) before it to the next. */
+    let from = after - 1
+    while (from >= 0 && events[from]!.minor) from--
+    let to = after
+    while (to < events.length && events[to]!.minor) to++
+    const find = (test: (e: LogEvent) => boolean, start = after, end = to) => {
+      for (let i = start; i < end; i++) if (!SILENT.has(events[i]!.type) && test(events[i]!)) return i
+      return -1
+    }
+    const move = from >= 0 && events[from]!.type === 'move' ? from : -1
+    const hurt = (e: LogEvent) => e.type === '-damage' && !e.from && e.who === r.target
+    switch (r.kind) {
+      case 'tie':
+        return on(find((e) => e.type === 'move' && r.options.some((o) => o.value === e.who), 0, events.length))
+      case 'comesIn':
+      case 'gender':
+        return own
+      case 'hits':
+        return on(move)
+      case 'target':
+        // Picked just before the move's said to be used.
+        return on(find((e) => e.type === 'move' && e.who === r.source, Math.max(move, 0), events.length))
+      case 'hit':
+      case 'crit':
+      case 'damage': {
+        const what = find((e) => hurt(e) || (e.type === '-miss' && e.target === r.target))
+        if (what >= 0) return on(what)
+        const other = find((e) => e.who === r.target)
+        return on(other >= 0 ? other : move)
+      }
+      case 'secondary': {
+        // Rolled once the damage is done.
+        for (let i = after - 1; i > move && move >= 0; i--) if (hurt(events[i]!)) return on(i)
+        return on(move)
+      }
+      default: {
+        const about = (e: LogEvent) => !!r.effect && (e.id === r.effect || e.from === r.effect)
+        const then = events[after]
+        // What it made happen, or stopped, comes right after it.
+        if (then && (about(then) || (then.who === r.source && ['cant', '-fail', '-singleturn'].includes(then.type))))
+          return on(after)
+        // How long it lasts is rolled right after it starts.
+        if (r.kind === 'pick' && after && about(events[after - 1]!)) return on(after - 1)
+        return own
+      }
+    }
+  })
 }

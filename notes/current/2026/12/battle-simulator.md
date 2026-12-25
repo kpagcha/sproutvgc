@@ -57,6 +57,7 @@ does is in `docs/features/tools-simulator.md`.
 
 Left:
 
-- [ ] Seen by the owner, then designed: the page is plain, and every roll is a drop-down under Outcomes.
+- [x] Tried by the owner; the outcomes moved from a list under each turn onto the log's lines.
+- [ ] The page designed: it's plain.
 - [ ] More ways to a team (any tournament, a search); the link from the calculator; the battle in the URL or saved.
 - [ ] In the menus, the pages to be found, the changelog, once it's ready.

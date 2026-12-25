@@ -109730,7 +109730,8 @@ var BattleActions = class {
 						source,
 						target: source,
 						move,
-						chance: moveData.self.chance
+						chance: moveData.self.chance,
+						added: moveData.self
 					});
 					if (typeof moveData.self.chance === "undefined" || secondaryRoll < moveData.self.chance) this.moveHit(source, source, move, moveData.self, isSecondary, true);
 					if (!move.multihit) move.selfDropped = true;
@@ -109749,7 +109750,8 @@ var BattleActions = class {
 					source,
 					target,
 					move,
-					chance: secondary.chance
+					chance: secondary.chance,
+					added: secondary
 				});
 				const secondaryOverflow = (secondary.boosts || secondary.self) && this.battle.gen <= 8;
 				if (typeof secondary.chance === "undefined" || secondaryRoll < (secondaryOverflow ? secondary.chance % 256 : secondary.chance)) this.moveHit(target, source, move, secondary, true, isSelf);

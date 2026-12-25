@@ -143,12 +143,12 @@ const patches = (mod: string): Record<string, Patch[]> => ({
     [
       'const secondaryRoll = this.battle.random(100);\n\t\t\t\t\tif (typeof moveData.self.chance',
       1,
-      "const secondaryRoll = this.battle.random(100, undefined, { kind: 'secondary', source, target: source, move, chance: moveData.self.chance });\n\t\t\t\t\tif (typeof moveData.self.chance",
+      "const secondaryRoll = this.battle.random(100, undefined, { kind: 'secondary', source, target: source, move, chance: moveData.self.chance, added: moveData.self });\n\t\t\t\t\tif (typeof moveData.self.chance",
     ],
     [
       'const secondaryRoll = this.battle.random(100);\n\t\t\t\t// User stat',
       1,
-      "const secondaryRoll = this.battle.random(100, undefined, { kind: 'secondary', source, target, move, chance: secondary.chance });\n\t\t\t\t// User stat",
+      "const secondaryRoll = this.battle.random(100, undefined, { kind: 'secondary', source, target, move, chance: secondary.chance, added: secondary });\n\t\t\t\t// User stat",
     ],
   ],
   [`data/mods/${mod}/scripts.ts`]: [

@@ -28,6 +28,7 @@ export function effectName(id: string): string {
   if (ref) return refName(ref)
   if (id === 'recoil' || id === 'drain') return t(`calc.log.${id}`)
   if (/^stockpile\d$/.test(id)) return effectName('stockpile')
+  if (id === 'stall') return t('sim.protectAgain')
   if (id === 'recharge') return t('sim.recharging')
   if (id === 'stealeat') return t('sim.eaten')
   // A forme change's cost: Mimikyu's Disguise broken.
@@ -165,6 +166,11 @@ const KINDS: Partial<Record<Roll['kind'], [yes: MessageKey, no: MessageKey]>> = 
 }
 /** An outcome of a roll in words, its chance with it. */
 export function outcomeName(r: Roll, o: Roll['options'][number], view: BattleView): string {
+  if (r.kind === 'secondary' && r.adds && (r.adds.id || r.adds.boosts)) {
+    const boosts = Object.entries(r.adds.boosts ?? {}).map(([stat, n]) => `${signed(n)} ${statName(stat)}`)
+    const what = r.adds.id ? effectName(r.adds.id) : boosts.join(', ')
+    return `${o.value === 'yes' ? what : t('sim.roll.not', { what })} ${pct(o.p)}`
+  }
   const kind = KINDS[r.kind]
   if (kind) return `${t(kind[o.value === 'yes' ? 0 : 1])} ${pct(o.p)}`
   // The most damage is all of it, each roll under it 1% less.

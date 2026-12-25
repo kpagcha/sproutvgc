@@ -52,6 +52,13 @@ export interface RollTag {
   target?: SimPokemon
   move?: SimEntry
   chance?: number
+  /** What a secondary effect does. */
+  added?: SimEffect & { self?: SimEffect }
+}
+export interface SimEffect {
+  status?: string
+  volatileStatus?: string
+  boosts?: Record<string, number>
 }
 export class Battle {
   constructor(options: { formatid: string; seed: number[] })

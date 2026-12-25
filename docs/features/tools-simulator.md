@@ -7,7 +7,10 @@ A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the site
   most used ones, as team lists have none) or a paste, and the Pokémon it brings, its first four until changed, in the order
   picked, the first two leading. Kept in localStorage (`sproutvgc.sim.v1`).
 - **The battle** (`SimField`, `SimChoices`, `SimStep`): as it stands, both sides' choices (moves, targets, Mega Evolution,
-  switches), and every step so far, the latest first, each with its rolls under Outcomes. Kept while the site's open
+  switches), and every step so far, the latest first, each a log of what happened. A line that
+  hung on a roll opens onto its outcomes (`placeRolls` in `log.ts` finds which: a hit, a crit and a damage roll go on what the
+  move did to that target); one that came to nothing (a paralysis that didn't stop it) has a line of its own. An outcome the
+  reader chose is said on the line in yellow, the likeliest's only once it's open. Kept while the site's open
   (`useBattleSim`), not saved.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
