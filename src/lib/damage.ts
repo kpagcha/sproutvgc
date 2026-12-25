@@ -89,6 +89,8 @@ export interface Fighter {
   /** Its moves' options against the other (a critical hit, one target alone…), by the move: a move picked again finds
    * them as left. */
   hitOpts?: Partial<Record<MoveId, HitOptions>>
+  /** Its types as a battle left them (Protean, Soak), when they aren't its own: the battle simulator's; never kept. */
+  types?: readonly TypeId[]
   /** Those stats, in `STATS` order, as the page works them out from the meta shown (`atSets`); never kept. */
   pooled?: readonly number[]
 }
@@ -181,7 +183,7 @@ function pokemonOf(f: Fighter): Pokemon | null {
   const mon = new Pokemon(GEN, speciesName(id), {
     // Our data's types and stats, from the same Champions mod, so the two never disagree.
     overrides: {
-      types: p.types.map((t) => (t[0]!.toUpperCase() + t.slice(1)) as never) as never,
+      types: (f.types ?? p.types).map((t) => (t[0]!.toUpperCase() + t.slice(1)) as never) as never,
       baseStats: Object.fromEntries(STATS.map((s, i) => [s, p.stats[i]!])) as never,
     },
     ability: (() => {
@@ -630,6 +632,19 @@ function chanceOver(rolls: readonly number[], n: number, hp: number): number {
   return sums.get(hp) ?? 0
 }
 
+/** The items the calc has no Fling power for though they have one, each with one of the same power it knows, neither
+ * changing Fling's damage otherwise: thrown as that one. */
+const FLUNG_AS: Partial<Record<ItemId, ItemId>> = {
+  adrenalineorb: 'flameorb',
+  bindingband: 'flameorb',
+  metronome: 'flameorb',
+  mirrorherb: 'flameorb',
+  shellbell: 'flameorb',
+  bigroot: 'redcard',
+  brightpowder: 'redcard',
+  fairyfeather: 'redcard',
+}
+
 /** What one side's move does to the other, on this field. */
 export function hit(
   attacker: Fighter,
@@ -639,6 +654,12 @@ export function hit(
   opts: HitOptions = {},
 ): Hit | null {
   if (!MOVES[move]) return null
+  const flung = move === 'fling' && attacker.member.item && FLUNG_AS[attacker.member.item]
+  if (flung) {
+    const { item } = attacker.member
+    const h = hit({ ...attacker, member: { ...attacker.member, item: flung } }, defender, move, field, opts)
+    return h && { ...h, desc: h.desc.replace(itemName(flung), itemName(item!)) }
+  }
   if (FIXED.has(move)) return fixedHit(attacker, defender, move, field, opts)
   // A move whose power hangs on the order, at the order the battle has (Trick Room, priority): the calc reads it off
   // the two Speeds, so where they'd say otherwise, they're set apart by Speed stages (which nothing else here reads).

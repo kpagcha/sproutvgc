@@ -187,6 +187,13 @@ const lasting = (id: string, s?: { duration?: number; layers?: number }): Lastin
   ...(s?.layers && { layers: s.layers }),
 })
 
+/** A Pokémon's types when a battle changed them, else none. */
+function changedTypes(p: SimPokemon): string[] | undefined {
+  const now = p.getTypes()
+  const own = p.species.types
+  return now.length === own.length && now.every((x) => own.includes(x)) ? undefined : now.map((x) => x.toLowerCase())
+}
+
 const SHOWN = ['slowstart', 'flashfire', 'charge', 'commanding']
 
 function viewOf(b: Battle): BattleView {
@@ -204,6 +211,7 @@ function viewOf(b: Battle): BattleView {
         boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
         // Slow Start is a count its ability keeps, down to none.
         on: SHOWN.filter((id) => id in p.volatiles || (id === p.ability && !!p.abilityState.counter)),
+        ...(changedTypes(p) && { types: changedTypes(p) }),
         slot: p.isActive ? p.position : null,
         fainted: p.fainted,
       })),
@@ -379,6 +387,27 @@ function genderOf(teams: Teams, ref: MonRef, set: SimSet, chosen: Record<string,
   return value
 }
 
+/** What the hazards a Pokémon came in on took, which the damage calculator counts and the HP it shows doesn't yet: by
+ * Showdown's own (its types, Heavy-Duty Boots, grounded), down to 1 HP at most, the battle about to start. */
+function enterHazards(b: Battle, lead: SimPokemon) {
+  if (lead.ability === 'magicguard') return
+  const deal = b.damage
+  try {
+    for (const id of ['stealthrock', 'spikes']) {
+      const state = lead.side.sideConditions[id]
+      if (!state) continue
+      b.damage = (amount) => {
+        lead.sethp(Math.max(1, lead.hp - Math.max(1, Math.floor(amount))))
+        b.add('-damage', lead, lead.getHealth, `[from] ${id}`)
+        return amount
+      }
+      b.singleEvent('SwitchIn', b.dex.conditions.get(id), state, lead)
+    }
+  } finally {
+    b.damage = deal
+  }
+}
+
 /** Puts the battle as `begin` says, the leads in: what their coming in did (Intimidate, a weather) gives way to it. */
 function applyBegin(b: Battle, { weather, terrain, field, sides }: Begin) {
   const any = b.sides[0]!.active[0]!
@@ -396,6 +425,7 @@ function applyBegin(b: Battle, { weather, terrain, field, sides }: Begin) {
       lead.sethp(Math.max(1, Math.round((lead.maxhp * at.hp) / 100)))
       b.add('-sethp', lead, lead.getHealth)
     }
+    enterHazards(b, lead)
   }
 }
 

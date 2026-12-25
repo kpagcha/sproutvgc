@@ -65,6 +65,8 @@ export interface MonView {
   item: string
   ability: string
   boosts: Record<string, number>
+  /** Its types, when they aren't its species' own (Protean, Soak). */
+  types?: string[]
   /** What's on it that the page needs: its ability at work (Slow Start, Flash Fire), Charge, and `commanding`, out of play
    * in Dondozo's mouth. */
   on: string[]

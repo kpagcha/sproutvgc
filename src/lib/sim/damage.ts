@@ -13,6 +13,7 @@ import {
   type Fighter,
   type Hit,
 } from '@/lib/damage'
+import type { TypeId } from '@/data/types'
 import { stoneMega, type Member } from '@/lib/team'
 import { FIELD_IDS, SIDE_IDS, TERRAIN_IDS, WEATHER_IDS } from './setup'
 import type { BattleView, MonRef, MoveOption, SideId } from './types'
@@ -33,6 +34,8 @@ function fieldOf(view: BattleView): Battlefield {
   }
 }
 
+const ONCE = new Set(['protean', 'libero'])
+
 /** A Pokémon as it stands: what it's lost or gained since it came in, on the set it was brought with. */
 function fighterOf(view: BattleView, ref: MonRef, set: Member, evolves: boolean): Fighter {
   const m = view.mons.find((x) => x.ref === ref)!
@@ -42,9 +45,12 @@ function fighterOf(view: BattleView, ref: MonRef, set: Member, evolves: boolean)
     item: (m.item || null) as ItemId | null,
     ability: (m.ability || set.ability) as AbilityId | null,
   }
+  // Its type changed once already, it does nothing more until it switches out: the calc would have it on every move.
+  if (m.types && ONCE.has(m.ability)) member.ability = null
   const ally = active(view).find((x) => x.ref !== ref && x.ref.startsWith(side))
   return {
     ...emptyFighter(member),
+    ...(m.types && { types: m.types as TypeId[] }),
     mega: evolves || m.species === stoneMega(member),
     hp: (m.hp / m.maxhp) * 100,
     status: STATUSES.find((s) => s === m.status) ?? '',

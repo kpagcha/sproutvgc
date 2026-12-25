@@ -10,7 +10,7 @@
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`,
     `src/lib/sim/damage.ts`: the damage calculator on the battle as it stands), and its chance to knock out. Out of its sight:
-    what the turn itself decides (Counter, Payback, Round) and a type changed in battle (Protean). The band is in the color of the side choosing, as the pickers', with an arrow back; under
+    what the turn itself decides (Counter, Payback, Round) and Fling with another Pokémon's Mega Stone. The band is in the color of the side choosing, as the pickers', with an arrow back; under
     it, everyone's choice so far, each a way back to it. Once all are made, Play. Pokémon coming in for those that left go
     straight in. Undo takes the last step back with its choices kept, to change one.
   - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at
@@ -27,7 +27,7 @@
   the battle is played again from its start with the same choices and outcomes, a move replaced standing in for the one it
   replaced (`withMoves`). Steps that no longer fit are dropped, with Undo to go back.
 - **From the damage calculator:** Play it out, in the one on one's links, opens the page with the two as each team's first
-  Pokémon, the battle to start as they stood there (HP, status, stat changes, weather, terrain, rooms, what's on their sides:
+  Pokémon, the battle to start as they stood there (HP, status, stat changes, weather, terrain, rooms, what's on their sides, the hazards there having taken theirs:
   `beginOf`). What's an ally's or one turn's (Helping Hand, Friend Guard, Fairy Aura) isn't carried over. A side can have one
   Pokémon: a fainted stand-in, never shown, takes the second place Showdown needs (`STAND_IN`).
 - **The battle is in the URL** (`src/lib/sim/setup.ts`): `a`, `b` and `f` as the calculator writes its sides and field, with `!`
