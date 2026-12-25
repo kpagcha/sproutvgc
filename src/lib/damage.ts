@@ -589,7 +589,7 @@ function fixedHit(
 }
 
 /** The chance `n` hits, each any of its rolls alike, add up to `hp` or more. */
-export function chanceOver(rolls: readonly number[], n: number, hp: number): number {
+function chanceOver(rolls: readonly number[], n: number, hp: number): number {
   let sums = new Map<number, number>([[0, 1]])
   for (let i = 0; i < n; i++) {
     const next = new Map<number, number>()
@@ -780,22 +780,75 @@ export const hardestHit = (x: Fighter, y: Fighter, field: Battlefield): Hit | nu
   bestHit(x.member.moves.map((m) => (m ? hit(x, y, m, field, x.hitOpts?.[m]) : null)))
 
 /** The two sides trading their hardest hits, one on one: each one's move, who moves first (a priority move before
- * one with less, else by Speed), and who knocks the other out first, if either does within the calc's reach; `sure`
- * when the winner's knockout is guaranteed and the loser's can't come sooner. */
+ * one with less, else by Speed), and who's likelier to knock the other out first, by its real chance (`chance`), if
+ * either does within the calc's reach. */
 export interface OneOnOne {
   a: Hit | null
   b: Hit | null
   first: Lead
-  winner: Lead | null
+  /** The likelier winner; `tie` when it's down to the Speed tie, `even` when it's too close to call (`EVEN`), none when
+   * neither knocks the other out. */
+  winner: Lead | 'even' | null
+  /** Certain, whatever the rolls. */
   sure: boolean
+  /** `a`'s chance to win it, 0 to 1: a half when neither can. */
+  chance: number
 }
+/** How far from a half a chance is still too close to call. */
+export const EVEN = 0.05
+/** The turns played for the chance, and how many of them the calc counts turns' ends for (past them, as the last). */
+const DUEL_TURNS = 30
+const CALC_TURNS = 9
+
+/** The chance a hit has knocked out by each turn, used every turn (at 0, none yet): its rolls added up, with what else
+ * the defender loses (`Hit.besides`; past what's given, as much a turn as the last). Super Fang and Endeavor never do. */
+export function faintedBy(h: Hit | null, turns: number): number[] {
+  const out = [0]
+  if (!h || h.none || h.move === 'superfang' || h.move === 'endeavor') return Array<number>(turns + 1).fill(0)
+  const given = h.besides ?? []
+  const last = given.at(-1) ?? 0
+  const step = given.length > 1 ? last - given.at(-2)! : 0
+  let sums = new Map<number, number>([[0, 1]])
+  let fainted = 0
+  for (let n = 1; n <= turns; n++) {
+    if (sums.size) {
+      const needed = h.hp - (given[n - 1] ?? last + step * (n - given.length))
+      const next = new Map<number, number>()
+      for (const [s, p] of sums)
+        for (const x of h.rolls) {
+          const q = p / h.rolls.length
+          if (s + x >= needed) fainted += q
+          else next.set(s + x, (next.get(s + x) ?? 0) + q)
+        }
+      sums = next
+      if (!sums.size) fainted = 1
+    }
+    // The calc's own chance from its knockout on: finer for a move of several hits, whose rolls here are added up.
+    const own = h.koChance && n >= h.koHits ? h.koChance : 0
+    out.push(n === h.koHits && own ? own : Math.max(fainted, own))
+  }
+  return out
+}
+
+/** The chance the side fainting the other by `x` does it before `y` does, moving first or second. */
+function winsBy(x: readonly number[], y: readonly number[], first: boolean): number {
+  let p = 0
+  for (let n = 1; n < x.length; n++) p += (x[n]! - x[n - 1]!) * (1 - y[first ? n - 1 : n]!)
+  return p
+}
+
 export function oneOnOne(a: Fighter, b: Fighter, field: Battlefield): OneOnOne | null {
   const sa = speedOf(a, field)
   const sb = speedOf(b, field)
   if (sa === null || sb === null) return null
-  return duelOf(a, b, field, hardestHit(a, b, field), hardestHit(b, a, field), sa, sb)
+  const ha = hardestHit(a, b, field)
+  const hb = hardestHit(b, a, field)
+  return duelOf(a, b, field, ha, hb, sa, sb, {
+    a: ha ? a.hitOpts?.[ha.move] : undefined,
+    b: hb ? b.hitOpts?.[hb.move] : undefined,
+  })
 }
-/** `oneOnOne` from each side's hardest hit and Speed already worked out. */
+/** `oneOnOne` from each side's hardest hit, at the options it was worked out with, and Speed already worked out. */
 export function duelOf(
   a: Fighter,
   b: Fighter,
@@ -804,19 +857,47 @@ export function duelOf(
   hb: Hit | null,
   sa: number,
   sb: number,
+  opts: { a?: HitOptions; b?: HitOptions } = {},
 ): OneOnOne {
   const pa = ha ? priorityOf(a, ha.move, field) : 0
   const pb = hb ? priorityOf(b, hb.move, field) : 0
   const first: Lead = pa !== pb ? (pa > pb ? 'a' : 'b') : leadOf(sa, sb, field)
+  const base = { a: ha, b: hb, first }
   const na = ha ? hitsToKo(ha) : Infinity
   const nb = hb ? hitsToKo(hb) : Infinity
-  if (na === Infinity && nb === Infinity) return { a: ha, b: hb, first, winner: null, sure: false }
-  const winner: Lead = na < nb ? 'a' : nb < na ? 'b' : first
-  const won = winner === 'a' ? ha : winner === 'b' ? hb : null
-  const lost = winner === 'a' ? hb : winner === 'b' ? ha : null
-  const sure = !!won && won.koChance >= 1 && (!lost || hitsToKo(lost) > hitsToKo(won) || winner === first)
-  return { a: ha, b: hb, first, winner, sure }
+  if (na === Infinity && nb === Infinity) return { ...base, winner: null, sure: false, chance: 0.5 }
+  // Certain from the hits alone: a sure knockout the other's can't come before. Most are, with nothing to play out.
+  const sureFor = (k: 'a' | 'b') => {
+    const [won, n, m] = k === 'a' ? [ha, na, nb] : [hb, nb, na]
+    return won?.koChance === 1 && (m > n || (m === n && first === k))
+  }
+  if (sureFor('a')) return { ...base, winner: 'a', sure: true, chance: 1 }
+  if (sureFor('b')) return { ...base, winner: 'b', sure: true, chance: 0 }
+  const played = (x: Fighter, y: Fighter, h: Hit | null, o?: HitOptions) =>
+    faintedBy(h && hit(x, y, h.move, field, { ...o, lean: true, besides: CALC_TURNS }), DUEL_TURNS)
+  const fa = played(a, b, ha, opts.a)
+  const fb = played(b, a, hb, opts.b)
+  /** `a`'s chance, moving first or not, out of the battles one of them wins. */
+  const at = (aFirst: boolean) => {
+    const wa = winsBy(fa, fb, aFirst)
+    const wb = winsBy(fb, fa, !aFirst)
+    return wa + wb ? wa / (wa + wb) : 0.5
+  }
+  /** Certain after all when a knockout not sure at first is by the time the other's could come. */
+  const called = (chance: number): OneOnOne => {
+    if (chance > 1 - 1e-9) return { ...base, winner: 'a', sure: true, chance: 1 }
+    if (chance < 1e-9) return { ...base, winner: 'b', sure: true, chance: 0 }
+    return { ...base, winner: likelier(chance), sure: false, chance }
+  }
+  if (first === 'tie') {
+    const [ahead, behind] = [at(true), at(false)]
+    const chance = (ahead + behind) / 2
+    if (ahead > 0.9 && behind < 0.1) return { ...base, winner: 'tie', sure: false, chance }
+    return called(chance)
+  }
+  return called(at(first === 'a'))
 }
+const likelier = (chance: number) => (Math.abs(chance - 0.5) <= EVEN ? 'even' : chance > 0.5 ? 'a' : 'b')
 
 /** A side's stats as it battles, after its nature, points and stages (its Speed with them, before its item's). */
 export function statsOf(f: Fighter): Record<(typeof STATS)[number], number> | null {

@@ -111,9 +111,9 @@ const sorted = computed(() => {
   const r = rows.value ?? []
   const by: Record<Sort, (a: Matchup, b: Matchup) => number> = {
     usage: (a, b) => b.usage - a.usage,
-    threat: (a, b) => b.threat - a.threat || b.usage - a.usage,
-    target: (a, b) => a.threat - b.threat || b.usage - a.usage,
-    danger: (a, b) => dangerOf(b) - dangerOf(a) || b.usage - a.usage,
+    threat: (a, b) => b.threat - a.threat || b.margin - a.margin || b.usage - a.usage,
+    target: (a, b) => a.threat - b.threat || a.margin - b.margin || b.usage - a.usage,
+    danger: (a, b) => dangerOf(b) - dangerOf(a) || b.margin - a.margin || b.usage - a.usage,
   }
   return [...r].sort(by[sort.value])
 })
@@ -122,8 +122,8 @@ const sorted = computed(() => {
 const summary = computed(() => {
   const r = rows.value ?? []
   return {
-    wins: shareOf(r, (m) => (m.threat < 0.45 ? 1 : 0)),
-    loses: shareOf(r, (m) => (m.threat > 0.55 ? 1 : 0)),
+    wins: shareOf(r, (m) => (lean(m) === 'target' ? 1 : 0)),
+    loses: shareOf(r, (m) => (lean(m) === 'threat' ? 1 : 0)),
     yourOne: shareOf(r, (m) => within(m.mine, 1)),
     yourTwo: shareOf(r, (m) => within(m.mine, 2)),
     theirOne: shareOf(r, (m) => within(m.theirs, 1)),
@@ -157,7 +157,10 @@ const VERDICTS = {
   threat: 'calc.meta.loses',
 } as const
 const verdict = (m: Matchup) => t(VERDICTS[leanOf(m.threat)])
-const lean = (m: Matchup) => (m.threat > 0.55 ? 'threat' : m.threat < 0.45 ? 'target' : 'even')
+const lean = (m: Matchup) => {
+  const l = leanOf(m.threat)
+  return l === 'even' ? l : l.startsWith('threat') ? 'threat' : 'target'
+}
 /** The meter's bar, from its middle: toward the right a threat, toward the left a target. */
 const meterStyle = (m: Matchup) => {
   const w = Math.abs(m.threat - 0.5) * 100

@@ -340,6 +340,8 @@ export const messages = {
   'calc.vs': 'vs',
   'calc.oneOnOne.wins': '{name} wins',
   'calc.oneOnOne.likely': '{name} likely wins',
+  'calc.oneOnOne.even': 'Could go either way',
+  'calc.oneOnOne.chance': '{name} {pct}',
   'calc.oneOnOne.tie': 'The Speed tie decides it',
   'calc.oneOnOne.neither': 'Neither knocks the other out',
   'calc.oneOnOne.noKo': 'No KO',

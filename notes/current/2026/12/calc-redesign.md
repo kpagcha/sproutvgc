@@ -11,6 +11,7 @@ Written 2026-12-24.
   with an Undo. The second, the danger ladder, is done. The third, the battle log, is built, on the branch `battle-log`, for
   the owner to look at ([Next up](#next-up)).
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
+  The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
 ## Picking it up
@@ -215,9 +216,6 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 - **Long names:** in windows just over 900px, a few items and abilities ("Supreme Overlord") take two lines, their row
   growing as one.
 - **A short black line beside the sticky row of links,** on desktop. It's on the live site too, so it was left alone.
-
-- **"Likely wins" under 50%:** the verdict goes by the fewest hits that could knock out, however small the chance, so a
-  2HKO at 10% "likely wins" over a sure 3HKO. The log stops before the turn it could go the other way.
 
 ### Ideas, none agreed
 

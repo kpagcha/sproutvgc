@@ -6,7 +6,7 @@ import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { battlerOf, leadOf, oneOnOne, speedOf, type Battlefield, type Fighter, type Lead } from '@/lib/damage'
 import { buildQuery, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
-import { koShort } from '@/components/calcKo'
+import { chancePct, koShort } from '@/components/calcKo'
 import AppLink from '@/components/AppLink'
 import CalcLog from '@/components/CalcLog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -25,7 +25,7 @@ const lead = computed<Lead | null>(() =>
   speeds.value.a === null || speeds.value.b === null ? null : leadOf(speeds.value.a, speeds.value.b, props.field),
 )
 const duel = computed(() => oneOnOne(props.a, props.b, props.field))
-/** The side that wins it: none at a tie, or when neither knocks the other out. */
+/** The side that wins it: none at a tie, too close to call, or when neither knocks the other out. */
 const winner = computed(() => {
   const w = duel.value?.winner
   return w === 'a' || w === 'b' ? w : null
@@ -37,7 +37,15 @@ const verdict = computed(() => {
   if (!d) return ''
   if (!d.winner) return t('calc.oneOnOne.neither')
   if (d.winner === 'tie') return t('calc.oneOnOne.tie')
+  if (d.winner === 'even') return t('calc.oneOnOne.even')
   return t(d.sure ? 'calc.oneOnOne.wins' : 'calc.oneOnOne.likely', { name: name(d.winner) })
+})
+/** The likelier one's chance to win it, where it isn't certain: beside its name, or named when it's too close to call. */
+const odds = computed(() => {
+  const d = duel.value
+  if (!d?.winner || d.winner === 'tie' || d.sure) return ''
+  const pct = chancePct(Math.max(d.chance, 1 - d.chance))
+  return d.winner === 'even' ? t('calc.oneOnOne.chance', { name: name(d.chance >= 0.5 ? 'a' : 'b'), pct }) : pct
 })
 const rows = computed(() =>
   (['a', 'b'] as const).map((k) => {
@@ -98,7 +106,10 @@ const compareQuery = computed(() => ({
       <p class="wins">
         <PokemonIcon v-if="winner" :id="ids[winner]!" />
         <span
-          ><span class="one-on-one">{{ t('calc.verdict') }}</span> <strong>{{ verdict }}</strong></span
+          ><span class="one-on-one">{{ t('calc.verdict') }}</span>
+          <strong
+            >{{ verdict }} <span v-if="odds" class="odds">{{ odds }}</span></strong
+          ></span
         >
       </p>
       <div class="trades">
@@ -162,6 +173,10 @@ const compareQuery = computed(() => ({
   display: block;
   font-size: 1.4em;
   line-height: 1.2;
+}
+.odds {
+  color: var(--muted);
+  font-size: 0.8em;
 }
 .one-on-one {
   display: block;

@@ -18,7 +18,7 @@ const open = ref(false)
 const turns = computed(() => (open.value ? battleLog(props.a, props.b, props.field, props.duel) : []))
 /** A Speed tie's last turn, where either would faint: said so rather than both fainting. */
 const decider = (i: number, lines: LogLine[]) =>
-  props.duel.winner === 'tie' && i === turns.value.length - 1 && lines.some((l) => l.faints >= 1)
+  props.duel.winner === 'tie' && i === turns.value.length - 1 && lines.some((l) => l.faints)
 const foe = (l: LogLine) => ids.value[l.by === 'a' ? 'b' : 'a']
 const left = (l: LogLine) => t('calc.log.left', { hp: l.lo === l.hi ? l.lo : `${l.lo} – ${l.hi}` })
 </script>
