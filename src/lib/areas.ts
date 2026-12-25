@@ -106,7 +106,6 @@ export const AREAS: Area[] = [
       // The damage calculator and the speed comparison read backwards: tabs of theirs (sharing their Pokémon), each a
       // section of its own too, after its tool.
       { key: 'damageSolver', route: 'calcInverse', label: 'nav.damageSolver', desc: 'desc.calcInverse' },
-      { key: 'simulator', route: 'simulator', label: 'nav.sim', desc: 'desc.sim' },
       {
         key: 'speedCompare',
         route: 'speedCompare',
@@ -122,6 +121,7 @@ export const AREAS: Area[] = [
         desc: 'desc.speedMovedFirst',
       },
       { key: 'teamBuilder', route: 'teamBuilder', label: 'nav.teamBuilder', desc: 'desc.teamBuilder' },
+      { key: 'simulator', route: 'simulator', label: 'nav.sim', desc: 'desc.sim' },
       {
         key: 'matchups',
         route: 'matchups',
