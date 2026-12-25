@@ -8,8 +8,8 @@ Written 2026-12-24.
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
 - Three additions were asked for, built one at a time. The first, what would make a move an OHKO, is done and approved,
-  with an Undo. The second, the danger ladder, is done. The third, the battle log, is built, on the branch `battle-log`, for
-  the owner to look at ([Next up](#next-up)).
+  with an Undo. The second, the danger ladder, is done. The third, the battle log, is done
+  ([Next up](#next-up)).
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
   The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
@@ -186,7 +186,7 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 2. ~~Danger ladder for Threats.~~ Done (`CalcLadder`), much changed with the owner while trying it: the panel's default
    view, with a switch to the list; labels up to ten moves; a mark to pin on the line; the build behind the most damage.
    What it does is in `docs/features/tools-calc.md`.
-3. **Battle log.** Built (`CalcLog`, `src/lib/duel.ts`), waiting for the owner's look. Folded behind its button, by the
+3. ~~Battle log.~~ Done (`CalcLog`, `src/lib/duel.ts`), a bar a turn. Folded behind its button, by the
    owner's wish. The one on one is played out over every roll, the one source of the verdict, its chance, the log and the
    Meta tab's threat. What it leaves out is being closed in steps:
    1. ~~Focus Sash, Sturdy, healing berries, recoil, Life Orb, draining.~~ Done. Checked against a simulator written
