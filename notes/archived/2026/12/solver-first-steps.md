@@ -1,7 +1,7 @@
 # Damage solver: clear steps from the start
 
-The owner's idea, 2026-12-25. Not agreed to in detail, nothing built: to be suggested later, once the solver's redesign
-settles.
+The owner's idea, built 2026-12-25 as a numbered bar stuck to the top (`StepBar`): picking the Pokémon is step 1, the goal is
+done by default, a line says what to do now. What it does: `docs/features/tools-calc.md`.
 
 **The problem.** Someone opening `/tools/calc/solver` for the first time can't tell what the page is for, nor what to do
 first. The steps (1 the goal, 2 the hits, 3 what fits) are a bar on a panel under the two sides, so picking the Pokémon,

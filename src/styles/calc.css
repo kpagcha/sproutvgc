@@ -1187,6 +1187,32 @@
     background: var(--panel-alt);
     border-block: 1px solid var(--line);
   }
+  /* The panel's first, joined to its top. */
+  .solver-strip.first {
+    margin-top: calc(-1 * var(--panel-pad));
+    border-top: 0;
+  }
+  .solver-strip > .how {
+    margin-left: auto;
+  }
+  /* A part's step, its number as on the bar stuck to the top. */
+  :is(.solver-strip, .step-title) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .step-n {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--panel);
+    background: var(--text);
+  }
 
   /* ---------- The verdict ---------- */
   > .verdict .prio {
@@ -1361,7 +1387,7 @@
         3px 0 0 var(--ink);
     }
     /* The row of links stuck over them covers their shadow too. */
-    > .section-nav {
+    > :is(.section-nav, .step-bar) {
       box-shadow: 3px 0 0 var(--bg);
     }
     .duel > section {

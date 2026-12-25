@@ -143,7 +143,7 @@ const compareQuery = computed(() => ({
           aria-hidden="true"
           ><img
             v-if="!POKEMON[r.id]?.noSprite"
-            v-wait
+            v-wait.fade
             class="pixel"
             :src="spriteUrl(r.id)"
             alt=""

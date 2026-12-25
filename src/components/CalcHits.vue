@@ -290,7 +290,7 @@ async function copyLine(i: number) {
     </ResultBar>
     <h2 v-if="!bare" class="band">{{ title }}</h2>
     <!-- A part of the solver's panel: headed as the question over it is. -->
-    <h3 v-else class="solver-strip">{{ title }}</h3>
+    <h3 v-else class="solver-strip"><span class="step-n">3</span>{{ title }}</h3>
     <div class="controls">
       <!-- A hit added, yours on the opponent or its on yours; with partners on the field, theirs too, as icons alone. -->
       <span class="adds" :class="{ needed: !hits.length }">

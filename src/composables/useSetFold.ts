@@ -47,14 +47,18 @@ export function useSetFold(
     a: { id: null, done: false },
     b: { id: null, done: false },
   }
+  /** The change is another Pokémon's, its set coming with it: shown as it is, nothing slid from what was there. */
+  let arrived = false
   watch(
     () => KEYS.map((k) => [sides.value[k].member.pokemon, complete(sides.value[k], work?.(k)) && !busy(k)] as const),
     (now) => {
       if (!on()) return
       const next = { ...folded.value }
+      let another = false
       KEYS.forEach((k, i) => {
         const [id, ready] = now[i]!
         if (seen[k].id !== id) {
+          another = true
           seen[k] = { id, done: false }
           next[k] = false
         }
@@ -63,7 +67,10 @@ export function useSetFold(
           next[k] = true
         }
       })
-      if (KEYS.some((k) => next[k] !== folded.value[k])) folded.value = next
+      if (KEYS.some((k) => next[k] !== folded.value[k])) {
+        arrived = another
+        folded.value = next
+      }
     },
     { immediate: true },
   )
@@ -83,7 +90,8 @@ export function useSetFold(
   // Before the page renders the change: the heights as they are, midway through another fold or not.
   watch(folded, async () => {
     const mine = ++run
-    const from = reduceMotion.matches ? null : heights()
+    const from = reduceMotion.matches || arrived ? null : heights()
+    arrived = false
     moving.value = false
     await nextTick()
     if (mine !== run) return

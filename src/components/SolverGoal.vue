@@ -116,7 +116,9 @@ const opponentAt = computed({
 <template>
   <div class="goal">
     <div class="question" role="radiogroup" :aria-labelledby="labelId">
-      <h3 :id="labelId" class="label">{{ t('calc.goal.label') }}</h3>
+      <h3 class="solver-strip first">
+        <span class="step-n">2</span><span :id="labelId">{{ t('calc.goal.label') }}</span>
+      </h3>
       <div class="cards">
         <label v-for="g in GOAL_OPTIONS" :key="g" class="card" :class="{ on: goal === g && !idle }">
           <input :checked="goal === g" type="radio" :name="labelId" :value="g" class="radio" @change="pick(g)" />
@@ -126,6 +128,7 @@ const opponentAt = computed({
             }}</span></span
           >
           <GoalParts
+            v-if="!idle"
             :work="workOf(g)"
             :ids="props.ids"
             :fixed="props.fixed"
@@ -203,11 +206,6 @@ const opponentAt = computed({
 .question {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-}
-.label {
-  margin: 0;
-  font-size: 1.125em;
 }
 /* One joined bar, as the speed solver's goals: side by side, a card per line on phones (see below). */
 .cards {

@@ -13,7 +13,6 @@ import {
   Ellipsis,
   Eraser,
   Info,
-  Play,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -119,10 +118,9 @@ import SideDrawer from '@/components/SideDrawer.vue'
 import SolverBands from '@/components/SolverBands.vue'
 import SolverChips from '@/components/SolverChips.vue'
 import SolverGoal from '@/components/SolverGoal.vue'
-import SolverSteps, { type SolverStep } from '@/components/SolverSteps.vue'
-import GoalParts from '@/components/GoalParts.vue'
+import StepBar, { type BarStep } from '@/components/StepBar.vue'
 import StatPlate from '@/components/StatPlate.vue'
-import { goalOf, GOALS, type BuildSource, type ItemSource } from '@/lib/solverGoal'
+import { GOALS, type BuildSource, type ItemSource } from '@/lib/solverGoal'
 import { MAX_POINTS, statValue } from '@/lib/stats'
 import { ORDER_MOVES } from '@/lib/threats'
 import { MOVES } from '@/data/moves'
@@ -193,23 +191,12 @@ const wide = useMediaQuery('(min-width: 900px)')
 // phones the sides' tabs stick under it (`--nav-h`, its height).
 const sections = computed(() => [
   { id: 'calc-top', label: t('calc.section.field') },
-  ...(props.inverse
+  ...(props.against
     ? [
-        ...(hasBoth.value
-          ? [
-              { id: 'calc-duel', label: t('calc.section.pokemon') },
-              { id: 'calc-goal', label: t('calc.steps.goal') },
-              { id: 'calc-hits', label: hitsLabel.value },
-              { id: 'calc-reverse', label: t('calc.reverse.title') },
-            ]
-          : []),
+        { id: 'calc-duel', label: t('calc.yours') },
+        ...(battlerOf(sides.value.a) ? [{ id: 'calc-meta', label: t('calc.meta.title') }] : []),
       ]
-    : props.against
-      ? [
-          { id: 'calc-duel', label: t('calc.yours') },
-          ...(battlerOf(sides.value.a) ? [{ id: 'calc-meta', label: t('calc.meta.title') }] : []),
-        ]
-      : damageSections.value),
+    : damageSections.value),
 ])
 const damageSections = computed(() => [
   { id: 'calc-duel', label: t('calc.section.damage') },
@@ -217,7 +204,8 @@ const damageSections = computed(() => [
     ? [{ id: 'calc-threats', label: t('calc.threats.title') }]
     : []),
 ])
-const nav = useTemplateRef<InstanceType<typeof SectionNav>>('nav')
+// The row of links, or on the solver its steps.
+const nav = useTemplateRef<InstanceType<typeof SectionNav | typeof StepBar>>('nav')
 /** The damage tab and the solver: their look (`src/styles/calc.css`), their conditions always in view. */
 const arcade = computed(() => !props.against)
 // The field's bar, stuck under the row of links; on phones the sides' tabs stick under it (`--bar-h`, its height).
@@ -292,20 +280,35 @@ const observations = computed<Observation[]>(() => [
   }),
   ...seen.value,
 ])
-// The solver's steps, a bar across its panel's band (`SolverSteps`): what was seen, what to work out, what fits, every
-// one's part shown under it, a step tapped bringing its part into view. What was seen and the goal set once something's
-// said; what fits reached then.
 const said = computed(() => observations.value.length > 0)
-// The question first (what to work out), then what was seen or is wanted, then what fits: the hits read as what's
-// asked of them.
-const solverSteps = computed((): SolverStep[] => [
-  { key: 'goal', label: t('calc.goal.label'), reached: hasBoth.value, set: hasBoth.value },
-  { key: 'hits', label: hitsLabel.value, reached: hasBoth.value, set: said.value },
-  { key: 'fits', label: t('calc.reverse.title'), reached: said.value, set: false },
-])
 /** The hits' name: outcomes wanted while something of yours is worked out, else hits seen. */
 const hitsLabel = computed(() => t(yoursWorked.value ? 'calc.steps.outcomes' : 'calc.steps.hits'))
-const STEP_PARTS: Record<string, string> = { hits: 'calc-hits', goal: 'calc-goal', fits: 'calc-reverse' }
+// The solver's steps, a bar stuck to the top from the start (`StepBar`), each part of the page headed by its number: the
+// two Pokémon, the goal, the hits seen or wanted, the results. The goal comes set, so it's done once both are in.
+const solverSteps = computed((): BarStep[] => {
+  const both = hasBoth.value
+  return [
+    { key: 'pokemon', label: t('calc.section.pokemon'), state: both ? 'done' : 'now' },
+    { key: 'goal', label: t('calc.steps.goal'), state: both ? 'done' : 'ahead', off: !both },
+    { key: 'hits', label: hitsLabel.value, state: !both ? 'ahead' : said.value ? 'done' : 'now', off: !both },
+    { key: 'results', label: t('calc.reverse.title'), state: said.value && both ? 'now' : 'ahead', off: !both },
+  ]
+})
+const STEP_PARTS: Record<string, string> = {
+  pokemon: 'calc-pokemon',
+  goal: 'calc-goal',
+  hits: 'calc-hits',
+  results: 'calc-reverse',
+}
+/** What to do now, under them. */
+const stepHint = computed(() => {
+  const a = !!battlerOf(sides.value.a)
+  const b = !!battlerOf(sides.value.b)
+  if (!a || !b) return t(a ? 'calc.steps.do.theirs' : b ? 'calc.steps.do.yours' : 'calc.steps.do.both')
+  if (said.value) return t('calc.steps.do.results')
+  const kind = yoursWorked.value ? 'want' : 'saw'
+  return t(hits.value.length ? `calc.steps.do.${kind}Finish` : `calc.steps.do.${kind}`)
+})
 sides.value = {
   a: decodeFighter(start.a) ?? emptyFighter(),
   b: decodeFighter(start.b) ?? emptyFighter(),
@@ -1053,9 +1056,6 @@ const itemFixed = (k: SideKey) => {
   const m = sides.value[k].member
   return !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
 }
-/** The question asked, from what's worked out (`goalOf`): anything of yours, your spread; else the opponent's build.
- * What's unknown is set in one place, under the question (`SolverGoal`). */
-const goal = computed(() => goalOf({ a: workYours.value, b: work.value }))
 /** Where a side's builds come from: its usage data, its base forme's (a Mega with none of its own), or none (no data
  * shown, or too rare to be in it). */
 function sourceOf(k: SideKey): BuildSource {
@@ -1819,18 +1819,28 @@ function face(f: Fighter) {
       </div>
     </DefineTeams>
 
-    <SectionNav ref="nav" :sections />
+    <SectionNav v-if="!inverse" ref="nav" :sections />
     <section id="calc-top" class="head-panel">
       <div class="head">
-        <h1>{{ t('title.calc') }}<SetupStar /></h1>
+        <h1>{{ t(inverse ? 'title.calcInverse' : 'title.calc') }}<SetupStar /></h1>
         <TourToggle v-if="!against" class="head-tour" @start="startTour" />
         <MetaDialog v-if="snapshot" class="head-meta" />
       </div>
+      <p v-if="inverse" class="purpose">{{ t('calc.steps.purpose') }}</p>
     </section>
     <!-- Its two tabs, folder tabs on a rule across the page, the one shown joined to it. -->
     <div class="calc-tabs">
       <FolderTabs :model-value="tab" :label="t('calc.tabs')" :options="tabs" @update:model-value="toTab" />
     </div>
+    <!-- The solver's steps, all of them from the start, stuck to the top in the links' place. -->
+    <StepBar
+      v-if="inverse"
+      ref="nav"
+      :steps="solverSteps"
+      :label="t('calc.steps.label')"
+      :hint="stepHint"
+      @go="(k: string) => scrollToSolver(STEP_PARTS[k]!)"
+    />
     <!-- The field's bar and the sides, together: on phones what sticks of them (the bar, the sides' bands) scrolls away
          with them once they're past; on wide screens the bar sticks the whole page down. -->
     <div class="stick-scope">
@@ -1887,6 +1897,9 @@ function face(f: Fighter) {
         </template>
       </div>
 
+      <h2 v-if="inverse" id="calc-pokemon" class="step-title">
+        <span class="step-n">1</span>{{ t('calc.section.pokemon') }}
+      </h2>
       <!-- On wide screens, the two in short stuck over the sides' panels once their bands are past, and on down. -->
       <ReuseDock v-if="wide && hasAny && !against" />
       <div
@@ -2117,49 +2130,8 @@ function face(f: Fighter) {
             </button>
           </template>
         </div>
-        <!-- The hits seen, what to work out and what fits, one panel: its steps a bar across its band, every part
-             shown under it. -->
-        <section class="panel banded grey solver-panel">
-          <SolverSteps
-            :steps="solverSteps"
-            :label="t('calc.steps.label')"
-            @go="(k: string) => scrollToSolver(STEP_PARTS[k]!)"
-          >
-            <template #tab-hits>
-              <span class="tab-text">{{ hitsLabel }}</span>
-              <span v-if="seen.length" class="tab-chip">{{
-                t(seen.length === 1 ? 'calc.steps.hitsOne' : 'calc.steps.hitsN', { n: seen.length })
-              }}</span>
-              <span v-if="first && battlerOf(fought[first])" class="tab-chip"
-                ><Play class="tab-play" :size="10" aria-hidden="true" /><PokemonIcon
-                  :id="battlerOf(fought[first])!"
-                  :scale="0.75"
-                />{{ t('calc.reverse.first') }}</span
-              >
-            </template>
-            <template #tab-goal>
-              <span class="tab-text">{{ t(`calc.goal.${goal}`) }}</span>
-              <GoalParts
-                v-if="hasBoth"
-                :work="{ a: workYours, b: work }"
-                :ids="{ a: battlerOf(fought.a), b: battlerOf(fought.b) }"
-                :fixed="{ a: itemFixed('a'), b: itemFixed('b') }"
-              />
-            </template>
-            <template #tab-fits>
-              <span class="tab-text">{{ t('calc.reverse.title') }}</span>
-            </template>
-            <template #end>
-              <span
-                v-tip="yoursWorked ? `${t('calc.reverse.how')} ${t('calc.reverse.howYours')}` : t('calc.reverse.how')"
-                class="how"
-                tabindex="0"
-                role="img"
-                :aria-label="t('calc.reverse.howLabel')"
-                ><Info :size="14" aria-hidden="true"
-              /></span>
-            </template>
-          </SolverSteps>
+        <!-- The goal, the hits and the results, one panel, each under a strip with its step's number. -->
+        <section class="panel solver-panel">
           <!-- The question first: what to work out, so the hits under it read as seen or wanted. -->
           <div id="calc-goal" class="goal-step" :class="{ idle: !hasBoth }" :inert="!hasBoth">
             <SolverGoal
@@ -2175,7 +2147,10 @@ function face(f: Fighter) {
               @changed="fillKnown"
             />
           </div>
-          <p v-if="!hasBoth" class="muted solver-empty">{{ t('calc.steps.pickFirst') }}</p>
+          <div v-if="!hasBoth" class="solver-empty">
+            <h3 class="solver-strip"><span class="step-n">3</span>{{ hitsLabel }}</h3>
+            <p class="muted">{{ t('calc.hits.needs') }}</p>
+          </div>
           <CalcHits
             v-else
             id="calc-hits"
@@ -2195,7 +2170,17 @@ function face(f: Fighter) {
             @jump="scrollToSolver($event === 'hits' ? 'calc-hits' : 'calc-reverse')"
           />
           <div id="calc-reverse" ref="reverseEl" class="results" :class="{ idle: !said }" :inert="!hasBoth">
-            <h3 class="solver-strip">{{ t('calc.reverse.title') }}</h3>
+            <h3 class="solver-strip">
+              <span class="step-n">4</span>{{ t('calc.reverse.title') }}
+              <span
+                v-tip="yoursWorked ? `${t('calc.reverse.how')} ${t('calc.reverse.howYours')}` : t('calc.reverse.how')"
+                class="how"
+                tabindex="0"
+                role="img"
+                :aria-label="t('calc.reverse.howLabel')"
+                ><Info :size="14" aria-hidden="true"
+              /></span>
+            </h3>
             <CalcReverse
               headless
               :yours="fought.a"
@@ -2444,7 +2429,7 @@ function face(f: Fighter) {
 /* The row of links' own gap under it is the page's. */
 /* Over what sticks under it (the field's bar, the sides' bands on phones), which, scrolling away past the sides,
    passes under it rather than over it. */
-.calc > .section-nav {
+.calc > :is(.section-nav, .step-bar) {
   z-index: 50;
   margin-bottom: -4px;
 }
@@ -2482,6 +2467,16 @@ function face(f: Fighter) {
   --tab-bg: var(--bg);
   margin-bottom: -4px;
   border-bottom: 2px solid var(--ink);
+}
+/* What the page is for, in a line. */
+.purpose {
+  margin: 6px 0 0;
+  font-size: 0.9em;
+}
+/* A step's part on the page itself, its number as on the bar. */
+.step-title {
+  margin: 0 0 -6px;
+  font-size: 1.05em;
 }
 /* A row, so its star sits centered on the title's line. */
 .head h1 {
@@ -3124,37 +3119,20 @@ word, as the common set's offer has. */
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-/* The solver's panel: its steps across its band, what to work out, then the hits and what fits, each under its strip. */
+/* The solver's panel: the goal, the hits and the results, each under its strip. */
 .solver-panel {
   margin: 0;
 }
 .solver-panel > .results {
   margin-top: 16px;
 }
-/* Before both are in, in place of the hits: what to do first. */
+/* Before both are in, the hits' part a preview as the others are: what goes in it. */
 .solver-empty {
+  opacity: 0.45;
+}
+.solver-empty > p {
   margin: 0;
   font-size: 0.875em;
-}
-/* What a step says besides its name: a quiet chip each (how many hits, which moved first). */
-.tab-chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-  padding: 0 6px;
-  font-size: 0.8125em;
-  font-weight: normal;
-  line-height: 20px;
-  white-space: nowrap;
-  background: var(--panel);
-}
-.tab-chip :deep(.sheet-icon) {
-  margin-block: -6px;
-}
-.tab-play {
-  flex: none;
-  fill: currentColor;
 }
 .how {
   display: inline-flex;

@@ -7,6 +7,8 @@ import { useResizeObserver } from '@vueuse/core'
 // slot, `tab-<key>`), with its own slot at the last one's end (`end`, the ⓘ saying how it works). Every step's part is
 // shown under the bar, none folding: a tap on a step brings its part into view (`go`). Its dot filled in ink once set,
 // one not reached faint. On one line while they fit, else stacked, dot under dot (measured).
+// On no page since the damage solver's steps are stuck to the top (`StepBar`, 2026-12-25); kept, by the owner's wish, for
+// another use. A step's slot holds its name (`.tab-text`), then what it settled as quiet chips (`.tab-chip`: "2 hits").
 export interface SolverStep {
   key: string
   /** Its number's label, read out with it. */
@@ -136,6 +138,25 @@ watch(
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+.tab-body :deep(.tab-chip) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  font-size: 0.8125em;
+  font-weight: normal;
+  line-height: 20px;
+  white-space: nowrap;
+  background: var(--panel);
+}
+.tab-body :deep(.tab-chip .sheet-icon) {
+  margin-block: -6px;
+}
+.tab-body :deep(.tab-play) {
+  flex: none;
+  fill: currentColor;
 }
 .dot {
   display: grid;

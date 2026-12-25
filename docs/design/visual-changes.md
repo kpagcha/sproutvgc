@@ -250,6 +250,8 @@ under dot (measured). Saying the order opens what to work out; a goal picked fol
 the answer.
 
 - **Done:** speed solver (`SpeedReverse`).
+- **Since 2026-12-25** the damage solver's steps are stuck to the top of the page (`StepBar`), as in the panel's band they
+  weren't seen on landing and left out picking the Pokémon. Before it:
 - **Done:** the damage solver (`SolverSteps`: Hits, the goal, What fits), but nothing folding there: the
   hits are what it's used for and stay in front, the goal and the answer under them, a step tapped bringing its part
   into view. Folding them behind taps was tried and read as worse.

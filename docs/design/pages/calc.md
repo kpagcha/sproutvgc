@@ -15,7 +15,8 @@ Written 2026-12-24, updated 2026-12-25.
   on its sets is gone. Its answers were audited in every form
   (2026-12-25). In, and seen by the owner: one green and one grid for both sides, the goals' names outside it (on it, they
   covered the green). The rest of the audit is in too (2026-12-25), looked at in dark
-  on desktop and in part on phones, with the owner to see. Later: `notes/ideas/2026/12/solver-first-steps.md`.
+  on desktop and in part on phones, with the owner to see. Its steps
+  are stuck to the top from the start (`StepBar`; `notes/archived/2026/12/solver-first-steps.md`, built).
 - The Meta tab shares its components and must keep looking as it does on `main` until its turn.
   The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 

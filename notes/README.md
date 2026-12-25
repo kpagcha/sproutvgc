@@ -35,7 +35,6 @@ None.
 ### Ideas
 
 - 2026-12 · [Battle simulator: play out your own turns](ideas/2026/12/battle-simulator.md)
-- 2026-12 · [Damage solver: clear steps from the start](ideas/2026/12/solver-first-steps.md)
 - 2026-12 · [Falling HP chart for the turn by turn](ideas/2026/12/falling-hp-chart.md)
 - 2026-12 · [Hosting, a private repo and a domain](ideas/2026/12/hosting.md)
 - 2026-11 · [Minimal backend (accounts, synced teams and favorites, premium later)](ideas/2026/11/backend.md)
@@ -44,6 +43,7 @@ None.
 
 ### Archived
 
+- 2026-12 · [Damage solver: clear steps from the start](archived/2026/12/solver-first-steps.md)
 - 2026-12 · [A Pokémon at the tournaments: its trend, and one set of numbers](archived/2026/12/tournament-pokemon-trend.md)
 - 2026-12 · [Damage solver: chained hits](archived/2026/12/chained-hits.md)
 - 2026-12 · [Accounts: synced favorites, quiz progress and teams, teams shared by link](archived/2026/12/accounts.md)

@@ -1,3 +1,5 @@
+import type { Directive } from 'vue'
+
 // Placeholders for the art while it loads: a block where each icon and large sprite is to be, as the skeletons' bars.
 // Set on the document or the image itself rather than through a component's state, as the long lists' rows are
 // memoized and wouldn't render again for it.
@@ -42,4 +44,20 @@ function watchImage(el: HTMLImageElement) {
   el.addEventListener('load', done, { once: true })
   el.addEventListener('error', done, { once: true })
 }
-export const vWait = { mounted: watchImage, updated: watchImage }
+/** `v-wait.fade`: no block, for a sprite standing on its own (a side's plate, the one on one): unseen until its image is
+ * in, then fading in; given another image, the one it had stays until that one's in. */
+function fadeIn(el: HTMLImageElement) {
+  if (el.complete) return
+  el.style.opacity = '0'
+  const done = () => {
+    el.style.opacity = ''
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: 'ease-out' })
+  }
+  el.addEventListener('load', done, { once: true })
+  el.addEventListener('error', done, { once: true })
+}
+export const vWait: Directive<HTMLImageElement, void, 'fade'> = {
+  mounted: (el, { modifiers }) => (modifiers.fade ? fadeIn(el) : watchImage(el)),
+  updated: (el, { modifiers }) => void (modifiers.fade || watchImage(el)),
+}
