@@ -15,7 +15,8 @@ export interface SimSet {
   points: number[]
 }
 
-export type RollKind = 'hit' | 'crit' | 'damage' | 'secondary' | 'hits' | 'target' | 'tie' | 'effect' | 'pick'
+export type RollKind =
+  'hit' | 'crit' | 'damage' | 'secondary' | 'hits' | 'target' | 'tie' | 'comesIn' | 'gender' | 'effect' | 'pick'
 /** A roll a step made: what it was for, what could come out, and what did. */
 export interface Roll {
   /** The same roll of the same step, however its other rolls come out. */
@@ -104,6 +105,7 @@ export interface LogEvent {
   stat?: string
   n?: number
   species?: string
+  types?: string[]
 }
 
 /** A round of choices and what came of them: a turn, or the switches in the middle or at the end of one. */

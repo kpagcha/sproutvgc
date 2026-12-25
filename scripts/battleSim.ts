@@ -125,6 +125,13 @@ const patches = (mod: string): Record<string, Patch[]> => ({
     ],
   ],
   'sim/battle-actions.ts': [
+    // The order abilities go in as Pokémon come in.
+    [
+      'this.battle.speedSort(allActive);',
+      1,
+      'hook.comingIn = switchersIn; this.battle.speedSort(allActive); hook.comingIn = null;',
+    ],
+    ["import { Dex, toID } from './dex';", 1, "import { Dex, toID } from './dex';\nimport { hook } from 'sim:hook';"],
     [HIT_ROLL[0], 2, HIT_ROLL[2]],
     ...HITS_ROLLS,
     DAMAGE_ROLL,
@@ -180,6 +187,7 @@ function showdown(vgc: { mod?: string }): Plugin {
   ]
   const virtual: Record<string, string> = {
     'sim:hook': `export const hook = {
+      comingIn: null,
       random: (b, m, n) => b.prng.random(m, n),
       chance: (b, p) => b.prng.random() < p,
       sample: (b, items) => b.prng.sample(items),

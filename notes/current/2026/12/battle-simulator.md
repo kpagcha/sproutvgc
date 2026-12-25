@@ -58,9 +58,5 @@ does is in `docs/features/tools-simulator.md`.
 Left:
 
 - [ ] Seen by the owner, then designed: the page is plain, and every roll is a drop-down under Outcomes.
-- [ ] Words for the rare effects shown by their ID (`typechange`, `stealeat`, `recharge`, Mimikyu's Disguise) and the stat
-      swaps, copies and clears not said at all (`words.ts`).
-- [ ] Speed ties are offered between moves alone, not for abilities as Pokémon come in (two weathers).
-- [ ] Gender is always male, so Attract and Cute Charm never work.
 - [ ] Teams from tournaments and the meta; the link from the calculator; the battle in the URL or saved.
 - [ ] In the menus, the pages to be found, the changelog, once it's ready.

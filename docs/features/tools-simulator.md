@@ -10,6 +10,8 @@ A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the site
   (`useBattleSim`), not saved.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
+- **Gender** is a roll of the leads' step, offered when a move or ability in the battle hangs on it. Speed ties are offered
+  between moves, and between abilities as Pokémon come in.
 - **The engine** (`src/lib/sim/`): `engine.ts` over Showdown's simulator, in a worker (`worker.ts`); `log.ts` reads its log into
   events; `words.ts` words them.
 - **The simulator** (`vendor/showdown-sim/index.js`) is built by `npm run battle-sim` (`scripts/battleSim.ts`) from the commit

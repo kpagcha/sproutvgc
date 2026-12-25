@@ -108703,6 +108703,15 @@ var BattleQueue = class {
 	}
 };
 //#endregion
+//#region \0sim:hook
+var hook = {
+	comingIn: null,
+	random: (b, m, n) => b.prng.random(m, n),
+	chance: (b, p) => b.prng.random() < p,
+	sample: (b, items) => b.prng.sample(items),
+	tie: (b, list, start, end) => b.prng.shuffle(list, start, end)
+};
+//#endregion
 //#region node_modules/.cache/showdown/afbe26a9c78cc285ce394a07bd4b69607ef8b91b/sim/battle-actions.ts
 var CHOOSABLE_TARGETS = /* @__PURE__ */ new Set([
 	"normal",
@@ -108888,7 +108897,9 @@ var BattleActions = class {
 			switchersIn.push(nextSwitch.pokemon);
 		}
 		const allActive = this.battle.getAllActive(true);
+		hook.comingIn = switchersIn;
 		this.battle.speedSort(allActive);
+		hook.comingIn = null;
 		this.battle.speedOrder = allActive.map((a) => a.getFieldPositionValue());
 		this.battle.fieldEvent("SwitchIn", switchersIn);
 		for (const poke of switchersIn) {
@@ -110179,14 +110190,6 @@ var BattleActions = class {
 		}
 		this.battle.runEvent("AfterTerastallization", pokemon);
 	}
-};
-//#endregion
-//#region \0sim:hook
-var hook = {
-	random: (b, m, n) => b.prng.random(m, n),
-	chance: (b, p) => b.prng.random() < p,
-	sample: (b, items) => b.prng.sample(items),
-	tie: (b, list, start, end) => b.prng.shuffle(list, start, end)
 };
 //#endregion
 //#region node_modules/.cache/showdown/afbe26a9c78cc285ce394a07bd4b69607ef8b91b/sim/battle.ts

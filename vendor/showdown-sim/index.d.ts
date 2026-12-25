@@ -21,6 +21,7 @@ export interface SimPokemon {
   isActive: boolean
   moveSlots: { id: string; pp: number; maxpp: number }[]
   side: SimSide
+  getAbility(): { onStart?: unknown; onSwitchIn?: unknown }
   trapped: boolean | 'hidden'
   getMoves(): { id: string; disabled?: boolean | string }[]
 }
@@ -88,6 +89,11 @@ export const hook: {
   random(battle: Battle, m?: number, n?: number, tag?: RollTag): number
   chance(battle: Battle, p: number, tag?: RollTag): boolean
   sample<T>(battle: Battle, items: readonly T[], tag?: RollTag): T
+  /** The Pokémon coming in, while the order their abilities go in is sorted. */
+  comingIn: SimPokemon[] | null
   tie(battle: Battle, list: unknown[], start: number, end: number): void
+}
+export const Dex: {
+  species: { get(id: string): { gender: '' | 'M' | 'F' | 'N'; genderRatio: { M: number; F: number } } }
 }
 export const FORMAT: string

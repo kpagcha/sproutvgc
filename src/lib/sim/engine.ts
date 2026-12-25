@@ -4,7 +4,7 @@
 // step is played from the battle as saved before it, so changing a roll plays it again, and those after it with the
 // same choices, as far as they still can be. Runs in a worker (`worker.ts`): Showdown takes a moment to start.
 
-import { Battle, FORMAT, hook, State, type RollTag, type SimPokemon } from '../../../vendor/showdown-sim/index.js'
+import { Battle, Dex, FORMAT, hook, State, type RollTag, type SimPokemon } from '../../../vendor/showdown-sim/index.js'
 import { readLog } from './log.ts'
 import type {
   Action,
@@ -58,7 +58,8 @@ function roll(
   const source = tag.source ?? holder ?? eventMon ?? battle.activePokemon ?? undefined
   const move = tag.move?.id ?? (effect ? undefined : battle.activeMove?.id)
   const parts = [kind, source && refOf(source), move, tag.target && refOf(tag.target), effect]
-  const base = kind === 'tie' ? `tie|${options.map((o) => o.value).join('=')}` : parts.map((p) => p ?? '').join('|')
+  const tied = kind === 'tie' || kind === 'comesIn'
+  const base = tied ? `${kind}|${options.map((o) => o.value).join('=')}` : parts.map((p) => p ?? '').join('|')
   const n = playing.counts.get(base) ?? 0
   playing.counts.set(base, n + 1)
   const key = once || !n ? base : `${base}#${n}`
@@ -69,9 +70,9 @@ function roll(
   playing.rolls.push({
     key,
     kind,
-    ...(source && kind !== 'tie' && { source: refOf(source) }),
+    ...(source && !tied && { source: refOf(source) }),
     ...(tag.target && { target: refOf(tag.target) }),
-    ...(move && kind !== 'tie' && { move }),
+    ...(move && !tied && { move }),
     ...(effect && { effect }),
     options,
     value,
@@ -134,7 +135,8 @@ hook.sample = (battle, items, tag) => {
 }
 
 // Those tied in Speed: actions, or Pokémon (whose abilities go first, whose end of turn). Always in the same order but
-// for the Pokémon chosen to go first, and offered when it's moves that are tied.
+// for the Pokémon chosen to go first, and offered when it's moves that are tied, or abilities as Pokémon come in (two that
+// set the weather).
 hook.tie = (battle, list, start, end) => {
   const tied = list.slice(start, end) as unknown[]
   const holder = (x: unknown): SimPokemon | null => {
@@ -147,9 +149,21 @@ hook.tie = (battle, list, start, end) => {
   if (mons.length < 2) return
   const moves = tied.every((x) => x && typeof x === 'object' && 'choice' in x && x.choice === 'move')
   const options = mons.map((value) => ({ value, p: 1 / mons.length }))
+  // Those coming in whose abilities do something then.
+  const comingIn = (hook.comingIn ?? []).filter((p) => p.getAbility().onStart || p.getAbility().onSwitchIn).map(refOf)
+  const acting = mons.filter((m) => comingIn.includes(m))
   const first = moves
     ? roll(battle, 'tie', options, mons[0]!, {}, true)
-    : (playing?.chosen[`tie|${mons.join('=')}`] ?? mons[0]!)
+    : acting.length > 1
+      ? roll(
+          battle,
+          'comesIn',
+          acting.map((value) => ({ value, p: 1 / acting.length })),
+          acting[0]!,
+          {},
+          true,
+        )
+      : (playing?.chosen[`tie|${mons.join('=')}`] ?? mons[0]!)
   const order = [first, ...mons.filter((m) => m !== first)]
   const place = (x: unknown) => {
     const p = holder(x)
@@ -285,6 +299,22 @@ function record(
   }
 }
 
+/** What a Pokémon's gender changes. */
+const GENDERED = new Set(['attract', 'captivate', 'cutecharm', 'rivalry'])
+/** Each one's gender, to choose when something in the battle hangs on it: a set doesn't say it. */
+function genderOf(ref: MonRef, set: SimSet, chosen: Record<string, string>): string {
+  const { gender, genderRatio } = Dex.species.get(set.species)
+  if (gender) return gender
+  const likely = genderRatio.F > genderRatio.M ? 'F' : 'M'
+  const all = SIDES.flatMap((id) => teams![id])
+  if (!all.some((s) => GENDERED.has(s.ability) || s.moves.some((m) => GENDERED.has(m)))) return likely
+  const key = `gender|${ref}`
+  const value = chosen[key] ?? likely
+  const options = (['M', 'F'] as const).map((g) => ({ value: g, p: genderRatio[g] }))
+  playing!.rolls.push({ key, kind: 'gender', source: ref, options, value, set: key in chosen })
+  return value
+}
+
 function playStart(chosen: Record<string, string>): Played {
   const b = new Battle({ formatid: FORMAT, seed: [1, 2, 3, 4] })
   const { rolls, events, after, state } = record(b, chosen, () => {
@@ -294,6 +324,7 @@ function playStart(chosen: Record<string, string>): Played {
         team: teams![id].map((s, i) => ({
           name: String(i),
           species: s.species,
+          gender: genderOf(`${id}:${i}`, s, chosen),
           item: s.item,
           ability: s.ability,
           nature: s.nature || 'Serious',

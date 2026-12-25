@@ -91,8 +91,9 @@ export function readLog(
       hp.set(who, h.hp)
     } else if (type in BOOSTS) add({ who: refOf(a!), stat: b, n: Number(c) * BOOSTS[type]! })
     else if (type === '-setboost') add({ who: refOf(a!), stat: b, n: Number(c) })
-    else if (/^-(clear|invert|copy|swap)\w*boost$/.test(type)) add(isMon(a) ? { who: refOf(a!) } : {})
-    else if (type === '-weather') {
+    else if (/^-(clear|invert|copy|swap)\w*boost$/.test(type)) {
+      if (!tags.has('silent')) add({ ...(isMon(a) && { who: refOf(a!) }), ...(isMon(b) && { target: refOf(b!) }) })
+    } else if (type === '-weather') {
       if (!tags.has('upkeep')) add({ id: toId(a!) })
     } else if (type === '-fieldstart' || type === '-fieldend') add({ id: effectId(a) })
     else if (type === '-sidestart' || type === '-sideend') add({ side: a!.slice(0, 2) as SideId, id: effectId(b) })
@@ -103,7 +104,11 @@ export function readLog(
       add({ who: refOf(a!), species: toId(b!.split(',')[0]!) })
     else if (type === 'upkeep' || type === 'win' || type === 'tie') add({})
     else if (EFFECTS.has(type) && isMon(a)) {
-      if (!tags.has('silent')) add({ who: refOf(a!), id: effectId(b) })
+      if (!tags.has('silent')) {
+        // Its new or added type is named after it: "typechange|Water", or "Fire/Flying".
+        const types = /^type(change|add)$/.test(b ?? '') && c ? c.split('/').map(toId) : undefined
+        add({ who: refOf(a!), id: effectId(b), ...(types && { types }) })
+      }
     } else if (MON_ONLY.has(type) && isMon(a)) add({ who: refOf(a!) })
   }
 }

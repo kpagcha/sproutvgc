@@ -6,7 +6,8 @@ import { ability, condition, item, move, pokemon, type Ref } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
-import { t, type MessageKey } from '@/i18n'
+import type { TypeId } from '@/data/types'
+import { t, typeName, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { BattleView, LogEvent, MonRef, Roll } from './types'
 
@@ -26,6 +27,11 @@ export function effectName(id: string): string {
           : null
   if (ref) return refName(ref)
   if (id === 'recoil' || id === 'drain') return t(`calc.log.${id}`)
+  if (/^stockpile\d$/.test(id)) return effectName('stockpile')
+  if (id === 'recharge') return t('sim.recharging')
+  if (id === 'stealeat') return t('sim.eaten')
+  // A forme change's cost: Mimikyu's Disguise broken.
+  if (id.startsWith('pokemon') && id.slice(7) in POKEMON) return refName(pokemon(id.slice(7) as keyof typeof POKEMON))
   return id
 }
 
@@ -94,7 +100,18 @@ export function eventText(e: LogEvent, view: BattleView): string {
     case '-boost':
     case '-unboost':
     case '-setboost':
+      if (!e.n && e.type !== '-setboost') return t('sim.log.noChange', { who, stat: statName(e.stat!) }) + from
       return `${who}: ${signed(e.n ?? 0)} ${statName(e.stat!)}${from}`
+    case '-swapboost':
+      return t('sim.log.swapsStats', { who, target: monName(view, e.target!) }) + from
+    case '-copyboost':
+      return t('sim.log.copiesStats', { who, target: monName(view, e.target!) }) + from
+    case '-invertboost':
+      return t('sim.log.invertsStats', { who }) + from
+    case '-clearboost':
+      return t('sim.log.clearsStats', { who }) + from
+    case '-clearnegativeboost':
+      return t('sim.log.clearsDrops', { who }) + from
     case '-weather':
       return e.id === 'none' ? t('sim.log.weatherEnds') : what
     case '-fieldstart':
@@ -117,6 +134,11 @@ export function eventText(e: LogEvent, view: BattleView): string {
     case 'tie':
       return ''
   }
+  if (e.id === 'typechange' || e.id === 'typeadd') {
+    const types = (e.types ?? []).map((x) => typeName(x as TypeId)).join(', ')
+    if (!types) return t('sim.log.typeChanges', { who }) + from
+    return t(e.id === 'typeadd' ? 'sim.log.typeAdded' : 'sim.log.typeIs', { who, types }) + from
+  }
   const key = SAID[e.type]
   if (key) return t(key, { who, what, n: e.n ?? 0 }) + (e.type === '-enditem' || e.type === '-end' ? '' : from)
   return who && what ? `${who}: ${what}` : ''
@@ -127,6 +149,8 @@ const pct = (p: number) => `${Math.round(p * 1000) / 10}%`
 /** What a roll decides: "Rock Slide on Opposing Garchomp". */
 export function rollName(r: Roll, view: BattleView): string {
   if (r.kind === 'tie') return t('sim.roll.tie')
+  if (r.kind === 'comesIn') return t('sim.roll.comesIn')
+  if (r.kind === 'gender') return t('sim.roll.gender', { who: monName(view, r.source!) })
   const what = r.effect ? effectName(r.effect) : r.move ? effectName(r.move) : ''
   const source = r.source ? monName(view, r.source) : ''
   if (!r.target || r.target === r.source) return `${source}: ${what}`
@@ -145,6 +169,7 @@ export function outcomeName(r: Roll, o: Roll['options'][number], view: BattleVie
   if (kind) return `${t(kind[o.value === 'yes' ? 0 : 1])} ${pct(o.p)}`
   // The most damage is all of it, each roll under it 1% less.
   if (r.kind === 'damage') return t('sim.roll.damage', { pct: 100 - Number(o.value) })
+  if (r.kind === 'gender') return t(o.value === 'M' ? 'sim.roll.male' : 'sim.roll.female')
   if (r.kind === 'hits') return `${t('sim.roll.times', { n: o.value })} ${pct(o.p)}`
   if (/^p[12]:\d$/.test(o.value)) return monName(view, o.value as MonRef)
   if (o.value in STAT_KEYS) return statName(o.value)
