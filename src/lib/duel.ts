@@ -1,11 +1,11 @@
 // The one on one: the two sides trading their hardest hits, played out turn by turn with every roll's chance, until one
 // faints. The verdict, its chance, the turn by turn (`battleLog`) and the Meta tab's threat are all read off it, so none
 // contradicts another. Counted: hazards and turns' ends as the calc has them (`turnEndOf`), Focus Sash and Sturdy, Sitrus
-// and Oran Berries, recoil, Life Orb, draining and Shell Bell; each move's changes to its user's stats, and when it can be
-// used (`moves.battle.json`): Fake Out on the first turn alone, a recharge, a charge. Each turn a side uses its hardest hit
-// as things stand. Every move hits, but one on a Pokémon away (Dig): left out are misses, what a move does to the other's
-// stats (Icy Wind), what the damage itself would change with as HP or items go (Multiscale, a Chople Berry), and what
-// contact costs (Rough Skin, Rocky Helmet).
+// and Oran Berries, recoil, Life Orb, draining and Shell Bell, what contact costs (Rough Skin, Rocky Helmet); each move's
+// changes to its user's stats, and when it can be used (`moves.battle.json`): Fake Out on the first turn alone, a recharge,
+// a charge. Each turn a side uses its hardest hit as things stand. Every move hits, but one on a Pokémon away (Dig): left
+// out are misses, what a move does to the other's stats (Icy Wind), and what the damage itself would change with as HP or
+// items go (Multiscale, a Chople Berry).
 
 import { ability, condition, item, move, type AbilityId, type ItemId, type MoveId, type Ref } from '@/data/dex'
 import EFFECTS from '@/data/generated/moves.battle.json'
@@ -75,6 +75,8 @@ interface Corner {
   sources: () => Source[]
   holds: Ref | null
   berry: { ref: Ref; heals: number } | null
+  /** Its ability, by which touching it hurts (Rough Skin). */
+  skin: Ref
 }
 /** A side's move as it's used on a turn. */
 interface Blow {
@@ -91,6 +93,9 @@ interface Blow {
   own: number
   orb: number
   bell: boolean
+  /** What each of its hits costs it by touching the other: its Rough Skin, its Rocky Helmet. */
+  skin: number
+  helmet: number
   /** Its user faints (Explosion), before the other: it can't win by it. */
   faints: boolean
 }
@@ -133,6 +138,7 @@ function cornerOf(f: Fighter, foe: Fighter, field: Battlefield, foeHit: Hit | nu
     sources: () => sourcesOf(end, f, foe, foeHit?.move ?? null, max, field),
     holds: holdsOn(f, foe, field),
     berry: heals ? { ref: item(held as ItemId), heals: eaten(heals) } : null,
+    skin: ability(abilityOf(f) as AbilityId),
   }
 }
 
@@ -146,6 +152,8 @@ function blowOf(f: Fighter, foe: Fighter, hit: Hit, field: Battlefield): Blow {
   const cost = moveCost(hit.move)
   const bare = sheer(f, hit.move)
   const kept = abilityOf(foe) === 'stickyhold'
+  const touches = MOVES[hit.move].flags.includes('contact') && abilityOf(f) !== 'longreach' && !guard
+  const helmet = foe.member.item === 'rockyhelmet' && itemWorks(foe, field)
   return {
     hit,
     strikes: (hit.strikes ?? [hit.rolls]).map(chancesOf),
@@ -157,6 +165,8 @@ function blowOf(f: Fighter, foe: Fighter, hit: Hit, field: Battlefield): Blow {
     own: guard ? 0 : Math.round(max * cost.own),
     orb: held === 'lifeorb' && !guard && !bare ? Math.max(1, Math.floor(max / 10)) : 0,
     bell: held === 'shellbell' && !bare,
+    skin: touches && ['roughskin', 'ironbarbs'].includes(abilityOf(foe) ?? '') ? Math.max(1, Math.floor(max / 8)) : 0,
+    helmet: touches && helmet ? Math.max(1, Math.floor(max / 6)) : 0,
     faints: !!effectOf(hit.move).faints,
   }
 }
@@ -281,7 +291,7 @@ class Tally {
   }
 }
 
-/** The battle as it may stand: both's HP and whether each one's berry is gone, in one number, and its chance. */
+/** The battle as it may stand: both's HP and whether each one's berry or Rocky Helmet is gone, in one number, and its chance. */
 type States = Map<number, number>
 const SPAN = 2048
 const pack = (a: number, b: number, gone: number) => (a * SPAN + b) * 4 + gone
@@ -340,10 +350,17 @@ function* turnsOf(
   const resting = { a: false, b: false }
   const charging: Record<Key, MoveId | null> = { a: null, b: null }
   const herb = { a: false, b: false }
-  for (const k of ['a', 'b'] as const) herb[k] = sides[k].member.item === 'whiteherb' && itemWorks(sides[k], field)
+  const choice = { a: false, b: false }
+  for (const k of ['a', 'b'] as const) {
+    const held = itemWorks(sides[k], field) ? sides[k].member.item : null
+    herb[k] = held === 'whiteherb'
+    choice[k] = !!held?.startsWith('choice')
+  }
 
   for (let n = 1; ; n++) {
     const usable = (k: Key, m: MoveId) => {
+      // A Choice item keeps it to the first move it used.
+      if (choice[k] && last[k] && last[k] !== m) return false
       const { turn } = effectOf(m)
       return turn === 'first' ? n === 1 : turn === 'alternate' ? last[k] !== m : true
     }
@@ -549,19 +566,15 @@ function dealtBy(me: Blow, it: Corner, roll: number, hp: number, own: number): n
   if (d < hp) return d
   return hp === it.max && it.holds ? hp - 1 : hp
 }
-/** What a hit gives its user back, or takes: drained, in recoil, by a Shell Bell. */
-function backOf(me: Blow, dealt: number): number {
-  if (!dealt) return 0
-  let back = 0
-  if (me.drain) {
-    back = Math.max(1, Math.round(dealt * me.drain))
-    if (me.bigRoot) back = Math.trunc((back * 5324) / 4096)
-    if (me.oozed) back = -back
-  }
-  if (me.recoil) back -= Math.max(1, Math.round(dealt * me.recoil))
-  if (me.bell) back += Math.floor(dealt / 8)
-  return back
+/** What a hit drains for its user, as it lands (less than 0 off a Liquid Ooze). */
+function drainOf(me: Blow, dealt: number): number {
+  if (!dealt || !me.drain) return 0
+  const back = Math.max(1, Math.round(dealt * me.drain))
+  const whole = me.bigRoot ? Math.trunc((back * 5324) / 4096) : back
+  return me.oozed ? -whole : whole
 }
+/** What a move takes from its user once it's over, by all it dealt: its recoil. */
+const recoilOf = (me: Blow, dealt: number) => (dealt && me.recoil ? Math.max(1, Math.round(dealt * me.recoil)) : 0)
 
 /** `strike` for a move hitting once, with nothing to tell: the most of them by far, so with nothing made along the way. */
 function strikeOnce(
@@ -599,6 +612,8 @@ function strikeOnce(
         continue
       }
       let ate = false
+      const helmet = gone & its ? 0 : blow.helmet
+      if (helmet && blow.takes === 'removes') gone |= its
       if (it.berry && !(gone & its)) {
         if (blow.takes) {
           gone |= its
@@ -608,8 +623,12 @@ function strikeOnce(
           gone |= its
         }
       }
-      own = Math.min(me.max, own + backOf(blow, dealt))
+      // Drained and hurt as it lands, the rest once it's over.
+      own = Math.min(me.max, own + drainOf(blow, dealt))
+      if (dealt) own -= blow.skin + helmet
+      if (own > 0) own -= recoilOf(blow, dealt)
       if (own > 0) own -= blow.own
+      if (own > 0 && blow.bell) own = Math.min(me.max, own + Math.floor(dealt / 8))
       if (own > 0 && ate) own = Math.min(me.max, own + it.berry!.heals)
       if (own > 0) own -= blow.orb
       if (own <= 0) {
@@ -628,6 +647,18 @@ function strikeOnce(
   return next
 }
 
+/** A way a move may be going, hit by hit. */
+interface Way {
+  s: State
+  p: number
+  dealt: number
+  drained: number
+  skin: number
+  helmet: number
+  held: boolean
+  ate: boolean
+}
+
 /** One side's move, each of its hits in turn, on every way the battle may stand; the ways left with both standing. */
 function strike(
   states: States,
@@ -642,13 +673,13 @@ function strike(
   const foe = other(k)
   const next: States = new Map()
   for (const [key, p0] of states) {
-    // What its hits have given and taken back so far goes with the way they fell.
-    let open: { s: State; p: number; back: number; held: boolean; ate: boolean }[] = [
-      { s: unpack(key), p: p0, back: 0, held: false, ate: false },
-    ]
-    const done: typeof open = []
+    // What its hits have done to its user so far, as they land: drained, and hurt by touching the other. `dealt` is their
+    // damage in all, kept where something goes by it once the move's over.
+    let open: Way[] = [{ s: unpack(key), p: p0, dealt: 0, drained: 0, skin: 0, helmet: 0, held: false, ate: false }]
+    const done: Way[] = []
+    const byDealt = blow.bell || blow.recoil > 0
     for (const [i, rolls] of blow.strikes.entries()) {
-      const merged = new Map<string, (typeof open)[number]>()
+      const merged = new Map<string, Way>()
       for (const o of open)
         for (const [roll, q] of rolls) {
           const s = { ...o.s }
@@ -657,20 +688,38 @@ function strike(
           // Held at 1 HP: short of what would have knocked it out.
           const held = !!it.holds && hp === it.max && dealt === hp - 1 && roll >= hp
           s[foe] = hp - dealt
-          const back = backOf(blow, dealt)
           const p = o.p * q
-          const x = { s, p, back: o.back + back, held: o.held || held, ate: o.ate }
+          const x: Way = { ...o, s, p, held: o.held || held }
+          if (byDealt) x.dealt += dealt
+          // Its HP as it goes: what it drains no further than its whole HP, then what touching the other costs.
+          const was = s[k]
+          s[k] = Math.max(0, Math.min(me.max, was + drainOf(blow, dealt)))
+          x.drained += s[k] - was
+          for (const [by, cost] of [
+            ['skin', dealt ? blow.skin : 0],
+            ['helmet', dealt && !(s.gone & bit(foe)) ? blow.helmet : 0],
+          ] as const) {
+            const lost = Math.min(s[k], cost)
+            s[k] -= lost
+            x[by] += lost
+          }
           if (s[foe] <= 0) {
             done.push(x)
             continue
           }
           // A move taking its berry does before it's eaten, on its last hit.
-          if (i === blow.strikes.length - 1 && blow.takes && it.berry && !(s.gone & bit(foe))) {
+          const has = it.berry || (blow.takes === 'removes' && blow.helmet)
+          if (i === blow.strikes.length - 1 && blow.takes && has && !(s.gone & bit(foe))) {
             s.gone |= bit(foe)
             x.ate = blow.takes === 'eats'
           }
           eat(s, foe, it, p, tally)
-          const id = `${s[foe]},${s.gone},${x.back},${x.held},${x.ate}`
+          // Down by touching the other, it hits no more.
+          if (s[k] <= 0) {
+            done.push(x)
+            continue
+          }
+          const id = `${s.a},${s.b},${s.gone},${x.dealt},${x.drained},${x.skin},${x.helmet},${x.held},${x.ate}`
           const same = merged.get(id)
           if (same) same.p += p
           else merged.set(id, x)
@@ -690,8 +739,12 @@ function strike(
         if (s[k] !== was) tally?.note(k, what, s[k] - was, p)
       }
       if (blow.faints) s[k] = 0
-      if (x.back) change(x.back, blow.recoil ? 'recoil' : blow.drain ? 'drain' : item('shellbell' as ItemId))
+      if (x.drained) tally?.note(k, blow.oozed ? ability('liquidooze' as AbilityId) : 'drain', x.drained, p)
+      if (x.skin) tally?.note(k, it.skin, -x.skin, p)
+      if (x.helmet) tally?.note(k, item('rockyhelmet' as ItemId), -x.helmet, p)
+      if (blow.recoil) change(-recoilOf(blow, x.dealt), 'recoil')
       if (blow.own) change(-blow.own, 'recoil')
+      if (blow.bell) change(Math.floor(x.dealt / 8), item('shellbell' as ItemId))
       if (x.ate && it.berry) change(it.berry.heals, it.berry.ref)
       if (blow.orb) change(-blow.orb, item('lifeorb' as ItemId))
       if (s[k] > 0) eat(s, k, me, p, tally)
