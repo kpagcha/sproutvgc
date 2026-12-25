@@ -200,7 +200,7 @@ const vStackTicks: Directive<HTMLElement> = {
   flex-direction: column;
   gap: 2px;
   /* Room at the right for the lines' names. */
-  padding-right: 2.4em;
+  padding-right: 2.8em;
 }
 /* A second strip (two stats in play) set apart from the first's line under it. */
 .strip-wrap + .strip-wrap {
@@ -260,7 +260,7 @@ const vStackTicks: Directive<HTMLElement> = {
   position: absolute;
   left: 100%;
   padding-left: 4px;
-  font-size: 0.6875em;
+  font-size: 0.81em;
   line-height: 1;
   color: var(--muted);
   white-space: nowrap;
@@ -327,7 +327,7 @@ const vStackTicks: Directive<HTMLElement> = {
 .strip-ends {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75em;
+  font-size: 0.81em;
 }
 /* Its tags over the strip, each over its cell: its place along the strip both where it's anchored and how far it's
    shifted back by its own width, so the first is flush left, the last flush right, and none past the edges; a tag that
@@ -335,7 +335,7 @@ const vStackTicks: Directive<HTMLElement> = {
 .ticks {
   position: relative;
   height: calc(var(--levels, 1) * 1.5em);
-  font-size: 0.75em;
+  font-size: 0.81em;
 }
 .tick {
   position: absolute;

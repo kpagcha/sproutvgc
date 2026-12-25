@@ -57,6 +57,8 @@ const props = defineProps<{
   sideOpen: boolean
   /** The damage tab's and the solver's: its set in short, a row of chips, rather than a cell a part. */
   setFolded?: boolean
+  /** The solver's on phones: its band over it has its set as chips, so folded, its set is its heading alone. */
+  chipsOnBand?: boolean
   /** Its moves folded away, its heading alone. */
   movesFolded: boolean
   /** What the battle adds to it folded away, its heading alone. */
@@ -256,7 +258,7 @@ const onSide = computed(() => [
         <div class="set-fold">
           <!-- One button for both forms, so its arrow stays put and only turns: all of the heading in full, at the end
                of the chips in short. -->
-          <h3 class="set-head" :class="{ open: !setFolded }">
+          <h3 class="set-head" :class="{ open: !setFolded || chipsOnBand }">
             <button
               type="button"
               class="set-toggle"
@@ -264,12 +266,14 @@ const onSide = computed(() => [
               :aria-label="t('calc.setHead')"
               @click="emit('setFolded', !setFolded)"
             >
-              <span v-if="!setFolded" class="part-title">{{ t('calc.setHead') }}</span>
+              <span v-if="!setFolded || chipsOnBand" class="part-title">{{ t('calc.setHead') }}</span>
               <ChevronDown :size="16" class="fold-chev" :class="{ open: !setFolded }" aria-hidden="true" />
             </button>
           </h3>
           <Transition name="set-swap">
-            <div v-if="setFolded" class="set-short">
+            <!-- The heading's band alone. -->
+            <div v-if="setFolded && chipsOnBand" class="set-full"></div>
+            <div v-else-if="setFolded" class="set-short">
               <SolverChips
                 :fighter
                 :work="work ?? NOT_WORKED"

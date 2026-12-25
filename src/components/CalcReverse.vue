@@ -501,6 +501,12 @@ const theirPickedAt = (ri: number) => {
   const pb = theirPicked.value
   return pb?.ri === ri ? (theirRows.value[ri]?.curves[pb.k]?.[pb.p] ?? null) : null
 }
+/** The line under a strip holding its room before a bar's picked, so picking one moves nothing: any build's. */
+const theirLine = (ri: number) =>
+  theirPickedAt(ri) ??
+  firstBuildOf(theirRows.value[ri]?.curves) ??
+  firstBuildOf(theirRows.value.flatMap((r) => r.curves))
+const firstBuildOf = (curves?: readonly (readonly (TheirBuild | null)[])[]) => curves?.flat().find((b) => !!b) ?? null
 const theirPickedText = computed(() => tSplit('calc.reverse.picked', 'build'))
 /**
  * An opponent's strip's tags: where it starts fitting and stops (but at the strip's ends, said by the strip itself),
@@ -780,7 +786,7 @@ async function use(r: ReverseRow) {
               <!-- Only the item worked out: how likely what was entered is with it, and the way to hold it. -->
               <span v-if="itemOnly" class="goal-picks">
                 <span class="goal-chance" :class="{ muted: !r.best }">{{ percent(r.best?.coverage ?? 0) }}</span>
-                <button v-if="r.best" type="button" class="btn quiet small pick" @click="useYours(r.best)">
+                <button v-if="r.best" type="button" class="btn quiet small pick" @click="confirmYours(r.best)">
                   {{ t('calc.goal.useItem') }}
                 </button>
               </span>
@@ -882,7 +888,7 @@ async function use(r: ReverseRow) {
                           v-tip="t('calc.goal.useTip', { pct: percent(c.coverage) })"
                           type="button"
                           class="btn quiet small pick"
-                          @click="useYours(c)"
+                          @click="confirmYours(c)"
                         >
                           <SpreadText :parts="spreadOf(c, goal.ours)" />
                         </button>
@@ -894,7 +900,7 @@ async function use(r: ReverseRow) {
                         v-tip="t('calc.goal.useTip', { pct: percent(r.best.coverage) })"
                         type="button"
                         class="btn quiet small pick"
-                        @click="useYours(r.best)"
+                        @click="confirmYours(r.best)"
                       >
                         <SpreadText :parts="spreadOf(r.best, goal.ours)" />
                       </button>
@@ -1013,19 +1019,23 @@ async function use(r: ReverseRow) {
                         role="status"
                         :aria-hidden="!theirPickedAt(ri)"
                       >
-                        <template v-if="theirPickedAt(ri)"
+                        <template v-if="theirLine(ri)"
                           >{{ theirPickedText[0]
                           }}<SpreadText
                             :mods="theirMods"
-                            :parts="spreadTheirs(theirPickedAt(ri)!, [result.stats[theirPicked!.k]!])" /><span
-                            class="nowrap"
-                            >{{ theirPickedText[1].replace('{pct}', percent(theirPickedAt(ri)!.fit))
+                            :parts="
+                              spreadTheirs(theirLine(ri)!, [
+                                result.stats[theirPickedAt(ri) ? theirPicked!.k : stripKs[0]!]!,
+                              ])
+                            " /><span class="nowrap"
+                            >{{ theirPickedText[1].replace('{pct}', percent(theirLine(ri)!.fit))
                             }}<button
                               v-tip="t('calc.reverse.useBuildTip')"
                               type="button"
                               class="use-icon"
                               :aria-label="t('calc.reverse.use')"
-                              @click="confirmTheirs(theirPickedAt(ri)!)"
+                              :tabindex="theirPickedAt(ri) ? undefined : -1"
+                              @click="theirPickedAt(ri) && confirmTheirs(theirPickedAt(ri)!)"
                             >
                               <ArrowUpRight :size="16" aria-hidden="true" /></button></span
                         ></template>
@@ -1044,6 +1054,7 @@ async function use(r: ReverseRow) {
           <p v-if="sourceNote && result.rows.length" class="muted small">{{ sourceNote }}</p>
           <!-- Its common spreads down, its items across (merged where alike), each pair a tile, fitting or not; not
                with its grid, which has them all (each row a dot on it, each column an item group). -->
+          <p v-if="goal?.link && result.rows.length" class="muted small">{{ t('calc.goal.tilesHint') }}</p>
           <FitTiles
             v-if="result.rows.length && !(result.grids && !goal)"
             :id="theirId!"

@@ -228,6 +228,8 @@ const said = computed(
 // move and what it did, and which moved first; with nothing yet, what to add. Tapped, down to what fits once there's
 // something to work it out from (shown while that's below), else to the hits (while they are).
 const root = useTemplateRef<HTMLElement>('root')
+/** Its name, as the steps': outcomes wanted while something of yours is worked out, else hits seen. */
+const title = computed(() => t(props.goal ? 'calc.steps.outcomes' : 'calc.steps.hits'))
 const barTarget = computed(() => (said.value ? props.results : root.value))
 const barHits = computed(() => hits.value.filter((h) => h.move && h.saw))
 const barFirsts = computed(() =>
@@ -267,7 +269,7 @@ async function copyLine(i: number) {
       name="damageSolver"
       :target="barTarget"
       :shown="!!idOf('a') && !!idOf('b')"
-      :label="t(said ? 'calc.reverse.title' : 'calc.hits.title')"
+      :label="said ? t('calc.reverse.title') : title"
       :go="() => emit('jump', said ? 'reverse' : 'hits')"
     >
       <span v-if="!said" class="cut muted">{{ t('calc.bar.addHit') }}</span>
@@ -286,9 +288,9 @@ async function copyLine(i: number) {
         >
       </template>
     </ResultBar>
-    <h2 v-if="!bare" class="band">{{ t('calc.hits.title') }}</h2>
+    <h2 v-if="!bare" class="band">{{ title }}</h2>
     <!-- A part of the solver's panel: headed as the question over it is. -->
-    <h3 v-else class="solver-strip">{{ t('calc.hits.title') }}</h3>
+    <h3 v-else class="solver-strip">{{ title }}</h3>
     <div class="controls">
       <!-- A hit added, yours on the opponent or its on yours; with partners on the field, theirs too, as icons alone. -->
       <span class="adds" :class="{ needed: !hits.length }">
@@ -582,10 +584,10 @@ async function copyLine(i: number) {
 /* A way to add a hit, and a hit's two: the arrow between them in its attacker's side's color. */
 .add,
 .hit {
-  --side: color-mix(in srgb, var(--accent) 70%, var(--text));
+  --side: var(--yours-text);
 }
 :is(.add, .hit).opponent {
-  --side: color-mix(in srgb, var(--opponent) 70%, var(--text));
+  --side: var(--theirs-text);
 }
 .to {
   font-weight: bold;
@@ -946,5 +948,22 @@ button.seg.on:hover {
   margin-left: 6px;
   padding-left: 8px;
   border-left: 1px solid var(--line);
+}
+/* Phones: room for a finger. */
+@media (max-width: 899px) {
+  .move,
+  .mod,
+  .seg,
+  .choice {
+    min-height: 34px;
+  }
+  .step {
+    width: 32px;
+    height: 32px;
+  }
+  .bound {
+    align-self: stretch;
+    width: 28px;
+  }
 }
 </style>

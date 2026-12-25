@@ -186,7 +186,9 @@ const spreadLabel = (r: ReverseRow) =>
           <span v-else-if="shareCol" class="note" />
           <ArrowUpRight class="use-hint" :size="12" aria-hidden="true" />
         </button>
-        <span
+        <!-- One to read your strips against, a button; else its number alone. -->
+        <component
+          :is="pinnable ? 'button' : 'span'"
           v-for="tile in row"
           :key="`t${tile.c}`"
           class="cell"
@@ -194,12 +196,13 @@ const spreadLabel = (r: ReverseRow) =>
           :aria-pressed="pinnable ? isPinned(ri, tile.c) : undefined"
           @click="tap(ri, tile.c)"
           :style="{ '--size': tile.size }"
-          role="img"
+          :type="pinnable ? 'button' : undefined"
+          :role="pinnable ? undefined : 'img'"
           :aria-label="tile.fit > 0 ? fitTip(tile.fit) : t('reverse.fit.no')"
         >
           <span class="frame" aria-hidden="true"><span class="tile" /></span>
           <span class="cell-text">{{ tilePct(tile.fit) }}</span>
-        </span>
+        </component>
       </template>
     </div>
   </div>
@@ -386,6 +389,15 @@ const spreadLabel = (r: ReverseRow) =>
   display: grid;
   place-items: center;
   height: var(--tile-w);
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 .frame {
   display: grid;

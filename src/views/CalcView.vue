@@ -1978,6 +1978,7 @@ function face(f: Fighter) {
             :data
             :side-open="sideOpen"
             :set-folded="setFolded[k]"
+            :chips-on-band="inverse && !wide"
             @set-folded="setFold.set(k, $event)"
             :moves-folded="movesFolded[k].value"
             :battle-folded="battleFolded[k].value"
@@ -3023,14 +3024,14 @@ word, as the common set's offer has. */
   margin: 0 0 4px;
   font-size: 0.875em;
   font-weight: bold;
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .partner.opponent .partner-label {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 /* Not added yet: a dashed slot in its side's color, as the speed comparison's way to add another. */
 .add-partner {
-  --team: var(--accent);
+  --team: var(--yours-text);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3048,7 +3049,7 @@ word, as the common set's offer has. */
   background: var(--hover);
 }
 .add-partner.opponent {
-  --team: var(--opponent);
+  --team: var(--theirs-text);
 }
 /* Both in, the bands stuck under the bars at the top, no room of their own in the page, sliding in once the sides'
    panels are past. */

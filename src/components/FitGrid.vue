@@ -660,7 +660,7 @@ const TICKS = [0, 8, 16, 24, 32]
 }
 .axis {
   position: relative;
-  font-size: 0.6875em;
+  font-size: 0.81em;
   line-height: 1;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -843,7 +843,7 @@ const TICKS = [0, 8, 16, 24, 32]
   gap: 2px;
   padding: 0;
   font: inherit;
-  font-size: 0.75em;
+  font-size: 0.81em;
   background: none;
   border: 0;
   cursor: pointer;
@@ -863,7 +863,7 @@ const TICKS = [0, 8, 16, 24, 32]
   gap: 3px;
   margin: 6px 0 0;
   padding: 0;
-  font-size: 0.75em;
+  font-size: 0.81em;
   list-style: none;
 }
 .legend li {
@@ -900,7 +900,9 @@ const TICKS = [0, 8, 16, 24, 32]
   color: var(--muted);
 }
 @media (max-width: 899px) {
-  .chip {
+  .chip,
+  .ro-itemfit,
+  .legend-toggle {
     min-height: 34px;
   }
   .body {
@@ -930,7 +932,7 @@ const TICKS = [0, 8, 16, 24, 32]
     padding-left: 16px;
   }
   .plots.two .axis {
-    font-size: 0.625em;
+    font-size: 0.72em;
   }
 }
 </style>

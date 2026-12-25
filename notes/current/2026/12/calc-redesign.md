@@ -10,8 +10,9 @@ Written 2026-12-24, updated 2026-12-25.
 - The three additions asked for are done and merged in: what would make a move an OHKO, with an Undo; the danger ladder;
   the battle log ([The additions](#the-additions)). The tab was reviewed after them, and the tour updated. **Next:** `main`
   merged in, then the rest of the site (`docs/design-system.md`, Rollout).
-- The Damage tab is considered done for now (2026-12-25), and the Solver has the look too: a first pass, checked by types, lint
-  and build only, not in the browser. The Meta tab shares its components and must keep looking as it does on `main`.
+- The Damage tab is considered done for now (2026-12-25), and the Solver has the look too: a first pass, then fixed
+  after an audit (contrast in dark, phones' targets, builds confirmed, shorter notes), the owner trying it as it goes. Open:
+  whether the Known or Work out switch stays. Later: `notes/ideas/2026/12/solver-first-steps.md`. The Meta tab shares its components and must keep looking as it does on `main`.
   The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 

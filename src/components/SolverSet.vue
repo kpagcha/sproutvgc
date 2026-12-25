@@ -159,7 +159,7 @@ const cells = computed(() =>
           @click="emit('field', 'item')"
         >
           <template v-if="w.item && !itemFixed"
-            ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
+            ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.unknown') }}</template
           >
           <template v-else-if="m.item"><ItemIcon :id="m.item" />{{ refName(item(m.item)) }}</template>
           <span v-else class="muted">{{ t('builder.noItem') }}</span>
@@ -193,9 +193,7 @@ const cells = computed(() =>
           :class="{ worked: w.nature, active: active === 'nature' }"
           @click="emit('field', 'nature')"
         >
-          <template v-if="w.nature"
-            ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
-          >
+          <template v-if="w.nature"><span class="q" aria-hidden="true">?</span>{{ t('calc.set.unknown') }}</template>
           <template v-else-if="avgNature">{{ t('calc.sets.natureAverage') }}</template>
           <template v-else-if="m.nature"
             ><span>{{ natureName(m.nature) }}</span
@@ -230,9 +228,7 @@ const cells = computed(() =>
           :aria-label="t('builder.editPoints')"
           @click="emit('field', 'points')"
         >
-          <template v-if="w.points"
-            ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.workedFromHits') }}</template
-          >
+          <template v-if="w.points"><span class="q" aria-hidden="true">?</span>{{ t('calc.set.unknown') }}</template>
           <span v-else class="prows">
             <span
               v-for="(c, i) in cells"

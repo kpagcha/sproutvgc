@@ -92,12 +92,13 @@ The site's tokens are in `src/styles/main.css`. The Damage tab and the solver ad
 
 **Effects**
 
-| Token           | Value                                         | For                                        |
-| --------------- | --------------------------------------------- | ------------------------------------------ |
-| `--sunk`        | `inset 1px 1px 0 rgb(0 0 0 / 0.22)`           | Pressed, or on                             |
-| `--gloss`       | 2px lit top, 2px shaded foot (1px in a table) | Damage and HP bars' fill                   |
-| `--shine`       | `0.2` light, `0.12` dark                      | How bright that lit line is                |
-| `--caption-mix` | `19%` light, `52%` dark                       | A side's color washed over a verdict's box |
+| Token                           | Value                                         | For                                                           |
+| ------------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
+| `--sunk`                        | `inset 1px 1px 0 rgb(0 0 0 / 0.22)`           | Pressed, or on                                                |
+| `--gloss`                       | 2px lit top, 2px shaded foot (1px in a table) | Damage and HP bars' fill                                      |
+| `--shine`                       | `0.2` light, `0.12` dark                      | How bright that lit line is                                   |
+| `--caption-mix`                 | `19%` light, `52%` dark                       | A side's color washed over a verdict's box                    |
+| `--yours-text`, `--theirs-text` | The side's color; dark `#8fb2ff`, `#f0958a`   | A side's color as text or a small mark, on a cell or the page |
 
 Two colors are still written out rather than named and need a token when they leave the tab: the knockout's filled green
 `#23803a` (white text on it, 5.0:1), and the black of the HP and hardest-hit tags, `#141414`, the same in both themes.

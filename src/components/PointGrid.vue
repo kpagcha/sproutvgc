@@ -271,25 +271,25 @@ const ariaNow = computed(() => {
   row-gap: 2px;
   justify-content: start;
   /* Each goal's line, the higher the goal the deeper its ink, its name in the same, fainter. */
-  --lv0: color-mix(in srgb, var(--ink) 40%, transparent);
-  --lv1: color-mix(in srgb, var(--ink) 60%, transparent);
-  --lv2: color-mix(in srgb, var(--ink) 85%, transparent);
+  --lv0: color-mix(in srgb, var(--text) 56%, transparent);
+  --lv1: color-mix(in srgb, var(--text) 70%, transparent);
+  --lv2: color-mix(in srgb, var(--text) 90%, transparent);
 }
 .grid-wrap.has-left {
-  grid-template-columns: auto 2.6em minmax(0, 22rem) 0;
+  grid-template-columns: auto 3em minmax(0, 22rem) 0;
 }
 .grid-wrap.has-left.has-right {
-  grid-template-columns: auto 2.6em minmax(0, 22rem) 2.6em;
+  grid-template-columns: auto 3em minmax(0, 22rem) 3em;
 }
 .grid-wrap.has-right:not(.has-left) {
-  grid-template-columns: auto 0 minmax(0, 22rem) 2.6em;
+  grid-template-columns: auto 0 minmax(0, 22rem) 3em;
 }
 .grid-wrap.has-top {
   grid-template-rows: 1.1em auto auto auto auto;
 }
 .legend {
   position: relative;
-  font-size: 0.68em;
+  font-size: 0.81em;
   line-height: 1;
   white-space: nowrap;
 }
@@ -412,7 +412,7 @@ const ariaNow = computed(() => {
   flex-direction: column;
   justify-content: space-between;
   align-items: flex-end;
-  font-size: 0.75em;
+  font-size: 0.81em;
 }
 .side-stat {
   writing-mode: vertical-rl;
@@ -502,17 +502,17 @@ const ariaNow = computed(() => {
   outline-offset: 1px;
 }
 .cursor.hover {
-  outline-color: color-mix(in srgb, var(--ink) 55%, transparent);
+  outline-color: color-mix(in srgb, var(--text) 55%, transparent);
 }
 .foot {
   grid-area: foot;
   display: flex;
   justify-content: space-between;
-  font-size: 0.75em;
+  font-size: 0.81em;
 }
 .readout {
   grid-area: readout;
-  font-size: 0.8em;
+  font-size: 0.81em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;

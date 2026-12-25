@@ -491,7 +491,7 @@ export const messages = {
   'calc.bands.label': 'The two sides',
   'calc.bands.edit': 'Change its {part}',
   'calc.set.known': 'Known',
-  'calc.set.workedFromHits': 'From the hits',
+  'calc.set.unknown': 'Unknown',
   'calc.bands.worked': 'Worked out from the hits. Tap to set it yourself',
   'calc.bands.pokemon': 'Change the Pokémon',
   'calc.bands.toPanel': 'Show its panel',
@@ -532,19 +532,14 @@ export const messages = {
   'calc.goal.stripTip': '{stat} {n}: {pct} chance',
   'calc.goal.useConfirm': 'Set your {name} to this build and see its damage?',
   'calc.goal.useTip': '{pct} chance of the hits you entered. Set yours to this build and see its damage',
+  'calc.goal.tilesHint': 'Tap a square to see your chances against that build.',
   'calc.goal.theirTip': 'Gives what you entered against {pct} of the builds players run on your Pokémon',
-  'calc.goal.noteSets':
-    'For each item, the chance of the hits you entered at each {stat} value. Tap or slide along the bars to see one.',
-  'calc.goal.noteSetsOne':
-    'The chance of the hits you entered at each {stat} value. Tap or slide along the bars to see one.',
-  'calc.goal.noteSetsTwo':
-    'The chance of the hits you entered: a strip for {a} and one for {b}, each bar the best chance at that value. Tap or slide along the bars to see one.',
-  'calc.goal.noteSetsTwoItems':
-    'For each item, the chance of the hits you entered: a strip for {a} and one for {b}, each bar the best chance at that value. Tap or slide along the bars to see one.',
-  'calc.goal.noteGrid':
-    'The chance of the hits you entered at every pair of {a} and {b} points: {a} up, {b} across, the greener the likelier, with a line where it reaches 50%, 90% and 100%. Tap a square to see one.',
-  'calc.goal.noteGridItems':
-    'For each item, the chance of the hits you entered at every pair of {a} and {b} points: {a} up, {b} across, the greener the likelier, with a line where it reaches 50%, 90% and 100%. Tap a square to see one.',
+  'calc.goal.noteSets': 'The chance at each {stat} value, for each item. Tap or slide to read one.',
+  'calc.goal.noteSetsOne': 'The chance at each {stat} value. Tap or slide to read one.',
+  'calc.goal.noteSetsTwo': 'The best chance at each {a} and {b} value. Tap or slide to read one.',
+  'calc.goal.noteSetsTwoItems': 'The best chance at each {a} and {b} value, for each item. Tap or slide to read one.',
+  'calc.goal.noteGrid': 'The chance at each pair of {a} and {b} points. Tap a square to read one.',
+  'calc.goal.noteGridItems': 'The chance at each pair of {a} and {b} points, for each item. Tap a square to read one.',
   'calc.goal.gridLabel': 'The chance of the hits you entered at each pair of {a} and {b} points',
   'calc.goal.gridTip': '{p} {a} / {q} {b}: {pct} chance',
   'calc.goal.speed.any': 'Speed doesn’t matter: the order you entered happens at any Spe.',
@@ -554,10 +549,8 @@ export const messages = {
     'The best chance needs at most {build}: the order you entered then happens against {pct} of the {mon} sets.',
   'calc.goal.speed.exact':
     'The best chance needs {build}: the order you entered then happens against {pct} of the {mon} sets.',
-  'calc.goal.noteFlat':
-    'The chance of the hits you entered, against {against} and every damage roll: the fewest stat points for it to be at least 50%, 90% or 100%.',
-  'calc.goal.noteFlatItems':
-    'For each item, the chance of the hits you entered, against {against} and every damage roll: the fewest stat points for it to be at least 50%, 90% or 100%.',
+  'calc.goal.noteFlat': 'The fewest stat points for each chance, against {against}.',
+  'calc.goal.noteFlatItems': 'The fewest stat points for each chance with each item, against {against}.',
   'calc.goal.against.meta': '{mon} as players run it',
   'calc.goal.against.base': "{mon} at {base}'s spreads",
   'calc.goal.against.extremes': 'any {mon} build',
@@ -576,7 +569,7 @@ export const messages = {
   'calc.goal.bar.theirs': '{mon}',
   'calc.goal.bar.clearBar': 'Clear the bar picked',
   'calc.goal.bar.clearTile': 'Clear the tile pinned',
-  'calc.goal.noteItemSets': 'The chance of the hits you entered with each item, at your nature and stat points.',
+  'calc.goal.noteItemSets': 'The chance with each item, at your nature and stat points.',
   'calc.goal.tooMany':
     'The hits depend on three or more of your stats, too many to try every build. Work out your points from hits that depend on fewer.',
   'calc.reverse.asksNone':
@@ -639,8 +632,7 @@ export const messages = {
   'calc.reverse.useConfirm': "Set the opponent's {name} to this build and see its damage?",
   'calc.reverse.useConfirmButton': 'Set build',
   'calc.reverse.useBuildTip': 'Set the opponent to its likeliest build with these points and see its damage',
-  'calc.reverse.stripNote':
-    'How often what you entered happens at each value of its stat, averaged over its other stats and the natures and points giving that value as the meta runs them, or every one alike with no data.',
+  'calc.reverse.stripNote': 'How often what you entered happens at each value.',
   'calc.reverse.partHead': "{mon}'s {stats}",
   'calc.reverse.fromYourHits': 'From your {yours}’s hits on it',
   'calc.reverse.fromItsHits': 'From its hits on your {yours}',
@@ -669,7 +661,6 @@ export const messages = {
   'calc.band.hp': '{pct}% HP',
   'calc.band.fainted': '{n} fainted',
   'calc.band.attacked': 'Hit {n}×',
-  'calc.hits.title': 'Hits',
   'calc.hits.needs': 'Add the hits you saw, or the outcomes you want.',
   'calc.hits.needsParts': 'Pick the move and what it did for a hit, or who moved first.',
   'calc.hits.another': 'Add another hit, or',
@@ -717,8 +708,7 @@ export const messages = {
   'calc.partners.ok': 'OK',
   'calc.reverse.partnersLeftOut':
     "With something of yours worked out, the partners' order and their hits not followed by yours aren't counted.",
-  'calc.reverse.note':
-    "One hit doesn't narrow it much: damage rolls span about 15%, and the opponent's HP only shows in whole percent. Each hit you add narrows it further.",
+  'calc.reverse.note': 'Each hit you add narrows it further.',
   'calc.threats.pickBoth': 'Pick both Pokémon to see what the opponent could knock yours out with.',
   'calc.threats.summary': '{them} can OHKO {yours} with {n} of its moves, {run} of them run by players.',
   'calc.threats.summarySheet': '{them} can OHKO {yours} with {n} of its moves.',
