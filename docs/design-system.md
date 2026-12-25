@@ -453,7 +453,7 @@ below are **proposed**: one at a time, each shown before the next. `main` is mer
 
 ### Before anything
 
-1. The battle log lands (being built on its own branch), and the Damage tab is final.
+1. ~~The battle log lands.~~ Done 2026-12-25. The Damage tab is final.
 2. `main` is merged into `redesign`: it was 37 commits ahead on 2026-12-25.
 
 ### Step 0: make it shareable, changing nothing on screen

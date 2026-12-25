@@ -85,8 +85,8 @@
      from what's sure into what may be. */
   .plate.big .fill,
   .plate.big .maybe,
-  :is(.damage, .threats) .bar > .sure,
-  :is(.damage, .threats) .bar > .maybe,
+  :is(.damage, .threats, .log) .bar > .sure,
+  :is(.damage, .threats, .log) .bar > .maybe,
   .hp-bar .left {
     --hi: 2px;
     --lo: 2px;
@@ -278,20 +278,20 @@
     --hi: 1px;
     --lo: 1px;
   }
-  :is(.damage, .threats) .bar {
+  :is(.damage, .threats, .log) .bar {
     background: var(--groove);
     border: 0;
   }
-  :is(.damage, .threats) .bar > .sure {
+  :is(.damage, .threats, .log) .bar > .sure {
     background: var(--gloss), var(--dmg);
   }
   /* What it may deal past that: its own color striped with itself over the empty bar, as it's half there. */
-  :is(.damage, .threats) .bar > .maybe {
+  :is(.damage, .threats, .log) .bar > .maybe {
     background:
       var(--gloss),
       repeating-linear-gradient(-45deg, var(--dmg) 0 3px, color-mix(in srgb, var(--dmg) 45%, var(--groove)) 3px 6px);
   }
-  :is(.damage, .threats) .bar > .lost {
+  :is(.damage, .threats, .log) .bar > .lost {
     background: repeating-linear-gradient(-45deg, var(--lost) 0 3px, var(--lost-alt) 3px 6px);
   }
   /* Where its bar ended before the last change, a thin mark across it; what the change did, small over where it ends now,
@@ -1032,7 +1032,7 @@
     color: var(--opponent-text);
     background: var(--opponent);
   }
-  > .threats .more-toggle {
+  > :is(.threats, .verdict) .more-toggle {
     min-height: 30px;
     margin-top: 10px;
     padding: 0 12px 0 8px;
@@ -1040,10 +1040,13 @@
     background: var(--cell);
     border: 0;
   }
-  > .threats .more-toggle:hover {
+  > .verdict .more-toggle {
+    margin-top: 0;
+  }
+  > :is(.threats, .verdict) .more-toggle:hover {
     background: var(--hover);
   }
-  > .threats .more-toggle:active {
+  > :is(.threats, .verdict) .more-toggle:active {
     color: var(--sel-text);
     background: var(--sel);
     box-shadow: var(--sunk);

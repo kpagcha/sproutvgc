@@ -4,15 +4,17 @@ import { move, pokemon } from '@/data/dex'
 import { natureEffectOn } from '@/data/natures'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { battlerOf, leadOf, oneOnOne, speedOf, type Battlefield, type Fighter, type Lead } from '@/lib/damage'
+import { accuracyOf, battlerOf, leadOf, speedOf, type Battlefield, type Fighter, type Lead } from '@/lib/damage'
+import { oneOnOne } from '@/lib/duel'
 import { buildQuery, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
-import { koShort } from '@/components/calcKo'
+import { chancePct, koShort } from '@/components/calcKo'
 import AppLink from '@/components/AppLink'
+import CalcLog from '@/components/CalcLog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // Under the damage calculator's two sides, how a one-on-one between them goes, trading their hardest hits: who wins it,
-// in the color of the one that does; each one's move and how many of it knock the other out; then, quieter, who moves
-// first, at each one's Speed as it battles (the calc's: stages, item, ability, Tailwind, paralysis), turned over under
+// in the color of the one that does; each one's move and how many of it knock the other out; the same turn by turn
+// (`CalcLog`); then, quieter, who moves first, at each one's Speed as it battles (the calc's: stages, item, ability, Tailwind, paralysis), turned over under
 // Trick Room, with the ways to the speed tiers (yours there, the opponent found) and the speed comparison, at their
 // builds.
 const props = defineProps<{ a: Fighter; b: Fighter; field: Battlefield }>()
@@ -24,7 +26,7 @@ const lead = computed<Lead | null>(() =>
   speeds.value.a === null || speeds.value.b === null ? null : leadOf(speeds.value.a, speeds.value.b, props.field),
 )
 const duel = computed(() => oneOnOne(props.a, props.b, props.field))
-/** The side that wins it: none at a tie, or when neither knocks the other out. */
+/** The side that wins it: none at a tie, too close to call, or when neither knocks the other out. */
 const winner = computed(() => {
   const w = duel.value?.winner
   return w === 'a' || w === 'b' ? w : null
@@ -36,7 +38,15 @@ const verdict = computed(() => {
   if (!d) return ''
   if (!d.winner) return t('calc.oneOnOne.neither')
   if (d.winner === 'tie') return t('calc.oneOnOne.tie')
+  if (d.winner === 'even') return t('calc.oneOnOne.even')
   return t(d.sure ? 'calc.oneOnOne.wins' : 'calc.oneOnOne.likely', { name: name(d.winner) })
+})
+/** The likelier one's chance to win it, where it isn't certain: beside its name, or named when it's too close to call. */
+const odds = computed(() => {
+  const d = duel.value
+  if (!d?.winner || d.winner === 'tie' || d.sure) return ''
+  const pct = chancePct(Math.max(d.chance, 1 - d.chance))
+  return d.winner === 'even' ? t('calc.oneOnOne.chance', { name: name(d.chance >= 0.5 ? 'a' : 'b'), pct }) : pct
 })
 const rows = computed(() =>
   (['a', 'b'] as const).map((k) => {
@@ -49,6 +59,10 @@ const rows = computed(() =>
       move: h ? refName(move(h.move)) : null,
       prio: p > 0 ? `+${p}` : p < 0 ? `−${-p}` : null,
       ko: koShort(h),
+      // Its chance to hit when it can miss, beside the move: the rest here has it hit.
+      accuracy: h
+        ? accuracyOf(props[k], props[k === 'a' ? 'b' : 'a'], h.move, props.field, duel.value?.first !== k)
+        : null,
     }
   }),
 )
@@ -97,7 +111,10 @@ const compareQuery = computed(() => ({
       <p class="wins">
         <PokemonIcon v-if="winner" :id="ids[winner]!" />
         <span
-          ><span class="one-on-one">{{ t('calc.verdict') }}</span> <strong>{{ verdict }}</strong></span
+          ><span class="one-on-one">{{ t('calc.verdict') }}</span>
+          <strong
+            >{{ verdict }} <span v-if="odds" class="odds">{{ odds }}</span></strong
+          ></span
         >
       </p>
       <div class="trades">
@@ -105,9 +122,11 @@ const compareQuery = computed(() => ({
           <PokemonIcon :id="r.id" />
           <b>{{ r.ko }}</b>
           <span v-if="r.move" class="muted">{{ t('calc.oneOnOne.with', { move: r.move }) }}</span>
+          <span v-if="r.accuracy" class="accuracy">{{ t('calc.accuracy', { n: r.accuracy }) }}</span>
           <span v-if="r.prio" class="prio">{{ t('calc.priority', { n: r.prio }) }}</span>
         </p>
       </div>
+      <CalcLog :a :b :field :duel />
     </template>
     <!-- Who moves first, the two Speeds, and the speed pages. -->
     <p class="first">
@@ -161,6 +180,10 @@ const compareQuery = computed(() => ({
   font-size: 1.4em;
   line-height: 1.2;
 }
+.odds {
+  color: var(--muted);
+  font-size: 0.8em;
+}
 .one-on-one {
   display: block;
   color: var(--muted);
@@ -194,6 +217,9 @@ const compareQuery = computed(() => ({
 }
 .trade b {
   font-size: 1.15em;
+}
+.accuracy {
+  font-size: 0.875em;
 }
 .prio {
   padding: 0 6px;

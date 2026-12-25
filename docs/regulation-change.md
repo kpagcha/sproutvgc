@@ -39,8 +39,38 @@ item or ability the regulation has whose Showdown code changes Speed (`onModifyS
 - [ ] Effects that live in a condition, not the ability/item (Protosynthesis, Quark Drive). Slow Start's is in the
       ability itself, so gen-data sees it (modeled since M-D: ×0.5, `slowStart`).
 - [ ] Stage changers (Speed Boost, Steam Engine, Weak Armor, Icy Wind…): not modeled, just the stage control.
-- [ ] Turn order without Speed (priority: Prankster, Gale Wings, Quick Claw, Quash, Room Service): not modeled.
+- [ ] Turn order without Speed (priority: Prankster, Gale Wings, Quick Claw, Quash, Room Service): not on the speed
+      pages; the damage calculator has the priorities (2b).
 - [ ] New field moves like Tailwind / Trick Room.
+
+## 2b. The damage calculator (hand-kept, `src/lib/battleRules.ts` + `damage.ts` + `duel.ts`)
+
+gen-data checks everything the regulation has by its Showdown code, against the lists in `battleRules.ts`. It prints
+"What changes … in the regulation, missing from src/lib/battleRules.ts: …" for what's in none of them; work it out where
+the table says, or not, and list it either way.
+
+| What it changes                        | Worked out in                                                           | Listed in                                          |
+| -------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------- |
+| Damage (it stops, not a warning)       | Smogon's calc (`--update-calc`), or `damage.ts` (`patchOf`, `fixedHit`) | `POWER_HANDLED`, `DAMAGE_FIXED`, `DAMAGE_HANDLED`  |
+| Priority                               | `priorityOf` (`damage.ts`)                                              | `PRIORITY_HANDLED`, `PRIORITY_UNMODELLED`          |
+| Accuracy                               | `accuracyOf` (`damage.ts`)                                              | `ACCURACY_HANDLED`, `ACCURACY_UNMODELLED`          |
+| Targets                                | `spreadIn` (`damage.ts`)                                                | `TARGET_HANDLED`                                   |
+| A one on one (HP, stats, items, turns) | `duel.ts`                                                               | `DUEL_HANDLED`, `DUEL_LEFT_OUT`, `DUEL_UNAFFECTED` |
+
+- [ ] A new berry that heals: `BERRIES` in `duel.ts`. A new end of turn effect: the calc counts it on its own, but its
+      name in the turn by turn goes in `sourcesOf`.
+- [ ] A new ability changing its own stats when hit: `reaction` in `duel.ts`; doing anything else then: `react`.
+- [ ] A new move that charges out of reach: `AWAY` in `duel.ts`. Stat changes of a move's own user, recharging, charging
+      and first turn moves come from the data (`moves.battle.json`): nothing to do.
+- [ ] `DUEL_LEFT_OUT` is what would change a one on one and isn't worked out: a look at whether something in it is now
+      common.
+
+**Blind spots** (gen-data does not warn; check the regulation's new entries by hand):
+
+- [ ] What changes what those lists' code does without an event of its own (Klutz, Unnerve, Ripen, Long Reach, Shield
+      Dust, Contrary, Cloud Nine, Protective Pads): `duel.ts` and `accuracyOf` name the ones there are. Not written, as
+      M-D doesn't have them: Simple, Power Herb, Covert Cloak, Protective Pads, Punching Glove.
+- [ ] Moves' changes to the other's stats (Icy Wind, Snarl): not modeled.
 
 ## 3. Mechanics (`src/lib/stats.ts`, `speed.ts`)
 

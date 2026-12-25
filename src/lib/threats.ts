@@ -22,6 +22,7 @@ import {
   abilityOf,
   battlerOf,
   damaging,
+  holdsOn,
   type HitOptions,
   hit,
   SETS_FIELD,
@@ -106,9 +107,6 @@ function setsOf(att: Fighter, entry: PokemonMeta | undefined, sheet: boolean) {
   return { spreads, items, abilities }
 }
 
-/** Abilities that ignore Sturdy, among others (Mold Breaker's kind). */
-const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
-
 /**
  * The chance a hit knocks out in one: its rolls reaching the HP left, but not through Focus Sash or Sturdy at full HP
  * (which the calc doesn't count), unless it hits more than once; and in two or fewer, as the calc's verdict has it (its
@@ -116,9 +114,7 @@ const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
  */
 function koChances(h: Hit, def: Fighter, att: Fighter, field: Battlefield): [number, number] {
   if (h.none) return [0, 0]
-  const sash = def.member.item === 'focussash' && !field.effects.includes('magicRoom')
-  const sturdy = abilityOf(def) === 'sturdy' && !BREAKERS.has(abilityOf(att) ?? '')
-  const survives = (sash || sturdy) && h.hp === h.maxHp && h.hits <= 1
+  const survives = !!holdsOn(def, att, field) && h.hp === h.maxHp && h.hits <= 1
   const one = survives ? 0 : h.rolls.filter((r) => r >= h.hp).length / h.rolls.length
   const two = !h.koHits ? 0 : h.koHits === 1 ? 1 : h.koHits === 2 ? h.koChance : 0
   return [one, Math.max(one, two)]

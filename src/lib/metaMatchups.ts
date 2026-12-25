@@ -1,7 +1,7 @@
 // Your Pokémon against the meta, one matchup a row: your moves on each of its most used Pokémon (at its most common
 // set), its hardest hits on yours, who moves first, and the two trading their hardest hits one on one (`duelOf`). From
-// those, how much of a threat it is to yours (`threatOf`): 0 it's a target, yours knocking it out well before it does
-// yours; 1 it's a threat, the other way round; a half even. Weighted by how much it's used, the danger it is
+// that, how much of a threat it is to yours (`threatOf`): its chance to win, 0 a target, 1 a threat, a half even; those
+// alike told apart by how far ahead one is (`marginOf`). Weighted by how much it's used, the danger it is
 // (`dangerOf`), the meter the list can be sorted by.
 import type { MetaData } from '@/data/meta'
 import type { TournamentBuilds } from '@/lib/commonSet'
@@ -10,7 +10,6 @@ import {
   abilityOf,
   bestHit,
   damaging,
-  duelOf,
   hit,
   metaFoes,
   SETS_FIELD,
@@ -18,8 +17,8 @@ import {
   type Battlefield,
   type Fighter,
   type Hit,
-  type OneOnOne,
 } from '@/lib/damage'
+import { duelOf, EVEN, type OneOnOne } from '@/lib/duel'
 
 export interface Matchup {
   id: PokemonId
@@ -35,6 +34,8 @@ export interface Matchup {
   duel: OneOnOne | null
   /** How much of a threat it is to yours, 0 (a target) to 1 (threat). */
   threat: number
+  /** How far ahead one is, on the same scale (`marginOf`): what sorts those as much of a threat. */
+  margin: number
 }
 
 /** The most hits counted, a hit too weak for the calc to count them taken as this many at most. */
@@ -52,10 +53,14 @@ export function hitsOf(h: Hit | null | undefined): number {
 /** How steep the threat is around an even matchup: half a turn ahead is about a ninth, a turn ahead nearly nothing. */
 const STEEP = 4
 
-/** How much of a threat the other side (`b`) is to yours (`a`) one on one, 0 to 1: the turns each takes to knock the
+/** How much of a threat the other side (`b`) is to yours (`a`) one on one, 0 to 1: its chance to win, the damage tab's
+ * verdict's (`OneOnOne.chance`). */
+export const threatOf = (duel: OneOnOne | null) => (duel ? 1 - duel.chance : 0.5)
+
+/** How far ahead the other side is, 0 to 1, finer than the chance, which most matchups have at one end: the turns each takes to knock the
  * other out, the one moving first half a turn ahead (a quarter on a Speed tie), set against each other. Neither
  * hurting the other is even. */
-export function threatOf(duel: OneOnOne | null): number {
+export function marginOf(duel: OneOnOne | null): number {
   if (!duel) return 0.5
   const lead = (k: 'a' | 'b') => (duel.first === k ? 0.5 : duel.first === 'tie' ? 0.25 : 0)
   const yours = hitsOf(duel.a) - lead('a')
@@ -66,13 +71,13 @@ export function threatOf(duel: OneOnOne | null): number {
   return 1 / (1 + Math.exp(STEEP * (theirs - yours)))
 }
 
-/** A threat in words: a target (yours surely ahead), a likely target, even, a likely threat, a threat (it surely ahead). */
+/** A threat in words, as the damage tab's verdict: a target (yours certain to win), a likely target, even, a likely
+ * threat, a threat (it certain to). */
 export type Lean = 'target' | 'targetLikely' | 'even' | 'threatLikely' | 'threat'
 export function leanOf(threat: number): Lean {
-  if (threat < 0.15) return 'target'
-  if (threat < 0.45) return 'targetLikely'
-  if (threat <= 0.55) return 'even'
-  return threat <= 0.85 ? 'threatLikely' : 'threat'
+  if (Math.abs(threat - 0.5) <= EVEN) return 'even'
+  if (threat < 0.5) return threat > 0 ? 'targetLikely' : 'target'
+  return threat < 1 ? 'threatLikely' : 'threat'
 }
 
 /** The danger a matchup is to yours, its threat by how much it's used (each one's usage, the share of teams with it). */
@@ -107,7 +112,7 @@ export function* matchupSteps(
     const sa = speedOf(yours, on)
     const sb = speedOf(f.set, on)
     const duel = sa === null || sb === null ? null : duelOf(yours, f.set, on, mine, theirs, sa, sb)
-    out.push({ ...f, hits, mine, theirs, next, duel, threat: threatOf(duel) })
+    out.push({ ...f, hits, mine, theirs, next, duel, threat: threatOf(duel), margin: marginOf(duel) })
     yield
   }
   return out

@@ -8,8 +8,10 @@ Written 2026-12-24.
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
 - Three additions were asked for, built one at a time. The first, what would make a move an OHKO, is done and approved,
-  with an Undo. The second, the danger ladder, is done. **Next: the battle log** ([Next up](#next-up)).
+  with an Undo. The second, the danger ladder, is done. The third, the battle log, is done
+  ([Next up](#next-up)).
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
+  The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
 The design system for the rest of the site, drawn from this tab, is `docs/design-system.md`.
@@ -42,6 +44,7 @@ A setup to look at, both Pokémon filled in (add it to the dev server's address)
 - **Pickers:** Reset all, or open the page with no setup. "Pick your Pokémon" glows.
 
 - **KO suggestions:** unfold a move that isn't a sure OHKO. Stomping Tantrum above offers Adamant, Helping Hand and +1 Atk.
+- **Turn by turn:** its button in the One on one panel, when one can faint within four turns.
 - **What changed, and Undo:** after a change that moves the damage, at the end of the "Moves against" heading.
 
 ## Milestones
@@ -119,6 +122,7 @@ Don't bring these back without asking:
 | `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                      |
 | `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                  |
 | `src/components/CalcVerdict.vue`       | One on one                                                                                     |
+| `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/duel.ts`)                                                |
 | `src/components/CalcThreats.vue`       | Threats                                                                                        |
 | `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                   |
 | `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                  |
@@ -185,10 +189,24 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 2. ~~Danger ladder for Threats.~~ Done (`CalcLadder`), much changed with the owner while trying it: the panel's default
    view, with a switch to the list; labels up to ten moves; a mark to pin on the line; the build behind the most damage.
    What it does is in `docs/features/tools-calc.md`.
-3. **Battle log.** Under the verdict, the one on one turn by turn, in short lines: who moves first, which move, the HP
-   left as a range, until one faints. The same moves, order and field as the verdict (`oneOnOne` in `damage.ts`), never
-   contradicting it. Left out when neither side can KO; a few turns at most. Tell the owner what it leaves out (healing
-   items, damage at the end of a turn) rather than getting it wrong quietly.
+3. ~~Battle log.~~ Done (`CalcLog`, `src/lib/duel.ts`), a bar a turn. Folded behind its button, by the
+   owner's wish. The one on one is played out over every roll, the one source of the verdict, its chance, the log and the
+   Meta tab's threat. What it leaves out is being closed in steps:
+   1. ~~Focus Sash, Sturdy, healing berries, recoil, Life Orb, draining.~~ Done. Checked against a simulator written
+      apart and against the calc's own chances.
+   2. ~~A move's own stat changes (Draco Meteor, Close Combat), and moves that can't be used every turn (Fake Out, then
+      its next best move; recharging, charging).~~ Done, from `moves.battle.json`, which `gen-data` writes.
+   3. ~~Accuracy shown beside the move when it's under 100%.~~ Done (`accuracyOf`). The verdict and the log stay as if
+      every move hits, by the owner's choice.
+   4. ~~What contact costs: Rough Skin, Rocky Helmet.~~ Done.
+   5. ~~Damage that changes after the first hit: Multiscale, a Chople Berry, Blaze, Eruption, Rage Fist, an item knocked
+      off.~~ Done.
+   6. ~~What `DUEL_LEFT_OUT` listed (`src/lib/battleRules.ts`): Unburden, Stamina, Speed Boost, Spicy Spray, Disguise,
+      Weakness Policy, Weak Armor and more.~~ Done but for what no team or nearly none has (Harvest, Moody, Pickpocket,
+      Magician, Color Change, Eject Button, Red Card, Metronome, Flame and Toxic Orbs, Thief, Covet).
+
+   `gen-data` warns about anything new that would change a one on one and is in none of its lists
+   (`docs/regulation-change.md`, 2b).
 
 ## The set in short
 
@@ -213,7 +231,7 @@ forms, so it stays in the same exact place.
 ### Known, not fixed
 
 - **Focus Sash and Sturdy:** a move's OHKO chance doesn't count them, so neither do the KO suggestions. The Threats table
-  does.
+  and the one on one do.
 - **A suggested nature may cost Speed** (Adamant for Jolly), which the suggestion doesn't say.
 - **Marks past 100%:** when a move dealt over 100% before and still does, its mark sits at the bar's end. The number over
   it still says how far it moved.

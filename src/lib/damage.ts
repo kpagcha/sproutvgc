@@ -10,6 +10,8 @@ import { calculate, Field, Generations, Move, Pokemon } from '@smogon/calc'
 // The calc's own final Speed (stages, Tailwind, Choice Scarf, Iron Ball, paralysis, the weather's and terrain's Speed
 // abilities, Unburden), which it doesn't export from its root.
 import { getFinalSpeed } from '@smogon/calc/dist/mechanics/util'
+// The calc's knockout chance, which `turnEndOf` reads its hazards and end-of-turn damage off.
+import { getKOChance } from '@smogon/calc/dist/desc'
 import {
   ability,
   condition,
@@ -256,7 +258,7 @@ export function leadOf(a: number, b: number, field: Battlefield): Lead {
 
 /** Whether a side's on the ground, as Showdown's `Pokemon.isGrounded` has it: under Gravity or holding an Iron Ball it is;
  * else not when Flying-type, with Levitate or holding an Air Balloon (items doing nothing in Magic Room). */
-function grounded(f: Fighter, field: Battlefield): boolean {
+export function grounded(f: Fighter, field: Battlefield): boolean {
   const item = field.effects.includes('magicRoom') ? null : f.member.item
   if (field.effects.includes('gravity') || item === 'ironball') return true
   const id = battlerOf(f)
@@ -278,6 +280,35 @@ export function priorityOf(f: Fighter, move: MoveId, field: Battlefield): number
   if (ability === 'prankster' && m.category === 'status') p += 1
   if (ability === 'triage' && m.flags.includes('heal')) p += 3
   return p
+}
+
+/** A move's chance to hit in the battle, in percent, none when it can't miss, as Showdown works it out: Thunder and
+ * Hurricane in rain and sun, Blizzard in snow; No Guard; Compound Eyes, Hustle, Sand Veil, Snow Cloak; Wide Lens, Bright
+ * Powder, and Zoom Lens when its user moves `last`; Gravity. */
+export function accuracyOf(f: Fighter, foe: Fighter, move: MoveId, field: Battlefield, last: boolean): number | null {
+  const m = MOVES[move]
+  if (!m || m.accuracy === true) return null
+  const [own, its] = [abilityOf(f), abilityOf(foe)]
+  if (own === 'noguard' || its === 'noguard') return null
+  const weather = own === 'cloudnine' || its === 'cloudnine' ? '' : field.weather
+  let of100 = m.accuracy
+  if (move === 'thunder' || move === 'hurricane') {
+    if (weather === 'Rain') return null
+    if (weather === 'Sun') of100 = 50
+  }
+  if (move === 'blizzard' && weather === 'Snow') return null
+  if (own === 'compoundeyes') of100 *= 1.3
+  if (own === 'hustle' && m.category === 'physical') of100 *= 0.8
+  if (!BREAKERS.has(own ?? '')) {
+    if (its === 'sandveil' && weather === 'Sand') of100 *= 0.8
+    if (its === 'snowcloak' && weather === 'Snow') of100 *= 0.8
+  }
+  const item = itemWorks(f, field) ? f.member.item : null
+  if (item === 'widelens') of100 *= 1.1
+  if (item === 'zoomlens' && last) of100 *= 1.2
+  if (foe.member.item === 'brightpowder' && itemWorks(foe, field)) of100 *= 0.9
+  if (field.effects.includes('gravity')) of100 *= 5 / 3
+  return of100 >= 100 ? null : Math.max(1, Math.floor(of100 + 1e-6))
 }
 
 /** Whether a move goes before the other side's move (one at no priority) or after: by its priority, else by Speed. */
@@ -340,6 +371,8 @@ export interface Hit {
   hits: number
   /** It hits both foes in this battle (`spreadIn`), so it can be told to hit one alone (`single`). */
   spread: boolean
+  /** The rolls of each of its hits, for a move hitting more than once: `rolls` adds them up. */
+  strikes?: number[][]
 }
 
 export interface HitOptions {
@@ -707,7 +740,96 @@ function hitOf(
     desc,
     extra,
     none,
+    ...(Array.isArray(dmg) && Array.isArray(dmg[0]) && { strikes: dmg as number[][] }),
   }
+}
+
+/** A side's whole HP and what's left of it, in points. */
+export function hpOf(f: Fighter): { max: number; hp: number } {
+  const p = cachedPokemon(f)
+  return { max: p?.maxHP() ?? 1, hp: p?.curHP() ?? 1 }
+}
+
+/** What the calc counts towards knocking a side out besides the other's damage: what hazards took as it came in, then
+ * what the end of each turn takes (sand, burn, Leech Seed…, less than 0 when it heals more: Leftovers), and the turn bad
+ * poison is at (0 without it), a sixteenth more each. The other's move matters: Knock Off takes Leftovers away. */
+export interface TurnEnd {
+  hazards: number
+  loss: number
+  toxic: number
+  /** What it was, in the calc's words ("… after sandstorm damage and Leftovers recovery"). */
+  said: string
+}
+/** The calc says these only in words, so they're found by asking its own knockout chance: at a set damage a hit, the
+ * most HP that one hit knocks out, and two. */
+export function turnEndOf(attacker: Fighter, defender: Fighter, move: MoveId | null, field: Battlefield): TurnEnd {
+  const a = cachedPokemon(attacker)
+  const d = cachedPokemon(defender)
+  if (!a || !d) return { hazards: 0, loss: 0, toxic: 0, said: '' }
+  const known = move && !unknownMove(move) ? named((x) => GEN.moves.get(x), move) : 'Tackle'
+  const r = calculate(GEN, a, d, new Move(GEN, known), calcField(field, sideOf(attacker), sideOf(defender)))
+  const maxHp = r.defender.maxHP()
+  // Just under a one-hit KO, which the calc answers before counting anything else.
+  const each = maxHp - 1
+  const target = r.defender.clone()
+  let said = ''
+  const within = (hp: number, hits: number) => {
+    target.curHP = () => hp
+    const k = getKOChance(r.gen, r.attacker, target, r.move, r.field, each, false)
+    if (k.n === 2) said = k.text
+    return k.n > 0 && k.n <= hits
+  }
+  const most = (hits: number) => {
+    // Nothing but the hits, as most often: told at once.
+    let lo = hits * each
+    if (within(lo, hits) && !within(lo + 1, hits)) return 0
+    lo = 1
+    let hi = (2 * hits + 2) * maxHp
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2)
+      if (within(mid, hits)) lo = mid
+      else hi = mid - 1
+    }
+    return lo - hits * each
+  }
+  // Bad poison grows, so it's left out of the two and counted apart.
+  const poisoned = target.hasStatus('tox') && !target.hasAbility('Magic Guard', 'Poison Heal')
+  const toxic = poisoned ? target.toxicCounter : 0
+  target.toxicCounter = 0
+  const one = most(1)
+  const loss = most(2) - one
+  // One hit's counts what its turn's end takes, but not what it heals.
+  return { hazards: one - Math.max(0, loss), loss, toxic, said }
+}
+
+/** What using a move does to its user's HP, as the calc's data has it: the share of the damage dealt it takes in recoil
+ * or drains, and the share of its own HP it costs (Steel Beam, Struggle). */
+export function moveCost(move: MoveId): { recoil: number; drain: number; own: number } {
+  if (unknownMove(move)) return { recoil: 0, drain: 0, own: 0 }
+  const m = new Move(
+    GEN,
+    named((x) => GEN.moves.get(x), move),
+  )
+  return {
+    recoil: m.recoil ? m.recoil[0] / m.recoil[1] : 0,
+    drain: m.drain ? m.drain[0] / m.drain[1] : 0,
+    own: m.mindBlownRecoil ? 0.5 : m.struggleRecoil ? 0.25 : 0,
+  }
+}
+
+/** Whether a side's item does anything: not in Magic Room, nor with Klutz. */
+export const itemWorks = (f: Fighter, field: Battlefield) =>
+  !field.effects.includes('magicRoom') && abilityOf(f) !== 'klutz'
+
+/** Abilities that ignore Sturdy, among others (Mold Breaker's kind). */
+const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
+export const breaks = (f: Fighter) => BREAKERS.has(abilityOf(f) ?? '')
+/** What holds a side at 1 HP through a hit at full HP, if anything: Sturdy, or a Focus Sash. */
+export function holdsOn(defender: Fighter, attacker: Fighter, field: Battlefield): Ref | null {
+  if (abilityOf(defender) === 'sturdy' && !BREAKERS.has(abilityOf(attacker) ?? ''))
+    return ability('sturdy' as AbilityId)
+  if (defender.member.item === 'focussash' && itemWorks(defender, field)) return item('focussash' as ItemId)
+  return null
 }
 
 const toId = (s: string | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -744,45 +866,6 @@ export function bestHit(hits: readonly (Hit | null)[]): Hit | null {
  * target alone…), so it's never at odds with the rows. */
 export const hardestHit = (x: Fighter, y: Fighter, field: Battlefield): Hit | null =>
   bestHit(x.member.moves.map((m) => (m ? hit(x, y, m, field, x.hitOpts?.[m]) : null)))
-
-/** The two sides trading their hardest hits, one on one: each one's move, who moves first (a priority move before
- * one with less, else by Speed), and who knocks the other out first, if either does within the calc's reach; `sure`
- * when the winner's knockout is guaranteed and the loser's can't come sooner. */
-export interface OneOnOne {
-  a: Hit | null
-  b: Hit | null
-  first: Lead
-  winner: Lead | null
-  sure: boolean
-}
-export function oneOnOne(a: Fighter, b: Fighter, field: Battlefield): OneOnOne | null {
-  const sa = speedOf(a, field)
-  const sb = speedOf(b, field)
-  if (sa === null || sb === null) return null
-  return duelOf(a, b, field, hardestHit(a, b, field), hardestHit(b, a, field), sa, sb)
-}
-/** `oneOnOne` from each side's hardest hit and Speed already worked out. */
-export function duelOf(
-  a: Fighter,
-  b: Fighter,
-  field: Battlefield,
-  ha: Hit | null,
-  hb: Hit | null,
-  sa: number,
-  sb: number,
-): OneOnOne {
-  const pa = ha ? priorityOf(a, ha.move, field) : 0
-  const pb = hb ? priorityOf(b, hb.move, field) : 0
-  const first: Lead = pa !== pb ? (pa > pb ? 'a' : 'b') : leadOf(sa, sb, field)
-  const na = ha ? hitsToKo(ha) : Infinity
-  const nb = hb ? hitsToKo(hb) : Infinity
-  if (na === Infinity && nb === Infinity) return { a: ha, b: hb, first, winner: null, sure: false }
-  const winner: Lead = na < nb ? 'a' : nb < na ? 'b' : first
-  const won = winner === 'a' ? ha : winner === 'b' ? hb : null
-  const lost = winner === 'a' ? hb : winner === 'b' ? ha : null
-  const sure = !!won && won.koChance >= 1 && (!lost || hitsToKo(lost) > hitsToKo(won) || winner === first)
-  return { a: ha, b: hb, first, winner, sure }
-}
 
 /** A side's stats as it battles, after its nature, points and stages (its Speed with them, before its item's). */
 export function statsOf(f: Fighter): Record<(typeof STATS)[number], number> | null {
