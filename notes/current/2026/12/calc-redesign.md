@@ -1,15 +1,15 @@
 # Damage calculator redesign: handoff
 
 Where the redesign of the damage calculator's Damage tab (`/tools/calc`) stands, for picking it up on another machine.
-Written 2026-12-24.
+Written 2026-12-24, updated 2026-12-25.
 
 ## In short
 
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
-- Three additions were asked for, built one at a time. The first, what would make a move an OHKO, is done and approved,
-  with an Undo. The second, the danger ladder, is done. The third, the battle log, is done
-  ([Next up](#next-up)).
+- The three additions asked for are done and merged in: what would make a move an OHKO, with an Undo; the danger ladder;
+  the battle log ([The additions](#the-additions)). The tab was reviewed after them, and the tour updated. **Next:** `main`
+  merged in, then the rest of the site (`docs/design-system.md`, Rollout).
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
   The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
@@ -116,7 +116,7 @@ Don't bring these back without asking:
 | `src/components/KoHelp.vue`            | What would make a move an OHKO (`src/lib/koHelp.ts`)                                           |
 | `src/composables/useBefore.ts`         | What each move dealt before the last change                                                    |
 | `src/components/calcChanges.ts`        | What that change was, in words                                                                 |
-| `src/components/calcKo.ts`             | Knockouts in short: `koShort` (moves), `koBand` (sticky bars)                                  |
+| `src/components/calcKo.ts`             | Knockouts in short: `koShort`, `koBand` (sticky bars); every chance and percent's rounding     |
 | `src/components/CalcFieldRow.vue`      | Weather, terrain and the common conditions, over the two sides                                 |
 | `src/components/CalcSideTiles.vue`     | This side's conditions, as tiles                                                               |
 | `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                      |
@@ -160,6 +160,9 @@ matched the untouched page pixel for pixel while `06aae4f` was made, in light mo
 
 `npm run lint` also reads the untracked `notes/scratch/`, whose files may fail it: only errors elsewhere count.
 
+The review of 2026-12-25 (`6ed906a5`) and the tour's new text were checked by lint, types and the calc's own numbers, not in
+the browser.
+
 Not checked: Firefox, Safari, a real phone, and the Solver and Meta tabs in dark.
 
 ## Bringing `main` in
@@ -169,7 +172,7 @@ git fetch origin
 git merge origin/main
 ```
 
-As of 2026-12-24 the code merges by itself and two docs conflict:
+As of 2026-12-25 the code merges by itself and two docs conflict:
 
 - `docs/visual-changes.md`: both added an entry 30. Keep both, `main`'s as 30 and this one as 33 (`main`'s
   last is 32).
@@ -178,7 +181,7 @@ As of 2026-12-24 the code merges by itself and two docs conflict:
 
 `CalcView.vue` and `en.ts` changed on both sides, so build and look at the page after merging.
 
-## Next up
+## The additions
 
 Asked for by the owner, one at a time and in this order, a commit each. After each, stop, show it and wait. Only the
 Damage tab changes, the page's order stays, changing a setting must not feel slower (work out only what's open or on
@@ -215,12 +218,6 @@ itself, and unfolds with its arrow. What it does is in `docs/features/tools-calc
 forms, so it stays in the same exact place.
 
 ## What's left
-
-### Once the redesign and its features are done
-
-- **The calculator's tour** probably needs updating (`tour.calc.*` in `en.ts`): it was written for the page before the
-  redesign. So far only its wording for "All builds" has changed; it says nothing of the ladder, the KO suggestions or
-  Undo.
 
 ### To decide
 
