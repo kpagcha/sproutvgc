@@ -1078,13 +1078,6 @@ function itemSourceOf(k: SideKey): ItemSource {
   return sources.value[k] === 'none' && !itemsLoading.value ? 'none' : 'meta'
 }
 const itemSources = computed(() => ({ a: itemSourceOf('a'), b: itemSourceOf('b') }))
-/** A part known or worked out from its panel's switch, as from the question's rows: the same state, so the two agree;
- * an item with no data to guess it from stays as set. */
-function panelWork(k: SideKey, w: OpponentUnknowns) {
-  const next = itemSources.value[k] === 'none' ? { ...w, item: false } : w
-  if (k === 'a') workYours.value = next
-  else work.value = next
-}
 if (props.inverse)
   watch(
     itemSources,
@@ -1989,8 +1982,6 @@ function face(f: Fighter) {
             :undone
             @undo="undo(k, $event)"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
-            :item-known="inverse && itemSources[k] === 'none'"
-            @work="(w: OpponentUnknowns) => panelWork(k, w)"
             @battle-folded="battleFolded[k].value = $event"
             @side-open="sideOpen = $event"
             @battlefield="field = $event"

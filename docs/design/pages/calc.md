@@ -11,8 +11,8 @@ Written 2026-12-24, updated 2026-12-25.
 - The three additions asked for are done and merged in: what would make a move an OHKO, with an Undo; the danger ladder;
   the battle log ([The additions](#the-additions)). The tab was reviewed after them, and the tour updated.
 - The Damage tab is considered done for now (2026-12-25), and the Solver has the look too: a first pass, then fixed
-  after an audit (contrast in dark, phones' targets, builds confirmed, shorter notes), the owner trying it as it goes. Open:
-  whether the Known or Work out switch stays. Its answers were audited in every form
+  after an audit (contrast in dark, phones' targets, builds confirmed, shorter notes), the owner trying it as it goes. The Known or Work out switch
+  on its sets is gone. Its answers were audited in every form
   (2026-12-25). In, and seen by the owner: one green and one grid for both sides, the goals' names outside it (on it, they
   covered the green). The rest of the audit is in too (2026-12-25), looked at in dark
   on desktop and in part on phones, with the owner to see. Later: `notes/ideas/2026/12/solver-first-steps.md`.

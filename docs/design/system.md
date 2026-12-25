@@ -145,9 +145,9 @@ Entries of [visual-changes.md](visual-changes.md) that this changes. The rest st
 | Its rules | A verdict isn't drawn in a side's color                            | Its words aren't; its panel is lined in the winner's                |
 | 30        | A trial on one page                                                | The base of every page                                              |
 
-Entries 4 and 6, the solvers' big choice buttons and goal bars, stay as they are today (decided 2026-12-25). Entry 9, the Known
-and Work out switch, is on the damage solver the foot of its part's cell, two joined halves, gold and bright; on trial, the speed
-solver's to follow.
+Entries 4 and 6, the solvers' big choice buttons and goal bars, stay as they are today (decided 2026-12-25). Entry 9's Known and Work out
+switch is gone from the damage solver's sets (2026-12-25): the question's boxes and the pickers do it, and what's unknown is
+yellow on the set. The speed solver's still has it, to be looked at with that page.
 
 ## Open questions
 

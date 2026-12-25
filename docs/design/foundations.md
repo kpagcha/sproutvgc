@@ -64,12 +64,13 @@ Two colors are still written out rather than named and need a token when they le
 - **Dark has two yellows,** both with ink on them (10.8:1 and 7.6:1); in light they're one. Decided 2026-12-25, compared on the
   solver, the speed tiers and a tournament's page. The test: could nothing be on here?
   - **Yes: the bright one** (`--sel`). The reader turned it on and it changes the result: a battle condition, a modifier, Mega, a
-    stage not at 0, a filter, "Work out", and the count of what's on inside a folded part.
+    stage not at 0, a filter, a part to work out, and the count of what's on inside a folded part.
   - **No, one always is: the gold one** (`--sel-quiet`). It only says which is shown: tabs, the header's area, a view's or a
     period's joined cells, "Known", the option picked in a list.
   - So a page at rest has gold alone, and what the reader changed stands out from it. On the Damage tab the
     Threats' two switches are still bright, to turn gold in the redesign's step 1 ([handoff.md](handoff.md)).
-  - The solver is the first page with both (2026-12-25): Known and its grid's chips gold, Work out and its ticks bright. The
+  - The solver is the first page with both (2026-12-25): its grid's chips and All or Known build gold, its ticks and what's
+    unknown of a set bright. The
     calculator's tabs are gold on both pages. Not yet looked at in dark by the owner.
 - **Blue is yours, red is the opponent's.** The site's own blue and red; brighter ones were tried and turned down. Where a page
   has no two sides, blue is only the site's accent and red isn't used for decoration.

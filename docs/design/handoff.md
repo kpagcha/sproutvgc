@@ -9,8 +9,8 @@ As of 2026-12-25:
 
 - **Branch `redesign`.** Nothing merged or deployed, no pull request.
 - **Done for now:** the calculator's Damage tab, the look every rule is drawn from.
-- **In progress:** the damage solver. Built and fixed after an audit; the owner is trying it. Still open: whether its Known
-  or Work out switch stays.
+- **In progress:** the damage solver. Built and fixed after an audit; its answers audited in every
+  form and redone; the owner is trying it.
 - **Next, in order:** finish the solver, [merge `main` in](#bringing-main-in), then [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
 - **Nothing shared is extracted yet:** the look is all in `src/styles/calc.css`, under `.calc.arcade`.
 
@@ -148,7 +148,7 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 | Page       | Address              | Status       | Stands out               | Main work                                                                        |
 | ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------------------------- |
 | Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                                                  |
-| Solver     | `/tools/calc/solver` | In progress  | What fits                | The Known or Work out switch, on trial. `CalcReverse`, `CalcHits`                |
+| Solver     | `/tools/calc/solver` | In progress  | What fits                | `CalcReverse`, `CalcHits`                                                        |
 | Meta tab   | `/tools/calc/meta`   | To do        | The damage               | Turn on what it already shares; `CalcMeta`. Until its turn it stays as on `main` |
 
 ### 2. Speed comparison and solver
@@ -156,11 +156,11 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 Feature doc: `tools-speed.md`. One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status | Stands out                 | Main work                                                                                          |
-| ---------------- | ------------------------------ | ------ | -------------------------- | -------------------------------------------------------------------------------------------------- |
-| Speed comparison | `/tools/compare-speeds`        | To do  | Who moves first            | `SpeedEditor`'s fields as field cells, `SpeedDuel`, the tiles of `SpeedMatchups`                   |
-| Speed order      | `/tools/compare-speeds/order`  | To do  | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                           |
-| Speed solver     | `/tools/compare-speeds/solver` | To do  | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch follows the damage solver's |
+| Page             | Address                        | Status | Stands out                 | Main work                                                                                               |
+| ---------------- | ------------------------------ | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Speed comparison | `/tools/compare-speeds`        | To do  | Who moves first            | `SpeedEditor`'s fields as field cells, `SpeedDuel`, the tiles of `SpeedMatchups`                        |
+| Speed order      | `/tools/compare-speeds/order`  | To do  | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                |
+| Speed solver     | `/tools/compare-speeds/solver` | To do  | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed |
 
 ### 3. Speed, bulk and power tiers
 

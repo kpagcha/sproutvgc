@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { createReusableTemplate } from '@vueuse/core'
 import { ChevronDown, ChevronsDown, ChevronsUp, CircleAlert, Pencil } from '@lucide/vue'
 import { ability, item, pokemon, type PokemonId } from '@/data/dex'
 import { natureName } from '@/data/natures'
@@ -20,8 +19,8 @@ import EffectTag from '@/components/EffectTag'
 // A damage calculator's side's set (the damage tab's, the Meta tab's, the solver's and its partners'), in the speed
 // pages' panel's style (`SpeedEditor`): a part each, its item, its ability, its nature and its stat points, each headed
 // in small capitals, each a field drawn as the weather and terrain bar's cells, a tap opening its step in the picker
-// (`field`). On the solver (`work`), a switch at the end of the heading of what can be worked out (its item but where
-// it can't be another, its nature, its points), Known or Work out, its field then a dashed placeholder. Its Pokémon on
+// (`field`). On the solver, one of its item, nature or stat points worked out (`work`, from the question, or its picker
+// step) says Unknown in its place, a tap still opening its step. Its Pokémon on
 // its band's readout, over it; with none there (`mon`: a partner, a phone), a field of its own first.
 const props = defineProps<{
   /** The damage tab's and the solver's: each part one cell with a pencil rather than an arrow, whether it Mega Evolves by its Pokémon: on its
@@ -30,10 +29,8 @@ const props = defineProps<{
   fighter: Fighter
   /** The Pokémon it battles as (its Mega while it Mega Evolves). */
   battler: PokemonId
-  /** The solver's: what of it is worked out, each switched from its part's heading. Unsaid, nothing, and no switches. */
+  /** The solver's: what of it is worked out, said so in its part's place. Unsaid, nothing. */
   work?: OpponentUnknowns
-  /** Its item as set, never worked out: no usage data to guess it from. */
-  itemKnown?: boolean
   /** Its Pokémon a field of its own, first: where no readout over it shows it. */
   mon?: boolean
   /** Its Pokémon's field alone, its set's parts shown elsewhere (the damage tab's on phones, over its set folding). */
@@ -43,7 +40,7 @@ const props = defineProps<{
   /** At its average build, its points and stats, and what of it is averaged. */
   pooled?: PooledView
 }>()
-const emit = defineEmits<{ field: [f: Field]; work: [w: OpponentUnknowns]; mega: [] }>()
+const emit = defineEmits<{ field: [f: Field]; mega: [] }>()
 
 const NOTHING: OpponentUnknowns = { nature: false, item: false, points: false }
 /** What of it is worked out: nothing but on the solver. */
@@ -67,14 +64,6 @@ const leftText = computed(() => {
 /** What says a part opens its picker: an arrow, or on the damage tab a pencil, as it opens a drawer, not a list. */
 const Way = computed(() => (props.card ? Pencil : ChevronDown))
 const waySize = computed(() => (props.card ? 12 : 16))
-/** Its item can be worked out: on the solver, and neither fixed nor with nothing to guess it from. */
-const canItem = computed(() => !!props.work && !itemFixed.value && !props.itemKnown)
-// Known or worked out, a part's switch: at its cell's foot on a card, else at its heading's end.
-const [DefineKnow, ReuseKnow] = createReusableTemplate<{ part: keyof OpponentUnknowns }>()
-/** A part known or worked out, from its switch. */
-const setWork = (part: keyof OpponentUnknowns, on: boolean) =>
-  w.value[part] !== on && emit('work', { ...w.value, [part]: on })
-
 /** What its nature does: the stat it raises and the one it lowers, if any. */
 const natureEffects = computed(() => {
   const n = m.value.nature
@@ -99,22 +88,6 @@ const cells = computed(() =>
 
 <template>
   <div class="set" :class="{ 'with-mon': mon, 'mon-only': monOnly }">
-    <DefineKnow v-slot="{ part }">
-      <span class="know" role="group" :aria-label="t(`builder.${part}`)">
-        <button
-          type="button"
-          class="known"
-          :class="{ on: !w[part] }"
-          :aria-pressed="!w[part]"
-          @click="setWork(part, false)"
-        >
-          {{ t('calc.set.known') }}
-        </button>
-        <button type="button" :class="{ on: w[part] }" :aria-pressed="w[part]" @click="setWork(part, true)">
-          <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-        </button>
-      </span>
-    </DefineKnow>
     <!-- Its Pokémon, where no readout over it shows it: its icon, name and types, a tap opening its picker. -->
     <div v-if="mon" class="part mon-part" :class="{ 'has-mega': card && mega }">
       <span class="part-head"
@@ -148,7 +121,6 @@ const cells = computed(() =>
     <div v-if="!monOnly" class="part item-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.item') }}</span>
-        <ReuseKnow v-if="!card && canItem" part="item" />
       </span>
       <Transition name="swap" mode="out-in">
         <button
@@ -159,14 +131,13 @@ const cells = computed(() =>
           @click="emit('field', 'item')"
         >
           <template v-if="w.item && !itemFixed"
-            ><span class="q" aria-hidden="true">?</span>{{ t('calc.set.unknown') }}</template
+            ><span class="unknown"><span aria-hidden="true">? </span>{{ t('calc.set.unknown') }}</span></template
           >
           <template v-else-if="m.item"><ItemIcon :id="m.item" />{{ refName(item(m.item)) }}</template>
           <span v-else class="muted">{{ t('builder.noItem') }}</span>
-          <component :is="Way" v-if="!w.item || itemFixed" :size="waySize" class="drop" aria-hidden="true" />
+          <component :is="Way" v-if="card || !w.item || itemFixed" :size="waySize" class="drop" aria-hidden="true" />
         </button>
       </Transition>
-      <ReuseKnow v-if="card && canItem" part="item" />
     </div>
     <!-- Its ability: never worked out. -->
     <div v-if="!monOnly" class="part ability-part">
@@ -183,7 +154,6 @@ const cells = computed(() =>
     <div v-if="!monOnly" class="part nature-part">
       <span class="part-head">
         <span class="part-label">{{ t('builder.nature') }}</span>
-        <ReuseKnow v-if="!card && work" part="nature" />
       </span>
       <Transition name="swap" mode="out-in">
         <button
@@ -193,7 +163,9 @@ const cells = computed(() =>
           :class="{ worked: w.nature, active: active === 'nature' }"
           @click="emit('field', 'nature')"
         >
-          <template v-if="w.nature"><span class="q" aria-hidden="true">?</span>{{ t('calc.set.unknown') }}</template>
+          <template v-if="w.nature"
+            ><span class="unknown"><span aria-hidden="true">? </span>{{ t('calc.set.unknown') }}</span></template
+          >
           <template v-else-if="avgNature">{{ t('calc.sets.natureAverage') }}</template>
           <template v-else-if="m.nature"
             ><span>{{ natureName(m.nature) }}</span
@@ -201,10 +173,9 @@ const cells = computed(() =>
               ><EffectTag :effect="e.effect" :stat="e.stat" /></span
           ></template>
           <span v-else class="muted">{{ t('builder.nature') }}</span>
-          <component :is="Way" v-if="!w.nature" :size="waySize" class="drop" aria-hidden="true" />
+          <component :is="Way" v-if="card || !w.nature" :size="waySize" class="drop" aria-hidden="true" />
         </button>
       </Transition>
-      <ReuseKnow v-if="card && work" part="nature" />
     </div>
     <!-- Its stat points, down the right: a row per stat, its name, a thin bar of its points (none to all, its nature's
          effect in its color), its points and the stat they give, the editor's bars in short; the whole a tap opening
@@ -217,7 +188,6 @@ const cells = computed(() =>
         <span v-if="leftText" class="left" :class="{ over: left < 0 }"
           ><CircleAlert :size="14" aria-hidden="true" />{{ leftText }}</span
         >
-        <ReuseKnow v-if="!card && work" part="points" />
       </span>
       <Transition name="swap" mode="out-in">
         <button
@@ -228,7 +198,10 @@ const cells = computed(() =>
           :aria-label="t('builder.editPoints')"
           @click="emit('field', 'points')"
         >
-          <template v-if="w.points"><span class="q" aria-hidden="true">?</span>{{ t('calc.set.unknown') }}</template>
+          <template v-if="w.points"
+            ><span class="unknown"><span aria-hidden="true">? </span>{{ t('calc.set.unknown') }}</span
+            ><component :is="Way" v-if="card" :size="waySize" class="drop" aria-hidden="true"
+          /></template>
           <span v-else class="prows">
             <span
               v-for="(c, i) in cells"
@@ -254,7 +227,6 @@ const cells = computed(() =>
           </span>
         </button>
       </Transition>
-      <ReuseKnow v-if="card && work" part="points" />
       <button
         v-if="mega && !card"
         type="button"
@@ -399,45 +371,6 @@ const cells = computed(() =>
   font-weight: bold;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-/* Known or worked out, a switch at its heading's end, as the calc's weather and terrain bar (`CalcConditions`' `.choice`), a notch smaller so it sits under its heading
-   rather than matching the fields: joined cells, a 2px ink border each, the borders overlapping; the one picked in the
-   selection's color, the other plain, its words muted. */
-.know {
-  display: inline-flex;
-  padding-left: 2px;
-}
-.know > button {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 22px;
-  margin-left: -2px;
-  padding: 0 7px;
-  color: var(--muted);
-  font: inherit;
-  /* Its own line, no taller than the room inside its borders, so its words sit in the middle. */
-  line-height: 1;
-  font-size: 0.8125em;
-  background: none;
-  border: 2px solid var(--ink);
-  cursor: pointer;
-}
-.know > button:hover:not(.on) {
-  color: var(--text);
-  background: var(--hover);
-}
-.know > button.on {
-  color: var(--text);
-  background: var(--sel);
-  cursor: default;
-}
-.know > button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-.q {
-  font-weight: bold;
 }
 /* A field: it opens a picker, so it's drawn as a form's field, flat: a quiet outline, no fill, in the text's color
    on hover, item, ability and nature with a drop-down's chevron at their end; worked out, dashed; being picked, in the

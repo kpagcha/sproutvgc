@@ -2420,7 +2420,7 @@ export const messages = {
   'tour.solver.pick': "<p>Pick your Pokémon and the opponent's.</p>",
   'tour.solver.sidesTitle': 'Check their builds',
   'tour.solver.sides':
-    "<p>Each one loads with its most common set. Here, your {a} faces {b}.</p><p>On each card, <strong>Known</strong> or <strong>Work out</strong> by its item, nature and stat points says what you don't know. A dashed part with a question mark is worked out from the hits: tap it to set it yourself.</p>",
+    "<p>Each one loads with its most common set. Here, your {a} faces {b}.</p><p>A yellow part, such as <strong>? Unknown</strong>, is one you don't know. The solver finds those from the hits. Tap one to set it yourself.</p>",
   'tour.solver.sidesPhone':
     "<p>Each one loads with its most common set. Here, your {a} faces {b}.</p><p>The dashed chips, such as <strong>? Item</strong>, mark what you don't know about that Pokémon. The solver finds those for you. Tap one to set it yourself.</p>",
   'tour.solver.addTitle': 'Add a hit',

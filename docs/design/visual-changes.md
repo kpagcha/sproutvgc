@@ -221,8 +221,8 @@ a dashed, hatched stretch saying what it could be ("Worked out: Speed 105–137"
 out, in the same change. A row's height stays the same either way.
 
 - **Done:** speed solver (`SpeedEditor`).
-- **Since the redesign** (2026-12-25), the damage solver's switch is at the foot of its part's cell, two joined halves
-  (`docs/features/tools-calc.md`, The solver's look). Before it:
+- **Removed since** (2026-12-25) from the damage solver's sides: a third way to what the question's boxes and the pickers do.
+  What's unknown is yellow on the set, as its box. Before it:
 - **Done differently:** the damage solver's sides (`SolverSet`), a switch, `Known | ? Work out`, at the heading's end:
   joined cells as the terrain bar's, a notch smaller (22px) so it sits under the heading rather than matching the
   fields, the picked one in `--sel`, the other plain, its words muted. A lone "? Work out" toggle, dashed while on, read

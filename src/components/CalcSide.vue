@@ -70,8 +70,6 @@ const props = defineProps<{
   alone?: boolean
   /** The inverse calc's: what of its set is worked out, each switched from its part's heading (`SolverSet`). */
   work?: OpponentUnknowns
-  /** Its item as set, never worked out: no usage data to guess it from (`SolverSet`'s). */
-  itemKnown?: boolean
   /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
   plated?: boolean
   /** The damage tab's and the solver's look (`src/styles/calc.css`): its moves as cards (`DamageRow`), its battle's own layout. */
@@ -88,8 +86,6 @@ const emit = defineEmits<{
   sideOpen: [open: boolean]
   /** The whole field's weather or terrain set from a move's row. */
   battlefield: [f: Battlefield]
-  /** The solver's: what of its set is worked out, toggled from its parts' headings. */
-  work: [w: OpponentUnknowns]
   setFolded: [folded: boolean]
   movesFolded: [folded: boolean]
   battleFolded: [folded: boolean]
@@ -284,17 +280,7 @@ const onSide = computed(() => [
               />
             </div>
             <div v-else class="set-full">
-              <SolverSet
-                :fighter
-                :battler="shown"
-                card
-                :work
-                :item-known
-                :active
-                :pooled
-                @field="emit('field', $event)"
-                @work="emit('work', $event)"
-              />
+              <SolverSet :fighter :battler="shown" card :work :active :pooled @field="emit('field', $event)" />
             </div>
           </Transition>
         </div>
@@ -305,12 +291,10 @@ const onSide = computed(() => [
         :fighter
         :battler="shown"
         :work
-        :item-known
         :mon="!plated"
         :active
         :pooled
         @field="emit('field', $event)"
-        @work="emit('work', $event)"
         @mega="set({ mega: !fighter.mega })"
       />
       <!-- With none yet, one button picking it, glowing for yours until its picker opens. -->
