@@ -122,7 +122,7 @@ const together = computed(() =>
         {{ t('sim.play', { n: turn }) }}
       </button>
       <button v-if="!goes" type="button" class="btn" :disabled="busy" @click="readOdds">{{ t('sim.odds') }}</button>
-      <button v-if="rolls.length" type="button" class="fold" :aria-expanded="setting" @click="setting = !setting">
+      <button v-if="rolls.length" type="button" class="btn fold" :aria-expanded="setting" @click="setting = !setting">
         <ChevronDown class="arrow" :size="16" aria-hidden="true" />{{ t('sim.setRolls') }}
         <span v-if="count" class="count">{{ count }}</span>
       </button>
@@ -193,19 +193,7 @@ const together = computed(() =>
   font-size: 1.1em;
 }
 .fold {
-  display: flex;
-  align-items: center;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 4px;
-  font: inherit;
-  color: var(--text);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.fold:hover {
-  background: var(--hover);
 }
 .arrow {
   color: var(--muted);

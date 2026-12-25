@@ -3272,6 +3272,7 @@ export const messages = {
   'sim.odds.one': 'Your plan works',
   'sim.odds.together': 'All of your plan works',
   'sim.odds.cameIn': 'After a move that switches out, the first Pokémon on the bench comes in.',
+  'sim.chooseFirst': 'Choose every move first',
   'sim.odds.left': 'Rolls you leave alone are random in the odds.',
   'sim.setRolls': 'Set rolls',
   'sim.roll.lowest': 'Lowest',

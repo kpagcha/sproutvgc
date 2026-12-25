@@ -333,6 +333,13 @@ const picks = (p: Place, what: string) => {
         </div>
       </template>
     </div>
+    <!-- What comes once everyone has a move, there from the start to be known of. -->
+    <div v-if="now && !forced" class="later">
+      <button type="button" class="btn" disabled>{{ t('sim.play', { n: view.turn }) }}</button>
+      <button type="button" class="btn" disabled>{{ t('sim.odds') }}</button>
+      <button type="button" class="btn" disabled>{{ t('sim.setRolls') }}</button>
+      <span class="muted">{{ t('sim.chooseFirst') }}</span>
+    </div>
   </section>
 </template>
 
@@ -493,6 +500,15 @@ const picks = (p: Place, what: string) => {
 .bench p {
   margin: 0 0 6px;
   font-size: 0.85em;
+}
+.later {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 @media (max-width: 720px) {
   /* A finger's room round the arrow and Undo, without making the band taller. */
