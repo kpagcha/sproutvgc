@@ -158,7 +158,8 @@ const change = computed(() => {
     const was = mv && before.value[mv]
     return !!h && !!was && !h.none && !was.none && Math.abs(h.maxPct - was.maxPct) >= 0.05
   })
-  return moved ? changesText(from.value, { fighter: props.fighter, other: props.other, field: props.field }) : ''
+  const now = { fighter: props.fighter, other: props.other, field: props.field }
+  return moved ? changesText(from.value, now, !!props.theirs) : ''
 })
 
 /** Back to before that change; its button gone with it, its heading's focused. */
@@ -695,7 +696,7 @@ const onSide = computed(() => [
   font: inherit;
   font-size: 0.85em;
   font-weight: bold;
-  color: var(--link);
+  color: var(--text);
   background: none;
   border: 0;
   cursor: pointer;

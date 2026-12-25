@@ -80,6 +80,8 @@ function boxName(kind: 'weather' | 'terrain', c: Condition<string>) {
   if (!c.key) return what
   return (phone.value && conditionName(c).replace(what, '').trim()) || conditionName(c)
 }
+/** A tooltip only where there's hover: a tap clears them. */
+const canHover = window.matchMedia('(hover: hover)').matches
 const iconOf = (c: Condition<string>): Component | undefined => c.icon
 </script>
 
@@ -194,7 +196,7 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
         </template>
       </CalcConditionSearch>
       <button
-        v-tip="t('calc.clearConditions')"
+        v-tip="canHover && t('calc.clearConditions')"
         type="button"
         class="slot switch clear no-lift"
         :disabled="!anyOn"

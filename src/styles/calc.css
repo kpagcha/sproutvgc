@@ -258,8 +258,8 @@
   }
   .damage .line:focus-visible,
   .damage .move-line.active {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
   }
   @media (hover: hover) {
     .damage .line:hover {
@@ -565,24 +565,26 @@
     background: var(--hover);
   }
   /* In short, a chip a part, outlined as its cells are. */
-  .set-short .chip {
+  .side .set-short .chip {
     height: 28px;
+    min-height: 0;
     padding: 0 9px;
     font-size: 0.88em;
     background: var(--cell);
+    border-color: var(--ink);
   }
-  .set-short .chip:hover {
+  .side .set-short .chip:hover {
     background: var(--hover);
   }
-  .set-short .chip:active {
+  .side .set-short .chip:active {
     background: color-mix(in srgb, var(--hover) 88%, #000000);
     box-shadow: var(--sunk);
   }
-  .set-short .chip:is(.active, :focus-visible) {
+  .side .set-short .chip:is(.active, :focus-visible) {
     outline: 3px solid var(--focus);
     outline-offset: 1px;
   }
-  .set-toggle:focus-visible {
+  :is(.set-toggle, .part-toggle):focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: -3px;
   }
@@ -1006,7 +1008,7 @@
   .conditions .on .mark {
     color: var(--sel-text);
   }
-  :is(.choice, .chip, .gchip, .undo, .part-toggle, .tab, .btn, .step, .num-in):focus-visible {
+  :is(.choice, .chip, .gchip, .undo, .tab, .btn, .step, .num-in):focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 1px;
   }
@@ -1083,7 +1085,7 @@
       border-top: 1px solid var(--line);
     }
     /* Room for a finger. */
-    .set-short .chip {
+    .side .set-short .chip {
       height: 34px;
     }
     .set .mon-part > .field {

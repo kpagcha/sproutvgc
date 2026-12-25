@@ -408,6 +408,7 @@ the side's color. **Proposed:** their lists take the field, row and state rules 
 | ------------------------------------------------- | ----------------------------------- |
 | Text on an 18% wash chip (2HKO), yours and theirs | 4.1 and 4.0 light, 4.2 and 3.7 dark |
 | `--muted` on `--hover`, dark                      | 4.0                                 |
+| `--bad` on `--hover`, dark                        | 4.1                                 |
 | White on `--accent`, dark                         | 4.1                                 |
 | `--opponent`'s bar on `--groove`, dark            | 2.5                                 |
 

@@ -8,6 +8,7 @@ import { natureName } from '@/data/natures'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { Threat } from '@/lib/threats'
+import { chancePct, wholePct } from '@/components/calcKo'
 import DexRef from '@/components/DexRef'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -68,12 +69,11 @@ const at = (pct: number) => INSET + Math.min(100, pct) * scale.value
 const koColumn = (n: number) => lineWidth.value + koWidth.value / 2 + (n - (koCols.value - 1) / 2) * BADGE_W
 
 const nameOf = (r: Threat) => refName(move(r.move))
-const rangeOf = (r: Threat) => `${r.minPct.toFixed(0)}–${r.maxPct.toFixed(0)}%`
+const rangeOf = (r: Threat) => `${wholePct(r.minPct)}–${wholePct(r.maxPct)}%`
 /** Its chance of an OHKO, as the moves' own knockouts are said ("OHKO", "39% OHKO"); none, nothing. */
 const koOf = (r: Threat) => {
   if (r.ohko <= 0) return ''
-  if (r.ohko >= 1) return 'OHKO'
-  return `${r.ohko < 0.01 ? '<1' : r.ohko > 0.99 ? '>99' : Math.round(r.ohko * 100)}% OHKO`
+  return r.ohko >= 1 ? 'OHKO' : `${chancePct(r.ohko)} OHKO`
 }
 /** The build its most damage is from: "117–138% with Adamant, 32 Atk, Life Orb"; nothing where none of it counts. */
 const topOf = (r: Threat) => {
@@ -85,7 +85,7 @@ const topOf = (r: Threat) => {
     ...(b.ability ? [refName(ability(b.ability))] : []),
   ]
   if (!parts.length) return ''
-  return t('calc.threats.topBuild', { pct: `${b.minPct.toFixed(0)}–${r.maxPct.toFixed(0)}%`, build: parts.join(', ') })
+  return t('calc.threats.topBuild', { pct: `${wholePct(b.minPct)}–${wholePct(r.maxPct)}%`, build: parts.join(', ') })
 }
 const runOf = (r: Threat) =>
   r.run !== null
@@ -192,7 +192,7 @@ const band = computed(() => {
 function atMark(r: Threat): boolean {
   const n = pointed.value
   if (n === null) return r.ohko > 0
-  return Math.round(r.minPct) <= n && n <= Math.round(r.maxPct)
+  return wholePct(r.minPct) <= n && n <= wholePct(r.maxPct)
 }
 const litSpots = computed(() => spots.value.filter((s) => (mark.value === null ? s.r.move === one.value : atMark(s.r))))
 const lit = computed(() => new Set(litSpots.value.map((s) => s.r.move)))
