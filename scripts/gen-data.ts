@@ -207,6 +207,11 @@ interface Move extends Entry {
   hasSheerForceBoost?: boolean
   /** How many times it hits: a number, or the least and the most. */
   multihit?: number | number[]
+  /** What it does to its user, always, and to its stats (Close Combat's, Scale Shot's). */
+  self?: { boosts?: Record<string, number> } | null
+  selfBoost?: { boosts?: Record<string, number> }
+  /** Its user faints: always, or if it hits. */
+  selfdestruct?: string | false
   /** A Z-Move's Z-Crystal, by ID. */
   isZ?: string | false
   /** A Max Move: true, or a G-Max Move's Pokémon ("Pikachu"). */
@@ -483,6 +488,49 @@ async function writeTeamIndexes(folder: string, events: readonly TeamEvent[]) {
       `${folder}/${r.toLowerCase().replace(/[^a-z0-9]/g, '')}.json`,
       teamIndexOf(events.filter((e) => e.regulation === r)),
     )
+}
+
+/** What damaging moves do every time to the turns and to their user's stats, for the damage calculator's one on one
+ * (`src/lib/duel.ts`), the ones that do something alone: `boosts`, its user's stages it changes; `turn`, when it can be
+ * used, `first` on its user's first turn alone (Fake Out), `alternate` not twice in a row (Gigaton Hammer), `recharge` its
+ * user missing the next one (Hyper Beam), `charge` the one before (Solar Beam), but in the weather `skips`; `flinch`, always;
+ * `faints`, its user. */
+function moveEffects(moves: Move[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  const code = (m: Move, key: string) => String((m as unknown as Record<string, unknown>)[key] ?? '')
+  for (const m of moves.filter((x) => x.category !== 'Status')) {
+    const always = ((m.secondaries ?? []) as Secondary[]).filter((x) => (x.chance ?? 100) >= 100)
+    const boosts: Record<string, number> = {}
+    // Meteor Beam's and Electro Shot's, as they charge.
+    const charging = m.flags.charge && /boost\(\{\s*(\w+):\s*(-?\d+)/.exec(code(m, 'onTryMove'))
+    const all = [m.self?.boosts, m.selfBoost?.boosts, ...always.map((x) => x.self?.boosts)]
+    if (charging) all.push({ [charging[1]!]: Number(charging[2]) })
+    for (const b of all) for (const [stat, n] of Object.entries(b ?? {})) boosts[stat] = (boosts[stat] ?? 0) + n
+    const turn = code(m, 'onTry').includes('activeMoveActions')
+      ? 'first'
+      : m.flags.cantusetwice
+        ? 'alternate'
+        : m.flags.recharge
+          ? 'recharge'
+          : m.flags.charge
+            ? 'charge'
+            : null
+    const skips = /sunnyday/.test(code(m, 'onTryMove')) ? 'Sun' : /raindance/.test(code(m, 'onTryMove')) ? 'Rain' : null
+    const effects = {
+      ...(Object.keys(boosts).length && { boosts }),
+      ...(turn && { turn }),
+      ...(turn === 'charge' && skips && { skips }),
+      ...(always.some((x) => x.volatileStatus === 'flinch') && { flinch: true }),
+      ...(m.selfdestruct && { faints: true }),
+    }
+    if (Object.keys(effects).length) out[m.id] = effects
+  }
+  return out
+}
+interface Secondary {
+  chance?: number
+  volatileStatus?: string
+  self?: { boosts?: Record<string, number> }
 }
 
 /** A JSON object with one entry per line (so diffs are one line per change), formatted with the project's Prettier
@@ -1439,6 +1487,9 @@ async function main() {
         .filter(Boolean)
         .join('\n'),
     )
+  // What the regulation's damaging moves do to the turns and to their user's stats: the calculator's one on one's.
+  await writeJson('moves.battle.json', moveEffects([...availableMoves].map((id) => movesById.get(id)!)))
+
   availableIds.conditions = Object.keys(conditions)
   console.log(`${availableIds.conditions.length} conditions caused by what the regulation has`)
 

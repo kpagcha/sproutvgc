@@ -24,6 +24,8 @@ const decider = (i: number, steps: LogStep[]) =>
 const left = (r: Result) => t('calc.log.left', { hp: r.lo === r.hi ? r.lo : `${r.lo} – ${r.hi}` })
 /** What changed its HP: "Life Orb −10%", "62% Sitrus Berry +25%", "Focus Sash". */
 function noteText(n: Note): string {
+  if (typeof n.what === 'object' && 'stat' in n.what)
+    return `${n.lo < 0 ? '−' : '+'}${Math.abs(n.lo)} ${t(`stat.${n.what.stat}`)}`
   const what = n.what === 'end' ? '' : typeof n.what === 'string' ? t(`calc.log.${n.what}`) : refName(n.what)
   const [least, most] = [Math.abs(n.lo), Math.abs(n.hi)].sort((x, y) => x - y)
   const by = most ? `${n.lo < 0 ? '−' : '+'}${least === most ? most : `${least} – ${most}`}%` : ''
@@ -48,7 +50,8 @@ function noteText(n: Note): string {
               <span>{{ refName(move(x.move!)) }}</span>
             </span>
             <span v-else class="end">{{ t('calc.log.end') }}</span>
-            <span class="results">
+            <span v-if="x.idle" class="idle">{{ t(`calc.log.${x.idle}`) }}</span>
+            <span v-else class="results">
               <span v-for="r in x.results" :key="r.who" class="to">
                 <PokemonIcon :id="ids[r.who]" />
                 <span class="sr-only">{{ refName(pokemon(ids[r.who])) }}</span>
@@ -128,6 +131,10 @@ ol.turns {
 .results {
   min-width: 0;
 }
+.idle {
+  color: var(--muted);
+  line-height: 30px;
+}
 .note {
   white-space: nowrap;
   color: var(--muted);
@@ -168,7 +175,12 @@ ol.turns {
     padding-top: 0;
   }
   .line {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: 0 6px;
     font-size: 0.92em;
+  }
+  .line:not(.ending) .note {
+    white-space: normal;
   }
   .line.ending {
     grid-template-columns: minmax(0, 1fr);

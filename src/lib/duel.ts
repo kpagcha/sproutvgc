@@ -1,16 +1,24 @@
 // The one on one: the two sides trading their hardest hits, played out turn by turn with every roll's chance, until one
 // faints. The verdict, its chance, the turn by turn (`battleLog`) and the Meta tab's threat are all read off it, so none
 // contradicts another. Counted: hazards and turns' ends as the calc has them (`turnEndOf`), Focus Sash and Sturdy, Sitrus
-// and Oran Berries, recoil, Life Orb, draining and Shell Bell. Every move hits, at the same damage every turn: left out are
-// misses, a move's own stat drops (Draco Meteor), moves for the first turn alone (Fake Out), and what the damage itself
-// would change with as HP or items go (Multiscale, a Chople Berry), nor what contact costs (Rough Skin, Rocky Helmet).
+// and Oran Berries, recoil, Life Orb, draining and Shell Bell; each move's changes to its user's stats, and when it can be
+// used (`moves.battle.json`): Fake Out on the first turn alone, a recharge, a charge. Each turn a side uses its hardest hit
+// as things stand. Every move hits, but one on a Pokémon away (Dig): left out are misses, what a move does to the other's
+// stats (Icy Wind), what the damage itself would change with as HP or items go (Multiscale, a Chople Berry), and what
+// contact costs (Rough Skin, Rocky Helmet).
 
 import { ability, condition, item, move, type AbilityId, type ItemId, type MoveId, type Ref } from '@/data/dex'
+import EFFECTS from '@/data/generated/moves.battle.json'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import {
   abilityOf,
+  bestHit,
+  BOOSTED,
+  STAGE_MAX,
+  STAGE_MIN,
   hardestHit,
+  hit as hitOf,
   holdsOn,
   hpOf,
   hpShown,
@@ -23,6 +31,8 @@ import {
   battlerOf,
   type TurnEnd,
   type Battlefield,
+  type Boosted,
+  type Boosts,
   type Fighter,
   type Hit,
   type Lead,
@@ -56,9 +66,6 @@ const DROPPED = 1e-9
 
 /** What a side brings to it, worked out once. */
 interface Corner {
-  hit: Hit | null
-  /** Each of its move's hits: every damage and its chance. */
-  strikes: [damage: number, chance: number][][]
   max: number
   start: number
   loss: number
@@ -67,7 +74,13 @@ interface Corner {
   sources: () => Source[]
   holds: Ref | null
   berry: { ref: Ref; heals: number } | null
-  /** Its move takes the other's berry: gone, or eaten by it. */
+}
+/** A side's move as it's used on a turn. */
+interface Blow {
+  hit: Hit
+  /** Each of its hits: every damage and its chance. */
+  strikes: [damage: number, chance: number][][]
+  /** It takes the other's berry: gone, or eaten by it. */
   takes: 'removes' | 'eats' | null
   recoil: number
   drain: number
@@ -77,6 +90,26 @@ interface Corner {
   own: number
   orb: number
   bell: boolean
+  /** Its user faints (Explosion), before the other: it can't win by it. */
+  faints: boolean
+}
+
+/** What a move does every time to the turns and its user's stats (`moveEffects` in `scripts/gen-data.ts`). */
+interface Effect {
+  boosts?: Partial<Record<Boosted, number>>
+  turn?: 'first' | 'alternate' | 'recharge' | 'charge'
+  skips?: string
+  flinch?: boolean
+  faints?: boolean
+}
+const effectOf = (m: MoveId): Effect => (EFFECTS as Partial<Record<string, Effect>>)[m] ?? {}
+/** The moves whose user is out of reach as they charge, and those that reach it there. */
+const AWAY: Partial<Record<string, readonly string[]>> = {
+  dig: ['earthquake'],
+  dive: ['surf', 'whirlpool'],
+  fly: ['hurricane', 'thunder', 'gust', 'twister', 'smackdown'],
+  bounce: ['hurricane', 'thunder', 'gust', 'twister', 'smackdown'],
+  phantomforce: [],
 }
 
 const BERRIES: Partial<Record<string, (max: number) => number>> = {
@@ -84,30 +117,14 @@ const BERRIES: Partial<Record<string, (max: number) => number>> = {
   oranberry: () => 10,
 }
 
-function cornerOf(
-  f: Fighter,
-  foe: Fighter,
-  h: Hit | null,
-  field: Battlefield,
-  foeHit: Hit | null,
-  max: number,
-  hp: number,
-): Corner {
-  const hit = h?.none ? null : h
-  const works = itemWorks(f, field)
-  const guard = abilityOf(f) === 'magicguard'
-  const held = works ? f.member.item : null
+function cornerOf(f: Fighter, foe: Fighter, field: Battlefield, foeHit: Hit | null): Corner {
+  const { max, hp } = hpOf(f)
+  const held = itemWorks(f, field) ? f.member.item : null
   const end = turnEndOf(foe, f, foeHit?.move ?? null, field)
-  const cost = hit ? moveCost(hit.move) : { recoil: 0, drain: 0, own: 0 }
-  // With Sheer Force, a move that lost its other effects costs no Life Orb nor feeds a Shell Bell.
-  const sheer = !!hit && abilityOf(f) === 'sheerforce' && MOVES[hit.move].flags.includes('sheerforce')
   const heals = held && abilityOf(foe) !== 'unnerve' ? BERRIES[held]?.(max) : undefined
   const eaten = (n: number) =>
     n * (abilityOf(f) === 'ripen' ? 2 : 1) + (abilityOf(f) === 'cheekpouch' ? Math.floor(max / 3) : 0)
-  const kept = abilityOf(foe) === 'stickyhold'
   return {
-    hit,
-    strikes: hit ? (hit.strikes ?? [hit.rolls]).map(chancesOf) : [],
     max,
     start: Math.max(1, hp - end.hazards),
     loss: end.loss,
@@ -115,14 +132,31 @@ function cornerOf(
     sources: () => sourcesOf(end, f, foe, foeHit?.move ?? null, max, field),
     holds: holdsOn(f, foe, field),
     berry: heals ? { ref: item(held as ItemId), heals: eaten(heals) } : null,
-    takes: !hit || kept ? null : hit.move === 'knockoff' ? 'removes' : EATS.has(hit.move) ? 'eats' : null,
+  }
+}
+
+/** With Sheer Force, a move loses its other effects: no change to its user's stats, no Life Orb nor Shell Bell. */
+const sheer = (f: Fighter, m: MoveId) => abilityOf(f) === 'sheerforce' && MOVES[m].flags.includes('sheerforce')
+
+function blowOf(f: Fighter, foe: Fighter, hit: Hit, field: Battlefield): Blow {
+  const { max } = hpOf(f)
+  const guard = abilityOf(f) === 'magicguard'
+  const held = itemWorks(f, field) ? f.member.item : null
+  const cost = moveCost(hit.move)
+  const bare = sheer(f, hit.move)
+  const kept = abilityOf(foe) === 'stickyhold'
+  return {
+    hit,
+    strikes: (hit.strikes ?? [hit.rolls]).map(chancesOf),
+    takes: kept ? null : hit.move === 'knockoff' ? 'removes' : EATS.has(hit.move) ? 'eats' : null,
     recoil: guard || abilityOf(f) === 'rockhead' ? 0 : cost.recoil,
     drain: cost.drain,
     bigRoot: held === 'bigroot',
     oozed: abilityOf(foe) === 'liquidooze',
     own: guard ? 0 : Math.round(max * cost.own),
-    orb: held === 'lifeorb' && !guard && !sheer ? Math.max(1, Math.floor(max / 10)) : 0,
-    bell: held === 'shellbell' && !sheer,
+    orb: held === 'lifeorb' && !guard && !bare ? Math.max(1, Math.floor(max / 10)) : 0,
+    bell: held === 'shellbell' && !bare,
+    faints: !!effectOf(hit.move).faints,
   }
 }
 const EATS = new Set<MoveId>(['bugbite', 'pluck'] as MoveId[])
@@ -177,9 +211,9 @@ function chancesOf(rolls: readonly number[]): [number, number][] {
 }
 
 /** Something that changed a Pokémon's HP, or kept it: what it is, how much of its whole HP (less than 0 for lost), least
- * and most, and how likely. */
+ * and most, and how likely; or a stat's stages, by how many. */
 export interface Note {
-  what: Ref | 'recoil' | 'drain' | 'end'
+  what: Ref | 'recoil' | 'drain' | 'end' | { stat: Boosted }
   lo: number
   hi: number
   chance: number
@@ -197,7 +231,10 @@ export interface LogStep {
   by: Key | null
   move: MoveId | null
   results: Result[]
+  /** Why it does nothing this turn: it recharges, charges, flinched, or the other's out of reach. */
+  idle?: Idle
 }
+export type Idle = 'recharges' | 'charges' | 'flinches' | 'misses'
 
 /** Gathers a step as it's played: HP and notes, by how likely each. */
 class Tally {
@@ -211,7 +248,7 @@ class Tally {
     if (hp <= 0) x.out += p
     this.hp.set(who, x)
   }
-  note(who: Key, what: Note['what'], by: number, p: number) {
+  note(who: Key, what: Exclude<Note['what'], { stat: Boosted }>, by: number, p: number) {
     const key = who + (typeof what === 'string' ? what : what.id)
     const x = this.why.get(key)
     if (!x) this.why.set(key, { who, what, lo: by, hi: by, chance: p })
@@ -256,12 +293,143 @@ interface Played {
   turn: number | null
 }
 
-/** Plays it out, `first` moving first by its move and `faster` by its Speed (whose turn's end comes first), telling each
- * step to `tell`, which stops it by returning false. */
+/** What a side does on a turn: its move, or why it does nothing; and what that did to its own stats. */
+interface Act {
+  k: Key
+  move: MoveId
+  blow: Blow | null
+  idle?: Idle
+  notes: Note[]
+}
+
+/** The turns as they come, each its acts in order and who's the faster at its end. Nothing in them hangs on the rolls: each
+ * side uses its hardest hit as both's stats stand (`given`, at first), of the moves it can use then. A Speed tie goes to
+ * `tieTo`. */
+function* turnsOf(
+  sides: Record<Key, Fighter>,
+  given: Record<Key, Hit | null>,
+  field: Battlefield,
+  tieTo: Key,
+  options: boolean,
+): Generator<{ acts: Act[]; faster: Key }> {
+  const now = { ...sides }
+  /** How many times either's stats have changed: what's worked out at each is kept. */
+  let version = 0
+  let ledAt = -1
+  let lead: Lead = 'tie'
+  const hits = new Map<string, Hit | null>()
+  const blows = new Map<Hit, Blow>()
+  const hitWith = (k: Key, m: MoveId) => {
+    if (!version && given[k]?.move === m) return given[k]
+    const key = `${k} ${m} ${version}`
+    let h = hits.get(key)
+    if (h === undefined)
+      hits.set(key, (h = hitOf(now[k], now[other(k)], m, field, { ...(options && now[k].hitOpts?.[m]), lean: true })))
+    return h
+  }
+  const blowWith = (k: Key, h: Hit) => {
+    let b = blows.get(h)
+    if (!b) blows.set(h, (b = blowOf(now[k], now[other(k)], h, field)))
+    return b
+  }
+  const last: Record<Key, MoveId | null> = { a: null, b: null }
+  const resting = { a: false, b: false }
+  const charging: Record<Key, MoveId | null> = { a: null, b: null }
+  const herb = { a: false, b: false }
+  for (const k of ['a', 'b'] as const) herb[k] = sides[k].member.item === 'whiteherb' && itemWorks(sides[k], field)
+
+  for (let n = 1; ; n++) {
+    const usable = (k: Key, m: MoveId) => {
+      const { turn } = effectOf(m)
+      return turn === 'first' ? n === 1 : turn === 'alternate' ? last[k] !== m : true
+    }
+    const pick = (k: Key): MoveId | null => {
+      if (charging[k]) return charging[k]
+      const g = given[k]
+      // With no hit at first, it hasn't a move that does anything.
+      if (!g) return null
+      if (!version && !g.none && usable(k, g.move)) return g.move
+      return bestOf(now[k].member.moves.map((m) => (m && usable(k, m) ? hitWith(k, m) : null)))?.move ?? null
+    }
+    const plan = { a: resting.a ? null : pick('a'), b: resting.b ? null : pick('b') }
+    if (ledAt !== version) {
+      ledAt = version
+      lead = leadOf(speedOf(now.a, field) ?? 0, speedOf(now.b, field) ?? 0, field)
+    }
+    const faster = lead === 'tie' ? tieTo : lead
+    const priority = (k: Key) => (plan[k] ? priorityOf(now[k], plan[k], field) : 0)
+    const by = priority('a') - priority('b')
+    const first: Key = by ? (by > 0 ? 'a' : 'b') : faster
+    const acts: Act[] = []
+    let flinched: Key | null = null
+    for (const k of [first, other(first)]) {
+      const foe = other(k)
+      if (resting[k]) {
+        resting[k] = false
+        acts.push({ k, move: last[k]!, blow: null, idle: 'recharges', notes: [] })
+        continue
+      }
+      const m = plan[k]
+      if (!m) continue
+      if (flinched === k) {
+        charging[k] = null
+        acts.push({ k, move: m, blow: null, idle: 'flinches', notes: [] })
+        continue
+      }
+      const effect = effectOf(m)
+      if (effect.turn === 'charge' && !charging[k] && effect.skips !== field.weather) {
+        charging[k] = m
+        acts.push({ k, move: m, blow: null, idle: 'charges', notes: [] })
+        continue
+      }
+      charging[k] = null
+      last[k] = m
+      const reach = charging[foe] && AWAY[charging[foe]]
+      if (reach && !reach.includes(m) && ![now[k], now[foe]].some((f) => abilityOf(f) === 'noguard')) {
+        acts.push({ k, move: m, blow: null, idle: 'misses', notes: [] })
+        continue
+      }
+      const h = hitWith(k, m)
+      if (!h || h.none) continue
+      const act: Act = { k, move: m, blow: blowWith(k, h), notes: [] }
+      acts.push(act)
+      resting[k] = effect.turn === 'recharge'
+      const steady = ['innerfocus', 'shielddust'].includes(abilityOf(now[foe]) ?? '')
+      if (effect.flinch && !sheer(now[k], m) && !steady) flinched = foe
+      if (!effect.boosts || sheer(now[k], m)) continue
+      const boosts = [...now[k].boosts] as Boosts
+      const sign = abilityOf(now[k]) === 'contrary' ? -1 : 1
+      let dropped = false
+      for (const [stat, by] of Object.entries(effect.boosts) as [Boosted, number][]) {
+        const i = BOOSTED.indexOf(stat)
+        const was = boosts[i]!
+        boosts[i] = Math.max(STAGE_MIN, Math.min(STAGE_MAX, was + by * sign))
+        const moved = boosts[i] - was
+        if (!moved) continue
+        dropped ||= moved < 0
+        act.notes.push({ what: { stat }, lo: moved, hi: moved, chance: 1 })
+      }
+      if (dropped && herb[k]) {
+        herb[k] = false
+        for (const i of boosts.keys()) boosts[i] = Math.max(0, boosts[i]!)
+        act.notes.push({ what: item('whiteherb' as ItemId), lo: 0, hi: 0, chance: 1 })
+      }
+      if (boosts.some((x, i) => x !== now[k].boosts[i])) {
+        now[k] = { ...now[k], boosts }
+        version++
+      }
+    }
+    yield { acts, faster }
+  }
+}
+/** The hardest of a side's hits, one that faints its user only when it has no other. */
+const bestOf = (hits: readonly (Hit | null)[]) =>
+  bestHit(hits.filter((h) => h && !effectOf(h.move).faints)) ?? bestHit(hits)
+
+/** Plays it out over `script`'s turns, telling each step to `tell`, which stops it by returning false. */
 function play(
   corners: Record<Key, Corner>,
-  first: Key,
-  faster: Key,
+  script: Iterable<{ acts: Act[]; faster: Key }>,
   turns: number,
   tell?: (turn: number, step: LogStep) => boolean,
 ): Played {
@@ -271,18 +439,27 @@ function play(
     if (p > 0) won.turn ??= n
   }
   let states: States = new Map([[pack(corners.a.start, corners.b.start, 0), 1]])
+  let n = 0
 
-  for (let n = 1; n <= turns; n++) {
-    for (const k of [first, other(first)]) {
-      const me = corners[k]
+  for (const { acts, faster } of script) {
+    if (++n > turns) break
+    for (const { k, move: used, blow, idle, notes } of acts) {
+      if (!blow) {
+        if (tell && !tell(n, { by: k, move: used, results: [], idle })) return won
+        continue
+      }
       const it = corners[other(k)]
-      if (!me.hit) continue
       const tally = tell && new Tally(sum(states))
-      states = strike(states, k, me, it, tally, (w, p) => wins(w, p, n))
+      states = strike(states, k, corners[k], blow, it, tally, (w, p) => wins(w, p, n))
       if (tally) {
         const results = [tally.result(other(k), it.max)]
-        if (tally.has(k)) results.push(tally.result(k, me.max))
-        if (!tell(n, { by: k, move: me.hit.move, results })) return won
+        // What it did to its user's stats matters no more once the other's down.
+        const own = results[0]!.faints < 1 ? notes : []
+        if (tally.has(k) || own.length || blow.faints) {
+          const mine = tally.result(k, corners[k].max)
+          results.push({ ...mine, notes: [...mine.notes, ...own] })
+        }
+        if (!tell(n, { by: k, move: used, results })) return won
       }
       if (sum(states) < NEGLIGIBLE) return won
     }
@@ -296,16 +473,16 @@ function play(
       if (tell) told[k] = c.sources().map((x) => ({ ...x, by: x.by ?? -toxic }))
     }
     // Two that cancel out (sand and Leftovers) are still told.
-    const acts = (k: Key) => takes[k] !== 0 || told[k].length > 1
-    if (!acts('a') && !acts('b')) continue
+    const touched = (k: Key) => takes[k] !== 0 || told[k].length > 1
+    if (!touched('a') && !touched('b')) continue
     const tally = tell && new Tally(sum(states))
     const next: States = new Map()
     for (const [key, p] of states) {
       const s = unpack(key)
       let out: Key | null = null
       for (const k of order) {
-        if (out || !acts(k)) {
-          if (acts(k)) tally?.at(k, s[k], p)
+        if (out || !touched(k)) {
+          if (touched(k)) tally?.at(k, s[k], p)
           continue
         }
         const c = corners[k]
@@ -356,14 +533,14 @@ function eat(s: State, k: Key, c: Corner, p: number, tally?: Tally) {
 }
 
 /** Damage a hit does to what's left of the other, and whether something held it at 1 HP. */
-function dealtBy(me: Corner, it: Corner, roll: number, hp: number, own: number): number {
-  const move = me.hit!.move
+function dealtBy(me: Blow, it: Corner, roll: number, hp: number, own: number): number {
+  const move = me.hit.move
   const d = move === 'superfang' ? Math.max(1, Math.floor(hp / 2)) : move === 'endeavor' ? Math.max(0, hp - own) : roll
   if (d < hp) return d
   return hp === it.max && it.holds ? hp - 1 : hp
 }
 /** What a hit gives its user back, or takes: drained, in recoil, by a Shell Bell. */
-function backOf(me: Corner, dealt: number): number {
+function backOf(me: Blow, dealt: number): number {
   if (!dealt) return 0
   let back = 0
   if (me.drain) {
@@ -377,9 +554,16 @@ function backOf(me: Corner, dealt: number): number {
 }
 
 /** `strike` for a move hitting once, with nothing to tell: the most of them by far, so with nothing made along the way. */
-function strikeOnce(states: States, k: Key, me: Corner, it: Corner, wins: (k: Key, p: number) => void): States {
+function strikeOnce(
+  states: States,
+  k: Key,
+  me: Corner,
+  blow: Blow,
+  it: Corner,
+  wins: (k: Key, p: number) => void,
+): States {
   const next: States = new Map()
-  const rolls = me.strikes[0]!
+  const rolls = blow.strikes[0]!
   const mine = bit(k)
   const its = bit(other(k))
   const isA = k === 'a'
@@ -394,26 +578,30 @@ function strikeOnce(states: States, k: Key, me: Corner, it: Corner, wins: (k: Ke
       let gone = key % 4
       let own = isA ? x : y
       let hp = isA ? y : x
-      const dealt = dealtBy(me, it, roll, hp, own)
+      const dealt = dealtBy(blow, it, roll, hp, own)
       hp -= dealt
+      if (blow.faints) {
+        lost += p
+        continue
+      }
       if (hp <= 0) {
         won += p
         continue
       }
       let ate = false
       if (it.berry && !(gone & its)) {
-        if (me.takes) {
+        if (blow.takes) {
           gone |= its
-          ate = me.takes === 'eats'
+          ate = blow.takes === 'eats'
         } else if (hp * 2 <= it.max) {
           hp = Math.min(it.max, hp + it.berry.heals)
           gone |= its
         }
       }
-      own = Math.min(me.max, own + backOf(me, dealt))
-      if (own > 0) own -= me.own
+      own = Math.min(me.max, own + backOf(blow, dealt))
+      if (own > 0) own -= blow.own
       if (own > 0 && ate) own = Math.min(me.max, own + it.berry!.heals)
-      if (own > 0) own -= me.orb
+      if (own > 0) own -= blow.orb
       if (own <= 0) {
         lost += p
         continue
@@ -435,11 +623,12 @@ function strike(
   states: States,
   k: Key,
   me: Corner,
+  blow: Blow,
   it: Corner,
   tally: Tally | undefined,
   wins: (k: Key, p: number) => void,
 ): States {
-  if (!tally && me.strikes.length === 1) return strikeOnce(states, k, me, it, wins)
+  if (!tally && blow.strikes.length === 1) return strikeOnce(states, k, me, blow, it, wins)
   const foe = other(k)
   const next: States = new Map()
   for (const [key, p0] of states) {
@@ -448,17 +637,17 @@ function strike(
       { s: unpack(key), p: p0, back: 0, held: false, ate: false },
     ]
     const done: typeof open = []
-    for (const [i, rolls] of me.strikes.entries()) {
+    for (const [i, rolls] of blow.strikes.entries()) {
       const merged = new Map<string, (typeof open)[number]>()
       for (const o of open)
         for (const [roll, q] of rolls) {
           const s = { ...o.s }
           const hp = s[foe]
-          const dealt = dealtBy(me, it, roll, hp, s[k])
+          const dealt = dealtBy(blow, it, roll, hp, s[k])
           // Held at 1 HP: short of what would have knocked it out.
           const held = !!it.holds && hp === it.max && dealt === hp - 1 && roll >= hp
           s[foe] = hp - dealt
-          const back = backOf(me, dealt)
+          const back = backOf(blow, dealt)
           const p = o.p * q
           const x = { s, p, back: o.back + back, held: o.held || held, ate: o.ate }
           if (s[foe] <= 0) {
@@ -466,9 +655,9 @@ function strike(
             continue
           }
           // A move taking its berry does before it's eaten, on its last hit.
-          if (i === me.strikes.length - 1 && me.takes && it.berry && !(s.gone & bit(foe))) {
+          if (i === blow.strikes.length - 1 && blow.takes && it.berry && !(s.gone & bit(foe))) {
             s.gone |= bit(foe)
-            x.ate = me.takes === 'eats'
+            x.ate = blow.takes === 'eats'
           }
           eat(s, foe, it, p, tally)
           const id = `${s[foe]},${s.gone},${x.back},${x.held},${x.ate}`
@@ -484,19 +673,21 @@ function strike(
       if (x.held && it.holds) tally?.note(foe, it.holds, 0, p)
       tally?.at(foe, s[foe], p)
       // Then what it cost its user: a target already down, it has won whatever it takes.
-      const change = (by: number, what: Note['what']) => {
+      const change = (by: number, what: Parameters<Tally['note']>[1]) => {
         const was = s[k]
         if (was <= 0) return
         s[k] = Math.max(0, Math.min(me.max, was + by))
         if (s[k] !== was) tally?.note(k, what, s[k] - was, p)
       }
-      if (x.back) change(x.back, me.recoil ? 'recoil' : me.drain ? 'drain' : item('shellbell' as ItemId))
-      if (me.own) change(-me.own, 'recoil')
+      if (blow.faints) s[k] = 0
+      if (x.back) change(x.back, blow.recoil ? 'recoil' : blow.drain ? 'drain' : item('shellbell' as ItemId))
+      if (blow.own) change(-blow.own, 'recoil')
       if (x.ate && it.berry) change(it.berry.heals, it.berry.ref)
-      if (me.orb) change(-me.orb, item('lifeorb' as ItemId))
+      if (blow.orb) change(-blow.orb, item('lifeorb' as ItemId))
       if (s[k] > 0) eat(s, k, me, p, tally)
       tally?.at(k, s[k], p)
-      if (!standing) wins(k, p)
+      if (blow.faints) wins(foe, p)
+      else if (!standing) wins(k, p)
       else if (s[k] <= 0) wins(foe, p)
       else add(next, pack(s.a, s.b, s.gone), p)
     }
@@ -504,22 +695,18 @@ function strike(
   return next
 }
 
-const cornersOf = (a: Fighter, b: Fighter, field: Battlefield, ha: Hit | null, hb: Hit | null) => {
-  const x = hpOf(a)
-  const y = hpOf(b)
-  return {
-    a: cornerOf(a, b, ha, field, hb, x.max, x.hp),
-    b: cornerOf(b, a, hb, field, ha, y.max, y.hp),
-  }
-}
+const cornersOf = (a: Fighter, b: Fighter, field: Battlefield, ha: Hit | null, hb: Hit | null) => ({
+  a: cornerOf(a, b, field, hb),
+  b: cornerOf(b, a, field, ha),
+})
 
 export function oneOnOne(a: Fighter, b: Fighter, field: Battlefield): OneOnOne | null {
   const sa = speedOf(a, field)
   const sb = speedOf(b, field)
   if (sa === null || sb === null) return null
-  return duelOf(a, b, field, hardestHit(a, b, field), hardestHit(b, a, field), sa, sb)
+  return duelOf(a, b, field, hardestHit(a, b, field), hardestHit(b, a, field), sa, sb, true)
 }
-/** `oneOnOne` from each side's hardest hit and Speed already worked out. */
+/** `oneOnOne` from each side's hardest hit and Speed already worked out; its moves at the options set on them, if `options`. */
 export function duelOf(
   a: Fighter,
   b: Fighter,
@@ -528,14 +715,22 @@ export function duelOf(
   hb: Hit | null,
   sa: number,
   sb: number,
+  options = false,
 ): OneOnOne {
+  // A move that faints its user wins nothing: its next best, if it has one.
+  const spared = (x: Fighter, y: Fighter, h: Hit | null) =>
+    h && effectOf(h.move).faints
+      ? bestOf(x.member.moves.map((m) => m && hitOf(x, y, m, field, options ? x.hitOpts?.[m] : undefined)))
+      : h
+  ha = spared(a, b, ha)
+  hb = spared(b, a, hb)
   const pa = ha ? priorityOf(a, ha.move, field) : 0
   const pb = hb ? priorityOf(b, hb.move, field) : 0
   const lead = leadOf(sa, sb, field)
   const first: Lead = pa !== pb ? (pa > pb ? 'a' : 'b') : lead
   const base = { a: ha, b: hb, first }
   const corners = cornersOf(a, b, field, ha, hb)
-  const at = (k: Key) => play(corners, k, lead === 'tie' ? k : lead, TURNS)
+  const at = (k: Key) => play(corners, turnsOf({ a, b }, { a: ha, b: hb }, field, k, options), TURNS)
   const runs = first === 'tie' ? [at('a'), at('b')] : [at(first)]
   const all = (f: (r: Played) => number) => runs.reduce((s, r) => s + f(r), 0) / runs.length
   const decided = all((r) => r.a + r.b)
@@ -559,15 +754,13 @@ export const LOG_TURNS = 4
  * not come it goes on as if it hadn't, but stops short of one that would surely be the likelier winner's. */
 export function battleLog(a: Fighter, b: Fighter, field: Battlefield, duel: OneOnOne): LogStep[][] {
   const log: LogStep[][] = []
-  const sa = speedOf(a, field)
-  const sb = speedOf(b, field)
-  if (sa === null || sb === null) return log
+  if (speedOf(a, field) === null || speedOf(b, field) === null) return log
   // On a Speed tie, the winner second: it wins even so.
   const first = duel.first !== 'tie' ? duel.first : duel.winner === 'a' ? 'b' : 'a'
-  const lead = leadOf(sa, sb, field)
   const corners = cornersOf(a, b, field, duel.a, duel.b)
   let tied = false
-  play(corners, first, lead === 'tie' ? first : lead, LOG_TURNS, (turn, step) => {
+  const script = turnsOf({ a, b }, { a: duel.a, b: duel.b }, field, first, true)
+  play(corners, script, LOG_TURNS, (turn, step) => {
     // Down to the Speed tie, it ends with the turn of the first faint: whoever moves first wins.
     if (tied && turn > log.length) return false
     // Unless the other may faint first, by the move it falls to itself (Steel Beam).

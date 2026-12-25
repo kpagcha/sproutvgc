@@ -744,15 +744,21 @@ export function turnEndOf(attacker: Fighter, defender: Fighter, move: MoveId | n
   const each = maxHp - 1
   const target = r.defender.clone()
   let said = ''
+  const within = (hp: number, hits: number) => {
+    target.curHP = () => hp
+    const k = getKOChance(r.gen, r.attacker, target, r.move, r.field, each, false)
+    if (k.n === 2) said = k.text
+    return k.n > 0 && k.n <= hits
+  }
   const most = (hits: number) => {
-    let lo = 1
+    // Nothing but the hits, as most often: told at once.
+    let lo = hits * each
+    if (within(lo, hits) && !within(lo + 1, hits)) return 0
+    lo = 1
     let hi = (2 * hits + 2) * maxHp
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2)
-      target.curHP = () => mid
-      const k = getKOChance(r.gen, r.attacker, target, r.move, r.field, each, false)
-      if (k.n === 2) said = k.text
-      if (k.n > 0 && k.n <= hits) lo = mid
+      if (within(mid, hits)) lo = mid
       else hi = mid - 1
     }
     return lo - hits * each
