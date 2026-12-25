@@ -80,9 +80,10 @@ The site's tokens are in `src/styles/main.css`. The Damage tab adds some and cha
 | `--link`               | `#1f4fd0`           | `#8fb2ff`           | What leads to another page, and nothing else                | Site             |
 | `--accent`             | `#2d5bd8`           | `#4a78ea`           | Your side; the site's own accent                            | Site             |
 | `--opponent`           | `#b3261e`           | `#a1302a`           | The opponent's side                                         | Site             |
-| `--sel`                | `#ffdf6e`           | `#e6c34f`           | On, or picked                                               | Changed in dark  |
-| `--sel-text`           | `#141414`           | `#141414`           | Text on `--sel`, in both themes                             | New              |
-| `--sel-hover`          | mix, 86% `--sel`    | mix, 86% `--sel`    | Something on, under the pointer                             | New              |
+| `--sel`                | `#ffdf6e`           | `#e6c34f`           | Switched on by the reader                                   | Changed in dark  |
+| `--sel-quiet`          | `#ffdf6e`           | `#c9a23a`           | Picked among several, where one always is                   | New              |
+| `--sel-text`           | `#141414`           | `#141414`           | Text on either, in both themes                              | New              |
+| `--sel-hover`          | 86% of its yellow   | 86% of its yellow   | Something on, under the pointer                             | New              |
 | `--good`               | `#1a6c28`           | `#7fcf86`           | Good for the reader                                         | Changed          |
 | `--bad`                | `#b3261e`           | `#f0958a`           | Bad for the reader                                          | Changed in dark  |
 | `--warn`               | `#964a00`           | `#ffb04d`           | Something left undone                                       | Changed in light |
@@ -105,7 +106,15 @@ Two colors are still written out rather than named and need a token when they le
 ### What each color means
 
 - **Yellow is on or picked.** Never a warning, a highlight or decoration. Points left to spend were yellow until the audit;
-  they're orange now. In dark it's a soft yellow with ink on it.
+  they're orange now.
+- **Dark has two yellows,** both with ink on them (10.8:1 and 7.6:1); in light they're one. Decided 2026-12-25, compared on the
+  solver, the speed tiers and a tournament's page. The test: could nothing be on here?
+  - **Yes: the bright one** (`--sel`). The reader turned it on and it changes the result: a battle condition, a modifier, Mega, a
+    stage not at 0, a filter, "Work out", and the count of what's on inside a folded part.
+  - **No, one always is: the gold one** (`--sel-quiet`). It only says which is shown: tabs, the header's area, a view's or a
+    period's joined cells, "Known", the option picked in a list.
+  - So a page at rest has gold alone, and what the reader changed stands out from it. On the Damage tab its tabs and the
+    Threats' two switches are still bright, to turn gold in the rollout's step 1.
 - **Blue is yours, red is the opponent's.** The site's own blue and red; brighter ones were tried and turned down. Where a page
   has no two sides, blue is only the site's accent and red isn't used for decoration.
 - **Green and red text are good and bad _for the reader_.** A knockout of yours is good, one of theirs bad. A verdict isn't
@@ -197,17 +206,17 @@ One rule each. If two apply, the outer one wins.
 
 ## States
 
-| State          | Looks like                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------- |
-| Rest           | `--cell`, or the panel                                                                          |
-| Hover          | `--hover`, its quiet icon to full color. Nothing moves; badges inside don't lift (`no-lift`)    |
-| Pressed        | A field or row: `--hover` a shade darker, `--sunk`. A switch: as when on                        |
-| On or picked   | `--sel`, `--sel-text`, `--sunk`. Keeps its color under the pointer (`--sel-hover`), same weight |
-| Being edited   | 3px `--focus` ring, while its picker is open                                                    |
-| Keyboard focus | 3px `--focus` ring: outside a box standing alone, inside (−3px) for one joined to others        |
-| Disabled       | Muted, no fill, `--border` edge, no shadow                                                      |
-| Working out    | What it showed stays, at half opacity, until the new one's in                                   |
-| Empty          | Dashed box saying what to pick ("Pick your Pokémon"); the first one to do glows                 |
+| State          | Looks like                                                                                                       |
+| -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Rest           | `--cell`, or the panel                                                                                           |
+| Hover          | `--hover`, its quiet icon to full color. Nothing moves; badges inside don't lift (`no-lift`)                     |
+| Pressed        | A field or row: `--hover` a shade darker, `--sunk`. A switch: as when on                                         |
+| On or picked   | `--sel` or `--sel-quiet`, `--sel-text`, `--sunk`. Keeps its color under the pointer (`--sel-hover`), same weight |
+| Being edited   | 3px `--focus` ring, while its picker is open                                                                     |
+| Keyboard focus | 3px `--focus` ring: outside a box standing alone, inside (−3px) for one joined to others                         |
+| Disabled       | Muted, no fill, `--border` edge, no shadow                                                                       |
+| Working out    | What it showed stays, at half opacity, until the new one's in                                                    |
+| Empty          | Dashed box saying what to pick ("Pick your Pokémon"); the first one to do glows                                  |
 
 Raised buttons on the page or in a panel's actions (`.btn`) keep the site's lift and press. **Proposed:** buttons inside a
 part of a panel follow this table instead.
@@ -512,7 +521,5 @@ Each page is its own commit or branch, with its feature doc, and this document w
 
 For the owner, roughly in the order they'll come up:
 
-1. **The new dark yellow everywhere** (`#e6c34f` with ink text, for today's `#5e4c10`). It's brighter, and some pages have many
-   things on at once.
-2. **The big choice buttons and goal bars** of the solvers: keep as they are, or as setting boxes?
-3. **Density.** Whether long lists (rankings, dex) take cells for rows. Suggested: no, hairlines, as the Threats do.
+1. **The big choice buttons and goal bars** of the solvers: keep as they are, or as setting boxes?
+2. **Density.** Whether long lists (rankings, dex) take cells for rows. Suggested: no, hairlines, as the Threats do.
