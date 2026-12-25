@@ -198,8 +198,9 @@ few results by hand. Update the docs and this note in the same change. Don't mer
    4. ~~What contact costs: Rough Skin, Rocky Helmet.~~ Done.
    5. ~~Damage that changes after the first hit: Multiscale, a Chople Berry, Blaze, Eruption, Rage Fist, an item knocked
       off.~~ Done.
-   6. What `DUEL_LEFT_OUT` lists (`src/lib/battleRules.ts`), the most used first: Disguise, Weakness Policy, Stamina,
-      Speed Boost, Weak Armor, Spicy Spray and the rest.
+   6. ~~What `DUEL_LEFT_OUT` listed (`src/lib/battleRules.ts`): Unburden, Stamina, Speed Boost, Spicy Spray, Disguise,
+      Weakness Policy, Weak Armor and more.~~ Done but for what no team or nearly none has (Harvest, Moody, Pickpocket,
+      Magician, Color Change, Eject Button, Red Card, Metronome, Flame and Toxic Orbs, Thief, Covet).
 
    `gen-data` warns about anything new that would change a one on one and is in none of its lists
    (`docs/regulation-change.md`, 2b).

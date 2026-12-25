@@ -59,6 +59,7 @@ the table says, or not, and list it either way.
 
 - [ ] A new berry that heals: `BERRIES` in `duel.ts`. A new end of turn effect: the calc counts it on its own, but its
       name in the turn by turn goes in `sourcesOf`.
+- [ ] A new ability changing its own stats when hit: `reaction` in `duel.ts`; doing anything else then: `react`.
 - [ ] A new move that charges out of reach: `AWAY` in `duel.ts`. Stat changes of a move's own user, recharging, charging
       and first turn moves come from the data (`moves.battle.json`): nothing to do.
 - [ ] `DUEL_LEFT_OUT` is what would change a one on one and isn't worked out: a look at whether something in it is now

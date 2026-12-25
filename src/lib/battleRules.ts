@@ -113,19 +113,11 @@ export const DUEL_HANDLED: readonly string[] = [
   'bugbite',
   'knockoff',
   'pluck',
-]
-/** It would change a one on one, and isn't worked out yet: the one on one goes as if it weren't there. */
-export const DUEL_LEFT_OUT: readonly string[] = [
   'berserk',
-  'colorchange',
   'disguise',
   'electromorphosis',
   'gooey',
-  'harvest',
   'justified',
-  'magician',
-  'moody',
-  'pickpocket',
   'rattled',
   'speedboost',
   'spicyspray',
@@ -134,14 +126,22 @@ export const DUEL_LEFT_OUT: readonly string[] = [
   'unburden',
   'watercompaction',
   'weakarmor',
+  'weaknesspolicy',
+  'burnup',
+  'doubleshock',
+]
+/** It would change a one on one, and isn't worked out yet: the one on one goes as if it weren't there. */
+export const DUEL_LEFT_OUT: readonly string[] = [
+  'colorchange',
+  'harvest',
+  'magician',
+  'moody',
+  'pickpocket',
   'flameorb',
   'metronome',
   'toxicorb',
   'ejectbutton',
   'redcard',
-  'weaknesspolicy',
-  'burnup',
-  'doubleshock',
   'covet',
   'thief',
 ]

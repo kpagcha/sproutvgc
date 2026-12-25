@@ -258,7 +258,7 @@ export function leadOf(a: number, b: number, field: Battlefield): Lead {
 
 /** Whether a side's on the ground, as Showdown's `Pokemon.isGrounded` has it: under Gravity or holding an Iron Ball it is;
  * else not when Flying-type, with Levitate or holding an Air Balloon (items doing nothing in Magic Room). */
-function grounded(f: Fighter, field: Battlefield): boolean {
+export function grounded(f: Fighter, field: Battlefield): boolean {
   const item = field.effects.includes('magicRoom') ? null : f.member.item
   if (field.effects.includes('gravity') || item === 'ironball') return true
   const id = battlerOf(f)
@@ -823,6 +823,7 @@ export const itemWorks = (f: Fighter, field: Battlefield) =>
 
 /** Abilities that ignore Sturdy, among others (Mold Breaker's kind). */
 const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
+export const breaks = (f: Fighter) => BREAKERS.has(abilityOf(f) ?? '')
 /** What holds a side at 1 HP through a hit at full HP, if anything: Sturdy, or a Focus Sash. */
 export function holdsOn(defender: Fighter, attacker: Fighter, field: Battlefield): Ref | null {
   if (abilityOf(defender) === 'sturdy' && !BREAKERS.has(abilityOf(attacker) ?? ''))
