@@ -3,7 +3,8 @@
 A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the sitemap yet. The plan and what's left:
 `notes/current/2026/12/battle-simulator.md`.
 
-- **Before the battle** (`SimTeam`, one a side): a saved team or a paste, and the Pokémon it brings, up to four, in the order
+- **Before the battle** (`SimTeam`, one a side): a saved team, one of the best placed at the latest tournaments (its stat points the
+  most used ones, as team lists have none) or a paste, and the Pokémon it brings, its first four until changed, in the order
   picked, the first two leading. Kept in localStorage (`sproutvgc.sim.v1`).
 - **The battle** (`SimField`, `SimChoices`, `SimStep`): as it stands, both sides' choices (moves, targets, Mega Evolution,
   switches), and every step so far, the latest first, each with its rolls under Outcomes. Kept while the site's open

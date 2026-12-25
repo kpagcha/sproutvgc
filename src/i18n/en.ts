@@ -3219,6 +3219,7 @@ export const messages = {
   'sim.yourTeam': 'Your team',
   'sim.theirTeam': "Opponent's team",
   'sim.savedTeam': 'Pick a saved team',
+  'sim.tournamentTeam': 'Pick a tournament team',
   'sim.noTeam': 'Pick a team or load one from a paste',
   'sim.bring': '{n} of {max} Pokémon brought',
   'sim.lead': 'Lead',

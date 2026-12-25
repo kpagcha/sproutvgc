@@ -1,15 +1,20 @@
 <script setup lang="ts">
-import { shallowRef, useId } from 'vue'
+import { computed, shallowRef, useId } from 'vue'
 import { item, move, pokemon, type MoveId } from '@/data/dex'
+import type { TeamEntry } from '@/data/teams'
+import { listed } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { parsePaste } from '@/lib/pokepaste'
-import { isEmpty, BROUGHT, setsAs, type Member } from '@/lib/team'
+import { BROUGHT, isEmpty, memberFromSlot, setsAs, type Member } from '@/lib/team'
+import { useMeta } from '@/composables/useMeta'
+import { useRegulationTeams } from '@/composables/useRegulationTeams'
 import { useTeams } from '@/composables/useTeams'
 import PokemonIcon from '@/components/PokemonIcon'
 
-// A side of the battle simulator before the battle: its team, one of the reader's saved ones or a paste, and the
-// Pokémon it brings, in the order they're picked, the first two leading.
+// A side of the battle simulator before the battle: its team, one of the reader's saved ones, one from the
+// latest tournaments or a paste, and the Pokémon it brings, in the order they're picked, the first two leading: its first
+// four until changed. Team lists have no stat points, so a tournament's take their most used ones.
 const props = defineProps<{ side: 'yours' | 'opponent' }>()
 const members = defineModel<Member[]>('members', { required: true })
 /** The places in the team of those it brings, in order. */
@@ -22,14 +27,46 @@ const pasted = shallowRef('')
 const failed = shallowRef(false)
 
 function take(list: readonly Member[]) {
-  members.value = JSON.parse(JSON.stringify(list.filter((m) => !isEmpty(m)))) as Member[]
-  brought.value = []
+  const picked = JSON.parse(JSON.stringify(list.filter((m) => !isEmpty(m)))) as Member[]
+  members.value = picked
+  // From the list itself: the model still reads as before until the page takes it.
+  brought.value = picked.slice(0, BROUGHT).map((_, i) => i)
 }
 function pick(e: Event) {
   const el = e.target as HTMLSelectElement
   const team = teams.value.find((x) => x.id === el.value)
   el.value = ''
   if (team) take(team.members)
+}
+
+// The best placed teams of the latest tournaments, by event.
+const EVENTS = 5
+const PER_EVENT = 8
+const { snapshot, data } = useMeta()
+const { teams: brackets } = useRegulationTeams(snapshot, shallowRef(true))
+const events = computed(() => {
+  const by = new Map<string, TeamEntry[]>()
+  for (const e of brackets.value ?? []) {
+    if (!e.team.every(listed) || !e.team.length) continue
+    by.set(e.event.id, [...(by.get(e.event.id) ?? []), e])
+  }
+  return [...by.values()]
+    .sort((a, b) => b[0]!.event.date.localeCompare(a[0]!.event.date))
+    .slice(0, EVENTS)
+    .map((list) => ({ event: list[0]!.event, top: list.sort((a, b) => a.placing - b.placing).slice(0, PER_EVENT) }))
+})
+const entryName = (e: TeamEntry) => `${e.placing}. ${e.player}: ${e.team.map(([p]) => refName(pokemon(p))).join(', ')}`
+function withPoints(m: Member): Member {
+  const spreads = data.value?.[setsAs(m)!]?.spreads ?? data.value?.[m.pokemon!]?.spreads
+  const spread = spreads?.find((s) => s.nature === m.nature) ?? spreads?.[0]
+  return spread ? { ...m, nature: m.nature ?? spread.nature, points: [...spread.points] as Member['points'] } : m
+}
+function pickEvent(e: Event) {
+  const el = e.target as HTMLSelectElement
+  const [event, placing] = el.value.split('#')
+  el.value = ''
+  const entry = events.value.find((x) => x.event.id === event)?.top.find((x) => x.placing === Number(placing))
+  if (entry) take(entry.team.map(memberFromSlot).map(withPoints))
 }
 function load() {
   const read = parsePaste(pasted.value).members.filter((m) => !isEmpty(m))
@@ -63,6 +100,17 @@ const roleOf = (i: number) => {
         <select :id @change="pick">
           <option value="">{{ t('sim.savedTeam') }}</option>
           <option v-for="x in teams" :key="x.id" :value="x.id">{{ x.name }}</option>
+        </select>
+      </label>
+      <label v-if="events.length" class="pick">
+        <span class="sr-only">{{ t('sim.tournamentTeam') }}</span>
+        <select @change="pickEvent">
+          <option value="">{{ t('sim.tournamentTeam') }}</option>
+          <optgroup v-for="x in events" :key="x.event.id" :label="x.event.name">
+            <option v-for="e in x.top" :key="e.placing" :value="`${x.event.id}#${e.placing}`">
+              {{ entryName(e) }}
+            </option>
+          </optgroup>
         </select>
       </label>
       <button type="button" class="btn" :aria-expanded="pasting" @click="pasting = !pasting">
@@ -101,6 +149,13 @@ const roleOf = (i: number) => {
 </template>
 
 <style scoped>
+.pick,
+.pick select {
+  max-width: 100%;
+}
+.pick select {
+  width: 220px;
+}
 .panel {
   margin: 0;
 }

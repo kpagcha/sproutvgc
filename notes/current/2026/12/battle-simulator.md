@@ -58,5 +58,5 @@ does is in `docs/features/tools-simulator.md`.
 Left:
 
 - [ ] Seen by the owner, then designed: the page is plain, and every roll is a drop-down under Outcomes.
-- [ ] Teams from tournaments and the meta; the link from the calculator; the battle in the URL or saved.
+- [ ] More ways to a team (any tournament, a search); the link from the calculator; the battle in the URL or saved.
 - [ ] In the menus, the pages to be found, the changelog, once it's ready.
