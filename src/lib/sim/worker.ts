@@ -1,15 +1,17 @@
-// The battle simulator's worker: a command in, the battle as it stands out.
+// The battle simulator's worker: a command in, the battle as it stands out; or a question about the turn to play, and its
+// answer.
 
-import { run } from './engine'
-import type { Command, Session } from './types'
+import { answer, run } from './engine'
+import type { Answer, Command, Question, Session } from './types'
 
-export type Reply = { id: number } & ({ session: Session } | { error: string })
+export type Ask = { id: number } & ({ command: Command } | { question: Question })
+export type Reply = { id: number } & ({ session: Session } | { answer: Answer } | { error: string })
 
-self.onmessage = (e: MessageEvent<{ id: number; command: Command }>) => {
-  const { id, command } = e.data
+self.onmessage = (e: MessageEvent<Ask>) => {
+  const { id } = e.data
   let reply: Reply
   try {
-    reply = { id, session: run(command) }
+    reply = 'command' in e.data ? { id, session: run(e.data.command) } : { id, answer: answer(e.data.question) }
   } catch (error) {
     reply = { id, error: error instanceof Error ? error.message : String(error) }
   }

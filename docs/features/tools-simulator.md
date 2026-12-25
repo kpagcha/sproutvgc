@@ -17,6 +17,12 @@
     each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined.
     A tap goes on, Skip to the end. Then the next turn's choices. Watch again plays a turn of the log again. A battle opened
     from a link, or an outcome changed, isn't played out.
+- **Before the turn's played** (`SimReady`):
+  - **Set rolls:** each attack's rolls, to choose an outcome (`SimRoll`, the log's too: a damage roll's lowest, average and highest, or
+    any of the 16). They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
+  - **Turn odds:** the turn gone at 400 times, 50 at a time so the numbers fill in, every roll but those set left to chance: how often
+    each Pokémon out has fainted by its end, and how often all of what the reader picks happens together. One that leaves
+    partway (Parting Shot) is followed by the first on its bench.
 - **The log** (`SimStep`) is beside them from 900px, under them on phones, the latest turn first, filling in as it plays out. A line that
   hung on a roll opens onto its outcomes (`placeRolls` in `log.ts` finds which: a hit, a crit and a damage roll go on what the
   move did to that target); those nothing came of (a paralysis that didn't stop it) share the

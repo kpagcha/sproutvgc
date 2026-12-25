@@ -166,7 +166,20 @@ export interface Script {
 
 export type Command =
   | { do: 'load'; script: Script }
-  | { do: 'play'; actions: Actions }
+  | { do: 'play'; actions: Actions; chosen?: Record<string, string> }
   | { do: 'roll'; step: number; key: string; value: string | null }
   | { do: 'back'; steps: number }
   | { do: 'watch'; step: number }
+
+/** A turn asked about without playing it, with the outcomes chosen for it: the rolls it'd make, or `runs` goes at it with
+ * every other roll left to chance. */
+export type Question =
+  | { do: 'rolls'; actions: Actions; chosen: Record<string, string> }
+  | { do: 'odds'; actions: Actions; chosen: Record<string, string>; runs: number }
+export interface Answer {
+  rolls?: Roll[]
+  /** Each go's Pokémon fainted by the turn's end, of those out as it began. */
+  fainted?: MonRef[][]
+  /** Whether one came in partway through (after a Parting Shot), the first on its bench. */
+  cameIn?: boolean
+}

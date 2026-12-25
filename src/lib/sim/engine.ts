@@ -8,6 +8,7 @@ import { Battle, Dex, FORMAT, hook, State, type RollTag, type SimPokemon } from 
 import { placeRolls, readLog, type Rolled } from './log.ts'
 import type {
   Action,
+  Answer,
   Actions,
   Ask,
   BattleView,
@@ -15,6 +16,7 @@ import type {
   Command,
   Lasting,
   MonRef,
+  Question,
   Roll,
   RollKind,
   Script,
@@ -35,11 +37,24 @@ const MAX_OPTIONS = 20
 // ---------- Rolls ----------
 
 /** The step being played: the outcomes chosen for it, and the rolls made so far. */
-let playing: { chosen: Record<string, string>; rolls: Rolled[]; counts: Map<string, number> } | null = null
+let playing: {
+  chosen: Record<string, string>
+  rolls: Rolled[]
+  counts: Map<string, number>
+  tied: Map<string, string>
+  chance?: boolean
+} | null = null
 
 // A Pokémon is told by its place in the team as brought, which the set carries: Showdown moves them round as they switch.
 const refOf = (p: SimPokemon): MonRef => `${p.side.id}:${Number(p.fullname.slice(4))}`
 const isMon = (x: unknown): x is SimPokemon => !!x && typeof x === 'object' && 'fullname' in x && 'moveSlots' in x
+
+/** One of the outcomes, each as likely as it is. */
+function byChance(options: Roll['options']): string {
+  let x = Math.random()
+  for (const o of options) if ((x -= o.p) < 0) return o.value
+  return options.at(-1)!.value
+}
 
 /** Notes a roll and returns its outcome: the one chosen, if it's still one of its own, else `likely`. */
 function roll(
@@ -67,8 +82,12 @@ function roll(
   const key = once || !n ? base : `${base}#${n}`
   const chosen = playing.chosen[key]
   const set = chosen !== undefined && options.some((o) => o.value === chosen)
-  const value = set ? chosen : likely
-  if (once && n) return value
+  // Settled already this step.
+  const before = once ? playing.tied.get(base) : undefined
+  if (before !== undefined) return before
+  const value = set ? chosen : playing.chance ? byChance(options) : likely
+  if (once) playing.tied.set(base, value)
+  if (playing.chance) return value
   const added = tag.added && { ...tag.added, ...tag.added.self }
   const id = added?.status ?? added?.volatileStatus
   playing.rolls.push({
@@ -101,7 +120,7 @@ function happens(battle: Battle, kind: RollKind, p: number, tag?: RollTag): bool
 hook.chance = (battle, p, tag) => happens(battle, tag ? (tag.kind as RollKind) : 'effect', p, tag)
 
 hook.random = (battle, m, n, tag) => {
-  if (m === undefined) return 0.5
+  if (m === undefined) return playing?.chance ? Math.random() : 0.5
   const [from, to] = n === undefined ? [0, m] : [m, n]
   if (tag?.kind === 'silent' || to - from < 2) return from
   if (tag?.kind === 'secondary') {
@@ -111,7 +130,7 @@ hook.random = (battle, m, n, tag) => {
   }
   const count = to - from
   const middle = tag?.kind === 'damage' ? MIDDLE_ROLL : from + Math.floor((count - 1) / 2)
-  if (count > MAX_OPTIONS) return middle
+  if (count > MAX_OPTIONS) return playing?.chance ? from + Math.floor(Math.random() * count) : middle
   const options = Array.from({ length: count }, (_, i) => ({ value: String(from + i), p: 1 / count }))
   return Number(roll(battle, tag ? (tag.kind as RollKind) : 'pick', options, String(middle), tag))
 }
@@ -129,7 +148,8 @@ hook.sample = (battle, items, tag) => {
   if (!battle.turn && !tag && label(items[0]) === 'M') return items[0]!
   const shares = new Map<string, number>()
   for (const x of items) shares.set(label(x), (shares.get(label(x)) ?? 0) + 1 / items.length)
-  if (shares.size < 2 || shares.size > MAX_OPTIONS) return items[0]!
+  if (shares.size < 2) return items[0]!
+  if (shares.size > MAX_OPTIONS) return items[playing?.chance ? Math.floor(Math.random() * items.length) : 0]!
   const options = [...shares].map(([value, p]) => ({ value, p }))
   // How many times a move hits: the middle one (3 of 2 to 5). Of anything else, the likeliest.
   const likely =
@@ -169,7 +189,7 @@ hook.tie = (battle, list, start, end) => {
           {},
           true,
         )
-      : (playing?.chosen[`tie|${mons.join('=')}`] ?? mons[0]!)
+      : (playing?.tied.get(`tie|${mons.join('=')}`) ?? playing?.chosen[`tie|${mons.join('=')}`] ?? mons[0]!)
   const order = [first, ...mons.filter((m) => m !== first)]
   const place = (x: unknown) => {
     const p = holder(x)
@@ -319,7 +339,7 @@ function record(
 ): Omit<Played, 'step'> & Pick<Step, 'rolls' | 'events' | 'after'> {
   const from = b.log.length
   const hp = new Map(b.sides.flatMap((s) => (s?.pokemon ?? []).map((p) => [refOf(p), p.hp] as const)))
-  playing = { chosen, rolls: [], counts: new Map() }
+  playing = { chosen, rolls: [], counts: new Map(), tied: new Map() }
   // The battle as each line of the log is written, for the turn to be played out line by line.
   const seen: BattleView[] = []
   const LOGS = ['add', 'addMove'] as const
@@ -490,16 +510,20 @@ function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, str
 
 const errorOf = (b: Battle, id: SideId) => b.sides[id === 'p1' ? 0 : 1]!.choice.error || 'Invalid choice'
 
+function choose(b: Battle, actions: Actions) {
+  const waiting = SIDES.filter((id) => askOf(b)!.sides[id].slots.some((s) => s.kind !== 'none'))
+  // Both read before either is made: the second one plays the turn.
+  const choices = waiting.map((id) => [id, choiceOf(b, id, actions[id])] as const)
+  for (const [id, choice] of choices) if (!b.choose(id, choice)) throw new Error(errorOf(b, id))
+}
+
 function playStep(before: string, actions: Actions, chosen: Record<string, string>): Played {
   const b = State.deserializeBattle(before)
   b.restart(() => {})
   const { turn } = b
   const kind = b.requestState === 'switch' ? 'switch' : 'move'
   const { rolls, events, after, views, state } = record(b, chosen, () => {
-    const waiting = SIDES.filter((id) => askOf(b)!.sides[id].slots.some((s) => s.kind !== 'none'))
-    // Both read before either is made: the second one plays the turn.
-    const choices = waiting.map((id) => [id, choiceOf(b, id, actions[id])] as const)
-    for (const [id, choice] of choices) if (!b.choose(id, choice)) throw new Error(errorOf(b, id))
+    choose(b, actions)
   })
   return { step: { turn, kind, actions, chosen, rolls, events, after }, chosen, state, views }
 }
@@ -542,7 +566,7 @@ export function run(command: Command): Session {
       return { ...session(1 + rest.length - next.length), ...(next.length === 1 && framesOf(0)) }
     }
     case 'play': {
-      played = [...played, playStep(played.at(-1)!.state, command.actions, {})]
+      played = [...played, playStep(played.at(-1)!.state, command.actions, command.chosen ?? {})]
       return { ...session(), ...framesOf(played.length - 1) }
     }
     case 'watch':
@@ -569,4 +593,46 @@ export function run(command: Command): Session {
       return session(dropped)
     }
   }
+}
+
+/** A turn played with every roll but those chosen left to chance, to its end: who fainted, of those out as it began. */
+function chanceTurn(
+  state: string,
+  actions: Actions,
+  chosen: Record<string, string>,
+): { fainted: MonRef[]; cameIn: boolean } {
+  const b = State.deserializeBattle(state)
+  b.restart(() => {})
+  const out = b.sides.flatMap((s) => s.active.filter((p) => p !== null && !p.fainted)) as SimPokemon[]
+  let cameIn = false
+  playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), chance: true }
+  try {
+    choose(b, actions)
+    // One that left partway through (Parting Shot): the first on its bench comes in, and the turn goes on. Past the turn's
+    // end, those coming in are the next one's.
+    while (!b.ended && b.requestState === 'switch' && b.queue.list.some((a) => a.choice === 'residual')) {
+      cameIn = true
+      const { sides } = askOf(b)!
+      const first = (id: SideId) => {
+        const bench = [...sides[id].bench]
+        return sides[id].slots.map((s): Action => {
+          const to = s.kind === 'switch' ? bench.shift() : undefined
+          return to ? { do: 'switch', to } : { do: 'pass' }
+        })
+      }
+      choose(b, { p1: first('p1'), p2: first('p2') })
+    }
+    return { fainted: out.filter((p) => p.fainted).map(refOf), cameIn }
+  } finally {
+    playing = null
+  }
+}
+
+/** Answers about the turn to play, leaving the battle as it is. */
+export function answer(question: Question): Answer {
+  const { actions, chosen } = question
+  const { state } = played.at(-1)!
+  if (question.do === 'rolls') return { rolls: playStep(state, actions, chosen).step.rolls }
+  const goes = Array.from({ length: question.runs }, () => chanceTurn(state, actions, chosen))
+  return { fainted: goes.map((g) => g.fainted), cameIn: goes.some((g) => g.cameIn) }
 }

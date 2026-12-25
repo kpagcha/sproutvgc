@@ -3,6 +3,7 @@ import { computed, shallowRef, watch } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { t } from '@/i18n'
 import { linesOf } from '@/lib/sim/lines'
+import SimRoll from '@/components/SimRoll.vue'
 import SimText from '@/components/SimText.vue'
 import { isQuiet, outcomeName, quietText, rollName } from '@/lib/sim/words'
 import type { Roll, Step } from '@/lib/sim/types'
@@ -84,18 +85,7 @@ function toggle(l: Line) {
   open.value = next
 }
 
-/** Up to this many outcomes are side by side; more, in a list. */
-const SIDE_BY_SIDE = 4
 const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
-function choose(r: Roll, value: string) {
-  if (!props.busy && value !== r.value) emit('roll', r.key, value)
-}
-function chooseFrom(e: Event, r: Roll) {
-  const el = e.target as HTMLSelectElement
-  choose(r, el.value)
-  // Shown as it is until it's played.
-  el.value = r.value
-}
 </script>
 
 <template>
@@ -122,35 +112,10 @@ function chooseFrom(e: Event, r: Roll) {
         </button>
         <span v-else class="line"><SimText :text="l.text" :view="step.after" /></span>
         <div v-if="isOpen(l)" class="rolls">
-          <div v-for="r in l.rolls" :key="r.key" class="roll" role="group" :aria-label="rollName(r, step.after)">
+          <template v-for="r in l.rolls" :key="r.key">
             <span v-if="l.named" class="name">{{ rollName(r, step.after) }}</span>
-            <div v-if="r.options.length <= SIDE_BY_SIDE" class="options">
-              <button
-                v-for="o in r.options"
-                :key="o.value"
-                type="button"
-                :class="{ picked: o.value === r.value, on: o.value === r.value && r.set }"
-                :aria-pressed="o.value === r.value"
-                @click="choose(r, o.value)"
-              >
-                {{ outcomeName(r, o, step.after) }}
-              </button>
-            </div>
-            <select
-              v-else
-              :value="r.value"
-              :class="{ on: r.set }"
-              :aria-label="rollName(r, step.after)"
-              @change="chooseFrom($event, r)"
-            >
-              <option v-for="o in r.options" :key="o.value" :value="o.value">
-                {{ outcomeName(r, o, step.after) }}
-              </option>
-            </select>
-            <button v-if="r.set" type="button" class="reset" @click="!busy && emit('roll', r.key, null)">
-              {{ t('sim.reset') }}
-            </button>
-          </div>
+            <SimRoll :roll="r" :view="step.after" :busy @choose="(value) => emit('roll', r.key, value)" />
+          </template>
         </div>
       </li>
     </ul>
@@ -205,9 +170,6 @@ ul {
 .quiet .rolls {
   color: var(--text);
 }
-.name {
-  min-width: 14em;
-}
 .lines > .minor {
   padding-left: 16px;
 }
@@ -256,41 +218,6 @@ button.line:hover {
   padding: 4px 6px 10px;
   font-weight: normal;
 }
-.roll {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-}
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1px;
-}
-.options button {
-  min-height: 28px;
-  padding: 2px 9px;
-  background: var(--cell);
-}
-.options button:hover {
-  background: var(--hover);
-}
-.options .picked {
-  background: var(--groove);
-  box-shadow: var(--sunk);
-}
-.options .on,
-select.on {
-  color: var(--sel-text);
-  background: var(--sel);
-}
-/* Picked, each keeps its color under the pointer. */
-.options .picked:hover {
-  background: var(--groove);
-}
-.options .on:hover {
-  background: color-mix(in srgb, var(--sel) 86%, var(--text));
-}
 .reset {
   padding: 2px 4px;
   color: var(--muted);
@@ -298,14 +225,9 @@ select.on {
 }
 @media (max-width: 720px) {
   button.line,
-  .options button,
   .fold,
   .reset {
     min-height: 34px;
-  }
-  select {
-    min-height: 34px;
-    font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

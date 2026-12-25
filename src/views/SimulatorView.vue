@@ -172,12 +172,16 @@ watch(session, (now) => {
 })
 /** The choices of the step taken back, to change one of them. */
 const kept = shallowRef<Actions | null>(null)
-function play(actions: Actions) {
+const keptRolls = shallowRef<Record<string, string>>({})
+function play(actions: Actions, chosen: Record<string, string>) {
   kept.value = null
-  void send({ do: 'play', actions })
+  keptRolls.value = {}
+  void send({ do: 'play', actions, chosen })
 }
 function undo() {
-  kept.value = steps.value.at(-1)?.actions ?? null
+  const undone = steps.value.at(-1)
+  kept.value = undone?.actions ?? null
+  keptRolls.value = undone?.chosen ?? {}
   void send({ do: 'back', steps: steps.value.length - 1 })
 }
 const undoLabel = computed(() => {
@@ -255,6 +259,7 @@ function openSet(mon: MonRef) {
           :view
           :busy
           :kept
+          :kept-rolls
           :undo="undoLabel"
           @play="play"
           @undo="undo"

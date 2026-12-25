@@ -77,6 +77,7 @@ export class Battle {
   dex: { conditions: { get(id: string): unknown } }
   addMove(...parts: unknown[]): void
   turn: number
+  queue: { list: { choice: string }[] }
   requestState: '' | 'teampreview' | 'move' | 'switch'
   ended: boolean
   winner?: string

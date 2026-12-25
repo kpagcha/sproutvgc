@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
 import { scriptOf, stepsOf, withMoves, type Setup, type SimQuery, type Steps } from '@/lib/sim/setup'
-import type { Command, MonRef, Session, SideId } from '@/lib/sim/types'
+import type { Answer, Command, MonRef, Question, Session, SideId } from '@/lib/sim/types'
 import type { Reply } from '@/lib/sim/worker'
 import type { Member } from '@/lib/team'
 
@@ -20,31 +20,59 @@ const before = shallowRef<{ setup: Setup; steps: Steps } | null>(null)
 let worker: Worker | undefined
 let last = 0
 
+/** Those waiting for the worker, by what they asked. */
+const waiting = new Map<number, { resolve: (reply: Reply) => void; reject: (error: Error) => void }>()
+type Message = { command: Command } | { question: Question }
+
+/** Asks the worker, starting it if it isn't there. */
+function post(message: Message): Promise<Reply> {
+  if (!worker) {
+    worker = new Worker(new URL('../lib/sim/worker.ts', import.meta.url), { type: 'module' })
+    worker.onmessage = (e: MessageEvent<Reply>) => {
+      waiting.get(e.data.id)?.resolve(e.data)
+      waiting.delete(e.data.id)
+    }
+    worker.onerror = (e) => {
+      worker?.terminate()
+      worker = undefined
+      for (const w of waiting.values()) w.reject(new Error(e.message))
+      waiting.clear()
+    }
+  }
+  const id = ++last
+  return new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject })
+    worker!.postMessage({ id, ...message })
+  })
+}
+
+/** Asks about the turn to play, leaving the battle as it is; null when it can't be answered. */
+async function ask(question: Question): Promise<Answer | null> {
+  try {
+    const reply = await post({ question })
+    return 'answer' in reply ? reply.answer : null
+  } catch {
+    return null
+  }
+}
+
 async function send(command: Command): Promise<boolean> {
   if (busy.value) return false
   busy.value = true
   error.value = ''
   try {
-    worker ??= new Worker(new URL('../lib/sim/worker.ts', import.meta.url), { type: 'module' })
-    const w = worker
-    const id = ++last
-    const reply = await new Promise<Reply>((resolve, reject) => {
-      w.onmessage = (e: MessageEvent<Reply>) => e.data.id === id && resolve(e.data)
-      w.onerror = (e) => reject(new Error(e.message))
-      w.postMessage({ id, command })
-    })
+    const reply = await post({ command })
     if ('error' in reply) {
       error.value = reply.error
       return false
     }
+    if (!('session' in reply)) return false
     const was = session.value && setup.value
     before.value = reply.session.dropped && was ? { setup: was, steps: stepsOf(session.value!.steps) } : null
     session.value = reply.session
     return true
   } catch (e) {
     // It didn't load, or broke: the next command starts another.
-    worker?.terminate()
-    worker = undefined
     session.value = null
     error.value = e instanceof Error ? e.message : String(e)
     return false
@@ -95,5 +123,5 @@ function saveLast(q: SimQuery) {
 }
 
 export function useBattleSim() {
-  return { from, session, setup, busy, error, before, send, load, edit, putBack, end, readLast, saveLast }
+  return { from, session, setup, busy, error, before, ask, send, load, edit, putBack, end, readLast, saveLast }
 }

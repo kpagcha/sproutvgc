@@ -40,7 +40,8 @@ simulator runs well in the browser before the page is designed.
 
 ## To watch
 
-- It plays one line, not odds: a chance to win means many battles, in a worker.
+- It plays one line; the odds are of one turn, by playing it many times. A chance to win would need moves chosen well for both
+  sides: held off.
 - Its damage code isn't the calculator's, so the two can disagree.
 - Repinning Showdown or a new regulation means checking it again (`docs/regulation-change.md`).
 
@@ -61,6 +62,7 @@ Left:
 - [x] The flow as the game's (2026-12-25): one choice at a time, then the turn played out, all within 960px. The log beside a
       wider field was tried and turned down.
 - [x] Its design audited and redone (2026-12-25), looked at in Chrome at 360, 390, 920 and 1280px, light and dark.
+- [x] Turn odds, and rolls set before the turn (2026-12-25).
 - [ ] How long each line stays as a turn plays out, for the owner to say.
 - [ ] White on the accent in dark is 4.1:1, the site's own, fixed with the tokens (the redesign's step 1).
 - [ ] When `redesign` is merged in: the 960px rule, written in `docs/design-system.md` here, goes to its new

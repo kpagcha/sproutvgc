@@ -9,6 +9,7 @@ import { expectedOf } from '@/lib/sim/damage'
 import type { Member } from '@/lib/team'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk } from '@/lib/sim/types'
 import SimName from '@/components/SimName.vue'
+import SimReady from '@/components/SimReady.vue'
 import SimText from '@/components/SimText.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SimDamage from '@/components/SimDamage.vue'
@@ -27,10 +28,12 @@ const props = defineProps<{
   busy: boolean
   /** The choices of a step taken back: made again, to change one or play them. */
   kept?: Actions | null
+  /** The outcomes that step had chosen. */
+  keptRolls?: Record<string, string>
   /** What taking the last step back is called; none to take back. */
   undo?: string
 }>()
-const emit = defineEmits<{ play: [actions: Actions]; undo: [] }>()
+const emit = defineEmits<{ play: [actions: Actions, chosen: Record<string, string>]; undo: [] }>()
 
 const SIDES = ['p1', 'p2'] as const
 type Asked = Exclude<SlotAsk, { kind: 'none' }>
@@ -97,13 +100,12 @@ function missing(p: Place): boolean {
   if (!a) return !(p.slot.kind === 'switch' && props.ask.sides[p.side].bench.every((ref) => comingIn(p, ref)))
   return a.do === 'move' && a.target === undefined && targetsOf(p, optionOf(p, a)).length > 0
 }
-const ready = computed(() => places.value.every((p) => !missing(p)))
 const now = computed(() => places.value[at.value])
 
 // ---------- From one to the next ----------
 const root = useTemplateRef<HTMLElement>('root')
 const title = useTemplateRef<HTMLElement>('title')
-const playButton = useTemplateRef<HTMLButtonElement>('playButton')
+const playButton = useTemplateRef<{ focus: () => void }>('playButton')
 /** What was pressed goes away with its step: the focus goes on to the next one's heading, or to Play. */
 async function show(place: number, aim = false) {
   const held = root.value?.contains(document.activeElement)
@@ -111,7 +113,8 @@ async function show(place: number, aim = false) {
   aiming.value = aim
   if (!held) return
   await nextTick()
-  ;(playButton.value ?? title.value)?.focus({ preventScroll: true })
+  if (playButton.value) playButton.value.focus()
+  else title.value?.focus({ preventScroll: true })
 }
 function next() {
   const list = places.value
@@ -146,14 +149,17 @@ function sendIn(p: Place, to: MonRef) {
 /** One Pokémon of a side Mega Evolves: on for one, it's off for the other. */
 const toggleMega = (p: Place) => (mega.value = { ...mega.value, [p.side]: mega.value[p.side] === p.i ? null : p.i })
 
-function play() {
+const made = computed((): Actions => {
   const of = (side: SideId) =>
     [0, 1].map((i): Action => {
       const a = at_(side, i)
       return !a ? { do: 'pass' } : a.do === 'move' ? { ...a, mega: mega.value[side] === i } : a
     })
-  emit('play', { p1: of('p1'), p2: of('p2') })
-}
+  return { p1: of('p1'), p2: of('p2') }
+})
+/** The outcomes set for the turn, by their rolls' keys; those of a choice since changed just don't come up. */
+const chosen = shallowRef<Record<string, string>>({})
+const play = () => emit('play', made.value, chosen.value)
 
 watch(
   () => props.ask,
@@ -171,6 +177,7 @@ watch(
     }
     mega.value = { p1: evolving('p1'), p2: evolving('p2') }
     aiming.value = false
+    chosen.value = { ...props.keptRolls }
     const first = places.value.findIndex(missing)
     at.value = first >= 0 ? first : forced.value ? 0 : places.value.length
   },
@@ -256,9 +263,7 @@ const picks = (p: Place, what: string) => {
     </ol>
     <div class="step">
       <template v-if="!now">
-        <button ref="playButton" type="button" class="btn primary play" :disabled="!ready || busy" @click="play">
-          {{ t('sim.play', { n: view.turn }) }}
-        </button>
+        <SimReady ref="playButton" v-model:chosen="chosen" :actions="made" :view :busy :turn="view.turn" @play="play" />
       </template>
       <!-- Who it's aimed at. -->
       <div v-else-if="aiming" class="options targets">
@@ -488,12 +493,6 @@ const picks = (p: Place, what: string) => {
 .bench p {
   margin: 0 0 6px;
   font-size: 0.85em;
-}
-.play {
-  justify-self: start;
-  min-height: 46px;
-  padding-inline: 28px;
-  font-size: 1.1em;
 }
 @media (max-width: 720px) {
   /* A finger's room round the arrow and Undo, without making the band taller. */
