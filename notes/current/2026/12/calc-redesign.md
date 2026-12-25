@@ -14,6 +14,8 @@ Written 2026-12-24.
   The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
+The design system for the rest of the site, drawn from this tab, is `docs/design-system.md`.
+
 ## Picking it up
 
 ```sh
@@ -108,6 +110,7 @@ Don't bring these back without asking:
 | `src/styles/calc.css`                  | The whole look, scoped to `.calc.arcade`: colors at the top, phones at the end                 |
 | `src/views/CalcView.vue`               | `arcade` (the Damage tab alone), the conditions' row, the sticky bars' hardest hit (`hardest`) |
 | `src/components/CalcSide.vue`          | A side's panel. Passes `arcade` on, and each move's `before`                                   |
+| `src/composables/useSetFold.ts`        | Each side's set in short or in full, and when it folds by itself                               |
 | `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `card` for this tab                                        |
 | `src/components/DamageRow.vue`         | A move. `card` is this tab's; the other template is the other tabs'                            |
 | `src/components/KoHelp.vue`            | What would make a move an OHKO (`src/lib/koHelp.ts`)                                           |
@@ -205,6 +208,12 @@ few results by hand. Update the docs and this note in the same change. Don't mer
    `gen-data` warns about anything new that would change a one on one and is in none of its lists
    (`docs/regulation-change.md`, 2b).
 
+## The set in short
+
+Added 2026-12-25, to declutter the panels so the moves lead: a complete set folds to a row of chips under the plate, by
+itself, and unfolds with its arrow. What it does is in `docs/features/tools-calc.md`. Its arrow is one button for both
+forms, so it stays in the same exact place.
+
 ## What's left
 
 ### Once the redesign and its features are done
@@ -215,9 +224,9 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 
 ### To decide
 
+- Whether a set with no item should fold by itself too. It doesn't: no item can't be told from one not picked yet.
 - Which commit becomes the milestone.
-- Whether to merge. After it, "a trial on one page" in `docs/visual-changes.md` goes, and this note moves to
-  `notes/archived/2026/12/`.
+- Whether to merge. After it, this note moves to `notes/archived/2026/12/`.
 
 ### Known, not fixed
 
@@ -252,3 +261,10 @@ Screenshots of each round beside the live site. Private to the owner's Claude ac
 - [After the audit](https://claude.ai/artifact/42NZKqyZWaNGDz2RcjaPR9)
 - [Results within reach](https://claude.ai/artifact/7w4FEW3XSgbFmHTmj84Y4s), the latest; from before the pickers were
   put back
+
+For the whole site's redesign (`docs/design-system.md`), 2026-12-25. The first three ended in today's colors kept, the last in two yellows:
+
+- [Panel heading colors](https://claude.ai/artifact/QcDFaUp6oTEx6yzyomVFTw), on a tournament's page
+- [Your side in other colors](https://claude.ai/artifact/5kaswM3BCnUJZZvbuCkWEi), on the Damage tab
+- [Usage bar colors](https://claude.ai/artifact/SphJHBC8FiYbpp1Qre9bts), on the rankings and a Pokémon's meta page
+- [Dark mode yellow](https://claude.ai/artifact/MyqboF4T86S6zH1VV17EnT), on the solver, the speed tiers and a tournament's page

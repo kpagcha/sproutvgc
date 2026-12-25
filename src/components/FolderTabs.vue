@@ -13,6 +13,8 @@ const props = defineProps<{
   options: readonly { value: T; label: string; apart?: boolean; href?: string; tip?: string }[]
 }>()
 const model = defineModel<T>({ required: true })
+/** A tab's tip only where there's hover: a tap picks it. */
+const canHover = window.matchMedia('(hover: hover)').matches
 const links = computed(() => props.options.some((o) => o.href))
 function follow(e: MouseEvent, value: T) {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
@@ -39,7 +41,7 @@ function follow(e: MouseEvent, value: T) {
     <button
       v-for="o in options"
       :key="o.value"
-      v-tip="o.tip"
+      v-tip="canHover && o.tip"
       type="button"
       role="radio"
       class="tab"

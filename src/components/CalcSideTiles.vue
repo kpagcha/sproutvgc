@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { Ellipsis, Eraser } from '@lucide/vue'
 import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
@@ -29,6 +29,14 @@ const toggle = (s: SideEffect) =>
     ...props.fighter,
     side: has(s) ? props.fighter.side.filter((x) => x !== s) : [...props.fighter.side, s],
   })
+/** A tooltip only where there's hover: a tap clears them. */
+const canHover = window.matchMedia('(hover: hover)').matches
+/** All of them off; the button gone with them, the first tile's focused. */
+const tilesEl = useTemplateRef<HTMLElement>('tilesEl')
+function clear() {
+  emit('update:fighter', { ...props.fighter, side: [], spikes: 0 })
+  tilesEl.value?.querySelector('button')?.focus({ preventScroll: true })
+}
 const common = computed(() => commonKeys(props.data))
 const tiles = computed(() => sideEffects.filter((c) => common.value.has(c.key)))
 const spikesTile = computed(() => spikesOn && common.value.has('spikes'))
@@ -47,14 +55,14 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
     <button
       v-if="fighter.side.length || fighter.spikes"
       type="button"
-      v-tip="t('calc.clearConditions')"
+      v-tip="canHover && t('calc.clearConditions')"
       class="clear no-lift"
       :aria-label="t('calc.clearConditions')"
-      @click="emit('update:fighter', { ...fighter, side: [], spikes: 0 })"
+      @click="clear"
     >
       <Eraser :size="15" aria-hidden="true" />
     </button>
-    <div class="tiles" role="group" :aria-label="t('calc.sideLabel')">
+    <div ref="tilesEl" class="tiles" role="group" :aria-label="t('calc.sideLabel')">
       <button
         v-for="c in tiles"
         :key="c.key"

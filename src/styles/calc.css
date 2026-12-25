@@ -258,8 +258,8 @@
   }
   .damage .line:focus-visible,
   .damage .move-line.active {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
   }
   @media (hover: hover) {
     .damage .line:hover {
@@ -554,6 +554,40 @@
   }
 
   /* ---------- Its set ---------- */
+  /* Folding, its heading right under the plate, whose line is its top one. */
+  .side .body:has(> .set-box) {
+    padding-block: 0;
+  }
+  .set-full::before {
+    border-color: var(--line);
+  }
+  .set-head.open > .set-toggle:hover {
+    background: var(--hover);
+  }
+  /* In short, a chip a part, outlined as its cells are. */
+  .side .set-short .chip {
+    height: 28px;
+    min-height: 0;
+    padding: 0 9px;
+    font-size: 0.88em;
+    background: var(--cell);
+    border-color: var(--ink);
+  }
+  .side .set-short .chip:hover {
+    background: var(--hover);
+  }
+  .side .set-short .chip:active {
+    background: color-mix(in srgb, var(--hover) 88%, #000000);
+    box-shadow: var(--sunk);
+  }
+  .side .set-short .chip:is(.active, :focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 1px;
+  }
+  :is(.set-toggle, .part-toggle):focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
   /* Its item, ability and nature on one row, so its moves come sooner. */
   .set {
     gap: 8px;
@@ -974,7 +1008,7 @@
   .conditions .on .mark {
     color: var(--sel-text);
   }
-  :is(.choice, .chip, .gchip, .undo, .part-toggle, .tab, .btn, .step, .num-in):focus-visible {
+  :is(.choice, .chip, .gchip, .undo, .tab, .btn, .step, .num-in):focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 1px;
   }
@@ -1038,6 +1072,24 @@
     }
     .set.with-mon {
       grid-template-areas: 'mon mon' 'item ability' 'nature nature' 'points points';
+    }
+    .set.mon-only {
+      grid-template-areas: 'mon mon';
+    }
+    /* Its Pokémon over its set, a line between them. */
+    .side .body:has(> .set-box) {
+      padding-top: 12px;
+    }
+    .set.mon-only {
+      margin-bottom: 12px;
+    }
+    .set-fold {
+      --set-head: 46px;
+      border-top: 1px solid var(--line);
+    }
+    /* Room for a finger. */
+    .side .set-short .chip {
+      height: 34px;
     }
     .set .mon-part > .field {
       min-height: 40px;

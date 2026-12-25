@@ -57,8 +57,8 @@ function fighterChanges(was: Fighter, is: Fighter): string[] {
   return list.filter(Boolean)
 }
 
-/** Its moves' own options (a critical hit, one target alone…), each the move's. */
-function moveChanges(was: Fighter, is: Fighter): string[] {
+/** Its moves' own options (a critical hit, one target alone…), each the move's, and whose where that's said (`whose`). */
+function moveChanges(was: Fighter, is: Fighter, whose: string): string[] {
   const KEYS = ['crit', 'single', 'doubled', 'hits', 'stockpile', 'answers'] as const satisfies (keyof HitOptions)[]
   return is.member.moves.flatMap((mv: MoveId | null) => {
     if (!mv) return []
@@ -66,7 +66,9 @@ function moveChanges(was: Fighter, is: Fighter): string[] {
     const b = is.hitOpts?.[mv]
     return KEYS.filter((k) => (a?.[k] || undefined) !== (b?.[k] || undefined)).map((k) => {
       const what = t(`calc.change.${k}`)
-      return t('calc.change.of', { name: refName(move(mv)), what: b?.[k] ? what : off(what) })
+      const mine = refName(move(mv))
+      const name = whose ? t('calc.change.of', { name: whose, what: mine }) : mine
+      return t('calc.change.of', { name, what: b?.[k] ? what : off(what) })
     })
   })
 }
@@ -80,13 +82,20 @@ function fieldChanges(was: Battlefield, is: Battlefield): string[] {
   return [...list, ...toggled(was.effects, is.effects, (e) => conditionName(fieldOf(e)!))]
 }
 
-/** What changed from one setup to the other, on a line; empty when nothing did. */
-export function changesText(was: Setup, is: Setup): string {
-  const of = (a: Fighter, b: Fighter) => {
-    const name = b.member.pokemon ? refName(pokemon(b.member.pokemon)) : ''
-    return [...fighterChanges(a, b).map((what) => t('calc.change.of', { name, what })), ...moveChanges(a, b)]
+/** What changed from one setup to the other, on a line; empty when nothing did. `theirs`: the fighter's the opponent's.
+ * The same Pokémon on both sides, each change is named by whose it is instead. */
+export function changesText(was: Setup, is: Setup, theirs: boolean): string {
+  const same = is.fighter.member.pokemon === is.other.member.pokemon
+  const of = (a: Fighter, b: Fighter, opponent: boolean) => {
+    const whose = same ? t(opponent ? 'calc.theirs' : 'calc.yours') : ''
+    const name = whose || (b.member.pokemon ? refName(pokemon(b.member.pokemon)) : '')
+    return [...fighterChanges(a, b).map((what) => t('calc.change.of', { name, what })), ...moveChanges(a, b, whose)]
   }
-  const all = [...of(was.fighter, is.fighter), ...of(was.other, is.other), ...fieldChanges(was.field, is.field)]
+  const all = [
+    ...of(was.fighter, is.fighter, theirs),
+    ...of(was.other, is.other, !theirs),
+    ...fieldChanges(was.field, is.field),
+  ]
   const more = all.length - NAMED
   return [...all.slice(0, NAMED), ...(more > 0 ? [t('calc.change.more', { n: more })] : [])].join(', ')
 }

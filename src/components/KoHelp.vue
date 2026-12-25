@@ -10,6 +10,7 @@ import type { Battlefield, Fighter } from '@/lib/damage'
 import { koHelpSteps, withPart, type KoHelp, type KoPart } from '@/lib/koHelp'
 import { runSliced } from '@/lib/slices'
 import { conditionName, terrainOf, terrains, weatherOf, weathers } from '@/components/calcConditions'
+import { chancePct } from '@/components/calcKo'
 import ItemIcon from '@/components/ItemIcon.vue'
 
 // In a damage tab's unfolded move that isn't a sure one-hit knockout: the smallest changes that would make it one
@@ -89,7 +90,6 @@ const from = (p: KoPart) =>
   p.kind === 'points' && p.from.length
     ? t('calc.koHelp.from', { stats: p.from.map((x) => `${x.n} ${stat(x.stat)}`).join(', ') })
     : ''
-const percent = (c: number) => `${c >= 1 ? 100 : Math.min(99, Math.round(c * 100))}%`
 
 function apply(h: KoHelp) {
   if (stale.value) return
@@ -111,7 +111,7 @@ function apply(h: KoHelp) {
               }}<span v-if="from(p)" class="muted from">{{ from(p) }}</span></span
             >
           </span>
-          <b class="chance">{{ percent(h.chance) }}</b>
+          <b class="chance">{{ chancePct(h.chance) }}</b>
         </button>
       </li>
     </ul>

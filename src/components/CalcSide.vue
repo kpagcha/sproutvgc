@@ -31,6 +31,7 @@ import CalcCounter from '@/components/CalcCounter.vue'
 import KoHelp from '@/components/KoHelp.vue'
 import DamageRow from '@/components/DamageRow.vue'
 import PokemonIcon from '@/components/PokemonIcon'
+import SolverChips from '@/components/SolverChips.vue'
 import SolverSet from '@/components/SolverSet.vue'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
 
@@ -53,6 +54,8 @@ const props = defineProps<{
   active: Field | null
   data: MetaData | null | undefined
   sideOpen: boolean
+  /** The damage tab's: its set in short, a row of chips, rather than a cell a part. */
+  setFolded?: boolean
   /** Its moves folded away, its heading alone. */
   movesFolded: boolean
   /** What the battle adds to it folded away, its heading alone. */
@@ -84,6 +87,7 @@ const emit = defineEmits<{
   battlefield: [f: Battlefield]
   /** The solver's: what of its set is worked out, toggled from its parts' headings. */
   work: [w: OpponentUnknowns]
+  setFolded: [folded: boolean]
   movesFolded: [folded: boolean]
   battleFolded: [folded: boolean]
 }>()
@@ -99,6 +103,10 @@ const card = shallowRef<HTMLElement | null>(null)
 const setCard = (el: Element | ComponentPublicInstance | null) =>
   (card.value = el && '$el' in el ? (el.$el as HTMLElement) : (el as HTMLElement | null))
 defineExpose({ card })
+
+// The damage tab's set, folding to a row of chips and back: one form fades out, then the other in, while the panel's
+// parts slide to their new heights (`useSetFold`).
+const NOT_WORKED: OpponentUnknowns = { nature: false, item: false, points: false }
 
 // Each move's crit and hits, kept with the side (and so in the URL), and which rows are unfolded, by the move: a move
 // picked again finds them as left.
@@ -150,7 +158,8 @@ const change = computed(() => {
     const was = mv && before.value[mv]
     return !!h && !!was && !h.none && !was.none && Math.abs(h.maxPct - was.maxPct) >= 0.05
   })
-  return moved ? changesText(from.value, { fighter: props.fighter, other: props.other, field: props.field }) : ''
+  const now = { fighter: props.fighter, other: props.other, field: props.field }
+  return moved ? changesText(from.value, now, !!props.theirs) : ''
 })
 
 /** Back to before that change; its button gone with it, its heading's focused. */
@@ -224,15 +233,53 @@ const onSide = computed(() => [
     <div class="body">
       <!-- Its set a part each (`SolverSet`); on the solver, what can be worked out switched from its heading; its
            Pokémon a field of its own where no readout on its band shows it. -->
+      <!-- The damage tab's: its Pokémon where no plate shows it, always; then its set, in full under a heading folding
+           it, or in short, a chip a part and the arrow unfolding it. -->
+      <div v-if="shown && arcade" :ref="setCard" class="set-box">
+        <SolverSet
+          v-if="!plated"
+          :fighter
+          :battler="shown"
+          mon
+          mon-only
+          card
+          :active
+          @field="emit('field', $event)"
+          @mega="set({ mega: !fighter.mega })"
+        />
+        <div class="set-fold">
+          <!-- One button for both forms, so its arrow stays put and only turns: all of the heading in full, at the end
+               of the chips in short. -->
+          <h3 class="set-head" :class="{ open: !setFolded }">
+            <button
+              type="button"
+              class="set-toggle"
+              :aria-expanded="!setFolded"
+              :aria-label="t('calc.setHead')"
+              @click="emit('setFolded', !setFolded)"
+            >
+              <span v-if="!setFolded" class="part-title">{{ t('calc.setHead') }}</span>
+              <ChevronDown :size="16" class="fold-chev" :class="{ open: !setFolded }" aria-hidden="true" />
+            </button>
+          </h3>
+          <Transition name="set-swap">
+            <div v-if="setFolded" class="set-short">
+              <SolverChips :fighter :work="NOT_WORKED" :fixed="false" panel :active @part="emit('field', $event)" />
+            </div>
+            <div v-else class="set-full">
+              <SolverSet :fighter :battler="shown" card :active :pooled @field="emit('field', $event)" />
+            </div>
+          </Transition>
+        </div>
+      </div>
       <SolverSet
-        v-if="shown"
+        v-else-if="shown"
         :ref="setCard"
         :fighter
         :battler="shown"
         :work
         :item-known
         :mon="!plated"
-        :card="arcade"
         :active
         :pooled
         @field="emit('field', $event)"
@@ -472,6 +519,82 @@ const onSide = computed(() => [
     padding-right: 48px;
   }
 }
+/* Its set folding: across the panel, as its heading is; the form going laid over the one coming, gone before it shows, so their
+   words never mix. */
+.set-fold {
+  /* Its heading's height, and a row of chips' with the room round it. */
+  --set-head: 40px;
+  position: relative;
+  margin-inline: calc(-1 * var(--panel-pad));
+}
+.set-head {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  margin: 0;
+  font-size: 1em;
+}
+.set-head.open {
+  left: 0;
+}
+.set-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: var(--set-head);
+  padding: 0 var(--panel-pad) 0 10px;
+  font: inherit;
+  font-size: 0.85em;
+  font-weight: bold;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.set-head.open > .set-toggle {
+  padding-left: var(--panel-pad);
+}
+.set-toggle:hover {
+  color: var(--text);
+}
+/* The heading's band, under its button. */
+.set-full::before {
+  content: '';
+  display: block;
+  height: var(--set-head);
+  background: var(--panel-alt);
+  border-bottom: 1px solid var(--border);
+}
+.set-full > .set {
+  padding: 10px var(--panel-pad) 16px;
+}
+/* Clear of the arrow, its first row level with it. */
+.set-short {
+  padding: 6px calc(var(--panel-pad) + 26px) 6px var(--panel-pad);
+}
+.set-swap-enter-active {
+  transition: opacity 0.2s ease-out 0.1s;
+}
+.set-swap-leave-active {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  transition: opacity 0.1s linear;
+}
+.set-swap-enter-from,
+.set-swap-leave-to {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .set-swap-enter-active,
+  .set-swap-leave-active {
+    transition: none;
+  }
+}
 .side-actions {
   display: flex;
   flex-wrap: wrap;
@@ -573,7 +696,7 @@ const onSide = computed(() => [
   font: inherit;
   font-size: 0.85em;
   font-weight: bold;
-  color: var(--link);
+  color: var(--text);
   background: none;
   border: 0;
   cursor: pointer;

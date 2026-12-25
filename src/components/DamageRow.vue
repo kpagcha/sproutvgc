@@ -56,6 +56,8 @@ const emit = defineEmits<{
   stockpile: [n: number]
   answers: [mv: MoveId]
 }>()
+/** Tooltips on what's in a button only where there's hover: a tap does what the button does. */
+const canHover = window.matchMedia('(hover: hover)').matches
 const [DefineMarks, ReuseMarks] = createReusableTemplate()
 const [DefineBlocked, ReuseBlocked] = createReusableTemplate()
 const doubling = computed(() => (props.id ? DOUBLING[props.id] : undefined))
@@ -182,7 +184,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
         <ReuseMarks />
         <template v-if="damage">
           <!-- Read out in the calc's words, not in short. -->
-          <span v-if="hit && !hit.none" v-tip="capital(hit.ko) || t('calc.noKo')" class="ko"
+          <span v-if="hit && !hit.none" v-tip="canHover && (capital(hit.ko) || t('calc.noKo'))" class="ko"
             ><span aria-hidden="true">{{ koShort(hit) }}</span
             ><span class="sr-only">{{ capital(hit.ko) || t('calc.noKo') }}</span></span
           >
@@ -210,7 +212,11 @@ const blockedText = tSplit('calc.blockedBy', 'what')
             <!-- Where it ended before the last change, and what that did to it, over where it ends now. -->
             <template v-if="moved">
               <span class="was" :style="{ left: `${moved.from}%` }"></span>
-              <span v-tip="moved.was" class="moved" :class="{ up: moved.up }" :style="{ '--at': `${moved.to}%` }"
+              <span
+                v-tip="canHover && moved.was"
+                class="moved"
+                :class="{ up: moved.up }"
+                :style="{ '--at': `${moved.to}%` }"
                 >{{ moved.by }}<span class="sr-only">{{ moved.was }}</span></span
               >
             </template>

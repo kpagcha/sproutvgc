@@ -9,6 +9,7 @@ import { locale, t, tSlots } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { abilityOf, BOOSTED, battlerOf, hpShown, type Battlefield, type Fighter } from '@/lib/damage'
 import { conditionName, fieldOf, sideOf, terrainOf, weatherOf } from '@/components/calcConditions'
+import { chancePct, wholePct } from '@/components/calcKo'
 import { setsAs } from '@/lib/team'
 import { runThreats, threatMoves, threatSteps, type Threat } from '@/lib/threats'
 import { useOpenState } from '@/composables/useOpenState'
@@ -228,16 +229,19 @@ const counted = computed(() => {
   const moves = Object.entries(props.theirs.hitOpts ?? {})
     .filter(([, o]) => o && (o.crit || o.doubled || o.single || o.hits || o.stockpile))
     .map(([mv]) => moveName(mv as MoveId))
+  // The same Pokémon on both sides: whose it is, its name telling nothing.
+  const same = theirId.value === yourId.value
+  const who = (id: PokemonId | null, whose: string) => (same ? whose : id ? name(id) : '')
   return [
-    { who: theirId.value ? name(theirId.value) : '', tone: 'opponent', list: side(props.theirs, true) },
-    { who: yourId.value ? name(yourId.value) : '', tone: 'yours', list: side(props.yours, false) },
-    { who: t('calc.section.field'), tone: '', list: field },
-    { who: t('calc.threats.moveOpts'), tone: 'opponent', list: moves },
+    { key: 'theirs', who: who(theirId.value, t('calc.theirs')), tone: 'opponent', list: side(props.theirs, true) },
+    { key: 'yours', who: who(yourId.value, t('calc.yours')), tone: 'yours', list: side(props.yours, false) },
+    { key: 'field', who: t('calc.section.field'), tone: '', list: field },
+    { key: 'moves', who: t('calc.threats.moveOpts'), tone: 'opponent', list: moves },
   ].filter((g) => g.list.length)
 })
 
-/** A chance in short: none, under 1%, else to the percent. */
-const chance = (x: number) => (x <= 0 ? '—' : x < 0.01 ? '<1%' : `${Math.round(x * 100)}%`)
+/** A chance in short: none, else to the percent. */
+const chance = (x: number) => (x <= 0 ? '—' : chancePct(x))
 const kind = (r: Threat) => (r.ohko >= 0.5 ? 'ohko' : r.ohko > 0 ? 'maybe' : r.two >= 0.5 ? 'two' : '')
 /** Its damage as a bar of yours' whole HP, as the moves' own (`DamageRow`): lost before, dealt at the least, and up to the
  * most, never past what it has left. */
@@ -309,7 +313,7 @@ const shown = computed(() =>
           }}</span>
         </p>
         <ul v-if="theirId && yourId && counted.length" class="counted">
-          <li v-for="g in counted" :key="g.who" :class="g.tone">
+          <li v-for="g in counted" :key="g.key" :class="g.tone">
             <span class="counted-who">{{ g.who }}</span>
             <span v-for="x in g.list" :key="x" class="chip">{{ x }}</span>
           </li>
@@ -375,7 +379,7 @@ const shown = computed(() =>
                 <span class="sure" :style="{ width: `${barOf(r).sure}%` }"></span>
                 <span class="maybe" :style="{ width: `${barOf(r).maybe}%` }"></span>
               </span>
-              <span class="range">{{ r.minPct.toFixed(0) }}–{{ r.maxPct.toFixed(0) }}%</span>
+              <span class="range">{{ wholePct(r.minPct) }}–{{ wholePct(r.maxPct) }}%</span>
             </div>
             <div role="cell" class="cell ohko-cell">
               <span :class="r.ohko > 0 ? 'ko' : 'nil'">{{ chance(r.ohko) }}</span>
