@@ -302,6 +302,7 @@ export const messages = {
   'calc.swap': 'Swap the two sides',
   'calc.back': 'Back to {name}',
   'calc.copySet': 'Copy its set',
+  'calc.setHead': 'Set',
   'calc.setMenu': 'Load, copy, swap or clear',
   'calc.clearSide': 'Clear',
   'calc.commonSet': 'Apply most common set',

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { CircleAlert } from '@lucide/vue'
 import { ability, item, pokemon } from '@/data/dex'
 import { natureName } from '@/data/natures'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { averaged, battlerOf, type Fighter } from '@/lib/damage'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
-import type { Field } from '@/lib/team'
+import { pointsLeft, type Field } from '@/lib/team'
 import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import ScrollRow from '@/components/ScrollRow.vue'
@@ -17,12 +18,17 @@ import { partLabel, pointsLabel, pointsParts, type SpreadPart } from '@/componen
 // set (item, ability, nature, stat points) on a row sliding sideways where they don't fit (`ScrollRow`), what's set
 // solid and what's worked out dashed with a question mark, each a tap opening its picker step. `compact` (phones'): its
 // icon alone, a tap on it bringing its panel into view (its page's to do), its item its icon alone, named on hover.
+// `panel`: in its side's panel rather than on a band (the damage tab's set in short): no Pokémon, which its plate shows,
+// its chips on as many rows as they take, and the stat points left to spend, or over, on theirs.
 const props = defineProps<{
   fighter: Fighter
   work: OpponentUnknowns
   /** Its item can't be anything else (a Mega's stone, Ogerpon's mask): never worked out. */
   fixed: boolean
   compact?: boolean
+  panel?: boolean
+  /** The part being picked, outlined. */
+  active?: Field | null
 }>()
 const emit = defineEmits<{ part: [field: Field] }>()
 /** Tooltips only where there's hover: on a touch screen a tap does what it says, no tip popping up over the bands. */
@@ -36,6 +42,9 @@ type Chip = {
   worked?: boolean
   /** Its stat points drawn, its nature's effect as chevrons (`SpreadText`); `label` read out. */
   parts?: SpreadPart[] | null
+  /** Its stat points left to spend, or over. */
+  left?: string
+  over?: boolean
 }
 
 const id = computed(() => battlerOf(props.fighter))
@@ -63,10 +72,24 @@ const chips = computed((): Chip[] => {
       muted: !m.nature,
     })
   if (w.points) list.push({ field: 'points', label: partLabel('points'), worked: true })
-  else
-    list.push({ field: 'points', label: pointsLabel(f), muted: avg.points, parts: avg.points ? null : pointsParts(f) })
+  else {
+    const n = props.panel && !avg.points ? pointsLeft(m) : 0
+    list.push({
+      field: 'points',
+      label: pointsLabel(f),
+      muted: avg.points,
+      parts: avg.points ? null : pointsParts(f),
+      left: leftText(n),
+      over: n < 0,
+    })
+  }
   return list
 })
+function leftText(n: number) {
+  if (!n) return undefined
+  if (n > 0) return n === 1 ? t('builder.pointToSpend') : t('builder.pointsToSpend', { n })
+  return n === -1 ? t('builder.pointOver') : t('builder.pointsOver', { n: -n })
+}
 const partName = (f: Field) =>
   f === 'points' ? t('builder.points').toLowerCase() : t(`builder.${f as 'item'}`).toLowerCase()
 /** A chip's tooltip: what tapping it does; an item shown as its icon alone, named first. */
@@ -80,8 +103,9 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
 </script>
 
 <template>
-  <span v-if="id" class="solver-chips">
+  <span v-if="id" class="solver-chips" :class="{ 'in-panel': panel }">
     <button
+      v-if="!panel"
       v-tip="canHover && monTip"
       type="button"
       class="mon"
@@ -90,15 +114,15 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
     >
       <PokemonIcon :id /><span v-if="!compact" class="name">{{ refName(pokemon(id)) }}</span>
     </button>
-    <ScrollRow class="chips">
+    <component :is="panel ? 'span' : ScrollRow" class="chips">
       <button
         v-for="c in chips"
         :key="c.field"
         v-tip="canHover && tipOf(c)"
         type="button"
         class="chip"
-        :class="{ muted: c.muted, worked: c.worked, icon: compactItem(c) }"
-        :aria-label="compactItem(c) || c.parts ? c.label : undefined"
+        :class="{ muted: c.muted, worked: c.worked, icon: compactItem(c), active: active === c.field }"
+        :aria-label="compactItem(c) || c.parts ? [c.label, c.left].filter(Boolean).join('. ') : undefined"
         @click="emit('part', c.field)"
       >
         <span v-if="c.worked" class="q" aria-hidden="true">?</span
@@ -106,9 +130,12 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
           v-if="c.parts"
           :parts="c.parts"
           aria-hidden="true"
-        /><template v-else-if="!compactItem(c)">{{ c.label }}</template>
+        /><template v-else-if="!compactItem(c)">{{ c.label }}</template
+        ><span v-if="c.left" class="left" :class="{ over: c.over }"
+          ><CircleAlert :size="14" aria-hidden="true" />{{ c.left }}</span
+        >
       </button>
-    </ScrollRow>
+    </component>
   </span>
 </template>
 
@@ -140,6 +167,23 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
   --gap: 4px;
   flex: 1;
   min-width: 0;
+}
+/* In its panel: on as many rows as they take. */
+.in-panel .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip .left {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 4px;
+  font-weight: bold;
+  color: var(--warn);
+}
+.chip .left.over {
+  color: var(--bad);
 }
 /* Chips alone in it, no shadows to keep room for. */
 .chips :deep(.track) {
