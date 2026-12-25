@@ -768,7 +768,7 @@ export const messages = {
   'calc.meta.yourHit': 'Your hit',
   'calc.meta.theirHit': 'Their hit',
   'calc.meta.threat': 'Threat',
-  'calc.meta.threatTip': 'Who wins trading hardest hits one on one.',
+  'calc.meta.threatTip': 'Who wins one on one. The bar is the HP the winner has left.',
   'calc.meta.wins': 'Win',
   'calc.meta.winsLikely': 'Likely win',
   'calc.meta.loses': 'Loss',
@@ -782,6 +782,8 @@ export const messages = {
   'calc.meta.why.youFirst': 'you move first',
   'calc.meta.why.itFirst': 'it moves first',
   'calc.meta.why.tie': 'Speed tie',
+  'calc.meta.why.both': 'both faint',
+  'calc.meta.why.left': 'winner left with {hp}% HP',
   'calc.meta.working': 'Working…',
   'calc.meta.nothing': 'No damage',
   'desc.teamBuilder':

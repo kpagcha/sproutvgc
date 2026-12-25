@@ -8,9 +8,10 @@ import { splitForme } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { TournamentBuilds } from '@/lib/commonSet'
-import { battlerOf, damaging, koKind, type Battlefield, type Fighter, type Hit } from '@/lib/damage'
+import { battlerOf, damaging, hpShown, koKind, type Battlefield, type Fighter, type Hit } from '@/lib/damage'
 import { dangerOf, leanOf, matchupSteps, shareOf, within, type Matchup } from '@/lib/metaMatchups'
 import { runSliced } from '@/lib/slices'
+import { chancePct } from '@/components/calcKo'
 import FolderTabs from '@/components/FolderTabs.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -111,9 +112,9 @@ const sorted = computed(() => {
   const r = rows.value ?? []
   const by: Record<Sort, (a: Matchup, b: Matchup) => number> = {
     usage: (a, b) => b.usage - a.usage,
-    threat: (a, b) => b.threat - a.threat || b.margin - a.margin || b.usage - a.usage,
-    target: (a, b) => a.threat - b.threat || a.margin - b.margin || b.usage - a.usage,
-    danger: (a, b) => dangerOf(b) - dangerOf(a) || b.margin - a.margin || b.usage - a.usage,
+    threat: (a, b) => b.threat - a.threat || b.lead - a.lead || b.usage - a.usage,
+    target: (a, b) => a.threat - b.threat || a.lead - b.lead || b.usage - a.usage,
+    danger: (a, b) => dangerOf(b) - dangerOf(a) || b.lead - a.lead || b.usage - a.usage,
   }
   return [...r].sort(by[sort.value])
 })
@@ -143,7 +144,7 @@ function short(h: Hit | null | undefined): string {
   if (!h || h.none) return t('calc.noEffect')
   if (!h.koHits || h.koHits > 4) return ''
   const n = h.koHits === 1 ? 'OHKO' : `${h.koHits}HKO`
-  return h.koChance >= 1 ? n : `${Math.round(h.koChance * 100)}% ${n}`
+  return h.koChance >= 1 ? n : `${chancePct(h.koChance)} ${n}`
 }
 const range = (h: Hit | null | undefined) => (h && !h.none ? `${h.minPct.toFixed(0)}–${h.maxPct.toFixed(0)}%` : '')
 const pct = (x: number) => `${Math.round(x * 100)}%`
@@ -157,21 +158,24 @@ const VERDICTS = {
   threat: 'calc.meta.loses',
 } as const
 const verdict = (m: Matchup) => t(VERDICTS[leanOf(m.threat)])
+/** The likelier one's chance, where it's neither certain nor even. */
+const odds = (m: Matchup) => (leanOf(m.threat).endsWith('Likely') ? chancePct(Math.max(m.threat, 1 - m.threat)) : '')
 const lean = (m: Matchup) => {
   const l = leanOf(m.threat)
   return l === 'even' ? l : l.startsWith('threat') ? 'threat' : 'target'
 }
-/** The meter's bar, from its middle: toward the right a threat, toward the left a target. */
+/** The meter's bar, from its middle: toward the right a threat, toward the left a target, as long as the winner has HP
+ * left. */
 const meterStyle = (m: Matchup) => {
-  const w = Math.abs(m.threat - 0.5) * 100
-  return m.threat >= 0.5 ? { left: '50%', width: `${w}%` } : { left: `${50 - w}%`, width: `${w}%` }
+  const w = Math.abs(m.lead) * 50
+  return m.lead >= 0 ? { left: '50%', width: `${w}%` } : { left: `${50 - w}%`, width: `${w}%` }
 }
 /** Why, its tooltip: the hits each needs to knock the other out (and the chance, when it isn't sure), and who moves
  * first. */
 function hitsText(h: Hit | null | undefined): string {
   if (!h || h.none || !h.koHits) return t('calc.meta.why.noKo')
   const n = t(h.koHits === 1 ? 'calc.meta.why.hit' : 'calc.meta.why.hits', { n: h.koHits })
-  return h.koChance >= 1 ? n : `${n} (${Math.round(h.koChance * 100)}%)`
+  return h.koChance >= 1 ? n : `${n} (${chancePct(h.koChance)})`
 }
 const FIRST = { a: 'calc.meta.why.youFirst', b: 'calc.meta.why.itFirst', tie: 'calc.meta.why.tie' } as const
 function why(m: Matchup): string {
@@ -180,6 +184,10 @@ function why(m: Matchup): string {
     t('calc.meta.why.it', { hits: hitsText(m.theirs) }),
   ]
   if (m.duel) parts.push(t(FIRST[m.duel.first]))
+  // Next to none left: it falls with the other (to Rough Skin, to its own recoil).
+  const left = Math.abs(m.lead) * 100
+  if (lean(m) !== 'even')
+    parts.push(left < 0.5 ? t('calc.meta.why.both') : t('calc.meta.why.left', { hp: hpShown(left) }))
   return parts.join(' · ')
 }
 
@@ -281,7 +289,7 @@ const moveName = (id: MoveId) => refName(move(id))
                 </th>
                 <td v-tip="why(m)" class="meter-col" :class="lean(m)">
                   <span class="meter" aria-hidden="true"><span class="meter-fill" :style="meterStyle(m)"></span></span>
-                  <span class="meter-text">{{ verdict(m) }}</span>
+                  <span class="meter-text">{{ verdict(m) }} {{ odds(m) }}</span>
                 </td>
                 <td class="cell mine" :class="koKind(m.mine)">
                   <template v-if="m.mine">

@@ -65,6 +65,8 @@ export interface OneOnOne {
   chance: number
   /** The first turn either may faint on. */
   turn: number | null
+  /** The share of its HP each has left when it wins, on average: 0 when it can't. */
+  left: Record<Key, number>
 }
 /** How far from a half a chance is still too close to call. */
 export const EVEN = 0.05
@@ -442,6 +444,8 @@ interface Played {
   /** Each one's chance to have won, and the first turn either may have fainted on. */
   a: number
   b: number
+  /** The share of its HP each has left as it wins, by how likely it is to. */
+  left: Record<Key, number>
   turn: number | null
 }
 
@@ -751,10 +755,11 @@ function play(
   turns: number,
   tell?: (turn: number, step: LogStep) => boolean,
 ): Played {
-  const won: Played = { a: 0, b: 0, turn: null }
+  const won: Played = { a: 0, b: 0, left: { a: 0, b: 0 }, turn: null }
   let n = 0
-  const wins = (k: Key, p: number) => {
+  const wins = (k: Key, p: number, at: number) => {
     won[k] += p
+    won.left[k] += at / corners[k].max
     if (p > 0) won.turn ??= n
   }
   let states: States = new Map([[pack(corners.a.start, corners.b.start, 0), 1]])
@@ -828,7 +833,7 @@ function endTurn(
   faster: Key,
   ends: Turn['ends'],
   tally: Tally | undefined,
-  wins: (k: Key, p: number) => void,
+  wins: (k: Key, p: number, at: number) => void,
 ) {
   if (tally) tally.reached += sum(states)
   const order = [faster, other(faster)] as const
@@ -864,7 +869,7 @@ function endTurn(
       }
       tally?.at(k, s[k], p)
     }
-    if (out) wins(other(out), p)
+    if (out) wins(other(out), p, p * s[other(out)])
     else add(next, pack(s.a, s.b, s.gone), p)
   }
 }
@@ -919,14 +924,17 @@ function strikeOnce(
   me: Corner,
   blow: Blow,
   it: Corner,
-  wins: (k: Key, p: number) => void,
+  wins: (k: Key, p: number, at: number) => void,
 ): States {
   const next: States = new Map()
   const mine = bit(k)
   const its = bit(other(k))
   const isA = k === 'a'
+  // How likely each is to win by it, and that by the HP they'd have left.
   let won = 0
+  let wonAt = 0
   let lost = 0
+  let lostAt = 0
   for (const [key, p0] of states) {
     const both = Math.floor(key / 16)
     const x = Math.floor(both / SPAN)
@@ -946,24 +954,22 @@ function strikeOnce(
       hp -= dealt + blow.busts
       if (blow.faints) {
         lost += p
+        lostAt += p * Math.max(0, hp)
         continue
       }
-      if (hp <= 0) {
-        won += p
-        continue
-      }
-      if (it.rouses && was * 2 > it.max && hp * 2 <= it.max) gone |= its * ROUSED
+      const standing = hp > 0
+      if (standing && it.rouses && was * 2 > it.max && hp * 2 <= it.max) gone |= its * ROUSED
       let ate = false
       const helmet = bits & its ? 0 : blow.helmet
-      if (land.softened && !blow.busts) {
+      if (standing && land.softened && !blow.busts) {
         gone |= its
         hp = Math.min(it.max, hp + it.pouch)
       }
-      if (it.loses && blow.takes && !(gone & its)) {
+      if (standing && it.loses && blow.takes && !(gone & its)) {
         if (blow.takes === 'removes' || it.berry) gone |= its
         ate = blow.takes === 'eats' && !!it.berry
       }
-      if (it.berry && !(gone & its) && hp * 2 <= it.max) {
+      if (standing && it.berry && !(gone & its) && hp * 2 <= it.max) {
         hp = Math.min(it.max, hp + it.berry.heals)
         gone |= its
       }
@@ -975,8 +981,14 @@ function strikeOnce(
       if (own > 0 && blow.bell && spare) own = Math.min(me.max, own + Math.floor(dealt / 8))
       if (own > 0 && ate) own = Math.min(me.max, own + it.berry!.heals)
       if (own > 0 && spare) own -= blow.orb
+      if (!standing) {
+        won += p
+        wonAt += p * Math.max(0, own)
+        continue
+      }
       if (own <= 0) {
         lost += p
+        lostAt += p * hp
         continue
       }
       if (me.berry && !(gone & mine) && own * 2 <= me.max) {
@@ -986,8 +998,8 @@ function strikeOnce(
       add(next, isA ? pack(own, hp, gone) : pack(hp, own, gone), p)
     }
   }
-  if (won) wins(k, won)
-  if (lost) wins(other(k), lost)
+  if (won) wins(k, won, wonAt)
+  if (lost) wins(other(k), lost, lostAt)
   return next
 }
 
@@ -1013,7 +1025,7 @@ function strike(
   blow: Blow,
   it: Corner,
   tally: Tally | undefined,
-  wins: (k: Key, p: number) => void,
+  wins: (k: Key, p: number, at: number) => void,
 ): States {
   if (!tally && blow.hit.hits <= 1 && !blow.hit.strikes) return strikeOnce(states, k, me, blow, it, wins)
   const foe = other(k)
@@ -1120,9 +1132,9 @@ function strike(
       if (blow.orb && spare) change(-blow.orb, item('lifeorb' as ItemId))
       if (s[k] > 0) eat(s, k, me, p, tally)
       tally?.at(k, s[k], p)
-      if (blow.faints) wins(foe, p)
-      else if (!standing) wins(k, p)
-      else if (s[k] <= 0) wins(foe, p)
+      if (blow.faints) wins(foe, p, p * s[foe])
+      else if (!standing) wins(k, p, p * s[k])
+      else if (s[k] <= 0) wins(foe, p, p * s[foe])
       else add(next, pack(s.a, s.b, s.gone), p)
     }
   }
@@ -1170,9 +1182,13 @@ export function duelOf(
   const decided = all((r) => r.a + r.b)
   const turn = Math.min(...runs.map((r) => r.turn ?? Infinity))
   const share = (r: Played) => (r.a + r.b ? r.a / (r.a + r.b) : 0.5)
-  if (decided < 0.5) return { ...base, winner: null, sure: false, chance: 0.5, turn: null }
+  if (decided < 0.5) return { ...base, winner: null, sure: false, chance: 0.5, turn: null, left: { a: 0, b: 0 } }
   const chance = all(share)
-  const over = { ...base, turn }
+  const left = both((k) => {
+    const p = all((r) => r[k])
+    return p ? all((r) => r.left[k]) / p : 0
+  })
+  const over = { ...base, turn, left }
   const certain = decided > 1 - NEGLIGIBLE
   if (certain && chance > 1 - NEGLIGIBLE) return { ...over, winner: 'a', sure: true, chance: 1 }
   if (certain && chance < NEGLIGIBLE) return { ...over, winner: 'b', sure: true, chance: 0 }
