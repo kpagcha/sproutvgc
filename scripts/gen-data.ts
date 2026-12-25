@@ -36,6 +36,7 @@ import { ConditionScan } from './conditions.ts'
 import { itemCategorizer } from './itemCategories.ts'
 import { signatureAbilities, signatureMoves } from './signatures.ts'
 import { MEGAS } from './teamRules.ts'
+import { changesBattle } from './battleScan.ts'
 import { CALC_REPO, ensureCalc } from './damageCalc.ts'
 import { STARTS } from '../src/data/regulationDates.ts'
 import { anyChanges, changesBetween, factsFrom, textChanged, type Changes, type Facts } from './regulationChanges.ts'
@@ -49,6 +50,9 @@ import {
   POWER_UNAFFECTED,
   PRIORITY_HANDLED,
   PRIORITY_UNMODELLED,
+  DUEL_HANDLED,
+  DUEL_LEFT_OUT,
+  DUEL_UNAFFECTED,
   ACCURACY_HANDLED,
   ACCURACY_UNMODELLED,
   SPECIES_AS,
@@ -1448,6 +1452,20 @@ async function main() {
   if (accuracyGaps.length)
     console.warn(
       `What changes accuracy in the regulation, missing from src/lib/battleRules.ts: ${accuracyGaps.join(', ')}`,
+    )
+  // And what changes a battle past the damage, which the calculator's one on one plays out by its own code; charging moves
+  // by what `moves.battle.json` has of them.
+  const duelKnown = new Set([...DUEL_HANDLED, ...DUEL_LEFT_OUT, ...DUEL_UNAFFECTED])
+  const duelGaps = battleSources
+    .filter(([kind, id, e]) => {
+      const m = kind === 'move' ? (e as Move) : null
+      if (m && (m.category === 'Status' || m.flags.charge)) return false
+      return changesBattle(e) && !duelKnown.has(id)
+    })
+    .map(([kind, id]) => `${kind} ${id}`)
+  if (duelGaps.length)
+    console.warn(
+      `What changes a one on one in the regulation, missing from src/lib/battleRules.ts: ${duelGaps.join(', ')}`,
     )
   const targetGaps = battleSources
     .filter(

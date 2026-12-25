@@ -195,8 +195,13 @@ few results by hand. Update the docs and this note in the same change. Don't mer
       its next best move; recharging, charging).~~ Done, from `moves.battle.json`, which `gen-data` writes.
    3. ~~Accuracy shown beside the move when it's under 100%.~~ Done (`accuracyOf`). The verdict and the log stay as if
       every move hits, by the owner's choice.
-   4. What contact costs: Rough Skin, Rocky Helmet.
+   4. ~~What contact costs: Rough Skin, Rocky Helmet.~~ Done.
    5. Damage that changes after the first hit: Multiscale, a Chople Berry.
+   6. What `DUEL_LEFT_OUT` lists (`src/lib/battleRules.ts`), the most used first: Disguise, Weakness Policy, Stamina,
+      Speed Boost, Weak Armor, Spicy Spray and the rest.
+
+   `gen-data` warns about anything new that would change a one on one and is in none of its lists
+   (`docs/regulation-change.md`, 2b).
 
 ## What's left
 
