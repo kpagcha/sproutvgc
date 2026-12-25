@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef, type Component } from 'vue'
-import { useMediaQuery } from '@vueuse/core'
+import { computed, nextTick, shallowRef, useTemplateRef, type Component } from 'vue'
+import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
 import { ChevronDown, Ellipsis, Eraser } from '@lucide/vue'
 import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
@@ -16,6 +16,7 @@ import {
   type Condition,
 } from '@/components/calcConditions'
 import CalcConditionSearch from '@/components/CalcConditionSearch.vue'
+import CalcMoreConditions from '@/components/CalcMoreConditions.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import { hoverTip } from '@/components/DexText'
 
@@ -42,6 +43,9 @@ const kinds = computed(() => [
 /** Under More however common in the meta. */
 const UNDER_MORE: readonly FieldEffect[] = ['fairyAura']
 const phone = useMediaQuery('(max-width: 899px)')
+// More's button, opening the search's box, or on phones a dialog of its own (`CalcMoreConditions`).
+const [DefineMoreButton, MoreButton] = createReusableTemplate<{ open: boolean; flip: () => void }>()
+const moreOpen = shallowRef(false)
 const common = computed(() => {
   if (phone.value) return new Set<string>()
   const keys = new Set(commonKeys(props.data))
@@ -80,6 +84,18 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
 </script>
 
 <template>
+  <DefineMoreButton v-slot="{ open, flip }">
+    <button
+      type="button"
+      class="slot switch more no-lift"
+      :class="{ open }"
+      :aria-expanded="open"
+      :aria-label="t('calc.more')"
+      @click="flip"
+    >
+      <Ellipsis :size="16" aria-hidden="true" /><span class="slot-name">{{ t('calc.more') }}</span>
+    </button>
+  </DefineMoreButton>
   <div
     ref="root"
     class="field-row"
@@ -154,7 +170,19 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
           }}</span>
         </button>
       </div>
+      <template v-if="phone">
+        <MoreButton :open="moreOpen" :flip="() => (moreOpen = !moreOpen)" />
+        <CalcMoreConditions
+          v-model:open="moreOpen"
+          :field
+          :sides
+          :data
+          @field="emit('field', $event)"
+          @side="(k, f) => emit('side', k, f)"
+        />
+      </template>
       <CalcConditionSearch
+        v-else
         :field
         :sides
         :first="rest"
@@ -162,16 +190,7 @@ const iconOf = (c: Condition<string>): Component | undefined => c.icon
         @side="(k, f) => emit('side', k, f)"
       >
         <template #button="{ open, toggle: flip }">
-          <button
-            type="button"
-            class="slot switch more no-lift"
-            :class="{ open }"
-            :aria-expanded="open"
-            :aria-label="t('calc.more')"
-            @click="flip"
-          >
-            <Ellipsis :size="16" aria-hidden="true" /><span class="slot-name">{{ t('calc.more') }}</span>
-          </button>
+          <MoreButton :open :flip />
         </template>
       </CalcConditionSearch>
       <button
