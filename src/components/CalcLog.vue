@@ -1,19 +1,21 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import { ChevronDown, ChevronUp } from '@lucide/vue'
 import { move, pokemon } from '@/data/dex'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { battleLog, type LogLine } from '@/lib/battleLog'
+import { battleLog, koTurnOf, type LogLine } from '@/lib/battleLog'
 import { battlerOf, type Battlefield, type Fighter, type OneOnOne } from '@/lib/damage'
 import { chancePct } from '@/components/calcKo'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The verdict's one-on-one turn by turn (`battleLog`): a line a hit, in the order they move, whose it is, its move, and
-// the other's HP left as a range, until one faints. Nothing when neither does within a few turns.
+// the other's HP left as a range, until one faints. Asked for with its button, and only then worked out; no button when neither faints within a few turns.
 const props = defineProps<{ a: Fighter; b: Fighter; field: Battlefield; duel: OneOnOne }>()
 
 const ids = computed(() => ({ a: battlerOf(props.a)!, b: battlerOf(props.b)! }))
-const turns = computed(() => battleLog(props.a, props.b, props.field, props.duel))
+const open = ref(false)
+const turns = computed(() => (open.value ? battleLog(props.a, props.b, props.field, props.duel) : []))
 /** A Speed tie's last turn, where either would faint: said so rather than both fainting. */
 const decider = (i: number, lines: LogLine[]) =>
   props.duel.winner === 'tie' && i === turns.value.length - 1 && lines.some((l) => l.faints >= 1)
@@ -22,9 +24,11 @@ const left = (l: LogLine) => t('calc.log.left', { hp: l.lo === l.hi ? l.lo : `${
 </script>
 
 <template>
-  <section v-if="turns.length" class="log" :aria-label="t('calc.log')">
-    <h3>{{ t('calc.log') }}</h3>
-    <ol class="turns">
+  <div v-if="koTurnOf(duel)" class="log">
+    <button type="button" class="more-toggle no-lift" :aria-expanded="open" @click="open = !open">
+      <component :is="open ? ChevronUp : ChevronDown" :size="14" aria-hidden="true" />{{ t('calc.log') }}
+    </button>
+    <ol v-if="open" class="turns">
       <li v-for="(lines, i) in turns" :key="i" class="turn">
         <span class="n">{{ t('calc.log.turn', { n: i + 1 }) }}</span>
         <p v-if="decider(i, lines)" class="decider">{{ t('calc.log.tie') }}</p>
@@ -48,16 +52,18 @@ const left = (l: LogLine) => t('calc.log.left', { hp: l.lo === l.hi ? l.lo : `${
         </ul>
       </li>
     </ol>
-  </section>
+  </div>
 </template>
 
 <style scoped>
-h3 {
-  margin: 0 0 4px;
-  color: var(--muted);
-  font-size: 0.81em;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.more-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 0.9em;
+  font-weight: bold;
+  cursor: pointer;
 }
 ol,
 ul {
@@ -72,6 +78,9 @@ ul {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+ol.turns {
+  margin-top: 8px;
 }
 /* Quieter than the verdict's boxes: half their wash. A turn a row, a hairline between them. */
 .turn {

@@ -21,12 +21,19 @@ export interface LogLine {
   faints: number
 }
 
+/** The turn the one-on-one's first knockout may come at, none when there's none or it's past `MAX_TURNS`: known from the
+ * verdict alone, so whether there's a log to show takes no working out. */
+export function koTurnOf(duel: OneOnOne): number | null {
+  if (!duel.winner) return null
+  const n = duel[duel.winner === 'tie' ? 'a' : duel.winner]!.koHits
+  return n <= MAX_TURNS ? n : null
+}
+
 /** Each turn's hits, in order; none when neither side knocks the other out, or not soon enough. */
 export function battleLog(a: Fighter, b: Fighter, field: Battlefield, duel: OneOnOne): LogLine[][] {
-  if (!duel.winner) return []
   const tie = duel.winner === 'tie'
-  const koTurn = duel[duel.winner === 'tie' ? 'a' : duel.winner]!.koHits
-  if (koTurn > MAX_TURNS) return []
+  const koTurn = koTurnOf(duel)
+  if (!koTurn) return []
   // Tied, whoever moves first at the knockout wins, so there it ends.
   const turns = tie ? koTurn : MAX_TURNS
   const sides = { a, b }

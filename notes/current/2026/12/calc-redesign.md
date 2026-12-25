@@ -41,6 +41,7 @@ A setup to look at, both Pokémon filled in (add it to the dev server's address)
 - **Pickers:** Reset all, or open the page with no setup. "Pick your Pokémon" glows.
 
 - **KO suggestions:** unfold a move that isn't a sure OHKO. Stomping Tantrum above offers Adamant, Helping Hand and +1 Atk.
+- **Turn by turn:** its button in the One on one panel, when one can faint within four turns.
 - **What changed, and Undo:** after a change that moves the damage, at the end of the "Moves against" heading.
 
 ## Milestones
@@ -184,7 +185,8 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 2. ~~Danger ladder for Threats.~~ Done (`CalcLadder`), much changed with the owner while trying it: the panel's default
    view, with a switch to the list; labels up to ten moves; a mark to pin on the line; the build behind the most damage.
    What it does is in `docs/features/tools-calc.md`.
-3. **Battle log.** Built (`CalcLog`, `battleLog.ts`), waiting for the owner's look. What it does and leaves out is in
+3. **Battle log.** Built (`CalcLog`, `battleLog.ts`), waiting for the owner's look. Folded behind its button, by the
+   owner's wish: not shown with the verdict, and worked out only once opened. What it does and leaves out is in
    `docs/features/tools-calc.md`. The calc counts hazards and the end of each turn (sand, burn, Leftovers) in its
    knockouts, so the log does too, or it would contradict the verdict. Checked over 3,000 random matchups: never at odds
    with it.
