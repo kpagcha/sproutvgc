@@ -17,6 +17,7 @@ import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import FolderTabs from '@/components/FolderTabs.vue'
 import SortHeader from '@/components/SortHeader.vue'
+import CalcLadder from '@/components/CalcLadder.vue'
 import DexRef from '@/components/DexRef'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -229,6 +230,8 @@ const moveName = (id: MoveId) => refName(move(id))
 
 const TOP = 10
 const all = shallowRef(false)
+/** The rows the table shows, and the ladder over it. */
+const shown = computed(() => sorted.value.slice(0, all.value ? undefined : TOP))
 </script>
 
 <template>
@@ -281,6 +284,7 @@ const all = shallowRef(false)
         </ul>
       </div>
       <template v-if="theirId && yourId && rows?.length">
+        <CalcLadder :rows="shown" :hp="yours.hp" :class="{ faded: slow }" />
         <div class="grid" :class="{ stale: slow }" role="table" :aria-label="t('calc.threats.title')">
           <div role="row" class="tr head">
             <SortHeader
@@ -325,7 +329,7 @@ const all = shallowRef(false)
               @sort="toggle('run')"
             />
           </div>
-          <div v-for="r in sorted.slice(0, all ? undefined : TOP)" :key="r.move" role="row" class="tr" :class="kind(r)">
+          <div v-for="r in shown" :key="r.move" role="row" class="tr" :class="kind(r)">
             <div role="rowheader" class="cell move">
               <TypeIcon :type="MOVES[r.move].type" /><DexRef :to="move(r.move)" meta />
             </div>
@@ -446,6 +450,7 @@ const all = shallowRef(false)
   background: var(--cell);
 }
 /* What it showed, while the new one's worked out. */
+.faded,
 .stale > :not(.progress) {
   opacity: 0.5;
   transition: opacity 0.15s;

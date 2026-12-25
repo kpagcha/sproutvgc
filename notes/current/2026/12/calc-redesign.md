@@ -8,13 +8,10 @@ Written 2026-12-24.
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
 - Three additions were asked for, built one at a time. The first, what would make a move an OHKO, is done and approved,
-  with an Undo. **Next: the danger ladder**, then the battle log ([Next up](#next-up)).
+  with an Undo. The second, the danger ladder, is built and waits for the owner's word. **Next: the battle log**
+  ([Next up](#next-up)).
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
-
-**Remind the owner first thing when picking this up:** the scroll row's control (the arrow over the chips' end in the
-sides' sticky bars, `ScrollRow`) should be properly aligned in its band: it sits a little higher than the chips. The
-bars are shared with the solver (`SolverBands`), which must keep its look.
 
 ## Picking it up
 
@@ -117,6 +114,7 @@ Don't bring these back without asking:
 | `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                  |
 | `src/components/CalcVerdict.vue`       | One on one                                                                                     |
 | `src/components/CalcThreats.vue`       | Threats                                                                                        |
+| `src/components/CalcLadder.vue`        | The danger ladder over the threats' table                                                      |
 | `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                  |
 
 ### Things to know before editing
@@ -178,12 +176,9 @@ screen), text is short, no new icons. Check each in the browser in light and dar
 few results by hand. Update the docs and this note in the same change. Don't merge, deploy or open a pull request.
 
 1. ~~What would make it a KO?~~ Done (`KoHelp`).
-2. **Danger ladder for Threats.** Over the Threats table, a line from 0 to 100% of your Pokémon's HP, a KO mark at its
-   end. Each of the table's moves on it as its type badge, where its damage lands. To decide: badges landing on the same
-   spot, and moves over 100%. It has to work at 360px. Hovering or tapping a badge names the move and its damage. The
-   table stays as it is under it, and the two always agree. The table's rows are `rows` in `CalcThreats` (`Threat`:
-   `minPct`, `maxPct` of whole HP, `ohko`), worked out once the section is near the screen: draw from those, nothing
-   worked out again.
+2. ~~Danger ladder for Threats.~~ Built (`CalcLadder`), not yet approved. A badge is where the most a move deals ends;
+   those on the same spot pile up; any with a chance of an OHKO go past the KO mark, however far over 100%. It shows the
+   rows the table shows, so unfolding the table fills it too (about 315px tall for 45 moves at 360px).
 3. **Battle log.** Under the verdict, the one on one turn by turn, in short lines: who moves first, which move, the HP
    left as a range, until one faints. The same moves, order and field as the verdict (`oneOnOne` in `damage.ts`), never
    contradicting it. Left out when neither side can KO; a few turns at most. Tell the owner what it leaves out (healing

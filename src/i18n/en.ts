@@ -708,6 +708,8 @@ export const messages = {
   'calc.threats.noneSheet': '{them} has no move that can OHKO\u00a0{yours}',
   'calc.threats.working': 'Working out its threats…',
   'calc.threats.noMoves': 'It learns no damaging move.',
+  'calc.threats.ladder': 'Highest damage of each move',
+  'calc.threats.ladderKo': 'KO',
   'calc.threats.move': 'Move',
   'calc.threats.damage': 'Damage',
   'calc.threats.run': 'Run',
