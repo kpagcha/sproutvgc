@@ -46,6 +46,18 @@ const places = computed(() =>
 )
 const forced = computed(() => places.value.some((p) => p.slot.kind === 'switch'))
 
+/** Everyone's place in the row of choices, a side a line: asked, out but with nothing to choose (Tatsugiri in Dondozo's
+ * mouth), or empty, so the others keep theirs. */
+const chips = computed(() =>
+  SIDES.filter((side) => places.value.some((p) => p.side === side)).flatMap((side) =>
+    [0, 1].map((i) => {
+      const k = places.value.findIndex((p) => p.side === side && p.i === i)
+      const idle = props.view.mons.find((m) => m.ref.startsWith(side) && m.slot === i && m.on.includes('commanding'))
+      return { key: `${side}${i}`, side, k, p: places.value[k], idle: idle?.ref }
+    }),
+  ),
+)
+
 const picked = shallowRef<Record<SideId, (Action | null)[]>>({ p1: [], p2: [] })
 /** The place on each side that Mega Evolves. */
 const mega = shallowRef<Record<SideId, number | null>>({ p1: null, p2: null })
@@ -222,11 +234,12 @@ const picks = (p: Place, what: string) => {
     </h2>
     <!-- Everyone's choice so far: a way back to any of them. -->
     <ol class="made">
-      <li v-for="(p, k) in places" :key="`${p.side}${p.i}`">
+      <li v-for="{ key, side, k, p, idle } in chips" :key>
         <button
+          v-if="p"
           type="button"
           class="chip"
-          :class="[p.side, { current: k === at, open: missing(p) }]"
+          :class="[side, { current: k === at, open: missing(p) }]"
           :aria-current="k === at ? 'step' : undefined"
           :aria-label="`${monName(view, p.slot.mon)}: ${spoken(choiceText(p)) || t('sim.toChoose')}`"
           @click="show(k)"
@@ -234,6 +247,11 @@ const picks = (p: Place, what: string) => {
           <PokemonIcon v-if="icon(p.slot.mon)" :id="icon(p.slot.mon)!" />
           <SimText :text="choiceText(p) || t('sim.toChoose')" :view bare />
         </button>
+        <span v-else-if="idle" class="chip idle">
+          <PokemonIcon v-if="icon(idle)" :id="icon(idle)!" />
+          <span class="sr-only">{{ monName(view, idle) }}</span>
+          <span>{{ effectName('commander') }}</span>
+        </span>
       </li>
     </ol>
     <div class="step">
@@ -374,6 +392,23 @@ const picks = (p: Place, what: string) => {
   outline: 1px dashed var(--muted);
   outline-offset: -1px;
 }
+/* Nothing to choose. */
+.chip.idle {
+  color: var(--muted);
+  background: none;
+  cursor: default;
+}
+.chip.idle > :first-child {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .chip.current {
   outline: 3px solid var(--accent);
   outline-offset: -3px;
@@ -423,7 +458,7 @@ const picks = (p: Place, what: string) => {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.chip:hover,
+.chip:not(.idle):hover,
 .cell:hover:not(:disabled) {
   background: var(--hover);
 }
