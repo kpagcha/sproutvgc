@@ -119,7 +119,7 @@ Don't bring these back without asking:
 | `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                      |
 | `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                  |
 | `src/components/CalcVerdict.vue`       | One on one                                                                                     |
-| `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/battleLog.ts`)                                           |
+| `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/duel.ts`)                                                |
 | `src/components/CalcThreats.vue`       | Threats                                                                                        |
 | `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                   |
 | `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                  |
@@ -186,11 +186,17 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 2. ~~Danger ladder for Threats.~~ Done (`CalcLadder`), much changed with the owner while trying it: the panel's default
    view, with a switch to the list; labels up to ten moves; a mark to pin on the line; the build behind the most damage.
    What it does is in `docs/features/tools-calc.md`.
-3. **Battle log.** Built (`CalcLog`, `battleLog.ts`), waiting for the owner's look. Folded behind its button, by the
-   owner's wish: not shown with the verdict, and worked out only once opened. What it does and leaves out is in
-   `docs/features/tools-calc.md`. The calc counts hazards and the end of each turn (sand, burn, Leftovers) in its
-   knockouts, so the log does too, or it would contradict the verdict. Checked over 3,000 random matchups: never at odds
-   with it.
+3. **Battle log.** Built (`CalcLog`, `src/lib/duel.ts`), waiting for the owner's look. Folded behind its button, by the
+   owner's wish. The one on one is played out over every roll, the one source of the verdict, its chance, the log and the
+   Meta tab's threat. What it leaves out is being closed in steps:
+   1. ~~Focus Sash, Sturdy, healing berries, recoil, Life Orb, draining.~~ Done. Checked against a simulator written
+      apart and against the calc's own chances.
+   2. A move's own stat drops (Draco Meteor, Close Combat) and moves for the first turn alone (Fake Out, then its next
+      best move). Neither is in the app's move data: `gen-data` has to write them.
+   3. Accuracy shown beside the move when it's under 100%. The verdict and the log stay as if every move hits, by the
+      owner's choice.
+   4. What contact costs: Rough Skin, Rocky Helmet.
+   5. Damage that changes after the first hit: Multiscale, a Chople Berry.
 
 ## What's left
 
@@ -209,7 +215,7 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 ### Known, not fixed
 
 - **Focus Sash and Sturdy:** a move's OHKO chance doesn't count them, so neither do the KO suggestions. The Threats table
-  does.
+  and the one on one do.
 - **A suggested nature may cost Speed** (Adamant for Jolly), which the suggestion doesn't say.
 - **Marks past 100%:** when a move dealt over 100% before and still does, its mark sits at the bar's end. The number over
   it still says how far it moved.

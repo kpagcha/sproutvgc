@@ -1,0 +1,588 @@
+// The one on one: the two sides trading their hardest hits, played out turn by turn with every roll's chance, until one
+// faints. The verdict, its chance, the turn by turn (`battleLog`) and the Meta tab's threat are all read off it, so none
+// contradicts another. Counted: hazards and turns' ends as the calc has them (`turnEndOf`), Focus Sash and Sturdy, Sitrus
+// and Oran Berries, recoil, Life Orb, draining and Shell Bell. Every move hits, at the same damage every turn: left out are
+// misses, a move's own stat drops (Draco Meteor), moves for the first turn alone (Fake Out), and what the damage itself
+// would change with as HP or items go (Multiscale, a Chople Berry), nor what contact costs (Rough Skin, Rocky Helmet).
+
+import { ability, condition, item, move, type AbilityId, type ItemId, type MoveId, type Ref } from '@/data/dex'
+import { MOVES } from '@/data/moves'
+import { POKEMON } from '@/data/pokemon'
+import {
+  abilityOf,
+  hardestHit,
+  holdsOn,
+  hpOf,
+  hpShown,
+  itemWorks,
+  leadOf,
+  moveCost,
+  priorityOf,
+  speedOf,
+  turnEndOf,
+  battlerOf,
+  type TurnEnd,
+  type Battlefield,
+  type Fighter,
+  type Hit,
+  type Lead,
+} from '@/lib/damage'
+
+type Key = 'a' | 'b'
+const other = (k: Key): Key => (k === 'a' ? 'b' : 'a')
+
+export interface OneOnOne {
+  a: Hit | null
+  b: Hit | null
+  /** Who moves first: a priority move before one with less, else by Speed. */
+  first: Lead
+  /** The likelier winner; `tie` when it's down to the Speed tie, `even` when it's too close to call (`EVEN`), none when
+   * neither knocks the other out within `TURNS`. */
+  winner: Lead | 'even' | null
+  /** Certain, whatever the rolls. */
+  sure: boolean
+  /** `a`'s chance to win it, 0 to 1: a half when neither can. */
+  chance: number
+  /** The first turn either may faint on. */
+  turn: number | null
+}
+/** How far from a half a chance is still too close to call. */
+export const EVEN = 0.05
+/** The most turns played. */
+const TURNS = 12
+/** A chance too small to speak of, and a way it may stand too unlikely to follow. */
+const NEGLIGIBLE = 1e-6
+const DROPPED = 1e-9
+
+/** What a side brings to it, worked out once. */
+interface Corner {
+  hit: Hit | null
+  /** Each of its move's hits: every damage and its chance. */
+  strikes: [damage: number, chance: number][][]
+  max: number
+  start: number
+  loss: number
+  toxic: number
+  /** What its turn's end is made of, for the turn by turn (`sourcesOf`). */
+  sources: () => Source[]
+  holds: Ref | null
+  berry: { ref: Ref; heals: number } | null
+  /** Its move takes the other's berry: gone, or eaten by it. */
+  takes: 'removes' | 'eats' | null
+  recoil: number
+  drain: number
+  bigRoot: boolean
+  /** What it drains hurts it (the other's Liquid Ooze). */
+  oozed: boolean
+  own: number
+  orb: number
+  bell: boolean
+}
+
+const BERRIES: Partial<Record<string, (max: number) => number>> = {
+  sitrusberry: (max) => Math.floor(max / 4),
+  oranberry: () => 10,
+}
+
+function cornerOf(
+  f: Fighter,
+  foe: Fighter,
+  h: Hit | null,
+  field: Battlefield,
+  foeHit: Hit | null,
+  max: number,
+  hp: number,
+): Corner {
+  const hit = h?.none ? null : h
+  const works = itemWorks(f, field)
+  const guard = abilityOf(f) === 'magicguard'
+  const held = works ? f.member.item : null
+  const end = turnEndOf(foe, f, foeHit?.move ?? null, field)
+  const cost = hit ? moveCost(hit.move) : { recoil: 0, drain: 0, own: 0 }
+  // With Sheer Force, a move that lost its other effects costs no Life Orb nor feeds a Shell Bell.
+  const sheer = !!hit && abilityOf(f) === 'sheerforce' && MOVES[hit.move].flags.includes('sheerforce')
+  const heals = held && abilityOf(foe) !== 'unnerve' ? BERRIES[held]?.(max) : undefined
+  const eaten = (n: number) =>
+    n * (abilityOf(f) === 'ripen' ? 2 : 1) + (abilityOf(f) === 'cheekpouch' ? Math.floor(max / 3) : 0)
+  const kept = abilityOf(foe) === 'stickyhold'
+  return {
+    hit,
+    strikes: hit ? (hit.strikes ?? [hit.rolls]).map(chancesOf) : [],
+    max,
+    start: Math.max(1, hp - end.hazards),
+    loss: end.loss,
+    toxic: end.toxic,
+    sources: () => sourcesOf(end, f, foe, foeHit?.move ?? null, max, field),
+    holds: holdsOn(f, foe, field),
+    berry: heals ? { ref: item(held as ItemId), heals: eaten(heals) } : null,
+    takes: !hit || kept ? null : hit.move === 'knockoff' ? 'removes' : EATS.has(hit.move) ? 'eats' : null,
+    recoil: guard || abilityOf(f) === 'rockhead' ? 0 : cost.recoil,
+    drain: cost.drain,
+    bigRoot: held === 'bigroot',
+    oozed: abilityOf(foe) === 'liquidooze',
+    own: guard ? 0 : Math.round(max * cost.own),
+    orb: held === 'lifeorb' && !guard && !sheer ? Math.max(1, Math.floor(max / 10)) : 0,
+    bell: held === 'shellbell' && !sheer,
+  }
+}
+const EATS = new Set<MoveId>(['bugbite', 'pluck'] as MoveId[])
+
+/** A part of what a turn's end does to a side's HP: what it's from, and how much (less than 0 for lost), or, bad
+ * poison's, growing, none. */
+interface Source {
+  ref: Ref
+  by: number | null
+}
+/** What a turn's end is made of, from the calc's words for it, each at the game's own share; none when they don't add up
+ * to what the calc counts, so no wrong amount is ever told. */
+function sourcesOf(
+  end: TurnEnd,
+  f: Fighter,
+  foe: Fighter,
+  foeMove: MoveId | null,
+  max: number,
+  field: Battlefield,
+): Source[] {
+  const out: Source[] = []
+  const part = (n: number) => Math.floor(max / n)
+  const own = ability(abilityOf(f) as AbilityId)
+  const says = (words: string, ref: Ref, by: number | null) => {
+    if (end.said.includes(words)) out.push({ ref, by })
+  }
+  says('sandstorm damage', condition('sandstorm'), -part(16))
+  for (const words of ['Dry Skin damage', 'Solar Power damage']) says(words, own, -part(8))
+  for (const words of ['Rain Dish recovery', 'Ice Body recovery']) says(words, own, part(16))
+  for (const words of ['Dry Skin recovery', 'Poison Heal']) says(words, own, part(8))
+  says('Leftovers recovery', item('leftovers' as ItemId), part(16))
+  says('Grassy Terrain recovery', condition('grassyterrain'), part(16))
+  says('Leech Seed damage', condition('leechseed'), -part(8))
+  const drained = Math.floor(hpOf(foe).max / 8)
+  const healed = f.member.item === 'bigroot' && itemWorks(f, field) ? Math.trunc((drained * 5324) / 4096) : drained
+  says('Leech Seed recovery', condition('leechseed'), healed)
+  says('Liquid Ooze damage', ability('liquidooze' as AbilityId), -healed)
+  says(' poison damage', condition('psn'), -part(8))
+  says('toxic damage', condition('tox'), null)
+  says('burn damage', condition('brn'), -part(end.said.includes('reduced burn') ? 32 : 16))
+  const soaked = POKEMON[battlerOf(f)!].types.some((x) => x === 'water' || x === 'steel')
+  says('Salt Cure', move('saltcure' as MoveId), -part(soaked ? 8 : 16))
+  if (foeMove)
+    says('trapping damage', move(foeMove), -part(foe.member.item === 'bindingband' && itemWorks(foe, field) ? 6 : 8))
+  return out.reduce((s, x) => s - (x.by ?? 0), 0) === end.loss ? out : []
+}
+
+function chancesOf(rolls: readonly number[]): [number, number][] {
+  const by = new Map<number, number>()
+  for (const x of rolls) by.set(x, (by.get(x) ?? 0) + 1 / rolls.length)
+  return [...by]
+}
+
+/** Something that changed a Pokémon's HP, or kept it: what it is, how much of its whole HP (less than 0 for lost), least
+ * and most, and how likely. */
+export interface Note {
+  what: Ref | 'recoil' | 'drain' | 'end'
+  lo: number
+  hi: number
+  chance: number
+}
+/** A Pokémon after a step: its HP left, least and most, in whole percents, the chance it faints there, and why. */
+export interface Result {
+  who: Key
+  lo: number
+  hi: number
+  faints: number
+  notes: Note[]
+}
+/** A step of a turn: a side's move and what it did to the other, and to its user where it did; or the turn's end. */
+export interface LogStep {
+  by: Key | null
+  move: MoveId | null
+  results: Result[]
+}
+
+/** Gathers a step as it's played: HP and notes, by how likely each. */
+class Tally {
+  private hp = new Map<Key, { lo: number; hi: number; out: number }>()
+  private why = new Map<string, Note & { who: Key }>()
+  constructor(private reached: number) {}
+  at(who: Key, hp: number, p: number) {
+    const x = this.hp.get(who) ?? { lo: Infinity, hi: 0, out: 0 }
+    x.lo = Math.min(x.lo, hp)
+    x.hi = Math.max(x.hi, hp)
+    if (hp <= 0) x.out += p
+    this.hp.set(who, x)
+  }
+  note(who: Key, what: Note['what'], by: number, p: number) {
+    const key = who + (typeof what === 'string' ? what : what.id)
+    const x = this.why.get(key)
+    if (!x) this.why.set(key, { who, what, lo: by, hi: by, chance: p })
+    else {
+      x.lo = Math.min(x.lo, by)
+      x.hi = Math.max(x.hi, by)
+      x.chance += p
+    }
+  }
+  result(who: Key, max: number): Result {
+    const x = this.hp.get(who)!
+    const pct = (hp: number) => (hp <= 0 ? 0 : hpShown((hp * 100) / max))
+    const whole = (hp: number) => Math.sign(hp) * Math.max(hp ? 1 : 0, Math.round((Math.abs(hp) * 100) / max))
+    const share = (p: number) => (p > this.reached * (1 - NEGLIGIBLE) ? 1 : p / this.reached)
+    return {
+      who,
+      lo: pct(x.lo),
+      hi: pct(x.hi),
+      faints: x.hi <= 0 ? 1 : Math.min(share(x.out), 1 - NEGLIGIBLE),
+      notes: [...this.why.values()]
+        .filter((n) => n.who === who)
+        .map(({ what, lo, hi, chance }) => ({ what, lo: whole(lo), hi: whole(hi), chance: share(chance) })),
+    }
+  }
+  has(who: Key) {
+    return [...this.why.values()].some((n) => n.who === who)
+  }
+}
+
+/** The battle as it may stand: both's HP and whether each one's berry is gone, in one number, and its chance. */
+type States = Map<number, number>
+const SPAN = 2048
+const pack = (a: number, b: number, gone: number) => (a * SPAN + b) * 4 + gone
+const add = (m: States, key: number, p: number) => {
+  if (p > DROPPED) m.set(key, (m.get(key) ?? 0) + p)
+}
+
+interface Played {
+  /** Each one's chance to have won, and the first turn either may have fainted on. */
+  a: number
+  b: number
+  turn: number | null
+}
+
+/** Plays it out, `first` moving first by its move and `faster` by its Speed (whose turn's end comes first), telling each
+ * step to `tell`, which stops it by returning false. */
+function play(
+  corners: Record<Key, Corner>,
+  first: Key,
+  faster: Key,
+  turns: number,
+  tell?: (turn: number, step: LogStep) => boolean,
+): Played {
+  const won: Played = { a: 0, b: 0, turn: null }
+  const wins = (k: Key, p: number, n: number) => {
+    won[k] += p
+    if (p > 0) won.turn ??= n
+  }
+  let states: States = new Map([[pack(corners.a.start, corners.b.start, 0), 1]])
+
+  for (let n = 1; n <= turns; n++) {
+    for (const k of [first, other(first)]) {
+      const me = corners[k]
+      const it = corners[other(k)]
+      if (!me.hit) continue
+      const tally = tell && new Tally(sum(states))
+      states = strike(states, k, me, it, tally, (w, p) => wins(w, p, n))
+      if (tally) {
+        const results = [tally.result(other(k), it.max)]
+        if (tally.has(k)) results.push(tally.result(k, me.max))
+        if (!tell(n, { by: k, move: me.hit.move, results })) return won
+      }
+      if (sum(states) < NEGLIGIBLE) return won
+    }
+    const order = [faster, other(faster)] as const
+    const takes = { a: 0, b: 0 }
+    const told: Record<Key, Source[]> = { a: [], b: [] }
+    for (const k of order) {
+      const c = corners[k]
+      const toxic = c.toxic ? Math.floor(((c.toxic + n - 1) * c.max) / 16) : 0
+      takes[k] = c.loss + toxic
+      if (tell) told[k] = c.sources().map((x) => ({ ...x, by: x.by ?? -toxic }))
+    }
+    // Two that cancel out (sand and Leftovers) are still told.
+    const acts = (k: Key) => takes[k] !== 0 || told[k].length > 1
+    if (!acts('a') && !acts('b')) continue
+    const tally = tell && new Tally(sum(states))
+    const next: States = new Map()
+    for (const [key, p] of states) {
+      const s = unpack(key)
+      let out: Key | null = null
+      for (const k of order) {
+        if (out || !acts(k)) {
+          if (acts(k)) tally?.at(k, s[k], p)
+          continue
+        }
+        const c = corners[k]
+        const was = s[k]
+        s[k] = Math.max(0, Math.min(c.max, was - takes[k]))
+        // One source by what it did, so nothing past full HP; more, each by its own share.
+        if (tally && told[k].length > 1) for (const x of told[k]) tally.note(k, x.ref, x.by!, p)
+        else if (s[k] !== was) tally?.note(k, told[k][0]?.ref ?? 'end', s[k] - was, p)
+        if (s[k] <= 0) out = k
+        else eat(s, k, c, p, tally)
+        tally?.at(k, s[k], p)
+      }
+      if (out) wins(other(out), p, n)
+      else add(next, pack(s.a, s.b, s.gone), p)
+    }
+    states = next
+    if (tally) {
+      const results = order.filter((k) => tally.has(k)).map((k) => tally.result(k, corners[k].max))
+      if (results.length && !tell(n, { by: null, move: null, results })) return won
+    }
+    if (sum(states) < NEGLIGIBLE) return won
+  }
+  return won
+}
+
+interface State {
+  a: number
+  b: number
+  gone: number
+}
+const unpack = (key: number): State => {
+  const hp = Math.floor(key / 4)
+  return { a: Math.floor(hp / SPAN), b: hp % SPAN, gone: key % 4 }
+}
+const bit = (k: Key) => (k === 'a' ? 1 : 2)
+const sum = (m: States) => {
+  let p = 0
+  for (const x of m.values()) p += x
+  return p
+}
+/** Its berry, eaten at half its HP or less. */
+function eat(s: State, k: Key, c: Corner, p: number, tally?: Tally) {
+  if (!c.berry || s.gone & bit(k) || s[k] <= 0 || s[k] * 2 > c.max) return
+  const was = s[k]
+  s[k] = Math.min(c.max, was + c.berry.heals)
+  s.gone |= bit(k)
+  tally?.note(k, c.berry.ref, s[k] - was, p)
+}
+
+/** Damage a hit does to what's left of the other, and whether something held it at 1 HP. */
+function dealtBy(me: Corner, it: Corner, roll: number, hp: number, own: number): number {
+  const move = me.hit!.move
+  const d = move === 'superfang' ? Math.max(1, Math.floor(hp / 2)) : move === 'endeavor' ? Math.max(0, hp - own) : roll
+  if (d < hp) return d
+  return hp === it.max && it.holds ? hp - 1 : hp
+}
+/** What a hit gives its user back, or takes: drained, in recoil, by a Shell Bell. */
+function backOf(me: Corner, dealt: number): number {
+  if (!dealt) return 0
+  let back = 0
+  if (me.drain) {
+    back = Math.max(1, Math.round(dealt * me.drain))
+    if (me.bigRoot) back = Math.trunc((back * 5324) / 4096)
+    if (me.oozed) back = -back
+  }
+  if (me.recoil) back -= Math.max(1, Math.round(dealt * me.recoil))
+  if (me.bell) back += Math.floor(dealt / 8)
+  return back
+}
+
+/** `strike` for a move hitting once, with nothing to tell: the most of them by far, so with nothing made along the way. */
+function strikeOnce(states: States, k: Key, me: Corner, it: Corner, wins: (k: Key, p: number) => void): States {
+  const next: States = new Map()
+  const rolls = me.strikes[0]!
+  const mine = bit(k)
+  const its = bit(other(k))
+  const isA = k === 'a'
+  let won = 0
+  let lost = 0
+  for (const [key, p0] of states) {
+    const both = Math.floor(key / 4)
+    const x = Math.floor(both / SPAN)
+    const y = both % SPAN
+    for (const [roll, q] of rolls) {
+      const p = p0 * q
+      let gone = key % 4
+      let own = isA ? x : y
+      let hp = isA ? y : x
+      const dealt = dealtBy(me, it, roll, hp, own)
+      hp -= dealt
+      if (hp <= 0) {
+        won += p
+        continue
+      }
+      let ate = false
+      if (it.berry && !(gone & its)) {
+        if (me.takes) {
+          gone |= its
+          ate = me.takes === 'eats'
+        } else if (hp * 2 <= it.max) {
+          hp = Math.min(it.max, hp + it.berry.heals)
+          gone |= its
+        }
+      }
+      own = Math.min(me.max, own + backOf(me, dealt))
+      if (own > 0) own -= me.own
+      if (own > 0 && ate) own = Math.min(me.max, own + it.berry!.heals)
+      if (own > 0) own -= me.orb
+      if (own <= 0) {
+        lost += p
+        continue
+      }
+      if (me.berry && !(gone & mine) && own * 2 <= me.max) {
+        own = Math.min(me.max, own + me.berry.heals)
+        gone |= mine
+      }
+      add(next, isA ? pack(own, hp, gone) : pack(hp, own, gone), p)
+    }
+  }
+  if (won) wins(k, won)
+  if (lost) wins(other(k), lost)
+  return next
+}
+
+/** One side's move, each of its hits in turn, on every way the battle may stand; the ways left with both standing. */
+function strike(
+  states: States,
+  k: Key,
+  me: Corner,
+  it: Corner,
+  tally: Tally | undefined,
+  wins: (k: Key, p: number) => void,
+): States {
+  if (!tally && me.strikes.length === 1) return strikeOnce(states, k, me, it, wins)
+  const foe = other(k)
+  const next: States = new Map()
+  for (const [key, p0] of states) {
+    // What its hits have given and taken back so far goes with the way they fell.
+    let open: { s: State; p: number; back: number; held: boolean; ate: boolean }[] = [
+      { s: unpack(key), p: p0, back: 0, held: false, ate: false },
+    ]
+    const done: typeof open = []
+    for (const [i, rolls] of me.strikes.entries()) {
+      const merged = new Map<string, (typeof open)[number]>()
+      for (const o of open)
+        for (const [roll, q] of rolls) {
+          const s = { ...o.s }
+          const hp = s[foe]
+          const dealt = dealtBy(me, it, roll, hp, s[k])
+          // Held at 1 HP: short of what would have knocked it out.
+          const held = !!it.holds && hp === it.max && dealt === hp - 1 && roll >= hp
+          s[foe] = hp - dealt
+          const back = backOf(me, dealt)
+          const p = o.p * q
+          const x = { s, p, back: o.back + back, held: o.held || held, ate: o.ate }
+          if (s[foe] <= 0) {
+            done.push(x)
+            continue
+          }
+          // A move taking its berry does before it's eaten, on its last hit.
+          if (i === me.strikes.length - 1 && me.takes && it.berry && !(s.gone & bit(foe))) {
+            s.gone |= bit(foe)
+            x.ate = me.takes === 'eats'
+          }
+          eat(s, foe, it, p, tally)
+          const id = `${s[foe]},${s.gone},${x.back},${x.held},${x.ate}`
+          const same = merged.get(id)
+          if (same) same.p += p
+          else merged.set(id, x)
+        }
+      open = [...merged.values()]
+    }
+    for (const x of [...done, ...open]) {
+      const { s, p } = x
+      const standing = s[foe] > 0
+      if (x.held && it.holds) tally?.note(foe, it.holds, 0, p)
+      tally?.at(foe, s[foe], p)
+      // Then what it cost its user: a target already down, it has won whatever it takes.
+      const change = (by: number, what: Note['what']) => {
+        const was = s[k]
+        if (was <= 0) return
+        s[k] = Math.max(0, Math.min(me.max, was + by))
+        if (s[k] !== was) tally?.note(k, what, s[k] - was, p)
+      }
+      if (x.back) change(x.back, me.recoil ? 'recoil' : me.drain ? 'drain' : item('shellbell' as ItemId))
+      if (me.own) change(-me.own, 'recoil')
+      if (x.ate && it.berry) change(it.berry.heals, it.berry.ref)
+      if (me.orb) change(-me.orb, item('lifeorb' as ItemId))
+      if (s[k] > 0) eat(s, k, me, p, tally)
+      tally?.at(k, s[k], p)
+      if (!standing) wins(k, p)
+      else if (s[k] <= 0) wins(foe, p)
+      else add(next, pack(s.a, s.b, s.gone), p)
+    }
+  }
+  return next
+}
+
+const cornersOf = (a: Fighter, b: Fighter, field: Battlefield, ha: Hit | null, hb: Hit | null) => {
+  const x = hpOf(a)
+  const y = hpOf(b)
+  return {
+    a: cornerOf(a, b, ha, field, hb, x.max, x.hp),
+    b: cornerOf(b, a, hb, field, ha, y.max, y.hp),
+  }
+}
+
+export function oneOnOne(a: Fighter, b: Fighter, field: Battlefield): OneOnOne | null {
+  const sa = speedOf(a, field)
+  const sb = speedOf(b, field)
+  if (sa === null || sb === null) return null
+  return duelOf(a, b, field, hardestHit(a, b, field), hardestHit(b, a, field), sa, sb)
+}
+/** `oneOnOne` from each side's hardest hit and Speed already worked out. */
+export function duelOf(
+  a: Fighter,
+  b: Fighter,
+  field: Battlefield,
+  ha: Hit | null,
+  hb: Hit | null,
+  sa: number,
+  sb: number,
+): OneOnOne {
+  const pa = ha ? priorityOf(a, ha.move, field) : 0
+  const pb = hb ? priorityOf(b, hb.move, field) : 0
+  const lead = leadOf(sa, sb, field)
+  const first: Lead = pa !== pb ? (pa > pb ? 'a' : 'b') : lead
+  const base = { a: ha, b: hb, first }
+  const corners = cornersOf(a, b, field, ha, hb)
+  const at = (k: Key) => play(corners, k, lead === 'tie' ? k : lead, TURNS)
+  const runs = first === 'tie' ? [at('a'), at('b')] : [at(first)]
+  const all = (f: (r: Played) => number) => runs.reduce((s, r) => s + f(r), 0) / runs.length
+  const decided = all((r) => r.a + r.b)
+  const turn = Math.min(...runs.map((r) => r.turn ?? Infinity))
+  const share = (r: Played) => (r.a + r.b ? r.a / (r.a + r.b) : 0.5)
+  if (decided < 0.5) return { ...base, winner: null, sure: false, chance: 0.5, turn: null }
+  const chance = all(share)
+  const over = { ...base, turn }
+  const certain = decided > 1 - NEGLIGIBLE
+  if (certain && chance > 1 - NEGLIGIBLE) return { ...over, winner: 'a', sure: true, chance: 1 }
+  if (certain && chance < NEGLIGIBLE) return { ...over, winner: 'b', sure: true, chance: 0 }
+  const down = runs.length === 2 && share(runs[0]!) > 0.9 && share(runs[1]!) < 0.1
+  const winner = down ? 'tie' : Math.abs(chance - 0.5) <= EVEN ? 'even' : chance > 0.5 ? 'a' : 'b'
+  return { ...over, winner, sure: false, chance }
+}
+
+/** The most turns told. */
+export const LOG_TURNS = 4
+
+/** The one on one turn by turn, each turn its steps: up to a faint that's certain, or `LOG_TURNS`. Past a faint that may
+ * not come it goes on as if it hadn't, but stops short of one that would surely be the likelier winner's. */
+export function battleLog(a: Fighter, b: Fighter, field: Battlefield, duel: OneOnOne): LogStep[][] {
+  const log: LogStep[][] = []
+  const sa = speedOf(a, field)
+  const sb = speedOf(b, field)
+  if (sa === null || sb === null) return log
+  // On a Speed tie, the winner second: it wins even so.
+  const first = duel.first !== 'tie' ? duel.first : duel.winner === 'a' ? 'b' : 'a'
+  const lead = leadOf(sa, sb, field)
+  const corners = cornersOf(a, b, field, duel.a, duel.b)
+  let tied = false
+  play(corners, first, lead === 'tie' ? first : lead, LOG_TURNS, (turn, step) => {
+    // Down to the Speed tie, it ends with the turn of the first faint: whoever moves first wins.
+    if (tied && turn > log.length) return false
+    // Unless the other may faint first, by the move it falls to itself (Steel Beam).
+    if (
+      step.results.some((r) => r.who === duel.winner && r.faints >= 1) &&
+      !step.results.some((r) => r.who !== duel.winner && r.faints)
+    )
+      return false
+    while (log.length < turn) log.push([])
+    log[turn - 1]!.push(step)
+    if (duel.winner === 'tie') {
+      tied ||= step.results.some((r) => r.faints)
+      return true
+    }
+    return !step.results.some((r) => r.faints >= 1)
+  })
+  return log
+}

@@ -4,48 +4,62 @@ import { ChevronDown, ChevronUp } from '@lucide/vue'
 import { move, pokemon } from '@/data/dex'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { battleLog, koTurnOf, type LogLine } from '@/lib/battleLog'
-import { battlerOf, type Battlefield, type Fighter, type OneOnOne } from '@/lib/damage'
+import { battlerOf, type Battlefield, type Fighter } from '@/lib/damage'
+import { battleLog, LOG_TURNS, type LogStep, type Note, type OneOnOne, type Result } from '@/lib/duel'
 import { chancePct } from '@/components/calcKo'
 import PokemonIcon from '@/components/PokemonIcon'
 
-// The verdict's one-on-one turn by turn (`battleLog`): a line a hit, in the order they move, whose it is, its move, and
-// the other's HP left as a range, until one faints. Asked for with its button, and only then worked out; no button when neither faints within a few turns.
+// The verdict's one-on-one turn by turn (`battleLog`): a line a move, in the order they move, whose it is, its move, and
+// the HP it leaves the other as a range, then its user's where the move cost or gave it some, each with what else changed
+// it (Focus Sash, a berry, recoil); and what the turn's end took or healed. Until one faints. Asked for with its button,
+// and only then worked out; no button when neither may faint within a few turns.
 const props = defineProps<{ a: Fighter; b: Fighter; field: Battlefield; duel: OneOnOne }>()
 
 const ids = computed(() => ({ a: battlerOf(props.a)!, b: battlerOf(props.b)! }))
 const open = ref(false)
 const turns = computed(() => (open.value ? battleLog(props.a, props.b, props.field, props.duel) : []))
 /** A Speed tie's last turn, where either would faint: said so rather than both fainting. */
-const decider = (i: number, lines: LogLine[]) =>
-  props.duel.winner === 'tie' && i === turns.value.length - 1 && lines.some((l) => l.faints)
-const foe = (l: LogLine) => ids.value[l.by === 'a' ? 'b' : 'a']
-const left = (l: LogLine) => t('calc.log.left', { hp: l.lo === l.hi ? l.lo : `${l.lo} – ${l.hi}` })
+const decider = (i: number, steps: LogStep[]) =>
+  props.duel.winner === 'tie' && i === turns.value.length - 1 && steps.some((x) => x.results.some((r) => r.faints))
+const left = (r: Result) => t('calc.log.left', { hp: r.lo === r.hi ? r.lo : `${r.lo} – ${r.hi}` })
+/** What changed its HP: "Life Orb −10%", "62% Sitrus Berry +25%", "Focus Sash". */
+function noteText(n: Note): string {
+  const what = n.what === 'end' ? '' : typeof n.what === 'string' ? t(`calc.log.${n.what}`) : refName(n.what)
+  const [least, most] = [Math.abs(n.lo), Math.abs(n.hi)].sort((x, y) => x - y)
+  const by = most ? `${n.lo < 0 ? '−' : '+'}${least === most ? most : `${least} – ${most}`}%` : ''
+  return [n.chance < 1 && n.what !== 'end' ? chancePct(n.chance) : '', what, by].filter(Boolean).join(' ')
+}
 </script>
 
 <template>
-  <div v-if="koTurnOf(duel)" class="log">
+  <div v-if="duel.turn && duel.turn <= LOG_TURNS" class="log">
     <button type="button" class="more-toggle no-lift" :aria-expanded="open" @click="open = !open">
       <component :is="open ? ChevronUp : ChevronDown" :size="14" aria-hidden="true" />{{ t('calc.log') }}
     </button>
     <ol v-if="open" class="turns">
-      <li v-for="(lines, i) in turns" :key="i" class="turn">
+      <li v-for="(steps, i) in turns" :key="i" class="turn">
         <span class="n">{{ t('calc.log.turn', { n: i + 1 }) }}</span>
-        <p v-if="decider(i, lines)" class="decider">{{ t('calc.log.tie') }}</p>
+        <p v-if="decider(i, steps)" class="decider">{{ t('calc.log.tie') }}</p>
         <ul v-else>
-          <li v-for="l in lines" :key="l.by" class="line" :class="{ theirs: l.by === 'b' }">
-            <span class="who">
-              <PokemonIcon :id="ids[l.by]" />
-              <span class="sr-only">{{ refName(pokemon(ids[l.by])) }}</span>
-              <span>{{ refName(move(l.move)) }}</span>
+          <li v-for="(x, j) in steps" :key="j" class="line" :class="{ theirs: x.by === 'b', ending: !x.by }">
+            <span v-if="x.by" class="who">
+              <PokemonIcon :id="ids[x.by]" />
+              <span class="sr-only">{{ refName(pokemon(ids[x.by])) }}</span>
+              <span>{{ refName(move(x.move!)) }}</span>
             </span>
-            <span class="to">
-              <PokemonIcon :id="foe(l)" />
-              <span class="sr-only">{{ refName(pokemon(foe(l))) }}</span>
-              <b v-if="l.faints >= 1">{{ t('calc.log.faints') }}</b>
-              <span v-else class="hp">
-                <span>{{ left(l) }}</span>
-                <b v-if="l.faints">{{ t('calc.log.mayFaint', { pct: chancePct(l.faints) }) }}</b>
+            <span v-else class="end">{{ t('calc.log.end') }}</span>
+            <span class="results">
+              <span v-for="r in x.results" :key="r.who" class="to">
+                <PokemonIcon :id="ids[r.who]" />
+                <span class="sr-only">{{ refName(pokemon(ids[r.who])) }}</span>
+                <span class="hp">
+                  <b v-if="r.faints >= 1">{{ t('calc.log.faints') }}</b>
+                  <template v-else>
+                    <span>{{ left(r) }}</span>
+                    <b v-if="r.faints">{{ t('calc.log.mayFaint', { pct: chancePct(r.faints) }) }}</b>
+                  </template>
+                  <span v-for="(n, m) in r.notes" :key="m" class="note">{{ noteText(n) }}</span>
+                </span>
               </span>
             </span>
           </li>
@@ -98,16 +112,30 @@ ol.turns {
   --side: var(--accent);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
+  align-items: start;
   gap: 0 10px;
-  min-height: 30px;
   padding-block: 1px;
 }
 .line.theirs {
   --side: var(--opponent);
 }
+.end {
+  padding-left: 8px;
+  line-height: 30px;
+  color: var(--muted);
+  font-size: 0.875em;
+}
+.results {
+  min-width: 0;
+}
+.note {
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 0.875em;
+}
 .who,
 .to {
+  min-height: 30px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -131,7 +159,7 @@ ol.turns {
 .to {
   font-variant-numeric: tabular-nums;
 }
-/* On phones, the turn over its hits. */
+/* On phones, the turn over its hits, and its end over the whole width, room for what it's from. */
 @media (max-width: 899px) {
   .turn {
     grid-template-columns: minmax(0, 1fr);
@@ -141,6 +169,16 @@ ol.turns {
   }
   .line {
     font-size: 0.92em;
+  }
+  .line.ending {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .end {
+    padding-left: 4px;
+    line-height: 24px;
+  }
+  .hp {
+    column-gap: 10px;
   }
 }
 </style>

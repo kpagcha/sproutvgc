@@ -10,8 +10,6 @@ import {
   abilityOf,
   bestHit,
   damaging,
-  duelOf,
-  EVEN,
   hit,
   metaFoes,
   SETS_FIELD,
@@ -19,8 +17,8 @@ import {
   type Battlefield,
   type Fighter,
   type Hit,
-  type OneOnOne,
 } from '@/lib/damage'
+import { duelOf, EVEN, type OneOnOne } from '@/lib/duel'
 
 export interface Matchup {
   id: PokemonId

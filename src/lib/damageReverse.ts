@@ -28,6 +28,7 @@ import {
   abilityOf,
   battlerOf,
   hit,
+  holdsOn as heldBy,
   hpShown,
   statsOf,
   leadOf,
@@ -77,7 +78,6 @@ export type Observation = HitSeen | SpeedSeen
 export const POINT_VALUES = [...Array(MAX_POINTS + 1).keys()]
 /** A nature changing no stat, for one given as none. */
 export const NEUTRAL = 'serious'
-const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
 
 /** What the defender has that the calc's rolls don't show: Focus Sash or Sturdy holding it at 1 HP from full (`saved`). */
 export interface Defended {
@@ -88,9 +88,7 @@ export interface Defended {
 
 /** Whether a hit from full HP leaves a defender at 1: Focus Sash or Sturdy, a move hitting once. */
 function holdsOn(h: Hit, def: Fighter, att: Fighter, field: Battlefield) {
-  const sash = def.member.item === 'focussash' && !field.effects.includes('magicRoom')
-  const sturdy = abilityOf(def) === 'sturdy' && !BREAKERS.has(abilityOf(att) ?? '')
-  return (sash || sturdy) && h.hits <= 1
+  return !!heldBy(def, att, field) && h.hits <= 1
 }
 const healsBy = (def: Fighter, field: Battlefield) =>
   def.member.item === 'sitrusberry' && !field.effects.includes('magicRoom')

@@ -10,7 +10,7 @@ import { calculate, Field, Generations, Move, Pokemon } from '@smogon/calc'
 // The calc's own final Speed (stages, Tailwind, Choice Scarf, Iron Ball, paralysis, the weather's and terrain's Speed
 // abilities, Unburden), which it doesn't export from its root.
 import { getFinalSpeed } from '@smogon/calc/dist/mechanics/util'
-// The calc's knockout chance, which `besides` reads its hazards and end-of-turn damage off.
+// The calc's knockout chance, which `turnEndOf` reads its hazards and end-of-turn damage off.
 import { getKOChance } from '@smogon/calc/dist/desc'
 import {
   ability,
@@ -342,8 +342,8 @@ export interface Hit {
   hits: number
   /** It hits both foes in this battle (`spreadIn`), so it can be told to hit one alone (`single`). */
   spread: boolean
-  /** With `HitOptions.besides`: HP lost besides the move's own damage once it has hit once, twice… (`besides`). */
-  besides?: number[]
+  /** The rolls of each of its hits, for a move hitting more than once: `rolls` adds them up. */
+  strikes?: number[][]
 }
 
 export interface HitOptions {
@@ -359,8 +359,6 @@ export interface HitOptions {
   stockpile?: number
   /** For a move returning the damage its user took (`RETALIATION`), the other's move it answers. */
   answers?: MoveId
-  /** Up to how many hits to work out what's lost besides them (`Hit.besides`): the battle log's. */
-  besides?: number
   /** Its numbers alone, without the calc's one-line account nor its recoil's (`desc`, `extra` empty), and the calc's
    * Pokémon made once per side object (`cachedPokemon`): time saved for what works out thousands of hits with the same
    * few sides (the threats, `threats.ts`). */
@@ -713,35 +711,89 @@ function hitOf(
     desc,
     extra,
     none,
-    ...(opts.besides && !none && { besides: besides(r, opts.besides) }),
+    ...(Array.isArray(dmg) && Array.isArray(dmg[0]) && { strikes: dmg as number[][] }),
   }
 }
 
-/** What the defender loses besides the move's damage by the time it has hit once, twice… up to `hits`, as the calc counts
- * it towards a knockout: hazards, and each turn's end (sand, burn, Leftovers…; what the last one would heal left out),
- * less than 0 for more healed than lost. The calc says it only in words, so it's found by asking its own knockout
- * chance: at a set damage a hit, the most HP that many hits knock out, less their damage. */
-function besides(r: ReturnType<typeof calculate>, hits: number): number[] {
+/** A side's whole HP and what's left of it, in points. */
+export function hpOf(f: Fighter): { max: number; hp: number } {
+  const p = cachedPokemon(f)
+  return { max: p?.maxHP() ?? 1, hp: p?.curHP() ?? 1 }
+}
+
+/** What the calc counts towards knocking a side out besides the other's damage: what hazards took as it came in, then
+ * what the end of each turn takes (sand, burn, Leech Seed…, less than 0 when it heals more: Leftovers), and the turn bad
+ * poison is at (0 without it), a sixteenth more each. The other's move matters: Knock Off takes Leftovers away. */
+export interface TurnEnd {
+  hazards: number
+  loss: number
+  toxic: number
+  /** What it was, in the calc's words ("… after sandstorm damage and Leftovers recovery"). */
+  said: string
+}
+/** The calc says these only in words, so they're found by asking its own knockout chance: at a set damage a hit, the
+ * most HP that one hit knocks out, and two. */
+export function turnEndOf(attacker: Fighter, defender: Fighter, move: MoveId | null, field: Battlefield): TurnEnd {
+  const a = cachedPokemon(attacker)
+  const d = cachedPokemon(defender)
+  if (!a || !d) return { hazards: 0, loss: 0, toxic: 0, said: '' }
+  const known = move && !unknownMove(move) ? named((x) => GEN.moves.get(x), move) : 'Tackle'
+  const r = calculate(GEN, a, d, new Move(GEN, known), calcField(field, sideOf(attacker), sideOf(defender)))
   const maxHp = r.defender.maxHP()
-  // Just under a one-hit KO, which the calc answers before counting anything else; far over what a turn's end heals.
+  // Just under a one-hit KO, which the calc answers before counting anything else.
   const each = maxHp - 1
-  const d = r.defender.clone()
-  const within = (hp: number, n: number) => {
-    d.curHP = () => hp
-    const k = getKOChance(r.gen, r.attacker, d, r.move, r.field, each, false)
-    return k.n > 0 && k.n <= n
-  }
-  return Array.from({ length: hits }, (_, i) => {
-    const n = i + 1
+  const target = r.defender.clone()
+  let said = ''
+  const most = (hits: number) => {
     let lo = 1
-    let hi = (2 * n + 2) * maxHp
+    let hi = (2 * hits + 2) * maxHp
     while (lo < hi) {
       const mid = Math.ceil((lo + hi) / 2)
-      if (within(mid, n)) lo = mid
+      target.curHP = () => mid
+      const k = getKOChance(r.gen, r.attacker, target, r.move, r.field, each, false)
+      if (k.n === 2) said = k.text
+      if (k.n > 0 && k.n <= hits) lo = mid
       else hi = mid - 1
     }
-    return lo - n * each
-  })
+    return lo - hits * each
+  }
+  // Bad poison grows, so it's left out of the two and counted apart.
+  const poisoned = target.hasStatus('tox') && !target.hasAbility('Magic Guard', 'Poison Heal')
+  const toxic = poisoned ? target.toxicCounter : 0
+  target.toxicCounter = 0
+  const one = most(1)
+  const loss = most(2) - one
+  // One hit's counts what its turn's end takes, but not what it heals.
+  return { hazards: one - Math.max(0, loss), loss, toxic, said }
+}
+
+/** What using a move does to its user's HP, as the calc's data has it: the share of the damage dealt it takes in recoil
+ * or drains, and the share of its own HP it costs (Steel Beam, Struggle). */
+export function moveCost(move: MoveId): { recoil: number; drain: number; own: number } {
+  if (unknownMove(move)) return { recoil: 0, drain: 0, own: 0 }
+  const m = new Move(
+    GEN,
+    named((x) => GEN.moves.get(x), move),
+  )
+  return {
+    recoil: m.recoil ? m.recoil[0] / m.recoil[1] : 0,
+    drain: m.drain ? m.drain[0] / m.drain[1] : 0,
+    own: m.mindBlownRecoil ? 0.5 : m.struggleRecoil ? 0.25 : 0,
+  }
+}
+
+/** Whether a side's item does anything: not in Magic Room, nor with Klutz. */
+export const itemWorks = (f: Fighter, field: Battlefield) =>
+  !field.effects.includes('magicRoom') && abilityOf(f) !== 'klutz'
+
+/** Abilities that ignore Sturdy, among others (Mold Breaker's kind). */
+const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
+/** What holds a side at 1 HP through a hit at full HP, if anything: Sturdy, or a Focus Sash. */
+export function holdsOn(defender: Fighter, attacker: Fighter, field: Battlefield): Ref | null {
+  if (abilityOf(defender) === 'sturdy' && !BREAKERS.has(abilityOf(attacker) ?? ''))
+    return ability('sturdy' as AbilityId)
+  if (defender.member.item === 'focussash' && itemWorks(defender, field)) return item('focussash' as ItemId)
+  return null
 }
 
 const toId = (s: string | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -778,126 +830,6 @@ export function bestHit(hits: readonly (Hit | null)[]): Hit | null {
  * target alone…), so it's never at odds with the rows. */
 export const hardestHit = (x: Fighter, y: Fighter, field: Battlefield): Hit | null =>
   bestHit(x.member.moves.map((m) => (m ? hit(x, y, m, field, x.hitOpts?.[m]) : null)))
-
-/** The two sides trading their hardest hits, one on one: each one's move, who moves first (a priority move before
- * one with less, else by Speed), and who's likelier to knock the other out first, by its real chance (`chance`), if
- * either does within the calc's reach. */
-export interface OneOnOne {
-  a: Hit | null
-  b: Hit | null
-  first: Lead
-  /** The likelier winner; `tie` when it's down to the Speed tie, `even` when it's too close to call (`EVEN`), none when
-   * neither knocks the other out. */
-  winner: Lead | 'even' | null
-  /** Certain, whatever the rolls. */
-  sure: boolean
-  /** `a`'s chance to win it, 0 to 1: a half when neither can. */
-  chance: number
-}
-/** How far from a half a chance is still too close to call. */
-export const EVEN = 0.05
-/** The turns played for the chance, and how many of them the calc counts turns' ends for (past them, as the last). */
-const DUEL_TURNS = 30
-const CALC_TURNS = 9
-
-/** The chance a hit has knocked out by each turn, used every turn (at 0, none yet): its rolls added up, with what else
- * the defender loses (`Hit.besides`; past what's given, as much a turn as the last). Super Fang and Endeavor never do. */
-export function faintedBy(h: Hit | null, turns: number): number[] {
-  const out = [0]
-  if (!h || h.none || h.move === 'superfang' || h.move === 'endeavor') return Array<number>(turns + 1).fill(0)
-  const given = h.besides ?? []
-  const last = given.at(-1) ?? 0
-  const step = given.length > 1 ? last - given.at(-2)! : 0
-  let sums = new Map<number, number>([[0, 1]])
-  let fainted = 0
-  for (let n = 1; n <= turns; n++) {
-    if (sums.size) {
-      const needed = h.hp - (given[n - 1] ?? last + step * (n - given.length))
-      const next = new Map<number, number>()
-      for (const [s, p] of sums)
-        for (const x of h.rolls) {
-          const q = p / h.rolls.length
-          if (s + x >= needed) fainted += q
-          else next.set(s + x, (next.get(s + x) ?? 0) + q)
-        }
-      sums = next
-      if (!sums.size) fainted = 1
-    }
-    // The calc's own chance from its knockout on: finer for a move of several hits, whose rolls here are added up.
-    const own = h.koChance && n >= h.koHits ? h.koChance : 0
-    out.push(n === h.koHits && own ? own : Math.max(fainted, own))
-  }
-  return out
-}
-
-/** The chance the side fainting the other by `x` does it before `y` does, moving first or second. */
-function winsBy(x: readonly number[], y: readonly number[], first: boolean): number {
-  let p = 0
-  for (let n = 1; n < x.length; n++) p += (x[n]! - x[n - 1]!) * (1 - y[first ? n - 1 : n]!)
-  return p
-}
-
-export function oneOnOne(a: Fighter, b: Fighter, field: Battlefield): OneOnOne | null {
-  const sa = speedOf(a, field)
-  const sb = speedOf(b, field)
-  if (sa === null || sb === null) return null
-  const ha = hardestHit(a, b, field)
-  const hb = hardestHit(b, a, field)
-  return duelOf(a, b, field, ha, hb, sa, sb, {
-    a: ha ? a.hitOpts?.[ha.move] : undefined,
-    b: hb ? b.hitOpts?.[hb.move] : undefined,
-  })
-}
-/** `oneOnOne` from each side's hardest hit, at the options it was worked out with, and Speed already worked out. */
-export function duelOf(
-  a: Fighter,
-  b: Fighter,
-  field: Battlefield,
-  ha: Hit | null,
-  hb: Hit | null,
-  sa: number,
-  sb: number,
-  opts: { a?: HitOptions; b?: HitOptions } = {},
-): OneOnOne {
-  const pa = ha ? priorityOf(a, ha.move, field) : 0
-  const pb = hb ? priorityOf(b, hb.move, field) : 0
-  const first: Lead = pa !== pb ? (pa > pb ? 'a' : 'b') : leadOf(sa, sb, field)
-  const base = { a: ha, b: hb, first }
-  const na = ha ? hitsToKo(ha) : Infinity
-  const nb = hb ? hitsToKo(hb) : Infinity
-  if (na === Infinity && nb === Infinity) return { ...base, winner: null, sure: false, chance: 0.5 }
-  // Certain from the hits alone: a sure knockout the other's can't come before. Most are, with nothing to play out.
-  const sureFor = (k: 'a' | 'b') => {
-    const [won, n, m] = k === 'a' ? [ha, na, nb] : [hb, nb, na]
-    return won?.koChance === 1 && (m > n || (m === n && first === k))
-  }
-  if (sureFor('a')) return { ...base, winner: 'a', sure: true, chance: 1 }
-  if (sureFor('b')) return { ...base, winner: 'b', sure: true, chance: 0 }
-  const played = (x: Fighter, y: Fighter, h: Hit | null, o?: HitOptions) =>
-    faintedBy(h && hit(x, y, h.move, field, { ...o, lean: true, besides: CALC_TURNS }), DUEL_TURNS)
-  const fa = played(a, b, ha, opts.a)
-  const fb = played(b, a, hb, opts.b)
-  /** `a`'s chance, moving first or not, out of the battles one of them wins. */
-  const at = (aFirst: boolean) => {
-    const wa = winsBy(fa, fb, aFirst)
-    const wb = winsBy(fb, fa, !aFirst)
-    return wa + wb ? wa / (wa + wb) : 0.5
-  }
-  /** Certain after all when a knockout not sure at first is by the time the other's could come. */
-  const called = (chance: number): OneOnOne => {
-    if (chance > 1 - 1e-9) return { ...base, winner: 'a', sure: true, chance: 1 }
-    if (chance < 1e-9) return { ...base, winner: 'b', sure: true, chance: 0 }
-    return { ...base, winner: likelier(chance), sure: false, chance }
-  }
-  if (first === 'tie') {
-    const [ahead, behind] = [at(true), at(false)]
-    const chance = (ahead + behind) / 2
-    if (ahead > 0.9 && behind < 0.1) return { ...base, winner: 'tie', sure: false, chance }
-    return called(chance)
-  }
-  return called(at(first === 'a'))
-}
-const likelier = (chance: number) => (Math.abs(chance - 0.5) <= EVEN ? 'even' : chance > 0.5 ? 'a' : 'b')
 
 /** A side's stats as it battles, after its nature, points and stages (its Speed with them, before its item's). */
 export function statsOf(f: Fighter): Record<(typeof STATS)[number], number> | null {
