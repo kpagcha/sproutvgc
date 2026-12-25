@@ -284,6 +284,13 @@ select.on {
   color: var(--sel-text);
   background: var(--sel);
 }
+/* Picked, each keeps its color under the pointer. */
+.options .picked:hover {
+  background: var(--groove);
+}
+.options .on:hover {
+  background: color-mix(in srgb, var(--sel) 86%, var(--text));
+}
 .reset {
   padding: 2px 4px;
   color: var(--muted);

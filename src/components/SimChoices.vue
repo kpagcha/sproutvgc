@@ -432,6 +432,10 @@ const picks = (p: Place, what: string) => {
   background: var(--sel);
   box-shadow: var(--sunk);
 }
+/* Picked, it keeps its color under the pointer, a touch off. */
+.cell.on:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--sel) 86%, var(--text));
+}
 .cell.on small {
   color: inherit;
 }
