@@ -1,0 +1,376 @@
+// A battle played out on Showdown's simulator (`vendor/showdown-sim`, built by `scripts/battleSim.ts`), one step at a
+// time. Nothing in it is left to chance: each roll comes out as it most likely would (a 90% move hits, a crit doesn't
+// happen, damage is a middle roll) unless the reader chose otherwise, and each step keeps its rolls to choose from. A
+// step is played from the battle as saved before it, so changing a roll plays it again, and those after it with the
+// same choices, as far as they still can be. Runs in a worker (`worker.ts`): Showdown takes a moment to start.
+
+import { Battle, FORMAT, hook, State, type RollTag, type SimPokemon } from '../../../vendor/showdown-sim/index.js'
+import { readLog } from './log.ts'
+import type {
+  Action,
+  Actions,
+  Ask,
+  BattleView,
+  Command,
+  Lasting,
+  MonRef,
+  Roll,
+  RollKind,
+  Session,
+  SideId,
+  SimSet,
+  SlotAsk,
+  Step,
+} from './types.ts'
+
+const SIDES = ['p1', 'p2'] as const
+const STAT_IDS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const
+/** The damage roll taken unless chosen: 0 is the most, 15 the least. */
+const MIDDLE_ROLL = 7
+/** Past this many outcomes a list isn't worth choosing from (Metronome): its first is taken. */
+const MAX_OPTIONS = 20
+
+// ---------- Rolls ----------
+
+/** The step being played: the outcomes chosen for it, and the rolls made so far. */
+let playing: { chosen: Record<string, string>; rolls: Roll[]; counts: Map<string, number> } | null = null
+
+// A Pokémon is told by its place in the team as brought, which the set carries: Showdown moves them round as they switch.
+const refOf = (p: SimPokemon): MonRef => `${p.side.id}:${Number(p.fullname.slice(4))}`
+const isMon = (x: unknown): x is SimPokemon => !!x && typeof x === 'object' && 'fullname' in x && 'moveSlots' in x
+
+/** Notes a roll and returns its outcome: the one chosen, if it's still one of its own, else `likely`. */
+function roll(
+  battle: Battle,
+  kind: RollKind,
+  options: Roll['options'],
+  likely: string,
+  tag: Pick<RollTag, 'source' | 'target' | 'move'> = {},
+  /** One key however many times it comes up: a tie is sorted again after each move. */
+  once = false,
+): string {
+  if (!playing) return likely
+  // An effect's own roll (Static, full paralysis) rather than the move's: what's running says which, and on whom.
+  const own = kind === 'effect' || kind === 'pick'
+  const effect = own && battle.effect?.id && battle.effect.id !== battle.activeMove?.id ? battle.effect.id : undefined
+  const holder = own && isMon(battle.effectState.target) ? battle.effectState.target : undefined
+  const eventMon = own && isMon(battle.event.target) ? battle.event.target : undefined
+  const source = tag.source ?? holder ?? eventMon ?? battle.activePokemon ?? undefined
+  const move = tag.move?.id ?? (effect ? undefined : battle.activeMove?.id)
+  const parts = [kind, source && refOf(source), move, tag.target && refOf(tag.target), effect]
+  const base = kind === 'tie' ? `tie|${options.map((o) => o.value).join('=')}` : parts.map((p) => p ?? '').join('|')
+  const n = playing.counts.get(base) ?? 0
+  playing.counts.set(base, n + 1)
+  const key = once || !n ? base : `${base}#${n}`
+  const chosen = playing.chosen[key]
+  const set = chosen !== undefined && options.some((o) => o.value === chosen)
+  const value = set ? chosen : likely
+  if (once && n) return value
+  playing.rolls.push({
+    key,
+    kind,
+    ...(source && kind !== 'tie' && { source: refOf(source) }),
+    ...(tag.target && { target: refOf(tag.target) }),
+    ...(move && kind !== 'tie' && { move }),
+    ...(effect && { effect }),
+    options,
+    value,
+    set,
+  })
+  return value
+}
+
+/** Whether what has chance `p` happens. */
+function happens(battle: Battle, kind: RollKind, p: number, tag?: RollTag): boolean {
+  if (p >= 1) return true
+  if (p <= 0) return false
+  const options = [
+    { value: 'yes', p },
+    { value: 'no', p: 1 - p },
+  ]
+  return roll(battle, kind, options, p >= 0.5 ? 'yes' : 'no', tag) === 'yes'
+}
+
+hook.chance = (battle, p, tag) => happens(battle, tag ? (tag.kind as RollKind) : 'effect', p, tag)
+
+hook.random = (battle, m, n, tag) => {
+  if (m === undefined) return 0.5
+  const [from, to] = n === undefined ? [0, m] : [m, n]
+  if (tag?.kind === 'silent' || to - from < 2) return from
+  if (tag?.kind === 'secondary') {
+    // Under its chance, it happens; one with none always does, whatever this returns.
+    if (tag.chance === undefined) return from
+    return happens(battle, 'secondary', tag.chance / 100, tag) ? 0 : 99
+  }
+  const count = to - from
+  const middle = tag?.kind === 'damage' ? MIDDLE_ROLL : from + Math.floor((count - 1) / 2)
+  if (count > MAX_OPTIONS) return middle
+  const options = Array.from({ length: count }, (_, i) => ({ value: String(from + i), p: 1 / count }))
+  return Number(roll(battle, tag ? (tag.kind as RollKind) : 'pick', options, String(middle), tag))
+}
+
+/** What tells one of a list from another. */
+function label(x: unknown): string {
+  if (isMon(x)) return refOf(x)
+  if (x && typeof x === 'object' && 'id' in x) return String(x.id)
+  return typeof x === 'string' || typeof x === 'number' ? String(x) : JSON.stringify(x)
+}
+hook.sample = (battle, items, tag) => {
+  // Showdown picks a target for every move without one, whether or not the move's is random.
+  if (items.every(isMon) && (tag?.kind !== 'target' || tag.move?.target !== 'randomNormal')) return items[0]!
+  // A Pokémon's gender, as it's made.
+  if (!battle.turn && !tag && label(items[0]) === 'M') return items[0]!
+  const shares = new Map<string, number>()
+  for (const x of items) shares.set(label(x), (shares.get(label(x)) ?? 0) + 1 / items.length)
+  if (shares.size < 2 || shares.size > MAX_OPTIONS) return items[0]!
+  const options = [...shares].map(([value, p]) => ({ value, p }))
+  // How many times a move hits: the middle one (3 of 2 to 5). Of anything else, the likeliest.
+  const likely =
+    tag?.kind === 'hits'
+      ? label(items[Math.floor(items.length / 2)])
+      : options.reduce((best, o) => (o.p > best.p + 1e-9 ? o : best)).value
+  const value = roll(battle, tag ? (tag.kind as RollKind) : 'pick', options, likely, tag, tag?.kind === 'target')
+  return items.find((x) => label(x) === value)!
+}
+
+// Those tied in Speed: actions, or Pokémon (whose abilities go first, whose end of turn). Always in the same order but
+// for the Pokémon chosen to go first, and offered when it's moves that are tied.
+hook.tie = (battle, list, start, end) => {
+  const tied = list.slice(start, end) as unknown[]
+  const holder = (x: unknown): SimPokemon | null => {
+    if (isMon(x)) return x
+    if (!x || typeof x !== 'object') return null
+    if ('pokemon' in x && isMon(x.pokemon)) return x.pokemon
+    return 'effectHolder' in x && isMon(x.effectHolder) ? x.effectHolder : null
+  }
+  const mons = [...new Set(tied.map(holder).filter((p) => p !== null))].map(refOf).sort()
+  if (mons.length < 2) return
+  const moves = tied.every((x) => x && typeof x === 'object' && 'choice' in x && x.choice === 'move')
+  const options = mons.map((value) => ({ value, p: 1 / mons.length }))
+  const first = moves
+    ? roll(battle, 'tie', options, mons[0]!, {}, true)
+    : (playing?.chosen[`tie|${mons.join('=')}`] ?? mons[0]!)
+  const order = [first, ...mons.filter((m) => m !== first)]
+  const place = (x: unknown) => {
+    const p = holder(x)
+    return p ? order.indexOf(refOf(p)) : -1
+  }
+  tied.sort((x, y) => place(x) - place(y))
+  tied.forEach((x, i) => (list[start + i] = x))
+}
+
+// ---------- The battle as the page sees it ----------
+
+const lasting = (id: string, s?: { duration?: number; layers?: number }): Lasting => ({
+  id,
+  ...(s?.duration && { turns: s.duration }),
+  ...(s?.layers && { layers: s.layers }),
+})
+
+function viewOf(b: Battle): BattleView {
+  const mons = b.sides.flatMap((side) =>
+    side.pokemon.map((p) => ({
+      ref: refOf(p),
+      species: p.species.id,
+      hp: p.hp,
+      maxhp: p.maxhp,
+      status: p.fainted ? '' : p.status,
+      item: p.item,
+      ability: p.ability,
+      boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
+      slot: p.isActive ? p.position : null,
+      fainted: p.fainted,
+    })),
+  )
+  const conditions = (i: number) => Object.entries(b.sides[i]!.sideConditions).map(([id, s]) => lasting(id, s))
+  return {
+    turn: b.turn,
+    mons: mons.sort((x, y) => x.ref.localeCompare(y.ref)),
+    weather: b.field.weather ? lasting(b.field.weather, b.field.weatherState) : null,
+    terrain: b.field.terrain ? lasting(b.field.terrain, b.field.terrainState) : null,
+    // The format's rules are kept there too, with no turns to them.
+    field: Object.entries(b.field.pseudoWeather)
+      .filter(([, s]) => s.duration)
+      .map(([id, s]) => lasting(id, s)),
+    sides: { p1: conditions(0), p2: conditions(1) },
+    winner: !b.ended ? null : b.winner === 'p1' || b.winner === 'p2' ? b.winner : 'tie',
+  }
+}
+
+function askOf(b: Battle): Ask | null {
+  if (b.ended) return null
+  const side = (i: number): Ask['sides'][SideId] => {
+    const s = b.sides[i]!
+    const request = s.activeRequest
+    const bench = s.pokemon.filter((p) => !p.isActive && !p.fainted).map(refOf)
+    const slots = s.active.map((p, k): SlotAsk => {
+      if (!p || !request || request.wait) return { kind: 'none' }
+      if (request.forceSwitch)
+        return request.forceSwitch[k] && bench.length ? { kind: 'switch', mon: refOf(p) } : { kind: 'none' }
+      const r = request.active?.[k]
+      if (!r || p.fainted) return { kind: 'none' }
+      // A player isn't told of a move or a switch the opponent secretly rules out (Imprison, Shadow Tag) until they try
+      // it; here both sides are known.
+      const barred = new Set(p.getMoves().flatMap((m) => (m.disabled ? [m.id] : [])))
+      return {
+        kind: 'move',
+        mon: refOf(p),
+        moves: r.moves.map((m) => ({
+          id: m.id,
+          pp: m.pp,
+          maxpp: m.maxpp,
+          disabled: !!m.disabled || (r.moves.length > 1 && barred.has(m.id)),
+          target: m.target,
+        })),
+        canSwitch: !r.trapped && !p.trapped && bench.length > 0,
+        mega: r.canMegaEvo ? 'mega' : r.canMegaEvoX ? 'megax' : r.canMegaEvoY ? 'megay' : null,
+      }
+    })
+    return { slots, bench }
+  }
+  return { sides: { p1: side(0), p2: side(1) } }
+}
+
+// ---------- Steps ----------
+
+/** A step as played, and the battle after it, saved. */
+interface Played {
+  step: Step
+  chosen: Record<string, string>
+  state: string
+}
+let teams: Record<SideId, SimSet[]> | null = null
+let played: Played[] = []
+
+/** A side's choices as Showdown reads them. */
+function choiceOf(b: Battle, id: SideId, actions: readonly Action[]): string {
+  const side = b.sides[id === 'p1' ? 0 : 1]!
+  const slots = askOf(b)!.sides[id].slots
+  return slots
+    .map((slot, i) => {
+      const a = actions[i]
+      if (!a || a.do === 'pass' || slot.kind === 'none') return 'pass'
+      if (a.do === 'switch') return `switch ${side.pokemon.findIndex((p) => refOf(p) === a.to) + 1}`
+      // A move it's locked into comes with no target kind, but Showdown still wants a place; what it aims at is its own.
+      const kind = slot.kind === 'move' ? slot.moves.find((m) => m.id === a.move)?.target : undefined
+      const target = a.target ?? (kind === undefined ? 1 : kind === 'adjacentAlly' ? i - 2 : undefined)
+      const mega = a.mega && slot.kind === 'move' && slot.mega ? ` ${slot.mega}` : ''
+      return `move ${a.move}${target ? ` ${target}` : ''}${mega}`
+    })
+    .join(', ')
+}
+
+/** Plays what `act` does on a battle, its rolls as chosen. */
+function record(
+  b: Battle,
+  chosen: Record<string, string>,
+  act: () => void,
+): Omit<Played, 'step'> & Pick<Step, 'rolls' | 'events' | 'after'> {
+  const from = b.log.length
+  const hp = new Map(b.sides.flatMap((s) => (s?.pokemon ?? []).map((p) => [refOf(p), p.hp] as const)))
+  playing = { chosen, rolls: [], counts: new Map() }
+  try {
+    act()
+    const { rolls } = playing
+    // The log names a Pokémon by its set's name, its place in the team.
+    const events = readLog(
+      b.log.slice(from),
+      (ident) => `${ident.slice(0, 2)}:${Number(ident.split(': ')[1])}` as MonRef,
+      hp,
+    )
+    // Chosen outcomes of rolls that no longer come up are kept: going back on what took them away brings them back.
+    return { chosen, state: JSON.stringify(State.serializeBattle(b)), rolls, events, after: viewOf(b) }
+  } finally {
+    playing = null
+  }
+}
+
+function playStart(chosen: Record<string, string>): Played {
+  const b = new Battle({ formatid: FORMAT, seed: [1, 2, 3, 4] })
+  const { rolls, events, after, state } = record(b, chosen, () => {
+    for (const id of SIDES)
+      b.setPlayer(id, {
+        name: id,
+        team: teams![id].map((s, i) => ({
+          name: String(i),
+          species: s.species,
+          item: s.item,
+          ability: s.ability,
+          nature: s.nature || 'Serious',
+          moves: s.moves,
+          level: 50,
+          evs: Object.fromEntries(STAT_IDS.map((stat, k) => [stat, s.points[k] ?? 0])),
+          ivs: Object.fromEntries(STAT_IDS.map((stat) => [stat, 31])),
+        })),
+      })
+    for (const id of SIDES)
+      if (!b.choose(id, `team ${teams![id].map((_, i) => i + 1).join('')}`)) throw new Error(errorOf(b, id))
+  })
+  return { step: { turn: 0, kind: 'start', actions: null, rolls, events, after }, chosen, state }
+}
+
+const errorOf = (b: Battle, id: SideId) => b.sides[id === 'p1' ? 0 : 1]!.choice.error || 'Invalid choice'
+
+function playStep(before: string, actions: Actions, chosen: Record<string, string>): Played {
+  const b = State.deserializeBattle(before)
+  b.restart(() => {})
+  const { turn } = b
+  const kind = b.requestState === 'switch' ? 'switch' : 'move'
+  const { rolls, events, after, state } = record(b, chosen, () => {
+    const waiting = SIDES.filter((id) => askOf(b)!.sides[id].slots.some((s) => s.kind !== 'none'))
+    // Both read before either is made: the second one plays the turn.
+    const choices = waiting.map((id) => [id, choiceOf(b, id, actions[id])] as const)
+    for (const [id, choice] of choices) if (!b.choose(id, choice)) throw new Error(errorOf(b, id))
+  })
+  return { step: { turn, kind, actions, rolls, events, after }, chosen, state }
+}
+
+function session(dropped = 0): Session {
+  const last = played.at(-1)
+  return {
+    steps: played.map((p) => p.step),
+    ask: last ? askOf(State.deserializeBattle(last.state)) : null,
+    dropped,
+  }
+}
+
+/** Does what the page asks and returns the battle as it stands. A choice that can't be made throws, changing nothing. */
+export function run(command: Command): Session {
+  switch (command.do) {
+    case 'start': {
+      teams = command.teams
+      played = [playStart({})]
+      return session()
+    }
+    case 'play': {
+      played = [...played, playStep(played.at(-1)!.state, command.actions, {})]
+      return session()
+    }
+    case 'back': {
+      played = played.slice(0, Math.max(1, command.steps))
+      return session()
+    }
+    case 'roll': {
+      const at = played[command.step]!
+      const chosen = { ...at.chosen }
+      if (command.value === null) delete chosen[command.key]
+      else chosen[command.key] = command.value
+      const again = played.slice(0, command.step)
+      again.push(command.step ? playStep(again.at(-1)!.state, at.step.actions!, chosen) : playStart(chosen))
+      // The steps after it, with the choices they had, while those can still be made.
+      for (const p of played.slice(command.step + 1)) {
+        const { turn, kind } = p.step
+        try {
+          const next = playStep(again.at(-1)!.state, p.step.actions!, p.chosen)
+          if (next.step.turn !== turn || next.step.kind !== kind) break
+          again.push(next)
+        } catch {
+          break
+        }
+      }
+      const dropped = played.length - again.length
+      played = again
+      return session(dropped)
+    }
+  }
+}

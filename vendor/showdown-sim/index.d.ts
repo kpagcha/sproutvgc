@@ -1,0 +1,93 @@
+// What the app uses of `index.js`, which `scripts/battleSim.ts` builds. Kept by hand.
+
+export interface SimEntry {
+  id: string
+  name: string
+  target?: string
+}
+export interface SimPokemon {
+  fullname: string
+  position: number
+  species: SimEntry & { baseSpecies: string }
+  baseSpecies: SimEntry
+  hp: number
+  maxhp: number
+  status: string
+  item: string
+  ability: string
+  boosts: Record<string, number>
+  volatiles: Record<string, unknown>
+  fainted: boolean
+  isActive: boolean
+  moveSlots: { id: string; pp: number; maxpp: number }[]
+  side: SimSide
+  trapped: boolean | 'hidden'
+  getMoves(): { id: string; disabled?: boolean | string }[]
+}
+export interface SimMoveRequest {
+  moves: { id: string; move: string; pp?: number; maxpp?: number; target?: string; disabled?: boolean | string }[]
+  trapped?: boolean
+  canMegaEvo?: boolean
+  canMegaEvoX?: boolean
+  canMegaEvoY?: boolean
+}
+export interface SimSide {
+  id: 'p1' | 'p2'
+  pokemon: SimPokemon[]
+  active: (SimPokemon | null)[]
+  sideConditions: Record<string, { duration?: number; layers?: number }>
+  slotConditions: Record<string, unknown>[]
+  activeRequest: {
+    wait?: boolean
+    teamPreview?: boolean
+    forceSwitch?: boolean[]
+    active?: (SimMoveRequest | null)[]
+  } | null
+  choice: { error: string }
+}
+export interface RollTag {
+  kind: 'hit' | 'crit' | 'damage' | 'secondary' | 'hits' | 'target' | 'silent'
+  source?: SimPokemon
+  target?: SimPokemon
+  move?: SimEntry
+  chance?: number
+}
+export class Battle {
+  constructor(options: { formatid: string; seed: number[] })
+  log: string[]
+  turn: number
+  requestState: '' | 'teampreview' | 'move' | 'switch'
+  ended: boolean
+  winner?: string
+  /** Null until `setPlayer`. */
+  sides: SimSide[]
+  field: {
+    weather: string
+    weatherState: { duration?: number }
+    terrain: string
+    terrainState: { duration?: number }
+    pseudoWeather: Record<string, { duration?: number }>
+  }
+  effect: { id: string; effectType?: string; name?: string } | null
+  effectState: { target?: unknown }
+  event: { id: string; target?: unknown; source?: unknown }
+  activeMove: SimEntry | null
+  activePokemon: SimPokemon | null
+  activeTarget: SimPokemon | null
+  setPlayer(side: 'p1' | 'p2', options: { name: string; team: object[] }): void
+  choose(side: 'p1' | 'p2', input: string): boolean
+  restart(send?: () => void): void
+}
+export const State: {
+  serializeBattle(battle: Battle): object
+  deserializeBattle(state: string | object): Battle
+}
+/** Where each random roll goes: `random` as Showdown's (`[0, m)`, or `[m, n)`), `chance` whether what has that
+ * probability happens, `sample` one of a list, and `tie` the order of those tied, in place. */
+export const hook: {
+  random(battle: Battle, m?: number, n?: number, tag?: RollTag): number
+  chance(battle: Battle, p: number, tag?: RollTag): boolean
+  sample<T>(battle: Battle, items: readonly T[], tag?: RollTag): T
+  tie(battle: Battle, list: unknown[], start: number, end: number): void
+}
+export const FORMAT: string

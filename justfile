@@ -69,6 +69,10 @@ check-text:
 upstream-check:
     npm run upstream-check
 
+# Rebuild Showdown's battle simulator for the browser, at the pinned commit
+battle-sim:
+    npm run battle-sim
+
 # Time the search's matching over every language's names, at 1×, 10× and 50× the dex (`just bench-search 1 100` for others)
 bench-search *args:
     npm run bench-search -- {{args}}

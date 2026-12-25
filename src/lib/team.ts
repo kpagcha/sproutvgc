@@ -15,6 +15,8 @@ import { TOTAL_POINTS } from '@/lib/stats'
 export type Field = 'pokemon' | 'item' | 'ability' | 'nature' | 0 | 1 | 2 | 3 | 'points'
 
 export const TEAM_SIZE = RULES.teamSize
+/** The Pokémon a team brings to a battle, two of them leading. */
+export const BROUGHT = 4
 export const MOVE_SLOTS = RULES.moves
 
 export type Points = [number, number, number, number, number, number]

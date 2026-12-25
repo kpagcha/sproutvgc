@@ -17,6 +17,7 @@ What each page does, in detail, is in `docs/features/`. Before changing a page, 
 - Tools: the area, the damage calculator, its solver and its Meta tab (`/tools/calc/*`) → `docs/features/tools-calc.md`
 - Tools: the speed comparison, speed order and speed solver (`/tools/compare-speeds/*`) → `docs/features/tools-speed.md`
 - Tools: the team builder (`/tools/team-builder`) → `docs/features/tools-team-builder.md`
+- Tools: the battle simulator, a prototype (`/tools/simulator`) → `docs/features/tools-simulator.md`
 - Tools: the type matchups and type chart (`/tools/types/*`) → `docs/features/tools-types.md`
 - Quizzes (`/quizzes/*`) → `docs/features/quizzes.md`
 - The site's shell: area pages, home page, settings, changelog, credits, privacy, header and navigation → `docs/features/site.md`
@@ -39,6 +40,7 @@ npm run live-tournaments  # read the official tournaments under way into src/dat
 npm run check-text  # check the markers in our curated text (also part of `build`)
 npm run upstream-check  # what Showdown changed since the pin (a new regulation, the Champions mod), into upstream-report.md
 npm run flaticons   # regenerate the Flaticon UIcons the app draws from the names in scripts/flaticons.ts (`-- --preview x.png` draws them)
+npm run battle-sim  # rebuild Showdown's battle simulator for the browser (vendor/showdown-sim), at the pinned commit
 npm run bench-search  # time the search's matching over every language's names, at 1×, 10× and 50× the dex (`-- 1 100` for other scales)
 ```
 

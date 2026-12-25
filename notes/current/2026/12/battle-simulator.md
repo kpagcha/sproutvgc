@@ -43,3 +43,24 @@ simulator runs well in the browser before the page is designed.
 - It plays one line, not odds: a chance to win means many battles, in a worker.
 - Its damage code isn't the calculator's, so the two can disagree.
 - Repinning Showdown or a new regulation means checking it again (`docs/regulation-change.md`).
+
+## Handoff (2026-12-25)
+
+Branch `battle-simulator`, from `redesign`. The bare prototype is built, at `/tools/simulator`, linked from nowhere yet; what it
+does is in `docs/features/tools-simulator.md`.
+
+- **Checked outside a browser:** the production worker with no Node globals; about 1,000 random battles with random outcomes
+  changed; the build, types and lint; its field, choices and steps rendered on the server. Not opened in a browser yet.
+- **Size:** the worker is 341 KB gzipped, loaded with the first battle.
+- **A trap:** Showdown's saved battles name their parts by class, which minifying renames, so it worked in dev and broke in
+  the build. `PATCHES` in `scripts/battleSim.ts` has the fix. Test the built worker after changing the bundle.
+
+Left:
+
+- [ ] Seen by the owner, then designed: the page is plain, and every roll is a drop-down under Outcomes.
+- [ ] Words for the rare effects shown by their ID (`typechange`, `stealeat`, `recharge`, Mimikyu's Disguise) and the stat
+      swaps, copies and clears not said at all (`words.ts`).
+- [ ] Speed ties are offered between moves alone, not for abilities as Pokémon come in (two weathers).
+- [ ] Gender is always male, so Attract and Cute Charm never work.
+- [ ] Teams from tournaments and the meta; the link from the calculator; the battle in the URL or saved.
+- [ ] In the menus, the pages to be found, the changelog, once it's ready.

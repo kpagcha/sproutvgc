@@ -779,6 +779,13 @@ export const router = createRouter({
       },
     },
     {
+      // A prototype: not in the menus nor among the pages to be found yet (`notes/current/2026/12/battle-simulator.md`).
+      path: '/tools/simulator',
+      name: 'simulator',
+      component: () => import('@/views/SimulatorView.vue'),
+      meta: { titleKey: 'title.sim', descKey: 'desc.sim', dexNames: true, ...inArea('tools') },
+    },
+    {
       // The type matchups and the type chart, one page with a tab each (`TypeToolsView`, the tab its child route), each
       // its own URL, title and description, for search; one page, so going from one tab to the other doesn't slide it.
       path: '/tools/types',

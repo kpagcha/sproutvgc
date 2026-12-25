@@ -1,0 +1,130 @@
+// What the battle simulator's worker and its page say to each other: plain data, by Showdown's IDs, which are the dex's
+// but for a few conditions' (`showdownId`).
+
+export type SideId = 'p1' | 'p2'
+/** A Pokémon of the battle: its side and its place in the team brought ("p1:0"), the same all battle. */
+export type MonRef = `${SideId}:${number}`
+
+export interface SimSet {
+  species: string
+  item: string
+  ability: string
+  nature: string
+  moves: string[]
+  /** In `STATS` order. */
+  points: number[]
+}
+
+export type RollKind = 'hit' | 'crit' | 'damage' | 'secondary' | 'hits' | 'target' | 'tie' | 'effect' | 'pick'
+/** A roll a step made: what it was for, what could come out, and what did. */
+export interface Roll {
+  /** The same roll of the same step, however its other rolls come out. */
+  key: string
+  kind: RollKind
+  source?: MonRef
+  target?: MonRef
+  move?: string
+  /** What it's of, when not the move's own: an ability, an item, a status. */
+  effect?: string
+  /** Each outcome with its chance: `yes` and `no`, a damage roll's 0 (the most) to 15, a number, an ID or a Pokémon. */
+  options: { value: string; p: number }[]
+  value: string
+  /** Chosen by the reader rather than the likeliest. */
+  set: boolean
+}
+
+export interface MonView {
+  ref: MonRef
+  species: string
+  hp: number
+  maxhp: number
+  status: string
+  item: string
+  ability: string
+  boosts: Record<string, number>
+  /** Its place on the field (0 or 1), or null on the bench. */
+  slot: number | null
+  fainted: boolean
+}
+export interface Lasting {
+  id: string
+  /** Turns left, if it runs out. */
+  turns?: number
+  layers?: number
+}
+export interface BattleView {
+  turn: number
+  mons: MonView[]
+  weather: Lasting | null
+  terrain: Lasting | null
+  field: Lasting[]
+  sides: Record<SideId, Lasting[]>
+  /** The side that won, or a tie, once it's over. */
+  winner: SideId | 'tie' | null
+}
+
+export interface MoveOption {
+  id: string
+  pp?: number
+  maxpp?: number
+  disabled: boolean
+  /** Showdown's target kind: `normal`, `adjacentAlly`, `allAdjacentFoes`… */
+  target?: string
+}
+/** What a Pokémon on the field, or its place there, has to choose. */
+export type SlotAsk =
+  | { kind: 'move'; mon: MonRef; moves: MoveOption[]; canSwitch: boolean; mega: 'mega' | 'megax' | 'megay' | null }
+  | { kind: 'switch'; mon: MonRef }
+  | { kind: 'none' }
+export interface Ask {
+  sides: Record<SideId, { slots: SlotAsk[]; bench: MonRef[] }>
+}
+
+/** What a slot does: a move (at Showdown's target place: 1 and 2 the foes', -1 and -2 its own side's), a switch, or
+ * nothing (no Pokémon left to come in). */
+export type Action =
+  { do: 'move'; move: string; target?: number; mega?: boolean } | { do: 'switch'; to: MonRef } | { do: 'pass' }
+export type Actions = Record<SideId, Action[]>
+
+/** One line of what happened. */
+export interface LogEvent {
+  type: string
+  /** Under the move, switch or turn's end before it. */
+  minor: boolean
+  who?: MonRef
+  target?: MonRef
+  side?: SideId
+  /** What it is: a move, an ability, an item, a status, a weather. */
+  id?: string
+  /** What caused it, when the line says. */
+  from?: string
+  hp?: number
+  before?: number
+  maxhp?: number
+  stat?: string
+  n?: number
+  species?: string
+}
+
+/** A round of choices and what came of them: a turn, or the switches in the middle or at the end of one. */
+export interface Step {
+  turn: number
+  kind: 'start' | 'move' | 'switch'
+  actions: Actions | null
+  rolls: Roll[]
+  events: LogEvent[]
+  after: BattleView
+}
+export interface Session {
+  steps: Step[]
+  /** What's to be chosen next; null once it's over. */
+  ask: Ask | null
+  /** Steps a change to an earlier one left impossible, so gone. */
+  dropped: number
+}
+
+export type Command =
+  | { do: 'start'; teams: Record<SideId, SimSet[]> }
+  | { do: 'play'; actions: Actions }
+  | { do: 'roll'; step: number; key: string; value: string | null }
+  | { do: 'back'; steps: number }
