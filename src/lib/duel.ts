@@ -363,6 +363,8 @@ export interface Result {
   hi: number
   faints: number
   notes: Note[]
+  /** The most HP it could have before, in whole percents: what's past `hi` is what the step took. */
+  was?: number
 }
 /** A step of a turn: a side's move and what it did to the other, and to its user where it did; or the turn's end. */
 export interface LogStep {
@@ -1190,6 +1192,7 @@ export function battleLog(a: Fighter, b: Fighter, field: Battlefield, duel: OneO
   // On a Speed tie, the winner second: it wins even so.
   const first = duel.first !== 'tie' ? duel.first : duel.winner === 'a' ? 'b' : 'a'
   const corners = cornersOf(a, b, field, duel.a, duel.b)
+  const most = both((k) => hpShown((corners[k].start * 100) / corners[k].max))
   let tied = false
   const script = turnsOf({ a, b }, { a: duel.a, b: duel.b }, field, first, true)
   play(corners, script, LOG_TURNS, (turn, step) => {
@@ -1201,6 +1204,10 @@ export function battleLog(a: Fighter, b: Fighter, field: Battlefield, duel: OneO
       !step.results.some((r) => r.who !== duel.winner && r.faints)
     )
       return false
+    for (const r of step.results) {
+      r.was = most[r.who]
+      most[r.who] = r.hi
+    }
     while (log.length < turn) log.push([])
     log[turn - 1]!.push(step)
     if (duel.winner === 'tie') {

@@ -523,6 +523,9 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
 - Numbers after their bars, not on them: outlined white over stripes was the hardest thing to read.
 - What matters most the largest type; the verdict leads with who wins, who moves first a quiet line under it.
 - A table of damages drawn as bars, the moves' own; on phones two lines a row rather than a sideways scroll.
+- Two Pokémon followed turn by turn: a column each, one bar a turn, a hatched bite for each thing that took HP with its
+  move's badge on it, the Pokémon standing where its HP ends. Not a row an event: the moves stood out on their fills, or
+  sat across from the bar they caused, and the turns were tall and half empty.
 - A choice of order, the columns' own headings, rather than a labeled group of buttons.
 - A knockout a chip each, so they line up: filled at one hit, a wash of its color at two, gray past that.
 - An icon per meaning: a pencil opens an editor or picker, an arrow drops or folds in place. They're quiet,
