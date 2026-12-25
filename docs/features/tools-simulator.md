@@ -20,7 +20,7 @@
 - **Before the turn's played** (`SimReady`):
   - **Set rolls:** each attack's rolls, to choose an outcome (`SimRoll`, the log's too: a damage roll's lowest, average and highest, or
     any of the 16). They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
-  - **Turn odds:** the turn gone at 400 times, 50 at a time so the numbers fill in, every roll but those set left to chance: how often
+  - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: how often
     each Pokémon out has fainted by its end, and how often all of what the reader picks happens together. One that leaves
     partway (Parting Shot) is followed by the first on its bench.
 - **The log** (`SimStep`) is beside them from 900px, under them on phones, the latest turn first, filling in as it plays out. A line that

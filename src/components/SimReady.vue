@@ -60,9 +60,10 @@ async function choose(key: string, value: string | null) {
 }
 
 // ---------- The odds ----------
-/** So many goes at a time, for the numbers to fill in as they come and the page to answer meanwhile. */
-const GOES = 400
-const AT_ONCE = 50
+/** So many goes at a time, for the numbers to fill in as they come and the page to answer meanwhile. An odd number in all: no
+ * share is then exactly half a percent, which would round up both for an outcome and for its opposite. */
+const GOES = 399
+const AT_ONCE = 57
 /** Each go's Pokémon fainted; null until asked for. */
 const goes = shallowRef<MonRef[][] | null>(null)
 const cameIn = shallowRef(false)
