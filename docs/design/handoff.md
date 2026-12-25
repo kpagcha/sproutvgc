@@ -11,6 +11,9 @@ As of 2026-12-25:
 - **Done for now:** the calculator's Damage tab, the look every rule is drawn from.
 - **In progress:** the damage solver. Built and fixed after an audit; its answers audited in every
   form and redone; the owner is trying it.
+- **Remind the owner,** before the solver is called done: review the outcome widget, which could be redesigned: what a hit did,
+  in its row in step 3, Hits or Outcomes (the number with its ≥ or ≤ and steps, KO, Survived, 2 hits; `CalcHits`). Also to
+  decide there: whether the grid's card keeps its empty room on phones, and whether the tour still opens by itself.
 - **Next, in order:** finish the solver, [merge `main` in](#bringing-main-in), then [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
 - **Nothing shared is extracted yet:** the look is all in `src/styles/calc.css`, under `.calc.arcade`.
 
@@ -148,7 +151,7 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 | Page       | Address              | Status       | Stands out               | Main work                                                                        |
 | ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------------------------- |
 | Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                                                  |
-| Solver     | `/tools/calc/solver` | In progress  | What fits                | `CalcReverse`, `CalcHits`                                                        |
+| Solver     | `/tools/calc/solver` | In progress  | What fits                | The outcome widget, to review. `CalcReverse`, `CalcHits`                         |
 | Meta tab   | `/tools/calc/meta`   | To do        | The damage               | Turn on what it already shares; `CalcMeta`. Until its turn it stays as on `main` |
 
 ### 2. Speed comparison and solver
