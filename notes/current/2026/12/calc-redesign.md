@@ -244,7 +244,8 @@ Screenshots of each round beside the live site. Private to the owner's Claude ac
 - [Results within reach](https://claude.ai/artifact/7w4FEW3XSgbFmHTmj84Y4s), the latest; from before the pickers were
   put back
 
-For the whole site's redesign (`docs/design-system.md`), 2026-12-25, both ending in today's colors kept:
+For the whole site's redesign (`docs/design-system.md`), 2026-12-25, all ending in today's colors kept:
 
 - [Panel heading colors](https://claude.ai/artifact/QcDFaUp6oTEx6yzyomVFTw), on a tournament's page
 - [Your side in other colors](https://claude.ai/artifact/5kaswM3BCnUJZZvbuCkWEi), on the Damage tab
+- [Usage bar colors](https://claude.ai/artifact/SphJHBC8FiYbpp1Qre9bts), on the rankings and a Pokémon's meta page

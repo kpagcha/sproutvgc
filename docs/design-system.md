@@ -269,6 +269,9 @@ hairline, on the same cell. _Tab: `DamageRow`'s `card`._
 
 - A result: `--groove`, the fill with `--gloss`, solid for what's sure and striped for what may be, unbroken between.
 - An amount that isn't a result: flat, softened, no gloss.
+- Usage: flat, thin, in the **accent**, as today, and every other share beside it (items, abilities, moves, brought) in
+  `--muted`, so the page's main number stands out. Decided 2026-12-25 over a soft and a pale blue, gray, ink, olive and cyan,
+  compared on the rankings and a Pokémon's meta page.
 - The number goes **after** the bar, in a column, never on it.
 - What the last change did: a 2px mark where it ended before, how far it moved in small type over its end, in room already
   there. The change is named once, by the heading, with Undo. _`useBefore`, `calcChanges.ts`._
@@ -471,7 +474,7 @@ Closest to the Damage tab first, as they share its components.
 | 2     | Speed comparison and solver              | Who moves first                   | `SpeedEditor`'s fields, `SpeedReverse`, the tiles and lanes' edges     |
 | 3     | Speed, bulk and power tiers              | Where your Pokémon stands         | The yours card as field cells; two of the heaviest stylesheets         |
 | 4     | Team builder                             | The team's gaps                   | Slots as field cells or compact sets; its insight panels               |
-| 5     | A Pokémon's meta page, rankings, entries | Usage                             | Bars not mistaken for damage; many bands on one page                   |
+| 5     | A Pokémon's meta page, rankings, entries | Usage                             | Usage's bars stay blue, the rest gray; many bands on one page          |
 | 6     | Tournaments, teams, players              | Placings and results              | `TournamentRounds`, the most outlined component on the site            |
 | 7     | Dex                                      | The entry's facts                 | Mostly tokens; few boxes of its own                                    |
 | 8     | Quizzes                                  | The question, then right or wrong | Keep the big answer buttons raised: they're the page's main action     |
@@ -509,8 +512,7 @@ Each page is its own commit or branch, with its feature doc, and this document w
 
 For the owner, roughly in the order they'll come up:
 
-1. **Usage bars' color.** With blue as "yours" and gloss as "a result": suggested flat, in the softened accent.
-2. **The new dark yellow everywhere** (`#e6c34f` with ink text, for today's `#5e4c10`). It's brighter, and some pages have many
+1. **The new dark yellow everywhere** (`#e6c34f` with ink text, for today's `#5e4c10`). It's brighter, and some pages have many
    things on at once.
-3. **The big choice buttons and goal bars** of the solvers: keep as they are, or as setting boxes?
-4. **Density.** Whether long lists (rankings, dex) take cells for rows. Suggested: no, hairlines, as the Threats do.
+2. **The big choice buttons and goal bars** of the solvers: keep as they are, or as setting boxes?
+3. **Density.** Whether long lists (rankings, dex) take cells for rows. Suggested: no, hairlines, as the Threats do.
