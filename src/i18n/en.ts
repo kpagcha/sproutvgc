@@ -3255,6 +3255,7 @@ export const messages = {
   'sim.dropped': 'Later turns removed: {n}. Their choices no longer fit.',
   'sim.accuracy': 'Accuracy',
   'sim.evasion': 'Evasion',
+  'sim.otherRolls': 'Other rolls: {names}',
   'sim.reset': 'Likeliest',
   'sim.log.switch': '{who} comes in',
   'sim.log.move': '{who} uses {what}',

@@ -2,11 +2,12 @@
 import { computed, shallowRef } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { t } from '@/i18n'
-import { eventText, outcomeName, rollName } from '@/lib/sim/words'
+import { eventText, isQuiet, outcomeName, quietText, rollName } from '@/lib/sim/words'
 import type { Roll, Step } from '@/lib/sim/types'
 
 // A step of the battle, line by line. A line that hung on a roll opens onto its outcomes, to choose another; those
-// chosen stay said on the line, so what isn't the likeliest is seen with every line closed.
+// chosen stay said on the line, so what isn't the likeliest is seen with every line closed. The rolls nothing came of
+// share the last line.
 const props = defineProps<{ step: Step; busy: boolean }>()
 const emit = defineEmits<{ roll: [key: string, value: string | null] }>()
 
@@ -20,13 +21,16 @@ interface Line {
   text: string
   minor: boolean
   rolls: Roll[]
+  /** Of several things, each named beside its outcomes. */
+  named?: boolean
 }
 const lines = computed(() => {
   const { events, rolls, after } = props.step
   const out: Line[] = []
   const own = (i: number) => {
     for (const r of rolls)
-      if (r.own && r.line === i) out.push({ key: r.key, text: rollName(r, after), minor: i > 0, rolls: [r] })
+      if (r.own && !isQuiet(r) && r.line === i)
+        out.push({ key: r.key, text: rollName(r, after), minor: i > 0, rolls: [r] })
   }
   events.forEach((e, i) => {
     own(i)
@@ -35,6 +39,8 @@ const lines = computed(() => {
     if (text) out.push({ key: on[0]?.key ?? `line${i}`, text, minor: e.minor, rolls: on })
   })
   own(events.length)
+  const quiet = rolls.filter(isQuiet)
+  if (quiet.length) out.push({ key: 'quiet', text: quietText(quiet), minor: false, rolls: quiet, named: true })
   return out
 })
 
@@ -69,17 +75,20 @@ function chooseFrom(e: Event, r: Roll) {
   <section class="step">
     <h3>{{ title }}</h3>
     <ul class="lines">
-      <li v-for="l in lines" :key="l.key" :class="{ minor: l.minor }">
+      <li v-for="l in lines" :key="l.key" :class="{ minor: l.minor, quiet: l.named }">
         <button v-if="l.rolls.length" type="button" class="line" :aria-expanded="isOpen(l)" @click="toggle(l)">
           <span>{{ l.text }}</span>
           <template v-for="r in l.rolls" :key="r.key">
-            <span v-if="r.set" class="tag">{{ outcomeName(r, chosen(r), step.after) }}</span>
+            <span v-if="r.set" class="tag"
+              >{{ l.named ? `${rollName(r, step.after)}: ` : '' }}{{ outcomeName(r, chosen(r), step.after) }}</span
+            >
           </template>
           <ChevronDown class="arrow" :size="16" aria-hidden="true" />
         </button>
         <span v-else class="line">{{ l.text }}</span>
         <div v-if="isOpen(l)" class="rolls">
           <div v-for="r in l.rolls" :key="r.key" class="roll" role="group" :aria-label="rollName(r, step.after)">
+            <span v-if="l.named" class="name">{{ rollName(r, step.after) }}</span>
             <div v-if="r.options.length <= SIDE_BY_SIDE" class="options">
               <button
                 v-for="o in r.options"
@@ -134,6 +143,16 @@ ul {
 .lines > li:not(.minor) {
   margin-top: 6px;
   font-weight: bold;
+}
+.lines > li.quiet {
+  font-weight: normal;
+  color: var(--muted);
+}
+.quiet .rolls {
+  color: var(--text);
+}
+.name {
+  min-width: 14em;
 }
 .lines > .minor {
   padding-left: 16px;

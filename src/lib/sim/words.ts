@@ -158,6 +158,13 @@ export function rollName(r: Roll, view: BattleView): string {
   return t('sim.roll.on', { source, what, target: monName(view, r.target) })
 }
 
+/** Whether a roll changed nothing to be seen: an effect that didn't trigger, how long one lasts. */
+export const isQuiet = (r: Roll) =>
+  r.own && r.kind !== 'comesIn' && r.kind !== 'gender' && !(r.kind === 'effect' && r.value === 'yes')
+/** The rolls of a step nothing came of, as one line: "Other rolls: Paralysis, Quick Claw". */
+export const quietText = (rolls: readonly Roll[]) =>
+  t('sim.otherRolls', { names: [...new Set(rolls.map((r) => effectName(r.effect ?? r.move ?? '')))].join(', ') })
+
 const KINDS: Partial<Record<Roll['kind'], [yes: MessageKey, no: MessageKey]>> = {
   hit: ['sim.roll.hits', 'sim.roll.misses'],
   crit: ['sim.roll.crit', 'sim.roll.noCrit'],
