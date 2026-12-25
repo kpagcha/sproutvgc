@@ -8,11 +8,12 @@ import { battlerOf, leadOf, oneOnOne, speedOf, type Battlefield, type Fighter, t
 import { buildQuery, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
 import { koShort } from '@/components/calcKo'
 import AppLink from '@/components/AppLink'
+import CalcLog from '@/components/CalcLog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // Under the damage calculator's two sides, how a one-on-one between them goes, trading their hardest hits: who wins it,
-// in the color of the one that does; each one's move and how many of it knock the other out; then, quieter, who moves
-// first, at each one's Speed as it battles (the calc's: stages, item, ability, Tailwind, paralysis), turned over under
+// in the color of the one that does; each one's move and how many of it knock the other out; the same turn by turn
+// (`CalcLog`); then, quieter, who moves first, at each one's Speed as it battles (the calc's: stages, item, ability, Tailwind, paralysis), turned over under
 // Trick Room, with the ways to the speed tiers (yours there, the opponent found) and the speed comparison, at their
 // builds.
 const props = defineProps<{ a: Fighter; b: Fighter; field: Battlefield }>()
@@ -108,6 +109,7 @@ const compareQuery = computed(() => ({
           <span v-if="r.prio" class="prio">{{ t('calc.priority', { n: r.prio }) }}</span>
         </p>
       </div>
+      <CalcLog :a :b :field :duel />
     </template>
     <!-- Who moves first, the two Speeds, and the speed pages. -->
     <p class="first">

@@ -8,7 +8,8 @@ Written 2026-12-24.
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
 - Three additions were asked for, built one at a time. The first, what would make a move an OHKO, is done and approved,
-  with an Undo. The second, the danger ladder, is done. **Next: the battle log** ([Next up](#next-up)).
+  with an Undo. The second, the danger ladder, is done. The third, the battle log, is built, on the branch `battle-log`, for
+  the owner to look at ([Next up](#next-up)).
 - It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
 - `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
@@ -116,6 +117,7 @@ Don't bring these back without asking:
 | `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                      |
 | `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                  |
 | `src/components/CalcVerdict.vue`       | One on one                                                                                     |
+| `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/battleLog.ts`)                                           |
 | `src/components/CalcThreats.vue`       | Threats                                                                                        |
 | `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                   |
 | `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                  |
@@ -182,10 +184,10 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 2. ~~Danger ladder for Threats.~~ Done (`CalcLadder`), much changed with the owner while trying it: the panel's default
    view, with a switch to the list; labels up to ten moves; a mark to pin on the line; the build behind the most damage.
    What it does is in `docs/features/tools-calc.md`.
-3. **Battle log.** Under the verdict, the one on one turn by turn, in short lines: who moves first, which move, the HP
-   left as a range, until one faints. The same moves, order and field as the verdict (`oneOnOne` in `damage.ts`), never
-   contradicting it. Left out when neither side can KO; a few turns at most. Tell the owner what it leaves out (healing
-   items, damage at the end of a turn) rather than getting it wrong quietly.
+3. **Battle log.** Built (`CalcLog`, `battleLog.ts`), waiting for the owner's look. What it does and leaves out is in
+   `docs/features/tools-calc.md`. The calc counts hazards and the end of each turn (sand, burn, Leftovers) in its
+   knockouts, so the log does too, or it would contradict the verdict. Checked over 3,000 random matchups: never at odds
+   with it.
 
 ## What's left
 
@@ -211,6 +213,9 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 - **Long names:** in windows just over 900px, a few items and abilities ("Supreme Overlord") take two lines, their row
   growing as one.
 - **A short black line beside the sticky row of links,** on desktop. It's on the live site too, so it was left alone.
+
+- **"Likely wins" under 50%:** the verdict goes by the fewest hits that could knock out, however small the chance, so a
+  2HKO at 10% "likely wins" over a sure 3HKO. The log stops before the turn it could go the other way.
 
 ### Ideas, none agreed
 

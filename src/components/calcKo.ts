@@ -16,6 +16,11 @@ export function koShort(h: Hit | null | undefined): string {
   const n = h.koHits === 1 ? 'OHKO' : `${h.koHits}HKO`
   if (!h.koChance) return t('calc.possibleKo', { ko: n })
   if (h.koChance >= 1) return n
-  const pct = h.koChance * 100
-  return `${pct < 1 ? '<1' : pct > 99 ? '>99' : Math.round(pct)}% ${n}`
+  return `${chancePct(h.koChance)} ${n}`
+}
+
+/** A chance short of certain as a whole percent: "62%", "<1%", ">99%". */
+export function chancePct(chance: number): string {
+  const pct = chance * 100
+  return `${pct < 1 ? '<1' : pct > 99 ? '>99' : Math.round(pct)}%`
 }

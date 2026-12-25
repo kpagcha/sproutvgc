@@ -10,6 +10,8 @@ import { calculate, Field, Generations, Move, Pokemon } from '@smogon/calc'
 // The calc's own final Speed (stages, Tailwind, Choice Scarf, Iron Ball, paralysis, the weather's and terrain's Speed
 // abilities, Unburden), which it doesn't export from its root.
 import { getFinalSpeed } from '@smogon/calc/dist/mechanics/util'
+// The calc's knockout chance, which `besides` reads its hazards and end-of-turn damage off.
+import { getKOChance } from '@smogon/calc/dist/desc'
 import {
   ability,
   condition,
@@ -340,6 +342,8 @@ export interface Hit {
   hits: number
   /** It hits both foes in this battle (`spreadIn`), so it can be told to hit one alone (`single`). */
   spread: boolean
+  /** With `HitOptions.besides`: HP lost besides the move's own damage once it has hit once, twice… (`besides`). */
+  besides?: number[]
 }
 
 export interface HitOptions {
@@ -355,6 +359,8 @@ export interface HitOptions {
   stockpile?: number
   /** For a move returning the damage its user took (`RETALIATION`), the other's move it answers. */
   answers?: MoveId
+  /** Up to how many hits to work out what's lost besides them (`Hit.besides`): the battle log's. */
+  besides?: number
   /** Its numbers alone, without the calc's one-line account nor its recoil's (`desc`, `extra` empty), and the calc's
    * Pokémon made once per side object (`cachedPokemon`): time saved for what works out thousands of hits with the same
    * few sides (the threats, `threats.ts`). */
@@ -583,7 +589,7 @@ function fixedHit(
 }
 
 /** The chance `n` hits, each any of its rolls alike, add up to `hp` or more. */
-function chanceOver(rolls: readonly number[], n: number, hp: number): number {
+export function chanceOver(rolls: readonly number[], n: number, hp: number): number {
   let sums = new Map<number, number>([[0, 1]])
   for (let i = 0; i < n; i++) {
     const next = new Map<number, number>()
@@ -707,7 +713,35 @@ function hitOf(
     desc,
     extra,
     none,
+    ...(opts.besides && !none && { besides: besides(r, opts.besides) }),
   }
+}
+
+/** What the defender loses besides the move's damage by the time it has hit once, twice… up to `hits`, as the calc counts
+ * it towards a knockout: hazards, and each turn's end (sand, burn, Leftovers…; what the last one would heal left out),
+ * less than 0 for more healed than lost. The calc says it only in words, so it's found by asking its own knockout
+ * chance: at a set damage a hit, the most HP that many hits knock out, less their damage. */
+function besides(r: ReturnType<typeof calculate>, hits: number): number[] {
+  const maxHp = r.defender.maxHP()
+  // Just under a one-hit KO, which the calc answers before counting anything else; far over what a turn's end heals.
+  const each = maxHp - 1
+  const d = r.defender.clone()
+  const within = (hp: number, n: number) => {
+    d.curHP = () => hp
+    const k = getKOChance(r.gen, r.attacker, d, r.move, r.field, each, false)
+    return k.n > 0 && k.n <= n
+  }
+  return Array.from({ length: hits }, (_, i) => {
+    const n = i + 1
+    let lo = 1
+    let hi = (2 * n + 2) * maxHp
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2)
+      if (within(mid, n)) lo = mid
+      else hi = mid - 1
+    }
+    return lo - n * each
+  })
 }
 
 const toId = (s: string | undefined) => (s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '')
