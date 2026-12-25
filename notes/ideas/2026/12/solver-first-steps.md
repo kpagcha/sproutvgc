@@ -16,7 +16,7 @@ which comes before them all, isn't one of them, and on a first visit the bar can
 **To keep in mind.**
 
 - Steps down a line with only the one being set open were built on the speed solver and dropped ("Steps on a rail",
-  `docs/visual-changes.md`). A page's main input isn't folded behind a step (`docs/design-system.md`).
+  `docs/design/visual-changes.md`). A page's main input isn't folded behind a step (`docs/design/system.md`).
 - The tour explains the page, but only to who takes it.
 - Text stays short: a line at most for what the page is for.
 - The speed solver has the same bar: what works here could go there.

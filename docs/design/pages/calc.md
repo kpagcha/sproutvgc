@@ -1,6 +1,7 @@
-# Damage calculator redesign: handoff
+# Damage calculator: redesign
 
-Where the redesign of the damage calculator's Damage tab (`/tools/calc`) stands, for picking it up on another machine.
+The redesign of the damage calculator (`/tools/calc`, its Solver and its Meta tab): what's decided, where things are and what's
+left. The whole site's is in [handoff.md](../handoff.md).
 Written 2026-12-24, updated 2026-12-25.
 
 ## In short
@@ -8,15 +9,14 @@ Written 2026-12-24, updated 2026-12-25.
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
 - The three additions asked for are done and merged in: what would make a move an OHKO, with an Undo; the danger ladder;
-  the battle log ([The additions](#the-additions)). The tab was reviewed after them, and the tour updated. **Next:** `main`
-  merged in, then the rest of the site (`docs/design-system.md`, Rollout).
+  the battle log ([The additions](#the-additions)). The tab was reviewed after them, and the tour updated.
 - The Damage tab is considered done for now (2026-12-25), and the Solver has the look too: a first pass, then fixed
   after an audit (contrast in dark, phones' targets, builds confirmed, shorter notes), the owner trying it as it goes. Open:
-  whether the Known or Work out switch stays. Later: `notes/ideas/2026/12/solver-first-steps.md`. The Meta tab shares its components and must keep looking as it does on `main`.
+  whether the Known or Work out switch stays. Later: `notes/ideas/2026/12/solver-first-steps.md`.
+- The Meta tab shares its components and must keep looking as it does on `main` until its turn.
   The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
-- `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
 
-The design system for the rest of the site, drawn from this tab, is `docs/design-system.md`.
+The design system for the rest of the site, drawn from this tab, starts at [system.md](../system.md).
 
 ## Picking it up
 
@@ -61,12 +61,12 @@ A setup to look at, both Pokémon filled in (add it to the dev server's address)
 | `718f4e2` | Outlined set, Mega on the plate, KO chips, changes named                      |
 | `42d80fa` | What would make a move an OHKO                                                |
 
-To see one again: `git switch --detach <commit>`. The milestone is also recorded in `docs/visual-changes.md`; update it
+To see one again: `git switch --detach <commit>`. The milestone is also recorded in `docs/design/visual-changes.md`; update it
 there when it moves.
 
 ## The rules of the design
 
-In full in `docs/visual-changes.md` ("The damage tab as a game interface") and `docs/features/tools-calc.md` ("The damage
+In full in `docs/design/visual-changes.md` ("The damage tab as a game interface") and `docs/features/tools-calc.md` ("The damage
 tab's look"). The ones to hold every change against:
 
 - **Loud outside, quiet inside.** Ink outlines and hard shadows are for the panels and the plates. In a panel: a faint
@@ -170,22 +170,6 @@ and types only.
 
 Not checked: Firefox, Safari, a real phone, and the Solver and Meta tabs in dark.
 
-## Bringing `main` in
-
-```sh
-git fetch origin
-git merge origin/main
-```
-
-As of 2026-12-25 the code merges by itself and two docs conflict:
-
-- `docs/visual-changes.md`: both added an entry 30. Keep both, `main`'s as 30 and this one as 33 (`main`'s
-  last is 32).
-- `docs/features/tools-calc.md`: keep the paragraph "The damage tab's look" from this branch and, under it, `main`'s
-  version of the "**Tools**" paragraph.
-
-`CalcView.vue` and `en.ts` changed on both sides, so build and look at the page after merging.
-
 ## The additions
 
 Asked for by the owner, one at a time and in this order, a commit each. After each, stop, show it and wait. Only the
@@ -228,7 +212,6 @@ forms, so it stays in the same exact place.
 
 - Whether a set with no item should fold by itself too. It doesn't: no item can't be told from one not picked yet.
 - Which commit becomes the milestone.
-- Whether to merge. After it, this note moves to `notes/archived/2026/12/`.
 
 ### Known, not fixed
 
@@ -264,7 +247,7 @@ Screenshots of each round beside the live site. Private to the owner's Claude ac
 - [Results within reach](https://claude.ai/artifact/7w4FEW3XSgbFmHTmj84Y4s), the latest; from before the pickers were
   put back
 
-For the whole site's redesign (`docs/design-system.md`), 2026-12-25. The first three ended in today's colors kept, the last in two yellows:
+For the whole site's redesign, 2026-12-25. The first three ended in today's colors kept, the last in two yellows:
 
 - [Panel heading colors](https://claude.ai/artifact/QcDFaUp6oTEx6yzyomVFTw), on a tournament's page
 - [Your side in other colors](https://claude.ai/artifact/5kaswM3BCnUJZZvbuCkWEi), on the Damage tab

@@ -26,7 +26,7 @@ and this index in the same change.
 
 ### Current
 
-- 2026-12 · [Damage calculator redesign: handoff](current/2026/12/calc-redesign.md)
+- 2026-12 · [Redesign of the whole site: handoff](../docs/design/handoff.md), kept with the design system it follows
 
 ### Open
 

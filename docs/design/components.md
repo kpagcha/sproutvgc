@@ -1,0 +1,121 @@
+# Design system: components
+
+What exists, to reuse before building. "Shared" means it already serves several pages; "tab" that its new look is still only
+in `calc.css` and has to be extracted first ([handoff.md](handoff.md), step 0).
+
+## Panel
+
+`.panel`: 2px ink, hard shadow. Its parts are stacked 16px apart, each under a **heading strip**: across the panel,
+`--panel-alt`, a hairline over and under, uppercase and muted, the whole strip folding the part, its arrow at the end. What's on
+inside is counted in it (`.on-count`), in yellow. _Shared panel; strip: `CalcSide`'s `.part-toggle`, tab._
+
+## Panel's band
+
+A panel's title is a band across its top in the **accent**, as today, and so are the page's tabs (`BandTabs`), the one shown in
+the panel's color. The `soft` and `grey` variants stay too (`.panel.banded`). A side's panel has its side's color instead: the
+plates, the yours cards, the Threats. Decided 2026-12-25: ink, slate, paper, olive (the logo's green) and gray were compared on
+a tournament's page, in light and dark, and turned down.
+
+Yours is the accent too, and stays so: violet, cyan, navy and teal were compared on the Damage tab the same day, and blue kept.
+So the two never meet: **on a page with two sides, blue and red bands are only the sides'**, and any other panel's heading there
+is gray (`grey`).
+
+Don't confuse it with a heading strip, which is inside a panel and stays quiet.
+
+## Side's plate
+
+`StatPlate`, on the band of a side's color: icon, name, types, a gauge with a yellow on black tag. The whole plate opens the
+Pokémon's picker. The HP on it is the Pokémon's own and never shows damage. A switch only some Pokémon have (Mega) goes in the
+plate's corner, so both sides stay as tall. _Shared; the tag's color, tab._
+
+## Field cell
+
+One cell: its name small and quiet in the top left, its value bold under it, a pencil in the top right, 1px ink. The whole cell
+is the button. Use it for any value picked elsewhere. On a faint fill without an outline it didn't read as a control. _Tab:
+`SolverSet`'s `card`._
+
+## Result row
+
+A cell of two lines, each a button: what it is (badge, name, its verdict chip, pencil), and what it gives (bar, number, arrow).
+Two lines need a fill: with space alone, one row's second line reads as the next one's first. Unfolded, its details follow a
+hairline, on the same cell. _Tab: `DamageRow`'s `card`._
+
+## Bars
+
+- A result: `--groove`, the fill with `--gloss`, solid for what's sure and striped for what may be, unbroken between.
+- HP, a plate's or the one the reader sets: `--gloss` too.
+- An amount that's neither (stat points): flat, softened, no gloss.
+- Usage: flat, thin, in the **accent**, as today, and every other share beside it (items, abilities, moves, brought) in
+  `--muted`, so the page's main number stands out. Decided 2026-12-25 over a soft and a pale blue, gray, ink, olive and cyan,
+  compared on the rankings and a Pokémon's meta page.
+- A result's number goes **after** the bar, in a column, never on it. The HP bar the reader drags has its percent on it, and a
+  share's thin bar runs under its number.
+- What the last change did: a 2px mark where it ended before, how far it moved in small type over its end, in room already
+  there. The change is named once, by the heading, with Undo. _`useBefore`, `calcChanges.ts`._
+- HP over time: a bar a turn, a column a Pokémon: what's left solid, what may be striped, then a bite for each thing
+  that took some in the two grays, the Pokémon standing where its HP ends. Folded behind its button. _`CalcLog`._
+- An amount the reader sets (HP) is the bar itself, with a step at each end. Full, as at rest, its color is faint: 38% of it
+  over `--groove`. _`HpBar`._
+
+## Verdict chip
+
+One per row so they line up, louder the bigger the result, not the surer: filled for a knockout in one hit whatever its chance
+("13% OHKO"), an 18% wash for one in two, the panel's own color past that. Filled in `#23803a` for yours, `--opponent` for theirs.
+In a table that has the chance in a column of its own (the Threats' list), filled from 50%, colored text under it. _Tab: `.ko`._
+
+## Tag
+
+Only says something: no border, a soft fill at most, so it isn't taken for a button. The black tag with bold white or yellow
+numbers is kept for the one number that matters on a colored band.
+
+## Face-off
+
+Who wins between two: each at an end, facing the other, the loser gray; the conclusion between them, and under it a half each,
+a bar running to the middle and a line of words, no boxes. _`CalcVerdict`._
+
+## Setting boxes
+
+A row of small boxes on the page over the panels: one of several drops its list, joined to it and as wide; on or off, a box
+of its own. Named for what it sets ("Weather") until something's picked. As wide whatever is picked. More, then an eraser at the
+end. On phones one row, More opening a dialog. _`CalcFieldRow`, `CalcMoreConditions`; tab._
+
+## Tiles
+
+On or off settings that belong to a panel: joined tiles, three to a row so every name fits on one line, a hairline between, the
+last one More. Mixed one- and two-line names don't line up. _Tab: `CalcSideTiles`._
+
+## Compact set
+
+A finished set as a row of chips on as many lines as it takes, each opening its editor, what's missing said on its chip.
+_`SolverChips`' `panel`, `useSetFold`._
+
+## Sticky bar
+
+What's set, in short, and the page's main result in a black tag at its end; it comes in once the panels are scrolled past. An
+arrow or button in it is level with its chips. _`SolverBands`; phones' bands._
+
+## Table
+
+Rows with a hairline between, no vertical lines, `--hover` under the pointer. Sorting is the columns' own headings (bold when
+active), never a labeled group of buttons. Numbers right-aligned. A number that's a share of something is also a bar. On phones,
+two lines a row rather than a sideways scroll. _`CalcThreats`; `.dex-table` for the long lists._
+
+## Scale
+
+Results placed along one line, each where it lands, as their badges. Overlapping ones pile up over their own spot. Names up to ten,
+badges alone past that; one pointed at stands out and the rest dim to 35%; a mark can be dragged and pinned. A badge
+is at the most a move deals, not the middle, and means the same on phones. A list is a switch away. _`CalcLadder`._
+
+## Suggestions
+
+Under a result that falls short: at most three changes, smallest first, each with what it would give, a tap applying it. None
+found is said. _`KoHelp`._
+
+## Blocks
+
+A chance out of a few outcomes as that many blocks, those that make it filled, with the count in words ("2 of 16 KO").
+
+## Picker, drawer, dialog
+
+As they are: `SideDrawer` on wide screens, leaving clear what's being edited; `ModalDialog` on phones; its heading a band of
+the side's color. **Proposed:** their lists take the field, row and state rules above.

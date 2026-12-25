@@ -8,42 +8,10 @@ page off once it's carried over; add an entry for every new pattern.
 learned) updates this note in the same piece of work, without being asked. Small tweaks (a margin, a size, a word)
 don't go in: the note is for what carries over, not a changelog.
 
-## Handoff
+Which pages are done and what's next is in [handoff.md](handoff.md); the rules themselves in [system.md](system.md), which
+wins where an entry here disagrees.
 
-Where things stand, and how to take them on to the other pages.
-
-### State
-
-- **Branch:** `band-readouts`, not merged into `main`; `main` merged into it on 2026-12-03 (Regulation M-D and the
-  changelog), so it's up to date with it as of then. The two fixes cherry-picked onto `main` (`6be8129`, `471607c`) are
-  reconciled: the comparison keeps this branch's `SpeedDuel` in place of `main`'s `SpeedVersus` panels.
-- **Done on the speed solver** (`/tools/compare-speeds/solver`): every pattern below marked Done there. Its parts:
-  `SpeedReverse` (the steps, the answer), `SpeedMap` (the chart and its lines, `SpeedDialChip` their chips),
-  `SpeedPairs` (the tiles),
-  `StatPlate` (the bands' readouts), `SpeedEditor` (a side's panel), `src/lib/speedReverse.ts` (the logic).
-- **Stashes left** (`git stash list`): `stash@{0}` the nature gauges in aligned columns, `stash@{1}` the half-circle
-  dials; neither is in use any more (the chips are points bars now), so both can be dropped.
-- **Not checked in a browser by Claude:** everything was built and type-checked; the look was checked from your
-  screenshots. A pass on phones is still due for the map (its halves, its lines of chips on two rows) and the tiles
-  (scrolling sideways).
-
-### What to carry over, in order
-
-1. ~~**The speed comparison's pair**~~: done (#1, #2, #3, #5). Past a pair, the matchups as tiles, a pair tapped the two
-   head on; Outspeed every opponent as dial lines.
-2. **The damage solver** (`/tools/calc/solver`): a first pass, the bands' readouts (#1, an HP gauge) and picking
-   from the band (#2) on wide screens, and the steps as a bar across one panel's band (#11, every part shown under it).
-   the goals as the speed solver's joined bar under a heading (#6). Next: the readout and the whole Pokémon panel.
-   Tried and taken back: In battle folded by default, the steps folding their parts away, which moved first as big
-   buttons (#4).
-3. ~~**The damage calculator's sides**~~: done. The readouts on the bands (#1, #2) on every tab, wide screens; the
-   set as the solver's (`SolverSet` on every tab, its Pokémon a field of its own where no readout shows it) and In
-   battle in the terrain bar's look (#8).
-4. **The speed tiers' and the bulk and power tiers' yours card**: both in the terrain bar's look (#8) done, their
-   actions (Reset build, the way to the ladder, Compare) keeping their shadows. Next: #1.
-5. **The team builder's slots**: #8.
-
-### How to work it (what we learned)
+## What we learned
 
 - **No layout shift, ever.** Anything that changes as the reader hovers, drags or pins (a readout, a label, a share)
   sits over unseen sizers, the widest it can say (`.stack` and `.sizer` in `SpeedMap`), and both states share the same
@@ -494,8 +462,9 @@ in a dialog that scrolls.
 
 ## 30. The damage tab as a game interface
 
-**Where:** the damage calculator's damage tab alone (`src/styles/calc.css`, `.calc.arcade`), the base of the
-redesign of every page: its rules, values and rollout are in `docs/design-system.md`.
+**Where:** the damage calculator's damage tab and its solver (`src/styles/calc.css`, `.calc.arcade`), the base of the
+redesign of every page: its rules and values are in `docs/design/system.md`, its rollout in
+`docs/design/handoff.md`.
 
 **Milestone:** `ea56c95` (2026-12-24), the calm version after its audit, to come back to. Before it, the calm one as first
 pinned: `3ab8059`; the bold one: `bf4e9e0`.
