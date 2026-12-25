@@ -49,6 +49,8 @@ import {
   POWER_UNAFFECTED,
   PRIORITY_HANDLED,
   PRIORITY_UNMODELLED,
+  ACCURACY_HANDLED,
+  ACCURACY_UNMODELLED,
   SPECIES_AS,
   TARGET_HANDLED,
 } from '../src/lib/battleRules.ts'
@@ -1433,6 +1435,19 @@ async function main() {
   if (priorityGaps.length)
     console.warn(
       `What changes priority in the regulation, missing from src/lib/battleRules.ts: ${priorityGaps.join(', ')}`,
+    )
+  // And a move's accuracy, which the calculator says beside it (`accuracyOf`).
+  const accuracyKnown = new Set([...ACCURACY_HANDLED, ...ACCURACY_UNMODELLED])
+  const accuracyGaps = battleSources
+    .filter(
+      ([, id, e]) =>
+        handlers(e).some(([k, code]) => /Accuracy$/.test(k) || /\bmove\.accuracy\s*=[^=]/.test(code)) &&
+        !accuracyKnown.has(id),
+    )
+    .map(([kind, id]) => `${kind} ${id}`)
+  if (accuracyGaps.length)
+    console.warn(
+      `What changes accuracy in the regulation, missing from src/lib/battleRules.ts: ${accuracyGaps.join(', ')}`,
     )
   const targetGaps = battleSources
     .filter(

@@ -193,8 +193,8 @@ few results by hand. Update the docs and this note in the same change. Don't mer
       apart and against the calc's own chances.
    2. ~~A move's own stat changes (Draco Meteor, Close Combat), and moves that can't be used every turn (Fake Out, then
       its next best move; recharging, charging).~~ Done, from `moves.battle.json`, which `gen-data` writes.
-   3. Accuracy shown beside the move when it's under 100%. The verdict and the log stay as if every move hits, by the
-      owner's choice.
+   3. ~~Accuracy shown beside the move when it's under 100%.~~ Done (`accuracyOf`). The verdict and the log stay as if
+      every move hits, by the owner's choice.
    4. What contact costs: Rough Skin, Rocky Helmet.
    5. Damage that changes after the first hit: Multiscale, a Chople Berry.
 

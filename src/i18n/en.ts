@@ -360,6 +360,7 @@ export const messages = {
   'calc.log.tie': 'Whoever moves first wins',
   'calc.log.mayFaint': '{pct} to faint',
   'calc.priority': '{n} priority',
+  'calc.accuracy': '{n}% accuracy',
   'calc.order.payback.last': 'Moves after it: power doubled',
   'calc.order.payback.first': 'Moves before it: power not doubled',
   'calc.order.boltbeak.first': 'Moves before it: power doubled',

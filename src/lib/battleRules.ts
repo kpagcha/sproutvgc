@@ -15,6 +15,33 @@ export const PRIORITY_UNMODELLED: readonly string[] = [
   'laggingtail',
   'fullincense',
 ]
+/** What changes a move's accuracy (`onModifyAccuracy` and the like, or `move.accuracy` in its own code), worked out by
+ * `accuracyOf`. */
+export const ACCURACY_HANDLED: readonly string[] = [
+  'noguard',
+  'compoundeyes',
+  'hustle',
+  'sandveil',
+  'snowcloak',
+  'widelens',
+  'zoomlens',
+  'brightpowder',
+  'thunder',
+  'hurricane',
+  'blizzard',
+]
+/** Those that do on what the calc doesn't know (confusion, a Lock-On or a Minimize before), to status moves alone, or
+ * to moves that do nothing anyway (Flash Fire's). */
+export const ACCURACY_UNMODELLED: readonly string[] = [
+  'tangledfeet',
+  'wonderskin',
+  'flashfire',
+  'lockon',
+  'minimize',
+  'glaiverush',
+  'telekinesis',
+  'gravity',
+]
 /** What changes a move's target (`move.target =`): Expanding Force in Psychic Terrain, the calc's own; Tera
  * Starstorm's as Terapagos-Stellar; Curse's, a status move's. */
 export const TARGET_HANDLED: readonly string[] = ['expandingforce', 'terastarstorm', 'curse']

@@ -21,6 +21,12 @@ const turns = computed(() => (open.value ? battleLog(props.a, props.b, props.fie
 /** A Speed tie's last turn, where either would faint: said so rather than both fainting. */
 const decider = (i: number, steps: LogStep[]) =>
   props.duel.winner === 'tie' && i === turns.value.length - 1 && steps.some((x) => x.results.some((r) => r.faints))
+/** A move's accuracy is said the first time its side uses it alone. */
+const firstUse = (i: number, j: number) => {
+  const x = turns.value[i]![j]!
+  const before = [...turns.value.slice(0, i).flat(), ...turns.value[i]!.slice(0, j)]
+  return !before.some((y) => y.by === x.by && y.move === x.move && y.accuracy === x.accuracy)
+}
 const left = (r: Result) => t('calc.log.left', { hp: r.lo === r.hi ? r.lo : `${r.lo} – ${r.hi}` })
 /** What changed its HP: "Life Orb −10%", "62% Sitrus Berry +25%", "Focus Sash". */
 function noteText(n: Note): string {
@@ -47,7 +53,12 @@ function noteText(n: Note): string {
             <span v-if="x.by" class="who">
               <PokemonIcon :id="ids[x.by]" />
               <span class="sr-only">{{ refName(pokemon(ids[x.by])) }}</span>
-              <span>{{ refName(move(x.move!)) }}</span>
+              <span class="used"
+                >{{ refName(move(x.move!)) }}
+                <span v-if="x.accuracy && firstUse(i, j)" class="note">{{
+                  t('calc.accuracy', { n: x.accuracy })
+                }}</span></span
+              >
             </span>
             <span v-else class="end">{{ t('calc.log.end') }}</span>
             <span v-if="x.idle" class="idle">{{ t(`calc.log.${x.idle}`) }}</span>
@@ -179,7 +190,11 @@ ol.turns {
     gap: 0 6px;
     font-size: 0.92em;
   }
-  .line:not(.ending) .note {
+  .who {
+    gap: 4px;
+    padding: 0 2px;
+  }
+  .line:not(.ending) .results .note {
     white-space: normal;
   }
   .line.ending {

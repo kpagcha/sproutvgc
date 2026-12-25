@@ -4,7 +4,7 @@ import { move, pokemon } from '@/data/dex'
 import { natureEffectOn } from '@/data/natures'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { battlerOf, leadOf, speedOf, type Battlefield, type Fighter, type Lead } from '@/lib/damage'
+import { accuracyOf, battlerOf, leadOf, speedOf, type Battlefield, type Fighter, type Lead } from '@/lib/damage'
 import { oneOnOne } from '@/lib/duel'
 import { buildQuery, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
 import { chancePct, koShort } from '@/components/calcKo'
@@ -59,6 +59,10 @@ const rows = computed(() =>
       move: h ? refName(move(h.move)) : null,
       prio: p > 0 ? `+${p}` : p < 0 ? `−${-p}` : null,
       ko: koShort(h),
+      // Its chance to hit when it can miss, beside the move: the rest here has it hit.
+      accuracy: h
+        ? accuracyOf(props[k], props[k === 'a' ? 'b' : 'a'], h.move, props.field, duel.value?.first !== k)
+        : null,
     }
   }),
 )
@@ -118,6 +122,7 @@ const compareQuery = computed(() => ({
           <PokemonIcon :id="r.id" />
           <b>{{ r.ko }}</b>
           <span v-if="r.move" class="muted">{{ t('calc.oneOnOne.with', { move: r.move }) }}</span>
+          <span v-if="r.accuracy" class="accuracy">{{ t('calc.accuracy', { n: r.accuracy }) }}</span>
           <span v-if="r.prio" class="prio">{{ t('calc.priority', { n: r.prio }) }}</span>
         </p>
       </div>
@@ -212,6 +217,9 @@ const compareQuery = computed(() => ({
 }
 .trade b {
   font-size: 1.15em;
+}
+.accuracy {
+  font-size: 0.875em;
 }
 .prio {
   padding: 0 6px;

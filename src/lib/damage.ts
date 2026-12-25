@@ -282,6 +282,35 @@ export function priorityOf(f: Fighter, move: MoveId, field: Battlefield): number
   return p
 }
 
+/** A move's chance to hit in the battle, in percent, none when it can't miss, as Showdown works it out: Thunder and
+ * Hurricane in rain and sun, Blizzard in snow; No Guard; Compound Eyes, Hustle, Sand Veil, Snow Cloak; Wide Lens, Bright
+ * Powder, and Zoom Lens when its user moves `last`; Gravity. */
+export function accuracyOf(f: Fighter, foe: Fighter, move: MoveId, field: Battlefield, last: boolean): number | null {
+  const m = MOVES[move]
+  if (!m || m.accuracy === true) return null
+  const [own, its] = [abilityOf(f), abilityOf(foe)]
+  if (own === 'noguard' || its === 'noguard') return null
+  const weather = own === 'cloudnine' || its === 'cloudnine' ? '' : field.weather
+  let of100 = m.accuracy
+  if (move === 'thunder' || move === 'hurricane') {
+    if (weather === 'Rain') return null
+    if (weather === 'Sun') of100 = 50
+  }
+  if (move === 'blizzard' && weather === 'Snow') return null
+  if (own === 'compoundeyes') of100 *= 1.3
+  if (own === 'hustle' && m.category === 'physical') of100 *= 0.8
+  if (!BREAKERS.has(own ?? '')) {
+    if (its === 'sandveil' && weather === 'Sand') of100 *= 0.8
+    if (its === 'snowcloak' && weather === 'Snow') of100 *= 0.8
+  }
+  const item = itemWorks(f, field) ? f.member.item : null
+  if (item === 'widelens') of100 *= 1.1
+  if (item === 'zoomlens' && last) of100 *= 1.2
+  if (foe.member.item === 'brightpowder' && itemWorks(foe, field)) of100 *= 0.9
+  if (field.effects.includes('gravity')) of100 *= 5 / 3
+  return of100 >= 100 ? null : Math.max(1, Math.floor(of100 + 1e-6))
+}
+
 /** Whether a move goes before the other side's move (one at no priority) or after: by its priority, else by Speed. */
 export function orderOf(
   attacker: Fighter,

@@ -13,6 +13,7 @@ import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import {
   abilityOf,
+  accuracyOf,
   bestHit,
   BOOSTED,
   STAGE_MAX,
@@ -231,6 +232,8 @@ export interface LogStep {
   by: Key | null
   move: MoveId | null
   results: Result[]
+  /** Its move's chance to hit, in percent, when it can miss: said, not played (every move hits). */
+  accuracy?: number | null
   /** Why it does nothing this turn: it recharges, charges, flinched, or the other's out of reach. */
   idle?: Idle
 }
@@ -299,6 +302,7 @@ interface Act {
   move: MoveId
   blow: Blow | null
   idle?: Idle
+  accuracy?: number | null
   notes: Note[]
 }
 
@@ -391,7 +395,13 @@ function* turnsOf(
       }
       const h = hitWith(k, m)
       if (!h || h.none) continue
-      const act: Act = { k, move: m, blow: blowWith(k, h), notes: [] }
+      const act: Act = {
+        k,
+        move: m,
+        blow: blowWith(k, h),
+        accuracy: accuracyOf(now[k], now[foe], m, field, k !== first),
+        notes: [],
+      }
       acts.push(act)
       resting[k] = effect.turn === 'recharge'
       const steady = ['innerfocus', 'shielddust'].includes(abilityOf(now[foe]) ?? '')
@@ -443,7 +453,7 @@ function play(
 
   for (const { acts, faster } of script) {
     if (++n > turns) break
-    for (const { k, move: used, blow, idle, notes } of acts) {
+    for (const { k, move: used, blow, idle, accuracy, notes } of acts) {
       if (!blow) {
         if (tell && !tell(n, { by: k, move: used, results: [], idle })) return won
         continue
@@ -459,7 +469,7 @@ function play(
           const mine = tally.result(k, corners[k].max)
           results.push({ ...mine, notes: [...mine.notes, ...own] })
         }
-        if (!tell(n, { by: k, move: used, results })) return won
+        if (!tell(n, { by: k, move: used, results, accuracy })) return won
       }
       if (sum(states) < NEGLIGIBLE) return won
     }
