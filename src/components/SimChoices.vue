@@ -392,10 +392,12 @@ const picks = (p: Place, what: string) => {
   outline: 1px dashed var(--muted);
   outline-offset: -1px;
 }
-/* Nothing to choose. */
+/* Nothing to choose: a plain edge, dashed being for what's still to pick. */
 .chip.idle {
   color: var(--muted);
   background: none;
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
   cursor: default;
 }
 .chip.idle > :first-child {
