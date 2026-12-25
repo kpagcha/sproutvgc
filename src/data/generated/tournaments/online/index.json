@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "vgc-indigo-league-12-prize-regieleki-2026": {
+    "id": "vgc-indigo-league-12-prize-regieleki-2026",
+    "n": 1797755005,
+    "key": "6b27907d688eccc4e903e0c5",
+    "format": 1,
+    "name": "VGC Indigo League #12 (Prize: Regieleki)",
+    "date": "2026-12-25",
+    "players": 14,
+    "topCut": 5,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2847, "name": "Champions International " },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b27907d688eccc4e903e0c5/standings",
+    "teams": 14,
+    "winner": {
+      "player": "Abnaa",
+      "country": "IT",
+      "team": ["salamencemega", "froslassmega", "basculegion", "kingambit", "sneasler", "rillaboom"]
+    }
+  },
   "pomelo-late-night-practice-m-d-2026-f6298e": {
     "id": "pomelo-late-night-practice-m-d-2026-f6298e",
     "n": 1798077074,
