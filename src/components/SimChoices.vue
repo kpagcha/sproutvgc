@@ -391,7 +391,7 @@ const picks = (p: Place, what: string) => {
   color: var(--opponent-text);
   background: var(--opponent);
 }
-:root:root .choices.p2 > .band {
+.band {
   display: flex;
   align-items: center;
   min-height: 42px;
