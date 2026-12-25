@@ -986,7 +986,9 @@
     background: var(--sel);
     box-shadow: var(--sunk);
   }
+  /* Level with the chips, which have no shadows to keep room for under them. */
   .bands-dock .arrow {
+    top: 50%;
     box-shadow: none;
   }
 }
