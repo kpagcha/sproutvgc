@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { t } from '@/i18n'
-import { eventText, isQuiet, outcomeName, quietText, rollName } from '@/lib/sim/words'
+import { linesOf } from '@/lib/sim/lines'
+import SimText from '@/components/SimText.vue'
+import { isQuiet, outcomeName, quietText, rollName } from '@/lib/sim/words'
 import type { Roll, Step } from '@/lib/sim/types'
 
 // A step of the battle, line by line. A line that hung on a roll opens onto its outcomes, to choose another; those
@@ -11,6 +13,8 @@ import type { Roll, Step } from '@/lib/sim/types'
 const props = defineProps<{
   step: Step
   busy: boolean
+  /** The last one: in full, where those before fold. */
+  latest: boolean
   /** While it plays out: its last event so far. The lines after it aren't there yet, nor can any be changed. */
   upTo?: number
 }>()
@@ -36,25 +40,36 @@ interface Line {
 }
 const lines = computed(() => {
   const { events, rolls, after } = props.step
+  const own = rolls.filter((r) => r.own && !isQuiet(r))
+  const said = linesOf(events, after, props.upTo ?? events.length, new Set(playing.value ? [] : own.map((r) => r.line)))
+  if (playing.value) return said.map((l): Line => ({ ...l, key: `line${l.events[0]}`, rolls: [] }))
   const out: Line[] = []
-  const own = (i: number) => {
-    for (const r of rolls)
-      if (r.own && !isQuiet(r) && r.line === i)
-        out.push({ key: r.key, text: rollName(r, after), minor: i > 0, rolls: [r] })
+  // A roll with a line of its own goes before the event it came before.
+  const left = [...own]
+  const ownBefore = (i: number) => {
+    while (left.length && left[0]!.line <= i) {
+      const r = left.shift()!
+      out.push({ key: r.key, text: rollName(r, after), minor: r.line > 0, rolls: [r] })
+    }
   }
-  for (const [i, e] of events.entries()) {
-    if (props.upTo !== undefined && i > props.upTo) return out
-    if (!playing.value) own(i)
-    const on = playing.value ? [] : rolls.filter((r) => !r.own && r.line === i)
-    const text = eventText(e, after)
-    if (text) out.push({ key: on[0]?.key ?? `line${i}`, text, minor: e.minor, rolls: on })
+  for (const l of said) {
+    ownBefore(l.events[0]!)
+    const on = rolls.filter((r) => !r.own && l.events.includes(r.line))
+    out.push({ key: on[0]?.key ?? `line${l.events[0]}`, text: l.text, minor: l.minor, rolls: on })
   }
-  if (playing.value) return out
-  own(events.length)
+  ownBefore(events.length)
   const quiet = rolls.filter(isQuiet)
   if (quiet.length) out.push({ key: 'quiet', text: quietText(quiet), minor: false, rolls: quiet, named: true })
   return out
 })
+const changed = computed(() => props.step.rolls.filter((r) => r.set).length)
+
+/** A turn before the last folds to its heading, until it's opened. */
+const unfolded = shallowRef(props.latest)
+watch(
+  () => props.latest,
+  (on) => (unfolded.value = on),
+)
 
 /** The rolls of the lines open: a line changed by one of its own (a hit now a miss) stays open. */
 const open = shallowRef<ReadonlySet<string>>(new Set())
@@ -86,13 +101,18 @@ function chooseFrom(e: Event, r: Roll) {
 <template>
   <section class="step">
     <div class="head">
-      <h3>{{ title }}</h3>
+      <h3>
+        <button type="button" class="fold" :aria-expanded="unfolded || playing" @click="unfolded = !unfolded">
+          <ChevronDown class="arrow" :size="16" aria-hidden="true" />{{ title }}
+          <span v-if="changed && !unfolded" class="tag">{{ t('sim.changed', { n: changed }) }}</span>
+        </button>
+      </h3>
       <button v-if="!playing" type="button" class="reset" @click="!busy && emit('watch')">{{ t('sim.watch') }}</button>
     </div>
-    <ul class="lines">
+    <ul v-if="unfolded || playing" class="lines">
       <li v-for="l in lines" :key="l.key" :class="{ minor: l.minor, quiet: l.named }">
         <button v-if="l.rolls.length" type="button" class="line" :aria-expanded="isOpen(l)" @click="toggle(l)">
-          <span>{{ l.text }}</span>
+          <SimText :text="l.text" :view="step.after" />
           <template v-for="r in l.rolls" :key="r.key">
             <span v-if="r.set" class="tag"
               >{{ l.named ? `${rollName(r, step.after)}: ` : '' }}{{ outcomeName(r, chosen(r), step.after) }}</span
@@ -100,7 +120,7 @@ function chooseFrom(e: Event, r: Roll) {
           </template>
           <ChevronDown class="arrow" :size="16" aria-hidden="true" />
         </button>
-        <span v-else class="line">{{ l.text }}</span>
+        <span v-else class="line"><SimText :text="l.text" :view="step.after" /></span>
         <div v-if="isOpen(l)" class="rolls">
           <div v-for="r in l.rolls" :key="r.key" class="roll" role="group" :aria-label="rollName(r, step.after)">
             <span v-if="l.named" class="name">{{ rollName(r, step.after) }}</span>
@@ -140,15 +160,29 @@ function chooseFrom(e: Event, r: Roll) {
 <style scoped>
 .step {
   display: grid;
-  gap: 8px;
-  padding-block: 12px;
+  gap: 4px;
+  padding-block: 6px;
 }
 .step + .step {
   border-top: 1px solid var(--line);
 }
+.fold {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0;
+  font-weight: bold;
+}
+.fold .arrow {
+  margin: 0;
+}
+.fold[aria-expanded='true'] .arrow {
+  transform: rotate(180deg);
+}
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
 }
 h3 {
@@ -161,7 +195,7 @@ ul {
   list-style: none;
 }
 .lines > li:not(.minor) {
-  margin-top: 6px;
+  margin-top: 4px;
   font-weight: bold;
 }
 .lines > li.quiet {
@@ -258,6 +292,7 @@ select.on {
 @media (max-width: 720px) {
   button.line,
   .options button,
+  .fold,
   .reset {
     min-height: 34px;
   }

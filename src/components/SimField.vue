@@ -4,7 +4,7 @@ import { Pencil } from '@lucide/vue'
 import { POKEMON } from '@/data/pokemon'
 import type { PokemonId } from '@/data/dex'
 import { t } from '@/i18n'
-import { effectName, monName, plainName, signed, statName } from '@/lib/sim/words'
+import { effectName, isMega, monName, plainName, signed, statName } from '@/lib/sim/words'
 import type { BattleView, Lasting, MonRef, SideId } from '@/lib/sim/types'
 import PokemonIcon from '@/components/PokemonIcon'
 
@@ -15,7 +15,7 @@ const props = defineProps<{
   /** The one acting, as the turn plays out. */
   acting?: MonRef | null
 }>()
-/** A Pokémon's pencil: its set, to change. */
+/** A Pokémon pressed: its set, to change. */
 const emit = defineEmits<{ edit: [mon: MonRef] }>()
 
 const known = (id: string): id is PokemonId => id in POKEMON
@@ -42,59 +42,60 @@ function lastingText(x: Lasting) {
 
 <template>
   <div class="field">
-    <p v-if="field.length" class="tags" :aria-label="t('sim.field')">
+    <!-- Its room kept with nothing on, so the page doesn't move as something comes or goes. -->
+    <p class="tags lasting" :aria-label="t('sim.field')">
       <span v-for="x in field" :key="x.id" class="tag">{{ lastingText(x) }}</span>
     </p>
     <div class="sides">
       <section v-for="s in sides" :key="s.id" :class="s.id">
-        <h3>{{ t(s.id === 'p1' ? 'sim.yourSide' : 'sim.theirSide') }}</h3>
+        <div class="side-head">
+          <h3>{{ t(s.id === 'p1' ? 'sim.yourSide' : 'sim.theirSide') }}</h3>
+          <span v-for="x in s.lasting" :key="x.id" class="tag">{{ lastingText(x) }}</span>
+        </div>
         <ul class="active">
-          <li v-for="(m, i) in s.active" :key="i" :class="{ down: !m || m.fainted, acting: !!m && m.ref === acting }">
-            <template v-if="m">
-              <PokemonIcon v-if="known(m.species)" :id="m.species" />
-              <div class="info">
-                <b>{{ monName(view, m.ref) }}</b>
-                <span class="hp">
-                  <span class="bar"><span :style="{ width: `${(m.hp / m.maxhp) * 100}%` }"></span></span>
-                  <span class="num">{{ m.fainted ? t('sim.fainted') : t('sim.hp', { hp: m.hp, max: m.maxhp }) }}</span>
-                </span>
-                <span class="tags">
-                  <span v-if="m.status" class="tag">{{ effectName(m.status) }}</span>
-                  <span v-for="(n, stat) in m.boosts" :key="stat" class="tag"
-                    >{{ signed(n) }} {{ statName(stat) }}</span
-                  >
-                  <span v-if="m.item" class="muted">{{ effectName(m.item) }}</span>
-                </span>
-              </div>
-              <button
-                type="button"
-                class="edit"
-                :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
-                @click="emit('edit', m.ref)"
-              >
-                <Pencil :size="16" aria-hidden="true" />
-              </button>
-            </template>
-            <span v-else class="muted">{{ t('sim.empty') }}</span>
+          <li v-for="(m, i) in s.active" :key="i">
+            <button
+              v-if="m"
+              type="button"
+              class="mon"
+              :class="{ down: m.fainted, acting: m.ref === acting }"
+              :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
+              @click="emit('edit', m.ref)"
+            >
+              <PokemonIcon v-if="known(m.species)" :id="m.species" class="icon" />
+              <b class="name">{{ plainName(view, m.ref) }}</b>
+              <Pencil class="pencil" :size="12" aria-hidden="true" />
+              <span class="hp">
+                <span class="bar"><span :style="{ width: `${(m.hp / m.maxhp) * 100}%` }"></span></span>
+                <span class="num">{{ m.fainted ? t('sim.fainted') : `${m.hp}/${m.maxhp}` }}</span>
+              </span>
+              <span class="item">{{ m.item ? effectName(m.item) : t('sim.noItem') }}</span>
+              <span class="tags">
+                <span v-if="isMega(m.species)" class="tag">{{ t('sim.megaTag') }}</span>
+                <span v-if="m.status" class="tag">{{ effectName(m.status) }}</span>
+                <span v-for="(n, stat) in m.boosts" :key="stat" class="tag">{{ signed(n) }} {{ statName(stat) }}</span>
+              </span>
+            </button>
+            <span v-else class="mon none">{{ t('sim.empty') }}</span>
           </li>
         </ul>
-        <ul v-if="s.bench.length" class="bench">
-          <li v-for="m in s.bench" :key="m.ref" :class="{ down: m.fainted }">
+        <ul class="bench">
+          <li v-for="m in s.bench" :key="m.ref">
             <button
               type="button"
               class="benched"
+              :class="{ down: m.fainted }"
               :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
               @click="emit('edit', m.ref)"
             >
               <PokemonIcon v-if="known(m.species)" :id="m.species" />
-              <span>{{ plainName(view, m.ref) }}</span>
-              <span class="num">{{ m.fainted ? t('sim.fainted') : `${Math.ceil((m.hp / m.maxhp) * 100)}%` }}</span>
+              <span class="who">
+                <span>{{ plainName(view, m.ref) }}</span>
+                <span class="num">{{ m.fainted ? t('sim.fainted') : `${Math.ceil((m.hp / m.maxhp) * 100)}%` }}</span>
+              </span>
             </button>
           </li>
         </ul>
-        <p v-if="s.lasting.length" class="tags">
-          <span v-for="x in s.lasting" :key="x.id" class="tag">{{ lastingText(x) }}</span>
-        </p>
       </section>
     </div>
   </div>
@@ -136,34 +137,75 @@ ul {
   padding: 0;
   list-style: none;
 }
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-height: 20px;
+}
+.tag {
+  padding: 0 7px;
+  font-size: 0.85em;
+  line-height: 20px;
+  background: var(--cell);
+}
+.side-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-height: 20px;
+}
 .active {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
-.active li {
-  display: flex;
-  gap: 8px;
+.active > li {
+  display: grid;
+}
+button {
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  border: 0;
+  cursor: pointer;
+}
+/* A Pokémon out: the whole cell opens its set. Its rows keep their room whatever it holds or has on it. */
+.mon {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'icon name pencil' 'icon hp hp' 'icon item item' 'tags tags tags';
+  align-content: start;
+  align-items: center;
+  gap: 2px 8px;
   min-width: 0;
   padding: 8px 9px;
   background: var(--cell);
 }
-.info {
-  display: grid;
-  flex: 1;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
+.mon.none {
+  place-content: center;
+  color: var(--muted);
 }
-.down {
-  opacity: 0.6;
-  filter: grayscale(1);
+.icon {
+  grid-area: icon;
+  align-self: start;
+}
+.name {
+  grid-area: name;
+}
+.pencil {
+  grid-area: pencil;
+  color: var(--muted);
 }
 .hp {
-  display: grid;
-  gap: 2px;
+  grid-area: hp;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .bar {
+  flex: 1;
   height: 10px;
   background: var(--groove);
 }
@@ -177,68 +219,86 @@ ul {
   font-size: 0.86em;
   font-variant-numeric: tabular-nums;
 }
-.edit {
-  align-self: start;
-  flex: none;
-  padding: 4px;
-  line-height: 0;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  cursor: pointer;
+.hp .num {
+  min-width: 4.6em;
+  text-align: right;
 }
-.edit:hover {
-  color: var(--text);
-}
-.tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 6px;
+.item {
+  grid-area: item;
   font-size: 0.85em;
+  color: var(--muted);
 }
-.tag {
-  padding: 0 7px;
-  line-height: 20px;
+.mon .tags {
+  grid-area: tags;
+  margin-top: 4px;
+}
+.mon .tag {
   background: var(--panel);
 }
-p > .tag {
-  background: var(--cell);
+.mon:is(button):hover,
+.benched:hover {
+  background: var(--hover);
 }
-.active li.acting {
+.mon.acting {
   outline: 3px solid var(--side);
   outline-offset: -3px;
 }
+.down {
+  opacity: 0.6;
+  filter: grayscale(1);
+}
+/* One row however many, as the leads come in too. */
 .bench {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0 8px;
+  min-height: 34px;
+}
+.bench > :only-child {
+  max-width: 50%;
 }
 .benched {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0 8px 0 0;
-  font: inherit;
-  color: inherit;
+  gap: 6px;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 6px 0 0;
   background: none;
-  border: 0;
-  cursor: pointer;
 }
-.benched:hover {
-  background: var(--hover);
+.who {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  align-items: baseline;
+  line-height: 1.25;
 }
-/* By the room it has rather than the window's: beside the log, or alone. */
+/* By the room it has rather than the window's. */
 @container (max-width: 760px) {
-  .active {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@container (max-width: 520px) {
   .sides {
     grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .active {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@container (max-width: 420px) {
+  /* The icon beside the HP alone, for the name to have the cell's width. */
+  .mon {
+    grid-template-areas: 'name name pencil' 'icon hp hp' 'icon item item' 'tags tags tags';
+  }
+  .hp {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .hp .bar {
+    flex: none;
+  }
+  .hp .num {
+    text-align: left;
+  }
+  .who {
+    font-size: 0.92em;
   }
 }
 @media (prefers-reduced-motion: reduce) {

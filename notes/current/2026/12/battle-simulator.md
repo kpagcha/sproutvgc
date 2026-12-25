@@ -60,7 +60,12 @@ Left:
 - [x] Tried by the owner; the outcomes moved from a list under each turn onto the log's lines.
 - [x] The flow as the game's (2026-12-25): one choice at a time, then the turn played out, all within 960px. The log beside a
       wider field was tried and turned down.
-- [ ] Its look, once the flow is tried: how long each line stays (the damage expected is on the choices).
+- [x] Its design audited and redone (2026-12-25), looked at in Chrome at 360, 390, 920 and 1280px, light and dark.
+- [ ] How long each line stays as a turn plays out, for the owner to say.
+- [ ] White on the accent in dark is 4.1:1, the site's own, fixed with the tokens (the redesign's step 1).
+- [ ] When `redesign` is merged in: the 960px rule, written in `docs/design-system.md` here, goes to its new
+      `docs/design/system.md` (Layout), the page gets a row in `docs/design/handoff.md`, and Play it out goes in the calculator's new
+      verdict (`CalcVerdict`).
 - [x] The link from the calculator, a set changed in the battle, the battle in the URL (2026-12-25).
 - [ ] More ways to a team (any tournament, a search).
 - [ ] In the pages to be found and the changelog, once it's ready (in the menus since 2026-12-25).

@@ -4,10 +4,12 @@ import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
-import { effectName, monName, plainName } from '@/lib/sim/words'
+import { effectName, mark, monName, partsOf, plainName } from '@/lib/sim/words'
 import { expectedOf } from '@/lib/sim/damage'
 import type { Member } from '@/lib/team'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk } from '@/lib/sim/types'
+import SimName from '@/components/SimName.vue'
+import SimText from '@/components/SimText.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SimDamage from '@/components/SimDamage.vue'
 import StepBack from '@/components/StepBack.vue'
@@ -25,8 +27,10 @@ const props = defineProps<{
   busy: boolean
   /** The choices of a step taken back: made again, to change one or play them. */
   kept?: Actions | null
+  /** What taking the last step back is called; none to take back. */
+  undo?: string
 }>()
-const emit = defineEmits<{ play: [actions: Actions] }>()
+const emit = defineEmits<{ play: [actions: Actions]; undo: [] }>()
 
 const SIDES = ['p1', 'p2'] as const
 type Asked = Exclude<SlotAsk, { kind: 'none' }>
@@ -181,13 +185,18 @@ const icon = (ref: MonRef) => (mon(ref).species in POKEMON ? (mon(ref).species a
 const hp = (ref: MonRef) => `${Math.ceil((mon(ref).hp / mon(ref).maxhp) * 100)}%`
 function choiceText(p: Place): string {
   const a = at_(p.side, p.i)
-  if (a?.do === 'switch') return t('sim.switchesTo', { name: monName(props.view, a.to) })
+  if (a?.do === 'switch') return t('sim.switchesTo', { name: mark(a.to) })
   if (a?.do !== 'move') return ''
   const target = targetsOf(p, optionOf(p, a)).find((x) => x.loc === a.target)
   const name = effectName(a.move)
-  const said = target ? t('sim.moveOn', { move: name, target: monName(props.view, target.ref) }) : name
+  const said = target ? t('sim.moveOn', { move: name, target: mark(target.ref) }) : name
   return mega.value[p.side] === p.i ? `${t('sim.mega')} ${said}` : said
 }
+/** The same, read out. */
+const spoken = (text: string) =>
+  partsOf(text)
+    .map((x) => (typeof x === 'string' ? x : monName(props.view, x.mon)))
+    .join('')
 const heading = computed(() => {
   const p = now.value
   if (!p) return t('sim.ready')
@@ -208,7 +217,8 @@ const picks = (p: Place, what: string) => {
   <section ref="root" class="panel banded choices" :class="now ? now.side : 'grey'">
     <h2 class="band">
       <StepBack v-if="at > 0 || aiming" @back="back" />
-      <span ref="title" tabindex="-1">{{ heading }}</span>
+      <span ref="title" class="heading" tabindex="-1">{{ heading }}</span>
+      <button v-if="undo" type="button" class="undo" :disabled="busy" @click="emit('undo')">{{ undo }}</button>
     </h2>
     <!-- Everyone's choice so far: a way back to any of them. -->
     <ol class="made">
@@ -218,11 +228,11 @@ const picks = (p: Place, what: string) => {
           class="chip"
           :class="[p.side, { current: k === at, open: missing(p) }]"
           :aria-current="k === at ? 'step' : undefined"
-          :aria-label="`${monName(view, p.slot.mon)}: ${choiceText(p) || t('sim.toChoose')}`"
+          :aria-label="`${monName(view, p.slot.mon)}: ${spoken(choiceText(p)) || t('sim.toChoose')}`"
           @click="show(k)"
         >
           <PokemonIcon v-if="icon(p.slot.mon)" :id="icon(p.slot.mon)!" />
-          <span>{{ choiceText(p) || t('sim.toChoose') }}</span>
+          <SimText :text="choiceText(p) || t('sim.toChoose')" :view bare />
         </button>
       </li>
     </ol>
@@ -241,9 +251,8 @@ const picks = (p: Place, what: string) => {
           class="cell"
           @click="aim(now, x.loc)"
         >
-          <PokemonIcon v-if="icon(x.ref)" :id="icon(x.ref)!" />
-          <span class="name">{{ monName(view, x.ref) }}</span>
-          <small>{{ t('sim.hpLeft', { pct: hp(x.ref) }) }}</small>
+          <SimName class="name" :view :mon="x.ref" />
+          <small>{{ x.loc < 0 ? t('sim.ally') : '' }} {{ t('sim.hpLeft', { pct: hp(x.ref) }) }}</small>
           <SimDamage v-if="aimed(x.ref).length" class="damage" :hits="aimed(x.ref)" :view alone />
         </button>
       </div>
@@ -294,7 +303,7 @@ const picks = (p: Place, what: string) => {
               @click="sendIn(now, ref)"
             >
               <PokemonIcon v-if="icon(ref)" :id="icon(ref)!" />
-              <span class="name">{{ monName(view, ref) }}</span>
+              <span class="name">{{ plainName(view, ref) }}</span>
               <small>{{ hp(ref) }}</small>
             </button>
           </div>
@@ -309,15 +318,28 @@ const picks = (p: Place, what: string) => {
   margin: 0;
 }
 :root:root .choices.p2 > .band {
-  background: var(--opponent);
-}
-.band {
   display: flex;
   align-items: center;
+  min-height: 42px;
   font-size: 1.1em;
 }
-.band span:focus {
+.heading {
+  flex: 1;
+}
+.heading:focus {
   outline: none;
+}
+.undo {
+  margin-left: auto;
+  padding: 2px 0 2px 12px;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 0.8em;
+  color: inherit;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 .made {
   display: grid;
@@ -359,12 +381,11 @@ const picks = (p: Place, what: string) => {
 .chip.current.p2 {
   outline-color: var(--opponent);
 }
-/* As tall whatever's asked, so nothing under it moves from one step to the next. */
 .step {
+  container-type: inline-size;
   display: grid;
   align-content: start;
   gap: 12px;
-  min-height: 270px;
   margin-top: 12px;
 }
 .options {
@@ -379,10 +400,17 @@ const picks = (p: Place, what: string) => {
   min-height: 46px;
   padding: 4px 9px;
 }
-.name {
+.options .name {
+  /* Its longest word at least: what's after it goes on to the next line rather than over it. */
   flex: 1;
-  min-width: 0;
-  font-weight: bold;
+  min-width: min-content;
+}
+.bench .name,
+.targets .name {
+  flex: none;
+}
+.options small {
+  margin-left: auto;
 }
 .damage {
   flex-basis: 100%;
@@ -421,9 +449,28 @@ const picks = (p: Place, what: string) => {
   font-size: 0.85em;
 }
 .play {
-  place-self: center;
+  justify-self: start;
   min-height: 46px;
   padding-inline: 28px;
   font-size: 1.1em;
+}
+@media (max-width: 720px) {
+  /* A finger's room round the arrow and Undo, without making the band taller. */
+  .band :deep(.step-back),
+  .undo {
+    position: relative;
+  }
+  .band :deep(.step-back)::after,
+  .undo::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
+  }
+}
+/* A move to a line where two would squeeze their damage. */
+@container (max-width: 420px) {
+  .moves {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

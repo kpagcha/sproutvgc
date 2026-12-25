@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { until } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
@@ -161,11 +161,14 @@ async function copyLink() {
 const steps = computed(() => session.value?.steps ?? [])
 const view = computed(() => steps.value.at(-1)?.after)
 const { playing, text, acting, start: playOut, next, stop } = usePlayback()
+const stage = useTemplateRef<HTMLElement>('stage')
 /** The battle as it's shown: at the event being played out, else as it stands. */
 const seen = computed(() => (playing.value ? playing.value.views[playing.value.i] : view.value))
 watch(session, (now) => {
-  if (now?.frames) playOut(now.frames.step, now.steps[now.frames.step]!.events, now.frames.views)
-  else stop()
+  if (!now?.frames) return stop()
+  playOut(now.frames.step, now.steps[now.frames.step]!.events, now.frames.views)
+  // On a phone the choices were scrolled to: back up to the field to see it.
+  void nextTick(() => stage.value?.scrollIntoView({ block: 'nearest' }))
 })
 /** The choices of the step taken back, to change one of them. */
 const kept = shallowRef<Actions | null>(null)
@@ -177,6 +180,11 @@ function undo() {
   kept.value = steps.value.at(-1)?.actions ?? null
   void send({ do: 'back', steps: steps.value.length - 1 })
 }
+const undoLabel = computed(() => {
+  const s = steps.value.at(-1)
+  if (!s || s.kind === 'start') return undefined
+  return s.kind === 'switch' ? t('sim.undoSwitch') : t('sim.undoTurn', { n: s.turn })
+})
 const playingTitle = computed(() => {
   const s = playing.value && steps.value[playing.value.step]
   return !s || s.kind === 'start' ? t('sim.leads') : t('sim.turn', { n: s.turn })
@@ -201,7 +209,13 @@ function openSet(mon: MonRef) {
 
 <template>
   <div class="sim">
-    <h1>{{ t('title.sim') }}<SetupStar /></h1>
+    <div class="top">
+      <h1>{{ t('title.sim') }}<SetupStar /></h1>
+      <div v-if="session" class="actions">
+        <button type="button" class="btn" @click="copyLink">{{ t(copied ? 'speed.copied' : 'sim.copyLink') }}</button>
+        <button type="button" class="btn" :disabled="busy" @click="leave">{{ t('sim.new') }}</button>
+      </div>
+    </div>
     <p v-if="error" class="problem" role="alert">{{ t('sim.failed', { error }) }}</p>
     <p v-if="badLink && !session" class="problem" role="alert">{{ t('sim.badLink') }}</p>
     <template v-if="!session || !view">
@@ -223,24 +237,17 @@ function openSet(mon: MonRef) {
       </div>
     </template>
     <template v-else>
-      <div class="actions">
-        <button type="button" class="btn" :disabled="busy || steps.length < 2" @click="undo">
-          {{ t('sim.undo') }}
-        </button>
-        <button type="button" class="btn" @click="copyLink">{{ t(copied ? 'speed.copied' : 'sim.copyLink') }}</button>
-        <button type="button" class="btn" :disabled="busy" @click="leave">{{ t('sim.new') }}</button>
-      </div>
       <p v-if="session.dropped" class="problem" role="status">
         {{ t('sim.dropped', { n: session.dropped }) }}
         <button v-if="before" type="button" class="btn small" :disabled="busy" @click="putBack">
           {{ t('calc.change.undo') }}
         </button>
       </p>
-      <section class="panel stage">
+      <section ref="stage" class="panel stage">
         <SimField :view="seen ?? view" :acting @edit="openSet" />
       </section>
       <div class="battle">
-        <SimPlayback v-if="playing" :title="playingTitle" :text @next="next" @skip="stop" />
+        <SimPlayback v-if="playing" :title="playingTitle" :text :view="seen ?? view" @next="next" @skip="stop" />
         <SimChoices
           v-else-if="session.ask && setup"
           :members="setup.members"
@@ -248,10 +255,13 @@ function openSet(mon: MonRef) {
           :view
           :busy
           :kept
+          :undo="undoLabel"
           @play="play"
+          @undo="undo"
         />
         <section v-else class="panel over">
           <h2>{{ result }}</h2>
+          <button type="button" class="btn" :disabled="busy" @click="undo">{{ undoLabel }}</button>
         </section>
         <!-- The latest turn first; the one playing out, as far as it's got. -->
         <section class="panel log">
@@ -260,6 +270,7 @@ function openSet(mon: MonRef) {
               v-if="!playing || steps.length - i <= playing.step"
               :step="steps[steps.length - i]!"
               :busy
+              :latest="i === 1"
               :up-to="playing?.step === steps.length - i ? playing.i : undefined"
               @roll="(key, value) => send({ do: 'roll', step: steps.length - i, key, value })"
               @watch="send({ do: 'watch', step: steps.length - i })"
@@ -306,6 +317,18 @@ function openSet(mon: MonRef) {
   --sel: #e6c34f;
   --muted: #b0aba1;
 }
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+.top h1,
+.top .actions {
+  margin: 0;
+}
 .teams {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -338,6 +361,8 @@ h2 {
 .over {
   display: grid;
   place-content: center;
+  justify-items: center;
+  gap: 12px;
   min-height: 160px;
 }
 .over h2 {
@@ -363,6 +388,12 @@ h2 {
 @media (max-width: 900px) {
   .teams {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* A finger's room. */
+@media (max-width: 720px) {
+  .sim :deep(:is(.btn, select)) {
+    min-height: 34px;
   }
 }
 </style>

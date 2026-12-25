@@ -1,0 +1,86 @@
+// A step's events as the log's lines, those that belong together on one: a stat change on several Pokémon or after the
+// ability behind it, Pokémon coming in, a hit with how it landed, a berry with what it gave.
+
+import { boostTail, eventText, hitNote, mark } from './words'
+import type { BattleView, LogEvent } from './types'
+
+export interface LogLine {
+  /** With its Pokémon marked (`mark`). */
+  text: string
+  minor: boolean
+  /** The events it says. */
+  events: number[]
+}
+
+const NOTES = new Set(['-supereffective', '-resisted', '-crit'])
+const BOOSTS = new Set(['-boost', '-unboost'])
+
+/** The lines of `events`, up to and with `upTo`; none joined across an event in `apart` (a roll's own line goes before it). */
+export function linesOf(
+  events: readonly LogEvent[],
+  view: BattleView,
+  upTo: number,
+  apart: ReadonlySet<number>,
+): LogLine[] {
+  const out: (LogLine & { kind?: 'boost' | 'ability' | 'switch'; who: string[]; tail?: string })[] = []
+  /** How each Pokémon's next hit lands. */
+  const notes = new Map<string, { text: string; at: number }[]>()
+  const hurt = (e: LogEvent) => e.type === '-damage' && !e.from
+  /** Whether the hit an event is about comes later in the same part of the turn. */
+  const hitAfter = (i: number) => {
+    for (let k = i + 1; k < events.length && events[k]!.minor; k++)
+      if (hurt(events[k]!) && events[k]!.who === events[i]!.who) return true
+    return false
+  }
+  for (const [i, e] of events.entries()) {
+    if (i > upTo) break
+    const who = e.who ?? ''
+    if (NOTES.has(e.type) && hitAfter(i)) {
+      notes.set(who, [...(notes.get(who) ?? []), { text: hitNote(e), at: i }])
+      continue
+    }
+    const text = eventText(e, view)
+    if (!text) continue
+    const next = events[i + 1]
+    if (e.type === '-enditem' && next?.type === '-heal' && next.who === e.who && next.from === e.id) continue
+    const last = apart.has(i) ? undefined : out.at(-1)
+    if (e.who && BOOSTS.has(e.type) && e.n) {
+      const tail = boostTail(e)
+      if (last?.kind === 'boost' && last.tail === tail && !last.who.includes(who)) {
+        last.who.push(who)
+        last.text = `${last.who.map((x) => mark(x)).join(' ')} ${tail}`
+        last.events.push(i)
+        continue
+      }
+      if ((last?.kind === 'boost' || last?.kind === 'ability') && last.who.length === 1 && last.who[0] === who) {
+        last.text += `, ${tail}`
+        last.tail = undefined
+        // An ability's own change is its last: what follows is something else's.
+        if (last.kind === 'ability') last.kind = undefined
+        last.events.push(i)
+        continue
+      }
+      out.push({ text: `${mark(who)} ${tail}`, minor: e.minor, events: [i], kind: 'boost', who: [who], tail })
+      continue
+    }
+    if (e.type === 'switch' && last?.kind === 'switch' && last.who[0]!.slice(0, 2) === who.slice(0, 2)) {
+      last.who.push(who)
+      last.text = eventText({ ...e, type: 'switch', n: last.who.length }, view).replace(
+        mark(who),
+        last.who.map((x) => mark(x)).join(' '),
+      )
+      last.events.push(i)
+      continue
+    }
+    const landed = hurt(e) ? (notes.get(who) ?? []) : []
+    if (landed.length) notes.delete(who)
+    out.push({
+      text: [text, ...landed.map((x) => x.text)].join(', '),
+      minor: e.minor,
+      events: [...landed.map((x) => x.at), i],
+      kind: e.type === '-ability' ? 'ability' : e.type === 'switch' ? 'switch' : undefined,
+      who: [who],
+    })
+  }
+  return out
+}

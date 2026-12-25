@@ -157,6 +157,7 @@ const roleOf = (i: number) => {
             :disabled="!brought.includes(i) && brought.length >= BROUGHT"
             @click="toggle(i)"
           >
+            <span class="order" aria-hidden="true">{{ brought.indexOf(i) + 1 || '' }}</span>
             <PokemonIcon :id="setsAs(m)!" />
             <span class="set">
               <b>{{ refName(pokemon(m.pokemon!)) }}</b>
@@ -262,13 +263,27 @@ ul {
 .mon:hover:not(:disabled) {
   background: var(--hover);
 }
-.mon.on {
-  color: var(--sel-text);
-  background: var(--sel);
-  box-shadow: var(--sunk);
+/* Brought: its place in the order. Left out: no fill, faint. Nothing's yellow, as most always are brought. */
+.order {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  border: 1px dashed var(--muted);
+}
+.on .order {
+  color: var(--panel);
+  background: var(--text);
+  border: 1px solid var(--ink);
+}
+.mon:not(.on) {
+  color: var(--muted);
+  background: none;
 }
 .mon:disabled {
-  color: var(--muted);
   cursor: default;
 }
 .row {

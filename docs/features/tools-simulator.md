@@ -34,6 +34,11 @@
   between a side's Pokémon, and `p`, the choices and the outcomes chosen, packed. So it's shared with Copy link, starred
   (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
   can play out differently once Showdown is repinned.
+- **A Pokémon in a line** is its icon and name on a wash of its side's color (`SimName`), "Opposing" only read out. `words.ts`
+  marks where they go in a line (`mark`), `SimText` draws them. The log joins what belongs together (`lines.ts`): a stat
+  change on several, an ability with what it did, a hit with how it landed. Turns before the last fold to their heading.
+- **The field keeps its height** whatever comes and goes, so nothing under it moves as a turn plays out. A Mega keeps its name,
+  with a tag. On phones the page scrolls to the choices, and back to the field as the turn plays out.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
 - **Gender** is a roll of the leads' step, offered when a move or ability in the battle hangs on it. Speed ties are offered

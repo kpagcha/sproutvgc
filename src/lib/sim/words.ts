@@ -2,7 +2,7 @@
 
 import { ABILITIES } from '@/data/abilities'
 import { CONDITIONS, showdownId, type ConditionId } from '@/data/conditions'
-import { ability, condition, item, move, pokemon, type Ref } from '@/data/dex'
+import { ability, condition, item, move, pokemon, type PokemonId, type Ref } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
@@ -36,20 +36,25 @@ export function effectName(id: string): string {
   return id
 }
 
-/** A Pokémon of the battle by its name alone, as it stands in `view`. */
+/** A Pokémon of the battle by its name alone, a Mega by the one it Mega Evolved from: said to be one beside it. */
 export function plainName(view: BattleView, ref: MonRef): string {
-  const species = view.mons.find((m) => m.ref === ref)?.species
-  return species && species in POKEMON ? refName(pokemon(species as keyof typeof POKEMON)) : (species ?? '')
+  const id = view.mons.find((m) => m.ref === ref)?.species as PokemonId | undefined
+  if (!id || !(id in POKEMON)) return id ?? ''
+  return refName(pokemon((POKEMON[id].mega && POKEMON[id].battleOnly) || id))
 }
-const sided = (ref: MonRef, name: string) => (ref.startsWith('p2') ? t('sim.opposing', { name }) : name)
-/** The same, the opponent's said to be. */
-export const monName = (view: BattleView, ref: MonRef) => sided(ref, plainName(view, ref))
-/** Named as what it Mega Evolved from. */
-function beforeMega(view: BattleView, ref: MonRef): string {
-  const species = view.mons.find((m) => m.ref === ref)?.species as keyof typeof POKEMON
-  const base = POKEMON[species]?.battleOnly
-  return base ? sided(ref, refName(pokemon(base))) : monName(view, ref)
-}
+export const isMega = (species: string) => !!POKEMON[species as PokemonId]?.mega
+/** The same, the opponent's said to be: where there's no color to tell it. */
+export const monName = (view: BattleView, ref: MonRef) =>
+  ref.startsWith('p2') ? t('sim.opposing', { name: plainName(view, ref) }) : plainName(view, ref)
+
+/** A Pokémon's place in a line, for the page to draw it there (`partsOf`). */
+export const mark = (ref: string) => `[[${ref}]]`
+/** A line in parts: its text, and the Pokémon marked in it. */
+export const partsOf = (text: string): (string | { mon: MonRef })[] =>
+  text
+    .split(/(\[\[p[12]:\d+\]\])/)
+    .filter(Boolean)
+    .map((x) => (x.startsWith('[[') ? { mon: x.slice(2, -2) as MonRef } : x))
 
 const STAT_KEYS: Record<string, MessageKey> = {
   atk: 'stat.atk',
@@ -65,8 +70,6 @@ export const signed = (n: number) => `${n < 0 ? '−' : '+'}${Math.abs(n)}`
 
 /** Lines said by a message of their own, given who it's about and what. The rest are "who: what". */
 const SAID: Record<string, MessageKey> = {
-  switch: 'sim.log.switch',
-  drag: 'sim.log.switch',
   faint: 'sim.log.faint',
   '-crit': 'sim.log.crit',
   '-supereffective': 'sim.log.super',
@@ -84,22 +87,32 @@ const SAID: Record<string, MessageKey> = {
   '-hitcount': 'sim.log.hits',
 }
 
-/** What an event says, or nothing when another beside it says it. */
+/** A stat change without whose: "−1 Atk (Intimidate)". */
+export const boostTail = (e: LogEvent) =>
+  `${signed(e.n ?? 0)} ${statName(e.stat!)}${e.from ? ` (${effectName(e.from)})` : ''}`
+/** How a hit landed, after its damage: "super effective". */
+export const hitNote = (e: LogEvent) =>
+  t(e.type === '-crit' ? 'sim.note.crit' : e.type === '-resisted' ? 'sim.note.resisted' : 'sim.note.super')
+
+/** What an event says, its Pokémon marked, or nothing when another beside it says it. */
 export function eventText(e: LogEvent, view: BattleView): string {
-  const who = e.who ? monName(view, e.who) : ''
+  const who = e.who ? mark(e.who) : ''
   const what = e.id ? effectName(e.id) : ''
   const from = e.from ? ` (${effectName(e.from)})` : ''
   switch (e.type) {
+    case 'switch':
+    case 'drag':
+      return t((e.n ?? 1) > 1 ? 'sim.log.switchAll' : 'sim.log.switch', { who })
     case 'move':
       return e.target && e.target !== e.who
-        ? t('sim.log.moveAt', { who, what, target: monName(view, e.target) })
+        ? t('sim.log.moveAt', { who, what, target: mark(e.target) })
         : t('sim.log.move', { who, what })
     case '-mega':
-      return t('sim.log.mega', { who: beforeMega(view, e.who!) })
+      return t('sim.log.mega', { who: who })
     case 'cant':
       return t('sim.log.cant', { who, what })
     case '-miss':
-      return e.target ? t('sim.log.miss', { who: monName(view, e.target) }) : t('sim.log.missed', { who })
+      return e.target ? t('sim.log.miss', { who: mark(e.target) }) : t('sim.log.missed', { who })
     case '-damage':
     case '-heal':
     case '-sethp': {
@@ -111,11 +124,11 @@ export function eventText(e: LogEvent, view: BattleView): string {
     case '-unboost':
     case '-setboost':
       if (!e.n && e.type !== '-setboost') return t('sim.log.noChange', { who, stat: statName(e.stat!) }) + from
-      return `${who}: ${signed(e.n ?? 0)} ${statName(e.stat!)}${from}`
+      return `${who} ${boostTail(e)}`
     case '-swapboost':
-      return t('sim.log.swapsStats', { who, target: monName(view, e.target!) }) + from
+      return t('sim.log.swapsStats', { who, target: mark(e.target!) }) + from
     case '-copyboost':
-      return t('sim.log.copiesStats', { who, target: monName(view, e.target!) }) + from
+      return t('sim.log.copiesStats', { who, target: mark(e.target!) }) + from
     case '-invertboost':
       return t('sim.log.invertsStats', { who }) + from
     case '-clearboost':
@@ -151,7 +164,7 @@ export function eventText(e: LogEvent, view: BattleView): string {
   }
   const key = SAID[e.type]
   if (key) return t(key, { who, what, n: e.n ?? 0 }) + (e.type === '-enditem' || e.type === '-end' ? '' : from)
-  return who && what ? `${who}: ${what}` : ''
+  return who && what ? `${who} ${what}` : ''
 }
 
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`

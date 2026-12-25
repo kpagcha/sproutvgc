@@ -69,7 +69,7 @@ function save() {
 </script>
 
 <template>
-  <ModalDialog v-model:open="open" :label="t('sim.set')" fill>
+  <ModalDialog v-model:open="open" :label="t('sim.set')" :fill="field !== null">
     <div v-if="open" class="panel sim-set">
       <ul>
         <TeamSlot
