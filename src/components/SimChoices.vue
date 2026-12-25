@@ -1,231 +1,315 @@
 <script setup lang="ts">
-import { computed, shallowRef, watch } from 'vue'
-import type { MoveId } from '@/data/dex'
+import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
+import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
-import { effectName, monName } from '@/lib/sim/words'
+import { effectName, monName, plainName } from '@/lib/sim/words'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk } from '@/lib/sim/types'
+import PokemonIcon from '@/components/PokemonIcon'
+import StepBack from '@/components/StepBack.vue'
 import TypeIcon from '@/components/TypeIcon'
 
-// What both sides do next: for each Pokémon on the field a move (with its target, where it's to be chosen, and whether
-// it Mega Evolves) or a switch, or who comes in for one that left. Played once every one has its choice.
-const props = defineProps<{ ask: Ask; view: BattleView; busy: boolean }>()
+// The turn's choices as the game asks them, one at a time: each of the reader's Pokémon, then each of the opponent's,
+// its move, then who it's aimed at; the band in the color of the side choosing, as the pickers'. Over them, everyone's
+// choice so far, each a way back to it. The last one made, the turn is there to play. Pokémon coming in for those that
+// left go straight in.
+const props = defineProps<{
+  ask: Ask
+  view: BattleView
+  busy: boolean
+  /** The choices of a step taken back: made again, to change one or play them. */
+  kept?: Actions | null
+}>()
 const emit = defineEmits<{ play: [actions: Actions] }>()
 
 const SIDES = ['p1', 'p2'] as const
-const picked = shallowRef<Record<SideId, (Action | null)[]>>({ p1: [], p2: [] })
-watch(
-  () => props.ask,
-  () => (picked.value = { p1: [null, null], p2: [null, null] }),
-  { immediate: true },
+type Asked = Exclude<SlotAsk, { kind: 'none' }>
+interface Place {
+  side: SideId
+  i: number
+  slot: Asked
+}
+const places = computed(() =>
+  SIDES.flatMap((side) =>
+    props.ask.sides[side].slots.flatMap((slot, i): Place[] => (slot.kind === 'none' ? [] : [{ side, i, slot }])),
+  ),
 )
-const set = (side: SideId, i: number, a: Action | null) =>
-  (picked.value = { ...picked.value, [side]: picked.value[side].map((x, k) => (k === i ? a : x)) })
+const forced = computed(() => places.value.some((p) => p.slot.kind === 'switch'))
 
-const forced = computed(() => SIDES.some((s) => props.ask.sides[s].slots.some((x) => x.kind === 'switch')))
+const picked = shallowRef<Record<SideId, (Action | null)[]>>({ p1: [], p2: [] })
+/** The place on each side that Mega Evolves. */
+const mega = shallowRef<Record<SideId, number | null>>({ p1: null, p2: null })
+/** Where it's at: a place, or past the last, ready to play. */
+const at = shallowRef(0)
+/** Its move picked, who it's aimed at to pick. */
+const aiming = shallowRef(false)
 
-const at = (side: SideId, slot: number) =>
+const at_ = (side: SideId, i: number) => picked.value[side][i] ?? null
+const set = (p: Place, a: Action | null) =>
+  (picked.value = { ...picked.value, [p.side]: [0, 1].map((k) => (k === p.i ? a : at_(p.side, k))) })
+const comingIn = (p: Place, ref: MonRef) =>
+  picked.value[p.side].some((a, k) => k !== p.i && a?.do === 'switch' && a.to === ref)
+
+const monAt = (side: SideId, slot: number) =>
   props.view.mons.find((m) => m.ref.startsWith(side) && m.slot === slot && !m.fainted)
 /** The Pokémon a move can be aimed at, by Showdown's place; none when it isn't to be chosen. */
-function targetsOf(side: SideId, i: number, m: MoveOption): { loc: number; ref: MonRef }[] {
+function targetsOf({ side, i }: Place, m: MoveOption | undefined): { loc: number; ref: MonRef }[] {
   const foe = side === 'p1' ? 'p2' : 'p1'
   const of = (s: SideId, slots: number[], sign: 1 | -1) =>
     slots.flatMap((k) => {
-      const mon = at(s, k)
+      const mon = monAt(s, k)
       return mon ? [{ loc: sign * (k + 1), ref: mon.ref }] : []
     })
-  if (m.target === 'normal' || m.target === 'any') return [...of(foe, [0, 1], 1), ...of(side, [1 - i], -1)]
-  if (m.target === 'adjacentFoe') return of(foe, [0, 1], 1)
-  if (m.target === 'adjacentAllyOrSelf') return of(side, [0, 1], -1)
+  if (m?.target === 'normal' || m?.target === 'any') return [...of(foe, [0, 1], 1), ...of(side, [1 - i], -1)]
+  if (m?.target === 'adjacentFoe') return of(foe, [0, 1], 1)
+  if (m?.target === 'adjacentAllyOrSelf') return of(side, [0, 1], -1)
   return []
 }
-function pickMove(side: SideId, i: number, m: MoveOption) {
-  const now = picked.value[side][i]
-  const targets = targetsOf(side, i, m)
-  const foes = targets.filter((x) => x.loc > 0)
-  // With one opponent left, that's who it's aimed at until told otherwise.
-  const target = targets.length === 1 ? targets[0]!.loc : foes.length === 1 ? foes[0]!.loc : undefined
-  set(side, i, { do: 'move', move: m.id, target, mega: now?.do === 'move' && now.mega })
-}
-const moveOf = (side: SideId, i: number) => {
-  const a = picked.value[side][i]
-  return a?.do === 'move' ? a : null
-}
-const picking = (side: SideId, i: number, slot: SlotAsk) => {
-  const a = moveOf(side, i)
-  const m = a && slot.kind === 'move' ? slot.moves.find((x) => x.id === a.move) : undefined
-  return m ? targetsOf(side, i, m) : []
-}
-function aim(side: SideId, i: number, target: number) {
-  const a = moveOf(side, i)
-  if (a) set(side, i, { ...a, target })
-}
-/** One Pokémon of a side Mega Evolves: turning it on for one turns it off for the other. */
-function toggleMega(side: SideId, i: number) {
-  const on = !moveOf(side, i)?.mega
-  picked.value = {
-    ...picked.value,
-    [side]: picked.value[side].map((a, k) => (a?.do === 'move' ? { ...a, mega: k === i && on } : a)),
-  }
-}
-const comingIn = (side: SideId, i: number, ref: MonRef) =>
-  picked.value[side].some((a, k) => k !== i && a?.do === 'switch' && a.to === ref)
+const optionOf = (p: Place, a: Action | null) =>
+  a?.do === 'move' && p.slot.kind === 'move' ? p.slot.moves.find((m) => m.id === a.move) : undefined
 
-/** Whether a slot still has something to choose. */
-function missing(side: SideId, i: number): boolean {
-  const { slots, bench } = props.ask.sides[side]
-  const slot = slots[i]!
-  const a = picked.value[side][i]
-  if (slot.kind === 'none') return false
+/** Whether a place still has something to choose. */
+function missing(p: Place): boolean {
+  const a = at_(p.side, p.i)
   // Two fainted and one left to come in: the other place stays empty.
-  if (slot.kind === 'switch' && !a) return !bench.every((ref) => comingIn(side, i, ref))
-  if (!a) return true
-  return a.do === 'move' && a.target === undefined && picking(side, i, slot).length > 0
+  if (!a) return !(p.slot.kind === 'switch' && props.ask.sides[p.side].bench.every((ref) => comingIn(p, ref)))
+  return a.do === 'move' && a.target === undefined && targetsOf(p, optionOf(p, a)).length > 0
 }
-const ready = computed(() => SIDES.every((s) => props.ask.sides[s].slots.every((_, i) => !missing(s, i))))
+const ready = computed(() => places.value.every((p) => !missing(p)))
+const now = computed(() => places.value[at.value])
+
+// ---------- From one to the next ----------
+const root = useTemplateRef<HTMLElement>('root')
+const title = useTemplateRef<HTMLElement>('title')
+const playButton = useTemplateRef<HTMLButtonElement>('playButton')
+/** What was pressed goes away with its step: the focus goes on to the next one's heading, or to Play. */
+async function show(place: number, aim = false) {
+  const held = root.value?.contains(document.activeElement)
+  at.value = place
+  aiming.value = aim
+  if (!held) return
+  await nextTick()
+  ;(playButton.value ?? title.value)?.focus({ preventScroll: true })
+}
+function next() {
+  const list = places.value
+  const after = list.findIndex((p, k) => k > at.value && missing(p))
+  const any = after < 0 ? list.findIndex(missing) : after
+  if (any >= 0) void show(any)
+  else if (forced.value) play()
+  else void show(list.length)
+}
+function back() {
+  if (aiming.value) void show(at.value)
+  else void show(Math.max(0, at.value - 1))
+}
+function pickMove(p: Place, m: MoveOption) {
+  const targets = targetsOf(p, m)
+  const was = at_(p.side, p.i)
+  const kept = was?.do === 'move' && was.move === m.id ? was.target : undefined
+  set(p, { do: 'move', move: m.id, target: targets.length === 1 ? targets[0]!.loc : kept })
+  if (targets.length > 1) void show(at.value, true)
+  else next()
+}
+function aim(p: Place, target: number) {
+  const a = at_(p.side, p.i)
+  if (a?.do === 'move') set(p, { ...a, target })
+  next()
+}
+function sendIn(p: Place, to: MonRef) {
+  set(p, { do: 'switch', to })
+  if (mega.value[p.side] === p.i) mega.value = { ...mega.value, [p.side]: null }
+  next()
+}
+/** One Pokémon of a side Mega Evolves: on for one, it's off for the other. */
+const toggleMega = (p: Place) => (mega.value = { ...mega.value, [p.side]: mega.value[p.side] === p.i ? null : p.i })
+
 function play() {
-  const of = (s: SideId) => picked.value[s].map((a): Action => a ?? { do: 'pass' })
+  const of = (side: SideId) =>
+    [0, 1].map((i): Action => {
+      const a = at_(side, i)
+      return !a ? { do: 'pass' } : a.do === 'move' ? { ...a, mega: mega.value[side] === i } : a
+    })
   emit('play', { p1: of('p1'), p2: of('p2') })
 }
+
+watch(
+  () => props.ask,
+  () => {
+    const kept = (side: SideId) =>
+      [0, 1].map((i) => {
+        const a = props.kept?.[side][i]
+        const p = places.value.find((x) => x.side === side && x.i === i)
+        return a && a.do !== 'pass' && p ? a : null
+      })
+    picked.value = { p1: kept('p1'), p2: kept('p2') }
+    const evolving = (side: SideId) => {
+      const i = picked.value[side].findIndex((a) => a?.do === 'move' && a.mega)
+      return i < 0 ? null : i
+    }
+    mega.value = { p1: evolving('p1'), p2: evolving('p2') }
+    aiming.value = false
+    const first = places.value.findIndex(missing)
+    at.value = first >= 0 ? first : forced.value ? 0 : places.value.length
+  },
+  { immediate: true },
+)
+onMounted(() => root.value?.scrollIntoView?.({ block: 'nearest' }))
+
+// ---------- In words ----------
 const typeOf = (id: string) => (id in MOVES ? MOVES[id as MoveId].type : null)
-const hp = (ref: MonRef) => {
-  const m = props.view.mons.find((x) => x.ref === ref)!
-  return `${Math.ceil((m.hp / m.maxhp) * 100)}%`
+const mon = (ref: MonRef) => props.view.mons.find((x) => x.ref === ref)!
+const icon = (ref: MonRef) => (mon(ref).species in POKEMON ? (mon(ref).species as PokemonId) : null)
+const hp = (ref: MonRef) => `${Math.ceil((mon(ref).hp / mon(ref).maxhp) * 100)}%`
+function choiceText(p: Place): string {
+  const a = at_(p.side, p.i)
+  if (a?.do === 'switch') return t('sim.switchesTo', { name: monName(props.view, a.to) })
+  if (a?.do !== 'move') return ''
+  const target = targetsOf(p, optionOf(p, a)).find((x) => x.loc === a.target)
+  const name = effectName(a.move)
+  const said = target ? t('sim.moveOn', { move: name, target: monName(props.view, target.ref) }) : name
+  return mega.value[p.side] === p.i ? `${t('sim.mega')} ${said}` : said
+}
+const heading = computed(() => {
+  const p = now.value
+  if (!p) return t('sim.ready')
+  const name = plainName(props.view, p.slot.mon)
+  const theirs = p.side === 'p2'
+  const a = at_(p.side, p.i)
+  if (aiming.value && a?.do === 'move') return t('sim.aim', { move: effectName(a.move) })
+  if (p.slot.kind === 'switch') return t(theirs ? 'sim.whoComesInTheirs' : 'sim.whoComesIn', { name })
+  return t(theirs ? 'sim.whatWillTheirs' : 'sim.whatWill', { name })
+})
+const picks = (p: Place, what: string) => {
+  const a = at_(p.side, p.i)
+  return a?.do === 'move' ? a.move === what : a?.do === 'switch' && a.to === what
 }
 </script>
 
 <template>
-  <form class="choices" @submit.prevent="play">
-    <div class="sides">
-      <template v-for="s in SIDES" :key="s">
-        <div v-if="ask.sides[s].slots.some((x) => x.kind !== 'none')" class="side">
-          <template v-for="(slot, i) in ask.sides[s].slots" :key="i">
-            <fieldset v-if="slot.kind !== 'none'">
-              <legend>{{ monName(view, slot.mon) }}</legend>
-              <template v-if="slot.kind === 'move'">
-                <div class="moves">
-                  <button
-                    v-for="m in slot.moves"
-                    :key="m.id"
-                    type="button"
-                    class="cell"
-                    :class="{ on: moveOf(s, i)?.move === m.id }"
-                    :aria-pressed="moveOf(s, i)?.move === m.id"
-                    :disabled="m.disabled"
-                    @click="pickMove(s, i, m)"
-                  >
-                    <TypeIcon v-if="typeOf(m.id)" :type="typeOf(m.id)!" />
-                    <span class="name">{{ effectName(m.id) }}</span>
-                    <small v-if="m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>
-                  </button>
-                </div>
-                <div v-if="picking(s, i, slot).length" class="row" role="group" :aria-label="t('sim.target')">
-                  <span class="muted">{{ t('sim.target') }}</span>
-                  <button
-                    v-for="x in picking(s, i, slot)"
-                    :key="x.loc"
-                    type="button"
-                    class="cell small"
-                    :class="{ on: moveOf(s, i)?.target === x.loc }"
-                    :aria-pressed="moveOf(s, i)?.target === x.loc"
-                    @click="aim(s, i, x.loc)"
-                  >
-                    {{ monName(view, x.ref) }}
-                  </button>
-                </div>
-                <div v-if="slot.mega && moveOf(s, i)" class="row">
-                  <button
-                    type="button"
-                    class="cell small"
-                    :class="{ on: moveOf(s, i)!.mega }"
-                    :aria-pressed="!!moveOf(s, i)!.mega"
-                    @click="toggleMega(s, i)"
-                  >
-                    {{ t('sim.megaEvolve') }}
-                  </button>
-                </div>
-              </template>
-              <div
-                v-if="slot.kind === 'switch' || slot.canSwitch"
-                class="row"
-                role="group"
-                :aria-label="t(slot.kind === 'switch' ? 'sim.sendIn' : 'sim.switchTo')"
-              >
-                <span class="muted">{{ t(slot.kind === 'switch' ? 'sim.sendIn' : 'sim.switchTo') }}</span>
-                <button
-                  v-for="ref in ask.sides[s].bench"
-                  :key="ref"
-                  type="button"
-                  class="cell small"
-                  :class="{ on: picked[s][i]?.do === 'switch' && (picked[s][i] as { to: MonRef }).to === ref }"
-                  :aria-pressed="picked[s][i]?.do === 'switch' && (picked[s][i] as { to: MonRef }).to === ref"
-                  :disabled="comingIn(s, i, ref)"
-                  @click="set(s, i, { do: 'switch', to: ref })"
-                >
-                  {{ monName(view, ref) }} <small>{{ hp(ref) }}</small>
-                </button>
-              </div>
-            </fieldset>
-          </template>
+  <section ref="root" class="panel banded choices" :class="now ? now.side : 'grey'">
+    <h2 class="band">
+      <StepBack v-if="at > 0 || aiming" @back="back" />
+      <span ref="title" tabindex="-1">{{ heading }}</span>
+    </h2>
+    <!-- Everyone's choice so far: a way back to any of them. -->
+    <ol class="made">
+      <li v-for="(p, k) in places" :key="`${p.side}${p.i}`">
+        <button
+          type="button"
+          class="chip"
+          :class="[p.side, { current: k === at, open: missing(p) }]"
+          :aria-current="k === at ? 'step' : undefined"
+          :aria-label="`${monName(view, p.slot.mon)}: ${choiceText(p) || t('sim.toChoose')}`"
+          @click="show(k)"
+        >
+          <PokemonIcon v-if="icon(p.slot.mon)" :id="icon(p.slot.mon)!" />
+          <span>{{ choiceText(p) || t('sim.toChoose') }}</span>
+        </button>
+      </li>
+    </ol>
+    <div class="step">
+      <template v-if="!now">
+        <button ref="playButton" type="button" class="btn primary play" :disabled="!ready || busy" @click="play">
+          {{ t('sim.play', { n: view.turn }) }}
+        </button>
+      </template>
+      <!-- Who it's aimed at. -->
+      <div v-else-if="aiming" class="options">
+        <button
+          v-for="x in targetsOf(now, optionOf(now, at_(now.side, now.i)))"
+          :key="x.loc"
+          type="button"
+          class="cell"
+          @click="aim(now, x.loc)"
+        >
+          <PokemonIcon v-if="icon(x.ref)" :id="icon(x.ref)!" />
+          <span class="name">{{ monName(view, x.ref) }}</span>
+          <small>{{ hp(x.ref) }}</small>
+        </button>
+      </div>
+      <template v-else>
+        <template v-if="now.slot.kind === 'move'">
+          <div class="options">
+            <button
+              v-for="m in now.slot.moves"
+              :key="m.id"
+              type="button"
+              class="cell"
+              :class="{ on: picks(now, m.id) }"
+              :disabled="m.disabled"
+              @click="pickMove(now, m)"
+            >
+              <TypeIcon v-if="typeOf(m.id)" :type="typeOf(m.id)!" />
+              <span class="name">{{ effectName(m.id) }}</span>
+              <small v-if="m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>
+            </button>
+          </div>
+          <button
+            v-if="now.slot.mega"
+            type="button"
+            class="cell mega"
+            :class="{ on: mega[now.side] === now.i }"
+            :aria-pressed="mega[now.side] === now.i"
+            @click="toggleMega(now)"
+          >
+            {{ t('sim.megaEvolve') }}
+          </button>
+        </template>
+        <div v-if="now.slot.kind === 'switch' || now.slot.canSwitch" class="bench">
+          <p v-if="now.slot.kind === 'move'" class="muted">{{ t('sim.switchTo') }}</p>
+          <div class="options">
+            <button
+              v-for="ref in ask.sides[now.side].bench"
+              :key="ref"
+              type="button"
+              class="cell"
+              :class="{ on: picks(now, ref) }"
+              :disabled="comingIn(now, ref)"
+              @click="sendIn(now, ref)"
+            >
+              <PokemonIcon v-if="icon(ref)" :id="icon(ref)!" />
+              <span class="name">{{ monName(view, ref) }}</span>
+              <small>{{ hp(ref) }}</small>
+            </button>
+          </div>
         </div>
       </template>
     </div>
-    <button type="submit" class="btn primary" :disabled="!ready || busy">
-      {{ t(forced ? 'sim.playSwitch' : 'sim.play') }}
-    </button>
-  </form>
+  </section>
 </template>
 
 <style scoped>
 .choices {
-  container-type: inline-size;
-  display: grid;
-  gap: 16px;
-  justify-items: start;
+  margin: 0;
 }
-.sides {
+:root:root .choices.p2 > .band {
+  background: var(--opponent);
+}
+.band {
+  display: flex;
+  align-items: center;
+  font-size: 1.1em;
+}
+.band span:focus {
+  outline: none;
+}
+.made {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  width: 100%;
-}
-.side {
-  display: grid;
-  align-content: start;
-  gap: 16px;
-}
-fieldset {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
+  gap: 6px;
   margin: 0;
   padding: 0;
-  border: 0;
+  list-style: none;
 }
-legend {
-  margin-bottom: 6px;
-  padding: 0;
-  font-weight: bold;
-}
-.moves {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.92em;
-}
+.chip,
 .cell {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   min-width: 0;
-  min-height: 34px;
-  padding: 4px 9px;
   font: inherit;
   text-align: left;
   color: var(--text);
@@ -233,16 +317,51 @@ legend {
   border: 0;
   cursor: pointer;
 }
-.cell.small {
-  min-height: 28px;
+.chip {
+  min-height: 34px;
+  padding: 0 8px 0 2px;
+  font-size: 0.85em;
 }
-.cell .name {
+.chip.open {
+  color: var(--muted);
+  background: none;
+  outline: 1px dashed var(--muted);
+  outline-offset: -1px;
+}
+.chip.current {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+.chip.current.p2 {
+  outline-color: var(--opponent);
+}
+/* As tall whatever's asked, so nothing under it moves from one step to the next. */
+.step {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 214px;
+  margin-top: 12px;
+}
+.options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.cell {
+  min-height: 46px;
+  padding: 4px 9px;
+}
+.name {
   flex: 1;
   min-width: 0;
+  font-weight: bold;
 }
 .cell small {
+  color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+.chip:hover,
 .cell:hover:not(:disabled) {
   background: var(--hover);
 }
@@ -251,20 +370,26 @@ legend {
   background: var(--sel);
   box-shadow: var(--sunk);
 }
+.cell.on small {
+  color: inherit;
+}
 .cell:disabled {
   color: var(--muted);
   background: none;
   cursor: default;
 }
-/* By the room it has rather than the window's: beside the log, or alone. */
-@container (max-width: 520px) {
-  .sides {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.mega {
+  width: fit-content;
+  min-height: 34px;
 }
-@media (max-width: 720px) {
-  .cell.small {
-    min-height: 34px;
-  }
+.bench p {
+  margin: 0 0 6px;
+  font-size: 0.85em;
+}
+.play {
+  place-self: center;
+  min-height: 46px;
+  padding-inline: 28px;
+  font-size: 1.1em;
 }
 </style>

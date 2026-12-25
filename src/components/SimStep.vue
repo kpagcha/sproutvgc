@@ -8,8 +8,18 @@ import type { Roll, Step } from '@/lib/sim/types'
 // A step of the battle, line by line. A line that hung on a roll opens onto its outcomes, to choose another; those
 // chosen stay said on the line, so what isn't the likeliest is seen with every line closed. The rolls nothing came of
 // share the last line.
-const props = defineProps<{ step: Step; busy: boolean }>()
-const emit = defineEmits<{ roll: [key: string, value: string | null] }>()
+const props = defineProps<{
+  step: Step
+  busy: boolean
+  /** While it plays out: its last event so far. The lines after it aren't there yet, nor can any be changed. */
+  upTo?: number
+}>()
+const emit = defineEmits<{
+  roll: [key: string, value: string | null]
+  /** To be played out again. */
+  watch: []
+}>()
+const playing = computed(() => props.upTo !== undefined)
 
 const title = computed(() => {
   if (props.step.kind === 'start') return t('sim.leads')
@@ -32,12 +42,14 @@ const lines = computed(() => {
       if (r.own && !isQuiet(r) && r.line === i)
         out.push({ key: r.key, text: rollName(r, after), minor: i > 0, rolls: [r] })
   }
-  events.forEach((e, i) => {
-    own(i)
-    const on = rolls.filter((r) => !r.own && r.line === i)
+  for (const [i, e] of events.entries()) {
+    if (props.upTo !== undefined && i > props.upTo) return out
+    if (!playing.value) own(i)
+    const on = playing.value ? [] : rolls.filter((r) => !r.own && r.line === i)
     const text = eventText(e, after)
     if (text) out.push({ key: on[0]?.key ?? `line${i}`, text, minor: e.minor, rolls: on })
-  })
+  }
+  if (playing.value) return out
   own(events.length)
   const quiet = rolls.filter(isQuiet)
   if (quiet.length) out.push({ key: 'quiet', text: quietText(quiet), minor: false, rolls: quiet, named: true })
@@ -73,7 +85,10 @@ function chooseFrom(e: Event, r: Roll) {
 
 <template>
   <section class="step">
-    <h3>{{ title }}</h3>
+    <div class="head">
+      <h3>{{ title }}</h3>
+      <button v-if="!playing" type="button" class="reset" @click="!busy && emit('watch')">{{ t('sim.watch') }}</button>
+    </div>
     <ul class="lines">
       <li v-for="l in lines" :key="l.key" :class="{ minor: l.minor, quiet: l.named }">
         <button v-if="l.rolls.length" type="button" class="line" :aria-expanded="isOpen(l)" @click="toggle(l)">
@@ -130,6 +145,11 @@ function chooseFrom(e: Event, r: Roll) {
 }
 .step + .step {
   border-top: 1px solid var(--line);
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
 }
 h3 {
   margin: 0;

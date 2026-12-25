@@ -6,8 +6,16 @@ A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the site
 - **Before the battle** (`SimTeam`, one a side): a saved team, one of the best placed at the latest tournaments (its stat points the
   most used ones, as team lists have none) or a paste, and the Pokémon it brings, its first four until changed, in the order
   picked, the first two leading. Kept in localStorage (`sproutvgc.sim.v1`).
-- **The battle** (`SimField`, `SimChoices`, `SimStep`): as it stands, both sides' choices (moves, targets, Mega Evolution,
-  switches), and every step so far, the latest first, each a log of what happened. A line that
+- **The battle goes as the game's does.** The field on top (`SimField`), and under it one thing at a time:
+  - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
+    switch, then who it's aimed at. The band is in the color of the side choosing, as the pickers', with an arrow back; under
+    it, everyone's choice so far, each a way back to it. Once all are made, Play. Pokémon coming in for those that left go
+    straight in. Undo takes the last step back with its choices kept, to change one.
+  - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at
+    each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined.
+    A tap goes on, Skip to the end. Then the next turn's choices. Watch again plays a turn of the log again. A battle opened
+    from a link, or an outcome changed, isn't played out.
+- **The log** (`SimStep`) is beside them from 900px, under them on phones, the latest turn first, filling in as it plays out. A line that
   hung on a roll opens onto its outcomes (`placeRolls` in `log.ts` finds which: a hit, a crit and a damage roll go on what the
   move did to that target); those nothing came of (a paralysis that didn't stop it) share the
   turn's last line, Other rolls. An outcome the
@@ -24,9 +32,6 @@ A prototype (`/tools/simulator`, `SimulatorView`), not in the menus nor the site
   between a side's Pokémon, and `p`, the choices and the outcomes chosen, packed. So it's shared with Copy link, starred
   (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
   can play out differently once Showdown is repinned.
-- **On wide screens** (1100px) the battle is wider than the site's pages, the log in a column beside the field and the choices
-  (`SideLayout`), stuck in view and scrolling on its own; narrower, it's under them. The field and the choices lay
-  themselves out by the room they have (container queries).
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
 - **Gender** is a roll of the leads' step, offered when a move or ability in the battle hangs on it. Speed ties are offered

@@ -36,11 +36,19 @@ export function effectName(id: string): string {
   return id
 }
 
-/** A Pokémon of the battle by name, as it stands in `view`: the opponent's said to be. */
-export function monName(view: BattleView, ref: MonRef): string {
+/** A Pokémon of the battle by its name alone, as it stands in `view`. */
+export function plainName(view: BattleView, ref: MonRef): string {
   const species = view.mons.find((m) => m.ref === ref)?.species
-  const name = species && species in POKEMON ? refName(pokemon(species as keyof typeof POKEMON)) : (species ?? '')
-  return ref.startsWith('p2') ? t('sim.opposing', { name }) : name
+  return species && species in POKEMON ? refName(pokemon(species as keyof typeof POKEMON)) : (species ?? '')
+}
+const sided = (ref: MonRef, name: string) => (ref.startsWith('p2') ? t('sim.opposing', { name }) : name)
+/** The same, the opponent's said to be. */
+export const monName = (view: BattleView, ref: MonRef) => sided(ref, plainName(view, ref))
+/** Named as what it Mega Evolved from. */
+function beforeMega(view: BattleView, ref: MonRef): string {
+  const species = view.mons.find((m) => m.ref === ref)?.species as keyof typeof POKEMON
+  const base = POKEMON[species]?.battleOnly
+  return base ? sided(ref, refName(pokemon(base))) : monName(view, ref)
 }
 
 const STAT_KEYS: Record<string, MessageKey> = {
@@ -72,7 +80,6 @@ const SAID: Record<string, MessageKey> = {
   '-enditem': 'sim.log.itemGone',
   '-item': 'sim.log.item',
   '-end': 'sim.log.ends',
-  '-mega': 'sim.log.mega',
   '-prepare': 'sim.log.prepares',
   '-hitcount': 'sim.log.hits',
 }
@@ -87,6 +94,8 @@ export function eventText(e: LogEvent, view: BattleView): string {
       return e.target && e.target !== e.who
         ? t('sim.log.moveAt', { who, what, target: monName(view, e.target) })
         : t('sim.log.move', { who, what })
+    case '-mega':
+      return t('sim.log.mega', { who: beforeMega(view, e.who!) })
     case 'cant':
       return t('sim.log.cant', { who, what })
     case '-miss':

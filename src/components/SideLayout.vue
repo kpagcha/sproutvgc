@@ -6,7 +6,6 @@ import { onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 // window's height, scrolling on its own when taller; where there's more of it above or below, its edge fades out rather
 // than cutting off. A row of links to the page's panels (`SectionNav`) knows its panels by `data-side-col`, and scrolls
 // the column to them. Narrower, the column under the main panel; with `sideFirst`, over it (the Events tab's summary).
-// A page can make the column wider (`--side-width`).
 defineProps<{ sideFirst?: boolean }>()
 
 const side = useTemplateRef<HTMLElement>('side')
@@ -76,7 +75,7 @@ onBeforeUnmount(() => {
 @media (min-width: 1100px) {
   .side-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--side-width, 16rem);
+    grid-template-columns: minmax(0, 1fr) 16rem;
     align-items: start;
     gap: 0 16px;
   }

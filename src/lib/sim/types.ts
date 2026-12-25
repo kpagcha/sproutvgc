@@ -147,6 +147,8 @@ export interface Session {
   ask: Ask | null
   /** Steps a change to an earlier one left impossible, so gone. */
   dropped: number
+  /** A step just played, or asked to be seen again (`watch`): the battle as it stood at each of its events. */
+  frames?: { step: number; views: BattleView[] }
 }
 
 /** What a battle is made of: played again, it comes out the same. */
@@ -162,3 +164,4 @@ export type Command =
   | { do: 'play'; actions: Actions }
   | { do: 'roll'; step: number; key: string; value: string | null }
   | { do: 'back'; steps: number }
+  | { do: 'watch'; step: number }

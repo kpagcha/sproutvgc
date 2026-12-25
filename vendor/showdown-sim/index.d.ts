@@ -70,6 +70,7 @@ export class Battle {
   constructor(options: { formatid: string; seed: number[] })
   log: string[]
   add(...parts: unknown[]): void
+  addMove(...parts: unknown[]): void
   turn: number
   requestState: '' | 'teampreview' | 'move' | 'switch'
   ended: boolean

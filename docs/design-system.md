@@ -349,6 +349,8 @@ the side's color. **Proposed:** their lists take the field, row and state rules 
 
 ## Layout
 
+- **No page goes past the site's 960px,** whatever the window: what doesn't fit is restacked or asked a step at a time.
+  Decided 2026-12-25, after the battle simulator was tried wider.
 - **Order: set up, results, context, conclusion, wider picture.** On the Damage tab: set, moves, in battle, verdict, threats.
 - Two sides that are compared share their rows, so each part starts level. When one side folds its set or its moves and the
   other doesn't, they stop sharing, and close up; with In battle folded on one side alone, the headings stay level.

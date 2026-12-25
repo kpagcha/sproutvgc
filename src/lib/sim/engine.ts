@@ -260,6 +260,8 @@ interface Played {
   step: Step
   chosen: Record<string, string>
   state: string
+  /** The battle at each of the step's events. */
+  views: BattleView[]
 }
 type Teams = Script['teams']
 let teams: Teams | null = null
@@ -305,6 +307,22 @@ function record(
   const from = b.log.length
   const hp = new Map(b.sides.flatMap((s) => (s?.pokemon ?? []).map((p) => [refOf(p), p.hp] as const)))
   playing = { chosen, rolls: [], counts: new Map() }
+  // The battle as each line of the log is written, for the turn to be played out line by line.
+  const seen: BattleView[] = []
+  const LOGS = ['add', 'addMove'] as const
+  for (const key of LOGS) {
+    const write = b[key]
+    b[key] = (...parts) => {
+      const start = b.log.length
+      write.apply(b, parts)
+      // Not while the sides are being made.
+      if (!b.sides.every((s) => s?.active.some(Boolean))) return
+      const view = viewOf(b)
+      for (let i = start; i < b.log.length; i++) seen[i - from] = view
+    }
+  }
+  // Back to its class's: a saved battle has no functions.
+  const restore = () => LOGS.forEach((key) => delete (b as Partial<Battle>)[key])
   try {
     act()
     const made = playing.rolls
@@ -322,9 +340,20 @@ function record(
       events,
       at,
     )
+    restore()
+    const after = viewOf(b)
     // Chosen outcomes of rolls that no longer come up are kept: going back on what took them away brings them back.
-    return { chosen, state: JSON.stringify(State.serializeBattle(b)), rolls, events, after: viewOf(b) }
+    return {
+      chosen,
+      state: JSON.stringify(State.serializeBattle(b)),
+      rolls,
+      events,
+      after,
+      // Before both sides had one in: as it stood once they did.
+      views: at.map((line) => seen[line] ?? seen.find((v, i) => i > line && v) ?? after),
+    }
   } finally {
+    restore()
     playing = null
   }
 }
@@ -384,7 +413,7 @@ const filled = (sets: readonly SimSet[]) => [
 
 function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, string>): Played {
   const b = new Battle({ formatid: FORMAT, seed: [1, 2, 3, 4] })
-  const { rolls, events, after, state } = record(b, chosen, () => {
+  const { rolls, events, after, views, state } = record(b, chosen, () => {
     for (const id of SIDES)
       b.setPlayer(id, {
         name: id,
@@ -421,7 +450,7 @@ function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, str
     for (const side of b.sides) if (side.pokemon.some((p) => standIn(refOf(p)))) side.pokemonLeft--
     if (begin) applyBegin(b, begin)
   })
-  return { step: { turn: 0, kind: 'start', actions: null, chosen, rolls, events, after }, chosen, state }
+  return { step: { turn: 0, kind: 'start', actions: null, chosen, rolls, events, after }, chosen, state, views }
 }
 
 const errorOf = (b: Battle, id: SideId) => b.sides[id === 'p1' ? 0 : 1]!.choice.error || 'Invalid choice'
@@ -431,13 +460,13 @@ function playStep(before: string, actions: Actions, chosen: Record<string, strin
   b.restart(() => {})
   const { turn } = b
   const kind = b.requestState === 'switch' ? 'switch' : 'move'
-  const { rolls, events, after, state } = record(b, chosen, () => {
+  const { rolls, events, after, views, state } = record(b, chosen, () => {
     const waiting = SIDES.filter((id) => askOf(b)!.sides[id].slots.some((s) => s.kind !== 'none'))
     // Both read before either is made: the second one plays the turn.
     const choices = waiting.map((id) => [id, choiceOf(b, id, actions[id])] as const)
     for (const [id, choice] of choices) if (!b.choose(id, choice)) throw new Error(errorOf(b, id))
   })
-  return { step: { turn, kind, actions, chosen, rolls, events, after }, chosen, state }
+  return { step: { turn, kind, actions, chosen, rolls, events, after }, chosen, state, views }
 }
 
 function session(dropped = 0): Session {
@@ -448,6 +477,8 @@ function session(dropped = 0): Session {
     dropped,
   }
 }
+
+const framesOf = (step: number) => ({ frames: { step, views: played[step]!.views } })
 
 /** The steps after `from`, with the choices they had, while those can still be made. */
 function playOn(from: Played[], steps: readonly Pick<Step, 'actions' | 'chosen'>[]): Played[] {
@@ -472,12 +503,15 @@ export function run(command: Command): Session {
       teams = script.teams
       begin = script.begin
       played = next
-      return session(1 + rest.length - next.length)
+      // Only a battle just started is played out; one opened is where it was left.
+      return { ...session(1 + rest.length - next.length), ...(next.length === 1 && framesOf(0)) }
     }
     case 'play': {
       played = [...played, playStep(played.at(-1)!.state, command.actions, {})]
-      return session()
+      return { ...session(), ...framesOf(played.length - 1) }
     }
+    case 'watch':
+      return { ...session(), ...framesOf(command.step) }
     case 'back': {
       played = played.slice(0, Math.max(1, command.steps))
       return session()

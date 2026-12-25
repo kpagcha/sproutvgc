@@ -4,13 +4,17 @@ import { Pencil } from '@lucide/vue'
 import { POKEMON } from '@/data/pokemon'
 import type { PokemonId } from '@/data/dex'
 import { t } from '@/i18n'
-import { effectName, monName, signed, statName } from '@/lib/sim/words'
+import { effectName, monName, plainName, signed, statName } from '@/lib/sim/words'
 import type { BattleView, Lasting, MonRef, SideId } from '@/lib/sim/types'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The battle as it stands: each side's two Pokémon on the field (HP, status, stat changes, item), those on the bench
 // under them, and what lasts on the field and on each side.
-const props = defineProps<{ view: BattleView }>()
+const props = defineProps<{
+  view: BattleView
+  /** The one acting, as the turn plays out. */
+  acting?: MonRef | null
+}>()
 /** A Pokémon's pencil: its set, to change. */
 const emit = defineEmits<{ edit: [mon: MonRef] }>()
 
@@ -45,7 +49,7 @@ function lastingText(x: Lasting) {
       <section v-for="s in sides" :key="s.id" :class="s.id">
         <h3>{{ t(s.id === 'p1' ? 'sim.yourSide' : 'sim.theirSide') }}</h3>
         <ul class="active">
-          <li v-for="(m, i) in s.active" :key="i" :class="{ down: !m || m.fainted }">
+          <li v-for="(m, i) in s.active" :key="i" :class="{ down: !m || m.fainted, acting: !!m && m.ref === acting }">
             <template v-if="m">
               <PokemonIcon v-if="known(m.species)" :id="m.species" />
               <div class="info">
@@ -76,16 +80,15 @@ function lastingText(x: Lasting) {
         </ul>
         <ul v-if="s.bench.length" class="bench">
           <li v-for="m in s.bench" :key="m.ref" :class="{ down: m.fainted }">
-            <PokemonIcon v-if="known(m.species)" :id="m.species" />
-            <span>{{ monName(view, m.ref) }}</span>
-            <span class="num">{{ m.fainted ? t('sim.fainted') : t('sim.hp', { hp: m.hp, max: m.maxhp }) }}</span>
             <button
               type="button"
-              class="edit"
+              class="benched"
               :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
               @click="emit('edit', m.ref)"
             >
-              <Pencil :size="16" aria-hidden="true" />
+              <PokemonIcon v-if="known(m.species)" :id="m.species" />
+              <span>{{ plainName(view, m.ref) }}</span>
+              <span class="num">{{ m.fainted ? t('sim.fainted') : `${Math.ceil((m.hp / m.maxhp) * 100)}%` }}</span>
             </button>
           </li>
         </ul>
@@ -168,6 +171,7 @@ ul {
   display: block;
   height: 100%;
   background: var(--side);
+  transition: width 0.4s ease-out;
 }
 .num {
   font-size: 0.86em;
@@ -200,13 +204,28 @@ ul {
 p > .tag {
   background: var(--cell);
 }
-.bench li {
+.active li.acting {
+  outline: 3px solid var(--side);
+  outline-offset: -3px;
+}
+.bench {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.benched {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  padding: 0 8px 0 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
-.bench .num {
-  margin-left: auto;
+.benched:hover {
+  background: var(--hover);
 }
 /* By the room it has rather than the window's: beside the log, or alone. */
 @container (max-width: 760px) {
@@ -222,9 +241,9 @@ p > .tag {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@container (max-width: 380px) {
-  .active {
-    grid-template-columns: minmax(0, 1fr);
+@media (prefers-reduced-motion: reduce) {
+  .bar span {
+    transition: none;
   }
 }
 </style>

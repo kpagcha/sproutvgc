@@ -17,17 +17,20 @@ import {
   type SimQuery,
   type Start,
 } from '@/lib/sim/setup'
-import type { MonRef, SideId } from '@/lib/sim/types'
+import type { Actions, MonRef, SideId } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { useMeta } from '@/composables/useMeta'
-import SideLayout from '@/components/SideLayout.vue'
+import { usePlayback } from '@/composables/usePlayback'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
+import SimPlayback from '@/components/SimPlayback.vue'
 import SimField from '@/components/SimField.vue'
 import SimSetDialog from '@/components/SimSetDialog.vue'
 import SimStep from '@/components/SimStep.vue'
 import SimTeam from '@/components/SimTeam.vue'
 
+// The battle goes as the game's does: the choices, one Pokémon at a time (`SimChoices`), then the turn played out event by
+// event (`SimPlayback`, the field and the log following), then the next turn's choices.
 // The battle simulator: two teams, the Pokémon each brings, and the battle played out on Showdown's simulator with both
 // sides' choices and every roll the reader's to set (`src/lib/sim/`). The teams are kept in this browser. The battle is in
 // the URL as it's played (`setup.ts`), so it's a link to share, and to star; opened with a damage calc's two sides alone,
@@ -157,6 +160,27 @@ async function copyLink() {
 // ---------- The battle ----------
 const steps = computed(() => session.value?.steps ?? [])
 const view = computed(() => steps.value.at(-1)?.after)
+const { playing, text, acting, start: playOut, next, stop } = usePlayback()
+/** The battle as it's shown: at the event being played out, else as it stands. */
+const seen = computed(() => (playing.value ? playing.value.views[playing.value.i] : view.value))
+watch(session, (now) => {
+  if (now?.frames) playOut(now.frames.step, now.steps[now.frames.step]!.events, now.frames.views)
+  else stop()
+})
+/** The choices of the step taken back, to change one of them. */
+const kept = shallowRef<Actions | null>(null)
+function play(actions: Actions) {
+  kept.value = null
+  void send({ do: 'play', actions })
+}
+function undo() {
+  kept.value = steps.value.at(-1)?.actions ?? null
+  void send({ do: 'back', steps: steps.value.length - 1 })
+}
+const playingTitle = computed(() => {
+  const s = playing.value && steps.value[playing.value.step]
+  return !s || s.kind === 'start' ? t('sim.leads') : t('sim.turn', { n: s.turn })
+})
 const result = computed(() => {
   const w = view.value?.winner
   return w ? t(w === 'p1' ? 'sim.youWin' : w === 'p2' ? 'sim.theyWin' : 'sim.draw') : ''
@@ -200,12 +224,7 @@ function openSet(mon: MonRef) {
     </template>
     <template v-else>
       <div class="actions">
-        <button
-          type="button"
-          class="btn"
-          :disabled="busy || steps.length < 2"
-          @click="send({ do: 'back', steps: steps.length - 1 })"
-        >
+        <button type="button" class="btn" :disabled="busy || steps.length < 2" @click="undo">
           {{ t('sim.undo') }}
         </button>
         <button type="button" class="btn" @click="copyLink">{{ t(copied ? 'speed.copied' : 'sim.copyLink') }}</button>
@@ -217,28 +236,29 @@ function openSet(mon: MonRef) {
           {{ t('calc.change.undo') }}
         </button>
       </p>
-      <!-- What it stands at and what's next, the log beside them where there's room; under them, else. -->
-      <SideLayout class="battle">
-        <section class="panel">
-          <h2 v-if="result" class="result">{{ result }}</h2>
-          <SimField :view @edit="openSet" />
+      <section class="panel stage">
+        <SimField :view="seen ?? view" :acting @edit="openSet" />
+      </section>
+      <div class="battle">
+        <SimPlayback v-if="playing" :title="playingTitle" :text @next="next" @skip="stop" />
+        <SimChoices v-else-if="session.ask" :ask="session.ask" :view :busy :kept @play="play" />
+        <section v-else class="panel over">
+          <h2>{{ result }}</h2>
         </section>
-        <section v-if="session.ask" class="panel">
-          <h2>{{ t('sim.choices', { n: view.turn }) }}</h2>
-          <SimChoices :ask="session.ask" :view :busy @play="(actions) => send({ do: 'play', actions })" />
-        </section>
-        <!-- The latest first, by the choices that come next. -->
-        <template #side
-          ><section class="panel log">
+        <!-- The latest turn first; the one playing out, as far as it's got. -->
+        <section class="panel log">
+          <template v-for="i in steps.length" :key="steps.length - i">
             <SimStep
-              v-for="i in steps.length"
-              :key="steps.length - i"
+              v-if="!playing || steps.length - i <= playing.step"
               :step="steps[steps.length - i]!"
               :busy
+              :up-to="playing?.step === steps.length - i ? playing.i : undefined"
               @roll="(key, value) => send({ do: 'roll', step: steps.length - i, key, value })"
-            /></section
-        ></template>
-      </SideLayout>
+              @watch="send({ do: 'watch', step: steps.length - i })"
+            />
+          </template>
+        </section>
+      </div>
       <SimSetDialog
         v-model:open="setOpen"
         :member="edited.member"
@@ -288,25 +308,39 @@ h2 {
   margin: 0 0 12px;
   font-size: 1.1em;
 }
-.result {
-  font-size: 1.4em;
-}
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
+.stage {
+  margin-bottom: 16px;
+}
+.battle {
+  display: grid;
+  gap: 16px;
+}
+.battle > .panel {
+  margin: 0;
+}
 .log {
   padding-block: 0;
 }
-/* Wider than the site's pages, for the log beside the field. */
-@media (min-width: 1100px) {
+.over {
+  display: grid;
+  place-content: center;
+  min-height: 160px;
+}
+.over h2 {
+  margin: 0;
+  font-size: 1.4em;
+}
+/* What's next, the log beside it. */
+@media (min-width: 900px) {
   .battle {
-    --side-width: 23rem;
-    --width: min(1240px, 100vw - 56px);
-    width: var(--width);
-    margin-inline: calc((100% - var(--width)) / 2);
+    grid-template-columns: minmax(0, 1fr) 340px;
+    align-items: start;
   }
 }
 .from-calc {
