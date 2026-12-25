@@ -14,10 +14,8 @@ Written 2026-12-24, updated 2026-12-25.
   after an audit (contrast in dark, phones' targets, builds confirmed, shorter notes), the owner trying it as it goes. Open:
   whether the Known or Work out switch stays. Its answers were audited in every form
   (2026-12-25). In, and seen by the owner: one green and one grid for both sides, the goals' names outside it (on it, they
-  covered the green). Left: the opponent's part quieter in Your spread (with it, "Most likely, 100%" over a table saying
-  "<1%"); one hint for all the tracks; a line for an item that never fits; each build offered once; no chart when your points
-  don't matter; too many stats not in red; the build buttons' size on phones; the lead and the grid's card naming two natures
-  for one spread (Sassy, Adamant). A before and after page at the end. Later: `notes/ideas/2026/12/solver-first-steps.md`.
+  covered the green). The rest of the audit is in too (2026-12-25), looked at in dark
+  on desktop and in part on phones, with the owner to see. Later: `notes/ideas/2026/12/solver-first-steps.md`.
 - The Meta tab shares its components and must keep looking as it does on `main` until its turn.
   The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
 

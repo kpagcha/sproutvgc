@@ -609,15 +609,15 @@
   }
 
   /* ---------- Its set ---------- */
-  /* A part worked out, on the solver: not a value set, so dashed. */
+  /* A part worked out, on the solver: in the yellow its box is ticked in under the question. */
   .side .set-short .chip.worked {
-    color: var(--muted);
-    background: none;
-    border-color: color-mix(in srgb, var(--muted) 60%, var(--line));
+    color: var(--sel-text);
+    background: var(--sel);
+    border: 1px solid var(--ink);
+    box-shadow: var(--sunk);
   }
   .side .set-short .chip.worked:hover {
-    color: var(--text);
-    background: var(--hover);
+    background: var(--sel-hover);
   }
   /* Folding, its heading right under the plate, whose line is its top one. */
   .side .body:has(> .set-box) {

@@ -243,13 +243,36 @@ function marksOf(r: GoalRow, k: number) {
 /** Only your item worked out, its points and nature as set: each item's row how often it gives what was entered, the
  * likeliest first, rather than the points it needs. */
 const itemOnly = computed(() => !!props.workYours?.item && !props.workYours.points && !props.workYours.nature)
-const goalRows = computed(() =>
-  !goal.value
+const goalRows = computed(() => {
+  const rows = goal.value?.rows ?? []
+  if (itemOnly.value) return [...rows].sort((x, y) => (y.best?.coverage ?? 0) - (x.best?.coverage ?? 0))
+  // Those no build of yours gets it with are named in a line instead (`neverYours`), unless they're all there is.
+  const some = rows.filter((r) => r.best)
+  return some.length ? some : rows
+})
+/** Your items no build gets what was entered with, while others do. */
+const neverYours = computed(() =>
+  itemOnly.value || !goalRows.value.some((r) => r.best)
     ? []
-    : itemOnly.value
-      ? [...goal.value.rows].sort((x, y) => (y.best?.coverage ?? 0) - (x.best?.coverage ?? 0))
-      : goal.value.rows,
+    : (goal.value?.rows ?? []).filter((r) => !r.best).flatMap((r) => r.items),
 )
+/** Your points don't change it: as likely at every number of them, with every item. Nothing to chart nor pick then. */
+const flat = computed(() => {
+  if (!props.workYours?.points || neverYours.value.length) return false
+  const all = goalRows.value.flatMap((r) => (r.curves ?? []).flat().filter((b): b is GoalBuild => !!b))
+  return !!all.length && all.every((b) => Math.abs(b.coverage - all[0]!.coverage) <= 1e-9)
+})
+const sameBuild = (x: GoalBuild, y: GoalBuild) =>
+  x.nature === y.nature && x.item === y.item && x.points.every((p, i) => p === y.points[i])
+/** A row's builds to pick, each once: what reaches each goal, under the highest one it reaches, and short of always, the
+ * most. With one row, not the one its answer leads with. */
+function picksOf(r: GoalRow) {
+  const all = r.cells.flatMap((b, ci) => (b ? [{ b, label: thresholdLabel(THRESHOLDS[ci]!) }] : []))
+  if (r.best && !r.cells.at(-1))
+    all.push({ b: r.best, label: t('calc.goal.mostAt', { pct: percent(r.best.coverage) }) })
+  const lead = oneRow.value ? yourLead.value?.build : null
+  return all.filter(({ b }, i) => !all.slice(i + 1).some((x) => sameBuild(x.b, b)) && !(lead && sameBuild(lead, b)))
+}
 /** The stone holder's name: the Pokémon whose spreads stand in for its Mega's. */
 const baseName = computed(() => {
   const id = props.theirs.member.pokemon
@@ -293,9 +316,11 @@ const sourceNote = computed(() => {
 /** What the rows say, a sentence before them, naming the opponent. */
 /** One row alone: your item as set (its Mega Stone, or one it holds), or none of them changing the hits; then the item
  * has nothing to do with the answer, and goes unsaid. */
-const oneRow = computed(() => !itemOnly.value && goalRows.value.length === 1)
+const oneRow = computed(() => !itemOnly.value && goal.value?.rows.length === 1)
 const goalNote = computed(() => {
   if (itemOnly.value) return t('calc.goal.noteItemSets')
+  // Its points as set: nothing charted, the line under it says what it's against.
+  if (!props.workYours?.points) return ''
   const mon = theirName.value
   // With strips (your points worked out, a stat in play but Speed), their bars said; else the fewest points alone.
   const strip = goalRows.value.find((r) => r.curves) && stripStats.value.length
@@ -460,8 +485,7 @@ const headline = computed(() => {
   const best = builds.reduce((x, y) =>
     y.coverage > x.coverage + 1e-9 || (Math.abs(y.coverage - x.coverage) <= 1e-9 && y.cost < x.cost) ? y : x,
   )
-  const flat = builds.every((b) => Math.abs(b.coverage - best.coverage) <= 1e-9)
-  return { best, flat }
+  return { best, flat: flat.value }
 })
 const pickedText = computed(() => tSplit('calc.goal.picked', 'build'))
 /** An item's row's tooltip: those alike merged into it, and its share of your sets. */
@@ -473,7 +497,11 @@ const itemTip = (r: GoalRow) =>
     .filter(Boolean)
     .join(' · ') || undefined
 /** The opponent's strips (its points worked out, your Pokémon known): a row per item, alike ones merged. */
-const theirRows = computed(() => result.value?.curves ?? [])
+const theirRows = computed(() => (result.value?.curves ?? []).filter(fitsSome))
+const fitsSome = (r: { curves: readonly (readonly (TheirBuild | null)[])[] }) =>
+  stripKs.value.some((k) => r.curves[k]!.some((b) => !!b?.fit))
+/** The items nothing fits with: named in a line rather than a track each. */
+const neverTheirs = computed(() => (result.value?.curves ?? []).filter((r) => !fitsSome(r)).flatMap((r) => r.items))
 /** The stats its grids show (HP and the defenses hit), which its strips then leave out; the strips' left, by place. */
 const gridStats = computed(() => {
   const g = result.value?.grids?.groups[0]?.natures[0]
@@ -503,12 +531,12 @@ const theirPickedAt = (ri: number) => {
   const pb = theirPicked.value
   return pb?.ri === ri ? (theirRows.value[ri]?.curves[pb.k]?.[pb.p] ?? null) : null
 }
-/** The line under a strip holding its room before a bar's picked, so picking one moves nothing: any build's. */
-const theirLine = (ri: number) =>
-  theirPickedAt(ri) ??
-  firstBuildOf(theirRows.value[ri]?.curves) ??
-  firstBuildOf(theirRows.value.flatMap((r) => r.curves))
-const firstBuildOf = (curves?: readonly (readonly (TheirBuild | null)[])[]) => curves?.flat().find((b) => !!b) ?? null
+/** The bar picked on any of the tracks, its build; with none, any one's, unseen, holding the line's room. */
+const theirPick = computed(() => (theirPicked.value ? theirPickedAt(theirPicked.value.ri) : null))
+const theirLine = computed(
+  () => theirPick.value ?? theirRows.value.flatMap((r) => r.curves.flat()).find((b) => !!b) ?? null,
+)
+const theirLineRow = computed(() => theirRows.value[theirPicked.value?.ri ?? 0])
 const theirPickedText = computed(() => tSplit('calc.reverse.picked', 'build'))
 /**
  * An opponent's strip's tags: where it starts fitting and stops (but at the strip's ends, said by the strip itself),
@@ -607,31 +635,18 @@ async function use(r: ReverseRow) {
     <!-- What reaches each goal, and the most: a build each. -->
     <DefinePicks v-slot="{ r, hidden }">
       <span class="goal-picks" :class="{ curved: r.curves, unseen: hidden }">
-        <template v-for="(c, ci) in r.cells" :key="ci">
-          <span v-if="c" class="goal-pick">
-            <span class="muted">{{ thresholdLabel(THRESHOLDS[ci]!) }}</span>
-            <button
-              v-tip="t('calc.goal.useTip', { pct: percent(c.coverage) })"
-              type="button"
-              class="btn quiet small pick"
-              @click="confirmYours(c)"
-            >
-              <SpreadText :parts="spreadOf(c, goal!.ours)" />
-            </button>
-          </span>
-        </template>
-        <span v-if="r.best && !r.cells.at(-1)" class="goal-pick">
-          <span class="muted">{{ t('calc.goal.mostAt', { pct: percent(r.best.coverage) }) }}</span>
+        <span v-for="x in picksOf(r)" :key="x.label" class="goal-pick">
+          <span class="muted">{{ x.label }}</span>
           <button
-            v-tip="t('calc.goal.useTip', { pct: percent(r.best.coverage) })"
+            v-tip="t('calc.goal.useTip', { pct: percent(x.b.coverage) })"
             type="button"
             class="btn quiet small pick"
-            @click="confirmYours(r.best)"
+            @click="confirmYours(x.b)"
           >
-            <SpreadText :parts="spreadOf(r.best, goal!.ours)" />
+            <SpreadText :parts="spreadOf(x.b, goal!.ours)" />
           </button>
         </span>
-        <span v-else-if="!r.best" class="muted">{{ t('calc.goal.none') }}</span>
+        <span v-if="!r.best" class="muted">{{ t('calc.goal.none') }}</span>
       </span>
     </DefinePicks>
     <!-- A bar of yours picked, the tiles below: what they're now against, and the way down to them. -->
@@ -767,10 +782,12 @@ async function use(r: ReverseRow) {
             </button>
           </div>
           <!-- What its rows say, before them. -->
-          <p v-if="!goal.tooMany && goal.rows.some((r) => r.best)" class="muted small">{{ goalNote }}</p>
+          <p v-if="goalNote && !goal.tooMany && !flat && goal.rows.some((r) => r.best)" class="muted small">
+            {{ goalNote }}
+          </p>
           <!-- What the strips are against: the opponent's sets, its set as entered, or a tile of its pinned (tapped
                again, let go); none when there are no strips to read. -->
-          <p v-if="!goal.tooMany && goal.rows.some((r) => r.best)" class="against" role="status">
+          <p v-if="!goal.tooMany && !flat && goal.rows.some((r) => r.best)" class="against" role="status">
             <template v-if="pinnedTileText"
               >{{ againstTheirs[0] }}<PokemonIcon :id="theirId!" class="against-icon" /><SpreadText
                 :mods="theirMods"
@@ -801,8 +818,8 @@ async function use(r: ReverseRow) {
               ></template
             >
           </p>
-          <p v-if="goal.tooMany" class="warn" role="status">{{ t('calc.goal.tooMany') }}</p>
-          <template v-else-if="!goal.rows.some((r) => r.best)" />
+          <p v-if="goal.tooMany" role="status">{{ t('calc.goal.tooMany') }}</p>
+          <template v-else-if="flat || !goal.rows.some((r) => r.best)" />
           <!-- A line per item: what it reaches of the thresholds and the most, each a build to use. -->
           <ul v-else class="goal-list">
             <li v-for="(r, ri) in goalRows" :key="ri" class="goal-row" :class="{ curved: r.curves }">
@@ -914,6 +931,12 @@ async function use(r: ReverseRow) {
               </span>
             </li>
           </ul>
+          <p v-if="neverYours.length && !goal.tooMany" class="never-line">
+            <span class="muted">{{ t('calc.reverse.neverFits') }}</span>
+            <span v-for="(it, i) in neverYours" :key="it ?? '-'" class="never-item"
+              ><ItemIcon v-if="it" :id="it" />{{ itemName(it) }}{{ i < neverYours.length - 1 ? ',' : '' }}</span
+            >
+          </p>
         </div>
         <div v-if="result" ref="theirsEl" class="answer theirs">
           <h4 v-if="goal" class="answer-head">
@@ -931,8 +954,9 @@ async function use(r: ReverseRow) {
           </h4>
           <p v-if="!result.possible" :class="goal ? 'muted small' : 'warn'" role="status">{{ impossibleText }}</p>
           <template v-else>
-            <!-- The one build to use, first: its likeliest, or with no usage data the one fitting best. -->
-            <div v-if="theirLead" class="lead" role="status">
+            <!-- The one build to use, first: its likeliest, or with no usage data the one fitting best. Not under yours, which
+                 is what was asked: its table alone then. -->
+            <div v-if="theirLead && !goal" class="lead" role="status">
               <span class="lead-label">{{
                 theirLead.likely !== null
                   ? t('calc.reverse.lead.likely', { pct: percent(theirLead.likely) })
@@ -1015,41 +1039,45 @@ async function use(r: ReverseRow) {
                       "
                       @pick="(p: number | null) => (theirPicked = p === null ? null : { ri, k, p })"
                     />
-                    <span class="pick-slot">
-                      <span
-                        class="picked-line"
-                        :class="{ unseen: !theirPickedAt(ri) }"
-                        role="status"
-                        :aria-hidden="!theirPickedAt(ri)"
-                      >
-                        <template v-if="theirLine(ri)"
-                          >{{ theirPickedText[0]
-                          }}<SpreadText
-                            :mods="theirMods"
-                            :parts="
-                              spreadTheirs(theirLine(ri)!, [
-                                result.stats[theirPickedAt(ri) ? theirPicked!.k : stripKs[0]!]!,
-                              ])
-                            " /><span class="nowrap"
-                            >{{ theirPickedText[1].replace('{pct}', percent(theirLine(ri)!.fit))
-                            }}<button
-                              v-tip="t('calc.reverse.useBuildTip')"
-                              type="button"
-                              class="use-icon"
-                              :aria-label="t('calc.reverse.use')"
-                              :tabindex="theirPickedAt(ri) ? undefined : -1"
-                              @click="theirPickedAt(ri) && confirmTheirs(theirPickedAt(ri)!)"
-                            >
-                              <ArrowUpRight :size="16" aria-hidden="true" /></button></span
-                        ></template>
-                      </span>
-                      <span class="muted small" :class="{ unseen: !!theirPickedAt(ri) }">{{
-                        t('calc.reverse.stripHint')
-                      }}</span>
-                    </span>
                   </span>
                 </li>
               </ul>
+              <!-- The bar picked, on whichever track, its chance and its Use: one line for them all. -->
+              <p
+                v-if="theirLine"
+                class="picked-line"
+                :class="{ unseen: !theirPick }"
+                :aria-hidden="!theirPick"
+                role="status"
+              >
+                <span v-if="theirRows.length > 1" class="never-item"
+                  ><ItemIcon v-if="theirLineRow?.items[0]" :id="theirLineRow.items[0]" />{{
+                    itemName(theirLineRow?.items[0] ?? null)
+                  }}:</span
+                >
+                {{ theirPickedText[0]
+                }}<SpreadText
+                  :mods="theirMods"
+                  :parts="spreadTheirs(theirLine, [result.stats[theirPicked?.k ?? stripKs[0]!]!])"
+                /><span class="nowrap"
+                  >{{ theirPickedText[1].replace('{pct}', percent(theirLine.fit))
+                  }}<button
+                    v-tip="t('calc.reverse.useBuildTip')"
+                    type="button"
+                    class="use-icon"
+                    :aria-label="t('calc.reverse.use')"
+                    :tabindex="theirPick ? undefined : -1"
+                    @click="theirPick && confirmTheirs(theirPick)"
+                  >
+                    <ArrowUpRight :size="16" aria-hidden="true" /></button
+                ></span>
+              </p>
+              <p v-if="neverTheirs.length" class="never-line">
+                <span class="muted">{{ t('calc.reverse.neverFits') }}</span>
+                <span v-for="(it, i) in neverTheirs" :key="it ?? '-'" class="never-item"
+                  ><ItemIcon v-if="it" :id="it" />{{ itemName(it) }}{{ i < neverTheirs.length - 1 ? ',' : '' }}</span
+                >
+              </p>
             </template>
           </template>
 
@@ -1057,7 +1085,7 @@ async function use(r: ReverseRow) {
           <p v-if="sourceNote && result.rows.length" class="muted small">{{ sourceNote }}</p>
           <!-- Its common spreads down, its items across (merged where alike), each pair a tile, fitting or not; not
                with its grid, which has them all (each row a dot on it, each column an item group). -->
-          <p v-if="goal?.link && result.rows.length" class="muted small">{{ t('calc.goal.tilesHint') }}</p>
+          <p v-if="goal?.link && !flat && result.rows.length" class="muted small">{{ t('calc.goal.tilesHint') }}</p>
           <FitTiles
             v-if="result.rows.length && !(result.grids && !goal)"
             :id="theirId!"
@@ -1067,7 +1095,7 @@ async function use(r: ReverseRow) {
             :stats="result.stats"
             :rows="tileRows"
             :pinned="pinTile"
-            :pinnable="!!goal?.link"
+            :pinnable="!!goal?.link && !flat"
             @pin="(at: { r: number; c: number } | null) => (pinTile = at)"
             :columns="result.columns"
             :items-vary="result.itemsVary"
@@ -1353,6 +1381,29 @@ async function use(r: ReverseRow) {
 .goal-main.whole {
   grid-column: 1 / -1;
 }
+/* The items nothing fits with, in a line. */
+.never-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  font-size: 0.875em;
+}
+.never-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+/* The opponent's part under yours, which is what was asked: its heading no louder than its lines. */
+.answers.two > .theirs > .answer-head {
+  font-weight: normal;
+}
+/* Phones: room for a finger. */
+@media (max-width: 899px) {
+  :root:root .reverse .btn.pick {
+    min-height: 34px;
+  }
+}
 /* What Speed takes, a line under the strips. */
 .speed-line {
   font-size: 0.875em;
@@ -1376,6 +1427,7 @@ async function use(r: ReverseRow) {
   grid-area: 1 / 1;
   align-self: center;
 }
+.picked-line.unseen,
 .pick-slot > .unseen {
   visibility: hidden;
 }

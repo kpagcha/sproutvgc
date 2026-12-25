@@ -605,7 +605,8 @@ export interface FitGridNature {
   w: number
   likely: number | null
   grids: FitGrid[]
-  dots: { points: Points; w: number }[]
+  /** The meta's spreads at it, each its nature and how likely it is (its share times how often it fits every hit). */
+  dots: { points: Points; w: number; nature: string | null; likely: number }[]
 }
 /** A group of items alike in every hit (merged), its natures. */
 export interface FitGridGroup {
@@ -1237,9 +1238,18 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
             ? []
             : [...merged.values()]
                 .filter((sp) => keyOf(sp.nature) === key)
-                .map((sp) => ({ points: sp.points, w: sp.w }))
+                .map((sp) => ({
+                  points: sp.points,
+                  w: sp.w,
+                  nature: sp.nature,
+                  likely: sp.w * fitAt(groupOf(sp.nature), cl.ii, sp.points),
+                }))
+          // Its nature worked out, the likeliest one of those alike to the defenses.
+          const likeliest = work.nature && dots.length ? dots.reduce((x, y) => (y.likely > x.likely ? y : x)) : null
           natures.push({
-            nature: m.nature && groupList[o.gi]!.natures.includes(m.nature) ? m.nature : groupList[o.gi]!.rep,
+            nature:
+              (likeliest?.likely && likeliest.nature) ||
+              (m.nature && groupList[o.gi]!.natures.includes(m.nature) ? m.nature : groupList[o.gi]!.rep),
             w: o.w / totalW,
             likely: uniform || !sumLike ? null : likes[k]! / sumLike,
             grids,

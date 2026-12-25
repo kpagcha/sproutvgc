@@ -130,13 +130,23 @@ function buildAt(at: At) {
   }
   return points
 }
+/** The nature at a square: the likeliest of the players' spreads there, else the group's. */
+function natureAt(at: At | null) {
+  const there = at
+    ? nat.value.dots.filter((d) => d.points[0] === at.hp && stats.value.every((s, k) => d.points[s] === at.pts[k]))
+    : []
+  const best = there.reduce<(typeof there)[number] | null>((x, d) => (!x || d.likely > x.likely ? d : x), null)
+  return best?.likely && best.nature ? best.nature : nat.value.nature
+}
 const readParts = computed(() =>
-  read.value ? spreadParts(nat.value.nature, buildAt(read.value), [0, ...stats.value], POKEMON[props.id].stats) : [],
+  read.value
+    ? spreadParts(natureAt(read.value), buildAt(read.value), [0, ...stats.value], POKEMON[props.id].stats)
+    : [],
 )
 async function use() {
   if (!pick.value) return
   const build = {
-    nature: nat.value.nature,
+    nature: natureAt(pick.value),
     points: buildAt(pick.value),
     ...(props.itemsVary && { item: group.value.item }),
   }
@@ -318,7 +328,7 @@ const itemName = (id: ItemId | null) => (id ? refName(item(id)) : t('builder.noI
         :of="t('calc.grid.ofRolls')"
         :id
         :parts="readParts"
-        :nature="nat.nature"
+        :nature="natureAt(read)"
         :items="itemsVary ? [group.item, ...group.items.filter((x) => x !== group.item)] : undefined"
         :hovering="!!read && !!hover"
         :usable="pick && !overBudget(pick)"
