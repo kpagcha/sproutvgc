@@ -189,6 +189,12 @@ few results by hand. Update the docs and this note in the same change. Don't mer
 
 ## What's left
 
+### Once the redesign and its features are done
+
+- **The calculator's tour** probably needs updating (`tour.calc.*` in `en.ts`): it was written for the page before the
+  redesign. So far only its wording for "All builds" has changed; it says nothing of the ladder, the KO suggestions or
+  Undo.
+
 ### To decide
 
 - Which commit becomes the milestone.
