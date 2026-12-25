@@ -171,13 +171,15 @@ const ticks = computed(() => [0, 25, 50, 75].filter((n) => n < props.hp))
 type Mark = number | 'ko'
 const one = shallowRef<MoveId | null>(null)
 const mark = shallowRef<Mark | null>(null)
-/** The mark clicked or tapped into place: it stays until it's clicked again, a move or the room round them is, or
- * another's put. */
+/** The mark clicked or tapped into place: it stays until it's clicked again, the room round the moves is, or another's
+ * put. */
 const pinned = shallowRef(false)
+/** The mark pinned, kept while a move's picked over it, and back once that's left. */
+const held = shallowRef<Mark | null>(null)
 /** The damage at the mark, in percent, whole as the ranges are said; none over the KO. */
 const pointed = computed(() => (typeof mark.value === 'number' ? Math.round(Math.min(mark.value, props.hp)) : null))
 const pointer = computed(() => {
-  const m = mark.value
+  const m = mark.value ?? held.value
   if (m === null) return null
   return m === 'ko' ? lineWidth.value + koWidth.value / 2 : at(lost.value + Math.min(m, props.hp))
 })
@@ -256,12 +258,19 @@ const card = computed(() => {
   if (!brief.value || !b || openLane.value === null) return null
   return { top: `${height.value - (openLane.value + 1) * LANE_H}px`, height: `${LANE_H + b.h}px` }
 })
-function pick(id: MoveId | null) {
+function pick(id: MoveId) {
+  if (pinned.value) held.value = mark.value
   one.value = id
   mark.value = null
   pinned.value = false
 }
-const clear = () => pick(null)
+/** Nothing picked nor marked, but for the mark a move was picked over, which is back. */
+function clear() {
+  one.value = null
+  mark.value = held.value
+  pinned.value = held.value !== null
+  held.value = null
+}
 
 const xOf = (e: PointerEvent) => e.clientX - (root.value?.getBoundingClientRect().left ?? 0)
 function scrub(e: PointerEvent) {
@@ -276,6 +285,7 @@ let onPin: number | null = null
 const DRAG_FROM = 4
 function lineDown(e: PointerEvent) {
   if (e.button !== 0) return
+  if (held.value !== null) clear()
   dragging = true
   strip.value?.setPointerCapture(e.pointerId)
   const x = xOf(e)
@@ -292,7 +302,10 @@ function lineMove(e: PointerEvent) {
     if (onPin !== null && Math.abs(xOf(e) - onPin) < DRAG_FROM) return
     onPin = null
     scrub(e)
-  } else if (e.pointerType === 'mouse' && !pinned.value) scrub(e)
+  } else if (e.pointerType === 'mouse' && !pinned.value) {
+    if (held.value !== null) clear()
+    else scrub(e)
+  }
 }
 function lineUp() {
   if (dragging && onPin !== null) clear()
@@ -328,7 +341,8 @@ function keepClick(e: MouseEvent) {
 }
 function tap(e: MouseEvent, id: MoveId) {
   if ((!byTouch.value && !pinned.value) || (e.target as Element).closest('a')) return
-  pick(one.value === id ? null : id)
+  if (one.value === id) clear()
+  else pick(id)
 }
 const leave = (e: PointerEvent) => e.pointerType === 'mouse' && !dragging && !pinned.value && clear()
 /** The keyboard's: its name's link focused. */
@@ -350,7 +364,7 @@ onClickOutside(root, () => !pinned.value && clear())
     @pointerleave="leave"
   >
     <template v-if="width">
-      <span v-if="pointer !== null" class="band" :style="band"></span>
+      <span v-if="mark !== null" class="band" :style="band"></span>
       <div v-if="card" :key="one!" class="card" :style="card"></div>
       <ul class="spots" :style="{ height: `${height}px` }" :aria-label="t('calc.threats.ladder')" @click.self="clear">
         <li
@@ -404,7 +418,12 @@ onClickOutside(root, () => !pinned.value && clear())
           </Transition>
           <span v-for="n in ticks" :key="n" class="tick" :style="{ left: `${at(lost + n)}px` }"></span>
           <span class="ko-end" :class="{ some: koCount }" :style="{ left: `${lineWidth}px` }"></span>
-          <span v-if="pointer !== null" class="pointer" :class="{ pinned }" :style="{ left: `${pointer}px` }"></span>
+          <span
+            v-if="pointer !== null"
+            class="pointer"
+            :class="{ pinned: pinned || held !== null }"
+            :style="{ left: `${pointer}px` }"
+          ></span>
         </div>
         <div class="scale">
           <b v-if="pointed !== null" class="pointed" :style="{ left: `${at(lost + pointed)}px` }">{{ pointed }}%</b>
@@ -456,6 +475,7 @@ onClickOutside(root, () => !pinned.value && clear())
   width: 28px;
   height: 24px;
   margin-left: -14px;
+  cursor: pointer;
 }
 .spot > .type-icon,
 .labeled .label {
