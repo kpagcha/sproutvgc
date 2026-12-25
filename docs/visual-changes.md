@@ -516,6 +516,9 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
   over them all: a mark that doesn't say what it's since reads as a modifier that's on.
 - What to do about a result under it, not only the result: the few smallest changes that get there, each with what it
   gives, a tap making it.
+- What's done being set up steps back by itself: a complete set folds to a row of chips, once, then stays as it's left. Its
+  arrow is one button for both forms, never moving; one form is gone before the other shows; everything under it slides
+  together, so nothing jumps.
 - A chance out of a few outcomes as that many blocks, those that make it filled, rather than a list of numbers.
 - Rows of two lines each on a fill of their own: by space alone, a row's second line reads as the next one's first.
 - A bar's stripes mixed with the empty bar under them, not with white, which goes pink or pale in dark.
