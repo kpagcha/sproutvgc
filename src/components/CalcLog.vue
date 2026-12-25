@@ -32,7 +32,10 @@ const left = (r: Result) => t('calc.log.left', { hp: r.lo === r.hi ? r.lo : `${r
 function noteText(n: Note): string {
   if (typeof n.what === 'object' && 'stat' in n.what)
     return `${n.lo < 0 ? '−' : '+'}${Math.abs(n.lo)} ${t(`stat.${n.what.stat}`)}`
-  const what = n.what === 'end' ? '' : typeof n.what === 'string' ? t(`calc.log.${n.what}`) : refName(n.what)
+  const named = typeof n.what === 'object' && 'kind' in n.what ? refName(n.what) : ''
+  const what = n.taken
+    ? t('calc.log.taken', { item: named })
+    : named || (n.what === 'recoil' || n.what === 'drain' ? t(`calc.log.${n.what}`) : '')
   const [least, most] = [Math.abs(n.lo), Math.abs(n.hi)].sort((x, y) => x - y)
   const by = most ? `${n.lo < 0 ? '−' : '+'}${least === most ? most : `${least} – ${most}`}%` : ''
   return [n.chance < 1 && n.what !== 'end' ? chancePct(n.chance) : '', what, by].filter(Boolean).join(' ')

@@ -357,6 +357,7 @@ export const messages = {
   'calc.log.misses': 'Out of reach',
   'calc.log.recoil': 'Recoil',
   'calc.log.drain': 'Drained',
+  'calc.log.taken': 'Loses {item}',
   'calc.log.tie': 'Whoever moves first wins',
   'calc.log.mayFaint': '{pct} to faint',
   'calc.priority': '{n} priority',
