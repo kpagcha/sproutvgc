@@ -21,7 +21,8 @@ import type { BattleView, MonRef, MoveOption, SideId } from './types'
 const keyOf = <K extends string>(table: Partial<Record<K, string>>, id: string | undefined) =>
   id ? (Object.keys(table) as K[]).find((k) => table[k] === id) : undefined
 
-const active = (view: BattleView) => view.mons.filter((m) => m.slot !== null && !m.fainted)
+const active = (view: BattleView) =>
+  view.mons.filter((m) => m.slot !== null && !m.fainted && !m.on.includes('commanding'))
 
 function fieldOf(view: BattleView): Battlefield {
   const effects = view.field.flatMap((x) => keyOf(FIELD_IDS, x.id) ?? [])

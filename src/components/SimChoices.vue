@@ -61,7 +61,7 @@ const comingIn = (p: Place, ref: MonRef) =>
   picked.value[p.side].some((a, k) => k !== p.i && a?.do === 'switch' && a.to === ref)
 
 const monAt = (side: SideId, slot: number) =>
-  props.view.mons.find((m) => m.ref.startsWith(side) && m.slot === slot && !m.fainted)
+  props.view.mons.find((m) => m.ref.startsWith(side) && m.slot === slot && !m.fainted && !m.on.includes('commanding'))
 /** The Pokémon a move can be aimed at, by Showdown's place; none when it isn't to be chosen. */
 function targetsOf({ side, i }: Place, m: MoveOption | undefined): { loc: number; ref: MonRef }[] {
   const foe = side === 'p1' ? 'p2' : 'p1'

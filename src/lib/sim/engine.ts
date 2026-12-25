@@ -187,7 +187,7 @@ const lasting = (id: string, s?: { duration?: number; layers?: number }): Lastin
   ...(s?.layers && { layers: s.layers }),
 })
 
-const CHANGES_DAMAGE = ['slowstart', 'flashfire', 'charge']
+const SHOWN = ['slowstart', 'flashfire', 'charge', 'commanding']
 
 function viewOf(b: Battle): BattleView {
   const mons = b.sides.flatMap((side) =>
@@ -203,7 +203,7 @@ function viewOf(b: Battle): BattleView {
         ability: p.ability,
         boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
         // Slow Start is a count its ability keeps, down to none.
-        on: CHANGES_DAMAGE.filter((id) => id in p.volatiles || (id === p.ability && !!p.abilityState.counter)),
+        on: SHOWN.filter((id) => id in p.volatiles || (id === p.ability && !!p.abilityState.counter)),
         slot: p.isActive ? p.position : null,
         fainted: p.fainted,
       })),
@@ -234,7 +234,8 @@ function askOf(b: Battle): Ask | null {
       if (request.forceSwitch)
         return request.forceSwitch[k] && bench.length ? { kind: 'switch', mon: refOf(p) } : { kind: 'none' }
       const r = request.active?.[k]
-      if (!r || p.fainted) return { kind: 'none' }
+      // In Dondozo's mouth (Commander), Tatsugiri does nothing: no move, no switch.
+      if (!r || p.fainted || 'commanding' in p.volatiles) return { kind: 'none' }
       // A player isn't told of a move or a switch the opponent secretly rules out (Imprison, Shadow Tag) until they try
       // it; here both sides are known.
       const barred = new Set(p.getMoves().flatMap((m) => (m.disabled ? [m.id] : [])))

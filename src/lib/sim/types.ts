@@ -65,7 +65,8 @@ export interface MonView {
   item: string
   ability: string
   boosts: Record<string, number>
-  /** What's on it that changes damage: its ability at work (Slow Start, Flash Fire), Charge. */
+  /** What's on it that the page needs: its ability at work (Slow Start, Flash Fire), Charge, and `commanding`, out of play
+   * in Dondozo's mouth. */
   on: string[]
   /** Its place on the field (0 or 1), or null on the bench. */
   slot: number | null

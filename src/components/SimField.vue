@@ -72,6 +72,7 @@ function lastingText(x: Lasting) {
               <span class="item">{{ m.item ? effectName(m.item) : t('sim.noItem') }}</span>
               <span class="tags">
                 <span v-if="isMega(m.species)" class="tag">{{ t('sim.megaTag') }}</span>
+                <span v-if="m.on.includes('commanding')" class="tag">{{ effectName('commander') }}</span>
                 <span v-if="m.status" class="tag">{{ effectName(m.status) }}</span>
                 <span v-for="(n, stat) in m.boosts" :key="stat" class="tag">{{ signed(n) }} {{ statName(stat) }}</span>
               </span>
