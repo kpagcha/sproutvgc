@@ -8,7 +8,14 @@ import type { BattleView, Dealt, Roll } from '@/lib/sim/types'
 // A roll's outcomes, to choose one: side by side while they're few, else in a list; a damage roll's lowest, average and
 // highest side by side, every one of them in a list after. The one it has pressed in, yellow once it's the reader's, who
 // can let it go back to the likeliest. A damage roll's say what they'd take, where that's known (`dealt`).
-const props = defineProps<{ roll: Roll; view: BattleView; busy?: boolean; dealt?: Record<string, Dealt> }>()
+const props = defineProps<{
+  roll: Roll
+  view: BattleView
+  busy?: boolean
+  dealt?: Record<string, Dealt>
+  /** Before the turn's played: the one it has can be set too, so the odds count on it, and pressed again is let go. */
+  letsGo?: boolean
+}>()
 const emit = defineEmits<{ choose: [value: string | null] }>()
 
 /** Up to this many outcomes are side by side. */
@@ -32,8 +39,15 @@ const lost = (value: string) => {
 }
 const kos = (value: string) => !!props.dealt?.[value]?.ko
 function choose(value: string) {
-  if (!props.busy && value !== props.roll.value) emit('choose', value)
+  if (props.busy) return
+  const has = value === props.roll.value
+  if (!has || (props.letsGo && !props.roll.set)) emit('choose', value)
+  else if (props.letsGo) emit('choose', null)
 }
+/** One set that no button has pressed in to let go with: any other of a damage roll's, or one in a list. */
+const canReset = computed(
+  () => props.roll.set && !(props.letsGo && buttons.value.some((o) => o.value === props.roll.value)),
+)
 function chooseFrom(e: Event) {
   const el = e.target as HTMLSelectElement
   choose(el.value)
@@ -50,7 +64,7 @@ function chooseFrom(e: Event) {
         :key="o.value"
         type="button"
         :class="{ picked: o.value === roll.value, on: o.value === roll.value && roll.set }"
-        :aria-pressed="o.value === roll.value"
+        :aria-pressed="o.value === roll.value && (!letsGo || roll.set)"
         @click="choose(o.value)"
       >
         {{ o.text }}
@@ -75,7 +89,7 @@ function chooseFrom(e: Event) {
         }}
       </option>
     </select>
-    <button v-if="roll.set" type="button" class="reset" @click="!busy && emit('choose', null)">
+    <button v-if="canReset" type="button" class="reset" @click="!busy && emit('choose', null)">
       {{ t('sim.reset') }}
     </button>
   </div>

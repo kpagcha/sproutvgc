@@ -230,6 +230,9 @@ export function rollName(r: Roll, view: BattleView, marked = false): string {
   return t('sim.roll.on', { source, what, target: monName(view, r.target) })
 }
 
+/** Which of a move's hits a roll is of: a key made again in the turn ends in how many came before it. */
+export const hitOf = (r: Roll) => 1 + Number(/#(\d+)$/.exec(r.key)?.[1] ?? 0)
+
 /** Whether a roll changed nothing to be seen: an effect that didn't trigger, how long one lasts. */
 export const isQuiet = (r: Roll) =>
   r.own && r.kind !== 'comesIn' && r.kind !== 'gender' && !(r.kind === 'effect' && r.value === 'yes')

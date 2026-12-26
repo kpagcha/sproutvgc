@@ -126,7 +126,9 @@ Asked for by the owner, 2026-12-26. None of it built.
       and Show details and Show less in its place didn't convince the owner either.
 - [x] **The field's speeds** (2026-12-26): on a row of their own at the foot of each Pokémon's cell (`.speed`, `SimField.vue`): the number bold, its place
       filling the row's end, 1st in ink. Made shorter, its label a quiet "Spe.", at the owner's word.
-- [ ] **Turn odds and Set rolls:** the design of their panels (`SimReady.vue`).
+- [x] **Turn odds and Set rolls** (2026-12-26): the odds a bar a Pokémon, not one for fainting and one for surviving, with a switch for the plan, whose chance is the panel's largest number; the rolls all in
+      view, nothing to open to set one. Then gone through on
+      screen with the owner's pictures: a damage roll a scale of its 16, the rest both outcomes joined, as the likeliest has to be settable too: the odds, and random rolls once built, leave to chance what isn't set. Pictured at 1280px dark and 360px light (`readyshots.mjs`).
 - [x] **Garchomp badly poisoned by Toxic, in a link of the owner's:** right as it is. Only Poison and Steel types can't be poisoned; Ground takes half from
       Poison-type attacks, no more. Played again: Toxapex's Toxic hit it on turn 1, before any Protect.
 

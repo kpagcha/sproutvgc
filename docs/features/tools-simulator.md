@@ -45,12 +45,13 @@
 - **The turn's order,** once everyone has a choice: a number on each one's chip, and why when it isn't its Speed's (priority, a tie, fainting
   first). From Showdown's queue as the turn would most likely go (`orderOf`, in `engine.ts`).
 - **Before the turn's played** (`SimReady`), its buttons grayed out under the choices until everyone has a move:
-  - **Set rolls:** the attacks in the order they're made, each over a line for each Pokémon it hits (`SimRollGroup`): how its rolls stand in short
-    ("No crit · Average"), those set in yellow; the rest (ties, a Quick Claw) after. A line opens onto its outcomes (`SimRoll`, the log's too: a
-    damage roll's lowest, average and highest, or any of the 16, here with the HP each takes there, or a knockout: `damages`, the turn played
-    with each). Reset every roll once any is set. A line over them says those not set use the likeliest result. They.re read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
-  - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: how often
-    each Pokémon out has fainted by its end, a row each in the turn's order with a bar for its chance (an opponent's to faint green, one of the reader's red), and how often all of what the reader picks happens together. One that leaves
+  - **Set rolls:** the attacks in the order they're made, a cell each, with a line for each Pokémon it hits (`SimRollGroup`), nothing to open. Its damage is a scale of the 16 rolls (`SimDamageRoll`), those that knock out in
+    color, the one it has standing taller, yellow once set, with the HP it takes after it (`damages`, the turn played with each); dragged, tapped (where it stands too, to set the one it has) or by the arrow keys; Clear lets it go. A miss, a crit or an added effect has both
+    outcomes joined, the likelier first and without its chance, a tap to set (yellow) and to let go. Rolls with more outcomes have theirs side by side (`SimRoll`, the log's too). An attack that hits several times has its first hit's, the rest under Later
+    hits, by hit, worked out only once shown. Then what's on its own (a speed tie), and those that seldom matter (a Quick Claw) folded under Other rolls. Reset every roll once any is set. A line over them says those not set use
+    the likeliest result, or the average damage. They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
+  - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: a row for each Pokémon out, in the turn's order, with how often it has fainted by its end, a bar (an opponent's
+    green, one of the reader's red) and its number, and a switch to plan on it fainting or surviving. Under them, once anything's picked, how often all of it happens together, the largest number there, its line there before too, saying to pick. One that leaves
     partway (Parting Shot) is followed by the first on its bench.
 - **What decides the odds:** a result picked in Turn odds shows its deciding rolls (`reasonsOf`, `src/lib/sim/reasons.ts`: over the same goes, at most three, each split
   where it tells the most, how often it comes about either way; only where that's by more than chance), a side pressed setting the roll; and the likeliest way to it, the

@@ -952,8 +952,10 @@ function damagesOf(state: string, actions: Actions, chosen: Record<string, strin
   for (const { value } of options) {
     const { step } = playStep(state, actions, { ...chosen, [key]: value })
     const e = step.events[step.rolls.find((r) => r.key === key)?.line ?? -1]
-    if (e?.type !== '-damage' || !e.maxhp) continue
-    out[value] = { pct: (((e.before ?? 0) - (e.hp ?? 0)) / e.maxhp) * 100, ko: !e.hp }
+    if (e?.type !== '-damage') continue
+    // The log leaves out the whole HP of one that faints.
+    const max = e.maxhp ?? step.after.mons.find((m) => m.ref === e.who)?.maxhp
+    if (max) out[value] = { pct: (((e.before ?? 0) - (e.hp ?? 0)) / max) * 100, ko: !e.hp }
   }
   return out
 }

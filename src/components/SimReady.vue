@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { ChevronDown, Dices, Percent, Play } from '@lucide/vue'
-import { t, type MessageKey } from '@/i18n'
+import { t } from '@/i18n'
 import { revealAll } from '@/lib/reveal'
 import { likeliest, reasonsOf, type Reason, type Side } from '@/lib/sim/reasons'
 import type { MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
-import { effectName, isQuiet, mark, monName, outcomeText, rollName } from '@/lib/sim/words'
+import { effectName, hitOf, isQuiet, mark, monName, outcomeText, rollName } from '@/lib/sim/words'
 import type { Actions, BattleView, Dealt, MonRef, Roll, Turn } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
@@ -67,47 +67,36 @@ const attacks = computed(() => {
   return [...by.values()].map((a) => ({ ...a, targets: [...a.targets.values()] }))
 })
 const others = computed(() => {
-  const rest = rolls.value.filter((r) => !isAttack(r))
-  return [...rest.filter((r) => !isQuiet(r)), ...rest.filter(isQuiet)].map((r): Group => ({
-    key: r.key,
-    text: rollName(r, props.view, true),
-    rolls: [r],
-  }))
+  const all = rolls.value
+    .filter((r) => !isAttack(r))
+    .map((r): Group => ({ key: r.key, text: rollName(r, props.view, true), rolls: [r] }))
+  return { shown: all.filter((g) => !isQuiet(g.rolls[0]!)), quiet: all.filter((g) => isQuiet(g.rolls[0]!)) }
 })
+const quietOpen = shallowRef(false)
+const quietSet = computed(() => others.value.quiet.filter((g) => g.rolls[0]!.set).length)
 const isAttack = (r: Roll) => !!r.move && !!r.source && !r.effect
-/** The damage rolls with a word of their own. */
-const DAMAGE: Record<string, MessageKey> = { 15: 'sim.roll.lowest', 7: 'sim.roll.average', 0: 'sim.roll.highest' }
-/** A group's rolls as they stand, in short, each thing once: an added effect only when it comes, or was set not to. */
-function summary(g: Group) {
-  const out = new Map<string, boolean>()
-  for (const r of g.rolls) {
-    if (r.kind === 'secondary' && r.value !== 'yes' && !r.set) continue
-    const o = r.options.find((x) => x.value === r.value)
-    if (!o) continue
-    const text = r.kind === 'damage' && DAMAGE[r.value] ? t(DAMAGE[r.value]!) : outcomeText(r, o, props.view)
-    out.set(text, out.get(text) || r.set)
-  }
-  return [...out].map(([text, set]) => ({ text, set }))
-}
-/** The groups open, by key. */
-const open = shallowRef<ReadonlySet<string>>(new Set())
-function toggle(g: Group) {
-  const next = new Set(open.value)
-  if (!next.delete(g.key)) next.add(g.key)
-  open.value = next
+/** What each outcome of a damage roll takes, by the roll's key, while the rolls are shown. */
+const dealt = shallowRef<Record<string, Record<string, Dealt>>>({})
+/** The attacks, on each target, with every hit shown rather than the first alone: each takes a while to work out. */
+const laterShown = new Set<string>()
+function showLater(g: Group) {
+  laterShown.add(g.key)
   void readDealt()
 }
-/** What each outcome of a damage roll takes, by the roll's key, for the groups open. */
-const dealt = shallowRef<Record<string, Record<string, Dealt>>>({})
 let reading = 0
 async function readDealt() {
   const id = ++reading
-  const wanted = attacks.value.flatMap((a) => a.targets.filter((g) => open.value.has(g.key)).flatMap((g) => g.rolls))
+  if (!setting.value) return
+  const wanted = attacks.value.flatMap((a) =>
+    a.targets.flatMap((g) => {
+      const damage = g.rolls.filter((r) => r.kind === 'damage')
+      return laterShown.has(g.key) ? damage : damage.slice(0, 1)
+    }),
+  )
   const next: typeof dealt.value = {}
-  for (const { key, kind } of wanted) {
-    if (kind !== 'damage') continue
+  for (const { key } of wanted) {
     const a = await ask({ do: 'damages', actions: props.actions, chosen: chosen.value, key })
-    // Others set, or opened, since.
+    // Others set since, or the rolls closed.
     if (gone || id !== reading) return
     if (a?.damages) next[key] = a.damages
     dealt.value = { ...dealt.value, ...next }
@@ -161,6 +150,7 @@ function toggleOdds() {
 }
 function toggleRolls() {
   setting.value = !setting.value
+  void readDealt()
   if (setting.value) void nextTick(() => revealAll(rollsEl.value))
 }
 const oddsEl = useTemplateRef<HTMLElement>('oddsEl')
@@ -227,11 +217,11 @@ const survives = (ref: MonRef) => {
   return x === '<1%' ? '>99%' : x === '>99%' ? '<1%' : `${100 - parseInt(x)}%`
 }
 const FATES = ['faints', 'survives'] as const
-/** As long as how often it happens. */
-function widthOf(ref: MonRef, what: 'faints' | 'survives') {
+/** As long as how often it faints. */
+function widthOf(ref: MonRef) {
   const all = goes.value
   if (!all?.length) return '0%'
-  const n = all.filter((f) => f.includes(ref) === (what === 'faints')).length
+  const n = all.filter((f) => f.includes(ref)).length
   return `${(n / all.length) * 100}%`
 }
 const chanceOf = (ref: MonRef, what: 'faints' | 'survives') => (what === 'faints' ? faints(ref) : survives(ref))
@@ -258,7 +248,11 @@ function sideText(r: Roll, s: Side) {
   )
 }
 /** Who does what to whom, or what else it's of, for the Pokémon to be drawn by their icons. */
-const rollText = (r: Roll) =>
+const rollText = (r: Roll) => {
+  const hit = kinds.value.some((x) => x.move === r.move && x.source === r.source && hitOf(x) > 1)
+  return whoseText(r) + (isAttack(r) && hit ? ` (${t('sim.roll.nth', { n: hitOf(r) })})` : '')
+}
+const whoseText = (r: Roll) =>
   !isAttack(r)
     ? rollName(r, props.view, true)
     : r.target && r.target !== r.source
@@ -318,31 +312,38 @@ async function setWay() {
         <h3>{{ t('sim.odds') }}</h3>
       </div>
       <div class="fates">
-        <p v-for="what in FATES" :key="what" class="col" aria-hidden="true">{{ t(`sim.odds.${what}`) }}</p>
-        <template v-for="ref in out" :key="ref">
+        <p class="heads" aria-hidden="true">
+          <span class="chance">{{ t('sim.odds.chance') }}</span
+          ><span class="goal">{{ t('sim.odds.plan') }}</span>
+        </p>
+        <div v-for="ref in out" :key="ref" class="fate" :class="ref.slice(0, 2)">
           <p class="who">
-            <span v-if="order.get(ref)?.place" class="nth">{{ order.get(ref)!.place }}</span>
+            <span class="nth">{{ order.get(ref)?.place }}</span>
             <SimName :view :mon="ref" />
           </p>
-          <button
-            v-for="what in FATES"
-            :key="what"
-            type="button"
-            class="outcome"
-            :class="[ref.slice(0, 2), what, { on: wanted.get(ref) === what }]"
-            :aria-label="`${monName(view, ref)}: ${t(`sim.odds.${what}`)} ${chanceOf(ref, what)}`"
-            :aria-pressed="wanted.get(ref) === what"
-            @click="want(ref, what)"
-          >
-            <span class="bar"><span :style="{ width: widthOf(ref, what) }"></span></span>
-            <b>{{ chanceOf(ref, what) }}</b>
-          </button>
-        </template>
+          <span class="bar" aria-hidden="true"><span :style="{ width: widthOf(ref) }"></span></span>
+          <b class="num" :class="{ none: faints(ref) === '0%' }" aria-hidden="true">{{ faints(ref) }}</b>
+          <span class="goals">
+            <button
+              v-for="what in FATES"
+              :key="what"
+              type="button"
+              :class="{ on: wanted.get(ref) === what }"
+              :aria-label="`${monName(view, ref)}: ${t(`sim.odds.${what}`)} ${chanceOf(ref, what)}`"
+              :aria-pressed="wanted.get(ref) === what"
+              @click="want(ref, what)"
+            >
+              {{ t(`sim.odds.${what}`) }}
+            </button>
+          </span>
+        </div>
       </div>
-      <p v-if="wanted.size" class="plan" aria-live="polite">
-        {{ t(wanted.size > 1 ? 'sim.odds.together' : 'sim.odds.one') }} <b>{{ together }}</b>
+      <p class="plan" aria-live="polite">
+        <template v-if="wanted.size"
+          >{{ t(wanted.size > 1 ? 'sim.odds.together' : 'sim.odds.one') }} <b>{{ together }}</b></template
+        >
+        <span v-else class="muted">{{ t('sim.odds.pick') }}</span>
       </p>
-      <p v-else class="muted">{{ t('sim.odds.pick') }}</p>
       <div v-if="reasons.length" class="reasons" :class="{ stale: !tried }">
         <h4>{{ t('sim.odds.reasons') }}</h4>
         <div v-for="x in reasons" :key="x.roll.key" class="reason">
@@ -391,30 +392,45 @@ async function setWay() {
           :key="g.key"
           :text="g.text"
           :rolls="g.rolls"
-          :says="summary(g)"
-          :open="open.has(g.key)"
           :dealt
           :view
           :busy
-          @toggle="toggle(g)"
+          @later="showLater(g)"
           @choose="choose"
         />
       </div>
-      <div v-if="others.length" class="attack">
+      <div v-if="others.shown.length" class="attack">
         <SimRollGroup
-          v-for="g in others"
+          v-for="g in others.shown"
           :key="g.key"
           :text="g.text"
           :rolls="g.rolls"
-          :says="summary(g)"
-          :open="open.has(g.key)"
           :dealt
           :view
           :busy
-          @toggle="toggle(g)"
           @choose="choose"
         />
       </div>
+      <!-- Those that seldom matter. -->
+      <template v-if="others.quiet.length">
+        <button type="button" class="strip seldom" :aria-expanded="quietOpen" @click="quietOpen = !quietOpen">
+          <span class="label">{{ t('sim.setRolls.others') }}</span>
+          <span v-if="quietSet" class="count">{{ quietSet }}</span>
+          <ChevronDown class="arrow" :size="16" aria-hidden="true" />
+        </button>
+        <div v-if="quietOpen" class="attack">
+          <SimRollGroup
+            v-for="g in others.quiet"
+            :key="g.key"
+            :text="g.text"
+            :rolls="g.rolls"
+            :dealt
+            :view
+            :busy
+            @choose="choose"
+          />
+        </div>
+      </template>
     </section>
   </div>
 </template>
@@ -445,7 +461,7 @@ async function setWay() {
   color: var(--muted);
   transition: transform 0.15s;
 }
-.fold[aria-expanded='true'] .arrow {
+[aria-expanded='true'] > .arrow {
   transform: rotate(180deg);
 }
 .count {
@@ -459,95 +475,126 @@ h3,
 p {
   margin: 0;
 }
-/* Who's out, a row each in the turn's order: how often it faints, and how often it doesn't. */
+/* Who's out, a row each in the turn's order: how often it faints, then what the reader wants of it. */
 .fates {
   display: grid;
-  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  grid-template-columns: auto minmax(40px, 1fr) auto auto;
+  column-gap: 12px;
+}
+.heads,
+.fate {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
-  gap: 6px 1px;
+}
+/* A table's rows, a hairline between. */
+.fate {
+  padding: 5px 0;
+  border-top: 1px solid var(--line);
+}
+.heads {
+  padding-bottom: 4px;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.chance {
+  grid-column: 2 / 4;
+}
+.goal {
+  grid-column: 4;
 }
 .who {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-right: 12px;
+  min-width: 0;
 }
 .nth {
   flex: none;
-  width: 22px;
+  width: 1em;
   font-size: 0.92em;
-  font-weight: bold;
-  line-height: 22px;
-  text-align: center;
-  color: var(--panel);
-  background: var(--text);
-}
-.col {
-  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
-  padding-left: 9px;
-}
-.col:first-child {
-  grid-column: 2;
 }
 .bar {
-  flex: 1;
   height: 10px;
   overflow: hidden;
   background: var(--groove);
 }
-/* Fainting is what stands out: an opponent's is good for the reader, one of theirs bad. */
+/* An opponent's to faint is good for the reader, one of theirs bad. */
 .bar > span {
   display: block;
   height: 100%;
-  background: var(--lost);
+  background: var(--opponent);
+  box-shadow:
+    inset 0 2px 0 rgb(255 255 255 / 0.18),
+    inset 0 -2px 0 rgb(0 0 0 / 0.14);
   transition: width 0.15s;
 }
-.faints.p1 .bar > span {
-  background: var(--opponent);
-}
-.faints.p2 .bar > span {
+.p2 .bar > span {
   background: #23803a;
 }
-.on .bar {
-  background: rgb(0 0 0 / 0.18);
-}
-.outcome {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 2px 9px;
-  font: inherit;
+.num {
+  min-width: 3em;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
-  background: var(--cell);
-  border: 0;
-  cursor: pointer;
-}
-.outcome b {
-  width: 3.6em;
   text-align: right;
 }
-.outcome:hover {
+/* One that can't faint steps back. */
+.num.none {
+  font-weight: normal;
+  color: var(--muted);
+}
+/* Quiet until picked. */
+.goals {
+  display: flex;
+}
+.goals button {
+  flex: 1;
+  min-height: 28px;
+  padding: 2px 9px;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.goals button + button {
+  border-left: 0;
+}
+.goals button:hover {
+  color: var(--text);
   background: var(--hover);
 }
-.outcome.on {
+.goals .on {
   color: var(--sel-text);
   background: var(--sel);
   box-shadow: var(--sunk);
 }
-.outcome.on:hover {
+.goals .on:hover {
   background: color-mix(in srgb, var(--sel) 86%, var(--text));
 }
-.plan b {
-  font-variant-numeric: tabular-nums;
-}
+/* The panel's answer: whether what's picked comes about. */
 .plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding-top: 6px;
   font-size: 1.1em;
+  font-weight: bold;
+  border-top: 1px solid var(--line);
+}
+/* As tall with a plan or without. */
+.plan .muted {
+  font-size: 0.91em;
+  font-weight: normal;
 }
 .plan b {
-  font-size: 1.3em;
+  font-size: 1.6em;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 .odds {
   display: grid;
@@ -625,9 +672,25 @@ h4 {
   background: var(--panel-alt);
   border-block: 1px solid var(--line);
 }
+/* The rolls that seldom matter, folded under one. */
+.seldom {
+  gap: 8px;
+  font: inherit;
+  color: var(--text);
+  border-inline: 0;
+  cursor: pointer;
+}
+.seldom:hover {
+  background: var(--hover);
+}
+.seldom .arrow {
+  margin-left: auto;
+}
+.seldom .label,
 .strip h3 {
   margin: 0;
   font-size: 0.85em;
+  font-weight: bold;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -644,7 +707,9 @@ h4 {
 /* An attack, over a line for each it hits. */
 .attack {
   display: grid;
-  gap: 6px;
+  gap: 8px;
+  padding: 8px 9px;
+  background: var(--cell);
 }
 .what {
   --icon-scale: 0.8;
@@ -664,15 +729,37 @@ h4 {
     flex: 1;
     min-height: 34px;
   }
-  /* Its name over the two. */
+  /* The bar and its number under the name and the plan. */
   .fates {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
   }
-  .col:first-child {
+  .chance {
     grid-column: 1;
   }
-  .who {
-    grid-column: 1 / -1;
+  .goal {
+    grid-column: 2;
+  }
+  .fate {
+    row-gap: 4px;
+    padding-block: 6px;
+  }
+  .goals {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .fate .bar {
+    grid-row: 2;
+    grid-column: 1;
+  }
+  .num {
+    grid-row: 2;
+    grid-column: 2;
+    text-align: left;
+  }
+  .goals button {
+    min-height: 34px;
+    padding-inline: 6px;
   }
   /* Play across, the other two under it. */
   .buttons {
