@@ -193,6 +193,15 @@ export type Question =
   | { do: 'damages'; actions: Actions; chosen: Record<string, string>; key: string }
   | { do: 'order'; actions: Actions; chosen: Record<string, string> }
   | { do: 'odds'; actions: Actions; chosen: Record<string, string>; runs: number }
+  /** The fewest outcomes to set for each of `plan` to have fainted, or not, by the turn's end, out of a go's (`go`) where
+   * it was so. */
+  | {
+      do: 'way'
+      actions: Actions
+      chosen: Record<string, string>
+      plan: [MonRef, boolean][]
+      go: Record<string, string>
+    }
 /** A Pokémon's place in the turn: none when it faints, or leaves, before its time comes. */
 export interface Turn {
   mon: MonRef
@@ -215,6 +224,11 @@ export interface Answer {
   rolls?: Roll[]
   /** Each go's Pokémon fainted by the turn's end, of those out as it began. */
   fainted?: MonRef[][]
+  /** Each go's outcomes, by their rolls' keys, and those rolls. */
+  made?: Record<string, string>[]
+  kinds?: Roll[]
+  /** Outcomes to set, none when it comes out so as they stand; null when it couldn't be made to. */
+  way?: Record<string, string> | null
   /** Whether one came in partway through (after a Parting Shot), the first on its bench. */
   cameIn?: boolean
 }

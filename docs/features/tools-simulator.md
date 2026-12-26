@@ -46,6 +46,9 @@
   - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: how often
     each Pokémon out has fainted by its end, a row each in the turn's order with a bar for its chance (an opponent's to faint green, one of the reader's red), and how often all of what the reader picks happens together. One that leaves
     partway (Parting Shot) is followed by the first on its bench.
+- **What decides the odds:** a result picked in Turn odds shows its deciding rolls (`reasonsOf`, `src/lib/sim/reasons.ts`: over the same goes, at most three, each split
+  where it tells the most, how often it comes about either way; only where that's by more than chance), a side pressed setting the roll; and the likeliest way to it, the
+  fewest outcomes to set for it to come about when it doesn't as they stand (`way`, `wayOf` in `engine.ts`), set all at once, to be played.
 - **The log's lines:** each turn under a strip across the panel that folds it. A move has its type and whom it's on, by icon; what it did to each
   is under it, its HP as a bar and in numbers ("100% → 58%", in HP when under a percent), how it landed and a KO beside it, green for an opponent's, red for one of the
   reader's (`LogLine.hp`, `linesOf`). One that faints with no hit to say it on has the same tag on a line of its own.

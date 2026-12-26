@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
 import { ChevronDown, Dices, Percent, Play } from '@lucide/vue'
 import { t, type MessageKey } from '@/i18n'
 import { revealAll } from '@/lib/reveal'
+import { likeliest, reasonsOf, type Reason, type Side } from '@/lib/sim/reasons'
 import type { MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { effectName, isQuiet, mark, monName, outcomeText, rollName } from '@/lib/sim/words'
@@ -11,6 +12,7 @@ import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
 import SimName from '@/components/SimName.vue'
 import SimRollGroup from '@/components/SimRollGroup.vue'
+import SimText from '@/components/SimText.vue'
 import TypeIcon from '@/components/TypeIcon'
 
 // The turn with everyone's choice made: to play, or first, its rolls to set (each attack's, as they'd come up: Showdown
@@ -144,6 +146,11 @@ const GOES = 399
 const AT_ONCE = 57
 /** Each go's Pokémon fainted; null until asked for. */
 const goes = shallowRef<MonRef[][] | null>(null)
+/** Their outcomes, by their rolls' keys, and those rolls. */
+const made = shallowRef<Record<string, string>[]>([])
+const kinds = shallowRef<Roll[]>([])
+/** Whether they're all in, for the rolls as they're set. */
+const settled = shallowRef(false)
 const cameIn = shallowRef(false)
 const oddsOpen = shallowRef(false)
 function toggleOdds() {
@@ -161,9 +168,11 @@ const rollsEl = useTemplateRef<HTMLElement>('rollsEl')
 let asked = 0
 async function readOdds() {
   const id = ++asked
-  goes.value = []
-  cameIn.value = false
-  while (goes.value.length < GOES) {
+  // What's there stays, faint, until the first of the new ones are in.
+  goes.value ??= []
+  settled.value = false
+  let [fainted, outcomes, seen, came]: [MonRef[][], Record<string, string>[], Roll[], boolean] = [[], [], [], false]
+  while (fainted.length < GOES) {
     const a = await ask({ do: 'odds', actions: props.actions, chosen: chosen.value, runs: AT_ONCE })
     // Another set of rolls asked about since, or the turn left.
     if (gone || id !== asked) return
@@ -172,8 +181,16 @@ async function readOdds() {
       oddsOpen.value = false
       return
     }
-    goes.value = [...goes.value, ...a.fainted]
-    cameIn.value ||= !!a.cameIn
+    const known = new Set(seen.map((r) => r.key))
+    seen = [...seen, ...(a.kinds ?? []).filter((r) => !known.has(r.key))]
+    outcomes = [...outcomes, ...(a.made ?? [])]
+    fainted = [...fainted, ...a.fainted]
+    came ||= !!a.cameIn
+    kinds.value = seen
+    made.value = outcomes
+    cameIn.value = came
+    settled.value = fainted.length >= GOES
+    goes.value = fainted
   }
 }
 /** Those out in the order they move, as their chips are numbered; who faints before its time last. */
@@ -218,9 +235,67 @@ function widthOf(ref: MonRef, what: 'faints' | 'survives') {
   return `${(n / all.length) * 100}%`
 }
 const chanceOf = (ref: MonRef, what: 'faints' | 'survives') => (what === 'faints' ? faints(ref) : survives(ref))
-const together = computed(() =>
-  share((f) => [...wanted.value].every(([ref, what]) => f.includes(ref) === (what === 'faints'))),
+const met = (f: readonly MonRef[]) => [...wanted.value].every(([ref, what]) => f.includes(ref) === (what === 'faints'))
+const together = computed(() => share(met))
+
+// ---------- What decides them ----------
+/** Each go, once they're all in, by whether what the reader picked came about. */
+const tried = computed(() =>
+  wanted.value.size && goes.value && settled.value
+    ? goes.value.map((f, i) => ({ made: made.value[i] ?? {}, met: met(f) }))
+    : null,
 )
+/** Kept, faint, while the odds are worked out again. */
+const reasons = shallowRef<Reason[]>([])
+/** An outcome in words, from a damage roll's or a number of hits up, or under it. */
+function sideText(r: Roll, s: Side) {
+  if (s.how === 'is')
+    return outcomeText(
+      r,
+      r.options.find((o) => o.value === s.value)!,
+      props.view,
+    )
+  return r.kind === 'damage'
+    ? t(`sim.odds.damage.${s.how}`, { pct: 100 - Number(s.value) })
+    : t(`sim.odds.hits.${s.how}`, { n: s.value })
+}
+/** Who does what to whom, or what else it's of, for the Pokémon to be drawn by their icons. */
+const rollText = (r: Roll) =>
+  !isAttack(r)
+    ? rollName(r, props.view, true)
+    : r.target && r.target !== r.source
+      ? `${mark(r.source!)} ${t('sim.moveOn', { move: effectName(r.move!), target: mark(r.target) })}`
+      : `${mark(r.source!)} ${effectName(r.move!)}`
+/** The outcomes to set for it to come about, the likeliest way it did; none when it does as they stand. */
+const way = shallowRef<Record<string, string> | null>(null)
+let looking = 0
+watch(tried, async (all) => {
+  const id = ++looking
+  if (!all) {
+    if (!wanted.value.size) [reasons.value, way.value] = [[], null]
+    return
+  }
+  reasons.value = reasonsOf(kinds.value, all)
+  const go = likeliest(kinds.value, all)
+  if (!go) return void (way.value = null)
+  const plan = [...wanted.value].map(([ref, what]): [MonRef, boolean] => [ref, what === 'faints'])
+  const a = await ask({ do: 'way', actions: props.actions, chosen: chosen.value, plan, go: { ...go.made } })
+  if (!gone && id === looking) way.value = a?.way ?? null
+})
+const wayRolls = computed(() =>
+  Object.entries(way.value ?? {}).flatMap(([key, value]) => {
+    const roll = kinds.value.find((r) => r.key === key)
+    const o = roll?.options.find((x) => x.value === value)
+    return roll && o ? [{ roll, said: outcomeText(roll, o, props.view) }] : []
+  }),
+)
+async function setWay() {
+  chosen.value = { ...chosen.value, ...way.value }
+  await nextTick()
+  await changed()
+  // Its button goes away with what it did: on to Play.
+  playButton.value?.focus({ preventScroll: true })
+}
 </script>
 
 <template>
@@ -240,7 +315,7 @@ const together = computed(() =>
       </button>
     </div>
 
-    <section v-if="oddsOpen && goes" ref="oddsEl" class="odds" :aria-busy="goes.length < GOES">
+    <section v-if="oddsOpen && goes" ref="oddsEl" class="odds" :aria-busy="!settled">
       <div class="strip">
         <h3>{{ t('sim.odds') }}</h3>
       </div>
@@ -270,6 +345,34 @@ const together = computed(() =>
         {{ t(wanted.size > 1 ? 'sim.odds.together' : 'sim.odds.one') }} <b>{{ together }}</b>
       </p>
       <p v-else class="muted">{{ t('sim.odds.pick') }}</p>
+      <div v-if="reasons.length" class="reasons" :class="{ stale: !tried }">
+        <h4>{{ t('sim.odds.reasons') }}</h4>
+        <div v-for="x in reasons" :key="x.roll.key" class="reason">
+          <SimText :text="rollText(x.roll)" :view bare />
+          <span class="sides">
+            <button
+              v-for="s in x.sides"
+              :key="s.how + s.value"
+              type="button"
+              :disabled="busy"
+              @click="choose(x.roll.key, s.set)"
+            >
+              {{ sideText(x.roll, s) }} <b>{{ chancePct(s.p) }}</b>
+            </button>
+          </span>
+        </div>
+      </div>
+      <div v-if="wayRolls.length" class="reasons" :class="{ stale: !tried }">
+        <h4>{{ t('sim.odds.way') }}</h4>
+        <ul class="way">
+          <li v-for="x in wayRolls" :key="x.roll.key">
+            <SimText :text="rollText(x.roll)" :view bare /> <b>{{ x.said }}</b>
+          </li>
+        </ul>
+        <button type="button" class="btn small set-way" :disabled="busy" @click="setWay">
+          {{ t(wayRolls.length > 1 ? 'sim.odds.setWay' : 'sim.odds.setWayOne') }}
+        </button>
+      </div>
       <p v-if="cameIn" class="muted">{{ t('sim.odds.cameIn') }}</p>
     </section>
 
@@ -452,6 +555,59 @@ p {
   display: grid;
   gap: 12px;
 }
+/* The rolls it hangs on, each with how often it happens either way. */
+.reasons {
+  display: grid;
+  gap: 6px;
+}
+.stale {
+  opacity: 0.5;
+}
+h4 {
+  margin: 0;
+  font-size: 0.85em;
+  font-weight: normal;
+  color: var(--muted);
+}
+.reason {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 9px;
+  background: var(--cell);
+}
+.sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.sides button {
+  min-height: 28px;
+  padding: 2px 9px;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 0;
+  cursor: pointer;
+}
+.sides button:hover {
+  background: var(--hover);
+}
+.sides b {
+  font-variant-numeric: tabular-nums;
+}
+.way {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.set-way {
+  justify-self: start;
+}
 .odds,
 .set {
   scroll-margin: 56px 0 20px;
@@ -501,6 +657,13 @@ p {
 }
 @media (max-width: 720px) {
   .reset {
+    min-height: 34px;
+  }
+  .sides {
+    flex: 1 0 100%;
+  }
+  .sides button {
+    flex: 1;
     min-height: 34px;
   }
   /* Its name over the two. */

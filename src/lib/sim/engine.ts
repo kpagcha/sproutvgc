@@ -91,7 +91,6 @@ function roll(
   if (before !== undefined) return before
   const value = set ? chosen : playing.chance ? byChance(options) : likely
   if (once) playing.tied.set(base, value)
-  if (playing.chance) return value
   const added = tag.added && { ...tag.added, ...tag.added.self }
   const id = added?.status ?? added?.volatileStatus
   playing.rolls.push({
@@ -701,20 +700,22 @@ function orderOf(state: string, actions: Actions, chosen: Record<string, string>
   }
 }
 
-/** A turn played with every roll but those chosen left to chance, to its end: who fainted, of those out as it began. */
+/** A turn played to its end, with every roll but those chosen left to chance, or, without `chance`, at its likeliest: who
+ * fainted, of those out as it began, and the rolls it made. */
 function chanceTurn(
   state: string,
   actions: Actions,
   chosen: Record<string, string>,
-): { fainted: MonRef[]; cameIn: boolean } {
+  chance = true,
+): { fainted: MonRef[]; cameIn: boolean; rolls: Rolled[] } {
   const b = State.deserializeBattle(state)
   b.restart(() => {})
   const out = b.sides.flatMap((s) => s.active.filter((p) => p !== null && !p.fainted)) as SimPokemon[]
-  playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), chance: true }
+  playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), chance }
   try {
     choose(b, actions)
     const cameIn = playOut(b)
-    return { fainted: out.filter((p) => p.fainted).map(refOf), cameIn }
+    return { fainted: out.filter((p) => p.fainted).map(refOf), cameIn, rolls: playing.rolls }
   } finally {
     playing = null
   }
@@ -734,6 +735,44 @@ function damagesOf(state: string, actions: Actions, chosen: Record<string, strin
   return out
 }
 
+/** The fewest of a go's outcomes that still have the turn come out as `plan`, the unlikeliest let go of first and each damage
+ * roll no further from the middle than it needs; null when even all of them don't (chance the page isn't told of). */
+function wayOf(
+  state: string,
+  actions: Actions,
+  chosen: Record<string, string>,
+  plan: readonly [MonRef, boolean][],
+  go: Record<string, string>,
+): Record<string, string> | null {
+  const turn = (way: Record<string, string>) => chanceTurn(state, actions, { ...chosen, ...way }, false)
+  const holds = (way: Record<string, string>) => {
+    const { fainted } = turn(way)
+    return plan.every(([mon, faints]) => fainted.includes(mon) === faints)
+  }
+  if (holds({})) return {}
+  let way = go
+  if (!holds(way)) return null
+  const chance = new Map(turn(way).rolls.map((x) => [x.key, x.options.find((o) => o.value === x.value)?.p ?? 1]))
+  // Damage rolls are all as likely: after the rest.
+  const kinds = new Map(turn(way).rolls.map((x) => [x.key, x.kind]))
+  const order = (key: string) => (kinds.get(key) === 'damage' ? 2 : (chance.get(key) ?? 0))
+  for (const key of Object.keys(go).sort((x, y) => order(x) - order(y))) {
+    const rest = Object.fromEntries(Object.entries(way).filter(([k]) => k !== key))
+    if (key in chosen || holds(rest)) way = rest
+  }
+  for (const [key, value] of Object.entries(way)) {
+    if (kinds.get(key) !== 'damage') continue
+    const to = Number(value)
+    const by = Math.sign(to - MIDDLE_ROLL)
+    for (let v = MIDDLE_ROLL + by; v !== to; v += by)
+      if (holds({ ...way, [key]: String(v) })) {
+        way = { ...way, [key]: String(v) }
+        break
+      }
+  }
+  return way
+}
+
 /** Answers about the turn to play, leaving the battle as it is. */
 export function answer(question: Question): Answer {
   const { actions, chosen } = question
@@ -741,6 +780,13 @@ export function answer(question: Question): Answer {
   if (question.do === 'rolls') return { rolls: playStep(state, actions, chosen).step.rolls }
   if (question.do === 'damages') return { damages: damagesOf(state, actions, chosen, question.key) }
   if (question.do === 'order') return { order: orderOf(state, actions, chosen) }
+  if (question.do === 'way') return { way: wayOf(state, actions, chosen, question.plan, question.go) }
   const goes = Array.from({ length: question.runs }, () => chanceTurn(state, actions, chosen))
-  return { fainted: goes.map((g) => g.fainted), cameIn: goes.some((g) => g.cameIn) }
+  const kinds = new Map(goes.flatMap((g) => g.rolls).map((x) => [x.key, { ...x, line: 0, own: false }]))
+  return {
+    fainted: goes.map((g) => g.fainted),
+    made: goes.map((g) => Object.fromEntries(g.rolls.map((x) => [x.key, x.value]))),
+    kinds: [...kinds.values()],
+    cameIn: goes.some((g) => g.cameIn),
+  }
 }

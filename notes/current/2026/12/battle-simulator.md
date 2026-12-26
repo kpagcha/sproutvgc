@@ -105,7 +105,8 @@ Known, for later:
 
 - [x] **Back to a turn** (2026-12-26, branch `sim-back-to-turn`): Go back on each turn of the log but the last. Claude's calls, for the owner to
       confirm: it goes to the turn's start, its choices kept, and can be undone until the battle goes on.
-- [ ] What decides the odds: a result opened to the rolls behind it, and that version played.
+- [x] What decides the odds (2026-12-26, branch `sim-odds-reasons`): the deciding rolls of a result picked, and its likeliest way set. Checked over 134
+      results of random battles: the rolls it set brought each about.
 - [ ] The pages to be found (`scripts/seoPages.ts`, `head.` and `keywords.` keys) and the changelog, when it's to go live.
 - [ ] Never tried on screen: the Undo by the message that later turns were removed (after a set or an outcome's changed), and a
       move ruled out by Taunt or with no PP left.
