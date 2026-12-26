@@ -57,8 +57,11 @@ export function reasonsOf(rolls: readonly Roll[], goes: readonly Go[], most = 3)
         split(
           (x) => (Number(x) - v) * up >= 0,
           (yes, no) => [
-            { how: 'from', value: String(v), set: String(v), p: yes },
-            { how: 'under', value: String(v), set: String(values[i]!), p: no },
+            // The most, or the least, alone on its side: it by itself, nothing being past it.
+            { how: i + 2 === values.length ? 'is' : 'from', value: String(v), set: String(v), p: yes },
+            i
+              ? { how: 'under', value: String(v), set: String(values[i]!), p: no }
+              : { how: 'is', value: String(values[0]!), set: String(values[0]!), p: no },
           ],
         )
       })

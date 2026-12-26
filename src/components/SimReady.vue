@@ -249,15 +249,13 @@ const tried = computed(() =>
 const reasons = shallowRef<Reason[]>([])
 /** An outcome in words, from a damage roll's or a number of hits up, or under it. */
 function sideText(r: Roll, s: Side) {
-  if (s.how === 'is')
-    return outcomeText(
-      r,
-      r.options.find((o) => o.value === s.value)!,
-      props.view,
-    )
-  return r.kind === 'damage'
-    ? t(`sim.odds.damage.${s.how}`, { pct: 100 - Number(s.value) })
-    : t(`sim.odds.hits.${s.how}`, { n: s.value })
+  if (r.kind === 'damage') return t(`sim.odds.damage.${s.how}`, { pct: 100 - Number(s.value) })
+  if (s.how !== 'is') return t(`sim.odds.hits.${s.how}`, { n: s.value })
+  return outcomeText(
+    r,
+    r.options.find((o) => o.value === s.value)!,
+    props.view,
+  )
 }
 /** Who does what to whom, or what else it's of, for the Pokémon to be drawn by their icons. */
 const rollText = (r: Roll) =>
