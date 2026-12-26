@@ -129,6 +129,8 @@ Asked for by the owner, 2026-12-26. None of it built.
 - [x] **Turn odds and Set rolls** (2026-12-26): the odds a bar a Pokémon, not one for fainting and one for surviving, with a switch for the plan, whose chance is the panel's largest number; the rolls all in
       view, nothing to open to set one. Then gone through on
       screen with the owner's pictures: a damage roll a scale of its 16, the rest both outcomes joined, as the likeliest has to be settable too: the odds, and random rolls once built, leave to chance what isn't set. Pictured at 1280px dark and 360px light (`readyshots.mjs`).
+- [ ] **Switches and targets told apart** (`SimChoices.vue`): the controls to switch to a Pokémon look too much like the ones to pick a move's target, so one can be
+      pressed thinking it's the other, either way. Asked for by the owner, 2026-12-26.
 - [x] **Garchomp badly poisoned by Toxic, in a link of the owner's:** right as it is. Only Poison and Steel types can't be poisoned; Ground takes half from
       Poison-type attacks, no more. Played again: Toxapex's Toxic hit it on turn 1, before any Protect.
 
