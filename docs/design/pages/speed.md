@@ -2,8 +2,7 @@
 
 The Speed comparison (`/tools/compare-speeds`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-In progress: built on 2026-12-26 on branch `redesign-speed` (from `redesign`, worktree `.claude/worktrees/redesign-speed`), all of
-the plan below, with the owner to see. What stands out: **who moves first**.
+Done, called so by the owner on 2026-12-26, after its three phases; merged into `redesign` the same day. What stands out: **who moves first**.
 
 The audit covers yours against the opponents only, not the Speed order nor the Solver. They share `SpeedEditor`, so what's
 said of it is theirs too.
@@ -170,7 +169,6 @@ phone, Firefox, Safari, a screen reader, contrast measured on the page.
 
 ## What's left
 
-- The owner calling the page done: its three phases are settled.
 - The Speed order and the Solver as pages of their own: they took the editor, the tabs, the boxes and the colors. The Solver's
   lines, its Head to head and its steps still have colored edges and the old look.
 - A wide sprite (Basculegion) touches its name on the plate, as on the calculator.
