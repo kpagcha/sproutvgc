@@ -10786,6 +10786,29 @@
       "team": ["salamencemega", "floettemega", "basculegion", "kingambit", "rillaboom", "sneasler"]
     }
   },
+  "vgc-argentina-online-1-circuito-nacional-2027": {
+    "id": "vgc-argentina-online-1-circuito-nacional-2027",
+    "n": 1792455506,
+    "key": "6ad6b352115c12b73a5a8074",
+    "format": 1,
+    "name": "VGC Argentina - Online #1 Circuito Nacional 2027",
+    "date": "2026-10-25",
+    "players": 29,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-C",
+    "organizer": { "id": 895, "name": "ARGENTINA VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ad6b352115c12b73a5a8074/standings",
+    "teams": 29,
+    "winner": {
+      "player": "Manuel Nowosad",
+      "country": "AR",
+      "team": ["arcaninehisui", "gardevoirmega", "indeedeef", "milotic", "sneasler", "gengarmega"]
+    }
+  },
   "caramelo-raro-weekly-4-2026": {
     "id": "caramelo-raro-weekly-4-2026",
     "n": 1792431351,
@@ -35350,6 +35373,29 @@
       "team": ["sneasler", "basculegion", "kingambit", "froslassmega", "scovillainmega", "lycanrocdusk"]
     }
   },
+  "vgc-argentina-copa-frontera-circuito-nac-2026": {
+    "id": "vgc-argentina-copa-frontera-circuito-nac-2026",
+    "n": 1780014009,
+    "key": "6a18dbb9148dfa3544f3c172",
+    "format": 1,
+    "name": "VGC Argentina - Copa Frontera Circuito Nac. 2026",
+    "date": "2026-06-14",
+    "players": 26,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-A",
+    "organizer": { "id": 895, "name": "ARGENTINA VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6a18dbb9148dfa3544f3c172/standings",
+    "teams": 26,
+    "winner": {
+      "player": "Nicolas Romano",
+      "country": "AR",
+      "team": ["delphoxmega", "sneasler", "sinistcha", "basculegion", "incineroar", "floettemega"]
+    }
+  },
   "vgc-trainer-school-x-mmhm-x-pride-month-event-2-2026": {
     "id": "vgc-trainer-school-x-mmhm-x-pride-month-event-2-2026",
     "n": 1779793200,
@@ -39168,6 +39214,29 @@
       "team": ["venusaurmega", "incineroar", "garchomp", "aegislash", "rotomwash", "hydreigon"]
     }
   },
+  "vgc-argentina-online-7-circuito-nacional-2026": {
+    "id": "vgc-argentina-online-7-circuito-nacional-2026",
+    "n": 1778455910,
+    "key": "6a011566dfbdf089cbbd795b",
+    "format": 1,
+    "name": "VGC Argentina - Online #7 Circuito Nacional 2026",
+    "date": "2026-05-17",
+    "players": 14,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-A",
+    "organizer": { "id": 895, "name": "ARGENTINA VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6a011566dfbdf089cbbd795b/standings",
+    "teams": 14,
+    "winner": {
+      "player": "Thiago Lopez",
+      "country": "AR",
+      "team": ["charizardmegay", "floettemega", "glimmora", "garchomp", "whimsicott", "basculegion"]
+    }
+  },
   "wolfey-patreon-tournament-poke-mon-champions-3-2026": {
     "id": "wolfey-patreon-tournament-poke-mon-champions-3-2026",
     "n": 1777474963,
@@ -42087,6 +42156,29 @@
       "player": "Kaige",
       "country": "US",
       "team": ["meganiummega", "kingambit", "aerodactyl", "sneasler", "politoed", "basculegion"]
+    }
+  },
+  "vgc-argentina-online-6-circuito-nacional-2026": {
+    "id": "vgc-argentina-online-6-circuito-nacional-2026",
+    "n": 1776723190,
+    "key": "69e6a4f678b359b789d68429",
+    "format": 1,
+    "name": "VGC Argentina - Online #6 Circuito Nacional 2026",
+    "date": "2026-04-26",
+    "players": 24,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-A",
+    "organizer": { "id": 895, "name": "ARGENTINA VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/69e6a4f678b359b789d68429/standings",
+    "teams": 24,
+    "winner": {
+      "player": "Nico Miniero",
+      "country": "AR",
+      "team": ["rotomwash", "aegislash", "talonflame", "garchomp", "floettemega", "sneasler"]
     }
   },
   "chaos-league-sunday-slam-98-2026": {
