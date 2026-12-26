@@ -48,9 +48,8 @@ simulator runs well in the browser before the page is designed.
 ## Handoff (2026-12-26)
 
 **Start here.** Branch `battle-simulator`, from `redesign`, in its worktree (`.claude/worktrees/battle-simulator`). Everything is
-committed. It works and is in the menus of the branch; nothing is merged. The work of 2026-12-26 is a branch and worktree a
-step, each from the one before: `sim-merge-redesign`, `sim-back-to-turn`, `sim-set-rolls`, `sim-log`, `sim-turn-odds`, `sim-odds-reasons`, `sim-polish`, and
-`sim-go-live` last. Merging `sim-polish` brings all of it but what's for going live.
+committed. It works and is in the menus of the branch, which isn't merged into `redesign` yet. The work of 2026-12-26 was done on branches of its own (`sim-*`, a step
+each), all merged here the same day by the owner's word, the search pages of `sim-go-live` too.
 
 Read first: `docs/features/tools-simulator.md` (what it does, and which file does it), then the design system. To run it:
 `npm run dev`, `/tools/simulator` (5173 is often taken, so look at the port it prints). Teams kept in the browser are per port.
@@ -109,7 +108,7 @@ Known, for later:
       confirm: it goes to the turn's start, its choices kept, and can be undone until the battle goes on.
 - [x] What decides the odds (2026-12-26, branch `sim-odds-reasons`): the deciding rolls of a result picked, and its likeliest way set. Checked over 134
       results of random battles: the rolls it set brought each about.
-- [x] The pages to be found (branch `sim-go-live`, to merge when it's to go live): its title, keywords and sitemap entry. The changelog has nothing to
+- [x] The pages to be found (branch `sim-go-live`): its title, keywords and sitemap entry. The changelog has nothing to
       take: it lists what changes between regulations alone.
 - [x] Tried on screen 2026-12-26 for the first time: the Undo by the message that later turns were removed, and moves ruled out by Taunt or with
       no PP left.
