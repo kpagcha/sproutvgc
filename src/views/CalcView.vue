@@ -209,8 +209,9 @@ const damageSections = computed(() => [
 ])
 // The row of links, or on the solver its steps.
 const nav = useTemplateRef<InstanceType<typeof SectionNav | typeof StepBar>>('nav')
-/** The damage tab and the solver: their look (`src/styles/calc.css`), their conditions always in view. */
-const arcade = computed(() => !props.against)
+/** The calculator's look (`src/styles/calc.css`), its conditions always in view: every tab's since the Meta tab took it.
+ * The branches without it go with the redesign's last pass (`docs/design/handoff.md`). */
+const arcade = true
 // The field's bar, stuck under the row of links; on phones the sides' tabs stick under it (`--bar-h`, its height).
 const bar = useTemplateRef<HTMLElement>('bar')
 const { height: barH } = useElementSize(bar, undefined, { box: 'border-box' })
@@ -597,7 +598,7 @@ const duelEl = useTemplateRef<HTMLElement>('duelEl')
 const setFold = useSetFold(
   sides,
   (k) => picking.value?.side === k,
-  () => arcade.value,
+  () => true,
   () => duelEl.value,
   (k) => (props.inverse ? (k === 'a' ? workYours.value : work.value) : undefined),
 )
@@ -1176,7 +1177,7 @@ const bandsDock = useTemplateRef<HTMLElement>('bandsDock')
 const duelPast = shallowRef(false)
 /** Each side's hardest hit against the other, for the damage tab's bands on wide screens. */
 const hardest = computed(() => {
-  if (props.inverse || !arcade.value || !wide.value || !hasBoth.value) return { a: null, b: null }
+  if (props.inverse || props.against || !wide.value || !hasBoth.value) return { a: null, b: null }
   const { a, b } = fought.value
   return { a: hardestHit(a, b, field.value), b: hardestHit(b, a, field.value) }
 })
@@ -1783,7 +1784,7 @@ function face(f: Fighter) {
       '--bands-h': `${inverse || wide ? bandsH : 0}px`,
     }"
   >
-    <!-- `arcade`, over: the damage tab's and the solver's look (`src/styles/calc.css`); the Meta tab has the site's. -->
+    <!-- `arcade`, over: the calculator's look (`src/styles/calc.css`). -->
     <!-- Reset all, on the row of the way back to Tools, as on the speed pages (the app's frame has a place for it there). -->
     <Teleport :to="`#back-actions-${routeName}`" defer>
       <button v-if="hasAny" type="button" class="btn inverted" @click="resetAll">
@@ -2031,6 +2032,7 @@ function face(f: Fighter) {
                 <StatPlate
                   editable
                   sprite
+                  quiet
                   :types="POKEMON[plates[k]!.id]!.types"
                   :id="plates[k]!.id"
                   :label="labels[k]"

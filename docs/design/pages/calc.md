@@ -17,8 +17,12 @@ Written 2026-12-24, updated 2026-12-25.
   covered the green). The rest of the audit is in too (2026-12-25), looked at in dark
   on desktop and in part on phones, with the owner to see. Its steps
   are stuck to the top from the start (`StepBar`; `notes/archived/2026/12/solver-first-steps.md`, built).
-- The Meta tab shares its components and must keep looking as it does on `main` until its turn.
-  The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
+- The Meta tab has the look (2026-12-26), with the owner to see; checked by lint and types only. Yours in its narrow
+  column: item and ability side by side, the ability on a row of its own where they don't fit, the nature under them. Its
+  list (`CalcMeta`, its look in its own styles): a gray band, as it's neither side's; the knockouts as chips, no washes
+  behind cells; usage under each name; sorted by its headings, the row of sort buttons gone; phones two lines a row, no
+  sideways scroll. No damage bars in it: with the threat's meter, a third color bar a row was too much to read.
+  Who wins one on one is by its real chance there too, since 2026-12-25.
 
 The design system for the rest of the site, drawn from this tab, starts at [system.md](../system.md).
 

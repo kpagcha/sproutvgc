@@ -134,7 +134,8 @@ own.
 - [ ] Every row of the tracker Done.
 - [ ] Every area in light and dark, in both artworks, on desktop and a real phone.
 - [ ] Firefox, Safari, a screen reader: none tried yet on any page.
-- [ ] No leftovers: rules for the old look, the opt-in class, `arcade` props.
+- [ ] No leftovers: rules for the old look, the opt-in class, `arcade` props. The calculator's old branches (`v-if="arcade"`'s
+      else, `CalcView`'s folding conditions bar, `SolverSet` and `DamageRow` without `card`) are on no page since 2026-12-26.
 - [ ] Docs: the feature docs, `CLAUDE.md`, the changelog if it's to say so. This file and `pages/` move to
       `notes/archived/2026/12/`; the other files stay.
 - [ ] Merged into `main`, by the owner's word.
@@ -154,11 +155,11 @@ be settled when the page is started.
 
 Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `CalcView`.
 
-| Page       | Address              | Status       | Stands out               | Main work                                                                        |
-| ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------------------------- |
-| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                                                  |
-| Solver     | `/tools/calc/solver` | In progress  | What fits                | For the owner to call done. `CalcReverse`, `CalcHits`                            |
-| Meta tab   | `/tools/calc/meta`   | To do        | The damage               | Turn on what it already shares; `CalcMeta`. Until its turn it stays as on `main` |
+| Page       | Address              | Status       | Stands out               | Main work                                                      |
+| ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------- |
+| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                                |
+| Solver     | `/tools/calc/solver` | In progress  | What fits                | For the owner to call done. `CalcReverse`, `CalcHits`          |
+| Meta tab   | `/tools/calc/meta`   | In progress  | The knockouts            | Has the look; the owner to see it, then its checks. `CalcMeta` |
 
 ### 2. Speed comparison and solver
 

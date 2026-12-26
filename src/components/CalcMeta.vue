@@ -11,18 +11,19 @@ import type { TournamentBuilds } from '@/lib/commonSet'
 import { battlerOf, damaging, hpShown, koKind, type Battlefield, type Fighter, type Hit } from '@/lib/damage'
 import { dangerOf, leanOf, matchupSteps, shareOf, within, type Matchup } from '@/lib/metaMatchups'
 import { runSliced } from '@/lib/slices'
-import { chancePct } from '@/components/calcKo'
+import { chancePct, wholePct } from '@/components/calcKo'
 import FolderTabs from '@/components/FolderTabs.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import SortHeader from '@/components/SortHeader.vue'
 import TypeIcon from '@/components/TypeIcon'
 
 // Your Pokémon against the meta, the calculator's Meta tab: the most used Pokémon of the data shown, each at its most
 // common set (`metaFoes`), on the calculator's field, theirs as they come in (the weather or terrain their ability sets
 // over it). Two views: the matchups, a row each (your hardest hit on it, its hardest on yours, who moves first, and who
 // wins trading them one on one, as a threat meter: `src/lib/metaMatchups.ts`), sorted by usage, by threat, by target or
-// by danger (threat times usage); or your moves, a column each headed by how much of the meta, by usage, it knocks out
+// by danger (threat times usage), each by its column's heading; or your moves, a column each headed by how much of the meta, by usage, it knocks out
 // in one hit and in two. Over them, how yours does against the whole of it. A row taps into the damage tab as the
 // opponent. Its first 15 until unfolded.
 const props = defineProps<{
@@ -67,13 +68,6 @@ const views = computed(() => [
   { value: 'moves' as const, label: t('calc.meta.byMove') },
 ])
 const tops = computed(() => TOPS.map((n) => ({ value: n, label: n })))
-const sorts = computed(() => [
-  { value: 'usage' as const, label: t('calc.meta.sort.usage') },
-  { value: 'danger' as const, label: t('calc.meta.sort.danger') },
-  { value: 'threat' as const, label: t('calc.meta.sort.threat') },
-  { value: 'target' as const, label: t('calc.meta.sort.target') },
-])
-
 const yourId = computed(() => battlerOf(props.yours))
 const yourMoves = computed(() => props.yours.member.moves.filter(damaging))
 
@@ -146,7 +140,7 @@ function short(h: Hit | null | undefined): string {
   const n = h.koHits === 1 ? 'OHKO' : `${h.koHits}HKO`
   return h.koChance >= 1 ? n : `${chancePct(h.koChance)} ${n}`
 }
-const range = (h: Hit | null | undefined) => (h && !h.none ? `${h.minPct.toFixed(0)}–${h.maxPct.toFixed(0)}%` : '')
+const range = (h: Hit | null | undefined) => (h && !h.none ? `${wholePct(h.minPct)}–${wholePct(h.maxPct)}%` : '')
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
 /** The meter in words, and its side to color it by. */
@@ -195,18 +189,15 @@ const TOP = 15
 const all = shallowRef(false)
 /** Its name, its forme apart, a chip under the species ("Charizard", "Mega-Y"), so the column stays narrow. */
 const split = (id: PokemonId) => splitForme(id, refName(pokemon(id)))
-/** Its usage, the share of teams with it, on hover alone: a tap picks it. */
-const canHover = window.matchMedia('(hover: hover)').matches
-const usageTip = (usage: number) => (canHover ? t('calc.meta.usageTip', { usage: percent(usage) }) : undefined)
 const moveName = (id: MoveId) => refName(move(id))
 </script>
 
 <template>
-  <section class="panel meta" :class="{ working: working && rows }">
+  <section class="panel banded grey meta soft-badges" :class="{ working: working && rows }">
     <!-- Its title, and how much of the meta it's against at the row's end. -->
-    <div class="meta-head">
+    <div class="band meta-head">
       <h2 class="meta-title">{{ t('calc.meta.title') }}</h2>
-      <SegmentedControl v-model="top" class="soft" :label="t('calc.meta.top')" :options="tops" />
+      <SegmentedControl v-model="top" class="soft tops" :label="t('calc.meta.top')" :options="tops" />
     </div>
     <p v-if="!yourId" class="muted intro">{{ t('calc.meta.pickYours') }}</p>
     <div v-if="yourId && rows" class="loads-in-stagger">
@@ -247,73 +238,78 @@ const moveName = (id: MoveId) => refName(move(id))
         </div>
       </div>
 
-      <!-- Which table, folder tabs on a rule across the panel, the one shown joined to it; the matchups' sorting
-           under it. -->
-      <div class="view-tabs">
-        <FolderTabs v-model="view" :label="t('calc.meta.show')" :options="views" />
-      </div>
-      <div v-if="view === 'matchups'" class="sort-row">
-        <SegmentedControl
-          v-model="sort"
-          class="soft"
-          :label="t('calc.meta.sort')"
-          :tip="t('calc.meta.sortTip')"
-          :options="sorts"
-        />
-      </div>
+      <!-- Which table: joined cells, a choice in the panel. -->
+      <FolderTabs v-model="view" class="view-tabs" :label="t('calc.meta.show')" :options="views" />
 
-      <!-- The matchups, a row each. -->
+      <!-- The matchups, a row each, sorted by their columns' headings: the threat's both ways, threats or targets first.
+           On phones two lines a row, the hits under. -->
       <template v-if="view === 'matchups'">
-        <div class="table-wrap">
-          <table class="grid matchups">
-            <thead>
-              <tr>
-                <th class="who-col" scope="col">{{ t('calc.meta.pokemon') }}</th>
-                <th scope="col" class="meter-col">
-                  <span v-tip="t('calc.meta.threatTip')" class="tipped" tabindex="0">{{ t('calc.meta.threat') }}</span>
-                </th>
-                <th scope="col">{{ t('calc.meta.yourHit') }}</th>
-                <th scope="col">{{ t('calc.meta.theirHit') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="m in sorted.slice(0, all ? undefined : TOP)" :key="m.id">
-                <th scope="row" class="who-col">
-                  <button v-tip="usageTip(m.usage)" type="button" class="who" @click="emit('pick', m.set)">
-                    <PokemonIcon :id="m.id" />
-                    <span class="who-text">
-                      <span class="who-name">{{ split(m.id).species }}</span>
-                      <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
-                    </span>
-                  </button>
-                </th>
-                <td v-tip="why(m)" class="meter-col" :class="lean(m)">
-                  <span class="meter" aria-hidden="true"><span class="meter-fill" :style="meterStyle(m)"></span></span>
-                  <span class="meter-text">{{ verdict(m) }} {{ odds(m) }}</span>
-                </td>
-                <td class="cell mine" :class="koKind(m.mine)">
-                  <template v-if="m.mine">
-                    <span class="cell-move"
-                      ><TypeIcon :type="MOVES[m.mine.move].type" />{{ moveName(m.mine.move) }}</span
-                    >
-                    <span class="cell-ko">{{ short(m.mine) }}</span>
-                    <span class="cell-range muted">{{ range(m.mine) }}</span>
-                  </template>
-                  <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
-                </td>
-                <td class="cell theirs" :class="koKind(m.theirs)">
-                  <template v-if="m.theirs">
-                    <span class="cell-move"
-                      ><TypeIcon :type="MOVES[m.theirs.move].type" />{{ moveName(m.theirs.move) }}</span
-                    >
-                    <span class="cell-ko">{{ short(m.theirs) }}</span>
-                    <span class="cell-range muted">{{ range(m.theirs) }}</span>
-                  </template>
-                  <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="matchups" role="table" :aria-label="t('calc.meta.matchups')">
+          <div role="row" class="tr head">
+            <SortHeader
+              class="who-col"
+              :label="t('calc.meta.sort.usage')"
+              :active="sort === 'usage'"
+              desc
+              @sort="sort = 'usage'"
+            />
+            <div role="none" class="meter-col">
+              <SortHeader
+                :label="t('calc.meta.threat')"
+                :tip="t('calc.meta.threatTip')"
+                :active="sort === 'threat' || sort === 'target'"
+                :desc="sort !== 'target'"
+                @sort="sort = sort === 'threat' ? 'target' : 'threat'"
+              />
+              <SortHeader
+                :label="t('calc.meta.sort.danger')"
+                :tip="t('calc.meta.sortTip')"
+                :active="sort === 'danger'"
+                desc
+                @sort="sort = 'danger'"
+              />
+            </div>
+            <div role="columnheader" class="mine">{{ t('calc.meta.yourHit') }}</div>
+            <div role="columnheader" class="theirs">{{ t('calc.meta.theirHit') }}</div>
+          </div>
+          <div v-for="m in sorted.slice(0, all ? undefined : TOP)" :key="m.id" role="row" class="tr">
+            <div role="rowheader" class="who-col">
+              <button type="button" class="who" @click="emit('pick', m.set)">
+                <PokemonIcon :id="m.id" />
+                <span class="who-text">
+                  <span class="who-name">{{ split(m.id).species }}</span>
+                  <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
+                  <span class="usage">{{ percent(m.usage) }}</span>
+                </span>
+              </button>
+            </div>
+            <div v-tip="why(m)" role="cell" aria-colspan="2" class="meter-col" :class="lean(m)">
+              <span class="meter" aria-hidden="true"><span class="meter-fill" :style="meterStyle(m)"></span></span>
+              <span class="meter-text">{{ verdict(m) }} {{ odds(m) }}</span>
+            </div>
+            <div role="cell" class="cell mine" :class="koKind(m.mine)">
+              <template v-if="m.mine">
+                <span class="cell-move"><TypeIcon :type="MOVES[m.mine.move].type" />{{ moveName(m.mine.move) }}</span>
+                <span class="cell-result">
+                  <span v-if="short(m.mine)" class="ko">{{ short(m.mine) }}</span>
+                  <span class="cell-range">{{ range(m.mine) }}</span>
+                </span>
+              </template>
+              <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
+            </div>
+            <div role="cell" class="cell theirs" :class="koKind(m.theirs)">
+              <template v-if="m.theirs">
+                <span class="cell-move"
+                  ><TypeIcon :type="MOVES[m.theirs.move].type" />{{ moveName(m.theirs.move) }}</span
+                >
+                <span class="cell-result">
+                  <span v-if="short(m.theirs)" class="ko">{{ short(m.theirs) }}</span>
+                  <span class="cell-range">{{ range(m.theirs) }}</span>
+                </span>
+              </template>
+              <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
+            </div>
+          </div>
         </div>
         <MoreToggle v-if="sorted.length > TOP" v-model:all="all" :n="sorted.length" :top="TOP" />
       </template>
@@ -322,44 +318,43 @@ const moveName = (id: MoveId) => refName(move(id))
       <template v-else>
         <p v-if="!yourMoves.length" class="muted">{{ t('calc.meta.noMoves') }}</p>
         <template v-else>
-          <div class="table-wrap">
-            <table class="grid by-move">
-              <thead>
-                <tr>
-                  <th class="who-col" scope="col">{{ t('calc.meta.pokemon') }}</th>
-                  <th v-for="s in moveSummaries" :key="s.mv" scope="col" class="move-col">
-                    <span class="move-head"><TypeIcon :type="MOVES[s.mv].type" />{{ moveName(s.mv) }}</span>
-                    <span class="ko-share">
-                      <span class="share-bar" aria-hidden="true"
-                        ><span class="good" :style="{ width: pct(s.one) }"></span
-                        ><span class="good-light" :style="{ width: pct(Math.max(0, s.two - s.one)) }"></span
-                      ></span>
-                      <span class="share-text">{{
-                        t('calc.meta.koShare', { one: percent(s.one), two: percent(s.two) })
-                      }}</span>
+          <table class="by-move">
+            <thead>
+              <tr>
+                <th class="who-col" scope="col">{{ t('calc.meta.sort.usage') }}</th>
+                <th v-for="s in moveSummaries" :key="s.mv" scope="col" class="move-col">
+                  <span class="move-head"><TypeIcon :type="MOVES[s.mv].type" />{{ moveName(s.mv) }}</span>
+                  <span class="ko-share">
+                    <span class="share-bar" aria-hidden="true"
+                      ><span class="good" :style="{ width: pct(s.one) }"></span
+                      ><span class="good-light" :style="{ width: pct(Math.max(0, s.two - s.one)) }"></span
+                    ></span>
+                    <span class="share-text">{{
+                      t('calc.meta.koShare', { one: percent(s.one), two: percent(s.two) })
+                    }}</span>
+                  </span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="m in (rows ?? []).slice(0, all ? undefined : TOP)" :key="m.id">
+                <th scope="row" class="who-col">
+                  <button type="button" class="who" @click="emit('pick', m.set)">
+                    <PokemonIcon :id="m.id" />
+                    <span class="who-text">
+                      <span class="who-name">{{ split(m.id).species }}</span>
+                      <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
+                      <span class="usage">{{ percent(m.usage) }}</span>
                     </span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="m in (rows ?? []).slice(0, all ? undefined : TOP)" :key="m.id">
-                  <th scope="row" class="who-col">
-                    <button v-tip="usageTip(m.usage)" type="button" class="who" @click="emit('pick', m.set)">
-                      <PokemonIcon :id="m.id" />
-                      <span class="who-text">
-                        <span class="who-name">{{ split(m.id).species }}</span>
-                        <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
-                      </span>
-                    </button>
-                  </th>
-                  <td v-for="(h, j) in m.hits" :key="j" class="cell" :class="koKind(h)">
-                    <span class="cell-ko" :class="{ muted: !h || h.none }">{{ short(h) }}</span>
-                    <span class="cell-range muted">{{ range(h) }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+                  </button>
+                </th>
+                <td v-for="(h, j) in m.hits" :key="j" class="cell" :class="koKind(h)">
+                  <span v-if="short(h)" class="ko">{{ short(h) }}</span>
+                  <span class="cell-range">{{ range(h) }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
           <MoreToggle v-if="rows.length > TOP" v-model:all="all" :n="rows.length" :top="TOP" />
         </template>
       </template>
@@ -371,69 +366,104 @@ const moveName = (id: MoveId) => refName(move(id))
 <style scoped>
 .meta {
   /* The summary's bars toned down: blended into the panel. */
-  --good-fill: color-mix(in srgb, var(--good) 60%, var(--panel));
-  --bad-fill: color-mix(in srgb, var(--bad) 60%, var(--panel));
+  --good-fill: color-mix(in srgb, var(--good) 65%, var(--panel));
+  --bad-fill: color-mix(in srgb, var(--bad) 65%, var(--panel));
+  /* The type badges at their small size on phones too, as the threats' list has them. */
+  --icon-scale: 1;
   margin: 0;
   min-width: 0;
   transition: opacity 0.15s;
 }
 .meta.working {
-  opacity: 0.6;
+  opacity: 0.5;
 }
-.meta-title {
-  margin: 0;
-  font-size: 1.1em;
-}
-/* Its title and the top shown on one row, the top at its end; under it where they don't fit. */
+/* Its band: its title, and how much of the meta at its end; under it where they don't fit. */
 .meta-head {
-  margin-bottom: 18px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px 16px;
+  gap: 6px 16px;
 }
-/* Which table, as the calculator's own tabs: folder tabs on a rule, the one shown in the panel's color. */
-.view-tabs {
-  --tab-bg: var(--panel);
-  margin-top: 4px;
-  border-bottom: 2px solid var(--ink);
+.meta-title {
+  margin: 0;
+  font-size: 1.05em;
 }
-/* The matchups' sorting, at the end of the row under the tabs. */
-.sort-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
+/* One of several, always one: joined cells, a hairline between, the one shown gold. */
+.tops :deep(.segments) {
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--ink);
 }
-.view-tabs + .table-wrap,
-.view-tabs + p,
-.sort-row {
-  margin-bottom: 8px;
+.tops :deep(.segments label) {
+  padding: 3px 11px;
+  background: var(--panel);
+  border: 0;
 }
-.view-tabs + .table-wrap,
-.view-tabs + p {
-  margin-top: 8px;
+.tops :deep(.segments label:hover) {
+  background: var(--hover);
+}
+.tops :deep(.segments label.on) {
+  color: var(--sel-text);
+  background: var(--sel-quiet);
+  box-shadow: var(--sunk);
+}
+.tops :deep(.segments label:has(:focus-visible)) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.meta .view-tabs {
+  gap: 1px;
+  width: fit-content;
+  margin-bottom: 10px;
+  padding: 0;
+  background: var(--line);
+}
+.meta .view-tabs :deep(.tab) {
+  margin: 0;
+  padding: 5px 16px;
+  color: var(--muted);
+  background: var(--cell);
+  border: 0;
+}
+.meta .view-tabs :deep(.tab:hover) {
+  color: var(--text);
+  background: var(--hover);
+}
+.meta .view-tabs :deep(.tab.on) {
+  color: var(--sel-text);
+  background: var(--sel-quiet);
+  box-shadow: var(--sunk);
 }
 .intro {
-  margin: 6px 0 12px;
+  margin: 0;
   font-size: 0.85em;
 }
-/* How yours does against the whole of it: three bars side by side, one under the other where they don't fit. */
+/* How yours does against the whole of it: three parts side by side, a hairline between. */
 .summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px 24px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 16px;
 }
 .stat {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
+  padding-inline: 12px;
+}
+.stat:first-child {
+  padding-left: 0;
+}
+.stat:last-child {
+  padding-right: 0;
+}
+.stat + .stat {
+  border-left: 1px solid var(--line);
 }
 .stat-label {
-  font-weight: bold;
   font-size: 0.85em;
+  color: var(--muted);
 }
 /* Its headline number large, what it is after it, the other number smaller and muted. */
 .stat-nums {
@@ -444,56 +474,104 @@ const moveName = (id: MoveId) => refName(move(id))
   font-size: 0.85em;
 }
 .big {
-  font-size: 1.4em;
+  font-size: 1.65em;
   font-weight: bold;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 .minor {
-  margin-left: 4px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-/* Under them, the summary's bars thin, a proportion to glance at, no outline. */
-.summary .share-bar {
-  height: 6px;
-  margin-top: 2px;
-  background: var(--border);
+/* How much of the meta: in one hit, solid; in two, lighter; the rest empty (one on one, its middle undecided). */
+.share-bar {
+  display: flex;
+  height: 8px;
+  margin-top: auto;
+  background: var(--groove);
+}
+.share-bar .rest {
+  flex: 1;
+}
+.share-bar .good {
+  background: var(--good-fill);
+}
+.share-bar .good-light {
+  background: color-mix(in srgb, var(--good) 35%, var(--groove));
+}
+.share-bar .bad {
+  background: var(--bad-fill);
+}
+.share-bar .bad-light {
+  background: color-mix(in srgb, var(--bad) 35%, var(--groove));
+}
+/* A matchup a row, a hairline between them. */
+.tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) 124px repeat(2, minmax(0, 1fr));
+  grid-template-areas: 'who meter mine theirs';
+  align-items: center;
+  column-gap: 12px;
+  padding: 6px 4px;
+}
+.tr + .tr {
+  border-top: 1px solid var(--line);
+}
+.tr > .who-col {
+  grid-area: who;
+}
+.tr > .meter-col {
+  grid-area: meter;
+}
+.tr > .mine {
+  grid-area: mine;
+}
+.tr > .theirs {
+  grid-area: theirs;
+}
+/* Its headings, those that sort it buttons, the one sorted by bold. */
+.head {
+  padding-block: 0;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.head .meter-col {
+  display: flex;
+  justify-content: space-between;
+}
+.head :deep(.sort) {
+  min-height: 32px;
+  padding: 0;
+  font: inherit;
+  color: var(--muted);
+  background: none;
   border: 0;
-  border-radius: 3px;
-  overflow: hidden;
+  cursor: pointer;
 }
-.table-wrap {
-  overflow-x: auto;
+.head :deep(.sort:hover) {
+  color: var(--text);
 }
-.grid {
-  --icon-scale: 1;
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9em;
+.head :deep(.sort.active) {
+  font-weight: bold;
+  color: var(--text);
 }
-.grid th,
-.grid td {
-  padding: 4px 6px;
-  text-align: left;
-  vertical-align: middle;
-  border-bottom: 1px solid var(--border);
+.head :deep(.sort:focus-visible),
+.who:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
 }
-.grid thead th {
-  padding-top: 8px;
-  padding-bottom: 8px;
-  vertical-align: bottom;
-  font-weight: normal;
-}
-.who-col {
-  width: 1%;
-  white-space: nowrap;
+@media (hover: hover) {
+  .tr:not(.head):hover,
+  .by-move tbody tr:hover {
+    background: var(--hover);
+  }
 }
 .who {
   display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
+  min-height: 34px;
   padding: 0;
   font: inherit;
   color: var(--link);
@@ -505,140 +583,103 @@ const moveName = (id: MoveId) => refName(move(id))
 .who:hover .who-name {
   text-decoration: underline;
 }
-/* Its name and its forme's chip on one line where they fit in the column's widest, else the chip on the next: as
-   wide as the two on one line (so the column sizes to it rather than to the narrowest it could wrap to), at most that
-   width. */
+/* Its name, its forme and its usage, on as many lines as they take. */
 .who-text {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 6px;
-  width: max-content;
-  max-width: 9em;
-  line-height: 1.2;
+  align-items: baseline;
+  gap: 1px 6px;
+  min-width: 0;
+  line-height: 1.25;
 }
 .who-name {
+  min-width: 0;
   font-weight: bold;
+  overflow-wrap: anywhere;
 }
-/* Its forme, as the rankings' tag (their size and line height, the cell's text being smaller). */
-.forme {
-  padding: 0 5px;
-  font-size: 0.95em;
-  line-height: 1.45;
+.forme,
+.usage {
+  font-size: 0.85em;
   font-weight: normal;
   color: var(--muted);
-  white-space: nowrap;
-  border: 1px solid var(--border);
-  border-radius: 3px;
 }
-.move-col {
-  min-width: 9em;
-}
-.move-head {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-weight: bold;
-}
-.ko-share {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 4px;
-  font-size: 0.85em;
-}
-/* How much of the meta: in one hit, solid; in two, lighter; the rest empty (one on one, its middle undecided). */
-.share-bar {
-  display: flex;
-  height: 8px;
-  background: var(--panel-alt);
-  border: 1px solid var(--ink);
-}
-.share-bar .rest {
-  flex: 1;
-}
-.share-bar .good {
-  background: var(--good-fill);
-}
-.share-bar .good-light {
-  background: color-mix(in srgb, var(--good) 25%, var(--panel));
-}
-.share-bar .bad {
-  background: var(--bad-fill);
-}
-.share-bar .bad-light {
-  background: color-mix(in srgb, var(--bad) 25%, var(--panel));
-}
-.share-text {
-  color: var(--muted);
-}
-.cell {
+.usage {
+  flex: 0 0 100%;
   font-variant-numeric: tabular-nums;
 }
-.by-move .cell {
-  white-space: nowrap;
-}
-.cell-ko {
-  font-weight: bold;
-}
-.cell-ko.muted {
-  font-weight: normal;
-}
-.cell-range {
-  margin-left: 6px;
-  font-size: 0.9em;
+/* A hit: its move, then its knockout and what it deals. */
+.cell {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
 }
 .cell-move {
   display: flex;
   align-items: center;
   gap: 5px;
+  font-size: 0.92em;
+  line-height: 1.25;
+}
+.cell-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 3px;
+}
+.cell-range {
   font-size: 0.85em;
   white-space: nowrap;
 }
-/* Your knockouts good news, theirs bad: the cell tinted by how many hits it takes. */
-.cell.ohko {
-  background: color-mix(in srgb, var(--good) 22%, transparent);
+/* The knockout, as the moves' own: filled at one hit, a wash of its color at two, quiet past that. */
+.ko {
+  padding: 0 6px;
+  font-size: 0.85em;
+  line-height: 20px;
+  color: var(--muted);
+  white-space: nowrap;
 }
-.cell.two {
-  background: color-mix(in srgb, var(--good) 9%, transparent);
+.more .ko {
+  background: var(--cell);
 }
-.cell.theirs.ohko {
-  background: color-mix(in srgb, var(--bad) 22%, transparent);
+.two .ko {
+  font-weight: bold;
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 18%, var(--cell));
 }
-.cell.theirs.two {
-  background: color-mix(in srgb, var(--bad) 9%, transparent);
+.theirs.two .ko {
+  color: var(--bad);
+  background: color-mix(in srgb, var(--bad) 18%, var(--cell));
+}
+.ohko .ko {
+  font-weight: bold;
+  color: #ffffff;
+  background: #23803a;
+}
+.theirs.ohko .ko {
+  background: var(--opponent);
+}
+.none .ko {
+  padding: 0;
 }
 /* The threat meter: a bar from its middle, toward the right a threat, toward the left a target. */
-.meter-col {
-  width: 6.5em;
-  min-width: 6.5em;
-}
-/* The matchups' cells their move, then their verdict and range under it. */
-.matchups .cell-ko,
-.matchups .cell-range {
-  display: block;
-  margin: 0;
-}
 .meter {
   position: relative;
   display: block;
   height: 8px;
-  background: var(--panel-alt);
-  border: 1px solid var(--ink);
+  background: var(--groove);
 }
 .meter::after {
   content: '';
   position: absolute;
-  top: -3px;
-  bottom: -3px;
+  inset-block: -2px;
   left: 50%;
-  width: 1px;
-  background: var(--ink);
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
 }
 .meter-fill {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  inset-block: 0;
   background: var(--muted);
 }
 .threat .meter-fill {
@@ -649,60 +690,134 @@ const moveName = (id: MoveId) => refName(move(id))
 }
 .meter-text {
   display: block;
-  margin-top: 2px;
-  font-size: 0.8em;
+  margin-top: 4px;
+  font-size: 0.85em;
 }
 .threat .meter-text {
-  color: var(--bad);
   font-weight: bold;
+  color: var(--bad);
 }
 .target .meter-text {
-  color: var(--good);
   font-weight: bold;
+  color: var(--good);
 }
+/* Your moves: a column each, as wide as one another, headed by how much of the meta it knocks out. */
+.by-move {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.by-move :is(th, td) {
+  padding: 6px 4px;
+  text-align: left;
+  vertical-align: middle;
+}
+.by-move tr {
+  border-bottom: 1px solid var(--line);
+}
+.by-move tbody tr:last-child {
+  border-bottom: 0;
+}
+.by-move thead th {
+  font-weight: normal;
+  vertical-align: bottom;
+}
+.by-move .who-col {
+  width: 27%;
+}
+.by-move thead .who-col {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.move-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.92em;
+  font-weight: bold;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.ko-share {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+  font-size: 0.85em;
+}
+.share-text {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.by-move .cell > .cell-range {
+  display: block;
+  margin-top: 2px;
+}
+.meta .more-toggle {
+  min-height: 30px;
+  margin-top: 10px;
+  padding: 0 12px 0 8px;
+  color: var(--text);
+  background: var(--cell);
+}
+.meta .more-toggle:hover {
+  background: var(--hover);
+}
+.meta .more-toggle:active {
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
+}
+/* Phones: a matchup on two lines, its name and threat over the two hits; nothing scrolls sideways. */
 @media (max-width: 720px) {
-  /* The sorting from the start of its row, where it may not fit beside nothing. */
-  .sort-row {
-    justify-content: flex-start;
+  .tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'who meter' 'mine theirs';
+    gap: 6px 12px;
+    padding-block: 9px;
   }
-  /* Narrow, each Pokémon its icon and usage, kept in view as the table scrolls sideways; each cell's range under its
-  verdict. */
-  .grid .who-col {
+  .tr.head {
+    row-gap: 0;
+    padding-block: 0 6px;
+  }
+  .stat {
+    padding-inline: 8px;
+  }
+  .meta .view-tabs {
     width: auto;
-    position: sticky;
-    left: 0;
-    z-index: 1;
-    background: var(--panel);
   }
-  .who {
+  .tops :deep(.segments label) {
+    padding-block: 5px;
+  }
+  .meta .more-toggle {
+    min-height: 34px;
+  }
+  /* Each Pokémon its icon over its name, each move's badge over its own. */
+  .by-move :is(th, td) {
+    padding-inline: 2px;
+  }
+  .by-move .who-col {
+    width: 24%;
+  }
+  .by-move .who {
     flex-direction: column;
-    gap: 2px;
+    align-items: flex-start;
+    gap: 0;
   }
-  .who-text {
+  .by-move .who-text {
+    font-size: 0.8em;
+  }
+  .by-move .move-head {
     flex-direction: column;
-    width: auto;
-    max-width: none;
-    align-items: center;
+    align-items: flex-start;
+    font-size: 0.8em;
   }
-  .who-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .by-move :is(.ko, .ko-share, .cell-range) {
+    font-size: 0.72em;
   }
-  .move-col {
-    min-width: 6.5em;
-  }
-  .cell-ko,
-  .cell-range {
-    display: block;
-    margin: 0;
-  }
-  .meter-col {
-    width: 5.5em;
-    min-width: 5.5em;
+  .by-move .ko {
+    display: inline-block;
+    padding-inline: 3px;
   }
 }
 </style>

@@ -32,6 +32,8 @@ const props = defineProps<{
   common?: number | null
   /** Its sprite at its left, large, in place of its icon. */
   sprite?: boolean
+  /** Whose it is only read out, its color saying it (the damage calculator's). */
+  quiet?: boolean
   /** Its types, after its name. */
   types?: readonly TypeId[]
 }>()
@@ -66,7 +68,7 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
           ><TypeIcon v-for="ty in types" :key="ty" :type="ty"
         /></span>
         <Pencil v-if="editable" class="edit" :size="14" aria-hidden="true" />
-        <span class="label">{{ label }}</span>
+        <span :class="quiet ? 'sr-only' : 'label'">{{ label }}</span>
       </span>
       <span class="gauge-row">
         <span class="tag">{{ t(`stat.${statKey}`) }}</span>
@@ -200,6 +202,15 @@ const value = computed(() => (lo.value === hi.value ? String(lo.value) : `${lo.v
   color: var(--muted);
   font-size: 0.8125em;
   font-weight: bold;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .gauge-row {
   display: flex;
