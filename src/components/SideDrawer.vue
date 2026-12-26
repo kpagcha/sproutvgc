@@ -5,10 +5,16 @@ import { drawersOpen } from '@/composables/drawersOpen'
 // A drawer over the page from one side of the window, over a backdrop dimming it but for a hole where `anchor` is (the
 // element it's for, which stays as it is to work on: `clip-path`, which lets the pointer through there too), followed
 // as the page scrolls or the anchor changes size. It comes from the side the anchor leaves free, chosen as it opens
-// (the right without one), sliding in from that edge and back out to it. The backdrop's click and Escape close it. With
+// (the right without one), or always from the one given (`from`), sliding in from that edge and back out to it. The backdrop's click and Escape close it. With
 // `defer`, its content is built once it's slid in, placeholder rows until then: a long list built as it slides would
 // hold it up.
-const props = defineProps<{ open: boolean; anchor?: HTMLElement | null; label: string; defer?: boolean }>()
+const props = defineProps<{
+  open: boolean
+  anchor?: HTMLElement | null
+  label: string
+  defer?: boolean
+  from?: 'left' | 'right'
+}>()
 const emit = defineEmits<{ close: [] }>()
 
 const WIDTH = 480
@@ -93,7 +99,7 @@ onBeforeUnmount(() => {
       <div v-if="open" class="backdrop" :style="{ clipPath: clip }" aria-hidden="true" @click="emit('close')"></div>
     </Transition>
     <Transition name="drawer" @after-enter="ready = true" @after-leave="ready = false">
-      <aside v-if="open" ref="box" class="panel drawer" :class="side" :aria-label="label">
+      <aside v-if="open" ref="box" class="panel drawer" :class="from ?? side" :aria-label="label">
         <div v-if="defer && !ready" class="skeleton" aria-hidden="true">
           <span class="sk sk-title"></span>
           <span class="sk sk-search"></span>

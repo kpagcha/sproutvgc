@@ -55,7 +55,7 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 ### Where it stands
 
-- Teams (saved, tournament, paste, one by one), the battle as the game asks it, the turn played out, the log with each roll's
+- Teams (saved, paste, one by one; a tournament's by either, from the tournaments' pages), the battle as the game asks it, the turn played out, the log with each roll's
   outcomes, sets changed mid-battle, turn odds, rolls set beforehand, links, stars, Play it out from the calculator.
 - Audited twice in Chrome, the normal flow and the rarer states, at 360, 390 and 1280px in light and dark (920px, the normal
   flow alone). Never tried on a real phone, in Firefox or in Safari.
@@ -69,6 +69,12 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
   in the order it's worked out.
 - A Pokémon with nothing to choose (Tatsugiri in Dondozo's mouth) still shows in its place, disabled, with an edge.
 - The moves stay in sight while a target's picked. Play, Turn odds and Set rolls are there from the start, grayed out.
+- Tournament teams aren't picked on the page (2026-12-26, their drop-down removed): a link leads to the tournaments, whose teams
+  open in the team builder or copy as a paste.
+- The turn plays out at 1.1s a move and 0.75s an effect (`usePlayback.ts`): fine as it is.
+- The start page is each team's six places, as the game's preview (2026-12-26). A Pokémon is
+  picked in the team builder's picker (`SimSetDialog`), the opponent's drawer from the left, and needs a move at least. Both teams
+  done, the page scrolls to Start. None of it audited yet: phones, light, the drawer in a battle.
 - Its icon is `Gamepad2`; in the menus it's after the team builder.
 
 ### Its look: what to go through
@@ -81,14 +87,11 @@ Not decided, suggestions to show the owner first:
   keeps its room when empty, as does the bench, for nothing to jump.
 - **The turn playing out** is a line of text in an empty panel. The most room for character: the move's type, the hit on the bar,
   a knockout.
-- **Its pace** (1.1s a move, 0.75s an effect, `usePlayback.ts`): asked of the owner, not answered.
 - **Set rolls is long** with spread moves; the odds and the rolls together make the tallest panel.
-- **The start page** is two lists with plain drop-downs for the tournament teams.
 - White on the accent in dark is 4.1:1, the site's own, to be fixed with the tokens.
 
 ### Left to build
 
-- [ ] A search over every tournament team, by its Pokémon: only the top 8 of the 5 latest events can be picked now.
 - [ ] What decides the odds: a result opened to the rolls behind it, and that version played.
 - [ ] The pages to be found (`scripts/seoPages.ts`, `head.` and `keywords.` keys) and the changelog, when it's to go live.
 - [ ] Never tried on screen: the Undo by the message that later turns were removed (after a set or an outcome's changed), and a

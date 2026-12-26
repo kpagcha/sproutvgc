@@ -1,79 +1,46 @@
 <script setup lang="ts">
-import { computed, shallowRef, useId } from 'vue'
-import { Pencil } from '@lucide/vue'
-import { item, move, pokemon, type MoveId } from '@/data/dex'
-import type { TeamEntry } from '@/data/teams'
-import { listed } from '@/data/tournaments'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
+import { ClipboardPaste, Pencil, Plus, Users } from '@lucide/vue'
+import { item, move, pokemon } from '@/data/dex'
+import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { withPoints } from '@/lib/sim/setup'
-import { parsePaste } from '@/lib/pokepaste'
-import { BROUGHT, emptyMember, isEmpty, memberFromSlot, setsAs, TEAM_SIZE, type Member } from '@/lib/team'
+import { BROUGHT, emptyMember, isEmpty, TEAM_SIZE, type Member } from '@/lib/team'
 import { useMeta } from '@/composables/useMeta'
-import { useRegulationTeams } from '@/composables/useRegulationTeams'
 import { useTeams } from '@/composables/useTeams'
 import SimSetDialog from '@/components/SimSetDialog.vue'
+import ItemIcon from '@/components/ItemIcon.vue'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import PasteSetDialog from '@/components/PasteSetDialog.vue'
+import PokemonImage from '@/components/PokemonImage.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
-// A side of the battle simulator before the battle: its team, one of the reader's saved ones, one from the
-// latest tournaments or a paste, and the Pokémon it brings, in the order they're picked, the first two leading: its first
-// four until changed. A set opens in a dialog to change it (`SimSetDialog`), which adds one too. Team lists have no stat points, so a tournament's take their most used ones.
-const props = defineProps<{ side: 'yours' | 'opponent' }>()
+// A side of the battle simulator before the battle: its team, one of the reader's saved ones or a
+// paste, and the Pokémon it brings, in the order they're picked, the first two leading: its first
+// four until changed. A set opens in the picker's drawer to change it (`SimSetDialog`), which adds one too, from any of the places left.
+const props = defineProps<{
+  side: 'yours' | 'opponent'
+  /** The first thing to do: its first place glows. */
+  hint?: boolean
+}>()
 const members = defineModel<Member[]>('members', { required: true })
 /** The places in the team of those it brings, in order. */
 const brought = defineModel<number[]>('brought', { required: true })
+/** A picker or the paste's dialog of its is open. */
+const picking = defineModel<boolean>('picking', { default: false })
 
 const { teams } = useTeams()
-const id = useId()
+const { data } = useMeta()
+const saved = computed(() => teams.value.filter((x) => x.members.some((m) => m.pokemon)))
 const pasting = shallowRef(false)
-const pasted = shallowRef('')
-const failed = shallowRef(false)
 
 function take(list: readonly Member[]) {
   const picked = JSON.parse(JSON.stringify(list.filter((m) => !isEmpty(m)))) as Member[]
-  members.value = picked
-  pasting.value = false
+  // A set with no stat points, as team lists have it: its most used ones.
+  members.value = picked.map((m) => (m.points.some(Boolean) ? m : withPoints(m, data.value)))
   // From the list itself: the model still reads as before until the page takes it.
   brought.value = picked.slice(0, BROUGHT).map((_, i) => i)
-}
-function pick(e: Event) {
-  const el = e.target as HTMLSelectElement
-  const team = teams.value.find((x) => x.id === el.value)
-  el.value = ''
-  if (team) take(team.members)
-}
-
-// The best placed teams of the latest tournaments, by event.
-const EVENTS = 5
-const PER_EVENT = 8
-const { snapshot, data } = useMeta()
-const { teams: brackets } = useRegulationTeams(snapshot, shallowRef(true))
-const events = computed(() => {
-  const by = new Map<string, TeamEntry[]>()
-  for (const e of brackets.value ?? []) {
-    if (!e.team.every(listed) || !e.team.length) continue
-    by.set(e.event.id, [...(by.get(e.event.id) ?? []), e])
-  }
-  return [...by.values()]
-    .sort((a, b) => b[0]!.event.date.localeCompare(a[0]!.event.date))
-    .slice(0, EVENTS)
-    .map((list) => ({ event: list[0]!.event, top: list.sort((a, b) => a.placing - b.placing).slice(0, PER_EVENT) }))
-})
-const entryName = (e: TeamEntry) => `${e.placing}. ${e.player}: ${e.team.map(([p]) => refName(pokemon(p))).join(', ')}`
-function pickEvent(e: Event) {
-  const el = e.target as HTMLSelectElement
-  const [event, placing] = el.value.split('#')
-  el.value = ''
-  const entry = events.value.find((x) => x.event.id === event)?.top.find((x) => x.placing === Number(placing))
-  if (entry) take(entry.team.map(memberFromSlot).map((m) => withPoints(m, data.value)))
-}
-function load() {
-  const read = parsePaste(pasted.value).members.filter((m) => !isEmpty(m))
-  failed.value = !read.length
-  if (failed.value) return
-  take(read)
-  pasted.value = ''
-  pasting.value = false
 }
 function toggle(i: number) {
   if (brought.value.includes(i)) brought.value = brought.value.filter((x) => x !== i)
@@ -87,9 +54,14 @@ const dialog = computed({
     if (!on) editing.value = null
   },
 })
+watch([dialog, pasting], ([a, b]) => (picking.value = a || b))
 /** Kept as the dialog closes, which clears `editing` before it says what was done. */
 const at = shallowRef(0)
+const places = useTemplateRef<HTMLElement>('places')
+/** The place its drawer opens beside. */
+const anchor = shallowRef<HTMLElement | null>(null)
 function edit(i: number) {
+  anchor.value = (places.value?.children[i] as HTMLElement | undefined) ?? null
   at.value = i
   editing.value = i
 }
@@ -104,11 +76,10 @@ function remove() {
   members.value = members.value.filter((_, k) => k !== i)
   brought.value = brought.value.filter((k) => k !== i).map((k) => (k > i ? k - 1 : k))
 }
-const movesOf = (m: Member) =>
-  m.moves
-    .filter((x): x is MoveId => !!x)
-    .map((x) => refName(move(x)))
-    .join(', ')
+const freeLabel = computed(() => {
+  if (members.value.length) return t('sim.add')
+  return t(props.side === 'yours' ? 'compare.pickYours' : 'builder.pickPokemon')
+})
 const roleOf = (i: number) => {
   const at = brought.value.indexOf(i)
   return at < 0 ? '' : t(at < 2 ? 'sim.lead' : 'sim.back')
@@ -117,74 +88,98 @@ const roleOf = (i: number) => {
 
 <template>
   <section class="panel banded" :class="props.side">
-    <h2 class="band">{{ t(side === 'yours' ? 'sim.yourTeam' : 'sim.theirTeam') }}</h2>
+    <h2 class="band">
+      {{ t(side === 'yours' ? 'sim.yourTeam' : 'sim.theirTeam') }}
+      <span v-if="members.length" class="count">{{
+        t('sim.bring', { n: brought.length, max: Math.min(BROUGHT, members.length) })
+      }}</span>
+    </h2>
     <div class="from">
-      <label v-if="teams.length" class="pick">
-        <span class="sr-only">{{ t('sim.savedTeam') }}</span>
-        <select :id @change="pick">
-          <option value="">{{ t('sim.savedTeam') }}</option>
-          <option v-for="x in teams" :key="x.id" :value="x.id">{{ x.name }}</option>
-        </select>
-      </label>
-      <label v-if="events.length" class="pick">
-        <span class="sr-only">{{ t('sim.tournamentTeam') }}</span>
-        <select @change="pickEvent">
-          <option value="">{{ t('sim.tournamentTeam') }}</option>
-          <optgroup v-for="x in events" :key="x.event.id" :label="x.event.name">
-            <option v-for="e in x.top" :key="e.placing" :value="`${x.event.id}#${e.placing}`">
-              {{ entryName(e) }}
-            </option>
-          </optgroup>
-        </select>
-      </label>
-      <button type="button" class="btn" :aria-expanded="pasting" @click="pasting = !pasting">
-        {{ t('calc.paste') }}
+      <OptionsMenu
+        v-if="saved.length"
+        :title="t('calc.fromTeams')"
+        :label="t('calc.fromTeams')"
+        :icon="Users"
+        align="left"
+      >
+        <template #default="{ close }">
+          <button v-for="x in saved" :key="x.id" type="button" class="saved" @click="(close(), take(x.members))">
+            <b>{{ x.name || t('builder.untitled') }}</b>
+            <span class="icons">
+              <template v-for="(m, i) in x.members" :key="i">
+                <PokemonIcon v-if="m.pokemon" :id="m.pokemon" />
+              </template>
+            </span>
+          </button>
+        </template>
+      </OptionsMenu>
+      <button type="button" class="btn quiet small" aria-haspopup="dialog" @click="pasting = true">
+        <ClipboardPaste :size="14" aria-hidden="true" />{{ t('calc.paste') }}
       </button>
     </div>
-    <form v-if="pasting" class="paste" @submit.prevent="load">
-      <textarea v-model="pasted" rows="8" spellcheck="false" :aria-label="t('calc.paste')"></textarea>
-      <p v-if="failed" class="bad" role="alert">{{ t('calc.pasteFailed') }}</p>
-      <button type="submit" class="btn primary" :disabled="!pasted.trim()">{{ t('builder.importGo') }}</button>
-    </form>
-    <template v-if="members.length">
-      <p class="muted">{{ t('sim.bring', { n: brought.length, max: Math.min(BROUGHT, members.length) }) }}</p>
-      <ul>
-        <li v-for="(m, i) in members" :key="i" class="row">
-          <button
-            type="button"
-            class="mon"
-            :class="{ on: brought.includes(i) }"
-            :aria-pressed="brought.includes(i)"
-            :disabled="!brought.includes(i) && brought.length >= BROUGHT"
-            @click="toggle(i)"
-          >
-            <span class="order" aria-hidden="true">{{ brought.indexOf(i) + 1 || '' }}</span>
-            <PokemonIcon :id="setsAs(m)!" />
-            <span class="set">
-              <b>{{ refName(pokemon(m.pokemon!)) }}</b>
-              <small>{{ [m.item && refName(item(m.item)), movesOf(m)].filter(Boolean).join(' · ') }}</small>
-            </span>
-            <span class="role">{{ roleOf(i) }}</span>
-          </button>
-          <button
-            type="button"
-            class="edit"
-            :aria-label="t('sim.editSet', { name: refName(pokemon(m.pokemon!)) })"
-            @click="edit(i)"
-          >
-            <Pencil :size="16" aria-hidden="true" />
-          </button>
-        </li>
-      </ul>
-    </template>
-    <p v-else-if="!pasting" class="empty">{{ t('sim.noTeam') }}</p>
-    <button v-if="members.length < TEAM_SIZE" type="button" class="btn add" @click="edit(members.length)">
-      {{ t('sim.add') }}
-    </button>
+    <PasteSetDialog v-model:open="pasting" team @load-team="take" />
+    <ul ref="places">
+      <li v-for="(m, i) in members" :key="i" class="slot">
+        <button
+          type="button"
+          class="mon"
+          :class="{ on: brought.includes(i) }"
+          :aria-pressed="brought.includes(i)"
+          :disabled="!brought.includes(i) && brought.length >= BROUGHT"
+          @click="toggle(i)"
+        >
+          <span class="place">
+            <span class="order">{{ brought.indexOf(i) + 1 || '' }}</span>
+            {{ roleOf(i) }}
+          </span>
+          <PokemonImage :id="m.pokemon!" class="sprite" :mon="POKEMON[m.pokemon!]" alt="">
+            <PokemonIcon :id="m.pokemon!" />
+          </PokemonImage>
+          <b>{{ refName(pokemon(m.pokemon!)) }}</b>
+          <!-- Its item's line and four moves' always there, so a slot's as tall however much of its set is picked. -->
+          <span class="item">
+            <template v-if="m.item"
+              ><ItemIcon :id="m.item" /><span>{{ refName(item(m.item)) }}</span></template
+            >
+          </span>
+          <span class="moves">
+            <span v-for="(x, k) in m.moves" :key="k">{{ x && refName(move(x)) }}</span>
+          </span>
+        </button>
+        <button
+          type="button"
+          class="edit"
+          :aria-label="t('sim.editSet', { name: refName(pokemon(m.pokemon!)) })"
+          @click="edit(i)"
+        >
+          <Pencil :size="16" aria-hidden="true" />
+        </button>
+      </li>
+      <!-- The places left: any adds the next one, the first alone saying so and reached by the keyboard. -->
+      <li
+        v-for="n in Math.max(0, TEAM_SIZE - members.length)"
+        :key="`free${n}`"
+        class="slot"
+        :aria-hidden="n > 1 || undefined"
+      >
+        <button
+          type="button"
+          class="free"
+          :class="{ beckon: hint && n === 1 }"
+          :tabindex="n > 1 ? -1 : undefined"
+          @click="edit(members.length)"
+        >
+          <Plus :size="16" aria-hidden="true" />
+          <span v-if="n === 1">{{ freeLabel }}</span>
+        </button>
+      </li>
+    </ul>
     <SimSetDialog
       v-model:open="dialog"
       :member="members[at] ?? emptyMember()"
       :others="members.filter((_, i) => i !== at)"
+      :side
+      :anchor
       @save="save"
       @remove="remove"
     />
@@ -192,13 +187,6 @@ const roleOf = (i: number) => {
 </template>
 
 <style scoped>
-.pick,
-.pick select {
-  max-width: 100%;
-}
-.pick select {
-  width: 220px;
-}
 .panel {
   margin: 0;
 }
@@ -210,52 +198,80 @@ p {
   margin: 0;
 }
 h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
   font-size: 1em;
 }
-.from,
-.paste {
+.count {
+  font-size: 0.85em;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+/* The teams' list from the row's left edge, no wider than the panel. */
+.from {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.paste {
-  margin-top: 8px;
+.from :deep(.options-menu) {
+  position: static;
 }
-.paste textarea {
-  width: 100%;
-  font-family: ui-monospace, monospace;
-  font-size: max(0.9em, 13px);
+.from :deep(.pop) {
+  max-width: 100%;
 }
-.bad {
-  width: 100%;
-  color: var(--bad);
+.saved {
+  display: grid;
+  flex: none;
+  padding: 4px 6px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
-.muted {
-  margin: 12px 0 6px;
+.saved:hover {
+  background: var(--hover);
 }
-.empty {
-  margin-top: 12px;
-  padding: 16px;
-  text-align: center;
-  color: var(--muted);
-  border: 1px dashed var(--muted);
+.saved b {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
+.icons {
+  display: flex;
+  flex-wrap: wrap;
+}
+/* The team as the game's preview has it: six places, three to a row, two on a narrow phone. */
 ul {
   display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(120px, 30%), 1fr));
   gap: 8px;
-  margin: 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
+.slot {
+  /* A set's height: its padding, order, sprite and item's line, then its name and four moves (at 0.85em). */
+  --slot: calc(166px + 6.2em);
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
 .mon {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 44px;
-  padding: 4px 9px;
+  min-width: 0;
+  min-height: var(--slot);
+  padding: 6px;
   font: inherit;
-  text-align: left;
+  line-height: 1.4;
+  text-align: center;
   color: var(--text);
   background: var(--cell);
   border: 0;
@@ -263,6 +279,19 @@ ul {
 }
 .mon:hover:not(:disabled) {
   background: var(--hover);
+}
+.mon > * {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+/* Its place in the order, at the top left, level with the pencil across from it. */
+.place {
+  display: flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  font-size: 0.85em;
 }
 /* Brought: its place in the order. Left out: no fill, faint. Nothing's yellow, as most always are brought. */
 .order {
@@ -280,56 +309,104 @@ ul {
   background: var(--text);
   border: 1px solid var(--ink);
 }
+/* At its own size, clear of the line over it: the tallest reach its top. */
+.sprite {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+}
+.sprite.pixel {
+  image-rendering: pixelated;
+}
+.item {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 4px;
+}
+.item > :deep(.sheet-icon) {
+  flex: none;
+}
+.item,
+.moves {
+  font-size: 0.85em;
+}
+.moves {
+  display: grid;
+  grid-auto-rows: minmax(1.4em, auto);
+  margin-top: 4px;
+}
 .mon:not(.on) {
   color: var(--muted);
   background: none;
+  outline: 1px dashed var(--border);
+  outline-offset: -1px;
+}
+.mon:not(.on) :is(.sprite, .item > :first-child) {
+  opacity: 0.5;
 }
 .mon:disabled {
   cursor: default;
 }
-.row {
-  display: flex;
-  gap: 1px;
-}
 .edit {
+  position: absolute;
+  top: 0;
+  right: 0;
   display: grid;
   place-items: center;
-  flex: none;
-  width: 38px;
+  width: 36px;
+  height: 36px;
   color: var(--muted);
-  background: var(--cell);
+  background: none;
   border: 0;
   cursor: pointer;
 }
 .edit:hover {
   color: var(--text);
+}
+/* As tall as a set, so what's under the panels stays put as a team's loaded. */
+.free {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--slot);
+  padding: 6px;
+  font: inherit;
+  color: var(--muted);
+  background: none;
+  border: 1px dashed var(--muted);
+  cursor: pointer;
+}
+.free:hover {
+  color: var(--text);
   background: var(--hover);
 }
-.add {
-  margin-top: 8px;
+/* The first thing to do, glowing as the team builder's; held lit with reduced motion. */
+.beckon {
+  animation: hint 2.4s ease-in-out infinite;
 }
-.set {
-  display: grid;
-  flex: 1;
-  min-width: 0;
+@keyframes hint {
+  50% {
+    color: var(--focus);
+    border-color: var(--focus);
+  }
 }
-.set small {
-  font-size: 0.85em;
+@media (prefers-reduced-motion: reduce) {
+  .beckon {
+    animation: none;
+    color: var(--focus);
+    border-color: var(--focus);
+  }
 }
-.role {
-  font-size: 0.85em;
-}
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-@media (max-width: 720px) {
-  select,
-  textarea {
-    font-size: 16px !important;
+/* One panel over the other: the places left short, not a screen of empty boxes. */
+@media (max-width: 900px) {
+  .free {
+    min-height: 64px;
   }
 }
 </style>

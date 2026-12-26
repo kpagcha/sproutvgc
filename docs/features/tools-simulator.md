@@ -3,9 +3,12 @@
 `/tools/simulator`, `SimulatorView`: in the menus, not in the sitemap yet. The plan and what's left:
 `notes/current/2026/12/battle-simulator.md`.
 
-- **Before the battle** (`SimTeam`, one a side): a saved team, one of the best placed at the latest tournaments (its stat points the
-  most used ones, as team lists have none) or a paste, and the Pokémon it brings, its first four until changed, in the order
-  picked, the first two leading. Kept in localStorage (`sproutvgc.sim.v1`).
+- **Before the battle** (`SimTeam`, one a side): a saved team or a paste (a set with no stat points, as team lists have none, takes
+  its most used ones), or Pokémon added one by one, and those it brings, its first four until changed, in the order
+  picked, the first two leading. Kept in localStorage (`sproutvgc.sim.v1`). Each team is six places, as the game's
+  preview: a sprite with its order, item and moves, pressed to bring it or not, its pencil opening its set; an empty place adds one,
+  the first to fill glowing. With both teams bringing four and no picker open, the page
+  scrolls to Start, which flashes softly. Over the two, a link to the tournaments: a team there is opened in the team builder, so saved, or its paste copied.
 - **The battle goes as the game's does.** The field on top (`SimField`), and under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`,
@@ -31,7 +34,10 @@
   turn's last line, Other rolls. An outcome the
   reader chose is said on the line in yellow, the likeliest's only once it's open. Kept while the site's open
   (`useBattleSim`).
-- **A set is changed** in a dialog (`SimSetDialog`: the team builder's card and picker), before the battle or during it. During it,
+- **A set is picked or changed** in the team builder's picker (`SimSetDialog`: a drawer beside its place, from the left for the opponent's, a dialog on phones), a part
+  at a time, the Pokémon first, or a whole set: pasted, from the reader's teams (`LoadSet`) or a common one. One there already
+  opens on its card (`TeamSlot`, with no menu nor Mega), each part leading to its step. It needs a move at least: before the
+  battle each pick is kept as it's made from its first move on, and closed before that, the place is as it was. During it,
   the battle is played again from its start with the same choices and outcomes, a move replaced standing in for the one it
   replaced (`withMoves`). Steps that no longer fit are dropped, with Undo to go back.
 - **From the damage calculator:** Play it out, in the one on one's links, opens the page with the two as each team's first

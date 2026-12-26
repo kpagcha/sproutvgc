@@ -2,10 +2,11 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { until } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { t } from '@/i18n'
+import { History, Play } from '@lucide/vue'
+import { t, tSplit } from '@/i18n'
 import { POKEMON } from '@/data/pokemon'
 import { copy } from '@/lib/clipboard'
-import { emptyMember, type Member } from '@/lib/team'
+import { BROUGHT, emptyMember, type Member } from '@/lib/team'
 import {
   battleOf,
   beginOf,
@@ -68,7 +69,10 @@ watch(
 )
 
 const { from, session, setup, busy, error, before, send, load, edit, putBack, end, readLast, saveLast } = useBattleSim()
-const ready = computed(() => SIDES.every((s) => teams.value[s].brought.length > 0))
+const armed = computed(() =>
+  SIDES.every((s) => teams.value[s].brought.every((i) => teams.value[s].members[i]?.moves.some(Boolean))),
+)
+const ready = computed(() => armed.value && SIDES.every((s) => teams.value[s].brought.length > 0))
 const plain = <T,>(x: T) => JSON.parse(JSON.stringify(x)) as T
 async function start() {
   const of = (s: Side) => plain(s.brought.map((i) => s.members[i]!))
@@ -78,11 +82,36 @@ async function start() {
 }
 /** The same battle from its start. */
 const again = () => setup.value && load(setup.value, [], true)
+const fromTournaments = computed(() => tSplit('sim.fromTournaments', 'tournaments'))
+// Both teams done, each bringing as many as it can and no picker of theirs open: down to Start, flashing once. Not for
+// teams there already as the page opens.
+const picking = ref({ p1: false, p2: false })
+const full = computed(() => ready.value && SIDES.every((s) => teams.value[s].brought.length === BROUGHT))
+/** Taken there already for these teams: a set of theirs changed after doesn't again. */
+let taken = full.value
+const startButton = useTemplateRef<HTMLElement>('startButton')
+const flash = ref(false)
+let toStart: ReturnType<typeof setTimeout> | undefined
+watch([full, () => picking.value.p1 || picking.value.p2], ([on, busyPicking]) => {
+  clearTimeout(toStart)
+  flash.value = false
+  if (!on) taken = false
+  if (!on || busyPicking || taken) return
+  taken = true
+  // Once the picker's out of the way.
+  toStart = setTimeout(() => {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    startButton.value?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
+    flash.value = !!startButton.value
+  }, 250)
+})
+onBeforeUnmount(() => clearTimeout(toStart))
 /** What's missing to start, if anything. */
 const need = computed(() => {
   const [p1, p2] = SIDES.map((x) => teams.value[x].members.length > 0)
   if (!p1 || !p2) return t(p1 ? 'sim.need.p2' : p2 ? 'sim.need.p1' : 'sim.need.both')
-  return ready.value ? '' : t('sim.need.bring')
+  if (ready.value) return ''
+  return t(armed.value ? 'sim.need.bring' : 'sim.need.moves')
 })
 /** Back to the teams, with the sets as the battle has them: those changed in it, or all of them, of a battle opened. */
 function leave() {
@@ -234,17 +263,41 @@ function openSet(mon: MonRef) {
         {{ t('sim.fromCalc') }}
         <button type="button" class="btn small" @click="teams.start = null">{{ t('sim.fresh') }}</button>
       </p>
+      <p class="from-tournaments muted">
+        {{ fromTournaments[0] }}<RouterLink :to="{ name: 'tournaments' }">{{ t('nav.tournaments') }}</RouterLink
+        >{{ fromTournaments[1] }}
+      </p>
       <div class="teams">
-        <SimTeam v-model:members="teams.p1.members" v-model:brought="teams.p1.brought" side="yours" />
-        <SimTeam v-model:members="teams.p2.members" v-model:brought="teams.p2.brought" side="opponent" />
+        <SimTeam
+          v-model:members="teams.p1.members"
+          v-model:brought="teams.p1.brought"
+          v-model:picking="picking.p1"
+          side="yours"
+          :hint="!teams.p1.members.length"
+        />
+        <SimTeam
+          v-model:members="teams.p2.members"
+          v-model:brought="teams.p2.brought"
+          v-model:picking="picking.p2"
+          side="opponent"
+          :hint="!!teams.p1.members.length && !teams.p2.members.length"
+        />
       </div>
       <div class="actions">
-        <button type="button" class="btn primary" :disabled="!ready || busy" @click="start">
-          {{ t(busy ? 'sim.starting' : 'sim.start') }}
+        <button
+          type="button"
+          ref="startButton"
+          class="btn primary start"
+          :class="{ flash }"
+          @animationend="flash = false"
+          :disabled="!ready || busy"
+          @click="start"
+        >
+          <Play :size="14" aria-hidden="true" />{{ t(busy ? 'sim.starting' : 'sim.start') }}
         </button>
         <span v-if="need" class="muted">{{ need }}</span>
         <button v-if="lastBattle?.p" type="button" class="btn" :disabled="busy" @click="open(lastBattle)">
-          {{ t('sim.last') }}
+          <History :size="14" aria-hidden="true" />{{ t('sim.last') }}
         </button>
       </div>
     </template>
@@ -292,6 +345,7 @@ function openSet(mon: MonRef) {
         v-model:open="setOpen"
         :member="edited.member"
         :others="edited.others"
+        :side="editing.startsWith('p1') ? 'yours' : 'opponent'"
         replay
         @save="(m) => edit(editing, m)"
       />
@@ -359,6 +413,29 @@ h2 {
   gap: 8px;
   margin-bottom: 12px;
 }
+.start {
+  scroll-margin: 72px 0 24px;
+}
+/* Lit up twice, softly, after the scroll. */
+.start.flash {
+  animation: flash 0.7s ease-in-out 0.35s 2;
+}
+@keyframes flash {
+  50% {
+    filter: brightness(1.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .start.flash {
+    animation: none;
+  }
+}
+:root:root .start:disabled {
+  color: var(--muted);
+  background: none;
+  border-color: var(--border);
+  opacity: 1;
+}
 .stage {
   margin-bottom: 16px;
 }
@@ -378,6 +455,9 @@ h2 {
     grid-template-columns: minmax(0, 1fr) 340px;
     align-items: start;
   }
+}
+.from-tournaments {
+  margin: 0 0 12px;
 }
 .from-calc {
   display: flex;

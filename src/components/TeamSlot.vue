@@ -54,6 +54,8 @@ const props = defineProps<{
   evolved?: boolean
   /** The first step: its Pokémon's placeholders glow in a loop. */
   hint?: boolean
+  /** No menu: its set alone, as it's before it Mega Evolves (the battle simulator's). */
+  noMenu?: boolean
   /** It has a pin, there being the team's insights to pin it beside (the team builder's, not the damage calculator's). */
   pinnable?: boolean
   /** It's pinned beside the team's insights (`pin` toggling it). */
@@ -181,7 +183,7 @@ const chipText = computed(() =>
       <!-- What can be done with it, a menu at its top right: pin it, open it in the damage calculator or the speed
            tiers, clear it. -->
       <OptionsMenu
-        v-if="shown"
+        v-if="shown && !noMenu"
         v-slot="{ close }"
         class="slot-menu"
         :title="t('builder.slotMenu')"
@@ -229,7 +231,7 @@ const chipText = computed(() =>
         {{ member.ability ? refName(ability(member.ability)) : t('builder.ability') }}
       </button>
       <span
-        v-if="megaAbility"
+        v-if="megaAbility && !noMenu"
         v-tip="evolved ? (shortText(ability(megaAbility)) ?? t('builder.megaAbility')) : undefined"
         class="mega-ability muted"
         :class="{ unseen: !evolved }"
