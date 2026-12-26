@@ -91,8 +91,7 @@ their first look. Suggested in this order, shown to the owner, not decided:
 
 1. **Set rolls:** done 2026-12-26 (branch `sim-set-rolls`), a line a target under its attack, opened with an arrow (the design system's for what
    unfolds in place) rather than the pencil first suggested.
-2. **The log,** still plain text: a type badge on each move, HP as "100% → 58%" with a small bar, knockouts colored, so it reads as the
-   turn just watched (`SimPlayback`, `partOf`).
+2. **The log:** done 2026-12-26 (branch `sim-log`): types, HP bars, KO tags, a strip a turn.
 3. **Turn odds:** a bar behind each percentage, to see who's in danger at a glance, and the Pokémon in the turn's order.
 
 Known, for later:

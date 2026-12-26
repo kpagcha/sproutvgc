@@ -13,9 +13,9 @@ export interface LogLine {
   events: number[]
   /** A move used, for its line to be drawn as one. */
   move?: { who: MonRef; id: string; target?: MonRef }
-  /** A change in HP: drawn as a bar, with what it was from or how it landed, and whether it was its last. */
   /** One that fainted with no hit to say it on. */
   ko?: MonRef
+  /** A change in HP: drawn as a bar, with what it was from or how it landed, and whether it was its last. */
   hp?: { who: MonRef; from: number; to: number; said: string; notes: string[]; ko: boolean }
 }
 

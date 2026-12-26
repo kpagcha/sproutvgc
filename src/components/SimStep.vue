@@ -40,7 +40,7 @@ const title = computed(() => {
   return t(props.step.kind === 'switch' ? 'sim.switches' : 'sim.turn', { n: props.step.turn })
 })
 
-interface Line extends Pick<LogLine, 'move' | 'hp'> {
+interface Line extends Pick<LogLine, 'move' | 'hp' | 'ko'> {
   key: string
   text: string
   minor: boolean
@@ -77,6 +77,7 @@ const lines = computed(() => {
       minor: l.minor,
       move: l.move,
       hp: l.hp,
+      ko: l.ko,
       rolls: on,
     })
   }
@@ -163,16 +164,22 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
           <span v-else class="said">
             <template v-if="l.move">
               <SimName :view="step.after" :mon="l.move.who" />
-              <TypeIcon v-if="l.move.id in MOVES" :type="MOVES[l.move.id as MoveId].type" />
-              <SimText
-                :text="
-                  l.move.target && l.move.target !== l.move.who
-                    ? t('sim.moveOn', { move: effectName(l.move.id), target: mark(l.move.target) })
-                    : effectName(l.move.id)
-                "
-                :view="step.after"
-                bare
-              />
+              <span class="move">
+                <TypeIcon v-if="l.move.id in MOVES" :type="MOVES[l.move.id as MoveId].type" />
+                <SimText
+                  :text="
+                    l.move.target && l.move.target !== l.move.who
+                      ? t('sim.moveOn', { move: effectName(l.move.id), target: mark(l.move.target) })
+                      : effectName(l.move.id)
+                  "
+                  :view="step.after"
+                  bare
+                />
+              </span>
+            </template>
+            <template v-else-if="l.ko">
+              <SimName :view="step.after" :mon="l.ko" />
+              <b class="ko" :class="l.ko.slice(0, 2)">{{ t('calc.log.ko') }}</b>
             </template>
             <SimText v-else :text="l.text" :view="step.after" />
             <template v-for="r in l.rolls" :key="r.key">
@@ -274,6 +281,13 @@ button {
   border: 0;
   cursor: pointer;
 }
+/* A move and its type, never apart. */
+.move {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .said {
   --icon-scale: 0.8;
   display: flex;
@@ -298,9 +312,9 @@ button.line:hover {
 /* A change in HP: whose, how it landed and the numbers, over its bar. */
 .hp {
   --side: var(--accent);
-  display: grid;
+  display: flex;
   flex: 1;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 3px 8px;
   min-width: 0;
@@ -313,7 +327,7 @@ span.line:has(> .hp) {
 }
 .bar {
   display: flex;
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
   height: 6px;
   overflow: hidden;
   background: var(--groove);
@@ -331,6 +345,7 @@ span.line:has(> .hp) {
   background: var(--good);
 }
 .num {
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
   text-align: right;
   white-space: nowrap;
@@ -357,7 +372,7 @@ span.line:has(> .hp) {
   color: #ffffff;
   background: var(--opponent);
 }
-.p2 .ko {
+:is(.p2 .ko, .ko.p2) {
   background: #23803a;
 }
 .arrow {

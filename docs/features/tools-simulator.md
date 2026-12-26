@@ -46,6 +46,9 @@
   - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: how often
     each Pokémon out has fainted by its end, and how often all of what the reader picks happens together. One that leaves
     partway (Parting Shot) is followed by the first on its bench.
+- **The log's lines:** each turn under a strip across the panel that folds it. A move has its type and whom it's on, by icon; what it did to each
+  is under it, its HP as a bar and in numbers ("100% → 58%", in HP when under a percent), how it landed and a KO beside it, green for an opponent's, red for one of the
+  reader's (`LogLine.hp`, `linesOf`). One that faints with no hit to say it on has the same tag on a line of its own.
 - **The log** (`SimStep`) is beside them from 900px, under them on phones, the latest turn first, filling in as it plays out. A line that
   hung on a roll opens onto its outcomes (`placeRolls` in `log.ts` finds which: a hit, a crit and a damage roll go on what the
   move did to that target); those nothing came of (a paralysis that didn't stop it) share the
