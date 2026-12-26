@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { RotateCcw, Undo2, Users } from '@lucide/vue'
 import { t } from '@/i18n'
 import type { BattleView } from '@/lib/sim/types'
+import { winText } from '@/composables/useSideNames'
 import SimName from '@/components/SimName.vue'
 
 // The battle over, in the choices' place: who won, on a band in its side's color, the Pokémon it has left, and what's
@@ -11,7 +13,7 @@ const emit = defineEmits<{ again: []; teams: []; undo: [] }>()
 
 const title = computed(() => {
   const { winner } = props.view
-  return t(winner === 'p1' ? 'sim.youWin' : winner === 'p2' ? 'sim.theyWin' : 'sim.draw')
+  return winner === 'p1' || winner === 'p2' ? winText(winner) : t('sim.draw')
 })
 const left = computed(() => props.view.mons.filter((m) => m.ref.startsWith(props.view.winner ?? '-') && !m.fainted))
 </script>
@@ -29,9 +31,15 @@ const left = computed(() => props.view.mons.filter((m) => m.ref.startsWith(props
       </ul>
     </template>
     <div class="next">
-      <button type="button" class="btn primary" :disabled="busy" @click="emit('again')">{{ t('sim.again') }}</button>
-      <button type="button" class="btn" :disabled="busy" @click="emit('teams')">{{ t('sim.new') }}</button>
-      <button v-if="undo" type="button" class="btn" :disabled="busy" @click="emit('undo')">{{ undo }}</button>
+      <button type="button" class="btn primary" :disabled="busy" @click="emit('again')">
+        <RotateCcw :size="16" aria-hidden="true" />{{ t('sim.again') }}
+      </button>
+      <button type="button" class="btn" :disabled="busy" @click="emit('teams')">
+        <Users :size="16" aria-hidden="true" />{{ t('sim.new') }}
+      </button>
+      <button v-if="undo" type="button" class="btn" :disabled="busy" @click="emit('undo')">
+        <Undo2 :size="16" aria-hidden="true" />{{ undo }}
+      </button>
     </div>
   </section>
 </template>

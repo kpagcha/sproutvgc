@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
-import { ArrowLeftRight, ChevronDown, Dices, Percent, Play } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, Dices, Percent, Play, Undo2 } from '@lucide/vue'
 import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
@@ -282,7 +282,9 @@ const picks = (p: Place, what: string) => {
     <h2 class="band">
       <StepBack v-if="at > 0 || aiming" @back="back" />
       <span ref="title" class="heading" tabindex="-1">{{ heading }}</span>
-      <button v-if="undo" type="button" class="undo" :disabled="busy" @click="emit('undo')">{{ undo }}</button>
+      <button v-if="undo" type="button" class="undo" :disabled="busy" @click="emit('undo')">
+        <Undo2 :size="14" aria-hidden="true" /><span>{{ undo }}</span>
+      </button>
     </h2>
     <!-- Everyone's choice so far: a way back to any of them. -->
     <ol class="made">
@@ -317,7 +319,7 @@ const picks = (p: Place, what: string) => {
               v-for="m in now.slot.moves"
               :key="m.id"
               type="button"
-              class="cell"
+              class="cell no-lift"
               :class="{ on: picks(now, m.id) }"
               :disabled="m.disabled"
               @click="pickMove(now, m)"
@@ -425,16 +427,21 @@ const picks = (p: Place, what: string) => {
   outline: none;
 }
 .undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   margin-left: auto;
   padding: 2px 0 2px 12px;
   white-space: nowrap;
   font: inherit;
   font-size: 0.8em;
   color: inherit;
-  text-decoration: underline;
   background: none;
   border: 0;
   cursor: pointer;
+}
+.undo > span {
+  text-decoration: underline;
 }
 .made {
   display: grid;

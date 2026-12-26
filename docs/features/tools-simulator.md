@@ -9,7 +9,10 @@
   preview: a sprite with its order, item and moves, pressed to bring it or not, its pencil opening its set; an empty place adds one,
   the first to fill glowing. With both teams bringing four and no picker open, the page
   scrolls to Start, which flashes softly. Over the two, a link to the tournaments: a team there is opened in the team builder, so saved, or its paste copied.
-- **The battle goes as the game's does.** The field on top (`SimField`), and under it one thing at a time:
+- **The battle goes as the game's does.** The field on top (`SimField`: what's on all of it in a row across its foot, its room left under the panel while there's none, with the calculator's
+  icons; over it each side under a band of its color with its name (`SimSideName`: You and Opponent, changed with a tap, kept in this browser, `sproutvgc.sim.names.v1`, and used wherever the page names a side: its team, the log, who won) and what lasts on it; its Pokémon by sprite, types, HP (its percent on the bar, the number under it red at a quarter or
+  less), item, status on a wash of the type it's known by, stat changes green or red). Once scrolled past it's
+  stuck to the top in short (`SimDock`: icons and HP, from 720px names, status and stat changes too; a tap goes back up). Under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`,
     `src/lib/sim/damage.ts`: the damage calculator on the battle as it stands), and its chance to knock out. Out of its sight:

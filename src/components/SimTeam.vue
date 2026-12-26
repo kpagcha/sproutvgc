@@ -8,6 +8,7 @@ import { refName } from '@/i18n/refName'
 import { withPoints } from '@/lib/sim/setup'
 import { BROUGHT, emptyMember, isEmpty, TEAM_SIZE, type Member } from '@/lib/team'
 import { useMeta } from '@/composables/useMeta'
+import { teamName } from '@/composables/useSideNames'
 import { useTeams } from '@/composables/useTeams'
 import SimSetDialog from '@/components/SimSetDialog.vue'
 import ItemIcon from '@/components/ItemIcon.vue'
@@ -89,7 +90,7 @@ const roleOf = (i: number) => {
 <template>
   <section class="panel banded" :class="props.side">
     <h2 class="band">
-      {{ t(side === 'yours' ? 'sim.yourTeam' : 'sim.theirTeam') }}
+      {{ teamName(side === 'yours' ? 'p1' : 'p2') }}
       <span v-if="members.length" class="count">{{
         t('sim.bring', { n: brought.length, max: Math.min(BROUGHT, members.length) })
       }}</span>

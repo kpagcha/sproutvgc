@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { until } from '@vueuse/core'
+import { until, useElementVisibility } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, History, Link2, Play, Users } from '@lucide/vue'
 import { t, tSplit } from '@/i18n'
@@ -24,6 +24,7 @@ import { useMeta } from '@/composables/useMeta'
 import { usePlayback } from '@/composables/usePlayback'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
+import SimDock from '@/components/SimDock.vue'
 import SimOver from '@/components/SimOver.vue'
 import SimPlayback from '@/components/SimPlayback.vue'
 import SimField from '@/components/SimField.vue'
@@ -200,6 +201,8 @@ const steps = computed(() => session.value?.steps ?? [])
 const view = computed(() => steps.value.at(-1)?.after)
 const { playing, text, acting, start: playOut, next, stop } = usePlayback()
 const stage = useTemplateRef<HTMLElement>('stage')
+// Scrolled past, the field stays in sight in short (`SimDock`).
+const stageSeen = useElementVisibility(stage, { initialValue: true })
 /** The battle as it's shown: at the event being played out, else as it stands. */
 const seen = computed(() => (playing.value ? playing.value.views[playing.value.i] : view.value))
 watch(session, (now) => {
@@ -207,6 +210,11 @@ watch(session, (now) => {
   playOut(now.frames.step, now.steps[now.frames.step]!.events, now.frames.views)
   // On a phone the choices were scrolled to: back up to the field to see it.
   void nextTick(() => stage.value?.scrollIntoView({ block: 'nearest' }))
+})
+/** No battle conditions on: their row's room is left under the field, so what's there stays put as they come and go. */
+const clear = computed(() => {
+  const now = seen.value ?? view.value
+  return !now?.weather && !now?.terrain && !now?.field.length
 })
 /** The choices of the step taken back, to change one of them. */
 const kept = shallowRef<Actions | null>(null)
@@ -319,7 +327,8 @@ function openSet(mon: MonRef) {
           {{ t('calc.change.undo') }}
         </button>
       </p>
-      <section ref="stage" class="panel stage">
+      <SimDock :view="seen ?? view" :shown="!stageSeen" @up="stage?.scrollIntoView({ block: 'start' })" />
+      <section ref="stage" class="panel stage" :class="{ clear }">
         <SimField :view="seen ?? view" :acting @edit="openSet" />
       </section>
       <div class="battle">
@@ -450,6 +459,15 @@ h2 {
 }
 .stage {
   margin-bottom: 16px;
+  padding: 0;
+}
+/* The room of the battle conditions' row (`SimField`'s `.lasting`). */
+.stage.clear {
+  margin-bottom: 46px;
+}
+/* What's scrolled to stops under the field in short. */
+.battle > :deep(*) {
+  scroll-margin-top: 56px;
 }
 .battle {
   display: grid;

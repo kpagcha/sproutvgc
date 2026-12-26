@@ -1,5 +1,6 @@
 // The battle simulator's events, rolls and conditions in words.
 
+import { sideName } from '@/composables/useSideNames'
 import { ABILITIES } from '@/data/abilities'
 import { CONDITIONS, showdownId, type ConditionId } from '@/data/conditions'
 import { ability, condition, item, move, pokemon, type PokemonId, type Ref } from '@/data/dex'
@@ -154,7 +155,7 @@ export function eventText(e: LogEvent, view: BattleView): string {
       return t('sim.log.over', { what })
     case '-sidestart':
     case '-sideend': {
-      const side = t(e.side === 'p1' ? 'sim.yourSide' : 'sim.theirSide')
+      const side = sideName(e.side === 'p1' ? 'p1' : 'p2')
       return `${side}: ${e.type === '-sidestart' ? what : t('sim.log.over', { what })}`
     }
     case '-clearallboost':

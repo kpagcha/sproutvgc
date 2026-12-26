@@ -81,10 +81,8 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 Not decided, suggestions to show the owner first:
 
-- **The field is the plainest part,** and the one looked at most: small icons on flat cells, no types. The design system's side
-  plate (`StatPlate`: larger sprite, types, gauge) may fit, if it stays short enough on phones.
-- **It's tall on phones:** about 440px, 605 to 653px at its most crowded, so the choices are scrolled to. The row for the weather
-  keeps its room when empty, as does the bench, for nothing to jump.
+- **The field** was redone 2026-12-26 (sprites, types, side bands, colored tags, stuck to the top): how tall it is, in the window and on
+  phones, isn't measured since.
 - **The turn playing out** is a line of text in an empty panel. The most room for character: the move's type, the hit on the bar,
   a knockout.
 - **Set rolls is long** with spread moves; the odds and the rolls together make the tallest panel.
