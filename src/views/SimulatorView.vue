@@ -11,6 +11,7 @@ import { BROUGHT, emptyMember, type Member } from '@/lib/team'
 import {
   battleOf,
   beginOf,
+  outlineOf,
   queryOf,
   setupOf,
   SIDES,
@@ -19,7 +20,7 @@ import {
   type SimQuery,
   type Start,
 } from '@/lib/sim/setup'
-import type { Actions, MonRef, SideId } from '@/lib/sim/types'
+import type { Actions, BattleView, MonRef, SideId } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { useMeta } from '@/composables/useMeta'
 import { useHeldScroll } from '@/composables/useHeldScroll'
@@ -30,6 +31,7 @@ import OptionsMenu from '@/components/OptionsMenu.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
 import SimDock from '@/components/SimDock.vue'
+import SimOutline from '@/components/SimOutline.vue'
 import SimOver from '@/components/SimOver.vue'
 import SimPlayback from '@/components/SimPlayback.vue'
 import SimField from '@/components/SimField.vue'
@@ -161,16 +163,27 @@ async function write() {
   written = q
   if (!same(route.query as SimQuery, q)) await router.replace({ query: { ...q } })
 }
+/** The battle a link has, while it's played again. */
+const opening = shallowRef<{ view: BattleView; loading: 'start' | 'all' } | null>(null)
 /** What the page is opened with: a battle, played again, or a damage calc's sides. */
 async function open(query: SimQuery) {
   if (same(query, written) || !(query.a || query.b)) return
   if (query.p) {
-    const battle = await battleOf(query as Record<string, unknown>)
-    badLink.value = !battle
-    if (!battle) return
-    from.value = null
-    openNames(query.na, query.nb)
-    await load(battle.setup, battle.steps)
+    const { members } = setupOf(query as Record<string, unknown>)
+    const now = { view: outlineOf(members), loading: 'all' as 'start' | 'all' }
+    // Drawn at once in the battle's place, rather than the teams to pick; not over a battle already here.
+    opening.value = SIDES.every((s) => members[s].length) ? now : null
+    try {
+      const battle = await battleOf(query as Record<string, unknown>)
+      badLink.value = !battle
+      if (!battle) return
+      from.value = null
+      openNames(query.na, query.nb)
+      if (battle.steps.length < 2) opening.value = { ...now, loading: 'start' }
+      await load(battle.setup, battle.steps)
+    } finally {
+      opening.value = null
+    }
     return
   }
   end()
@@ -319,7 +332,8 @@ function openSet(mon: MonRef) {
     </div>
     <p v-if="error" class="problem" role="alert">{{ t('sim.failed', { error }) }}</p>
     <p v-if="badLink && !session" class="problem" role="alert">{{ t('sim.badLink') }}</p>
-    <template v-if="!session || !view">
+    <SimOutline v-if="opening && !session" :view="opening.view" :loading="opening.loading" />
+    <template v-else-if="!session || !view">
       <p v-if="beginOf(teams.start ?? null)" class="from-calc">
         {{ t('sim.fromCalc') }}
         <button type="button" class="btn small" @click="teams.start = null">{{ t('sim.fresh') }}</button>

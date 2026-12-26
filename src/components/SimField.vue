@@ -24,6 +24,9 @@ const props = defineProps<{
   acting?: MonRef | null
   /** The one a hit is landing on, and the event it is. */
   hit?: { mon: MonRef; at: number } | null
+  /** Its battle still being played again (`outlineOf`): `start`, its leads the ones out, only their numbers not known; else
+   * nothing of who's out. What isn't is drawn as gray bars, of the same size. */
+  loading?: 'start' | 'all'
   /** Those chosen to Mega Evolve, with the Speed they'll have: it counts from the same turn. */
   evolving?: ReadonlyMap<MonRef, number>
 }>()
@@ -108,7 +111,7 @@ function lastingText(x: Lasting) {
 </script>
 
 <template>
-  <div class="field">
+  <div class="field" :class="loading && ['loading', loading]" :inert="!!loading">
     <div class="sides">
       <section v-for="s in sides" :key="s.id" :class="s.id">
         <div class="side-head">
@@ -518,6 +521,32 @@ button {
   gap: 0 6px;
   align-items: baseline;
   line-height: 1.25;
+}
+/* Not known yet: a gray bar where each will be. */
+.loading .bar > span {
+  width: 0 !important;
+}
+.loading :is(.pct, .pencil),
+.all :is(.sprite, .small, .types) {
+  visibility: hidden;
+}
+.loading :is(.num, .speed),
+.all :is(.name, .item, .who > span:first-child) {
+  color: transparent !important;
+  background: color-mix(in srgb, var(--border) 45%, transparent);
+}
+.loading .speed > *,
+.all .item > * {
+  visibility: hidden;
+}
+.loading .num {
+  width: fit-content;
+}
+.all :is(.name, .item) {
+  justify-self: start;
+}
+.all .benched > :first-child {
+  visibility: hidden;
 }
 /* By the room it has rather than the window's. */
 @container (max-width: 760px) {

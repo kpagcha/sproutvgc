@@ -18,7 +18,7 @@ import {
   type Weather,
 } from '@/lib/damage'
 import { BROUGHT, setsAs, type Member } from '@/lib/team'
-import type { Action, Actions, Begin, BeginSide, MonRef, Script, SideId, SimSet, Step } from './types'
+import type { Action, Actions, BattleView, Begin, BeginSide, MonRef, Script, SideId, SimSet, Step } from './types'
 
 export const SIDES = ['p1', 'p2'] as const
 export type Steps = Script['steps']
@@ -138,6 +138,28 @@ export function withMoves(steps: readonly Step[], ref: MonRef, before: Member, a
     })
     return { actions: { ...actions, [side]: own }, chosen: Object.fromEntries(rolls) }
   })
+}
+
+/** A battle before it's been played again: who was brought, the first two out, everything else a stand-in to be drawn as not
+ * known yet (`SimField`'s `loading`). */
+export function outlineOf(members: Setup['members']): BattleView {
+  const mons = SIDES.flatMap((side) =>
+    members[side].map((m, i) => ({
+      ref: `${side}:${i}` as MonRef,
+      species: m.pokemon!,
+      hp: 100,
+      maxhp: 100,
+      status: '',
+      item: m.item ?? '',
+      ability: '',
+      boosts: {},
+      on: [],
+      slot: i < 2 ? i : null,
+      fainted: false,
+      ...(i < 2 && { speed: { now: 100, own: 100 } }),
+    })),
+  )
+  return { turn: 0, mons, weather: null, terrain: null, field: [], sides: { p1: [], p2: [] }, winner: null }
 }
 
 // ---------- In the URL ----------

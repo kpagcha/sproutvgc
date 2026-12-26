@@ -62,6 +62,9 @@
   reader's own, which stay as saved). So it's shared with Copy link, starred
   (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
   can play out differently once Showdown is repinned.
+- **Opened from a link or reloaded,** the battle's outline is there at once (`SimOutline`, `outlineOf`), in gray what isn't known until
+  its turns are played again: at its first turn, the numbers alone; further on, who's out too. A link that can't be read gives way to
+  the teams to pick, saying so.
 - **A Pokémon in a line** is its icon and name on a wash of its side's color (`SimName`), "Opposing" only read out. `words.ts`
   marks where they go in a line (`mark`), `SimText` draws them. The log joins what belongs together (`lines.ts`): a stat
   change on several, an ability with what it did, a hit with how it landed. Turns before the last fold to their heading.
