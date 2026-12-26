@@ -27,7 +27,7 @@ and this index in the same change.
 ### Current
 
 - 2026-12 · [Battle simulator: play out your own turns](current/2026/12/battle-simulator.md)
-- 2026-12 · [Damage calculator redesign: handoff](current/2026/12/calc-redesign.md)
+- 2026-12 · [Redesign of the whole site: handoff](../docs/design/handoff.md), kept with the design system it follows
 
 ### Open
 
@@ -43,6 +43,7 @@ None.
 
 ### Archived
 
+- 2026-12 · [Damage solver: clear steps from the start](archived/2026/12/solver-first-steps.md)
 - 2026-12 · [A Pokémon at the tournaments: its trend, and one set of numbers](archived/2026/12/tournament-pokemon-trend.md)
 - 2026-12 · [Damage solver: chained hits](archived/2026/12/chained-hits.md)
 - 2026-12 · [Accounts: synced favorites, quiz progress and teams, teams shared by link](archived/2026/12/accounts.md)

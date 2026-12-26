@@ -1,7 +1,7 @@
 // Your Pokémon against the meta, one matchup a row: your moves on each of its most used Pokémon (at its most common
 // set), its hardest hits on yours, who moves first, and the two trading their hardest hits one on one (`duelOf`). From
 // that, how much of a threat it is to yours (`threatOf`): its chance to win, 0 a target, 1 a threat, a half even; those
-// alike told apart by how far ahead one is (`marginOf`). Weighted by how much it's used, the danger it is
+// alike told apart by how far ahead one is (`leadOf`). Weighted by how much it's used, the danger it is
 // (`dangerOf`), the meter the list can be sorted by.
 import type { MetaData } from '@/data/meta'
 import type { TournamentBuilds } from '@/lib/commonSet'
@@ -34,42 +34,14 @@ export interface Matchup {
   duel: OneOnOne | null
   /** How much of a threat it is to yours, 0 (a target) to 1 (threat). */
   threat: number
-  /** How far ahead one is, on the same scale (`marginOf`): what sorts those as much of a threat. */
-  margin: number
+  /** How far ahead one is, 1 (the other) to -1 (yours): the meter's bar, and what sorts those as much of a threat
+   * (`leadOf`). */
+  lead: number
 }
-
-/** The most hits counted, a hit too weak for the calc to count them taken as this many at most. */
-const MOST_HITS = 20
-
-/** How many of a hit it takes to knock out, counting its chance: a sure 2HKO 2, a 2HKO half the time 2.5; one the calc
- * gives no count for, by its average damage; never, `Infinity`. */
-export function hitsOf(h: Hit | null | undefined): number {
-  if (!h || h.none) return Infinity
-  if (h.koHits) return h.koHits + (1 - h.koChance)
-  const avg = (h.minPct + h.maxPct) / 2
-  return avg > 0 ? Math.min(MOST_HITS, Math.max(1, (h.hp / h.maxHp) * (100 / avg))) : Infinity
-}
-
-/** How steep the threat is around an even matchup: half a turn ahead is about a ninth, a turn ahead nearly nothing. */
-const STEEP = 4
 
 /** How much of a threat the other side (`b`) is to yours (`a`) one on one, 0 to 1: its chance to win, the damage tab's
  * verdict's (`OneOnOne.chance`). */
 export const threatOf = (duel: OneOnOne | null) => (duel ? 1 - duel.chance : 0.5)
-
-/** How far ahead the other side is, 0 to 1, finer than the chance, which most matchups have at one end: the turns each takes to knock the
- * other out, the one moving first half a turn ahead (a quarter on a Speed tie), set against each other. Neither
- * hurting the other is even. */
-export function marginOf(duel: OneOnOne | null): number {
-  if (!duel) return 0.5
-  const lead = (k: 'a' | 'b') => (duel.first === k ? 0.5 : duel.first === 'tie' ? 0.25 : 0)
-  const yours = hitsOf(duel.a) - lead('a')
-  const theirs = hitsOf(duel.b) - lead('b')
-  if (yours === Infinity && theirs === Infinity) return 0.5
-  if (yours === Infinity) return 1
-  if (theirs === Infinity) return 0
-  return 1 / (1 + Math.exp(STEEP * (theirs - yours)))
-}
 
 /** A threat in words, as the damage tab's verdict: a target (yours certain to win), a likely target, even, a likely
  * threat, a threat (it certain to). */
@@ -78,6 +50,15 @@ export function leanOf(threat: number): Lean {
   if (Math.abs(threat - 0.5) <= EVEN) return 'even'
   if (threat < 0.5) return threat > 0 ? 'targetLikely' : 'target'
   return threat < 1 ? 'threatLikely' : 'threat'
+}
+
+/** How far ahead the likelier winner is, the meter's bar: the share of its HP it has left when it wins, on average, less
+ * than 0 for yours, 0 when it's even. From the battle itself, so it's never on the other side from the words, and tells
+ * apart matchups alike in chance, as most are certain. */
+export function leadOf(duel: OneOnOne | null): number {
+  const lean = leanOf(threatOf(duel))
+  if (!duel || lean === 'even') return 0
+  return lean.startsWith('threat') ? duel.left.b : -duel.left.a
 }
 
 /** The danger a matchup is to yours, its threat by how much it's used (each one's usage, the share of teams with it). */
@@ -112,7 +93,7 @@ export function* matchupSteps(
     const sa = speedOf(yours, on)
     const sb = speedOf(f.set, on)
     const duel = sa === null || sb === null ? null : duelOf(yours, f.set, on, mine, theirs, sa, sb)
-    out.push({ ...f, hits, mine, theirs, next, duel, threat: threatOf(duel), margin: marginOf(duel) })
+    out.push({ ...f, hits, mine, theirs, next, duel, threat: threatOf(duel), lead: leadOf(duel) })
     yield
   }
   return out

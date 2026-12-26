@@ -92,7 +92,7 @@ const color = (p: number) => (p > 50 ? 'var(--hp-high)' : p > 20 ? 'var(--hp-mid
 </script>
 
 <template>
-  <div class="hp-bar" :class="{ compact }">
+  <div class="hp-bar" :class="{ compact, full: hp >= 100 }">
     <div
       ref="bar"
       class="track"
@@ -111,7 +111,7 @@ const color = (p: number) => (p > 50 ? 'var(--hp-high)' : p > 20 ? 'var(--hp-mid
       @pointerleave="hover = null"
       @keydown="key"
     >
-      <span class="left" :style="{ width: `${hp}%`, background: color(hp) }"></span>
+      <span class="left" :style="{ width: `${hp}%`, '--left': color(hp) }"></span>
       <span v-if="preview !== null" class="ghost" :style="{ left: `${preview}%` }" aria-hidden="true"></span>
       <span class="half" aria-hidden="true"></span>
       <span class="pct" :class="{ preview: preview !== null }" aria-hidden="true">{{ shown(preview ?? hp) }}%</span>
@@ -170,6 +170,7 @@ const color = (p: number) => (p > 50 ? 'var(--hp-high)' : p > 20 ? 'var(--hp-mid
 .left {
   position: absolute;
   inset: 0 auto 0 0;
+  background: var(--left);
   transition:
     width 0.12s ease-out,
     background-color 0.12s;

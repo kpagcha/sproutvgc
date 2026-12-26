@@ -116,16 +116,11 @@ Known, for later:
 - [ ] Never tried on screen: the Undo by the message that later turns were removed (after a set or an outcome's changed), and a
       move ruled out by Taunt or with no PP left.
 
-### Merging `redesign` in
+### `redesign`, merged in
 
-It has moved on, and its design docs are now `docs/design/`. A trial merge conflicts in four places:
-
-- `docs/design-system.md`, deleted there: the three rules added here go to `docs/design/` (Layout: no page past 960px; and in Color, both
-  proposed, a status on its type's wash and Mega Evolution's own colors).
-- This note: pages' notes are in `docs/design/pages/` there. The page also needs its row in `docs/design/handoff.md`'s tracker.
-- `docs/features/tools-calc.md` and `notes/README.md`: a line of ours in each.
-
-It merges by itself but needs a look: `CalcVerdict.vue`, redone there as a face-off, where the Play it out link is.
+2026-12-26, on branch `sim-merge-redesign`: its design docs (`docs/design/`) are the ones to follow, the page has its row in
+`docs/design/handoff.md`, and the two proposed colors (a status on its type's wash, Mega Evolution's own) are in `foundations.md`. Play it
+out is in the calculator's face-off (`CalcVerdict.vue`), first of its links.
 
 ### Traps
 

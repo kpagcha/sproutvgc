@@ -1,5 +1,6 @@
 import { computed, nextTick, onScopeDispose, shallowRef, watch, type Ref } from 'vue'
 import { averaged, type Fighter } from '@/lib/damage'
+import type { OpponentUnknowns } from '@/lib/damageReverse'
 import { pointsLeft } from '@/lib/team'
 
 type SideKey = 'a' | 'b'
@@ -10,16 +11,22 @@ const FOLD: KeyframeAnimationOptions = { duration: 320, easing: 'cubic-bezier(0.
 /** The parts of a side's panel, one under another, whose heights are all that changes as a set folds. */
 const PARTS = '.side > :is(.body, .results, .battle)'
 
-/** Its item, ability, nature and all its stat points set, or averaged: nothing left to do in its set. Its moves are
+/** Its item, ability, nature and all its stat points set, averaged or, on the solver, worked out: nothing left to do in its set. Its moves are
  * apart, always in view. */
-function complete(f: Fighter) {
+export function complete(f: Fighter, work?: OpponentUnknowns) {
   const m = f.member
   const avg = averaged(f)
-  return !!(m.pokemon && m.item && m.ability && (avg.nature || m.nature) && (avg.points || pointsLeft(m) === 0))
+  return !!(
+    m.pokemon &&
+    (work?.item || m.item) &&
+    m.ability &&
+    (work?.nature || avg.nature || m.nature) &&
+    (work?.points || avg.points || pointsLeft(m) === 0)
+  )
 }
 
 /**
- * Each side's set in short or in full, on the damage tab. A Pokémon's set is in full while it's put together, and folds
+ * Each side's set in short or in full, on the damage tab and the solver. A Pokémon's set is in full while it's put together, and folds
  * by itself once complete and its picker closed (`busy`), once per Pokémon: from then on it stays as the reader leaves
  * it. `level`: the two alike and at rest, so their panels' parts can share rows.
  *
@@ -32,6 +39,7 @@ export function useSetFold(
   busy: (k: SideKey) => boolean,
   on: () => boolean,
   duel: () => HTMLElement | null,
+  work?: (k: SideKey) => OpponentUnknowns | undefined,
 ) {
   const folded = shallowRef<Record<SideKey, boolean>>({ a: false, b: false })
   /** The Pokémon each side's was last seen with, and whether its set's been folded for it. */
@@ -39,14 +47,18 @@ export function useSetFold(
     a: { id: null, done: false },
     b: { id: null, done: false },
   }
+  /** The change is another Pokémon's, its set coming with it: shown as it is, nothing slid from what was there. */
+  let arrived = false
   watch(
-    () => KEYS.map((k) => [sides.value[k].member.pokemon, complete(sides.value[k]) && !busy(k)] as const),
+    () => KEYS.map((k) => [sides.value[k].member.pokemon, complete(sides.value[k], work?.(k)) && !busy(k)] as const),
     (now) => {
       if (!on()) return
       const next = { ...folded.value }
+      let another = false
       KEYS.forEach((k, i) => {
         const [id, ready] = now[i]!
         if (seen[k].id !== id) {
+          another = true
           seen[k] = { id, done: false }
           next[k] = false
         }
@@ -55,7 +67,10 @@ export function useSetFold(
           next[k] = true
         }
       })
-      if (KEYS.some((k) => next[k] !== folded.value[k])) folded.value = next
+      if (KEYS.some((k) => next[k] !== folded.value[k])) {
+        arrived = another
+        folded.value = next
+      }
     },
     { immediate: true },
   )
@@ -75,7 +90,8 @@ export function useSetFold(
   // Before the page renders the change: the heights as they are, midway through another fold or not.
   watch(folded, async () => {
     const mine = ++run
-    const from = reduceMotion.matches ? null : heights()
+    const from = reduceMotion.matches || arrived ? null : heights()
+    arrived = false
     moving.value = false
     await nextTick()
     if (mine !== run) return

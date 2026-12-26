@@ -4,6 +4,7 @@ import { createReusableTemplate } from '@vueuse/core'
 import { ChevronDown, Plus } from '@lucide/vue'
 import { pokemon, type MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
+import { itemBound } from '@/data/pokemon'
 import type { MetaData } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -21,7 +22,7 @@ import {
   usesAttacked,
   usesFainted,
 } from '@/lib/damage'
-import { setsAs, type Field } from '@/lib/team'
+import { setsAs, stoneMega, type Field } from '@/lib/team'
 import { useBefore } from '@/composables/useBefore'
 import { conditionName, sideOf, SPIKES } from '@/components/calcConditions'
 import { changesText } from '@/components/calcChanges'
@@ -54,24 +55,24 @@ const props = defineProps<{
   active: Field | null
   data: MetaData | null | undefined
   sideOpen: boolean
-  /** The damage tab's: its set in short, a row of chips, rather than a cell a part. */
+  /** The damage tab's and the solver's: its set in short, a row of chips, rather than a cell a part. */
   setFolded?: boolean
+  /** The solver's on phones: its band over it has its set as chips, so folded, its set is its heading alone. */
+  chipsOnBand?: boolean
   /** Its moves folded away, its heading alone. */
   movesFolded: boolean
   /** What the battle adds to it folded away, its heading alone. */
   battleFolded: boolean
-  /** The inverse calc's: its moves by name alone, no damage (what was seen is entered apart), no HP left (each hit
-   * seen has its own). */
+  /** The inverse calc's: its moves by name alone, no damage (what was seen is entered apart). */
   inverse?: boolean
-  /** The Meta tab's: yours alone, no other side to pick, so no hint to pick it. */
+  /** The Meta tab's: yours alone, no other side to pick, so no hint to pick it, nor marks of what's set for its moves
+   * against one (a crit), which the meta's don't count. */
   alone?: boolean
   /** The inverse calc's: what of its set is worked out, each switched from its part's heading (`SolverSet`). */
   work?: OpponentUnknowns
-  /** Its item as set, never worked out: no usage data to guess it from (`SolverSet`'s). */
-  itemKnown?: boolean
   /** Its Pokémon shown on its band's readout (sprite, name and types): its card without them. */
   plated?: boolean
-  /** The damage tab's look (`src/styles/calc.css`): its moves as cards (`DamageRow`), its battle's own layout. */
+  /** The damage tab's and the solver's look (`src/styles/calc.css`): its moves as cards (`DamageRow`), its battle's own layout. */
   arcade?: boolean
   /** How many times the last change's been undone: what its moves dealt before it then goes. */
   undone?: number
@@ -85,8 +86,6 @@ const emit = defineEmits<{
   sideOpen: [open: boolean]
   /** The whole field's weather or terrain set from a move's row. */
   battlefield: [f: Battlefield]
-  /** The solver's: what of its set is worked out, toggled from its parts' headings. */
-  work: [w: OpponentUnknowns]
   setFolded: [folded: boolean]
   movesFolded: [folded: boolean]
   battleFolded: [folded: boolean]
@@ -107,6 +106,11 @@ defineExpose({ card })
 // The damage tab's set, folding to a row of chips and back: one form fades out, then the other in, while the panel's
 // parts slide to their new heights (`useSetFold`).
 const NOT_WORKED: OpponentUnknowns = { nature: false, item: false, points: false }
+/** Its item can't be another (a Mega's stone, Ogerpon's mask): never worked out. */
+const itemFixed = computed(() => {
+  const m = props.fighter.member
+  return !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
+})
 
 // Each move's crit and hits, kept with the side (and so in the URL), and which rows are unfolded, by the move: a move
 // picked again finds them as left.
@@ -250,7 +254,7 @@ const onSide = computed(() => [
         <div class="set-fold">
           <!-- One button for both forms, so its arrow stays put and only turns: all of the heading in full, at the end
                of the chips in short. -->
-          <h3 class="set-head" :class="{ open: !setFolded }">
+          <h3 class="set-head" :class="{ open: !setFolded || chipsOnBand }">
             <button
               type="button"
               class="set-toggle"
@@ -258,16 +262,25 @@ const onSide = computed(() => [
               :aria-label="t('calc.setHead')"
               @click="emit('setFolded', !setFolded)"
             >
-              <span v-if="!setFolded" class="part-title">{{ t('calc.setHead') }}</span>
+              <span v-if="!setFolded || chipsOnBand" class="part-title">{{ t('calc.setHead') }}</span>
               <ChevronDown :size="16" class="fold-chev" :class="{ open: !setFolded }" aria-hidden="true" />
             </button>
           </h3>
           <Transition name="set-swap">
-            <div v-if="setFolded" class="set-short">
-              <SolverChips :fighter :work="NOT_WORKED" :fixed="false" panel :active @part="emit('field', $event)" />
+            <!-- The heading's band alone. -->
+            <div v-if="setFolded && chipsOnBand" class="set-full"></div>
+            <div v-else-if="setFolded" class="set-short">
+              <SolverChips
+                :fighter
+                :work="work ?? NOT_WORKED"
+                :fixed="itemFixed"
+                panel
+                :active
+                @part="emit('field', $event)"
+              />
             </div>
             <div v-else class="set-full">
-              <SolverSet :fighter :battler="shown" card :active :pooled @field="emit('field', $event)" />
+              <SolverSet :fighter :battler="shown" card :work :active :pooled @field="emit('field', $event)" />
             </div>
           </Transition>
         </div>
@@ -278,12 +291,10 @@ const onSide = computed(() => [
         :fighter
         :battler="shown"
         :work
-        :item-known
         :mon="!plated"
         :active
         :pooled
         @field="emit('field', $event)"
-        @work="emit('work', $event)"
         @mega="set({ mega: !fighter.mega })"
       />
       <!-- With none yet, one button picking it, glowing for yours until its picker opens. -->
@@ -347,10 +358,10 @@ const onSide = computed(() => [
             :idle="!otherName || inverse"
             :active="active === h.i"
             :theirs
-            :crit="!!(h.mv && opts[h.mv]?.crit)"
+            :crit="!alone && !!(h.mv && opts[h.mv]?.crit)"
             :hits="h.mv ? opts[h.mv]?.hits : undefined"
-            :single="!!(h.mv && opts[h.mv]?.single)"
-            :doubled="!!(h.mv && opts[h.mv]?.doubled)"
+            :single="!alone && !!(h.mv && opts[h.mv]?.single)"
+            :doubled="!alone && !!(h.mv && opts[h.mv]?.doubled)"
             :stockpile="h.mv ? opts[h.mv]?.stockpile : undefined"
             :answerable="h.mv ? answerable(h.mv, other) : undefined"
             :open="!!h.mv && !!unfolded[h.mv]"
@@ -409,7 +420,7 @@ const onSide = computed(() => [
           :field
           :data
           :theirs
-          :inverse
+          :hp-in-percent="inverse && (theirs || !!work?.points)"
           :side-open="sideOpen"
           :arcade
           @update:fighter="emit('update:fighter', $event)"

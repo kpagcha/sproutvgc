@@ -25,7 +25,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // finds one by name; it's left alone until tapped, so the keyboard doesn't come up over the list.
 const props = defineProps<{
   field: Battlefield
-  sides: Record<'a' | 'b', Fighter>
+  /** The opponent's left out on the Meta tab, where it's the whole meta. */
+  sides: Partial<Record<'a' | 'b', Fighter>>
   data: MetaData | null | undefined
 }>()
 const emit = defineEmits<{ field: [f: Battlefield]; side: [key: 'a' | 'b', f: Fighter] }>()
@@ -61,7 +62,7 @@ const sideGroups = computed(() =>
 )
 const nothing = computed(() => !climate.value.length && !effects.value.length && !sideRows.value.length)
 
-const SIDES = ['a', 'b'] as const
+const SIDES = computed(() => (['a', 'b'] as const).filter((k) => props.sides[k]))
 const sideName = (k: 'a' | 'b') => t(k === 'a' ? 'calc.yours' : 'calc.theirs')
 
 const has = (e: FieldEffect) => props.field.effects.includes(e)
@@ -72,17 +73,17 @@ const toggle = (e: FieldEffect) =>
     ...props.field,
     effects: has(e) ? props.field.effects.filter((x) => x !== e) : [...props.field.effects, e],
   })
-const sideHas = (k: 'a' | 'b', c: string) => props.sides[k].side.includes(c as SideEffect)
+const sideHas = (k: 'a' | 'b', c: string) => props.sides[k]!.side.includes(c as SideEffect)
 function toggleSide(k: 'a' | 'b', c: string) {
-  const s = props.sides[k]
+  const s = props.sides[k]!
   emit('side', k, { ...s, side: sideHas(k, c) ? s.side.filter((x) => x !== c) : [...s.side, c as SideEffect] })
 }
 function setSpikes(k: 'a' | 'b', by: number) {
-  const s = props.sides[k]
+  const s = props.sides[k]!
   emit('side', k, { ...s, spikes: Math.min(MAX_SPIKES, Math.max(0, s.spikes + by)) })
 }
 const cellLabel = (k: 'a' | 'b', c: Condition<SideEffect | 'spikes'>) =>
-  `${conditionName(c)}${c.key === 'spikes' ? ` ${props.sides[k].spikes}/${MAX_SPIKES}` : ''}, ${sideName(k)}`
+  `${conditionName(c)}${c.key === 'spikes' ? ` ${props.sides[k]!.spikes}/${MAX_SPIKES}` : ''}, ${sideName(k)}`
 </script>
 
 <template>
@@ -138,12 +139,12 @@ const cellLabel = (k: 'a' | 'b', c: Condition<SideEffect | 'spikes'>) =>
           </div>
         </section>
         <section v-if="sideRows.length">
-          <div class="side-row heads">
+          <div class="side-row heads" :class="{ one: SIDES.length < 2 }">
             <h3>{{ t('calc.sidesLabel') }}</h3>
             <span v-for="k in SIDES" :key="k" class="head" :class="`head-${k}`"
               ><PokemonIcon
-                v-if="battlerOf(sides[k])"
-                :id="battlerOf(sides[k])!"
+                v-if="battlerOf(sides[k]!)"
+                :id="battlerOf(sides[k]!)!"
                 :scale="0.75"
                 class="head-mon"
               /><span>{{ sideName(k) }}</span></span
@@ -151,7 +152,7 @@ const cellLabel = (k: 'a' | 'b', c: Condition<SideEffect | 'spikes'>) =>
           </div>
           <template v-for="g in sideGroups" :key="`${g.rare}`">
             <h4 v-if="g.rare">{{ t('calc.lessCommon') }}</h4>
-            <div v-for="c in g.items" :key="c.key" class="side-row">
+            <div v-for="c in g.items" :key="c.key" class="side-row" :class="{ one: SIDES.length < 2 }">
               <span class="cond-name"
                 ><component :is="c.icon" v-if="c.icon" :size="16" aria-hidden="true" />{{ conditionName(c) }}</span
               >
@@ -160,24 +161,24 @@ const cellLabel = (k: 'a' | 'b', c: Condition<SideEffect | 'spikes'>) =>
                 <span
                   v-if="c.key === 'spikes'"
                   class="toggle layers"
-                  :class="{ on: sides[k].spikes }"
+                  :class="{ on: sides[k]!.spikes }"
                   role="group"
                   :aria-label="cellLabel(k, c)"
                 >
                   <button
                     type="button"
                     class="no-lift"
-                    :disabled="!sides[k].spikes"
+                    :disabled="!sides[k]!.spikes"
                     :aria-label="t('calc.layerLess')"
                     @click="setSpikes(k, -1)"
                   >
                     <Minus :size="14" aria-hidden="true" />
                   </button>
-                  <span class="n" aria-hidden="true">{{ sides[k].spikes }}</span>
+                  <span class="n" aria-hidden="true">{{ sides[k]!.spikes }}</span>
                   <button
                     type="button"
                     class="no-lift"
-                    :disabled="sides[k].spikes >= MAX_SPIKES"
+                    :disabled="sides[k]!.spikes >= MAX_SPIKES"
                     :aria-label="t('calc.layerMore')"
                     @click="setSpikes(k, 1)"
                   >
@@ -288,6 +289,9 @@ h3 {
   gap: 0 4px;
   align-items: center;
   min-height: 42px;
+}
+.side-row.one {
+  grid-template-columns: minmax(0, 1fr) 82px;
 }
 .side-row + .side-row:not(.heads + .side-row) {
   border-top: 1px solid var(--line);

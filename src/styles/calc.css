@@ -1,5 +1,6 @@
-/* The damage calculator's damage tab (`.calc.arcade`, `CalcView`): its own drawing of the parts it shares with the
-   solver, the Meta tab and other pages, which keep theirs. Loud outside, quiet inside: ink outlines and hard shadows are
+/* The damage calculator's look (`.calc.arcade`, `CalcView`), its three tabs': their drawing of the parts they share with
+   other pages, which keep theirs (the solver's own parts and the Meta tab's list have it in their components). Loud
+   outside, quiet inside: ink outlines and hard shadows are
    the panels' and the plates' alone, but for a thin outline on what's picked for a set, as the weather's and terrain's
    boxes; in a panel, what can be pressed lies on a faint fill (`--cell`), what's apart is by space or a hairline
    (`--line`). Strong color is kept for the damage, a knockout and what's switched on. Every bar's
@@ -7,6 +8,8 @@
 
 /* ---------- Tokens ---------- */
 :root:root:root:root .calc.arcade {
+  /* One picked where one always is: tabs, Known. In light, the selection's own yellow. */
+  --sel-quiet: var(--sel);
   /* What's on the selection's yellow. */
   --sel-text: #141414;
   /* What's on, under the pointer: a touch lighter in dark, darker in light. */
@@ -28,8 +31,17 @@
   --lost-alt: #b4a993;
   /* How much of its side's color a verdict's box takes. */
   --caption-mix: 19%;
+  /* How much of its color a washed chip's text keeps, the rest the text's, to be read on it. */
+  --chip-text: 82%;
   --yours: var(--accent);
   --theirs: var(--opponent);
+  /* How often a build works, on the solver: always, under half, and what's written on the first. */
+  --fit: color-mix(in srgb, var(--good) 85%, var(--panel-alt));
+  --fit-pale: color-mix(in srgb, var(--good) 38%, var(--panel-alt));
+  --fit-text: #ffffff;
+  /* A side's color as text or a mark on a cell or the page: lighter in dark, to be read there. */
+  --yours-text: var(--accent);
+  --theirs-text: var(--opponent);
   --good: #1a6c28;
   --warn: #964a00;
 }
@@ -41,6 +53,10 @@
     --hover: #484752;
     --groove: #1a191e;
     --sel: #e6c34f;
+    --sel-quiet: #c9a23a;
+    --yours-text: #8fb2ff;
+    --theirs-text: #f0958a;
+    --fit-text: #141414;
     --focus: #e6c34f;
     --good: #7fcf86;
     --warn: #ffb04d;
@@ -49,6 +65,7 @@
     --lost: #605e69;
     --lost-alt: #53515c;
     --caption-mix: 52%;
+    --chip-text: 58%;
     --shine: 0.12;
     /* The site's own, as the button picking a Pokémon is. */
     .pick-mon {
@@ -62,6 +79,10 @@
   --hover: #484752;
   --groove: #1a191e;
   --sel: #e6c34f;
+  --sel-quiet: #c9a23a;
+  --yours-text: #8fb2ff;
+  --theirs-text: #f0958a;
+  --fit-text: #141414;
   --focus: #e6c34f;
   --good: #7fcf86;
   --warn: #ffb04d;
@@ -70,6 +91,7 @@
   --lost: #605e69;
   --lost-alt: #53515c;
   --caption-mix: 52%;
+  --chip-text: 58%;
   --shine: 0.12;
   /* The site's own, as the button picking a Pokémon is. */
   .pick-mon {
@@ -85,8 +107,8 @@
      from what's sure into what may be. */
   .plate.big .fill,
   .plate.big .maybe,
-  :is(.damage, .threats, .log) .bar > .sure,
-  :is(.damage, .threats, .log) .bar > .maybe,
+  :is(.damage, .threats, .log, .trade) .bar > .sure,
+  :is(.damage, .threats, .log, .trade) .bar > .maybe,
   .hp-bar .left {
     --hi: 2px;
     --lo: 2px;
@@ -98,15 +120,6 @@
   }
 
   /* ---------- The plates: the site's own, but for the HP ---------- */
-  /* Whose it is, said by its color, and read out. */
-  .plate.big .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
   .plate.big .gauge-row {
     gap: 0;
   }
@@ -129,6 +142,44 @@
     background:
       var(--gloss),
       repeating-linear-gradient(-45deg, var(--side) 0 3px, color-mix(in srgb, var(--side) 45%, var(--groove)) 3px 6px);
+  }
+
+  /* Its shape cut on two layers under it rather than on itself, so its sprite, at its own size, steps out over its top edge
+     onto the band. */
+  .plate.big {
+    position: relative;
+    isolation: isolate;
+    background: none;
+    clip-path: none;
+  }
+  .plate.big::before,
+  .plate.big::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--ink);
+    clip-path: var(--clip);
+  }
+  .plate.big::after {
+    inset: 2px;
+    background: var(--panel);
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
+  }
+  .plate.big.opponent::after {
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 13px 100%, 0 calc(100% - 13px));
+  }
+  .plate-open:hover .plate.big::after {
+    background: color-mix(in srgb, var(--text) 6%, var(--panel));
+  }
+  .plate-open .plate.big .inner {
+    background: none;
+    clip-path: none;
+  }
+  .plate.big .big-sprite {
+    width: 96px;
+    height: 96px;
+    margin: -20px -12px -12px;
   }
 
   /* Whether it Mega Evolves: a small switch in the plate's corner, its name kept clear of it; on phones, on its field. */
@@ -225,6 +276,8 @@
     font-size: 1.05em;
     line-height: 1.15;
     white-space: normal;
+    /* Never cut, so its letters' tails aren't either. */
+    overflow: visible;
   }
   .damage .way,
   .set .field .drop,
@@ -278,20 +331,20 @@
     --hi: 1px;
     --lo: 1px;
   }
-  :is(.damage, .threats, .log) .bar {
+  :is(.damage, .threats, .log, .trade) .bar {
     background: var(--groove);
     border: 0;
   }
-  :is(.damage, .threats, .log) .bar > .sure {
+  :is(.damage, .threats, .log, .trade) .bar > .sure {
     background: var(--gloss), var(--dmg);
   }
   /* What it may deal past that: its own color striped with itself over the empty bar, as it's half there. */
-  :is(.damage, .threats, .log) .bar > .maybe {
+  :is(.damage, .threats, .log, .trade) .bar > .maybe {
     background:
       var(--gloss),
       repeating-linear-gradient(-45deg, var(--dmg) 0 3px, color-mix(in srgb, var(--dmg) 45%, var(--groove)) 3px 6px);
   }
-  :is(.damage, .threats, .log) .bar > .lost {
+  :is(.damage, .threats, .log, .trade) .bar > .lost {
     background: repeating-linear-gradient(-45deg, var(--lost) 0 3px, var(--lost-alt) 3px 6px);
   }
   /* Where its bar ended before the last change, a thin mark across it; what the change did, small over where it ends now,
@@ -358,11 +411,11 @@
   }
   .damage.two .ko {
     font-weight: bold;
-    color: var(--good);
+    color: color-mix(in srgb, var(--good) var(--chip-text), var(--text));
     background: color-mix(in srgb, var(--good) 18%, var(--cell));
   }
   .damage.two.theirs .ko {
-    color: var(--bad);
+    color: color-mix(in srgb, var(--bad) var(--chip-text), var(--text));
     background: color-mix(in srgb, var(--bad) 18%, var(--cell));
   }
   .damage.ohko .ko {
@@ -554,6 +607,16 @@
   }
 
   /* ---------- Its set ---------- */
+  /* A part worked out, on the solver: in the yellow its box is ticked in under the question. */
+  .side .set-short .chip.worked {
+    color: var(--sel-text);
+    background: var(--sel);
+    border: 1px solid var(--ink);
+    box-shadow: var(--sunk);
+  }
+  .side .set-short .chip.worked:hover {
+    background: var(--sel-hover);
+  }
   /* Folding, its heading right under the plate, whose line is its top one. */
   .side .body:has(> .set-box) {
     padding-block: 0;
@@ -790,6 +853,14 @@
     background: var(--cell);
     border: 1px solid var(--line);
   }
+  /* A hit's, on its cell on the solver; the number of what it did in a field of its own. */
+  .hit .num-in {
+    background: var(--panel);
+  }
+  .hit .lost .num-in {
+    background: none;
+    border: 0;
+  }
   .hp-bar .track {
     background: var(--groove);
     border: 0;
@@ -804,6 +875,14 @@
     inset: 0;
     background: var(--gloss);
   }
+  /* Full, as it is at rest: its color faint, coming in with the first point lost. */
+  .hp-bar.full .left {
+    background: color-mix(in srgb, var(--left) 38%, var(--groove));
+  }
+  .hp-bar.full .pct {
+    color: var(--text);
+    text-shadow: none;
+  }
   .hp-bar .pct {
     left: 8px;
     font-size: 0.92em;
@@ -815,6 +894,9 @@
     color: var(--text);
     background: var(--cell);
     border: 0;
+  }
+  .hit .hp-bar .step {
+    background: var(--panel);
   }
   .hp-bar .step:hover:not(:disabled) {
     background: var(--hover);
@@ -846,6 +928,10 @@
   }
   .battle-body .stages .stepper .value {
     font-size: 1.15em;
+  }
+  .battle-body .stages .stepper:not(.on) .value {
+    font-weight: normal;
+    color: var(--muted);
   }
   .battle-body .stages .stepper .step {
     padding: 6px 0;
@@ -958,7 +1044,7 @@
     background: var(--panel);
     border-color: var(--ink);
   }
-  .bands-dock .chip:hover {
+  .bands-dock .chip:not(.worked):hover {
     color: var(--sel-text);
   }
   :is(.calc-tabs, .threats) .tab:hover {
@@ -968,6 +1054,9 @@
     padding-block: 9px 11px;
     color: var(--sel-text);
     background: var(--sel);
+  }
+  .calc-tabs .tab.on {
+    background: var(--sel-quiet);
   }
   /* The threats' builds, flat and joined: a choice in the panel, not the page's. */
   .threats .folder-tabs {
@@ -1015,6 +1104,160 @@
   .choice:focus-visible {
     z-index: 1;
     outline-color: var(--accent);
+  }
+
+  /* ---------- The solver ---------- */
+  /* Worked out, no value set: its cell dashed, saying so in the yellow its box is ticked in under the question. */
+  .set .part:has(> .field.worked) {
+    background: none;
+    border: 1px dashed color-mix(in srgb, var(--muted) 60%, var(--line));
+  }
+  .set .points-field.worked {
+    align-items: flex-start;
+  }
+  .set .field .unknown {
+    padding: 1px 7px;
+    font-weight: normal;
+    line-height: 1.35;
+    color: var(--sel-text);
+    background: var(--sel);
+  }
+  @media (min-width: 900px) {
+    /* As tall as with its stats, so switching moves nothing. */
+    .set .points-field.worked {
+      min-height: 83px;
+    }
+    /* A partner's Pokémon, with no plate to show it: a field over its set. */
+    .side .body:has(> .set-box > .mon-only) {
+      padding-top: 12px;
+    }
+    .set.mon-only {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: 'mon';
+      margin-bottom: 12px;
+    }
+    .set.mon-only + .set-fold {
+      border-top: 1px solid var(--line);
+    }
+    .set.mon-only .mon-part {
+      margin: 0;
+    }
+    .set.mon-only .mon-part > .part-head {
+      display: none;
+    }
+    .set.mon-only .mon-part > .field {
+      align-content: center;
+      min-height: 40px;
+      padding: 2px 10px 2px 9px;
+    }
+    .set.mon-only .mon-part .field .drop {
+      position: static;
+    }
+    .set.mon-only .mega-chip {
+      top: 9px;
+      right: 34px;
+    }
+  }
+  /* Use leads to the damage tab: a link's color, and pressed a little round it too. */
+  .solver .use-icon {
+    position: relative;
+    color: var(--link);
+  }
+  .solver .use-icon:hover:not(:disabled) {
+    color: var(--text);
+  }
+  .solver .use-icon::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+  }
+  /* A part's heading in the solver's panel, a strip across it, as a side's parts' but with nothing to fold. */
+  .solver-strip {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    margin: 0 calc(-1 * var(--panel-pad)) 14px;
+    padding: 0 var(--panel-pad);
+    font-size: 0.85em;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    background: var(--panel-alt);
+    border-block: 1px solid var(--line);
+  }
+  /* The panel's first, joined to its top. */
+  .solver-strip.first {
+    margin-top: calc(-1 * var(--panel-pad));
+    border-top: 0;
+  }
+  .solver-strip > .how {
+    margin-left: auto;
+  }
+  /* A part's step, its number as on the bar stuck to the top. */
+  :is(.solver-strip, .step-title) {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .step-n {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--panel);
+    background: var(--text);
+  }
+
+  /* ---------- The Meta tab: yours in a narrow column ---------- */
+  @media (min-width: 900px) {
+    /* Its item and ability side by side, in halves where their names fit, else sharing the row as they need, else a row
+       each, so no name takes two lines; its nature under them. */
+    .duel.against .set {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    .duel.against .set .part {
+      flex: 0 0 100%;
+    }
+    .duel.against .set :is(.item-part, .ability-part) {
+      flex: 1 1 0;
+      min-width: max-content;
+    }
+    .duel.against .set .part:not(.points) > .field {
+      padding-inline: 9px;
+      font-size: 0.92em;
+      letter-spacing: normal;
+    }
+    /* Its types under its name where they don't fit after it, a long name on two lines, never cut. */
+    .duel.against .plate.big .top {
+      flex-wrap: wrap;
+      gap: 2px 8px;
+    }
+    .duel.against .plate.big .name {
+      white-space: normal;
+    }
+    .duel.against .plate.big .types {
+      margin-left: 0;
+    }
+    /* Its stages on one line still, a size smaller, so their signs have room round them. */
+    .duel.against .battle-body .stages .stepper .value {
+      font-size: 0.95em;
+    }
+    .duel.against .battle-body .stages .stepper .step svg {
+      width: 10px;
+      height: 10px;
+    }
+    /* Its side's tiles two to a row, every name on one line. */
+    .duel.against .side-tiles .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .duel.against .side-tiles .tile.more {
+      grid-column: span var(--of-2);
+    }
   }
 
   /* ---------- The verdict ---------- */
@@ -1190,7 +1433,7 @@
         3px 0 0 var(--ink);
     }
     /* The row of links stuck over them covers their shadow too. */
-    > .section-nav {
+    > :is(.section-nav, .step-bar) {
       box-shadow: 3px 0 0 var(--bg);
     }
     .duel > section {
@@ -1198,8 +1441,13 @@
         var(--hard),
         3px 0 0 var(--ink);
     }
-    .side-band.theirs:not(.open) {
+    .side-band.theirs:not(.open),
+    .duel.against .side-band:not(.open) {
       clip-path: none;
+    }
+    /* A panel of its own, no band over it. */
+    .duel.against > #calc-meta {
+      box-shadow: var(--hard);
     }
     /* The sides' bands: whose it is and its hardest hit, the hit in a tag. */
     .side-band .name {
@@ -1236,6 +1484,19 @@
     .battle-body .status,
     .num-in {
       height: 34px;
+    }
+    /* 16px, or iPhones zoom in on it. */
+    .hit .num-in {
+      font-size: 16px;
+    }
+    .hit .lost .num-in {
+      height: auto;
+    }
+    .hit .hp-bar .step {
+      width: 28px;
+    }
+    .set .points-field.worked {
+      min-height: 122px;
     }
     .damage .single > .dealt-line {
       width: 44px;

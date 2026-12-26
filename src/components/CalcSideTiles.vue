@@ -78,9 +78,9 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
       <button
         v-if="hasRest"
         type="button"
-        class="tile no-lift"
+        class="tile more no-lift"
         :class="{ open }"
-        :style="{ gridColumn: `span ${3 - (tiles.length % 3)}` }"
+        :style="{ '--of-3': 3 - (tiles.length % 3), '--of-2': 2 - (tiles.length % 2) }"
         :aria-expanded="open"
         @click="toggleMore"
       >
@@ -160,6 +160,10 @@ const { open, toggle: toggleMore } = useConditionsMore(key)
   background: var(--cell);
   border: 0;
   cursor: pointer;
+}
+/* What's left of its row, of three tiles, or of two in a narrow column (`calc.css`). */
+.tile.more {
+  grid-column: span var(--of-3);
 }
 .tile:hover {
   background: var(--hover);

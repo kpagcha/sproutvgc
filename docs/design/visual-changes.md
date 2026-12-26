@@ -8,42 +8,10 @@ page off once it's carried over; add an entry for every new pattern.
 learned) updates this note in the same piece of work, without being asked. Small tweaks (a margin, a size, a word)
 don't go in: the note is for what carries over, not a changelog.
 
-## Handoff
+Which pages are done and what's next is in [handoff.md](handoff.md); the rules themselves in [system.md](system.md), which
+wins where an entry here disagrees.
 
-Where things stand, and how to take them on to the other pages.
-
-### State
-
-- **Branch:** `band-readouts`, not merged into `main`; `main` merged into it on 2026-12-03 (Regulation M-D and the
-  changelog), so it's up to date with it as of then. The two fixes cherry-picked onto `main` (`6be8129`, `471607c`) are
-  reconciled: the comparison keeps this branch's `SpeedDuel` in place of `main`'s `SpeedVersus` panels.
-- **Done on the speed solver** (`/tools/compare-speeds/solver`): every pattern below marked Done there. Its parts:
-  `SpeedReverse` (the steps, the answer), `SpeedMap` (the chart and its lines, `SpeedDialChip` their chips),
-  `SpeedPairs` (the tiles),
-  `StatPlate` (the bands' readouts), `SpeedEditor` (a side's panel), `src/lib/speedReverse.ts` (the logic).
-- **Stashes left** (`git stash list`): `stash@{0}` the nature gauges in aligned columns, `stash@{1}` the half-circle
-  dials; neither is in use any more (the chips are points bars now), so both can be dropped.
-- **Not checked in a browser by Claude:** everything was built and type-checked; the look was checked from your
-  screenshots. A pass on phones is still due for the map (its halves, its lines of chips on two rows) and the tiles
-  (scrolling sideways).
-
-### What to carry over, in order
-
-1. ~~**The speed comparison's pair**~~: done (#1, #2, #3, #5). Past a pair, the matchups as tiles, a pair tapped the two
-   head on; Outspeed every opponent as dial lines.
-2. **The damage solver** (`/tools/calc/solver`): a first pass, the bands' readouts (#1, an HP gauge) and picking
-   from the band (#2) on wide screens, and the steps as a bar across one panel's band (#11, every part shown under it).
-   the goals as the speed solver's joined bar under a heading (#6). Next: the readout and the whole Pokémon panel.
-   Tried and taken back: In battle folded by default, the steps folding their parts away, which moved first as big
-   buttons (#4).
-3. ~~**The damage calculator's sides**~~: done. The readouts on the bands (#1, #2) on every tab, wide screens; the
-   set as the solver's (`SolverSet` on every tab, its Pokémon a field of its own where no readout shows it) and In
-   battle in the terrain bar's look (#8).
-4. **The speed tiers' and the bulk and power tiers' yours card**: both in the terrain bar's look (#8) done, their
-   actions (Reset build, the way to the ladder, Compare) keeping their shadows. Next: #1.
-5. **The team builder's slots**: #8.
-
-### How to work it (what we learned)
+## What we learned
 
 - **No layout shift, ever.** Anything that changes as the reader hovers, drags or pins (a readout, a label, a share)
   sits over unseen sizers, the widest it can say (`.stack` and `.sizer` in `SpeedMap`), and both states share the same
@@ -253,6 +221,8 @@ a dashed, hatched stretch saying what it could be ("Worked out: Speed 105–137"
 out, in the same change. A row's height stays the same either way.
 
 - **Done:** speed solver (`SpeedEditor`).
+- **Removed since** (2026-12-25) from the damage solver's sides: a third way to what the question's boxes and the pickers do.
+  What's unknown is yellow on the set, as its box. Before it:
 - **Done differently:** the damage solver's sides (`SolverSet`), a switch, `Known | ? Work out`, at the heading's end:
   joined cells as the terrain bar's, a notch smaller (22px) so it sits under the heading rather than matching the
   fields, the picked one in `--sel`, the other plain, its words muted. A lone "? Work out" toggle, dashed while on, read
@@ -280,6 +250,8 @@ under dot (measured). Saying the order opens what to work out; a goal picked fol
 the answer.
 
 - **Done:** speed solver (`SpeedReverse`).
+- **Since 2026-12-25** the damage solver's steps are stuck to the top of the page (`StepBar`), as in the panel's band they
+  weren't seen on landing and left out picking the Pokémon. Before it:
 - **Done:** the damage solver (`SolverSteps`: Hits, the goal, What fits), but nothing folding there: the
   hits are what it's used for and stay in front, the goal and the answer under them, a step tapped bringing its part
   into view. Folding them behind taps was tried and read as worse.
@@ -368,6 +340,8 @@ padded so the dots on the edges show whole; on phones two grids still side by si
 the pick square by square as it moves (14px a square), a cross following it, the grid not scrolling the page, since
 its squares are too small to tap one by one.
 
+- **Since 2026-12-25** yours is the same grid (`HeatPlane`, `GridCard`), with its goals' lines named outside it at their
+  ends: names written on the squares covered the green, and had to be staggered not to overlap.
 - **Done:** the damage solver's opponent's points (`FitGrid`), its strips kept only for any other stat in play, its
   table of tiles dropped where the grid shows (the readout comparing the build read across the item groups instead).
 - **Could go:** the bulk tiers' "what survives what". (Your spread's HP × Def went its own way: `PointGrid`, 15.)
@@ -492,8 +466,9 @@ in a dialog that scrolls.
 
 ## 30. The damage tab as a game interface
 
-**Where:** the damage calculator's damage tab alone (`src/styles/calc.css`, `.calc.arcade`), the base of the
-redesign of every page: its rules, values and rollout are in `docs/design-system.md`.
+**Where:** the damage calculator's damage tab and its solver (`src/styles/calc.css`, `.calc.arcade`), the base of the
+redesign of every page: its rules and values are in `docs/design/system.md`, its rollout in
+`docs/design/handoff.md`.
 
 **Milestone:** `ea56c95` (2026-12-24), the calm version after its audit, to come back to. Before it, the calm one as first
 pinned: `3ab8059`; the bold one: `bf4e9e0`.
@@ -540,6 +515,24 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
 - Tiles of icon and name in a grid wide enough for every name on one line: some on one and some on two don't line up.
 - Sprites straight on their card, no window or square of their own.
 - In dark, the selection a soft yellow with ink on it.
+- Quiet where nothing has changed: a full HP bar and stages at 0 are faint, their color coming in when they're set. Bright green
+  bars at 100% were the loudest thing on the page.
+- A conclusion about two as a face-off, not as boxes in a box: the two at the ends, the loser gray, a bar each between them.
+
+## 34. A long list, a line each
+
+On the calculator's Meta tab (`CalcMeta`), 2026-12-26. Numbered past `main`'s, which end at 32, and 33, what 30 becomes once
+it's merged in.
+
+- A row says its answer and little else: one strong color a row (who wins), the rest plain text, bolder the more it matters.
+  A row with a meter, a verdict, two filled chips, ranges and names was a jumble: each fine alone, nothing leading.
+- What's left out unfolds under the row, with the way on from there as a button, rather than a tap leaving the page.
+- Every row as tall: a mark that wraps under some of them reads as noise. If it has no room, it goes in the unfolded part.
+- Headings name columns. An order that isn't a column's goes in a drop-down over the list, named by what it puts first
+  ("Biggest threats").
+- A table of like words, a row a thing and a column a choice, turned round: a block a choice, with what it's good for as
+  icons, and what another choice does better on folded away under how many.
+- Where it could go: the speed comparison's lists, a tournament's Pokémon.
 
 ## Not kept
 

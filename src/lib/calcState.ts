@@ -200,7 +200,7 @@ export function decodeField(s: unknown): Battlefield {
 // The inverse calc's hits seen (`?h=`), in the order entered: `adragonclaw-p42.bflareblitz-h51-b120-c`, each whose move
 // (`a` yours, `b` the opponent's) and its ID, then what it did (`p<n>` the opponent's HP lost in percent, `h<n>` yours'
 // in HP, `k` a knockout, `l` survived, `t` knocked out on the second hit), then `b<n>` the defender's HP before (the
-// opponent's in percent, yours' in HP; full unless given) or `a`, from what the hit above on it left (`after`), `o` a number as a goal, that or better for yours (`bound`),
+// opponent's in percent, yours' in HP; its card's unless given) or `a`, from what the hit above on it left (`after`), `o` a number as a goal, that or better for yours (`bound`),
 // `c` a critical hit, `s` one target alone, `wc` or `wd` against a partner rather than yours (`HitSeen`'s `with`:
 // yours', `c`, or the opponent's, `d`).
 const SAW_CODES = { ko: 'k', lived: 'l', two: 't' } as const

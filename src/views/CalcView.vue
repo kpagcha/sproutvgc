@@ -13,7 +13,6 @@ import {
   Ellipsis,
   Eraser,
   Info,
-  Play,
   Plus,
   RotateCcw,
   SlidersHorizontal,
@@ -42,9 +41,12 @@ import { goalDamage, type GoalBuild } from '@/lib/damageGoal'
 import {
   NEUTRAL,
   readyHits,
+  firstOn,
+  inPercent,
   relinked,
   reverseDamage,
   withoutHits,
+  withOwnHp,
   type HitSeen,
   type Observation,
   type OpponentUnknowns,
@@ -85,7 +87,7 @@ import { membersPaste } from '@/lib/pokepaste'
 import { copy } from '@/lib/clipboard'
 import { toTopAt, underBand } from '@/lib/scroll'
 import { commonForme, commonMember, commonSets } from '@/lib/commonSet'
-import { useSetFold } from '@/composables/useSetFold'
+import { complete, useSetFold } from '@/composables/useSetFold'
 import { useGapItems } from '@/composables/useGapItems'
 import { useTournamentBuilds } from '@/composables/useTournamentBuilds'
 import { clashesOf, emptyMember, nextField, pickedAs, setsAs, stoneMega, type Field, type Member } from '@/lib/team'
@@ -119,10 +121,9 @@ import SideDrawer from '@/components/SideDrawer.vue'
 import SolverBands from '@/components/SolverBands.vue'
 import SolverChips from '@/components/SolverChips.vue'
 import SolverGoal from '@/components/SolverGoal.vue'
-import SolverSteps, { type SolverStep } from '@/components/SolverSteps.vue'
-import GoalParts from '@/components/GoalParts.vue'
+import StepBar, { type BarStep } from '@/components/StepBar.vue'
 import StatPlate from '@/components/StatPlate.vue'
-import { goalOf, GOALS, type BuildSource, type ItemSource } from '@/lib/solverGoal'
+import { GOALS, type BuildSource, type ItemSource } from '@/lib/solverGoal'
 import { MAX_POINTS, statValue } from '@/lib/stats'
 import { ORDER_MOVES } from '@/lib/threats'
 import { MOVES } from '@/data/moves'
@@ -188,38 +189,21 @@ const {
 } = useGapItems(snapshot, data, () => !props.against)
 const { teams } = useTeams()
 const wide = useMediaQuery('(min-width: 900px)')
-// Its sections, a row of links stuck to the top, the one being read marked: the field, the two sides' damage, and
-// yours against the meta once there's yours; on the inverse tab, the field, the two, what was seen and what fits. On
-// phones the sides' tabs stick under it (`--nav-h`, its height).
+// The damage tab's sections, a row of links stuck to the top, the one being read marked: the field, the two sides' damage,
+// and the threats once there are both. The solver has its steps in its place; the Meta tab, short, none. On phones the
+// sides' tabs stick under it (`--nav-h`, its height).
 const sections = computed(() => [
   { id: 'calc-top', label: t('calc.section.field') },
-  ...(props.inverse
-    ? [
-        ...(hasBoth.value
-          ? [
-              { id: 'calc-duel', label: t('calc.section.pokemon') },
-              { id: 'calc-goal', label: t('calc.steps.goal') },
-              { id: 'calc-hits', label: hitsLabel.value },
-              { id: 'calc-reverse', label: t('calc.reverse.title') },
-            ]
-          : []),
-      ]
-    : props.against
-      ? [
-          { id: 'calc-duel', label: t('calc.yours') },
-          ...(battlerOf(sides.value.a) ? [{ id: 'calc-meta', label: t('calc.meta.title') }] : []),
-        ]
-      : damageSections.value),
-])
-const damageSections = computed(() => [
   { id: 'calc-duel', label: t('calc.section.damage') },
   ...(battlerOf(sides.value.a) && battlerOf(sides.value.b)
     ? [{ id: 'calc-threats', label: t('calc.threats.title') }]
     : []),
 ])
-const nav = useTemplateRef<InstanceType<typeof SectionNav>>('nav')
-/** The damage tab: its own look (`src/styles/calc.css`), its conditions always in view. */
-const arcade = computed(() => !props.inverse && !props.against)
+// The row of links, or on the solver its steps.
+const nav = useTemplateRef<InstanceType<typeof SectionNav | typeof StepBar>>('nav')
+/** The calculator's look (`src/styles/calc.css`), its conditions always in view: every tab's since the Meta tab took it.
+ * The branches without it go with the redesign's last pass (`docs/design/handoff.md`). */
+const arcade = true
 // The field's bar, stuck under the row of links; on phones the sides' tabs stick under it (`--bar-h`, its height).
 const bar = useTemplateRef<HTMLElement>('bar')
 const { height: barH } = useElementSize(bar, undefined, { box: 'border-box' })
@@ -284,28 +268,47 @@ const seen = computed(() =>
     (h): h is HitDraft & HitSeen => !!h.move && !!h.saw,
   ),
 )
+/** Those hits with each attacker's HP as the hits above left it. */
+const fightingAs = (k: Slot) => (k === 'a' || k === 'b' ? fought.value[k] : foughtPartners.value[k])
 const observations = computed<Observation[]>(() => [
   ...(first.value ? [{ by: 'speed' as const, first: first.value }] : []),
   ...PARTNERS.flatMap((k) => {
     const f = firsts.value[k]
     return f && partners.value[k] ? [{ by: 'speed' as const, first: f, with: k }] : []
   }),
-  ...seen.value,
+  ...withOwnHp(seen.value, fightingAs, field.value),
 ])
-// The solver's steps, a bar across its panel's band (`SolverSteps`): what was seen, what to work out, what fits, every
-// one's part shown under it, a step tapped bringing its part into view. What was seen and the goal set once something's
-// said; what fits reached then.
-const said = computed(() => observations.value.length > 0)
-// The question first (what to work out), then what was seen or is wanted, then what fits: the hits read as what's
-// asked of them.
-const solverSteps = computed((): SolverStep[] => [
-  { key: 'goal', label: t('calc.goal.label'), reached: hasBoth.value, set: hasBoth.value },
-  { key: 'hits', label: hitsLabel.value, reached: hasBoth.value, set: said.value },
-  { key: 'fits', label: t('calc.reverse.title'), reached: said.value, set: false },
-])
+const said = computed(
+  () => !!first.value || PARTNERS.some((k) => !!firsts.value[k] && !!partners.value[k]) || seen.value.length > 0,
+)
 /** The hits' name: outcomes wanted while something of yours is worked out, else hits seen. */
 const hitsLabel = computed(() => t(yoursWorked.value ? 'calc.steps.outcomes' : 'calc.steps.hits'))
-const STEP_PARTS: Record<string, string> = { hits: 'calc-hits', goal: 'calc-goal', fits: 'calc-reverse' }
+// The solver's steps, a bar stuck to the top from the start (`StepBar`), each part of the page headed by its number: the
+// two Pokémon, the goal, the hits seen or wanted, the results. The goal comes set, so it's done once both are in.
+const solverSteps = computed((): BarStep[] => {
+  const both = hasBoth.value
+  return [
+    { key: 'pokemon', label: t('calc.section.pokemon'), state: both ? 'done' : 'now' },
+    { key: 'goal', label: t('calc.steps.goal'), state: both ? 'done' : 'ahead', off: !both },
+    { key: 'hits', label: hitsLabel.value, state: !both ? 'ahead' : said.value ? 'done' : 'now', off: !both },
+    { key: 'results', label: t('calc.reverse.title'), state: said.value && both ? 'now' : 'ahead', off: !both },
+  ]
+})
+const STEP_PARTS: Record<string, string> = {
+  pokemon: 'calc-pokemon',
+  goal: 'calc-goal',
+  hits: 'calc-hits',
+  results: 'calc-reverse',
+}
+/** What to do now, under them; nothing once there are results. */
+const stepHint = computed(() => {
+  const a = !!battlerOf(sides.value.a)
+  const b = !!battlerOf(sides.value.b)
+  if (!a || !b) return t(a ? 'calc.steps.do.theirs' : b ? 'calc.steps.do.yours' : 'calc.steps.do.both')
+  if (said.value) return ''
+  const kind = yoursWorked.value ? 'want' : 'saw'
+  return t(hits.value.length ? `calc.steps.do.${kind}Finish` : `calc.steps.do.${kind}`)
+})
 sides.value = {
   a: decodeFighter(start.a) ?? emptyFighter(),
   b: decodeFighter(start.b) ?? emptyFighter(),
@@ -521,7 +524,8 @@ const plates = computed(
 // The larger of the two as they are, or the top of its range while worked out: the larger's gauge whole, the other's
 // just shorter (`StatPlate`).
 const plateScale = computed(() => {
-  const tops = (['a', 'b'] as const).flatMap((k) => {
+  // On the Meta tab yours alone: the opponent the URL keeps isn't on it.
+  const tops = (props.against ? (['a'] as const) : (['a', 'b'] as const)).flatMap((k) => {
     const p = plates.value[k]
     return p ? [p.range ? p.range[1] : p.hp] : []
   })
@@ -556,6 +560,7 @@ const partnerFolded = shallowRef<{ moves: Record<Partner, boolean>; battle: Reco
   moves: { c: false, d: false },
   battle: { c: true, d: true },
 })
+const partnerSetFolded = shallowRef<Record<Partner, boolean>>({ c: false, d: false })
 const foughtOf = (k: Slot) => (k === 'a' || k === 'b' ? fought.value[k] : (foughtPartners.value[k] ?? NO_ONE))
 const patchMember = (k: Slot, patch: Partial<Member>) =>
   setSide(k, { ...fighterOf(k), member: { ...fighterOf(k).member, ...patch } })
@@ -581,15 +586,42 @@ function resetAll() {
 // right after a Pokémon's picked, the meta's entry whose most common set can be loaded instead of going on (`common`);
 // its nature picked again from its stat points' step, the step to come back to once picked (`back`).
 const picking = shallowRef<{ side: Slot; field: Field; common?: PokemonId; back?: Field } | null>(null)
-// Each side's set in short or in full, on the damage tab: in short by itself once complete, its picker closed.
+// Each side's set in short or in full, on the damage tab and the solver: in short by itself once complete, its picker closed.
 const duelEl = useTemplateRef<HTMLElement>('duelEl')
 const setFold = useSetFold(
   sides,
   (k) => picking.value?.side === k,
-  () => arcade.value,
+  () => true,
   () => duelEl.value,
+  (k) => (props.inverse ? (k === 'a' ? workYours.value : work.value) : undefined),
 )
 const setFolded = setFold.folded
+// A partner's folds by itself the same way, once per Pokémon.
+const partnerSeen: Record<Partner, { id: string | null; done: boolean }> = {
+  c: { id: null, done: false },
+  d: { id: null, done: false },
+}
+watch(
+  () =>
+    PARTNERS.map((k) => {
+      const f = partners.value[k]
+      return [f?.member.pokemon ?? null, !!f && complete(f) && picking.value?.side !== k] as const
+    }),
+  (now) =>
+    PARTNERS.forEach((k, i) => {
+      const [id, ready] = now[i]!
+      const fold = (to: boolean) => (partnerSetFolded.value = { ...partnerSetFolded.value, [k]: to })
+      if (partnerSeen[k].id !== id) {
+        partnerSeen[k] = { id, done: false }
+        fold(false)
+      }
+      if (ready && !partnerSeen[k].done) {
+        partnerSeen[k].done = true
+        fold(true)
+      }
+    }),
+  { immediate: true },
+)
 // Its steps, the way back through them; the opponent's moves step going back into the picker it went on from.
 const { canBack: pickerCanBack, back: pickerBack } = useStepBack(picking, (p) => p.side)
 const pickerOpen = computed({
@@ -1013,7 +1045,7 @@ watch(hasBoth, (now, before) => {
 /** One of the solver's parts brought under what's stuck to the top (the row of links, the field's bar on wide screens,
  * the bands). */
 function scrollToSolver(id: string) {
-  const bar = wide.value && !(fieldOpen.value && !fieldCompact.value) ? barH.value : 0
+  const bar = wide.value ? barH.value : 0
   // Measured now, not by their sizes as last reported: both in, the row of links gains the solver's links and, on
   // phones, the bands come in, neither's new size reported yet.
   const navNow = (nav.value?.$el as HTMLElement | undefined)?.offsetHeight ?? navH.value
@@ -1025,9 +1057,6 @@ const itemFixed = (k: SideKey) => {
   const m = sides.value[k].member
   return !!stoneMega(m) || (!!m.pokemon && itemBound(m.pokemon))
 }
-/** The question asked, from what's worked out (`goalOf`): anything of yours, your spread; else the opponent's build.
- * What's unknown is set in one place, under the question (`SolverGoal`). */
-const goal = computed(() => goalOf({ a: workYours.value, b: work.value }))
 /** Where a side's builds come from: its usage data, its base forme's (a Mega with none of its own), or none (no data
  * shown, or too rare to be in it). */
 function sourceOf(k: SideKey): BuildSource {
@@ -1050,13 +1079,6 @@ function itemSourceOf(k: SideKey): ItemSource {
   return sources.value[k] === 'none' && !itemsLoading.value ? 'none' : 'meta'
 }
 const itemSources = computed(() => ({ a: itemSourceOf('a'), b: itemSourceOf('b') }))
-/** A part known or worked out from its panel's switch, as from the question's rows: the same state, so the two agree;
- * an item with no data to guess it from stays as set. */
-function panelWork(k: SideKey, w: OpponentUnknowns) {
-  const next = itemSources.value[k] === 'none' ? { ...w, item: false } : w
-  if (k === 'a') workYours.value = next
-  else work.value = next
-}
 if (props.inverse)
   watch(
     itemSources,
@@ -1089,10 +1111,24 @@ watch(
     // Other Pokémon clear what was seen of the two before (its watch, before the next render): the setup's after.
     await nextTick()
     hits.value = decodeHits(q.h).map((h) => ('n' in h.saw && h.saw.bound ? { ...h, bound: true } : h))
+    firstHpToCards()
     first.value = firstOf(q.first)
     firsts.value = { c: firstOf(q.firstc), d: firstOf(q.firstd) }
   },
 )
+/** A hit's defender: the opponent, or yours or the partner it's with. */
+const hitDefender = (h: HitDraft): Slot => (h.by === 'a' ? 'b' : (h.with ?? 'a'))
+/** A link's first hit on a Pokémon at an HP of its own, from before its card had it: the card's, then. */
+function firstHpToCards() {
+  hits.value.forEach((h, i) => {
+    if (h.before === undefined || !firstOn(hits.value, i)) return
+    const k = hitDefender(h)
+    const max = inPercent(h) ? 100 : (statsOf(fighterOf(k))?.hp ?? h.before)
+    if (battlerOf(fighterOf(k))) setSide(k, { ...fighterOf(k), hp: Math.min(100, (h.before / max) * 100) })
+  })
+  hits.value = relinked(hits.value)
+}
+firstHpToCards()
 /** Continue from the hits: on to what fits. */
 const toAnswer = () => scrollToSolver('calc-reverse')
 /** A hit added: the Hits panel brought to the top, its new row under it. */
@@ -1134,7 +1170,7 @@ const bandsDock = useTemplateRef<HTMLElement>('bandsDock')
 const duelPast = shallowRef(false)
 /** Each side's hardest hit against the other, for the damage tab's bands on wide screens. */
 const hardest = computed(() => {
-  if (!arcade.value || !wide.value || !hasBoth.value) return { a: null, b: null }
+  if (props.inverse || props.against || !wide.value || !hasBoth.value) return { a: null, b: null }
   const { a, b } = fought.value
   return { a: hardestHit(a, b, field.value), b: hardestHit(b, a, field.value) }
 })
@@ -1398,6 +1434,8 @@ async function stageExample(o: {
   // The second example, Your spread, on two of its own.
   const pair = g === 'need' && ex.need ? ex.need : ex
   sides.value = o.sides ? { a: pair.a, b: pair.b } : { a: emptyFighter(), b: emptyFighter() }
+  // Their sets in full, as the steps show them.
+  setFold.keepOpen(sides.value)
   // The examples are of the two alone.
   partners.value = {}
   field.value = emptyField()
@@ -1670,14 +1708,13 @@ function bandPart(k: SideKey, f: Field) {
   picking.value = { side: k, field: f }
 }
 
-/** A hit's attacker and defender: the other (yours, or the partner it's with) and the opponent. */
+/** A hit's attacker: yours or the partner it's with, or the opponent. */
 const hitAttacker = (h: HitDraft): Slot => (h.by === 'a' ? (h.with ?? 'a') : 'b')
-const hitDefender = (h: HitDraft): Slot => (h.by === 'a' ? 'b' : (h.with ?? 'a'))
 /** A hit's move being picked, from its row on the page: the drawer anchored on its move field (on phones a dialog). */
 const hitMove = shallowRef<number | null>(null)
 const hitRow = shallowRef<HTMLElement | null>(null)
 function pickHitMove(i: number) {
-  hitRow.value = document.querySelectorAll<HTMLElement>('#calc-hits .hit-list > li > .move')[i] ?? null
+  hitRow.value = document.querySelectorAll<HTMLElement>('#calc-hits .hit-list > li .move')[i] ?? null
   picking.value = null
   hitMove.value = i
 }
@@ -1740,7 +1777,7 @@ function face(f: Fighter) {
       '--bands-h': `${inverse || wide ? bandsH : 0}px`,
     }"
   >
-    <!-- `arcade`, over: the damage tab's own look (`src/styles/calc.css`); the other two tabs have the site's. -->
+    <!-- `arcade`, over: the calculator's look (`src/styles/calc.css`). -->
     <!-- Reset all, on the row of the way back to Tools, as on the speed pages (the app's frame has a place for it there). -->
     <Teleport :to="`#back-actions-${routeName}`" defer>
       <button v-if="hasAny" type="button" class="btn inverted" @click="resetAll">
@@ -1796,18 +1833,28 @@ function face(f: Fighter) {
       </div>
     </DefineTeams>
 
-    <SectionNav ref="nav" :sections />
+    <SectionNav v-if="!inverse && !against" ref="nav" :sections />
     <section id="calc-top" class="head-panel">
       <div class="head">
-        <h1>{{ t('title.calc') }}<SetupStar /></h1>
+        <h1>{{ t(inverse ? 'title.calcInverse' : 'title.calc') }}<SetupStar /></h1>
         <TourToggle v-if="!against" class="head-tour" @start="startTour" />
         <MetaDialog v-if="snapshot" class="head-meta" />
       </div>
+      <p v-if="inverse" class="purpose">{{ t('calc.steps.purpose') }}</p>
     </section>
     <!-- Its two tabs, folder tabs on a rule across the page, the one shown joined to it. -->
     <div class="calc-tabs">
       <FolderTabs :model-value="tab" :label="t('calc.tabs')" :options="tabs" @update:model-value="toTab" />
     </div>
+    <!-- The solver's steps, all of them from the start, stuck to the top in the links' place. -->
+    <StepBar
+      v-if="inverse"
+      ref="nav"
+      :steps="solverSteps"
+      :label="t('calc.steps.label')"
+      :hint="stepHint"
+      @go="(k: string) => scrollToSolver(STEP_PARTS[k]!)"
+    />
     <!-- The field's bar and the sides, together: on phones what sticks of them (the bar, the sides' bands) scrolls away
          with them once they're past; on wide screens the bar sticks the whole page down. -->
     <div class="stick-scope">
@@ -1824,8 +1871,15 @@ function face(f: Fighter) {
           searching: searchOpen,
         }"
       >
-        <!-- The damage tab's, always in view: a box each. -->
-        <CalcFieldRow v-if="arcade" :field :sides :data @field="field = $event" @side="setSide" />
+        <!-- The damage tab's and the solver's, always in view: a box each. -->
+        <CalcFieldRow
+          v-if="arcade"
+          :field
+          :sides="against ? { a: sides.a } : sides"
+          :data
+          @field="field = $event"
+          @side="setSide"
+        />
         <template v-else>
           <!-- One row: the toggle, and those on named while folded, sliding sideways where they don't fit. -->
           <button
@@ -1864,6 +1918,9 @@ function face(f: Fighter) {
         </template>
       </div>
 
+      <h2 v-if="inverse" id="calc-pokemon" class="step-title">
+        <span class="step-n">1</span>{{ t('calc.section.pokemon') }}
+      </h2>
       <!-- On wide screens, the two in short stuck over the sides' panels once their bands are past, and on down. -->
       <ReuseDock v-if="wide && hasAny && !against" />
       <div
@@ -1911,7 +1968,7 @@ function face(f: Fighter) {
                 :field
                 :theirs="k === 'b'"
                 named
-                :no-verdict="inverse"
+                :no-verdict="inverse || against"
                 class="band-summary"
               />
               <span v-else class="band-empty"
@@ -1948,6 +2005,7 @@ function face(f: Fighter) {
             :data
             :side-open="sideOpen"
             :set-folded="setFolded[k]"
+            :chips-on-band="inverse && !wide"
             @set-folded="setFold.set(k, $event)"
             :moves-folded="movesFolded[k].value"
             :battle-folded="battleFolded[k].value"
@@ -1958,8 +2016,6 @@ function face(f: Fighter) {
             :undone
             @undo="undo(k, $event)"
             :work="inverse ? (k === 'b' ? work : workYours) : undefined"
-            :item-known="inverse && itemSources[k] === 'none'"
-            @work="(w: OpponentUnknowns) => panelWork(k, w)"
             @battle-folded="battleFolded[k].value = $event"
             @side-open="sideOpen = $event"
             @battlefield="field = $event"
@@ -1976,6 +2032,7 @@ function face(f: Fighter) {
                 <StatPlate
                   editable
                   sprite
+                  quiet
                   :types="POKEMON[plates[k]!.id]!.types"
                   :id="plates[k]!.id"
                   :label="labels[k]"
@@ -2058,7 +2115,10 @@ function face(f: Fighter) {
                 :side-open="sideOpen"
                 :moves-folded="partnerFolded.moves[k]"
                 :battle-folded="partnerFolded.battle[k]"
+                :set-folded="partnerSetFolded[k]"
                 inverse
+                arcade
+                @set-folded="partnerSetFolded = { ...partnerSetFolded, [k]: $event }"
                 @update:fighter="setPartner(k, $event)"
                 @field="partnerPart(k, $event)"
                 @clear="removePartner(k)"
@@ -2092,49 +2152,8 @@ function face(f: Fighter) {
             </button>
           </template>
         </div>
-        <!-- The hits seen, what to work out and what fits, one panel: its steps a bar across its band, every part
-             shown under it. -->
-        <section class="panel banded grey solver-panel">
-          <SolverSteps
-            :steps="solverSteps"
-            :label="t('calc.steps.label')"
-            @go="(k: string) => scrollToSolver(STEP_PARTS[k]!)"
-          >
-            <template #tab-hits>
-              <span class="tab-text">{{ hitsLabel }}</span>
-              <span v-if="seen.length" class="tab-chip">{{
-                t(seen.length === 1 ? 'calc.steps.hitsOne' : 'calc.steps.hitsN', { n: seen.length })
-              }}</span>
-              <span v-if="first && battlerOf(fought[first])" class="tab-chip"
-                ><Play class="tab-play" :size="10" aria-hidden="true" /><PokemonIcon
-                  :id="battlerOf(fought[first])!"
-                  :scale="0.75"
-                />{{ t('calc.reverse.first') }}</span
-              >
-            </template>
-            <template #tab-goal>
-              <span class="tab-text">{{ t(`calc.goal.${goal}`) }}</span>
-              <GoalParts
-                v-if="hasBoth"
-                :work="{ a: workYours, b: work }"
-                :ids="{ a: battlerOf(fought.a), b: battlerOf(fought.b) }"
-                :fixed="{ a: itemFixed('a'), b: itemFixed('b') }"
-              />
-            </template>
-            <template #tab-fits>
-              <span class="tab-text">{{ t('calc.reverse.title') }}</span>
-            </template>
-            <template #end>
-              <span
-                v-tip="yoursWorked ? `${t('calc.reverse.how')} ${t('calc.reverse.howYours')}` : t('calc.reverse.how')"
-                class="how"
-                tabindex="0"
-                role="img"
-                :aria-label="t('calc.reverse.howLabel')"
-                ><Info :size="14" aria-hidden="true"
-              /></span>
-            </template>
-          </SolverSteps>
+        <!-- The goal, the hits and the results, one panel, each under a strip with its step's number. -->
+        <section class="panel solver-panel">
           <!-- The question first: what to work out, so the hits under it read as seen or wanted. -->
           <div id="calc-goal" class="goal-step" :class="{ idle: !hasBoth }" :inert="!hasBoth">
             <SolverGoal
@@ -2150,7 +2169,10 @@ function face(f: Fighter) {
               @changed="fillKnown"
             />
           </div>
-          <p v-if="!hasBoth" class="muted solver-empty">{{ t('calc.steps.pickFirst') }}</p>
+          <div v-if="!hasBoth" class="solver-empty">
+            <h3 class="solver-strip"><span class="step-n">3</span>{{ hitsLabel }}</h3>
+            <p class="muted">{{ t('calc.hits.needs') }}</p>
+          </div>
           <CalcHits
             v-else
             id="calc-hits"
@@ -2164,18 +2186,31 @@ function face(f: Fighter) {
             :field
             :goal="yoursWorked"
             :results="reverseEl"
+            @hp="(k, hp) => setSide(k, { ...fighterOf(k), hp })"
             @pick-move="pickHitMove"
             @next="toAnswer"
             @added="toHits"
             @jump="scrollToSolver($event === 'hits' ? 'calc-hits' : 'calc-reverse')"
           />
           <div id="calc-reverse" ref="reverseEl" class="results" :class="{ idle: !said }" :inert="!hasBoth">
+            <h3 class="solver-strip">
+              <span class="step-n">4</span>{{ t('calc.reverse.title') }}
+              <span
+                v-tip="yoursWorked ? `${t('calc.reverse.how')} ${t('calc.reverse.howYours')}` : t('calc.reverse.how')"
+                class="how"
+                tabindex="0"
+                role="img"
+                :aria-label="t('calc.reverse.howLabel')"
+                ><Info :size="14" aria-hidden="true"
+              /></span>
+            </h3>
             <CalcReverse
               headless
               :yours="fought.a"
               :theirs="fought.b"
               :field
               :data="itemData"
+              :builds
               :obs="observations"
               :partners="foughtPartners"
               :work
@@ -2418,9 +2453,10 @@ function face(f: Fighter) {
 /* The row of links' own gap under it is the page's. */
 /* Over what sticks under it (the field's bar, the sides' bands on phones), which, scrolling away past the sides,
    passes under it rather than over it. */
-.calc > .section-nav {
+.calc > :is(.section-nav, .step-bar) {
   z-index: 50;
-  margin-bottom: -4px;
+  --step-gap: -4px;
+  margin-bottom: var(--step-gap);
 }
 /* Room above a section scrolled to for the row of links stuck to the top. */
 #calc-top {
@@ -2456,6 +2492,16 @@ function face(f: Fighter) {
   --tab-bg: var(--bg);
   margin-bottom: -4px;
   border-bottom: 2px solid var(--ink);
+}
+/* What the page is for, in a line. */
+.purpose {
+  margin: 6px 0 0;
+  font-size: 0.9em;
+}
+/* A step's part on the page itself, its number as on the bar. */
+.step-title {
+  margin: 0 0 -6px;
+  font-size: 1.05em;
 }
 /* A row, so its star sits centered on the title's line. */
 .head h1 {
@@ -2635,7 +2681,7 @@ function face(f: Fighter) {
 /* The Meta tab: yours, and beside it its matchups, the wider. */
 @media (min-width: 900px) {
   .duel.against {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
   }
 }
 @media (max-width: 899px) {
@@ -2989,14 +3035,14 @@ word, as the common set's offer has. */
   margin: 0 0 4px;
   font-size: 0.875em;
   font-weight: bold;
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .partner.opponent .partner-label {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 /* Not added yet: a dashed slot in its side's color, as the speed comparison's way to add another. */
 .add-partner {
-  --team: var(--accent);
+  --team: var(--yours-text);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3006,12 +3052,15 @@ word, as the common set's offer has. */
   font-weight: bold;
   text-align: left;
   color: var(--team);
-  background: color-mix(in srgb, var(--team) 8%, var(--panel));
-  border: 2px dashed var(--team);
+  background: none;
+  border: 1px dashed var(--team);
   cursor: pointer;
 }
+.add-partner:hover {
+  background: var(--hover);
+}
 .add-partner.opponent {
-  --team: var(--opponent);
+  --team: var(--theirs-text);
 }
 /* Both in, the bands stuck under the bars at the top, no room of their own in the page, sliding in once the sides'
    panels are past. */
@@ -3057,9 +3106,7 @@ word, as the common set's offer has. */
 }
 /* What to work out, lit a moment as the hits lead on to it. */
 .goal-step {
-  margin: 0 0 20px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border);
+  margin: 0 0 16px;
   transition: opacity 0.2s;
 }
 /* Before both are in, a preview: dimmed and inert, as what fits is. */
@@ -3097,39 +3144,20 @@ word, as the common set's offer has. */
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
-/* The solver's panel: its steps across its band, the hits, then what to work out and what fits under a rule. */
+/* The solver's panel: the goal, the hits and the results, each under its strip. */
 .solver-panel {
   margin: 0;
 }
 .solver-panel > .results {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
+  margin-top: 16px;
 }
-/* Before both are in, in place of the hits: what to do first. */
+/* Before both are in, the hits' part a preview as the others are: what goes in it. */
 .solver-empty {
+  opacity: 0.45;
+}
+.solver-empty > p {
   margin: 0;
   font-size: 0.875em;
-}
-/* What a step says besides its name: a quiet chip each (how many hits, which moved first). */
-.tab-chip {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 3px;
-  padding: 0 6px;
-  font-size: 0.8125em;
-  font-weight: normal;
-  line-height: 20px;
-  white-space: nowrap;
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-}
-.tab-chip :deep(.sheet-icon) {
-  margin-block: -6px;
-}
-.tab-play {
-  flex: none;
-  fill: currentColor;
 }
 .how {
   display: inline-flex;
@@ -3143,6 +3171,12 @@ word, as the common set's offer has. */
   background: none;
   border-top: 0;
   box-shadow: none;
+}
+/* How far it's got, right under the heading's strip and as wide, in the room the strip leaves (its 14px), off the text. */
+.results > :deep(.reverse .progress) {
+  top: -14px;
+  right: calc(-1 * var(--panel-pad));
+  left: calc(-1 * var(--panel-pad));
 }
 /* The hits and what fits set apart from the sides' panels over them: the partners, first, as close to the sides as
    the two are to each other, so they read as theirs, and the room under them instead. */

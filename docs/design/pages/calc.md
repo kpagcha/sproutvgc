@@ -1,6 +1,7 @@
-# Damage calculator redesign: handoff
+# Damage calculator: redesign
 
-Where the redesign of the damage calculator's Damage tab (`/tools/calc`) stands, for picking it up on another machine.
+The redesign of the damage calculator (`/tools/calc`, its Solver and its Meta tab): what's decided, where things are and what's
+left. The whole site's is in [handoff.md](../handoff.md).
 Written 2026-12-24, updated 2026-12-25.
 
 ## In short
@@ -8,13 +9,27 @@ Written 2026-12-24, updated 2026-12-25.
 - Branch `redesign` (it was `calc-redesign`, and `claude/gallant-darwin-1cnvmg`). Nothing is merged or deployed, and there's no pull
   request.
 - The three additions asked for are done and merged in: what would make a move an OHKO, with an Undo; the danger ladder;
-  the battle log ([The additions](#the-additions)). The tab was reviewed after them, and the tour updated. **Next:** `main`
-  merged in, then the rest of the site (`docs/design-system.md`, Rollout).
-- It covers the Damage tab only. The Solver and Meta tabs share its components and must keep looking as they do on `main`.
-  The one exception is who wins one on one, by its real chance since 2026-12-25, on the Meta tab too, by the owner's wish.
-- `main` has moved on; merging it in conflicts in two docs only ([Bringing `main` in](#bringing-main-in)).
+  the battle log ([The additions](#the-additions)). The tab was reviewed after them, and the tour updated.
+- The Damage tab is considered done for now (2026-12-25), and the Solver has the look too: a first pass, then fixed
+  after an audit (contrast in dark, phones' targets, builds confirmed, shorter notes), the owner trying it as it goes. The Known or Work out switch
+  on its sets is gone. Its answers were audited in every form
+  (2026-12-25). In, and seen by the owner: one green and one grid for both sides, the goals' names outside it (on it, they
+  covered the green). The rest of the audit is in too (2026-12-25), looked at in dark
+  on desktop and in part on phones, with the owner to see. Its steps
+  are stuck to the top from the start (`StepBar`; `notes/archived/2026/12/solver-first-steps.md`, built).
+- The Meta tab is done (2026-12-26, called so by the owner). Yours in its narrow
+  column: item and ability side by side, the ability on a row of its own where they don't fit, the nature under them. Its
+  list (`CalcMeta`, its look in its own styles): a gray band, as it's neither side's; one line an opponent, who wins its
+  only strong color, the knockouts plain text by a type badge, who moves first left to it unfolded (a mark by the hits wrapped, a column was turned down), the rest on unfolding it. The first
+  take had a meter, a verdict, two knockout chips, ranges, move names and usage in every row: a jumble, by the owner's
+  word, where nothing led. A list by Wins, Close and Losses was offered, to try if the one by usage isn't enough.
+  Its order is a drop-down over it, not its headings: they read as columns they weren't, by the owner's word. Two lines in a
+  narrow panel. Looked at in the browser at 1100, 910, 390 and 360px, light and dark.
+  Your moves (2026-12-26): a block per move with the Pokémon it knocks out as icons, in place of a table of an opponent a
+  row and a move a column, a wall of like words nothing stood out of.
+  Who wins one on one is by its real chance there too, since 2026-12-25.
 
-The design system for the rest of the site, drawn from this tab, is `docs/design-system.md`.
+The design system for the rest of the site, drawn from this tab, starts at [system.md](../system.md).
 
 ## Picking it up
 
@@ -59,12 +74,12 @@ A setup to look at, both Pokémon filled in (add it to the dev server's address)
 | `718f4e2` | Outlined set, Mega on the plate, KO chips, changes named                      |
 | `42d80fa` | What would make a move an OHKO                                                |
 
-To see one again: `git switch --detach <commit>`. The milestone is also recorded in `docs/visual-changes.md`; update it
+To see one again: `git switch --detach <commit>`. The milestone is also recorded in `docs/design/visual-changes.md`; update it
 there when it moves.
 
 ## The rules of the design
 
-In full in `docs/visual-changes.md` ("The damage tab as a game interface") and `docs/features/tools-calc.md` ("The damage
+In full in `docs/design/visual-changes.md` ("The damage tab as a game interface") and `docs/features/tools-calc.md` ("The damage
 tab's look"). The ones to hold every change against:
 
 - **Loud outside, quiet inside.** Ink outlines and hard shadows are for the panels and the plates. In a panel: a faint
@@ -105,27 +120,27 @@ Don't bring these back without asking:
 
 ## Where things are
 
-| File                                   | What it holds                                                                                  |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `src/styles/calc.css`                  | The whole look, scoped to `.calc.arcade`: colors at the top, phones at the end                 |
-| `src/views/CalcView.vue`               | `arcade` (the Damage tab alone), the conditions' row, the sticky bars' hardest hit (`hardest`) |
-| `src/components/CalcSide.vue`          | A side's panel. Passes `arcade` on, and each move's `before`                                   |
-| `src/composables/useSetFold.ts`        | Each side's set in short or in full, and when it folds by itself                               |
-| `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `card` for this tab                                        |
-| `src/components/DamageRow.vue`         | A move. `card` is this tab's; the other template is the other tabs'                            |
-| `src/components/KoHelp.vue`            | What would make a move an OHKO (`src/lib/koHelp.ts`)                                           |
-| `src/composables/useBefore.ts`         | What each move dealt before the last change                                                    |
-| `src/components/calcChanges.ts`        | What that change was, in words                                                                 |
-| `src/components/calcKo.ts`             | Knockouts in short: `koShort`, `koBand` (sticky bars); every chance and percent's rounding     |
-| `src/components/CalcFieldRow.vue`      | Weather, terrain and the common conditions, over the two sides                                 |
-| `src/components/CalcSideTiles.vue`     | This side's conditions, as tiles                                                               |
-| `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                      |
-| `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                  |
-| `src/components/CalcVerdict.vue`       | One on one                                                                                     |
-| `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/duel.ts`)                                                |
-| `src/components/CalcThreats.vue`       | Threats                                                                                        |
-| `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                   |
-| `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                  |
+| File                                   | What it holds                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `src/styles/calc.css`                  | The whole look, scoped to `.calc.arcade`: colors at the top, phones at the end                          |
+| `src/views/CalcView.vue`               | `arcade` (the Damage tab and the Solver), the conditions' row, the sticky bars' hardest hit (`hardest`) |
+| `src/components/CalcSide.vue`          | A side's panel. Passes `arcade` on, and each move's `before`                                            |
+| `src/composables/useSetFold.ts`        | Each side's set in short or in full, and when it folds by itself                                        |
+| `src/components/SolverSet.vue`         | Item, ability, nature, stat points. `card` for this tab                                                 |
+| `src/components/DamageRow.vue`         | A move. `card` is this tab's; the other template is the other tabs'                                     |
+| `src/components/KoHelp.vue`            | What would make a move an OHKO (`src/lib/koHelp.ts`)                                                    |
+| `src/composables/useBefore.ts`         | What each move dealt before the last change                                                             |
+| `src/components/calcChanges.ts`        | What that change was, in words                                                                          |
+| `src/components/calcKo.ts`             | Knockouts in short: `koShort`, `koBand` (sticky bars); every chance and percent's rounding              |
+| `src/components/CalcFieldRow.vue`      | Weather, terrain and the common conditions, over the two sides                                          |
+| `src/components/CalcSideTiles.vue`     | This side's conditions, as tiles                                                                        |
+| `src/composables/useConditionsMore.ts` | Whether each More is unfolded, remembered                                                               |
+| `src/components/CalcBattle.vue`        | In battle: HP, status, stages                                                                           |
+| `src/components/CalcVerdict.vue`       | One on one, a face-off                                                                                  |
+| `src/components/CalcLog.vue`           | The one on one turn by turn (`src/lib/duel.ts`)                                                         |
+| `src/components/CalcThreats.vue`       | Threats                                                                                                 |
+| `src/components/CalcLadder.vue`        | The danger ladder, the threats' default view                                                            |
+| `src/components/SolverBands.vue`       | The sticky bars, shared with the solver. Its `end` slot holds the hardest hit                           |
 
 ### Things to know before editing
 
@@ -163,23 +178,10 @@ matched the untouched page pixel for pixel while `06aae4f` was made, in light mo
 The review of 2026-12-25 (`6ed906a5`) and the tour's new text were checked by lint, types and the calc's own numbers, not in
 the browser.
 
-Not checked: Firefox, Safari, a real phone, and the Solver and Meta tabs in dark.
+The face-off, the quiet In battle, the sprites over their plates and yours on the ladder (2026-12-25) were checked by lint
+and types only.
 
-## Bringing `main` in
-
-```sh
-git fetch origin
-git merge origin/main
-```
-
-As of 2026-12-25 the code merges by itself and two docs conflict:
-
-- `docs/visual-changes.md`: both added an entry 30. Keep both, `main`'s as 30 and this one as 33 (`main`'s
-  last is 32).
-- `docs/features/tools-calc.md`: keep the paragraph "The damage tab's look" from this branch and, under it, `main`'s
-  version of the "**Tools**" paragraph.
-
-`CalcView.vue` and `en.ts` changed on both sides, so build and look at the page after merging.
+Not checked: Firefox, Safari, a real phone, and the Solver in dark.
 
 ## The additions
 
@@ -223,7 +225,6 @@ forms, so it stays in the same exact place.
 
 - Whether a set with no item should fold by itself too. It doesn't: no item can't be told from one not picked yet.
 - Which commit becomes the milestone.
-- Whether to merge. After it, this note moves to `notes/archived/2026/12/`.
 
 ### Known, not fixed
 
@@ -259,7 +260,7 @@ Screenshots of each round beside the live site. Private to the owner's Claude ac
 - [Results within reach](https://claude.ai/artifact/7w4FEW3XSgbFmHTmj84Y4s), the latest; from before the pickers were
   put back
 
-For the whole site's redesign (`docs/design-system.md`), 2026-12-25. The first three ended in today's colors kept, the last in two yellows:
+For the whole site's redesign, 2026-12-25. The first three ended in today's colors kept, the last in two yellows:
 
 - [Panel heading colors](https://claude.ai/artifact/QcDFaUp6oTEx6yzyomVFTw), on a tournament's page
 - [Your side in other colors](https://claude.ai/artifact/5kaswM3BCnUJZZvbuCkWEi), on the Damage tab

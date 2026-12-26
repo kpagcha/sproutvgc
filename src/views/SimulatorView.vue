@@ -445,7 +445,7 @@ function openSet(mon: MonRef) {
 </template>
 
 <style scoped>
-/* The design system's colors that aren't the whole site's yet (docs/design-system.md, Rollout). */
+/* The design system's colors that aren't the whole site's yet (docs/design/foundations.md). */
 .sim {
   --cell: #efe6d2;
   --hover: #e4d8bd;

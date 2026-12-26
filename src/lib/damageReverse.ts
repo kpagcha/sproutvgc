@@ -38,6 +38,7 @@ import {
   type Hit,
   type HitOptions,
 } from '@/lib/damage'
+import { attackCost } from '@/lib/duel'
 import { inert, ORDER_MOVES, statsUsed } from '@/lib/threats'
 
 /** What a move was seen to do: the opponent's HP lost, in whole percent as the game shows it (`pct`), yours' in HP
@@ -46,6 +47,15 @@ import { inert, ORDER_MOVES, statsUsed } from '@/lib/threats'
 export type Saw = { kind: 'pct' | 'hp'; n: number; bound?: boolean } | { kind: 'ko' | 'lived' | 'two' }
 export type SawKind = Saw['kind']
 
+/** An attacker's HP after the hits it took: from its card's, or from one set on a hit (`from`), what they took off it
+ * (`lost`), in the terms it's hit in (`HitSeen`'s `before`): so each of its builds has its own HP left. */
+export interface OwnHp {
+  from?: number
+  lost: number
+  /** The attacks of its own a Life Orb would have cost it a tenth of its HP each, for a build holding one. */
+  orbs?: number
+}
+
 /** One hit seen: whose move (`a` yours, hitting the opponent; `b` the opponent's, hitting yours), what it did, and the
  * move's options as its row has them (a critical hit, its hits…). */
 export interface HitSeen {
@@ -53,8 +63,14 @@ export interface HitSeen {
   move: MoveId
   saw: Saw
   opts?: HitOptions
-  /** The defender's HP before it: the opponent's in percent (as the game shows it), yours' in HP; full unless said. */
+  /** The defender's HP before it: the opponent's in percent (as the game shows it), yours' in HP; as its card has it
+   * (`Fighter`'s `hp`) unless said. */
   before?: number
+  /** The attacker's HP as it hits, where hits above took some of it (`withOwnHp`). */
+  own?: OwnHp
+  /** What the defender's own attacks took off it (or gave it, less than 0) before this hit: since the hit above, for one
+   * after it, else since its card's HP (`withOwnHp`). */
+  worn?: OwnHp
   /** From what the hit above on the same Pokémon left (`chainsOf`), in place of `before`. */
   after?: true
   /** Another on the field in yours' place (`Partner`): your partner, or the opponent's own partner (its hits on the
@@ -166,6 +182,11 @@ const ON_USER_HP = new Set(['eruption', 'waterspout', 'dragonenergy', 'flail', '
 /** Whether a move can follow another hit: one whose damage hangs on the HP left can't, the calc asked once for all of
  * what the hit before may leave. */
 const follows = (move: MoveId | null) => !move || !(ON_TARGET_HP.has(move) || move === 'brine')
+/** The abilities stronger at a third of their HP or less, and the type they strengthen. */
+const PINCH: Partial<Record<string, string>> = { overgrow: 'grass', blaze: 'fire', torrent: 'water', swarm: 'bug' }
+/** Whether a move's damage hangs on its user's HP: its own power, or its ability's. */
+export const onOwnHp = (move: MoveId, att: Fighter) =>
+  ON_USER_HP.has(move) || PINCH[abilityOf(att) ?? ''] === MOVES[move]?.type
 /** What a hit in a chain needs, a draft's too, its move or result maybe not yet in. */
 interface Link {
   by: 'a' | 'b'
@@ -174,8 +195,10 @@ interface Link {
   after?: true
   with?: Partner
 }
+/** One on the field: yours (`a`), the opponent (`b`), or a partner. */
+type Slot = 'a' | 'b' | Partner
 /** Who a hit is on: the opponent, whoever hit it, or the one the opponent hit. */
-const targetOf = (h: Link) => (h.by === 'a' ? 'b' : (h.with ?? 'a'))
+const targetOf = (h: Link): Slot => (h.by === 'a' ? 'b' : (h.with ?? 'a'))
 /** The hit before one on the same Pokémon, its place in the list; -1 for none. */
 function hitAbove(hits: readonly Link[], i: number) {
   for (let j = i - 1; j >= 0; j--) if (targetOf(hits[j]!) === targetOf(hits[i]!)) return j
@@ -186,11 +209,22 @@ export function canFollow(hits: readonly Link[], i: number): boolean {
   const above = hits[hitAbove(hits, i)]
   return !!above && above.saw?.kind !== 'ko' && above.saw?.kind !== 'two' && follows(hits[i]!.move)
 }
-/** The hits, those after one they can't follow any more on their own. */
-export const relinked = <T extends Link>(hits: readonly T[]): T[] =>
-  hits.map((h, i) => (h.after && !canFollow(hits, i) ? { ...h, after: undefined } : h))
+/** Whether a hit is the first on its Pokémon, which starts from its card's HP: the two are one. */
+export const firstOn = (hits: readonly Link[], i: number) => hitAbove(hits, i) < 0
+/** The hits, those after one they can't follow any more on their own, and the first on each Pokémon from its card's HP. */
+export const relinked = <T extends Link & { before?: number }>(hits: readonly T[]): T[] =>
+  hits.map((h, i) =>
+    h.before !== undefined && firstOn(hits, i)
+      ? { ...h, after: undefined, before: undefined }
+      : h.after && !canFollow(hits, i)
+        ? { ...h, after: undefined }
+        : h,
+  )
 /** The hits but those left out, what came after one of them on its own. */
-export function withoutHits<T extends Link>(hits: readonly T[], out: (h: T, i: number) => boolean): T[] {
+export function withoutHits<T extends Link & { before?: number }>(
+  hits: readonly T[],
+  out: (h: T, i: number) => boolean,
+): T[] {
   const cut = hits.map((h, i) => {
     const above = h.after ? hitAbove(hits, i) : -1
     return above >= 0 && out(hits[above]!, above) ? { ...h, after: undefined } : h
@@ -203,6 +237,111 @@ export function readyHits<T extends Link>(hits: readonly T[], ready: (h: T) => b
   hits.forEach((h, i) => ok.push(ready(h) && (!h.after || ok[hitAbove(hits, i)] !== false)))
   return hits.filter((_, i) => ok[i])
 }
+const attackerOf = (h: Pick<Link, 'by' | 'with'>): Slot => (h.by === 'a' ? (h.with ?? 'a') : 'b')
+/** One's HP out of: the opponent's side's in percent, so of 100; yours' side's in HP. */
+const maxShown = (k: Slot, f: Fighter) => (k === 'b' || k === 'd' ? 100 : (statsOf(f)?.hp ?? 1))
+/** The HP lost, of `max` in all, holding `it`: Life Orb's with it. */
+export const lostWith = (own: OwnHp | undefined, max: number, it: ItemId | null) =>
+  own ? own.lost + (it === 'lifeorb' ? (own.orbs ?? 0) * Math.max(1, Math.floor(max / 10)) : 0) : 0
+/** One's HP in percent, of `max` in all, holding `it`: its card's, less what it's lost; never under 1 HP. */
+export const ownPct = (own: OwnHp | undefined, card: number, max: number, it: ItemId | null) =>
+  own ? Math.min(100, (Math.max(1, (own.from ?? (max * card) / 100) - lostWith(own, max, it)) / max) * 100) : card
+/** Whether a Life Orb held would tell in a hit: it cost one of the two some HP before. */
+export const orbTells = (o: HitSeen | SpeedSeen, side: 'a' | 'b') =>
+  o.by !== 'speed' && !!(o.by === side ? o.own : o.worn)?.orbs
+
+/**
+ * The hits with the HP each has as they land, in the order they're in, as a battle goes: its card's, less what the hits
+ * above took from it and what its own attacks cost it (`attackCost`: Life Orb, recoil, draining, Rough Skin). A number is
+ * what a hit took (a goal's, the worst for yours it allows); one survived, its middle roll at the two as they're set; one
+ * knocked out is out, so a hit of its under that is another battle, from its card's.
+ */
+export function withOwnHp<T extends Link & { before?: number; opts?: HitOptions }>(
+  hits: readonly T[],
+  fighterOf: (k: Slot) => Fighter | undefined,
+  field: Battlefield,
+): (T & { own?: OwnHp; worn?: OwnHp })[] {
+  /** One's HP so far: all it's lost, what its own attacks took since it was last hit, its berry eaten, its item gone. */
+  interface Now {
+    from?: number
+    lost: number
+    orbs: number
+    since: { lost: number; orbs: number }
+    ate?: boolean
+    bare?: boolean
+  }
+  const now = new Map<Slot, Now>()
+  const fresh = (from?: number): Now => ({ from, lost: 0, orbs: 0, since: { lost: 0, orbs: 0 } })
+  const told = (x: OwnHp | undefined): OwnHp | undefined =>
+    x && (x.lost || x.orbs || x.from !== undefined)
+      ? { ...(x.from !== undefined && { from: x.from }), lost: x.lost, ...(x.orbs && { orbs: x.orbs }) }
+      : undefined
+  const left = (s: Now, f: Fighter, max: number) => (s.from ?? (max * f.hp) / 100) - lostWith(s, max, f.member.item)
+  /** Its Sitrus Berry, once it's at half or less. */
+  const eat = (s: Now, f: Fighter, max: number) => {
+    if (s.ate || s.bare || !healsBy(f, field) || left(s, f, max) > max / 2) return 0
+    s.ate = true
+    return Math.floor(max / 4)
+  }
+  return hits.map((h, i) => {
+    const [by, on] = [attackerOf(h), targetOf(h)]
+    const [att, def] = [fighterOf(by), fighterOf(on)]
+    const mine = now.get(by)
+    const own = told(mine)
+    const first = firstOn(hits, i)
+    const was = first || h.after ? now.get(on) : undefined
+    const worn = h.before === undefined || h.after ? told(h.after ? was?.since : was) : undefined
+    const out = own || worn ? { ...h, ...(own && { own }), ...(worn && { worn }) } : h
+    if (!att || !def || !h.saw || !h.move) return out
+    const [maxBy, max] = [maxShown(by, att), maxShown(on, def)]
+    const its: Now = was ? { ...was } : fresh(h.before)
+    const start = Math.max(1, left(its, def, max))
+    const hitter = { ...att, hp: ownPct(own, att.hp, maxBy, att.member.item) }
+    const target = { ...def, hp: Math.min(100, (start / max) * 100) }
+    const r = hit(hitter, target, h.move, field, h.opts)
+    const { saw } = h
+    let lost = start
+    if ('n' in saw) lost = Math.min(start, saw.n)
+    else if (saw.kind === 'lived') {
+      const mid = r ? [...r.rolls].sort((x, y) => x - y)[r.rolls.length >> 1]! : 0
+      lost = Math.max(0, Math.min(start - 1, r ? (mid / r.maxHp) * max : 0))
+    }
+    // The other's: what it lost, then its berry.
+    if (start - lost <= 0) now.delete(on)
+    else {
+      its.lost += lost
+      its.since = { lost: 0, orbs: 0 }
+      if (h.move === 'knockoff' && lost > 0 && abilityOf(def) !== 'stickyhold') its.bare = true
+      its.lost -= eat(its, def, max)
+      now.set(on, its)
+    }
+    // Its user's: what it cost it, a knockout on the second hit twice over.
+    if (!r) return out
+    const times = saw.kind === 'two' ? 2 : 1
+    const cost = attackCost(hitter, target, r, ((lost / max) * r.maxHp) / times, field, h.opts)
+    if (cost.faints) {
+      now.delete(by)
+      return out
+    }
+    const orbs = cost.orb && !mine?.bare ? times : 0
+    if (!cost.lost && !orbs) return out
+    const s: Now = mine ? { ...mine, since: { ...mine.since } } : fresh()
+    const hpBy = statsOf(att)?.hp ?? 1
+    // Never healed over full.
+    const change = Math.max((cost.lost * times * maxBy) / hpBy, left(s, att, maxBy) - maxBy)
+    s.lost += change
+    s.since.lost += change
+    s.orbs += orbs
+    s.since.orbs += orbs
+    const back = eat(s, att, maxBy)
+    s.lost -= back
+    s.since.lost -= back
+    if (left(s, att, maxBy) <= 0) now.delete(by)
+    else now.set(by, s)
+    return out
+  })
+}
+
 /** Whether hits are worked out as a chain (`chainFit`): some in a row, or one that knocked out on the second. */
 export const inChain = (hits: readonly HitSeen[]) => hits.length > 1 || hits[0]?.saw.kind === 'two'
 /** What was seen, each on its own but the hits in a row on a Pokémon, together. */
@@ -308,26 +447,32 @@ export function takenIds() {
 
 /**
  * The chance hits in a row give what was seen, all of them: what each may leave of the defender (its HP, whether it has
- * its item) carried to the next, by how likely it is. One the calc has no answer for is passed over.
+ * its item) carried to the next, less what its own attacks took off it in between (`worn`, in HP), by how likely it is. One the calc has no answer for is passed over.
  */
-export function chainFit(links: readonly { saw: Saw; taken: Taken | null }[], d: { maxHp: number; hp: number }) {
+export function chainFit(
+  links: readonly { saw: Saw; taken: Taken | null; worn?: number }[],
+  d: { maxHp: number; hp: number },
+) {
   const { maxHp } = d
   // A KO on the second hit is two of it, the first survived.
   const steps = links
-    .flatMap(({ saw, taken }) =>
+    .flatMap(({ saw, taken, worn = 0 }) =>
       saw.kind === 'two'
         ? [
-            { saw: { kind: 'lived' } as Saw, taken },
-            { saw: { kind: 'ko' } as Saw, taken },
+            { saw: { kind: 'lived' } as Saw, taken, worn },
+            { saw: { kind: 'ko' } as Saw, taken, worn: 0 },
           ]
-        : [{ saw, taken }],
+        : [{ saw, taken, worn }],
     )
-    .filter((s): s is { saw: Saw; taken: Taken } => !!s.taken)
+    .filter((s): s is { saw: Saw; taken: Taken; worn: number } => !!s.taken)
   /** `shown`, the percent on the screen where a hit before said it; 0, its own rounded. */
   type State = { hp: number; item: boolean; shown: number; p: number }
   let states: State[] = [{ hp: d.hp, item: true, shown: 0, p: 1 }]
   let met = 0
-  steps.forEach(({ saw, taken }, k) => {
+  steps.forEach(({ saw, taken, worn }, k) => {
+    // What its own attacks took off it since the hit before.
+    if (worn)
+      states = states.map((s) => ({ ...s, hp: Math.min(maxHp, Math.max(1, s.hp - Math.round(worn))), shown: 0 }))
     const last = k === steps.length - 1
     // Knocked out by a hit wanted to do at least so much: the rest is met where it's only more of it.
     const enough =
@@ -605,7 +750,8 @@ export interface FitGridNature {
   w: number
   likely: number | null
   grids: FitGrid[]
-  dots: { points: Points; w: number }[]
+  /** The meta's spreads at it, each its nature and how likely it is (its share times how often it fits every hit). */
+  dots: { points: Points; w: number; nature: string | null; likely: number }[]
 }
 /** A group of items alike in every hit (merged), its natures. */
 export interface FitGridGroup {
@@ -655,14 +801,13 @@ type Build = { nature: string | null; points: readonly number[]; item: ItemId | 
  */
 export function reverseDamage(input: ReverseInput): { total: number; steps: Generator<unknown, ReverseResult | null> } {
   const { field, entry, work } = input
-  // Each at full HP but as a hit seen says it was (`before`), the defender's.
-  const yours: Fighter = { ...input.yours, hp: 100 }
-  const theirs: Fighter = { ...input.theirs, hp: 100 }
-  // The partners, at full HP; one missing, the hits with it count for nothing (left out below).
+  // Each at the HP its card has, attacking and hit, but for the defender where a hit seen says otherwise (`before`).
+  const { yours, theirs } = input
+  // The partners; one missing, the hits with it count for nothing (left out below).
   const partners: Partial<Record<Partner, Fighter>> = {}
   for (const k of ['c', 'd'] as const) {
     const f = input.partners?.[k]
-    if (f && battlerOf(f)) partners[k] = { ...f, hp: 100 }
+    if (f && battlerOf(f)) partners[k] = f
   }
   /** The one a hit or order is against, in the opponent's place's other end: yours, or the partner it's with. */
   const otherOf = (o: HitSeen | SpeedSeen) => (o.with ? partners[o.with] : yours)
@@ -671,17 +816,30 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
    * percent), made once per number. */
   const otherWith = (o: HitSeen) => {
     const f = otherOf(o)!
-    if (o.before === undefined) return f
     const pct = inPercent(o)
     const max = pct ? 100 : (statsOf(f)?.hp ?? 1)
-    if (o.before >= max) return f
+    if (o.before === undefined) return o.worn && !o.after ? atOwn(o, f, o.worn) : f
     const key = `${o.with ?? 'a'}|${o.before}`
     let g = atHp.get(key)
-    if (!g) atHp.set(key, (g = { ...f, hp: (Math.max(pct ? 0.01 : 1, o.before) / max) * 100 }))
+    if (!g) atHp.set(key, (g = { ...f, hp: Math.min(100, (Math.max(pct ? 0.01 : 1, o.before) / max) * 100) }))
     return g
   }
-  /** The opponent's HP before a hit, in percent. */
-  const theirHp = (o: Observation) => (o.by === 'a' ? Math.min(100, Math.max(0.01, o.before ?? 100)) : 100)
+  /** The other at the HP it has left, made once each. */
+  function atOwn(o: HitSeen, f: Fighter, own: OwnHp) {
+    const hp = ownPct(own, f.hp, maxShown(o.with ?? 'a', f), f.member.item)
+    const key = `${o.with ?? 'a'}|at ${hp}`
+    let g = atHp.get(key)
+    if (!g) atHp.set(key, (g = { ...f, hp }))
+    return g
+  }
+  const otherHitting = (o: HitSeen) => (o.own ? atOwn(o, otherOf(o)!, o.own) : otherOf(o)!)
+  /** The opponent's HP at a hit, in percent, holding `it`: before one on it, or as it attacks. */
+  const theirHp = (o: Observation, it: ItemId | null) =>
+    o.by === 'a'
+      ? Math.min(100, Math.max(0.01, o.before ?? ownPct(o.after ? undefined : o.worn, theirs.hp, 100, it)))
+      : o.by === 'b'
+        ? ownPct(o.own, theirs.hp, 100, it)
+        : theirs.hp
   const id = battlerOf(theirs)
   const m = theirs.member
   // What was seen with a partner not on the field, left out.
@@ -755,9 +913,11 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
         (
           p.o.by === 'speed'
             ? !it || ITEMS[it]?.category !== 'speed'
-            : p.o.by === 'b'
-              ? inert(it, p.o.move, analytic)
-              : takenInert(it, p.o.move, p.calc)
+            : it === 'lifeorb' && orbTells(p.o, 'b')
+              ? false
+              : p.o.by === 'b'
+                ? inert(it, p.o.move, analytic)
+                : takenInert(it, p.o.move, p.calc)
         )
           ? '-'
           : (it ?? ''),
@@ -775,7 +935,7 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
 
   // The opponent at a build, made once (so the calc's Pokémon for it is too, `lean`).
   const made = new Map<string, Fighter>()
-  const fighterAt = (b: Build, hp = 100): Fighter => {
+  const fighterAt = (b: Build, hp = theirs.hp): Fighter => {
     const key = `${b.nature}|${b.points.join('.')}|${b.item}|${hp}`
     let f = made.get(key)
     if (!f)
@@ -853,13 +1013,13 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
         if (!t) {
           const points = [...m.points]
           calc.forEach((s, k) => (points[s] = pts[k]!))
-          const cand = fighterAt({ nature: rep, points, item })
-          const other = otherOf(o)!
+          const cand = fighterAt({ nature: rep, points, item }, o.by === 'b' ? theirHp(o, item) : undefined)
+          const other = o.by === 'a' ? otherHitting(o) : otherOf(o)!
           let taken: Taken | null = null
           try {
             taken =
               o.by === 'a'
-                ? takenOf(other, cand, o.move, field, o.opts, li ? undefined : theirHp(o))
+                ? takenOf(other, cand, o.move, field, o.opts, li ? undefined : theirHp(o, item))
                 : takenOf(cand, other, o.move, field, o.opts, li ? undefined : otherWith(o).hp)
           } catch (e) {
             console.error(`Reverse: ${o.move} left out`, e)
@@ -880,14 +1040,19 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
     for (const pts of assignments(used.map(pointsOf))) {
       if (++n % CHAIN_SLICE === 0) yield
       const maxHp = other ? otherMax : valueOf(0, pts[used.indexOf(0)]!, 'neutral')
-      const hp = Math.max(1, Math.round((maxHp * (other ? other.hp : theirHp(head))) / 100))
+      const hp = Math.max(1, Math.round((maxHp * (other ? other.hp : theirHp(head, item))) / 100))
       const hits = places.map((of, li) => asked[li]![of.reduce((x, k) => x * radix + pts[k]!, 0)]!)
-      let key = `${pi}|${maxHp}`
+      let key = `${pi}|${maxHp}|${item === 'lifeorb'}`
       for (const h of hits) key += `|${h.id}`
       let fit = chainMemo.get(key)
       if (fit === undefined) {
         fit = chainFit(
-          hits.map((h, li) => ({ saw: links![li]!.o.saw, taken: h.taken })),
+          hits.map((h, li) => {
+            const o = links![li]!.o
+            const [of, held] = other ? [otherMax, other.member.item] : [maxHp, item]
+            const shown = inPercent(o) ? 100 : of
+            return { saw: o.saw, taken: h.taken, worn: li ? (lostWith(o.worn, shown, held) / shown) * of : 0 }
+          }),
           { maxHp, hp },
         )
         chainMemo.set(key, fit)
@@ -934,8 +1099,8 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
         if (r === undefined) {
           const points = [...m.points]
           calc.forEach((s, k) => (points[s] = pts[k]!))
-          const cand = fighterAt({ nature: rep, points, item }, theirHp(o))
-          const other = o.by === 'b' ? otherWith(o) : otherOf(o)!
+          const cand = fighterAt({ nature: rep, points, item }, theirHp(o, item))
+          const other = o.by === 'b' ? otherWith(o) : otherHitting(o)
           try {
             const opts = { ...o.opts, lean: true }
             const h = o.by === 'a' ? hit(other, cand, o.move, field, opts) : hit(cand, other, o.move, field, opts)
@@ -955,7 +1120,7 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
             let d = r.d
             if (hpFree) {
               const maxHp = valueOf(0, hp, 'neutral')
-              const cur = Math.max(1, Math.round((maxHp * theirHp(o)) / 100))
+              const cur = Math.max(1, Math.round((maxHp * theirHp(o, item)) / 100))
               d = { ...d, maxHp, hp: cur, saved: d.saved && cur === maxHp }
             }
             fit = fitOf(r.h.rolls, o.saw, d)
@@ -1237,9 +1402,18 @@ export function reverseDamage(input: ReverseInput): { total: number; steps: Gene
             ? []
             : [...merged.values()]
                 .filter((sp) => keyOf(sp.nature) === key)
-                .map((sp) => ({ points: sp.points, w: sp.w }))
+                .map((sp) => ({
+                  points: sp.points,
+                  w: sp.w,
+                  nature: sp.nature,
+                  likely: sp.w * fitAt(groupOf(sp.nature), cl.ii, sp.points),
+                }))
+          // Its nature worked out, the likeliest one of those alike to the defenses.
+          const likeliest = work.nature && dots.length ? dots.reduce((x, y) => (y.likely > x.likely ? y : x)) : null
           natures.push({
-            nature: m.nature && groupList[o.gi]!.natures.includes(m.nature) ? m.nature : groupList[o.gi]!.rep,
+            nature:
+              (likeliest?.likely && likeliest.nature) ||
+              (m.nature && groupList[o.gi]!.natures.includes(m.nature) ? m.nature : groupList[o.gi]!.rep),
             w: o.w / totalW,
             likely: uniform || !sumLike ? null : likes[k]! / sumLike,
             grids,

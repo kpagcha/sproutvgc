@@ -107,7 +107,7 @@ const spreadLabel = (r: ReverseRow) =>
       class="tiles"
       :style="{
         '--cols': columns.length,
-        gridTemplateColumns: `repeat(${headSpan}, max-content) ${oneCol ? 'minmax(var(--cell), max-content)' : `repeat(${columns.length}, var(--cell))`}`,
+        gridTemplateColumns: `repeat(${headSpan}, max-content) ${oneCol ? 'minmax(var(--tile-w), max-content)' : `repeat(${columns.length}, var(--tile-w))`}`,
       }"
       role="grid"
       :aria-label="t('reverse.builds', { mon: name })"
@@ -186,7 +186,9 @@ const spreadLabel = (r: ReverseRow) =>
           <span v-else-if="shareCol" class="note" />
           <ArrowUpRight class="use-hint" :size="12" aria-hidden="true" />
         </button>
-        <span
+        <!-- One to read your strips against, a button; else its number alone. -->
+        <component
+          :is="pinnable ? 'button' : 'span'"
           v-for="tile in row"
           :key="`t${tile.c}`"
           class="cell"
@@ -194,12 +196,13 @@ const spreadLabel = (r: ReverseRow) =>
           :aria-pressed="pinnable ? isPinned(ri, tile.c) : undefined"
           @click="tap(ri, tile.c)"
           :style="{ '--size': tile.size }"
-          role="img"
+          :type="pinnable ? 'button' : undefined"
+          :role="pinnable ? undefined : 'img'"
           :aria-label="tile.fit > 0 ? fitTip(tile.fit) : t('reverse.fit.no')"
         >
           <span class="frame" aria-hidden="true"><span class="tile" /></span>
           <span class="cell-text">{{ tilePct(tile.fit) }}</span>
-        </span>
+        </component>
       </template>
     </div>
   </div>
@@ -215,16 +218,15 @@ const spreadLabel = (r: ReverseRow) =>
   overflow-y: hidden;
 }
 .tiles {
-  --cell: 64px;
+  --tile-w: 64px;
   /* The space between a spread head's columns: every one alike, each column as wide as its widest. */
   --col-gap: 12px;
-  --side: var(--opponent);
   display: grid;
   align-items: stretch;
   width: max-content;
   font-variant-numeric: tabular-nums;
 }
-/* What goes where: its spreads down the left (its color down the heads), its items across (its color under them). */
+/* What goes where: its spreads down the left, its items across, a hairline under them. */
 .corner,
 .axis-b {
   display: flex;
@@ -241,7 +243,6 @@ const spreadLabel = (r: ReverseRow) =>
   align-content: end;
   row-gap: 8px;
   padding: 0 22px 8px 10px;
-  border-left: 3px solid var(--side);
 }
 .corner-name {
   display: flex;
@@ -279,7 +280,7 @@ const spreadLabel = (r: ReverseRow) =>
   justify-content: center;
   margin: 0 6px 8px;
   padding-bottom: 6px;
-  border-bottom: 3px solid var(--side);
+  border-bottom: 1px solid var(--line);
 }
 .axis-name {
   white-space: nowrap;
@@ -303,7 +304,6 @@ const spreadLabel = (r: ReverseRow) =>
   grid-template-columns: subgrid;
   align-items: center;
   padding: 4px 22px 4px 10px;
-  border-left: 3px solid var(--side);
   cursor: pointer;
 }
 .items {
@@ -319,7 +319,7 @@ const spreadLabel = (r: ReverseRow) =>
   font-size: 0.8125em;
   color: var(--muted);
 }
-/* Its share, a short bar in the opponent's color over its number. */
+/* Its share, a short quiet bar over its number. */
 .share {
   display: flex;
   flex-direction: column;
@@ -341,14 +341,14 @@ const spreadLabel = (r: ReverseRow) =>
   position: relative;
   width: 36px;
   height: 4px;
-  background: color-mix(in srgb, var(--side) 18%, transparent);
+  background: var(--groove);
 }
 .share-bar::after {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;
   width: calc(var(--of) * 100%);
-  background: var(--side);
+  background: var(--muted);
 }
 .use-hint {
   position: absolute;
@@ -364,11 +364,14 @@ const spreadLabel = (r: ReverseRow) =>
 .head.row:hover,
 .head.row:focus-visible {
   outline: none;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: var(--hover);
+}
+.head.row:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--focus);
 }
 /* Pinned, as the speed solver's: its row's and column's heads washed, the tile's frame in ink. */
 .head.lit {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  background: color-mix(in srgb, var(--sel-quiet) 30%, transparent);
 }
 .cell.pinnable {
   cursor: pointer;
@@ -385,31 +388,39 @@ const spreadLabel = (r: ReverseRow) =>
   position: relative;
   display: grid;
   place-items: center;
-  height: var(--cell);
+  height: var(--tile-w);
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+.cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 .frame {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: calc(var(--cell) - 12px);
+  width: calc(var(--tile-w) - 12px);
   aspect-ratio: 1;
   border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
 }
 .tile {
   box-sizing: border-box;
-  width: calc(var(--size) * (var(--cell) - 14px));
+  width: calc(var(--size) * (var(--tile-w) - 14px));
   aspect-ratio: 1;
   background-clip: padding-box;
   border: 1px solid transparent;
 }
 .cell.fits .tile,
 .cell.some .tile {
-  background-color: var(--m2-bg);
-  border-color: color-mix(in srgb, var(--m2-fg) 40%, transparent);
+  background-color: var(--fit);
 }
 /* Under half the rolls: a paler green, the size saying how much. */
 .cell.some .tile {
-  background-color: color-mix(in srgb, var(--m2-bg) 55%, var(--panel));
+  background-color: var(--fit-pale);
 }
 .cell-text {
   position: absolute;
@@ -417,7 +428,10 @@ const spreadLabel = (r: ReverseRow) =>
   font-weight: bold;
   color: var(--muted);
 }
+.cell.some .cell-text {
+  color: var(--text);
+}
 .cell.fits .cell-text {
-  color: var(--m2-fg);
+  color: var(--fit-text);
 }
 </style>
