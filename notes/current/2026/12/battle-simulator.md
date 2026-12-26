@@ -121,7 +121,9 @@ Asked for by the owner, 2026-12-26. None of it built.
       likeliest result. To settle: where it's switched, and which is the default; whether a turn's results are kept when it's undone and played again. The
       results have to be kept in the battle to replay it the same (reload, link, star), so links grow: see the shorter links below. Each could still be changed
       in the log, and Set rolls still set some beforehand; its line saying that rolls not set use the likeliest result has to change with the mode.
-- [ ] **A compact turn in the log:** collapsed, a turn sums up its most important actions alone. Watch again and Go back show only when it's expanded.
+- [x] **A compact turn in the log:** tried and banked (2026-12-26, branch `sim-compact-log`, not merged), the log left as it was. Each turn summed up by its
+      moves, targets, knockouts and switches: on the strip, it was hard to tell which turn they were of; under it, an arrow that didn't hide it all misled,
+      and Show details and Show less in its place didn't convince the owner either.
 - [x] **The field's speeds** (2026-12-26): on a row of their own at the foot of each Pokémon's cell (`.speed`, `SimField.vue`): the number bold, its place
       filling the row's end, 1st in ink. Made shorter, its label a quiet "Spe.", at the owner's word.
 - [ ] **Turn odds and Set rolls:** the design of their panels (`SimReady.vue`).
