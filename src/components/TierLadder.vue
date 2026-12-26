@@ -9,6 +9,7 @@ import {
   watch,
   type ComponentPublicInstance,
 } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import tippy, { type Instance } from 'tippy.js'
 import type { MoveId, PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
@@ -62,6 +63,8 @@ export interface TierRow {
   versus: boolean
   /** Yours against it: the share of its sets yours is above. */
   above?: number
+  /** Measured against yours: how it does, in words, and whether that's good for the reader (level, neither). */
+  verdict?: { text: string; good?: boolean }
 }
 const props = defineProps<{
   rows: TierRow[]
@@ -81,6 +84,8 @@ const props = defineProps<{
   hp: boolean
   /** The median of those shown, a dashed line down the rows. */
   median: number | null
+  /** Its rows say their build, so their names take more room. */
+  builds?: boolean
 }>()
 const emit = defineEmits<{ chip: [e: MouseEvent, key: string] }>()
 
@@ -91,20 +96,45 @@ const axis = computed(() => {
   const span = hi - lo || 1
   return { lo: lo - span * 0.01, span: span * 1.02 }
 })
-const at = (v: number) => `${(((v - axis.value.lo) / axis.value.span) * 100).toFixed(2)}%`
+const share = (v: number) => ((v - axis.value.lo) / axis.value.span).toFixed(4)
+const at = (v: number) => `${(Number(share(v)) * 100).toFixed(2)}%`
 /** The lines down the rows, each where it is along the axis. */
 const lines = computed(() => ({
-  '--mine': props.mine === null ? undefined : at(props.mine),
-  '--median': props.median === null ? undefined : at(props.median),
+  '--mine': props.mine === null ? undefined : share(props.mine),
+  '--median': props.median === null ? undefined : share(props.median),
 }))
-/** The axis' end yours' label would cover, left out. */
-const covered = computed(() => {
-  if (props.mine === null) return null
-  const x = (props.mine - axis.value.lo) / axis.value.span
-  return x < 0.35 ? 0 : x > 0.65 ? 1 : null
+// The lines' labels, over the axis: each hangs off its line away from the other's, so they never meet, and turns back in
+// at the axis' edge; an end's word gives way to one that reaches it.
+const axisHead = useTemplateRef<HTMLElement>('axisHead')
+const { width: axisWidth } = useElementSize(axisHead)
+/** About how wide a label is, by its letters, and an end's word; and how far out of the axis one may reach. */
+const LETTER = 6.9
+const END = 50
+const OUT = 10
+const labels = computed(() => {
+  const w = axisWidth.value || 300
+  const x = (v: number) => ((v - axis.value.lo) / axis.value.span) * w
+  const text = {
+    mine: props.mine === null ? null : t('tiers.yoursAt', { value: props.format(props.mine) }),
+    median: props.median === null ? null : t('tiers.medianAt', { value: props.format(props.median) }),
+  }
+  const mineFirst = props.mine !== null && props.median !== null && props.mine < props.median
+  const place = (v: number, words: string, before: boolean) => {
+    const long = words.length * LETTER + 12
+    const left = before ? x(v) - long >= -OUT : x(v) + long > w
+    return { words, left, from: left ? x(v) - long : x(v), to: left ? x(v) : x(v) + long }
+  }
+  const mine = text.mine ? place(props.mine!, text.mine, mineFirst) : null
+  let median = text.median ? place(props.median!, text.median, !mineFirst) : null
+  if (mine && median && median.from < mine.to && mine.from < median.to) median = null
+  const all = [mine, median].filter((l) => l !== null)
+  return { mine, median, covered: [all.some((l) => l.from < END), all.some((l) => l.to > w - END)] }
 })
 /** Each row's whether it starts the rows at its value. */
 const firsts = computed(() => props.rows.map((r, i) => i === 0 || props.rows[i - 1]!.label !== r.label))
+/** Yours against one with no sets, by what it could be: above all of it, none or part. */
+const reachOf = (above: number) =>
+  t(above >= 1 ? 'speed.oddsReach.always' : above <= 0 ? 'speed.oddsReach.never' : 'speed.oddsReach.depends')
 /** A mark's side of yours: above it (yours'), level, or not. */
 const sideOf = (v: number) =>
   props.mine === null ? '' : props.mine > v ? 'yours' : props.mine === v ? 'tie' : 'theirs'
@@ -268,18 +298,29 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="odds" :class="{ finding, mined: mine !== null, halved: median !== null }" :style="lines">
+  <div class="odds" :class="{ finding, mined: mine !== null, halved: median !== null, builds }" :style="lines">
     <div class="head">
       <span class="speed"
         ><span v-tip="headTip" class="note" tabindex="0">{{ head }}</span></span
       >
-      <span class="who"></span>
-      <span class="track" aria-hidden="true">
-        <span class="end" :class="{ covered: covered === 0 }">{{ ends[0] }}</span>
-        <span v-if="mine !== null" class="mine-label" :style="{ left: at(mine) }">{{
-          t('tiers.yoursAt', { value: format(mine) })
-        }}</span>
-        <span class="end" :class="{ covered: covered === 1 }">{{ ends[1] }}</span>
+      <span class="who">{{ mine !== null ? t('tiers.tapHint') : '' }}</span>
+      <span ref="axisHead" class="track" aria-hidden="true">
+        <span class="end" :class="{ covered: labels.covered[0] }">{{ ends[0] }}</span>
+        <span
+          v-if="labels.median"
+          class="line-label"
+          :class="{ before: labels.median.left }"
+          :style="{ left: at(median!) }"
+          >{{ labels.median.words }}</span
+        >
+        <span
+          v-if="labels.mine"
+          class="line-label mine-label"
+          :class="{ before: labels.mine.left }"
+          :style="{ left: at(mine!) }"
+          >{{ labels.mine.words }}</span
+        >
+        <span class="end" :class="{ covered: labels.covered[1] }">{{ ends[1] }}</span>
       </span>
       <span v-if="mine !== null" class="odds-cell"
         ><span v-tip="t('tiers.aboveTip')" class="note" tabindex="0">{{ t('tiers.aboveHead') }}</span></span
@@ -303,6 +344,7 @@ onBeforeUnmount(() => {
           hit: r.hit,
           'has-mine': r.mine,
           versus: r.versus,
+          possible: r.noSets,
           extra: r.extra,
           boost: r.boost,
         }"
@@ -319,8 +361,14 @@ onBeforeUnmount(() => {
             ><span class="name">{{ r.species }}</span
             ><span class="sub"
               ><span v-if="r.forme" class="forme">{{ r.forme }}</span
-              ><slot name="tags" :row="r" /></span
-          ></span>
+              ><slot v-if="!r.verdict" name="tags" :row="r" /><span
+                v-else
+                class="verdict"
+                :class="{ good: r.verdict.good, bad: r.verdict.good === false }"
+                >{{ r.verdict.text }}</span
+              ></span
+            ></span
+          >
         </AppLink>
         <span class="track">
           <span
@@ -351,7 +399,7 @@ onBeforeUnmount(() => {
           </template>
         </span>
         <span v-if="mine !== null" class="odds-cell num">{{
-          r.mine || r.above === undefined ? '' : percent(r.above)
+          r.mine || r.above === undefined ? '' : r.noSets ? reachOf(r.above) : percent(r.above)
         }}</span>
       </li>
     </ol>
@@ -367,10 +415,14 @@ onBeforeUnmount(() => {
    phones, the value beside the Pokémon and how yours does, the axis under them (as the speed tiers' ladder). */
 .odds {
   position: relative;
-  --cols: 3.2em minmax(8em, 20em) minmax(10em, 1fr);
+  --who: 15em;
+  --cols: 3.2em minmax(8em, var(--who)) minmax(10em, 1fr);
 }
 .odds.mined {
-  --cols: 3.2em minmax(8em, 20em) minmax(10em, 1fr) 4.5em;
+  --cols: 3.2em minmax(8em, var(--who)) minmax(10em, 1fr) 4.5em;
+}
+.odds.builds {
+  --who: 20em;
 }
 .head,
 .row {
@@ -380,8 +432,13 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px 10px;
 }
+/* In reach as the rows scroll, under yours' bar where there's one (`--stuck`, the page's). */
 .head {
-  min-height: 28px;
+  position: sticky;
+  top: var(--stuck, 0px);
+  z-index: 3;
+  min-height: 32px;
+  background: var(--panel);
   color: var(--muted);
   border-bottom: 1px solid var(--line);
 }
@@ -416,20 +473,27 @@ onBeforeUnmount(() => {
   text-underline-offset: 3px;
   cursor: help;
 }
-/* Yours' value over its line. */
-.mine-label {
+/* The lines' values, each hanging off its line, yours' in the black tag. */
+.line-label {
   position: absolute;
   inset-block: 0 -1px;
-  left: 0;
   display: flex;
   align-items: center;
-  translate: -50% 0;
-  padding: 0 7px;
-  font-weight: bold;
+  padding: 0 6px;
   font-variant-numeric: tabular-nums;
-  color: #ffffff;
   white-space: nowrap;
+}
+.line-label.before {
+  translate: -100% 0;
+}
+.mine-label {
+  margin-left: -1px;
+  font-weight: bold;
+  color: #ffffff;
   background: var(--tag);
+}
+.mine-label.before {
+  margin-left: 1px;
 }
 .rows {
   margin: 0;
@@ -474,6 +538,22 @@ onBeforeUnmount(() => {
 }
 .row .odds-cell {
   font-weight: normal;
+}
+/* No sets: what it could be, not what's run, so quieter than those that are. */
+.possible > :is(.speed, .odds-cell) {
+  font-weight: normal;
+  color: var(--muted);
+}
+/* Measured against yours: how it does, in its tags' place. */
+.verdict {
+  color: var(--text);
+  white-space: nowrap;
+}
+.verdict.good {
+  color: var(--good);
+}
+.verdict.bad {
+  color: var(--bad);
 }
 /* Yours: the page's answer, a wash of its color across, its value in the black tag. */
 .row.has-mine {
@@ -639,16 +719,15 @@ onBeforeUnmount(() => {
     inset 0 0 0 1px var(--c),
     0 0 0 1px var(--panel);
 }
-/* The median of those shown, dashed, and yours, solid, down the rows, each row's part of them in its axis, so they never
-   cross its name. */
+/* The median of those shown, dashed, and yours, solid, down the rows, each row's part of them in its axis. */
 .halved .track {
   background: repeating-linear-gradient(color-mix(in srgb, var(--text) 30%, transparent) 0 3px, transparent 3px 6px)
-    var(--median) 0 / 1px 100% no-repeat;
+    calc(100% * var(--median)) 0 / 1px 100% no-repeat;
 }
 .mined .track::after {
   content: '';
   position: absolute;
-  inset: -3px auto -2px var(--mine);
+  inset: -3px auto -2px calc(100% * var(--mine));
   z-index: 2;
   width: 2px;
   margin-left: -1px;
@@ -667,8 +746,31 @@ onBeforeUnmount(() => {
       'speed who odds'
       'speed track track';
   }
+  /* Its axis on a line of its own, over the rows'. */
+  .head {
+    position: static;
+    row-gap: 0;
+    padding-top: 4px;
+  }
   .head .track {
-    display: none;
+    min-height: 24px;
+  }
+  /* Yours' line goes on over each row's name, faint and behind it. */
+  .row {
+    isolation: isolate;
+  }
+  .mined .row::after {
+    --from: calc(3.3em + 10px);
+    content: '';
+    position: absolute;
+    inset-block: -1px 38px;
+    left: calc(var(--from) + (100% - var(--from)) * var(--mine));
+    z-index: -1;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--yours-text);
+    opacity: 0.3;
+    pointer-events: none;
   }
   .has-mine .speed {
     align-self: start;

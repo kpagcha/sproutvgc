@@ -577,7 +577,10 @@ On the bulk tiers, 2026-12-26, from their redesign.
 
 - Yours is the only strong color of a list of two hundred: a wash across its row, its value in the black tag, one line down every row,
   and each mark in its color or the opponents' by the side of it it's on.
-- A line down a list is drawn in each row's chart, not over the list: it reads as one, and never crosses a name where rows stack.
+- A line down a list is drawn in each row's chart. Where rows stack it goes on over the names, faint and behind them.
+- Its value stays in reach: the heading sticks, two lines' labels hanging away from each other.
+- What a tap on a row does is said on the row, not only in a card that may be folded.
+- What could be is quieter than what's run, and in words where a percent would be of nothing real.
 - A chart's crowd is gray and the reader's own is the color, whatever badge the chart is of.
 - Settings over a list are its panel's quiet head, not a darker slab.
 - Where it could go: the power tiers have it; the rankings' overview, a tournament's Pokémon.

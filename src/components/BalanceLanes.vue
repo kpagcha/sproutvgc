@@ -56,6 +56,7 @@ const domain = computed(() => {
     ...(l.shape ? [l.shape.lo, l.shape.hi] : []),
     ...(l.peakShape ? [l.peakShape.lo, l.peakShape.hi] : []),
     ...l.points.flatMap((p) => [p.value, p.peak ?? p.value]),
+    ...(props.noLabel && l.mean !== null ? [l.mean] : []),
   ])
   if (!values.length) return { lo: 0, hi: 1 }
   const lo = Math.min(...values)
@@ -189,6 +190,7 @@ const placed = computed(() =>
             class="mean-line"
             :style="{ left: pct(at(l.mean)) }"
             aria-hidden="true"
+            ><span v-if="$slots.mean" class="mean-tag" :class="{ before: at(l.mean) > 0.5 }"><slot name="mean" /></span
           ></span>
           <span
             v-if="l.mean !== null"
@@ -518,6 +520,31 @@ const placed = computed(() =>
   width: 2px;
   margin-left: -1px;
   background: var(--yours-text);
+}
+/* Who it is and its value, on a tag at the line's top, on the side with more room. */
+.mean-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding-right: 7px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  white-space: nowrap;
+  background: var(--tag);
+}
+.mean-tag.before {
+  right: 0;
+  left: auto;
+}
+.no-label .plot {
+  margin-top: 26px;
+}
+.no-label .mean-line {
+  top: -26px;
 }
 /* Narrow: each lane's label over its plot. */
 @container (max-width: 480px) {

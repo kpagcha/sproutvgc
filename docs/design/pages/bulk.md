@@ -2,7 +2,7 @@
 
 The Bulk tiers (`/meta/tiers/bulk`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-Phase 1 built, with the owner. What stands out: **where your Pokémon stands**. Strong color is for that alone: yours' line, its row
+Phases 1 and 2 built, phase 3 a mockup, with the owner. What stands out: **where your Pokémon stands**. Strong color is for that alone: yours' line, its row
 and value, and each mark's side of it. What's switched on is yellow.
 
 It shares its view, `BalanceTiersView`, with the Power tiers, whose own session comes after this one: its switches and its phases 2 and
@@ -15,6 +15,8 @@ It shares its view, `BalanceTiersView`, with the Power tiers, whose own session 
 - All three phases, said from the start.
 - **The yours card is the Speed tiers' to lead** (branch `redesign-speed-tiers`): both pages end up with the same one. Here it has only the
   basics, the colors, field cells, chips and tiles already built, in the order it had. It's out of this page's phases 2 and 3.
+
+- **The lines may cross the names** on phones, faint (after phase 1, which kept them out).
 
 ## The audit
 
@@ -45,8 +47,36 @@ Smaller:
 - The settings are a quiet head of the ladder's panel, `--panel-alt`, thin boxes in it. Opponents is a heading strip.
 - Megas is the quiet yellow, not the bright one: it's on as the page comes, so at rest the page has gold alone.
 - Yours: a wash across its row, its value in the black tag, on the line's label too.
-- The lines are drawn in each row's axis rather than over the list, so they never cross a name; on desktop they still read as one.
+- The lines are drawn in each row's axis rather than over the list. On phones yours' goes on over each name, at 30% and behind it.
 - The chart's meta is gray, yours a blue line with its diamond. Only without lane labels (`noLabel`), so the team builder's are as they were.
+
+## Phase 2: the review
+
+2026-12-26, from phase 1's screenshots in every state. All built the same day, the owner having said to go on. The yours card left out.
+
+1. A list of over two hundred rows lost its heading, and with it yours' value, at the first scroll. It sticks now (from 721px, under yours' bar
+   where there's one).
+2. The dashed line said nothing of what it is. It's labeled, its label and yours' hanging away from each other, so they never meet.
+3. Tapping an opponent on a phone only tinted its row: how yours does was in the folded card. The row says it, "Yours is 25% bulkier".
+4. The top of the list was Pokémon no one runs, at the bulkiest they could be, as bold as those with sets, and "25.0%" was a share of four
+   benchmarks. Their value is quieter, and Above says Always, Depends or Never, as the speed tiers'.
+5. The Opponents strip and an empty column heading said one thing between them: the heading says "Tap one to compare".
+6. The settings took three rows on desktop with half of the last two empty: the find is beside the side.
+7. The names had room for a build in every view, and the charts were narrow: they have it only by build, the axis about a third wider.
+8. The chart: icons piled up in four rows, now six. Yours was a small diamond, now itself and its value on a tag at its line. Those it's measured
+   against are marked on it.
+9. A Pokémon outside the meta's range was drawn off the chart (Pikachu). It counts in the axis.
+
+Looked at and left: the title's panel, the filters, the note at the end, the fading while finding.
+
+## Phase 3: ideas
+
+A mockup of each with the meta's data, not built: the owner picks.
+
+- **Both sides at once** (the one suggested): physical bulk across, special up, every Pokémon on it, yours' two lines cutting the meta in four.
+  In the Chart view's place.
+- **The climb:** the meta as a skyline by usage, yours dragged along it, saying the fewest points that get it there. In the place of the Chart view
+  too.
 
 ## Where things are
 
@@ -69,7 +99,7 @@ Power                 /meta/tiers/power?by=moves&boosts=1&mine=garchomp&vs=kinga
 
 ## Checked, and not checked
 
-Phase 1, 2026-12-26, in headless Chrome: 1100, 920, 390 and 360px with no sideways scroll, light and dark, mouse and simulated touch; every
+Phases 1 and 2, 2026-12-26, in headless Chrome: 1100, 920, 390 and 360px with no sideways scroll, light and dark, mouse and simulated touch; every
 view, filters, finds, boosts, a doubling ability, a mark's tooltip, the points by keyboard; the Power tiers in the same states; the team
 builder's charts pixel for pixel as before, light and dark. Lint, type check and build.
 

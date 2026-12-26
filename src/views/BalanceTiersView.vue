@@ -520,6 +520,14 @@ const rows = computed<TierRow[]>(() => {
       if (r.mine) continue
       const against = r.noSets ? r.bench!.map((value) => ({ value, share: 1 })) : r.marks
       r.above = tierOdds(myValue.value, against).above
+      if (r.versus) {
+        const ratio = Math.round((myValue.value / r.value - 1) * 100)
+        const how = ratio > 0 ? 'more' : ratio < 0 ? 'less' : 'level'
+        r.verdict = {
+          text: t(`tiers.vsRow.${props.measure}.${how}`, { pct: `${Math.abs(ratio)}%` }),
+          good: ratio ? ratio > 0 : undefined,
+        }
+      }
     }
   return list
 })
@@ -584,6 +592,10 @@ const chartable = computed(() =>
 const CHART_MIN = 5
 const phoneQuery = window.matchMedia('(max-width: 720px)')
 const chartDefault = phoneQuery.matches ? 15 : 30
+/** The rows of icons it has room for: enough that its default's few overlap. */
+const CHART_ROWS = 6
+/** Those marked on it: the ones found, and the ones yours is measured against. */
+const marked = computed(() => [...new Set([...foundIds.value, ...(mine.value ? vsIds.value : [])])])
 const chartN = computed<number>({
   get: () => {
     const n = Number(query.value.chart)
@@ -609,7 +621,7 @@ const chartLane = computed((): LaneView[] => {
   for (const m of shown.value)
     for (const mark of marksOf(m)) points.push([mark.value, (m.d?.usage ?? 0.001) * mark.share])
   const placed = chartable.value
-    .filter((m, i) => i < chartN.value || foundSet.value.has(m.id))
+    .filter((m, i) => i < chartN.value || marked.value.includes(m.id))
     .map((m): Plotted => ({
       pokemon: m.id,
       value: tierValue(m.id, m.builds[0]!, props.measure, side.value, m.factor),
@@ -770,9 +782,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               >
                 <RotateCcw :size="16" aria-hidden="true" />
               </button>
-            </div>
-            <!-- The find, the filters' fold at its end; then the ones found. -->
-            <div class="settings-row find-row">
+              <!-- The find, the filters' fold at its end; then the ones found. -->
               <div class="finder">
                 <PokemonPicker
                   ref="findPicker"
@@ -854,12 +864,6 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               </button>
             </div>
           </div>
-          <!-- With yours picked, the ladder is its opponents. -->
-          <div v-if="mine && view !== 'chart'" class="part-strip opponents-head">
-            <strong>{{ t('speed.opponentsHead') }}</strong>
-            <span>{{ t('speed.opponentsHint') }}</span>
-          </div>
-
           <div v-if="!entered || (needsData && !data)" class="ladder" aria-hidden="true">
             <div v-for="i in 12" :key="i" class="skeleton"><span class="bone"></span></div>
           </div>
@@ -904,10 +908,14 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               :ends
               :tip="chartTip"
               :mean-tip="chartMeanTip"
-              :rows="4"
-              :found="foundIds"
+              :rows="CHART_ROWS"
+              :found="marked"
               no-label
-            />
+            >
+              <template v-if="mine && myValue !== null" #mean
+                ><PokemonIcon :id="mine" class="chart-mine-icon" />{{ label(myValue) }}</template
+              >
+            </BalanceLanes>
             <TierLadder
               v-else
               :rows
@@ -920,12 +928,13 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               :stat
               :hp="isBulk"
               :median
+              :builds="view === 'ladder'"
               @chip="onRow"
             >
               <template #tags="{ row }">
                 <span v-if="row.mine" class="tags">
                   <span class="tag">{{ t('speed.yoursTag') }}</span>
-                  <span class="tag"><EffectTag :effect="myNature" :stat /></span>
+                  <span v-if="myNature !== 'neutral'" class="tag"><EffectTag :effect="myNature" :stat /></span>
                   <span v-if="isBulk" class="tag">{{ t('tiers.statBrief', { n: myHp, stat: t('stat.hp') }) }}</span>
                   <span class="tag">{{ t('tiers.statBrief', { n: myPoints, stat: t(`stat.${stat}`) }) }}</span>
                 </span>
@@ -1202,6 +1211,11 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 }
 /* Narrower, folded, stuck to the top of the screen on the page's own color: room above it, none under, so nothing but
    the band covers what scrolls under. */
+@media (min-width: 721px) and (max-width: 1099px) {
+  .main-col {
+    --stuck: 56px;
+  }
+}
 @media (max-width: 1099px) {
   .side-col {
     order: -1;
@@ -1331,8 +1345,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 /* The find, the filters' fold joined to its end. */
 .finder {
   display: flex;
-  flex: 1 1 18em;
-  max-width: 30em;
+  flex: 1 1 16em;
   min-width: 0;
 }
 .finder > .picker {
@@ -1470,16 +1483,6 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 }
 
 /* ---------- The ladder ---------- */
-/* What the rows are to yours: a quiet strip, joined to the settings over it. */
-.opponents-head {
-  gap: 10px;
-  --strip-gap: 0;
-  margin-top: -1px;
-}
-.opponents-head > span {
-  letter-spacing: 0;
-  text-transform: none;
-}
 .ladder {
   margin: 0;
   padding: 0;
@@ -1868,6 +1871,9 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
   padding: 8px 0;
 }
 /* How many it shows: its button over it, its drop-down a slider and a box, as the tournaments' chart. */
+.chart-mine-icon {
+  margin-block: -6px;
+}
 .chart-head {
   display: flex;
   padding-top: 12px;
