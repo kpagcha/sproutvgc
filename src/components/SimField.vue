@@ -537,7 +537,7 @@ button {
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
   gap: 4px 6px;
-  padding: 0 9px 8px;
+  padding: 6px 9px;
 }
 .tags {
   display: flex;
