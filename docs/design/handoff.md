@@ -11,7 +11,7 @@ As of 2026-12-26:
 - **Done for now:** the calculator's Damage tab, the look every rule is drawn from.
 - **Done:** the damage solver, called done by the owner on 2026-12-26. What it does is in `docs/features/tools-calc.md`.
   Not checked since that day's changes: dark (its buttons told from the hits), a real phone, Firefox, Safari, a screen reader.
-- **Next, in order:** [merge `main` in](#bringing-main-in), then [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
+- **Next:** [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
 - **Nothing shared is extracted yet:** the look is all in `src/styles/calc.css`, under `.calc.arcade`.
 
 ## The folder
@@ -35,7 +35,7 @@ What a page does stays in its feature doc (`docs/features/`). Each fact goes in 
 ## Decided
 
 - It ships **all at once**, from this branch, when every page is done: the live site never has two looks.
-- `main` is merged in regularly meanwhile.
+- `main` is merged in once, after every page is done (2026-12-26), not before nor along the way.
 - One page at a time, each shown to the owner before the next.
 
 The order of the steps and pages below is **proposed**.
@@ -46,17 +46,18 @@ The order of the steps and pages below is **proposed**.
 | ---- | ------------------------------------------------------------ | ------ |
 | –    | The battle log, on the Damage tab                            | Done   |
 | –    | The damage solver, ahead of steps 0 to 2 by the owner's wish | Done   |
-| –    | `main` merged in                                             | To do  |
 | 0    | Make the look shareable, changing nothing on screen          | To do  |
 | 1    | The colors, everywhere                                       | To do  |
 | 2    | The shared controls and the shell                            | To do  |
 | 3    | The pages, by group                                          | To do  |
+| –    | `main` merged in                                             | To do  |
 | 4    | A last pass over the whole site, then ship                   | To do  |
 
 ### Bringing `main` in
 
 `main` has redone parts of pages this redesign will reach: a Pokémon's meta page, the rankings' trends, and the finds of the
-speed, bulk and power tiers. So it comes in before any of those is started.
+speed, bulk and power tiers. It comes in once they're all done, by the owner's decision (2026-12-26), so
+expect to carry its changes to those pages over by hand.
 
 ```sh
 git fetch origin
@@ -165,7 +166,7 @@ old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used
 
 ### 3. Speed, bulk and power tiers
 
-Feature doc: `meta-tiers.md`. After `main` is in: it changed their finds (entry 30 there).
+Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed their finds (entry 30 there).
 
 | Page        | Address             | View               | Status | Stands out                | Main work                                                                     |
 | ----------- | ------------------- | ------------------ | ------ | ------------------------- | ----------------------------------------------------------------------------- |
@@ -194,7 +195,7 @@ Pokémon's meta page.
 
 ### 6. Usage: rankings and meta pages
 
-Feature docs: `meta-rankings.md`, `meta-pokemon.md`. After `main` is in: it redid a Pokémon's page and the trends (entries 31 and
+Feature docs: `meta-rankings.md`, `meta-pokemon.md`. To carry over when `main` comes in: it redid a Pokémon's page and the trends (entries 31 and
 32 there). Usage's bars stay blue, every other share gray.
 
 | Page                   | Address                               | View                | Status | Stands out  | Main work                                                 |
