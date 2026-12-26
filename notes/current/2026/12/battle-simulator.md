@@ -45,10 +45,10 @@ simulator runs well in the browser before the page is designed.
 - Its damage code isn't the calculator's, so the two can disagree.
 - Repinning Showdown or a new regulation means checking it again (`docs/regulation-change.md`).
 
-## Handoff (2026-12-25)
+## Handoff (2026-12-26)
 
 **Start here.** Branch `battle-simulator`, from `redesign`, in its worktree (`.claude/worktrees/battle-simulator`). Everything is
-committed. It works and is in the menus of the branch; nothing is merged. What comes next is mostly its design and look.
+committed. It works and is in the menus of the branch; nothing is merged. What comes next is the rest of its look, below.
 
 Read first: `docs/features/tools-simulator.md` (what it does, and which file does it), then the design system. To run it:
 `npm run dev`, `/tools/simulator` (5173 is often taken, so look at the port it prints). Teams kept in the browser are per port.
@@ -57,7 +57,7 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 - Teams (saved, paste, one by one; a tournament's by either, from the tournaments' pages), the battle as the game asks it, the turn played out, the log with each roll's
   outcomes, sets changed mid-battle, turn odds, rolls set beforehand, links, stars, Play it out from the calculator.
-- Audited twice in Chrome, the normal flow and the rarer states, at 360, 390 and 1280px in light and dark (920px, the normal
+- Audited twice in Chrome on 2026-12-25, before most of its look was redone, the normal flow and the rarer states, at 360, 390 and 1280px in light and dark (920px, the normal
   flow alone). Never tried on a real phone, in Firefox or in Safari.
 - The simulator itself: hundreds of random battles without an error, each coming out the same when played again. The damage
   expected falls within what it deals about 97% of the time.
@@ -75,18 +75,33 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 - The start page is each team's six places, as the game's preview (2026-12-26). A Pokémon is
   picked in the team builder's picker (`SimSetDialog`), the opponent's drawer from the left, and needs a move at least. Both teams
   done, the page scrolls to Start. None of it audited yet: phones, light, the drawer in a battle.
+- Once scrolled past, the field is a slim bar at the top, never the whole of it. Battle conditions show in the field's card only
+  while there are any, their room left under the card meanwhile.
+- Pressing what's picked unpicks it, and the open chip closes. While one's choosing, everyone else is dimmed; while aiming, the other
+  moves too. A move aimed at the side it isn't for is dimmed and asked about.
+- Mega Evolution looks special, not as another switch. Who's to do it shows its Mega and the rainbow edge on its chip.
+- Both who's faster (on the field) and the turn's order (on the chips) are shown.
+- The page doesn't jump as things change height: the view stays on the panel under the field.
 - Its icon is `Gamepad2`; in the menus it's after the team builder.
 
 ### Its look: what to go through
 
-Not decided, suggestions to show the owner first:
+Redone 2026-12-26 with the owner, page by page: the start page, the field, the choices, the turn playing out. Three parts still have
+their first look. Suggested in this order, shown to the owner, not decided:
 
-- **The field** was redone 2026-12-26 (sprites, types, side bands, colored tags, stuck to the top): how tall it is, in the window and on
-  phones, isn't measured since.
-- **The turn playing out** was redone 2026-12-26 (the move, rows of HP adding up, knockouts): not looked at in a browser yet.
-- Done since, none of it looked at in a browser by Claude: who's faster and the turn's order, Mega Evolution's own look, what isn't next
-  dimmed, a question before a slip in aiming, the view held on the panel (`useHeldScroll`).
-- **Set rolls is long** with spread moves; the odds and the rolls together make the tallest panel.
+1. **Set rolls,** the longest thing on the page with two spread moves: each attack is a row for its hit, crit, damage and effects. One
+   compact line a target instead ("Hits · No crit · Average", a pencil), opened with a tap onto its options as they are today, each
+   with what it'd do ("Highest: 58%"). The attacks in the turn's order (`orderOf`), with type badges, one's targets grouped under it;
+   what's changed in yellow, the rest quiet, how many in the heading.
+2. **The log,** still plain text: a type badge on each move, HP as "100% → 58%" with a small bar, knockouts colored, so it reads as the
+   turn just watched (`SimPlayback`, `partOf`).
+3. **Turn odds:** a bar behind each percentage, to see who's in danger at a glance, and the Pokémon in the turn's order.
+
+Known, for later:
+
+- None of the redone parts has been looked at in a browser by Claude, only run in a simulated page, which has no layout: scrolling
+  (`useHeldScroll`, `revealTop`), heights and phones are the owner's to judge.
+- New colors to settle, marked proposed in the design system: a status on its type's, Mega Evolution's own.
 - White on the accent in dark is 4.1:1, the site's own, to be fixed with the tokens.
 
 ### Left to build
@@ -100,7 +115,8 @@ Not decided, suggestions to show the owner first:
 
 It has moved on, and its design docs are now `docs/design/`. A trial merge conflicts in four places:
 
-- `docs/design-system.md`, deleted there: the one rule added here (Layout: no page past 960px) goes to `docs/design/system.md`.
+- `docs/design-system.md`, deleted there: the three rules added here go to `docs/design/` (Layout: no page past 960px; and in Color, both
+  proposed, a status on its type's wash and Mega Evolution's own colors).
 - This note: pages' notes are in `docs/design/pages/` there. The page also needs its row in `docs/design/handoff.md`'s tracker.
 - `docs/features/tools-calc.md` and `notes/README.md`: a line of ours in each.
 
@@ -112,5 +128,8 @@ It merges by itself but needs a look: `CalcVerdict.vue`, redone there as a face-
   battle names its parts by class, which minifying renames (patched, in `PATCHES`), so it once worked in dev and broke in
   the build.
 - `src/lib/sim/engine.ts` runs in Node as it is, handy to try things without a browser.
+- The log names a Pokémon under Illusion as itself (`unmask`, in `engine.ts`): Showdown's own names who it looks like.
+- The whole app can be loaded in a simulated page: `notes/scratch/battle-sim/dom/buildapp.mjs`, then the scripts beside it
+  (`reloadapp.mjs` opens a link; `play-*.mjs`, `slip.mjs`, `order.mjs` go through a flow). It caught a page that broke on reload.
 - `notes/scratch/battle-sim/` has the scripts that picture every state and check the engine, with a README. Not tracked: they
   go if the worktree does.
