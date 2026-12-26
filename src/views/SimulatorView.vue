@@ -510,6 +510,7 @@ function openSet(mon: MonRef) {
   --hover: #e4d8bd;
   --line: #d4c9b1;
   --groove: #cfc4ac;
+  --lost: #a59a84;
   --sel-text: #141414;
   --sunk: inset 1px 1px 0 rgb(0 0 0 / 0.22);
   --focus: var(--accent);
@@ -520,6 +521,7 @@ function openSet(mon: MonRef) {
     --hover: #484752;
     --line: #4c4b55;
     --groove: #1a191e;
+    --lost: #605e69;
     --sel: #e6c34f;
     --focus: #e6c34f;
     --muted: #b0aba1;
@@ -530,6 +532,7 @@ function openSet(mon: MonRef) {
   --hover: #484752;
   --line: #4c4b55;
   --groove: #1a191e;
+  --lost: #605e69;
   --sel: #e6c34f;
   --focus: #e6c34f;
   --muted: #b0aba1;

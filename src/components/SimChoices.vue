@@ -412,7 +412,16 @@ const picks = (p: Place, what: string) => {
     </ol>
     <div class="step">
       <template v-if="ready">
-        <SimReady ref="playButton" v-model:chosen="chosen" :actions="made" :view :busy :turn="view.turn" @play="play" />
+        <SimReady
+          ref="playButton"
+          v-model:chosen="chosen"
+          :actions="made"
+          :view
+          :busy
+          :turn="view.turn"
+          :order
+          @play="play"
+        />
       </template>
       <template v-else-if="now">
         <template v-if="now.slot.kind === 'move'">

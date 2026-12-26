@@ -92,7 +92,7 @@ their first look. Suggested in this order, shown to the owner, not decided:
 1. **Set rolls:** done 2026-12-26 (branch `sim-set-rolls`), a line a target under its attack, opened with an arrow (the design system's for what
    unfolds in place) rather than the pencil first suggested.
 2. **The log:** done 2026-12-26 (branch `sim-log`): types, HP bars, KO tags, a strip a turn.
-3. **Turn odds:** a bar behind each percentage, to see who's in danger at a glance, and the Pokémon in the turn's order.
+3. **Turn odds:** done 2026-12-26 (branch `sim-turn-odds`): a bar beside each chance, never under its number, and the turn's order.
 
 Known, for later:
 

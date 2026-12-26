@@ -44,7 +44,7 @@
     damage roll's lowest, average and highest, or any of the 16, here with the HP each takes there, or a knockout: `damages`, the turn played
     with each). Reset every roll once any is set. They.re read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
   - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: how often
-    each Pokémon out has fainted by its end, and how often all of what the reader picks happens together. One that leaves
+    each Pokémon out has fainted by its end, a row each in the turn's order with a bar for its chance (an opponent's to faint green, one of the reader's red), and how often all of what the reader picks happens together. One that leaves
     partway (Parting Shot) is followed by the first on its bench.
 - **The log's lines:** each turn under a strip across the panel that folds it. A move has its type and whom it's on, by icon; what it did to each
   is under it, its HP as a bar and in numbers ("100% → 58%", in HP when under a percent), how it landed and a KO beside it, green for an opponent's, red for one of the

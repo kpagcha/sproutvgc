@@ -6,7 +6,7 @@ import { revealAll } from '@/lib/reveal'
 import type { MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { effectName, isQuiet, mark, monName, outcomeText, rollName } from '@/lib/sim/words'
-import type { Actions, BattleView, Dealt, MonRef, Roll } from '@/lib/sim/types'
+import type { Actions, BattleView, Dealt, MonRef, Roll, Turn } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
 import SimName from '@/components/SimName.vue'
@@ -16,7 +16,14 @@ import TypeIcon from '@/components/TypeIcon'
 // The turn with everyone's choice made: to play, or first, its rolls to set (each attack's, as they'd come up: Showdown
 // plays it without keeping it), and its odds: how often each Pokémon faints over hundreds of goes with every roll but those
 // set left to chance, and how often what the reader picks all happens together.
-const props = defineProps<{ actions: Actions; view: BattleView; busy: boolean; turn: number }>()
+const props = defineProps<{
+  actions: Actions
+  view: BattleView
+  busy: boolean
+  turn: number
+  /** Each one's place in the turn, once it's known. */
+  order: ReadonlyMap<MonRef, Turn>
+}>()
 /** The outcomes set, by their rolls' keys. */
 const chosen = defineModel<Record<string, string>>('chosen', { required: true })
 const emit = defineEmits<{ play: [] }>()
@@ -169,10 +176,15 @@ async function readOdds() {
     cameIn.value ||= !!a.cameIn
   }
 }
+/** Those out in the order they move, as their chips are numbered; who faints before its time last. */
+const placeOf = (ref: MonRef) => props.order.get(ref)?.place ?? 9
 const out = computed(() =>
   props.view.mons
     .filter((m) => m.slot !== null && !m.fainted)
-    .sort((a, b) => a.ref.slice(0, 2).localeCompare(b.ref.slice(0, 2)) || a.slot! - b.slot!)
+    .sort(
+      (a, b) =>
+        placeOf(a.ref) - placeOf(b.ref) || a.ref.slice(0, 2).localeCompare(b.ref.slice(0, 2)) || a.slot! - b.slot!,
+    )
     .map((m) => m.ref),
 )
 /** What the reader wants to happen: that a Pokémon faints, or that it doesn't. */
@@ -196,6 +208,14 @@ const survives = (ref: MonRef) => {
   const x = faints(ref)
   if (x === '…') return x
   return x === '<1%' ? '>99%' : x === '>99%' ? '<1%' : `${100 - parseInt(x)}%`
+}
+const FATES = ['faints', 'survives'] as const
+/** As long as how often it happens. */
+function widthOf(ref: MonRef, what: 'faints' | 'survives') {
+  const all = goes.value
+  if (!all?.length) return '0%'
+  const n = all.filter((f) => f.includes(ref) === (what === 'faints')).length
+  return `${(n / all.length) * 100}%`
 }
 const chanceOf = (ref: MonRef, what: 'faints' | 'survives') => (what === 'faints' ? faints(ref) : survives(ref))
 const together = computed(() =>
@@ -221,32 +241,31 @@ const together = computed(() =>
     </div>
 
     <section v-if="oddsOpen && goes" ref="oddsEl" class="odds" :aria-busy="goes.length < GOES">
-      <h3>{{ t('sim.odds') }}</h3>
-      <table>
-        <thead>
-          <tr>
-            <td></td>
-            <th v-for="what in ['faints', 'survives'] as const" :key="what" scope="col">{{ t(`sim.odds.${what}`) }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="ref in out" :key="ref">
-            <th scope="row"><SimName :view :mon="ref" /></th>
-            <td v-for="what in ['faints', 'survives'] as const" :key="what">
-              <button
-                type="button"
-                class="outcome"
-                :class="{ on: wanted.get(ref) === what }"
-                :aria-label="`${monName(view, ref)}: ${t(`sim.odds.${what}`)} ${chanceOf(ref, what)}`"
-                :aria-pressed="wanted.get(ref) === what"
-                @click="want(ref, what)"
-              >
-                {{ chanceOf(ref, what) }}
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="strip">
+        <h3>{{ t('sim.odds') }}</h3>
+      </div>
+      <div class="fates">
+        <p v-for="what in FATES" :key="what" class="col" aria-hidden="true">{{ t(`sim.odds.${what}`) }}</p>
+        <template v-for="ref in out" :key="ref">
+          <p class="who">
+            <span v-if="order.get(ref)?.place" class="nth">{{ order.get(ref)!.place }}</span>
+            <SimName :view :mon="ref" />
+          </p>
+          <button
+            v-for="what in FATES"
+            :key="what"
+            type="button"
+            class="outcome"
+            :class="[ref.slice(0, 2), what, { on: wanted.get(ref) === what }]"
+            :aria-label="`${monName(view, ref)}: ${t(`sim.odds.${what}`)} ${chanceOf(ref, what)}`"
+            :aria-pressed="wanted.get(ref) === what"
+            @click="want(ref, what)"
+          >
+            <span class="bar"><span :style="{ width: widthOf(ref, what) }"></span></span>
+            <b>{{ chanceOf(ref, what) }}</b>
+          </button>
+        </template>
+      </div>
       <p v-if="wanted.size" class="plan" aria-live="polite">
         {{ t(wanted.size > 1 ? 'sim.odds.together' : 'sim.odds.one') }} <b>{{ together }}</b>
       </p>
@@ -339,42 +358,75 @@ h3,
 p {
   margin: 0;
 }
-h3 {
-  margin-bottom: 8px;
-  font-size: 1em;
+/* Who's out, a row each in the turn's order: how often it faints, and how often it doesn't. */
+.fates {
+  display: grid;
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px 1px;
 }
-table {
-  width: 100%;
-  border-spacing: 0;
+.who {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
 }
-th {
-  padding: 0 8px 6px 0;
-  font-weight: normal;
-  text-align: left;
-}
-thead th {
-  width: 50%;
-}
-thead th {
-  padding: 0 0 4px;
-  font-size: 0.85em;
+.nth {
+  flex: none;
+  width: 22px;
+  font-size: 0.92em;
+  font-weight: bold;
+  line-height: 22px;
   text-align: center;
-  color: var(--muted);
+  color: var(--panel);
+  background: var(--text);
 }
-td {
-  padding: 0 0 6px 1px;
+.col {
+  font-size: 0.85em;
+  color: var(--muted);
+  padding-left: 9px;
+}
+.col:first-child {
+  grid-column: 2;
+}
+.bar {
+  flex: 1;
+  height: 10px;
+  overflow: hidden;
+  background: var(--groove);
+}
+/* Fainting is what stands out: an opponent's is good for the reader, one of theirs bad. */
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--lost);
+  transition: width 0.15s;
+}
+.faints.p1 .bar > span {
+  background: var(--opponent);
+}
+.faints.p2 .bar > span {
+  background: #23803a;
+}
+.on .bar {
+  background: rgb(0 0 0 / 0.18);
 }
 .outcome {
-  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-height: 34px;
   padding: 2px 9px;
   font: inherit;
-  font-weight: bold;
   font-variant-numeric: tabular-nums;
   color: var(--text);
   background: var(--cell);
   border: 0;
   cursor: pointer;
+}
+.outcome b {
+  width: 3.6em;
+  text-align: right;
 }
 .outcome:hover {
   background: var(--hover);
@@ -391,11 +443,14 @@ td {
   font-variant-numeric: tabular-nums;
 }
 .plan {
-  margin-top: 6px;
   font-size: 1.1em;
 }
 .plan b {
   font-size: 1.3em;
+}
+.odds {
+  display: grid;
+  gap: 12px;
 }
 .odds,
 .set {
@@ -448,6 +503,16 @@ td {
   .reset {
     min-height: 34px;
   }
+  /* Its name over the two. */
+  .fates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .col:first-child {
+    grid-column: 1;
+  }
+  .who {
+    grid-column: 1 / -1;
+  }
   /* Play across, the other two under it. */
   .buttons {
     display: grid;
@@ -463,7 +528,8 @@ td {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .arrow {
+  .arrow,
+  .bar > span {
     transition: none;
   }
 }
