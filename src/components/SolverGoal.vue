@@ -116,7 +116,7 @@ const opponentAt = computed({
 <template>
   <div class="goal">
     <div class="question" role="radiogroup" :aria-labelledby="labelId">
-      <h3 class="solver-strip first">
+      <h3 class="part-strip first">
         <span class="step-n">2</span><span :id="labelId">{{ t('calc.goal.label') }}</span>
       </h3>
       <div class="cards">

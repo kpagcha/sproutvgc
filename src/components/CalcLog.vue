@@ -298,7 +298,7 @@ ol {
   background: var(--opponent);
 }
 .theirs .ko {
-  background: #23803a;
+  background: var(--ko);
 }
 .causes {
   display: flex;

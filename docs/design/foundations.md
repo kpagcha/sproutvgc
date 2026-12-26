@@ -7,8 +7,8 @@ Color, type, space, edges, states and icons. The rules behind them, and what Dec
 
 ### Tokens
 
-The site's tokens are in `src/styles/main.css`. The Damage tab and the solver add some and change others, for now only inside
-`.calc.arcade` (`src/styles/calc.css`). These are the values to take site-wide.
+The site's tokens are in `src/styles/main.css`, the new ones included. Those marked Changed below, and `--sel-quiet`, `--sel-hover`,
+`--focus` and the `--fit` ones, are under `.look` (`src/styles/look.css`), for the pages redone, until they're site-wide.
 
 **Surfaces**
 
@@ -53,9 +53,8 @@ The site's tokens are in `src/styles/main.css`. The Damage tab and the solver ad
 | `--yours-text`, `--theirs-text`     | The side's color; dark `#8fb2ff`, `#f0958a`                       | A side's color as text or a small mark, on a cell or the page                |
 | `--fit`, `--fit-pale`, `--fit-text` | 85% and 38% of `--good` over `--panel-alt`; white, dark `#141414` | How often a build works on the solver: always, under half; text on the first |
 
-Two colors are still written out rather than named and need a token when they leave the tab: the knockout's filled green
-`#23803a` (white text on it, 5.0:1), and the black of the HP and hardest-hit tags, `#141414`, the same in both themes.
-**Proposed** names: `--ko` and `--tag`.
+Two more: `--ko` `#23803a`, a knockout's filled green (white text on it, 5.0:1), and `--tag` `#141414`, the black of the tag with a
+side's main number, the same in both themes.
 
 ### What each color means
 

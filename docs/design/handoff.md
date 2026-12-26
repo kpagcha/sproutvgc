@@ -13,8 +13,9 @@ As of 2026-12-26:
   Not checked since that day's changes: dark (its buttons told from the hits), a real phone, Firefox, Safari, a screen reader.
 - **Done:** the Meta tab, called done by the owner on 2026-12-26. Looked at in a browser with one or two Pokémon; not
   checked: a real phone, Firefox, Safari, a screen reader, the list with a Mega of yours.
-- **Next:** [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
-- **Nothing shared is extracted yet:** the look is all in `src/styles/calc.css`, under `.calc.arcade`.
+- **Next:** the Speed comparison.
+- **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
+  Steps 1 and 2 wait: a page takes the changed colors through `.look`.
 
 ## The folder
 
@@ -48,7 +49,7 @@ The order of the steps and pages below is **proposed**.
 | ---- | ------------------------------------------------------------ | ------ |
 | –    | The battle log, on the Damage tab                            | Done   |
 | –    | The damage solver, ahead of steps 0 to 2 by the owner's wish | Done   |
-| 0    | Make the look shareable, changing nothing on screen          | To do  |
+| 0    | Make the look shareable, changing nothing on screen          | Done   |
 | 1    | The colors, everywhere                                       | To do  |
 | 2    | The shared controls and the shell                            | To do  |
 | 3    | The pages, by group                                          | To do  |
@@ -77,15 +78,15 @@ Tried on 2026-12-25 without keeping it: the code merges by itself and two docs c
 
 ### Step 0: make it shareable, changing nothing on screen
 
-- [ ] The new tokens in `main.css`, both dark blocks included. Leave the changed ones (`--hover`, `--sel`, `--good`, `--bad`,
-      `--warn`, `--muted`) scoped until step 1: they're used all over (`--sel` alone in 47 components), and in dark `--sel` also
-      needs `--sel-text` on everything that uses it.
-- [ ] Tokens for the two colors still written out (`--ko` and `--tag`, names proposed).
-- [ ] The parts moved out of `calc.css` into shared classes or components, each marked "tab" in
-      [components.md](components.md) until then: heading strip, field cell, result row, bar, verdict chip, setting box, tile.
-      `calc.css` keeps only what's the calculator's.
-- [ ] An opt-in class for the look, so a page moves over whole. `.calc.arcade` starts its rules with `:root` four times only to
-      win over the old look; as pages move, the rules go down into the components and that goes.
+Done 2026-12-26, the calculator's three tabs compared pixel for pixel.
+
+- [x] The new tokens in `main.css`, both dark blocks included, `--ko` and `--tag` too. The changed ones (`--hover`, `--sel`, `--good`,
+      `--bad`, `--warn`, `--muted`) are under `.look` until step 1, with those worked out from them; `--sel-text` is the text's color
+      outside it.
+- [x] The parts a second page needed, in `look.css`: the plate, the heading strip (`.part-strip`), a band's result tag
+      (`.result-tag`), the tabs (`.page-tabs`), the page's setting boxes (`.setting`). The rest move as a page needs them.
+- [x] The opt-in class, `.look`. Its rules start with `:root` four times only to win over the old look; as pages move, they go down into
+      the components and that goes.
 
 ### Step 1: the colors, everywhere
 
