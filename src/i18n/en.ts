@@ -3372,7 +3372,6 @@ export const messages = {
   'sim.note.super': 'super effective',
   'sim.note.resisted': 'resisted',
   'sim.note.crit': 'critical hit',
-  'sim.log.given': 'Set up as in the damage calculator',
   'sim.log.switchAll': '{who} come in',
   'sim.log.switch': '{who} comes in',
   'sim.log.move': '{who} uses {what}',
