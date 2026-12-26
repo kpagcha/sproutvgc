@@ -113,6 +113,20 @@ Known, for later:
 - [x] Tried on screen 2026-12-26 for the first time: the Undo by the message that later turns were removed, and moves ruled out by Taunt or with
       no PP left.
 
+### Next: random rolls, a compact log, the field's speeds
+
+Asked for by the owner, 2026-12-26. None of it built.
+
+- [ ] **Random rolls:** a mode where each roll comes out by chance, as in a real battle, arguably the default. Today one not set always takes its
+      likeliest result. To settle: where it's switched, and which is the default; whether a turn's results are kept when it's undone and played again. The
+      results have to be kept in the battle to replay it the same (reload, link, star), so links grow: see the shorter links below. Each could still be changed
+      in the log, and Set rolls still set some beforehand; its line saying that rolls not set use the likeliest result has to change with the mode.
+- [ ] **A compact turn in the log:** collapsed, a turn sums up its most important actions alone. Watch again and Go back show only when it's expanded.
+- [ ] **The field's speeds:** try them on a row of their own attached to the end of each Pokémon's cell (`.cell`, `SimField.vue`), and rework how that row looks.
+- [ ] **Turn odds and Set rolls:** the design of their panels (`SimReady.vue`).
+- [x] **Garchomp badly poisoned by Toxic, in a link of the owner's:** right as it is. Only Poison and Steel types can't be poisoned; Ground takes half from
+      Poison-type attacks, no more. Played again: Toxapex's Toxic hit it on turn 1, before any Protect.
+
 ### Next: shorter links, a turn limit, errors and hangs
 
 Asked for by the owner, 2026-12-26. None of it built.
