@@ -26,7 +26,7 @@
     it, everyone's choice so far, each a way back to it. While a
     target's picked, the moves stay over the targets, to take another (on phones the one picked alone; pressed, the rest come back).
     A move that isn't aimed says whom it's for: its damage on each, else a word ("Own side"), but for one on its user alone. Once all are made, Play. Pokémon coming in for those that left go
-    straight in. Undo takes the last step back with its choices kept, to change one.
+    straight in; come back to with Undo or Go back, they're picked still, and Continue goes on. Undo takes the last step back with its choices kept, to change one.
   - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at
     each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined, the one hit
     shaking. The panel has a part of the turn at a time (`partOf`, `src/lib/sim/part.ts`): who acts and with what, on a band of its side's color, and what

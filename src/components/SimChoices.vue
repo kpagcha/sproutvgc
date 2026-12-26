@@ -78,6 +78,8 @@ const picked = shallowRef<Record<SideId, (Action | null)[]>>({ p1: [], p2: [] })
 const mega = shallowRef<Record<SideId, number | null>>({ p1: null, p2: null })
 /** Where it's at: a place; past the last, ready to play; or none open, some still to choose. */
 const CLOSED = -1
+/** Come back to who comes in, all picked already: a new pick goes on by itself, these need a button to. */
+const resumed = shallowRef(false)
 const at = shallowRef(0)
 /** Its move picked, who it's aimed at to pick. */
 const aiming = shallowRef(false)
@@ -159,7 +161,7 @@ function reopen(place: number) {
   // The one open, pressed again: closed, on to Play if everyone has a move.
   if (place === at.value) {
     dropUnaimed()
-    return void show(places.value.some(missing) ? CLOSED : places.value.length)
+    return void show(forced.value || places.value.some(missing) ? CLOSED : places.value.length)
   }
   const p = places.value[place]
   const a = p && at_(p.side, p.i)
@@ -285,6 +287,7 @@ watch(
     aiming.value = false
     chosen.value = { ...props.keptRolls }
     const first = places.value.findIndex(missing)
+    resumed.value = forced.value && first < 0
     at.value = first >= 0 ? first : forced.value ? 0 : places.value.length
   },
   { immediate: true },
@@ -545,6 +548,11 @@ const picks = (p: Place, what: string) => {
         </div>
       </template>
     </div>
+    <div v-if="resumed" class="resume">
+      <button type="button" class="btn primary" :disabled="busy || places.some(missing)" @click="play">
+        <Play :size="16" aria-hidden="true" />{{ t('sim.continue') }}
+      </button>
+    </div>
     <!-- What comes once everyone has a move, there from the start to be known of. -->
     <div v-if="!ready && !forced" class="later">
       <button type="button" class="btn" disabled>
@@ -710,6 +718,9 @@ const picks = (p: Place, what: string) => {
   display: grid;
   align-content: start;
   gap: 12px;
+  margin-top: 12px;
+}
+.resume {
   margin-top: 12px;
 }
 .options {

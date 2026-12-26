@@ -3292,6 +3292,7 @@ export const messages = {
   'sim.mega': 'Mega,',
   'sim.ready': 'All actions chosen',
   'sim.play': 'Play turn {n}',
+  'sim.continue': 'Continue',
   'sim.noEffect': 'No effect',
   'sim.hpLeft': '{pct} HP',
   'sim.odds': 'Turn odds',
