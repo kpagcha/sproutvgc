@@ -25,6 +25,7 @@ import type {
   SimSet,
   SlotAsk,
   Step,
+  Turn,
 } from './types.ts'
 
 const SIDES = ['p1', 'p2'] as const
@@ -216,6 +217,22 @@ function changedTypes(p: SimPokemon): string[] | undefined {
   return now.length === own.length && now.every((x) => own.includes(x)) ? undefined : now.map((x) => x.toLowerCase())
 }
 
+/** A Pokémon's Speed as it'd be Mega Evolved now: its Mega's own and its ability in place of its own for a moment. */
+function megaSpeed(b: Battle, p: SimPokemon): number | undefined {
+  if (!p.canMegaEvo) return undefined
+  const { baseStats, abilities } = b.dex.species.get(p.canMegaEvo)
+  const { ability } = p
+  const { spe } = p.storedStats
+  try {
+    p.ability = toId(abilities['0']!)
+    p.storedStats.spe = b.spreadModify(baseStats, p.set).spe!
+    return p.getStat('spe')
+  } finally {
+    p.ability = ability
+    p.storedStats.spe = spe!
+  }
+}
+
 const SHOWN = ['slowstart', 'flashfire', 'charge', 'commanding']
 
 function viewOf(b: Battle): BattleView {
@@ -236,6 +253,7 @@ function viewOf(b: Battle): BattleView {
         ...(changedTypes(p) && { types: changedTypes(p) }),
         slot: p.isActive || (p.fainted && side.active[p.position] === p) ? p.position : null,
         fainted: p.fainted,
+        ...(p.isActive && !p.fainted && { speed: { now: p.getStat('spe'), own: p.storedStats.spe! } }),
       })),
   )
   const conditions = (i: number) => Object.entries(b.sides[i]!.sideConditions).map(([id, s]) => lasting(id, s))
@@ -280,6 +298,7 @@ function askOf(b: Battle): Ask | null {
         }),
         canSwitch: !r.trapped && !p.trapped && bench.length > 0,
         mega: r.canMegaEvo ? 'mega' : r.canMegaEvoX ? 'megax' : r.canMegaEvoY ? 'megay' : null,
+        megaSpeed: megaSpeed(b, p),
       }
     })
     return { slots, bench }
@@ -601,6 +620,66 @@ export function run(command: Command): Session {
   }
 }
 
+/** The rest of a turn one left partway through (Parting Shot): the first on its bench comes in, and it goes on. Past the
+ * turn's end, those coming in are the next one's. Whether any did. */
+function playOut(b: Battle): boolean {
+  let cameIn = false
+  while (!b.ended && b.requestState === 'switch' && b.queue.list.some((a) => a.choice === 'residual')) {
+    cameIn = true
+    const { sides } = askOf(b)!
+    const first = (id: SideId) => {
+      const bench = [...sides[id].bench]
+      return sides[id].slots.map((s): Action => {
+        const to = s.kind === 'switch' ? bench.shift() : undefined
+        return to ? { do: 'switch', to } : { do: 'pass' }
+      })
+    }
+    choose(b, { p1: first('p1'), p2: first('p2') })
+  }
+  return cameIn
+}
+
+/** The order those out act in, the turn played as it most likely goes: from Showdown's own queue, so priority, Speed as it
+ * changes on the way and who faints first are all counted. */
+function orderOf(state: string, actions: Actions, chosen: Record<string, string>): Turn[] {
+  const b = State.deserializeBattle(state)
+  b.restart(() => {})
+  const out = b.sides.flatMap((s) => s.active.filter((p) => p !== null && !p.fainted)) as SimPokemon[]
+  const acted: { mon: MonRef; priority: number }[] = []
+  const run = b.runAction
+  b.runAction = (action) => {
+    const p = action.pokemon
+    // Its first: one told to go again (Instruct) has had its place.
+    if (p && (action.choice === 'move' || action.choice === 'switch') && p.isActive && !p.fainted && out.includes(p)) {
+      const mon = refOf(p)
+      if (!acted.some((x) => x.mon === mon)) {
+        const priority = action.choice === 'move' ? Math.trunc(action.priority ?? 0) : 0
+        acted.push({ mon, priority })
+      }
+    }
+    return run.call(b, action)
+  }
+  playing = { chosen, rolls: [], counts: new Map(), tied: new Map() }
+  try {
+    choose(b, actions)
+    playOut(b)
+    const ties = playing.rolls.filter((r) => r.kind === 'tie').flatMap((r) => r.options.map((o) => o.value))
+    return out.map((p) => {
+      const mon = refOf(p)
+      const at = acted.findIndex((x) => x.mon === mon)
+      return {
+        mon,
+        place: at < 0 ? null : at + 1,
+        fainted: at < 0 && p.fainted,
+        priority: acted[at]?.priority ?? 0,
+        tied: ties.includes(mon),
+      }
+    })
+  } finally {
+    playing = null
+  }
+}
+
 /** A turn played with every roll but those chosen left to chance, to its end: who fainted, of those out as it began. */
 function chanceTurn(
   state: string,
@@ -610,24 +689,10 @@ function chanceTurn(
   const b = State.deserializeBattle(state)
   b.restart(() => {})
   const out = b.sides.flatMap((s) => s.active.filter((p) => p !== null && !p.fainted)) as SimPokemon[]
-  let cameIn = false
   playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), chance: true }
   try {
     choose(b, actions)
-    // One that left partway through (Parting Shot): the first on its bench comes in, and the turn goes on. Past the turn's
-    // end, those coming in are the next one's.
-    while (!b.ended && b.requestState === 'switch' && b.queue.list.some((a) => a.choice === 'residual')) {
-      cameIn = true
-      const { sides } = askOf(b)!
-      const first = (id: SideId) => {
-        const bench = [...sides[id].bench]
-        return sides[id].slots.map((s): Action => {
-          const to = s.kind === 'switch' ? bench.shift() : undefined
-          return to ? { do: 'switch', to } : { do: 'pass' }
-        })
-      }
-      choose(b, { p1: first('p1'), p2: first('p2') })
-    }
+    const cameIn = playOut(b)
     return { fainted: out.filter((p) => p.fainted).map(refOf), cameIn }
   } finally {
     playing = null
@@ -639,6 +704,7 @@ export function answer(question: Question): Answer {
   const { actions, chosen } = question
   const { state } = played.at(-1)!
   if (question.do === 'rolls') return { rolls: playStep(state, actions, chosen).step.rolls }
+  if (question.do === 'order') return { order: orderOf(state, actions, chosen) }
   const goes = Array.from({ length: question.runs }, () => chanceTurn(state, actions, chosen))
   return { fainted: goes.map((g) => g.fainted), cameIn: goes.some((g) => g.cameIn) }
 }

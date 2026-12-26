@@ -29,6 +29,11 @@ export interface SimPokemon {
   setBoost(boosts: Record<string, number>): void
   getHealth: unknown
   trapped: boolean | 'hidden'
+  storedStats: Record<string, number>
+  getStat(stat: string): number
+  /** What it Mega Evolves into, by name, while it can. */
+  canMegaEvo: string | false | null
+  set: object
   getMoves(): { id: string; disabled?: boolean | string }[]
 }
 export interface SimMoveRequest {
@@ -74,7 +79,13 @@ export class Battle {
   add(...parts: unknown[]): void
   damage: (amount: number) => unknown
   singleEvent(id: string, effect: unknown, state: unknown, target: unknown): unknown
-  dex: { conditions: { get(id: string): unknown } }
+  dex: {
+    conditions: { get(id: string): unknown }
+    species: { get(id: string): { baseStats: Record<string, number>; abilities: Record<string, string> } }
+  }
+  spreadModify(baseStats: Record<string, number>, set: object): Record<string, number>
+  /** An action of the turn as its time comes: a move's, a switch's, and the battle's own. */
+  runAction(action: { choice: string; pokemon?: SimPokemon; priority?: number }): unknown
   addMove(...parts: unknown[]): void
   turn: number
   queue: { list: { choice: string }[] }

@@ -1,19 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
 import { ArrowLeftRight, ChevronDown, Dices, Percent, Play, Undo2 } from '@lucide/vue'
 import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t, type MessageKey } from '@/i18n'
-import { effectName, mark, monName, partsOf, plainName } from '@/lib/sim/words'
+import { effectName, mark, monName, partsOf, plainName, signed } from '@/lib/sim/words'
 import { revealAll, revealTop } from '@/lib/reveal'
 import { aimSlip } from '@/lib/sim/aim'
 import { expectedOf, type Expected } from '@/lib/sim/damage'
 import { stoneMega, type Member } from '@/lib/team'
-import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk } from '@/lib/sim/types'
+import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk, Turn } from '@/lib/sim/types'
 import SimName from '@/components/SimName.vue'
 import SimReady from '@/components/SimReady.vue'
 import SimText from '@/components/SimText.vue'
+import { useBattleSim } from '@/composables/useBattleSim'
 import { confirmDialog } from '@/composables/useConfirm'
 import { useSimSettings } from '@/composables/useSimSettings'
 import CategoryIcon from '@/components/CategoryIcon'
@@ -39,7 +40,11 @@ const props = defineProps<{
   /** What taking the last step back is called; none to take back. */
   undo?: string
 }>()
-const emit = defineEmits<{ play: [actions: Actions, chosen: Record<string, string>]; undo: [] }>()
+const emit = defineEmits<{
+  play: [actions: Actions, chosen: Record<string, string>]
+  undo: []
+  evolving: [speeds: ReadonlyMap<MonRef, number>]
+}>()
 
 const SIDES = ['p1', 'p2'] as const
 type Asked = Exclude<SlotAsk, { kind: 'none' }>
@@ -221,6 +226,45 @@ const made = computed((): Actions => {
 })
 /** The outcomes set for the turn, by their rolls' keys; those of a choice since changed just don't come up. */
 const chosen = shallowRef<Record<string, string>>({})
+
+// ---------- The turn's order ----------
+/** The order they'd act in, once everyone has a choice: the turn played without keeping it (`orderOf`, in `engine.ts`). */
+const order = shallowRef<ReadonlyMap<MonRef, Turn>>(new Map())
+const { ask: askEngine } = useBattleSim()
+let asked = 0
+watch(
+  () => (ready.value && !forced.value ? { actions: made.value, chosen: chosen.value } : null),
+  async (turn) => {
+    const id = ++asked
+    if (!turn) return void (order.value = new Map())
+    const a = await askEngine({ do: 'order', ...turn })
+    if (id === asked) order.value = new Map((a?.order ?? []).map((x) => [x.mon, x]))
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => asked++)
+/** One's place in it, and why it isn't its Speed's. */
+function turnOf(p: Place) {
+  const x = order.value.get(p.slot.mon)
+  if (!x) return null
+  const note = x.fainted
+    ? t('sim.faintsFirst')
+    : x.priority
+      ? t('sim.priority', { n: signed(x.priority) })
+      : x.tied
+        ? t('sim.speedTie')
+        : ''
+  return { place: x.place, note }
+}
+/** Who's to Mega Evolve, for the field to show the Speed they'll have. */
+watch(
+  () =>
+    places.value.flatMap((p) =>
+      evolves(p) && p.slot.kind === 'move' && p.slot.megaSpeed ? [[p.slot.mon, p.slot.megaSpeed] as const] : [],
+    ),
+  (list) => emit('evolving', new Map(list)),
+  { immediate: true },
+)
 const play = () => emit('play', made.value, chosen.value)
 
 watch(
@@ -300,9 +344,9 @@ function choiceText(p: Place): string {
   const said = hits.length ? t('sim.moveOn', { move: name, target: hits.map(mark).join(' ') }) : name
   return said
 }
-/** A choice in full, read out: the Mega Evolution too, which its chip only shows. */
+/** A choice in full, read out: the Mega Evolution and its place in the turn too, which its chip only shows. */
 const spokenChoice = (p: Place) =>
-  `${evolves(p) ? `${t('sim.mega')} ` : ''}${spoken(choiceText(p)) || t('sim.toChoose')}`
+  `${turnOf(p)?.place ? `${t('sim.goes', { place: t(`sim.place.${turnOf(p)!.place as 1 | 2 | 3 | 4}`) })}, ` : ''}${evolves(p) ? `${t('sim.mega')} ` : ''}${spoken(choiceText(p)) || t('sim.toChoose')}`
 /** A line's Pokémon by name. */
 const spoken = (text: string) =>
   partsOf(text)
@@ -352,8 +396,12 @@ const picks = (p: Place, what: string) => {
           :aria-label="`${monName(view, p.slot.mon)}: ${spokenChoice(p)}`"
           @click="reopen(k)"
         >
+          <span v-if="turnOf(p)?.place" class="nth">{{ turnOf(p)!.place }}</span>
           <PokemonIcon v-if="icon(p.slot.mon)" :id="(evolves(p) && megaFor(p)) || icon(p.slot.mon)!" />
-          <SimText :text="choiceText(p) || t('sim.toChoose')" :view bare />
+          <span class="said">
+            <SimText :text="choiceText(p) || t('sim.toChoose')" :view bare />
+            <small v-if="turnOf(p)?.note">{{ turnOf(p)!.note }}</small>
+          </span>
         </button>
         <span v-else-if="idle" class="chip idle">
           <PokemonIcon v-if="icon(idle)" :id="icon(idle)!" />
@@ -561,6 +609,26 @@ const picks = (p: Place, what: string) => {
 }
 .chip.current.p2 {
   outline-color: var(--opponent);
+}
+/* Its place in the turn, once everyone has a choice; why, under it. */
+.nth {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 6px;
+  font-size: 1.1em;
+  font-weight: bold;
+  color: var(--panel);
+  background: var(--text);
+}
+.said {
+  display: grid;
+  min-width: 0;
+}
+.said small {
+  color: var(--muted);
 }
 /* Mega Evolving: its Mega's sprite, and the button's edge, still. The ring of the one choosing goes inside it. */
 .chip.evolving,

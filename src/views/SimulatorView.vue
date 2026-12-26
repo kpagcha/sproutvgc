@@ -212,6 +212,8 @@ const view = computed(() => steps.value.at(-1)?.after)
 const { playing, text, acting, part, hit, start: playOut, next, stop } = usePlayback()
 const stage = useTemplateRef<HTMLElement>('stage')
 // Scrolled past, the field stays in sight in short (`SimDock`).
+/** Those chosen to Mega Evolve, and the Speed they'll have. */
+const evolving = shallowRef<ReadonlyMap<MonRef, number>>(new Map())
 const stageSeen = useElementVisibility(stage, { initialValue: true })
 /** The battle as it's shown: at the event being played out, else as it stands. */
 const seen = computed(() => (playing.value ? playing.value.views[playing.value.i] : view.value))
@@ -369,7 +371,13 @@ function openSet(mon: MonRef) {
       </p>
       <SimDock :view="seen ?? view" :shown="!stageSeen" @up="stage?.scrollIntoView({ block: 'start' })" />
       <section ref="stage" class="panel stage" :class="{ clear }">
-        <SimField :view="seen ?? view" :acting :hit @edit="openSet" />
+        <SimField
+          :view="seen ?? view"
+          :acting
+          :hit
+          :evolving="showing === 'choices' ? evolving : undefined"
+          @edit="openSet"
+        />
       </section>
       <div ref="panels" class="battle">
         <SimPlayback
@@ -391,6 +399,7 @@ function openSet(mon: MonRef) {
           :kept-rolls
           :undo="undoLabel"
           @play="play"
+          @evolving="evolving = $event"
           @undo="undo"
         />
         <SimOver v-else :view :busy :undo="undoLabel" @again="again" @teams="leave" @undo="undo" />

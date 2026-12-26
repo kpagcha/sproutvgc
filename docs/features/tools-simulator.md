@@ -30,6 +30,11 @@
 - **A target the move isn't meant for** (`aimSlip`, `src/lib/sim/aim.ts`, its lists kept by hand: an attack or a hindrance on its own
   side, a help on the other) is dimmed, and asked about before it's picked, unless told not to: in the question itself or in Battle
   settings, the gear by the page's heading (`useSimSettings`, `sproutvgc.sim.settings.v1`).
+- **Who's faster:** each one out has its Speed as it stands on the field (Showdown's own, `MonView.speed`; set to Mega Evolve, its
+  Mega's, `megaSpeed`), green or red when changed, and its place, `=` when tied. It's by who'd move first with no priority, so the slowest is
+  1st under Trick Room, its icon there.
+- **The turn's order,** once everyone has a choice: a number on each one's chip, and why when it isn't its Speed's (priority, a tie, fainting
+  first). From Showdown's queue as the turn would most likely go (`orderOf`, in `engine.ts`).
 - **Before the turn's played** (`SimReady`), its buttons grayed out under the choices until everyone has a move:
   - **Set rolls:** each attack's rolls, to choose an outcome (`SimRoll`, the log's too: a damage roll's lowest, average and highest, or
     any of the 16). They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.

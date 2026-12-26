@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { Pencil } from '@lucide/vue'
+import { ChevronsRight, Pencil } from '@lucide/vue'
 import { POKEMON } from '@/data/pokemon'
 import type { ItemId, PokemonId } from '@/data/dex'
 import { ITEMS } from '@/data/items'
@@ -24,6 +24,8 @@ const props = defineProps<{
   acting?: MonRef | null
   /** The one a hit is landing on, and the event it is. */
   hit?: { mon: MonRef; at: number } | null
+  /** Those chosen to Mega Evolve, with the Speed they'll have: it counts from the same turn. */
+  evolving?: ReadonlyMap<MonRef, number>
 }>()
 /** A Pokémon pressed: its set, to change. */
 const emit = defineEmits<{ edit: [mon: MonRef] }>()
@@ -67,6 +69,33 @@ const field = computed(() =>
 )
 /** What's left of its HP, never 0% while it's standing. */
 const pctOf = (m: MonView) => (m.fainted ? 0 : Math.ceil((m.hp / m.maxhp) * 100))
+const trickRoom = computed(() => props.view.field.some((x) => x.id === 'trickroom'))
+/** Each one out: its Speed, up or down from its own, and its place by who'd move first with no priority, so the slowest
+ * under Trick Room. */
+const speeds = computed(() => {
+  const out = props.view.mons.flatMap((m) => {
+    if (!m.speed || m.slot === null) return []
+    const mega = props.evolving?.get(m.ref)
+    return [{ ref: m.ref, now: mega ?? m.speed.now, own: m.speed.own, mega: mega !== undefined }]
+  })
+  const before = (a: number, b: number) => (trickRoom.value ? a < b : a > b)
+  return new Map(
+    out.map((x) => {
+      const place = 1 + out.filter((y) => before(y.now, x.now)).length
+      const tied = out.some((y) => y !== x && y.now === x.now)
+      const name = t(`sim.place.${place as 1 | 2 | 3 | 4}`)
+      return [
+        x.ref,
+        {
+          place,
+          placeText: tied ? t('sim.place.tied', { place: name }) : name,
+          text: x.mega ? `→ ${x.now}` : String(x.now),
+          change: x.now > x.own ? 'raised' : x.now < x.own ? 'dropped' : '',
+        },
+      ] as const
+    }),
+  )
+})
 const boostsOf = (m: MonView) => Object.entries(m.boosts).map(([stat, n]) => ({ stat, n }))
 /** Where there's little room, its turns as a number alone. */
 const shortText = (x: Lasting) =>
@@ -115,6 +144,14 @@ function lastingText(x: Lasting) {
                   ><b class="pct">{{ pctOf(m) }}%</b></span
                 >
                 <span class="num">{{ m.fainted ? t('sim.fainted') : `${m.hp}/${m.maxhp}` }}</span>
+              </span>
+              <!-- Its Speed as things stand, and its place among those out. -->
+              <span v-if="speeds.get(m.ref)" class="speed">
+                <component :is="trickRoom ? iconOf('trickroom') : ChevronsRight" :size="12" aria-hidden="true" />
+                <span :class="speeds.get(m.ref)!.change">{{ speeds.get(m.ref)!.text }}</span>
+                <span class="place" :class="{ first: speeds.get(m.ref)!.place === 1 }">{{
+                  speeds.get(m.ref)!.placeText
+                }}</span>
               </span>
               <span class="item">
                 <ItemIcon v-if="knownItem(m.item)" :id="m.item" :scale="0.8" />{{
@@ -335,6 +372,31 @@ button {
   display: flex;
   gap: 3px;
 }
+/* On the HP's line, at its end. */
+.speed {
+  grid-area: hp;
+  display: flex;
+  align-items: center;
+  align-self: end;
+  justify-self: end;
+  gap: 4px;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+.speed > :first-child {
+  color: var(--muted);
+}
+.place {
+  padding: 0 4px;
+  font-size: 0.92em;
+  line-height: 1.3;
+  background: var(--panel);
+}
+.place.first {
+  font-weight: bold;
+  color: var(--panel);
+  background: var(--text);
+}
 /* The bar, its percent on it, and its HP under it. */
 .hp {
   grid-area: hp;
@@ -476,7 +538,18 @@ button {
   }
   /* The small icon, beside the types and HP, for the name to have the cell's width. */
   .mon {
-    grid-template-areas: 'name name pencil' 'art types types' 'art hp hp' 'item item item' 'tags tags tags';
+    grid-template-areas: 'name name pencil' 'art types types' 'art bar bar' 'num num num' 'item item item' 'tags tags tags';
+  }
+  /* The HP and Speed on a line of their own, the cell's width: beside the icon they don't fit. */
+  .hp {
+    display: contents;
+  }
+  .bar {
+    grid-area: bar;
+  }
+  .hp .num,
+  .speed {
+    grid-area: num;
   }
   .sprite {
     display: none;

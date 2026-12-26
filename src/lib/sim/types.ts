@@ -65,6 +65,9 @@ export interface MonView {
   item: string
   ability: string
   boosts: Record<string, number>
+  /** On the field, its Speed as it stands (stat changes, Tailwind, its item, ability and status counted), and before any of
+   * that. */
+  speed?: { now: number; own: number }
   /** Its types, when they aren't its species' own (Protean, Soak). */
   types?: string[]
   /** What's on it that the page needs: its ability at work (Slow Start, Flash Fire), Charge, and `commanding`, out of play
@@ -103,7 +106,14 @@ export interface MoveOption {
 }
 /** What a Pokémon on the field, or its place there, has to choose. */
 export type SlotAsk =
-  | { kind: 'move'; mon: MonRef; moves: MoveOption[]; canSwitch: boolean; mega: 'mega' | 'megax' | 'megay' | null }
+  | {
+      kind: 'move'
+      mon: MonRef
+      moves: MoveOption[]
+      canSwitch: boolean
+      mega: 'mega' | 'megax' | 'megay' | null
+      /** Its Speed once Mega Evolved, as things stand. */ megaSpeed?: number
+    }
   | { kind: 'switch'; mon: MonRef }
   | { kind: 'none' }
 export interface Ask {
@@ -179,8 +189,20 @@ export type Command =
  * every other roll left to chance. */
 export type Question =
   | { do: 'rolls'; actions: Actions; chosen: Record<string, string> }
+  | { do: 'order'; actions: Actions; chosen: Record<string, string> }
   | { do: 'odds'; actions: Actions; chosen: Record<string, string>; runs: number }
+/** A Pokémon's place in the turn: none when it faints, or leaves, before its time comes. */
+export interface Turn {
+  mon: MonRef
+  place: number | null
+  fainted: boolean
+  /** Its move's, abilities counted. */
+  priority: number
+  /** Tied in Speed with another as it went. */
+  tied: boolean
+}
 export interface Answer {
+  order?: Turn[]
   rolls?: Roll[]
   /** Each go's Pokémon fainted by the turn's end, of those out as it began. */
   fainted?: MonRef[][]
