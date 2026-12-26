@@ -19,6 +19,7 @@ const LISTS: Partial<Record<string, { to: RouteLocationRaw; label: MessageKey }>
   calcInverse: { to: { name: 'tools' }, label: 'nav.tools' },
   calcMeta: { to: { name: 'tools' }, label: 'nav.tools' },
   speedCompare: { to: { name: 'tools' }, label: 'nav.tools' },
+  simulator: { to: { name: 'tools' }, label: 'nav.tools' },
   metaPokemon: { to: { name: 'rankings' }, label: 'title.pokemonRankings' },
   metaAbility: { to: { name: 'abilityRankings' }, label: 'title.abilityRankings' },
   metaItem: { to: { name: 'itemRankings' }, label: 'title.itemRankings' },

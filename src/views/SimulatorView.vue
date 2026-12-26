@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { until } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { History, Play } from '@lucide/vue'
+import { Check, History, Link2, Play, Users } from '@lucide/vue'
 import { t, tSplit } from '@/i18n'
 import { POKEMON } from '@/data/pokemon'
 import { copy } from '@/lib/clipboard'
@@ -247,14 +247,25 @@ function openSet(mon: MonRef) {
 
 <template>
   <div class="sim">
+    <!-- On the row of the way back to Tools, as the other tools' Reset all. -->
+    <Teleport to="#back-actions-simulator" defer>
+      <button
+        v-if="session && (session.ask || playing)"
+        type="button"
+        class="btn inverted"
+        :disabled="busy"
+        @click="leave"
+      >
+        <Users :size="16" aria-hidden="true" />{{ t('sim.new') }}
+      </button>
+    </Teleport>
     <div class="top">
       <h1>{{ t('title.sim') }}<SetupStar /></h1>
-      <div v-if="session" class="actions">
-        <button type="button" class="btn" @click="copyLink">{{ t(copied ? 'speed.copied' : 'sim.copyLink') }}</button>
-        <button v-if="session.ask || playing" type="button" class="btn" :disabled="busy" @click="leave">
-          {{ t('sim.new') }}
-        </button>
-      </div>
+      <button v-if="session" type="button" class="btn quiet small" @click="copyLink">
+        <component :is="copied ? Check : Link2" :size="14" aria-hidden="true" />{{
+          t(copied ? 'speed.copied' : 'sim.copyLink')
+        }}
+      </button>
     </div>
     <p v-if="error" class="problem" role="alert">{{ t('sim.failed', { error }) }}</p>
     <p v-if="badLink && !session" class="problem" role="alert">{{ t('sim.badLink') }}</p>
@@ -392,8 +403,9 @@ function openSet(mon: MonRef) {
   gap: 4px 16px;
   margin-bottom: 12px;
 }
-.top h1,
-.top .actions {
+.top h1 {
+  display: flex;
+  align-items: center;
   margin: 0;
 }
 .teams {

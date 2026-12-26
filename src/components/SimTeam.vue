@@ -78,7 +78,7 @@ function remove() {
 }
 const freeLabel = computed(() => {
   if (members.value.length) return t('sim.add')
-  return t(props.side === 'yours' ? 'compare.pickYours' : 'builder.pickPokemon')
+  return t(props.side === 'yours' ? 'compare.pickYours' : 'compare.pickOpponent')
 })
 const roleOf = (i: number) => {
   const at = brought.value.indexOf(i)
@@ -169,7 +169,7 @@ const roleOf = (i: number) => {
           :tabindex="n > 1 ? -1 : undefined"
           @click="edit(members.length)"
         >
-          <Plus :size="16" aria-hidden="true" />
+          <Plus :size="18" aria-hidden="true" />
           <span v-if="n === 1">{{ freeLabel }}</span>
         </button>
       </li>
@@ -367,7 +367,7 @@ ul {
 .edit:hover {
   color: var(--text);
 }
-/* As tall as a set, so what's under the panels stays put as a team's loaded. */
+/* The damage calculator's box for picking a Pokémon (`CalcSide`), as tall as a set, so what's under the panels stays put as a team's loaded. */
 .free {
   display: flex;
   flex-direction: column;
@@ -377,30 +377,38 @@ ul {
   min-height: var(--slot);
   padding: 6px;
   font: inherit;
+  font-weight: bold;
+  text-align: center;
+  text-wrap: balance;
   color: var(--muted);
-  background: none;
-  border: 1px dashed var(--muted);
+  background: var(--panel);
+  border: 2px dashed var(--border);
   cursor: pointer;
 }
 .free:hover {
-  color: var(--text);
-  background: var(--hover);
+  color: var(--link);
+  border-color: var(--link);
 }
-/* The first thing to do, glowing as the team builder's; held lit with reduced motion. */
+/* The first thing to do, glowing in the accent and back as the calculator's; held lit with reduced motion. */
 .beckon {
-  animation: hint 2.4s ease-in-out infinite;
+  animation: beckon 2.4s ease-in-out infinite;
 }
-@keyframes hint {
+@keyframes beckon {
+  0%,
+  100% {
+    color: var(--muted);
+    border-color: var(--border);
+  }
   50% {
-    color: var(--focus);
-    border-color: var(--focus);
+    color: var(--accent);
+    border-color: var(--accent);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .beckon {
     animation: none;
-    color: var(--focus);
-    border-color: var(--focus);
+    color: var(--accent);
+    border-color: var(--accent);
   }
 }
 /* One panel over the other: the places left short, not a screen of empty boxes. */
