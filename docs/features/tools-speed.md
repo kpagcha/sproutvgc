@@ -12,16 +12,25 @@ panel and what the map shows are as it says.
   set its nature and points stay, dashed, nothing picked; a tap on either goes back to one build. In a pair, the points that start
   outspeeding the other side's Speed (its most common, at every set) are a line on the bar and said by it, a tap setting them.
 - A folded panel is its build as chips, each opening its control.
-- Under the two, who moves first, as a race (`SpeedRace`): the sentence, for whoever does more often, then a lane each on the Speed map's
-  axis, whoever's further right moving first (under Trick Room the track runs the other way). One at one build stands at its Speed, and
-  can be dragged along its lane, setting its points; one at every set stands at its most common over a crowd of all of them, a block
-  each in the color of whoever moves first there. A finish line runs through both at your Pokémon's Speed (the opponent's when it alone
-  is at one build). The one behind that moves after is gray. They dash in when a pair is picked, but for reduced motion. The map under it
-  is the detailed view; its stamp follows a Speed read, and with both at one build shows only then.
+- Under the two, one panel for the pair (`SpeedDuel`), its one chart a race (`SpeedRace`): the sentence, for whoever moves first more
+  often, then a lane each on one Speed axis, every Speed either could have, whoever's further right moving first (under Trick Room the
+  track runs the other way). There's no Speed map in a pair; the Solver has its own, and more than two are lanes.
+  - Each can stand over a crowd of the Speeds players run it at, a block each: at every set at its most common, the blocks in the color of
+    whoever moves first there; at one build only with the option on, "Common builds at one build" in
+    the panel's corner (`OptionsMenu`; off to start with, remembered), at its own Speed, on a post, the blocks gray, there to see what's common and to pick. Either is dragged along its lane to set its points; one at every set is then at one build, from its most
+    common one's nature. "Back to Every set" or "Back to 16 pts", under the track, puts it back as it was before it was first dragged,
+    until it's another Pokémon or its build is set some other way. A press that doesn't move is a tap on the lane; on touch, up and down
+    over one still scrolls.
+  - A lane's ground has its numbers, its range a rail along it: its ends, its most common Speeds. Yours is washed where it moves first in
+    most matchups, that Speed said ("≥ 131"). A finish line runs through both at your Pokémon's Speed (the opponent's when it alone is at
+    one build). The one behind that moves after is gray.
+  - Hovering a lane reads the Speed players run nearest the pointer: under the track, the builds giving it and who moves first at it; the
+    wash and "To outspeed" are then against it. Selecting one, by a tap or the arrow keys, keeps it read, selected again let go; but at one build with its blocks
+    showing it sets the build most run there, with the same way back as a drag. A finger takes the most common
+    Speed within 12px, as the blocks are thin.
 - On wide screens the two in short stick to the top once their panels are past, as the Solver's (`SpeedSolverChips`), who moves first in a
   black tag at the end; on phones the tag is on their bands. Its share is rounded.
-- Under the map, how to read it until a Speed is read, then the builds giving it. "To outspeed" is a row each (the Speed to beat, then
-  what it takes), outlined when pinned.
+- "To outspeed", in the same panel, is a row each (the Speed to beat, then what it takes), outlined when pinned.
 - The matchups' tiles are one size, as deep a green as how likely yours moves first; the two tapped show beside them as a
   face-off (`SpeedVerdict`). No colored edges on rows, lanes
   or the matchups: a side's Speeds are in its color.

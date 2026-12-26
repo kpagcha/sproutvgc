@@ -566,8 +566,10 @@ The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Spee
 - The picture and the sentence can disagree: the likelier to move first may stand behind the other's most common Speed. The one ahead
   isn't grayed then, and the crowd's colors say why.
 - What's shown can be what's set: dragging a runner sets its points.
-- Motion once, when the pair changes; its label comes in after it arrives.
-- Beside the exact chart, not in its place.
+- No entrance: the runners dashed in at first, and on a reload it was in the way. What moves is what was set.
+- What's shown as a mark can be picked, or it reads as disabled.
+- In the exact chart's place, not beside it: over the Speed map it repeated it. It took the map's numbers, into its ground, and its
+  reading of a Speed; dragging means one thing, setting.
 
 ## Not kept
 

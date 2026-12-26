@@ -77,7 +77,8 @@ a bar running to the middle and a line of words, no boxes; where it's a share, o
 ## Race
 
 Who's ahead of whom on one stat, as a track: a lane each, the Pokémon standing at its value, a chequered line through both at yours, and
-where it could be many, a crowd of blocks under it. The sentence stays over it: the track shows it, the words say it. Only where being
+where it could be many, a crowd of blocks under it. Its numbers are in its ground, its range a rail along it. The sentence stays over it: the track shows it, the words say it. It's the
+only chart of that stat on the page. Only where being
 further along is the answer. _`SpeedRace`; the speed comparison's._
 
 ## Add slot

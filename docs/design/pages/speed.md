@@ -2,7 +2,9 @@
 
 The Speed comparison (`/tools/compare-speeds`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-Done, called so by the owner on 2026-12-26, after its three phases; merged into `redesign` the same day. What stands out: **who moves first**.
+Done, called so by the owner on 2026-12-26, after its three phases; merged into `redesign` the same day. Taken up again and
+done the same day: the race and the Speed map were one chart too many. What stands
+out: **who moves first**.
 
 The audit covers yours against the opponents only, not the Speed order nor the Solver. They share `SpeedEditor`, so what's
 said of it is theirs too.
@@ -13,7 +15,7 @@ said of it is theirs too.
 
 - **One conclusion, under the setup.** It takes the place of both the verdict over the two panels and the badge under the
   Speed map.
-- **The conclusion is a race** (phase 3, below).
+- **The conclusion is a race** (phase 3, below), and the pair's only chart: the Speed map under it said the same, and was merged in.
 - **"Every set" is a switch of its own,** not a chip among the common builds.
 - **"Add another" stays a dashed slot in its side's color, under that side.** As small boxes in the toolbar it was turned down.
 - **No suggested Pokémon to pick.** An empty side offered the twelve most used, each with how often yours moves first; built and
@@ -150,13 +152,20 @@ How each came out:
 
 Asked for "for funsies" once phase 2 was settled, and built 2026-12-26 from the mockup. Kept by the owner the same day.
 
-- `SpeedRace` takes the conclusion's place; the Speed map stays under it, for exact Speeds and what a Speed read gives.
+- `SpeedRace` took the conclusion's place, the Speed map kept under it. Wrong, as the owner saw at once: two charts on one axis with the
+  same bars and line, and dragging set points on one and only read a Speed on the other. Merged the same day: the track took the
+  map's ranges, numbers, wash and reading, and "To outspeed" its place under it. About 240px less.
+- Dragged from every set, a Pokémon goes to one build, with a way back to what it was, by the owner's wish. Dragging, tapping, going back
+  and scrolling over a Pokémon tried with touch events in Chrome, not on a phone.
+- The crowd at one build is an option, off to start with, by the owner's wish: gray, as it isn't counted, the runner on a post over it.
+- No dash in: on a reload it read as odd, by the owner's word. They're at their places at once.
+- A block picks its build at one build: shown and not pickable, they read as disabled.
+- Lost with the map: trying a Speed of yours, at one build, without setting it.
 - The runner stands on its crowd's block, so it covers none. The mockup's hid them.
 - Never gray while standing ahead: at 138 against Basculegion, yours moves first 67% of the time but the most common, 143, is ahead of it.
 - The track's axis is every Speed either could have, so dragging one never rescales it. Under Trick Room it runs the other way, so
   further right always moves first.
 - Lanes as tall with a crowd or without.
-- It's about 140px taller than what it replaced: on a 900px window the sentence is on the first screen, the track isn't whole.
 
 ## Checked, and not checked
 

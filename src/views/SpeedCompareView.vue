@@ -68,7 +68,6 @@ import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.
 import StatPlate from '@/components/StatPlate.vue'
 import type { Unknowns } from '@/lib/speedReverse'
 import SpeedDuel from '@/components/SpeedDuel.vue'
-import SpeedRace from '@/components/SpeedRace.vue'
 import TourToggle from '@/components/TourToggle.vue'
 import '@/styles/look.css'
 
@@ -162,12 +161,14 @@ const vsSlots = computed(() => SLOTS.filter((s) => s === 'a' || s === 'b' || !!i
 /**
  * One of the comparison's Pokémon, by its key: a slot's letters, or `p` and its place in the speed order's list. At its
  * sets (`atSets`, when the meta has them), its Speed is their most common, `range` from their slowest to their fastest;
- * its spread is every Speed it can be at, with its share (at one build, that one alone).
+ * its spread is every Speed it can be at, with its share (at one build, that one alone); `common`, its sets' whichever it's
+ * at.
  */
 function mon(key: string, id: PokemonId | null, build: SpeedBuild, atSets = false) {
-  const builds = id && atSets ? speedBuilds(data.value?.[id]?.speeds ?? []) : []
-  const spread = !id ? [] : builds.length ? setSpread(id, builds, build) : exactSpread(id, build)
-  const sets = builds.length > 0
+  const builds = id ? speedBuilds(data.value?.[id]?.speeds ?? []) : []
+  const common = id && builds.length ? setSpread(id, builds, build) : []
+  const sets = atSets && common.length > 0
+  const spread = !id ? [] : sets ? common : exactSpread(id, build)
   return {
     key,
     id,
@@ -176,6 +177,7 @@ function mon(key: string, id: PokemonId | null, build: SpeedBuild, atSets = fals
     stat: id ? speedStat(POKEMON[id].stats[5], build.points, build.effect) : null,
     speed: id ? (sets ? commonSpeed(spread) : buildSpeed(id, build)) : null,
     spread,
+    common,
     sets,
     range: sets ? ([spread[spread.length - 1]!.speed, spread[0]!.speed] as const) : null,
   }
@@ -530,6 +532,10 @@ function setBuild(key: string, b: Partial<SpeedBuild>, w?: Unknowns) {
       ...(('effect' in b || 'points' in b) && { [`${key}sets`]: undefined }),
       ...(w && workQuery(key as Side, w)),
     })
+}
+/** A side put back as it was before it was dragged on the track, at its sets if it was. */
+function restoreBuild(s: Side, b: { effect: NatureEffect; points: number }, sets: boolean) {
+  replace({ ...buildQuery({ ...slotBuild(s), ...b }, s), [`${s}sets`]: sets ? '1' : undefined })
 }
 /** A build from the solver's answer used: set, so no longer worked out. */
 async function useBuild(s: Side, b: { effect: NatureEffect; points: number }) {
@@ -917,9 +923,15 @@ const { start: startCompareTour } = useTour(
         params,
         side: phone.value ? 'bottom' : 'left',
       },
-      { el: '.verdict', title: 'tour.compare.verdictTitle', text: 'tour.compare.verdict', params, side: 'bottom' },
       {
-        el: '.head-on',
+        el: '.head-on .race',
+        title: 'tour.compare.verdictTitle',
+        text: 'tour.compare.verdict',
+        params,
+        side: 'bottom',
+      },
+      {
+        el: '.head-on .read-body',
         title: 'tour.compare.needsTitle',
         text: 'tour.compare.needs',
         params,
@@ -1455,19 +1467,19 @@ function resetAll() {
         </div>
       </div>
 
-      <!-- Under both, full width: who moves first, then the two head on: on one Speed axis, what each needs to move first, and the common
-           Speeds of one at its sets; and the way to the solver with them. -->
-      <SpeedRace
+      <!-- Under both, full width, the two against each other: who moves first, what it takes, and the way to the solver. -->
+      <SpeedDuel
         v-if="duelPair && verdict"
         v-bind="duelPair"
         :first="verdict.first"
         :text="verdict.text"
         :shares="verdict.shares"
         :trick-room
-        class="pair-verdict"
-        @points="(s, points) => setBuild(s, { points })"
+        :solver="solverLink"
+        class="duel-panel"
+        @build="setBuild"
+        @restore="restoreBuild"
       />
-      <SpeedDuel v-if="duelPair" v-bind="duelPair" :trick-room :solver="solverLink" class="duel-panel" />
     </template>
     <!-- Yours against the opponents (or the solver's two), once there's one picked: seeing them on the speed tiers, at the page's end, as
          the speed tiers' card ends with the way here. -->
@@ -1872,8 +1884,7 @@ function resetAll() {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* Under both, who moves first, then the two head on. */
-.pair-verdict,
+/* Under both, the two against each other. */
 .duel-panel {
   margin-top: 12px;
 }

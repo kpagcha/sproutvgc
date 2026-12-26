@@ -13,7 +13,7 @@ As of 2026-12-26:
   Not checked since that day's changes: dark (its buttons told from the hits), a real phone, Firefox, Safari, a screen reader.
 - **Done:** the Meta tab, called done by the owner on 2026-12-26. Looked at in a browser with one or two Pokémon; not
   checked: a real phone, Firefox, Safari, a screen reader, the list with a Mega of yours.
-- **Done:** the Speed comparison, called done by the owner on 2026-12-26 after its three phases, the third a race
+- **Done:** the Speed comparison, called done by the owner on 2026-12-26 after its three phases, its race then made its only chart
   ([pages/speed.md](pages/speed.md)). Not checked: a real phone (dragging by touch above all), Firefox, Safari, a screen reader, the
   keyboard, the modern artwork, the tour's steps.
 - **Phase 2 to offer:** the calculator's three tabs, done before [it was decided](#phase-2-judging-the-page).
@@ -166,11 +166,11 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 Feature doc: `tools-speed.md`. Note: [pages/speed.md](pages/speed.md). One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status | Stands out                 | Main work                                                                                               |
-| ---------------- | ------------------------------ | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Speed comparison | `/tools/compare-speeds`        | Done   | Who moves first            | Phase 3. Its checks left, under Now. `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`        |
-| Speed order      | `/tools/compare-speeds/order`  | To do  | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                |
-| Speed solver     | `/tools/compare-speeds/solver` | To do  | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed |
+| Page             | Address                        | Status | Stands out                 | Main work                                                                                                     |
+| ---------------- | ------------------------------ | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Speed comparison | `/tools/compare-speeds`        | Done   | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups` |
+| Speed order      | `/tools/compare-speeds/order`  | To do  | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                      |
+| Speed solver     | `/tools/compare-speeds/solver` | To do  | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed       |
 
 ### 3. Speed, bulk and power tiers
 
@@ -341,6 +341,8 @@ something found on no other page. Never started without asking, and most pages m
 - One or two ideas, not a list, each with what it gains, what it risks and whether you'd do it.
 - A mockup to play with first, with real data, apart from the app. Build it only on the owner's word.
 - It may go past the system. If it's kept, the system is updated.
+- What it adds takes the place of what says the same, or it isn't worth adding: the speed comparison's race first sat over a map with
+  the same bars, and had to be merged with it.
 
 ### Checklist
 

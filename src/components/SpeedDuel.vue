@@ -1,28 +1,27 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { Undo2 } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
-import { t, tSlots, type MessageKey } from '@/i18n'
+import { t, tSlots } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
 import { buildSpeed, moveFirstPlan, pointsText, works, type SpeedBuild } from '@/lib/speedBuild'
 import { NATURE_EFFECTS } from '@/lib/speed'
-import { movesBefore, odds, toBeatAll, type SpreadPoint } from '@/lib/speedLineup'
-import { POINTS, type Fit } from '@/lib/speedReverse'
-import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
+import { baseBuild, toBeatAll, type Odds, type SpreadPoint } from '@/lib/speedLineup'
+import { POINTS } from '@/lib/speedReverse'
+import type { NatureEffect } from '@/lib/stats'
+import { firstOf } from '@/lib/speedVerdict'
 import AppLink from '@/components/AppLink'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
-import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
+import OptionsMenu from '@/components/OptionsMenu.vue'
+import SpeedRace from '@/components/SpeedRace.vue'
 
-// Two of the comparison's Pokémon head on, the speed solver's map read forwards (`SpeedMap`'s `whose`): yours above the
-// axis and the other below, each at one build a diamond with a line through the chart, at its sets its Speeds rising
-// from its rail as tall as they're common (its most common named, their Speed alone), every mark in the color of
-// whoever moves first at it; none of the solver's dial lines under it. Either at its sets, a photo finish on the map (a
-// chequered line at your Pokémon's Speed, its share stamped over it, `finish`). Who moves first is
-// over it (`SpeedVerdict`); under it each side's builds, and what it takes to outspeed, a row per side: your Pokémon's,
-// and the opponent's while it's at one build, each against the other's Speed (at its sets its most common and its
-// fastest), or the one read on the other's half; the modifiers that would where no nature can. Then the way to the
-// solver with both Pokémon as they are. The pair's, and the matchups' pair tapped.
+// Two of the comparison's Pokémon against each other, one panel, lined in the color of the one that moves first: who does, as
+// a race on one Speed axis (`SpeedRace`); a Speed read on a lane, the builds giving it and who moves first at it, in the room
+// of how to read one, so nothing moves; what it takes to outspeed, a row per side: your Pokémon's, and the opponent's while
+// it's at one build, each against the other's Speed (at its sets its most common and its fastest), or the one read on its
+// lane; the modifiers that would where no nature can. Then the way to the solver with both Pokémon as they are.
 export interface VersusMon {
   id: PokemonId
   name: string
@@ -30,133 +29,61 @@ export interface VersusMon {
   /** At one build its Speed; at its sets, the most common. */
   speed: number
   spread: readonly SpreadPoint[]
+  /** Its Speeds at its sets, whichever it's at; none when the meta has none. */
+  common?: readonly SpreadPoint[]
   sets: boolean
 }
 type Side = 'a' | 'b'
+type Mon = VersusMon & { range?: readonly [number, number] | null }
 const props = defineProps<{
-  a: VersusMon
-  b: VersusMon
+  a: Mon
+  b: Mon
+  /** Who moves first, in words, and the shares (`firstOf`). */
+  first: Side | null
+  text: string
+  shares: Odds | null
   trickRoom: boolean
   /** The way to the solver with the two, if any. */
   solver?: NamedLocation
-  /** Inside another panel: none of its own. */
-  bare?: boolean
+}>()
+type Pick = { effect: NatureEffect; points: number }
+const emit = defineEmits<{
+  /** Dragged on the track to a build, at it from then on. */
+  build: [side: Side, build: Pick]
+  /** Put back as it was before it was dragged, at every set if it was. */
+  restore: [side: Side, build: Pick, sets: boolean]
 }>()
 
 const monOf = (s: Side) => (s === 'a' ? props.a : props.b)
 const otherOf = (s: Side): Side => (s === 'a' ? 'b' : 'a')
-/** Whether a Speed moves first against another: it does, a tie, or the other does. */
-const firstFit = (mine: number, theirs: number): Fit => {
-  const r = movesBefore(mine, theirs, props.trickRoom)
-  return r > 0 ? 'fits' : r === 0 ? 'tie' : 'no'
-}
-/** Either at its sets: who moves first a share, the map's finish line on. */
-const atSets = computed(() => props.a.sets || props.b.sets)
-/** The most common Speeds of one at its sets named on the map: the `MARKS` most, on `MARK_MIN` of its sets or more. */
-const MARKS = 3
-const MARK_MIN = 0.05
 
-/**
- * How a Speed goes against the other: at one build, against its Speed; at its sets, against all of its builds, as the
- * headline counts them: it moves first against more than half, the other moves first against more than half, or
- * neither (a tie between them).
- */
-function fitAgainst(speed: number, o: VersusMon): Fit {
-  if (!o.sets) return firstFit(speed, o.speed)
-  const r = odds([{ speed, share: 1, builds: [] }], o.spread, props.trickRoom)
-  return r.first > 0.5 ? 'fits' : r.after > 0.5 ? 'no' : 'tie'
-}
-
-const sides = computed<MapSide[]>(() =>
-  (['a', 'b'] as const).map((s) => {
-    const m = monOf(s)
-    const o = monOf(otherOf(s))
-    const at = (effect: NatureEffect, points: number) => buildSpeed(m.id, { ...m.build, effect, points })
-    // Against the other's sets, each Speed counted once (several builds share one).
-    const memo = new Map<number, Fit>()
-    const fit = (speed: number) => {
-      let f = memo.get(speed)
-      if (f === undefined) memo.set(speed, (f = fitAgainst(speed, o)))
-      return f
-    }
-    const candidates = NATURE_EFFECTS.flatMap((effect) =>
-      POINTS.map((points) => {
-        const speed = at(effect, points)
-        return { effect, points, speed, fit: fit(speed) }
-      }),
-    )
-    const wins = candidates.filter((c) => c.fit === 'fits').map((c) => c.speed)
-    const ok = wins.length ? wins : candidates.filter((c) => c.fit === 'tie').map((c) => c.speed)
-    return {
-      s,
-      id: m.id,
-      name: m.name,
-      range: [at('down', 0), at('up', MAX_POINTS)] as const,
-      benchmarks: [at('down', 0), at('neutral', 0), at('neutral', MAX_POINTS), at('up', MAX_POINTS)] as const,
-      known: m.sets ? null : { speed: m.speed, fit: fit(m.speed) },
-      holds: ok.length ? ([Math.min(...ok), Math.max(...ok)] as const) : null,
-      // What it needs said by the tickets under the map, not the map's dial lines.
-      need: null,
-      natures: true,
-      candidates,
-      bars: m.sets
-        ? [...m.spread]
-            .map((p) => ({ speed: p.speed, share: p.share, fit: fit(p.speed), builds: p.builds }))
-            .sort((x, y) => x.speed - y.speed)
-        : [],
-      target: { speed: o.speed, note: o.sets ? t('compare.map.common') : null },
-      marks: m.sets
-        ? [...m.spread]
-            .filter((p) => p.share >= MARK_MIN)
-            .sort((x, y) => y.share - x.share)
-            .slice(0, MARKS)
-            .map((p) => ({ speed: p.speed, text: `${p.speed}` }))
-        : [],
-    }
-  }),
-)
-const pairFit = (a: number, b: number) => firstFit(a, b)
-
-// What's read on the map, by side: as the solver's.
+// What's read on the track, by side.
 const pinned = ref<Partial<Record<Side, number>>>({})
 const hovered = ref<Partial<Record<Side, number>>>({})
 const REFS = { pinned, hovered }
 const set = (which: keyof typeof REFS, s: Side, speed: number | null) => {
   const r = REFS[which]
+  if ((r.value[s] ?? null) === speed) return
   const next = { ...r.value }
   if (speed === null) delete next[s]
   else next[s] = speed
   r.value = next
 }
+/** A Pokémon's builds and modifiers, so what's read is let go when it's another, not as the other side's is dragged. */
+const keyOf = (m: Mon) => `${m.id}${m.sets}${m.build.toggles}${m.build.stage}`
 watch(
-  () => [props.a, props.b, props.trickRoom],
+  () => [keyOf(props.a), keyOf(props.b), props.trickRoom].join(),
   () => {
     pinned.value = {}
     hovered.value = {}
     lit.value = {}
   },
 )
-
-// Yours' line, either at its sets. How much of the other a Speed of yours outspeeds (a tie apart); yours now, at its
-// build or its sets; and a Speed read on its half, with the points giving it at its nature (else at another).
-const share = (speed: number) => odds([{ speed, share: 1, builds: [] }], props.b.spread, props.trickRoom)
-const now = computed(() => odds(props.a.spread, props.b.spread, props.trickRoom))
-const probe = computed(() => {
-  const v = hovered.value.a ?? pinned.value.a
-  if (v === undefined) return null
-  return { speed: v, odds: share(v) }
-})
-/** A side's build to work from: at one build its own; at its sets its most run one, with its modifiers. */
-function buildOf(m: VersusMon): SpeedBuild {
-  if (!m.sets) return m.build
-  const top = m.spread.flatMap((p) => p.builds).reduce((x, y) => (y.share > x.share ? y : x))
-  return { ...m.build, effect: top.effect, points: top.points }
-}
 /**
  * What each needs to outspeed the other, a ticket chip each, a row per side: your Pokémon's always, the opponent's
  * while it's at one build (at its sets it's many builds, the badge's share saying how it does). Against the other's
  * most common Speed and its fastest (its slowest under Trick Room) when it's at its sets, else its one Speed; a Speed
- * read on the other's half of the map (hovered or pinned), that one. Each's stub the one to outspeed (its sprite and
+ * read on the other's lane (hovered or pinned), that one. Each's stub the one to outspeed (its sprite and
  * color) at the Speed to beat and what that Speed is, then what the side needs at its nature (its sets' most run, at
  * its sets): the points (what's to spare), else the nature that would, else out of reach and how far.
  */
@@ -175,7 +102,7 @@ const chips = computed(() => {
   const wants = [...wantsOf('a'), ...(props.b.sets ? [] : wantsOf('b'))]
   return wants.map((w) => {
     const m = monOf(w.who)
-    const plan = moveFirstPlan(m.id, buildOf(m), w.speed, props.trickRoom)
+    const plan = moveFirstPlan(m.id, baseBuild(m), w.speed, props.trickRoom)
     const c = plan.current
     const way = works(c.result)
       ? { effect: c.effect, text: pointsText(c.result), note: c.spare ? t('speed.spare', { n: c.spare }) : null }
@@ -193,7 +120,7 @@ const chips = computed(() => {
       way,
       short: way ? null : t(props.trickRoom ? 'speed.over' : 'speed.short', { n: c.off }),
       mods: way ? null : plan.mods,
-      effect: buildOf(m).effect,
+      effect: baseBuild(m).effect,
     }
   })
 })
@@ -227,57 +154,31 @@ const ticketRows = computed(() =>
     }))
     .filter((r) => r.chips.length),
 )
-/** The opponent's Speed read on its half (hovered or pinned), if any. */
-const readThem = computed(() => hovered.value.b ?? pinned.value.b)
+/** Every build a Pokémon could have, at its modifiers, and its Speed. */
+const candidatesOf = (m: Mon) =>
+  NATURE_EFFECTS.flatMap((effect) =>
+    POINTS.map((points) => ({ effect, points, speed: buildSpeed(m.id, { ...m.build, effect, points }) })),
+  )
+/** The Speed read on each lane: hovered, else pinned, else lit by a row. */
+const read = computed(() => ({ ...lit.value, ...pinned.value, ...hovered.value }))
 /**
- * The share the stamp says: your Pokémon (at the Speed read on its half, else as it is) against the
- * opponent (at the Speed read on its half, else as it is), so it follows whatever's read on either half: against a
- * single opponent Speed, 0% or 100% first (or, your Pokémon at its sets, a share again).
- */
-/** One Speed against one: the opponent's read on its half, against your Pokémon at one build or a Speed read on
- * its half, so who moves first is a word rather than 0% or 100%, as both at one build. */
-const single = computed(() => readThem.value !== undefined && (!!probe.value || !props.a.sets))
-const shown = computed(() => {
-  const them = readThem.value
-  if (them === undefined) return probe.value?.odds ?? now.value
-  const one = (speed: number) => [{ speed, share: 1, builds: [] }]
-  return odds(probe.value ? one(probe.value.speed) : props.a.spread, one(them), props.trickRoom)
-})
-/**
- * Either at its sets, the photo finish on the map: a finish line at your Pokémon's Speed (the one read, else its own,
- * its most common at its sets), its share stamped over it. With both at one build, only while a Speed's read: who moves
- * first as they are is said over the map (`SpeedVerdict`).
- */
-const finish = computed(() => {
-  if (!atSets.value && !probe.value && readThem.value === undefined) return null
-  const speed = probe.value?.speed ?? props.a.speed
-  const text =
-    single.value || !atSets.value
-      ? t('compare.map.stampWord', { speed, word: t(ORDER_WORDS[order.value]) })
-      : t('compare.map.stamp', { speed, pct: percent(shown.value.first) })
-  return { s: 'a' as const, speed, text }
-})
-/**
- * Each side's builds, a row each under the map, the same way for both: the Speed read on its half (hovered, pinned,
- * or lit by a ticket), else its own (at its sets its most common), then a chip per nature effect reaching it, with the
- * points there (a stretch where several give it, a nature's rounding). At one build, its build alone until another
- * Speed is read, its own nature first. At its sets, those its sets run there first, the most run first, each with its
- * share of its sets, then the rest; a Speed it can't reach said so.
+ * A lane read: its Speed, then a chip per nature effect reaching it, with the points there (a stretch where several give
+ * it, a nature's rounding). At its sets, those its sets run there first, the most run first, each with its share of its
+ * sets, then the rest; at one build its own nature first; a Speed it can't reach said so.
  */
 function buildRow(who: Side) {
   const m = monOf(who)
-  const read = hovered.value[who] ?? pinned.value[who] ?? lit.value[who]
-  const speed = read ?? m.speed
-  const head = m.sets && read === undefined ? t('compare.opp.common', { speed }) : t('compare.opp.at', { speed })
-  if (!m.sets && (read === undefined || read === m.speed))
+  const speed = read.value[who] ?? m.speed
+  const head = t('compare.opp.at', { speed })
+  if (!m.sets && speed === m.speed)
     return {
       who,
       head,
       builds: [{ effect: m.build.effect, points: t('speed.points', { n: m.build.points }), share: null }],
     }
-  const own = buildOf(m).effect
-  const cands = sides.value.find((x) => x.s === who)!.candidates.filter((c) => c.speed === speed)
-  const known = m.sets ? (m.spread.find((p) => p.speed === speed)?.builds ?? []) : []
+  const own = baseBuild(m).effect
+  const cands = candidatesOf(m).filter((c) => c.speed === speed)
+  const known = m.common?.find((p) => p.speed === speed)?.builds ?? []
   const builds = [own, ...NATURE_EFFECTS.filter((e) => e !== own)].flatMap((effect) => {
     const pts = cands.filter((c) => c.effect === effect).map((c) => c.points)
     if (!pts.length) return []
@@ -300,12 +201,103 @@ function buildRow(who: Side) {
     builds: builds.map(({ effect, points, share }) => ({ effect, points, share })),
   }
 }
-/** A Speed read on either half, or lit by a row: what gives it shows. */
-const reading = computed(() => !!probe.value || readThem.value !== undefined || Object.keys(lit.value).length > 0)
-const buildRows = computed(() => [buildRow('a'), buildRow('b')])
-// A chip hovered lights the Speed it's against on the map (on the other's half), tapped pins it there (again lets it
+/** The lane whose builds are said: the one hovered, else lit, else pinned. */
+const said = computed(() => {
+  const on = (r: Partial<Record<Side, number>>) => (['b', 'a'] as const).find((k) => r[k] !== undefined)
+  return on(hovered.value) ?? on(lit.value) ?? on(pinned.value) ?? null
+})
+const reading = computed(() => said.value !== null)
+const readRows = computed(() => (['a', 'b'] as const).map((k) => ({ ...buildRow(k), on: said.value === k })))
+/** Who moves first at what's read, the other as it is. */
+const readSaid = computed(() => {
+  if (!reading.value) return ''
+  const at = (k: Side) => {
+    const m = monOf(k)
+    const speed = read.value[k]
+    return speed === undefined ? m : { ...m, sets: false, speed, spread: [{ speed, share: 1, builds: [] }] }
+  }
+  return firstOf(at('a'), at('b'), props.trickRoom).text
+})
+// The Speeds players run, on a side at one build too: an option, off until asked for, remembered.
+const COMMON_STORE = 'sproutvgc.compare.common'
+const common = ref(false)
+try {
+  common.value = localStorage.getItem(COMMON_STORE) === '1'
+} catch {
+  // Off, as it starts.
+}
+watch(common, (on) => {
+  try {
+    localStorage.setItem(COMMON_STORE, on ? '1' : '0')
+  } catch {
+    // Not remembered: off next time.
+  }
+})
+/** How to use the track: a side at one build with its common ones showing is set by them; any other lane is read. */
+const howTo = computed(() => {
+  const ms = [props.a, props.b]
+  const picks = ms.map((m) => common.value && !m.sets && !!m.common?.length)
+  if (!picks.includes(true)) return `${t('compare.race.drag')} ${t('compare.race.read')}`
+  return ms.some((m) => m.sets) ? `${t('compare.race.set')} ${t('compare.race.readSets')}` : t('compare.race.set')
+})
+
+// The way back from the track: what a side was before it was first dragged or a build selected there, offered until it's back there, it's another
+// Pokémon, or its build is set some other way (`set`: every build its drags gave).
+interface Dragged {
+  id: PokemonId
+  was: Pick & { sets: boolean }
+  set: Set<string>
+}
+const drags = ref<Partial<Record<Side, Dragged>>>({})
+const pickKey = (b: Pick) => `${b.effect}${b.points}`
+const backOf = (k: Side) => {
+  const d = drags.value[k]
+  const m = monOf(k)
+  if (!d || d.id !== m.id || m.sets || !d.set.has(pickKey(m.build))) return null
+  return d.was.sets || pickKey(d.was) !== pickKey(m.build) ? d : null
+}
+function onDrag(k: Side, b: Pick) {
+  const m = monOf(k)
+  const { effect, points } = m.build
+  // Still where a drag left it: what it was before the first is kept.
+  const d = drags.value[k]
+  const going = d && d.id === m.id && !m.sets && d.set.has(pickKey(m.build)) ? d : null
+  drags.value = {
+    ...drags.value,
+    [k]: going ?? { id: m.id, was: { effect, points, sets: m.sets }, set: new Set() },
+  }
+  drags.value[k]!.set.add(pickKey(b))
+  emit('build', k, b)
+}
+const race = useTemplateRef<InstanceType<typeof SpeedRace>>('race')
+function goBack(k: Side, d: Dragged) {
+  drags.value = { ...drags.value, [k]: undefined }
+  emit('restore', k, { effect: d.was.effect, points: d.was.points }, d.was.sets)
+  // The button goes with it: the focus to the sentence it changed.
+  race.value?.focus()
+}
+const backs = computed(() =>
+  (['a', 'b'] as const).flatMap((k) => {
+    const d = backOf(k)
+    if (!d) return []
+    const effect = !d.was.sets && d.was.effect !== monOf(k).build.effect ? d.was.effect : null
+    const points = d.was.sets ? t('compare.atSets') : t('speed.points', { n: d.was.points })
+    const to = effect ? `${t(`speed.effect.${effect}`)} ${points}` : points
+    return [
+      {
+        k,
+        d,
+        id: d.id,
+        effect,
+        points,
+        said: `${monOf(k).name}: ${t('compare.race.back', { to })}`,
+      },
+    ]
+  }),
+)
+// A chip hovered lights the Speed it's against on the track (on the other's lane), tapped pins it there (again lets it
 // go). Lit once the pointer has rested on it a moment, and let go a moment after it leaves unless it's on another chip
-// by then: crossing chips, or sliding from one to the next, doesn't flicker the map and the build rows.
+// by then: crossing chips, or sliding from one to the next, doesn't flicker the track.
 const lit = ref<Partial<Record<Side, number>>>({})
 const LIT_DELAY = 140
 let litTimer: ReturnType<typeof setTimeout> | undefined
@@ -318,94 +310,61 @@ const chipPin = (who: Side, speed: number) => {
   const s = otherOf(who)
   set('pinned', s, pinned.value[s] === speed ? null : speed)
 }
-/** A line's message, its Trick Room wording when there is one. */
-type ReadKey = 'now' | 'nowSets' | 'nowBoth' | 'atMeta' | 'atFirst' | 'atTie' | 'atAfter'
-const TR_LESS = new Set<ReadKey>(['atTie'])
-const tr = (key: ReadKey) =>
-  (props.trickRoom && !TR_LESS.has(key) ? `compare.read.${key}Tr` : `compare.read.${key}`) as MessageKey
-/** A message in parts, its share bold: each slot filled, `pct` apart so it can be drawn bold. */
-function said(key: ReadKey, vals: Record<string, string | number>) {
-  return tSlots(tr(key)).map((p) =>
-    typeof p === 'string' ? { text: p, bold: false } : { text: String(vals[p.slot] ?? ''), bold: p.slot === 'pct' },
-  )
-}
-/** What yours outspeeds now: at one build against a meta opponent; at its sets against the other's build or sets. */
-const nowSaid = computed(() => {
-  const vals = { name: props.a.name, other: props.b.name, pct: percent(now.value.first) }
-  return said(!props.a.sets ? 'now' : props.b.sets ? 'nowBoth' : 'nowSets', vals)
-})
-/** A Speed read on yours' half: against a meta opponent, the share; against one build, who moves first. */
-const probeSaid = computed(() => {
-  const p = probe.value
-  if (!p) return []
-  const vals = { name: props.a.name, other: props.b.name, speed: p.speed, pct: percent(p.odds.first) }
-  if (props.b.sets) return said('atMeta', vals)
-  return said(p.odds.first ? 'atFirst' : p.odds.tie ? 'atTie' : 'atAfter', vals)
-})
-/** Both at one build: who moves first, your Pokémon at its Speed (or the one read) against the opponent's. */
-const order = computed(() => firstFit(probe.value?.speed ?? props.a.speed, readThem.value ?? props.b.speed))
-const ORDER_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const
-/** What's read on the map, as a sentence; nothing until something is. */
-const readSaid = computed(() => {
-  if (!probe.value && readThem.value === undefined) return ''
-  if (atSets.value && !single.value) return (probe.value ? probeSaid.value : nowSaid.value).map((w) => w.text).join('')
-  const vals = { name: props.a.name, other: props.b.name, speed: probe.value?.speed ?? props.a.speed }
-  const key = order.value === 'fits' ? 'atFirst' : order.value === 'tie' ? 'atTie' : 'atAfter'
-  return said(key, vals)
-    .map((w) => w.text)
-    .join('')
-})
 </script>
 
 <template>
-  <section class="head-on" :class="{ panel: !bare }">
-    <SpeedMap
-      :sides
+  <section class="verdict head-on panel" :class="{ yours: first === 'a', theirs: first === 'b' }">
+    <OptionsMenu class="track-menu" :title="t('compare.race.options')">
+      <label><input v-model="common" type="checkbox" />{{ t('compare.race.common') }}</label>
+    </OptionsMenu>
+    <SpeedRace
+      ref="race"
+      :common
+      :a
+      :b
+      :first
+      :text
+      :shares
+      :trick-room
+      :read
       :pinned
-      :lit
-      :finish
-      :pair-fit
-      :title="t('compare.map.title')"
-      :no-readouts="true"
-      whose
-      @pin="(s: Side, v: number | null) => set('pinned', s, v)"
-      @hover="(s: Side, v: number | null) => set('hovered', s, v)"
+      @build="onDrag"
+      @hover="(s, v) => set('hovered', s, v)"
+      @pin="(s, v) => set('pinned', s, v)"
     >
-      <template #info>
-        <p>{{ t('compare.map.halves') }}</p>
-        <p>{{ t('compare.map.colors') }}</p>
-        <p v-if="atSets">{{ t('compare.map.finish') }}</p>
-        <p>{{ t('compare.read.hint') }}</p>
-      </template>
-    </SpeedMap>
-    <!-- Read out: who moves first at what's read on the map. -->
-    <p class="sr-only" role="status">{{ readSaid }}</p>
-    <!-- Under the map, each side's builds at its Speed; then what each takes to outspeed the other, and what would. -->
+      <button v-for="x in backs" :key="x.k" type="button" class="back" :aria-label="x.said" @click="goBack(x.k, x.d)">
+        <Undo2 :size="14" aria-hidden="true" /><PokemonIcon :id="x.id" :scale="0.75" /><template
+          v-for="(w, i) in tSlots('compare.race.back')"
+          :key="i"
+          ><template v-if="typeof w === 'string'">{{ w }}</template
+          ><template v-else><EffectTag v-if="x.effect" :effect="x.effect" />{{ x.points }}</template></template
+        >
+      </button>
+    </SpeedRace>
     <div class="read">
       <section class="part">
         <!-- With nothing read, how to; in the room of what's read, so reading moves nothing. -->
         <div class="reading">
-          <p class="tickets-hint" :class="{ away: reading }">
-            {{ t(b.sets ? 'compare.chips.hint' : 'compare.chips.hintBoth') }}
-          </p>
-          <!-- Each side's builds, a row each, the same way: its icon, the Speed (read on its half, else its own), then a
-           quiet chip per nature effect reaching it with its points, those its sets run with their share. One line each, always there (on a phone wrapping), what
-           doesn't fit cut off, so reading a Speed moves nothing. -->
+          <p class="hint" :class="{ away: reading }">{{ howTo }}</p>
           <div class="build-rows" :class="{ away: !reading }">
-            <p v-for="r in buildRows" :key="r.who" class="build-row" :class="r.who">
-              <PokemonIcon :id="monOf(r.who).id" :scale="0.75" class="row-icon" /><span class="row-head">{{
-                r.head
-              }}</span
-              ><span v-for="(x, i) in r.builds" :key="i" class="build-chip"
-                ><EffectTag :effect="x.effect" />{{ x.points
-                }}<span v-if="x.share" class="chip-share">{{ x.share }}</span></span
-              >
-            </p>
+            <!-- One lane's at a time, in the same place. -->
+            <div class="row-stack">
+              <p v-for="r in readRows" :key="r.who" class="build-row" :class="[r.who, { away: !r.on }]">
+                <PokemonIcon :id="monOf(r.who).id" :scale="0.75" class="row-icon" /><span class="row-head">{{
+                  r.head
+                }}</span
+                ><span v-for="(x, i) in r.builds" :key="i" class="build-chip"
+                  ><EffectTag :effect="x.effect" />{{ x.points
+                  }}<span v-if="x.share" class="chip-share">{{ x.share }}</span></span
+                >
+              </p>
+            </div>
+            <p class="read-said" role="status">{{ readSaid }}</p>
           </div>
         </div>
       </section>
       <!-- What it takes to outspeed, a row each: the Pokémon to outspeed at the Speed to beat, then the answer. Linked with
-           the map: a row hovered lights its Speed there, tapped pins it. -->
+           the track: a row hovered lights its Speed there, tapped pins it. -->
       <section class="part read-body">
         <h3 class="part-strip">{{ t('compare.chips.lead') }}</h3>
         <div v-for="row in ticketRows" :key="row.who" class="ticket-row">
@@ -464,10 +423,27 @@ const readSaid = computed(() => {
 
 <style scoped>
 .head-on {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 14px;
   min-width: 0;
+}
+/* Lined inside its frame in the color of the one that moves first, plain at a tie. */
+:root:root .head-on:is(.yours, .theirs) {
+  box-shadow:
+    inset 0 0 0 3px var(--won),
+    var(--hard);
+}
+.head-on.yours {
+  --won: var(--accent);
+}
+.head-on.theirs {
+  --won: var(--opponent);
+}
+/* Its strip inside the line. */
+.head-on .part {
+  --panel-pad: 9px;
 }
 .sr-only {
   position: absolute;
@@ -477,7 +453,38 @@ const readSaid = computed(() => {
   overflow: hidden;
   clip-path: inset(50%);
 }
-/* Under the map, each side's builds, then what it takes to outspeed. */
+/* Its options, in its corner. */
+.track-menu {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 5;
+}
+/* The way back from a drag, a box on the track's foot. */
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px 0 7px;
+  font: inherit;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--cell);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+}
+.back:hover {
+  background: var(--hover);
+}
+.back:active {
+  box-shadow: var(--sunk);
+}
+.back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+/* Under the track, what's read on it, then what it takes to outspeed. */
 .read {
   display: flex;
   flex-direction: column;
@@ -503,10 +510,19 @@ const readSaid = computed(() => {
 .away {
   visibility: hidden;
 }
+/* On one line where it fits: what gives the Speed, then who moves first at it. */
 .build-rows {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 16px;
+}
+.row-stack {
+  display: grid;
+  min-width: 0;
+}
+.row-stack > * {
+  grid-area: 1 / 1;
 }
 .build-row {
   display: flex;
@@ -529,6 +545,13 @@ const readSaid = computed(() => {
 .build-row.b .row-head {
   color: var(--theirs-text);
 }
+.read-said {
+  margin: 0;
+  min-height: 24px;
+  font-size: 0.95em;
+  line-height: 24px;
+  font-weight: bold;
+}
 .foot-sep {
   margin: 0 6px;
   opacity: 0.6;
@@ -537,7 +560,7 @@ const readSaid = computed(() => {
   margin-left: 2px;
   color: var(--muted);
 }
-/* A quiet tag, plain on a soft background, as the map's chips. */
+/* A quiet tag, plain on a soft background, . */
 .build-chip {
   display: inline-flex;
   align-items: center;
@@ -580,7 +603,7 @@ const readSaid = computed(() => {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
-/* Pinned on the map: held, outlined as the map's bar is. */
+/* Pinned on the track: held, outlined. */
 .ticket.pinned {
   background: var(--hover);
   box-shadow: inset 0 0 0 2px var(--text);
@@ -617,7 +640,7 @@ const readSaid = computed(() => {
   font-weight: bold;
   color: var(--bad);
 }
-.tickets-hint {
+.hint {
   margin: 0;
   font-size: 0.85em;
   color: var(--muted);
@@ -645,6 +668,18 @@ const readSaid = computed(() => {
 }
 /* On phones each side's builds wrap rather than being cut off; a row's answer under the Speed to beat. */
 @media (max-width: 720px) {
+  /* Room for a finger. */
+  .track-menu {
+    top: 4px;
+    right: 4px;
+  }
+  .track-menu :deep(.toggle) {
+    padding: 9px;
+  }
+  .back {
+    height: 34px;
+    padding: 0 6px 0 4px;
+  }
   .build-row {
     flex-wrap: wrap;
     row-gap: 4px;

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { Info } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots } from '@/i18n'
@@ -22,8 +21,6 @@ import SpeedDialChip from '@/components/SpeedDialChip.vue'
 // Speed (the nearest it can be at), a line across its half colored as its marks are; under the chart, what gives it at
 // each nature effect, its share of the sets and whether it fits. Each side's pin its own, both at once, as are the
 // Speeds the table lights.
-// The comparison draws it too (`whose`): there what "fits" is a side moving first, so each side's marks are in the color
-// of whoever moves first at them, and each line says what it needs to move first against the other's Speed (`target`).
 export interface MapCandidate {
   effect: NatureEffect
   points: number
@@ -80,21 +77,10 @@ const props = defineProps<{
   pinned?: Partial<Record<Side, number>>
   /** How a pair of Speeds, yours and the opponent's, goes with the order. */
   pairFit?: (a: number, b: number) => Fit
-  /** The comparison's: a side's fit is it moving first (`pairFit` saying it of yours), its marks colored by who does. */
-  whose?: boolean
-  title?: string
-  /** No lines under the chart: the page says what's read its own way. */
-  noReadouts?: boolean
   /** The solver's: which one moved first, and whether under Trick Room, so each line says what it's for ("To outspeed
    * [icon] 122", "To stay slower than [icon] 152"). */
   first?: Side | null
   trickRoom?: boolean
-  /**
-   * The comparison's photo finish: a finish line through both halves at a Speed of a side (yours' Speed, or the one
-   * read), its share stamped over it on that side's numbers' line ("130 · 94.1% first"), taking the place of its other
-   * numbers there; a Speed known elsewhere on that side faint meanwhile.
-   */
-  finish?: { s: 'a' | 'b'; speed: number; text: string } | null
 }>()
 const emit = defineEmits<{
   pin: [s: Side, speed: number | null]
@@ -156,17 +142,11 @@ const opOf = (short: string) => {
   const m = /^([≤≥=]) (.*)$/.exec(short)
   return m ? { op: m[1]!, value: m[2]! } : { op: '', value: short }
 }
-const FIT_WORDS = computed(() =>
-  props.whose
-    ? ({ fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const)
-    : ({ fits: 'reverse.fit.fits', tie: 'reverse.fit.tie', no: 'reverse.fit.no' } as const),
-)
-const FLIP: Record<Fit, Fit> = { fits: 'no', tie: 'tie', no: 'fits' }
+const FIT_WORDS = { fits: 'reverse.fit.fits', tie: 'reverse.fit.tie', no: 'reverse.fit.no' } as const
 
 // Pinning: the nearest Speed it can be at to the pointer along the chart; a press in a half pins its side's, dragging
 // moves it, a press on the one pinned without moving lets it go. With a mouse, hovering reads it meanwhile.
 const plot = useTemplateRef<HTMLElement>('plot')
-const infoBody = useTemplateRef<HTMLElement>('infoBody')
 function snap(x: MapSide, e: PointerEvent) {
   const speeds = speedsOf(x)
   if (!plot.value || !speeds.length) return null
@@ -234,7 +214,7 @@ const { width } = useElementSize(plot)
 const LABEL_GAP = 6
 type Label = {
   speed: number
-  kind: 'stamp' | 'probe' | 'ghost' | 'end' | 'known' | 'mark' | 'holds'
+  kind: 'probe' | 'ghost' | 'end' | 'known' | 'mark' | 'holds'
   left: number
   text?: string
 }
@@ -243,7 +223,6 @@ function labelsOf(x: MapSide): Label[] {
   const wanted: Omit<Label, 'left'>[] = []
   const pin = props.pinned?.[x.s]
   const ghost = ghostOf(x.s)
-  if (props.finish?.s === x.s) wanted.push({ speed: props.finish.speed, kind: 'stamp', text: props.finish.text })
   if (x.candidates.length) {
     if (pin !== undefined) wanted.push({ speed: pin, kind: 'probe' })
     if (ghost !== null) wanted.push({ speed: ghost, kind: 'ghost' })
@@ -255,17 +234,16 @@ function labelsOf(x: MapSide): Label[] {
   const out: (Label & { right: number })[] = []
   for (const l of wanted) {
     if (out.some((o) => o.speed === l.speed)) continue
-    // A stamp's frame and padding wider still.
-    const lw = (l.text ?? String(l.speed)).length * 7 + (l.kind === 'stamp' ? 20 : 8)
+    const lw = (l.text ?? String(l.speed)).length * 7 + 8
     const left = w ? Math.max(0, Math.min(w - lw, frac(l.speed) * w - lw / 2)) : 0
     if (out.some((o) => left < o.right + LABEL_GAP && left + lw + LABEL_GAP > o.left)) continue
     out.push({ ...l, left, right: left + lw })
   }
   return out
 }
-/** A label at its side's pinned Speed (the pin's own, or the photo finish's stamp there): tapped, it lets the pin go,
+/** A label at its side's pinned Speed (the pin's own): tapped, it lets the pin go,
  * a bigger target than the pin's mark. */
-const unpins = (s: Side, l: Label) => (l.kind === 'probe' || l.kind === 'stamp') && props.pinned?.[s] === l.speed
+const unpins = (s: Side, l: Label) => l.kind === 'probe' && props.pinned?.[s] === l.speed
 /**
  * A side as the other's Speed read (hovered, pinned or lit) leaves it: each of its builds, its sets and its Speed known
  * going with the order against that one Speed alone, what no longer fits muted; where the order holds narrowed to
@@ -275,8 +253,7 @@ function against(x: MapSide): MapSide & { against: boolean } {
   const other = props.sides.find((y) => y.s !== x.s)
   const at = other?.candidates.length ? probeOf(other.s) : null
   if (at === null || !props.pairFit) return { ...x, against: false }
-  const fit = (v: number) =>
-    x.s === 'a' ? props.pairFit!(v, at) : props.whose ? FLIP[props.pairFit!(at, v)] : props.pairFit!(at, v)
+  const fit = (v: number) => (x.s === 'a' ? props.pairFit!(v, at) : props.pairFit!(at, v))
   const candidates = x.candidates.map((c) => ({ ...c, fit: fit(c.speed) }))
   const ok = candidates.filter((c) => c.fit !== 'no').map((c) => c.speed)
   // What it needs, said again from scratch against the Speed read: it may need nothing, or something where it needed
@@ -359,7 +336,7 @@ const probeDialsOf = (probe: NonNullable<ReturnType<typeof readout>>) =>
  * Both worked out (the solver's), what each could be against the other at its extreme rules out little and reads as a
  * need it isn't: a side's line says what it needs only against a Speed read on the other's half, else how to get it.
  */
-const bothWorked = computed(() => !props.whose && props.sides.filter((x) => x.candidates.length).length === 2)
+const bothWorked = computed(() => props.sides.filter((x) => x.candidates.length).length === 2)
 /**
  * A side's line as a sentence, by its part in the order (moving first, or second; under Trick Room said as moving,
  * Speed being turned over), against the other's Speed (the one read on its half, else its one Speed known): "needs
@@ -404,23 +381,8 @@ const readouts = computed(() =>
 </script>
 
 <template>
-  <figure class="map" :class="{ whose }" :aria-label="title ?? t('reverse.map.title')">
-    <figcaption class="title">
-      {{ title ?? t('reverse.map.title')
-      }}<span
-        v-if="$slots.info"
-        v-tip="infoBody ?? false"
-        class="info"
-        tabindex="0"
-        role="img"
-        :aria-label="t('compare.map.how')"
-        ><Info :size="14" aria-hidden="true"
-      /></span>
-      <!-- How to read it (the page's own words, the `info` slot), handed to the icon's tooltip. -->
-      <div v-if="$slots.info" hidden>
-        <div ref="infoBody" class="map-info"><slot name="info" /></div>
-      </div>
-    </figcaption>
+  <figure class="map" :aria-label="t('reverse.map.title')">
+    <figcaption class="title">{{ t('reverse.map.title') }}</figcaption>
     <div class="chart">
       <!-- Each half's icon at its start. -->
       <div class="icons" aria-hidden="true">
@@ -432,7 +394,7 @@ const readouts = computed(() =>
           <div class="labels" :class="h.x.s" :style="{ order: h.x.s === 'a' ? 0 : 2 }" aria-hidden="true">
             <span
               v-for="l in h.labels"
-              :key="l.kind === 'stamp' ? 'stamp' : `${l.kind}${l.speed}`"
+              :key="`${l.kind}${l.speed}`"
               class="num"
               :class="[
                 `k-${l.kind}`,
@@ -487,11 +449,7 @@ const readouts = computed(() =>
               :style="{ left: pos(b.speed), '--tall': b.tall }"
             />
             <template v-if="x.known">
-              <span
-                class="guide"
-                :class="{ faint: finish?.s === x.s && finish.speed !== x.known.speed }"
-                :style="{ left: pos(x.known.speed) }"
-              />
+              <span class="guide" :style="{ left: pos(x.known.speed) }" />
               <span class="diamond" :class="{ hollow: x.known.fit === 'no' }" :style="{ left: pos(x.known.speed) }" />
             </template>
             <!-- The Speed read: a line across its half, a knob on its rail, colored as its marks are. -->
@@ -499,8 +457,6 @@ const readouts = computed(() =>
             <span v-if="ghost" class="pin ghost" :class="ghost.fit" :style="{ left: pos(ghost.speed) }" />
           </div>
           <span class="axis" aria-hidden="true" />
-          <!-- The photo finish's line, through both halves. -->
-          <span v-if="finish" class="finish-line" aria-hidden="true" :style="{ left: pos(finish.speed) }" />
         </div>
       </div>
     </div>
@@ -508,7 +464,7 @@ const readouts = computed(() =>
          in short and a chip per nature effect, each in its column; a Speed read on it, what gives that Speed at each
          nature effect, its share of the sets and whether it fits, over the same cells, the line as tall as the taller,
          so reading a Speed moves nothing. -->
-    <div v-if="readouts.length && !noReadouts" class="readouts">
+    <div v-if="readouts.length" class="readouts">
       <template v-for="{ x, probe, dials, probeDials, hint, lead, need } in readouts" :key="x.s">
         <div class="readout" :class="x.s" role="status">
           <PokemonIcon :id="x.id" class="readout-icon" />
@@ -569,7 +525,7 @@ const readouts = computed(() =>
                 ></template
               ></span
             >
-            <span v-else-if="!hint" class="need-any">{{ t(whose ? 'compare.map.any' : 'reverse.map.any') }}</span>
+            <span v-else-if="!hint" class="need-any">{{ t('reverse.map.any') }}</span>
           </div>
           <div class="need" :class="{ hidden: !probe }">
             <!-- Against the other's Speed, a sentence in the same cell ("147 outspeeds [icon] 136 · 12% of its sets"),
@@ -636,28 +592,6 @@ const readouts = computed(() =>
 .title {
   font-size: 1.125em;
   font-weight: bold;
-}
-/* How to read it: a muted icon after the title, its tooltip saying. */
-.info {
-  display: inline-flex;
-  margin-left: 6px;
-  vertical-align: -1px;
-  color: var(--muted);
-  cursor: help;
-}
-.info:hover,
-.info:focus-visible {
-  color: var(--text);
-}
-/* Its tooltip, as the team builder's charts' guides: a few short paragraphs at the tooltip's own size. */
-.map-info {
-  max-width: 22rem;
-}
-.map-info :deep(p) {
-  margin: 0;
-}
-.map-info :deep(p + p) {
-  margin-top: 6px;
 }
 /* The icons' column, then the chart; each half its icon by it. */
 .chart {
@@ -824,27 +758,6 @@ const readouts = computed(() =>
     inset 0 0 0 1px var(--ink),
     0 0 0 1px var(--panel);
 }
-/* The comparison's: where the other moves first, the other's color, so each half reads by who moves first. */
-.whose .half.a {
-  --other: var(--opponent);
-}
-.whose .half.b {
-  --other: var(--accent);
-}
-/* The comparison's: where a side moves first, its rail's stretch slim and without ink, the bars saying the rest. */
-.whose .holds {
-  height: 4px;
-  border: none;
-}
-.whose .bar.no {
-  background: color-mix(in srgb, var(--other) 55%, var(--panel));
-}
-.whose .pin.no {
-  --pin: color-mix(in srgb, var(--other) 80%, transparent);
-}
-.whose .diamond.hollow {
-  background: color-mix(in srgb, var(--other) 25%, var(--panel));
-}
 .bar.lit {
   z-index: 2;
   box-shadow:
@@ -878,27 +791,6 @@ const readouts = computed(() =>
   top: calc(-1 * (var(--half) + var(--gap)));
   bottom: 0;
   border-left-style: dashed;
-}
-/* While the photo finish is at another Speed of its side: faint. */
-.guide.faint {
-  opacity: 0.3;
-}
-/* The photo finish's line: through both halves and no further (the numbers' lines are past them), quietly chequered,
-   under the marks and the diamond, gliding to a Speed read. */
-.finish-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  z-index: 1;
-  width: 2px;
-  translate: -50% 0;
-  background: repeating-linear-gradient(
-    0deg,
-    color-mix(in srgb, var(--text) 50%, transparent) 0 3px,
-    transparent 3px 6px
-  );
-  pointer-events: none;
-  transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 /* The Speed read: a line across its half, a knob on its rail; its side's color where it fits, ink on a tie, muted
    where ruled out. */
@@ -975,17 +867,6 @@ const readouts = computed(() =>
 .num.k-mark {
   color: var(--text);
 }
-/* The photo finish's stamp: its Speed and share, framed in its side's color, as a race result stamped on the line;
-   gliding with it. */
-.num.k-stamp {
-  z-index: 2;
-  padding: 0 6px;
-  font-weight: bold;
-  color: var(--side);
-  background: var(--panel);
-  border: 1.5px solid var(--side);
-  transition: left 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-}
 /* A label at the Speed pinned: tapped, it lets the pin go; its target a little past it, for a finger. */
 .num.tap {
   z-index: 4;
@@ -1007,18 +888,6 @@ const readouts = computed(() =>
 }
 .num.k-probe.tie {
   background: var(--text);
-}
-.whose .labels.a {
-  --other: var(--opponent);
-  --other-text: var(--opponent-text);
-}
-.whose .labels.b {
-  --other: var(--accent);
-  --other-text: var(--accent-text);
-}
-.whose .num.k-probe.no {
-  color: var(--other-text);
-  background: var(--other);
 }
 .num.k-ghost {
   font-weight: bold;
@@ -1169,16 +1038,6 @@ const readouts = computed(() =>
 .verdict-tag.no {
   color: var(--muted);
 }
-/* The comparison's: who moves first, in their color, as the marks are. */
-.whose .verdict-tag.fits {
-  color: var(--side);
-}
-.whose .verdict-tag.no {
-  color: var(--other);
-}
-.whose .readout {
-  --dial-no: color-mix(in srgb, var(--other) 70%, var(--panel));
-}
 /* On phones the chips on a row of their own under the Speed, sharing its width, still lined up between the two. */
 @media (max-width: 720px) {
   .readouts {
@@ -1219,9 +1078,7 @@ const readouts = computed(() =>
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar,
-  .finish-line,
-  .num.k-stamp {
+  .bar {
     transition: none;
   }
 }
