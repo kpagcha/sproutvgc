@@ -3308,6 +3308,7 @@ export const messages = {
   'sim.odds.cameIn': 'After a move that switches out, the first Pokémon on the bench comes in.',
   'sim.target': 'Target',
   'sim.why': 'Ruled out by {what}',
+  'sim.why.now': "Can't be used now",
   'sim.why.pp': 'No PP left',
   'sim.why.locked': 'Locked by {what}',
   'sim.lasting.short': '{name} {n}',

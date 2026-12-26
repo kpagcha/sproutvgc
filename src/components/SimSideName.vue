@@ -48,9 +48,10 @@ async function close(keep: boolean, focus = false) {
 </template>
 
 <style scoped>
+/* Whole, what's on its side going on to the next line. */
 h3 {
-  flex: 1;
-  min-width: 0;
+  flex: 1 0 auto;
+  max-width: 100%;
   margin: 0;
   font-size: 1em;
 }

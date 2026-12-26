@@ -48,7 +48,9 @@ simulator runs well in the browser before the page is designed.
 ## Handoff (2026-12-26)
 
 **Start here.** Branch `battle-simulator`, from `redesign`, in its worktree (`.claude/worktrees/battle-simulator`). Everything is
-committed. It works and is in the menus of the branch; nothing is merged. What comes next is the rest of its look, below.
+committed. It works and is in the menus of the branch; nothing is merged. The work of 2026-12-26 is a branch and worktree a
+step, each from the one before: `sim-merge-redesign`, `sim-back-to-turn`, `sim-set-rolls`, `sim-log`, `sim-turn-odds`, `sim-odds-reasons`, `sim-polish`, and
+`sim-go-live` last. Merging `sim-polish` brings all of it but what's for going live.
 
 Read first: `docs/features/tools-simulator.md` (what it does, and which file does it), then the design system. To run it:
 `npm run dev`, `/tools/simulator` (5173 is often taken, so look at the port it prints). Teams kept in the browser are per port.
@@ -86,8 +88,8 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 ### Its look: what to go through
 
-Redone 2026-12-26 with the owner, page by page: the start page, the field, the choices, the turn playing out. Three parts still have
-their first look. Suggested in this order, shown to the owner, not decided:
+Redone 2026-12-26 with the owner, page by page: the start page, the field, the choices, the turn playing out. The last three parts
+were redone by Claude the same day, on its own; the owner hasn't seen them yet:
 
 1. **Set rolls:** done 2026-12-26 (branch `sim-set-rolls`), a line a target under its attack, opened with an arrow (the design system's for what
    unfolds in place) rather than the pencil first suggested.
@@ -108,8 +110,21 @@ Known, for later:
 - [x] What decides the odds (2026-12-26, branch `sim-odds-reasons`): the deciding rolls of a result picked, and its likeliest way set. Checked over 134
       results of random battles: the rolls it set brought each about.
 - [ ] The pages to be found (`scripts/seoPages.ts`, `head.` and `keywords.` keys) and the changelog, when it's to go live.
-- [ ] Never tried on screen: the Undo by the message that later turns were removed (after a set or an outcome's changed), and a
-      move ruled out by Taunt or with no PP left.
+- [x] Tried on screen 2026-12-26 for the first time: the Undo by the message that later turns were removed, and moves ruled out by Taunt or with
+      no PP left.
+
+### The polish (2026-12-26, branch `sim-polish`)
+
+Every state pictured in headless Chrome at 1280 and 360px in light, 920 and 390px in dark, and gone through against the design system; by keyboard, with reduced motion
+and with the modern artwork at 1280px. Fixed:
+
+- The field: HP and Speed on a line of their own, which ran into each other; a side's name whole however much is on its side; an empty place without a
+  fill, not to look like something to press; a status and stat changes readable in both themes.
+- The log: the numbers level with the name always, how a hit landed under its bar.
+- Phones: a choice's place in the turn on its icon's corner, targets on a line each at 360px, the bench's HP under its name, and Play, Turn odds and Set rolls in the same
+  places before and after everyone has a move.
+
+Not checked: a real phone, Firefox, Safari, a screen reader. Under 4.5:1 still, the site's own: white on the accent in dark (4.1).
 
 ### `redesign`, merged in
 

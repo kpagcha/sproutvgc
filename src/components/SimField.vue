@@ -300,7 +300,7 @@ button {
 .mon {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'art name pencil' 'art types types' 'art hp hp' 'item item item' 'tags tags tags';
+  grid-template-areas: 'art name pencil' 'art types types' 'art bar bar' 'num num num' 'item item item' 'tags tags tags';
   align-content: start;
   align-items: center;
   gap: 3px 8px;
@@ -312,6 +312,9 @@ button {
   grid-template: none;
   place-content: center;
   color: var(--muted);
+  background: none;
+  outline: 1px dashed var(--line);
+  outline-offset: -1px;
 }
 .art {
   grid-area: art;
@@ -367,6 +370,8 @@ button {
 }
 .pencil {
   grid-area: pencil;
+  align-self: start;
+  margin-top: 3px;
   color: var(--muted);
 }
 .types {
@@ -377,10 +382,9 @@ button {
 }
 /* On the HP's line, at its end. */
 .speed {
-  grid-area: hp;
+  grid-area: num;
   display: flex;
   align-items: center;
-  align-self: end;
   justify-self: end;
   gap: 4px;
   font-size: 0.92em;
@@ -400,13 +404,12 @@ button {
   color: var(--panel);
   background: var(--text);
 }
-/* The bar, its percent on it, and its HP under it. */
+/* The bar, its percent on it; its HP and Speed on a line of their own, the cell's width, so neither runs into the other. */
 .hp {
-  grid-area: hp;
-  display: grid;
-  gap: 1px;
+  display: contents;
 }
 .bar {
+  grid-area: bar;
   position: relative;
   height: 16px;
   background: var(--groove);
@@ -439,6 +442,7 @@ button {
   font-variant-numeric: tabular-nums;
 }
 .hp .num {
+  grid-area: num;
   color: var(--muted);
 }
 .hp.low .num {
@@ -473,7 +477,7 @@ button {
 :root:root .status {
   font-weight: bold;
   color: var(--text);
-  background: color-mix(in srgb, var(--tc, var(--muted)) 45%, var(--panel));
+  background: color-mix(in srgb, var(--tc, var(--muted)) var(--status-mix), var(--panel));
 }
 .raised {
   font-weight: bold;
@@ -569,17 +573,6 @@ button {
   .mon {
     grid-template-areas: 'name name pencil' 'art types types' 'art bar bar' 'num num num' 'item item item' 'tags tags tags';
   }
-  /* The HP and Speed on a line of their own, the cell's width: beside the icon they don't fit. */
-  .hp {
-    display: contents;
-  }
-  .bar {
-    grid-area: bar;
-  }
-  .hp .num,
-  .speed {
-    grid-area: num;
-  }
   .sprite {
     display: none;
   }
@@ -588,6 +581,19 @@ button {
   }
   .who {
     font-size: 0.92em;
+  }
+}
+/* The narrowest phones: a long name whole, and the HP clear of the Speed at three figures each. */
+@container (max-width: 330px) {
+  .mon .name {
+    font-size: 0.92em;
+  }
+  .hp .num,
+  .speed {
+    font-size: 0.85em;
+  }
+  .speed {
+    gap: 2px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

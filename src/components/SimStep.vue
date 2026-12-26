@@ -144,13 +144,7 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
         >
           <span v-if="l.hp" class="hp" :class="l.hp.who.slice(0, 2)">
             <span class="who"><SimName :view="step.after" :mon="l.hp.who" /></span>
-            <span class="notes">
-              <b v-if="l.hp.ko" class="ko">{{ t('calc.log.ko') }}</b>
-              <span v-for="x in l.hp.notes" :key="x" class="note">{{ x }}</span>
-              <template v-for="r in l.rolls" :key="r.key">
-                <span v-if="r.set" class="tag">{{ outcomeName(r, chosen(r), step.after) }}</span>
-              </template>
-            </span>
+            <b v-if="l.hp.ko" class="ko">{{ t('calc.log.ko') }}</b>
             <span class="num">{{ l.hp.said }}</span>
             <span class="bar" aria-hidden="true">
               <span class="left" :style="{ width: `${Math.min(l.hp.from, l.hp.to)}%` }"></span>
@@ -159,6 +153,12 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
                 :class="{ gained: l.hp.to > l.hp.from }"
                 :style="{ width: `${Math.abs(l.hp.from - l.hp.to)}%` }"
               ></span>
+            </span>
+            <span v-if="l.hp.notes.length || l.rolls.some((r) => r.set)" class="notes">
+              <span v-for="x in l.hp.notes" :key="x" class="note">{{ x }}</span>
+              <template v-for="r in l.rolls" :key="r.key">
+                <span v-if="r.set" class="tag">{{ outcomeName(r, chosen(r), step.after) }}</span>
+              </template>
             </span>
           </span>
           <span v-else class="said">
@@ -309,7 +309,7 @@ button {
 button.line:hover {
   background: var(--hover);
 }
-/* A change in HP: whose, how it landed and the numbers, over its bar. */
+/* A change in HP: whose and the numbers, level down the turn, over its bar; how it landed under it. */
 .hp {
   --side: var(--accent);
   display: flex;
@@ -352,10 +352,10 @@ span.line:has(> .hp) {
 }
 .notes {
   display: flex;
+  flex: 0 0 100%;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
-  min-width: 0;
+  gap: 2px 8px;
 }
 .note {
   font-size: 0.85em;

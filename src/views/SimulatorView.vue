@@ -514,6 +514,10 @@ function openSet(mon: MonRef) {
   --sel-text: #141414;
   --sunk: inset 1px 1px 0 rgb(0 0 0 / 0.22);
   --focus: var(--accent);
+  --good: #1a6c28;
+  --warn: #964a00;
+  /* How much of its type's color a status takes, its name still read on it. */
+  --status-mix: 45%;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .sim {
@@ -525,6 +529,10 @@ function openSet(mon: MonRef) {
     --sel: #e6c34f;
     --focus: #e6c34f;
     --muted: #b0aba1;
+    --good: #7fcf86;
+    --bad: #f0958a;
+    --warn: #ffb04d;
+    --status-mix: 32%;
   }
 }
 :root[data-theme='dark'] .sim {
@@ -536,6 +544,10 @@ function openSet(mon: MonRef) {
   --sel: #e6c34f;
   --focus: #e6c34f;
   --muted: #b0aba1;
+  --good: #7fcf86;
+  --bad: #f0958a;
+  --warn: #ffb04d;
+  --status-mix: 32%;
 }
 .top {
   display: flex;

@@ -10,7 +10,7 @@
   the first to fill glowing. With both teams bringing four and no picker open, the page
   scrolls to Start, which flashes softly. Over the two, a link to the tournaments: a team there is opened in the team builder, so saved, or its paste copied.
 - **The battle goes as the game's does.** The field on top (`SimField`: what's on all of it in a row across its foot, its room left under the panel while there's none, with the calculator's
-  icons; over it each side under a band of its color with its name (`SimSideName`: You and Opponent, changed with a tap, kept in this browser, `sproutvgc.sim.names.v1`, and used wherever the page names a side: its team, the log, who won) and what lasts on it; its Pokémon by sprite, types, HP (its percent on the bar, the number under it red at a quarter or
+  icons; over it each side under a band of its color with its name (`SimSideName`: You and Opponent, changed with a tap, kept in this browser, `sproutvgc.sim.names.v1`, and used wherever the page names a side: its team, the log, who won) and what lasts on it; its Pokémon by sprite, types, HP (its percent on the bar, the number under it, across the cell from its Speed, red at a quarter or
   less), item, status on a wash of the type it's known by, stat changes green or red). Once scrolled past it's
   stuck to the top in short (`SimDock`: icons and HP, from 720px names, status and stat changes too; a tap goes back up). Under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
@@ -87,7 +87,7 @@
   (`src/lib/reveal.ts`), the targets, odds and rolls only as far as they need. As it gets shorter the page keeps the height the view
   needs (`useHeldScroll`), the room at its foot. From 900px the log scrolls on its own.
 - **The rarer states:** a fainted Pokémon keeps its place, gray, until another comes in. A move ruled out says by what (`why`: "Locked
-  by Choice Scarf", "No PP left"). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
+  by Choice Scarf", "No PP left", "Can't be used now" when it's the move itself, as Fake Out past its first turn). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
   Set up from the calculator, the log says so in a line (`given`), the field showing it. Only a battle started here has its Pokémon
   seen coming in, not one opened from a link. On phones what lasts is its name and turns ("Tailwind 4").
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing

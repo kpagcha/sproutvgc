@@ -331,8 +331,13 @@ const FOR: Record<string, MessageKey> = {
 }
 /** What leaves the others for the one it's held to, rather than ruling some out. */
 const LOCKS = new Set(['choiceband', 'choicescarf', 'choicespecs', 'encore', 'gorillatactics'])
-const whyText = (why: string) =>
-  why === 'pp' ? t('sim.why.pp') : t(LOCKS.has(why) ? 'sim.why.locked' : 'sim.why', { what: effectName(why) })
+/** Why a move can't be picked; its own doing (Fake Out past its first turn), nothing else named. */
+const whyText = (why: string, id: string) =>
+  why === 'pp'
+    ? t('sim.why.pp')
+    : why === id
+      ? t('sim.why.now')
+      : t(LOCKS.has(why) ? 'sim.why.locked' : 'sim.why', { what: effectName(why) })
 const forText = (m: MoveOption) => (m.target && FOR[m.target] ? t(FOR[m.target]!) : '')
 function choiceText(p: Place): string {
   const a = at_(p.side, p.i)
@@ -448,7 +453,9 @@ const picks = (p: Place, what: string) => {
                 :hits="damage.get(m.id)!"
                 :view
               />
-              <span v-else-if="m.why ?? forText(m)" class="damage for">{{ m.why ? whyText(m.why) : forText(m) }}</span>
+              <span v-else-if="m.why ?? forText(m)" class="damage for">{{
+                m.why ? whyText(m.why, m.id) : forText(m)
+              }}</span>
             </button>
           </div>
           <button
@@ -879,6 +886,37 @@ const picks = (p: Place, what: string) => {
   border-top: 1px solid var(--line);
 }
 @media (max-width: 720px) {
+  /* Its place on its icon's corner, leaving the choice the room. */
+  .chip {
+    position: relative;
+  }
+  .nth {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    font-size: 1em;
+  }
+  .chip .said {
+    padding-block: 3px;
+    overflow-wrap: anywhere;
+  }
+  /* As they'll be once there's a turn to play (`SimReady`). */
+  .later {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .later .btn {
+    justify-content: center;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .later > :is(:first-child, .muted) {
+    grid-column: 1 / -1;
+  }
   /* A finger's room round the arrow and Undo, without making the band taller. */
   .band :deep(.step-back),
   .undo {
@@ -899,6 +937,30 @@ const picks = (p: Place, what: string) => {
   /* The one picked alone, for its targets to be right under it. */
   .moves.aiming .cell:not(.on) {
     display: none;
+  }
+}
+/* One to come in: its HP under its name, beside its icon. */
+@container (max-width: 420px) {
+  .bench .cell {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 6px;
+    padding-inline: 4px;
+  }
+  .bench .cell > :first-child {
+    grid-row: 1 / span 2;
+  }
+  .bench .cell small {
+    margin: 0;
+  }
+}
+/* A target to a line, its damage and knockout whole. */
+@container (max-width: 320px) {
+  .targets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .targets .cell {
+    min-height: 54px;
   }
 }
 </style>

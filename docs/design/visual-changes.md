@@ -534,6 +534,13 @@ it's merged in.
   icons, and what another choice does better on folded away under how many.
 - Where it could go: the speed comparison's lists, a tournament's Pokémon.
 
+## 35. A log that shows what it says
+
+The battle simulator's log (2026-12-26): each turn under a heading strip that folds it, a move as its Pokémon, its type's badge and its name, and what it did to each
+under it: whose and the HP before and after ("100% → 58%") level down the turn, over a thin bar with what went in gray and what came back in green, a KO tag beside the
+name, how it landed small under it. The numbers were first in a line with the note, and dropped to the next whenever it was long: what lines up goes first,
+what varies in length under it. Its Turn odds follow the same: a bar beside each number, never under it.
+
 ## Not kept
 
 ### Common values as cards
