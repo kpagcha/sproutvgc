@@ -2,7 +2,6 @@
 // ability behind it, Pokémon coming in, a hit with how it landed, a berry with what it gave.
 
 import { boostTail, boostTexts, effectName, eventText, hitNote, hpPct, mark, signed } from './words'
-import { t } from '@/i18n'
 import type { BattleView, LogEvent, MonRef } from './types'
 
 export interface LogLine {
@@ -58,7 +57,7 @@ export function linesOf(
   rolled: ReadonlySet<number> = new Set(),
 ): LogLine[] {
   const out: (LogLine & {
-    kind?: 'boost' | 'ability' | 'switch' | 'given'
+    kind?: 'boost' | 'ability' | 'switch'
     who: string[]
     tail?: string
     changes?: LogEvent[]
@@ -79,13 +78,8 @@ export function linesOf(
       notes.set(who, [...(notes.get(who) ?? []), { text: hitNote(e), at: i }])
       continue
     }
-    // How it was set to start is on the field: a line for all of it.
-    if (e.given) {
-      const last = out.at(-1)
-      if (last?.kind === 'given') last.events.push(i)
-      else out.push({ text: t('sim.log.given'), minor: false, events: [i], kind: 'given', who: [] })
-      continue
-    }
+    // How it was set to start: the field shows it.
+    if (e.given) continue
     // Its last HP gone is said there, not on a line of its own.
     const lastHit = e.type === 'faint' && !apart.has(i) ? out.filter((l) => l.hp?.who === who).at(-1) : undefined
     if (lastHit?.hp?.to === 0) {
