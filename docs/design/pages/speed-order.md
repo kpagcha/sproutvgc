@@ -65,7 +65,7 @@ The comparison, two against three
 
 Phase 1, 2026-12-26, in headless Chrome: 1100, 920, 390 and 360px with no sideways scroll; light and dark at 1100 and 390; simulated
 touch; empty, one, five, ties, modifiers with Trick Room, 20; an editor open and stuck; a Speed read; opening by keyboard; reordering
-once folded; the picker opened from the slot. The comparison with two against three.
+once folded; a Pokémon picked from the slot, with the mouse and by touch. The comparison with two against three.
 
-Not checked: a Pokémon picked from the slot to the end, the rows' slide (the shots had motion reduced), the modern artwork, the
+Not checked: the rows' slide (the shots had motion reduced), the modern artwork, the
 longest names, a real phone, Firefox, Safari, a screen reader, contrast measured on the page.
