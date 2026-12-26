@@ -187,7 +187,8 @@ const rings = computed(() => [...new Map(props.marks.map((m) => [`${m.p}.${m.q}`
   align-items: baseline;
   /* Under it, the lines' names. */
   margin-bottom: 14px;
-  padding-left: 22px;
+  /* Level with the plane's edge: past its numbers, and 5px into its box. */
+  padding-left: 27px;
   font-size: 0.8125em;
   font-weight: bold;
 }
@@ -195,9 +196,22 @@ const rings = computed(() => [...new Map(props.marks.map((m) => [`${m.p}.${m.q}`
   font-weight: normal;
   color: var(--muted);
 }
-/* As tall with no square read as with one, so reading one moves nothing. */
-.point-grid > .card {
-  min-height: 16.5em;
+/* Side by side, the caption a row over both, so the card's top is level with the plane's (its edge 5px into its box). */
+@media (min-width: 900px) {
+  .point-grid {
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+  }
+  .plot {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / 3;
+  }
+  .point-grid > .card {
+    grid-row: 2;
+    grid-column: 2;
+    margin-top: 5px;
+  }
 }
 .ring {
   fill: none;

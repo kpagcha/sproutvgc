@@ -324,6 +324,7 @@ const itemName = (id: ItemId | null) => (id ? refName(item(id)) : t('builder.noI
 
       <!-- The cell read: its spread, how much of the rolls fit, how many players run it, and Use. -->
       <GridCard
+        class="card"
         :chance="read ? readFit : null"
         :of="t('calc.grid.ofRolls')"
         :id
@@ -452,9 +453,35 @@ const itemName = (id: ItemId | null) => (id ? refName(item(id)) : t('builder.noI
   display: flex;
   align-items: baseline;
   gap: 5px;
-  padding-left: 22px;
+  /* Level with the plane's edge: past its numbers, and 5px into its box. */
+  padding-left: 27px;
   font-size: 0.8125em;
   font-weight: bold;
+}
+/* Side by side, the captions a row over all, so the card's top is level with the planes' (their edge 5px into their
+   box). */
+@media (min-width: 900px) {
+  .body {
+    grid-template-rows: auto auto;
+    row-gap: 6px;
+  }
+  .plots {
+    display: grid;
+    row-gap: 6px;
+    grid-template-rows: subgrid;
+    grid-row: 1 / 3;
+    grid-auto-flow: column;
+  }
+  .plot {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: 1 / 3;
+  }
+  .body > .card {
+    grid-row: 2;
+    grid-column: 2;
+    margin-top: 5px;
+  }
 }
 .cap-x {
   color: var(--muted);
@@ -558,7 +585,7 @@ const itemName = (id: ItemId | null) => (id ? refName(item(id)) : t('builder.noI
     --axis-w: 16px;
   }
   .plots.two .plot-cap {
-    padding-left: 20px;
+    padding-left: 22px;
   }
 }
 </style>

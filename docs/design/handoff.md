@@ -9,18 +9,9 @@ As of 2026-12-26:
 
 - **Branch `redesign`.** Nothing merged or deployed, no pull request.
 - **Done for now:** the calculator's Damage tab, the look every rule is drawn from.
-- **In progress:** the damage solver. Built and fixed after an audit; its answers audited in every
-  form and redone; the owner is trying it.
-- **The outcome widget** (what a hit did, in its row in step 3; `CalcHits`) redone 2026-12-26, the owner's pick of three: HP
-  lost, KO, 2HKO or Survived as one row of choices, then the number with one button for = or a goal's ≥ or ≤. With
-  it: the HP before a hit on a line of its own, Remaining HP or Set HP after it; adding a hit and Moves first drawn as a set's
-  chips (raised was tried and dropped). To check in dark: that those buttons are told from the hits.
-- **The solver's HP** (2026-12-26): each card has its HP, one with the first hit on it; an attacker has what the hits above left
-  it (`withOwnHp`). Its own attacks'
-  cost counts too (`attackCost`: Life Orb, recoil, draining).
-- **Decided 2026-12-26:** the tour opens by itself, as it does; your grid opens at its best build, as the opponent's does, so its card
-  doesn't grow at the first tap. Nothing else is left to decide: the owner is to call the solver done.
-- **Next, in order:** finish the solver, [merge `main` in](#bringing-main-in), then [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
+- **Done:** the damage solver, called done by the owner on 2026-12-26. What it does is in `docs/features/tools-calc.md`.
+  Not checked since that day's changes: dark (its buttons told from the hits), a real phone, Firefox, Safari, a screen reader.
+- **Next, in order:** [merge `main` in](#bringing-main-in), then [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
 - **Nothing shared is extracted yet:** the look is all in `src/styles/calc.css`, under `.calc.arcade`.
 
 ## The folder
@@ -51,16 +42,16 @@ The order of the steps and pages below is **proposed**.
 
 ## The steps
 
-| Step | What                                                         | Status      |
-| ---- | ------------------------------------------------------------ | ----------- |
-| –    | The battle log, on the Damage tab                            | Done        |
-| –    | The damage solver, ahead of steps 0 to 2 by the owner's wish | In progress |
-| –    | `main` merged in                                             | To do       |
-| 0    | Make the look shareable, changing nothing on screen          | To do       |
-| 1    | The colors, everywhere                                       | To do       |
-| 2    | The shared controls and the shell                            | To do       |
-| 3    | The pages, by group                                          | To do       |
-| 4    | A last pass over the whole site, then ship                   | To do       |
+| Step | What                                                         | Status |
+| ---- | ------------------------------------------------------------ | ------ |
+| –    | The battle log, on the Damage tab                            | Done   |
+| –    | The damage solver, ahead of steps 0 to 2 by the owner's wish | Done   |
+| –    | `main` merged in                                             | To do  |
+| 0    | Make the look shareable, changing nothing on screen          | To do  |
+| 1    | The colors, everywhere                                       | To do  |
+| 2    | The shared controls and the shell                            | To do  |
+| 3    | The pages, by group                                          | To do  |
+| 4    | A last pass over the whole site, then ship                   | To do  |
 
 ### Bringing `main` in
 
@@ -158,7 +149,7 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 | Page       | Address              | Status       | Stands out               | Main work                                                      |
 | ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------- |
 | Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                                |
-| Solver     | `/tools/calc/solver` | In progress  | What fits                | For the owner to call done. `CalcReverse`, `CalcHits`          |
+| Solver     | `/tools/calc/solver` | Done         | What fits                | Its checks left, under Now. `CalcReverse`, `CalcHits`          |
 | Meta tab   | `/tools/calc/meta`   | In progress  | The knockouts            | Has the look; the owner to see it, then its checks. `CalcMeta` |
 
 ### 2. Speed comparison and solver
