@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { until, useElementVisibility } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, History, Link2, Play, Users } from '@lucide/vue'
 import { t, tSplit } from '@/i18n'
 import { POKEMON } from '@/data/pokemon'
 import { copy } from '@/lib/clipboard'
+import { revealTop } from '@/lib/reveal'
 import { BROUGHT, emptyMember, type Member } from '@/lib/team'
 import {
   battleOf,
@@ -21,6 +22,7 @@ import {
 import type { Actions, MonRef, SideId } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { useMeta } from '@/composables/useMeta'
+import { useHeldScroll } from '@/composables/useHeldScroll'
 import { usePlayback } from '@/composables/usePlayback'
 import { openNames, useSideNames } from '@/composables/useSideNames'
 import { useSimSettings } from '@/composables/useSimSettings'
@@ -216,9 +218,34 @@ const seen = computed(() => (playing.value ? playing.value.views[playing.value.i
 watch(session, (now) => {
   if (!now?.frames) return stop()
   playOut(now.frames.step, now.steps[now.frames.step]!.events, now.frames.views)
-  // On a phone the choices were scrolled to: back up to the field to see it.
-  void nextTick(() => stage.value?.scrollIntoView({ block: 'nearest' }))
 })
+// The view stays on the panel under the field, whatever's in it (the choices, the turn playing out, the end), its top
+// the same place: it's scrolled to only when it's out of sight. The leads coming in are seen on the field instead.
+const page = useTemplateRef<HTMLElement>('page')
+const panels = useTemplateRef<HTMLElement>('panels')
+const log = useTemplateRef<HTMLElement>('log')
+useHeldScroll(
+  page,
+  computed(() => !!session.value),
+)
+const showing = computed(() =>
+  playing.value ? 'turn' : session.value?.ask ? 'choices' : session.value ? 'over' : null,
+)
+watch(
+  [showing, () => playing.value?.step],
+  ([now, step], [before]) => {
+    if (now === 'turn' && !step) stage.value?.scrollIntoView?.({ block: 'nearest' })
+    // Opened from a link, the page is seen from its top.
+    else if (now && before) revealTop(panels.value)
+  },
+  { flush: 'post' },
+)
+// The latest turn is the log's first.
+watch(
+  () => steps.value.length,
+  () => log.value?.scrollTo?.({ top: 0 }),
+  { flush: 'post' },
+)
 /** No battle conditions on: their row's room is left under the field, so what's there stays put as they come and go. */
 const clear = computed(() => {
   const now = seen.value ?? view.value
@@ -262,7 +289,7 @@ function openSet(mon: MonRef) {
 </script>
 
 <template>
-  <div class="sim">
+  <div ref="page" class="sim">
     <!-- On the row of the way back to Tools, as the other tools' Reset all. -->
     <Teleport to="#back-actions-simulator" defer>
       <button
@@ -344,7 +371,7 @@ function openSet(mon: MonRef) {
       <section ref="stage" class="panel stage" :class="{ clear }">
         <SimField :view="seen ?? view" :acting :hit @edit="openSet" />
       </section>
-      <div class="battle">
+      <div ref="panels" class="battle">
         <SimPlayback
           v-if="playing && part"
           :title="playingTitle"
@@ -368,7 +395,7 @@ function openSet(mon: MonRef) {
         />
         <SimOver v-else :view :busy :undo="undoLabel" @again="again" @teams="leave" @undo="undo" />
         <!-- The latest turn first; the one playing out, as far as it's got. -->
-        <section class="panel log">
+        <section ref="log" class="panel log">
           <template v-for="i in steps.length" :key="steps.length - i">
             <SimStep
               v-if="!playing || steps.length - i <= playing.step"
@@ -498,6 +525,7 @@ h2 {
 .battle {
   display: grid;
   gap: 16px;
+  scroll-margin-top: 56px;
 }
 .battle > .panel {
   margin: 0;
@@ -510,6 +538,14 @@ h2 {
   .battle {
     grid-template-columns: minmax(0, 1fr) 340px;
     align-items: start;
+  }
+  /* Its own scroll, beside the choices: a long battle doesn't make the page longer. */
+  .log {
+    position: sticky;
+    top: 56px;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 .from-tournaments {

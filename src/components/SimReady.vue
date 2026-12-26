@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { ChevronDown, Dices, Percent, Play } from '@lucide/vue'
 import { t } from '@/i18n'
+import { revealAll } from '@/lib/reveal'
 import { effectName, isQuiet, mark, monName, rollName } from '@/lib/sim/words'
 import type { Actions, BattleView, MonRef, Roll } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
@@ -75,8 +76,16 @@ const cameIn = shallowRef(false)
 const oddsOpen = shallowRef(false)
 function toggleOdds() {
   oddsOpen.value = !oddsOpen.value
-  if (oddsOpen.value && !goes.value) void readOdds()
+  if (!oddsOpen.value) return
+  if (!goes.value) void readOdds()
+  void nextTick(() => revealAll(oddsEl.value))
 }
+function toggleRolls() {
+  setting.value = !setting.value
+  if (setting.value) void nextTick(() => revealAll(rollsEl.value))
+}
+const oddsEl = useTemplateRef<HTMLElement>('oddsEl')
+const rollsEl = useTemplateRef<HTMLElement>('rollsEl')
 let asked = 0
 async function readOdds() {
   const id = ++asked
@@ -139,14 +148,14 @@ const together = computed(() =>
         <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')
         }}<ChevronDown class="arrow" :size="16" aria-hidden="true" />
       </button>
-      <button v-if="rolls.length" type="button" class="btn fold" :aria-expanded="setting" @click="setting = !setting">
+      <button v-if="rolls.length" type="button" class="btn fold" :aria-expanded="setting" @click="toggleRolls">
         <Dices :size="16" aria-hidden="true" />{{ t('sim.setRolls') }}
         <span v-if="count" class="count">{{ count }}</span
         ><ChevronDown class="arrow" :size="16" aria-hidden="true" />
       </button>
     </div>
 
-    <section v-if="oddsOpen && goes" class="odds" :aria-busy="goes.length < GOES">
+    <section v-if="oddsOpen && goes" ref="oddsEl" class="odds" :aria-busy="goes.length < GOES">
       <h3>{{ t('sim.odds') }}</h3>
       <table>
         <thead>
@@ -180,7 +189,7 @@ const together = computed(() =>
       <p v-if="cameIn" class="muted">{{ t('sim.odds.cameIn') }}</p>
     </section>
 
-    <ul v-if="setting" class="set">
+    <ul v-if="setting" ref="rollsEl" class="set">
       <li v-if="oddsOpen" class="muted">{{ t('sim.odds.left') }}</li>
       <li v-for="g in groups" :key="g.key">
         <SimText :text="g.text" :view />
@@ -289,6 +298,10 @@ td {
 }
 .plan b {
   font-size: 1.3em;
+}
+.odds,
+.set {
+  scroll-margin: 56px 0 20px;
 }
 .set {
   display: grid;

@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
 import { ArrowLeftRight, ChevronDown, Dices, Percent, Play, Undo2 } from '@lucide/vue'
 import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t, type MessageKey } from '@/i18n'
 import { effectName, mark, monName, partsOf, plainName } from '@/lib/sim/words'
+import { revealAll, revealTop } from '@/lib/reveal'
 import { aimSlip } from '@/lib/sim/aim'
 import { expectedOf, type Expected } from '@/lib/sim/damage'
 import { stoneMega, type Member } from '@/lib/team'
@@ -127,12 +128,10 @@ async function show(place: number, aim = false) {
   at.value = place
   aiming.value = aim
   await nextTick()
-  // Its moves stay as the targets come in under them: so does the focus. Scrolled to if they're off the screen.
-  if (aim) {
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    targetsEl.value?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
-    return
-  }
+  // Its moves stay as the targets come in under them: so does the focus.
+  if (aim) return revealAll(targetsEl.value)
+  // The next one's from the top, if that was scrolled past.
+  revealTop(root.value)
   // Closed, its chip is still there: so is the focus.
   if (!held || place === CLOSED) return
   if (playButton.value) playButton.value.focus()
@@ -246,7 +245,6 @@ watch(
   },
   { immediate: true },
 )
-onMounted(() => root.value?.scrollIntoView?.({ block: 'nearest' }))
 
 // ---------- The damage expected ----------
 const expected = (p: Place, m: MoveOption, ally: boolean) =>

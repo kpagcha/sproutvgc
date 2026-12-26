@@ -63,7 +63,10 @@
 - **The two sides share their rows** (a subgrid), so the Pokémon out and the benches are level; stat changes as big share a tag
   (`boostTexts`: "+2 all stats").
 - **The field keeps its height** whatever comes and goes, so nothing under it moves as a turn plays out. A Mega keeps its name,
-  with a tag. On phones the page scrolls to the choices, and back to the field as the turn plays out.
+  with a tag.
+- **The view stays put:** the panel under the field is where the reader's kept, scrolled to only when it's out of sight
+  (`src/lib/reveal.ts`), the targets, odds and rolls only as far as they need. As it gets shorter the page keeps the height the view
+  needs (`useHeldScroll`), the room at its foot. From 900px the log scrolls on its own.
 - **The rarer states:** a fainted Pokémon keeps its place, gray, until another comes in. A move ruled out says by what (`why`: "Locked
   by Choice Scarf", "No PP left"). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
   Set up from the calculator, the log says so in a line (`given`), the field showing it. Only a battle started here has its Pokémon
