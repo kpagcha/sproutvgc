@@ -7,7 +7,7 @@ import type { Points } from '@/lib/team'
 import ShareTeam from '@/components/ShareTeam.vue'
 
 // What to do with a team that isn't the reader's, under its sets at their right: share it (`ShareTeam`: its link, a
-// paste, an image) or open it in the team builder (`open`: whose page it is saves it there). On phones, half the row
+// paste, an image, a button each, one Share button on phones) or open it in the team builder (`open`: whose page it is saves it there). On phones, half the row
 // each. A tournament team's (`TeamTools`) and one shared by link (`SharedTeamView`).
 defineProps<{
   team: Slot[]
