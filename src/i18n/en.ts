@@ -3322,6 +3322,8 @@ export const messages = {
   'sim.status.tox.tip': "Takes {n}/16 of its HP at the turn's end",
   'sim.status.asleep.one': '1 turn asleep',
   'sim.status.asleep': '{n} turns asleep',
+  'sim.status.frozen.one': '1 turn frozen',
+  'sim.status.frozen': '{n} turns frozen',
   'sim.effects.show': 'Show stat changes and conditions',
   'sim.effects.hide': 'Hide stat changes and conditions',
   'sim.item.used': '{name} used',

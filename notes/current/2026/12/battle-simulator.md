@@ -176,9 +176,9 @@ Pokémon in the place they'll land on, not on the side's band; an item gone is s
 Checked by random battles alone (`notes/scratch/battle-sim/effects.mjs`): no effect without a name, turns always over 0, replays the same. Not looked at in a browser: HP on the bar and
 item and Speed on a line at 1280, 920, 390 and 360px, long names, both themes.
 
-Since, asked for by the owner the same day: a thin HP bar beside each benched one's name; the bar stuck to the top without status and stat changes; bad poison's and sleep's counts on
+Since, asked for by the owner the same day: a thin HP bar beside each benched one's name; the bar stuck to the top without status and stat changes; bad poison's, sleep's and freeze's counts on
 their tags; each move's accuracy on its button ("Acc. 75%") where it can miss. Checked in battles, not on screen: the counts (`status.mjs`), and the accuracy against 771 rolls, all the
-same (`accuracy.mjs`). Freeze has no count yet, though it ends by the third try.
+same (`accuracy.mjs`).
 
 ### `redesign`, merged in
 

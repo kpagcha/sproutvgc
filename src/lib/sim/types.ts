@@ -62,7 +62,7 @@ export interface MonView {
   hp: number
   maxhp: number
   status: string
-  /** Bad poison's: the sixteenths of its HP it takes next, while it's out. Sleep's: the turns it's lost to it. */
+  /** Bad poison's: the sixteenths of its HP it takes next, while it's out. Sleep's and freeze's: the turns it's lost to it. */
   statusCount?: number
   item: string
   /** Holding nothing any more: what it had, and whether it was used rather than taken from it. */

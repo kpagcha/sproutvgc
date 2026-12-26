@@ -314,13 +314,14 @@ function effectsOf(b: Battle, p: SimPokemon): Lasting[] {
 }
 
 const UNHURT = new Set(['magicguard', 'poisonheal'])
-/** How far its bad poison or its sleep has gone. Bad poison starts over as it comes in, so there's none on the bench. */
+/** How far its bad poison, sleep or freeze has gone. Bad poison starts over as it comes in, so there's none on the bench. */
 function statusCountOf(p: SimPokemon): number | undefined {
   const { stage = 0, time = 0, startTime = 0 } = p.statusState
   if (p.fainted) return undefined
   if (p.status === 'tox') return p.isActive && !UNHURT.has(p.ability) ? Math.min(stage + 1, 15) : undefined
   // Early Bird sleeps two turns in one.
   if (p.status === 'slp') return Math.ceil((startTime - time) / (p.ability === 'earlybird' ? 2 : 1)) || undefined
+  if (p.status === 'frz') return startTime - time || undefined
   return undefined
 }
 

@@ -133,6 +133,7 @@ export function lastingText(x: Lasting): string {
 export function statusText({ status, statusCount: n }: MonView): string {
   if (!n) return effectName(status)
   if (status === 'tox') return t('sim.status.tox', { name: effectName(status), n })
+  if (status === 'frz') return n === 1 ? t('sim.status.frozen.one') : t('sim.status.frozen', { n })
   return n === 1 ? t('sim.status.asleep.one') : t('sim.status.asleep', { n })
 }
 /** How a hit landed, after its damage: "super effective". */
