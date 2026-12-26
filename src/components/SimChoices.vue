@@ -305,6 +305,33 @@ const aimed = computed(() => {
   const m = aiming.value && p ? optionOf(p, at_(p.side, p.i)) : undefined
   return m ? expected(p!, m, true) : []
 })
+// ---------- The accuracy ----------
+/** A move's chance to hit each of `on`, in percent. */
+const chances = (p: Place, m: MoveOption, on: readonly MonRef[]) => {
+  const by = evolves(p) ? m.megaAccuracy : m.accuracy
+  return on.map((ref) => by?.[ref] ?? 100)
+}
+/** On its button, when it can miss: against the opponents, and its ally when it hits it too; lowest to highest where they differ. */
+function accuracyText(p: Place, m: MoveOption): string {
+  const spread = spreadOf(p, m)
+  const on = spread.length ? spread : targetsOf(p, m).flatMap((x) => (x.loc > 0 ? [x.ref] : []))
+  const all = chances(p, m, on)
+  const [lo, hi] = [Math.min(...all), Math.max(...all)]
+  if (!all.length || lo >= 100) return ''
+  return t('sim.acc', { n: lo === hi ? `${lo}` : `${lo} – ${hi}` })
+}
+/** On a target's, only where it isn't the same on each. */
+function aimAccuracy(p: Place, ref: MonRef): string {
+  const m = optionOf(p, at_(p.side, p.i))
+  const all = m
+    ? chances(
+        p,
+        m,
+        targetsOf(p, m).map((x) => x.ref),
+      )
+    : []
+  return new Set(all).size > 1 ? t('sim.acc', { n: chances(p, m!, [ref])[0]! }) : ''
+}
 const aimedAt = (ref: MonRef) => aimed.value.filter((x) => x.target === ref)
 
 // ---------- In words ----------
@@ -446,6 +473,7 @@ const picks = (p: Place, what: string) => {
                   :tip="false"
               /></span>
               <span class="name">{{ effectName(m.id) }}</span>
+              <small v-if="!m.disabled && accuracyText(now, m)" class="acc">{{ accuracyText(now, m) }}</small>
               <small v-if="m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>
               <SimDamage
                 v-if="!m.disabled && damage.get(m.id)?.length"
@@ -483,7 +511,10 @@ const picks = (p: Place, what: string) => {
             >
               <SimName class="name" :view :mon="x.ref" />
               <small>{{ x.loc < 0 ? t('sim.ally') : '' }} {{ t('sim.hpLeft', { pct: hp(x.ref) }) }}</small>
-              <SimDamage v-if="aimedAt(x.ref).length" class="damage" :hits="aimedAt(x.ref)" :view alone />
+              <span v-if="aimedAt(x.ref).length || aimAccuracy(now, x.ref)" class="damage aim">
+                <SimDamage v-if="aimedAt(x.ref).length" :hits="aimedAt(x.ref)" :view alone />
+                <small v-if="aimAccuracy(now, x.ref)" class="acc">{{ aimAccuracy(now, x.ref) }}</small>
+              </span>
             </button>
           </div>
         </div>
@@ -705,6 +736,12 @@ const picks = (p: Place, what: string) => {
 .damage {
   flex-basis: 100%;
 }
+/* What a target's hit does, and its chance to at the end. */
+.aim {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
 .badges {
   display: inline-flex;
   flex: none;
@@ -723,6 +760,10 @@ const picks = (p: Place, what: string) => {
 .cell small {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+/* Weighed with the damage, so not as quiet as the PP. */
+.cell:not(.on) .acc {
+  color: var(--text);
 }
 .chip:not(.idle, .evolving):hover,
 .cell:hover:not(:disabled) {

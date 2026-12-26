@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
-import { ChevronsRight, Pencil } from '@lucide/vue'
+import { ChevronDown, ChevronsRight, Pencil } from '@lucide/vue'
 import { POKEMON } from '@/data/pokemon'
-import type { ItemId, PokemonId } from '@/data/dex'
-import { ITEMS } from '@/data/items'
+import type { PokemonId } from '@/data/dex'
 import type { TypeId } from '@/data/types'
 import { t } from '@/i18n'
-import { boostTexts, effectName, isMega, monName, plainName } from '@/lib/sim/words'
+import {
+  boostList,
+  effectName,
+  isMega,
+  lastingShort,
+  lastingText,
+  monName,
+  plainName,
+  statusText,
+} from '@/lib/sim/words'
 import type { BattleView, Lasting, MonRef, MonView, SideId } from '@/lib/sim/types'
 import { FIELD_IDS, SIDE_IDS, TERRAIN_IDS, WEATHER_IDS } from '@/lib/sim/setup'
+import { useSimSettings } from '@/composables/useSimSettings'
 import { fieldEffects, sideEffects, terrains, weathers } from '@/components/calcConditions'
-import ItemIcon from '@/components/ItemIcon.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import PokemonImage from '@/components/PokemonImage.vue'
+import SimItem from '@/components/SimItem.vue'
 import SimSideName from '@/components/SimSideName.vue'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -34,7 +43,6 @@ const props = defineProps<{
 const emit = defineEmits<{ edit: [mon: MonRef] }>()
 
 const known = (id: string): id is PokemonId => id in POKEMON
-const knownItem = (id: string): id is ItemId => id in ITEMS
 /** As it is now: its own, or those a move or an ability gave it. */
 const typesOf = (m: MonView) =>
   (m.types?.map((x) => x.toLowerCase()) ?? POKEMON[m.species as PokemonId]?.types ?? []) as TypeId[]
@@ -63,7 +71,8 @@ const sides = computed(() =>
       active: [0, 1].map((slot) => mons.find((m) => m.slot === slot)),
       // As the leads come in, those yet to aren't on the bench: they'd have it a row taller for a moment.
       bench: mons.filter((m) => m.slot === null && (props.view.turn > 0 || Number(m.ref.slice(3)) > 1)),
-      lasting: props.view.sides[id],
+      // What runs out, then what stays (hazards).
+      lasting: [...props.view.sides[id]].sort((a, b) => Number(!a.turns) - Number(!b.turns)),
     }
   }),
 )
@@ -99,15 +108,22 @@ const speeds = computed(() => {
     }),
   )
 })
-const boostsOf = (m: MonView) => Object.entries(m.boosts).map(([stat, n]) => ({ stat, n }))
-/** Where there's little room, its turns as a number alone. */
-const shortText = (x: Lasting) =>
-  x.turns ? t('sim.lasting.short', { name: effectName(x.id), n: x.turns }) : lastingText(x)
-function lastingText(x: Lasting) {
-  const name = x.layers && x.layers > 1 ? t('sim.layers', { name: effectName(x.id), n: x.layers }) : effectName(x.id)
-  if (!x.turns) return name
-  return x.turns === 1 ? t('sim.turnLeft', { name }) : t('sim.turnsLeft', { name, n: x.turns })
-}
+const magicRoom = computed(() => props.view.field.some((x) => x.id === 'magicroom'))
+const settings = useSimSettings()
+/** What folds away on each one out: what's on it with its ability once it's another, and its stat changes. */
+const onIt = computed(
+  () =>
+    new Map(
+      props.view.mons
+        .filter((m) => m.slot !== null)
+        .map((m) => {
+          const effects = m.effects ?? []
+          const ability = m.newAbility && !m.fainted ? effectName(m.ability) : ''
+          const boosts = boostList(m.boosts)
+          return [m.ref, { effects, ability, boosts, n: effects.length + boosts.length + (ability ? 1 : 0) }] as const
+        }),
+    ),
+)
 </script>
 
 <template>
@@ -115,21 +131,22 @@ function lastingText(x: Lasting) {
     <div class="sides">
       <section v-for="s in sides" :key="s.id" :class="s.id">
         <div class="side-head">
-          <SimSideName :side="s.id" />
-          <span v-for="x in s.lasting" :key="x.id" class="on-side" :aria-label="lastingText(x)">
-            <component :is="iconOf(x.id)" v-if="iconOf(x.id)" :size="12" aria-hidden="true" />
-            <span class="wide">{{ lastingText(x) }}</span>
-            <span class="narrow">{{ shortText(x) }}</span>
+          <SimSideName :side="s.id" :class="s.lasting.length && 'beside'" />
+          <span v-if="s.lasting.length" class="on-sides">
+            <span v-for="x in s.lasting" :key="x.id" v-tip="lastingText(x)" class="on-side">
+              <component :is="iconOf(x.id)" v-if="iconOf(x.id)" :size="12" aria-hidden="true" />
+              <span aria-hidden="true">{{ lastingShort(x) }}</span>
+              <span class="sr-only">{{ lastingText(x) }}</span>
+            </span>
           </span>
         </div>
         <ul class="active">
-          <li v-for="(m, i) in s.active" :key="i">
+          <li v-for="(m, i) in s.active" :key="i" :class="m && ['cell', { acting: m.ref === acting }]">
             <button
               v-if="m"
               type="button"
               class="mon no-lift"
-              :class="{ down: m.fainted, acting: m.ref === acting }"
-              :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
+              :class="{ down: m.fainted }"
               @click="emit('edit', m.ref)"
             >
               <span v-if="known(m.species)" class="art" :class="hit?.mon === m.ref && `hit${hit.at % 2}`">
@@ -140,61 +157,89 @@ function lastingText(x: Lasting) {
               </span>
               <b class="name">{{ plainName(view, m.ref) }}</b>
               <Pencil class="pencil" :size="12" aria-hidden="true" />
+              <span class="sr-only">{{ t('sim.editSet', { name: monName(view, m.ref) }) }}</span>
               <span class="types"><TypeIcon v-for="ty in typesOf(m)" :key="ty" :type="ty" /></span>
-              <span class="hp" :class="{ low: !m.fainted && m.hp <= m.maxhp / 4 }">
-                <span class="bar"
-                  ><span :style="{ width: `${(m.hp / m.maxhp) * 100}%` }"></span
-                  ><b class="pct">{{ pctOf(m) }}%</b></span
-                >
-                <span class="num">{{ m.fainted ? t('sim.fainted') : `${m.hp}/${m.maxhp}` }}</span>
+              <span class="bar" :class="{ low: !m.fainted && m.hp <= m.maxhp / 4 }"
+                ><span :style="{ width: `${(m.hp / m.maxhp) * 100}%` }"></span
+                ><span class="left">{{
+                  m.fainted ? t('sim.fainted') : `${m.hp}/${m.maxhp} · ${pctOf(m)}%`
+                }}</span></span
+              >
+              <span class="line">
+                <SimItem :mon="m" :off="magicRoom" class="item" />
+                <!-- Its Speed as things stand, and its place among those out. -->
+                <span v-if="speeds.get(m.ref)" class="speed">
+                  <component :is="trickRoom ? iconOf('trickroom') : ChevronsRight" :size="12" aria-hidden="true" />
+                  <span :class="speeds.get(m.ref)!.change">{{ speeds.get(m.ref)!.text }}</span>
+                  <span class="place" :class="{ first: speeds.get(m.ref)!.place === 1 }">{{
+                    speeds.get(m.ref)!.placeText
+                  }}</span>
+                </span>
               </span>
-              <!-- Its Speed as things stand, and its place among those out. -->
-              <span v-if="speeds.get(m.ref)" class="speed">
-                <component :is="trickRoom ? iconOf('trickroom') : ChevronsRight" :size="12" aria-hidden="true" />
-                <span :class="speeds.get(m.ref)!.change">{{ speeds.get(m.ref)!.text }}</span>
-                <span class="place" :class="{ first: speeds.get(m.ref)!.place === 1 }">{{
-                  speeds.get(m.ref)!.placeText
-                }}</span>
-              </span>
-              <span class="item">
-                <ItemIcon v-if="knownItem(m.item)" :id="m.item" :scale="0.8" />{{
-                  m.item ? effectName(m.item) : t('sim.noItem')
-                }}
-              </span>
+            </button>
+            <!-- What's on it: its status always, the rest folded away on all of them at once, only counted. -->
+            <div v-if="m" class="on-it" :class="{ down: m.fainted }">
               <span class="tags">
                 <span v-if="isMega(m.species)" class="tag">{{ t('sim.megaTag') }}</span>
                 <span v-if="m.on.includes('commanding')" class="tag">{{ effectName('commander') }}</span>
-                <span v-if="m.status" class="tag status" :data-type="STATUS_TYPES[m.status]">{{
-                  effectName(m.status)
-                }}</span>
                 <span
-                  v-for="x in boostTexts(boostsOf(m))"
-                  :key="x"
-                  class="tag"
-                  :class="x.startsWith('+') ? 'raised' : 'dropped'"
-                  >{{ x }}</span
+                  v-if="m.status"
+                  v-tip="
+                    m.status === 'tox' && m.statusCount ? t('sim.status.tox.tip', { n: m.statusCount }) : undefined
+                  "
+                  class="tag status"
+                  :data-type="STATUS_TYPES[m.status]"
+                  >{{ statusText(m) }}</span
                 >
+                <template v-if="settings.effects">
+                  <span v-if="onIt.get(m.ref)!.ability" class="tag">{{ onIt.get(m.ref)!.ability }}</span>
+                  <span v-for="x in onIt.get(m.ref)!.effects" :key="x.id" v-tip="lastingText(x)" class="tag">
+                    <span aria-hidden="true">{{ lastingShort(x) }}</span>
+                    <span class="sr-only">{{ lastingText(x) }}</span>
+                  </span>
+                </template>
               </span>
-            </button>
+              <button
+                v-if="onIt.get(m.ref)!.n"
+                type="button"
+                class="fold no-lift"
+                :aria-expanded="settings.effects"
+                @click="settings.effects = !settings.effects"
+              >
+                <span class="sr-only">{{ t(settings.effects ? 'sim.effects.hide' : 'sim.effects.show') }}</span>
+                {{ onIt.get(m.ref)!.n }}<ChevronDown :size="14" aria-hidden="true" />
+              </button>
+              <span v-if="settings.effects" class="boosts">
+                <span v-for="x in onIt.get(m.ref)!.boosts" :key="x" :class="x.startsWith('+') ? 'raised' : 'dropped'">{{
+                  x
+                }}</span>
+              </span>
+            </div>
             <span v-else class="mon none">{{ t('sim.empty') }}</span>
           </li>
         </ul>
         <ul class="bench">
           <li v-for="m in s.bench" :key="m.ref">
-            <button
-              type="button"
-              class="benched"
-              :class="{ down: m.fainted }"
-              :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
-              @click="emit('edit', m.ref)"
-            >
+            <button type="button" class="benched" :class="{ down: m.fainted }" @click="emit('edit', m.ref)">
               <PokemonIcon v-if="known(m.species)" :id="m.species" />
               <span class="who">
                 <span>{{ plainName(view, m.ref) }}</span>
-                <span class="num" :class="{ low: !m.fainted && m.hp <= m.maxhp / 4 }">{{
-                  m.fainted ? t('sim.fainted') : `${pctOf(m)}%`
-                }}</span>
+                <span class="health">
+                  <span class="thin" aria-hidden="true"
+                    ><span :style="{ width: `${(m.hp / m.maxhp) * 100}%` }"></span
+                  ></span>
+                  <span class="num" :class="{ low: !m.fainted && m.hp <= m.maxhp / 4 }">{{
+                    m.fainted ? t('sim.fainted') : `${pctOf(m)}%`
+                  }}</span>
+                </span>
+                <span class="has">
+                  <span v-if="m.status" class="tag status" :data-type="STATUS_TYPES[m.status]">{{
+                    statusText(m)
+                  }}</span>
+                  <SimItem :mon="m" :off="magicRoom" />
+                </span>
               </span>
+              <span class="sr-only">{{ t('sim.editSet', { name: monName(view, m.ref) }) }}</span>
             </button>
           </li>
         </ul>
@@ -202,17 +247,24 @@ function lastingText(x: Lasting) {
     </div>
     <!-- What's on the whole field, only while there's any: the page keeps its room under the panel meanwhile. -->
     <p v-if="field.length" class="lasting">
-      <span class="muted">{{ t('sim.conditions') }}</span>
-      <span v-for="x in field" :key="x.id" class="on-field" :aria-label="lastingText(x)">
+      <span class="sr-only">{{ t('sim.conditions') }}</span>
+      <span v-for="x in field" :key="x.id" v-tip="lastingText(x)" class="on-field">
         <component :is="iconOf(x.id)" v-if="iconOf(x.id)" :size="14" aria-hidden="true" />
-        <span class="wide">{{ lastingText(x) }}</span>
-        <span class="narrow">{{ shortText(x) }}</span>
+        <span aria-hidden="true">{{ lastingShort(x) }}</span>
+        <span class="sr-only">{{ lastingText(x) }}</span>
       </span>
     </p>
   </div>
 </template>
 
 <style scoped>
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 .field {
   container-type: inline-size;
 }
@@ -245,7 +297,6 @@ ul {
 }
 .on-field {
   --icon-scale: 1;
-  font-weight: bold;
 }
 /* The two sides share their rows: band, Pokémon out, bench, each level with the other's. */
 .sides {
@@ -266,12 +317,22 @@ ul {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 8px;
+  gap: 2px 12px;
   min-height: 28px;
   padding: 3px 9px;
   color: var(--accent-text);
   background: var(--side);
   border-bottom: 2px solid var(--ink);
+}
+.beside {
+  flex: 0 0 auto;
+}
+/* Beside the name, their lines starting level; under it when a long name leaves no room. */
+.on-sides {
+  display: flex;
+  flex: 1 1 180px;
+  flex-wrap: wrap;
+  gap: 4px 6px;
 }
 .on-side {
   padding: 0 6px;
@@ -289,6 +350,10 @@ ul {
   display: grid;
   min-width: 0;
 }
+.active > .cell {
+  grid-template-rows: auto 1fr;
+  background: var(--cell);
+}
 button {
   font: inherit;
   text-align: left;
@@ -296,17 +361,17 @@ button {
   border: 0;
   cursor: pointer;
 }
-/* A Pokémon out: the whole cell opens its set. Its rows keep their room whatever it holds or has on it. */
+/* A Pokémon out: all but what's on it opens its set. Its rows keep their room whatever it holds or has on it. */
 .mon {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'art name pencil' 'art types types' 'art bar bar' 'num num num' 'item item item' 'tags tags tags';
+  grid-template-areas: 'art name pencil' 'art types types' 'art bar bar' 'line line line';
   align-content: start;
   align-items: center;
   gap: 3px 8px;
   min-width: 0;
-  padding: 6px 9px 8px;
-  background: var(--cell);
+  padding: 6px 9px 2px;
+  background: none;
 }
 .mon.none {
   grid-template: none;
@@ -380,12 +445,19 @@ button {
   display: flex;
   gap: 3px;
 }
-/* On the HP's line, at its end. */
-.speed {
-  grid-area: num;
+/* What it holds, its Speed at the end. */
+.line {
+  grid-area: line;
   display: flex;
   align-items: center;
-  justify-self: end;
+  justify-content: space-between;
+  gap: 2px 8px;
+  min-height: 24px;
+}
+.speed {
+  display: flex;
+  flex: none;
+  align-items: center;
   gap: 4px;
   font-size: 0.92em;
   font-variant-numeric: tabular-nums;
@@ -400,14 +472,10 @@ button {
   background: var(--panel);
 }
 .place.first {
-  font-weight: bold;
   color: var(--panel);
   background: var(--text);
 }
-/* The bar, its percent on it; its HP and Speed on a line of their own, the cell's width, so neither runs into the other. */
-.hp {
-  display: contents;
-}
+/* The bar, what's left written on it. */
 .bar {
   grid-area: bar;
   position: relative;
@@ -415,7 +483,7 @@ button {
   background: var(--groove);
 }
 /* As on the calculator's (`HpBar`): readable on the bar full or empty. */
-.pct {
+.left {
   position: absolute;
   inset: 0;
   display: grid;
@@ -428,7 +496,11 @@ button {
     0 0 2px #000,
     0 0 2px #000;
 }
-.bar span {
+.bar.low .left {
+  font-weight: bold;
+  color: color-mix(in srgb, var(--bad) 35%, #fff);
+}
+.bar > :first-child {
   display: block;
   height: 100%;
   background: var(--side);
@@ -441,31 +513,65 @@ button {
   font-size: 0.92em;
   font-variant-numeric: tabular-nums;
 }
-.hp .num {
-  grid-area: num;
-  color: var(--muted);
-}
-.hp.low .num {
-  font-weight: bold;
-  color: var(--bad);
-}
 .num.low {
   color: var(--bad);
 }
 .item {
-  grid-area: item;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 24px;
+  min-width: 0;
   font-size: 0.92em;
 }
+/* Two lines: its status and what's on it, the button that folds it at the end; then its stat changes. */
+.on-it {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 4px 6px;
+  padding: 0 9px 8px;
+}
 .tags {
-  grid-area: tags;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 6px;
+  gap: 4px;
   min-height: 20px;
+}
+.boosts {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0 10px;
+  min-height: 20px;
+  font-size: 0.85em;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.fold {
+  position: relative;
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  align-self: start;
+  gap: 2px;
+  height: 20px;
+  padding: 0 0 0 4px;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  background: none;
+}
+/* A finger's room. */
+.fold::after {
+  position: absolute;
+  inset: -7px -9px -7px -10px;
+  content: '';
+}
+.fold:hover {
+  color: var(--text);
+}
+.fold svg {
+  transition: transform 0.15s;
+}
+.fold[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 .tag {
   padding: 0 7px;
@@ -480,18 +586,16 @@ button {
   background: color-mix(in srgb, var(--tc, var(--muted)) var(--status-mix), var(--panel));
 }
 .raised {
-  font-weight: bold;
   color: var(--good);
 }
 .dropped {
-  font-weight: bold;
   color: var(--bad);
 }
 .mon:is(button):hover,
 .benched:hover {
   background: var(--hover);
 }
-.mon.acting {
+.cell.acting {
   outline: 3px solid var(--side);
   outline-offset: -3px;
 }
@@ -504,34 +608,64 @@ button {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 8px;
   align-content: start;
-  min-height: 42px;
+  min-height: 54px;
   padding: 4px 8px;
-}
-.narrow {
-  display: none;
 }
 .benched {
   display: flex;
   align-items: center;
   gap: 6px;
   width: 100%;
-  min-height: 34px;
+  min-height: 46px;
   padding: 0 6px 0 0;
   background: none;
 }
 .who {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
-  gap: 0 6px;
+  gap: 0 8px;
+  min-width: 0;
   align-items: baseline;
   line-height: 1.25;
 }
+/* Its HP beside its name, the bars ending level; on a line of its own where a long name leaves no room. */
+.health {
+  display: flex;
+  flex: 1 1 74px;
+  gap: 6px;
+  align-items: center;
+}
+.health .num {
+  min-width: 2.9em;
+  text-align: right;
+}
+.thin {
+  flex: 1;
+  height: 8px;
+  background: var(--groove);
+}
+.thin > span {
+  display: block;
+  height: 100%;
+  background: var(--side);
+}
+/* Under its name: its status and what it holds. */
+.has {
+  display: flex;
+  flex-wrap: wrap;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 2px 6px;
+  font-size: 0.92em;
+  color: var(--muted);
+}
 /* Not known yet: a gray bar where each will be. */
-.loading .bar > span {
+.loading :is(.bar, .thin) > span {
   width: 0 !important;
 }
-.loading :is(.pct, .pencil),
-.all :is(.sprite, .small, .types) {
+.loading :is(.left, .pencil),
+.all :is(.sprite, .small, .types, .has) {
   visibility: hidden;
 }
 .loading :is(.num, .speed),
@@ -540,7 +674,7 @@ button {
   background: color-mix(in srgb, var(--border) 45%, transparent);
 }
 .loading .speed > *,
-.all .item > * {
+.all .item > :deep(*) {
   visibility: hidden;
 }
 .loading .num {
@@ -562,16 +696,20 @@ button {
     border-left: 0;
   }
 }
+/* The narrowest cells: the bar the cell's width, for what's on it to fit, and the Speed under the item. */
+@container (max-width: 420px) or ((min-width: 761px) and (max-width: 880px)) {
+  .mon:not(.none) {
+    grid-template-areas: 'art name pencil' 'art types types' 'bar bar bar' 'line line line';
+  }
+  .line {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
 @container (max-width: 420px) {
-  .wide {
-    display: none;
-  }
-  .narrow {
-    display: inline;
-  }
-  /* The small icon, beside the types and HP, for the name to have the cell's width. */
-  .mon {
-    grid-template-areas: 'name name pencil' 'art types types' 'art bar bar' 'num num num' 'item item item' 'tags tags tags';
+  /* The small icon beside the types, for the name and the HP to have the cell's width. */
+  .mon:not(.none) {
+    grid-template-areas: 'name name pencil' 'art types types' 'bar bar bar' 'line line line';
   }
   .sprite {
     display: none;
@@ -583,17 +721,14 @@ button {
     font-size: 0.92em;
   }
 }
-/* The narrowest phones: a long name whole, and the HP clear of the Speed at three figures each. */
+/* The narrowest phones: a long name whole. */
 @container (max-width: 330px) {
   .mon .name {
     font-size: 0.92em;
   }
-  .hp .num,
-  .speed {
-    font-size: 0.85em;
-  }
   .speed {
     gap: 2px;
+    font-size: 0.85em;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -601,7 +736,8 @@ button {
   .hit1 {
     animation: none;
   }
-  .bar span {
+  .bar > :first-child,
+  .fold svg {
     transition: none;
   }
 }

@@ -5,13 +5,15 @@ const KEY = 'sproutvgc.sim.settings.v1'
 interface Settings {
   /** Asks before a move is aimed at the side it isn't meant for (`aimSlip`). */
   askAim: boolean
+  /** Each Pokémon out with its stat changes and what's on it, rather than their count alone. */
+  effects: boolean
 }
 function read(): Settings {
   try {
     const x = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings> | null
-    return { askAim: x?.askAim !== false }
+    return { askAim: x?.askAim !== false, effects: x?.effects !== false }
   } catch {
-    return { askAim: true }
+    return { askAim: true, effects: true }
   }
 }
 const settings = ref(read())

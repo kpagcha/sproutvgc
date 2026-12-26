@@ -10,7 +10,7 @@ import { POKEMON } from '@/data/pokemon'
 import type { TypeId } from '@/data/types'
 import { t, typeName, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import type { BattleView, LogEvent, MonRef, Roll } from './types'
+import type { BattleView, Lasting, LogEvent, MonRef, MonView, Roll } from './types'
 
 const BY_SHOWDOWN = new Map((Object.keys(CONDITIONS) as ConditionId[]).map((id) => [showdownId(id), id]))
 
@@ -104,6 +104,36 @@ export function boostTexts(boosts: readonly { stat: string; n: number }[]): stri
     const rest = all ? stats.filter((x) => !FIVE.includes(x)) : stats
     return `${signed(n)}\u00a0${[...(all ? [t('sim.allStats')] : []), ...rest.map(statName)].join(', ')}`
   })
+}
+/** Each stat change on its own, in the game's order; all five as big, together. */
+export function boostList(boosts: Readonly<Record<string, number>>): string[] {
+  const all = boosts.atk && FIVE.every((x) => boosts[x] === boosts.atk)
+  const one = (stat: string, n: number) => `${signed(n)}\u00a0${statName(stat)}`
+  return [
+    ...(all ? [`${signed(boosts.atk!)}\u00a0${t('sim.allStats')}`] : []),
+    ...[...FIVE, 'accuracy', 'evasion']
+      .filter((x) => boosts[x] && !(all && FIVE.includes(x)))
+      .map((x) => one(x, boosts[x]!)),
+  ]
+}
+/** What lasts, its turns as a number alone ("Tailwind 4"). */
+export function lastingShort(x: Lasting): string {
+  const name = effectName(x.id)
+  if (x.hp) return t('sim.effect.hp', { name, n: x.hp })
+  if (x.layers && x.layers > 1) return t('sim.layers', { name, n: x.layers })
+  return x.turns ? t('sim.lasting.short', { name, n: x.turns }) : name
+}
+/** The same in full: "Encore (Fake Out), 2 turns left". */
+export function lastingText(x: Lasting): string {
+  const name = x.move ? `${effectName(x.id)} (${effectName(x.move)})` : effectName(x.id)
+  if (!x.turns) return lastingShort(x)
+  return x.turns === 1 ? t('sim.turnLeft', { name }) : t('sim.turnsLeft', { name, n: x.turns })
+}
+/** Its status, with how far it's gone: "Bad poison 3/16", "1 turn asleep". */
+export function statusText({ status, statusCount: n }: MonView): string {
+  if (!n) return effectName(status)
+  if (status === 'tox') return t('sim.status.tox', { name: effectName(status), n })
+  return n === 1 ? t('sim.status.asleep.one') : t('sim.status.asleep', { n })
 }
 /** How a hit landed, after its damage: "super effective". */
 export const hitNote = (e: LogEvent) =>

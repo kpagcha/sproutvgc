@@ -5,6 +5,25 @@ export interface SimEntry {
   name: string
   target?: string
 }
+export interface SimEffectState {
+  duration?: number
+  layers?: number
+  hp?: number
+  move?: string
+  sourceEffect?: { id: string } | null
+  /** Wish's and a future move's, counted from 0. */
+  startingTurn?: number
+  endingTurn?: number
+}
+export interface SimActiveMove extends SimEntry {
+  accuracy: number | true
+  category: string
+  ohko?: boolean | string
+  alwaysHit?: boolean
+  ignoreAbility?: boolean
+  ignoreAccuracy?: boolean
+  ignoreEvasion?: boolean
+}
 export interface SimPokemon {
   fullname: string
   position: number
@@ -14,12 +33,18 @@ export interface SimPokemon {
   hp: number
   maxhp: number
   status: string
+  /** Bad poison's `stage`; sleep's turns, those left (`time`) of `startTime`. */
+  statusState: { stage?: number; time?: number; startTime?: number }
   item: string
+  /** Used, not taken. */
+  lastItem: string
   ability: string
   boosts: Record<string, number>
-  volatiles: Record<string, unknown>
+  volatiles: Record<string, SimEffectState>
   abilityState: { counter?: number }
   fainted: boolean
+  hasType(type: string): boolean
+  hasItem(id: string): boolean
   isActive: boolean
   moveSlots: { id: string; pp: number; maxpp: number; disabledSource?: string }[]
   side: SimSide
@@ -35,7 +60,7 @@ export interface SimPokemon {
   getStat(stat: string): number
   /** What it Mega Evolves into, by name, while it can. */
   canMegaEvo: string | false | null
-  set: object
+  set: { item?: string; ability?: string }
   getMoves(): { id: string; disabled?: boolean | string }[]
 }
 export interface SimMoveRequest {
@@ -51,7 +76,7 @@ export interface SimSide {
   pokemonLeft: number
   active: (SimPokemon | null)[]
   sideConditions: Record<string, { duration?: number; layers?: number }>
-  slotConditions: Record<string, unknown>[]
+  slotConditions: Record<string, SimEffectState>[]
   activeRequest: {
     wait?: boolean
     teamPreview?: boolean
@@ -80,11 +105,21 @@ export class Battle {
   log: string[]
   add(...parts: unknown[]): void
   damage: (amount: number) => unknown
-  singleEvent(id: string, effect: unknown, state: unknown, target: unknown): unknown
+  singleEvent(
+    id: string,
+    effect: unknown,
+    state: unknown,
+    target: unknown,
+    source?: unknown,
+    sourceEffect?: unknown,
+    relayVar?: unknown,
+  ): unknown
   dex: {
     conditions: { get(id: string): unknown }
+    getActiveMove(id: string): SimActiveMove
     species: { get(id: string): { baseStats: Record<string, number>; abilities: Record<string, string> } }
   }
+  runEvent(id: string, target: SimPokemon, source: SimPokemon | null, effect: unknown, value: unknown): unknown
   spreadModify(baseStats: Record<string, number>, set: object): Record<string, number>
   /** An action of the turn as its time comes: a move's, a switch's, and the battle's own. */
   runAction(action: { choice: string; pokemon?: SimPokemon; priority?: number }): unknown

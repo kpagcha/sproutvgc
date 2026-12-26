@@ -10,12 +10,17 @@
   the first to fill glowing. With both teams bringing four and no picker open, the page
   scrolls to Start, which flashes softly. Over the two, a link to the tournaments: a team there is opened in the team builder, so saved, or its paste copied.
 - **The battle goes as the game's does.** The field on top (`SimField`: what's on all of it in a row across its foot, its room left under the panel while there's none, with the calculator's
-  icons; over it each side under a band of its color with its name (`SimSideName`: You and Opponent, changed with a tap, kept in this browser, `sproutvgc.sim.names.v1`, and used wherever the page names a side: its team, the log, who won) and what lasts on it; its Pokémon by sprite, types, HP (its percent on the bar, the number under it, across the cell from its Speed, red at a quarter or
-  less), item, status on a wash of the type it's known by, stat changes green or red). Once scrolled past it's
-  stuck to the top in short (`SimDock`: icons and HP, from 720px names, status and stat changes too; a tap goes back up). Under it one thing at a time:
+  icons; over it each side under a band of its color with its name (`SimSideName`: You and Opponent, changed with a tap, kept in this browser, `sproutvgc.sim.names.v1`, and used wherever the page names a side: its team, the log, who won) and what lasts on it; its Pokémon by sprite, types, HP (the number and its percent on the bar, in light red at a quarter or
+  less), item and Speed on a line, then what's on it: status on a wash of the type it's known by, bad poison with what it takes next ("Bad poison 3/16") and sleep with the turns lost to it ("1 turn asleep"; `statusCountOf`, `statusText`), its ability once it's not the one it was brought with, and what it's under
+  (`effectsOf`, in `engine.ts`: Substitute, Taunt, Encore, Perish Song's count…, and what's to land on its place, Wish or Future Sight), and its stat changes, green or red).
+  All of that but the status (and Mega) folds away on every Pokémon out at once, with the arrow at its end, which counts it (`effects` in `useSimSettings`, unfolded at first). What lasts is its name
+  and turns everywhere ("Tailwind 4"), in full in its tooltip and read out; on a side, what runs out comes before the hazards. An item used or taken is struck through (`SimItem`, which one only read out), and
+  items are faint under Magic Room. The bench has its name, a thin HP bar and its percent on a line, then status and item. Once scrolled past it's
+  stuck to the top in short (`SimDock`: icons and HP, from 720px names too; a tap goes back up). Under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`,
-    `src/lib/sim/damage.ts`: the damage calculator on the battle as it stands), and its chance to knock out. Out of its sight:
+    `src/lib/sim/damage.ts`: the damage calculator on the battle as it stands), and its chance to knock out. A move that can miss says its accuracy as it stands
+    ("Acc. 75%", from the engine: `accuracyOn`, by Showdown's own events; Mega Evolved first when that's on), a target too where they differ; the knockout chance leaves it out. Out of its sight:
     what the turn itself decides (Counter, Payback, Round) and Fling with another Pokémon's Mega Stone. The band is in the color of the side choosing, as the pickers', with an arrow back; under
     it, everyone's choice so far, each a way back to it. While a
     target's picked, the moves stay over the targets, to take another (on phones the one picked alone; pressed, the rest come back).
@@ -81,7 +86,7 @@
   change on several, an ability with what it did, a hit with how it landed. Turns before the last fold to their heading.
 - **The two sides share their rows** (a subgrid), so the Pokémon out and the benches are level; stat changes as big share a tag
   (`boostTexts`: "+2 all stats").
-- **The field keeps its height** whatever comes and goes, so nothing under it moves as a turn plays out. A Mega keeps its name,
+- **The field keeps its height** as things come and go (a line for status and effects, one for stat changes; only more than fits a line adds one), so nothing under it moves as a turn plays out. A Mega keeps its name,
   with a tag.
 - **The view stays put:** the panel under the field is where the reader's kept, scrolled to only when it's out of sight
   (`src/lib/reveal.ts`), the targets, odds and rolls only as far as they need. As it gets shorter the page keeps the height the view
@@ -89,7 +94,7 @@
 - **The rarer states:** a fainted Pokémon keeps its place, gray, until another comes in. A move ruled out says by what (`why`: "Locked
   by Choice Scarf", "No PP left", "Can't be used now" when it's the move itself, as Fake Out past its first turn). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
   Set up from the calculator, only the field shows it (`given` events, left out of the log). Only a battle started here has its Pokémon
-  seen coming in, not one opened from a link. On phones what lasts is its name and turns ("Tailwind 4").
+  seen coming in, not one opened from a link.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
 - **Gender** is a roll of the leads' step, offered when a move or ability in the battle hangs on it. Speed ties are offered

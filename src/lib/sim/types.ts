@@ -62,9 +62,17 @@ export interface MonView {
   hp: number
   maxhp: number
   status: string
+  /** Bad poison's: the sixteenths of its HP it takes next, while it's out. Sleep's: the turns it's lost to it. */
+  statusCount?: number
   item: string
+  /** Holding nothing any more: what it had, and whether it was used rather than taken from it. */
+  gone?: { id: string; used: boolean }
   ability: string
+  /** Its ability isn't the one it was brought with (Mega Evolution, Skill Swap). */
+  newAbility?: boolean
   boosts: Record<string, number>
+  /** On the field, what's on it but its status and stat changes, and what's to land on its place (Wish, Future Sight). */
+  effects?: Lasting[]
   /** On the field, its Speed as it stands (stat changes, Tailwind, its item, ability and status counted), and before any of
    * that. */
   speed?: { now: number; own: number }
@@ -82,6 +90,10 @@ export interface Lasting {
   /** Turns left, if it runs out. */
   turns?: number
   layers?: number
+  /** The move it's about: Encore's, Disable's. */
+  move?: string
+  /** What a substitute has left. */
+  hp?: number
 }
 export interface BattleView {
   turn: number
@@ -103,6 +115,9 @@ export interface MoveOption {
   why?: string
   /** Showdown's target kind: `normal`, `adjacentAlly`, `allAdjacentFoes`… */
   target?: string
+  /** Its chance to hit each it could, in percent, where it can miss: as it stands, and its user Mega Evolved first. */
+  accuracy?: Partial<Record<MonRef, number>>
+  megaAccuracy?: Partial<Record<MonRef, number>>
 }
 /** What a Pokémon on the field, or its place there, has to choose. */
 export type SlotAsk =

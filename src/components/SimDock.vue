@@ -2,12 +2,12 @@
 import { computed } from 'vue'
 import type { PokemonId } from '@/data/dex'
 import { POKEMON } from '@/data/pokemon'
-import { boostTexts, effectName, plainName } from '@/lib/sim/words'
-import type { BattleView, MonView, SideId } from '@/lib/sim/types'
+import { plainName } from '@/lib/sim/words'
+import type { BattleView, SideId } from '@/lib/sim/types'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The field in short, stuck to the top once it's scrolled past: each Pokémon out by its icon and HP, on its side's
-// color, and where there's room its name, status and stat changes. A tap goes back up to the field. Hidden from screen readers, the
+// color, and where there's room its name. A tap goes back up to the field. Hidden from screen readers, the
 // field saying it all.
 const props = defineProps<{ view: BattleView; shown: boolean }>()
 const emit = defineEmits<{ up: [] }>()
@@ -21,11 +21,6 @@ const sides = computed(() =>
       .map((m) => ({ ...m, pct: m.fainted ? 0 : Math.ceil((m.hp / m.maxhp) * 100) })),
   })),
 )
-/** Its status and stat changes, in words. */
-const onIt = (m: MonView) =>
-  [m.status && effectName(m.status), ...boostTexts(Object.entries(m.boosts).map(([stat, n]) => ({ stat, n })))]
-    .filter(Boolean)
-    .join(' · ')
 const known = (id: string): id is PokemonId => id in POKEMON
 </script>
 
@@ -38,7 +33,6 @@ const known = (id: string): id is PokemonId => id in POKEMON
           <span class="hp">
             <span class="line">
               <b class="name">{{ plainName(view, m.ref) }}</b>
-              <span class="on-it">{{ onIt(m) }}</span>
               <b class="pct">{{ m.pct }}%</b>
             </span>
             <span class="bar"><span :style="{ width: `${m.pct}%` }"></span></span>
@@ -113,26 +107,19 @@ const known = (id: string): id is PokemonId => id in POKEMON
   font-size: 0.85em;
   line-height: 1.2;
 }
-.name,
-.on-it {
+.name {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-.name {
-  flex: 0 1 auto;
-}
-.on-it {
-  flex: 1 1 0;
 }
 .pct {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 720px) {
-  .name,
-  .on-it {
+  .name {
     display: none;
   }
 }

@@ -16,6 +16,8 @@ import type {
   Begin,
   Command,
   Lasting,
+  MonView,
+  MoveOption,
   MonRef,
   Question,
   Roll,
@@ -235,6 +237,100 @@ function megaSpeed(b: Battle, p: SimPokemon): number | undefined {
 
 const SHOWN = ['slowstart', 'flashfire', 'charge', 'commanding']
 
+/** What's shown on a Pokémon out, but its status and stat changes, those that decide the most first. Left out: what lasts one
+ * turn (Protect), and what its item says (Choice's lock). */
+const EFFECTS = [
+  'substitute',
+  'perishsong',
+  'yawn',
+  'taunt',
+  'encore',
+  'disable',
+  'confusion',
+  'leechseed',
+  'saltcure',
+  'curse',
+  'throatchop',
+  'torment',
+  'imprison',
+  'healblock',
+  'embargo',
+  'gastroacid',
+  'attract',
+  'mustrecharge',
+  'lockedmove',
+  'uproar',
+  'partiallytrapped',
+  'trapped',
+  'octolock',
+  'noretreat',
+  'syrupbomb',
+  'tarshot',
+  'glaiverush',
+  'destinybond',
+  'focusenergy',
+  'dragoncheer',
+  'charge',
+  'stockpile',
+  'aquaring',
+  'ingrain',
+  'magnetrise',
+  'telekinesis',
+  'smackdown',
+  'powertrick',
+  'flashfire',
+  'slowstart',
+  'unburden',
+]
+/** Their turns say nothing of when they end. */
+const NO_TURNS = new Set(['lockedmove', 'glaiverush', 'mustrecharge', 'charge', 'destinybond', 'octolock'])
+
+function effectsOf(b: Battle, p: SimPokemon): Lasting[] {
+  const own = EFFECTS.flatMap((id): Lasting[] => {
+    if (id === 'slowstart') {
+      const turns = p.ability === id && p.abilityState.counter
+      return turns ? [{ id, turns }] : []
+    }
+    const s = p.volatiles[id]
+    if (!s) return []
+    // Named by the move that did it: Outrage, Fire Spin.
+    const by = id === 'lockedmove' ? s.move : id === 'partiallytrapped' ? s.sourceEffect?.id : undefined
+    return [
+      {
+        ...lasting(by ?? (id === 'mustrecharge' ? 'recharge' : id), s),
+        ...(NO_TURNS.has(id) && { turns: undefined }),
+        ...((id === 'encore' || id === 'disable') && s.move && { move: s.move }),
+        ...(id === 'substitute' && { hp: s.hp }),
+      },
+    ]
+  })
+  const { wish, futuremove, healingwish } = p.side.slotConditions[p.position] ?? {}
+  return [
+    ...own,
+    ...(wish ? [{ id: 'wish', turns: wish.startingTurn! + 3 - b.turn }] : []),
+    ...(futuremove ? [{ id: futuremove.move!, turns: futuremove.endingTurn! + 2 - b.turn }] : []),
+    ...(healingwish ? [{ id: 'healingwish' }] : []),
+  ]
+}
+
+const UNHURT = new Set(['magicguard', 'poisonheal'])
+/** How far its bad poison or its sleep has gone. Bad poison starts over as it comes in, so there's none on the bench. */
+function statusCountOf(p: SimPokemon): number | undefined {
+  const { stage = 0, time = 0, startTime = 0 } = p.statusState
+  if (p.fainted) return undefined
+  if (p.status === 'tox') return p.isActive && !UNHURT.has(p.ability) ? Math.min(stage + 1, 15) : undefined
+  // Early Bird sleeps two turns in one.
+  if (p.status === 'slp') return Math.ceil((startTime - time) / (p.ability === 'earlybird' ? 2 : 1)) || undefined
+  return undefined
+}
+
+/** What one holding nothing had: the item it used last, else the one it was brought with. */
+function goneOf(p: SimPokemon): MonView['gone'] {
+  if (p.item) return undefined
+  const id = p.lastItem || toId(p.set.item ?? '')
+  return id ? { id, used: !!p.lastItem } : undefined
+}
+
 function viewOf(b: Battle): BattleView {
   const mons = b.sides.flatMap((side) =>
     side.pokemon
@@ -245,8 +341,12 @@ function viewOf(b: Battle): BattleView {
         hp: p.hp,
         maxhp: p.maxhp,
         status: p.fainted ? '' : p.status,
+        ...(statusCountOf(p) && { statusCount: statusCountOf(p) }),
         item: p.item,
+        ...(goneOf(p) && { gone: goneOf(p) }),
         ability: p.ability,
+        ...(p.ability !== toId(p.set.ability ?? '') && { newAbility: true }),
+        ...(p.isActive && { effects: effectsOf(b, p) }),
         boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
         // Slow Start is a count its ability keeps, down to none.
         on: SHOWN.filter((id) => id in p.volatiles || (id === p.ability && !!p.abilityState.counter)),
@@ -269,6 +369,79 @@ function viewOf(b: Battle): BattleView {
     sides: { p1: conditions(0), p2: conditions(1) },
     winner: !b.ended ? null : b.winner === 'p1' || b.winner === 'p2' ? b.winner : 'tie',
   }
+}
+
+/** Their accuracy is the weather's to change. */
+const BY_WEATHER = new Set(['thunder', 'hurricane', 'blizzard', 'bleakwindstorm', 'sandsearstorm', 'wildboltstorm'])
+const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
+const KEEN = new Set(['keeneye', 'illuminate', 'mindseye'])
+const SETS_WEATHER: Record<string, string> = {
+  drought: 'sunnyday',
+  drizzle: 'raindance',
+  sandstream: 'sandstorm',
+  snowwarning: 'snowscape',
+}
+
+/** A move's chance to hit one as things stand, in percent, none when it can't miss: as `hitStepAccuracy` works it out, without
+ * rolling. It leaves its marks on the battle, so it's for one thrown away. */
+function accuracyOn(b: Battle, p: SimPokemon, target: SimPokemon, id: string): number | undefined {
+  const move = b.dex.getActiveMove(id)
+  // What its user's ability and the weather do to the move as it's used.
+  if (BREAKERS.has(p.ability)) move.ignoreAbility = true
+  if (KEEN.has(p.ability)) move.ignoreEvasion = true
+  b.activeMove = move
+  b.activePokemon = p
+  b.activeTarget = target
+  if (BY_WEATHER.has(id)) b.singleEvent('ModifyMove', move, null, p, target, move, move)
+  if (move.alwaysHit || (id === 'toxic' && p.hasType('Poison'))) return undefined
+  let of100: unknown = move.accuracy
+  if (move.ohko) of100 = move.ohko === 'Ice' && !p.hasType('Ice') ? 20 : 30
+  else {
+    of100 = b.runEvent('ModifyAccuracy', target, p, move, of100)
+    if (typeof of100 === 'number') {
+      const stages = (x: SimPokemon, stat: string) =>
+        (b.runEvent('ModifyBoost', x, null, null, { ...x.boosts }) as Record<string, number>)[stat] ?? 0
+      const within = (n: number) => Math.max(-6, Math.min(6, n))
+      let n = move.ignoreAccuracy ? 0 : within(stages(p, 'accuracy'))
+      if (!move.ignoreEvasion) n = within(n - stages(target, 'evasion'))
+      of100 = Math.trunc(n > 0 ? (of100 * (3 + n)) / 3 : n < 0 ? (of100 * 3) / (3 - n) : of100)
+    }
+  }
+  of100 = b.runEvent('Accuracy', target, p, move, of100)
+  return typeof of100 === 'number' && of100 < 100 ? Math.max(1, Math.floor(of100)) : undefined
+}
+
+/** What's to choose, with each move's accuracy: on a battle thrown away after. */
+function fullAsk(b: Battle): Ask | null {
+  const ask = askOf(b)
+  if (!ask) return null
+  const out = b.sides.flatMap((s) => s.active).filter((x): x is SimPokemon => !!x && !x.fainted)
+  for (const id of SIDES) {
+    for (const slot of ask.sides[id].slots) {
+      if (slot.kind !== 'move') continue
+      const p = out.find((x) => refOf(x) === slot.mon)
+      if (!p) continue
+      // It boosts one that moves last, not known yet.
+      if (p.item === 'zoomlens') p.item = ''
+      const of = (m: MoveOption) => {
+        const list = out.flatMap((x) => {
+          const n = x === p ? undefined : accuracyOn(b, p, x, m.id)
+          return n === undefined ? [] : [[refOf(x), n] as const]
+        })
+        return list.length ? Object.fromEntries(list) : undefined
+      }
+      slot.moves = slot.moves.map((m) => ({ ...m, accuracy: of(m) }))
+      if (!p.canMegaEvo) continue
+      const { ability } = p
+      const { weather } = b.field
+      p.ability = toId(b.dex.species.get(p.canMegaEvo).abilities['0']!)
+      b.field.weather = SETS_WEATHER[p.ability] ?? weather
+      slot.moves = slot.moves.map((m) => ({ ...m, megaAccuracy: of(m) }))
+      p.ability = ability
+      b.field.weather = weather
+    }
+  }
+  return ask
 }
 
 function askOf(b: Battle): Ask | null {
@@ -577,7 +750,7 @@ function session(dropped = 0): Session {
   const last = played.at(-1)
   return {
     steps: played.map((p) => p.step),
-    ask: last ? askOf(State.deserializeBattle(last.state)) : null,
+    ask: last ? fullAsk(State.deserializeBattle(last.state)) : null,
     dropped,
   }
 }
