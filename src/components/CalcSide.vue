@@ -65,7 +65,8 @@ const props = defineProps<{
   battleFolded: boolean
   /** The inverse calc's: its moves by name alone, no damage (what was seen is entered apart). */
   inverse?: boolean
-  /** The Meta tab's: yours alone, no other side to pick, so no hint to pick it. */
+  /** The Meta tab's: yours alone, no other side to pick, so no hint to pick it, nor marks of what's set for its moves
+   * against one (a crit), which the meta's don't count. */
   alone?: boolean
   /** The inverse calc's: what of its set is worked out, each switched from its part's heading (`SolverSet`). */
   work?: OpponentUnknowns
@@ -357,10 +358,10 @@ const onSide = computed(() => [
             :idle="!otherName || inverse"
             :active="active === h.i"
             :theirs
-            :crit="!!(h.mv && opts[h.mv]?.crit)"
+            :crit="!alone && !!(h.mv && opts[h.mv]?.crit)"
             :hits="h.mv ? opts[h.mv]?.hits : undefined"
-            :single="!!(h.mv && opts[h.mv]?.single)"
-            :doubled="!!(h.mv && opts[h.mv]?.doubled)"
+            :single="!alone && !!(h.mv && opts[h.mv]?.single)"
+            :doubled="!alone && !!(h.mv && opts[h.mv]?.doubled)"
             :stockpile="h.mv ? opts[h.mv]?.stockpile : undefined"
             :answerable="h.mv ? answerable(h.mv, other) : undefined"
             :open="!!h.mv && !!unfolded[h.mv]"

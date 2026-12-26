@@ -31,6 +31,8 @@
   --lost-alt: #b4a993;
   /* How much of its side's color a verdict's box takes. */
   --caption-mix: 19%;
+  /* How much of its color a washed chip's text keeps, the rest the text's, to be read on it. */
+  --chip-text: 82%;
   --yours: var(--accent);
   --theirs: var(--opponent);
   /* How often a build works, on the solver: always, under half, and what's written on the first. */
@@ -63,6 +65,7 @@
     --lost: #605e69;
     --lost-alt: #53515c;
     --caption-mix: 52%;
+    --chip-text: 58%;
     --shine: 0.12;
     /* The site's own, as the button picking a Pokémon is. */
     .pick-mon {
@@ -88,6 +91,7 @@
   --lost: #605e69;
   --lost-alt: #53515c;
   --caption-mix: 52%;
+  --chip-text: 58%;
   --shine: 0.12;
   /* The site's own, as the button picking a Pokémon is. */
   .pick-mon {
@@ -405,11 +409,11 @@
   }
   .damage.two .ko {
     font-weight: bold;
-    color: var(--good);
+    color: color-mix(in srgb, var(--good) var(--chip-text), var(--text));
     background: color-mix(in srgb, var(--good) 18%, var(--cell));
   }
   .damage.two.theirs .ko {
-    color: var(--bad);
+    color: color-mix(in srgb, var(--bad) var(--chip-text), var(--text));
     background: color-mix(in srgb, var(--bad) 18%, var(--cell));
   }
   .damage.ohko .ko {
@@ -1236,6 +1240,21 @@
     }
     .duel.against .plate.big .types {
       margin-left: 0;
+    }
+    /* Its stages on one line still, a size smaller, so their signs have room round them. */
+    .duel.against .battle-body .stages .stepper .value {
+      font-size: 0.95em;
+    }
+    .duel.against .battle-body .stages .stepper .step svg {
+      width: 10px;
+      height: 10px;
+    }
+    /* Its side's tiles two to a row, every name on one line. */
+    .duel.against .side-tiles .tiles {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .duel.against .side-tiles .tile.more {
+      grid-column: span var(--of-2);
     }
   }
 

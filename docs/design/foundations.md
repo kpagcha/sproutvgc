@@ -87,7 +87,7 @@ Two colors are still written out rather than named and need a token when they le
   `--cell` means checking the text, `--groove` and `--line` on it again.
 - Bars that aren't the answer (stat points) are flat and softened: `color-mix(in srgb, var(--side) 65%, var(--muted))`. At
   full strength they read as damage; in gray they looked dull. The owner has these colors on trial.
-- A chip with a wash of its color: 18% of it over `--cell`.
+- A chip with a wash of its color: 18% of it over `--cell`, its text the color mixed with `--text` (`--chip-text`), to be read.
 - Stripes for what _may_ be mix the color with the empty bar (45% over `--groove`), never with white, which goes pink in
   light and pale in dark.
 

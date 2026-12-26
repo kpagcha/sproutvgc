@@ -27,7 +27,8 @@ import { hoverTip } from '@/components/DexText'
 // row, the weather, the terrain, More, with all the others, and what clears them, those on under it while they are.
 const props = defineProps<{
   field: Battlefield
-  sides: Record<'a' | 'b', Fighter>
+  /** The opponent's left out on the Meta tab, where it's the whole meta. */
+  sides: Partial<Record<'a' | 'b', Fighter>>
   data: MetaData | null | undefined
 }>()
 const emit = defineEmits<{ field: [f: Battlefield]; side: [key: 'a' | 'b', f: Fighter] }>()

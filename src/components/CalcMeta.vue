@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onUnmounted, shallowRef, watch } from 'vue'
-import { watchDebounced } from '@vueuse/core'
+import { createReusableTemplate, watchDebounced } from '@vueuse/core'
+import { ChevronDown } from '@lucide/vue'
 import { move, pokemon, type MoveId, type PokemonId } from '@/data/dex'
 import { percent, type MetaData } from '@/data/meta'
 import { MOVES } from '@/data/moves'
@@ -11,7 +12,7 @@ import type { TournamentBuilds } from '@/lib/commonSet'
 import { battlerOf, damaging, hpShown, koKind, type Battlefield, type Fighter, type Hit } from '@/lib/damage'
 import { dangerOf, leanOf, matchupSteps, shareOf, within, type Matchup } from '@/lib/metaMatchups'
 import { runSliced } from '@/lib/slices'
-import { chancePct, wholePct } from '@/components/calcKo'
+import { chancePct, koShort, wholePct } from '@/components/calcKo'
 import FolderTabs from '@/components/FolderTabs.vue'
 import MoreToggle from '@/components/MoreToggle.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -21,11 +22,12 @@ import TypeIcon from '@/components/TypeIcon'
 
 // Your Pokémon against the meta, the calculator's Meta tab: the most used Pokémon of the data shown, each at its most
 // common set (`metaFoes`), on the calculator's field, theirs as they come in (the weather or terrain their ability sets
-// over it). Two views: the matchups, a row each (your hardest hit on it, its hardest on yours, who moves first, and who
-// wins trading them one on one, as a threat meter: `src/lib/metaMatchups.ts`), sorted by usage, by threat, by target or
-// by danger (threat times usage), each by its column's heading; or your moves, a column each headed by how much of the meta, by usage, it knocks out
-// in one hit and in two. Over them, how yours does against the whole of it. A row taps into the damage tab as the
-// opponent. Its first 15 until unfolded.
+// over it). Two views: the matchups, a line each (who wins trading their hardest hits one on one, the row's one strong
+// color; what each side's knocks out in; who moves first: `src/lib/metaMatchups.ts`), sorted by usage, by threat, by
+// target or by danger (threat times usage), each by its column's heading; or your moves, a column each headed by how
+// much of the meta, by usage, it knocks out in one hit and in two. A row unfolds to the rest: its moves, what they deal,
+// the HP the winner has left, its usage, and the way to it as the opponent on the damage tab. Over them, how yours does
+// against the whole of it. Its first 15 until unfolded.
 const props = defineProps<{
   yours: Fighter
   field: Battlefield
@@ -133,57 +135,51 @@ const moveSummaries = computed(() =>
   })),
 )
 
-/** A verdict in a few characters: "OHKO", "62% 2HKO", "4HKO"; nothing past 4 hits. */
+/** A knockout in a few characters ("62% 2HKO", "7HKO"), the row unfolding to it in full. */
 function short(h: Hit | null | undefined): string {
   if (!h || h.none) return t('calc.noEffect')
-  if (!h.koHits || h.koHits > 4) return ''
+  if (!h.koHits) return koShort(h)
   const n = h.koHits === 1 ? 'OHKO' : `${h.koHits}HKO`
-  return h.koChance >= 1 ? n : `${chancePct(h.koChance)} ${n}`
+  return !h.koChance || h.koChance >= 1 ? n : `${chancePct(h.koChance)} ${n}`
 }
 const range = (h: Hit | null | undefined) => (h && !h.none ? `${wholePct(h.minPct)}–${wholePct(h.maxPct)}%` : '')
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
-/** The meter in words, and its side to color it by. */
-const VERDICTS = {
-  target: 'calc.meta.wins',
-  targetLikely: 'calc.meta.winsLikely',
-  even: 'calc.meta.even',
-  threatLikely: 'calc.meta.losesLikely',
-  threat: 'calc.meta.loses',
-} as const
-const verdict = (m: Matchup) => t(VERDICTS[leanOf(m.threat)])
-/** The likelier one's chance, where it's neither certain nor even. */
-const odds = (m: Matchup) => (leanOf(m.threat).endsWith('Likely') ? chancePct(Math.max(m.threat, 1 - m.threat)) : '')
+/** Who wins, in a word, with the likelier one's chance where it's neither certain nor even. */
+function verdict(m: Matchup): string {
+  const l = leanOf(m.threat)
+  if (l === 'even') return t('calc.meta.even')
+  if (l === 'target') return t('calc.meta.wins')
+  if (l === 'threat') return t('calc.meta.loses')
+  const chance = chancePct(Math.max(m.threat, 1 - m.threat))
+  return t(l === 'targetLikely' ? 'calc.meta.winChance' : 'calc.meta.lossChance', { chance })
+}
+const likely = (m: Matchup) => leanOf(m.threat).endsWith('Likely')
 const lean = (m: Matchup) => {
   const l = leanOf(m.threat)
   return l === 'even' ? l : l.startsWith('threat') ? 'threat' : 'target'
 }
-/** The meter's bar, from its middle: toward the right a threat, toward the left a target, as long as the winner has HP
- * left. */
-const meterStyle = (m: Matchup) => {
-  const w = Math.abs(m.lead) * 50
-  return m.lead >= 0 ? { left: '50%', width: `${w}%` } : { left: `${50 - w}%`, width: `${w}%` }
-}
-/** Why, its tooltip: the hits each needs to knock the other out (and the chance, when it isn't sure), and who moves
- * first. */
-function hitsText(h: Hit | null | undefined): string {
-  if (!h || h.none || !h.koHits) return t('calc.meta.why.noKo')
-  const n = t(h.koHits === 1 ? 'calc.meta.why.hit' : 'calc.meta.why.hits', { n: h.koHits })
-  return h.koChance >= 1 ? n : `${n} (${chancePct(h.koChance)})`
-}
-const FIRST = { a: 'calc.meta.why.youFirst', b: 'calc.meta.why.itFirst', tie: 'calc.meta.why.tie' } as const
-function why(m: Matchup): string {
-  const parts = [
-    t('calc.meta.why.you', { hits: hitsText(m.mine) }),
-    t('calc.meta.why.it', { hits: hitsText(m.theirs) }),
-  ]
-  if (m.duel) parts.push(t(FIRST[m.duel.first]))
+const FIRST = { a: 'calc.meta.first.a', b: 'calc.meta.first.b', tie: 'calc.meta.first.tie' } as const
+/** Its usage, who moves first and how it ends, for its row unfolded. */
+function facts(m: Matchup): string[] {
+  const list = [t('calc.meta.usageOn', { usage: percent(m.usage) })]
+  if (m.duel) list.push(t(FIRST[m.duel.first]))
   // Next to none left: it falls with the other (to Rough Skin, to its own recoil).
   const left = Math.abs(m.lead) * 100
-  if (lean(m) !== 'even')
-    parts.push(left < 0.5 ? t('calc.meta.why.both') : t('calc.meta.why.left', { hp: hpShown(left) }))
-  return parts.join(' · ')
+  if (lean(m) !== 'even') list.push(left < 0.5 ? t('calc.meta.both') : t('calc.meta.left', { hp: hpShown(left) }))
+  return list
 }
+
+// Which rows are unfolded, the same in both views.
+const unfolded = shallowRef<ReadonlySet<PokemonId>>(new Set())
+function flip(id: PokemonId) {
+  const next = new Set(unfolded.value)
+  if (!next.delete(id)) next.add(id)
+  unfolded.value = next
+}
+const [DefineWho, Who] = createReusableTemplate<{ m: Matchup }>()
+const [DefineFirst, First] = createReusableTemplate<{ m: Matchup; side: 'a' | 'b' }>()
+const [DefineRest, Rest] = createReusableTemplate<{ m: Matchup; yours: (Hit | null)[]; theirs: Hit | null }>()
 
 const TOP = 15
 const all = shallowRef(false)
@@ -194,6 +190,43 @@ const moveName = (id: MoveId) => refName(move(id))
 
 <template>
   <section class="panel banded grey meta soft-badges" :class="{ working: working && rows }">
+    <!-- Its icon and name, the button unfolding its row. -->
+    <DefineWho v-slot="{ m }">
+      <button type="button" class="who" :aria-expanded="unfolded.has(m.id)">
+        <PokemonIcon :id="m.id" class="who-icon" />
+        <span class="who-text">
+          <span class="who-name">{{ split(m.id).species }}</span>
+          <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
+        </span>
+      </button>
+    </DefineWho>
+    <!-- The side that moves first marked, or both on a tie. -->
+    <DefineFirst v-slot="{ m, side }">
+      <span v-if="m.duel && (m.duel.first === side || m.duel.first === 'tie')" class="first"
+        ><span aria-hidden="true">{{ t(m.duel.first === 'tie' ? 'calc.meta.tieMark' : 'calc.meta.firstMark') }}</span
+        ><span class="sr-only">{{ t(FIRST[m.duel.first]) }}</span></span
+      >
+    </DefineFirst>
+    <!-- A row unfolded: each hit in full, the rest in words, and the way to it on the damage tab. -->
+    <DefineRest v-slot="{ m, yours: mine, theirs }">
+      <div role="row" class="rest-row">
+        <div role="cell" class="rest-of">
+          <ul class="hits">
+            <li v-for="(h, i) in [...mine, theirs]" :key="i">
+              <span class="whose">{{ t(i < mine.length ? 'calc.meta.yourHit' : 'calc.meta.theirHit') }}</span>
+              <template v-if="h">
+                <span class="hit-move"><TypeIcon :type="MOVES[h.move].type" />{{ moveName(h.move) }}</span>
+                <span class="hit-ko">{{ h.none ? t('calc.noEffect') : koShort(h) }}</span>
+                <span class="hit-range">{{ range(h) }}</span>
+              </template>
+              <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
+            </li>
+          </ul>
+          <p class="facts">{{ facts(m).join(' · ') }}</p>
+          <button type="button" class="to-calc no-lift" @click="emit('pick', m.set)">{{ t('calc.meta.open') }}</button>
+        </div>
+      </div>
+    </DefineRest>
     <!-- Its title, and how much of the meta it's against at the row's end. -->
     <div class="band meta-head">
       <h2 class="meta-title">{{ t('calc.meta.title') }}</h2>
@@ -246,14 +279,11 @@ const moveName = (id: MoveId) => refName(move(id))
       <template v-if="view === 'matchups'">
         <div class="matchups" role="table" :aria-label="t('calc.meta.matchups')">
           <div role="row" class="tr head">
-            <SortHeader
-              class="who-col"
-              :label="t('calc.meta.sort.usage')"
-              :active="sort === 'usage'"
-              desc
-              @sort="sort = 'usage'"
-            />
-            <div role="none" class="meter-col">
+            <div role="none" class="who-col">
+              <span role="columnheader">{{ t('calc.meta.pokemon') }}</span>
+              <SortHeader :label="t('calc.meta.sort.usage')" :active="sort === 'usage'" desc @sort="sort = 'usage'" />
+            </div>
+            <div role="none" class="verdict-col">
               <SortHeader
                 :label="t('calc.meta.threat')"
                 :tip="t('calc.meta.threatTip')"
@@ -272,44 +302,30 @@ const moveName = (id: MoveId) => refName(move(id))
             <div role="columnheader" class="mine">{{ t('calc.meta.yourHit') }}</div>
             <div role="columnheader" class="theirs">{{ t('calc.meta.theirHit') }}</div>
           </div>
-          <div v-for="m in sorted.slice(0, all ? undefined : TOP)" :key="m.id" role="row" class="tr">
-            <div role="rowheader" class="who-col">
-              <button type="button" class="who" @click="emit('pick', m.set)">
-                <PokemonIcon :id="m.id" />
-                <span class="who-text">
-                  <span class="who-name">{{ split(m.id).species }}</span>
-                  <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
-                  <span class="usage">{{ percent(m.usage) }}</span>
-                </span>
-              </button>
-            </div>
-            <div v-tip="why(m)" role="cell" aria-colspan="2" class="meter-col" :class="lean(m)">
-              <span class="meter" aria-hidden="true"><span class="meter-fill" :style="meterStyle(m)"></span></span>
-              <span class="meter-text">{{ verdict(m) }} {{ odds(m) }}</span>
-            </div>
-            <div role="cell" class="cell mine" :class="koKind(m.mine)">
-              <template v-if="m.mine">
-                <span class="cell-move"><TypeIcon :type="MOVES[m.mine.move].type" />{{ moveName(m.mine.move) }}</span>
-                <span class="cell-result">
-                  <span v-if="short(m.mine)" class="ko">{{ short(m.mine) }}</span>
-                  <span class="cell-range">{{ range(m.mine) }}</span>
-                </span>
-              </template>
-              <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
-            </div>
-            <div role="cell" class="cell theirs" :class="koKind(m.theirs)">
-              <template v-if="m.theirs">
-                <span class="cell-move"
-                  ><TypeIcon :type="MOVES[m.theirs.move].type" />{{ moveName(m.theirs.move) }}</span
+          <template v-for="m in sorted.slice(0, all ? undefined : TOP)" :key="m.id">
+            <div role="row" class="tr" :class="{ open: unfolded.has(m.id) }" @click="flip(m.id)">
+              <div role="rowheader" aria-colspan="2" class="who-col"><Who :m /></div>
+              <div role="cell" aria-colspan="2" class="verdict-col">
+                <span class="verdict" :class="[lean(m), { likely: likely(m) }]">{{ verdict(m) }}</span>
+              </div>
+              <div role="cell" class="cell mine" :class="koKind(m.mine)">
+                <template v-if="m.mine"
+                  ><TypeIcon :type="MOVES[m.mine.move].type" /><span class="ko">{{ short(m.mine) }}</span></template
                 >
-                <span class="cell-result">
-                  <span v-if="short(m.theirs)" class="ko">{{ short(m.theirs) }}</span>
-                  <span class="cell-range">{{ range(m.theirs) }}</span>
-                </span>
-              </template>
-              <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
+                <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
+                <First :m side="a" />
+              </div>
+              <div role="cell" class="cell theirs" :class="koKind(m.theirs)">
+                <template v-if="m.theirs"
+                  ><TypeIcon :type="MOVES[m.theirs.move].type" /><span class="ko">{{ short(m.theirs) }}</span></template
+                >
+                <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
+                <First :m side="b" />
+              </div>
+              <ChevronDown :size="16" class="way" aria-hidden="true" />
             </div>
-          </div>
+            <Rest v-if="unfolded.has(m.id)" :m :yours="[m.mine]" :theirs="m.theirs" />
+          </template>
         </div>
         <MoreToggle v-if="sorted.length > TOP" v-model:all="all" :n="sorted.length" :top="TOP" />
       </template>
@@ -318,43 +334,35 @@ const moveName = (id: MoveId) => refName(move(id))
       <template v-else>
         <p v-if="!yourMoves.length" class="muted">{{ t('calc.meta.noMoves') }}</p>
         <template v-else>
-          <table class="by-move">
-            <thead>
-              <tr>
-                <th class="who-col" scope="col">{{ t('calc.meta.sort.usage') }}</th>
-                <th v-for="s in moveSummaries" :key="s.mv" scope="col" class="move-col">
-                  <span class="move-head"><TypeIcon :type="MOVES[s.mv].type" />{{ moveName(s.mv) }}</span>
-                  <span class="ko-share">
-                    <span class="share-bar" aria-hidden="true"
-                      ><span class="good" :style="{ width: pct(s.one) }"></span
-                      ><span class="good-light" :style="{ width: pct(Math.max(0, s.two - s.one)) }"></span
-                    ></span>
-                    <span class="share-text">{{
-                      t('calc.meta.koShare', { one: percent(s.one), two: percent(s.two) })
-                    }}</span>
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="m in (rows ?? []).slice(0, all ? undefined : TOP)" :key="m.id">
-                <th scope="row" class="who-col">
-                  <button type="button" class="who" @click="emit('pick', m.set)">
-                    <PokemonIcon :id="m.id" />
-                    <span class="who-text">
-                      <span class="who-name">{{ split(m.id).species }}</span>
-                      <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
-                      <span class="usage">{{ percent(m.usage) }}</span>
-                    </span>
-                  </button>
-                </th>
-                <td v-for="(h, j) in m.hits" :key="j" class="cell" :class="koKind(h)">
-                  <span v-if="short(h)" class="ko">{{ short(h) }}</span>
-                  <span class="cell-range">{{ range(h) }}</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+          <!-- On phones each Pokémon over its moves, two by two, each named. -->
+          <div class="by-move" role="table" :aria-label="t('calc.meta.byMove')" :style="{ '--n': yourMoves.length }">
+            <div role="row" class="tr head">
+              <div role="columnheader" class="who-col">{{ t('calc.meta.pokemon') }}</div>
+              <div v-for="s in moveSummaries" :key="s.mv" role="columnheader" class="move-col">
+                <span class="move-head"><TypeIcon :type="MOVES[s.mv].type" />{{ moveName(s.mv) }}</span>
+                <span class="share-bar" aria-hidden="true"
+                  ><span class="good" :style="{ width: pct(s.one) }"></span
+                  ><span class="good-light" :style="{ width: pct(Math.max(0, s.two - s.one)) }"></span
+                ></span>
+                <span class="share-text">{{
+                  t('calc.meta.koShare', { one: percent(s.one), two: percent(s.two) })
+                }}</span>
+              </div>
+            </div>
+            <template v-for="m in (rows ?? []).slice(0, all ? undefined : TOP)" :key="m.id">
+              <div role="row" class="tr" :class="{ open: unfolded.has(m.id) }" @click="flip(m.id)">
+                <div role="rowheader" class="who-col"><Who :m /></div>
+                <div v-for="(h, j) in m.hits" :key="j" role="cell" class="cell" :class="koKind(h)">
+                  <span v-if="h" class="cell-move" aria-hidden="true"
+                    ><TypeIcon :type="MOVES[h.move].type" />{{ moveName(h.move) }}</span
+                  >
+                  <span class="ko">{{ short(h) }}</span>
+                </div>
+                <ChevronDown :size="16" class="way" aria-hidden="true" />
+              </div>
+              <Rest v-if="unfolded.has(m.id)" :m :yours="m.hits" :theirs="m.theirs" />
+            </template>
+          </div>
           <MoreToggle v-if="rows.length > TOP" v-model:all="all" :n="rows.length" :top="TOP" />
         </template>
       </template>
@@ -365,16 +373,15 @@ const moveName = (id: MoveId) => refName(move(id))
 
 <style scoped>
 .meta {
-  /* The summary's bars toned down: blended into the panel. */
-  --good-fill: color-mix(in srgb, var(--good) 65%, var(--panel));
-  --bad-fill: color-mix(in srgb, var(--bad) 65%, var(--panel));
   /* The type badges at their small size on phones too, as the threats' list has them. */
   --icon-scale: 1;
   margin: 0;
   min-width: 0;
+}
+.meta > :not(.band) {
   transition: opacity 0.15s;
 }
-.meta.working {
+.meta.working > :not(.band) {
   opacity: 0.5;
 }
 /* Its band: its title, and how much of the meta at its end; under it where they don't fit. */
@@ -494,13 +501,13 @@ const moveName = (id: MoveId) => refName(move(id))
   flex: 1;
 }
 .share-bar .good {
-  background: var(--good-fill);
+  background: var(--good);
 }
 .share-bar .good-light {
   background: color-mix(in srgb, var(--good) 35%, var(--groove));
 }
 .share-bar .bad {
-  background: var(--bad-fill);
+  background: var(--bad);
 }
 .share-bar .bad-light {
   background: color-mix(in srgb, var(--bad) 35%, var(--groove));
@@ -508,20 +515,36 @@ const moveName = (id: MoveId) => refName(move(id))
 /* A matchup a row, a hairline between them. */
 .tr {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) 124px repeat(2, minmax(0, 1fr));
-  grid-template-areas: 'who meter mine theirs';
+  grid-template-columns: minmax(0, 1.5fr) 124px repeat(2, minmax(0, 1fr)) 16px;
+  grid-template-areas: 'who verdict mine theirs way';
   align-items: center;
-  column-gap: 12px;
-  padding: 6px 4px;
+  column-gap: 8px;
+  min-height: 36px;
+  padding: 2px 4px;
 }
-.tr + .tr {
+/* A matchup's line, over its row and not what it unfolds to. */
+.tr:not(.head) {
   border-top: 1px solid var(--line);
+  cursor: pointer;
 }
-.tr > .who-col {
+.way {
+  grid-area: way;
+  color: var(--muted);
+  opacity: 0.75;
+  transition: transform 0.15s;
+}
+.open > .way {
+  transform: rotate(180deg);
+}
+.tr:hover > .way {
+  color: var(--text);
+  opacity: 1;
+}
+.matchups .who-col {
   grid-area: who;
 }
-.tr > .meter-col {
-  grid-area: meter;
+.tr > .verdict-col {
+  grid-area: verdict;
 }
 .tr > .mine {
   grid-area: mine;
@@ -535,9 +558,12 @@ const moveName = (id: MoveId) => refName(move(id))
   font-size: 0.85em;
   color: var(--muted);
 }
-.head .meter-col {
+/* Two to a column, on one line. */
+.matchups .head :is(.who-col, .verdict-col) {
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  column-gap: 8px;
 }
 .head :deep(.sort) {
   min-height: 32px;
@@ -561,8 +587,7 @@ const moveName = (id: MoveId) => refName(move(id))
   outline-offset: 1px;
 }
 @media (hover: hover) {
-  .tr:not(.head):hover,
-  .by-move tbody tr:hover {
+  .tr:not(.head):hover {
     background: var(--hover);
   }
 }
@@ -571,187 +596,195 @@ const moveName = (id: MoveId) => refName(move(id))
   align-items: center;
   gap: 6px;
   width: 100%;
-  min-height: 34px;
+  min-height: 32px;
   padding: 0;
   font: inherit;
-  color: var(--link);
+  color: var(--text);
   text-align: left;
   background: none;
   border: 0;
   cursor: pointer;
 }
-.who:hover .who-name {
-  text-decoration: underline;
+/* No taller than its line. */
+.who-icon {
+  flex: none;
+  margin-block: -6px;
 }
-/* Its name, its forme and its usage, on as many lines as they take. */
+/* Its name and its forme, on one line where they fit. */
 .who-text {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 1px 6px;
+  gap: 0 6px;
   min-width: 0;
-  line-height: 1.25;
+  line-height: 1.2;
 }
 .who-name {
   min-width: 0;
   font-weight: bold;
   overflow-wrap: anywhere;
 }
-.forme,
-.usage {
+.forme {
   font-size: 0.85em;
   font-weight: normal;
   color: var(--muted);
 }
-.usage {
-  flex: 0 0 100%;
-  font-variant-numeric: tabular-nums;
-}
-/* A hit: its move, then its knockout and what it deals. */
-.cell {
-  min-width: 0;
-  font-variant-numeric: tabular-nums;
-}
-.cell-move {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.92em;
-  line-height: 1.25;
-}
-.cell-result {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  margin-top: 3px;
-}
-.cell-range {
+/* Who wins: the row's one strong color, filled when it's certain, a wash when only likely; all as wide, so they line up. */
+.verdict {
+  display: block;
+  padding: 0 4px;
   font-size: 0.85em;
-  white-space: nowrap;
-}
-/* The knockout, as the moves' own: filled at one hit, a wash of its color at two, quiet past that. */
-.ko {
-  padding: 0 6px;
-  font-size: 0.85em;
-  line-height: 20px;
+  font-weight: bold;
+  line-height: 22px;
   color: var(--muted);
+  text-align: center;
   white-space: nowrap;
-}
-.more .ko {
   background: var(--cell);
 }
-.two .ko {
-  font-weight: bold;
-  color: var(--good);
-  background: color-mix(in srgb, var(--good) 18%, var(--cell));
-}
-.theirs.two .ko {
-  color: var(--bad);
-  background: color-mix(in srgb, var(--bad) 18%, var(--cell));
-}
-.ohko .ko {
-  font-weight: bold;
+.verdict.target {
   color: #ffffff;
   background: #23803a;
 }
-.theirs.ohko .ko {
+.verdict.threat {
+  color: var(--opponent-text);
   background: var(--opponent);
 }
-.none .ko {
+.verdict.target.likely {
+  color: color-mix(in srgb, var(--good) var(--chip-text), var(--text));
+  background: color-mix(in srgb, var(--good) 18%, var(--cell));
+}
+.verdict.threat.likely {
+  color: color-mix(in srgb, var(--bad) var(--chip-text), var(--text));
+  background: color-mix(in srgb, var(--bad) 18%, var(--cell));
+}
+/* What a side's hit knocks out in: its move's type and the knockout, plain, bolder the sooner. */
+.cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 6px;
+  min-width: 0;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+}
+.ko {
+  color: var(--muted);
+}
+.two .ko {
+  color: var(--text);
+}
+.ohko .ko {
+  font-weight: bold;
+  color: var(--text);
+}
+/* Who moves first, on its side. */
+.first {
+  padding: 0 4px;
+  font-size: 0.92em;
+  line-height: 17px;
+  color: var(--muted);
+  background: var(--cell);
+}
+.tr:hover .first {
+  background: var(--panel);
+}
+/* A row's rest, under it. */
+.rest-of {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 4px 4px 12px 52px;
+  font-size: 0.92em;
+}
+.hits {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  gap: 4px 12px;
+  margin: 0;
   padding: 0;
+  list-style: none;
 }
-/* The threat meter: a bar from its middle, toward the right a threat, toward the left a target. */
-.meter {
-  position: relative;
-  display: block;
-  height: 8px;
-  background: var(--groove);
+.hits li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
 }
-.meter::after {
-  content: '';
-  position: absolute;
-  inset-block: -2px;
-  left: 50%;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--text);
+.whose,
+.facts {
+  color: var(--muted);
 }
-.meter-fill {
-  position: absolute;
-  inset-block: 0;
-  background: var(--muted);
+.hit-move {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.threat .meter-fill {
-  background: var(--bad);
-}
-.target .meter-fill {
-  background: var(--good);
-}
-.meter-text {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.85em;
-}
-.threat .meter-text {
+.hit-range {
   font-weight: bold;
-  color: var(--bad);
+  font-variant-numeric: tabular-nums;
 }
-.target .meter-text {
+.facts {
+  margin: 0;
+}
+.to-calc {
+  min-height: 30px;
+  padding: 0 12px;
+  font: inherit;
   font-weight: bold;
-  color: var(--good);
+  color: var(--link);
+  background: var(--cell);
+  border: 0;
+  cursor: pointer;
+}
+.to-calc:hover {
+  background: var(--hover);
+}
+.to-calc:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 /* Your moves: a column each, as wide as one another, headed by how much of the meta it knocks out. */
-.by-move {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
+.by-move .tr {
+  grid-template-columns: minmax(0, 1.25fr) repeat(var(--n), minmax(0, 1fr)) 16px;
+  grid-template-areas: none;
+  column-gap: 10px;
 }
-.by-move :is(th, td) {
-  padding: 6px 4px;
-  text-align: left;
-  vertical-align: middle;
+.by-move .head {
+  align-items: end;
+  padding-block: 4px 8px;
 }
-.by-move tr {
-  border-bottom: 1px solid var(--line);
+.by-move .move-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
-.by-move tbody tr:last-child {
-  border-bottom: 0;
+/* The heading over it names it. */
+.by-move .cell-move {
+  display: none;
 }
-.by-move thead th {
-  font-weight: normal;
-  vertical-align: bottom;
-}
-.by-move .who-col {
-  width: 27%;
-}
-.by-move thead .who-col {
-  font-size: 0.85em;
-  color: var(--muted);
+.by-move .way {
+  grid-area: 1 / -2;
 }
 .move-head {
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 0.92em;
+  font-size: 1.08em;
   font-weight: bold;
   line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-.ko-share {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin-top: 5px;
-  font-size: 0.85em;
+  color: var(--text);
 }
 .share-text {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-}
-.by-move .cell > .cell-range {
-  display: block;
-  margin-top: 2px;
 }
 .meta .more-toggle {
   min-height: 30px;
@@ -771,14 +804,40 @@ const moveName = (id: MoveId) => refName(move(id))
 /* Phones: a matchup on two lines, its name and threat over the two hits; nothing scrolls sideways. */
 @media (max-width: 720px) {
   .tr {
+    position: relative;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-template-areas: 'who meter' 'mine theirs';
-    gap: 6px 12px;
-    padding-block: 9px;
+    grid-template-areas: 'who verdict' 'mine theirs';
+    gap: 2px 12px;
+    padding-block: 5px 7px;
   }
   .tr.head {
     row-gap: 0;
     padding-block: 0 6px;
+  }
+  /* Its arrow at its first line's end. */
+  .tr:not(.head) {
+    padding-right: 26px;
+  }
+  .tr > .way,
+  .by-move .way {
+    position: absolute;
+    top: 13px;
+    right: 4px;
+    grid-area: auto;
+  }
+  .rest-of {
+    padding-left: 4px;
+  }
+  /* A hit on two lines: whose it is and its move, then what it does. */
+  .hits {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 10px;
+  }
+  .hit-ko {
+    grid-column: 1;
+  }
+  .to-calc {
+    min-height: 34px;
   }
   .stat {
     padding-inline: 8px;
@@ -792,32 +851,22 @@ const moveName = (id: MoveId) => refName(move(id))
   .meta .more-toggle {
     min-height: 34px;
   }
-  /* Each Pokémon its icon over its name, each move's badge over its own. */
-  .by-move :is(th, td) {
-    padding-inline: 2px;
+  /* Each Pokémon over its moves, two by two, each named; the headings the same. */
+  .by-move .tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
   }
-  .by-move .who-col {
-    width: 24%;
+  .by-move .tr > .who-col {
+    grid-column: 1 / -1;
   }
-  .by-move .who {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
+  .by-move .head > .who-col {
+    display: none;
   }
-  .by-move .who-text {
-    font-size: 0.8em;
+  .by-move .head {
+    row-gap: 10px;
   }
-  .by-move .move-head {
-    flex-direction: column;
-    align-items: flex-start;
-    font-size: 0.8em;
-  }
-  .by-move :is(.ko, .ko-share, .cell-range) {
-    font-size: 0.72em;
-  }
-  .by-move .ko {
-    display: inline-block;
-    padding-inline: 3px;
+  .by-move .cell-move {
+    display: flex;
   }
 }
 </style>

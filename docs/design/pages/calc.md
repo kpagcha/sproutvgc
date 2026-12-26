@@ -19,9 +19,11 @@ Written 2026-12-24, updated 2026-12-25.
   are stuck to the top from the start (`StepBar`; `notes/archived/2026/12/solver-first-steps.md`, built).
 - The Meta tab has the look (2026-12-26), with the owner to see; checked by lint and types only. Yours in its narrow
   column: item and ability side by side, the ability on a row of its own where they don't fit, the nature under them. Its
-  list (`CalcMeta`, its look in its own styles): a gray band, as it's neither side's; the knockouts as chips, no washes
-  behind cells; usage under each name; sorted by its headings, the row of sort buttons gone; phones two lines a row, no
-  sideways scroll. No damage bars in it: with the threat's meter, a third color bar a row was too much to read.
+  list (`CalcMeta`, its look in its own styles): a gray band, as it's neither side's; one line an opponent, who wins its
+  only strong color, the knockouts plain text by a type badge, 1st on who moves first, the rest on unfolding it. The first
+  take had a meter, a verdict, two knockout chips, ranges, move names and usage in every row: a jumble, by the owner's
+  word, where nothing led. A list by Wins, Close and Losses was offered, to try if the one by usage isn't enough.
+  Checked by lint and types, not in the browser.
   Who wins one on one is by its real chance there too, since 2026-12-25.
 
 The design system for the rest of the site, drawn from this tab, starts at [system.md](../system.md).

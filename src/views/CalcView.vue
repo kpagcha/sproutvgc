@@ -532,7 +532,8 @@ const plates = computed(
 // The larger of the two as they are, or the top of its range while worked out: the larger's gauge whole, the other's
 // just shorter (`StatPlate`).
 const plateScale = computed(() => {
-  const tops = (['a', 'b'] as const).flatMap((k) => {
+  // On the Meta tab yours alone: the opponent the URL keeps isn't on it.
+  const tops = (props.against ? (['a'] as const) : (['a', 'b'] as const)).flatMap((k) => {
     const p = plates.value[k]
     return p ? [p.range ? p.range[1] : p.hp] : []
   })
@@ -1879,7 +1880,14 @@ function face(f: Fighter) {
         }"
       >
         <!-- The damage tab's and the solver's, always in view: a box each. -->
-        <CalcFieldRow v-if="arcade" :field :sides :data @field="field = $event" @side="setSide" />
+        <CalcFieldRow
+          v-if="arcade"
+          :field
+          :sides="against ? { a: sides.a } : sides"
+          :data
+          @field="field = $event"
+          @side="setSide"
+        />
         <template v-else>
           <!-- One row: the toggle, and those on named while folded, sliding sideways where they don't fit. -->
           <button
@@ -1968,7 +1976,7 @@ function face(f: Fighter) {
                 :field
                 :theirs="k === 'b'"
                 named
-                :no-verdict="inverse"
+                :no-verdict="inverse || against"
                 class="band-summary"
               />
               <span v-else class="band-empty"

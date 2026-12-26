@@ -106,15 +106,15 @@ and nothing stood out. If a page feels heavy, the fix is to remove, not to add e
 
 **Measured, below target** (2026-12-25, from the tokens). Fix them as the tokens go site-wide:
 
-| What                                              | Ratio                               |
-| ------------------------------------------------- | ----------------------------------- |
-| Text on an 18% wash chip (2HKO), yours and theirs | 4.1 and 4.0 light, 4.2 and 3.7 dark |
-| `--muted` on `--hover`, dark                      | 4.0                                 |
-| `--bad` on `--hover`, dark                        | 4.1                                 |
-| White on `--accent`, dark                         | 4.1                                 |
-| `--opponent`'s bar on `--groove`, dark            | 2.5                                 |
+| What                                   | Ratio |
+| -------------------------------------- | ----- |
+| `--muted` on `--hover`, dark           | 4.0   |
+| `--bad` on `--hover`, dark             | 4.1   |
+| White on `--accent`, dark              | 4.1   |
+| `--opponent`'s bar on `--groove`, dark | 2.5   |
 
-The chips' contrast matters most: they carry the page's answer.
+The chips' own (2HKO, its text on an 18% wash) was below it too, fixed 2026-12-26 on the calculator: its text is mixed with
+`--text` (`--chip-text`, 82% its color in light, 58% in dark), over 4.5 on both.
 
 Not checked at all yet: Firefox, Safari, a real phone, and a screen reader beyond the audit's fixes.
 
