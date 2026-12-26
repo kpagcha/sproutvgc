@@ -18,8 +18,8 @@ import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
 // axis and the other below, each at one build a diamond with a line through the chart, at its sets its Speeds rising
 // from its rail as tall as they're common (its most common named, their Speed alone), every mark in the color of
 // whoever moves first at it; none of the solver's dial lines under it. Either at its sets, a photo finish on the map (a
-// chequered line at your Pokémon's Speed, its share stamped over it, `finish`). Under it who moves first, a badge (a
-// share, or one Speed against one a word), and what it takes to outspeed as tickets, a row per side: your Pokémon's,
+// chequered line at your Pokémon's Speed, its share stamped over it, `finish`). Who moves first is
+// over it (`SpeedVerdict`); under it each side's builds, and what it takes to outspeed, a row per side: your Pokémon's,
 // and the opponent's while it's at one build, each against the other's Speed (at its sets its most common and its
 // fastest), or the one read on the other's half; the modifiers that would where no nature can. Then the way to the
 // solver with both Pokémon as they are. The pair's, and the matchups' pair tapped.
@@ -230,8 +230,8 @@ const ticketRows = computed(() =>
 /** The opponent's Speed read on its half (hovered or pinned), if any. */
 const readThem = computed(() => hovered.value.b ?? pinned.value.b)
 /**
- * The share the badge and the stamp say: your Pokémon (at the Speed read on its half, else as it is) against the
- * opponent (at the Speed read on its half, else as it is), so they follow whatever's read on either half: against a
+ * The share the stamp says: your Pokémon (at the Speed read on its half, else as it is) against the
+ * opponent (at the Speed read on its half, else as it is), so it follows whatever's read on either half: against a
  * single opponent Speed, 0% or 100% first (or, your Pokémon at its sets, a share again).
  */
 /** One Speed against one: the opponent's read on its half, against your Pokémon at one build or a Speed read on
@@ -245,18 +245,20 @@ const shown = computed(() => {
 })
 /**
  * Either at its sets, the photo finish on the map: a finish line at your Pokémon's Speed (the one read, else its own,
- * its most common at its sets), its share stamped over it.
+ * its most common at its sets), its share stamped over it. With both at one build, only while a Speed's read: who moves
+ * first as they are is said over the map (`SpeedVerdict`).
  */
 const finish = computed(() => {
-  if (!atSets.value) return null
+  if (!atSets.value && !probe.value && readThem.value === undefined) return null
   const speed = probe.value?.speed ?? props.a.speed
-  const text = single.value
-    ? t('compare.map.stampWord', { speed, word: t(ORDER_WORDS[order.value]) })
-    : t('compare.map.stamp', { speed, pct: percent(shown.value.first) })
+  const text =
+    single.value || !atSets.value
+      ? t('compare.map.stampWord', { speed, word: t(ORDER_WORDS[order.value]) })
+      : t('compare.map.stamp', { speed, pct: percent(shown.value.first) })
   return { s: 'a' as const, speed, text }
 })
 /**
- * Each side's builds, a row each under the badge, the same way for both: the Speed read on its half (hovered, pinned,
+ * Each side's builds, a row each under the map, the same way for both: the Speed read on its half (hovered, pinned,
  * or lit by a ticket), else its own (at its sets its most common), then a chip per nature effect reaching it, with the
  * points there (a stretch where several give it, a nature's rounding). At one build, its build alone until another
  * Speed is read, its own nature first. At its sets, those its sets run there first, the most run first, each with its
@@ -338,15 +340,12 @@ const probeSaid = computed(() => {
   if (props.b.sets) return said('atMeta', vals)
   return said(p.odds.first ? 'atFirst' : p.odds.tie ? 'atTie' : 'atAfter', vals)
 })
-/** The badge's two sides' numbers: your Pokémon's Speed (the one read, else its own; none at its sets), the
- * opponent's (none at its sets). */
-const badgeYou = computed(() => probe.value?.speed ?? (props.a.sets ? null : props.a.speed))
-const badgeThem = computed(() => readThem.value ?? (props.b.sets ? null : props.b.speed))
 /** Both at one build: who moves first, your Pokémon at its Speed (or the one read) against the opponent's. */
 const order = computed(() => firstFit(probe.value?.speed ?? props.a.speed, readThem.value ?? props.b.speed))
 const ORDER_WORDS = { fits: 'compare.map.first', tie: 'compare.map.tie', no: 'compare.map.after' } as const
-/** The badge read out, as the sentence it stands for. */
-const headlineSaid = computed(() => {
+/** What's read on the map, as a sentence; nothing until something is. */
+const readSaid = computed(() => {
+  if (!probe.value && readThem.value === undefined) return ''
   if (atSets.value && !single.value) return (probe.value ? probeSaid.value : nowSaid.value).map((w) => w.text).join('')
   const vals = { name: props.a.name, other: props.b.name, speed: probe.value?.speed ?? props.a.speed }
   const key = order.value === 'fits' ? 'atFirst' : order.value === 'tie' ? 'atTie' : 'atAfter'
@@ -377,42 +376,11 @@ const headlineSaid = computed(() => {
         <p>{{ t('compare.read.hint') }}</p>
       </template>
     </SpeedMap>
-    <!-- The reading: the badge and each side's builds; then what each takes to outspeed the other, and what would. -->
+    <!-- Read out: who moves first at what's read on the map. -->
+    <p class="sr-only" role="status">{{ readSaid }}</p>
+    <!-- Under the map, each side's builds at its Speed; then what each takes to outspeed the other, and what would. -->
     <div class="read">
-      <!-- Who moves first: the badge and each side's builds; a part headed in small capitals. -->
       <section class="part">
-        <h3 class="part-label">{{ t('compare.part.first') }}</h3>
-        <!-- The headline as a badge, a race bib: your Pokémon's sprite, with its Speed at one build (the one read, else
-           its own), in its color, pointing at the opponent's sprite (its Speed at one build) in its color, then the
-           share of first moves stamped in a box (one Speed against one, who moves first, in a word). Each number over
-           unseen sizers, so reading a Speed moves nothing; read out as the sentence it stands for. -->
-        <div class="headline" role="status" :aria-label="headlineSaid">
-          <span class="badge" aria-hidden="true">
-            <span class="b-seg b-you"
-              ><PokemonIcon :id="a.id" class="b-icon" /><span v-if="badgeYou !== null" class="stack b-num"
-                ><span>{{ badgeYou }}</span
-                ><span class="sizer">888</span></span
-              ></span
-            ><span class="b-seg b-them"
-              ><PokemonIcon :id="b.id" class="b-icon" /><span class="stack b-num"
-                ><span>{{ badgeThem ?? '' }}</span
-                ><span class="sizer">888</span></span
-              ></span
-            ><span class="b-pct"
-              ><span class="stack"
-                ><span v-if="atSets && !single" class="b-share"
-                  ><span class="stack"
-                    ><b>{{ percent(shown.first) }}</b
-                    ><b class="sizer">88.8%</b></span
-                  ><span class="b-first">{{ t('compare.badge.first') }}</span></span
-                ><b v-else>{{ t(ORDER_WORDS[order]) }}</b
-                ><span v-if="atSets" class="b-share sizer"
-                  ><b>88.8%</b><span class="b-first">{{ t('compare.badge.first') }}</span></span
-                ><b v-for="w in ORDER_WORDS" :key="w" class="sizer">{{ t(w) }}</b></span
-              ></span
-            >
-          </span>
-        </div>
         <!-- Each side's builds, a row each, the same way: its icon, the Speed (read on its half, else its own), then a
            quiet chip per nature effect reaching it with its points, those its sets run with their share. One line each, always there (on a phone wrapping), what
            doesn't fit cut off, so reading a Speed moves nothing. -->
@@ -428,11 +396,10 @@ const headlineSaid = computed(() => {
           </p>
         </div>
       </section>
-      <!-- What it takes to outspeed, as ticket chips: a stub of the Pokémon to outspeed at the Speed to beat, a
-           perforated edge, then the answer. Linked with the map: a chip hovered lights its Speed there, tapped pins
-           it. A part of its own, headed in small capitals. -->
+      <!-- What it takes to outspeed, a row each: the Pokémon to outspeed at the Speed to beat, then the answer. Linked with
+           the map: a row hovered lights its Speed there, tapped pins it. -->
       <section class="part read-body">
-        <h3 class="part-label">{{ t('compare.chips.lead') }}</h3>
+        <h3 class="part-strip">{{ t('compare.chips.lead') }}</h3>
         <div v-for="row in ticketRows" :key="row.who" class="ticket-row">
           <div class="tickets">
             <button
@@ -492,132 +459,37 @@ const headlineSaid = computed(() => {
 .head-on {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   min-width: 0;
 }
-.small {
-  font-size: 0.875em;
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
-/* Under the map, its two parts, who moves first and what it takes to outspeed, one under the other, each under a
-   divider. */
+/* Under the map, each side's builds, then what it takes to outspeed. */
 .read {
   display: flex;
   flex-direction: column;
+  gap: 14px;
   min-width: 0;
-  /* Its width, for the badge, the build rows and the tickets to fit a phone (`@container`). */
-  container-type: inline-size;
-}
-/* A part: a divider over it, its heading in small capitals, then what it says. */
-.part {
-  padding-top: 16px;
-  margin-top: 16px;
-  border-top: 1px solid var(--border);
-}
-.part:first-child {
-  margin-top: 0;
 }
 .part {
+  --strip-gap: 4px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
-.part-label {
-  margin: 0;
-  font-size: 0.75em;
-  font-weight: bold;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-/* The headline: the badge, then your Pokémon's build on the same row (under it where there's no room). */
-.headline {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-}
-/* The badge, a race bib: your Pokémon's segment in its color pointing into the opponent's (an arrow, notched into the
-   next), then the share, stamped in a soft box the arrow points into. Each part's sprite and number one line. */
-.badge {
-  --arrow: 10px;
-  display: inline-flex;
-  align-items: stretch;
-  height: 34px;
-  font-variant-numeric: tabular-nums;
-}
-.b-seg,
-.b-pct {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-}
-.b-seg {
-  gap: 2px;
-  padding: 0 calc(var(--arrow) + 8px) 0 4px;
-  font-weight: bold;
-}
-.b-you {
-  position: relative;
-  z-index: 1;
-  color: var(--accent-text);
-  background: var(--accent);
-  clip-path: polygon(0 0, calc(100% - var(--arrow)) 0, 100% 50%, calc(100% - var(--arrow)) 100%, 0 100%);
-}
-.b-them {
-  margin-left: calc(-1 * var(--arrow) + 2px);
-  padding-left: calc(var(--arrow) + 4px);
-  color: var(--opponent-text);
-  background: color-mix(in srgb, var(--opponent) 85%, var(--panel));
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--arrow)) 0,
-    100% 50%,
-    calc(100% - var(--arrow)) 100%,
-    0 100%,
-    var(--arrow) 50%
-  );
-}
-.b-icon {
-  margin: -6px -2px;
-}
-.b-num {
-  font-size: 1.0625em;
-}
-/* What a segment's number can be, its widest unseen under it: its width never changes. */
-.b-num.stack {
-  justify-items: start;
-}
-.b-pct {
-  gap: 6px;
-  margin-left: calc(-1 * var(--arrow) + 2px);
-  padding: 0 12px 0 calc(var(--arrow) + 8px);
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, var(--arrow) 50%);
-}
-.b-pct b {
-  font-size: 1.25em;
-}
-.b-pct .stack {
-  justify-items: end;
-}
-/* A share and "first", or (one Speed against one) a word, over the sizers of both so switching moves nothing. */
-.b-share {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.b-first {
-  font-size: 0.8125em;
-  color: var(--muted);
-}
-/* Each side's builds, a row each under the badge: its icon on an edge of its side's color, the Speed muted, then its
-   chips; one line, what doesn't fit cut off rather than wrapping, so nothing moves. */
+/* Each side's builds, a row each: its icon, the Speed muted, then its chips; one line, what doesn't fit cut off rather
+   than wrapping, so nothing moves. */
 .build-rows {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-top: -4px;
 }
 .build-row {
   display: flex;
@@ -625,22 +497,20 @@ const headlineSaid = computed(() => {
   gap: 6px;
   min-height: 24px;
   margin: 0;
-  padding-left: 6px;
   overflow-x: clip;
   font-size: 0.875em;
   white-space: nowrap;
-  border-left: 3px solid var(--accent);
   font-variant-numeric: tabular-nums;
-}
-.build-row.b {
-  border-left-color: var(--opponent);
 }
 .row-icon {
   flex: none;
   margin: 0 -2px;
 }
 .row-head {
-  color: var(--muted);
+  color: var(--yours-text);
+}
+.build-row.b .row-head {
+  color: var(--theirs-text);
 }
 .foot-sep {
   margin: 0 6px;
@@ -650,18 +520,7 @@ const headlineSaid = computed(() => {
   margin-left: 2px;
   color: var(--muted);
 }
-/* What it takes to outspeed: its lines no wider than reads well. */
-.read-body > * {
-  max-width: 660px;
-}
-/* A number over its sizers, one over the other: as wide as the widest, so nothing moves. */
-.stack {
-  display: inline-grid;
-}
-.stack > * {
-  grid-area: 1 / 1;
-}
-/* A quiet chip, plain on a soft background, as the map's chips. */
+/* A quiet tag, plain on a soft background, as the map's chips. */
 .build-chip {
   display: inline-flex;
   align-items: center;
@@ -672,115 +531,88 @@ const headlineSaid = computed(() => {
   white-space: nowrap;
   background: color-mix(in srgb, var(--text) 7%, transparent);
 }
-.sizer {
-  visibility: hidden;
-}
-/* The tickets: "To outspeed" then a chip each, on one row where they fit. */
-.tickets {
+.tickets,
+.ticket-row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
+  flex-direction: column;
+  gap: 8px;
 }
-/* A ticket: a stub (whose, in its side's color on its edge, and the Speed to beat), a perforated edge, the answer;
-   quiet (a soft fill, no hard shadow: it changes nothing on the page). */
+/* A row: the Pokémon to outspeed at the Speed to beat, then, in a column of its own, what it takes. */
 .ticket {
-  --side: var(--accent);
-  display: inline-flex;
-  align-items: stretch;
-  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 9px;
   font: inherit;
   color: var(--text);
   text-align: left;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: var(--cell);
   border: none;
-  border-left: 3px solid var(--side);
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
-.ticket.b {
-  --side: var(--opponent);
-}
 .ticket:hover {
-  background: color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--hover);
 }
 .ticket:focus-visible {
-  outline: 2px solid var(--side);
-  outline-offset: 1px;
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
-/* Pinned on the map: outlined in ink. */
+/* Pinned on the map: on. */
 .ticket.pinned {
-  box-shadow: inset 0 0 0 1px var(--ink);
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
 }
-.t-stub {
+.ticket.pinned :is(.t-what, .t-needs, .t-note, .t-x) {
+  color: inherit;
+}
+.t-stub,
+.t-answer {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 1px 10px 1px 2px;
-  border-right: 2px dashed color-mix(in srgb, var(--text) 25%, transparent);
+  gap: 5px;
+  min-width: 0;
 }
 .t-icon {
   margin: 0 -2px;
 }
-/* The Speed to beat, what it is after it, on one line: "154 (most common)". */
 .t-target {
   display: inline-flex;
   align-items: baseline;
   gap: 5px;
   white-space: nowrap;
 }
-.t-target b {
-  font-size: 1em;
-}
-.t-what {
-  font-size: 0.8125em;
+.t-what,
+.t-note {
+  font-size: 0.875em;
   color: var(--muted);
 }
-/* "<your Pokémon> needs": whose the answer is. */
 .t-needs {
   color: var(--muted);
 }
 .t-answer {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 12px 4px 6px;
-  font-size: 0.9375em;
-  white-space: nowrap;
+  flex-wrap: wrap;
 }
-.t-note {
-  margin-left: 2px;
-  font-size: 0.875em;
-  color: var(--muted);
-}
-/* Out of reach: a cross in the bad's color, how far muted; the stub as it is. */
+/* Out of reach: a cross in the bad's color, how far muted. */
 .t-x {
   font-weight: bold;
   color: var(--bad);
 }
-.ticket.out .t-answer {
+.tickets-hint {
+  margin: 0;
+  font-size: 0.85em;
   color: var(--muted);
 }
-/* How to read other Speeds: small and faint, under them, a help text rather than something to read. */
-.ticket-row {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-/* The rows as close as the tickets in one. */
-.ticket-row + .ticket-row {
-  margin-top: -4px;
-}
-.tickets-hint {
-  margin: -6px 0 0;
-  font-size: 0.75em;
-  color: color-mix(in srgb, var(--muted) 70%, transparent);
-}
-/* A chip out of reach's modifiers: a muted line, each modifier's name, the nature it'd take when not the Pokémon's
-   own, and its points in the text's color. */
+/* A row out of reach's modifiers: a muted line, each modifier's name, the nature it'd take when not the Pokémon's own, and
+   its points in the text's color. */
 .mod-line {
-  margin: -4px 0 0;
-  font-size: 0.8125em;
+  margin: -2px 0 0;
+  padding-inline: 9px;
+  font-size: 0.875em;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -796,39 +628,8 @@ const headlineSaid = computed(() => {
 .mod b {
   color: var(--text);
 }
-/* Narrow (a phone): the badge tighter, its text a size down; each side's build row wrapping rather than cut off; a
-   ticket two rows, the stub over the answer with the perforation between them, the answer wrapping if it must. */
-@container (max-width: 480px) {
-  .badge {
-    --arrow: 8px;
-    height: 32px;
-    max-width: 100%;
-  }
-  .b-seg {
-    padding-right: calc(var(--arrow) + 4px);
-  }
-  .b-them {
-    padding-left: calc(var(--arrow) + 2px);
-  }
-  .b-icon {
-    margin: -6px -4px;
-  }
-  .b-num {
-    font-size: 0.9375em;
-  }
-  .b-pct {
-    gap: 4px;
-    padding: 0 8px 0 calc(var(--arrow) + 4px);
-  }
-  .b-pct b {
-    font-size: 1.125em;
-  }
-  .b-share {
-    gap: 4px;
-  }
-  .b-first {
-    font-size: 0.75em;
-  }
+/* On phones each side's builds wrap rather than being cut off; a row's answer under the Speed to beat. */
+@media (max-width: 720px) {
   .build-row {
     flex-wrap: wrap;
     row-gap: 4px;
@@ -839,17 +640,8 @@ const headlineSaid = computed(() => {
     white-space: nowrap;
   }
   .ticket {
-    flex-direction: column;
-    max-width: 100%;
-  }
-  .t-stub {
-    padding: 2px 10px 2px 2px;
-    border-right: none;
-    border-bottom: 2px dashed color-mix(in srgb, var(--text) 25%, transparent);
-  }
-  .t-answer {
-    flex-wrap: wrap;
-    white-space: normal;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 6px;
   }
 }
 /* The way on, a bold link at its foot, as the way to the speed tiers. */

@@ -1,13 +1,14 @@
 # Design system: components
 
-What exists, to reuse before building. "Shared" means it already serves several pages; "tab" that its new look is still only
-in `calc.css` and has to be extracted first ([handoff.md](handoff.md), step 0).
+What exists, to reuse before building. "Shared" means it already serves several pages; "look" that it's a class of `look.css`, for any
+page with `.look`; "tab" that its new look is still only in `calc.css` and has to be extracted first.
 
 ## Panel
 
 `.panel`: 2px ink, hard shadow. Its parts are stacked 16px apart, each under a **heading strip**: across the panel,
 `--panel-alt`, a hairline over and under, uppercase and muted, the whole strip folding the part, its arrow at the end. What's on
-inside is counted in it (`.on-count`), in yellow. _Shared panel; strip: `CalcSide`'s `.part-toggle`, tab._
+inside is counted in it (`.on-count`), in yellow. _Shared panel; strip: `.part-strip`,
+look; folding, `CalcSide`'s `.part-toggle`, tab._
 
 ## Panel's band
 
@@ -26,7 +27,7 @@ Don't confuse it with a heading strip, which is inside a panel and stays quiet.
 
 `StatPlate`, on the band of a side's color: icon, name, types, a gauge with a yellow on black tag. The whole plate opens the
 Pokémon's picker. The HP on it is the Pokémon's own and never shows damage. A switch only some Pokémon have (Mega) goes in the
-plate's corner, so both sides stay as tall. _Shared; the tag's color, tab._
+plate's corner, so both sides stay as tall. _Shared, look._
 
 ## Field cell
 
@@ -71,18 +72,20 @@ numbers is kept for the one number that matters on a colored band.
 ## Face-off
 
 Who wins between two: each at an end, facing the other, the loser gray; the conclusion between them, and under it a half each,
-a bar running to the middle and a line of words, no boxes. _`CalcVerdict`._
+a bar running to the middle and a line of words, no boxes; where it's a share, one bar split between them. _`CalcVerdict`, `SpeedVerdict`._
 
 ## Setting boxes
 
 A row of small boxes on the page over the panels: one of several drops its list, joined to it and as wide; on or off, a box
 of its own. Named for what it sets ("Weather") until something's picked. As wide whatever is picked. More, then an eraser at the
-end. On phones one row, More opening a dialog. _`CalcFieldRow`, `CalcMoreConditions`; tab._
+end. On phones one row, More opening a dialog. _`.setting`, look; one of
+several, `CalcFieldRow` and `CalcMoreConditions`._
 
 ## Tiles
 
 On or off settings that belong to a panel: joined tiles, three to a row so every name fits on one line, a hairline between, the
-last one More. Mixed one- and two-line names don't line up. _Tab: `CalcSideTiles`._
+last one More. Mixed one- and two-line names don't line up. Two to a row where
+the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
 
 ## Compact set
 
@@ -92,7 +95,8 @@ _`SolverChips`' `panel`, `useSetFold`._
 ## Sticky bar
 
 What's set, in short, and the page's main result in a black tag at its end; it comes in once the panels are scrolled past. An
-arrow or button in it is level with its chips. _`SolverBands`; phones' bands._
+arrow or button in it is level with its chips. _`SolverBands`, `SpeedSolverChips`; its tag
+`.result-tag`, look; phones' bands._
 
 ## Table
 

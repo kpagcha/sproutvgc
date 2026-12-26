@@ -244,8 +244,6 @@ const lines = computed(() => [
     <p class="muted small lede">{{ t(trickRoom ? 'compare.all.ledeTr' : 'compare.all.lede') }}</p>
     <div class="lines">
       <div v-for="l in lines" :key="l.m.key" class="line" :class="l.side">
-        <!-- Its side's color down its first row alone: the Pokémon and what it needs. -->
-        <span class="edge" aria-hidden="true" />
         <PokemonIcon :id="l.m.id" class="line-icon" />
         <template v-if="l.sets">
           <span class="need-speed sets"
@@ -313,18 +311,18 @@ const lines = computed(() => [
   overflow-x: auto;
   overflow-y: hidden;
 }
-/* Yours down the left (its color down the heads), the opponents across (its color under their heads), each pair a
+/* Yours down the left, the opponents across, their Speeds in their side's color, each pair a
    cell with its tile; All apart, past a gap. */
 .grid {
-  --cell: 60px;
+  --tile: 60px;
   display: grid;
-  grid-template-columns: max-content repeat(var(--cols), var(--cell));
+  grid-template-columns: max-content repeat(var(--cols), var(--tile));
   width: max-content;
   font-variant-numeric: tabular-nums;
 }
 /* All's column, only where it's shown: an empty one would push every row along a cell. */
 .grid.many {
-  grid-template-columns: max-content repeat(var(--cols), var(--cell)) auto;
+  grid-template-columns: max-content repeat(var(--cols), var(--tile)) auto;
 }
 .head {
   display: flex;
@@ -337,19 +335,17 @@ const lines = computed(() => [
   justify-content: flex-end;
   gap: 0;
   padding: 0 2px 6px;
-  margin-bottom: 6px;
-  border-bottom: 3px solid var(--opponent);
+  color: var(--theirs-text);
 }
 .head.col.all {
   margin-left: 14px;
   padding-inline: 8px;
   color: var(--muted);
-  border-bottom-color: color-mix(in srgb, var(--text) 25%, transparent);
 }
 .head.row {
   gap: 2px;
-  padding: 0 14px 0 8px;
-  border-left: 3px solid var(--accent);
+  padding: 0 14px 0 0;
+  color: var(--yours-text);
 }
 .head-speed {
   white-space: nowrap;
@@ -363,7 +359,7 @@ const lines = computed(() => [
   position: relative;
   display: grid;
   place-items: center;
-  height: var(--cell);
+  height: var(--tile);
   padding: 0;
   font: inherit;
   color: var(--text);
@@ -374,27 +370,25 @@ const lines = computed(() => [
 }
 .cell.all {
   margin-left: 14px;
-  width: var(--cell);
+  width: var(--tile);
   cursor: default;
 }
 .frame {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  width: calc(var(--cell) - 12px);
+  width: calc(var(--tile) - 12px);
   aspect-ratio: 1;
   border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
 }
 /* Its tile: a real border, its fill inside it (a tie's stripes too). */
 .tile {
   box-sizing: border-box;
-  width: calc(var(--size) * (var(--cell) - 14px));
+  width: calc(var(--size) * (var(--tile) - 14px));
   aspect-ratio: 1;
   background-clip: padding-box;
   border: 1px solid transparent;
-  transition:
-    transform 0.12s ease-out,
-    width 0.2s ease-out;
+  transition: width 0.2s ease-out;
 }
 .cell.first .tile,
 .cell.after .tile {
@@ -422,19 +416,18 @@ const lines = computed(() => [
   color: var(--m2-fg);
 }
 .cell.after .cell-text {
-  color: var(--muted);
+  color: var(--text);
 }
 .cell.tie .cell-text {
   padding: 0 3px;
   background: var(--panel);
 }
-button.cell:hover .tile,
-button.cell:focus-visible .tile {
-  transform: scale(1.08);
+button.cell:hover {
+  background: var(--hover);
 }
 button.cell:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 /* The pair tapped: ink round it; its row and column washed. */
 .cell.lane {
@@ -450,7 +443,9 @@ button.cell:focus-visible {
   gap: 12px;
   margin-top: 16px;
 }
+/* Who moves first of the two, washed in their color. */
 .verdict {
+  --won: var(--text);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -458,14 +453,16 @@ button.cell:focus-visible {
   max-width: 720px;
   padding: 6px 10px;
   font-weight: bold;
-  border-left: 4px solid var(--muted);
-  background: color-mix(in srgb, var(--text) 5%, transparent);
+  background: color-mix(in srgb, var(--won) var(--caption-mix), var(--panel));
 }
 .verdict.first {
-  border-left-color: var(--accent);
+  --won: var(--accent);
 }
 .verdict.after {
-  border-left-color: var(--opponent);
+  --won: var(--opponent);
+}
+.verdict:not(.first, .after) {
+  background: color-mix(in srgb, var(--text) 7%, var(--panel));
 }
 .verdict-text {
   flex: 1;
@@ -492,7 +489,7 @@ button.cell:focus-visible {
   display: grid;
   grid-template-columns: auto auto repeat(3, max-content) minmax(0, 1fr);
   column-gap: 8px;
-  row-gap: 8px;
+  row-gap: 10px;
 }
 .line {
   --side: var(--accent);
@@ -500,18 +497,15 @@ button.cell:focus-visible {
   display: grid;
   grid-template-columns: subgrid;
   align-items: center;
-  padding-left: 12px;
   font-size: 0.875em;
+}
+/* Its lines a hairline apart. */
+.line + .line {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
 }
 .line > * {
   grid-row: 1;
-}
-.edge {
-  grid-column: 1 / -1;
-  align-self: stretch;
-  margin-left: -12px;
-  border-left: 4px solid var(--side);
-  pointer-events: none;
 }
 /* The sentence across the line; the chips on a row of their own under it, after the icon. */
 .line > .need-speed {
@@ -602,7 +596,7 @@ button.cell:focus-visible {
 /* On phones the chips on a row of their own under the Speed, sharing its width, as the Speed map's lines. */
 @media (max-width: 720px) {
   .grid {
-    --cell: 52px;
+    --tile: 52px;
   }
   .lines {
     grid-template-columns: auto repeat(3, minmax(0, 1fr));
@@ -618,8 +612,14 @@ button.cell:focus-visible {
   .line-icon {
     grid-row: 1;
   }
+  /* Wrapping as text does: its parts inline, so the spaces between them stay. */
   .need-speed.sentence {
+    display: block;
+    margin-right: 0;
     white-space: normal;
+  }
+  .sentence .other {
+    vertical-align: middle;
   }
 }
 @media (prefers-reduced-motion: reduce) {

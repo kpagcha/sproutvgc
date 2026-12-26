@@ -2371,16 +2371,16 @@ export const messages = {
     '<p>Here, your {a} with {pts} points in Speed is at {aspeed}. Tap its band to set its nature and points, or one of its common builds, and add modifiers of its own, such as Tailwind or a Choice Scarf.</p>',
   'tour.compare.opponentTitle': 'The opponent at its sets',
   'tour.compare.opponent':
-    "<p>The opponent's Speed isn't known, so {b} is at every set players run, each counting as often as it's run. Pick one of its builds to set it to that one.</p>",
+    "<p>The opponent's Speed isn't known, so {b} is at every set players run, each counting as often as it's run. Turn on <strong>One build</strong>, or pick one of its builds, to set it to that one.</p>",
   'tour.compare.verdictTitle': 'Read who moves first',
   'tour.compare.verdict':
     "<p>Read how often yours moves first against the opponent's sets. Here, {b}'s most common Speed, {bspeed}, moves before your {a}.</p>",
   'tour.compare.needsTitle': 'Check what yours needs',
   'tour.compare.needs':
-    "<p>Read both Pokémon on one Speed axis, every mark in the color of the Pokémon that moves first at it, the opponent's most common Speeds named. Under it, how often your Pokémon outspeeds the opponent and what it takes to outspeed its common Speed and its fastest; hover or drag along your Pokémon's half to read any Speed.</p>",
+    "<p>Read both Pokémon on one Speed axis, every mark in the color of the Pokémon that moves first at it, the opponent's most common Speeds named. Under it, what it takes to outspeed its common Speed and its fastest; hover or drag along your Pokémon's half to read any Speed.</p>",
   'tour.compare.toolbarTitle': 'For every one',
   'tour.compare.toolbar':
-    "<p>Turn on <strong>Trick Room</strong> to turn the order over. Use <strong>Swap</strong> to trade the teams' places, and <strong>Clear teams</strong> to empty them.</p>",
+    "<p>Turn on <strong>Trick Room</strong> to turn the order over. Use <strong>Swap</strong> to trade the teams' places.</p>",
   'tour.compare.secondTitle': 'Add more, up to six a side',
   'tour.compare.second':
     '<p>Add more to either team, up to six, one of each species. They line up in the order they move.</p><p>Open <strong>Matchups</strong> to put each of yours against each opponent; tap one to see the two alone.</p>',
@@ -2639,12 +2639,15 @@ export const messages = {
   'compare.base': 'Base {n}',
   'compare.plateCommon': 'most common {n}',
   'compare.common': 'Common builds',
+  'compare.build': 'Build',
+  'compare.oneBuild': 'One build',
+  'compare.asRun': 'As players run it',
+  'compare.asRunSpeeds': 'As players run it: Speed {from}–{to}',
   'compare.first': '{name} moves first',
   'compare.tie': 'Speed tie: either moves first, at random',
   'compare.swap': 'Swap',
   'compare.moveToOpponents': 'Move to the opponents',
   'compare.moveToYours': 'Move to your Pokémon',
-  'compare.clearTeams': 'Clear teams',
   'compare.clearList': 'Clear list',
   'compare.clearListConfirm': 'Clear the {n} Pokémon in the list?',
   'compare.trickroomTip': 'The slower one moves first.',
@@ -2800,7 +2803,8 @@ export const messages = {
     "Select a Speed on the opponent's half of the map to see what your Pokémon needs to outspeed it.",
   'compare.chips.hintBoth':
     "Select a Speed on either Pokémon's half of the map to see what the other one needs to outspeed it.",
-  'compare.badge.first': 'first',
+  'compare.firstTag': 'First',
+  'compare.firstShare': '{pct} first',
   'compare.map.first': 'Moves first',
   'compare.map.tie': 'Speed tie',
   'compare.map.after': 'Moves after',

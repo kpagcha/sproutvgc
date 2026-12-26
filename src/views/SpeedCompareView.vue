@@ -58,9 +58,10 @@ import { SPEED_GOALS, type SpeedGoal } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
 import StatPlate from '@/components/StatPlate.vue'
 import type { Unknowns } from '@/lib/speedReverse'
-import SpeedShare from '@/components/SpeedShare.vue'
 import SpeedDuel from '@/components/SpeedDuel.vue'
+import SpeedVerdict from '@/components/SpeedVerdict.vue'
 import TourToggle from '@/components/TourToggle.vue'
+import '@/styles/look.css'
 
 // Pokémon's Speeds compared, each with a build of its own (its nature's effect, its stat points, its modifiers), in
 // one of three views (`mode`), a page each, the view the last part of its path (the route's `view`,
@@ -273,7 +274,7 @@ function checkDock() {
   const dock = solverDock.value
   if (!dock) return void (dockPast.value = false)
   const line = parseFloat(getComputedStyle(dock).top) + 0.5
-  const head = document.querySelector('.reverse-sides .band')
+  const head = document.querySelector(':is(.reverse-sides, .sides) .band')
   dockPast.value = !!head && head.getBoundingClientRect().bottom <= line
 }
 useEventListener(window, 'scroll', checkDock, { passive: true })
@@ -284,9 +285,11 @@ watch([mode, () => sides.value.some((x) => x.id)], () => nextTick(checkDock))
  * brought into view under the bands and lit a moment, set rather than worked out if it was.
  */
 async function solverPart(s: Side, part: SpeedPart) {
-  if (part === 'pokemon') return phone.value ? tapBand(s) : editors[s]?.openPicker()
+  if (part === 'pokemon') return phone.value ? tapBand(s) : openPick(s)
   const w = workOf(s)
-  if ((part === 'nature' || part === 'points') && w[part]) await setWork(s, { ...w, [part]: false })
+  if (isFolded(s)) toggleFold(s)
+  if (mode.value === 'reverse' && (part === 'nature' || part === 'points') && w[part])
+    await setWork(s, { ...w, [part]: false })
   if (phone.value) openKey.value = s
   await nextTick()
   const panel = document.getElementById(`compare-${s}`)
@@ -314,30 +317,32 @@ const verdict = computed(() => {
   else lead = a!.speed === b!.speed ? null : a!.speed > b!.speed !== trickRoom.value ? a! : b!
   let text: string
   if (!shares) text = lead ? t('compare.first', { name: lead.name! }) : t('compare.tie')
-  else if (a!.sets && b!.sets)
-    text = t(trickRoom.value ? 'compare.setsVsSetsTr' : 'compare.setsVsSets', {
-      name: a!.name!,
-      pct: percent(shares.first),
-      other: b!.name!,
+  else {
+    // Of the one that does more often, yours when neither does.
+    const [m, o] = lead === b ? [b!, a!] : [a!, b!]
+    const both = m.sets && o.sets
+    const key = both ? 'compare.setsVsSets' : 'compare.vsSets'
+    text = t(trickRoom.value ? (`${key}Tr` as const) : key, {
+      name: m.name!,
+      pct: percent(m === a ? shares.first : shares.after),
+      other: o.name!,
     })
-  else if (a!.sets)
-    text = t(trickRoom.value ? 'compare.vsSetsTr' : 'compare.vsSets', {
-      name: b!.name!,
-      pct: percent(shares.after),
-      other: a!.name!,
-    })
-  else
-    text = t(trickRoom.value ? 'compare.vsSetsTr' : 'compare.vsSets', {
-      name: a!.name!,
-      pct: percent(shares.first),
-      other: b!.name!,
-    })
+  }
   return lead ? { tie: false as const, first: lead.s, text, shares } : { tie: true as const, text, shares }
 })
-/** A side's Speed in short: at its sets, their range. */
-const speedLabel = (m: Mon) =>
-  !m.range ? m.speed : m.range[0] === m.range[1] ? m.range[0] : `${m.range[0]}–${m.range[1]}`
-
+const shareShort = (n: number) => `${n <= 0 ? 0 : n >= 1 ? 100 : Math.min(99, Math.max(1, Math.round(n * 100)))}%`
+/** What a side's band says of who moves first: how often it does, on the likelier's (on both when neither is), with either at
+ * its sets; else that it's first, or tied. */
+function firstTag(s: Side) {
+  const v = verdict.value
+  if (!v || mode.value !== 'vs') return null
+  if (!v.tie && v.first !== s) return null
+  // Whole, but never all nor none unless it is: on phones there's little room.
+  if (v.shares) return t('compare.firstShare', { pct: shareShort(s === 'a' ? v.shares.first : v.shares.after) })
+  return t(v.tie ? 'compare.map.tie' : 'compare.firstTag')
+}
+/** Nothing worked out: the comparison's bands. */
+const NO_WORK: Unknowns = { nature: false, points: false }
 /** Both sides, once picked: the two head on (`SpeedDuel`). */
 const duelPair = computed(() => {
   const [a, b] = sides.value.map((x) => (x.id ? { ...x, id: x.id, name: x.name!, speed: x.speed! } : null))
@@ -583,12 +588,6 @@ function clear(key: string) {
   ) as Record<string, string | undefined>
   replace({ ...q, pair: undefined, first: undefined })
 }
-/** Every one of the teams cleared, with their builds (and the two tapped among the matchups); the rest stays. */
-function clearTeams() {
-  closeAll()
-  folded.value = new Set()
-  replace({ ...Object.assign({}, ...SLOTS.map((s) => moveSlot(s, null))), pair: undefined, first: undefined })
-}
 /** The speed order's list emptied: asked first past a few, as it can take a while to make. */
 async function clearList() {
   if (
@@ -824,8 +823,8 @@ watch(ladderOpen, (on) => {
 })
 onUnmounted(() => (ladderOpen.value = false))
 
-/** Who moves first, drawn over the two from tablets up, under them on phones. */
-const [DefineVerdict, Verdict] = createReusableTemplate()
+/** The two in short, stuck to the top on wide screens. */
+const [DefineDock, Dock] = createReusableTemplate()
 const [DefineDuel, Duel] = createReusableTemplate<{ reverse: boolean }>()
 
 const anyPicked = computed(() => !!sideOf('a').id || !!sideOf('b').id)
@@ -1014,7 +1013,7 @@ function resetAll() {
 </script>
 
 <template>
-  <div class="compare-page">
+  <div class="compare-page look">
     <!-- Reset all, on the row of the way back to the speed tiers (the app's frame has a place for it there). -->
     <Teleport to="#back-actions-speedCompare" defer>
       <button v-if="allChanged" type="button" class="btn inverted" @click="resetAll">
@@ -1035,56 +1034,67 @@ function resetAll() {
       </div>
     </section>
 
-    <!-- The view: folder tabs on the toolbar under them, the one shown joined to it. -->
+    <!-- The view: folder tabs on a rule across the page, the one shown joined to it. -->
     <FolderTabs
+      class="page-tabs"
       :model-value="mode"
       :label="t('compare.mode')"
       :options="modeTabs"
       @update:model-value="(m: Mode) => setMode(m)"
     />
-    <!-- What applies to every one shown: Trick Room, turning over everything under it; yours against the opponents,
-         once there's one picked, swapping the teams; and at the row's end, clearing them (the teams, or the list in
-         speed order; on phones, its icon alone). There from the start, so nothing under it moves on the first pick. -->
-    <div class="panel toolbar">
-      <!-- Trick Room and the swap, one outlined block of cells, as the speed tiers' options. -->
-      <div class="options">
-        <button
-          v-tip="canHover && t('compare.trickroomTip')"
-          type="button"
-          class="btn switch tr-switch"
-          :class="{ on: trickRoom }"
-          :aria-pressed="trickRoom"
-          @click="toggleTrickRoom"
-        >
-          <FlatIcon name="model-cube-space" :size="16" />{{ t('speed.mod.trickroom') }}
-        </button>
-        <template v-if="mode !== 'order' && anyPicked">
-          <button type="button" class="btn" @click="swap">
-            <ArrowLeftRight :size="16" aria-hidden="true" />{{ t('compare.swap') }}
-          </button>
-        </template>
-      </div>
+    <!-- What applies to every one shown, small boxes on the page: Trick Room, turning over everything under it; swapping the
+         teams; in speed order, clearing the list. There from the start, so nothing under it moves on the first pick. Clearing
+         the teams is Reset all's. -->
+    <div class="toolbar">
       <button
-        v-if="mode === 'order'"
+        v-tip="canHover && t('compare.trickroomTip')"
         type="button"
-        class="btn inverted clear-all"
-        :aria-label="t('compare.clearList')"
-        :disabled="!list.length"
-        @click="clearList"
+        class="setting"
+        :class="{ on: trickRoom }"
+        :aria-pressed="trickRoom"
+        @click="toggleTrickRoom"
       >
-        <Trash2 :size="16" aria-hidden="true" /><span class="clear-label">{{ t('compare.clearList') }}</span>
+        <FlatIcon name="model-cube-space" :size="16" /><span>{{ t('speed.mod.trickroom') }}</span>
       </button>
-      <button
-        v-else-if="mode !== 'reverse'"
-        type="button"
-        class="btn inverted clear-all"
-        :aria-label="t('compare.clearTeams')"
-        :disabled="!anyPicked"
-        @click="clearTeams"
-      >
-        <Trash2 :size="16" aria-hidden="true" /><span class="clear-label">{{ t('compare.clearTeams') }}</span>
+      <button v-if="mode !== 'order'" type="button" class="setting" :disabled="!anyPicked" @click="swap">
+        <ArrowLeftRight :size="16" aria-hidden="true" /><span>{{ t('compare.swap') }}</span>
+      </button>
+      <button v-else type="button" class="setting clear-all" :disabled="!list.length" @click="clearList">
+        <Trash2 :size="16" aria-hidden="true" /><span>{{ t('compare.clearList') }}</span>
       </button>
     </div>
+
+    <!-- The two in short, a band each stuck to the top once the panels' are past; in a pair, with who moves first at its end. -->
+    <DefineDock>
+      <div
+        v-if="sides.some((x) => x.id)"
+        ref="solverDock"
+        class="solver-dock"
+        :class="{ shown: dockPast }"
+        :inert="!dockPast"
+      >
+        <div class="dock-bands" data-top-bar role="group" :aria-label="t('calc.bands.label')">
+          <div v-for="side in sides" :key="side.s" class="dock-band" :class="[`dock-${side.s}`, { empty: !side.id }]">
+            <SpeedSolverChips
+              v-if="side.id"
+              :id="side.id"
+              :build="side.build"
+              :speed="side.speed!"
+              :range="mode === 'reverse' ? spanOf(side.s) : side.range"
+              :work="mode === 'reverse' ? workOf(side.s) : NO_WORK"
+              :sets="side.sets"
+              @part="solverPart(side.s, $event)"
+            />
+            <button v-else type="button" class="dock-pick" @click="solverPart(side.s, 'pokemon')">
+              <Plus :size="16" aria-hidden="true" />{{
+                t(side.s === 'a' ? 'compare.pickYours' : 'compare.pickOpponent')
+              }}
+            </button>
+            <span v-if="firstTag(side.s)" class="result-tag">{{ firstTag(side.s) }}</span>
+          </div>
+        </div>
+      </div>
+    </DefineDock>
 
     <!-- On phones, the two as bands, each opening its panel under it, as in a pair; read backwards too (`reverse`),
          where what's worked out makes its band's Speed the range it allows. -->
@@ -1123,14 +1133,14 @@ function resetAll() {
                 :speed="side.speed!"
                 :build="side.build"
                 :range="reverse ? spanOf(side.s) : side.range"
-                :sets-said="reverse"
+                :sets-said="reverse || !!firstTag(side.s)"
                 class="band-summary"
               />
               <span v-else class="band-empty"
                 ><Plus :size="16" aria-hidden="true" />{{
                   t(side.s === 'a' ? 'compare.pickYours' : 'compare.pickOpponent')
                 }}</span
-              ></button
+              ><span v-if="!reverse && firstTag(side.s)" class="result-tag">{{ firstTag(side.s) }}</span></button
             ><button
               v-if="side.id"
               type="button"
@@ -1269,32 +1279,7 @@ function resetAll() {
          under them which one moves first, and what they could have; a floating button down to it while it's below. -->
     <template v-else-if="mode === 'reverse'">
       <Duel v-if="phone" :reverse="true" />
-      <div
-        v-if="!phone && sides.some((x) => x.id)"
-        ref="solverDock"
-        class="solver-dock"
-        :class="{ shown: dockPast }"
-        :inert="!dockPast"
-      >
-        <div class="dock-bands" data-top-bar role="group" :aria-label="t('calc.bands.label')">
-          <div v-for="side in sides" :key="side.s" class="dock-band" :class="[`dock-${side.s}`, { empty: !side.id }]">
-            <SpeedSolverChips
-              v-if="side.id"
-              :id="side.id"
-              :build="side.build"
-              :speed="side.speed!"
-              :range="spanOf(side.s)"
-              :work="workOf(side.s)"
-              @part="solverPart(side.s, $event)"
-            />
-            <button v-else type="button" class="dock-pick" @click="solverPart(side.s, 'pokemon')">
-              <Plus :size="16" aria-hidden="true" />{{
-                t(side.s === 'a' ? 'compare.pickYours' : 'compare.pickOpponent')
-              }}
-            </button>
-          </div>
-        </div>
-      </div>
+      <Dock v-if="!phone" />
       <div v-if="!phone" class="reverse-sides">
         <section
           v-for="side in sides"
@@ -1356,40 +1341,6 @@ function resetAll() {
     </template>
 
     <template v-else>
-      <!-- Who moves first, between the two, and their Speeds at the end of its line (the sentence wrapping, not them):
-           nothing until there are two, the panels saying what to do. -->
-      <!-- With either at its sets, how often each moves first, the one that does in most of them outlined, and under
-           it the shares split by who moves first. -->
-      <DefineVerdict>
-        <div
-          v-if="verdict"
-          class="verdict panel"
-          :class="{
-            tie: verdict.tie,
-            'first-a': !verdict.tie && verdict.first === 'a',
-            'first-b': !verdict.tie && verdict.first === 'b',
-          }"
-          role="status"
-        >
-          <PokemonIcon v-if="!verdict.tie" :id="sideOf(verdict.first).id!" />
-          <span class="verdict-text">{{ verdict.text }}</span>
-          <span class="verdict-speeds"
-            ><span v-if="trickRoom" class="tr-tag" :aria-label="t('speed.mod.trickroom')">{{ t('speed.trShort') }}</span
-            >{{ speedLabel(sideOf('a')) }} <span class="muted">vs</span> {{ speedLabel(sideOf('b')) }}</span
-          >
-          <SpeedShare
-            v-if="verdict.shares"
-            class="verdict-share"
-            :odds="verdict.shares"
-            :name="sideOf('a').name!"
-            :other="sideOf('b').name!"
-            tone="yours"
-          />
-        </div>
-      </DefineVerdict>
-      <!-- Over the two from tablets up; on phones, under them. -->
-      <Verdict v-if="!phone" />
-
       <!-- On phones, as the damage calc's sides: one under the other, each a band of its side's color with its Pokémon
            in short, stuck to the top, the second piling up under the first, and to the bottom; tapping one brings its
            panel into view under it, opening it (one with none picks it), or, in its place with its panel open under it,
@@ -1407,9 +1358,7 @@ function resetAll() {
           @pick="(id: PokemonId, b?: SpeedBuild) => addSecond(side.s, id, b)"
         />
       </div>
-      <!-- On phones, who moves first under them. -->
-      <Verdict v-if="phone" />
-
+      <Dock v-if="!phone" />
       <div v-if="!phone" class="sides">
         <div
           v-for="side in sides"
@@ -1489,8 +1438,17 @@ function resetAll() {
         </div>
       </div>
 
-      <!-- The two head on, full width under both: on one Speed axis, what each needs to move first, and the common
+      <!-- Under both, full width: who moves first, then the two head on: on one Speed axis, what each needs to move first, and the common
            Speeds of one at its sets; and the way to the solver with them. -->
+      <SpeedVerdict
+        v-if="duelPair && verdict"
+        v-bind="duelPair"
+        :first="verdict.tie ? null : verdict.first"
+        :text="verdict.text"
+        :shares="verdict.shares"
+        :trick-room
+        class="pair-verdict"
+      />
       <SpeedDuel v-if="duelPair" v-bind="duelPair" :trick-room :solver="solverLink" class="duel-panel" />
     </template>
     <!-- Yours against the opponents (or the solver's two), once there's one picked: seeing them on the speed tiers, at the page's end, as
@@ -1580,37 +1538,12 @@ function resetAll() {
   flex: 0 1 auto;
   margin-left: auto;
 }
-/* The toolbar under the view's tabs: Trick Room, the teams' actions, and the clear at the row's end. */
+/* What applies to every one, a row of small boxes on the page. */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.toolbar .btn {
   gap: 6px;
-}
-/* Trick Room and the swap: one outlined block of cells, ink between them (the block's gaps over its ink). */
-.options {
-  display: inline-flex;
-  gap: 2px;
-  background: var(--ink);
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-sm);
-}
-:root:root .options > .btn {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  transform: none;
-}
-:root:root .options > .btn:is(:hover, :active):not(:disabled) {
-  box-shadow: none;
-  transform: none;
-}
-.options > .btn:focus-visible {
-  outline-offset: -4px;
+  margin: 12px 0;
 }
 /* The intro, at the page's end. */
 .page-note {
@@ -1618,56 +1551,6 @@ function resetAll() {
 }
 .small {
   font-size: 0.875em;
-}
-/* Outlined in the color of the one that moves first, neutral on a tie. */
-.verdict.first-a,
-.verdict.first-b,
-.verdict.tie {
-  outline: 3px solid var(--muted);
-  outline-offset: 2px;
-}
-.verdict.first-a {
-  outline-color: var(--accent);
-}
-.verdict.first-b {
-  outline-color: var(--opponent);
-}
-.verdict {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  font-weight: bold;
-}
-/* Its line as tall as the icon of the one first, whether it shows or not (a tie, none picked): nothing under it moves
-   as the verdict changes. Its own width taken back from the gap after it. */
-.verdict::before {
-  content: '';
-  height: 30px;
-  margin-right: -10px;
-}
-.verdict-text {
-  flex: 1;
-  min-width: 0;
-}
-/* The shares, on a line of their own under the rest. */
-.verdict {
-  flex-wrap: wrap;
-}
-.verdict-share {
-  flex: 1 0 100%;
-  font-weight: normal;
-}
-.verdict-speeds {
-  flex: none;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-/* On phones, not the Speeds: the bands right over it have them. */
-@media (max-width: 720px) {
-  .verdict-speeds {
-    display: none;
-  }
 }
 /* Side by side from tablets up; one under the other on phones. */
 .sides,
@@ -1913,6 +1796,14 @@ function resetAll() {
   gap: 8px;
   padding: 0 10px 0 8px;
 }
+.band-main:has(.result-tag) {
+  gap: 6px;
+  padding-right: 2px;
+}
+.band-main > .result-tag {
+  padding: 0 6px;
+  font-size: 0.9em;
+}
 .band-fold {
   flex: none;
   padding: 0 10px 0 6px;
@@ -1963,7 +1854,8 @@ function resetAll() {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* The two head on, under both. */
+/* Under both, who moves first, then the two head on. */
+.pair-verdict,
 .duel-panel {
   margin-top: 12px;
 }
@@ -1974,24 +1866,9 @@ function resetAll() {
   gap: 8px;
   font-weight: bold;
 }
-/* On the verdict, beside the Speeds it turns over. */
-.tr-tag {
-  margin-right: 8px;
-  padding: 1px 6px;
-  font-size: 0.8em;
-  color: var(--panel);
-  background: var(--text);
-}
-/* Clearing them: last in the row, pushed to its end. */
+/* Clearing the list, at the row's end. */
 .toolbar > .clear-all {
-  order: 1;
   margin-left: auto;
-}
-/* On phones, clearing them is its icon alone (its words read out still). */
-@media (max-width: 720px) {
-  .clear-label {
-    display: none;
-  }
 }
 /* The way to the speed tiers, at the page's end. */
 .to-ladder {
@@ -2064,23 +1941,22 @@ function resetAll() {
 .ladder-go {
   align-self: flex-start;
 }
-/* Its readout's fold: a small square at the band's end, in the band's color, its arrow turning as it opens. */
+/* Its readout's fold: an arrow alone at the band's end, the band's whole height its target, turning as it opens. */
 .plate-fold {
   display: grid;
   flex: none;
   place-items: center;
-  align-self: center;
-  width: 28px;
-  height: 28px;
-  margin-left: 8px;
+  align-self: stretch;
+  width: 38px;
+  margin: 0 -10px 0 2px;
   padding: 0;
   color: inherit;
   background: none;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border: 0;
   cursor: pointer;
 }
 .plate-fold:hover {
-  background: color-mix(in srgb, var(--panel) 25%, transparent);
+  background: rgb(255 255 255 / 0.15);
 }
 .plate-fold:focus-visible {
   outline: 2px solid var(--ink);

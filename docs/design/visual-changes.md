@@ -534,6 +534,19 @@ it's merged in.
   icons, and what another choice does better on folded away under how many.
 - Where it could go: the speed comparison's lists, a tournament's Pokémon.
 
+## 35. A setting that isn't one of a list, out of it
+
+On the speed comparison, 2026-12-26, the second page with the calculator's look.
+
+- "Every set", the opponent's default, was a chip among its common builds and read as one more of them. It's a switch over them now,
+  One build or Every set: what decides how the rest is read goes first, apart.
+- What a setting takes out of play stays in place, dashed with nothing picked, rather than going: the panel is as tall either way, and a
+  tap on it brings it back.
+- An answer said four times (a sentence, a bar's legend, a badge, a stamp on a chart) leads nowhere. Once, large, under what's set,
+  named for whoever wins; the chart's stamp stays, as it follows what's read there.
+- Tickets with a perforated edge became plain rows: what's needed bold in a column of its own.
+- Where it could go: the speed tiers' yours card, the team builder's slots.
+
 ## Not kept
 
 ### Common values as cards

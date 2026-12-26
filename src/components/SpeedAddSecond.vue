@@ -49,7 +49,7 @@ const button = useTemplateRef<HTMLElement>('button')
 <style scoped>
 /* A dashed slot in its team's color, its text too; faded while its team's first isn't picked. */
 .add-second {
-  --team: var(--accent);
+  --team: var(--yours-text);
   --tint: color-mix(in srgb, var(--team) 8%, var(--panel));
   display: flex;
   align-items: center;
@@ -61,7 +61,7 @@ const button = useTemplateRef<HTMLElement>('button')
   color: var(--team);
 }
 .add-second.opponent {
-  --team: var(--opponent);
+  --team: var(--theirs-text);
 }
 button.add-second {
   padding: 8px 10px;

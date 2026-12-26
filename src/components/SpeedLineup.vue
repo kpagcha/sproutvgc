@@ -257,21 +257,14 @@ const teamLabel = (e: LineupEntry) =>
 .row.open .chevron {
   transform: rotate(180deg);
 }
-/* What changes it, under its band, in a card lined up with it, its team's color a stripe inside its left edge (a
-   shadow, not a wider border, so its edges line up with the band's and its corners stay square). */
+/* What changes it, under its band, in a card lined up with it. */
 .editor {
   position: relative;
   z-index: 0;
   margin-top: -2px;
-  padding: var(--panel-pad, 12px) var(--panel-pad, 12px) var(--panel-pad, 12px) calc(var(--panel-pad, 12px) + 4px);
+  padding: var(--panel-pad, 12px);
   background: var(--panel);
   border: 2px solid var(--ink);
-}
-.editor.yours {
-  box-shadow: inset 6px 0 var(--accent);
-}
-.editor.opponent {
-  box-shadow: inset 6px 0 var(--opponent);
 }
 .visually-hidden {
   position: absolute;

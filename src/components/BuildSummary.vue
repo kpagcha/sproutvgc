@@ -131,6 +131,8 @@ onBeforeUnmount(() => observer?.disconnect())
   display: none;
 }
 .speed {
+  flex: none;
+  white-space: nowrap;
   font-size: 1.2em;
   font-variant-numeric: tabular-nums;
 }

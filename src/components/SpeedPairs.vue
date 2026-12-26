@@ -81,7 +81,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
       class="pairs"
       :style="{
         '--cols': cols.length,
-        gridTemplateColumns: `max-content ${cols.length === 1 ? 'minmax(var(--cell), max-content)' : `repeat(${cols.length}, var(--cell))`}${rowOdds ? ' max-content' : ''}`,
+        gridTemplateColumns: `max-content ${cols.length === 1 ? 'minmax(var(--tile), max-content)' : `repeat(${cols.length}, var(--tile))`}${rowOdds ? ' max-content' : ''}`,
       }"
       role="grid"
       :aria-label="`${t('reverse.builds', { mon: b.name })} · ${t('reverse.buildsYours', { mon: a.name })}`"
@@ -195,7 +195,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
 }
 /* Yours' heads, a tile per opponent's build, then what yours holds against; its rows a head, the tiles, the totals. */
 .pairs {
-  --cell: 60px;
+  --tile: 60px;
   display: grid;
   grid-auto-rows: auto;
   align-items: stretch;
@@ -349,7 +349,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
   position: relative;
   display: grid;
   place-items: center;
-  height: var(--cell);
+  height: var(--tile);
   padding: 0;
   font: inherit;
   background: none;
@@ -381,7 +381,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
 /* Its tile: a real border, its fill kept inside it (a tie's stripes too). */
 .tile {
   box-sizing: border-box;
-  width: calc(var(--size) * (var(--cell) - 14px));
+  width: calc(var(--size) * (var(--tile) - 14px));
   aspect-ratio: 1;
   background-clip: padding-box;
   border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);

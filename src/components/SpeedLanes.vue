@@ -354,7 +354,6 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
   /* The Speed read's line runs up past its track, cut at the lane's top (its border in), so it's unbroken; not at
      its sides nor foot, past which a diamond can reach. */
   clip-path: inset(0 -16px -12px);
-  border-left: 3px solid var(--side);
   transition: opacity 0.15s;
 }
 .lane.yours {
@@ -367,7 +366,7 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
   opacity: 0.35;
 }
 .lane + .lane {
-  border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+  border-top: 1px solid var(--line);
 }
 .lane-icon {
   justify-self: center;
@@ -484,6 +483,12 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
 .end.own,
 .end.read {
   font-weight: bold;
+}
+.lane.yours:not(.reading) .end {
+  color: var(--yours-text);
+}
+.lane.opponent:not(.reading) .end {
+  color: var(--theirs-text);
 }
 /* The builds giving the Speed read, as quiet chips, as the pair's rows. */
 .build-chip {
