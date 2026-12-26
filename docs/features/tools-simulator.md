@@ -93,7 +93,7 @@
   (`src/lib/reveal.ts`), the targets, odds and rolls only as far as they need. As it gets shorter the page keeps the height the view
   needs (`useHeldScroll`), the room at its foot. From 900px the log scrolls on its own.
 - **The rarer states:** a fainted Pokémon keeps its place, gray, until another comes in. A move ruled out says by what (`why`: "Locked
-  by Choice Scarf", "No PP left", "Can't be used now" when it's the move itself, as Fake Out past its first turn). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
+  by Choice Scarf", "No PP left", "Can't be used now" when it's the move itself, as Fake Out past its first turn), and one that can't switch what by, where the switches would be (`stuckBy`: "Trapped by Infestation", "Locked by Outrage"). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
   Set up from the calculator, only the field shows it (`given` events, left out of the log). Only a battle started here has its Pokémon
   seen coming in, not one opened from a link.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing

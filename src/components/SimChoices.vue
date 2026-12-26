@@ -372,6 +372,13 @@ const whyText = (why: string, id: string) =>
     : why === id
       ? t('sim.why.now')
       : t(LOCKS.has(why) ? 'sim.why.locked' : 'sim.why', { what: effectName(why) })
+/** Why there's no switching: "Trapped by Infestation", "Locked by Outrage", "Recharging". */
+const stuckText = ({ by, lock }: { by?: string; lock?: boolean }) =>
+  !by
+    ? t('sim.stuck')
+    : by === 'recharge'
+      ? effectName(by)
+      : t(lock ? 'sim.why.locked' : 'sim.stuck.trapped', { what: effectName(by) })
 const forText = (m: MoveOption) => (m.target && FOR[m.target] ? t(FOR[m.target]!) : '')
 function choiceText(p: Place): string {
   const a = at_(p.side, p.i)
@@ -545,6 +552,10 @@ const picks = (p: Place, what: string) => {
               <small>{{ hp(ref) }}</small>
             </button>
           </div>
+        </div>
+        <!-- Where the switches would be. -->
+        <div v-else-if="now.slot.stuck" class="under">
+          <p class="muted switch-to"><ArrowLeftRight :size="14" aria-hidden="true" />{{ stuckText(now.slot.stuck) }}</p>
         </div>
       </template>
     </div>

@@ -3355,6 +3355,8 @@ export const messages = {
   'sim.nextLine': 'What happens next',
   'sim.watch': 'Watch again',
   'sim.switchTo': 'Switch to',
+  'sim.stuck': "Can't switch",
+  'sim.stuck.trapped': 'Trapped by {what}',
   'sim.megaEvolve': 'Mega Evolve',
   'sim.youWin': 'You win',
   'sim.theyWin': 'The opponent wins',

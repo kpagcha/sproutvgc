@@ -372,6 +372,27 @@ function viewOf(b: Battle): BattleView {
   }
 }
 
+/** Abilities that keep the opponents in. */
+const TRAPPERS = ['shadowtag', 'arenatrap', 'magnetpull']
+/** What keeps one from switching: a move it has to go on with, else what holds it there. */
+function stuckBy(b: Battle, p: SimPokemon): { by?: string; lock?: boolean } {
+  const v = p.volatiles
+  if (v.mustrecharge) return { by: 'recharge', lock: true }
+  const locked = v.lockedmove?.move ?? v.twoturnmove?.move ?? (v.uproar && 'uproar')
+  if (locked) return { by: locked, lock: true }
+  const held = v.partiallytrapped?.sourceEffect?.id ?? ['octolock', 'ingrain', 'noretreat'].find((id) => v[id])
+  if (held) return { by: held }
+  if (v.trapped) return { by: v.trapped.sourceEffect?.id }
+  if (v.commanded) return { by: 'commander' }
+  if (b.field.pseudoWeather.fairylock) return { by: 'fairylock' }
+  const foes = b.sides.find((s) => s !== p.side)!.active
+  return {
+    by: TRAPPERS.find(
+      (id) => foes.some((x) => x && !x.fainted && x.ability === id) && (id !== 'magnetpull' || p.hasType('Steel')),
+    ),
+  }
+}
+
 /** Their accuracy is the weather's to change. */
 const BY_WEATHER = new Set(['thunder', 'hurricane', 'blizzard', 'bleakwindstorm', 'sandsearstorm', 'wildboltstorm'])
 const BREAKERS = new Set(['moldbreaker', 'teravolt', 'turboblaze'])
@@ -481,6 +502,7 @@ function askOf(b: Battle): Ask | null {
           return { id: m.id, pp: m.pp, maxpp: m.maxpp, disabled, ...(why && { why }), target: m.target }
         }),
         canSwitch: !r.trapped && !p.trapped && bench.length > 0,
+        ...((r.trapped || p.trapped) && bench.length > 0 && { stuck: stuckBy(b, p) }),
         mega: r.canMegaEvo ? 'mega' : r.canMegaEvoX ? 'megax' : r.canMegaEvoY ? 'megay' : null,
         megaSpeed: megaSpeed(b, p),
       }

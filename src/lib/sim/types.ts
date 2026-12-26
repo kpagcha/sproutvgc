@@ -129,6 +129,9 @@ export type SlotAsk =
       mon: MonRef
       moves: MoveOption[]
       canSwitch: boolean
+      /** What keeps it from switching to the ones on its bench, by its ID, none when that isn't known; `lock`, a move it has to go on
+       * with. */
+      stuck?: { by?: string; lock?: boolean }
       mega: 'mega' | 'megax' | 'megay' | null
       /** Its Speed once Mega Evolved, as things stand. */ megaSpeed?: number
     }
