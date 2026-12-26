@@ -1,6 +1,6 @@
 import { ref, shallowRef } from 'vue'
 import { scriptOf, stepsOf, withMoves, type Setup, type SimQuery, type Steps } from '@/lib/sim/setup'
-import type { Answer, Command, MonRef, Question, Session, SideId } from '@/lib/sim/types'
+import type { Answer, Command, MonRef, Question, Session, SideId, Step } from '@/lib/sim/types'
 import type { Reply } from '@/lib/sim/worker'
 import type { Member } from '@/lib/team'
 
@@ -17,6 +17,9 @@ const busy = ref(false)
 const error = shallowRef('')
 /** The battle before a change that left some of its steps impossible, to go back to. */
 const before = shallowRef<{ setup: Setup; steps: Steps } | null>(null)
+/** The step gone back to, and how many of those after it are gone: said, with the way to put them back (`before`), until
+ * the battle goes on. */
+const wentBack = shallowRef<{ step: Step; steps: Step[] } | null>(null)
 let worker: Worker | undefined
 let last = 0
 
@@ -69,6 +72,7 @@ async function send(command: Command, quiet = false): Promise<boolean> {
     if (!('session' in reply)) return false
     const was = session.value && setup.value
     before.value = reply.session.dropped && was ? { setup: was, steps: stepsOf(session.value!.steps) } : null
+    wentBack.value = null
     session.value = quiet ? { ...reply.session, frames: undefined } : reply.session
     return true
   } catch (e) {
@@ -96,6 +100,16 @@ async function edit(mon: MonRef, member: Member): Promise<boolean> {
   const steps = withMoves(session.value.steps, mon, members[side][at]!, member)
   return load({ members: { ...members, [side]: members[side].map((m, i) => (i === at ? member : m)) }, start }, steps)
 }
+/** Back to before a step, those after it gone too. */
+async function goBack(to: number): Promise<boolean> {
+  if (!setup.value || !session.value) return false
+  const was = { setup: setup.value, steps: stepsOf(session.value.steps) }
+  const { steps } = session.value
+  if (!(await send({ do: 'back', steps: to }))) return false
+  before.value = was
+  wentBack.value = { step: steps[to]!, steps: steps.slice(to + 1) }
+  return true
+}
 async function putBack() {
   const to = before.value
   if (to) await load(to.setup, to.steps)
@@ -104,6 +118,7 @@ function end() {
   session.value = null
   setup.value = null
   before.value = null
+  wentBack.value = null
   error.value = ''
 }
 
@@ -123,5 +138,22 @@ function saveLast(q: SimQuery) {
 }
 
 export function useBattleSim() {
-  return { from, session, setup, busy, error, before, ask, send, load, edit, putBack, end, readLast, saveLast }
+  return {
+    from,
+    session,
+    setup,
+    busy,
+    error,
+    before,
+    wentBack,
+    ask,
+    send,
+    load,
+    edit,
+    goBack,
+    putBack,
+    end,
+    readLast,
+    saveLast,
+  }
 }

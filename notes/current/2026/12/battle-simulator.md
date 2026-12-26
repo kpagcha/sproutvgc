@@ -106,11 +106,8 @@ Known, for later:
 
 ### Left to build
 
-- [ ] **Back to a turn** (asked for by the owner, 2026-12-26): from any turn, reset the battle to it and go on from there, the turns after it
-      gone, once confirmed. The engine has it already: `{ do: 'back', steps }`, which Undo sends for the last step alone (`undo` in
-      `SimulatorView`), keeping that step's choices to change one. Its place is likely each turn's heading in the log (`SimStep`), by
-      Watch again; asked with `confirmDialog`, saying how many turns go. To settle: whether it goes to the turn's start, to choose again,
-      or to its end; and whether it can be undone, as a dropped turn can (`putBack`).
+- [x] **Back to a turn** (2026-12-26, branch `sim-back-to-turn`): Go back on each turn of the log but the last. Claude's calls, for the owner to
+      confirm: it goes to the turn's start, its choices kept, and can be undone until the battle goes on.
 - [ ] What decides the odds: a result opened to the rolls behind it, and that version played.
 - [ ] The pages to be found (`scripts/seoPages.ts`, `head.` and `keywords.` keys) and the changelog, when it's to go live.
 - [ ] Never tried on screen: the Undo by the message that later turns were removed (after a set or an outcome's changed), and a

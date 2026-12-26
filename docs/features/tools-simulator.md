@@ -27,6 +27,9 @@
     has come of it so far adding up under it, a row a Pokémon (HP before and after, how the hit landed, stat changes, a knockout).
     A tap goes on, Skip to the end. Then the next turn's choices. Watch again plays a turn of the log again. A battle opened
     from a link, or an outcome changed, isn't played out.
+- **Back to a turn:** each turn of the log but the last (Undo's) has Go back, by Watch again: asked first, saying how many later turns go, then
+  the battle is at that turn's start with the choices and rolls it had, to change one (`goBack`, `useBattleSim`). A line over the choices says so, with
+  Put turns back until the battle goes on. What a change to an earlier turn drops is said in the same place.
 - **A target the move isn't meant for** (`aimSlip`, `src/lib/sim/aim.ts`, its lists kept by hand: an attack or a hindrance on its own
   side, a help on the other) is dimmed, and asked about before it's picked, unless told not to: in the question itself or in Battle
   settings, the gear by the page's heading (`useSimSettings`, `sproutvgc.sim.settings.v1`).

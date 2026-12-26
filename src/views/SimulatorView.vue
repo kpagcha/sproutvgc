@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { until, useElementVisibility } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, History, Link2, Play, Users } from '@lucide/vue'
@@ -20,7 +20,8 @@ import {
   type SimQuery,
   type Start,
 } from '@/lib/sim/setup'
-import type { Actions, BattleView, MonRef, SideId } from '@/lib/sim/types'
+import type { Actions, BattleView, MonRef, SideId, Step } from '@/lib/sim/types'
+import { confirmDialog } from '@/composables/useConfirm'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { useMeta } from '@/composables/useMeta'
 import { useHeldScroll } from '@/composables/useHeldScroll'
@@ -76,7 +77,23 @@ watch(
   { deep: true },
 )
 
-const { from, session, setup, busy, error, before, send, load, edit, putBack, end, readLast, saveLast } = useBattleSim()
+const {
+  from,
+  session,
+  setup,
+  busy,
+  error,
+  before,
+  wentBack,
+  send,
+  load,
+  edit,
+  goBack,
+  putBack,
+  end,
+  readLast,
+  saveLast,
+} = useBattleSim()
 const armed = computed(() =>
   SIDES.every((s) => teams.value[s].brought.every((i) => teams.value[s].members[i]?.moves.some(Boolean))),
 )
@@ -280,6 +297,37 @@ function undo() {
   keptRolls.value = undone?.chosen ?? {}
   void send({ do: 'back', steps: steps.value.length - 1 })
 }
+const nameOf = (s: Step) => t(s.kind === 'switch' ? 'sim.goBack.switches' : 'sim.goBack.turn', { n: s.turn })
+/** The turns after a step, its own left out: a turn's switches go with it. */
+const turnsAfter = (s: Step, after: readonly Step[]) =>
+  new Set(after.map((x) => x.turn).filter((n) => n !== s.turn)).size
+const backNotice = useTemplateRef<HTMLElement>('backNotice')
+/** Back to an earlier turn, its choices kept, to play on from there. */
+async function backTo(to: number) {
+  const s = steps.value[to]!
+  const n = turnsAfter(s, steps.value.slice(to + 1))
+  const ok = await confirmDialog({
+    message: [t('sim.goBack.ask', { turn: nameOf(s) }), n ? t('sim.goBack.removes', { n }) : ''].join(' ').trim(),
+    confirm: t('sim.goBack'),
+  })
+  if (!ok || busy.value) return
+  kept.value = s.actions
+  keptRolls.value = s.chosen
+  if (!(await goBack(to))) return void (kept.value = null)
+  await nextTick()
+  // The button pressed is gone with its turn: the focus goes on to what it did, over the choices.
+  backNotice.value?.focus({ preventScroll: true })
+  revealTop(panels.value)
+}
+/** The turns gone put back, as they were. */
+async function restore() {
+  kept.value = null
+  keptRolls.value = {}
+  await putBack()
+  await nextTick()
+  // Its button is gone with what it said.
+  panels.value?.focus({ preventScroll: true })
+}
 const undoLabel = computed(() => {
   const s = steps.value.at(-1)
   if (!s || s.kind === 'start') return undefined
@@ -377,12 +425,6 @@ function openSet(mon: MonRef) {
       </div>
     </template>
     <template v-else>
-      <p v-if="session.dropped" class="problem" role="status">
-        {{ t('sim.dropped', { n: session.dropped }) }}
-        <button v-if="before" type="button" class="btn small" :disabled="busy" @click="putBack">
-          {{ t('calc.change.undo') }}
-        </button>
-      </p>
       <SimDock :view="seen ?? view" :shown="!stageSeen" @up="stage?.scrollIntoView({ block: 'start' })" />
       <section ref="stage" class="panel stage" :class="{ clear }">
         <SimField
@@ -393,7 +435,22 @@ function openSet(mon: MonRef) {
           @edit="openSet"
         />
       </section>
-      <div ref="panels" class="battle">
+      <div ref="panels" class="battle" tabindex="-1">
+        <p v-if="session.dropped" class="notice" role="status">
+          <span class="lost">{{ t('sim.dropped', { n: session.dropped }) }}</span>
+          <button v-if="before" type="button" class="btn small" :disabled="busy" @click="restore">
+            {{ t('calc.change.undo') }}
+          </button>
+        </p>
+        <p v-else-if="wentBack && before" ref="backNotice" class="notice" role="status" tabindex="-1">
+          <span>{{ t('sim.goBack.done', { turn: nameOf(wentBack.step) }) }}</span>
+          <span v-if="turnsAfter(wentBack.step, wentBack.steps)">{{
+            t('sim.goBack.removed', { n: turnsAfter(wentBack.step, wentBack.steps) })
+          }}</span>
+          <button type="button" class="btn small" :disabled="busy" @click="restore">
+            {{ t('sim.goBack.undo') }}
+          </button>
+        </p>
         <SimPlayback
           v-if="playing && part"
           :title="playingTitle"
@@ -427,7 +484,9 @@ function openSet(mon: MonRef) {
               :latest="i === 1"
               :up-to="playing?.step === steps.length - i ? playing.i : undefined"
               @roll="(key, value) => send({ do: 'roll', step: steps.length - i, key, value })"
+              :can-back="i > 1 && steps.length - i > 0"
               @watch="send({ do: 'watch', step: steps.length - i })"
+              @back="backTo(steps.length - i)"
             />
           </template>
         </section>
@@ -556,6 +615,18 @@ h2 {
 .log {
   padding-block: 0;
 }
+/* What a change to an earlier turn did to those after it, over the choices it leads to. */
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+}
+.notice .lost {
+  color: var(--bad);
+}
 /* What's next, the log beside it. */
 @media (min-width: 900px) {
   .battle {
@@ -596,7 +667,7 @@ h2 {
 :root:root .sim :deep(.band :focus-visible) {
   outline-color: currentColor;
 }
-:root:root .sim :deep(.heading:focus-visible) {
+:root:root .sim :deep(:is(.heading, .notice, .battle):focus-visible) {
   outline: none;
 }
 /* A finger's room. */

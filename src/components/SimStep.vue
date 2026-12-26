@@ -18,11 +18,15 @@ const props = defineProps<{
   latest: boolean
   /** While it plays out: its last event so far. The lines after it aren't there yet, nor can any be changed. */
   upTo?: number
+  /** Whether the battle can go back to it: not the last, which Undo takes back. */
+  canBack?: boolean
 }>()
 const emit = defineEmits<{
   roll: [key: string, value: string | null]
   /** To be played out again. */
   watch: []
+  /** The battle to go on from it again. */
+  back: []
 }>()
 const playing = computed(() => props.upTo !== undefined)
 
@@ -103,7 +107,18 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
           <span v-if="changed && !unfolded" class="tag">{{ t('sim.changed', { n: changed }) }}</span>
         </button>
       </h3>
-      <button v-if="!playing" type="button" class="reset" @click="!busy && emit('watch')">{{ t('sim.watch') }}</button>
+      <span v-if="!playing" class="acts">
+        <button
+          v-if="canBack"
+          type="button"
+          class="reset"
+          :aria-label="`${t('sim.goBack')}: ${title}`"
+          @click="!busy && emit('back')"
+        >
+          {{ t('sim.goBack') }}
+        </button>
+        <button type="button" class="reset" @click="!busy && emit('watch')">{{ t('sim.watch') }}</button>
+      </span>
     </div>
     <ul v-if="unfolded || playing" class="lines">
       <li v-for="l in lines" :key="l.key" :class="{ minor: l.minor, quiet: l.named }">
@@ -232,6 +247,11 @@ button.line:hover {
   gap: 6px;
   padding: 4px 6px 10px;
   font-weight: normal;
+}
+.acts {
+  display: flex;
+  flex: none;
+  gap: 8px;
 }
 .reset {
   padding: 2px 4px;
