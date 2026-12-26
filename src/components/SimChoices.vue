@@ -747,7 +747,9 @@ const picks = (p: Place, what: string) => {
   flex-wrap: wrap;
   gap: 2px 8px;
 }
+/* As on wide screens: phones' larger ones would outweigh the name. */
 .badges {
+  --icon-scale: 1;
   display: inline-flex;
   flex: none;
   gap: 3px;
