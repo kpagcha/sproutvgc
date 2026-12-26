@@ -25,8 +25,10 @@ import {
   inChain,
   ITEM_MIN,
   mergeColumns,
+  lostWith,
   NEUTRAL,
   opponentSpreads,
+  orbTells,
   ownPct,
   POINT_VALUES,
   takenIds,
@@ -273,17 +275,23 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   const againstSets = workTheirs.nature || workTheirs.points || workTheirs.item
 
   /** The opponent's HP before a hit on it, in percent, and yours before one on it, in HP. */
-  const theirHp = (o: HitSeen) => Math.min(100, Math.max(0.01, o.before ?? theirs.hp))
-  const myHp = (o: HitSeen, max: number) => Math.min(max, o.before ?? Math.max(1, Math.round((max * yours.hp) / 100)))
+  const theirHp = (o: HitSeen, it: ItemId | null) =>
+    Math.min(100, Math.max(0.01, o.before ?? ownPct(o.after ? undefined : o.worn, theirs.hp, 100, it)))
+  const myHp = (o: HitSeen, max: number, it: ItemId | null) =>
+    Math.min(max, o.before ?? Math.max(1, Math.round((max * myWorn(o, max, it)) / 100)))
 
   /** Yours' HP as it attacks, in percent, by its HP points; and the opponent's. */
-  const myOwn = (o: HitSeen, hpPoints: number) =>
-    ownPct(o.own, yours.hp, statValue(myBase[0]!, hpPoints, 'neutral', true))
-  const theirOwn = (o: HitSeen) => ownPct(o.own, theirs.hp, 100)
+  const myOwn = (o: HitSeen, hpPoints: number, it: ItemId | null) =>
+    ownPct(o.own, yours.hp, statValue(myBase[0]!, hpPoints, 'neutral', true), it)
+  const theirOwn = (o: HitSeen, it: ItemId | null) => ownPct(o.own, theirs.hp, 100, it)
+  /** Yours' HP before a hit on it, in percent, none seen: its card's, less what its own attacks took off it. */
+  const myWorn = (o: HitSeen, max: number, it: ItemId | null) => ownPct(o.after ? undefined : o.worn, yours.hp, max, it)
+  const myWornAt = (o: HitSeen, points: readonly number[], it: ItemId | null) =>
+    myWorn(o, statValue(myBase[0]!, points[0]!, 'neutral', true), it)
   /** A partner as it attacks. */
   const partnerHitting = (o: HitSeen) => {
     const f = partners.get(o.with!)!
-    return o.own ? { ...f, hp: ownPct(o.own, f.hp, statsOf(f)?.hp ?? 1) } : f
+    return o.own ? { ...f, hp: ownPct(o.own, f.hp, statsOf(f)?.hp ?? 1, f.member.item) } : f
   }
 
   // Fighters, made once each.
@@ -316,14 +324,14 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
       const me = fighter(
         yours,
         { nature: my.nature, points: my.points, item: it },
-        o.by === 'a' ? myOwn(o, my.points[0]) : 100,
+        o.by === 'a' ? myOwn(o, my.points[0], it) : 100,
       )
       try {
         const opts = { ...o.opts, lean: true }
         const h =
           o.by === 'a'
             ? hit(me, refHit, o.move, field, opts)
-            : hit(fighter(theirs, ref, theirOwn(o)), me, o.move, field, opts)
+            : hit(fighter(theirs, ref, theirOwn(o, ref.item)), me, o.move, field, opts)
         r = h ? h.rolls.join() : ''
       } catch {
         r = ''
@@ -338,6 +346,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
     if (o.by === 'speed') return !it || ITEMS[it]?.category !== 'speed' ? '-' : it
     if (!it) return '-'
     if (o.by === 'b' && KEPT.has(it)) return it
+    if (it === 'lifeorb' && (links?.map((l) => l.o) ?? [o]).some((h) => orbTells(h, 'a'))) return it
     const hits = links ? links.map((l) => l.o).filter((h) => !h.with) : [o]
     return hits.every((h) => rollsWith(h, it) === rollsWith(h, null)) ? '-' : it
   }
@@ -353,6 +362,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   const itemKeyTheirs = (pi: number, it: ItemId | null) => {
     const { o, theirs: th, links } = plans[pi]!
     if (o.by === 'speed') return !it || ITEMS[it]?.category !== 'speed' ? '-' : it
+    if (it === 'lifeorb' && (links?.map((l) => l.o) ?? [o]).some((h) => orbTells(h, 'b'))) return it
     return (links ?? [{ o, theirs: th }]).every((l) =>
       l.o.by === 'b' ? inert(it, l.o.move, false) : takenInert(it, l.o.move, l.theirs.calc),
     )
@@ -409,20 +419,20 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
           calc.forEach((s, i) => (points[s] = c.pts[i]!))
           const me = l.o.with
             ? partnerHitting(l.o)
-            : fighter(yours, { nature: rep, points, item: myItem }, myOwn(l.o, points[0]!))
-          const them = fighter(theirs, ob, l.o.by === 'b' ? theirOwn(l.o) : undefined)
+            : fighter(yours, { nature: rep, points, item: myItem }, myOwn(l.o, points[0]!, myItem))
+          const them = fighter(theirs, ob, l.o.by === 'b' ? theirOwn(l.o, ob.item) : undefined)
           let taken: Taken | null = null
           try {
             taken =
               l.o.by === 'a'
-                ? takenOf(me, them, l.o.move, field, l.o.opts, li ? undefined : theirHp(l.o))
+                ? takenOf(me, them, l.o.move, field, l.o.opts, li ? undefined : theirHp(l.o, ob.item))
                 : takenOf(
                     them,
                     me,
                     l.o.move,
                     field,
                     l.o.opts,
-                    li ? undefined : hpOf(l.o.before, myBase, points, yours.hp),
+                    li ? undefined : hpOf(l.o.before, myBase, points, myWornAt(l.o, points, myItem)),
                   )
           } catch (e) {
             console.error(`Goal: ${l.o.move} left out`, e)
@@ -460,14 +470,20 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
     const theirMax = valueOf(theirBase, 0, ob.points[0]!, 'neutral')
     for (const pts of product(mine.used.map(myPoints))) {
       const maxHp = head.by === 'a' ? theirMax : valueOf(myBase, 0, hpAt < 0 ? my.points[0]! : pts[hpAt]!, 'neutral')
-      const hp = head.by === 'a' ? Math.max(1, Math.round((maxHp * theirHp(head)) / 100)) : myHp(head, maxHp)
+      const hp =
+        head.by === 'a' ? Math.max(1, Math.round((maxHp * theirHp(head, ob.item)) / 100)) : myHp(head, maxHp, myItem)
       const hits = places.map((of, li) => asked[li]![of.reduce((x, k) => x * radix + pts[k]!, 0)]!)
-      let key = `${pi}|${maxHp}`
+      const held = head.by === 'a' ? ob.item : myItem
+      let key = `${pi}|${maxHp}|${held === 'lifeorb'}`
       for (const h of hits) key += `|${h.id}`
       let fit = chainMemo.get(key)
       if (fit === undefined) {
         fit = chainFit(
-          hits.map((h, li) => ({ saw: links![li]!.o.saw, taken: h.taken })),
+          hits.map((h, li) => {
+            const { o } = links![li]!
+            const shown = head.by === 'a' ? 100 : maxHp
+            return { saw: o.saw, taken: h.taken, worn: li ? (lostWith(o.worn, shown, held) / shown) * maxHp : 0 }
+          }),
           { maxHp, hp },
         )
         chainMemo.set(key, fit)
@@ -522,9 +538,9 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
                 o.by === 'speed'
                   ? yours.hp
                   : o.by === 'a'
-                    ? myOwn(o, points[0]!)
+                    ? myOwn(o, points[0]!, myItem)
                     : mine.calc.includes(0)
-                      ? hpOf(o.before, myBase, points, yours.hp)
+                      ? hpOf(o.before, myBase, points, myWornAt(o, points, myItem))
                       : 100,
               )
               let r: Rolled | number | null
@@ -533,7 +549,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
                 if (!yourSpeed.has(sk)) yourSpeed.set(sk, speedOf(me, field))
                 r = yourSpeed.get(sk)!
               } else {
-                const them = fighter(theirs, theirB, o.by === 'a' ? theirHp(o) : theirOwn(o))
+                const them = fighter(theirs, theirB, o.by === 'a' ? theirHp(o, ob.item) : theirOwn(o, ob.item))
                 try {
                   const opts = { ...o.opts, lean: true }
                   const h = o.by === 'a' ? hit(me, them, o.move, field, opts) : hit(them, me, o.move, field, opts)
@@ -587,11 +603,11 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
                   let cur: number
                   if (o.by === 'a') {
                     maxHp = theirMax
-                    cur = Math.max(1, Math.round((maxHp * theirHp(o)) / 100))
+                    cur = Math.max(1, Math.round((maxHp * theirHp(o, ob.item)) / 100))
                   } else {
                     const hpPts = mine.used.includes(0) ? usedPts[mine.used.indexOf(0)]! : my.points[0]!
                     maxHp = valueOf(myBase, 0, hpPts, 'neutral')
-                    cur = myHp(o, maxHp)
+                    cur = myHp(o, maxHp, myItem)
                   }
                   fit = fitOf(rolled.rolls, o.saw, {
                     maxHp,

@@ -21,6 +21,7 @@ import {
   canFollow,
   firstOn,
   inPercent,
+  lostWith,
   onOwnHp,
   ownPct,
   withOwnHp,
@@ -184,35 +185,45 @@ function typedBefore(i: number, e: Event) {
   const h = hits.value[i]!
   const max = maxOf(h)
   const v = Math.round(Number(el.value))
-  const n = el.value === '' || !Number.isFinite(v) ? cardOf(h) : Math.min(max, Math.max(1, v))
+  const n = el.value === '' || !Number.isFinite(v) ? startOf(i) : Math.min(max, Math.max(1, v))
   el.value = String(n)
   setBefore(i, n)
 }
 /** The defender's HP out of: the opponent's side's in whole percent, so out of 100; yours' side's in HP. */
 const maxOf = (h: HitDraft) => (inPercent(h) ? 100 : maxHpOf(defenderOf(h)) || 1)
 /** Its HP before it, in percent, for the bar. */
-const beforePct = (h: HitDraft) => (beforeOf(h) / maxOf(h)) * 100
-/** The defender's HP on its card, in the hit's terms: where a hit on it starts unless said. */
-function cardOf(h: HitDraft) {
-  const hp = fighterOf(defenderOf(h))?.hp ?? 100
-  return inPercent(h) ? hpShown(hp) : Math.max(1, Math.round((maxOf(h) * hp) / 100))
+/** The hits with the HP each has as they land, as a battle goes. */
+const battle = computed(() => withOwnHp(hits.value, fighterOf, props.field))
+/** The defender's HP where a hit on it starts unless said, in the hit's terms: its card's, less what its own attacks took
+ * off it before the first hit on it. */
+function startOf(i: number) {
+  const h = battle.value[i]!
+  const f = fighterOf(defenderOf(h))
+  const max = maxOf(h)
+  const pct = ownPct(h.after ? undefined : h.worn, f?.hp ?? 100, max, f?.member.item ?? null)
+  return inPercent(h) ? hpShown(pct) : Math.max(1, Math.round((max * pct) / 100))
 }
-const beforeOf = (h: HitDraft) => Math.min(maxOf(h), h.before ?? cardOf(h))
-/** Its HP before it set: the first hit on a Pokémon's its card's, the two one; a later one's its own. */
+const beforeOf = (h: HitDraft, i: number) => Math.min(maxOf(h), h.before ?? startOf(i))
+const beforePct = (h: HitDraft, i: number) => (beforeOf(h, i) / maxOf(h)) * 100
+/** Its HP before it set: the first hit on a Pokémon's its card's, the two one (what its own attacks took before it put
+ * back); a later one's its own. */
 function setBefore(i: number, n: number) {
-  const h = hits.value[i]!
-  if (firstOn(hits.value, i)) emit('hp', defenderOf(h), n >= maxOf(h) ? 100 : (n / maxOf(h)) * 100)
-  else patch(i, { before: n === cardOf(h) ? undefined : n })
+  const h = battle.value[i]!
+  if (n === startOf(i)) return patch(i, { before: undefined })
+  if (!firstOn(hits.value, i)) return patch(i, { before: n })
+  const max = maxOf(h)
+  const card = n + lostWith(h.worn, max, fighterOf(defenderOf(h))?.member.item ?? null)
+  emit('hp', defenderOf(h), Math.min(100, Math.max(0.01, (card / max) * 100)))
 }
 /** Each hit's attacker's HP as it hits, where the hits above or its card have it under full and its damage hangs on it:
  * "at 55% HP". */
 const ownHps = computed(() =>
-  withOwnHp(hits.value, fighterOf, props.field).map((h) => {
+  battle.value.map((h) => {
     const k = attackerOf(h)
     const f = fighterOf(k)
     if (!f || !h.move || !onOwnHp(h.move, f)) return null
     const max = statsOf(f)?.hp ?? 1
-    const hp = ownPct(h.own, f.hp, k === 'b' || k === 'd' ? 100 : max)
+    const hp = ownPct(h.own, f.hp, k === 'b' || k === 'd' ? 100 : max, f.member.item)
     if (hp >= 100) return null
     return k === 'b' || k === 'd'
       ? t('calc.hits.ownPct', { n: hpShown(hp) })
@@ -521,7 +532,7 @@ async function copyLine(i: number) {
             <!-- The calc's HP bar, compact: the opponent's by whole percent (as the game shows it), yours' by HP. -->
             <span class="before-bar" :class="{ idle: h.after }">
               <HpBar
-                :model-value="h.after ? 100 : beforePct(h)"
+                :model-value="h.after ? 100 : beforePct(h, i)"
                 :max="maxOf(h)"
                 :label="beforeLabel(h)"
                 compact
@@ -536,7 +547,7 @@ async function copyLine(i: number) {
               inputmode="numeric"
               min="1"
               :max="maxOf(h)"
-              :value="h.after ? '' : beforeOf(h)"
+              :value="h.after ? '' : beforeOf(h, i)"
               :placeholder="h.after ? '–' : undefined"
               :disabled="h.after"
               :aria-label="beforeLabel(h)"

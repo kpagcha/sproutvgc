@@ -16,7 +16,8 @@ As of 2026-12-26:
   it: the HP before a hit on a line of its own, Remaining HP or Set HP after it; adding a hit and Moves first drawn as a set's
   chips (raised was tried and dropped). To check in dark: that those buttons are told from the hits.
 - **The solver's HP** (2026-12-26): each card has its HP, one with the first hit on it; an attacker has what the hits above left
-  it (`withOwnHp`). Next: what its own attacks cost or give it (Life Orb, recoil, draining).
+  it (`withOwnHp`). Its own attacks'
+  cost counts too (`attackCost`: Life Orb, recoil, draining).
 - **To decide** before the solver is called done: whether the grid's card keeps its empty room on phones, and whether the tour
   still opens by itself.
 - **Next, in order:** finish the solver, [merge `main` in](#bringing-main-in), then [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).

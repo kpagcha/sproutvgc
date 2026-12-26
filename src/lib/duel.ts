@@ -917,6 +917,30 @@ function drainOf(me: Blow, dealt: number, itemGone: boolean): number {
 /** What a move takes from its user once it's over, by all it dealt: its recoil. */
 const recoilOf = (me: Blow, dealt: number) => (dealt && me.recoil ? Math.max(1, Math.round(dealt * me.recoil)) : 0)
 
+/** What using a move does to its user's HP, by the damage it did, for one hitting `times` over: what it loses (less than 0
+ * when it heals), Life Orb's apart, as whether it would take it if held (`orb`), and whether it faints by it (Explosion).
+ * As a strike has it, but for what being this low would stop. */
+export function attackCost(
+  f: Fighter,
+  foe: Fighter,
+  h: Hit,
+  dealt: number,
+  field: Battlefield,
+  options?: HitOptions,
+): { lost: number; orb: boolean; faints: boolean } {
+  const blow = blowOf(f, foe, h, field, options)
+  if (!dealt) return { lost: blow.own, orb: false, faints: blow.faints }
+  const lands = blow.at(hpOf(f).hp, hpOf(foe).hp, false, false, false).strikes.length
+  const lost =
+    lands * (blow.skin + blow.helmet) +
+    recoilOf(blow, dealt) +
+    blow.own -
+    drainOf(blow, dealt, false) -
+    (blow.bell ? Math.floor(dealt / 8) : 0)
+  const orb = itemWorks(f, field) && abilityOf(f) !== 'magicguard' && !sheer(f, h.move)
+  return { lost, orb, faints: blow.faints }
+}
+
 /** `strike` for a move hitting once, with nothing to tell: the most of them by far, so with nothing made along the way. */
 function strikeOnce(
   states: States,
