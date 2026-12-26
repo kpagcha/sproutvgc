@@ -25,7 +25,7 @@
     what the turn itself decides (Counter, Payback, Round) and Fling with another Pokémon's Mega Stone. The band is in the color of the side choosing, as the pickers', with an arrow back; under
     it, everyone's choice so far, each a way back to it. While a
     target's picked, the moves stay over the targets, to take another (on phones the one picked alone; pressed, the rest come back).
-    A move that isn't aimed says whom it's for: its damage on each, else a word ("Self", "Own side"). Once all are made, Play. Pokémon coming in for those that left go
+    A move that isn't aimed says whom it's for: its damage on each, else a word ("Own side"), but for one on its user alone. Once all are made, Play. Pokémon coming in for those that left go
     straight in. Undo takes the last step back with its choices kept, to change one.
   - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at
     each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined, the one hit

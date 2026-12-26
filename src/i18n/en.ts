@@ -3337,7 +3337,6 @@ export const messages = {
   'sim.again': 'Play again',
   'sim.standing': 'Left standing',
   'sim.allStats': 'all stats',
-  'sim.for.self': 'Self',
   'sim.for.ally': 'Ally',
   'sim.for.side': 'Own side',
   'sim.for.team': 'Own team',

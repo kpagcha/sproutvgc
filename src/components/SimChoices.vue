@@ -349,9 +349,8 @@ function spreadOf({ side, i }: Place, m: MoveOption | undefined): MonRef[] {
   const foes = [0, 1].map((k) => monAt(side === 'p1' ? 'p2' : 'p1', k))
   return [...foes, m.target === 'allAdjacent' ? monAt(side, 1 - i) : undefined].flatMap((x) => (x ? [x.ref] : []))
 }
-/** Whom a move that isn't aimed is for, on its button, when no damage there says it. */
+/** Whom a move that isn't aimed is for, on its button, when no damage there says it; its user alone goes without saying. */
 const FOR: Record<string, MessageKey> = {
-  self: 'sim.for.self',
   adjacentAlly: 'sim.for.ally',
   allies: 'sim.for.side',
   allySide: 'sim.for.side',
