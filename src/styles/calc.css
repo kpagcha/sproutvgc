@@ -855,13 +855,13 @@
     background: var(--cell);
     border: 1px solid var(--line);
   }
-  /* A hit's, on its cell on the solver; the number of what it did underlined alone, in its joined choices. */
+  /* A hit's, on its cell on the solver; the number of what it did in a field of its own. */
   .hit .num-in {
     background: var(--panel);
   }
-  .hit .seg .num-in {
+  .hit .lost .num-in {
+    background: none;
     border: 0;
-    border-bottom: 2px solid var(--muted);
   }
   .hp-bar .track {
     background: var(--groove);
@@ -1438,7 +1438,7 @@
     .hit .num-in {
       font-size: 16px;
     }
-    .hit .seg .num-in {
+    .hit .lost .num-in {
       height: auto;
     }
     .hit .hp-bar .step {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from 'vue'
-import { ArrowLeftRight, Check, Copy, Crosshair, Ellipsis, Plus, Trash2, Zap, Pencil } from '@lucide/vue'
-import { move, type MoveId } from '@/data/dex'
+import { Check, Copy, Crosshair, Ellipsis, Plus, Trash2, Zap, Pencil } from '@lucide/vue'
+import { move, pokemon, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
 import { loadLearnsets, movesOf as learnsetOf } from '@/data/pokemon'
 import { t } from '@/i18n'
@@ -41,6 +41,8 @@ export interface HitDraft {
   opts?: HitOptions
   /** Its number a goal, that or better for yours (`Saw`'s `bound`), kept while it has none or an outcome instead. */
   bound?: boolean
+  /** The number it had before an outcome was picked, back once HP lost is again. */
+  last?: number
   /** Against a partner on the field rather than yours (`HitSeen`'s `with`). */
   with?: Partner
 }
@@ -144,7 +146,7 @@ function setOpt(i: number, key: 'crit' | 'single', on: boolean) {
 function typed(i: number, e: Event) {
   const el = e.target as HTMLInputElement
   const h = hits.value[i]!
-  if (el.value === '') return patch(i, { saw: null })
+  if (el.value === '') return patch(i, { saw: null, last: undefined })
   const v = Math.round(Number(el.value))
   if (!Number.isFinite(v)) return
   patch(i, { saw: numberSaw(h, Math.min(lostMax(h), Math.max(0, v))) })
@@ -178,8 +180,10 @@ function typedBefore(i: number, e: Event) {
 const maxOf = (h: HitDraft) => (inPercent(h) ? 100 : maxHpOf(defenderOf(h)) || 1)
 /** Its HP before it, in percent, for the bar. */
 const beforePct = (h: HitDraft) => ((h.before ?? maxOf(h)) / maxOf(h)) * 100
-/** From what the hit above left, or from an HP of its own (full at first). */
-const toggleAfter = (i: number) => patch(i, { after: hits.value[i]!.after ? undefined : true, before: undefined })
+/** From the HP the hit above left, or from an HP of its own (full at first). */
+function setAfter(i: number, after: boolean) {
+  if (!!hits.value[i]!.after !== after) patch(i, { after: after || undefined, before: undefined })
+}
 /** The bar moved: its HP points (whole percent, or yours' side's HP), full as none set. */
 function slid(i: number, pct: number) {
   const max = maxOf(hits.value[i]!)
@@ -191,9 +195,9 @@ function stepLost(i: number, d: 1 | -1, e: MouseEvent) {
   const h = hits.value[i]!
   const max = lostMax(h)
   const by = e.shiftKey ? Math.max(1, Math.round(max / 10)) : 1
-  const now = h.saw && 'n' in h.saw ? h.saw.n : null
-  if (now === null && d < 0) return
-  const n = Math.min(max, Math.max(0, (now ?? 0) + d * by))
+  const now = numberOf(h)
+  if (now === '' && d < 0) return
+  const n = Math.min(max, Math.max(0, (now || 0) + d * by))
   patch(i, { saw: numberSaw(h, n) })
 }
 const lostMax = (h: HitDraft) => (inPercent(h) ? 100 : maxHpOf(defenderOf(h)) || 9999)
@@ -208,10 +212,30 @@ const beforeLabel = (h: HitDraft) =>
           ? 'calc.hits.beforeItsPct'
           : 'calc.hits.beforeIts',
   )
-const OUTCOMES = ['ko', 'lived', 'two'] as const
-const outcome = (i: number, k: (typeof OUTCOMES)[number]) =>
-  patch(i, { saw: hits.value[i]!.saw?.kind === k ? null : { kind: k } })
-const numberOf = (h: HitDraft) => (h.saw && 'n' in h.saw ? h.saw.n : '')
+const OUTCOMES = ['ko', 'two', 'lived'] as const
+/** An outcome picked, its number kept aside; picked again, back to the HP lost. */
+function outcome(i: number, k: (typeof OUTCOMES)[number]) {
+  const h = hits.value[i]!
+  if (h.saw?.kind === k) return pickLost(i)
+  patch(i, { saw: { kind: k }, last: h.saw && 'n' in h.saw ? h.saw.n : h.last })
+}
+/** The HP lost picked, with the number it had, if any. */
+function pickLost(i: number) {
+  const h = hits.value[i]!
+  if (byOutcome(h)) patch(i, { saw: h.last === undefined ? null : numberSaw(h, h.last), last: undefined })
+}
+/** Its HP lost picked by its button: on to its number. */
+function toLost(i: number, e: MouseEvent) {
+  const input = (e.currentTarget as HTMLElement).closest('.saw')?.querySelector<HTMLInputElement>('.num-in')
+  pickLost(i)
+  input?.focus()
+}
+/** Whether what it did is an outcome, not the HP lost. */
+const byOutcome = (h: HitDraft) => !!h.saw && !('n' in h.saw)
+/** Its number, kept while an outcome is picked. */
+const numberOf = (h: HitDraft) => (h.saw && 'n' in h.saw ? h.saw.n : (h.last ?? ''))
+/** What its number is: a goal's at least or at most, or exactly what was seen. */
+const signOf = (h: HitDraft) => (!h.bound ? '=' : h.by === 'a' ? '≥' : '≤')
 /** Which moved first between one and the opponent: yours' the `first` model, a partner's its own. */
 const firstOf = (o: 'a' | Partner) => (o === 'a' ? first.value : (firsts.value[o] ?? null))
 function setFirst(o: 'a' | Partner, k: 'a' | 'b') {
@@ -311,8 +335,8 @@ async function copyLine(i: number) {
           }}</span>
         </button>
       </span>
-      <!-- Which moved first, the two as their icons; tapped again, not seen. With partners, a pair each against the
-           opponent. -->
+      <!-- Which moved first, the two joined, named; tapped again, not seen. With partners, a pair each against the
+           opponent, as icons alone. -->
       <span class="first" role="group" :aria-label="t('calc.reverse.first')">
         <span class="muted about">{{ t('calc.reverse.first') }}</span>
         <span v-for="o in others" :key="o" class="pair">
@@ -327,6 +351,7 @@ async function copyLine(i: number) {
             @click="setFirst(o, k)"
           >
             <PokemonIcon :id="idOf(k === 'a' ? o : 'b')!" />
+            <span v-if="!partnerKeys.length">{{ refName(pokemon(idOf(k === 'a' ? o : 'b')!)) }}</span>
           </button>
         </span>
       </span>
@@ -337,94 +362,58 @@ async function copyLine(i: number) {
         <span class="who" role="img" :aria-label="addLabel(h)">
           <PokemonIcon :id="idOf(attackerOf(h))!" /><span class="to">→</span><PokemonIcon :id="idOf(defenderOf(h))!" />
         </span>
-        <!-- Its move: a field opening the drawer's move list, searched and filtered as the team builder's. -->
-        <button
-          type="button"
-          class="move"
-          :class="{ empty: !h.move, needed: !h.move }"
-          :aria-label="`${t('calc.hits.move')}: ${h.move ? refName(move(h.move)) : t('calc.pickMove')}`"
-          @click="emit('pickMove', i)"
-        >
-          <span class="move-name">{{ h.move ? refName(move(h.move)) : t('calc.pickMove') }}</span>
-          <Pencil :size="12" class="caret" aria-hidden="true" />
-        </button>
-        <span class="mods">
+        <span class="what">
+          <!-- Its move: a field opening the drawer's move list, searched and filtered as the team builder's. -->
           <button
-            v-tip="t('calc.crit')"
             type="button"
-            class="btn mod"
-            :class="{ on: h.opts?.crit }"
-            :aria-pressed="!!h.opts?.crit"
-            :aria-label="t('calc.crit')"
-            @click="setOpt(i, 'crit', !h.opts?.crit)"
+            class="move"
+            :class="{ empty: !h.move, needed: !h.move }"
+            :aria-label="`${t('calc.hits.move')}: ${h.move ? refName(move(h.move)) : t('calc.pickMove')}`"
+            @click="emit('pickMove', i)"
           >
-            <Zap :size="14" aria-hidden="true" />
+            <span class="move-name">{{ h.move ? refName(move(h.move)) : t('calc.pickMove') }}</span>
+            <Pencil :size="12" class="caret" aria-hidden="true" />
           </button>
-          <button
-            v-if="spread(h.move)"
-            v-tip="t('calc.singleTip')"
-            type="button"
-            class="btn mod"
-            :class="{ on: h.opts?.single }"
-            :aria-pressed="!!h.opts?.single"
-            :aria-label="t('calc.single')"
-            @click="setOpt(i, 'single', !h.opts?.single)"
-          >
-            <Crosshair :size="14" aria-hidden="true" />
-          </button>
+          <span class="mods">
+            <button
+              v-tip="t('calc.crit')"
+              type="button"
+              class="btn mod"
+              :class="{ on: h.opts?.crit }"
+              :aria-pressed="!!h.opts?.crit"
+              :aria-label="t('calc.crit')"
+              @click="setOpt(i, 'crit', !h.opts?.crit)"
+            >
+              <Zap :size="14" aria-hidden="true" />
+            </button>
+            <button
+              v-if="spread(h.move)"
+              v-tip="t('calc.singleTip')"
+              type="button"
+              class="btn mod"
+              :class="{ on: h.opts?.single }"
+              :aria-pressed="!!h.opts?.single"
+              :aria-label="t('calc.single')"
+              @click="setOpt(i, 'single', !h.opts?.single)"
+            >
+              <Crosshair :size="14" aria-hidden="true" />
+            </button>
+          </span>
         </span>
-        <!-- What it did: a number, or one of the outcomes, either clearing the other; one group of joined choices, the one
-             picked lit. Until one is, its outline pulses, softly, in the warning's color. -->
+        <!-- What it did: the HP lost or one of the outcomes, joined, one always picked, then the number lost, faint
+             while an outcome is. Until there's a number or an outcome, their outline pulses, softly, in the warning's
+             color. -->
         <span class="saw" :class="{ needed: !h.saw }">
           <span class="choices" role="group" :aria-label="t('calc.hits.saw')">
-            <span class="seg num" :class="{ on: !!h.saw && 'n' in h.saw }">
-              <!-- Exactly as seen, or a goal: at least that lost from the opponent, at most from yours; a partner's hits
-                   seen alone. -->
-              <button
-                v-if="!h.with"
-                v-tip="t(h.bound ? `calc.hits.bound.${h.by}` : `calc.hits.exact.${h.by}`)"
-                type="button"
-                class="bound"
-                :class="{ lit: h.bound }"
-                :aria-pressed="!!h.bound"
-                :aria-label="t(`calc.hits.bound.${h.by}`)"
-                @click="toggleBound(i)"
-              >
-                {{ h.by === 'a' ? '≥' : '≤' }}
-              </button>
-              <button
-                type="button"
-                class="step"
-                tabindex="-1"
-                :disabled="numberOf(h) === '' || numberOf(h) === 0"
-                :aria-label="t('calc.hits.less')"
-                @click="stepLost(i, -1, $event)"
-              >
-                −
-              </button>
-              <input
-                class="num-in"
-                type="number"
-                inputmode="numeric"
-                min="0"
-                :max="lostMax(h)"
-                :value="numberOf(h)"
-                placeholder="–"
-                :aria-label="t(inPercent(h) ? 'calc.hits.pctLost' : 'calc.hits.hpLost')"
-                @input="typed(i, $event)"
-              />
-              <button
-                type="button"
-                class="step"
-                tabindex="-1"
-                :disabled="numberOf(h) === lostMax(h)"
-                :aria-label="t('calc.hits.more')"
-                @click="stepLost(i, 1, $event)"
-              >
-                +
-              </button>
-              <span class="unit">{{ t(inPercent(h) ? 'calc.hits.unit.pct' : 'calc.hits.unit.hp') }}</span>
-            </span>
+            <button
+              type="button"
+              class="seg"
+              :class="{ on: !byOutcome(h) }"
+              :aria-pressed="!byOutcome(h)"
+              @click="toLost(i, $event)"
+            >
+              {{ t('calc.hits.hpLost') }}
+            </button>
             <button
               v-for="k in OUTCOMES"
               :key="k"
@@ -437,68 +426,117 @@ async function copyLine(i: number) {
               {{ t(`calc.hits.outcome.${k}`) }}
             </button>
           </span>
-        </span>
-        <!-- The defender's HP before it: full unless said. -->
-        <span class="before">
-          <!-- With a hit above on it, the label a toggle: from an HP of its own, or from what that hit left. -->
-          <button
-            v-if="canFollow(hits, i)"
-            v-tip="t(h.after ? 'calc.hits.fromHp' : 'calc.hits.fromAfter')"
-            type="button"
-            class="btn mod from"
-            :class="{ on: h.after }"
-            :aria-pressed="!!h.after"
-            :aria-label="t('calc.hits.fromAfter')"
-            @click="toggleAfter(i)"
-          >
-            {{ t('calc.hits.from') }}<ArrowLeftRight :size="11" aria-hidden="true" />
-          </button>
-          <!-- As wide as the toggle, HP in its icon's place, so every row's bar starts at the same place. -->
-          <span v-else class="muted from"
-            >{{ t('calc.hits.from') }}<span class="from-hp">{{ t('calc.hits.hp') }}</span></span
-          >
-          <span v-if="h.after">{{ t('calc.hits.after') }}</span>
-          <template v-else>
-            <!-- The calc's HP bar, compact: the opponent's by whole percent (as the game shows it), yours' by HP. -->
-            <HpBar
-              :model-value="beforePct(h)"
-              :max="maxOf(h)"
-              :label="beforeLabel(h)"
-              compact
-              class="before-bar"
-              @update:model-value="slid(i, $event)"
+          <span class="lost" :class="{ unused: byOutcome(h) }">
+            <!-- Exactly as seen, or a goal: at least that lost from the opponent, at most from yours; a partner's hits
+                 seen alone, their sign no button. -->
+            <span v-if="h.with" class="sign" aria-hidden="true">=</span>
+            <button
+              v-else
+              v-tip="t(h.bound ? `calc.hits.bound.${h.by}` : `calc.hits.exact.${h.by}`)"
+              type="button"
+              class="sign"
+              :aria-pressed="!!h.bound"
+              :aria-label="t(`calc.hits.bound.${h.by}`)"
+              @click="toggleBound(i)"
+            >
+              {{ signOf(h) }}
+            </button>
+            <button
+              type="button"
+              class="step"
+              tabindex="-1"
+              :disabled="numberOf(h) === '' || numberOf(h) === 0"
+              :aria-label="t('calc.hits.less')"
+              @click="stepLost(i, -1, $event)"
+            >
+              −
+            </button>
+            <input
+              class="num-in"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              :max="lostMax(h)"
+              :value="numberOf(h)"
+              placeholder="–"
+              :aria-label="t(inPercent(h) ? 'calc.hits.pctLost' : 'calc.hits.hpLost')"
+              @input="typed(i, $event)"
             />
+            <button
+              type="button"
+              class="step"
+              tabindex="-1"
+              :disabled="numberOf(h) === lostMax(h)"
+              :aria-label="t('calc.hits.more')"
+              @click="stepLost(i, 1, $event)"
+            >
+              +
+            </button>
+            <span class="unit" aria-hidden="true">{{ inPercent(h) ? '%' : t('calc.hits.hp') }}</span>
+          </span>
+        </span>
+        <!-- The defender's HP before it: full unless said. With a hit above on it, a choice after it: from the HP that one
+             left, the bar then faint and saying so, or from an HP of its own. The bar stays either way, so nothing moves. -->
+        <span class="before">
+          <span class="muted from">{{ t('calc.hits.from') }} {{ t('calc.hits.hp') }}</span>
+          <span class="before-hp">
+            <!-- The calc's HP bar, compact: the opponent's by whole percent (as the game shows it), yours' by HP. -->
+            <span class="before-bar" :class="{ idle: h.after }">
+              <HpBar
+                :model-value="h.after ? 100 : beforePct(h)"
+                :max="maxOf(h)"
+                :label="beforeLabel(h)"
+                compact
+                :inert="!!h.after"
+                @update:model-value="slid(i, $event)"
+              />
+              <span v-if="h.after" class="idle-note">{{ t('calc.hits.after') }}</span>
+            </span>
             <input
               class="num-in"
               type="number"
               inputmode="numeric"
               min="1"
               :max="maxOf(h)"
-              :value="h.before ?? maxOf(h)"
+              :value="h.after ? '' : (h.before ?? maxOf(h))"
+              :placeholder="h.after ? '–' : undefined"
+              :disabled="h.after"
               :aria-label="beforeLabel(h)"
               @change="typedBefore(i, $event)"
             />
             <span class="muted of">{{ inPercent(h) ? '%' : t('calc.hits.unit.hpOf', { max: maxOf(h) }) }}</span>
-          </template>
-          <!-- What can be done with it, a menu at the row's end: its calc line copied (saying so in place), taken off. In
-               the HP's group, so it never wraps onto a line of its own. -->
-          <OptionsMenu v-slot="{ close }" class="hit-menu" :title="t('calc.hits.menu')" no-tip :icon="Ellipsis">
-            <button
-              type="button"
-              class="menu-item"
-              :class="{ copied: copiedAt === i }"
-              :disabled="!h.move"
-              @click="copyLine(i)"
-            >
-              <component :is="copiedAt === i ? Check : Copy" :size="14" aria-hidden="true" />{{
-                copiedAt === i ? t('calc.copied') : t('calc.hits.copy')
-              }}
-            </button>
-            <button type="button" class="menu-item danger" @click="(close(), remove(i))">
-              <Trash2 :size="14" aria-hidden="true" />{{ t('calc.hits.remove') }}
-            </button>
-          </OptionsMenu>
+            <span v-if="canFollow(hits, i)" class="choices" role="group" :aria-label="t('calc.hits.start')">
+              <button
+                v-for="after in [true, false]"
+                :key="String(after)"
+                type="button"
+                class="seg"
+                :class="{ on: !!h.after === after }"
+                :aria-pressed="!!h.after === after"
+                @click="setAfter(i, after)"
+              >
+                {{ t(after ? 'calc.hits.fromAfter' : 'calc.hits.fromHp') }}
+              </button>
+            </span>
+          </span>
         </span>
+        <!-- What can be done with it, a menu in its top right corner: its calc line copied (saying so in place), taken off. -->
+        <OptionsMenu v-slot="{ close }" class="hit-menu" :title="t('calc.hits.menu')" no-tip :icon="Ellipsis">
+          <button
+            type="button"
+            class="menu-item"
+            :class="{ copied: copiedAt === i }"
+            :disabled="!h.move"
+            @click="copyLine(i)"
+          >
+            <component :is="copiedAt === i ? Check : Copy" :size="14" aria-hidden="true" />{{
+              copiedAt === i ? t('calc.copied') : t('calc.hits.copy')
+            }}
+          </button>
+          <button type="button" class="menu-item danger" @click="(close(), remove(i))">
+            <Trash2 :size="14" aria-hidden="true" />{{ t('calc.hits.remove') }}
+          </button>
+        </OptionsMenu>
       </li>
     </ol>
     <!-- Nothing said yet, in the warning's color as the controls pulsing for it; else on to what to work out. -->
@@ -506,8 +544,7 @@ async function copyLine(i: number) {
       {{ t(hits.length ? 'calc.hits.needsParts' : 'calc.hits.needs') }}
     </p>
     <p v-else class="next">
-      <span class="muted">{{ t('calc.hits.another') }}</span
-      ><button type="button" class="btn primary small" @click="emit('next')">{{ t('calc.hits.next') }} →</button>
+      <button type="button" class="btn primary small" @click="emit('next')">{{ t('calc.hits.next') }} →</button>
     </p>
   </section>
 </template>
@@ -552,7 +589,7 @@ async function copyLine(i: number) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Its buttons soft, as many as there are: a thin outline, no hard shadow nor lift; one on filled, outlined in ink. */
+/* Its buttons soft, as many as there are: a thin outline, no hard shadow nor lift; one on filled. */
 :root:root .hits .btn:not(.primary) {
   background: var(--panel);
   border-width: 1px;
@@ -560,9 +597,11 @@ async function copyLine(i: number) {
   box-shadow: none;
   font-weight: normal;
 }
-/* What's on the panel itself rather than on a hit's cell. */
+/* Over the hits, adding one and which moved first: as a set's chips, filled and outlined in ink, so they aren't taken for
+   the hits, which have no outline. */
 :root:root .hits .controls .btn {
   background: var(--cell);
+  border-color: var(--ink);
 }
 :root:root .hits .btn:not(.primary):hover:not(:disabled) {
   transform: none;
@@ -642,18 +681,26 @@ async function copyLine(i: number) {
   padding: 0;
   list-style: none;
 }
-/* A hit: a cell, its parts on one line where they fit; its lines as far apart as its parts, so
-   the outlines of what's still wanted (4px out each) never touch. */
+/* A hit: a cell of two lines: who hit whom, its move and what it did, its menu in the corner; then the HP before it, starting
+   where the move does. */
 .hit {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template: 'who what saw menu' auto '. hp hp hp' auto / auto auto 1fr auto;
   align-items: center;
   gap: 10px;
   padding: 8px 9px;
   font-size: 0.9em;
   background: var(--cell);
 }
+.what {
+  grid-area: what;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
 .who {
+  grid-area: who;
   display: inline-flex;
   align-items: center;
   color: var(--muted);
@@ -702,62 +749,80 @@ async function copyLine(i: number) {
   color: var(--muted);
 }
 .mods,
-.saw,
-.before {
+.saw {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
-/* The HP before it: the bar taking the room the row has left; on a very narrow screen, wrapping. */
+/* The HP before it, its bar no longer than it's of use. */
 .before {
-  flex: 1 1 220px;
-  flex-wrap: wrap;
+  grid-area: hp;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.before-hp {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
 }
 .before-bar {
-  flex: 1;
+  position: relative;
+  flex: 0 1 320px;
   min-width: 72px;
 }
-/* What it's from, the toggle or the label alone: the same box either way. */
-.mod.from,
-.from {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 6px;
+/* From the HP the hit above left: the bar empty and faint, a note on it, in the same room. */
+.before-bar.idle :deep(:is(.left, .half, .pct)) {
+  visibility: hidden;
+}
+.before-bar.idle :deep(.step),
+.before-hp .num-in:disabled {
+  opacity: 0.45;
+}
+.idle-note {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  right: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 0.85em;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
-span.from {
-  border: 1px solid transparent;
+.before-hp .choices {
+  margin-left: 8px;
 }
-/* Its HP no wider than the toggle's icon to the row, running into the room after it. */
-.from-hp {
-  width: 11px;
-  font-size: 0.9em;
+.from {
+  white-space: nowrap;
 }
 /* Its "/ 192" one line, the bar giving way instead; "%" as wide, so the bars of hits either way line up. */
 .of {
   min-width: 2.7em;
   white-space: nowrap;
 }
-/* What it did: its choices joined, the one picked lit in the selection's color, sunk; none picked, a dashed
-   outline in the warning's color pulsing softly, so it's clear it's wanted. Picked or not, the same weight, nothing
-   shifting. */
+/* What it did: its choices joined, the one picked in the quieter yellow, one always being, then its number; with
+   neither a number nor an outcome, a dashed outline in the warning's color pulsing softly, so it's clear it's wanted.
+   Picked or not, the same weight, nothing shifting. */
 .saw {
+  grid-area: saw;
+  justify-self: start;
   flex-wrap: wrap;
+  gap: 6px;
   max-width: 100%;
-}
-/* On a very narrow screen, its choices wrapping rather than past the edge. */
-.choices {
-  display: inline-flex;
-  flex-wrap: wrap;
-  max-width: 100%;
-  align-items: stretch;
   outline: 2px dashed transparent;
   outline-offset: 2px;
 }
-.saw.needed .choices {
+.choices {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: stretch;
+}
+.saw.needed {
   outline-color: var(--warn);
   animation: wanted 1.6s ease-in-out infinite;
 }
@@ -767,7 +832,7 @@ span.from {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .saw.needed .choices {
+  .saw.needed {
     animation: none;
   }
 }
@@ -776,7 +841,7 @@ span.from {
   display: inline-flex;
   white-space: nowrap;
   align-items: center;
-  gap: 4px;
+  justify-content: center;
   padding: 2px 8px;
   font: inherit;
   color: inherit;
@@ -787,87 +852,87 @@ span.from {
 .seg + .seg {
   margin-left: -1px;
 }
-button.seg:hover {
+.seg:hover {
   z-index: 1;
   background: var(--hover);
 }
 .seg.on {
   z-index: 2;
   color: var(--sel-text);
-  background: var(--sel);
+  background: var(--sel-quiet);
   box-shadow: var(--sunk);
 }
-button.seg.on:hover {
-  background: var(--sel-hover);
+/* The number lost, a field: its sign, the number between its steps, its unit. */
+.lost {
+  display: inline-flex;
+  align-items: stretch;
+  background: var(--panel);
+  border: 1px solid var(--ink);
 }
-/* The number: its box, steps either side, and its unit, one choice of the group, lit once a number's in. */
-.seg.num {
-  padding: 2px 6px 2px 2px;
-  cursor: default;
+/* An outcome picked instead: quiet, its number kept. */
+.lost.unused {
+  color: var(--muted);
+  border-color: var(--line);
 }
-/* Its box no box of its own within the group's, the group's lines being enough: a field's wash and an underline
-   under the number, between its steps, so it reads as one to type in; a dash in it while empty. */
-:root:root .seg.num .num-in {
+:root:root .lost .num-in {
   width: 2.8em;
-  padding: 1px 4px 0;
+  padding: 1px 2px;
   border: 0;
-  border-bottom: 2px solid var(--muted);
-  outline-offset: 0;
-  color: var(--text);
-  background: color-mix(in srgb, var(--text) 7%, var(--panel));
+  color: inherit;
+  background: none;
   box-shadow: none;
+  font-weight: bold;
   text-align: center;
 }
-:root:root .seg.num .num-in:focus {
-  border-bottom-color: var(--accent);
+:root:root .lost.unused .num-in {
+  font-weight: normal;
 }
 .num-in::placeholder {
   color: var(--muted);
 }
-/* "% lost" as wide as "HP lost", for what follows to line up. */
+/* "%" as wide as "HP", for what follows to line up. */
 .unit {
-  min-width: 3.4em;
+  align-self: center;
+  min-width: 1.6em;
+  margin: 0 5px 0 3px;
   color: var(--muted);
-  white-space: nowrap;
 }
-.seg.on .unit {
-  color: inherit;
-}
-/* Its number a goal or exact: a sign, faint until on, then washed. */
-.bound {
+/* What the number is: exactly what was seen, or a goal, toggled. */
+.sign {
+  display: grid;
   flex: none;
-  width: 18px;
+  place-items: center;
+  width: 24px;
   padding: 0;
   font: inherit;
   font-weight: bold;
   line-height: 1;
-  color: var(--muted);
+  color: inherit;
   background: none;
   border: 0;
-  opacity: 0.55;
+  border-right: 1px solid var(--line);
+}
+button.sign {
   cursor: pointer;
 }
-.bound:hover,
-.bound:focus-visible {
-  opacity: 1;
+button.sign:hover,
+.lost .step:hover:not(:disabled) {
+  background: var(--hover);
 }
-.bound.lit {
-  color: inherit;
-  background: color-mix(in srgb, currentColor 18%, transparent);
-  opacity: 1;
+span.sign {
+  color: var(--muted);
 }
-/* As the HP bar's steps beside it, compact. */
+/* Its steps, as tall as the field. */
 .step {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
   padding: 0;
   font: inherit;
   font-size: 0.85em;
   font-weight: bold;
   line-height: 1;
   color: inherit;
-  background: color-mix(in srgb, currentColor 10%, transparent);
+  background: none;
   border: 0;
   cursor: pointer;
 }
@@ -877,8 +942,7 @@ button.seg.on:hover {
 }
 @media (pointer: coarse) {
   .step {
-    width: 24px;
-    height: 24px;
+    width: 28px;
   }
 }
 .mod {
@@ -901,9 +965,10 @@ button.seg.on:hover {
   appearance: none;
   -webkit-appearance: none;
 }
-/* Its menu at the row's end; its line just copied, in the good color. */
+/* Its menu in the corner; its line just copied, in the good color. */
 .hit-menu {
-  margin-left: auto;
+  grid-area: menu;
+  align-self: start;
 }
 .hit-menu .menu-item.copied {
   color: var(--good);
@@ -942,12 +1007,12 @@ button.seg.on:hover {
 /* Each pair against the opponent joined, apart from the next. */
 .pair {
   display: inline-flex;
-  gap: 4px;
+}
+.choice + .choice {
+  margin-left: -1px;
 }
 .pair + .pair {
   margin-left: 6px;
-  padding-left: 8px;
-  border-left: 1px solid var(--line);
 }
 /* Phones: room for a finger. */
 @media (max-width: 899px) {
@@ -957,13 +1022,50 @@ button.seg.on:hover {
   .choice {
     min-height: 34px;
   }
-  .step {
-    width: 32px;
-    height: 32px;
+  /* What it did, then the HP before it, across the row under its move. */
+  .hit {
+    grid-template: 'who what menu' auto 'saw saw saw' auto 'hp hp hp' auto / auto 1fr auto;
   }
-  .bound {
-    align-self: stretch;
-    width: 28px;
+  .move {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+  }
+  .before {
+    align-items: flex-start;
+  }
+  .before > .from {
+    line-height: 34px;
+  }
+  .before-hp {
+    flex-wrap: wrap;
+  }
+  .before-hp .choices {
+    margin: 4px 0 0;
+  }
+  .before-bar {
+    flex: 1;
+  }
+  /* A line each: the choices, then the number. */
+  .saw,
+  .choices,
+  .lost {
+    width: 100%;
+  }
+  .seg {
+    flex: 1 1 auto;
+    padding-inline: 4px;
+  }
+  .lost {
+    min-height: 36px;
+  }
+  .sign,
+  .step {
+    width: 40px;
+  }
+  :root:root .lost .num-in {
+    flex: 1;
+    min-width: 0;
   }
 }
 </style>

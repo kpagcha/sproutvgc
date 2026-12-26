@@ -1700,7 +1700,7 @@ const hitDefender = (h: HitDraft): Slot => (h.by === 'a' ? 'b' : (h.with ?? 'a')
 const hitMove = shallowRef<number | null>(null)
 const hitRow = shallowRef<HTMLElement | null>(null)
 function pickHitMove(i: number) {
-  hitRow.value = document.querySelectorAll<HTMLElement>('#calc-hits .hit-list > li > .move')[i] ?? null
+  hitRow.value = document.querySelectorAll<HTMLElement>('#calc-hits .hit-list > li .move')[i] ?? null
   picking.value = null
   hitMove.value = i
 }
