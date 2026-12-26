@@ -17,7 +17,7 @@ Written 2026-12-24, updated 2026-12-25.
   covered the green). The rest of the audit is in too (2026-12-25), looked at in dark
   on desktop and in part on phones, with the owner to see. Its steps
   are stuck to the top from the start (`StepBar`; `notes/archived/2026/12/solver-first-steps.md`, built).
-- The Meta tab has the look (2026-12-26), with the owner to see; checked by lint and types only. Yours in its narrow
+- The Meta tab is done (2026-12-26, called so by the owner). Yours in its narrow
   column: item and ability side by side, the ability on a row of its own where they don't fit, the nature under them. Its
   list (`CalcMeta`, its look in its own styles): a gray band, as it's neither side's; one line an opponent, who wins its
   only strong color, the knockouts plain text by a type badge, who moves first left to it unfolded (a mark by the hits wrapped, a column was turned down), the rest on unfolding it. The first
@@ -25,6 +25,8 @@ Written 2026-12-24, updated 2026-12-25.
   word, where nothing led. A list by Wins, Close and Losses was offered, to try if the one by usage isn't enough.
   Its order is a drop-down over it, not its headings: they read as columns they weren't, by the owner's word. Two lines in a
   narrow panel. Looked at in the browser at 1100, 910, 390 and 360px, light and dark.
+  Your moves (2026-12-26): a block per move with the Pokémon it knocks out as icons, in place of a table of an opponent a
+  row and a move a column, a wall of like words nothing stood out of.
   Who wins one on one is by its real chance there too, since 2026-12-25.
 
 The design system for the rest of the site, drawn from this tab, starts at [system.md](../system.md).
@@ -179,7 +181,7 @@ the browser.
 The face-off, the quiet In battle, the sprites over their plates and yours on the ladder (2026-12-25) were checked by lint
 and types only.
 
-Not checked: Firefox, Safari, a real phone, and the Solver and Meta tabs in dark.
+Not checked: Firefox, Safari, a real phone, and the Solver in dark.
 
 ## The additions
 

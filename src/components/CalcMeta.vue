@@ -24,10 +24,11 @@ import TypeIcon from '@/components/TypeIcon'
 // common set (`metaFoes`), on the calculator's field, theirs as they come in (the weather or terrain their ability sets
 // over it). Two views: the matchups, a line each (who wins trading their hardest hits one on one, the row's one strong
 // color; what each side's knocks out in: `src/lib/metaMatchups.ts`), sorted by a drop-down over it: most used, biggest
-// threats (threat times usage), worst or best matchups; or your moves, a column each headed by how
-// much of the meta, by usage, it knocks out in one hit and in two. A row unfolds to the rest: its moves, what they deal,
-// the HP the winner has left, its usage, and the way to it as the opponent on the damage tab. Over them, how yours does
-// against the whole of it. Its first 15 until unfolded.
+// threats (threat times usage), worst or best matchups; or your moves, a block each: how much of the meta, by usage, it
+// knocks out in one hit and in two, and which, as icons, those another of your moves does better on folded away, so what
+// each is for stands out; last, those no move does either to. A row, or an icon, unfolds to the rest: the moves, what they
+// deal, the HP the winner has left, its usage, and the way to it as the opponent on the damage tab. Over them, how yours
+// does against the whole of it. The matchups' first 15 until unfolded.
 const props = defineProps<{
   yours: Fighter
   field: Battlefield
@@ -148,13 +149,79 @@ const summary = computed(() => {
     theirTwo: shareOf(r, (m) => within(m.theirs, 2)),
   }
 })
-const moveSummaries = computed(() =>
-  yourMoves.value.map((mv, j) => ({
-    mv,
-    one: shareOf(rows.value ?? [], (m) => within(m.hits[j], 1)),
-    two: shareOf(rows.value ?? [], (m) => within(m.hits[j], 2)),
-  })),
+/** One of the meta under a move: its chance where the knockout isn't sure, and whether another move does better on it. */
+interface Target {
+  m: Matchup
+  hit: Hit
+  chance: string
+  other: boolean
+}
+/** Whether another of your moves knocks it out in fewer hits, or as many with a better chance: as good a one doesn't
+ * count, however much more it deals. */
+const beaten = (m: Matchup, h: Hit) =>
+  m.hits.some(
+    (o) =>
+      !!o &&
+      !o.none &&
+      o.koHits > 0 &&
+      (o.koHits < h.koHits || (o.koHits === h.koHits && o.koChance > h.koChance + 0.001)),
+  )
+/** The moves whose icons are all shown, those another does better on too, faded. */
+const wholeMoves = shallowRef<ReadonlySet<MoveId>>(new Set())
+function flipWhole(mv: MoveId) {
+  const next = new Set(wholeMoves.value)
+  if (!next.delete(mv)) next.add(mv)
+  wholeMoves.value = next
+  picked.value = null
+}
+/** Each of your moves, how much of the meta it knocks out, and which in one hit and in two, the sure ones first, by
+ * usage. */
+const moveBlocks = computed(() =>
+  yourMoves.value.map((mv) => {
+    const r = rows.value ?? []
+    const on = (m: Matchup) => m.hits.find((h) => h?.move === mv)
+    const targets = (n: number) =>
+      r
+        .flatMap((m): Target[] => {
+          const h = on(m)
+          if (!h || h.none || h.koHits !== n) return []
+          const sure = h.koChance >= 1
+          return [{ m, hit: h, chance: sure ? '' : chancePct(h.koChance), other: beaten(m, h) }]
+        })
+        .sort((a, b) => +a.other - +b.other || +!!a.chance - +!!b.chance || b.m.usage - a.m.usage)
+    const groups = [
+      { key: 'ohko' as const, label: 'OHKO', list: targets(1) },
+      { key: 'two' as const, label: '2HKO', list: targets(2) },
+    ]
+    const whole = wholeMoves.value.has(mv)
+    return {
+      mv,
+      whole,
+      any: groups.some((g) => g.list.length),
+      others: groups.reduce((n, g) => n + g.list.filter((x) => x.other).length, 0),
+      one: shareOf(r, (m) => within(on(m), 1)),
+      two: shareOf(r, (m) => within(on(m), 2)),
+      groups: groups
+        .map((g) => ({ ...g, list: whole ? g.list : g.list.filter((x) => !x.other) }))
+        .filter((g) => g.list.length),
+    }
+  }),
 )
+/** Those none of your moves knocks out in two hits. */
+const leftOut = computed(() =>
+  (rows.value ?? []).filter((m) => !m.hits.some((h) => h && !h.none && h.koHits > 0 && h.koHits <= 2)),
+)
+/** The one picked among a block's icons, under it: the move's, or `none` for those left out. */
+const picked = shallowRef<{ in: MoveId | 'none'; id: PokemonId } | null>(null)
+const isPicked = (where: MoveId | 'none', id: PokemonId) => picked.value?.in === where && picked.value.id === id
+const pickIcon = (where: MoveId | 'none', id: PokemonId) =>
+  (picked.value = isPicked(where, id) ? null : { in: where, id })
+const pickedIn = (where: MoveId | 'none') =>
+  picked.value?.in === where ? rows.value?.find((m) => m.id === picked.value!.id) : undefined
+const nameOf = (id: PokemonId) => refName(pokemon(id))
+/** An icon's name and what the move does to it, on hover; a tap picks it. */
+const canHover = window.matchMedia('(hover: hover)').matches
+const tipOf = (x: Target) => `${nameOf(x.m.id)}: ${koShort(x.hit)}, ${range(x.hit)}`
 
 /** A knockout in a few characters ("62% 2HKO", "7HKO"), the row unfolding to it in full. */
 function short(h: Hit | null | undefined): string {
@@ -194,14 +261,13 @@ function facts(m: Matchup): string[] {
   return list
 }
 
-// Which rows are unfolded, the same in both views.
+// Which of the matchups are unfolded.
 const unfolded = shallowRef<ReadonlySet<PokemonId>>(new Set())
 function flip(id: PokemonId) {
   const next = new Set(unfolded.value)
   if (!next.delete(id)) next.add(id)
   unfolded.value = next
 }
-const [DefineWho, Who] = createReusableTemplate<{ m: Matchup }>()
 const [DefineRest, Rest] = createReusableTemplate<{ m: Matchup; yours: (Hit | null)[]; theirs: Hit | null }>()
 
 const TOP = 15
@@ -213,37 +279,25 @@ const moveName = (id: MoveId) => refName(move(id))
 
 <template>
   <section class="panel banded grey meta soft-badges" :class="{ working: working && rows }">
-    <!-- Its icon and name, the button unfolding its row. -->
-    <DefineWho v-slot="{ m }">
-      <button type="button" class="who" :aria-expanded="unfolded.has(m.id)">
-        <PokemonIcon :id="m.id" class="who-icon" />
-        <span class="who-text">
-          <span class="who-name">{{ split(m.id).species }}</span>
-          <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
-        </span>
-      </button>
-    </DefineWho>
     <!-- A row unfolded: each hit in full, the rest in words, and the way to it on the damage tab. -->
     <DefineRest v-slot="{ m, yours: mine, theirs }">
-      <div role="row" class="rest-row">
-        <div role="cell" class="rest-of">
-          <ul class="hits">
-            <li v-for="(h, i) in [...mine, theirs]" :key="i">
-              <!-- Yours under one name, several on your moves' table. -->
-              <span class="whose" :class="{ again: i && i < mine.length }">{{
-                t(i < mine.length ? 'calc.meta.yourHit' : 'calc.meta.theirHit')
-              }}</span>
-              <template v-if="h">
-                <span class="hit-move"><TypeIcon :type="MOVES[h.move].type" />{{ moveName(h.move) }}</span>
-                <span class="hit-ko">{{ h.none ? t('calc.noEffect') : koShort(h) }}</span>
-                <span class="hit-range">{{ range(h) }}</span>
-              </template>
-              <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
-            </li>
-          </ul>
-          <p class="facts">{{ facts(m).join(' · ') }}</p>
-          <button type="button" class="to-calc no-lift" @click="emit('pick', m.set)">{{ t('calc.meta.open') }}</button>
-        </div>
+      <div class="rest-of">
+        <ul class="hits">
+          <li v-for="(h, i) in [...mine, theirs]" :key="i">
+            <!-- Yours under one name, several under your moves. -->
+            <span class="whose" :class="{ again: i && i < mine.length }">{{
+              t(i < mine.length ? 'calc.meta.yourHit' : 'calc.meta.theirHit')
+            }}</span>
+            <template v-if="h">
+              <span class="hit-move"><TypeIcon :type="MOVES[h.move].type" />{{ moveName(h.move) }}</span>
+              <span class="hit-ko">{{ h.none ? t('calc.noEffect') : koShort(h) }}</span>
+              <span class="hit-range">{{ range(h) }}</span>
+            </template>
+            <span v-else class="muted">{{ t('calc.meta.nothing') }}</span>
+          </li>
+        </ul>
+        <p class="facts">{{ facts(m).join(' · ') }}</p>
+        <button type="button" class="to-calc no-lift" @click="emit('pick', m.set)">{{ t('calc.meta.open') }}</button>
       </div>
     </DefineRest>
     <!-- Its title, and how much of the meta it's against at the row's end. -->
@@ -349,7 +403,16 @@ const moveName = (id: MoveId) => refName(move(id))
           </div>
           <template v-for="m in sorted.slice(0, all ? undefined : TOP)" :key="m.id">
             <div role="row" class="tr" :class="{ open: unfolded.has(m.id) }" @click="flip(m.id)">
-              <div role="rowheader" class="who-col"><Who :m /></div>
+              <!-- Its icon and name, the button unfolding its row. -->
+              <div role="rowheader" class="who-col">
+                <button type="button" class="who" :aria-expanded="unfolded.has(m.id)">
+                  <PokemonIcon :id="m.id" class="who-icon" />
+                  <span class="who-text">
+                    <span class="who-name">{{ split(m.id).species }}</span>
+                    <span v-if="split(m.id).forme" class="forme">{{ split(m.id).forme }}</span>
+                  </span>
+                </button>
+              </div>
               <div role="cell" class="verdict-col">
                 <span class="verdict" :class="[lean(m), { likely: likely(m) }]">{{ verdict(m) }}</span>
               </div>
@@ -367,45 +430,87 @@ const moveName = (id: MoveId) => refName(move(id))
               </div>
               <ChevronDown :size="16" class="way" aria-hidden="true" />
             </div>
-            <Rest v-if="unfolded.has(m.id)" :m :yours="[m.mine]" :theirs="m.theirs" />
+            <div v-if="unfolded.has(m.id)" role="row">
+              <div role="cell"><Rest :m :yours="[m.mine]" :theirs="m.theirs" /></div>
+            </div>
           </template>
         </div>
         <MoreToggle v-if="sorted.length > TOP" v-model:all="all" :n="sorted.length" :top="TOP" />
       </template>
 
-      <!-- Your moves: a column each, headed by how much of the meta it knocks out. -->
+      <!-- Your moves, a block each. -->
       <template v-else>
         <p v-if="!yourMoves.length" class="muted">{{ t('calc.meta.noMoves') }}</p>
         <template v-else>
-          <!-- On phones each Pokémon over its moves, two by two. -->
-          <div class="by-move" role="table" :aria-label="t('calc.meta.byMove')" :style="{ '--n': yourMoves.length }">
-            <div role="row" class="tr head">
-              <div role="columnheader" class="who-col">{{ t('calc.meta.pokemon') }}</div>
-              <div v-for="s in moveSummaries" :key="s.mv" role="columnheader" class="move-col">
-                <span class="move-head"><TypeIcon :type="MOVES[s.mv].type" />{{ moveName(s.mv) }}</span>
-                <span class="share-bar" aria-hidden="true"
-                  ><span class="good" :style="{ width: pct(s.one) }"></span
-                  ><span class="good-light" :style="{ width: pct(Math.max(0, s.two - s.one)) }"></span
-                ></span>
-                <span class="share-text"
-                  ><span>OHKO {{ percent(s.one) }}</span
-                  ><span>2HKO {{ percent(s.two) }}</span></span
-                >
-              </div>
+          <section v-for="b in moveBlocks" :key="b.mv" class="move-block">
+            <h3 class="move-head">
+              <TypeIcon :type="MOVES[b.mv].type" /><span class="move-name">{{ moveName(b.mv) }}</span>
+              <span class="move-share"
+                ><b>{{ pct(b.one) }}</b> OHKO
+                <span class="muted">{{ t('calc.meta.within2', { share: pct(b.two) }) }}</span></span
+              >
+            </h3>
+            <span class="share-bar" aria-hidden="true"
+              ><span class="good" :style="{ width: pct(b.one) }"></span
+              ><span class="good-light" :style="{ width: pct(Math.max(0, b.two - b.one)) }"></span
+            ></span>
+            <p v-if="!b.any" class="muted no-ko">{{ t('calc.meta.noQuickKo') }}</p>
+            <div v-for="g in b.groups" :key="g.key" class="group">
+              <span class="group-name" :class="g.key">{{ g.label }}</span>
+              <ul class="mons">
+                <li v-for="x in g.list" :key="x.m.id">
+                  <button
+                    v-tip="canHover && tipOf(x)"
+                    type="button"
+                    class="mon"
+                    :class="{ other: x.other, on: isPicked(b.mv, x.m.id) }"
+                    :aria-expanded="isPicked(b.mv, x.m.id)"
+                    :aria-label="tipOf(x)"
+                    @click="pickIcon(b.mv, x.m.id)"
+                  >
+                    <PokemonIcon :id="x.m.id" /><span v-if="x.chance" class="mon-chance">{{ x.chance }}</span>
+                  </button>
+                </li>
+              </ul>
             </div>
-            <template v-for="m in (rows ?? []).slice(0, all ? undefined : TOP)" :key="m.id">
-              <div role="row" class="tr" :class="{ open: unfolded.has(m.id) }" @click="flip(m.id)">
-                <div role="rowheader" class="who-col"><Who :m /></div>
-                <div v-for="(h, j) in m.hits" :key="j" role="cell" class="cell" :class="koKind(h)">
-                  <TypeIcon v-if="h" :type="MOVES[h.move].type" class="cell-type" />
-                  <span class="ko">{{ short(h) }}</span>
-                </div>
-                <ChevronDown :size="16" class="way" aria-hidden="true" />
-              </div>
-              <Rest v-if="unfolded.has(m.id)" :m :yours="m.hits" :theirs="m.theirs" />
-            </template>
-          </div>
-          <MoreToggle v-if="rows.length > TOP" v-model:all="all" :n="rows.length" :top="TOP" />
+            <button
+              v-if="b.others"
+              type="button"
+              class="others no-lift"
+              :aria-expanded="b.whole"
+              @click="flipWhole(b.mv)"
+            >
+              <ChevronDown :size="14" class="others-way" :class="{ up: b.whole }" aria-hidden="true" />{{
+                t(b.others === 1 ? 'calc.meta.betterOne' : 'calc.meta.better', { n: b.others })
+              }}
+            </button>
+            <div v-if="pickedIn(b.mv)" class="picked">
+              <h4>{{ nameOf(pickedIn(b.mv)!.id) }}</h4>
+              <Rest :m="pickedIn(b.mv)!" :yours="pickedIn(b.mv)!.hits" :theirs="pickedIn(b.mv)!.theirs" />
+            </div>
+          </section>
+          <section v-if="leftOut.length" class="move-block">
+            <h3 class="move-head left-out">{{ t('calc.meta.leftOut') }}</h3>
+            <ul class="mons">
+              <li v-for="m in leftOut" :key="m.id">
+                <button
+                  v-tip="canHover && nameOf(m.id)"
+                  type="button"
+                  class="mon"
+                  :class="{ on: isPicked('none', m.id) }"
+                  :aria-expanded="isPicked('none', m.id)"
+                  :aria-label="nameOf(m.id)"
+                  @click="pickIcon('none', m.id)"
+                >
+                  <PokemonIcon :id="m.id" />
+                </button>
+              </li>
+            </ul>
+            <div v-if="pickedIn('none')" class="picked">
+              <h4>{{ nameOf(pickedIn('none')!.id) }}</h4>
+              <Rest :m="pickedIn('none')!" :yours="pickedIn('none')!.hits" :theirs="pickedIn('none')!.theirs" />
+            </div>
+          </section>
         </template>
       </template>
     </div>
@@ -819,42 +924,153 @@ const moveName = (id: MoveId) => refName(move(id))
   outline: 3px solid var(--focus);
   outline-offset: 1px;
 }
-/* Your moves: a column each, as wide as one another, headed by how much of the meta it knocks out. */
-.by-move .tr {
-  grid-template-columns: minmax(0, 1.25fr) repeat(var(--n), minmax(0, 1fr)) 16px;
-  grid-template-areas: none;
-  column-gap: 10px;
+/* Your moves: a block each, a hairline between them. */
+.move-block {
+  padding-block: 12px;
 }
-.by-move .head {
-  align-items: end;
-  padding-block: 4px 8px;
-}
-.by-move .move-col {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-/* The heading over it says which. */
-.by-move .cell-type {
-  display: none;
-}
-.by-move .way {
-  grid-area: 1 / -2;
+.move-block + .move-block {
+  border-top: 1px solid var(--line);
 }
 .move-head {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0 0 6px;
+  font-size: 1.05em;
+}
+.move-share {
+  margin-left: auto;
+  font-size: 0.86em;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+}
+.move-share b {
+  font-size: 1.25em;
+}
+.move-head.left-out {
+  font-size: 0.92em;
+  font-weight: normal;
+  color: var(--muted);
+}
+.others {
+  display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 1.08em;
-  font-weight: bold;
-  line-height: 1.2;
+  min-height: 28px;
+  margin-top: 6px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.85em;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.others:hover {
   color: var(--text);
 }
-.share-text {
+.others:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.others-way {
+  transition: transform 0.15s;
+}
+.others-way.up {
+  transform: rotate(180deg);
+}
+.no-ko {
+  margin: 8px 0 0;
+  font-size: 0.85em;
+}
+/* Those it knocks out in one hit, then in two: the name in its bar's color, then their icons. */
+.group {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+.group-name {
+  height: 20px;
+  margin-top: 7px;
+  font-size: 0.85em;
+  font-weight: bold;
+  line-height: 20px;
+  text-align: center;
+}
+.group-name.ohko {
+  color: #ffffff;
+  background: #23803a;
+}
+.group-name.two {
+  color: color-mix(in srgb, var(--good) var(--chip-text), var(--text));
+  background: color-mix(in srgb, var(--good) 18%, var(--cell));
+}
+.mons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mon {
   display: flex;
   flex-direction: column;
-  color: var(--muted);
+  align-items: center;
+  min-width: 42px;
+  min-height: 34px;
+  padding: 1px;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* Its chance, where it isn't sure. */
+.mon-chance {
+  font-size: 0.82em;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
+}
+/* Another move does better on it: stepped back. */
+.mon.other > * {
+  opacity: 0.4;
+}
+.mon:is(:hover, :focus-visible, .on) > * {
+  opacity: 1;
+}
+.mon:hover {
+  background: var(--hover);
+}
+.mon.on {
+  color: var(--sel-text);
+  background: var(--sel-quiet);
+}
+.mon:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -1px;
+}
+/* The one picked, on a cell under them. */
+.picked {
+  margin-top: 8px;
+  padding: 8px 9px 0;
+  background: var(--cell);
+}
+.picked h4 {
+  margin: 0;
+  font-size: 1em;
+}
+.picked .rest-of {
+  padding-left: 0;
+}
+.picked .to-calc {
+  background: var(--panel);
+}
+.picked .to-calc:hover {
+  background: var(--hover);
 }
 .meta .more-toggle {
   min-height: 30px;
@@ -953,30 +1169,26 @@ const moveName = (id: MoveId) => refName(move(id))
   .meta .more-toggle {
     min-height: 34px;
   }
-  /* Each Pokémon over its moves, two by two in the headings' places, each by its type; unfolded, named. */
-  .by-move .tr {
-    position: relative;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 3px 12px;
-    padding-block: 5px 7px;
+  /* Room for a finger. */
+  .mon {
+    min-width: 44px;
+    min-height: 38px;
   }
-  .by-move .tr > .who-col {
-    grid-column: 1 / -1;
+  .others {
+    min-height: 34px;
   }
-  .by-move .head > .who-col {
-    display: none;
+  /* Its shares under its name, the icons under their heading, the whole width theirs. */
+  .move-share {
+    flex: 0 0 100%;
+    margin-left: 0;
   }
-  .by-move .head {
-    row-gap: 10px;
+  .group {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
   }
-  .by-move .cell-type {
-    display: inline-flex;
-  }
-  .by-move .way {
-    position: absolute;
-    top: 13px;
-    right: 4px;
-    grid-area: auto;
+  .group-name {
+    justify-self: start;
+    padding-inline: 8px;
   }
 }
 </style>

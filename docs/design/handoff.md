@@ -11,6 +11,8 @@ As of 2026-12-26:
 - **Done for now:** the calculator's Damage tab, the look every rule is drawn from.
 - **Done:** the damage solver, called done by the owner on 2026-12-26. What it does is in `docs/features/tools-calc.md`.
   Not checked since that day's changes: dark (its buttons told from the hits), a real phone, Firefox, Safari, a screen reader.
+- **Done:** the Meta tab, called done by the owner on 2026-12-26. Looked at in a browser with one or two Pokémon; not
+  checked: a real phone, Firefox, Safari, a screen reader, the list with a Mega of yours.
 - **Next:** [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
 - **Nothing shared is extracted yet:** the look is all in `src/styles/calc.css`, under `.calc.arcade`.
 
@@ -147,11 +149,11 @@ be settled when the page is started.
 
 Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `CalcView`.
 
-| Page       | Address              | Status       | Stands out               | Main work                                                      |
-| ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------- |
-| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                                |
-| Solver     | `/tools/calc/solver` | Done         | What fits                | Its checks left, under Now. `CalcReverse`, `CalcHits`          |
-| Meta tab   | `/tools/calc/meta`   | In progress  | The knockouts            | Has the look; the owner to see it, then its checks. `CalcMeta` |
+| Page       | Address              | Status       | Stands out               | Main work                                             |
+| ---------- | -------------------- | ------------ | ------------------------ | ----------------------------------------------------- |
+| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                       |
+| Solver     | `/tools/calc/solver` | Done         | What fits                | Its checks left, under Now. `CalcReverse`, `CalcHits` |
+| Meta tab   | `/tools/calc/meta`   | Done         | Who wins                 | Its checks left, under Now. `CalcMeta`                |
 
 ### 2. Speed comparison and solver
 

@@ -519,6 +519,21 @@ pinned: `3ab8059`; the bold one: `bf4e9e0`.
   bars at 100% were the loudest thing on the page.
 - A conclusion about two as a face-off, not as boxes in a box: the two at the ends, the loser gray, a bar each between them.
 
+## 34. A long list, a line each
+
+On the calculator's Meta tab (`CalcMeta`), 2026-12-26. Numbered past `main`'s, which end at 32, and 33, what 30 becomes once
+it's merged in.
+
+- A row says its answer and little else: one strong color a row (who wins), the rest plain text, bolder the more it matters.
+  A row with a meter, a verdict, two filled chips, ranges and names was a jumble: each fine alone, nothing leading.
+- What's left out unfolds under the row, with the way on from there as a button, rather than a tap leaving the page.
+- Every row as tall: a mark that wraps under some of them reads as noise. If it has no room, it goes in the unfolded part.
+- Headings name columns. An order that isn't a column's goes in a drop-down over the list, named by what it puts first
+  ("Biggest threats").
+- A table of like words, a row a thing and a column a choice, turned round: a block a choice, with what it's good for as
+  icons, and what another choice does better on folded away under how many.
+- Where it could go: the speed comparison's lists, a tournament's Pokémon.
+
 ## Not kept
 
 ### Common values as cards
