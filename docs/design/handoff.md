@@ -176,11 +176,11 @@ old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used
 
 Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed their finds (entry 30 there).
 
-| Page        | Address             | View               | Status | Stands out                | Main work                                                                     |
-| ----------- | ------------------- | ------------------ | ------ | ------------------------- | ----------------------------------------------------------------------------- |
-| Speed tiers | `/meta/tiers/speed` | `SpeedTiersView`   | To do  | Where your Pokémon stands | The yours card as field cells; `SpeedOdds`, `SpeedRanges`. A heavy stylesheet |
-| Bulk tiers  | `/meta/tiers/bulk`  | `BalanceTiersView` | To do  | Where your Pokémon stands | The same card; `TierLadder`, `BalanceLanes`. The heaviest stylesheet          |
-| Power tiers | `/meta/tiers/power` | `BalanceTiersView` | To do  | Where your Pokémon stands | Comes with bulk; check its own switches                                       |
+| Page        | Address             | View               | Status      | Stands out                | Main work                                                                   |
+| ----------- | ------------------- | ------------------ | ----------- | ------------------------- | --------------------------------------------------------------------------- |
+| Speed tiers | `/meta/tiers/speed` | `SpeedTiersView`   | In progress | Where your Pokémon stands | Phase 1 built, with the owner. [pages/speed-tiers.md](pages/speed-tiers.md) |
+| Bulk tiers  | `/meta/tiers/bulk`  | `BalanceTiersView` | To do       | Where your Pokémon stands | The same card; `TierLadder`, `BalanceLanes`. The heaviest stylesheet        |
+| Power tiers | `/meta/tiers/power` | `BalanceTiersView` | To do       | Where your Pokémon stands | Comes with bulk; check its own switches                                     |
 
 ### 4. Team builder
 

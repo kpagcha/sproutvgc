@@ -17,8 +17,7 @@ import FilterSearch from '@/components/FilterSearch.vue'
 import {
   ArrowLeftRight,
   ArrowRight,
-  ChevronsDown,
-  ChevronsUp,
+  ChevronDown,
   Columns2,
   Funnel,
   Plus,
@@ -76,7 +75,6 @@ import {
   doublerToggle,
   doublers,
   doubling,
-  modButtons,
   togglesFor,
   toggled,
   type BuildToggle,
@@ -104,16 +102,16 @@ import SpeedRanges, { type RangeRow } from '@/components/SpeedRanges.vue'
 import SpeedOdds, { type OddsRow } from '@/components/SpeedOdds.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
-import PointsBar from '@/components/PointsBar.vue'
 import PokemonPicker from '@/components/PokemonPicker.vue'
 import ScrollRow from '@/components/ScrollRow.vue'
-import SegmentedControl from '@/components/SegmentedControl.vue'
+import SpeedEditor from '@/components/SpeedEditor.vue'
 import VersusPanel, { type VersusItem } from '@/components/VersusPanel.vue'
 import VersusLine from '@/components/VersusLine.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import PageHistory from '@/components/PageHistory.vue'
 import { RECENT_ON } from '@/composables/useRecent'
 import TourToggle from '@/components/TourToggle.vue'
+import '@/styles/look.css'
 
 // The regulation's Pokémon ordered by Speed, as a ladder of Speed values with the Pokémon at each. By default the
 // meta: the most used Pokémon at the Speeds their sets actually run (from the meta snapshot shown, when it has them);
@@ -297,7 +295,6 @@ function resetAll() {
     // Storage unavailable: nothing saved to clear.
   }
   modsOpen.value = false
-  myModsOpen.value = false
   yoursOpen.value = false
   void router.replace({ query: {} })
 }
@@ -390,11 +387,7 @@ const myMods = computed<SpeedMods>((was) =>
     was,
   ),
 )
-// Its modifiers fold away as the others' do: shown when the page comes with some on; folded, they stay on, their
-// disclosure marked.
 const myModded = computed(() => myToggles.value.size > 0 || myStage.value !== '0')
-const myModsOpen = shallowRef(myModded.value)
-const toggleMyMods = () => (myModsOpen.value = !myModsOpen.value)
 const mySpeed = computed(() =>
   mine.value === null
     ? null
@@ -432,7 +425,6 @@ const myChanged = computed(() => {
 function resetMine() {
   if (mine.value === null) return
   void router.replace({ query: { ...query.value, ...buildOf(mine.value), mymods: undefined, mystage: undefined } })
-  myModsOpen.value = false
 }
 function clearMine() {
   const q = { ...query.value }
@@ -457,7 +449,6 @@ function swapMine() {
     },
   })
 }
-const setMyNature = (e: NatureEffect) => set('mynat', e)
 /** Yours' common builds in the meta, to pick in a tap (as the comparison's are). */
 const myCommon = computed(() => (mine.value ? commonBuilds(buildsOf(mine.value)) : []))
 const setMyBuild = (e: NatureEffect, points: number) =>
@@ -468,6 +459,14 @@ const pointsOf = (v: string) => {
 }
 let pendingPoints: number | null = null
 let pointsFrame = 0
+/** Its build changed on its card: a common build picked, its nature, its points as they're dragged, a modifier, its stage. */
+function setMine(b: Partial<SpeedBuild>) {
+  if (b.effect !== undefined && b.points !== undefined) setMyBuild(b.effect, b.points)
+  else if (b.effect !== undefined) set('mynat', b.effect)
+  else if (b.points !== undefined) dragMyPoints(String(b.points))
+  else if (b.toggles) void setMyToggles(b.toggles)
+  else if (b.stage !== undefined) set('mystage', b.stage ? String(b.stage) : undefined)
+}
 /** The slider dragged: its points drafted, at most once a frame. */
 function dragMyPoints(v: string) {
   pendingPoints = pointsOf(v)
@@ -492,12 +491,11 @@ function setMyPoints(v: string) {
  * first, as those needing another one leave it; the chip yours is measured against, if one of them, then the same
  * Pokémon's at its build, without the boost.
  */
-async function toggleMine(k: MyToggle) {
-  const next = toggled([...myToggles.value], k)
+async function setMyToggles(next: BuildToggle[]) {
   const id = mine.value
   const field = id ? fieldOf(doubling(id, { ...myBuild.value, toggles: next })) : null
   if (field && field !== inPlay.value && showBoosts.value) {
-    const a = refName(ability(doublers(id!)[k === 'doubled2' ? 1 : 0] as AbilityId))
+    const a = refName(ability(doublers(id!)[next.includes('doubled2') ? 1 : 0] as AbilityId))
     const ok = await confirmDialog({
       message: t('speed.fieldConfirm', { ability: a, field: fieldLabel(field) }),
       confirm: t('speed.fieldConfirmButton', { field: fieldLabel(field) }),
@@ -571,12 +569,7 @@ const fieldSource = computed(() => {
   return a ? refName(ability(a as AbilityId)) : null
 })
 /** The field out of play: yours' ability that brings it turned off. */
-const clearField = () => void toggleMine(myToggles.value.has('doubled2') ? 'doubled2' : 'doubled')
-/** Yours' modifiers' buttons: its doubling abilities by name, only those it can have. */
-const myModButtons = computed(() => modButtons(mine.value))
-const setMyStage = (v: string) => set('mystage', v === '0' ? undefined : v)
-/** The nature effects' choice shows them as arrows beside "Spe", up and down, neutral as a word. */
-const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
+const clearField = () => void setMyToggles([...myToggles.value].filter((k) => k !== 'doubled' && k !== 'doubled2'))
 /** The natures of an effect, by name: listed, as the effect is all Speed cares about. */
 const naturesOf = (e: NatureEffect) =>
   e === 'neutral' ? t('speed.naturesNeutral') : NATURES_BY_EFFECT[e].map(natureName).join(', ')
@@ -1900,7 +1893,7 @@ const { start: startTour } = useTour(
 
 <template>
   <!-- The controls and the ladder in panels of their own, under yours' bar. -->
-  <div :style="{ '--bar-h': `${barHeight}px` }">
+  <div class="look tiers" :style="{ '--bar-h': `${barHeight}px` }">
     <!-- Yours against a Pokémon, under its row where there's no room beside the ladder: yours' Speed against its, the
          verdict and what it takes, the way to the comparison of the two, and the cross letting it go. -->
     <DefineVersusLine v-slot="{ id }">
@@ -1947,7 +1940,7 @@ const { start: startTour } = useTour(
           <Plus :size="16" aria-hidden="true" />
           <span class="bar-name">{{ t('speed.yours') }}</span>
         </template>
-        <span class="marker" aria-hidden="true">{{ yoursOpen ? '▾' : '▸' }}</span>
+        <ChevronDown :size="16" class="marker" :class="{ open: yoursOpen }" aria-hidden="true" />
       </button>
       <div v-if="yoursOpen && !side && !phone" class="yours-backdrop" @click="yoursOpen = false"></div>
       <div
@@ -1959,7 +1952,7 @@ const { start: startTour } = useTour(
       <!-- On phones, where yours' card opens instead: a dialog over the page. -->
       <!-- As large as the screen leaves, whatever's open in the card (which scrolls), its actions at the foot. -->
       <ModalDialog v-model:open="yoursSheet" :label="t('speed.yours')" fill>
-        <div class="yours-sheet">
+        <div class="look yours-sheet">
           <div id="yours-sheet" class="yours-sheet-card"></div>
           <div class="drop-actions sheet-actions">
             <button v-if="mine" type="button" class="btn inverted" @click="clearMine">
@@ -2032,7 +2025,7 @@ const { start: startTour } = useTour(
                 <button
                   type="button"
                   class="btn switch"
-                  :class="{ on: showMegas, wide: !(bySets && boostsAvailable) }"
+                  :class="{ on: showMegas, usual: showMegas, wide: !(bySets && boostsAvailable) }"
                   :aria-pressed="showMegas"
                   @click="toggleMegas"
                 >
@@ -2077,7 +2070,7 @@ const { start: startTour } = useTour(
                 >
                   <Plus :size="16" aria-hidden="true" />{{ t('speed.modifiers')
                   }}<span v-if="!modsOpen && modsOn.length" class="mods-on">{{ modsOn.join(' · ') }}</span
-                  ><span class="marker" aria-hidden="true">{{ modsOpen ? '▾' : '▸' }}</span>
+                  ><ChevronDown :size="16" class="marker" :class="{ open: modsOpen }" aria-hidden="true" />
                 </button>
                 <!-- Resetting them: the block's last cell (on phones, down its right edge), there from the start (greyed
                      out with nothing to reset), so the block doesn't change as options are set. -->
@@ -2093,13 +2086,13 @@ const { start: startTour } = useTour(
                 </button>
               </div>
             </div>
-            <div v-if="modsOpen" class="mods all-mods tray">
+            <div v-if="modsOpen" class="mods all-mods">
               <button
                 v-for="k in TOGGLES"
                 :key="k"
                 v-tip="canHover && t(`speed.modTip.${k}`)"
                 type="button"
-                class="btn mod"
+                class="mod no-lift"
                 :class="{ on: flag(k) }"
                 :aria-pressed="flag(k)"
                 @click="toggleMod(k)"
@@ -2310,7 +2303,7 @@ const { start: startTour } = useTour(
                 <button
                   type="button"
                   class="btn switch"
-                  :class="{ on: showMegas }"
+                  :class="{ on: showMegas, usual: showMegas }"
                   :aria-pressed="showMegas"
                   @click="toggleMegas"
                 >
@@ -2394,7 +2387,7 @@ const { start: startTour } = useTour(
                page: kept out of the bar, so they stay open as what's picked moves the ladder and the bar comes and
                goes. -->
           <ModalDialog v-model:open="filtersSheet" :label="t('speed.filter')">
-            <div class="panel banded filters-sheet">
+            <div class="look panel banded filters-sheet">
               <div class="band">
                 <span>{{ t('speed.filter') }}</span>
                 <button
@@ -2420,7 +2413,7 @@ const { start: startTour } = useTour(
             </div>
           </ModalDialog>
           <ModalDialog v-model:open="modsSheet" :label="t('speed.modifiers')">
-            <div class="panel banded filters-sheet">
+            <div class="look panel banded filters-sheet">
               <div class="band">
                 <span>{{ t('speed.modifiers') }}</span>
                 <button
@@ -2433,12 +2426,12 @@ const { start: startTour } = useTour(
                 </button>
               </div>
               <div class="sheet-section" role="group" :aria-label="t('speed.modifiers')">
-                <div class="mods tray">
+                <div class="mods">
                   <button
                     v-for="k in TOGGLES"
                     :key="k"
                     type="button"
-                    class="btn mod"
+                    class="mod no-lift"
                     :class="{ on: flag(k) }"
                     :aria-pressed="flag(k)"
                     @click="toggleMod(k)"
@@ -2607,8 +2600,10 @@ const { start: startTour } = useTour(
           >
             <!-- A heading that closes the card dropped from the bar; beside the ladder it's always open. -->
             <summary class="yours-title" @click.prevent="!side && toggleYours()">
-              <span class="marker yours-marker" aria-hidden="true">{{ yoursOpen ? '▾' : '▸' }}</span>
+              <ChevronDown :size="16" class="marker yours-marker" :class="{ open: yoursOpen }" aria-hidden="true" />
               <span v-tip="t('speed.yoursIntro')" class="tipped">{{ t('speed.yours') }}</span>
+              <!-- Its Speed, following its build, as the page's sides have theirs. -->
+              <span v-if="mine" class="result-tag">{{ mySpeed }}</span>
               <!-- Unpicking yours, at the band's end: its own click, not the heading's. -->
               <button
                 v-if="mine"
@@ -2639,130 +2634,53 @@ const { start: startTour } = useTour(
               />
             </div>
             <template v-if="mine">
-              <!-- Its build and modifiers, then what they come to: each a section of its own, labeled above. -->
-              <!-- The meta's builds of it, to pick one in a tap, as the comparison has them. -->
-              <section v-if="myCommon.length" class="yours-section">
-                <span class="part-label">{{ t('compare.common') }}</span>
-                <ScrollRow :key="mine" wrap-on-phones class="builds">
-                  <button
-                    v-for="b in myCommon"
-                    :key="`${b.effect}:${b.points}`"
-                    type="button"
-                    class="btn mod"
-                    :class="{ on: myNature === b.effect && myPoints === b.points }"
-                    @click="setMyBuild(b.effect, b.points)"
-                  >
-                    <component
-                      :is="EFFECT_ICONS[b.effect]"
-                      v-if="EFFECT_ICONS[b.effect]"
-                      :size="14"
-                      aria-hidden="true"
-                    />{{ t('speed.points', { n: b.points }) }}
-                    <span class="muted">{{ percent(b.share) }}</span>
-                  </button>
-                </ScrollRow>
-              </section>
-              <section class="yours-section">
-                <SegmentedControl
-                  class="stacked"
-                  :model-value="myNature"
-                  :label="t('speed.natureLabel')"
-                  no-tips
-                  :options="
-                    NATURE_EFFECTS.map((e) => ({
-                      value: e,
-                      label: t(`speed.effect.${e}`),
-                      icon: EFFECT_ICONS[e],
-                      short: t('stat.spe'),
-                    }))
-                  "
-                  @update:model-value="(v: string) => setMyNature(v as NatureEffect)"
+              <!-- Its build and its modifiers, as the comparison's sides have them. -->
+              <div class="yours-editor">
+                <SpeedEditor
+                  :id="mine"
+                  no-head
+                  tips
+                  tone="yours"
+                  :title="t('speed.yours')"
+                  :build="myBuild"
+                  :speed="mySpeed"
+                  :stat="null"
+                  :common="myCommon"
+                  @build="setMine"
+                  @settled="(p: number) => setMyPoints(String(p))"
                 />
-                <p class="muted small">{{ naturesOf(myNature) }}</p>
-              </section>
-              <section class="yours-section">
-                <!-- The team builder's bar: the Speed its points give, and where its nature's rounding makes a point
-                     add 2 or nothing; dragged, a draft, the URL taking it once let go. -->
-                <div class="yours-field">
-                  <span class="part-label">{{ t('speed.pointsLabel') }}</span>
-                  <PointsBar
-                    :model-value="myPoints"
-                    :base="POKEMON[mine].stats[5]"
-                    :effect="myNature"
-                    :limit="MAX_POINTS"
-                    :label="t('speed.pointsLabel')"
-                    raised
-                    @update:model-value="(p: number) => dragMyPoints(String(p))"
-                    @change="(p: number) => setMyPoints(String(p))"
-                  />
+              </div>
+              <!-- Where it stands: the share of them it moves first against, the page's answer, then a bar split by who does. -->
+              <section v-if="summary" class="stands">
+                <h3 class="part-strip">{{ t('speed.stands') }}</h3>
+                <p class="stands-share">
+                  <strong>{{ percent(summary.first) }}</strong> <span class="muted">{{ summaryNote }}</span>
+                </p>
+                <div class="stands-bar" aria-hidden="true">
+                  <span class="first" :style="{ flexGrow: summary.first }"></span
+                  ><span class="tie" :style="{ flexGrow: summary.ties }"></span
+                  ><span class="after" :style="{ flexGrow: summary.after }"></span>
                 </div>
-              </section>
-              <section class="yours-section">
-                <!-- The modifiers' disclosure; the modifiers, opened, in a tray under it. -->
-                <div class="mods-head">
-                  <button
-                    type="button"
-                    class="btn disclosure"
-                    :class="{ on: myModded, open: myModsOpen }"
-                    :aria-expanded="myModsOpen"
-                    @click="toggleMyMods"
-                  >
-                    <Plus :size="16" aria-hidden="true" />{{ t('speed.modifiers')
-                    }}<span class="marker" aria-hidden="true">{{ myModsOpen ? '▾' : '▸' }}</span>
-                  </button>
-                </div>
-                <div v-if="myModsOpen" class="mods tray">
-                  <button
-                    v-for="m in myModButtons"
-                    :key="m.key"
-                    v-tip="canHover && m.tip"
-                    type="button"
-                    class="btn mod"
-                    :class="{ on: myToggles.has(m.key) }"
-                    :aria-pressed="myToggles.has(m.key)"
-                    @click="toggleMine(m.key)"
-                  >
-                    <ItemIcon v-if="m.item" :id="m.item" :scale="0.75" class="mod-item" /><component
-                      :is="MOD_ICONS[m.key]"
-                      v-else-if="MOD_ICONS[m.key]"
-                      :size="16"
-                      aria-hidden="true"
-                    />{{ m.label }}
-                  </button>
-                  <StageStepper
-                    :model-value="Number(myStage)"
-                    :min="Number(STAGES[0])"
-                    :max="Number(STAGES.at(-1))"
-                    @update:model-value="(n: number) => setMyStage(String(n))"
-                  />
-                </div>
-              </section>
-              <section v-if="summary" class="yours-section">
-                <p class="small">
-                  {{
-                    t('speed.summary', {
-                      first: percent(summary.first),
-                      ties: percent(summary.ties),
-                      after: percent(summary.after),
-                    })
-                  }}
-                  <span class="muted">{{ summaryNote }}</span>
+                <p class="stands-rest">
+                  <span>{{ t('speed.standsTies', { pct: percent(summary.ties) }) }}</span
+                  ><span>{{ t('speed.standsAfter', { pct: percent(summary.after) }) }}</span>
                 </p>
               </section>
-              <!-- Reset build, putting back the most common with no modifiers, once it's changed: the card's last word on
-                   it, after what the build comes to. -->
-              <section v-if="myChanged" class="yours-section">
-                <button type="button" class="btn inverted" @click="resetMine">
-                  <RotateCcw :size="16" aria-hidden="true" />{{ t('speed.resetYours') }}
-                </button>
-              </section>
-              <section class="yours-section yours-go">
-                <!-- Its Speed, at the card's foot, following the build above as it changes; a tap shows where it landed on
-                 the ladder. -->
-                <button type="button" class="btn primary big-go" @click="toMine">
-                  <span class="big-go-speed">{{ mySpeed }}</span>
-                  <span>{{ t('speed.showYours') }}</span>
-                </button>
+              <!-- Its row on the ladder, and its build as it was picked: the most common, with no modifiers. -->
+              <section class="yours-go">
+                <div class="yours-actions">
+                  <button type="button" class="btn show-yours" @click="toMine">{{ t('speed.showYours') }}</button>
+                  <button
+                    v-tip="canHover && t('speed.resetYours')"
+                    type="button"
+                    class="btn reset-yours"
+                    :disabled="!myChanged"
+                    :aria-label="t('speed.resetYours')"
+                    @click="resetMine"
+                  >
+                    <RotateCcw :size="16" aria-hidden="true" />
+                  </button>
+                </div>
                 <!-- Narrower, the ladder is under this card, its opponents band out of view: a way to it, said as it's
                  picked. -->
                 <button v-if="!side" type="button" class="btn opponents-go" @click="toOpponents">
@@ -2774,7 +2692,7 @@ const { start: startTour } = useTour(
             <!-- Yours on the comparison's page, to add opponents to there: greyed out until there's yours, saying why in
                  a tooltip, or under it where there's no hovering. Not with a chip tapped beside the ladder: the
                  comparisons' panel goes there with them. -->
-            <section v-if="!(side && versus.length)" class="yours-section yours-compare">
+            <section v-if="!(side && versus.length)" class="yours-compare" :class="{ alone: !mine }">
               <AppLink v-if="compareTarget" :to="compareTarget" class="btn primary compare-go"
                 ><Columns2 :size="16" aria-hidden="true" />{{ t('compare.open')
                 }}<ArrowRight :size="16" aria-hidden="true"
@@ -2818,8 +2736,8 @@ const { start: startTour } = useTour(
 </template>
 
 <style scoped>
-/* Yours' bar: stuck to the top of the page over what scrolls under it, on the page's own color; back to Meta,
-   then yours in short taking the rest, its name giving way first. */
+/* ---------- Yours' bar, narrower than the sidebar ---------- */
+/* Stuck to the top of the page over what scrolls under it, on the page's own color, its name giving way first. */
 .yours-bar {
   position: sticky;
   top: 0;
@@ -2835,6 +2753,7 @@ const { start: startTour } = useTour(
 .bar-yours {
   flex: 1 1 0;
   min-width: 0;
+  min-height: 34px;
   justify-content: flex-start;
   gap: 6px;
 }
@@ -2847,11 +2766,20 @@ const { start: startTour } = useTour(
 .bar-yours .marker {
   margin-left: auto;
 }
-/* A modifier's item icon, before its name, taking no more height than the text. */
-.mod-item {
-  margin-block: -2px;
+/* An arrow folding something, turned while it's open. */
+.marker {
+  flex: none;
+  transition: rotate 0.15s;
 }
-/* Its actions, at the foot of the card, Confirm at the end. */
+.marker.open {
+  rotate: 180deg;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marker {
+    transition: none;
+  }
+}
+/* Its card's actions, at its foot, Confirm at the end. */
 .drop-actions {
   display: flex;
   justify-content: flex-end;
@@ -2859,7 +2787,7 @@ const { start: startTour } = useTour(
   margin: 12px calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
   padding: 10px var(--panel-pad);
   background: var(--panel);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 /* In a dialog over the page (phones), one card filling it: yours' card scrolling within it, its band on top saying
    what it is and closing it (Clear left to the actions), and the actions at its foot, always there. */
@@ -2876,6 +2804,10 @@ const { start: startTour } = useTour(
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* It takes the focus as the dialog opens, being what scrolls: no control, so no ring. */
+.yours-sheet-card:focus-visible {
+  outline: none;
+}
 :root:root .yours-sheet-card > .yours {
   margin: 0;
   border: none;
@@ -2887,7 +2819,6 @@ const { start: startTour } = useTour(
 /* Its arrow at the band's end, where the bar's is: a tap on the band folds the card back into the bar. */
 .yours-sheet .yours-marker {
   order: 1;
-  margin-left: auto;
 }
 .sheet-actions {
   flex: none;
@@ -2925,8 +2856,10 @@ const { start: startTour } = useTour(
   touch-action: none;
   --dim: color-mix(in srgb, var(--ink) 40%, transparent);
 }
-/* The heading's row: the title and its star, the data shown (its dataset cut short first when the row's tight; on
-   phones, its icon alone), then the way to take the tour again, at its end. */
+
+/* ---------- The page's heading ---------- */
+/* The title and its star, the data shown (its dataset cut short first when the row's tight; on phones, its icon alone),
+   then the way to take the tour again, at its end. */
 .head {
   display: flex;
   flex-wrap: wrap;
@@ -2945,216 +2878,15 @@ const { start: startTour } = useTour(
 .head-meta {
   flex: 0 1 auto;
 }
-/* These sections open and close at once, without the slide and fade collapsible sections have (main.css). Their
-   headings take taps as taps: quick ones neither select the text nor zoom. */
-.instant::details-content,
-.instant > summary {
-  transition: none;
-}
-.instant > summary {
-  touch-action: manipulation;
-  user-select: none;
-}
-.find {
-  flex: 1 1 14em;
-  max-width: 30em;
-}
-.find :deep(.search-box) {
-  max-width: none;
-}
-/* The toolbar's first line: the options, one outlined block of cells (ink between them, the block's gaps over its
-   ink), on one line; the modifiers, opened, under it. Over the find. */
-.find-row > :is(.options-line, .all-mods) {
-  flex-basis: 100%;
-  order: -1;
-}
-.options {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  max-width: 100%;
-  background: var(--ink);
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-sm);
-}
-:root:root .options > .btn {
-  min-height: 0;
-  padding: 4px 12px;
-  font-size: 0.9em;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  transform: none;
-}
-:root:root .options > .btn:is(:hover, :active):not(:disabled) {
-  box-shadow: none;
-  transform: none;
-}
-.options > .btn:focus-visible {
-  outline-offset: -4px;
-}
-/* On phones, two to a row, as wide as each other: what's on the ladder, then the battle; one alone (Megas without
-   the boosts, the field in play) the row's whole width; the reset down the block's right edge. */
-@media (max-width: 720px) {
-  .options {
-    display: grid;
-    grid-template-columns: 1fr 1fr auto;
-    width: 100%;
-  }
-  .options > .reset-options {
-    grid-row: 1 / span 2;
-    grid-column: 3;
-  }
-  :root:root .options > .btn {
-    justify-content: center;
-    justify-self: stretch;
-    min-width: 0;
-    padding-block: 7px;
-    white-space: normal;
-  }
-  .options > :is(.wide, .field-status) {
-    grid-column: 1 / 3;
-  }
-  .options:has(> .field-status) > .reset-options {
-    grid-row: 1 / span 3;
-  }
-}
-/* Who's shown and the view: each its label, then its choice. */
-.choice {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-/* Resetting them, its icon alone; greyed out in its icon alone, so the block stays whole. */
-:root:root .options > .reset-options {
-  padding-inline: 10px;
-}
-.reset-options:disabled {
-  color: var(--muted);
-  opacity: 1;
-}
-/* The modifiers' disclosure while some are on, folded or not: marked as the switches on are. */
-.disclosure.on {
-  background: var(--sel);
-}
-/* The modifiers, opened: a tray under their disclosure, set into the page (a shade darker, a shadow along its top
-   edge), the disclosure the tray's tab, in its color, nothing between them. Their chips flat and smaller, a level under
-   what's around. */
-.tray,
-.disclosure.open {
-  --tray: color-mix(in srgb, var(--ink) 12%, var(--panel-alt));
-}
-:root:root .tray {
-  padding: 8px;
-  font-size: 0.85em;
-  background: var(--tray);
-  border: 2px solid var(--ink);
-  box-shadow:
-    inset 0 2px 0 color-mix(in srgb, var(--ink) 15%, transparent),
-    var(--hard-sm);
-}
-:root:root .tray > .mod,
-:root:root .tray > :deep(.stepper) {
-  min-height: 0;
-  padding-block: 3px;
-  font-weight: normal;
-  box-shadow: none;
-}
-:root:root .tray > :deep(.stepper) {
-  padding-block: 0;
-}
-:root:root .tray > .mod:is(:hover, :active):not(:disabled) {
-  box-shadow: none;
-  transform: none;
-}
-:root:root .disclosure.open {
-  position: relative;
-  background: var(--tray);
-  box-shadow: none;
-  transform: none;
-}
-:root:root .disclosure.open:is(:hover, :active):not(:disabled) {
-  box-shadow: none;
-  transform: none;
-}
-/* Over the line under it and the tray's shadow, in the tray's color. */
-.disclosure.open::after {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  left: 0;
-  z-index: 1;
-  height: 4px;
-  background: var(--tray);
-  content: '';
-}
-/* Everyone's tray on the options' block's edge (over the row's gap), the block's shadow gone; yours' on its
-   disclosure's (over the section's gap), the disclosure at the foot of its row. */
-.find-row > .all-mods {
-  margin-top: -10px;
-}
-.find-row > .options-line:has(+ .all-mods) .options {
-  box-shadow: none;
-}
-.yours-section > .tray {
-  align-self: stretch;
-  margin-top: -8px;
-}
-/* The modifiers' disclosure: a button, a plus, what it opens (folded, the ones on in short) and the arrow saying
-   whether it is. */
-.disclosure {
-  justify-self: start;
-  justify-content: flex-start;
-  gap: 6px;
-  font-weight: bold;
-}
-.mods-on {
-  font-weight: normal;
-}
-/* The disclosures' arrows: as large as the text, close to it, in a column as wide as either so the text doesn't shift
-   when one turns. */
-.marker {
-  display: inline-block;
-  width: 0.85em;
-  font-size: 1.15em;
-  line-height: 1;
-}
-.mods {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.mod {
-  min-height: 0;
-  padding: 6px 10px;
-  line-height: inherit;
-}
-.mod.on {
-  background: var(--sel);
-}
-.small {
-  font-size: calc(13px * var(--text-scale));
-}
-/* On phones, runs to the panel's edges (`--panel-bleed`), so the row lines and a picked row's highlight meet its
-   border. */
-.ladder {
-  margin: 0 calc(-1 * var(--panel-bleed));
-  padding: 0;
-  list-style: none;
-}
-/* A Speed, and the Pokémon at it: the number in a column of its own, the chips wrapping beside it. The band over the
-   ladder's header heads that column too. */
+
+/* ---------- The list's settings: bands of the panel's own over the ladder ---------- */
 .list {
   --speed-col: 2.2em;
 }
-/* The toolbar's color (the find's band): the panel's own, darker, rather than the accent's tint. */
-.main-col {
-  --toolbar: color-mix(in srgb, var(--ink) 25%, var(--panel));
-  --choices: var(--panel-alt);
+:root:root .list.banded > .band + .band {
+  margin-top: 0;
 }
-/* What the list is: a band of its own over the toolbar, lighter than it, a rule between them; its choices on a line,
-   wrapping where they don't fit. */
+/* What the list is: who's shown and the view, each its label, then its choice. */
 :root:root .list.banded > .band.choices-band {
   display: flex;
   flex-wrap: wrap;
@@ -3162,19 +2894,64 @@ const { start: startTour } = useTour(
   gap: 6px 14px;
   margin-bottom: 0;
   padding-block: 8px;
-  background: var(--choices);
+  background: var(--panel-alt);
+  border-bottom: 1px solid var(--line);
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.choice-label {
+  font-size: 0.85em;
+}
+/* A box of a row of settings: outlined thin, flat, what's on in the selection's color. */
+.choice :deep(.toggle.toggle),
+.pinned-chips :deep(.toggle.toggle),
+.tiers :is(.filters-toggle, .find-mode, .found-clear),
+.find-row :deep(.found-stack.found-stack),
+.pinned-chips .btn {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 0.92em;
+  font-weight: normal;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  box-shadow: none;
+}
+:root:root .tiers .list :is(.choice, .pinned-chips, .find-row, .pinned) :deep(.btn):not(:disabled):is(:hover, :active) {
+  transform: none;
+  box-shadow: none;
+}
+:root:root .tiers .list :is(.choice, .pinned-chips, .find-row, .pinned) :deep(.btn):not(:disabled):active {
+  box-shadow: var(--sunk);
+}
+.choice :deep(.picked) {
+  font-weight: bold;
+}
+:root:root .tiers .list :is(.filters-toggle, .find-mode, .pinned-chips .btn).on {
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
+}
+@media (hover: hover) {
+  :root:root .tiers .list :is(.filters-toggle, .find-mode, .pinned-chips .btn).on:hover {
+    background: var(--sel-hover);
+  }
+}
+/* On at rest, as the page comes. */
+:root:root .tiers .list .btn.switch.on.usual {
+  background: var(--sel-quiet);
 }
 @media (max-width: 720px) {
-  /* On phones, one compact line, the two joined halves of it (one outline, a line between them): the labels read
-     out but not shown. */
+  /* On phones, one compact line, the two joined halves of it: the labels read out but not shown. */
   :root:root .list.banded > .band.choices-band {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0;
-    padding-block: 6px;
-  }
-  .choice {
-    min-width: 0;
+    padding-block: 8px;
   }
   .choice > :deep(.choice-dialog),
   .choice > :deep(.choice-dialog > .toggle) {
@@ -3184,15 +2961,10 @@ const { start: startTour } = useTour(
   }
   .choice > :deep(.choice-dialog > .toggle) {
     justify-content: space-between;
+    min-height: 34px;
   }
   .choice + .choice {
     margin-left: -1px;
-  }
-  .choice:first-child > :deep(.choice-dialog > .toggle) {
-    border-radius: 3px 0 0 3px;
-  }
-  .choice + .choice > :deep(.choice-dialog > .toggle) {
-    border-radius: 0 3px 3px 0;
   }
   .choice-label {
     position: absolute;
@@ -3203,7 +2975,355 @@ const { start: startTour } = useTour(
     white-space: nowrap;
   }
 }
-/* The opponents band: red, on top of the panel. Beats retro.css's bands. */
+/* The toolbar: the options and, opened, the modifiers under them; then the find, its filters, and those found. */
+:root:root .list.banded > .band.find-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: none;
+  margin-bottom: 6px;
+  padding-block: 10px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+:root:root .list.banded > .band.find-row:has(+ .opponents-head) {
+  margin-bottom: 0;
+  border-bottom: 2px solid var(--ink);
+}
+.find-row > :is(.options-line, .all-mods) {
+  flex-basis: 100%;
+  order: -1;
+}
+/* The options and the modifiers: joined tiles, a hairline between them, on in the selection's color. */
+.options,
+.mods {
+  display: flex;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+:root:root .options > .btn,
+.mod,
+.mods :deep(.stepper.stepper) {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 34px;
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 0.92em;
+  line-height: 1.15;
+  color: var(--text);
+  background: var(--cell);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: none;
+  cursor: pointer;
+}
+:root:root .options > .btn:hover:not(:disabled),
+.mod:hover {
+  background: var(--hover);
+  box-shadow: none;
+  transform: none;
+}
+:root:root .options > .btn.on,
+:root:root .options > .btn:active:not(:disabled),
+.mod:is(.on, :active) {
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
+}
+@media (hover: hover) {
+  :root:root .options > .btn.on:hover:not(:disabled),
+  .mod.on:hover {
+    background: var(--sel-hover);
+  }
+}
+:root:root .options > .btn:focus-visible,
+.mod:focus-visible,
+.mods :deep(.step:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.mods :deep(.stepper.stepper) {
+  padding: 0;
+  cursor: default;
+}
+.mods :deep(.stepper .label) {
+  flex: 1;
+  padding-left: 9px;
+}
+.mods :deep(.stepper :is(.step, .value)) {
+  align-self: stretch;
+}
+.mods :deep(.stepper .step) {
+  min-width: 32px;
+  justify-content: center;
+}
+.mods :deep(.stepper.on),
+.mods :deep(.stepper.on .step) {
+  color: var(--sel-text);
+}
+.mods :deep(.stepper.stepper.on) {
+  background: var(--sel);
+}
+.mods :deep(.stepper.on .step:hover:not(:disabled)) {
+  background: rgb(0 0 0 / 0.12);
+}
+.mod-item {
+  margin-block: -2px;
+}
+/* Under the options, one block with them. */
+.find-row > .all-mods {
+  margin-top: -9px;
+}
+/* The modifiers on, in short, on their disclosure while it's folded. */
+.mods-on {
+  font-weight: bold;
+}
+/* Resetting them, its icon alone, there from the start. */
+:root:root .options > .reset-options {
+  flex: none;
+  width: 40px;
+}
+:root:root .options > .reset-options:disabled {
+  color: color-mix(in srgb, var(--muted) 60%, var(--cell));
+  opacity: 1;
+  cursor: default;
+}
+/* The field in play among the options, its cross at its end. */
+.field-status > .lucide {
+  margin-left: auto;
+}
+/* On phones, two to a row, as wide as each other: what's on the ladder, then the battle; one alone (Megas without
+   the boosts, the field in play) the row's whole width; the reset down the block's right edge. */
+@media (max-width: 720px) {
+  .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+  }
+  .options > .reset-options {
+    grid-row: 1 / span 2;
+    grid-column: 3;
+  }
+  :root:root .options > .btn {
+    min-height: 38px;
+    white-space: normal;
+  }
+  .options > :is(.wide, .field-status) {
+    grid-column: 1 / 3;
+  }
+  .options:has(> .field-status) > .reset-options {
+    grid-row: 1 / span 3;
+  }
+  .mods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .mod,
+  .mods :deep(.stepper.stepper) {
+    min-height: 38px;
+    padding-inline: 6px;
+    font-size: 0.88em;
+    white-space: nowrap;
+  }
+}
+/* In a dialog, two to a row whatever the width. */
+.sheet-section > .mods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+/* ---------- The find ---------- */
+.find {
+  flex: 1 1 14em;
+  max-width: 30em;
+}
+.find :deep(.search-box) {
+  max-width: none;
+}
+:root:root .tiers .find :deep(.search) {
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  box-shadow: none;
+}
+.find :deep(.search:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: -1px;
+}
+/* The search takes what the toggles leave, but never less than room for a name: what doesn't fit beside it then goes
+   to the next line; wider, no wider than a name needs. */
+.find.find-row > .picker {
+  flex: 1 1 9em;
+  min-width: 9em;
+}
+@media (min-width: 721px) {
+  .find.find-row > .picker {
+    flex: 0 1 18em;
+  }
+}
+/* The filters' fold joined to the find's field, at its end: one outline, a line between them (over the row's gap and
+   the field's border). */
+:root:root .tiers .filters-toggle {
+  display: inline-flex;
+  flex: none;
+  align-self: stretch;
+  order: 1;
+  margin-left: -9px;
+}
+/* Only them beside the find, as tall as the row; under them the filters, opened, then the ones found, and why any of
+   them shows as it does. */
+.find-modes {
+  display: flex;
+  align-self: stretch;
+  order: 1;
+}
+.find-row .find-mode {
+  align-self: stretch;
+}
+/* Only them, while there's none found: its room kept, nothing shown. */
+.find-mode.unshown {
+  visibility: hidden;
+}
+/* The found Pokémon's icons over the toggle's padding, so the toggle takes the height around it. Overlapping a little,
+   then how many more past the first few. */
+.find-mode :deep(.sheet-icon) {
+  margin-block: -6px;
+}
+.only-icons {
+  display: inline-flex;
+  align-items: center;
+}
+.only-icons > :deep(.sheet-icon + .sheet-icon) {
+  margin-left: -12px;
+}
+.only-more {
+  margin-left: 2px;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+/* The filters, on a line of their own under the find. */
+.filters {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  order: 2;
+}
+.filters.folded {
+  display: none;
+}
+.filters-label {
+  color: var(--muted);
+}
+.filter-search {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+/* The ones found: each its name (finding its row) and its cross, one chip, a line between them. */
+.found-list {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  order: 3;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.found-chip {
+  display: flex;
+  background: var(--cell);
+}
+.found-name,
+.found-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 30px;
+  /* Room around the sprite, so it sits inside the chip rather than touching its edges. */
+  padding: 0 8px 0 2px;
+  font: inherit;
+  font-size: 0.92em;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.found-remove {
+  padding: 0 8px;
+  color: var(--muted);
+  border-left: 1px solid var(--line);
+}
+.found-name:hover,
+.found-remove:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+.found-list :is(.found-name, .found-remove):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.find-note {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 4px;
+  order: 4;
+  margin: 0;
+}
+.find-note :deep(.sheet-icon) {
+  flex: none;
+  margin-block: -6px;
+}
+/* On phones, the search and the filters' fold take the whole first row; Only them starts the next, the ones found
+   after it, all wrapping as one row. */
+@media (max-width: 720px) {
+  .find.find-row > .picker {
+    flex-basis: calc(100% - 46px);
+  }
+  .find-row .find-modes {
+    order: 3;
+  }
+  .find-row .find-modes:has(.unshown) {
+    display: none;
+  }
+  .find-row .found-list {
+    display: contents;
+  }
+  .find-row .found-list :deep(.found-stack) {
+    order: 3;
+    min-height: 34px;
+  }
+  .find-row .found-list > li {
+    display: flex;
+    order: 3;
+    align-self: stretch;
+  }
+  .found-name,
+  .found-remove,
+  .find-row :is(.find-mode, .found-clear) {
+    min-height: 34px;
+  }
+}
+/* The find, flashed once in the opponents' red after the page scrolls to it. */
+.find-row.flash :deep(.search) {
+  animation: find-flash 1.2s ease-out 0.35s;
+}
+@keyframes find-flash {
+  30% {
+    box-shadow: 0 0 0 3px var(--opponent);
+  }
+}
+
+/* ---------- The opponents' band, with yours picked ---------- */
 :root:root .list.banded > .band.opponents-head {
   display: flex;
   align-items: center;
@@ -3251,164 +3371,7 @@ const { start: startTour } = useTour(
   border: 1px solid currentColor;
   opacity: 1;
 }
-/* The field in play among the options: its cross at its end. */
-.field-status {
-  gap: 6px;
-}
-.field-status > .lucide {
-  margin-left: auto;
-}
-.field-source {
-  font-weight: normal;
-}
-/* The panel's bands, stacked: the tabs, the toolbar, then the opponents' (with yours picked), on the rows. */
-:root:root .list.banded > .band.find-row {
-  margin-bottom: 6px;
-  padding-block: 10px;
-}
-:root:root .list.banded > .band.find-row:has(+ .opponents-head) {
-  margin-bottom: 0;
-}
-:root:root .list.banded > .band + .band {
-  margin-top: 0;
-}
-:root:root .list.banded > .band.find-row {
-  background: var(--toolbar);
-}
-/* The find's band, with why the Pokémon found shows as it does, when it isn't in the top, on a line of its own. */
-.find-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  max-width: none;
-}
-.find-note {
-  display: flex;
-  flex-basis: 100%;
-  align-items: center;
-  gap: 4px;
-  margin: 0;
-}
-.find-note :deep(.sheet-icon) {
-  flex: none;
-  margin-block: -6px;
-}
-/* The filters, on a line of their own under the find: what's searched, and the groups in the advanced mode. */
-.filters {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-}
-.filters-label {
-  font-weight: bold;
-}
-.filter-search {
-  flex: 1 1 320px;
-  min-width: 0;
-}
-/* The resets: under what they reset, to the left. */
-.reset {
-  align-self: flex-start;
-  justify-self: start;
-}
-/* The toggles as tall as the search beside them. */
-.find-row .find-mode {
-  align-self: stretch;
-}
-/* The find with the filters' fold beside it, the filters folded under it, then what to do with the one found, why it
-   shows as it does, and what finding does, each on a row of its own. */
-/* The filters' fold joined to the find's field, at its end: one outline, a line between them (over the row's gap and
-   the field's border), still where it is when hovered. */
-.filters-toggle {
-  display: inline-flex;
-  flex: none;
-  align-self: stretch;
-  order: 1;
-  margin-left: -10px;
-  padding-inline: 10px;
-}
-:root:root .filters-toggle:hover:not(:disabled) {
-  transform: none;
-}
-.filters-toggle.on {
-  background: var(--sel);
-}
-.filters {
-  order: 2;
-}
-.filters.folded {
-  display: none;
-}
-/* Only them beside the find, as tall as the row; under them the filters, opened, then the ones found, and why any of
-   them shows as it does. */
-.find-modes {
-  display: flex;
-  align-self: stretch;
-  order: 1;
-}
-.found-list {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  order: 3;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.find-note {
-  order: 4;
-}
-/* Only them, while there's none found: its room kept, nothing shown. */
-.find-mode.unshown {
-  visibility: hidden;
-}
-/* One found: its name (finding its row) and its cross, one pill, a line between them. */
-.found-chip {
-  display: flex;
-}
-.found-clear {
-  align-self: stretch;
-}
-.found-name,
-.found-remove {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  /* Room around the sprite, so it sits inside the chip rather than touching its edges. */
-  padding: 3px 8px 3px 2px;
-  font: inherit;
-  font-size: 0.875em;
-  color: var(--text);
-  background: var(--panel);
-  border: 2px solid var(--border-strong);
-  cursor: pointer;
-}
-.found-remove {
-  margin-left: -2px;
-  padding: 0 6px;
-  color: var(--muted);
-}
-.found-name:hover,
-.found-remove:hover {
-  background: var(--sel);
-  color: var(--text);
-}
-
-/* Wider, the find no wider than a name needs. */
-@media (min-width: 721px) {
-  .find.find-row > .picker {
-    flex: 0 1 18em;
-  }
-}
-.find-compare {
-  gap: 6px;
-}
-/* The swap on the opponents band, at its end (beside the field's tag, when there's one). */
+/* The swap, at its end (beside the field's tag, when there's one). */
 .opponents-head > .find-swap {
   align-self: center;
   gap: 6px;
@@ -3418,67 +3381,9 @@ const { start: startTour } = useTour(
 .opponents-head > .field-tag + .find-swap {
   margin-left: 0;
 }
-.find-compare:hover {
-  text-decoration: none;
-}
-/* The found Pokémon's icons over the toggle's padding, so the toggle takes the height around it: the search's in its
-   row, the switches' pinned. Overlapping a little, then how many more past the first few. */
-.find-mode :deep(.sheet-icon) {
-  margin-block: -6px;
-}
-.only-icons {
-  display: inline-flex;
-  align-items: center;
-}
-.only-icons > :deep(.sheet-icon + .sheet-icon) {
-  margin-left: -12px;
-}
-.only-more {
-  margin-left: 2px;
-  font-size: 0.8em;
-  font-variant-numeric: tabular-nums;
-}
-/* The search takes what the toggles leave, but never less than room for a name: what doesn't fit beside it then goes
-   to the next line. */
-.find.find-row > .picker {
-  flex: 1 1 9em;
-  min-width: 9em;
-}
-/* On phones, the search and the filters' fold take the whole first row; Only them starts the next, the ones found
-   after it, all wrapping as one row. */
-@media (max-width: 720px) {
-  .find.find-row > .picker {
-    flex-basis: calc(100% - 46px);
-  }
-  .find-row .find-modes {
-    order: 3;
-  }
-  .find-row .find-modes:has(.unshown) {
-    display: none;
-  }
-  .find-row .find-mode {
-    align-self: center;
-  }
-  .find-row .found-list {
-    display: contents;
-  }
-  /* Each as tall as Only, the row's tallest. */
-  .find-row .found-list > li {
-    display: flex;
-    order: 3;
-    align-self: stretch;
-  }
-}
-/* The skeleton's rows, while the ladder comes in. */
-.tier {
-  display: grid;
-  grid-template-columns: var(--speed-col) 1fr;
-  align-items: start;
-  gap: 8px;
-  padding: 4px var(--panel-bleed);
-  border-top: 1px solid var(--border);
-}
-/* The bar pinned over the ladder: sticks to the top with no height, the bar itself drawn over the rows. */
+
+/* ---------- The bar pinned over the ladder ---------- */
+/* Sticks to the top with no height, the bar itself drawn over the rows. */
 .pin {
   position: sticky;
   top: var(--bar-h);
@@ -3496,16 +3401,15 @@ const { start: startTour } = useTour(
   gap: 8px;
   padding: 6px var(--panel-bleed);
   background: var(--panel);
-  border-bottom: 1px solid var(--border-strong);
+  border-bottom: 2px solid var(--ink);
 }
 .pinned .short {
   display: none;
 }
-/* With yours picked, the ladder is its opponents: the bar's edge in their red, thick. */
+/* With yours picked, the ladder is its opponents: the bar's edge in their red. */
 .pinned.opponents {
   border-bottom: 3px solid var(--opponent);
 }
-/* The find, the "only" switch beside it, the search taking what the switch leaves. */
 .pinned .find {
   display: flex;
   align-items: stretch;
@@ -3516,40 +3420,27 @@ const { start: startTour } = useTour(
   flex: 1 1 0;
   min-width: 0;
 }
-/* The filters' fold right after the search, before the "only" switch. */
-.pinned .filters-toggle {
+:root:root .tiers .pinned .filters-toggle {
   order: 0;
 }
-/* The strip: its chips as tall as each other, a smaller weight than the toolbar's. */
+/* The strip: its chips as tall as each other. */
 .pinned-chips {
   --gap: 6px;
 }
 .pinned-chips :deep(.track) {
   align-items: stretch;
-  padding-block: 0 4px;
+  padding-block: 0;
 }
 .pinned-chips .btn {
   gap: 6px;
   white-space: nowrap;
 }
-.pinned-chips :deep(.track) > .btn,
-.pinned-chips :deep(.choice-dialog .toggle) {
-  min-height: 0;
-  padding-block: 4px;
-}
-/* What's on, a tap turning it off: marked as the switches on are, its cross at the end. */
-.off-chip {
-  font-weight: normal;
-}
 .pinned-chips .count {
   padding: 0 5px;
-  font-size: 0.85em;
+  font-size: 0.9em;
   font-weight: bold;
-  color: var(--panel);
-  background: var(--ink);
-}
-.pinned-chips .btn.on {
-  background: var(--sel);
+  color: var(--sel);
+  background: var(--tag);
 }
 /* Wide: one line, the find a set share of it, the strip the rest. */
 @media (min-width: 721px) {
@@ -3575,6 +3466,10 @@ const { start: startTour } = useTour(
   .pinned .find {
     flex: none;
   }
+  .pinned-chips .btn,
+  .pinned-chips :deep(.toggle.toggle) {
+    min-height: 34px;
+  }
   .pinned .long {
     display: none;
   }
@@ -3582,7 +3477,7 @@ const { start: startTour } = useTour(
     display: inline;
   }
 }
-/* The pinned bar's dialog: the filters, then the modifiers, then its actions. */
+/* The filters' and the modifiers' dialogs: their band, what's set, their actions. */
 .filters-sheet {
   display: flex;
   flex-direction: column;
@@ -3610,48 +3505,84 @@ const { start: startTour } = useTour(
   justify-content: space-between;
   margin-top: 0;
 }
-/* Your Pokémon's Speed: one big primary button, its number large. */
-.big-go {
-  justify-content: space-between;
-  width: 100%;
-  margin-top: 10px;
-  padding: 4px 12px;
-  font-weight: bold;
+
+/* ---------- The ladder ---------- */
+/* The skeleton's rows, while it comes in: on phones, to the panel's edges, as the ladder is. */
+.ladder {
+  margin: 0 calc(-1 * var(--panel-bleed));
 }
-/* The opponents band, in short: beside the page's heading, and on the button to them. */
-.opponents-tag {
-  flex: none;
-  padding: 1px 6px;
-  font-size: 0.8125em;
-  font-weight: bold;
-  color: var(--opponent-text);
-  background: var(--opponent);
-  border: 1px solid var(--ink);
+.tier {
+  display: grid;
+  grid-template-columns: var(--speed-col) 1fr;
+  align-items: start;
+  gap: 8px;
+  padding: 4px var(--panel-bleed);
+  border-top: 1px solid var(--line);
 }
-/* The way to the opponents: a plain button beside yours' primary one, in red. */
-.opponents-go {
-  justify-content: space-between;
-  width: 100%;
-  margin-top: 8px;
-  padding: 4px 6px 4px 4px;
-  font-weight: bold;
-  color: var(--bad);
+.skeleton {
+  height: 2.2em;
 }
-/* The find, flashed once in the opponents' red after the page scrolls to it. */
-.find-row.flash :deep(.search) {
-  animation: find-flash 1.2s ease-out 0.35s;
+.bone {
+  display: inline-block;
+  width: 40%;
+  height: 0.8em;
+  margin-left: calc(var(--speed-col) + 8px);
+  background: var(--cell);
 }
-@keyframes find-flash {
-  30% {
-    box-shadow: 0 0 0 3px var(--opponent);
+/* A row's tags, under its name, each centered on the line rather than on the words' baseline: the nature's effect, an
+   arrow and "Spe", would sit its arrow on the baseline and lift its words above the other tags'. */
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tag + .tag::before {
+  content: '·';
+  margin-right: 4px;
+}
+/* On phones, a long one (an item's name) wraps rather than running under how yours does beside it. */
+@media (max-width: 720px) {
+  .tags .tag {
+    white-space: normal;
   }
 }
-.big-go-speed {
-  font-size: 1.75em;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+/* An item's icon before its name. */
+.boost-label {
+  gap: 2px;
 }
-/* The button to the nearest match, floating at the bottom of the screen as the matchups page's to its results. */
+/* What's left out, at the ladder's end. */
+.list > .fine-print {
+  color: var(--muted);
+}
+/* The build a boost is placed at: assumed, so quieter than the rest, on a line of its own under the boost, with no dot
+   before it. Its words and the nature's effect centered on one line, spaced as the words were. */
+.boost-at {
+  flex-basis: 100%;
+  gap: 0.3em;
+  font-style: italic;
+}
+.tags .boost-at::before {
+  content: none;
+}
+/* Under the row measured against: yours' Speed against its, and the way to the comparison of the two. */
+.versus-who {
+  font-weight: bold;
+  white-space: nowrap;
+}
+.versus-compare {
+  gap: 4px;
+  font-weight: bold;
+}
+.versus-compare:hover {
+  text-decoration: none;
+}
 /* What's docked at the foot of the screen: the way to the Pokémon found. */
 .float-dock {
   position: fixed;
@@ -3670,25 +3601,14 @@ const { start: startTour } = useTour(
 .float-dock > * {
   pointer-events: auto;
 }
-/* Under the row measured against, told apart from it by the room around it: yours' Speed against its, bold, and the way
-   to the comparison of the two. */
-.versus-who {
-  font-weight: bold;
-  white-space: nowrap;
-}
-.versus-compare {
-  gap: 4px;
-  font-weight: bold;
-}
-.versus-compare:hover {
-  text-decoration: none;
-}
 .to-match {
   min-height: 40px;
   padding: 6px 16px;
   font-weight: bold;
 }
-/* The ladder and yours: side by side from 1100px, yours sticking in view; narrower, yours above the ladder. */
+
+/* ---------- Yours beside the ladder ---------- */
+/* Side by side from 1100px, yours sticking in view; narrower, yours above the ladder. */
 .speed-layout {
   display: flex;
   flex-direction: column;
@@ -3713,69 +3633,45 @@ const { start: startTour } = useTour(
     overflow-y: auto;
   }
   .side-col > .yours {
+    flex: none;
     margin: 0;
   }
 }
-/* A nature effect, in the comparison: its arrows and "Spe" together, the effect's name read out in their place. */
-.effect {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
+/* It opens and closes at once, without the slide and fade collapsible sections have (main.css); its heading takes taps
+   as taps: quick ones neither select the text nor zoom. */
+.instant::details-content,
+.instant > summary {
+  transition: none;
 }
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.instant > summary {
+  touch-action: manipulation;
+  user-select: none;
 }
-.yours-pick {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-/* The search takes what Clear leaves, as the find's does. */
-.yours-pick .picker {
-  flex: 1 1 12em;
-}
-.yours-pick :deep(.search-box) {
-  max-width: none;
-}
-/* Its name, telling what the card is for on hover. */
-.tipped {
-  text-decoration: underline dotted;
-  text-underline-offset: 2px;
-}
-/* Its heading, with an arrow drawn as the modifiers' is, rather than the browser's marker. */
+/* Its heading: what it is, its Speed, clearing it. */
 .yours-title {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   list-style: none;
   font-weight: bold;
   cursor: pointer;
 }
-/* Clear, at the band's end. */
+.yours-title::-webkit-details-marker {
+  display: none;
+}
+.yours-title > .result-tag {
+  margin-block: -1px;
+}
+/* What the card is for, on hover. */
+.tipped {
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
 /* Its clearing, the icon alone, flat on the band: a wash of it on hover. */
 :root:root .band-clear {
   margin-block: -2px;
-  margin-left: auto;
   padding: 2px 4px;
   border-color: transparent;
-}
-/* Yours' search as a button holding it: its icon, its name and the cross, raised and bold as the buttons are. */
-.yours-picker :deep(.search) {
-  font-weight: bold;
-  box-shadow: var(--hard-sm);
-  cursor: pointer;
-}
-.yours-picker :deep(.search:focus) {
-  cursor: text;
-}
-.yours-title::-webkit-details-marker {
-  display: none;
 }
 @media (min-width: 1100px) {
   .yours-title {
@@ -3785,31 +3681,118 @@ const { start: startTour } = useTour(
     display: none;
   }
 }
-/* Its sections, each under a line, its parts spaced evenly, a label above what it labels. */
-.yours-section {
+.yours-pick {
+  display: flex;
+}
+.yours-pick .picker {
+  flex: 1 1 12em;
+}
+.yours-pick :deep(.search-box) {
+  max-width: none;
+}
+.yours-picker :deep(.search) {
+  font-weight: bold;
+  box-shadow: none;
+  cursor: pointer;
+}
+.yours-picker :deep(.search:focus) {
+  cursor: text;
+}
+/* Its build and modifiers, their first strip under its picker rather than joined to the band. */
+:root:root .yours-editor :deep(.part.build) {
+  margin-top: 12px;
+}
+:root:root:root:root .yours-editor :deep(.part-strip.part-strip.first) {
+  margin-top: 0;
+  border-top: 1px solid var(--line);
+}
+/* Where it stands: the page's answer, the largest number on the card, over the bar split by who moves first. */
+.stands {
+  margin-top: 14px;
+  --strip-gap: 10px;
+}
+.stands h3 {
+  font-weight: bold;
+}
+.stands p {
+  margin: 0;
+}
+.stands-share {
+  line-height: 1.25;
+}
+.stands-share > strong {
+  margin-right: 4px;
+  font-size: 1.75em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--yours-text);
+}
+.stands-share > .muted {
+  font-size: 0.92em;
+}
+.stands-bar {
+  display: flex;
+  height: 10px;
+  margin-block: 8px 6px;
+  background: var(--groove);
+}
+.stands-bar > span {
+  flex: 0 1 0;
+}
+.stands-bar > .first {
+  background: var(--accent);
+}
+.stands-bar > .after {
+  background: var(--opponent);
+}
+.stands-rest {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+/* What to do with it, at the card's foot, under a hairline. */
+.yours-go {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
-/* The ways to the ladder, at the card's foot, spaced by the section. */
-.yours-go {
+.yours-actions {
+  display: flex;
   gap: 8px;
 }
-.yours-go > :is(.big-go, .opponents-go) {
-  margin-top: 0;
+.show-yours {
+  flex: 1;
 }
-/* The common builds' row, the card's width, scrolling sideways (wrapping on phones). */
-.yours-section > .builds {
-  align-self: stretch;
+/* The way to the opponents: their band, in short, and what the button does. */
+.opponents-go {
+  justify-content: space-between;
+}
+.opponents-tag {
+  flex: none;
+  padding: 0 6px;
+  font-size: 0.85em;
+  color: var(--opponent-text);
+  background: var(--opponent);
 }
 /* The comparison, across the card's foot; greyed out, its tooltip on what's around it (a disabled button gets no
    pointer events). */
-.yours-compare > :is(.compare-go, .compare-off) {
-  align-self: stretch;
+.yours-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+.yours-compare.alone {
+  margin-top: 12px;
+}
+.yours-compare > p {
+  margin: 0;
 }
 .compare-go {
   gap: 6px;
@@ -3820,197 +3803,7 @@ const { start: startTour } = useTour(
 .compare-off > .compare-go {
   flex: 1;
 }
-.mods-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 6px;
-  align-self: stretch;
-}
-.mods-head > .disclosure {
-  margin-top: 0;
-}
-.yours-section > p,
-.yours p.small {
-  margin: 0;
-}
-.yours-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-self: stretch;
-}
-/* The nature's choice under its label, its options each on one line. */
-.yours .stacked {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-}
-/* On phones, the choices' labels above them, so they start at the panel's edge as the buttons around them do. */
-@media (max-width: 720px) {
-  .segmented.phone-stacked {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
-  }
-}
-.stacked :deep(.segments label) {
-  white-space: nowrap;
-}
-/* Its modifiers tighter than the ones for everyone, as the panel is narrow (the tray already makes them smaller). */
-.yours .mod {
-  padding: 3px 8px;
-}
-/* Its controls as the speed editor's and the damage calculator's (the weather and terrain bar's cells): a 2px ink
-   border on the alternate panel, bold, no hard shadow, what's on in the selection's color; its parts headed in small
-   capitals. Hard shadows stay for what changes the page: Reset build, its Speed's way to the ladder, Compare. */
-.yours .part-label,
-.yours .stacked > :deep(span[id]) {
-  display: block;
-  color: var(--muted);
-  font-size: 0.75em;
-  font-weight: bold;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-:root:root .yours :is(.builds .mod, .tray > .mod, .disclosure) {
-  font-weight: bold;
-  background: var(--panel-alt);
-  box-shadow: none;
-}
-:root:root .yours :is(.builds .mod, .tray > .mod, .disclosure):is(:hover, :active):not(:disabled) {
-  background: var(--hover);
-  box-shadow: none;
-  transform: none;
-}
-:root:root .yours :is(.builds .mod, .tray > .mod, .disclosure).on {
-  background: var(--sel);
-}
-/* Open, the disclosure the tray's tab, in its color, whether some are on or it's hovered (weighted over both). */
-:root:root .yours .disclosure.disclosure.disclosure.open {
-  background: var(--tray);
-}
-:root:root .yours .tray {
-  box-shadow: inset 0 2px 0 color-mix(in srgb, var(--ink) 15%, transparent);
-}
-:root:root .yours .tray > :deep(.stepper) {
-  font-weight: bold;
-  background: var(--panel-alt);
-}
-:root:root .yours .tray > :deep(.stepper.on) {
-  background: var(--sel);
-}
-/* The nature's joined cells, bold, no shadow. */
-.yours .stacked :deep(.segments) {
-  box-shadow: none;
-}
-.yours .stacked :deep(.segments label) {
-  font-weight: bold;
-}
-/* The points' bar and its steps, still bordered in 2px of ink, without their shadows (its nature's edge kept). */
-.yours-field :deep(.raised .invest),
-.yours-field :deep(.raised .step) {
-  box-shadow: none;
-}
-.yours-field :deep(.raised .invest.up) {
-  box-shadow: inset 0 0 0 1px var(--good);
-}
-.yours-field :deep(.raised .invest.down) {
-  box-shadow: inset 0 0 0 1px var(--bad);
-}
-.link-button {
-  padding: 0;
-  font: inherit;
-  color: var(--link);
-  background: none;
-  border: none;
-  cursor: pointer;
-}
-/* A chip, in the legend: its tags, as a row's are. */
-.chip {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 4px;
-  max-width: 100%;
-  padding: 0 6px 0 2px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  border-radius: 3px;
-}
-/* A row's tags, under its name. */
-.tags {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-/* Each centered on the line, rather than on the words' baseline: the nature's effect, an arrow and "Spe", would sit
-   its arrow on the baseline and lift its words above the other tags'. */
-.tag {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap;
-}
-@media (max-width: 720px) {
-  .wide-only {
-    display: none;
-  }
-}
-/* Quieter than the name: in a row, its line under the name is so already. On phones, a long one (an item's name)
-   wraps rather than running under how yours does beside it. */
-.tag {
-  color: var(--muted);
-}
-@media (max-width: 720px) {
-  .tags .tag {
-    white-space: normal;
-  }
-}
-.chip .tag {
-  font-size: 0.85em;
-}
-.tag + .tag::before {
-  content: '·';
-  margin-right: 4px;
-}
-/* An item's icon before its name. */
-.boost-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-/* The build a boost is placed at: assumed, so quieter than the rest. Its words and the nature's effect centered on one
-   line (the effect's arrow would otherwise lift it off the words' baseline), spaced as the words were. */
-.boost-at {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  font-style: italic;
-}
-/* In a row, on a line of its own under the boost, with no dot before it. */
-.tags .boost-at {
-  flex-basis: 100%;
-}
-.tags .boost-at::before {
-  content: none;
-}
-/* An item or ability its sets run that changes Speed, told apart from its builds. */
-.chip.boost {
-  border-style: dashed;
-  border-color: var(--muted);
-}
-.skeleton {
-  height: 2.2em;
-}
-.bone {
-  display: inline-block;
-  width: 40%;
-  height: 0.8em;
-  margin-left: calc(var(--speed-col) + 8px);
-  background: var(--border);
-  border-radius: 2px;
-  opacity: 0.6;
+.small {
+  font-size: calc(13px * var(--text-scale));
 }
 </style>

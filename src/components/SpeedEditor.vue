@@ -56,6 +56,8 @@ const props = withDefaults(
     noHead?: boolean
     /** What of its points outspeeds the other side: in words, and the point it starts or ends at. */
     mark?: { at: number | null; text: string } | null
+    /** What each modifier does in a tooltip, where there's hover (the speed tiers' yours). */
+    tips?: boolean
   }>(),
   // Unsaid, not `false`: only where it can be at its sets is "Every set" offered (a boolean prop left out is `false`).
   { atSets: undefined },
@@ -70,6 +72,8 @@ const emit = defineEmits<{
   /** Moved to the other team. */
   move: []
   work: [w: Unknowns]
+  /** Its points let go or stepped, for a page that follows a drag only as a draft. */
+  settled: [points: number]
 }>()
 const sets = computed(() => !!props.atSets && !!props.range)
 /** Its Speed with no stat points and a neutral nature: a stat, as the game has it, rather than its base. */
@@ -137,6 +141,7 @@ const setOptions = computed(() => [
 ])
 /** Its modifiers' buttons: its doubling abilities' by name, only those it can have. */
 const mods = computed(() => modButtons(props.id))
+const canHover = window.matchMedia('(hover: hover)').matches
 /** The nature effects' choice shows them as arrows beside "Spe", up and down, neutral as a word. */
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
 /** The modifiers with no item to show, by an icon: Tailwind's wind, paralysis' bolt. */
@@ -234,6 +239,7 @@ const naturesOf = (e: NatureEffect) =>
                 :limit="MAX_POINTS"
                 :label="t('speed.pointsLabel')"
                 @update:model-value="setPoints"
+                @change="(p: number) => emit('settled', p)"
               />
               <span
                 v-if="mark && mark.at !== null && !sets && !props.work"
@@ -379,6 +385,7 @@ const naturesOf = (e: NatureEffect) =>
           <button
             v-for="m in mods"
             :key="m.key"
+            v-tip="props.tips && canHover && m.tip"
             type="button"
             class="tile no-lift"
             :class="{ on: props.build.toggles.includes(m.key) }"

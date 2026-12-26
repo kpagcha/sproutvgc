@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
       <span class="who"></span>
       <span class="track" aria-hidden="true">
         <span class="end">{{ Math.round(axis.lo) }}</span>
-        <span v-if="mine !== null" class="mine-label" :style="{ left: at(mine) }">{{
+        <span v-if="mine !== null" class="mine-label" :style="{ '--at': at(mine) }">{{
           t('speed.yoursAt', { speed: mine })
         }}</span>
         <span class="end">{{ Math.round(axis.lo + axis.span) }}</span>
@@ -425,8 +425,8 @@ onBeforeUnmount(() => {
    yours does; on phones, the Speed beside the Pokémon and how yours does, the axis under them. */
 .odds {
   position: relative;
-  --range-yours: color-mix(in srgb, var(--accent) 75%, var(--panel));
-  --range-theirs: color-mix(in srgb, var(--opponent) 75%, var(--panel));
+  --range-yours: color-mix(in srgb, var(--yours-text) 80%, var(--panel));
+  --range-theirs: color-mix(in srgb, var(--theirs-text) 80%, var(--panel));
   --range-plain: color-mix(in srgb, var(--text) 45%, var(--panel));
   --cols: 2.4em minmax(8em, 20em) minmax(10em, 1fr);
 }
@@ -440,13 +440,12 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px 10px;
   padding: 2px 0 4px;
-  font-weight: bold;
   color: var(--muted);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 /* Smaller, its cells rather than the row: the columns' widths are in ems, and must be the rows' own. */
 .head > * {
-  font-size: 0.8em;
+  font-size: 0.85em;
 }
 .head .track {
   grid-area: track;
@@ -481,9 +480,13 @@ onBeforeUnmount(() => {
 }
 .mine-label {
   position: absolute;
+  /* Over yours' line, but within the axis at its ends. */
+  left: clamp(2.4em, var(--at), 100% - 2.4em);
   top: 0;
   translate: -50% 0;
-  padding: 0 4px;
+  padding: 0 5px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
   color: var(--accent-text);
   white-space: nowrap;
   background: var(--accent);
@@ -539,7 +542,7 @@ onBeforeUnmount(() => {
   top: 4px;
   left: calc(2.2em + 8px);
   right: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-top: 1px solid var(--line);
 }
 /* A Speed of the column hovered: a dashed line in ink down the rows, as the one picked has on each row. */
 .probe-line {

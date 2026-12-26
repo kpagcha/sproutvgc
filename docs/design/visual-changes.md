@@ -571,6 +571,17 @@ The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Spee
 - In the exact chart's place, not beside it: over the Speed map it repeated it. It took the map's numbers, into its ground, and its
   reading of a Speed; dragging means one thing, setting.
 
+## 40. The answer inside the card that sets it
+
+On the speed tiers, 2026-12-26, their phase 1.
+
+- Yours' card ends in what it comes to: the share it moves first against, the largest number on it, over one bar split by who does. A
+  sentence of three shares had no order.
+- A page setting the same thing as another uses its editor, not a copy (`SpeedEditor`).
+- A share's color says who's ahead, so where a column turns from red to blue is where yours stands.
+- A number on a line lies on its row's color, so the line stops at it.
+- Where it could go: the bulk and power tiers, a team's Speed in the team builder.
+
 ## Not kept
 
 ### Common values as cards

@@ -116,7 +116,7 @@ const v = computed(() => {
   // With no sets: whether yours moves first against the whole of what it could reach, none of it, or part of it;
   // with them, against how many of its sets yours moves first, and ties with.
   let reachVerdict: 'always' | 'never' | 'depends' | null = null
-  let odds: { first: number; ties: number } | null = null
+  let odds: { first: number; ties: number; lead?: 'yours' | 'theirs' } | null = null
   if (mine !== null && r.noSets) {
     const ends = [verdict(r.reach.min), verdict(r.reach.max)]
     reachVerdict = ends.every((x) => x === 'yours') ? 'always' : ends.every((x) => x === 'theirs') ? 'never' : 'depends'
@@ -130,7 +130,12 @@ const v = computed(() => {
         if (k === 'yours') first += b.share
         else if (k === 'tie') ties += b.share
       }
-      odds = { first: first / total, ties: ties / total }
+      const after = total - first - ties
+      odds = {
+        first: first / total,
+        ties: ties / total,
+        lead: first === after ? undefined : first > after ? 'yours' : 'theirs',
+      }
     }
   }
 
@@ -276,7 +281,7 @@ const v = computed(() => {
         t(`speed.oddsReach.${v.reachVerdict}`)
       }}</span>
       <template v-else-if="v.odds">
-        <span class="first">{{ percent(v.odds.first) }}</span>
+        <span class="first" :class="v.odds.lead">{{ percent(v.odds.first) }}</span>
         <span v-if="v.odds.ties" class="ties">{{ t('speed.oddsTies', { pct: percent(v.odds.ties) }) }}</span>
       </template>
       <span v-else class="muted">—</span>
@@ -296,7 +301,10 @@ const v = computed(() => {
   gap: 4px 10px;
   position: relative;
   padding: 2px 0;
-  border-top: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+  /* What its numbers lie on, over yours' line. */
+  --under: var(--panel);
+  background: var(--under);
+  border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
 }
 .speed {
   grid-area: speed;
@@ -339,7 +347,7 @@ const v = computed(() => {
 }
 /* The rows at one Speed together: a rule over the first, a fainter one between the rest. */
 .row.starts {
-  border-top-color: var(--border);
+  border-top-color: var(--line);
 }
 .row:first-child {
   border-top: none;
@@ -348,23 +356,25 @@ const v = computed(() => {
   display: none;
 }
 .row.has-mine {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  --under: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
-/* The one found: a neutral gray, darker than the panel, as the rest fade around it. */
+/* The one found: a cell's fill, as the rest fade around it. */
 .row.hit {
-  background: var(--found);
+  --under: var(--cell);
 }
-/* The Speed picked by its link (the line down the rows at it marking it too). */
-.row.at {
-  background: var(--sel);
+/* The Speed picked by its link: its number in the selection's color, the line down the rows at it marking it too. */
+:root:root .row.at > a.speed {
+  color: var(--sel-text);
+  background: linear-gradient(var(--sel), var(--sel)) 0 6px / 100% 1.3em no-repeat;
 }
 /* The one yours is measured against: tinted the opponents' red, as yours is its color, rather than marked found too;
    the same Pokémon's other rows in a faint wash of it. */
 .row.versus {
-  background: color-mix(in srgb, var(--opponent) 14%, transparent);
+  --under: color-mix(in srgb, var(--opponent) 14%, var(--panel));
 }
 .row.rival {
-  background: color-mix(in srgb, var(--opponent) 6%, transparent);
+  --under: color-mix(in srgb, var(--opponent) 6%, var(--panel));
 }
 /* The row found from the comparison's card: a ring in the opponents' red pulsing twice, softly. */
 .row.flash {
@@ -381,7 +391,7 @@ const v = computed(() => {
   }
 }
 /* Shown though the view leaves it out, with no sets, or under the least share: a dotted rule over it. */
-.row.extra {
+.row.extra:not(:first-child) {
   border-top-style: dotted;
 }
 /* An item or ability its sets run, as what could be: dashed around its name, as the ladder's chips were. */
@@ -400,13 +410,12 @@ const v = computed(() => {
   min-width: 0;
   padding-right: 4px;
   color: var(--text);
-  border-radius: 2px;
 }
 .mon:hover {
   text-decoration: none;
   background: var(--hover);
 }
-/* On a tinted row, a deeper tint of its own color rather than the hover's yellow. */
+/* On a tinted row, a deeper tint of its own color. */
 .row.versus .mon:hover {
   background: color-mix(in srgb, var(--opponent) 28%, transparent);
 }
@@ -429,7 +438,7 @@ const v = computed(() => {
 }
 .base {
   flex: none;
-  font-size: 0.8em;
+  font-size: 0.81em;
   font-weight: normal;
   white-space: nowrap;
   color: var(--muted);
@@ -444,7 +453,7 @@ const v = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
-  font-size: 0.8em;
+  font-size: 0.81em;
   color: var(--muted);
 }
 .sub:empty {
@@ -453,9 +462,8 @@ const v = computed(() => {
 .forme {
   white-space: nowrap;
 }
-.mon.mine {
+.mon.mine .name {
   font-weight: bold;
-  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .num {
   font-weight: bold;
@@ -473,7 +481,7 @@ const v = computed(() => {
   white-space: nowrap;
   color: var(--text);
   background: var(--panel);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--line);
 }
 /* The axis as a faint groove (a track, not a rule that would read as a second divider), the range it could reach a
    deeper stretch of it, the range its sets span as a baseline on it, a mark rising from it at each Speed (as tall as
@@ -594,11 +602,14 @@ const v = computed(() => {
 /* What it could reach, its two ends under them, quiet: the slowest from its start on, the fastest up to its end. */
 .end {
   position: absolute;
+  z-index: 1;
   top: calc(var(--bar-y) + 2px);
-  font-size: 0.7em;
-  line-height: 1.3;
+  font-size: 0.81em;
+  font-weight: normal;
+  line-height: 1.2;
   white-space: nowrap;
-  color: color-mix(in srgb, var(--muted) 55%, var(--panel));
+  color: var(--muted);
+  background: var(--under);
   pointer-events: none;
 }
 .end.hi {
@@ -608,20 +619,20 @@ const v = computed(() => {
    meet. */
 .value {
   position: absolute;
-  z-index: 1;
-  background: var(--panel);
+  z-index: 2;
+  background: var(--under);
   top: calc(var(--bar-y) + 2px);
   translate: -50% 0;
   padding: 0 2px;
-  font-size: 0.75em;
-  line-height: 1.3;
+  font-size: 0.81em;
+  line-height: 1.2;
   white-space: nowrap;
 }
 .value.yours {
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .value.theirs {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 .line {
   position: absolute;
@@ -638,12 +649,11 @@ const v = computed(() => {
   top: var(--bar-y);
   translate: 0 calc(-100% - 2px);
   padding: 0 3px;
-  font-size: 0.75em;
-  line-height: 1.3;
+  font-size: 0.81em;
+  line-height: 1.2;
   white-space: nowrap;
   color: var(--muted);
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--border);
+  background: var(--cell);
 }
 .past.lo {
   left: 0;
@@ -652,10 +662,10 @@ const v = computed(() => {
   right: 0;
 }
 .past.yours {
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .past.theirs {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 /* The Speed picked: a dashed line in ink, under yours'; a Speed of the column hovered has the ladder's own instead. */
 .probe {
@@ -669,21 +679,25 @@ const v = computed(() => {
 .hovering .probe {
   display: none;
 }
-.first {
-  color: var(--accent);
+/* In the color of whoever moves first against more of its sets. */
+.first.yours {
+  color: var(--yours-text);
+}
+.first.theirs {
+  color: var(--theirs-text);
 }
 /* With no sets, a word rather than a share, in the color of who moves first. */
 .reach-verdict.always {
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .reach-verdict.never {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 .reach-verdict.depends {
   color: var(--muted);
 }
 .ties {
-  font-size: 0.75em;
+  font-size: 0.81em;
   font-weight: normal;
   color: var(--muted);
 }

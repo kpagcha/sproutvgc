@@ -136,10 +136,10 @@ function spare(): number {
 }
 /* The verdict, in the color of how it goes for yours: the ladder's. */
 .verdict.first {
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .verdict.after {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 .verdict.tie {
   color: var(--muted);

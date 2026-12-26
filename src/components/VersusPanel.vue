@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, ChevronDown, ChevronUp } from '@lucide/vue'
+import { ArrowRight, ChevronDown } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { t } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
@@ -71,7 +71,7 @@ const GLYPHS: Record<Verdict, string> = { first: '▲', tie: '=', after: '▼' }
           >{{ t('speed.vsCompare') }}<ArrowRight :size="14" aria-hidden="true"
         /></AppLink>
         <button type="button" class="fold" :aria-label="t('speed.vsFold')" :aria-expanded="true" @click="open = false">
-          <ChevronUp :size="16" aria-hidden="true" />
+          <ChevronDown :size="16" class="chevron open" aria-hidden="true" />
         </button>
       </div>
       <!-- A line each: the opponent and its Speed (finding its row), the verdict, what it takes, and a cross. -->
@@ -153,12 +153,23 @@ const GLYPHS: Record<Verdict, string> = { first: '▲', tie: '=', after: '▼' }
   flex: none;
   color: var(--muted);
 }
+.chevron.open {
+  rotate: 180deg;
+}
+.fold-bar:hover {
+  background: var(--hover);
+}
+:is(.fold-bar, .fold, .who):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
 /* Unfolded: the title, Compare and the fold on a line, then a line per opponent. */
 .head {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 6px 4px 10px;
+  min-height: 40px;
+  padding: 4px 6px 4px 10px;
 }
 .head .title {
   flex: 1;
@@ -191,7 +202,7 @@ const GLYPHS: Record<Verdict, string> = { first: '▲', tie: '=', after: '▼' }
    column beside the ladder has room for it. */
 .line {
   padding: 4px 0;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .who {
   display: inline-flex;
@@ -222,10 +233,10 @@ const GLYPHS: Record<Verdict, string> = { first: '▲', tie: '=', after: '▼' }
 }
 /* The verdicts, in the color of how it goes for yours: the ladder's. */
 .glyph.first {
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .glyph.after {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 .glyph.tie {
   color: var(--muted);
