@@ -114,6 +114,24 @@ Two against three
 - `src/components/SpeedDuel.vue`: a pair's Speed map, badge, build rows and tickets.
 - `src/components/SpeedMatchups.vue`, `SpeedLanes.vue`, `SpeedLineup.vue`: past a pair.
 
+## Phase 2: the review
+
+2026-12-26, from screenshots of its states at 1100×900 and 390×800. Suggested, nothing picked nor built.
+
+1. The answer is off the first screen on desktop: the setup is about 620px tall. With both panels folded, everything to the map fits.
+2. What it needs isn't where it's set: the points bar could carry a mark at the points that outspeed the opponent.
+3. The map's diamonds could be the Pokémon themselves, standing at their Speed.
+4. With one Pokémon picked, half the page is empty: the opponents most used, to pick in a tap.
+5. A folded panel repeats its plate's name and Speed.
+6. The builds under the map repeat the conclusion's until a Speed is read.
+7. The two "Add another" rows, wide and dashed, part the setup from its answer.
+8. "To outspeed" is a wide row mostly empty, a loud yellow slab once pinned.
+9. Matchups takes a third of its panel, and a small share's number sits over its small square.
+10. A matchup tapped still names yours when the opponent leads ("Garchomp outspeeds Whimsicott 8.4%…"), unlike the conclusion: a miss
+    of phase 1.
+
+Phones hold up: the answer is on the first screen.
+
 ## Checked, and not checked
 
 2026-12-26, in headless Chrome: 1100, 920, 390 and 360px with no sideways scroll; light and dark; one build, every set, a tie,
@@ -125,7 +143,7 @@ phone, Firefox, Safari, a screen reader, contrast measured on the page.
 
 ## What's left
 
-- The owner's word.
+- The owner's word on phase 1, then their picks from phase 2.
 - The Speed order and the Solver as pages of their own: they took the editor, the tabs, the boxes and the colors. The Solver's
   lines, its Head to head and its steps still have colored edges and the old look.
 - A wide sprite (Basculegion) touches its name on the plate, as on the calculator.

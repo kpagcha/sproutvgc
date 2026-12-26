@@ -13,7 +13,9 @@ As of 2026-12-26:
   Not checked since that day's changes: dark (its buttons told from the hits), a real phone, Firefox, Safari, a screen reader.
 - **Done:** the Meta tab, called done by the owner on 2026-12-26. Looked at in a browser with one or two Pokémon; not
   checked: a real phone, Firefox, Safari, a screen reader, the list with a Mega of yours.
-- **With the owner:** the Speed comparison, built on branch `redesign-speed` with step 0 ([pages/speed.md](pages/speed.md)).
+- **With the owner:** the Speed comparison, phase 1 built on branch `redesign-speed` with step 0, phase 2 reviewed with its
+  suggestions to pick from ([pages/speed.md](pages/speed.md)).
+- **Phase 2 owed:** the calculator's three tabs, done before [it was decided](#phase-2-judging-the-page).
 - **Next:** the Speed order and the Speed solver, which took part of it already.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   Steps 1 and 2 wait: a page takes the changed colors through `.look`.
@@ -41,6 +43,8 @@ What a page does stays in its feature doc (`docs/features/`). Each fact goes in 
 - It ships **all at once**, from this branch, when every page is done: the live site never has two looks.
 - `main` is merged in once, after every page is done (2026-12-26), not before nor along the way.
 - One page at a time, each shown to the owner before the next.
+- **Every page in two phases** (2026-12-26): the design system applied, then, with that settled, [the page judged by its
+  looks](#phase-2-judging-the-page) and improvements suggested.
 
 The order of the steps and pages below is **proposed**.
 
@@ -123,7 +127,7 @@ breadcrumbs, the footer, the tooltips. Status: to do.
 ### Step 3: the pages
 
 Groups in the order below, the closest to the Damage tab first, as they share its components. Each page is a commit of its
-own.
+own, and goes through [both phases](#doing-a-page): the design system applied, then the page judged by its looks.
 
 ### Step 4: a last pass, then ship
 
@@ -141,8 +145,8 @@ own.
 Every page of the site, from `src/router.ts`. A new page gets a row in the same change that adds it.
 
 - **To do:** as on the live site.
-- **In progress:** being redone, or built and with the owner.
-- **Done:** the owner has called it done and its checks are gone through; what wasn't checked is in its note.
+- **In progress:** being redone, or built and with the owner, in either phase; the row says which.
+- **Done:** both phases are, the owner has called it done and its checks are gone through; what wasn't checked is in its note.
 
 "Stands out" is the page's answer, which gets the strong color and the boldest type. For a page to do it's **proposed**, to
 be settled when the page is started.
@@ -151,22 +155,22 @@ be settled when the page is started.
 
 Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `CalcView`.
 
-| Page       | Address              | Status       | Stands out               | Main work                                             |
-| ---------- | -------------------- | ------------ | ------------------------ | ----------------------------------------------------- |
-| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                       |
-| Solver     | `/tools/calc/solver` | Done         | What fits                | Its checks left, under Now. `CalcReverse`, `CalcHits` |
-| Meta tab   | `/tools/calc/meta`   | Done         | Who wins                 | Its checks left, under Now. `CalcMeta`                |
+| Page       | Address              | Status       | Stands out               | Main work                                                      |
+| ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------- |
+| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Phase 2. Gaps in its checks, in its note                       |
+| Solver     | `/tools/calc/solver` | Done         | What fits                | Phase 2. Its checks left, under Now. `CalcReverse`, `CalcHits` |
+| Meta tab   | `/tools/calc/meta`   | Done         | Who wins                 | Phase 2. Its checks left, under Now. `CalcMeta`                |
 
 ### 2. Speed comparison and solver
 
 Feature doc: `tools-speed.md`. Note: [pages/speed.md](pages/speed.md). One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status      | Stands out                 | Main work                                                                                               |
-| ---------------- | ------------------------------ | ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Speed comparison | `/tools/compare-speeds`        | In progress | Who moves first            | Built, with the owner. `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`                      |
-| Speed order      | `/tools/compare-speeds/order`  | To do       | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                |
-| Speed solver     | `/tools/compare-speeds/solver` | To do       | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed |
+| Page             | Address                        | Status      | Stands out                 | Main work                                                                                                     |
+| ---------------- | ------------------------------ | ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Speed comparison | `/tools/compare-speeds`        | In progress | Who moves first            | Phase 1 built, phase 2 suggested, with the owner. `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups` |
+| Speed order      | `/tools/compare-speeds/order`  | To do       | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                      |
+| Speed solver     | `/tools/compare-speeds/solver` | To do       | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed       |
 
 ### 3. Speed, bulk and power tiers
 
@@ -300,9 +304,21 @@ when it's merged. Merging it conflicts in docs only (tried 2026-12-25):
 3. Build it, by While. A rule that doesn't fit the page: ask, then change the rule where it's written.
 4. Start a note in `pages/` if there's something to remember: the owner's decisions, what was tried and dropped, what's left. A page
    that only took tokens needs none.
-5. Show it and stop. The owner tries it, and says when it's done.
-6. Go through After, update the docs, and mark the row Done. Say which checks weren't done: browser ones are only on the
+5. Show it and stop, until the owner says it's settled.
+6. [Phase 2](#phase-2-judging-the-page): look at it, suggest, and build what the owner picks. They say when it's done.
+7. Go through After, update the docs, and mark the row Done. Say which checks weren't done: browser ones are only on the
    owner's word.
+
+### Phase 2: judging the page
+
+Applying the system isn't the end of a page: it can follow every rule and still be dull, long or empty in places. Once phase 1
+is settled, look at the page itself, not its code, and at every state it has: empty, half set, usual, everything on, the most it
+takes, folded, on phones, in dark. Judge how it looks, its layout, its widgets and components, and what could be more inventive.
+
+- Every redesigned page gets the review. It doesn't have to end in changes: "nothing worth changing" is an answer.
+- Suggest, don't build: the owner picks. Say what's weak, what would be better, and which matter most.
+- An idea may go past the system. If it's kept, the system is updated.
+- What was found, picked and turned down goes in the page's note.
 
 ### Checklist
 
@@ -340,6 +356,8 @@ Status, and what stands out on it.
 ## Decided by the owner
 
 ## Tried and dropped
+
+## Phase 2: the review
 
 ## Where things are
 
