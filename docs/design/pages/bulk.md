@@ -62,7 +62,7 @@ Smaller:
    benchmarks. Their value is quieter, and Above says Always, Depends or Never, as the speed tiers'.
 5. The Opponents strip and an empty column heading said one thing between them: the heading says "Tap one to compare".
 6. The settings took three rows on desktop with half of the last two empty: the find is beside the side.
-7. The names had room for a build in every view, and the charts were narrow: they have it only by build, the axis about a third wider.
+7. The names had room for a build in every view, and the charts were narrow: they have it only by build, the axis over a quarter wider.
 8. The chart: icons piled up in four rows, now six. Yours was a small diamond, now itself and its value on a tag at its line. Those it's measured
    against are marked on it.
 9. A Pokémon outside the meta's range was drawn off the chart (Pikachu). It counts in the axis.
