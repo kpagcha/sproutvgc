@@ -547,6 +547,17 @@ On the speed comparison, 2026-12-26, the second page with the calculator's look.
 - Tickets with a perforated edge became plain rows: what's needed bold in a column of its own.
 - Where it could go: the speed tiers' yours card, the team builder's slots.
 
+## 36. What it takes, marked where it's set
+
+On the speed comparison, 2026-12-26, from its phase 2.
+
+- The points that would do it are a line on the points' bar and a few words by its name, a tap setting them: no scrolling to an answer
+  and back to the control.
+- A chance is a depth of color in tiles of one size, not the tile's size: a small share's number has room.
+- A setup too tall for the first screen is packed before it's folded: a switch into its heading, two short controls side by side, tiles
+  three to a row.
+- Where it could go: the calculator's stat points, the speed tiers' yours card.
+
 ## Not kept
 
 ### Common values as cards

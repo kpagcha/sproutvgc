@@ -15,6 +15,9 @@ said of it is theirs too.
 - **One conclusion, under the setup.** It takes the place of both the verdict over the two panels and the badge under the
   Speed map.
 - **"Every set" is a switch of its own,** not a chip among the common builds.
+- **"Add another" stays a dashed slot in its side's color, under that side.** As small boxes in the toolbar it was turned down.
+- **No suggested Pokémon to pick.** An empty side offered the twelve most used, each with how often yours moves first; built and
+  taken out (2026-12-26). An empty side is its picker alone.
 
 ## The plan, built
 
@@ -116,7 +119,8 @@ Two against three
 
 ## Phase 2: the review
 
-2026-12-26, from screenshots of its states at 1100×900 and 390×800. Suggested, nothing picked nor built.
+2026-12-26, from screenshots of its states at 1100×900 and 390×800. All of it built the same day, by the
+owner's word, but for 3, left as [a phase 3 idea](#phase-3-ideas).
 
 1. The answer is off the first screen on desktop: the setup is about 620px tall. With both panels folded, everything to the map fits.
 2. What it needs isn't where it's set: the points bar could carry a mark at the points that outspeed the opponent.
@@ -130,7 +134,22 @@ Two against three
 10. A matchup tapped still names yours when the opponent leads ("Garchomp outspeeds Whimsicott 8.4%…"), unlike the conclusion: a miss
     of phase 1.
 
-Phones hold up: the answer is on the first screen.
+How each came out:
+
+- **1, 7:** the switch at the end of Build's strip, nature beside points, modifiers three to a row. "Add another" went to the
+  toolbar too, and came back.
+- **2:** a line on the points bar and "22+ outspeeds 143" by its name, a tap setting it (`markOf`). Against the opponent's most common
+  Speed when it's at every set.
+- **4:** built, then taken out by the owner.
+- **5, 6:** a folded panel is its build as chips; under the map, how to read it, in the room of what a Speed read says.
+- **8:** "To outspeed" as wide as its words, outlined when pinned, not yellow.
+- **9, 10:** matchups' tiles one size, as deep a green as the chance; the two tapped beside them as the page's conclusion
+  (`SpeedVerdict`, `bare`), named for whoever leads (`firstOf`).
+
+## Phase 3: ideas
+
+- **The Speed map as a race,** a playable mockup in the before/after artifact: yours on a track at its Speed, the finish line under it, the
+  opponent's Speeds the crowd. As the conclusion's panel, the map kept under it. The owner hasn't said whether to go ahead.
 
 ## Checked, and not checked
 
@@ -143,7 +162,7 @@ phone, Firefox, Safari, a screen reader, contrast measured on the page.
 
 ## What's left
 
-- The owner's word on phase 1, then their picks from phase 2.
+- The owner's word on phase 2 as it is, and whether to go on to phase 3.
 - The Speed order and the Solver as pages of their own: they took the editor, the tabs, the boxes and the colors. The Solver's
   lines, its Head to head and its steps still have colored edges and the old look.
 - A wide sprite (Basculegion) touches its name on the plate, as on the calculator.

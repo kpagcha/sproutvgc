@@ -13,9 +13,9 @@ As of 2026-12-26:
   Not checked since that day's changes: dark (its buttons told from the hits), a real phone, Firefox, Safari, a screen reader.
 - **Done:** the Meta tab, called done by the owner on 2026-12-26. Looked at in a browser with one or two Pokémon; not
   checked: a real phone, Firefox, Safari, a screen reader, the list with a Mega of yours.
-- **With the owner:** the Speed comparison, phase 1 built on branch `redesign-speed` with step 0, phase 2 reviewed with its
-  suggestions to pick from ([pages/speed.md](pages/speed.md)).
-- **Phase 2 owed:** the calculator's three tabs, done before [it was decided](#phase-2-judging-the-page).
+- **With the owner:** the Speed comparison, phases 1 and 2 built on branch `redesign-speed` with step 0, phase 3 (a race map) a
+  mockup to decide on ([pages/speed.md](pages/speed.md)).
+- **Phase 2 to offer:** the calculator's three tabs, done before [it was decided](#phase-2-judging-the-page).
 - **Next:** the Speed order and the Speed solver, which took part of it already.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   Steps 1 and 2 wait: a page takes the changed colors through `.look`.
@@ -43,10 +43,9 @@ What a page does stays in its feature doc (`docs/features/`). Each fact goes in 
 - It ships **all at once**, from this branch, when every page is done: the live site never has two looks.
 - `main` is merged in once, after every page is done (2026-12-26), not before nor along the way.
 - One page at a time, each shown to the owner before the next.
-- **Every page in two phases** (2026-12-26): the design system applied, then, with that settled, [the page judged by its
-  looks](#phase-2-judging-the-page) and improvements suggested.
-
-The order of the steps and pages below is **proposed**.
+- **Every page in up to three phases** (2026-12-26): [the design system applied](#doing-a-page), [the page judged by its
+  looks](#phase-2-judging-the-page), [something inventive](#phase-3-creativity). The owner is asked before each next one: a page can
+  stop at any of them.
 
 ## The steps
 
@@ -127,7 +126,7 @@ breadcrumbs, the footer, the tooltips. Status: to do.
 ### Step 3: the pages
 
 Groups in the order below, the closest to the Damage tab first, as they share its components. Each page is a commit of its
-own, and goes through [both phases](#doing-a-page): the design system applied, then the page judged by its looks.
+own, and goes through [its phases](#doing-a-page), the owner asked before each next one.
 
 ### Step 4: a last pass, then ship
 
@@ -145,8 +144,8 @@ own, and goes through [both phases](#doing-a-page): the design system applied, t
 Every page of the site, from `src/router.ts`. A new page gets a row in the same change that adds it.
 
 - **To do:** as on the live site.
-- **In progress:** being redone, or built and with the owner, in either phase; the row says which.
-- **Done:** both phases are, the owner has called it done and its checks are gone through; what wasn't checked is in its note.
+- **In progress:** being redone, or built and with the owner, in any phase; the row says which.
+- **Done:** the owner has called it done, at whichever phase, and its checks are gone through; what wasn't checked is in its note.
 
 "Stands out" is the page's answer, which gets the strong color and the boldest type. For a page to do it's **proposed**, to
 be settled when the page is started.
@@ -166,11 +165,11 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 Feature doc: `tools-speed.md`. Note: [pages/speed.md](pages/speed.md). One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status      | Stands out                 | Main work                                                                                                     |
-| ---------------- | ------------------------------ | ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Speed comparison | `/tools/compare-speeds`        | In progress | Who moves first            | Phase 1 built, phase 2 suggested, with the owner. `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups` |
-| Speed order      | `/tools/compare-speeds/order`  | To do       | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                      |
-| Speed solver     | `/tools/compare-speeds/solver` | To do       | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed       |
+| Page             | Address                        | Status      | Stands out                 | Main work                                                                                               |
+| ---------------- | ------------------------------ | ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Speed comparison | `/tools/compare-speeds`        | In progress | Who moves first            | Phases 1 and 2 built, phase 3 to decide. `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`    |
+| Speed order      | `/tools/compare-speeds/order`  | To do       | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                |
+| Speed solver     | `/tools/compare-speeds/solver` | To do       | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed |
 
 ### 3. Speed, bulk and power tiers
 
@@ -304,21 +303,43 @@ when it's merged. Merging it conflicts in docs only (tried 2026-12-25):
 3. Build it, by While. A rule that doesn't fit the page: ask, then change the rule where it's written.
 4. Start a note in `pages/` if there's something to remember: the owner's decisions, what was tried and dropped, what's left. A page
    that only took tokens needs none.
-5. Show it and stop, until the owner says it's settled.
-6. [Phase 2](#phase-2-judging-the-page): look at it, suggest, and build what the owner picks. They say when it's done.
-7. Go through After, update the docs, and mark the row Done. Say which checks weren't done: browser ones are only on the
-   owner's word.
+5. Show it and stop. Once the owner says it's settled, **ask: phase 2, or happy with it as it is?**
+6. [Phase 2](#phase-2-judging-the-page), if they want it: look, suggest, build what they pick, show it. Then **ask: phase 3, or happy with
+   phase 2?**
+7. [Phase 3](#phase-3-creativity), if they want it.
+8. Go through After, update the docs, and mark the row Done, saying which phase it stopped at. Say which checks weren't done: browser
+   ones are only on the owner's word.
 
 ### Phase 2: judging the page
 
 Applying the system isn't the end of a page: it can follow every rule and still be dull, long or empty in places. Once phase 1
 is settled, look at the page itself, not its code, and at every state it has: empty, half set, usual, everything on, the most it
-takes, folded, on phones, in dark. Judge how it looks, its layout, its widgets and components, and what could be more inventive.
+takes, folded, on phones, in dark. Judge how it looks, its layout, its widgets and components.
 
-- Every redesigned page gets the review. It doesn't have to end in changes: "nothing worth changing" is an answer.
+- Every redesigned page is offered the review. It doesn't have to end in changes: "nothing worth changing" is an answer.
 - Suggest, don't build: the owner picks. Say what's weak, what would be better, and which matter most.
-- An idea may go past the system. If it's kept, the system is updated.
 - What was found, picked and turned down goes in the page's note.
+
+The speed comparison's was called an excellent understanding of it, so it's the model ([pages/speed.md](pages/speed.md)). What it did:
+
+- Asked where the answer lands on the first screen, and packed the setup until it fit, without folding or hiding anything.
+- Put what's needed where it's set (a mark on the points bar, a tap applying it), not in a panel further down.
+- Took out what's said twice: a folded panel repeating its plate, builds repeating the conclusion.
+- Used the room a panel has: a result beside its grid, not under it with two thirds empty.
+- Fixed what reads wrong: tiny tiles under their numbers, a loud pinned row, a headline naming the loser.
+- Showed it before and after, with real screenshots, a crop a change and a line on why.
+
+What it got wrong: moving "Add another" from where the new one goes, and filling an empty side with suggested picks. Improve what's
+there; don't move what's liked, nor add content nobody asked for.
+
+### Phase 3: creativity
+
+Where phase 2 improves what's there, phase 3 asks what the page could be: a widget of its own, a bolder way to show its answer,
+something found on no other page. Never started without asking, and most pages may not need it.
+
+- One or two ideas, not a list, each with what it gains, what it risks and whether you'd do it.
+- A mockup to play with first, with real data, apart from the app. Build it only on the owner's word.
+- It may go past the system. If it's kept, the system is updated.
 
 ### Checklist
 
@@ -358,6 +379,8 @@ Status, and what stands out on it.
 ## Tried and dropped
 
 ## Phase 2: the review
+
+## Phase 3: ideas
 
 ## Where things are
 

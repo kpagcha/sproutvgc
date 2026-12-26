@@ -20,6 +20,8 @@ const props = defineProps<{
   text: string
   shares: Odds | null
   trickRoom: boolean
+  /** Inside another panel, smaller: a matchup's. */
+  bare?: boolean
 }>()
 const rows = computed(() =>
   (['a', 'b'] as const).map((k) => {
@@ -31,7 +33,7 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <section class="verdict panel" :class="{ yours: first === 'a', theirs: first === 'b' }" role="status">
+  <section class="verdict" :class="{ panel: !bare, bare, yours: first === 'a', theirs: first === 'b' }" role="status">
     <span
       v-for="r in rows"
       :key="r.k"
@@ -89,6 +91,13 @@ const rows = computed(() =>
   box-shadow:
     inset 0 0 0 3px var(--won),
     var(--hard);
+}
+:root:root .verdict.bare {
+  padding: 10px 12px;
+  box-shadow: inset 0 0 0 2px var(--won, var(--line));
+}
+.bare .says strong {
+  font-size: 1.1em;
 }
 .verdict.yours {
   --won: var(--accent);

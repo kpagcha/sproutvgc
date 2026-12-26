@@ -300,6 +300,8 @@ function buildRow(who: Side) {
     builds: builds.map(({ effect, points, share }) => ({ effect, points, share })),
   }
 }
+/** A Speed read on either half, or lit by a row: what gives it shows. */
+const reading = computed(() => !!probe.value || readThem.value !== undefined || Object.keys(lit.value).length > 0)
 const buildRows = computed(() => [buildRow('a'), buildRow('b')])
 // A chip hovered lights the Speed it's against on the map (on the other's half), tapped pins it there (again lets it
 // go). Lit once the pointer has rested on it a moment, and let go a moment after it leaves unless it's on another chip
@@ -381,19 +383,25 @@ const readSaid = computed(() => {
     <!-- Under the map, each side's builds at its Speed; then what each takes to outspeed the other, and what would. -->
     <div class="read">
       <section class="part">
-        <!-- Each side's builds, a row each, the same way: its icon, the Speed (read on its half, else its own), then a
+        <!-- With nothing read, how to; in the room of what's read, so reading moves nothing. -->
+        <div class="reading">
+          <p class="tickets-hint" :class="{ away: reading }">
+            {{ t(b.sets ? 'compare.chips.hint' : 'compare.chips.hintBoth') }}
+          </p>
+          <!-- Each side's builds, a row each, the same way: its icon, the Speed (read on its half, else its own), then a
            quiet chip per nature effect reaching it with its points, those its sets run with their share. One line each, always there (on a phone wrapping), what
            doesn't fit cut off, so reading a Speed moves nothing. -->
-        <div class="build-rows">
-          <p v-for="r in buildRows" :key="r.who" class="build-row" :class="r.who">
-            <PokemonIcon :id="monOf(r.who).id" :scale="0.75" class="row-icon" /><span class="row-head">{{
-              r.head
-            }}</span
-            ><span v-for="(x, i) in r.builds" :key="i" class="build-chip"
-              ><EffectTag :effect="x.effect" />{{ x.points
-              }}<span v-if="x.share" class="chip-share">{{ x.share }}</span></span
-            >
-          </p>
+          <div class="build-rows" :class="{ away: !reading }">
+            <p v-for="r in buildRows" :key="r.who" class="build-row" :class="r.who">
+              <PokemonIcon :id="monOf(r.who).id" :scale="0.75" class="row-icon" /><span class="row-head">{{
+                r.head
+              }}</span
+              ><span v-for="(x, i) in r.builds" :key="i" class="build-chip"
+                ><EffectTag :effect="x.effect" />{{ x.points
+                }}<span v-if="x.share" class="chip-share">{{ x.share }}</span></span
+              >
+            </p>
+          </div>
         </div>
       </section>
       <!-- What it takes to outspeed, a row each: the Pokémon to outspeed at the Speed to beat, then the answer. Linked with
@@ -448,7 +456,6 @@ const readSaid = computed(() => {
             <span v-else>{{ t('speed.nothingDoes') }}</span>
           </p>
         </div>
-        <p class="tickets-hint">{{ t(b.sets ? 'compare.chips.hint' : 'compare.chips.hintBoth') }}</p>
       </section>
     </div>
     <AppLink v-if="solver" :to="solver" class="to-solver">{{ t('compare.map.toSolver') }} ›</AppLink>
@@ -486,6 +493,16 @@ const readSaid = computed(() => {
 }
 /* Each side's builds, a row each: its icon, the Speed muted, then its chips; one line, what doesn't fit cut off rather
    than wrapping, so nothing moves. */
+.reading {
+  display: grid;
+  align-items: center;
+}
+.reading > * {
+  grid-area: 1 / 1;
+}
+.away {
+  visibility: hidden;
+}
 .build-rows {
   display: flex;
   flex-direction: column;
@@ -534,16 +551,18 @@ const readSaid = computed(() => {
 .tickets,
 .ticket-row {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
   gap: 8px;
 }
-/* A row: the Pokémon to outspeed at the Speed to beat, then, in a column of its own, what it takes. */
+.ticket-row {
+  flex-direction: column;
+}
+/* A row: the Pokémon to outspeed at the Speed to beat, then, what it takes, as wide as it needs. */
 .ticket {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 2px 12px;
-  width: 100%;
+  gap: 2px 18px;
   min-height: 36px;
   padding: 4px 9px;
   font: inherit;
@@ -561,14 +580,10 @@ const readSaid = computed(() => {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
-/* Pinned on the map: on. */
+/* Pinned on the map: held, outlined as the map's bar is. */
 .ticket.pinned {
-  color: var(--sel-text);
-  background: var(--sel);
-  box-shadow: var(--sunk);
-}
-.ticket.pinned :is(.t-what, .t-needs, .t-note, .t-x) {
-  color: inherit;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 2px var(--text);
 }
 .t-stub,
 .t-answer {
@@ -640,7 +655,9 @@ const readSaid = computed(() => {
     white-space: nowrap;
   }
   .ticket {
-    grid-template-columns: minmax(0, 1fr);
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
     padding-block: 6px;
   }
 }

@@ -143,16 +143,17 @@ HP steps 4px over and under).
 
 One rule each. If two apply, the outer one wins.
 
-| Where                                              | Edge                | Shadow            |
-| -------------------------------------------------- | ------------------- | ----------------- |
-| A panel, a dialog's card                           | 2px `--ink`         | `--hard` (3px)    |
-| A plate or box that sums up a side                 | 2px `--ink`         | None              |
-| A field: what you set                              | 1px `--ink`         | None              |
-| A row or tile: what you read, or switch in a group | None, `--cell` fill | None              |
-| A small box on the page itself, not in a panel     | 1px `--ink`         | `--hard-xs` (1px) |
-| A control lying on a cell                          | 1px `--line`        | None              |
-| Pressed, or on                                     | As it was           | `--sunk`          |
-| Not picked yet                                     | 1px dashed, muted   | None              |
+| Where                                              | Edge                         | Shadow            |
+| -------------------------------------------------- | ---------------------------- | ----------------- |
+| A panel, a dialog's card                           | 2px `--ink`                  | `--hard` (3px)    |
+| A plate or box that sums up a side                 | 2px `--ink`                  | None              |
+| A field: what you set                              | 1px `--ink`                  | None              |
+| A row or tile: what you read, or switch in a group | None, `--cell` fill          | None              |
+| A small box on the page itself, not in a panel     | 1px `--ink`                  | `--hard-xs` (1px) |
+| A control lying on a cell                          | 1px `--line`                 | None              |
+| Pressed, or on                                     | As it was                    | `--sunk`          |
+| Not picked yet                                     | 1px dashed, muted            | None              |
+| One more to add, under what it's added to          | 2px dashed, its side's color | None              |
 
 - **Only what lies on the page casts a hard shadow.** In a panel everything is flat.
 - **Outlined is what you set, filled is what it gives.** That's how a set's cells are told from the moves under them.

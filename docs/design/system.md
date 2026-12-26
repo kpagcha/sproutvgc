@@ -127,6 +127,7 @@ Don't bring these back without asking.
 - Every heading in its side's color. Brighter blue and red.
 - A plate whose HP shows the damage. A verdict over the setup. In battle folded to one line.
 - A labeled row of buttons for sorting. Gray ranges along a scale's rows, flag-shaped labels, a build sliding out as a drawer.
+- Adding another to a side as a small box in the toolbar, away from where it goes.
 - Big buttons for an optional setting; a page's main input folded behind a step.
 - The empty pickers restyled: they look as on the rest of the site, glow included.
 - From other pages: headings dressed as match cards, half-circle dials, callouts with a thick colored edge, results repeated as

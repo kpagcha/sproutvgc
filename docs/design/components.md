@@ -74,6 +74,15 @@ numbers is kept for the one number that matters on a colored band.
 Who wins between two: each at an end, facing the other, the loser gray; the conclusion between them, and under it a half each,
 a bar running to the middle and a line of words, no boxes; where it's a share, one bar split between them. _`CalcVerdict`, `SpeedVerdict`._
 
+## Add slot
+
+What adds one more to a side or a list: a dashed box as wide as what it adds to, right under it, a plus and what it adds ("Add another
+of yours"), bold in its side's color on a faint wash of it (8%, 16% under the pointer), 2px dashed. It stands where the new one will
+go, so it reads as an empty place rather than a setting. In place from the start, faded until there's a first one. On phones the two
+sides' share a row, with fewer words. Not a small box in a toolbar: tried on the speed comparison to save height and turned down
+(2026-12-26). _`SpeedAddSecond`; the calculator's own (`CalcView`'s `.add-partner`) is thinner, 1px with no wash, to match when it's
+next touched._
+
 ## Setting boxes
 
 A row of small boxes on the page over the panels: one of several drops its list, joined to it and as wide; on or off, a box

@@ -6,13 +6,23 @@ import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vu
 import FlatIcon from '@/components/FlatIcon'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { POKEMON, speciesOf } from '@/data/pokemon'
-import { has, percent } from '@/data/meta'
+import { has } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { commonBuilds as common, speedBuilds, speedStat } from '@/lib/speed'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { speedExample, type SpeedExample } from '@/lib/speedExample'
-import { buildQuery, buildSpeed, readBuild, toggled, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
+import {
+  buildQuery,
+  buildSpeed,
+  moveFirstPlan,
+  readBuild,
+  toggled,
+  works,
+  type BuildToggle,
+  type SpeedBuild,
+} from '@/lib/speedBuild'
+import { firstOf, wholeShare } from '@/lib/speedVerdict'
 import { revealBelow, toTopOf, underBand } from '@/lib/scroll'
 import {
   LIST_MAX,
@@ -20,7 +30,6 @@ import {
   exactSpread,
   listQuery,
   movePlaces,
-  odds,
   readList,
   setSpread,
   type ListEntry,
@@ -308,38 +317,35 @@ async function solverPart(s: Side, part: SpeedPart) {
  * Who moves first: the faster, or under Trick Room the slower; a tie when they're as fast. With either at its sets, the
  * shares of their matchups each moves first in, and who does in most of them (neither, at most half each).
  */
-const verdict = computed(() => {
-  const [a, b] = sides.value
-  if (a!.speed === null || b!.speed === null) return null
-  const shares = a!.sets || b!.sets ? odds(a!.spread, b!.spread, trickRoom.value) : null
-  let lead: typeof a | null
-  if (shares) lead = shares.first > 0.5 ? a! : shares.after > 0.5 ? b! : null
-  else lead = a!.speed === b!.speed ? null : a!.speed > b!.speed !== trickRoom.value ? a! : b!
-  let text: string
-  if (!shares) text = lead ? t('compare.first', { name: lead.name! }) : t('compare.tie')
-  else {
-    // Of the one that does more often, yours when neither does.
-    const [m, o] = lead === b ? [b!, a!] : [a!, b!]
-    const both = m.sets && o.sets
-    const key = both ? 'compare.setsVsSets' : 'compare.vsSets'
-    text = t(trickRoom.value ? (`${key}Tr` as const) : key, {
-      name: m.name!,
-      pct: percent(m === a ? shares.first : shares.after),
-      other: o.name!,
-    })
-  }
-  return lead ? { tie: false as const, first: lead.s, text, shares } : { tie: true as const, text, shares }
-})
-const shareShort = (n: number) => `${n <= 0 ? 0 : n >= 1 ? 100 : Math.min(99, Math.max(1, Math.round(n * 100)))}%`
+const verdict = computed(() => (duelPair.value ? firstOf(duelPair.value.a, duelPair.value.b, trickRoom.value) : null))
+/**
+ * What of a side's points outspeeds the other's (its most common Speed, at its sets), at its nature and with its modifiers:
+ * marked on its points' bar. None at its sets, nor past a pair.
+ */
+function markOf(s: Side) {
+  const [me, o] = [sideOf(s), sideOf(other(s))]
+  if (mode.value !== 'vs' || stacked.value || !me.id || !o.id || me.sets) return null
+  const speed = o.speed!
+  const r = moveFirstPlan(me.id, me.build, speed, trickRoom.value).current.result
+  const tr = trickRoom.value ? ('Tr' as const) : ('' as const)
+  if (!works(r)) return { at: null, text: t(`compare.mark.never${tr}`, { speed }) }
+  if ('from' in r)
+    return r.from
+      ? { at: r.from, text: t('compare.mark.from', { n: r.from, speed }) }
+      : { at: null, text: t(`compare.mark.any${tr}`, { speed }) }
+  return r.upTo < MAX_POINTS
+    ? { at: r.upTo, text: t('compare.mark.upTo', { n: r.upTo, speed }) }
+    : { at: null, text: t(`compare.mark.any${tr}`, { speed }) }
+}
 /** What a side's band says of who moves first: how often it does, on the likelier's (on both when neither is), with either at
  * its sets; else that it's first, or tied. */
 function firstTag(s: Side) {
   const v = verdict.value
   if (!v || mode.value !== 'vs') return null
-  if (!v.tie && v.first !== s) return null
+  if (v.first && v.first !== s) return null
   // Whole, but never all nor none unless it is: on phones there's little room.
-  if (v.shares) return t('compare.firstShare', { pct: shareShort(s === 'a' ? v.shares.first : v.shares.after) })
-  return t(v.tie ? 'compare.map.tie' : 'compare.firstTag')
+  if (v.shares) return t('compare.firstShare', { pct: wholeShare(s === 'a' ? v.shares.first : v.shares.after) })
+  return t(!v.first ? 'compare.map.tie' : 'compare.firstTag')
 }
 /** Nothing worked out: the comparison's bands. */
 const NO_WORK: Unknowns = { nature: false, points: false }
@@ -1172,6 +1178,7 @@ function resetAll() {
               :at-sets="reverse ? undefined : side.sets"
               :range="plateRange(side)"
               :work="reverse ? workOf(side.s) : undefined"
+              :mark="markOf(side.s)"
               @sets="(on: boolean) => setSets(side.s, on)"
               @work="(w: Unknowns) => setWork(side.s, w)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
@@ -1402,10 +1409,19 @@ function resetAll() {
                 <ChevronDown :size="16" class="fold-chevron" :class="{ open: !isFolded(side.s) }" aria-hidden="true" />
               </button>
             </div>
-            <!-- Folded (desktop): its Pokémon in short, opening it when tapped. -->
-            <button v-if="isFolded(side.s)" type="button" class="folded-summary" @click="toggleFold(side.s)">
-              <BuildSummary :id="side.id!" :speed="side.speed!" :build="side.build" :range="side.range" />
-            </button>
+            <!-- Folded (desktop): its build in short, a chip a part, a tap opening it there. -->
+            <SpeedSolverChips
+              v-if="isFolded(side.s)"
+              :id="side.id!"
+              :build="side.build"
+              :speed="side.speed!"
+              :range="side.range"
+              :work="NO_WORK"
+              :sets="side.sets"
+              bare
+              class="folded-summary"
+              @part="solverPart(side.s, $event)"
+            />
             <SpeedEditor
               v-else
               :ref="editorRef(side.s)"
@@ -1419,6 +1435,7 @@ function resetAll() {
               :taken="takenFor(side.s)"
               :at-sets="side.sets"
               :range="side.range"
+              :mark="markOf(side.s)"
               :no-head="!!side.id"
               @sets="(on: boolean) => setSets(side.s, on)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
@@ -1443,7 +1460,7 @@ function resetAll() {
       <SpeedVerdict
         v-if="duelPair && verdict"
         v-bind="duelPair"
-        :first="verdict.tie ? null : verdict.first"
+        :first="verdict.first"
         :text="verdict.text"
         :shares="verdict.shares"
         :trick-room
@@ -1578,16 +1595,16 @@ function resetAll() {
   }
   .side-col {
     display: grid;
-    grid-row: span 3;
+    grid-row: span 2;
     grid-template-rows: subgrid;
     /* Its share of the width, whatever its widest row (the builds, scrolling sideways) would take. */
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
-  /* Its own row, the last, level with the other's whatever's over it (yours has no Speeds panel); as tall as its
-     content. `SpeedAddSecond` has two roots (the slot, its drawer), so the page's scope reaches it through :deep. */
+  /* Its own row, level with the other's; as tall as its content. `SpeedAddSecond` has two roots (the slot, its drawer), so the
+     page's scope reaches it through :deep. */
   .side-col > :deep(.col-add) {
-    grid-row: 3;
+    grid-row: 2;
     align-self: start;
   }
   /* Folded, or with no Pokémon picked yet, its column off the shared rows: its panel as short as what it has (its
@@ -1971,21 +1988,12 @@ function resetAll() {
 }
 /* Folded: its Pokémon in short, a row that opens it. */
 .folded-summary {
-  display: flex;
-  width: 100%;
-  min-height: 40px;
-  padding: 0;
-  font: inherit;
-  font-weight: bold;
-  text-align: left;
-  color: var(--text);
-  background: none;
-  border: none;
-  cursor: pointer;
+  min-height: 30px;
 }
 /* A team's second, added: under its panel; on phones, under the two bands; past a pair, under the list. */
+/* Its panel's own margin over it is room enough. */
 :deep(.col-add) {
-  margin-top: 8px;
+  margin-top: 0;
 }
 .side-adds {
   display: grid;

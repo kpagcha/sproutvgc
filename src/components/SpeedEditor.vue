@@ -54,6 +54,8 @@ const props = withDefaults(
     /** Its Pokémon and Speed said elsewhere (the speed solver's band, which opens its picker): no picker field, Clear
      * nor Speed here, Clear in the picker instead. */
     noHead?: boolean
+    /** What of its points outspeeds the other side: in words, and the point it starts or ends at. */
+    mark?: { at: number | null; text: string } | null
   }>(),
   // Unsaid, not `false`: only where it can be at its sets is "Every set" offered (a boolean prop left out is `false`).
   { atSets: undefined },
@@ -127,6 +129,8 @@ const toggle = (k: BuildToggle) => emit('build', { toggles: toggled(props.build.
 const STAGE_MIN = -6
 const STAGE_MAX = 6
 /** At one build, or at every one its players run. */
+/** Its natures named in its cell's head, in its label's place: neutral ones are too many. */
+const named = computed(() => !sets.value && !props.work && props.build.effect !== 'neutral')
 const setOptions = computed(() => [
   { value: 'one' as const, label: t('compare.oneBuild') },
   { value: 'sets' as const, label: t('compare.atSets') },
@@ -147,17 +151,20 @@ const naturesOf = (e: NatureEffect) =>
   <DefineBuild>
     <template v-if="props.id">
       <section class="part build">
-        <h3 class="part-strip" :class="{ first: props.noHead }">{{ t('compare.build') }}</h3>
-        <!-- At one build or at every set, where it can be: a choice of its own over the build it's of. -->
-        <SegmentedControl
-          v-if="props.atSets !== undefined && (props.common.length || sets)"
-          class="cells picks"
-          :model-value="sets ? 'sets' : 'one'"
-          :label="t('compare.build')"
-          hide-label
-          :options="setOptions"
-          @update:model-value="(v: 'one' | 'sets') => emit('sets', v === 'sets')"
-        />
+        <!-- At one build or at every set, where it can be: a choice of its own at the end of its heading, over the build
+             it's of. -->
+        <div class="part-strip" :class="{ first: props.noHead }">
+          <h3>{{ t('compare.build') }}</h3>
+          <SegmentedControl
+            v-if="props.atSets !== undefined && (props.common.length || sets)"
+            class="cells picks"
+            :model-value="sets ? 'sets' : 'one'"
+            :label="t('compare.build')"
+            hide-label
+            :options="setOptions"
+            @update:model-value="(v: 'one' | 'sets') => emit('sets', v === 'sets')"
+          />
+        </div>
         <!-- The meta's builds of it, to pick one in a tap; read backwards they're under the points instead. On one line,
              scrolling sideways when they don't fit; on phones, wrapping. Each Pokémon's from its start, not where the last
              one's was left. -->
@@ -166,54 +173,75 @@ const naturesOf = (e: NatureEffect) =>
           <ScrollRow :key="props.id" wrap-on-phones class="builds"><CommonChips /></ScrollRow>
         </div>
 
-        <!-- Its nature's effect; read backwards, a switch in its name's row works it out, none of the three picked then (a
+        <div class="two" :class="{ stacked: props.work }">
+          <!-- Its nature's effect; read backwards, a switch in its name's row works it out, none of the three picked then (a
              tap on one setting it); none either at every set, a tap going back to one build. -->
-        <div class="cell" :class="{ unset: sets || props.work?.nature }" data-part="nature">
-          <WorkHead part="nature" :label="t('speed.natureLabel')">
-            <span v-if="!props.work" class="note">{{ sets ? t('compare.asRun') : naturesOf(props.build.effect) }}</span>
-          </WorkHead>
-          <SegmentedControl
-            class="cells"
-            :model-value="natureValue"
-            :label="t('speed.natureLabel')"
-            hide-label
-            no-tips
-            :options="natureOptions"
-            @update:model-value="setNature"
-          />
-        </div>
-        <p v-if="props.work" class="muted small names">
-          {{ props.work.nature ? t('reverse.workedNature') : naturesOf(props.build.effect) }}
-        </p>
-
-        <!-- Its points: the team builder's bar; worked out or at every set, a stretch of the Speeds it could be at in its
-             place, as tall, a tap setting them. -->
-        <div class="cell" :class="{ unset: sets || props.work?.points }" data-part="points">
-          <WorkHead part="points" :label="t('speed.pointsLabel')" />
-          <div class="points-row">
-            <button
-              v-if="sets || props.work?.points"
-              type="button"
-              class="worked-track"
-              @click="setPoints(props.build.points)"
-            >
-              <template v-if="sets">{{
-                t('compare.asRunSpeeds', { from: props.range![0], to: props.range![1] })
-              }}</template>
-              <template v-else
-                ><span class="q" aria-hidden="true">?</span
-                >{{ t('reverse.workedPoints', { from: span![0], to: span![1] }) }}</template
-              >
-            </button>
-            <PointsBar
-              v-else
-              :model-value="props.build.points"
-              :base="POKEMON[props.id].stats[5]"
-              :effect="props.build.effect"
-              :limit="MAX_POINTS"
-              :label="t('speed.pointsLabel')"
-              @update:model-value="setPoints"
+          <div class="cell" :class="{ unset: sets || props.work?.nature }" data-part="nature">
+            <WorkHead part="nature" :label="t('speed.natureLabel')">
+              <span v-if="!props.work && !sets" class="note">{{ naturesOf(props.build.effect) }}</span>
+            </WorkHead>
+            <SegmentedControl
+              class="cells"
+              :model-value="natureValue"
+              :label="t('speed.natureLabel')"
+              hide-label
+              no-tips
+              :options="natureOptions"
+              @update:model-value="setNature"
             />
+          </div>
+          <p v-if="props.work" class="muted small names">
+            {{ props.work.nature ? t('reverse.workedNature') : naturesOf(props.build.effect) }}
+          </p>
+
+          <!-- Its points: the team builder's bar; worked out or at every set, a stretch of the Speeds it could be at in its
+             place, as tall, a tap setting them. -->
+          <div class="cell" :class="{ unset: sets || props.work?.points }" data-part="points">
+            <WorkHead part="points" :label="t(props.work ? 'speed.pointsLabel' : 'compare.points')">
+              <!-- What of them outspeeds the other side: marked on the bar, a tap setting it. -->
+              <template v-if="mark && !sets && !props.work">
+                <button
+                  v-if="mark.at !== null && mark.at !== props.build.points"
+                  type="button"
+                  class="need"
+                  @click="setPoints(mark.at)"
+                >
+                  {{ mark.text }}
+                </button>
+                <span v-else class="note">{{ mark.text }}</span>
+              </template>
+            </WorkHead>
+            <div class="points-row">
+              <button
+                v-if="sets || props.work?.points"
+                type="button"
+                class="worked-track"
+                @click="setPoints(props.build.points)"
+              >
+                <template v-if="sets">{{
+                  t('compare.asRunSpeeds', { from: props.range![0], to: props.range![1] })
+                }}</template>
+                <template v-else
+                  ><span class="q" aria-hidden="true">?</span
+                  >{{ t('reverse.workedPoints', { from: span![0], to: span![1] }) }}</template
+                >
+              </button>
+              <PointsBar
+                v-else
+                :model-value="props.build.points"
+                :base="POKEMON[props.id].stats[5]"
+                :effect="props.build.effect"
+                :limit="MAX_POINTS"
+                :label="t('speed.pointsLabel')"
+                @update:model-value="setPoints"
+              />
+              <span
+                v-if="mark && mark.at !== null && !sets && !props.work"
+                class="need-mark"
+                :style="{ '--at': mark.at / MAX_POINTS }"
+                aria-hidden="true"
+              />
+            </div>
           </div>
         </div>
         <!-- Read backwards, its common builds, shortcuts under the bar. -->
@@ -227,7 +255,8 @@ const naturesOf = (e: NatureEffect) =>
   <!-- A part's heading; read backwards, a switch at its end, known or worked out (the damage solver's). -->
   <DefineWorkHead v-slot="{ part, label, $slots }">
     <div class="cell-head">
-      <span class="part-label">{{ label }}</span>
+      <!-- Its natures by name need no heading. -->
+      <span class="part-label" :class="{ said: part === 'nature' && named }">{{ label }}</span>
       <component :is="$slots.default" v-if="$slots.default" />
       <span v-if="props.work" class="know" role="group" :aria-label="label">
         <button
@@ -373,6 +402,7 @@ const naturesOf = (e: NatureEffect) =>
 <style scoped>
 .speed-editor {
   --side: var(--text);
+  container-type: inline-size;
 }
 .speed-editor.yours {
   --side: var(--accent);
@@ -447,6 +477,16 @@ const naturesOf = (e: NatureEffect) =>
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
+/* Its nature beside its points where there's room, their two heads one line each. */
+.two {
+  display: grid;
+  gap: 8px;
+}
+@container (min-width: 400px) {
+  .two:not(.stacked) {
+    grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
+  }
+}
 /* What's set: outlined thin, its name in its corner over its control. */
 .cell {
   background: var(--cell);
@@ -459,6 +499,13 @@ const naturesOf = (e: NatureEffect) =>
   gap: 8px;
   min-height: 26px;
   padding: 0 9px;
+}
+.part-label.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .note {
   min-width: 0;
@@ -485,8 +532,16 @@ const naturesOf = (e: NatureEffect) =>
   border-top: 1px solid var(--line);
   box-shadow: none;
 }
+.cells.picks {
+  margin: 4px -4px 4px auto;
+  font-size: 1em;
+}
 .cells.picks :deep(.segments) {
   border: 1px solid var(--ink);
+}
+.part-strip h3 {
+  margin: 0;
+  font-size: 1em;
 }
 .cells :deep(.segments label) {
   display: inline-flex;
@@ -497,6 +552,16 @@ const naturesOf = (e: NatureEffect) =>
   padding: 0 8px;
   background: var(--cell);
   transition: background-color 0.12s;
+}
+.cells.picks :deep(.segments label) {
+  height: 24px;
+  padding: 0 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text);
+}
+.cells.picks :deep(.segments label.on) {
+  color: var(--sel-text);
 }
 .unset .cells :deep(.segments label) {
   background: none;
@@ -607,10 +672,12 @@ const naturesOf = (e: NatureEffect) =>
 .points-row {
   display: flex;
   align-items: center;
-  height: 30px;
-  margin: 0 9px 9px;
+  position: relative;
+  --steps: 62px;
+  height: 26px;
+  margin: 0 9px 5px;
 }
-.points-row > * {
+.points-row > :not(.need-mark) {
   flex: 1;
   min-width: 0;
 }
@@ -639,6 +706,37 @@ const naturesOf = (e: NatureEffect) =>
 }
 .points-row :deep(:is(.invest, .step):focus-visible) {
   outline: 3px solid var(--focus);
+}
+/* Where its points start (or stop) outspeeding the other side: a line across the bar, a tap on what it says setting them. */
+.need-mark {
+  position: absolute;
+  inset-block: -4px;
+  left: calc((100% - var(--steps)) * var(--at));
+  width: 3px;
+  margin-left: -1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--cell);
+  pointer-events: none;
+}
+.need {
+  flex: none;
+  margin-right: -5px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 0.85em;
+  line-height: 18px;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.need:hover {
+  background: var(--hover);
+}
+.need:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
 }
 .worked-track {
   display: flex;
@@ -696,6 +794,21 @@ const naturesOf = (e: NatureEffect) =>
 .tiles > :last-child:nth-child(odd) {
   grid-column: span 2;
 }
+/* Three to a row where every name fits, the last taking what's left. */
+@container (min-width: 400px) {
+  .tiles {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.2fr);
+  }
+  .tiles > :last-child:nth-child(3n) {
+    grid-column: auto;
+  }
+  .tiles > :last-child:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
+  .tiles > :last-child:nth-child(3n + 1) {
+    grid-column: span 3;
+  }
+}
 .tile:hover {
   background: var(--hover);
 }
@@ -724,7 +837,7 @@ const naturesOf = (e: NatureEffect) =>
   align-self: stretch;
 }
 .tiles :deep(.stepper .step) {
-  min-width: 34px;
+  min-width: 28px;
   justify-content: center;
 }
 .tiles :deep(.stepper.on),
@@ -750,14 +863,20 @@ const naturesOf = (e: NatureEffect) =>
   .cells :deep(.segments label) {
     height: 34px;
   }
-  .know > button {
-    height: 26px;
+  .know > button,
+  .cells.picks :deep(.segments label) {
+    height: 30px;
+  }
+  .need {
+    line-height: 26px;
   }
   .cell-head {
     min-height: 32px;
   }
   .points-row {
+    --steps: 74px;
     height: 34px;
+    margin-bottom: 9px;
   }
   .points-row :deep(:is(.invest, .step)),
   .worked-track {

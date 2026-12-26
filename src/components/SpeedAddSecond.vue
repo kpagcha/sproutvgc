@@ -69,6 +69,13 @@ button.add-second {
   background: var(--tint);
   border: 2px dashed var(--team);
 }
+button.add-second:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--team) 16%, var(--panel));
+}
+button.add-second:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
 button.add-second:disabled {
   cursor: default;
   opacity: 0.4;

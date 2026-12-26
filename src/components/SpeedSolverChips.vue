@@ -26,6 +26,8 @@ const props = defineProps<{
   compact?: boolean
   /** At its sets (the comparison's): said in its nature and points' place. */
   sets?: boolean
+  /** Its build alone, its Pokémon and Speed said over it (a folded panel). */
+  bare?: boolean
 }>()
 const emit = defineEmits<{ part: [part: SpeedPart] }>()
 /** Tooltips only where there's hover: on a touch screen a tap does what it says, no tip popping up over the bands. */
@@ -52,6 +54,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
 <template>
   <span class="speed-chips">
     <button
+      v-if="!bare"
       v-tip="canHover && monTip"
       type="button"
       class="mon"
@@ -60,7 +63,9 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
     >
       <PokemonIcon :id /><span v-if="!compact" class="name">{{ refName(pokemon(id)) }}</span>
     </button>
-    <span v-tip="canHover && (range && !sets ? t('reverse.span') : undefined)" class="speed">{{ speedText }}</span>
+    <span v-if="!bare" v-tip="canHover && (range && !sets ? t('reverse.span') : undefined)" class="speed">{{
+      speedText
+    }}</span>
     <ScrollRow class="chips">
       <button v-if="sets" type="button" class="chip" @click="emit('part', 'nature')">{{ t('compare.atSets') }}</button>
       <button
