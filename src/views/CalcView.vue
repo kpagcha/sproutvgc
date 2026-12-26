@@ -189,19 +189,11 @@ const {
 } = useGapItems(snapshot, data, () => !props.against)
 const { teams } = useTeams()
 const wide = useMediaQuery('(min-width: 900px)')
-// Its sections, a row of links stuck to the top, the one being read marked: the field, the two sides' damage, and
-// yours against the meta once there's yours; on the inverse tab, the field, the two, what was seen and what fits. On
-// phones the sides' tabs stick under it (`--nav-h`, its height).
+// The damage tab's sections, a row of links stuck to the top, the one being read marked: the field, the two sides' damage,
+// and the threats once there are both. The solver has its steps in its place; the Meta tab, short, none. On phones the
+// sides' tabs stick under it (`--nav-h`, its height).
 const sections = computed(() => [
   { id: 'calc-top', label: t('calc.section.field') },
-  ...(props.against
-    ? [
-        { id: 'calc-duel', label: t('calc.yours') },
-        ...(battlerOf(sides.value.a) ? [{ id: 'calc-meta', label: t('calc.meta.title') }] : []),
-      ]
-    : damageSections.value),
-])
-const damageSections = computed(() => [
   { id: 'calc-duel', label: t('calc.section.damage') },
   ...(battlerOf(sides.value.a) && battlerOf(sides.value.b)
     ? [{ id: 'calc-threats', label: t('calc.threats.title') }]
@@ -1841,7 +1833,7 @@ function face(f: Fighter) {
       </div>
     </DefineTeams>
 
-    <SectionNav v-if="!inverse" ref="nav" :sections />
+    <SectionNav v-if="!inverse && !against" ref="nav" :sections />
     <section id="calc-top" class="head-panel">
       <div class="head">
         <h1>{{ t(inverse ? 'title.calcInverse' : 'title.calc') }}<SetupStar /></h1>
