@@ -379,7 +379,7 @@ async function setWay() {
         <h3>{{ t('sim.setRolls') }}</h3>
         <button v-if="count" type="button" class="reset" @click="resetAll">{{ t('sim.resetAll') }}</button>
       </div>
-      <p v-if="oddsOpen" class="muted">{{ t('sim.odds.left') }}</p>
+      <p class="muted">{{ t('sim.setRolls.unset') }}</p>
       <div v-for="a in attacks" :key="a.key" class="attack">
         <p class="what">
           <SimName :view :mon="a.source" />

@@ -42,7 +42,7 @@
   - **Set rolls:** the attacks in the order they're made, each over a line for each Pokémon it hits (`SimRollGroup`): how its rolls stand in short
     ("No crit · Average"), those set in yellow; the rest (ties, a Quick Claw) after. A line opens onto its outcomes (`SimRoll`, the log's too: a
     damage roll's lowest, average and highest, or any of the 16, here with the HP each takes there, or a knockout: `damages`, the turn played
-    with each). Reset every roll once any is set. They.re read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
+    with each). Reset every roll once any is set. A line over them says those not set use the likeliest result. They.re read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
   - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: how often
     each Pokémon out has fainted by its end, a row each in the turn's order with a bar for its chance (an opponent's to faint green, one of the reader's red), and how often all of what the reader picks happens together. One that leaves
     partway (Parting Shot) is followed by the first on its bench.
