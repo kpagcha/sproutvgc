@@ -108,3 +108,12 @@ Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork,
 keyboard, how it scrolls with every Pokémon on a slow computer.
 
 Under 4.5:1, for the colors' step: white on `--accent` in dark (4.1), the data button's "New" (3.6).
+
+## What's left
+
+Stopped 2026-12-26, partway through phase 3. Two ideas mocked up with real data, not shown to the owner yet and not in the app: **the crowd** (the
+top 50 standing at their Speeds, yours dragged through them) and **what each point buys** (a column per Speed point, as tall as the share
+it moves first against, the Pokémon it passes on its step; the one to build first). In `notes/scratch/speed-tiers-phase3/`, not tracked.
+
+- To fix in the mockup: the nature and Trick Room picked don't turn yellow (`.seg button` wins over `[aria-pressed]`).
+- Then its own artifact, and the owner's pick. Either takes the place of the card's "Moves first against", not beside it.
