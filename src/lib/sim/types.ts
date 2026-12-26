@@ -156,6 +156,8 @@ export interface LogEvent {
   side?: SideId
   /** What it is: a move, an ability, an item, a status, a weather. */
   id?: string
+  /** The priority a move was made at, when it isn't 0. */
+  priority?: number
   /** What caused it, when the line says. */
   from?: string
   hp?: number

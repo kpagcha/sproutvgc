@@ -387,6 +387,8 @@ const SETS_WEATHER: Record<string, string> = {
  * rolling. It leaves its marks on the battle, so it's for one thrown away. */
 function accuracyOn(b: Battle, p: SimPokemon, target: SimPokemon, id: string): number | undefined {
   const move = b.dex.getActiveMove(id)
+  // Recharging is asked as a move, and isn't one.
+  if (!move.exists) return undefined
   // What its user's ability and the weather do to the move as it's used.
   if (BREAKERS.has(p.ability)) move.ignoreAbility = true
   if (KEEN.has(p.ability)) move.ignoreEvasion = true
@@ -415,6 +417,7 @@ function accuracyOn(b: Battle, p: SimPokemon, target: SimPokemon, id: string): n
 /** A move's priority as things stand, none when it's 0: as `resolveAction` has it in the queue. */
 function priorityOf(b: Battle, p: SimPokemon, id: string): number | undefined {
   const move = b.dex.getActiveMove(id)
+  if (!move.exists) return undefined
   const own = b.singleEvent('ModifyPriority', move, null, p, null, null, move.priority)
   return (b.runEvent('ModifyPriority', p, null, move, own) as number) || undefined
 }
@@ -532,6 +535,9 @@ function choiceOf(b: Battle, id: SideId, actions: readonly Action[]): string {
     .join(', ')
 }
 
+/** Stall and Quick Claw put a tenth on it. */
+const wholePriority = (n = 0) => Math.round(n) || 0
+
 /** Plays what `act` does on a battle, its rolls as chosen. */
 function record(
   b: Battle,
@@ -555,8 +561,16 @@ function record(
       for (let i = start; i < b.log.length; i++) seen[i - from] = view
     }
   }
+  // Each move's priority as its time comes, and where the log was.
+  const acts: { mon: MonRef; at: number; priority: number }[] = []
+  const run = b.runAction
+  b.runAction = (action) => {
+    if (action.choice === 'move' && action.pokemon)
+      acts.push({ mon: refOf(action.pokemon), at: b.log.length - from, priority: wholePriority(action.priority) })
+    return run.call(b, action)
+  }
   // Back to its class's: a saved battle has no functions.
-  const restore = () => LOGS.forEach((key) => delete (b as Partial<Battle>)[key])
+  const restore = () => [...LOGS, 'runAction' as const].forEach((key) => delete (b as Partial<Battle>)[key])
   try {
     act()
     const made = playing.rolls
@@ -569,6 +583,12 @@ function record(
     const shown = log.events.map((e) => !standIn(e.who) && !standIn(e.target))
     const events = log.events.filter((_, i) => shown[i])
     const at = log.at.filter((_, i) => shown[i])
+    acts.forEach(({ mon, at: start, priority }, k) => {
+      const end = acts[k + 1]?.at ?? Infinity
+      // Its own: not one that calls another (Copycat), nor another Pokémon's after it (Dancer).
+      const e = events.find((x, i) => x.type === 'move' && x.who === mon && at[i]! >= start && at[i]! < end)
+      if (e && priority) e.priority = priority
+    })
     const { given } = playing
     if (given !== undefined) events.forEach((e, i) => at[i]! + from >= given && (e.given = true))
     const rolls = placeRolls(
@@ -854,8 +874,7 @@ function orderOf(state: string, actions: Actions, chosen: Record<string, string>
     if (p && (action.choice === 'move' || action.choice === 'switch') && p.isActive && !p.fainted && out.includes(p)) {
       const mon = refOf(p)
       if (!acted.some((x) => x.mon === mon)) {
-        // Whole: Stall and Quick Claw put a tenth on it.
-        const priority = action.choice === 'move' ? Math.round(action.priority ?? 0) || 0 : 0
+        const priority = action.choice === 'move' ? wholePriority(action.priority) : 0
         acted.push({ mon, priority })
       }
     }

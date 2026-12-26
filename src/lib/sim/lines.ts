@@ -11,7 +11,7 @@ export interface LogLine {
   /** The events it says. */
   events: number[]
   /** A move used, for its line to be drawn as one. */
-  move?: { who: MonRef; id: string; target?: MonRef }
+  move?: { who: MonRef; id: string; target?: MonRef; priority?: number }
   /** One that fainted with no hit to say it on. */
   ko?: MonRef
   /** A change in HP: drawn as a bar, with what it was from or how it landed, and whether it was its last. */
@@ -148,7 +148,10 @@ export function linesOf(
       text: [text, ...landed.map((x) => x.text)].join(', '),
       minor: e.minor,
       events: [...landed.map((x) => x.at), i],
-      move: e.type === 'move' && e.id && e.who ? { who: e.who, id: e.id, target: e.target } : undefined,
+      move:
+        e.type === 'move' && e.id && e.who
+          ? { who: e.who, id: e.id, target: e.target, priority: e.priority }
+          : undefined,
       ko: e.type === 'faint' ? e.who : undefined,
       hp: hpOf(
         e,

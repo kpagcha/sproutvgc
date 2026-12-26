@@ -16,6 +16,7 @@ export interface SimEffectState {
   endingTurn?: number
 }
 export interface SimActiveMove extends SimEntry {
+  exists: boolean
   accuracy: number | true
   category: string
   priority: number
