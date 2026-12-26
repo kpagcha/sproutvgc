@@ -165,17 +165,7 @@ const onIt = computed(
                   m.fainted ? t('sim.fainted') : `${m.hp}/${m.maxhp} · ${pctOf(m)}%`
                 }}</span></span
               >
-              <span class="line">
-                <SimItem :mon="m" :off="magicRoom" class="item" />
-                <!-- Its Speed as things stand, and its place among those out. -->
-                <span v-if="speeds.get(m.ref)" class="speed">
-                  <component :is="trickRoom ? iconOf('trickroom') : ChevronsRight" :size="12" aria-hidden="true" />
-                  <span :class="speeds.get(m.ref)!.change">{{ speeds.get(m.ref)!.text }}</span>
-                  <span class="place" :class="{ first: speeds.get(m.ref)!.place === 1 }">{{
-                    speeds.get(m.ref)!.placeText
-                  }}</span>
-                </span>
-              </span>
+              <SimItem :mon="m" :off="magicRoom" class="item" />
             </button>
             <!-- What's on it: its status always, the rest folded away on all of them at once, only counted. -->
             <div v-if="m" class="on-it" :class="{ down: m.fainted }">
@@ -215,7 +205,19 @@ const onIt = computed(
                 }}</span>
               </span>
             </div>
-            <span v-else class="mon none">{{ t('sim.empty') }}</span>
+            <!-- Its Speed as things stand, and its place among those out: the cell's foot, its room kept once it has fainted. -->
+            <p v-if="m" class="speed" :class="{ idle: !speeds.get(m.ref) }">
+              <template v-if="speeds.get(m.ref)">
+                <component :is="trickRoom ? iconOf('trickroom') : ChevronsRight" :size="12" aria-hidden="true" />
+                <span class="caption" aria-hidden="true">{{ t('sim.speed.short') }}</span>
+                <span class="sr-only">{{ t('sim.speed') }}</span>
+                <b :class="speeds.get(m.ref)!.change">{{ speeds.get(m.ref)!.text }}</b>
+                <span class="place" :class="{ first: speeds.get(m.ref)!.place === 1 }">{{
+                  speeds.get(m.ref)!.placeText
+                }}</span>
+              </template>
+            </p>
+            <span v-if="!m" class="mon none">{{ t('sim.empty') }}</span>
           </li>
         </ul>
         <ul class="bench">
@@ -351,7 +353,7 @@ ul {
   min-width: 0;
 }
 .active > .cell {
-  grid-template-rows: auto 1fr;
+  grid-template-rows: auto 1fr auto;
   background: var(--cell);
 }
 button {
@@ -365,7 +367,7 @@ button {
 .mon {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: 'art name pencil' 'art types types' 'art bar bar' 'line line line';
+  grid-template-areas: 'art name pencil' 'art types types' 'art bar bar' 'item item item';
   align-content: start;
   align-items: center;
   gap: 3px 8px;
@@ -445,33 +447,41 @@ button {
   display: flex;
   gap: 3px;
 }
-/* What it holds, its Speed at the end. */
-.line {
-  grid-area: line;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 8px;
-  min-height: 24px;
-}
+/* The cell's foot, level with the others' whatever is on each: the number, its place filling the end. */
 .speed {
   display: flex;
-  flex: none;
   align-items: center;
-  gap: 4px;
-  font-size: 0.92em;
+  gap: 5px;
+  min-width: 0;
+  height: 20px;
+  padding-left: 9px;
+  font-size: 0.85em;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--panel-alt);
+  border-top: 1px solid var(--line);
+}
+.speed.idle {
+  visibility: hidden;
 }
 .speed > :first-child {
+  flex: none;
+  color: var(--muted);
+}
+.caption {
   color: var(--muted);
 }
 .place {
-  padding: 0 4px;
-  font-size: 0.92em;
-  line-height: 1.3;
-  background: var(--panel);
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  min-width: 34px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-left: 1px solid var(--line);
 }
 .place.first {
+  font-weight: bold;
   color: var(--panel);
   background: var(--text);
 }
@@ -517,6 +527,7 @@ button {
   color: var(--bad);
 }
 .item {
+  grid-area: item;
   min-width: 0;
   font-size: 0.92em;
 }
@@ -668,7 +679,7 @@ button {
 .all :is(.sprite, .small, .types, .has) {
   visibility: hidden;
 }
-.loading :is(.num, .speed),
+.loading .num,
 .all :is(.name, .item, .who > span:first-child) {
   color: transparent !important;
   background: color-mix(in srgb, var(--border) 45%, transparent);
@@ -696,20 +707,16 @@ button {
     border-left: 0;
   }
 }
-/* The narrowest cells: the bar the cell's width, for what's on it to fit, and the Speed under the item. */
+/* The narrowest cells: the bar the cell's width, for what's on it to fit. */
 @container (max-width: 420px) or ((min-width: 761px) and (max-width: 880px)) {
   .mon:not(.none) {
-    grid-template-areas: 'art name pencil' 'art types types' 'bar bar bar' 'line line line';
-  }
-  .line {
-    flex-direction: column;
-    align-items: stretch;
+    grid-template-areas: 'art name pencil' 'art types types' 'bar bar bar' 'item item item';
   }
 }
 @container (max-width: 420px) {
   /* The small icon beside the types, for the name and the HP to have the cell's width. */
   .mon:not(.none) {
-    grid-template-areas: 'name name pencil' 'art types types' 'bar bar bar' 'line line line';
+    grid-template-areas: 'name name pencil' 'art types types' 'bar bar bar' 'item item item';
   }
   .sprite {
     display: none;
@@ -726,9 +733,12 @@ button {
   .mon .name {
     font-size: 0.92em;
   }
-  .speed {
-    gap: 2px;
-    font-size: 0.85em;
+  .caption {
+    display: none;
+  }
+  .place {
+    min-width: 30px;
+    padding: 0 4px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

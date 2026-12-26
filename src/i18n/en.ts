@@ -3283,6 +3283,8 @@ export const messages = {
   'sim.place.4': '4th',
   'sim.place.tied': '={place}',
   'sim.priority': 'Priority {n}',
+  'sim.speed': 'Speed',
+  'sim.speed.short': 'Spe.',
   'sim.speedTie': 'Speed tie',
   'sim.faintsFirst': 'Faints first',
   'sim.goes': 'Goes {place}',

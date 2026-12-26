@@ -11,7 +11,7 @@
   scrolls to Start, which flashes softly. Over the two, a link to the tournaments: a team there is opened in the team builder, so saved, or its paste copied.
 - **The battle goes as the game's does.** The field on top (`SimField`: what's on all of it in a row across its foot, its room left under the panel while there's none, with the calculator's
   icons; over it each side under a band of its color with its name (`SimSideName`: You and Opponent, changed with a tap, kept in this browser, `sproutvgc.sim.names.v1`, and used wherever the page names a side: its team, the log, who won) and what lasts on it; its Pokémon by sprite, types, HP (the number and its percent on the bar, in light red at a quarter or
-  less), item and Speed on a line, then what's on it: status on a wash of the type it's known by, bad poison with what it takes next ("Bad poison 3/16") and sleep and freeze with the turns lost to it ("1 turn asleep"; `statusCountOf`, `statusText`), its ability once it's not the one it was brought with, and what it's under
+  less), item, then what's on it: status on a wash of the type it's known by, bad poison with what it takes next ("Bad poison 3/16") and sleep and freeze with the turns lost to it ("1 turn asleep"; `statusCountOf`, `statusText`), its ability once it's not the one it was brought with, and what it's under
   (`effectsOf`, in `engine.ts`: Substitute, Taunt, Encore, Perish Song's count…, and what's to land on its place, Wish or Future Sight), and its stat changes, green or red).
   All of that but the status (and Mega) folds away on every Pokémon out at once, with the arrow at its end, which counts it (`effects` in `useSimSettings`, unfolded at first). What lasts is its name
   and turns everywhere ("Tailwind 4"), in full in its tooltip and read out; on a side, what runs out comes before the hazards. An item used or taken is struck through (`SimItem`, which one only read out), and
@@ -39,7 +39,7 @@
 - **A target the move isn't meant for** (`aimSlip`, `src/lib/sim/aim.ts`, its lists kept by hand: an attack or a hindrance on its own
   side, a help on the other) is dimmed, and asked about before it's picked, unless told not to: in the question itself or in Battle
   settings, the gear by the page's heading (`useSimSettings`, `sproutvgc.sim.settings.v1`).
-- **Who's faster:** each one out has its Speed as it stands on the field (Showdown's own, `MonView.speed`; set to Mega Evolve, its
+- **Who's faster:** each one out has, on a row at the foot of its cell, level with the others', its Speed as it stands on the field (Showdown's own, `MonView.speed`; set to Mega Evolve, its
   Mega's, `megaSpeed`), green or red when changed, and its place, `=` when tied. It's by who'd move first with no priority, so the slowest is
   1st under Trick Room, its icon there.
 - **The turn's order,** once everyone has a choice: a number on each one's chip, and why when it isn't its Speed's (priority, a tie, fainting

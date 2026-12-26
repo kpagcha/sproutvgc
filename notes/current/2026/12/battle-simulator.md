@@ -122,7 +122,8 @@ Asked for by the owner, 2026-12-26. None of it built.
       results have to be kept in the battle to replay it the same (reload, link, star), so links grow: see the shorter links below. Each could still be changed
       in the log, and Set rolls still set some beforehand; its line saying that rolls not set use the likeliest result has to change with the mode.
 - [ ] **A compact turn in the log:** collapsed, a turn sums up its most important actions alone. Watch again and Go back show only when it's expanded.
-- [ ] **The field's speeds:** try them on a row of their own attached to the end of each Pokémon's cell (`.cell`, `SimField.vue`), and rework how that row looks.
+- [x] **The field's speeds** (2026-12-26): on a row of their own at the foot of each Pokémon's cell (`.speed`, `SimField.vue`): the number bold, its place
+      filling the row's end, 1st in ink. Made shorter, its label a quiet "Spe.", at the owner's word.
 - [ ] **Turn odds and Set rolls:** the design of their panels (`SimReady.vue`).
 - [x] **Garchomp badly poisoned by Toxic, in a link of the owner's:** right as it is. Only Poison and Steel types can't be poisoned; Ground takes half from
       Poison-type attacks, no more. Played again: Toxapex's Toxic hit it on turn 1, before any Protect.
