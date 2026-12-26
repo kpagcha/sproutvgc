@@ -22,6 +22,7 @@ import type { Actions, MonRef, SideId } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { useMeta } from '@/composables/useMeta'
 import { usePlayback } from '@/composables/usePlayback'
+import { openNames, useSideNames } from '@/composables/useSideNames'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
 import SimDock from '@/components/SimDock.vue'
@@ -131,7 +132,9 @@ function leave() {
 const route = useRoute()
 const router = useRouter()
 const { data } = useMeta()
-const same = (x: SimQuery, y: SimQuery) => (['a', 'b', 'f', 'p'] as const).every((k) => (x[k] ?? '') === (y[k] ?? ''))
+const { given } = useSideNames()
+const same = (x: SimQuery, y: SimQuery) =>
+  (['a', 'b', 'f', 'p', 'na', 'nb'] as const).every((k) => (x[k] ?? '') === (y[k] ?? ''))
 /** The battle as it was last written to the URL. */
 let written: SimQuery = {}
 let shown = true
@@ -145,7 +148,8 @@ async function write() {
     return
   }
   const now = session.value
-  const q = await queryOf(setup.value, stepsOf(now.steps))
+  const { p1: na, p2: nb } = given.value
+  const q = { ...(await queryOf(setup.value, stepsOf(now.steps))), ...(na && { na }), ...(nb && { nb }) }
   // Played on meanwhile, or left.
   if (!shown || session.value !== now) return
   saveLast(q)
@@ -160,6 +164,7 @@ async function open(query: SimQuery) {
     badLink.value = !battle
     if (!battle) return
     from.value = null
+    openNames(query.na, query.nb)
     await load(battle.setup, battle.steps)
     return
   }
@@ -187,7 +192,7 @@ watch(
   },
   { immediate: true },
 )
-watch([session, setup], write)
+watch([session, setup, given], write)
 
 const lastBattle = readLast()
 const copied = ref(false)

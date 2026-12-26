@@ -48,7 +48,8 @@
   `beginOf`). What's an ally's or one turn's (Helping Hand, Friend Guard, Fairy Aura) isn't carried over. A side can have one
   Pokémon: a fainted stand-in, never shown, takes the second place Showdown needs (`STAND_IN`).
 - **The battle is in the URL** (`src/lib/sim/setup.ts`): `a`, `b` and `f` as the calculator writes its sides and field, with `!`
-  between a side's Pokémon, and `p`, the choices and the outcomes chosen, packed. So it's shared with Copy link, starred
+  between a side's Pokémon, `p`, the choices and the outcomes chosen, packed, and `na` and `nb`, the sides' names, if given (a link's shown in place of the
+  reader's own, which stay as saved). So it's shared with Copy link, starred
   (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
   can play out differently once Showdown is repinned.
 - **A Pokémon in a line** is its icon and name on a wash of its side's color (`SimName`), "Opposing" only read out. `words.ts`

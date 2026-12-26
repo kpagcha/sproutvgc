@@ -147,6 +147,9 @@ export interface SimQuery {
   b?: string
   f?: string
   p?: string
+  /** What the reader called each side, if anything (`useSideNames`). */
+  na?: string
+  nb?: string
 }
 
 /** An action as text: `rockslide`, `flareblitz,1`, `earthquake,,m` Mega Evolving, `>2` switching to its third. */
