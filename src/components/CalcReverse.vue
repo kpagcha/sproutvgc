@@ -429,6 +429,14 @@ const gridPicked = (ri: number): [number, number] | null => {
   const pb = pickedBar.value
   return pb?.ri === ri && pb.q !== undefined ? [pb.p, pb.q] : null
 }
+/** The cell a grid opens at, its best build's: its row's cheapest that always does it, else the likeliest; against a tile
+ * pinned, the same of its own. Shown alone, not picked: the opponent's tiles stay against your sets. */
+function gridStart(r: GoalRow): [number, number] | null {
+  const best = pinnedShapes.value ? null : (r.cells.at(-1) ?? r.best)
+  if (best && goal.value) return [best.points[goal.value.ours[0]!]!, best.points[goal.value.ours[1]!]!]
+  const at = gridMarks(gridOf(r)!).at(-1)
+  return at ? [at.p, at.q] : null
+}
 /** A grid's goal lines, named by their chance. */
 const gridLines = THRESHOLDS.map((th) => ({ at: th, label: `${Math.round(th * 100)}%` }))
 /**
@@ -867,7 +875,8 @@ async function use(r: ReverseRow) {
                   :grid="gridOf(r)!"
                   :marks="gridMarks(gridOf(r)!)"
                   :lines="gridLines"
-                  :picked="gridPicked(ri)"
+                  :picked="gridPicked(ri) ?? gridStart(r)"
+                  :pinned="!!gridPicked(ri)"
                   :label="t('calc.goal.gridLabel', { a: statName(goal.ours[0]!), b: statName(goal.ours[1]!) })"
                   :row-stat="statName(goal.ours[0]!)"
                   :col-stat="statName(goal.ours[1]!)"

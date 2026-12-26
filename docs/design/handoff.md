@@ -18,8 +18,8 @@ As of 2026-12-26:
 - **The solver's HP** (2026-12-26): each card has its HP, one with the first hit on it; an attacker has what the hits above left
   it (`withOwnHp`). Its own attacks'
   cost counts too (`attackCost`: Life Orb, recoil, draining).
-- **To decide** before the solver is called done: whether the grid's card keeps its empty room on phones, and whether the tour
-  still opens by itself.
+- **Decided 2026-12-26:** the tour opens by itself, as it does; your grid opens at its best build, as the opponent's does, so its card
+  doesn't grow at the first tap. Nothing else is left to decide: the owner is to call the solver done.
 - **Next, in order:** finish the solver, [merge `main` in](#bringing-main-in), then [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
 - **Nothing shared is extracted yet:** the look is all in `src/styles/calc.css`, under `.calc.arcade`.
 
@@ -157,7 +157,7 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 | Page       | Address              | Status       | Stands out               | Main work                                                                        |
 | ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------------------------- |
 | Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                                                  |
-| Solver     | `/tools/calc/solver` | In progress  | What fits                | The two choices left, under Now. `CalcReverse`, `CalcHits`                       |
+| Solver     | `/tools/calc/solver` | In progress  | What fits                | For the owner to call done. `CalcReverse`, `CalcHits`                            |
 | Meta tab   | `/tools/calc/meta`   | To do        | The damage               | Turn on what it already shares; `CalcMeta`. Until its turn it stays as on `main` |
 
 ### 2. Speed comparison and solver

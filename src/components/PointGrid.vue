@@ -14,14 +14,16 @@ import HeatPlane from '@/components/HeatPlane.vue'
 // neither Speed, drawn as the opponent's (`FitGrid`): a square per pair of their points as green as its chance, and
 // beside it the square read (hovered, or picked) with its Use. Its own: a line where the chance reaches each goal
 // (`lines`: 50%, 90%, 100%), named at its end outside the plane, and the cheapest build reaching each outlined in
-// your side's color (`marks`). A square tapped again, or Escape, lets go of it. `default`: what the card says besides.
+// your side's color (`marks`). A square tapped again, or Escape, lets go of it, back to the one it opened at. `default`: what the card says besides.
 const props = defineProps<{
   /** Each pair of points' build: `grid[p][q]`, `p` points in the first stat and `q` in the second. */
   grid: readonly (readonly GoalBuild[])[]
   marks: readonly { p: number; q: number }[]
   /** The goals drawn as lines, the least first: where the chance reaches `at`, named `label`. */
   lines: readonly { at: number; label: string }[]
+  /** The square outlined and read: the reader's (`pinned`), or the one it opens at. */
   picked: readonly [number, number] | null
+  pinned?: boolean
   /** The grid's name, for a screen reader. */
   label: string
   /** The stats' short names: the first up the side, the second along the foot. */
@@ -49,7 +51,7 @@ const read = computed(() => buildAt(hovered.value) ?? pickedBuild.value)
 
 function tap(at: PlaneAt) {
   const was = pickedAt.value
-  emit('pick', was && was.p === at.p && was.q === at.q ? null : [at.p, at.q])
+  emit('pick', props.pinned && was && was.p === at.p && was.q === at.q ? null : [at.p, at.q])
 }
 
 const phone = useMediaQuery('(max-width: 640px)')
@@ -121,7 +123,7 @@ const rings = computed(() => [...new Map(props.marks.map((m) => [`${m.p}.${m.q}`
         @tap="tap"
         @pick="emit('pick', [$event.p, $event.q])"
         @hover="hovered = $event"
-        @escape="picked && emit('pick', null)"
+        @escape="pinned && emit('pick', null)"
       >
         <template #over>
           <rect
