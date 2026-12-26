@@ -74,6 +74,12 @@ numbers is kept for the one number that matters on a colored band.
 Who wins between two: each at an end, facing the other, the loser gray; the conclusion between them, and under it a half each,
 a bar running to the middle and a line of words, no boxes; where it's a share, one bar split between them. _`CalcVerdict`, `SpeedVerdict`._
 
+## Race
+
+Who's ahead of whom on one stat, as a track: a lane each, the Pokémon standing at its value, a chequered line through both at yours, and
+where it could be many, a crowd of blocks under it. The sentence stays over it: the track shows it, the words say it. Only where being
+further along is the answer. _`SpeedRace`; the speed comparison's._
+
 ## Add slot
 
 What adds one more to a side or a list: a dashed box as wide as what it adds to, right under it, a plus and what it adds ("Add another

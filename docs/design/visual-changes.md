@@ -558,6 +558,17 @@ On the speed comparison, 2026-12-26, from its phase 2.
   three to a row.
 - Where it could go: the calculator's stat points, the speed tiers' yours card.
 
+## 37. The answer as a race
+
+The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Speed, over a finish line (`SpeedRace`).
+
+- A chart's marks replaced by the things themselves read at once, once they stand clear of the data under them.
+- The picture and the sentence can disagree: the likelier to move first may stand behind the other's most common Speed. The one ahead
+  isn't grayed then, and the crowd's colors say why.
+- What's shown can be what's set: dragging a runner sets its points.
+- Motion once, when the pair changes; its label comes in after it arrives.
+- Beside the exact chart, not in its place.
+
 ## Not kept
 
 ### Common values as cards

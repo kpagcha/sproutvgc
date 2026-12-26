@@ -68,7 +68,7 @@ import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.
 import StatPlate from '@/components/StatPlate.vue'
 import type { Unknowns } from '@/lib/speedReverse'
 import SpeedDuel from '@/components/SpeedDuel.vue'
-import SpeedVerdict from '@/components/SpeedVerdict.vue'
+import SpeedRace from '@/components/SpeedRace.vue'
 import TourToggle from '@/components/TourToggle.vue'
 import '@/styles/look.css'
 
@@ -1457,7 +1457,7 @@ function resetAll() {
 
       <!-- Under both, full width: who moves first, then the two head on: on one Speed axis, what each needs to move first, and the common
            Speeds of one at its sets; and the way to the solver with them. -->
-      <SpeedVerdict
+      <SpeedRace
         v-if="duelPair && verdict"
         v-bind="duelPair"
         :first="verdict.first"
@@ -1465,6 +1465,7 @@ function resetAll() {
         :shares="verdict.shares"
         :trick-room
         class="pair-verdict"
+        @points="(s, points) => setBuild(s, { points })"
       />
       <SpeedDuel v-if="duelPair" v-bind="duelPair" :trick-room :solver="solverLink" class="duel-panel" />
     </template>

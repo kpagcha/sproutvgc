@@ -214,7 +214,6 @@ const lines = computed(() => [
             :text="picked.text"
             :shares="picked.shares"
             :trick-room
-            bare
           />
           <!-- The two alone, on a page of their own: the pair's head on. -->
           <AppLink v-if="pairLink" :to="pairLink" class="to-pair">{{ t('compare.openPair') }} ›</AppLink>

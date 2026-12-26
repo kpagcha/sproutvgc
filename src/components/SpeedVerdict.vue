@@ -8,10 +8,10 @@ import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 import type { VersusMon } from '@/components/SpeedDuel.vue'
 
-// Under the speed comparison's two sides, its conclusion: who moves first, for what's set (the Speed map under it has a
-// Speed read there instead). Drawn as the damage calculator's one-on-one (`CalcVerdict`): the two facing each other, the
-// one that moves after gray, its panel lined in the color of the one that moves first; between them, either at its sets, a
-// bar split by who does in the share of their matchups; under it each one's Speed, and its build or its sets' most common.
+// A matchup tapped among the speed comparison's, beside the grid: who moves first. Drawn as the damage calculator's
+// one-on-one (`CalcVerdict`): the two facing each other, the one that moves after gray, lined in the color of the one that
+// moves first; between them, either at its sets, a bar split by who does in the share of their matchups; under it each one's
+// Speed, and its build or its sets' most common. A pair's own conclusion is a race (`SpeedRace`).
 const props = defineProps<{
   a: VersusMon & { range?: readonly [number, number] | null }
   b: VersusMon & { range?: readonly [number, number] | null }
@@ -20,8 +20,6 @@ const props = defineProps<{
   text: string
   shares: Odds | null
   trickRoom: boolean
-  /** Inside another panel, smaller: a matchup's. */
-  bare?: boolean
 }>()
 const rows = computed(() =>
   (['a', 'b'] as const).map((k) => {
@@ -33,7 +31,7 @@ const rows = computed(() =>
 </script>
 
 <template>
-  <section class="verdict" :class="{ panel: !bare, bare, yours: first === 'a', theirs: first === 'b' }" role="status">
+  <section class="verdict" :class="{ yours: first === 'a', theirs: first === 'b' }" role="status">
     <span
       v-for="r in rows"
       :key="r.k"
@@ -86,18 +84,10 @@ const rows = computed(() =>
   align-items: center;
   gap: 8px 16px;
 }
-/* Lined inside its frame in the color of the one that moves first, plain at a tie. */
-:root:root .verdict:is(.yours, .theirs) {
-  box-shadow:
-    inset 0 0 0 3px var(--won),
-    var(--hard);
-}
-:root:root .verdict.bare {
+/* Lined in the color of the one that moves first, plain at a tie. */
+.verdict {
   padding: 10px 12px;
   box-shadow: inset 0 0 0 2px var(--won, var(--line));
-}
-.bare .says strong {
-  font-size: 1.1em;
 }
 .verdict.yours {
   --won: var(--accent);
@@ -112,7 +102,7 @@ const rows = computed(() =>
 }
 .says strong {
   display: block;
-  font-size: 1.4em;
+  font-size: 1.1em;
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -229,9 +219,6 @@ const rows = computed(() =>
   .verdict {
     grid-template-areas: 'a says b' 'halves halves halves';
     gap: 8px;
-  }
-  .says strong {
-    font-size: 1.15em;
   }
   .halves {
     column-gap: 4px;

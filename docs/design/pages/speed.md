@@ -14,6 +14,7 @@ said of it is theirs too.
 
 - **One conclusion, under the setup.** It takes the place of both the verdict over the two panels and the badge under the
   Speed map.
+- **The conclusion is a race** (phase 3, below).
 - **"Every set" is a switch of its own,** not a chip among the common builds.
 - **"Add another" stays a dashed slot in its side's color, under that side.** As small boxes in the toolbar it was turned down.
 - **No suggested Pokémon to pick.** An empty side offered the twelve most used, each with how often yours moves first; built and
@@ -120,7 +121,7 @@ Two against three
 ## Phase 2: the review
 
 2026-12-26, from screenshots of its states at 1100×900 and 390×800. All of it built the same day, by the
-owner's word, but for 3, left as [a phase 3 idea](#phase-3-ideas).
+owner's word, but for 3, which became [phase 3](#phase-3-the-race).
 
 1. The answer is off the first screen on desktop: the setup is about 620px tall. With both panels folded, everything to the map fits.
 2. What it needs isn't where it's set: the points bar could carry a mark at the points that outspeed the opponent.
@@ -146,10 +147,17 @@ How each came out:
 - **9, 10:** matchups' tiles one size, as deep a green as the chance; the two tapped beside them as the page's conclusion
   (`SpeedVerdict`, `bare`), named for whoever leads (`firstOf`).
 
-## Phase 3: ideas
+## Phase 3: the race
 
-- **The Speed map as a race,** a playable mockup in the before/after artifact: yours on a track at its Speed, the finish line under it, the
-  opponent's Speeds the crowd. As the conclusion's panel, the map kept under it. The owner hasn't said whether to go ahead.
+Asked for "for funsies" once phase 2 was settled, and built 2026-12-26 from the mockup. Kept by the owner the same day.
+
+- `SpeedRace` takes the conclusion's place; the Speed map stays under it, for exact Speeds and what a Speed read gives.
+- The runner stands on its crowd's block, so it covers none. The mockup's hid them.
+- Never gray while standing ahead: at 138 against Basculegion, yours moves first 67% of the time but the most common, 143, is ahead of it.
+- The track's axis is every Speed either could have, so dragging one never rescales it. Under Trick Room it runs the other way, so
+  further right always moves first.
+- Lanes as tall with a crowd or without.
+- It's about 140px taller than what it replaced: on a 900px window the sentence is on the first screen, the track isn't whole.
 
 ## Checked, and not checked
 
@@ -162,7 +170,7 @@ phone, Firefox, Safari, a screen reader, contrast measured on the page.
 
 ## What's left
 
-- The owner's word on phase 2 as it is, and whether to go on to phase 3.
+- The owner calling the page done: its three phases are settled.
 - The Speed order and the Solver as pages of their own: they took the editor, the tabs, the boxes and the colors. The Solver's
   lines, its Head to head and its steps still have colored edges and the old look.
 - A wide sprite (Basculegion) touches its name on the plate, as on the calculator.
