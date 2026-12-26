@@ -11,12 +11,24 @@ import {
   battlerOf,
   damaging,
   hit as calcHit,
+  hpShown,
   statsOf,
   type Battlefield,
   type Fighter,
   type HitOptions,
 } from '@/lib/damage'
-import { canFollow, inPercent, relinked, withoutHits, type Partner, type Saw } from '@/lib/damageReverse'
+import {
+  canFollow,
+  firstOn,
+  inPercent,
+  onOwnHp,
+  ownPct,
+  withOwnHp,
+  relinked,
+  withoutHits,
+  type Partner,
+  type Saw,
+} from '@/lib/damageReverse'
 import HpBar from '@/components/HpBar.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -25,8 +37,8 @@ import ResultBar from '@/components/ResultBar.vue'
 // The inverse damage calc's "What you saw": the hits seen, in the order entered, each a row: who hit whom (yours the
 // opponent, or the opponent yours), the move (one of the attacker's), whether it was a critical hit or, for a spread
 // move, hit one target alone, what it did (the opponent's HP lost in whole percent, as the game shows it, or yours' in
-// HP; or a knockout, survived, or a knockout on the second hit) and the defender's HP before it (full unless said: the
-// opponent's in percent, yours' in HP); the same move as often as it was seen. Then which of the two moved first, with
+// HP; or a knockout, survived, or a knockout on the second hit) and the defender's HP before it (its card's unless said:
+// the opponent's in percent, yours' in HP); the same move as often as it was seen. Then which of the two moved first, with
 // moves of the same priority. A row with no result yet counts for nothing (and isn't kept in the URL). Adding a hit
 // and which moved first lead, over the hits; with none yet, a line saying what to add. Shown once both are picked.
 // With the partners on the field added (`partners`: yours' and the opponent's), their hits on the opponent, its on
@@ -62,6 +74,8 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   pickMove: [i: number]
+  /** A Pokémon's HP on its card, set from the first hit on it, in percent. */
+  hp: [k: Slot, hp: number]
   next: []
   added: []
   /** Its band at the screen's bottom tapped: down to what fits once there's something to work it out from, else to
@@ -164,31 +178,55 @@ function toggleBound(i: number) {
   const saw = h.saw && 'n' in h.saw ? numberSaw({ ...h, bound }, h.saw.n) : h.saw
   patch(i, { bound: bound || undefined, saw })
 }
-/** The defender's HP before it; cleared or full, full. */
+/** The defender's HP before it; cleared, its card's. */
 function typedBefore(i: number, e: Event) {
   const el = e.target as HTMLInputElement
   const h = hits.value[i]!
   const max = maxOf(h)
   const v = Math.round(Number(el.value))
-  if (el.value === '' || !Number.isFinite(v) || v >= max) {
-    el.value = String(max)
-    return patch(i, { before: undefined })
-  }
-  patch(i, { before: Math.max(1, v) })
+  const n = el.value === '' || !Number.isFinite(v) ? cardOf(h) : Math.min(max, Math.max(1, v))
+  el.value = String(n)
+  setBefore(i, n)
 }
 /** The defender's HP out of: the opponent's side's in whole percent, so out of 100; yours' side's in HP. */
 const maxOf = (h: HitDraft) => (inPercent(h) ? 100 : maxHpOf(defenderOf(h)) || 1)
 /** Its HP before it, in percent, for the bar. */
-const beforePct = (h: HitDraft) => ((h.before ?? maxOf(h)) / maxOf(h)) * 100
-/** From the HP the hit above left, or from an HP of its own (full at first). */
+const beforePct = (h: HitDraft) => (beforeOf(h) / maxOf(h)) * 100
+/** The defender's HP on its card, in the hit's terms: where a hit on it starts unless said. */
+function cardOf(h: HitDraft) {
+  const hp = fighterOf(defenderOf(h))?.hp ?? 100
+  return inPercent(h) ? hpShown(hp) : Math.max(1, Math.round((maxOf(h) * hp) / 100))
+}
+const beforeOf = (h: HitDraft) => Math.min(maxOf(h), h.before ?? cardOf(h))
+/** Its HP before it set: the first hit on a Pokémon's its card's, the two one; a later one's its own. */
+function setBefore(i: number, n: number) {
+  const h = hits.value[i]!
+  if (firstOn(hits.value, i)) emit('hp', defenderOf(h), n >= maxOf(h) ? 100 : (n / maxOf(h)) * 100)
+  else patch(i, { before: n === cardOf(h) ? undefined : n })
+}
+/** Each hit's attacker's HP as it hits, where the hits above or its card have it under full and its damage hangs on it:
+ * "at 55% HP". */
+const ownHps = computed(() =>
+  withOwnHp(hits.value, fighterOf, props.field).map((h) => {
+    const k = attackerOf(h)
+    const f = fighterOf(k)
+    if (!f || !h.move || !onOwnHp(h.move, f)) return null
+    const max = statsOf(f)?.hp ?? 1
+    const hp = ownPct(h.own, f.hp, k === 'b' || k === 'd' ? 100 : max)
+    if (hp >= 100) return null
+    return k === 'b' || k === 'd'
+      ? t('calc.hits.ownPct', { n: hpShown(hp) })
+      : t('calc.hits.ownHp', { n: Math.max(1, Math.round((max * hp) / 100)), max })
+  }),
+)
+/** From the HP the hit above left, or from an HP of its own (its card's at first). */
 function setAfter(i: number, after: boolean) {
   if (!!hits.value[i]!.after !== after) patch(i, { after: after || undefined, before: undefined })
 }
-/** The bar moved: its HP points (whole percent, or yours' side's HP), full as none set. */
+/** The bar moved: its HP points (whole percent, or yours' side's HP). */
 function slid(i: number, pct: number) {
   const max = maxOf(hits.value[i]!)
-  const pts = Math.max(1, Math.round((max * pct) / 100))
-  patch(i, { before: pts >= max ? undefined : pts })
+  setBefore(i, Math.min(max, Math.max(1, Math.round((max * pct) / 100))))
 }
 /** Stepped by one (with Shift, a tenth of its HP): the HP lost, from none set starting at the step up. */
 function stepLost(i: number, d: 1 | -1, e: MouseEvent) {
@@ -475,7 +513,7 @@ async function copyLine(i: number) {
             <span class="unit" aria-hidden="true">{{ inPercent(h) ? '%' : t('calc.hits.hp') }}</span>
           </span>
         </span>
-        <!-- The defender's HP before it: full unless said. With a hit above on it, a choice after it: from the HP that one
+        <!-- The defender's HP before it: its card's unless said. With a hit above on it, a choice after it: from the HP that one
              left, the bar then faint and saying so, or from an HP of its own. The bar stays either way, so nothing moves. -->
         <span class="before">
           <span class="muted from">{{ t('calc.hits.from') }} {{ t('calc.hits.hp') }}</span>
@@ -498,7 +536,7 @@ async function copyLine(i: number) {
               inputmode="numeric"
               min="1"
               :max="maxOf(h)"
-              :value="h.after ? '' : (h.before ?? maxOf(h))"
+              :value="h.after ? '' : beforeOf(h)"
               :placeholder="h.after ? '–' : undefined"
               :disabled="h.after"
               :aria-label="beforeLabel(h)"
@@ -520,6 +558,8 @@ async function copyLine(i: number) {
             </span>
           </span>
         </span>
+        <!-- The attacker's HP as it hits, where its damage hangs on it. -->
+        <span v-if="ownHps[i]" class="muted own">{{ ownHps[i] }}</span>
         <!-- What can be done with it, a menu in its top right corner: its calc line copied (saying so in place), taken off. -->
         <OptionsMenu v-slot="{ close }" class="hit-menu" :title="t('calc.hits.menu')" no-tip :icon="Ellipsis">
           <button
@@ -753,6 +793,10 @@ async function copyLine(i: number) {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+/* On a row of its own under it all, where it's there. */
+.own {
+  grid-column: 2 / -1;
 }
 /* The HP before it, its bar no longer than it's of use. */
 .before {
@@ -1030,6 +1074,9 @@ span.sign {
     flex: 1;
     width: auto;
     min-width: 0;
+  }
+  .own {
+    grid-column: 1 / -1;
   }
   .before {
     align-items: flex-start;

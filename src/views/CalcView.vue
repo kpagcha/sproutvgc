@@ -41,9 +41,12 @@ import { goalDamage, type GoalBuild } from '@/lib/damageGoal'
 import {
   NEUTRAL,
   readyHits,
+  firstOn,
+  inPercent,
   relinked,
   reverseDamage,
   withoutHits,
+  withOwnHp,
   type HitSeen,
   type Observation,
   type OpponentUnknowns,
@@ -272,15 +275,19 @@ const seen = computed(() =>
     (h): h is HitDraft & HitSeen => !!h.move && !!h.saw,
   ),
 )
+/** Those hits with each attacker's HP as the hits above left it. */
+const fightingAs = (k: Slot) => (k === 'a' || k === 'b' ? fought.value[k] : foughtPartners.value[k])
 const observations = computed<Observation[]>(() => [
   ...(first.value ? [{ by: 'speed' as const, first: first.value }] : []),
   ...PARTNERS.flatMap((k) => {
     const f = firsts.value[k]
     return f && partners.value[k] ? [{ by: 'speed' as const, first: f, with: k }] : []
   }),
-  ...seen.value,
+  ...withOwnHp(seen.value, fightingAs, field.value),
 ])
-const said = computed(() => observations.value.length > 0)
+const said = computed(
+  () => !!first.value || PARTNERS.some((k) => !!firsts.value[k] && !!partners.value[k]) || seen.value.length > 0,
+)
 /** The hits' name: outcomes wanted while something of yours is worked out, else hits seen. */
 const hitsLabel = computed(() => t(yoursWorked.value ? 'calc.steps.outcomes' : 'calc.steps.hits'))
 // The solver's steps, a bar stuck to the top from the start (`StepBar`), each part of the page headed by its number: the
@@ -300,12 +307,12 @@ const STEP_PARTS: Record<string, string> = {
   hits: 'calc-hits',
   results: 'calc-reverse',
 }
-/** What to do now, under them. */
+/** What to do now, under them; nothing once there are results. */
 const stepHint = computed(() => {
   const a = !!battlerOf(sides.value.a)
   const b = !!battlerOf(sides.value.b)
   if (!a || !b) return t(a ? 'calc.steps.do.theirs' : b ? 'calc.steps.do.yours' : 'calc.steps.do.both')
-  if (said.value) return t('calc.steps.do.results')
+  if (said.value) return ''
   const kind = yoursWorked.value ? 'want' : 'saw'
   return t(hits.value.length ? `calc.steps.do.${kind}Finish` : `calc.steps.do.${kind}`)
 })
@@ -1110,10 +1117,24 @@ watch(
     // Other Pokémon clear what was seen of the two before (its watch, before the next render): the setup's after.
     await nextTick()
     hits.value = decodeHits(q.h).map((h) => ('n' in h.saw && h.saw.bound ? { ...h, bound: true } : h))
+    firstHpToCards()
     first.value = firstOf(q.first)
     firsts.value = { c: firstOf(q.firstc), d: firstOf(q.firstd) }
   },
 )
+/** A hit's defender: the opponent, or yours or the partner it's with. */
+const hitDefender = (h: HitDraft): Slot => (h.by === 'a' ? 'b' : (h.with ?? 'a'))
+/** A link's first hit on a Pokémon at an HP of its own, from before its card had it: the card's, then. */
+function firstHpToCards() {
+  hits.value.forEach((h, i) => {
+    if (h.before === undefined || !firstOn(hits.value, i)) return
+    const k = hitDefender(h)
+    const max = inPercent(h) ? 100 : (statsOf(fighterOf(k))?.hp ?? h.before)
+    if (battlerOf(fighterOf(k))) setSide(k, { ...fighterOf(k), hp: Math.min(100, (h.before / max) * 100) })
+  })
+  hits.value = relinked(hits.value)
+}
+firstHpToCards()
 /** Continue from the hits: on to what fits. */
 const toAnswer = () => scrollToSolver('calc-reverse')
 /** A hit added: the Hits panel brought to the top, its new row under it. */
@@ -1693,9 +1714,8 @@ function bandPart(k: SideKey, f: Field) {
   picking.value = { side: k, field: f }
 }
 
-/** A hit's attacker and defender: the other (yours, or the partner it's with) and the opponent. */
+/** A hit's attacker: yours or the partner it's with, or the opponent. */
 const hitAttacker = (h: HitDraft): Slot => (h.by === 'a' ? (h.with ?? 'a') : 'b')
-const hitDefender = (h: HitDraft): Slot => (h.by === 'a' ? 'b' : (h.with ?? 'a'))
 /** A hit's move being picked, from its row on the page: the drawer anchored on its move field (on phones a dialog). */
 const hitMove = shallowRef<number | null>(null)
 const hitRow = shallowRef<HTMLElement | null>(null)
@@ -2164,6 +2184,7 @@ function face(f: Fighter) {
             :field
             :goal="yoursWorked"
             :results="reverseEl"
+            @hp="(k, hp) => setSide(k, { ...fighterOf(k), hp })"
             @pick-move="pickHitMove"
             @next="toAnswer"
             @added="toHits"
@@ -2187,6 +2208,7 @@ function face(f: Fighter) {
               :theirs="fought.b"
               :field
               :data="itemData"
+              :builds
               :obs="observations"
               :partners="foughtPartners"
               :work
@@ -2431,7 +2453,8 @@ function face(f: Fighter) {
    passes under it rather than over it. */
 .calc > :is(.section-nav, .step-bar) {
   z-index: 50;
-  margin-bottom: -4px;
+  --step-gap: -4px;
+  margin-bottom: var(--step-gap);
 }
 /* Room above a section scrolled to for the row of links stuck to the top. */
 #calc-top {
@@ -3146,6 +3169,12 @@ word, as the common set's offer has. */
   background: none;
   border-top: 0;
   box-shadow: none;
+}
+/* How far it's got, right under the heading's strip and as wide, in the room the strip leaves (its 14px), off the text. */
+.results > :deep(.reverse .progress) {
+  top: -14px;
+  right: calc(-1 * var(--panel-pad));
+  left: calc(-1 * var(--panel-pad));
 }
 /* The hits and what fits set apart from the sides' panels over them: the partners, first, as close to the sides as
    the two are to each other, so they read as theirs, and the room under them instead. */

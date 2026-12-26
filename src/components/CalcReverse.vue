@@ -8,6 +8,7 @@ import { POKEMON, STATS } from '@/data/pokemon'
 import { natureName } from '@/data/natures'
 import { locale, t, tSlots, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
+import type { TournamentBuilds } from '@/lib/commonSet'
 import { battlerOf, type Battlefield, type Fighter } from '@/lib/damage'
 import {
   countedFor,
@@ -61,6 +62,8 @@ const props = defineProps<{
   theirs: Fighter
   field: Battlefield
   data: MetaData | null
+  /** The tournaments' whole sets: yours' natures from them where the data has none. */
+  builds?: TournamentBuilds | null
   obs: readonly Observation[]
   /** The partners on the field, those picked: what was seen with one (`with`) is against it rather than yours. */
   partners?: Partial<Record<Partner, Fighter>>
@@ -83,6 +86,17 @@ const yourId = computed(() => battlerOf(props.yours))
 const yourName = computed(() => (yourId.value ? refName(pokemon(yourId.value)) : ''))
 /** The opponent's answer's heading: "[icon] Kingambit against your [icon] Rillaboom". */
 const theirsHead = computed(() => tSlots('calc.goal.theirsHead'))
+/** The natures yours is run with at the tournaments, the most common first, as one text so only a change counts. */
+const tournamentNatures = computed(() => {
+  const id = setsAs(props.yours.member) ?? yourId.value
+  const shares = new Map<string, number>()
+  for (const b of (id && props.builds?.[id]?.builds) || [])
+    if (b.nature) shares.set(b.nature, (shares.get(b.nature) ?? 0) + (b.share ?? 0))
+  return [...shares]
+    .sort((x, y) => y[1] - x[1])
+    .map(([n]) => n)
+    .join()
+})
 const canHover = window.matchMedia('(hover: hover)').matches
 
 const result = shallowRef<ReverseResult | null>(null)
@@ -118,6 +132,7 @@ function start() {
         field: props.field,
         entryYours: props.data?.[setsAs(props.yours.member) ?? yourId.value] ?? undefined,
         entryTheirs,
+        tournamentNatures: tournamentNatures.value.split(','),
         baseEntryTheirs: baseEntry,
         partners: props.partners,
         workYours: props.workYours,
@@ -154,7 +169,9 @@ function start() {
     },
   )
 }
-watch(() => [props.work, props.workYours, props.obs, props.data] as const, start, { immediate: true })
+watch(() => [props.work, props.workYours, props.obs, props.data, tournamentNatures.value] as const, start, {
+  immediate: true,
+})
 watchDebounced(() => [props.yours, props.theirs, props.partners, props.field] as const, start, { debounce: 150 })
 /** Something of yours worked out, what was seen with a partner isn't counted but in a row with a hit of yours
  * (`countedFor`): said under what it works out. */

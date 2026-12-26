@@ -9,12 +9,13 @@
 // The damage is the calc's, never worked out by hand; but each roll only grows with the attacker's stat and only falls
 // with the defender's, so between two values of yours dealing the same rolls every value does too, and isn't asked for.
 
-import type { ItemId } from '@/data/dex'
+import type { ItemId, MoveId } from '@/data/dex'
 import { ITEMS } from '@/data/items'
 import type { PokemonMeta } from '@/data/meta'
-import { NATURE_IDS, natureEffectOn } from '@/data/natures'
-import { itemBound, POKEMON, STATS } from '@/data/pokemon'
-import { battlerOf, hit, leadOf, speedOf, type Battlefield, type Fighter } from '@/lib/damage'
+import { MOVES } from '@/data/moves'
+import { NATURE_IDS, natureEffectOn, natureEffects } from '@/data/natures'
+import { itemBound, POKEMON, STATS, type StatId } from '@/data/pokemon'
+import { battlerOf, hit, leadOf, speedOf, statsOf, type Battlefield, type Fighter } from '@/lib/damage'
 import {
   chainFit,
   chainsOf,
@@ -26,6 +27,7 @@ import {
   mergeColumns,
   NEUTRAL,
   opponentSpreads,
+  ownPct,
   POINT_VALUES,
   takenIds,
   takenInert,
@@ -67,6 +69,8 @@ export interface GoalInput {
   /** The meta's entries of the two's battlers (a stone holder's, its Mega's). */
   entryYours: PokemonMeta | undefined
   entryTheirs: PokemonMeta | undefined
+  /** The natures yours is run with at the tournaments, the most common first: gone by where the meta has none. */
+  tournamentNatures?: readonly string[]
   /** A stone holder's own entry, its spreads standing in for its Mega's where the meta has none. */
   baseEntryTheirs?: PokemonMeta
   workYours: OpponentUnknowns
@@ -161,8 +165,9 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
       return null
     })(),
   }
-  const yours: Fighter = { ...input.yours, hp: 100, sets: false, pooled: undefined }
-  const theirs: Fighter = { ...input.theirs, hp: 100, sets: false, pooled: undefined }
+  // Each at the HP its card has, attacking and hit, but for the defender where a hit says otherwise (`before`).
+  const yours: Fighter = { ...input.yours, sets: false, pooled: undefined }
+  const theirs: Fighter = { ...input.theirs, sets: false, pooled: undefined }
   const yourId = battlerOf(yours)
   const theirId = battlerOf(theirs)
   if (!yourId || !theirId || !obs.length) return none
@@ -181,7 +186,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   const partners = new Map<Partner, Fighter>()
   for (const h of obs.flat())
     if (h.by !== 'speed' && h.with && !partners.has(h.with))
-      partners.set(h.with, { ...partnerOf(h)!, hp: 100, sets: false, pooled: undefined })
+      partners.set(h.with, { ...partnerOf(h)!, sets: false, pooled: undefined })
   const planOf = (o: HitSeen): HitPlan => {
     if (o.by === 'a') {
       const att = o.with ? partners.get(o.with)! : yours
@@ -218,7 +223,21 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   // damage; else its own, as one it can't be without).
   const myEffect = (n: string | null, s: number): NatureEffect => (!s || !n ? 'neutral' : natureEffectOn(n, STATS[s]!))
   const myNatures = workYours.nature ? NATURE_IDS : [my.nature ?? NEUTRAL]
-  const myGroups = groupNatures(myNatures, ours, myEffect)
+  // The natures in the order they're named in: its own, as players run it, on the ladder, then at the tournaments, then
+  // those costing it least. A group (natures alike in what the hits hang on) goes by its first, and so do the groups
+  // where they come out even.
+  const myMoves = [...my.moves, ...obs.flat().map((o) => ('move' in o && o.by === 'a' && !o.with ? o.move : null))]
+  const natureOrder = [
+    ...(my.nature ? [my.nature] : []),
+    ...[...(input.entryYours?.natures ?? [])].sort((x, y) => (y.share ?? 0) - (x.share ?? 0)).map((x) => x.id),
+    ...(input.tournamentNatures ?? []),
+    ...leastCostly(myBase, myMoves),
+  ]
+  const myGroups = groupNatures(
+    natureOrder.filter((n, i) => myNatures.includes(n) && natureOrder.indexOf(n) === i),
+    ours,
+    myEffect,
+  )
   const myPoints = (s: number) => (workYours.points ? POINT_VALUES : [my.points[s]!])
   const myFixed = !workYours.item || !!stoneMega(my) || itemBound(my.pokemon!)
   const myItemPrior: Weighted<ItemId | null> = myFixed
@@ -253,9 +272,23 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   )
   const againstSets = workTheirs.nature || workTheirs.points || workTheirs.item
 
+  /** The opponent's HP before a hit on it, in percent, and yours before one on it, in HP. */
+  const theirHp = (o: HitSeen) => Math.min(100, Math.max(0.01, o.before ?? theirs.hp))
+  const myHp = (o: HitSeen, max: number) => Math.min(max, o.before ?? Math.max(1, Math.round((max * yours.hp) / 100)))
+
+  /** Yours' HP as it attacks, in percent, by its HP points; and the opponent's. */
+  const myOwn = (o: HitSeen, hpPoints: number) =>
+    ownPct(o.own, yours.hp, statValue(myBase[0]!, hpPoints, 'neutral', true))
+  const theirOwn = (o: HitSeen) => ownPct(o.own, theirs.hp, 100)
+  /** A partner as it attacks. */
+  const partnerHitting = (o: HitSeen) => {
+    const f = partners.get(o.with!)!
+    return o.own ? { ...f, hp: ownPct(o.own, f.hp, statsOf(f)?.hp ?? 1) } : f
+  }
+
   // Fighters, made once each.
   const made = new Map<string, Fighter>()
-  const fighter = (base: Fighter, b: Build, hp = 100): Fighter => {
+  const fighter = (base: Fighter, b: Build, hp = base.hp): Fighter => {
     const key = `${base === yours ? 'y' : 't'}|${b.nature}|${b.points.join('.')}|${b.item}|${hp}`
     let f = made.get(key)
     if (!f)
@@ -274,16 +307,23 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   // count as one with it ('-'), but for Focus Sash and a Sitrus Berry on yours when hit (what it keeps of a hit, not
   // its rolls); a Speed item in the order, as itself. The calc asked once per item and hit.
   const ref = others.reduce((x, y) => (y.w > x.w ? y : x))
-  const refThem = fighter(theirs, ref)
+  const refHit = fighter(theirs, ref, 100)
   const rollsAt = new Map<string, string>()
   const rollsWith = (o: HitSeen, it: ItemId | null) => {
-    const key = `${o.by}|${o.move}|${JSON.stringify(o.opts ?? {})}|${it}`
+    const key = `${o.by}|${o.move}|${JSON.stringify([o.opts, o.own])}|${it}`
     let r = rollsAt.get(key)
     if (r === undefined) {
-      const me = fighter(yours, { nature: my.nature, points: my.points, item: it })
+      const me = fighter(
+        yours,
+        { nature: my.nature, points: my.points, item: it },
+        o.by === 'a' ? myOwn(o, my.points[0]) : 100,
+      )
       try {
         const opts = { ...o.opts, lean: true }
-        const h = o.by === 'a' ? hit(me, refThem, o.move, field, opts) : hit(refThem, me, o.move, field, opts)
+        const h =
+          o.by === 'a'
+            ? hit(me, refHit, o.move, field, opts)
+            : hit(fighter(theirs, ref, theirOwn(o)), me, o.move, field, opts)
         r = h ? h.rolls.join() : ''
       } catch {
         r = ''
@@ -367,14 +407,23 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
         if (!t) {
           const points = [...my.points]
           calc.forEach((s, i) => (points[s] = c.pts[i]!))
-          const me = l.o.with ? partners.get(l.o.with)! : fighter(yours, { nature: rep, points, item: myItem })
-          const them = fighter(theirs, ob)
+          const me = l.o.with
+            ? partnerHitting(l.o)
+            : fighter(yours, { nature: rep, points, item: myItem }, myOwn(l.o, points[0]!))
+          const them = fighter(theirs, ob, l.o.by === 'b' ? theirOwn(l.o) : undefined)
           let taken: Taken | null = null
           try {
             taken =
               l.o.by === 'a'
-                ? takenOf(me, them, l.o.move, field, l.o.opts, li ? undefined : Math.max(0.01, l.o.before ?? 100))
-                : takenOf(them, me, l.o.move, field, l.o.opts, li ? undefined : hpOf(l.o.before, myBase, points))
+                ? takenOf(me, them, l.o.move, field, l.o.opts, li ? undefined : theirHp(l.o))
+                : takenOf(
+                    them,
+                    me,
+                    l.o.move,
+                    field,
+                    l.o.opts,
+                    li ? undefined : hpOf(l.o.before, myBase, points, yours.hp),
+                  )
           } catch (e) {
             console.error(`Goal: ${l.o.move} left out`, e)
           }
@@ -411,10 +460,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
     const theirMax = valueOf(theirBase, 0, ob.points[0]!, 'neutral')
     for (const pts of product(mine.used.map(myPoints))) {
       const maxHp = head.by === 'a' ? theirMax : valueOf(myBase, 0, hpAt < 0 ? my.points[0]! : pts[hpAt]!, 'neutral')
-      const hp =
-        head.by === 'a'
-          ? Math.max(1, Math.round((maxHp * Math.min(100, head.before ?? 100)) / 100))
-          : Math.min(maxHp, head.before ?? maxHp)
+      const hp = head.by === 'a' ? Math.max(1, Math.round((maxHp * theirHp(head)) / 100)) : myHp(head, maxHp)
       const hits = places.map((of, li) => asked[li]![of.reduce((x, k) => x * radix + pts[k]!, 0)]!)
       let key = `${pi}|${maxHp}`
       for (const h of hits) key += `|${h.id}`
@@ -469,11 +515,17 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
               if (memo.has(k)) return memo.get(k)!
               const points = [...my.points]
               mine.calc.forEach((s, i) => (points[s] = c.pts[i]!))
-              // At full HP but where the hit hangs on it (what's left worked out from the rolls after).
+              // Hit, at full HP but where the hit hangs on it (what's left worked out from the rolls after).
               const me = fighter(
                 yours,
                 { nature: rep, points, item: myItem },
-                o.by === 'b' && mine.calc.includes(0) ? hpOf(o.before, myBase, points) : 100,
+                o.by === 'speed'
+                  ? yours.hp
+                  : o.by === 'a'
+                    ? myOwn(o, points[0]!)
+                    : mine.calc.includes(0)
+                      ? hpOf(o.before, myBase, points, yours.hp)
+                      : 100,
               )
               let r: Rolled | number | null
               if (o.by === 'speed') {
@@ -481,11 +533,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
                 if (!yourSpeed.has(sk)) yourSpeed.set(sk, speedOf(me, field))
                 r = yourSpeed.get(sk)!
               } else {
-                const them = fighter(
-                  theirs,
-                  theirB,
-                  o.by === 'a' ? Math.min(100, Math.max(0.01, o.before ?? 100)) : 100,
-                )
+                const them = fighter(theirs, theirB, o.by === 'a' ? theirHp(o) : theirOwn(o))
                 try {
                   const opts = { ...o.opts, lean: true }
                   const h = o.by === 'a' ? hit(me, them, o.move, field, opts) : hit(them, me, o.move, field, opts)
@@ -539,11 +587,11 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
                   let cur: number
                   if (o.by === 'a') {
                     maxHp = theirMax
-                    cur = Math.max(1, Math.round((maxHp * Math.min(100, o.before ?? 100)) / 100))
+                    cur = Math.max(1, Math.round((maxHp * theirHp(o)) / 100))
                   } else {
                     const hpPts = mine.used.includes(0) ? usedPts[mine.used.indexOf(0)]! : my.points[0]!
                     maxHp = valueOf(myBase, 0, hpPts, 'neutral')
-                    cur = Math.min(maxHp, o.before ?? maxHp)
+                    cur = myHp(o, maxHp)
                   }
                   fit = fitOf(rolled.rolls, o.saw, {
                     maxHp,
@@ -648,7 +696,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
           let b: GoalBuild | null = null
           const build = () =>
             (b ??= {
-              nature: pickNature(myGroups[gi]!, my.nature, input.entryYours),
+              nature: myGroups[gi]!.rep,
               points: [...points] as Points,
               item: myItemList[mi]![0]!,
               coverage,
@@ -683,7 +731,7 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
           if (workYours.points) withinTotal(points, ours)
           const coverage = coverageOf(mi, gi, points)
           const b = (): GoalBuild => ({
-            nature: pickNature(myGroups[gi]!, my.nature, input.entryYours),
+            nature: myGroups[gi]!.rep,
             points: points as Points,
             item: myItemList[mi]![0]!,
             coverage,
@@ -848,7 +896,6 @@ export function goalDamage(input: GoalInput): { total: number; steps: Generator<
   return { total: Math.max(1, total), steps: steps() }
 }
 
-/** Natures grouped by what they do to the stats in play, a representative each. */
 /**
  * A build of yours within the points a set has: the stats in play (`keep`) at the points worked out, the others as they
  * were set but taken down where the two together go over, a point at a time off the one with the most, Speed last (the
@@ -867,6 +914,7 @@ function withinTotal(points: number[], keep: readonly number[]) {
     }
 }
 
+/** Natures grouped by what they do to the stats in play, the first of each its representative. */
 function groupNatures(
   natures: readonly string[],
   stats: readonly number[],
@@ -882,18 +930,30 @@ function groupNatures(
   return [...groups.values()]
 }
 
-/** A nature of a group to set: the one it had, else the one its sets run most, else its representative. */
-function pickNature(g: { rep: string; natures: string[] }, had: string | null, entry: PokemonMeta | undefined) {
-  if (had && g.natures.includes(had)) return had
-  const run = [...(entry?.natures ?? [])]
-    .sort((x, y) => (y.share ?? 0) - (x.share ?? 0))
-    .find((x) => g.natures.includes(x.id))
-  return run?.id ?? g.rep
+/**
+ * The natures, those costing it least first: lowering the attack its moves don't use (with both kinds, or none, the lower
+ * of the two), else lowering nothing, else its lower defense, then the other, then Speed, and the attack it uses last.
+ * Of those alike, the one raising Speed, then a defense.
+ */
+function leastCostly(base: readonly number[], moves: readonly (MoveId | null)[]) {
+  const kinds = new Set(moves.map((m) => m && MOVES[m]?.category))
+  const physical = kinds.has('physical')
+  const spare: StatId =
+    physical !== kinds.has('special') ? (physical ? 'spa' : 'atk') : base[1]! >= base[3]! ? 'spa' : 'atk'
+  const used: StatId = spare === 'atk' ? 'spa' : 'atk'
+  const defenses: StatId[] = base[2]! <= base[4]! ? ['def', 'spd'] : ['spd', 'def']
+  const lowered: (StatId | null)[] = [spare, null, ...defenses, 'spe', used]
+  const raised: (StatId | null)[] = ['spe', 'def', 'spd', used, null, spare]
+  const cost = (n: string) => {
+    const e = natureEffects(n)
+    return lowered.indexOf(e?.minus ?? null) * raised.length + raised.indexOf(e?.plus ?? null)
+  }
+  return [...NATURE_IDS].sort((a, b) => cost(a) - cost(b))
 }
 
-/** Your HP in percent before a hit, from your HP seen (in HP) and your HP points. */
-function hpOf(before: number | undefined, base: readonly number[], points: readonly number[]) {
-  if (before === undefined) return 100
+/** Your HP in percent before a hit, from your HP seen (in HP) and your HP points; none seen, your card's (`own`). */
+function hpOf(before: number | undefined, base: readonly number[], points: readonly number[], own: number) {
+  if (before === undefined) return own
   const max = statValue(base[0]!, points[0]!, 'neutral', true)
   return Math.min(100, Math.max(0.01, (before / max) * 100))
 }

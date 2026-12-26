@@ -518,7 +518,6 @@ export const messages = {
   'calc.steps.do.sawFinish': 'Pick the move and what it did.',
   'calc.steps.do.want': 'Add the outcome you want.',
   'calc.steps.do.wantFinish': 'Pick the move and the outcome you want.',
-  'calc.steps.do.results': 'See the results, or change anything.',
   'calc.reverse.asks': "Finds the opponent's {parts} that fit the hits and the order you entered.",
   'calc.reverse.asksYours': 'Finds the {parts} your Pokémon needs for the hits you entered.',
   'calc.reverse.asksBoth':
@@ -694,6 +693,8 @@ export const messages = {
   'calc.hits.outcome.ko': 'KO',
   'calc.hits.outcome.lived': 'Survived',
   'calc.hits.outcome.two': '2HKO',
+  'calc.hits.ownPct': 'Attacks at {n}% HP',
+  'calc.hits.ownHp': 'Attacks at {n} / {max} HP',
   'calc.hits.from': 'from',
   'calc.hits.hp': 'HP',
   'calc.hits.after': 'After the hit above',

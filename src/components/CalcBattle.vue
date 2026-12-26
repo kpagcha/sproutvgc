@@ -13,6 +13,7 @@ import {
   MAX_ATTACKED,
   STAGE_MAX,
   STAGE_MIN,
+  hpShown,
   statsOf,
   STATUSES,
   type Battlefield,
@@ -29,8 +30,7 @@ import CalcCounter from '@/components/CalcCounter.vue'
 import HpBar from '@/components/HpBar.vue'
 import StageStepper from '@/components/StageStepper.vue'
 
-// What the battle adds to a Pokémon of the damage calculator: its HP left (not on the solver, where each hit seen has
-// its own), its status, its stat stages, whether its ability's condition is met (for one that waits on it), its allies
+// What the battle adds to a Pokémon of the damage calculator: its HP left, its status, its stat stages, whether its ability's condition is met (for one that waits on it), its allies
 // fainted (Supreme Overlord, Last Respects), the times it's been hit (Rage Fist), and last what's on its side, a box
 // folding (`sideOpen`): folded, what's on; open, its conditions to set (`CalcConditions`). The sides' In battle
 // (`CalcSide`), and the solver's partners'.
@@ -40,8 +40,8 @@ const props = defineProps<{
   data: MetaData | null | undefined
   /** On the opponent's side. */
   theirs?: boolean
-  /** The solver's: no HP left. */
-  inverse?: boolean
+  /** Its HP in whole percent, as the game shows the opponent's, its HP itself not known (the solver's). */
+  hpInPercent?: boolean
   sideOpen: boolean
   /** The damage tab's: its status beside its HP's name, and what's on its side always in view, as tiles, rather than
    * in a box folding. */
@@ -77,16 +77,19 @@ const setStage = (i: number, v: number) => {
   boosts[i] = v
   set({ boosts })
 }
-const hpOf = computed(() => (stats.value ? Math.max(1, Math.round((stats.value.hp * props.fighter.hp) / 100)) : 0))
+const hpMax = computed(() => (props.hpInPercent ? 100 : (stats.value?.hp ?? 0)))
+const hpOf = computed(() =>
+  props.hpInPercent ? hpShown(props.fighter.hp) : Math.max(1, Math.round((hpMax.value * props.fighter.hp) / 100)),
+)
 // Typed in, each kept within its bounds, and the box shown the value kept even when it's the one it had.
 function setHpPoints(e: Event) {
   const el = e.target as HTMLInputElement
   const v = Number(el.value)
   if (!stats.value) return
-  const points = Number.isFinite(v) ? Math.min(stats.value.hp, Math.max(1, Math.round(v))) : hpOf.value
+  const points = Number.isFinite(v) ? Math.min(hpMax.value, Math.max(1, Math.round(v))) : hpOf.value
   el.value = String(points)
   // Kept exactly (not as a whole percent, which would round 150 of 207 HP to 72%, 149 HP).
-  set({ hp: points >= stats.value.hp ? 100 : (points / stats.value.hp) * 100 })
+  set({ hp: points >= hpMax.value ? 100 : (points / hpMax.value) * 100 })
 }
 </script>
 
@@ -107,14 +110,14 @@ function setHpPoints(e: Event) {
       </select>
     </DefineStatus>
     <!-- Its HP left: the bar, and its HP exactly, typed. -->
-    <div v-if="!inverse" class="hp-row">
+    <div class="hp-row">
       <span class="hp-head">
         <span class="part-label hp-label">{{ t('stat.hp') }}</span>
         <ReuseStatus v-if="arcade" :quiet="true" />
       </span>
       <HpBar
         :model-value="fighter.hp"
-        :max="stats.hp"
+        :max="hpMax"
         :label="t('calc.hpPercent')"
         class="hp-bar"
         @update:model-value="set({ hp: $event })"
@@ -125,16 +128,14 @@ function setHpPoints(e: Event) {
           type="number"
           inputmode="numeric"
           min="1"
-          :max="stats.hp"
+          :max="hpMax"
           :value="hpOf"
           :aria-label="t('calc.hpPoints')"
           @change="setHpPoints"
         />
-        <span class="muted">/ {{ stats.hp }}</span>
+        <span class="muted">{{ hpInPercent ? '%' : `/ ${stats.hp}` }}</span>
       </span>
     </div>
-    <!-- The solver's, with no HP for it to go beside. -->
-    <div v-else-if="arcade" class="hp-head"><ReuseStatus :quiet="true" /></div>
     <!-- Its stat stages, a stepper each, as the speed pages' Speed stage, the five on one row. -->
     <div class="part stages-row">
       <span class="part-label">{{ t('calc.stagesShort') }}</span>

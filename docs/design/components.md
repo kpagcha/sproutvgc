@@ -111,7 +111,7 @@ is at the most a move deals, not the middle, and means the same on phones. A lis
 What a tool asks for in order, all of it in view, none folded behind another.
 
 - **Stuck to the top** (`StepBar`): numbered, joined by a line; done filled in ink, the one to do now gold, ahead faint and
-  dashed; a line under them says what to do now, always there so nothing moves. Each part of the page is headed by the same
+  dashed; a line under them says what to do now; with nothing left to do, it slides away under them, its room kept so nothing moves. Each part of the page is headed by the same
   number (`.step-n`). It takes the place of the page's row of links. _The damage solver's._
 - **Across a panel's band** (`SolverSteps`): the same dots, each step saying what it settled in quiet chips, stacked where they
   don't fit. _On no page for now; kept for another use, by the owner's wish (2026-12-25). Don't remove it._

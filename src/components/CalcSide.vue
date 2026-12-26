@@ -63,8 +63,7 @@ const props = defineProps<{
   movesFolded: boolean
   /** What the battle adds to it folded away, its heading alone. */
   battleFolded: boolean
-  /** The inverse calc's: its moves by name alone, no damage (what was seen is entered apart), no HP left (each hit
-   * seen has its own). */
+  /** The inverse calc's: its moves by name alone, no damage (what was seen is entered apart). */
   inverse?: boolean
   /** The Meta tab's: yours alone, no other side to pick, so no hint to pick it. */
   alone?: boolean
@@ -420,7 +419,7 @@ const onSide = computed(() => [
           :field
           :data
           :theirs
-          :inverse
+          :hp-in-percent="inverse && (theirs || !!work?.points)"
           :side-open="sideOpen"
           :arcade
           @update:fighter="emit('update:fighter', $event)"
