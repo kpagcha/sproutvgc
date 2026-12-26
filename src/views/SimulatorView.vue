@@ -23,6 +23,8 @@ import { useBattleSim } from '@/composables/useBattleSim'
 import { useMeta } from '@/composables/useMeta'
 import { usePlayback } from '@/composables/usePlayback'
 import { openNames, useSideNames } from '@/composables/useSideNames'
+import { useSimSettings } from '@/composables/useSimSettings'
+import OptionsMenu from '@/components/OptionsMenu.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
 import SimDock from '@/components/SimDock.vue'
@@ -133,6 +135,7 @@ const route = useRoute()
 const router = useRouter()
 const { data } = useMeta()
 const { given } = useSideNames()
+const settings = useSimSettings()
 const same = (x: SimQuery, y: SimQuery) =>
   (['a', 'b', 'f', 'p', 'na', 'nb'] as const).every((k) => (x[k] ?? '') === (y[k] ?? ''))
 /** The battle as it was last written to the URL. */
@@ -204,7 +207,7 @@ async function copyLink() {
 // ---------- The battle ----------
 const steps = computed(() => session.value?.steps ?? [])
 const view = computed(() => steps.value.at(-1)?.after)
-const { playing, text, acting, start: playOut, next, stop } = usePlayback()
+const { playing, text, acting, part, hit, start: playOut, next, stop } = usePlayback()
 const stage = useTemplateRef<HTMLElement>('stage')
 // Scrolled past, the field stays in sight in short (`SimDock`).
 const stageSeen = useElementVisibility(stage, { initialValue: true })
@@ -274,11 +277,16 @@ function openSet(mon: MonRef) {
     </Teleport>
     <div class="top">
       <h1>{{ t('title.sim') }}<SetupStar /></h1>
-      <button v-if="session" type="button" class="btn quiet small" @click="copyLink">
-        <component :is="copied ? Check : Link2" :size="14" aria-hidden="true" />{{
-          t(copied ? 'speed.copied' : 'sim.copyLink')
-        }}
-      </button>
+      <span class="tools">
+        <button v-if="session" type="button" class="btn quiet small" @click="copyLink">
+          <component :is="copied ? Check : Link2" :size="14" aria-hidden="true" />{{
+            t(copied ? 'speed.copied' : 'sim.copyLink')
+          }}
+        </button>
+        <OptionsMenu :title="t('sim.settings')">
+          <label><input v-model="settings.askAim" type="checkbox" />{{ t('sim.settings.askAim') }}</label>
+        </OptionsMenu>
+      </span>
     </div>
     <p v-if="error" class="problem" role="alert">{{ t('sim.failed', { error }) }}</p>
     <p v-if="badLink && !session" class="problem" role="alert">{{ t('sim.badLink') }}</p>
@@ -334,10 +342,18 @@ function openSet(mon: MonRef) {
       </p>
       <SimDock :view="seen ?? view" :shown="!stageSeen" @up="stage?.scrollIntoView({ block: 'start' })" />
       <section ref="stage" class="panel stage" :class="{ clear }">
-        <SimField :view="seen ?? view" :acting @edit="openSet" />
+        <SimField :view="seen ?? view" :acting :hit @edit="openSet" />
       </section>
       <div class="battle">
-        <SimPlayback v-if="playing" :title="playingTitle" :text :view="seen ?? view" @next="next" @skip="stop" />
+        <SimPlayback
+          v-if="playing && part"
+          :title="playingTitle"
+          :text
+          :part
+          :view="seen ?? view"
+          @next="next"
+          @skip="stop"
+        />
         <SimChoices
           v-else-if="session.ask && setup"
           :members="setup.members"
@@ -421,6 +437,11 @@ function openSet(mon: MonRef) {
   display: flex;
   align-items: center;
   margin: 0;
+}
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .teams {
   display: grid;

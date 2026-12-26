@@ -6,12 +6,16 @@ import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t, type MessageKey } from '@/i18n'
 import { effectName, mark, monName, partsOf, plainName } from '@/lib/sim/words'
+import { aimSlip } from '@/lib/sim/aim'
 import { expectedOf, type Expected } from '@/lib/sim/damage'
 import { stoneMega, type Member } from '@/lib/team'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk } from '@/lib/sim/types'
 import SimName from '@/components/SimName.vue'
 import SimReady from '@/components/SimReady.vue'
 import SimText from '@/components/SimText.vue'
+import { confirmDialog } from '@/composables/useConfirm'
+import { useSimSettings } from '@/composables/useSimSettings'
+import CategoryIcon from '@/components/CategoryIcon'
 import PokemonIcon from '@/components/PokemonIcon'
 import SimDamage from '@/components/SimDamage.vue'
 import StepBack from '@/components/StepBack.vue'
@@ -62,10 +66,12 @@ const chips = computed(() =>
   ),
 )
 
+const settings = useSimSettings()
 const picked = shallowRef<Record<SideId, (Action | null)[]>>({ p1: [], p2: [] })
 /** The place on each side that Mega Evolves. */
 const mega = shallowRef<Record<SideId, number | null>>({ p1: null, p2: null })
-/** Where it's at: a place, or past the last, ready to play. */
+/** Where it's at: a place; past the last, ready to play; or none open, some still to choose. */
+const CLOSED = -1
 const at = shallowRef(0)
 /** Its move picked, who it's aimed at to pick. */
 const aiming = shallowRef(false)
@@ -102,19 +108,33 @@ function missing(p: Place): boolean {
   return a.do === 'move' && a.target === undefined && targetsOf(p, optionOf(p, a)).length > 0
 }
 const now = computed(() => places.value[at.value])
+const ready = computed(() => at.value >= places.value.length)
 
 // ---------- From one to the next ----------
 const root = useTemplateRef<HTMLElement>('root')
 const title = useTemplateRef<HTMLElement>('title')
+const targetsEl = useTemplateRef<HTMLElement>('targetsEl')
 const playButton = useTemplateRef<{ focus: () => void }>('playButton')
+/** A move left without its target isn't picked: nothing of it stays marked. */
+function dropUnaimed() {
+  const p = now.value
+  if (aiming.value && p && missing(p)) set(p, null)
+}
 /** What was pressed goes away with its step: the focus goes on to the next one's heading, or to Play. */
 async function show(place: number, aim = false) {
+  if (!aim) dropUnaimed()
   const held = root.value?.contains(document.activeElement)
   at.value = place
   aiming.value = aim
-  // Its moves stay as the targets come in under them: so does the focus.
-  if (!held || aim) return
   await nextTick()
+  // Its moves stay as the targets come in under them: so does the focus. Scrolled to if they're off the screen.
+  if (aim) {
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    targetsEl.value?.scrollIntoView?.({ block: 'nearest', behavior: still ? 'auto' : 'smooth' })
+    return
+  }
+  // Closed, its chip is still there: so is the focus.
+  if (!held || place === CLOSED) return
   if (playButton.value) playButton.value.focus()
   else title.value?.focus({ preventScroll: true })
 }
@@ -128,34 +148,67 @@ function next() {
 }
 function back() {
   if (aiming.value) void show(at.value)
-  else void show(Math.max(0, at.value - 1))
+  else reopen(Math.max(0, at.value - 1))
+}
+/** Back to one that has chosen, as it was left: its move with who it's aimed at under it, to take another. */
+function reopen(place: number) {
+  // The one open, pressed again: closed, on to Play if everyone has a move.
+  if (place === at.value) {
+    dropUnaimed()
+    return void show(places.value.some(missing) ? CLOSED : places.value.length)
+  }
+  const p = places.value[place]
+  const a = p && at_(p.side, p.i)
+  void show(place, a?.do === 'move' && a.target !== undefined && targetsOf(p!, optionOf(p!, a)).length > 1)
 }
 function pickMove(p: Place, m: MoveOption) {
-  // The one picked, pressed again while aiming: back to every move.
-  if (aiming.value && picks(p, m.id)) return void (aiming.value = false)
+  // The one picked, pressed again: unpicked.
+  if (picks(p, m.id)) {
+    set(p, null)
+    aiming.value = false
+    return
+  }
   const targets = targetsOf(p, m)
-  const was = at_(p.side, p.i)
-  const kept = was?.do === 'move' && was.move === m.id ? was.target : undefined
-  set(p, { do: 'move', move: m.id, target: targets.length === 1 ? targets[0]!.loc : kept })
+  set(p, { do: 'move', move: m.id, target: targets.length === 1 ? targets[0]!.loc : undefined })
   if (targets.length > 1) void show(at.value, true)
   else next()
 }
-function aim(p: Place, target: number) {
+/** What's off about aiming the move picked there, if anything. */
+function slipOf(p: Place, target: number) {
+  const m = optionOf(p, at_(p.side, p.i))
+  return m ? aimSlip(m.id, m.target, target) : null
+}
+async function aim(p: Place, target: number) {
   const a = at_(p.side, p.i)
+  const slip = slipOf(p, target)
+  // Asked once: not where it's aimed already.
+  if (slip && settings.value.askAim && a?.do === 'move' && a.target !== target) {
+    const ref = targetsOf(p, optionOf(p, a)).find((x) => x.loc === target)!.ref
+    const ok = await confirmDialog({
+      message: t(`sim.slip.${slip}`, { move: effectName(a.move), name: plainName(props.view, ref) }),
+      move: a.move in MOVES ? (a.move as MoveId) : undefined,
+      confirm: t('sim.slip.go'),
+      never: { label: t('sim.slip.never'), set: () => (settings.value.askAim = false) },
+    })
+    if (!ok) return
+  }
   if (a?.do === 'move') set(p, { ...a, target })
   next()
 }
 function sendIn(p: Place, to: MonRef) {
+  // As a move: pressed again, unpicked.
+  if (picks(p, to)) return set(p, null)
   set(p, { do: 'switch', to })
   if (mega.value[p.side] === p.i) mega.value = { ...mega.value, [p.side]: null }
   next()
 }
-/** What the one choosing Mega Evolves into. */
-const megaOf = computed(() => {
-  const p = now.value
+/** What a Pokémon Mega Evolves into, holding its stone. */
+function megaFor(p: Place | undefined) {
   const m = p?.slot.kind === 'move' ? props.members[p.side][Number(p.slot.mon.slice(3))] : undefined
   return m ? stoneMega(m) : null
-})
+}
+const megaOf = computed(() => megaFor(now.value))
+const evolves = (p: Place) => mega.value[p.side] === p.i
 /** One Pokémon of a side Mega Evolves: on for one, it's off for the other. */
 const toggleMega = (p: Place) => (mega.value = { ...mega.value, [p.side]: mega.value[p.side] === p.i ? null : p.i })
 
@@ -213,7 +266,6 @@ const aimed = computed(() => {
 const aimedAt = (ref: MonRef) => aimed.value.filter((x) => x.target === ref)
 
 // ---------- In words ----------
-const typeOf = (id: string) => (id in MOVES ? MOVES[id as MoveId].type : null)
 const mon = (ref: MonRef) => props.view.mons.find((x) => x.ref === ref)!
 const icon = (ref: MonRef) => (mon(ref).species in POKEMON ? (mon(ref).species as PokemonId) : null)
 const hp = (ref: MonRef) => `${Math.ceil((mon(ref).hp / mon(ref).maxhp) * 100)}%`
@@ -248,16 +300,19 @@ function choiceText(p: Place): string {
   const name = effectName(a.move)
   const hits = target ? [target.ref] : spreadOf(p, optionOf(p, a))
   const said = hits.length ? t('sim.moveOn', { move: name, target: hits.map(mark).join(' ') }) : name
-  return mega.value[p.side] === p.i ? `${t('sim.mega')} ${said}` : said
+  return said
 }
-/** The same, read out. */
+/** A choice in full, read out: the Mega Evolution too, which its chip only shows. */
+const spokenChoice = (p: Place) =>
+  `${evolves(p) ? `${t('sim.mega')} ` : ''}${spoken(choiceText(p)) || t('sim.toChoose')}`
+/** A line's Pokémon by name. */
 const spoken = (text: string) =>
   partsOf(text)
     .map((x) => (typeof x === 'string' ? x : monName(props.view, x.mon)))
     .join('')
 const heading = computed(() => {
   const p = now.value
-  if (!p) return t('sim.ready')
+  if (!p) return t(ready.value ? 'sim.ready' : 'sim.chooseActions')
   const name = plainName(props.view, p.slot.mon)
   const theirs = p.side === 'p2'
   const a = at_(p.side, p.i)
@@ -293,12 +348,13 @@ const picks = (p: Place, what: string) => {
           v-if="p"
           type="button"
           class="chip"
-          :class="[side, { current: k === at, open: missing(p) }]"
+          :class="[side, { current: k === at, open: missing(p), evolving: evolves(p) }]"
           :aria-current="k === at ? 'step' : undefined"
-          :aria-label="`${monName(view, p.slot.mon)}: ${spoken(choiceText(p)) || t('sim.toChoose')}`"
-          @click="show(k)"
+          :aria-expanded="k === at"
+          :aria-label="`${monName(view, p.slot.mon)}: ${spokenChoice(p)}`"
+          @click="reopen(k)"
         >
-          <PokemonIcon v-if="icon(p.slot.mon)" :id="icon(p.slot.mon)!" />
+          <PokemonIcon v-if="icon(p.slot.mon)" :id="(evolves(p) && megaFor(p)) || icon(p.slot.mon)!" />
           <SimText :text="choiceText(p) || t('sim.toChoose')" :view bare />
         </button>
         <span v-else-if="idle" class="chip idle">
@@ -309,10 +365,10 @@ const picks = (p: Place, what: string) => {
       </li>
     </ol>
     <div class="step">
-      <template v-if="!now">
+      <template v-if="ready">
         <SimReady ref="playButton" v-model:chosen="chosen" :actions="made" :view :busy :turn="view.turn" @play="play" />
       </template>
-      <template v-else>
+      <template v-else-if="now">
         <template v-if="now.slot.kind === 'move'">
           <div class="options moves" :class="{ aiming }">
             <button
@@ -324,7 +380,11 @@ const picks = (p: Place, what: string) => {
               :disabled="m.disabled"
               @click="pickMove(now, m)"
             >
-              <TypeIcon v-if="typeOf(m.id)" :type="typeOf(m.id)!" />
+              <span v-if="m.id in MOVES" class="badges"
+                ><TypeIcon :type="MOVES[m.id as MoveId].type" /><CategoryIcon
+                  :category="MOVES[m.id as MoveId].category"
+                  :tip="false"
+              /></span>
               <span class="name">{{ effectName(m.id) }}</span>
               <small v-if="m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>
               <SimDamage
@@ -344,19 +404,19 @@ const picks = (p: Place, what: string) => {
             :aria-pressed="mega[now.side] === now.i"
             @click="toggleMega(now)"
           >
-            <PokemonIcon v-if="megaOf" :id="megaOf" :scale="0.6" />{{ t('sim.megaEvolve') }}
+            <PokemonIcon v-if="megaOf" :id="megaOf" />{{ t('sim.megaEvolve') }}
           </button>
         </template>
         <!-- Who it's aimed at, where the switches were: the moves stay, to see the one picked or take another. -->
-        <div v-if="aiming" class="under">
-          <p class="muted">{{ t('sim.target') }}</p>
+        <div v-if="aiming" ref="targetsEl" class="under targeting">
+          <p>{{ t('sim.target') }}</p>
           <div class="options targets">
             <button
               v-for="x in targetsOf(now, optionOf(now, at_(now.side, now.i)))"
               :key="x.loc"
               type="button"
               class="cell"
-              :class="{ on: aimedLoc === x.loc }"
+              :class="{ on: aimedLoc === x.loc, unlikely: aimedLoc !== x.loc && slipOf(now, x.loc) }"
               @click="aim(now, x.loc)"
             >
               <SimName class="name" :view :mon="x.ref" />
@@ -388,7 +448,7 @@ const picks = (p: Place, what: string) => {
       </template>
     </div>
     <!-- What comes once everyone has a move, there from the start to be known of. -->
-    <div v-if="now && !forced" class="later">
+    <div v-if="!ready && !forced" class="later">
       <button type="button" class="btn" disabled>
         <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: view.turn }) }}
       </button>
@@ -407,6 +467,8 @@ const picks = (p: Place, what: string) => {
 
 <style scoped>
 .choices {
+  /* The Mega Stone's colors: Mega Evolve's, and the edge of who does. */
+  --stone: #ff8fb8, #ffc078, #ffe97a, #8ff0b0, #7fd4ff, #c3a2ff, #ff8fb8;
   margin: 0;
 }
 /* The opponent's choices: its side's color. */
@@ -502,6 +564,29 @@ const picks = (p: Place, what: string) => {
 .chip.current.p2 {
   outline-color: var(--opponent);
 }
+/* Mega Evolving: its Mega's sprite, and the button's edge, still. The ring of the one choosing goes inside it. */
+.chip.evolving,
+.chip.evolving:hover {
+  padding: 0 6px 0 0;
+  background:
+    linear-gradient(var(--fill, var(--cell)), var(--fill, var(--cell))) padding-box,
+    linear-gradient(100deg, var(--stone)) border-box;
+  border: 2px solid transparent;
+}
+.chip.evolving:hover {
+  --fill: var(--hover);
+}
+.chip.evolving.open {
+  --fill: var(--panel);
+  outline: none;
+}
+.chip.evolving.current {
+  outline: 3px solid var(--accent);
+  outline-offset: -5px;
+}
+.chip.evolving.current.p2 {
+  outline-color: var(--opponent);
+}
 .step {
   container-type: inline-size;
   display: grid;
@@ -538,6 +623,11 @@ const picks = (p: Place, what: string) => {
 .damage {
   flex-basis: 100%;
 }
+.badges {
+  display: inline-flex;
+  flex: none;
+  gap: 3px;
+}
 .targets .cell {
   min-height: 62px;
 }
@@ -552,7 +642,7 @@ const picks = (p: Place, what: string) => {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-.chip:not(.idle):hover,
+.chip:not(.idle, .evolving):hover,
 .cell:hover:not(:disabled) {
   background: var(--hover);
 }
@@ -568,18 +658,89 @@ const picks = (p: Place, what: string) => {
 .cell.on small {
   color: inherit;
 }
+/* Quieter than the move's name, as off the yellow, and still 5.6:1 on it. */
+.cell.on :deep(.hits .muted) {
+  color: color-mix(in srgb, var(--sel-text) 72%, var(--sel));
+}
 .cell:disabled {
   color: var(--muted);
   background: none;
   cursor: default;
 }
-/* Small: its sprite as those by the damage. */
-.mega {
-  gap: 4px;
+/* The one special thing here, and it looks it: an edge in the Mega Stone's colors, a glint across it when pointed at;
+   on, filled with them, drifting, its Pokémon stepping forward. Its sprite as large as the choices so far's. */
+.cell.mega:not(:disabled) {
+  position: relative;
+  gap: 6px;
   width: fit-content;
-  min-height: 28px;
-  padding-block: 2px;
-  font-size: 0.92em;
+  min-height: 40px;
+  padding: 2px 14px 2px 6px;
+  overflow: hidden;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+  background:
+    linear-gradient(var(--panel), var(--panel)) padding-box,
+    linear-gradient(100deg, var(--stone)) border-box;
+  border: 2px solid transparent;
+  box-shadow:
+    0 0 0 1px var(--ink),
+    3px 3px 0 1px var(--ink);
+  transition:
+    transform 0.08s ease-out,
+    box-shadow 0.15s ease-out;
+}
+.cell.mega:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow:
+    0 0 0 1px var(--ink),
+    4px 4px 0 1px var(--ink),
+    0 0 14px rgb(195 162 255 / 0.55);
+}
+.cell.mega.on:not(:disabled) {
+  color: #141414;
+  background: linear-gradient(100deg, var(--stone)) 0 0 / 200% 100% border-box;
+  box-shadow:
+    0 0 0 1px var(--ink),
+    0 0 16px 1px rgb(195 162 255 / 0.7);
+  transform: translate(2px, 2px);
+  animation: drift 5s linear infinite;
+}
+.mega.on :deep(.sheet-icon) {
+  animation: step-forward 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* The glint. */
+.mega::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: translateX(-120%);
+}
+.mega:is(:hover, .on)::after {
+  transform: translateX(300%);
+  transition: transform 0.6s ease-out;
+}
+@keyframes drift {
+  to {
+    background-position: 200% 0;
+  }
+}
+@keyframes step-forward {
+  40% {
+    transform: scale(1.35);
+    filter: brightness(1.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cell.mega.on:not(:disabled),
+  .mega.on :deep(.sheet-icon) {
+    animation: none;
+  }
+  .mega::after {
+    display: none;
+  }
 }
 /* A move is as tall as its two lines, the second as tall whatever it says, its name at the top: so level with the one
    beside it, and as far from the edge over it as under. */
@@ -593,10 +754,33 @@ const picks = (p: Place, what: string) => {
   min-height: 20px;
   line-height: 20px;
 }
-@media (max-width: 720px) {
-  .mega {
-    min-height: 34px;
-  }
+/* What's to pick next stands out by the rest stepping back: the others' choices, made or not, and once a move's picked, the
+   moves left and Mega Evolve, its targets alone at full strength. All still there to press, back as they're pointed at. */
+.made:has(.current) .chip:not(.current),
+.moves.aiming .cell:not(.on),
+.moves.aiming + .mega:not(.on) {
+  opacity: 0.45;
+  transition: opacity 0.15s;
+}
+.made:has(.current) .chip:not(.current, .idle):is(:hover, :focus-visible),
+.moves.aiming .cell:not(.on):is(:hover, :focus-visible),
+.moves.aiming + .mega:not(.on):is(:hover, :focus-visible) {
+  opacity: 1;
+}
+/* A target the move isn't meant for: a step back, still there to press. */
+.targets .unlikely {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+.targets .unlikely:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+/* Scrolled to, clear of the screen's foot and of the field in short at its top. */
+.targeting {
+  scroll-margin: 56px 0 20px;
+}
+.targeting > p {
+  font-weight: bold;
 }
 .under p {
   margin: 0 0 6px;

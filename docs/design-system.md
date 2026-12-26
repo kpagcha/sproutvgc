@@ -121,6 +121,8 @@ Two colors are still written out rather than named and need a token when they le
 - **Green and red text are good and bad _for the reader_.** A knockout of yours is good, one of theirs bad. A verdict's
   words aren't in a side's color; its panel is lined inside in the winner's.
 - **Orange is unfinished.** Points left to spend. Over the limit is `--bad`.
+- **Mega Evolution has colors of its own,** the Mega Stone's, as an edge and, once on, as the fill in place of the yellow. **Proposed**, on
+  the battle simulator's Mega Evolve, and as the edge of who does.
 - **A status is on a wash of the type it's known by** (a burn's Fire, poison's Poison; asleep, Psychic), 45% over the panel, its name in
   `--text`. **Proposed**, on the battle simulator's field.
 - **Gray is gone or out of play:** HP already lost, what a filter leaves out.

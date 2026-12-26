@@ -83,8 +83,7 @@ Not decided, suggestions to show the owner first:
 
 - **The field** was redone 2026-12-26 (sprites, types, side bands, colored tags, stuck to the top): how tall it is, in the window and on
   phones, isn't measured since.
-- **The turn playing out** is a line of text in an empty panel. The most room for character: the move's type, the hit on the bar,
-  a knockout.
+- **The turn playing out** was redone 2026-12-26 (the move, rows of HP adding up, knockouts): not looked at in a browser yet.
 - **Set rolls is long** with spread moves; the odds and the rolls together make the tallest panel.
 - White on the accent in dark is 4.1:1, the site's own, to be fixed with the tokens.
 

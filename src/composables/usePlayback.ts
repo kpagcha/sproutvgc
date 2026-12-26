@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import { isEcho } from '@/lib/sim/lines'
+import { partOf } from '@/lib/sim/part'
 import { eventText } from '@/lib/sim/words'
 import type { BattleView, Step } from '@/lib/sim/types'
 
@@ -45,5 +46,16 @@ export function usePlayback() {
     for (let i = p.i; i >= 0; i--) if (!p.events[i]!.minor) return p.events[i]!.who ?? null
     return null
   })
-  return { playing, text, acting, start, next, stop }
+  /** What the turn's at, and all that has come of it so far. */
+  const part = computed(() => {
+    const p = playing.value
+    return p && p.i >= 0 ? partOf(p.events, p.views, p.i) : null
+  })
+  /** The Pokémon a hit is landing on, and which event it is, so one hit again is told apart. */
+  const hit = computed(() => {
+    const p = playing.value
+    const e = p?.events[p.i]
+    return p && e?.type === '-damage' && !e.from && e.who ? { mon: e.who, at: p.i } : null
+  })
+  return { playing, text, acting, part, hit, start, next, stop }
 }

@@ -22,9 +22,14 @@
     A move that isn't aimed says whom it's for: its damage on each, else a word ("Self", "Own side"). Once all are made, Play. Pokémon coming in for those that left go
     straight in. Undo takes the last step back with its choices kept, to change one.
   - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at
-    each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined.
+    each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined, the one hit
+    shaking. The panel has a part of the turn at a time (`partOf`, `src/lib/sim/part.ts`): who acts and with what, on a band of its side's color, and what
+    has come of it so far adding up under it, a row a Pokémon (HP before and after, how the hit landed, stat changes, a knockout).
     A tap goes on, Skip to the end. Then the next turn's choices. Watch again plays a turn of the log again. A battle opened
     from a link, or an outcome changed, isn't played out.
+- **A target the move isn't meant for** (`aimSlip`, `src/lib/sim/aim.ts`, its lists kept by hand: an attack or a hindrance on its own
+  side, a help on the other) is dimmed, and asked about before it's picked, unless told not to: in the question itself or in Battle
+  settings, the gear by the page's heading (`useSimSettings`, `sproutvgc.sim.settings.v1`).
 - **Before the turn's played** (`SimReady`), its buttons grayed out under the choices until everyone has a move:
   - **Set rolls:** each attack's rolls, to choose an outcome (`SimRoll`, the log's too: a damage roll's lowest, average and highest, or
     any of the 16). They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.

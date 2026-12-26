@@ -22,6 +22,8 @@ const props = defineProps<{
   view: BattleView
   /** The one acting, as the turn plays out. */
   acting?: MonRef | null
+  /** The one a hit is landing on, and the event it is. */
+  hit?: { mon: MonRef; at: number } | null
 }>()
 /** A Pokémon pressed: its set, to change. */
 const emit = defineEmits<{ edit: [mon: MonRef] }>()
@@ -98,7 +100,7 @@ function lastingText(x: Lasting) {
               :aria-label="t('sim.editSet', { name: monName(view, m.ref) })"
               @click="emit('edit', m.ref)"
             >
-              <span v-if="known(m.species)" class="art">
+              <span v-if="known(m.species)" class="art" :class="hit?.mon === m.ref && `hit${hit.at % 2}`">
                 <PokemonImage :id="m.species" class="sprite" :mon="POKEMON[m.species]" alt="">
                   <PokemonIcon :id="m.species" />
                 </PokemonImage>
@@ -275,6 +277,33 @@ button {
   grid-area: art;
   display: grid;
   place-items: center;
+}
+/* Hit: a short shake, under two names so one hit twice running shakes twice. */
+.hit0 {
+  animation: hit0 0.3s linear;
+}
+.hit1 {
+  animation: hit1 0.3s linear;
+}
+@keyframes hit0 {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+@keyframes hit1 {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
 }
 /* Into the empty edge sprites have. */
 .sprite {
@@ -460,6 +489,10 @@ button {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hit0,
+  .hit1 {
+    animation: none;
+  }
   .bar span {
     transition: none;
   }

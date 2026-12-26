@@ -34,6 +34,8 @@ const species = computed(() => {
   padding-right: 5px;
   line-height: 20px;
   max-width: 100%;
+  /* Its own, on its own wash: what it's on may have another (a choice picked, in yellow). */
+  color: var(--text);
   background: color-mix(in srgb, var(--side) 18%, var(--cell));
 }
 .sim-name.p2 {
