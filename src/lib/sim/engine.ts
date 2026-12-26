@@ -7,6 +7,7 @@
 import { Battle, Dex, FORMAT, hook, State, type RollTag, type SimPokemon } from '../../../vendor/showdown-sim/index.js'
 import { placeRolls, readLog, toId, type Rolled } from './log.ts'
 import type {
+  Dealt,
   Action,
   Answer,
   Actions,
@@ -719,11 +720,26 @@ function chanceTurn(
   }
 }
 
+/** What each outcome of a damage roll would do: the turn played with it, and the hit read. Those that no longer come to a hit
+ * (its target fainted before, by then) are left out. */
+function damagesOf(state: string, actions: Actions, chosen: Record<string, string>, key: string) {
+  const out: Record<string, Dealt> = {}
+  const { options = [] } = playStep(state, actions, chosen).step.rolls.find((r) => r.key === key) ?? {}
+  for (const { value } of options) {
+    const { step } = playStep(state, actions, { ...chosen, [key]: value })
+    const e = step.events[step.rolls.find((r) => r.key === key)?.line ?? -1]
+    if (e?.type !== '-damage' || !e.maxhp) continue
+    out[value] = { pct: (((e.before ?? 0) - (e.hp ?? 0)) / e.maxhp) * 100, ko: !e.hp }
+  }
+  return out
+}
+
 /** Answers about the turn to play, leaving the battle as it is. */
 export function answer(question: Question): Answer {
   const { actions, chosen } = question
   const { state } = played.at(-1)!
   if (question.do === 'rolls') return { rolls: playStep(state, actions, chosen).step.rolls }
+  if (question.do === 'damages') return { damages: damagesOf(state, actions, chosen, question.key) }
   if (question.do === 'order') return { order: orderOf(state, actions, chosen) }
   const goes = Array.from({ length: question.runs }, () => chanceTurn(state, actions, chosen))
   return { fainted: goes.map((g) => g.fainted), cameIn: goes.some((g) => g.cameIn) }

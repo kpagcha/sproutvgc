@@ -211,17 +211,24 @@ const KINDS: Partial<Record<Roll['kind'], [yes: MessageKey, no: MessageKey]>> = 
 }
 /** An outcome of a roll in words, its chance with it. */
 export function outcomeName(r: Roll, o: Roll['options'][number], view: BattleView): string {
+  const said = outcomeText(r, o, view)
+  return CHANCED.has(r.kind) ? `${said} ${pct(o.p)}` : said
+}
+/** Those whose outcomes say their chance. */
+const CHANCED = new Set<Roll['kind']>(['hit', 'crit', 'secondary', 'effect', 'hits'])
+/** An outcome in words alone. */
+export function outcomeText(r: Roll, o: Roll['options'][number], view: BattleView): string {
   if (r.kind === 'secondary' && r.adds && (r.adds.id || r.adds.boosts)) {
     const boosts = Object.entries(r.adds.boosts ?? {}).map(([stat, n]) => `${signed(n)} ${statName(stat)}`)
     const what = r.adds.id ? effectName(r.adds.id) : boosts.join(', ')
-    return `${o.value === 'yes' ? what : t('sim.roll.not', { what })} ${pct(o.p)}`
+    return o.value === 'yes' ? what : t('sim.roll.not', { what })
   }
   const kind = KINDS[r.kind]
-  if (kind) return `${t(kind[o.value === 'yes' ? 0 : 1])} ${pct(o.p)}`
+  if (kind) return t(kind[o.value === 'yes' ? 0 : 1])
   // The most damage is all of it, each roll under it 1% less.
   if (r.kind === 'damage') return t('sim.roll.damage', { pct: 100 - Number(o.value) })
   if (r.kind === 'gender') return t(o.value === 'M' ? 'sim.roll.male' : 'sim.roll.female')
-  if (r.kind === 'hits') return `${t('sim.roll.times', { n: o.value })} ${pct(o.p)}`
+  if (r.kind === 'hits') return t('sim.roll.times', { n: o.value })
   if (r.kind === 'tie' || r.kind === 'comesIn') return t('sim.roll.first', { name: monName(view, o.value as MonRef) })
   if (/^p[12]:\d$/.test(o.value)) return monName(view, o.value as MonRef)
   if (o.value in STAT_KEYS) return statName(o.value)

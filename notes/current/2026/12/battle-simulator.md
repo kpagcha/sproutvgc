@@ -89,10 +89,8 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 Redone 2026-12-26 with the owner, page by page: the start page, the field, the choices, the turn playing out. Three parts still have
 their first look. Suggested in this order, shown to the owner, not decided:
 
-1. **Set rolls,** the longest thing on the page with two spread moves: each attack is a row for its hit, crit, damage and effects. One
-   compact line a target instead ("Hits · No crit · Average", a pencil), opened with a tap onto its options as they are today, each
-   with what it'd do ("Highest: 58%"). The attacks in the turn's order (`orderOf`), with type badges, one's targets grouped under it;
-   what's changed in yellow, the rest quiet, how many in the heading.
+1. **Set rolls:** done 2026-12-26 (branch `sim-set-rolls`), a line a target under its attack, opened with an arrow (the design system's for what
+   unfolds in place) rather than the pencil first suggested.
 2. **The log,** still plain text: a type badge on each move, HP as "100% → 58%" with a small bar, knockouts colored, so it reads as the
    turn just watched (`SimPlayback`, `partOf`).
 3. **Turn odds:** a bar behind each percentage, to see who's in danger at a glance, and the Pokémon in the turn's order.

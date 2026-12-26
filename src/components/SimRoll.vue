@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { t } from '@/i18n'
+import { wholePct } from '@/components/calcKo'
 import { outcomeName, rollName } from '@/lib/sim/words'
-import type { BattleView, Roll } from '@/lib/sim/types'
+import type { BattleView, Dealt, Roll } from '@/lib/sim/types'
 
 // A roll's outcomes, to choose one: side by side while they're few, else in a list; a damage roll's lowest, average and
 // highest side by side, every one of them in a list after. The one it has pressed in, yellow once it's the reader's, who
-// can let it go back to the likeliest.
-const props = defineProps<{ roll: Roll; view: BattleView; busy?: boolean }>()
+// can let it go back to the likeliest. A damage roll's say what they'd take, where that's known (`dealt`).
+const props = defineProps<{ roll: Roll; view: BattleView; busy?: boolean; dealt?: Record<string, Dealt> }>()
 const emit = defineEmits<{ choose: [value: string | null] }>()
 
 /** Up to this many outcomes are side by side. */
@@ -25,6 +26,11 @@ const buttons = computed(() =>
       ? props.roll.options.map((o) => ({ value: o.value, text: outcomeName(props.roll, o, props.view) }))
       : [],
 )
+const lost = (value: string) => {
+  const d = props.dealt?.[value]
+  return d ? `−${wholePct(d.pct)}%` : ''
+}
+const kos = (value: string) => !!props.dealt?.[value]?.ko
 function choose(value: string) {
   if (!props.busy && value !== props.roll.value) emit('choose', value)
 }
@@ -38,7 +44,7 @@ function chooseFrom(e: Event) {
 
 <template>
   <div class="roll" role="group" :aria-label="rollName(roll, view)">
-    <div v-if="buttons.length" class="options">
+    <div v-if="buttons.length" class="options" :class="roll.kind">
       <button
         v-for="o in buttons"
         :key="o.value"
@@ -48,6 +54,8 @@ function chooseFrom(e: Event) {
         @click="choose(o.value)"
       >
         {{ o.text }}
+        <b v-if="lost(o.value)" class="lost">{{ lost(o.value) }}</b>
+        <b v-if="kos(o.value)" class="ko" :class="roll.target?.slice(0, 2)">{{ t('calc.log.ko') }}</b>
       </button>
     </div>
     <select
@@ -58,7 +66,13 @@ function chooseFrom(e: Event) {
       @change="chooseFrom"
     >
       <option v-for="o in roll.options" :key="o.value" :value="o.value">
-        {{ roll.kind === 'damage' ? `${100 - Number(o.value)}%` : outcomeName(roll, o, view) }}
+        {{
+          roll.kind !== 'damage'
+            ? outcomeName(roll, o, view)
+            : t('sim.roll.damage', { pct: 100 - Number(o.value) }) +
+              (lost(o.value) && `: ${lost(o.value)}`) +
+              (kos(o.value) ? `, ${t('calc.log.ko')}` : '')
+        }}
       </option>
     </select>
     <button v-if="roll.set" type="button" class="reset" @click="!busy && emit('choose', null)">
@@ -88,9 +102,26 @@ button {
   gap: 1px;
 }
 .options button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   min-height: 28px;
   padding: 2px 9px;
-  background: var(--cell);
+  background: var(--option, var(--cell));
+}
+.lost {
+  font-variant-numeric: tabular-nums;
+}
+/* As the calculator's: a knockout of an opponent is good for the reader, one of theirs bad. */
+.ko {
+  padding: 0 6px;
+  font-size: 0.85em;
+  line-height: 18px;
+  color: #ffffff;
+  background: var(--opponent);
+}
+.ko.p2 {
+  background: #23803a;
 }
 .options button:hover {
   background: var(--hover);
@@ -117,6 +148,17 @@ select.on {
   text-decoration: underline;
 }
 @media (max-width: 720px) {
+  /* The three on a line, what each takes under its name. */
+  .options.damage {
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+  }
+  .options.damage button {
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 6px;
+  }
   .options button,
   .reset,
   select {

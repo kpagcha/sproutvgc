@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
 import { ChevronDown, Dices, Percent, Play } from '@lucide/vue'
-import { t } from '@/i18n'
+import { t, type MessageKey } from '@/i18n'
 import { revealAll } from '@/lib/reveal'
-import { effectName, isQuiet, mark, monName, rollName } from '@/lib/sim/words'
-import type { Actions, BattleView, MonRef, Roll } from '@/lib/sim/types'
+import type { MoveId } from '@/data/dex'
+import { MOVES } from '@/data/moves'
+import { effectName, isQuiet, mark, monName, outcomeText, rollName } from '@/lib/sim/words'
+import type { Actions, BattleView, Dealt, MonRef, Roll } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
 import SimName from '@/components/SimName.vue'
-import SimRoll from '@/components/SimRoll.vue'
-import SimText from '@/components/SimText.vue'
+import SimRollGroup from '@/components/SimRollGroup.vue'
+import TypeIcon from '@/components/TypeIcon'
 
 // The turn with everyone's choice made: to play, or first, its rolls to set (each attack's, as they'd come up: Showdown
 // plays it without keeping it), and its odds: how often each Pokémon faints over hundreds of goes with every roll but those
@@ -34,29 +36,92 @@ async function readRolls() {
 onMounted(readRolls)
 const setting = shallowRef(false)
 const count = computed(() => rolls.value.filter((r) => r.set).length)
-/** An attack's rolls together, under what it is and who it hits; the rest each on its own, those that seldom matter last. */
-const groups = computed(() => {
-  const by = new Map<string, { key: string; text: string; rolls: Roll[] }>()
-  const loud = rolls.value.filter((r) => !isQuiet(r))
-  for (const r of [...loud, ...rolls.value.filter(isQuiet)]) {
-    const attack = r.move && r.source && !r.effect
-    const key = attack ? `${r.source}|${r.move}|${r.target ?? ''}` : r.key
-    const text = !attack
-      ? rollName(r, props.view, true)
-      : r.target && r.target !== r.source
-        ? `${mark(r.source!)} ${t('sim.moveOn', { move: effectName(r.move!), target: mark(r.target) })}`
-        : `${mark(r.source!)} ${effectName(r.move!)}`
-    by.set(key, { key, text, rolls: [...(by.get(key)?.rolls ?? []), r] })
+/** What rolls for: an attack's on one of its targets, or one on its own (a tie, a Quick Claw). */
+interface Group {
+  key: string
+  /** Who or what it's about, its Pokémon marked. */
+  text: string
+  rolls: Roll[]
+}
+/** The attacks in the order they're made, each with whom it hits; then the rest, those that seldom matter last. */
+const attacks = computed(() => {
+  const by = new Map<string, { key: string; source: MonRef; move: string; targets: Map<string, Group> }>()
+  for (const r of rolls.value) {
+    if (!isAttack(r)) continue
+    const key = `${r.source}|${r.move}`
+    const a = by.get(key) ?? { key, source: r.source!, move: r.move!, targets: new Map<string, Group>() }
+    by.set(key, a)
+    const target = r.target ?? r.source!
+    const g = a.targets.get(target) ?? { key: `${key}|${target}`, text: mark(target), rolls: [] }
+    a.targets.set(target, { ...g, rolls: [...g.rolls, r] })
   }
-  return [...by.values()]
+  return [...by.values()].map((a) => ({ ...a, targets: [...a.targets.values()] }))
 })
+const others = computed(() => {
+  const rest = rolls.value.filter((r) => !isAttack(r))
+  return [...rest.filter((r) => !isQuiet(r)), ...rest.filter(isQuiet)].map((r): Group => ({
+    key: r.key,
+    text: rollName(r, props.view, true),
+    rolls: [r],
+  }))
+})
+const isAttack = (r: Roll) => !!r.move && !!r.source && !r.effect
+/** The damage rolls with a word of their own. */
+const DAMAGE: Record<string, MessageKey> = { 15: 'sim.roll.lowest', 7: 'sim.roll.average', 0: 'sim.roll.highest' }
+/** A group's rolls as they stand, in short, each thing once: an added effect only when it comes, or was set not to. */
+function summary(g: Group) {
+  const out = new Map<string, boolean>()
+  for (const r of g.rolls) {
+    if (r.kind === 'secondary' && r.value !== 'yes' && !r.set) continue
+    const o = r.options.find((x) => x.value === r.value)
+    if (!o) continue
+    const text = r.kind === 'damage' && DAMAGE[r.value] ? t(DAMAGE[r.value]!) : outcomeText(r, o, props.view)
+    out.set(text, out.get(text) || r.set)
+  }
+  return [...out].map(([text, set]) => ({ text, set }))
+}
+/** The groups open, by key. */
+const open = shallowRef<ReadonlySet<string>>(new Set())
+function toggle(g: Group) {
+  const next = new Set(open.value)
+  if (!next.delete(g.key)) next.add(g.key)
+  open.value = next
+  void readDealt()
+}
+/** What each outcome of a damage roll takes, by the roll's key, for the groups open. */
+const dealt = shallowRef<Record<string, Record<string, Dealt>>>({})
+let reading = 0
+async function readDealt() {
+  const id = ++reading
+  const wanted = attacks.value.flatMap((a) => a.targets.filter((g) => open.value.has(g.key)).flatMap((g) => g.rolls))
+  const next: typeof dealt.value = {}
+  for (const { key, kind } of wanted) {
+    if (kind !== 'damage') continue
+    const a = await ask({ do: 'damages', actions: props.actions, chosen: chosen.value, key })
+    // Others set, or opened, since.
+    if (gone || id !== reading) return
+    if (a?.damages) next[key] = a.damages
+    dealt.value = { ...dealt.value, ...next }
+  }
+  dealt.value = next
+}
+async function resetAll() {
+  chosen.value = {}
+  await nextTick()
+  await changed()
+}
 async function choose(key: string, value: string | null) {
   const next = { ...chosen.value }
   if (value === null) delete next[key]
   else next[key] = value
   chosen.value = next
   await nextTick()
+  await changed()
+}
+/** Other rolls set: those of the turn now, what they take, and its odds. */
+async function changed() {
   await readRolls()
+  void readDealt()
   // Folded, worked out again once they're next opened.
   if (oddsOpen.value) void readOdds()
   else {
@@ -189,15 +254,48 @@ const together = computed(() =>
       <p v-if="cameIn" class="muted">{{ t('sim.odds.cameIn') }}</p>
     </section>
 
-    <ul v-if="setting" ref="rollsEl" class="set">
-      <li v-if="oddsOpen" class="muted">{{ t('sim.odds.left') }}</li>
-      <li v-for="g in groups" :key="g.key">
-        <SimText :text="g.text" :view />
-        <div class="rolls">
-          <SimRoll v-for="r in g.rolls" :key="r.key" :roll="r" :view :busy @choose="(value) => choose(r.key, value)" />
-        </div>
-      </li>
-    </ul>
+    <section v-if="setting" ref="rollsEl" class="set">
+      <div class="strip">
+        <h3>{{ t('sim.setRolls') }}</h3>
+        <button v-if="count" type="button" class="reset" @click="resetAll">{{ t('sim.resetAll') }}</button>
+      </div>
+      <p v-if="oddsOpen" class="muted">{{ t('sim.odds.left') }}</p>
+      <div v-for="a in attacks" :key="a.key" class="attack">
+        <p class="what">
+          <SimName :view :mon="a.source" />
+          <TypeIcon v-if="a.move in MOVES" :type="MOVES[a.move as MoveId].type" />
+          <b>{{ effectName(a.move) }}</b>
+        </p>
+        <SimRollGroup
+          v-for="g in a.targets"
+          :key="g.key"
+          :text="g.text"
+          :rolls="g.rolls"
+          :says="summary(g)"
+          :open="open.has(g.key)"
+          :dealt
+          :view
+          :busy
+          @toggle="toggle(g)"
+          @choose="choose"
+        />
+      </div>
+      <div v-if="others.length" class="attack">
+        <SimRollGroup
+          v-for="g in others"
+          :key="g.key"
+          :text="g.text"
+          :rolls="g.rolls"
+          :says="summary(g)"
+          :open="open.has(g.key)"
+          :dealt
+          :view
+          :busy
+          @toggle="toggle(g)"
+          @choose="choose"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
@@ -305,19 +403,64 @@ td {
 }
 .set {
   display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 12px;
 }
-.set li {
+/* A part's heading, across the panel. */
+.strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 34px;
+  margin: 0 calc(-1 * var(--panel-pad));
+  padding: 0 var(--panel-pad);
+  background: var(--panel-alt);
+  border-block: 1px solid var(--line);
+}
+.strip h3 {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.reset {
+  padding: 2px 4px;
+  font: inherit;
+  color: var(--muted);
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* An attack, over a line for each it hits. */
+.attack {
   display: grid;
   gap: 6px;
 }
-.rolls {
+.what {
+  --icon-scale: 0.8;
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 16px;
+  align-items: center;
+  gap: 4px 6px;
+}
+@media (max-width: 720px) {
+  .reset {
+    min-height: 34px;
+  }
+  /* Play across, the other two under it. */
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .buttons .btn {
+    justify-content: center;
+    gap: 4px;
+    padding-inline: 4px;
+  }
+  .play {
+    grid-column: 1 / -1;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .arrow {

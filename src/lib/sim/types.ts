@@ -189,6 +189,8 @@ export type Command =
  * every other roll left to chance. */
 export type Question =
   | { do: 'rolls'; actions: Actions; chosen: Record<string, string> }
+  /** What each outcome of a damage roll does there, the rest coming out as chosen. */
+  | { do: 'damages'; actions: Actions; chosen: Record<string, string>; key: string }
   | { do: 'order'; actions: Actions; chosen: Record<string, string> }
   | { do: 'odds'; actions: Actions; chosen: Record<string, string>; runs: number }
 /** A Pokémon's place in the turn: none when it faints, or leaves, before its time comes. */
@@ -201,7 +203,14 @@ export interface Turn {
   /** Tied in Speed with another as it went. */
   tied: boolean
 }
+/** What a hit takes, in percent of its target's whole HP, and whether that's its last. */
+export interface Dealt {
+  pct: number
+  ko: boolean
+}
 export interface Answer {
+  /** By the outcome's value. */
+  damages?: Record<string, Dealt>
   order?: Turn[]
   rolls?: Roll[]
   /** Each go's Pokémon fainted by the turn's end, of those out as it began. */

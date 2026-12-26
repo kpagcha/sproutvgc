@@ -39,8 +39,10 @@
 - **The turn's order,** once everyone has a choice: a number on each one's chip, and why when it isn't its Speed's (priority, a tie, fainting
   first). From Showdown's queue as the turn would most likely go (`orderOf`, in `engine.ts`).
 - **Before the turn's played** (`SimReady`), its buttons grayed out under the choices until everyone has a move:
-  - **Set rolls:** each attack's rolls, to choose an outcome (`SimRoll`, the log's too: a damage roll's lowest, average and highest, or
-    any of the 16). They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
+  - **Set rolls:** the attacks in the order they're made, each over a line for each Pokémon it hits (`SimRollGroup`): how its rolls stand in short
+    ("No crit · Average"), those set in yellow; the rest (ties, a Quick Claw) after. A line opens onto its outcomes (`SimRoll`, the log's too: a
+    damage roll's lowest, average and highest, or any of the 16, here with the HP each takes there, or a knockout: `damages`, the turn played
+    with each). Reset every roll once any is set. They.re read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
   - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: how often
     each Pokémon out has fainted by its end, and how often all of what the reader picks happens together. One that leaves
     partway (Parting Shot) is followed by the first on its bench.

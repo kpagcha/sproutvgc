@@ -3341,6 +3341,7 @@ export const messages = {
   'sim.otherRolls': 'Other rolls: {names}',
   'sim.changed': '{n} changed',
   'sim.reset': 'Likeliest',
+  'sim.resetAll': 'Reset every roll',
   'sim.opposingShort': 'Opposing ',
   'sim.noItem': 'No item',
   'sim.megaTag': 'Mega',
