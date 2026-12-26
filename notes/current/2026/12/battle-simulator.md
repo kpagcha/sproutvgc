@@ -84,6 +84,8 @@ Not decided, suggestions to show the owner first:
 - **The field** was redone 2026-12-26 (sprites, types, side bands, colored tags, stuck to the top): how tall it is, in the window and on
   phones, isn't measured since.
 - **The turn playing out** was redone 2026-12-26 (the move, rows of HP adding up, knockouts): not looked at in a browser yet.
+- Done since, none of it looked at in a browser by Claude: who's faster and the turn's order, Mega Evolution's own look, what isn't next
+  dimmed, a question before a slip in aiming, the view held on the panel (`useHeldScroll`).
 - **Set rolls is long** with spread moves; the odds and the rolls together make the tallest panel.
 - White on the accent in dark is 4.1:1, the site's own, to be fixed with the tokens.
 

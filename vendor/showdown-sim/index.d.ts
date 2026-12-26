@@ -29,6 +29,8 @@ export interface SimPokemon {
   setBoost(boosts: Record<string, number>): void
   getHealth: unknown
   trapped: boolean | 'hidden'
+  /** Who it looks like (Zoroark's), if anyone. */
+  illusion: SimPokemon | null
   storedStats: Record<string, number>
   getStat(stat: string): number
   /** What it Mega Evolves into, by name, while it can. */

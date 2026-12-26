@@ -507,6 +507,7 @@ function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, str
           ivs: Object.fromEntries(STAT_IDS.map((stat) => [stat, 31])),
         })),
       })
+    unmask(b.sides[0]!.pokemon[0]!)
     for (const side of b.sides)
       for (const p of side.pokemon) {
         if (!standIn(refOf(p))) continue
@@ -531,6 +532,25 @@ function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, str
     }
   })
   return { step: { turn: 0, kind: 'start', actions: null, chosen, rolls, events, after }, chosen, state, views }
+}
+
+let unmasked = false
+/** The log names one under Illusion as who it looks like, for the players it's to fool; here both sides are known, and
+ * what it does would be told of another. So it's named as itself, in every battle: it's its class's own. */
+function unmask(p: SimPokemon) {
+  if (unmasked) return
+  unmasked = true
+  const kind = Object.getPrototypeOf(p) as { toString(): string }
+  const named = kind.toString
+  kind.toString = function (this: SimPokemon) {
+    const { illusion } = this
+    this.illusion = null
+    try {
+      return named.call(this)
+    } finally {
+      this.illusion = illusion
+    }
+  }
 }
 
 const errorOf = (b: Battle, id: SideId) => b.sides[id === 'p1' ? 0 : 1]!.choice.error || 'Invalid choice'
