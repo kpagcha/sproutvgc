@@ -43,8 +43,11 @@ const species = computed(() => {
 .sim-name > :deep(.sheet-icon) {
   align-self: center;
 }
+/* With no name on show it has no baseline to share, and would stand on the text's: its middle (18px tall) at that of
+   the capitals instead. */
 .bare {
   padding: 0;
+  vertical-align: calc(0.36em - 9px);
 }
 .sr-only {
   position: absolute;

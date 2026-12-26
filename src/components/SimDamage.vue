@@ -38,13 +38,13 @@ const ko = (h: Hit) =>
 .hits {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: 4px 8px;
   font-variant-numeric: tabular-nums;
 }
 .hit {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   white-space: nowrap;
 }
 /* What's weighed when choosing: the boldest thing on its button. */

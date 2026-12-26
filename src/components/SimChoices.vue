@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch } from 'vue'
+import { ArrowLeftRight, ChevronDown, Dices, Percent, Play } from '@lucide/vue'
 import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t, type MessageKey } from '@/i18n'
 import { effectName, mark, monName, partsOf, plainName } from '@/lib/sim/words'
 import { expectedOf, type Expected } from '@/lib/sim/damage'
-import type { Member } from '@/lib/team'
+import { stoneMega, type Member } from '@/lib/team'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk } from '@/lib/sim/types'
 import SimName from '@/components/SimName.vue'
 import SimReady from '@/components/SimReady.vue'
@@ -149,6 +150,12 @@ function sendIn(p: Place, to: MonRef) {
   if (mega.value[p.side] === p.i) mega.value = { ...mega.value, [p.side]: null }
   next()
 }
+/** What the one choosing Mega Evolves into. */
+const megaOf = computed(() => {
+  const p = now.value
+  const m = p?.slot.kind === 'move' ? props.members[p.side][Number(p.slot.mon.slice(3))] : undefined
+  return m ? stoneMega(m) : null
+})
 /** One Pokémon of a side Mega Evolves: on for one, it's off for the other. */
 const toggleMega = (p: Place) => (mega.value = { ...mega.value, [p.side]: mega.value[p.side] === p.i ? null : p.i })
 
@@ -335,7 +342,7 @@ const picks = (p: Place, what: string) => {
             :aria-pressed="mega[now.side] === now.i"
             @click="toggleMega(now)"
           >
-            {{ t('sim.megaEvolve') }}
+            <PokemonIcon v-if="megaOf" :id="megaOf" :scale="0.6" />{{ t('sim.megaEvolve') }}
           </button>
         </template>
         <!-- Who it's aimed at, where the switches were: the moves stay, to see the one picked or take another. -->
@@ -357,7 +364,9 @@ const picks = (p: Place, what: string) => {
           </div>
         </div>
         <div v-else-if="now.slot.kind === 'switch' || now.slot.canSwitch" class="bench under">
-          <p v-if="now.slot.kind === 'move'" class="muted">{{ t('sim.switchTo') }}</p>
+          <p v-if="now.slot.kind === 'move'" class="muted switch-to">
+            <ArrowLeftRight :size="14" aria-hidden="true" />{{ t('sim.switchTo') }}
+          </p>
           <div class="options">
             <button
               v-for="ref in ask.sides[now.side].bench"
@@ -378,9 +387,17 @@ const picks = (p: Place, what: string) => {
     </div>
     <!-- What comes once everyone has a move, there from the start to be known of. -->
     <div v-if="now && !forced" class="later">
-      <button type="button" class="btn" disabled>{{ t('sim.play', { n: view.turn }) }}</button>
-      <button type="button" class="btn" disabled>{{ t('sim.odds') }}</button>
-      <button type="button" class="btn" disabled>{{ t('sim.setRolls') }}</button>
+      <button type="button" class="btn" disabled>
+        <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: view.turn }) }}
+      </button>
+      <button type="button" class="btn" disabled>
+        <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')
+        }}<ChevronDown class="down" :size="16" aria-hidden="true" />
+      </button>
+      <button type="button" class="btn" disabled>
+        <Dices :size="16" aria-hidden="true" />{{ t('sim.setRolls')
+        }}<ChevronDown class="down" :size="16" aria-hidden="true" />
+      </button>
       <span class="muted">{{ t('sim.chooseFirst') }}</span>
     </div>
   </section>
@@ -514,7 +531,6 @@ const picks = (p: Place, what: string) => {
 .damage {
   flex-basis: 100%;
 }
-.moves .cell,
 .targets .cell {
   min-height: 62px;
 }
@@ -550,13 +566,42 @@ const picks = (p: Place, what: string) => {
   background: none;
   cursor: default;
 }
+/* Small: its sprite as those by the damage. */
 .mega {
+  gap: 4px;
   width: fit-content;
-  min-height: 34px;
+  min-height: 28px;
+  padding-block: 2px;
+  font-size: 0.92em;
+}
+/* A move is as tall as its two lines, the second as tall whatever it says, its name at the top: so level with the one
+   beside it, and as far from the edge over it as under. */
+.moves .cell {
+  align-content: start;
+  row-gap: 4px;
+  min-height: 0;
+  padding-block: 8px;
+}
+.moves .damage {
+  min-height: 20px;
+  line-height: 20px;
+}
+@media (max-width: 720px) {
+  .mega {
+    min-height: 34px;
+  }
 }
 .under p {
   margin: 0 0 6px;
   font-size: 0.85em;
+}
+.switch-to {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.later .btn {
+  gap: 6px;
 }
 .later {
   display: flex;

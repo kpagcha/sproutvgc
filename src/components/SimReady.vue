@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useTemplateRef } from 'vue'
-import { ChevronDown } from '@lucide/vue'
+import { ChevronDown, Dices, Percent, Play } from '@lucide/vue'
 import { t } from '@/i18n'
 import { effectName, isQuiet, mark, monName, rollName } from '@/lib/sim/words'
 import type { Actions, BattleView, MonRef, Roll } from '@/lib/sim/types'
@@ -56,7 +56,12 @@ async function choose(key: string, value: string | null) {
   chosen.value = next
   await nextTick()
   await readRolls()
-  if (goes.value) void readOdds()
+  // Folded, worked out again once they're next opened.
+  if (oddsOpen.value) void readOdds()
+  else {
+    asked++
+    goes.value = null
+  }
 }
 
 // ---------- The odds ----------
@@ -67,6 +72,11 @@ const AT_ONCE = 57
 /** Each go's Pokémon fainted; null until asked for. */
 const goes = shallowRef<MonRef[][] | null>(null)
 const cameIn = shallowRef(false)
+const oddsOpen = shallowRef(false)
+function toggleOdds() {
+  oddsOpen.value = !oddsOpen.value
+  if (oddsOpen.value && !goes.value) void readOdds()
+}
 let asked = 0
 async function readOdds() {
   const id = ++asked
@@ -76,7 +86,11 @@ async function readOdds() {
     const a = await ask({ do: 'odds', actions: props.actions, chosen: chosen.value, runs: AT_ONCE })
     // Another set of rolls asked about since, or the turn left.
     if (gone || id !== asked) return
-    if (!a?.fainted) return void (goes.value = null)
+    if (!a?.fainted) {
+      goes.value = null
+      oddsOpen.value = false
+      return
+    }
     goes.value = [...goes.value, ...a.fainted]
     cameIn.value ||= !!a.cameIn
   }
@@ -119,16 +133,20 @@ const together = computed(() =>
   <div class="ready">
     <div class="buttons">
       <button ref="playButton" type="button" class="btn primary play" :disabled="busy" @click="emit('play')">
-        {{ t('sim.play', { n: turn }) }}
+        <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: turn }) }}
       </button>
-      <button v-if="!goes" type="button" class="btn" :disabled="busy" @click="readOdds">{{ t('sim.odds') }}</button>
+      <button type="button" class="btn fold" :disabled="busy" :aria-expanded="oddsOpen" @click="toggleOdds">
+        <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')
+        }}<ChevronDown class="arrow" :size="16" aria-hidden="true" />
+      </button>
       <button v-if="rolls.length" type="button" class="btn fold" :aria-expanded="setting" @click="setting = !setting">
-        <ChevronDown class="arrow" :size="16" aria-hidden="true" />{{ t('sim.setRolls') }}
-        <span v-if="count" class="count">{{ count }}</span>
+        <Dices :size="16" aria-hidden="true" />{{ t('sim.setRolls') }}
+        <span v-if="count" class="count">{{ count }}</span
+        ><ChevronDown class="arrow" :size="16" aria-hidden="true" />
       </button>
     </div>
 
-    <section v-if="goes" class="odds" :aria-busy="goes.length < GOES">
+    <section v-if="oddsOpen && goes" class="odds" :aria-busy="goes.length < GOES">
       <h3>{{ t('sim.odds') }}</h3>
       <table>
         <thead>
@@ -163,7 +181,7 @@ const together = computed(() =>
     </section>
 
     <ul v-if="setting" class="set">
-      <li v-if="goes" class="muted">{{ t('sim.odds.left') }}</li>
+      <li v-if="oddsOpen" class="muted">{{ t('sim.odds.left') }}</li>
       <li v-for="g in groups" :key="g.key">
         <SimText :text="g.text" :view />
         <div class="rolls">
@@ -189,6 +207,7 @@ const together = computed(() =>
   min-height: 46px;
 }
 .play {
+  gap: 8px;
   padding-inline: 28px;
   font-size: 1.1em;
 }
