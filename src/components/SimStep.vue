@@ -2,13 +2,18 @@
 import { computed, shallowRef, watch } from 'vue'
 import { ChevronDown } from '@lucide/vue'
 import { t } from '@/i18n'
-import { linesOf } from '@/lib/sim/lines'
+import type { MoveId } from '@/data/dex'
+import { MOVES } from '@/data/moves'
+import { linesOf, type LogLine } from '@/lib/sim/lines'
+import SimName from '@/components/SimName.vue'
 import SimRoll from '@/components/SimRoll.vue'
 import SimText from '@/components/SimText.vue'
-import { isQuiet, outcomeName, quietText, rollName } from '@/lib/sim/words'
+import TypeIcon from '@/components/TypeIcon'
+import { effectName, isQuiet, mark, outcomeName, quietText, rollName } from '@/lib/sim/words'
 import type { Roll, Step } from '@/lib/sim/types'
 
-// A step of the battle, line by line. A line that hung on a roll opens onto its outcomes, to choose another; those
+// A step of the battle, line by line: a move with its type, what it did under it, HP as a bar from what it was to what it
+// is, a knockout on the hit that made it. A line that hung on a roll opens onto its outcomes, to choose another; those
 // chosen stay said on the line, so what isn't the likeliest is seen with every line closed. The rolls nothing came of
 // share the last line.
 const props = defineProps<{
@@ -35,7 +40,7 @@ const title = computed(() => {
   return t(props.step.kind === 'switch' ? 'sim.switches' : 'sim.turn', { n: props.step.turn })
 })
 
-interface Line {
+interface Line extends Pick<LogLine, 'move' | 'hp'> {
   key: string
   text: string
   minor: boolean
@@ -66,7 +71,14 @@ const lines = computed(() => {
   for (const l of said) {
     ownBefore(l.events[0]!)
     const on = rolls.filter((r) => !r.own && l.events.includes(r.line))
-    out.push({ key: on[0]?.key ?? `line${l.events[0]}`, text: l.text, minor: l.minor, rolls: on })
+    out.push({
+      key: on[0]?.key ?? `line${l.events[0]}`,
+      text: l.text,
+      minor: l.minor,
+      move: l.move,
+      hp: l.hp,
+      rolls: on,
+    })
   }
   ownBefore(events.length)
   const quiet = rolls.filter(isQuiet)
@@ -103,8 +115,9 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
     <div class="head">
       <h3>
         <button type="button" class="fold" :aria-expanded="unfolded || playing" @click="unfolded = !unfolded">
-          <ChevronDown class="arrow" :size="16" aria-hidden="true" />{{ title }}
+          {{ title }}
           <span v-if="changed && !unfolded" class="tag">{{ t('sim.changed', { n: changed }) }}</span>
+          <ChevronDown class="arrow" :size="16" aria-hidden="true" />
         </button>
       </h3>
       <span v-if="!playing" class="acts">
@@ -122,18 +135,54 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
     </div>
     <ul v-if="unfolded || playing" class="lines">
       <li v-for="l in lines" :key="l.key" :class="{ minor: l.minor, quiet: l.named }">
-        <button v-if="l.rolls.length" type="button" class="line" :aria-expanded="isOpen(l)" @click="toggle(l)">
-          <span class="said">
-            <SimText :text="l.text" :view="step.after" />
+        <component
+          :is="l.rolls.length ? 'button' : 'span'"
+          class="line"
+          v-bind="l.rolls.length ? { type: 'button', 'aria-expanded': isOpen(l) } : {}"
+          @click="l.rolls.length && toggle(l)"
+        >
+          <span v-if="l.hp" class="hp" :class="l.hp.who.slice(0, 2)">
+            <span class="who"><SimName :view="step.after" :mon="l.hp.who" /></span>
+            <span class="notes">
+              <b v-if="l.hp.ko" class="ko">{{ t('calc.log.ko') }}</b>
+              <span v-for="x in l.hp.notes" :key="x" class="note">{{ x }}</span>
+              <template v-for="r in l.rolls" :key="r.key">
+                <span v-if="r.set" class="tag">{{ outcomeName(r, chosen(r), step.after) }}</span>
+              </template>
+            </span>
+            <span class="num">{{ l.hp.said }}</span>
+            <span class="bar" aria-hidden="true">
+              <span class="left" :style="{ width: `${Math.min(l.hp.from, l.hp.to)}%` }"></span>
+              <span
+                class="change"
+                :class="{ gained: l.hp.to > l.hp.from }"
+                :style="{ width: `${Math.abs(l.hp.from - l.hp.to)}%` }"
+              ></span>
+            </span>
+          </span>
+          <span v-else class="said">
+            <template v-if="l.move">
+              <SimName :view="step.after" :mon="l.move.who" />
+              <TypeIcon v-if="l.move.id in MOVES" :type="MOVES[l.move.id as MoveId].type" />
+              <SimText
+                :text="
+                  l.move.target && l.move.target !== l.move.who
+                    ? t('sim.moveOn', { move: effectName(l.move.id), target: mark(l.move.target) })
+                    : effectName(l.move.id)
+                "
+                :view="step.after"
+                bare
+              />
+            </template>
+            <SimText v-else :text="l.text" :view="step.after" />
             <template v-for="r in l.rolls" :key="r.key">
               <span v-if="r.set" class="tag"
                 >{{ l.named ? `${rollName(r, step.after)}: ` : '' }}{{ outcomeName(r, chosen(r), step.after) }}</span
               >
             </template>
           </span>
-          <ChevronDown class="arrow" :size="16" aria-hidden="true" />
-        </button>
-        <span v-else class="line"><SimText :text="l.text" :view="step.after" /></span>
+          <ChevronDown v-if="l.rolls.length" class="arrow" :size="16" aria-hidden="true" />
+        </component>
         <div v-if="isOpen(l)" class="rolls">
           <template v-for="r in l.rolls" :key="r.key">
             <span v-if="l.named" class="name">{{ rollName(r, step.after) }}</span>
@@ -147,12 +196,33 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
 
 <style scoped>
 .step {
-  display: grid;
-  gap: 4px;
-  padding-block: 6px;
+  padding-bottom: 8px;
 }
-.step + .step {
+/* A strip across the panel: anywhere on it but its two buttons folds the turn. */
+.head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  margin: 0 calc(-1 * var(--panel-pad)) 6px;
+  padding: 0 var(--panel-pad);
+  background: var(--panel-alt);
+  border-bottom: 1px solid var(--line);
+}
+.step + .step .head {
   border-top: 1px solid var(--line);
+}
+.step:not(:has(.lines)) {
+  padding: 0;
+}
+.step:not(:has(.lines)) .head {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+.head:has(.fold:hover) {
+  background: var(--hover);
 }
 .fold {
   display: flex;
@@ -162,16 +232,17 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
   padding: 0;
   font-weight: bold;
 }
+.fold::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
 .fold .arrow {
-  margin: 0;
+  position: absolute;
+  right: var(--panel-pad);
 }
 .fold[aria-expanded='true'] .arrow {
   transform: rotate(180deg);
-}
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
 }
 h3 {
   margin: 0;
@@ -194,7 +265,7 @@ ul {
   color: var(--text);
 }
 .lines > .minor {
-  padding-left: 16px;
+  padding-left: 10px;
 }
 button {
   font: inherit;
@@ -204,6 +275,7 @@ button {
   cursor: pointer;
 }
 .said {
+  --icon-scale: 0.8;
   display: flex;
   flex: 1;
   flex-wrap: wrap;
@@ -222,6 +294,71 @@ button {
 }
 button.line:hover {
   background: var(--hover);
+}
+/* A change in HP: whose, how it landed and the numbers, over its bar. */
+.hp {
+  --side: var(--accent);
+  display: grid;
+  flex: 1;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 8px;
+  min-width: 0;
+}
+.hp.p2 {
+  --side: var(--opponent);
+}
+span.line:has(> .hp) {
+  padding-right: 30px;
+}
+.bar {
+  display: flex;
+  grid-column: 1 / -1;
+  height: 6px;
+  overflow: hidden;
+  background: var(--groove);
+}
+.left {
+  background: var(--side);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    inset 0 -1px 0 rgb(0 0 0 / 0.14);
+}
+.change {
+  background: color-mix(in srgb, var(--text) 45%, var(--groove));
+}
+.change.gained {
+  background: var(--good);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+}
+.note {
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.note::first-letter {
+  text-transform: uppercase;
+}
+/* A knockout of an opponent is good for the reader, one of theirs bad. */
+.ko {
+  padding: 0 6px;
+  font-size: 0.85em;
+  line-height: 18px;
+  color: #ffffff;
+  background: var(--opponent);
+}
+.p2 .ko {
+  background: #23803a;
 }
 .arrow {
   flex: none;
@@ -249,6 +386,8 @@ button.line:hover {
   font-weight: normal;
 }
 .acts {
+  z-index: 1;
+  margin-right: 24px;
   display: flex;
   flex: none;
   gap: 8px;

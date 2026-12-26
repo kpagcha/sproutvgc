@@ -3,7 +3,7 @@
 
 import { t } from '@/i18n'
 import { isEcho } from './lines'
-import { boostTail, effectName, eventText, hitNote } from './words'
+import { boostTail, effectName, eventText, hitNote, hpPct as pct } from './words'
 import type { BattleView, LogEvent, MonRef } from './types'
 
 export interface PartRow {
@@ -26,8 +26,6 @@ export interface Part {
 const UNDER = new Set(['faint', 'upkeep', 'win', 'tie'])
 const opens = (e: LogEvent) => (!e.minor && !UNDER.has(e.type)) || e.type === '-mega'
 const HEALTH = new Set(['-damage', '-heal', '-sethp'])
-/** Whole percents, never 0 for one still standing. */
-const pct = (hp: number, max: number) => Math.ceil((hp / max) * 100)
 
 export function partOf(events: readonly LogEvent[], views: readonly BattleView[], i: number): Part {
   let start = i

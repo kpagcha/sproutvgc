@@ -1,9 +1,9 @@
 // A step's events as the log's lines, those that belong together on one: a stat change on several Pokémon or after the
 // ability behind it, Pokémon coming in, a hit with how it landed, a berry with what it gave.
 
-import { boostTail, boostTexts, effectName, eventText, hitNote, mark } from './words'
+import { boostTail, boostTexts, effectName, eventText, hitNote, hpPct, mark, signed } from './words'
 import { t } from '@/i18n'
-import type { BattleView, LogEvent } from './types'
+import type { BattleView, LogEvent, MonRef } from './types'
 
 export interface LogLine {
   /** With its Pokémon marked (`mark`). */
@@ -11,6 +11,28 @@ export interface LogLine {
   minor: boolean
   /** The events it says. */
   events: number[]
+  /** A move used, for its line to be drawn as one. */
+  move?: { who: MonRef; id: string; target?: MonRef }
+  /** A change in HP: drawn as a bar, with what it was from or how it landed, and whether it was its last. */
+  /** One that fainted with no hit to say it on. */
+  ko?: MonRef
+  hp?: { who: MonRef; from: number; to: number; said: string; notes: string[]; ko: boolean }
+}
+
+/** An event's change in HP, in percent; in HP when it's too small to show. */
+function hpOf(e: LogEvent, view: BattleView, notes: string[]): LogLine['hp'] {
+  if (!e.who || !['-damage', '-heal', '-sethp'].includes(e.type)) return undefined
+  const max = e.maxhp ?? view.mons.find((m) => m.ref === e.who)!.maxhp
+  const [before, now] = [e.before ?? 0, e.hp ?? 0]
+  const [from, to] = [hpPct(before, max), hpPct(now, max)]
+  return {
+    who: e.who,
+    from,
+    to,
+    said: from === to ? `${signed(now - before)} HP` : `${from}% → ${to}%`,
+    notes: [...(e.from ? [effectName(e.from)] : []), ...notes],
+    ko: false,
+  }
 }
 
 const NOTES = new Set(['-supereffective', '-resisted', '-crit'])
@@ -62,6 +84,13 @@ export function linesOf(
       const last = out.at(-1)
       if (last?.kind === 'given') last.events.push(i)
       else out.push({ text: t('sim.log.given'), minor: false, events: [i], kind: 'given', who: [] })
+      continue
+    }
+    // Its last HP gone is said there, not on a line of its own.
+    const lastHit = e.type === 'faint' && !apart.has(i) ? out.filter((l) => l.hp?.who === who).at(-1) : undefined
+    if (lastHit?.hp?.to === 0) {
+      lastHit.hp.ko = true
+      lastHit.events.push(i)
       continue
     }
     const text = eventText(e, view)
@@ -125,6 +154,13 @@ export function linesOf(
       text: [text, ...landed.map((x) => x.text)].join(', '),
       minor: e.minor,
       events: [...landed.map((x) => x.at), i],
+      move: e.type === 'move' && e.id && e.who ? { who: e.who, id: e.id, target: e.target } : undefined,
+      ko: e.type === 'faint' ? e.who : undefined,
+      hp: hpOf(
+        e,
+        view,
+        landed.map((x) => x.text),
+      ),
       kind: e.type === '-ability' ? 'ability' : e.type === 'switch' ? 'switch' : undefined,
       who: [who],
     })

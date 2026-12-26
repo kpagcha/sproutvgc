@@ -57,6 +57,9 @@ export const partsOf = (text: string): (string | { mon: MonRef })[] =>
     .filter(Boolean)
     .map((x) => (x.startsWith('[[') ? { mon: x.slice(2, -2) as MonRef } : x))
 
+/** HP in whole percents, never 0 for one still standing. */
+export const hpPct = (hp: number, max: number) => Math.ceil((hp / max) * 100)
+
 const STAT_KEYS: Record<string, MessageKey> = {
   atk: 'stat.atk',
   def: 'stat.def',
