@@ -2689,7 +2689,7 @@ function face(f: Fighter) {
 /* The Meta tab: yours, and beside it its matchups, the wider. */
 @media (min-width: 900px) {
   .duel.against {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
   }
 }
 @media (max-width: 899px) {

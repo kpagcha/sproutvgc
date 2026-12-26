@@ -276,6 +276,8 @@
     font-size: 1.05em;
     line-height: 1.15;
     white-space: normal;
+    /* Never cut, so its letters' tails aren't either. */
+    overflow: visible;
   }
   .damage .way,
   .set .field .drop,
