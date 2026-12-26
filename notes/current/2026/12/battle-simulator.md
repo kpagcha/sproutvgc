@@ -113,6 +113,47 @@ Known, for later:
 - [x] Tried on screen 2026-12-26 for the first time: the Undo by the message that later turns were removed, and moves ruled out by Taunt or with
       no PP left.
 
+### Next: shorter links, a turn limit, errors and hangs
+
+Asked for by the owner, 2026-12-26. None of it built.
+
+**Shorter links.** GitHub Pages answers 414 to a URL past about 8,000 characters (8,000 of query load, 8,500 don't: tested on the
+live site), so a link that long fails on opening or reloading, before the app can say anything. Discord cuts a message at 2,000.
+`p` alone, estimated with made-up battles rather than real ones:
+
+| Turns | No outcomes set | 4 a turn | 12 a turn |
+| ----- | --------------- | -------- | --------- |
+| 10    | 350             | 850      | 1,500     |
+| 50    | 950             | 2,700    | 5,300     |
+| 100   | 1,500           | 4,700    | 9,600     |
+
+- [ ] Shorten the outcomes' keys (`crit|p1:0|rockslide|p2:1`, made in `roll`, `engine.ts`), most of `p` once outcomes are set: a
+      letter for the kind, a digit for each Pokémon, the move by its slot. In packing alone (`packSteps`, `setup.ts`), the engine's
+      keys left as they are. Some keys don't fit that shape: ties list Pokémon, effects name theirs, repeats end in `#1`, and a move
+      may not be one of the Pokémon's four (Struggle, one called by another).
+- [ ] See what else makes `p` smaller, measured on real battles: moves by slot in the actions too, a plainer layout than JSON.
+- [ ] Links, stars and the last battle already kept are in today's format: mark the new one with a version, and go on reading the old.
+
+`a`, `b` and `f` stay out of `p`: they're the calculator's own format, and the outline is drawn from them before `p` is unpacked.
+
+**A turn limit.**
+
+- [ ] A limit of our own, its number to be decided: Showdown's is a tie past turn 1,000, far more than a link holds. At the limit the
+      battle stops, saying so, with Undo and Go back still there. A link with more turns than that is held to it too.
+
+**Errors and hangs.** The engine runs in a worker, so a loop in it doesn't freeze the page, but nothing ends it: the reply never
+comes, `busy` stays on and every command after is ignored (`send`, `useBattleSim.ts`).
+
+- [ ] A timeout on every request (`post`): past it, the worker is terminated, all that's waiting on it rejected, and another started.
+      The time has to allow for the engine loading the first time, for a long battle played again from its start and for slow phones:
+      a turn took 6 to 20 ms on a computer, and Turn odds plays 57 at a time.
+- [ ] A new worker has no battle: play it again up to the last step that worked, rather than lose it (today `send` clears the session
+      when the worker breaks). The step that hung isn't tried again on its own, nor on a reload.
+- [ ] A link that hangs or breaks as it's opened gives way to the teams, saying so.
+- [ ] Errors in plain words: today the engine's own message is what's shown. A question that fails (Turn odds, Set rolls)
+      comes back as null, its reason lost: say it there, with a way to try again.
+- [ ] Try each on purpose: an endless loop, a throw, a worker that doesn't load.
+
 ### The polish (2026-12-26, branch `sim-polish`)
 
 Every state pictured in headless Chrome at 1280 and 360px in light, 920 and 390px in dark, and gone through against the design system; by keyboard, with reduced motion
@@ -125,6 +166,15 @@ and with the modern artwork at 1280px. Fixed:
   places before and after everyone has a move.
 
 Not checked: a real phone, Firefox, Safari, a screen reader. Under 4.5:1 still, the site's own: white on the accent in dark (4.1).
+
+### The field, less crowded (2026-12-26)
+
+The owner's: HP on its bar, the bench with status and item, and what's on a Pokémon but its status folding away, its count on the arrow, unfolded at first. Claude's calls, to
+confirm: the arrow folds all four at once and is remembered, as folding one alone wouldn't make the field any shorter; it's not there with nothing to fold; Wish and Future Sight are on the
+Pokémon in the place they'll land on, not on the side's band; an item gone is struck through, for lack of room for "used".
+
+Checked by random battles alone (`notes/scratch/battle-sim/effects.mjs`): no effect without a name, turns always over 0, replays the same. Not looked at in a browser: HP on the bar and
+item and Speed on a line at 1280, 920, 390 and 360px, long names, both themes.
 
 ### `redesign`, merged in
 
