@@ -281,7 +281,8 @@ const v = computed(() => {
         t(`speed.oddsReach.${v.reachVerdict}`)
       }}</span>
       <template v-else-if="v.odds">
-        <span class="first" :class="v.odds.lead">{{ percent(v.odds.first) }}</span>
+        <span class="first" :class="v.odds.lead">{{ percent(v.odds.first) }}</span
+        ><span class="share-bar" aria-hidden="true"><span :style="{ width: `${v.odds.first * 100}%` }"></span></span>
         <span v-if="v.odds.ties" class="ties">{{ t('speed.oddsTies', { pct: percent(v.odds.ties) }) }}</span>
       </template>
       <span v-else class="muted">—</span>
@@ -696,6 +697,18 @@ const v = computed(() => {
 .reach-verdict.depends {
   color: var(--muted);
 }
+/* The share as a bar under it, empty where yours never does: down the ladder, it fills. */
+.share-bar {
+  width: 100%;
+  height: 4px;
+  margin-top: 2px;
+  background: color-mix(in srgb, var(--groove) 70%, var(--under));
+}
+.share-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
 .ties {
   font-size: 0.81em;
   font-weight: normal;
@@ -708,6 +721,16 @@ const v = computed(() => {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* Beside its card, yours' row always on the screen: at its place, or stuck to the end of the screen it's past, under the
+   bar pinned over the ladder. */
+@media (min-width: 1100px) {
+  .row.has-mine {
+    position: sticky;
+    top: 46px;
+    bottom: 0;
+    z-index: 1;
+  }
 }
 @media (max-width: 720px) {
   /* Yours' line down the whole row, the bar's own left out (it would stop at the bar). */
@@ -731,13 +754,17 @@ const v = computed(() => {
   /* The marks taller, as the bar has the row's whole width; the bar tall enough that the tallest stays clear of the
      Pokémon's name over it, so a tap on its marks doesn't land on the link. */
   .track {
-    min-height: 52px;
-    --mark-max: 24px;
+    min-height: 46px;
+    --mark-max: 21px;
   }
-  /* Behind the Pokémon. */
+  /* Behind the Pokémon, its words on the row's color. */
   .who {
     position: relative;
     z-index: 1;
+    background: var(--under);
+  }
+  .share-bar {
+    width: 4.5em;
   }
   .row {
     gap: 2px 8px;

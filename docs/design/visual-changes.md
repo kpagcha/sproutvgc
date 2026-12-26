@@ -580,6 +580,8 @@ On the speed tiers, 2026-12-26, their phase 1.
 - A page setting the same thing as another uses its editor, not a copy (`SpeedEditor`).
 - A share's color says who's ahead, so where a column turns from red to blue is where yours stands.
 - A number on a line lies on its row's color, so the line stops at it.
+- Its row in a long list sticks to the end of the screen it's past, so where it stands is never out of view.
+- A list measured against something isn't faded by a find: those found are tinted.
 - Where it could go: the bulk and power tiers, a team's Speed in the team builder.
 
 ## Not kept

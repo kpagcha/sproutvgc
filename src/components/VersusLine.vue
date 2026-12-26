@@ -118,21 +118,25 @@ function spare(): number {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 4px 8px;
 }
+/* Its words on what they lie on, over yours' line. */
+.stacked :is(.who, .verdict, .plan, .foot) {
+  background: var(--under);
+}
 .stacked .says {
   display: flex;
   flex-wrap: wrap;
   grid-row: 2;
-  grid-column: 1 / -1;
+  grid-column: 1;
   gap: 0 8px;
 }
 .stacked .remove {
   grid-column: 2;
+  justify-self: end;
   margin: -4px -4px -4px 0;
 }
 .foot {
-  grid-row: 3;
-  grid-column: 1 / -1;
-  margin-top: 4px;
+  grid-row: 2;
+  grid-column: 2;
 }
 /* The verdict, in the color of how it goes for yours: the ladder's. */
 .verdict.first {

@@ -509,7 +509,8 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 1;
   padding: 12px 0 14px;
-  background: color-mix(in srgb, var(--opponent) 14%, var(--panel));
+  --under: color-mix(in srgb, var(--opponent) 14%, var(--panel));
+  background: var(--under);
 }
 .versus-body {
   grid-row: 1;
@@ -568,6 +569,7 @@ onBeforeUnmount(() => {
   }
   .versus-row {
     column-gap: 8px;
+    padding-block: 10px;
   }
   .versus-track {
     grid-column: 2 / -1;

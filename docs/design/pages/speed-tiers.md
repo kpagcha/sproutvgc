@@ -2,7 +2,7 @@
 
 The Speed tiers (`/meta/tiers/speed`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-In progress: phase 1 built, with the owner. All three phases were asked for from the start; each is shown before the next.
+In progress: phase 1 settled, phase 2 built, phase 3 mocked up, with the owner. The three were asked for from the start.
 What stands out: **where your Pokémon stands**. Strong color is for three things: yours' row and share, who moves first (blue
 yours, red theirs), and what's switched on.
 
@@ -24,7 +24,7 @@ yours, red theirs), and what's switched on.
 12. Yours' label past the panel's edge on phones, at the end of the axis.
 13. With more than three found, the filters' button apart from the search on phones.
 
-Left for phase 2: 14, the whole ladder fades once one is found, yours' answer with it; 15, two modifiers' names take two lines beside
+Found then, done in phase 2: 14, the whole ladder fades once one is found, yours' answer with it; 15, two modifiers' names take two lines beside
 the ladder; 16, yours' line crosses names and sentences on phones.
 
 ## Phase 1: what was built
@@ -39,6 +39,25 @@ the ladder; 16, yours' line crosses names and sentences on phones.
 - A row's numbers lie on its own color (`--under`), over yours' line.
 - A Speed picked by its link: its number in yellow, not its whole row, which lost its text in dark.
 - The empty picker is left as on the rest of the site.
+
+## Phase 2: the review
+
+2026-12-26, from screenshots of its states. Built the same day, by the owner's word to go on without stopping.
+
+1. The page's answer was off the first screen: yours' row nine rows down or more. It sticks to the end of the screen it's past, at its
+   place otherwise (`position: sticky`, from 1100px; narrower, yours' bar already says it).
+2. With yours picked, finding an opponent faded the ladder it's measured against. It fades only without yours now.
+3. "You first" was a column of numbers to read one by one: a thin bar under each, filled by yours' share. Tried split in blue and red
+   first: ten red lines down the top of the ladder were the loudest thing on the page.
+4. What it takes wasn't where it's set: the comparison's mark on the points' bar, for the one last tapped, a tap setting it.
+5. Two modifiers' names on two lines: columns as wide as their names.
+6. On phones, yours' line crossed names and sentences: they lie on their row's color. Compare beside the verdict, rows a little lower.
+
+Left alone: the empty side column (no suggested Pokémon, as on the comparison); the phones' options, though the ladder starts about 600px
+down; the panel of those tapped, folded until unfolded.
+
+To know: a stuck row isn't where it belongs, so it's scrolled to by the row beside it (`centerMine`), and the floating way to the one found
+stands over it.
 
 ## To carry over from `main`
 
@@ -83,7 +102,9 @@ Phase 1, 2026-12-26, in headless Chrome: 1100, 920, 390 and 360px with no sidewa
 and by the End key, its nature, modifiers, stage and reset; the field's cross; a Pokémon tapped; by touch, the card's sheet, its
 points dragged and a Pokémon tapped; contrast measured on the page.
 
+Phase 2, the same: the row stuck and brought to the middle, the mark tapped, phase 1's again, the comparison opened and its points set.
+
 Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, motion turned on, the tour's steps, the rest by
-keyboard, the comparison looked at again after its editor's two additions.
+keyboard, how it scrolls with every Pokémon on a slow computer.
 
 Under 4.5:1, for the colors' step: white on `--accent` in dark (4.1), the data button's "New" (3.6).

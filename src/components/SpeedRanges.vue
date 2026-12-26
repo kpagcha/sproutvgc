@@ -322,7 +322,8 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
   position: relative;
   z-index: 1;
   padding: 12px 0 14px;
-  background: color-mix(in srgb, var(--opponent) 14%, var(--panel));
+  --under: color-mix(in srgb, var(--opponent) 14%, var(--panel));
+  background: var(--under);
 }
 .versus-body {
   grid-row: 1;
@@ -489,6 +490,15 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
   clip-path: inset(50%);
   white-space: nowrap;
 }
+/* Beside its card, yours' row always on the screen, stuck to the end of it it's past. */
+@media (min-width: 1100px) {
+  .row.has-mine {
+    position: sticky;
+    top: 46px;
+    bottom: 0;
+    z-index: 1;
+  }
+}
 @media (max-width: 720px) {
   /* Yours' line down the whole row, the bar's own left out (it would stop at the bar). */
   .row .track > .line {
@@ -508,6 +518,9 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
     --cols: 2.2em minmax(0, 1fr);
   }
   /* As the bar on phones: the row's whole width. */
+  .versus-row {
+    padding-block: 10px;
+  }
   .versus-track {
     grid-column: 1 / -1;
   }

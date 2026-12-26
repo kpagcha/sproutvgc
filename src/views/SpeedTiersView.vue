@@ -1332,6 +1332,22 @@ function versusOf(e: Entry) {
 }
 /** The panel's lines, and the chips by their keys, for what it does to one. */
 const versusItems = computed(() => versus.value.map((v) => v.item))
+/** What of yours' points moves before the one last tapped, marked on their bar, a tap setting it (as the comparison's). */
+const myMark = computed(() => {
+  const v = versus.value.at(-1)
+  if (!v) return null
+  const { result: r } = v.item
+  const speed = v.target
+  const tr = trickRoom.value ? ('Tr' as const) : ('' as const)
+  if (!r || 'ties' in r) return { at: null, text: t(`compare.mark.never${tr}`, { speed }) }
+  if ('from' in r)
+    return r.from
+      ? { at: r.from, text: t('compare.mark.from', { n: r.from, speed }) }
+      : { at: null, text: t(`compare.mark.any${tr}`, { speed }) }
+  return r.upTo < MAX_POINTS
+    ? { at: r.upTo, text: t('compare.mark.upTo', { n: r.upTo, speed }) }
+    : { at: null, text: t(`compare.mark.any${tr}`, { speed }) }
+})
 const versusChip = (key: string) => versus.value.find((v) => v.key === key)?.e
 function closeKey(key: string) {
   const e = versusChip(key)
@@ -1444,11 +1460,9 @@ function flashRow(el: HTMLElement | undefined) {
 const locateVersus = (id: PokemonId) => flashRow(rowsOf(id, '.row.versus')[0])
 // Yours found, its own row rather than the first of its Pokémon's.
 const locateFound = (id: PokemonId) =>
-  flashRow(
-    (id === mine.value ? ladder.value?.querySelector<HTMLElement>('.tier.has-mine') : null) ??
-      rowsOf(id, '.tier.hit')[0] ??
-      rowsOf(id, '.tier')[0],
-  )
+  id === mine.value && ladder.value?.querySelector('.tier.has-mine')
+    ? centerMine()
+    : flashRow(rowsOf(id, '.tier.hit')[0] ?? rowsOf(id, '.tier')[0])
 function onChip(ev: MouseEvent, e: Entry) {
   if (mine.value === null || ev.ctrlKey || ev.metaKey || ev.shiftKey) return
   ev.preventDefault()
@@ -1504,9 +1518,15 @@ function compareLink(others: { id: PokemonId; build: SpeedBuild; sets: boolean }
   })
   return { name: 'speedCompare', query }
 }
+/** Yours' row brought to the middle of the screen, by the one beside it: stuck to an end of the screen, it isn't where it
+ * belongs. */
+function centerMine() {
+  const row = ladder.value?.querySelector('.tier.has-mine')
+  center(row?.previousElementSibling ?? row?.nextElementSibling ?? row)
+}
 function toMine() {
   if (!side.value) yoursOpen.value = false
-  center(ladder.value?.querySelector('.tier.has-mine'))
+  centerMine()
 }
 // To the ladder from yours' card, when it isn't beside it: the ladder's top brought up, its find flashing once (not
 // focused, so no keyboard comes up) to say it's where to look for an opponent.
@@ -2480,7 +2500,7 @@ const { start: startTour } = useTour(
               :rows="ladderRows.rows"
               :mine="mySpeed"
               :trick-room="trickRoom"
-              :finding="finding && !onlyFound"
+              :finding="finding && !onlyFound && !mine"
               :picked-speed="at"
               :copied
               :row-href="rowHref"
@@ -2545,7 +2565,7 @@ const { start: startTour } = useTour(
               :rows="rangeRows"
               :mine="mySpeed"
               :trick-room="trickRoom"
-              :finding
+              :finding="finding && !mine"
               :versus="vsChips.map((e) => e.id)"
               @chip="onRangeChip"
             >
@@ -2561,6 +2581,7 @@ const { start: startTour } = useTour(
                 v-if="match"
                 key="dock"
                 class="float-dock"
+                :class="{ over: mine && side }"
                 :initial="{ opacity: 0, y: 8 }"
                 :animate="{ opacity: 1, y: 0 }"
                 :exit="{ opacity: 0, y: 8 }"
@@ -2646,6 +2667,7 @@ const { start: startTour } = useTour(
                   :speed="mySpeed"
                   :stat="null"
                   :common="myCommon"
+                  :mark="myMark"
                   @build="setMine"
                   @settled="(p: number) => setMyPoints(String(p))"
                 />
@@ -3598,6 +3620,10 @@ const { start: startTour } = useTour(
   margin: 0 auto;
   pointer-events: none;
 }
+/* Over yours' row, stuck to the screen's foot. */
+.float-dock.over {
+  bottom: 64px;
+}
 .float-dock > * {
   pointer-events: auto;
 }
@@ -3706,6 +3732,23 @@ const { start: startTour } = useTour(
   margin-top: 0;
   border-top: 1px solid var(--line);
 }
+/* Beside the ladder, its modifiers' two columns as wide as their names, so each fits on one line. */
+@media (min-width: 1100px) {
+  .yours-editor :deep(.tiles) {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .yours-editor :deep(.tile) {
+    gap: 5px;
+    padding-inline: 5px 2px;
+    white-space: nowrap;
+  }
+  .yours-editor :deep(.tile .mod-item) {
+    margin-inline: -3px;
+  }
+  .yours-editor :deep(.stepper.stepper .label) {
+    padding-left: 5px;
+  }
+}
 /* Where it stands: the page's answer, the largest number on the card, over the bar split by who moves first. */
 .stands {
   margin-top: 14px;
@@ -3765,6 +3808,15 @@ const { start: startTour } = useTour(
 .yours-actions {
   display: flex;
   gap: 8px;
+}
+/* Dropped from the bar, wide enough for both ways to the ladder on a line. */
+@media (min-width: 721px) and (max-width: 1099px) {
+  .yours-go {
+    flex-direction: row;
+  }
+  .yours-go > * {
+    flex: 1;
+  }
 }
 .show-yours {
   flex: 1;

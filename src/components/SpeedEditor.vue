@@ -209,7 +209,7 @@ const naturesOf = (e: NatureEffect) =>
                   v-if="mark.at !== null && mark.at !== props.build.points"
                   type="button"
                   class="need"
-                  @click="setPoints(mark.at)"
+                  @click="(setPoints(mark.at), emit('settled', mark.at))"
                 >
                   {{ mark.text }}
                 </button>
