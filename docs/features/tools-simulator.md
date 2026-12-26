@@ -1,6 +1,6 @@
 # Tools: battle simulator
 
-`/tools/simulator`, `SimulatorView`: in the menus, not in the sitemap yet. The plan and what's left:
+`/tools/simulator`, `SimulatorView`: in the menus and the sitemap. The plan and what's left:
 `notes/current/2026/12/battle-simulator.md`.
 
 - **Before the battle** (`SimTeam`, one a side): a saved team or a paste (a set with no stat points, as team lists have none, takes

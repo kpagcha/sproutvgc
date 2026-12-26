@@ -779,7 +779,6 @@ export const router = createRouter({
       },
     },
     {
-      // In the menus, not among the pages to be found yet (`notes/current/2026/12/battle-simulator.md`).
       path: '/tools/simulator',
       name: 'simulator',
       component: () => import('@/views/SimulatorView.vue'),
@@ -787,6 +786,8 @@ export const router = createRouter({
         metaData: 'shown',
         titleKey: 'title.sim',
         descKey: 'desc.sim',
+        headKey: 'head.sim',
+        keywordsKey: 'keywords.sim',
         dexNames: true,
         descriptions: ['ability', 'move', 'item'],
         // A battle, not the two sides a damage calc opens it with.

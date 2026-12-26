@@ -238,6 +238,7 @@ export const messages = {
   'head.chart': 'Type chart: type effectiveness',
   'head.matchups': 'Type calculator: weaknesses and coverage',
   'head.teamBuilder': 'Team builder: sets, stat points and pastes',
+  'head.sim': 'Battle simulator: play out VGC turns, with every roll yours to set',
   'head.metaPokemon': 'Usage, sets and spreads',
   'head.metaAbility': 'Usage and Pokémon',
   'head.metaItem': 'Usage and Pokémon',
@@ -255,6 +256,8 @@ export const messages = {
   'keywords.chart': 'type chart, type effectiveness, weaknesses, resistances, immunities, super effective, VGC, {game}',
   'keywords.teamBuilder':
     'team builder, teambuilder, VGC team, stat points, pokepaste, Showdown paste, import team, export team, {game}, Regulation {reg}',
+  'keywords.sim':
+    'battle simulator, turn simulator, VGC simulator, doubles battle, turn odds, damage rolls, practice, Showdown, {game}, Regulation {reg}',
   'keywords.matchups':
     'type calculator, weakness calculator, type matchups, type coverage, coverage calculator, dual types, VGC, {game}',
   'keywords.pokemonRankings':

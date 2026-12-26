@@ -109,7 +109,8 @@ Known, for later:
       confirm: it goes to the turn's start, its choices kept, and can be undone until the battle goes on.
 - [x] What decides the odds (2026-12-26, branch `sim-odds-reasons`): the deciding rolls of a result picked, and its likeliest way set. Checked over 134
       results of random battles: the rolls it set brought each about.
-- [ ] The pages to be found (`scripts/seoPages.ts`, `head.` and `keywords.` keys) and the changelog, when it's to go live.
+- [x] The pages to be found (branch `sim-go-live`, to merge when it's to go live): its title, keywords and sitemap entry. The changelog has nothing to
+      take: it lists what changes between regulations alone.
 - [x] Tried on screen 2026-12-26 for the first time: the Undo by the message that later turns were removed, and moves ruled out by Taunt or with
       no PP left.
 
