@@ -22,6 +22,121 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "valkrixvgc-champions-league-14-2-shiny-megas-2026": {
+    "id": "valkrixvgc-champions-league-14-2-shiny-megas-2026",
+    "n": 1798051020,
+    "key": "6b2c14ccef9304f9b97ac7b8",
+    "format": 1,
+    "name": "ValkrixVGC Champions League #14 |2 Shiny Megas|",
+    "date": "2026-12-26",
+    "players": 43,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2778, "name": "ValkrixVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2c14ccef9304f9b97ac7b8/standings",
+    "teams": 43,
+    "winner": {
+      "player": "Pendraggon26",
+      "country": "",
+      "team": ["froslassmega", "sneasler", "garchomp", "heatran", "primarina", "rillaboom"]
+    }
+  },
+  "outlanders-side-quest-saturday-monocup-2026": {
+    "id": "outlanders-side-quest-saturday-monocup-2026",
+    "n": 1798008864,
+    "key": "6b2b7020ef9304f9b97ac293",
+    "format": 1,
+    "name": "Outlanders' Side Quest Saturday: Monocup",
+    "date": "2026-12-26",
+    "players": 7,
+    "topCut": 0,
+    "rounds": 4,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2841, "name": "Outlanders Trainers' Camp" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2b7020ef9304f9b97ac293/standings",
+    "teams": 7,
+    "winner": {
+      "player": "TheKoalaMan",
+      "country": "AU",
+      "team": ["froslass", "glalie", "rotomfrost", "mamoswine", "ninetalesalola", "baxcalibur"]
+    }
+  },
+  "vgc-uu-regulation-m-c-florence-regional-2026": {
+    "id": "vgc-uu-regulation-m-c-florence-regional-2026",
+    "n": 1797267831,
+    "key": "6b2021770b0fde77631dddf9",
+    "format": 1,
+    "name": "VGC UU Regulation M-C \"Florence Regional\"",
+    "date": "2026-12-26",
+    "players": 13,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-C",
+    "organizer": { "id": 2280, "name": "VGC UU Circuit" },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2021770b0fde77631dddf9/standings",
+    "teams": 13,
+    "winner": {
+      "player": "PokeReplay",
+      "country": "GB",
+      "team": ["hydreigon", "arcanine", "primarina", "aegislash", "scovillainmega", "mamoswine"]
+    }
+  },
+  "alroy-circuit-4-2026": {
+    "id": "alroy-circuit-4-2026",
+    "n": 1796789243,
+    "key": "6b18d3fb13afd1a6745472c7",
+    "format": 1,
+    "name": "Alroy Circuit 4",
+    "date": "2026-12-26",
+    "players": 56,
+    "topCut": 18,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 632, "name": "Indonesia VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b18d3fb13afd1a6745472c7/standings",
+    "teams": 56,
+    "winner": {
+      "player": "papaya",
+      "country": "ID",
+      "team": ["floettemega", "dragapult", "basculegion", "incineroar", "rillaboom", "sneasler"]
+    }
+  },
+  "holiday-regulation-tourney-prize-shiny-froslass-2026": {
+    "id": "holiday-regulation-tourney-prize-shiny-froslass-2026",
+    "n": 1795494688,
+    "key": "6b051320ada8eea1c94d1967",
+    "format": 1,
+    "name": "Holiday Regulation Tourney| Prize Shiny Froslass",
+    "date": "2026-12-26",
+    "players": 6,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2513, "name": "RookideeVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b051320ada8eea1c94d1967/standings",
+    "teams": 6,
+    "winner": {
+      "player": "Ubo",
+      "country": "US",
+      "team": ["floettemega", "scizor", "heatran", "talonflame", "rillaboom", "basculegion"]
+    }
+  },
   "vgc-indigo-league-12-prize-regieleki-2026": {
     "id": "vgc-indigo-league-12-prize-regieleki-2026",
     "n": 1797755005,
