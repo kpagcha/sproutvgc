@@ -52,8 +52,6 @@ import BuildSummary from '@/components/BuildSummary.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import FolderTabs from '@/components/FolderTabs.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import PickField from '@/components/PickField.vue'
-import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import PageHistory from '@/components/PageHistory.vue'
 import { RECENT_ON } from '@/composables/useRecent'
@@ -723,13 +721,10 @@ const teamFull = (s: Side) => !nextSlot(s)
 const takenFor = (key: string) =>
   mode.value === 'vs' ? SLOTS.filter((s) => s !== key && teamOf(s) === teamOf(key)).flatMap((s) => idOf(s) ?? []) : []
 
-// In speed order, one added at the end of the list (at its common build), the field emptied for the next; past the
-// most it takes, a message saying so in its place, until one goes.
+// In speed order, one added at the end of the list (at its common build), until the list is as long as it can be.
 const full = computed(() => list.value.length >= LIST_MAX)
-const limitShown = ref(false)
-watch(full, (f) => !f && (limitShown.value = false))
 function add(id: PokemonId, given?: SpeedBuild) {
-  if (full.value) return void (limitShown.value = true)
+  if (full.value) return
   const key = `p${list.value.length}`
   openKey.value = key
   const done = setList([
@@ -739,8 +734,6 @@ function add(id: PokemonId, given?: SpeedBuild) {
   void toListTop(done)
   if (!given) void toSpeed(done, key)
 }
-const adderStep = ref<'pokemon' | 'speed' | null>(null)
-const adderButton = useTemplateRef<InstanceType<typeof PickField>>('adderButton')
 
 // Another view: its page, the URL carried over. Switching to the speed order with its list empty brings the Pokémon
 // compared over, to go on from them.
@@ -1244,40 +1237,19 @@ function resetAll() {
             />
           </template>
         </template>
-      </SpeedLineup>
-
-      <!-- In speed order, one more added at the end; past the most it takes, a message saying so. -->
-      <div v-if="mode === 'order'" class="panel adder">
-        <p v-if="!list.length" class="muted small adder-empty">{{ t('compare.emptyOrder') }}</p>
-        <div class="adder-row">
-          <PickField
-            v-if="!full"
-            ref="adderButton"
-            :id="null"
-            :placeholder="t('compare.add')"
-            class="picker"
-            @click="adderStep = 'pokemon'"
-          />
-          <button
+        <!-- In speed order, one more; at the most it takes, that said in its place. -->
+        <template v-else #after>
+          <p v-if="!list.length" class="muted empty-note">{{ t('compare.emptyOrder') }}</p>
+          <p v-if="full" class="row-full">{{ t('compare.limit', { n: LIST_MAX }) }}</p>
+          <SpeedAddSecond
             v-else
-            type="button"
-            class="btn adder-full"
-            :aria-describedby="limitShown ? 'compare-limit' : undefined"
-            @click="limitShown = true"
-          >
-            <Plus :size="16" aria-hidden="true" />{{ t('compare.add') }}
-          </button>
-          <span class="muted small count">{{ list.length }}/{{ LIST_MAX }}</span>
-        </div>
-        <SpeedPickDrawer
-          v-model:step="adderStep"
-          :id="null"
-          :anchor="adderButton?.$el"
-          @pick="(id: PokemonId) => add(id)"
-          @team="(id: PokemonId, b: SpeedBuild) => add(id, b)"
-        />
-        <p v-if="limitShown" id="compare-limit" class="limit" role="alert">{{ t('compare.limit', { n: LIST_MAX }) }}</p>
-      </div>
+            :class="{ 'row-add': list.length }"
+            :label="t('compare.add')"
+            :count="list.length ? `${list.length}/${LIST_MAX}` : undefined"
+            @pick="add"
+          />
+        </template>
+      </SpeedLineup>
 
       <!-- Past a pair, every one on one Speed axis, a lane each. -->
       <section v-if="stacked && laneMons.length > 1" class="panel lanes-panel">
@@ -1526,7 +1498,6 @@ function resetAll() {
         </div>
       </div>
     </div>
-    <p v-if="mode === 'order'" class="muted small page-note">{{ t('compare.introOrder') }}</p>
   </div>
 </template>
 
@@ -1574,10 +1545,6 @@ function resetAll() {
   flex-wrap: wrap;
   gap: 6px;
   margin: 12px 0;
-}
-/* The intro, at the page's end. */
-.page-note {
-  margin: 12px 0 0;
 }
 .small {
   font-size: 0.875em;
@@ -2017,39 +1984,15 @@ function resetAll() {
 :deep(.row-add) {
   margin-top: 6px;
 }
-/* In speed order, the field adding one more, how many there are beside it. */
-.adder {
-  margin-bottom: 12px;
-}
-.adder-empty {
-  margin: 0 0 8px;
-}
-.adder-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.adder-row > .picker,
-.adder-full {
-  flex: 1;
-  min-width: 0;
-}
-.adder-full {
-  justify-content: flex-start;
-  gap: 6px;
+/* In speed order, the list at the most it takes: said where one more would go. */
+.row-full {
+  margin: 6px 0 0;
+  padding: 8px 10px;
   color: var(--muted);
+  border: 2px dashed var(--line);
 }
-.count {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-.limit {
-  margin: 8px 0 0;
-  padding: 4px 8px;
-  font-weight: bold;
-  color: var(--m0-fg);
-  background: var(--m0-bg);
-  border: 2px solid var(--ink);
+.empty-note {
+  margin: 0 0 8px;
 }
 .lanes-panel {
   margin-bottom: 12px;

@@ -571,6 +571,16 @@ The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Spee
 - In the exact chart's place, not beside it: over the Speed map it repeated it. It took the map's numbers, into its ground, and its
   reading of a Speed; dragging means one thing, setting.
 
+## 38. A numbered list, the number its loudest part
+
+The Speed order, 2026-12-26 (`SpeedLineup`), and the speed comparison past a pair.
+
+- An outlined box a row, with an outlined badge in it, is a grid of black where nothing leads. One panel with hairlines, the place the
+  largest type of the row and without a box: the order reads down the left edge.
+- What's compared down a list is a column (the Speeds), not wherever the name before it ends.
+- A row that opens takes the heading strips' fill; ink only where what it opened ends.
+- Where it could go: the rankings, an event's standings.
+
 ## Not kept
 
 ### Common values as cards

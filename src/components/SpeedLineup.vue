@@ -8,9 +8,9 @@ import type { Place } from '@/lib/speedLineup'
 import { revealBelow } from '@/lib/scroll'
 import BuildSummary from '@/components/BuildSummary.vue'
 
-// The comparison's Pokémon one under the other, past a pair: each a band of its team's color (none in speed order)
-// with its place in the move order, numbered (one tied with another sharing its number, marked `=`), and its Pokémon
-// in short. Tapping one opens what changes it under it (the `editor` slot) and brings it into view, or, in its place
+// The comparison's Pokémon one under the other, past a pair: one panel, a row each, in speed order a hairline between them,
+// between teams each a band of its team's color; with its place in the move order, numbered (one tied with another sharing
+// its number, marked `=`), and its Pokémon in short, their Speeds in a column on wide screens. Tapping one opens what changes it under it (the `editor` slot) and brings it into view, or, in its place
 // with it open right under it, folds it (`tap`); its arrow opens and folds it (`fold`): the page decides. While one is
 // open the bands keep their order, so what's being changed stays put; once none is, they move to the order they move
 // in, sliding there. The bands stick to the top and the bottom, piling up as the page scrolls, so every one stays in
@@ -106,64 +106,93 @@ const teamLabel = (e: LineupEntry) =>
 </script>
 
 <template>
-  <div ref="root" class="lineup" :class="{ pile }">
-    <template v-for="(e, i) in shown" :key="e.key">
-      <div
-        :id="`band-${e.key}`"
-        class="row"
-        :class="[e.team ?? 'neutral', { open: openKey === e.key, stuck: pile || openKey === e.key }]"
-        :style="{ '--i': pile ? i : 0, '--after': pile ? shown.length - 1 - i : 0 }"
-      >
-        <button type="button" class="row-main" :aria-controls="`editor-${e.key}`" @click="emit('tap', e.key)">
-          <span
-            v-tip="canHover && e.place && placeLabel(e.place)"
-            class="place"
-            :class="{ tie: e.place?.tie, unset: !e.place }"
-            :aria-label="e.place ? placeLabel(e.place) : undefined"
-            >{{ e.place ? `${e.place.tie ? '=' : ''}${e.place.rank}` : '' }}</span
-          >
-          <span v-if="teamLabel(e)" class="visually-hidden">{{ teamLabel(e) }}</span>
-          <BuildSummary v-if="e.id" :id="e.id" :speed="e.speed!" :build="e.build" :range="e.range" class="summary" />
-          <span v-else class="empty">{{ pickLabel(e) }}</span></button
-        ><button
-          v-if="e.id"
-          type="button"
-          class="row-fold"
-          :aria-expanded="openKey === e.key"
-          :aria-controls="`editor-${e.key}`"
-          :aria-label="t(openKey === e.key ? 'band.fold' : 'band.unfold')"
-          @click="emit('fold', e.key)"
+  <div class="lineup">
+    <div v-if="shown.length" ref="root" class="order">
+      <template v-for="(e, i) in shown" :key="e.key">
+        <div
+          :id="`band-${e.key}`"
+          class="row"
+          :class="[e.team ?? 'neutral', { open: openKey === e.key, stuck: pile || openKey === e.key }]"
+          :style="{ '--i': pile ? i : 0, '--after': pile ? shown.length - 1 - i : 0 }"
         >
-          <ChevronDown :size="16" class="chevron" aria-hidden="true" />
-        </button>
-      </div>
-      <div v-if="openKey === e.key" :id="`editor-${e.key}`" class="editor" :class="e.team ?? 'neutral'">
-        <slot name="editor" :entry="e" />
-      </div>
-    </template>
+          <button type="button" class="row-main" :aria-controls="`editor-${e.key}`" @click="emit('tap', e.key)">
+            <span
+              v-tip="canHover && e.place && placeLabel(e.place)"
+              class="place"
+              :class="{ tie: e.place?.tie, unset: !e.place }"
+              :aria-label="e.place ? placeLabel(e.place) : undefined"
+              >{{ e.place ? `${e.place.tie ? '=' : ''}${e.place.rank}` : '' }}</span
+            >
+            <span v-if="teamLabel(e)" class="visually-hidden">{{ teamLabel(e) }}</span>
+            <BuildSummary v-if="e.id" :id="e.id" :speed="e.speed!" :build="e.build" :range="e.range" class="summary" />
+            <span v-else class="empty">{{ pickLabel(e) }}</span></button
+          ><button
+            v-if="e.id"
+            type="button"
+            class="row-fold"
+            :aria-expanded="openKey === e.key"
+            :aria-controls="`editor-${e.key}`"
+            :aria-label="t(openKey === e.key ? 'band.fold' : 'band.unfold')"
+            @click="emit('fold', e.key)"
+          >
+            <ChevronDown :size="16" class="chevron" aria-hidden="true" />
+          </button>
+        </div>
+        <div v-if="openKey === e.key" :id="`editor-${e.key}`" class="editor" :class="e.team ?? 'neutral'">
+          <slot name="editor" :entry="e" />
+        </div>
+      </template>
+    </div>
     <slot name="after" />
   </div>
 </template>
 
 <style scoped>
-/* One card of bands, each band's top line shared with the one above. */
 .lineup {
-  --band-h: 44px;
+  margin-bottom: 12px;
+}
+/* One panel of rows. */
+.order {
+  --band-h: 42px;
   display: flex;
   flex-direction: column;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  box-shadow: var(--hard);
 }
 .row {
   display: flex;
+  flex: none;
   align-items: center;
   height: var(--band-h);
   min-width: 0;
   font-weight: bold;
   color: var(--text);
   background: var(--panel);
-  border: 2px solid var(--ink);
 }
-/* Its two buttons, the band's whole height: its place and Pokémon in short, bringing what changes it into view, and
+.row.neutral + .row {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+/* The open one is the heading of what changes it, the two closed off from the rows after them. */
+.row.neutral.open {
+  background: var(--panel-alt);
+  box-shadow:
+    inset 0 1px 0 var(--line),
+    inset 0 -1px 0 var(--line);
+}
+.row.neutral:first-child.open {
+  box-shadow: inset 0 -1px 0 var(--line);
+}
+.row.neutral:not(:first-child).open {
+  box-shadow:
+    inset 0 2px 0 var(--ink),
+    inset 0 -1px 0 var(--line);
+}
+.editor + .row.neutral {
+  box-shadow: inset 0 2px 0 var(--ink);
+}
+/* Its two buttons, the row's whole height: its place and Pokémon in short, bringing what changes it into view, and
    its arrow, folding it. */
 .row-main,
 .row-fold {
@@ -183,20 +212,26 @@ const teamLabel = (e: LineupEntry) =>
 .row-main {
   flex: 1;
   gap: 8px;
-  padding: 0 10px 0 6px;
+  padding: 0 10px 0 4px;
 }
 .row-fold {
   flex: none;
-  padding: 0 10px 0 6px;
+  padding: 0 12px 0 8px;
+}
+@media (hover: hover) {
+  .row.neutral:hover {
+    background: var(--hover);
+  }
+  .row:hover .chevron {
+    opacity: 1;
+  }
 }
 .row-main:focus-visible,
 .row-fold:focus-visible {
-  outline-offset: -4px;
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
-.row + .row,
-.editor + .row {
-  margin-top: -2px;
-}
+/* Between teams, a band each of its side's color, parted in ink. */
 .row.yours {
   color: var(--accent-text);
   background: var(--accent);
@@ -205,66 +240,69 @@ const teamLabel = (e: LineupEntry) =>
   color: var(--opponent-text);
   background: var(--opponent);
 }
-/* Stuck to the top, piled up: each under the ones before it (their shared lines overlapping), and over the ones
-   after, which scroll in under it; and to the bottom of the screen while its place is still under it, each over the
-   ones after it. A long list's open one alone sticks, to the very top and bottom. */
+:is(.row, .editor) + .row:not(.neutral) {
+  box-shadow: inset 0 2px 0 var(--ink);
+}
+.row:not(.neutral) :is(.row-main, .row-fold):focus-visible {
+  outline-color: currentColor;
+}
+/* Stuck to the top, piled up: each under the ones before it, and over the ones after, which scroll in under it; and to the
+   bottom of the screen while its place is still under it, each over the ones after it. A long list's open one alone
+   sticks, to the very top and bottom. */
 .row.stuck {
   position: sticky;
-  top: calc(var(--i) * (var(--band-h) - 2px));
-  bottom: calc(var(--after) * (var(--band-h) - 2px));
+  top: calc(var(--i) * var(--band-h));
+  bottom: calc(var(--after) * var(--band-h));
   z-index: calc(40 - var(--i));
 }
-/* Its place: a badge in ink on the band; one tied with another hatched, its number after `=`. */
+/* Its place, the page's answer: the row's largest number, in a column of its own; one tied with another after an `=`. */
 .place {
   flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 30px;
-  height: 26px;
-  padding: 0 4px;
+  width: 42px;
+  font-size: 1.3em;
+  text-align: center;
   font-variant-numeric: tabular-nums;
-  color: var(--text);
-  background: var(--panel);
-  border: 2px solid var(--ink);
-}
-.place.tie {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--panel),
-    var(--panel) 4px,
-    color-mix(in srgb, var(--muted) 35%, var(--panel)) 4px,
-    color-mix(in srgb, var(--muted) 35%, var(--panel)) 8px
-  );
 }
 .place.unset {
-  border-style: dashed;
-  background: transparent;
-  border-color: currentColor;
+  height: 22px;
+  width: 26px;
+  margin: 0 8px;
+  border: 1px dashed currentColor;
 }
 .summary {
   overflow: hidden;
 }
+/* Room for a name, so the Speeds are a column. On phones they follow the names, which go where there's no room. */
+@media (min-width: 721px) {
+  .summary :deep(.name) {
+    min-width: 12em;
+  }
+  .row.neutral .summary :deep(.speed) {
+    min-width: 2.2em;
+    text-align: right;
+    margin-right: 10px;
+  }
+}
 .empty {
   flex: 1;
   font-weight: normal;
-  opacity: 0.85;
 }
 .chevron {
   flex: none;
+  opacity: 0.75;
   transition: transform 0.15s;
 }
 .row.open .chevron {
   transform: rotate(180deg);
 }
-/* What changes it, under its band, in a card lined up with it. */
+/* What changes it, under its row. */
 .editor {
   position: relative;
   z-index: 0;
-  margin-top: -2px;
   padding: var(--panel-pad, 12px);
-  background: var(--panel);
-  border: 2px solid var(--ink);
+}
+.row:not(.neutral) + .editor {
+  box-shadow: inset 0 2px 0 var(--ink);
 }
 .visually-hidden {
   position: absolute;
@@ -273,5 +311,27 @@ const teamLabel = (e: LineupEntry) =>
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+@media (max-width: 720px) {
+  .order {
+    --band-h: 44px;
+  }
+  .row-main {
+    gap: 6px;
+    padding-right: 4px;
+  }
+  .row-fold {
+    padding: 0 10px 0 6px;
+  }
+  .place {
+    width: auto;
+    min-width: 32px;
+    font-size: 1.2em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
 }
 </style>

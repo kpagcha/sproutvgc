@@ -381,14 +381,15 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
   -webkit-user-select: none;
 }
 .track:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--side);
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 /* Its rail at its foot, its benchmarks faint ticks across it. */
 .rail {
   position: absolute;
   bottom: 4px;
   height: 2px;
-  background: color-mix(in srgb, var(--text) 30%, transparent);
+  background: color-mix(in srgb, var(--text) 40%, transparent);
 }
 .bench {
   position: absolute;
@@ -396,7 +397,7 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
   width: 1px;
   height: 8px;
   translate: -50% 0;
-  background: color-mix(in srgb, var(--text) 30%, transparent);
+  background: color-mix(in srgb, var(--text) 40%, transparent);
 }
 /* Its sets, rising from its rail as tall as they're common, in its team's color; a Speed read, by how each goes. */
 .bar {
@@ -438,7 +439,7 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
   translate: -50% 50%;
   rotate: 45deg;
   background: var(--side);
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--ink);
 }
 .diamond.before {
   background: var(--text);
@@ -497,7 +498,7 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
   gap: 4px;
   padding: 1px 7px;
   font-weight: normal;
-  background: color-mix(in srgb, var(--text) 7%, transparent);
+  background: var(--cell);
 }
 .chip-share {
   margin-left: 2px;
@@ -530,9 +531,6 @@ const dim = (key: string) => !!props.lit?.length && !props.lit.includes(key)
 }
 .readout-icon {
   margin: -4px -2px;
-}
-.small {
-  font-size: 0.8125em;
 }
 /* On phones a lane in two rows: its icon and its end, then its track across the width. */
 @media (max-width: 720px) {
