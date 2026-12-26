@@ -59,7 +59,7 @@
   is under it, its HP as a bar and in numbers ("100% → 58%", in HP when under a percent), how it landed and a KO beside it, green for an opponent's, red for one of the
   reader's (`LogLine.hp`, `linesOf`). One that faints with no hit to say it on has the same tag on a line of its own.
 - **The log** (`SimStep`) is beside them from 900px, under them on phones, the latest turn first, filling in as it plays out. A line that
-  hung on a roll opens onto its outcomes (`placeRolls` in `log.ts` finds which: a hit, a crit and a damage roll go on what the
+  hung on a roll opens onto its outcomes, under a line saying that another replays the battle from that turn, a pencil at its end rather than an arrow, as it's there to be changed (`placeRolls` in `log.ts` finds which: a hit, a crit and a damage roll go on what the
   move did to that target); those nothing came of (a paralysis that didn't stop it) share the
   turn's last line, Other rolls. An outcome the
   reader chose is said on the line in yellow, the likeliest's only once it's open. Kept while the site's open

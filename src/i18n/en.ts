@@ -3431,6 +3431,7 @@ export const messages = {
   'sim.roll.tie': '{names} tie on Speed',
   'sim.roll.not': 'No {what}',
   'sim.protectAgain': 'Protecting again',
+  'sim.roll.hint': 'Pick another result to replay from this turn',
   'sim.roll.hits': 'Hits',
   'sim.roll.misses': 'Misses',
   'sim.roll.crit': 'Crit',

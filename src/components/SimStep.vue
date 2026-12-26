@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, shallowRef, watch } from 'vue'
-import { ChevronDown } from '@lucide/vue'
+import { ChevronDown, Pencil } from '@lucide/vue'
 import { t } from '@/i18n'
 import type { MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
@@ -188,9 +188,10 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
               >
             </template>
           </span>
-          <ChevronDown v-if="l.rolls.length" class="arrow" :size="16" aria-hidden="true" />
+          <Pencil v-if="l.rolls.length" class="pencil" :size="12" aria-hidden="true" />
         </component>
         <div v-if="isOpen(l)" class="rolls">
+          <p class="hint">{{ t('sim.roll.hint') }}</p>
           <template v-for="r in l.rolls" :key="r.key">
             <span v-if="l.named" class="name">{{ rollName(r, step.after) }}</span>
             <SimRoll :roll="r" :view="step.after" :busy @choose="(value) => emit('roll', r.key, value)" />
@@ -375,15 +376,23 @@ span.line:has(> .hp) {
 :is(.p2 .ko, .ko.p2) {
   background: #23803a;
 }
-.arrow {
+.arrow,
+.pencil {
   flex: none;
   margin-left: auto;
   color: var(--muted);
   opacity: 0.75;
+}
+.arrow {
   transition: transform 0.15s;
 }
-.line[aria-expanded='true'] .arrow {
-  transform: rotate(180deg);
+/* Centered under the turns' arrows. */
+.pencil {
+  margin-right: 2px;
+}
+.line:is(:hover, [aria-expanded='true']) .pencil {
+  color: inherit;
+  opacity: 1;
 }
 .tag {
   padding: 0 7px;
@@ -394,6 +403,11 @@ span.line:has(> .hp) {
   background: var(--sel);
 }
 /* A line's outcomes, one roll a row: its outcomes joined, the one it has picked; yellow once it's the reader's. */
+.hint {
+  margin: 0;
+  font-size: 0.85em;
+  color: var(--muted);
+}
 .rolls {
   display: grid;
   gap: 6px;
