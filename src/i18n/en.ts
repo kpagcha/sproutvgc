@@ -3298,6 +3298,7 @@ export const messages = {
   'sim.odds.one': 'Your plan works',
   'sim.odds.together': 'All of your plan works',
   'sim.odds.reasons': 'Deciding rolls',
+  'sim.odds.damage.is': '{pct}% roll',
   'sim.odds.damage.from': '{pct}% roll or more',
   'sim.odds.damage.under': 'Under {pct}%',
   'sim.odds.hits.from': '{n} hits or more',
