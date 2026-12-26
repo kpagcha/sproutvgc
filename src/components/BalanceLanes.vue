@@ -185,6 +185,12 @@ const placed = computed(() =>
             ><PokemonIcon :id="p.pokemon"
           /></span>
           <span
+            v-if="noLabel && l.mean !== null"
+            class="mean-line"
+            :style="{ left: pct(at(l.mean)) }"
+            aria-hidden="true"
+          ></span>
+          <span
             v-if="l.mean !== null"
             v-tip:group="meanTip(l)"
             class="mean"
@@ -486,6 +492,32 @@ const placed = computed(() =>
 }
 .lanes.no-label > :is(.plot, .axis) {
   grid-column: 1;
+}
+/* There the meta is the ground, in gray, and the reader's own is what stands out: a line in their color, its diamond at
+   its foot. */
+.no-label [data-side] {
+  --c: var(--muted);
+}
+.no-label .plot {
+  background: var(--cell);
+  border-bottom-width: 1px;
+}
+.no-label .median {
+  width: 0;
+  background: none;
+  border-left: 1px dashed var(--muted);
+}
+.no-label .mean {
+  background: var(--yours-text);
+}
+.no-label .mean-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--yours-text);
 }
 /* Narrow: each lane's label over its plot. */
 @container (max-width: 480px) {

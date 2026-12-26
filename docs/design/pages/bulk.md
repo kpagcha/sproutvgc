@@ -1,0 +1,86 @@
+# Bulk tiers: redesign
+
+The Bulk tiers (`/meta/tiers/bulk`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
+
+Phase 1 built, with the owner. What stands out: **where your Pokémon stands**. Strong color is for that alone: yours' line, its row
+and value, and each mark's side of it. What's switched on is yellow.
+
+It shares its view, `BalanceTiersView`, with the Power tiers, whose own session comes after this one: its switches and its phases 2 and
+3 are left to it.
+
+## Decided by the owner
+
+2026-12-26:
+
+- All three phases, said from the start.
+- **The yours card is the Speed tiers' to lead** (branch `redesign-speed-tiers`): both pages end up with the same one. Here it has only the
+  basics, the colors, field cells, chips and tiles already built, in the order it had. It's out of this page's phases 2 and 3.
+
+## The audit
+
+2026-12-26, from the code and from screenshots at 1100, 920, 390 and 360px, light and dark. Links under
+[Links to look at](#links-to-look-at).
+
+Main:
+
+1. The answer isn't what stands out: a dark gray slab of settings, a red Opponents band and yellow blocks do. (Yours)
+2. Yours' row on the ladder is a box in a wash, its build on a third line that didn't fit, cutting its name. (Yours, Show on the ladder)
+3. On phones yours' line and the median ran through the names and builds. (By build, 390px)
+4. In dark, what's on was olive under light text, and the marks of those above yours about 2.5:1 on the panel. (Yours, dark)
+5. The chart's strongest thing was the meta's curve and its median, in the Physical badge's orange, the opponents' red on
+   every other view; yours was a small black diamond. (Chart)
+
+Smaller:
+
+6. Every control 2px ink, bold and shadowed, in a panel.
+7. Finding a Pokémon faded the rows yours is measured against, too. (Found)
+8. Yours' label covered the axis' end word: "Hits sof". (Power)
+9. A forme ran into the ability or build after it: "Mega Neutral". (By build)
+10. The card's Against rows took three lines, their cross on the last. (Against three)
+11. About 700 lines of the view's stylesheet were the speed tiers', for parts this page doesn't have.
+12. The card's common builds: one of four in sight on desktop. Left to the Speed tiers' card.
+
+## Phase 1
+
+- The settings are a quiet head of the ladder's panel, `--panel-alt`, thin boxes in it. Opponents is a heading strip.
+- Megas is the quiet yellow, not the bright one: it's on as the page comes, so at rest the page has gold alone.
+- Yours: a wash across its row, its value in the black tag, on the line's label too.
+- The lines are drawn in each row's axis rather than over the list, so they never cross a name; on desktop they still read as one.
+- The chart's meta is gray, yours a blue line with its diamond. Only without lane labels (`noLabel`), so the team builder's are as they were.
+
+## Where things are
+
+- `src/views/BalanceTiersView.vue`: the page, its settings and the yours card.
+- `src/components/TierLadder.vue`: the ladder; `TierMarkTip.vue`, its marks' tooltip.
+- `src/components/BalanceLanes.vue`: the chart, also the team builder's (`TeamBalance`, `TeamSpeed`).
+
+## Links to look at
+
+```
+Nothing picked        /meta/tiers/bulk   (after Reset all)
+Yours                 /meta/tiers/bulk?mine=kingambit&mynat=neutral&myhp=32&mypts=2
+Against three         /meta/tiers/bulk?mine=kingambit&mynat=neutral&myhp=32&mypts=2&vs=garchomp,incineroar,sneasler
+Found                 /meta/tiers/bulk?mine=kingambit&mynat=neutral&myhp=32&mypts=2&find=garchomp&vs=incineroar
+By build              /meta/tiers/bulk?mine=kingambit&mynat=neutral&myhp=32&mypts=2&view=ladder
+Chart                 /meta/tiers/bulk?mine=kingambit&mynat=neutral&myhp=32&mypts=2&view=chart
+Special, boosts       /meta/tiers/bulk?side=special&boosts=1&mine=incineroar
+Power                 /meta/tiers/power?by=moves&boosts=1&mine=garchomp&vs=kingambit
+```
+
+## Checked, and not checked
+
+Phase 1, 2026-12-26, in headless Chrome: 1100, 920, 390 and 360px with no sideways scroll, light and dark, mouse and simulated touch; every
+view, filters, finds, boosts, a doubling ability, a mark's tooltip, the points by keyboard; the Power tiers in the same states; the team
+builder's charts pixel for pixel as before, light and dark. Lint, type check and build.
+
+Not checked: a real phone, Firefox, Safari, a screen reader, the page gone through by keyboard, contrast measured on the page.
+
+## What's left
+
+- **The yours card, once the Speed tiers are merged into `redesign`:** bring `redesign` in, read their note in this folder, and match
+  their card, reusing its component if there's one. Then check the Bulk and the Power tiers again and update the artifact. This branch isn't to be
+  merged, nor its merge asked for, before that.
+- **To carry over from `main`** when it comes in, after the whole redesign: it changed this view's finds. Yours and the find open the full
+  picker (`PickField` and `SpeedPickDrawer`, with Load from paste and from teams: `loadMine`, `modsOf`, `addAllFound`), and a new regulation's
+  new Pokémon are ranked by their share of its tournaments' teams (`useNewShares`, `mostUsed`, `waiting`). Their styling here is
+  for `PokemonPicker`'s search box (`.finder`, `.yours-pick`), which goes with it.

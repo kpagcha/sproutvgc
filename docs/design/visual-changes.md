@@ -571,6 +571,17 @@ The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Spee
 - In the exact chart's place, not beside it: over the Speed map it repeated it. It took the map's numbers, into its ground, and its
   reading of a Speed; dragging means one thing, setting.
 
+## 41. The reader's own on a long list
+
+On the bulk tiers, 2026-12-26, from their redesign.
+
+- Yours is the only strong color of a list of two hundred: a wash across its row, its value in the black tag, one line down every row,
+  and each mark in its color or the opponents' by the side of it it's on.
+- A line down a list is drawn in each row's chart, not over the list: it reads as one, and never crosses a name where rows stack.
+- A chart's crowd is gray and the reader's own is the color, whatever badge the chart is of.
+- Settings over a list are its panel's quiet head, not a darker slab.
+- Where it could go: the power tiers have it; the rankings' overview, a tournament's Pokémon.
+
 ## Not kept
 
 ### Common values as cards

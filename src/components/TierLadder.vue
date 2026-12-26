@@ -92,6 +92,17 @@ const axis = computed(() => {
   return { lo: lo - span * 0.01, span: span * 1.02 }
 })
 const at = (v: number) => `${(((v - axis.value.lo) / axis.value.span) * 100).toFixed(2)}%`
+/** The lines down the rows, each where it is along the axis. */
+const lines = computed(() => ({
+  '--mine': props.mine === null ? undefined : at(props.mine),
+  '--median': props.median === null ? undefined : at(props.median),
+}))
+/** The axis' end yours' label would cover, left out. */
+const covered = computed(() => {
+  if (props.mine === null) return null
+  const x = (props.mine - axis.value.lo) / axis.value.span
+  return x < 0.35 ? 0 : x > 0.65 ? 1 : null
+})
 /** Each row's whether it starts the rows at its value. */
 const firsts = computed(() => props.rows.map((r, i) => i === 0 || props.rows[i - 1]!.label !== r.label))
 /** A mark's side of yours: above it (yours'), level, or not. */
@@ -257,102 +268,93 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="odds" :class="{ finding, mined: mine !== null }">
+  <div class="odds" :class="{ finding, mined: mine !== null, halved: median !== null }" :style="lines">
     <div class="head">
       <span class="speed"
         ><span v-tip="headTip" class="note" tabindex="0">{{ head }}</span></span
       >
       <span class="who"></span>
       <span class="track" aria-hidden="true">
-        <span class="end">{{ ends[0] }}</span>
+        <span class="end" :class="{ covered: covered === 0 }">{{ ends[0] }}</span>
         <span v-if="mine !== null" class="mine-label" :style="{ left: at(mine) }">{{
           t('tiers.yoursAt', { value: format(mine) })
         }}</span>
-        <span class="end">{{ ends[1] }}</span>
+        <span class="end" :class="{ covered: covered === 1 }">{{ ends[1] }}</span>
       </span>
       <span v-if="mine !== null" class="odds-cell"
         ><span v-tip="t('tiers.aboveTip')" class="note" tabindex="0">{{ t('tiers.aboveHead') }}</span></span
       >
     </div>
-    <div class="rows-box">
-      <ol
-        ref="list"
-        class="rows"
-        @pointermove="onMove"
-        @pointerdown="onDown"
-        @pointerup="onUp"
-        @pointerleave="onLeave"
-        @pointercancel="hide"
+    <ol
+      ref="list"
+      class="rows"
+      @pointermove="onMove"
+      @pointerdown="onDown"
+      @pointerup="onUp"
+      @pointerleave="onLeave"
+      @pointercancel="hide"
+    >
+      <li
+        v-for="({ r, marks, span }, i) in drawn"
+        :key="r.key"
+        class="row tier"
+        :class="{
+          starts: firsts[i],
+          hit: r.hit,
+          'has-mine': r.mine,
+          versus: r.versus,
+          extra: r.extra,
+          boost: r.boost,
+        }"
+        :data-key="r.key"
       >
-        <li
-          v-for="({ r, marks, span }, i) in drawn"
-          :key="r.key"
-          class="row tier"
-          :class="{
-            starts: firsts[i],
-            hit: r.hit,
-            'has-mine': r.mine,
-            versus: r.versus,
-            extra: r.extra,
-            boost: r.boost,
-          }"
-          :data-key="r.key"
+        <span class="speed num">{{ firsts[i] ? r.label : '' }}</span>
+        <AppLink
+          :to="{ name: 'metaPokemon', params: { id: r.id } }"
+          class="who mon"
+          :class="{ hit: r.hit, mine: r.mine }"
+          @click.capture="emit('chip', $event, r.key)"
         >
-          <span class="speed num">{{ firsts[i] ? r.label : '' }}</span>
-          <AppLink
-            :to="{ name: 'metaPokemon', params: { id: r.id } }"
-            class="who mon"
-            :class="{ hit: r.hit, mine: r.mine }"
-            @click.capture="emit('chip', $event, r.key)"
-          >
-            <PokemonIcon :id="r.id" /><span class="names"
-              ><span class="name">{{ r.species }}</span
-              ><span class="sub"
-                ><span v-if="r.forme" class="forme">{{ r.forme }}</span
-                ><slot name="tags" :row="r" /></span
-            ></span>
-          </AppLink>
-          <span class="track">
+          <PokemonIcon :id="r.id" /><span class="names"
+            ><span class="name">{{ r.species }}</span
+            ><span class="sub"
+              ><span v-if="r.forme" class="forme">{{ r.forme }}</span
+              ><slot name="tags" :row="r" /></span
+          ></span>
+        </AppLink>
+        <span class="track">
+          <span
+            class="reach"
+            :style="{ left: at(r.reach.min), width: `calc(${at(r.reach.max)} - ${at(r.reach.min)})` }"
+            aria-hidden="true"
+          ></span>
+          <template v-if="r.noSets">
             <span
-              class="reach"
-              :style="{ left: at(r.reach.min), width: `calc(${at(r.reach.max)} - ${at(r.reach.min)})` }"
-              aria-hidden="true"
+              v-for="(b, j) in r.bench"
+              :key="j"
+              :data-i="j"
+              class="mark bench"
+              :class="sideOf(b)"
+              :style="{ left: at(b) }"
             ></span>
-            <template v-if="r.noSets">
-              <span
-                v-for="(b, j) in r.bench"
-                :key="j"
-                :data-i="j"
-                class="mark bench"
-                :class="sideOf(b)"
-                :style="{ left: at(b) }"
-              ></span>
-            </template>
-            <template v-else>
-              <span v-if="span" class="span" :style="span" aria-hidden="true"></span>
-              <span
-                v-for="(m, j) in marks"
-                :key="m.value"
-                :data-i="j"
-                class="mark"
-                :class="m.cls"
-                :style="{ left: m.left, '--tall': m.tall }"
-              ></span>
-            </template>
-          </span>
-          <span v-if="mine !== null" class="odds-cell num">{{
-            r.mine || r.above === undefined ? '' : percent(r.above)
-          }}</span>
-        </li>
-      </ol>
-      <!-- The median and yours, a line each down the whole list, in the axis' column. -->
-      <div v-if="median !== null || mine !== null" class="lines" aria-hidden="true">
-        <span class="lane">
-          <span v-if="median !== null" class="median-line" :style="{ left: at(median) }"></span>
-          <span v-if="mine !== null" class="mine-line" :style="{ left: at(mine) }"></span>
+          </template>
+          <template v-else>
+            <span v-if="span" class="span" :style="span" aria-hidden="true"></span>
+            <span
+              v-for="(m, j) in marks"
+              :key="m.value"
+              :data-i="j"
+              class="mark"
+              :class="m.cls"
+              :style="{ left: m.left, '--tall': m.tall }"
+            ></span>
+          </template>
         </span>
-      </div>
-    </div>
+        <span v-if="mine !== null" class="odds-cell num">{{
+          r.mine || r.above === undefined ? '' : percent(r.above)
+        }}</span>
+      </li>
+    </ol>
     <!-- The marks' tooltip's content, moved into it by tippy. -->
     <div hidden>
       <TierMarkTip ref="tipBody" :state="tipState" :stat :hp />
@@ -365,13 +367,10 @@ onBeforeUnmount(() => {
    phones, the value beside the Pokémon and how yours does, the axis under them (as the speed tiers' ladder). */
 .odds {
   position: relative;
-  --range-yours: color-mix(in srgb, var(--accent) 75%, var(--panel));
-  --range-theirs: color-mix(in srgb, var(--opponent) 75%, var(--panel));
-  --range-plain: color-mix(in srgb, var(--text) 45%, var(--panel));
-  --cols: 3em minmax(8em, 20em) minmax(10em, 1fr);
+  --cols: 3.2em minmax(8em, 20em) minmax(10em, 1fr);
 }
 .odds.mined {
-  --cols: 3em minmax(8em, 20em) minmax(10em, 1fr) 4.5em;
+  --cols: 3.2em minmax(8em, 20em) minmax(10em, 1fr) 4.5em;
 }
 .head,
 .row {
@@ -382,65 +381,55 @@ onBeforeUnmount(() => {
   gap: 4px 10px;
 }
 .head {
-  padding: 2px 0 4px;
-  font-weight: bold;
+  min-height: 28px;
   color: var(--muted);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 .head > * {
-  font-size: 0.8em;
-}
-.head .track {
-  grid-area: track;
-  display: flex;
-  justify-content: space-between;
-  min-height: 0;
-}
-.head .track::before {
-  display: none;
+  font-size: 0.85em;
 }
 .head .speed {
   grid-area: speed;
+  align-self: center;
+  padding: 0;
   text-align: right;
 }
 .head .who {
   grid-area: who;
+}
+.head .track {
+  grid-area: track;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 0;
+}
+.head .track::before,
+.odds .head .track::after {
+  content: none;
+}
+.covered {
+  visibility: hidden;
 }
 .note {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
   cursor: help;
 }
-/* The list and, over it, its lines: the same columns as its rows, the lines in the axis'. */
-.rows-box {
-  position: relative;
-}
-.lines {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: var(--cols);
-  grid-template-areas: 'speed who track odds';
-  column-gap: 10px;
-  pointer-events: none;
-}
-.lines > .lane {
-  grid-area: track;
-  position: relative;
-}
-/* Yours' value over its line, as the speed tiers' header has it. */
-.head .track {
-  position: relative;
-}
+/* Yours' value over its line. */
 .mine-label {
   position: absolute;
-  top: 0;
+  inset-block: 0 -1px;
+  left: 0;
+  display: flex;
+  align-items: center;
   translate: -50% 0;
-  padding: 0 4px;
-  color: var(--accent-text);
+  padding: 0 7px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
   white-space: nowrap;
-  background: var(--accent);
+  background: var(--tag);
 }
 .rows {
   margin: 0;
@@ -450,10 +439,10 @@ onBeforeUnmount(() => {
 .row {
   position: relative;
   padding: 2px 0;
-  border-top: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
 }
 .row.starts {
-  border-top-color: var(--border);
+  border-top-color: var(--line);
 }
 .row:first-child {
   border-top: none;
@@ -461,7 +450,7 @@ onBeforeUnmount(() => {
 .speed {
   grid-area: speed;
   align-self: start;
-  padding-top: 6px;
+  padding-top: 9px;
   text-align: right;
 }
 .who {
@@ -483,8 +472,20 @@ onBeforeUnmount(() => {
   grid-area: odds;
   text-align: right;
 }
+.row .odds-cell {
+  font-weight: normal;
+}
+/* Yours: the page's answer, a wash of its color across, its value in the black tag. */
 .row.has-mine {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+.has-mine .speed {
+  align-self: center;
+  justify-self: end;
+  padding: 0 5px;
+  line-height: 22px;
+  color: #ffffff;
+  background: var(--tag);
 }
 .row.hit {
   background: var(--found);
@@ -515,8 +516,8 @@ onBeforeUnmount(() => {
   outline: 1px dashed var(--muted);
   outline-offset: -1px;
 }
-/* Finding Pokémon: the rest faded. */
-.finding .row:not(.hit):not(.has-mine) {
+/* Finding Pokémon: the rest faded, but for yours, those it's measured against, and the lines. */
+.finding .row:not(.hit, .has-mine, .versus) :is(.speed, .mon, .odds-cell, .reach, .span, .mark) {
   opacity: 0.4;
 }
 .mon {
@@ -527,23 +528,25 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding-right: 4px;
+  padding-right: 6px;
   color: var(--text);
-  border-radius: 2px;
 }
 .mon:hover {
   text-decoration: none;
   background: var(--hover);
 }
-.mon.mine {
+.mon:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.mon.mine .name {
   font-weight: bold;
-  box-shadow: inset 0 0 0 2px var(--accent);
 }
 .names {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  line-height: 1.15;
+  line-height: 1.2;
 }
 .name {
   overflow: hidden;
@@ -555,7 +558,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
-  font-size: 0.8em;
+  font-size: 0.85em;
   color: var(--muted);
 }
 .sub:empty {
@@ -564,107 +567,99 @@ onBeforeUnmount(() => {
 .forme {
   white-space: nowrap;
 }
+.forme:not(:last-child)::after {
+  content: ' ·';
+}
 .num {
   font-weight: bold;
   font-variant-numeric: tabular-nums;
 }
 /* The axis as a faint groove, what it could reach a deeper stretch of it, what its sets span a baseline on it, a mark
-   rising from it at each value (as tall as it's common), yours a line through. */
+   rising from it at each value (as tall as it's common). */
 .track::before {
   content: '';
   position: absolute;
   inset: var(--bar-y) 0 auto;
   height: 4px;
   translate: 0 -50%;
-  background: color-mix(in srgb, var(--text) 7%, var(--panel));
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 .reach {
   position: absolute;
   top: var(--bar-y);
   height: 4px;
   translate: 0 -50%;
-  background: color-mix(in srgb, var(--text) 16%, var(--panel));
+  background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 .span {
   position: absolute;
   top: var(--bar-y);
   height: 2px;
   translate: 0 -50%;
-  background: var(--range-plain);
+  background: color-mix(in srgb, var(--text) 45%, var(--panel));
 }
+/* Its color: yours' where yours is above it, the opponents' where it isn't, else the text's. */
 .mark {
+  --c: color-mix(in srgb, var(--text) 55%, var(--panel));
   position: absolute;
   top: var(--bar-y);
   width: var(--mark-w);
   height: calc(3px + var(--tall) * var(--mark-max));
   translate: -50% -100%;
-  background: color-mix(in srgb, var(--range-plain) 45%, var(--panel));
+  background: color-mix(in srgb, var(--c) 40%, var(--panel));
   box-shadow: 0 0 0 1px var(--panel);
 }
 .mark.yours {
-  background: color-mix(in srgb, var(--range-yours) 45%, var(--panel));
+  --c: var(--yours-text);
 }
 .mark.theirs {
-  background: color-mix(in srgb, var(--range-theirs) 45%, var(--panel));
+  --c: var(--theirs-text);
+}
+.mark.tie {
+  --c: var(--text);
+}
+.has-mine .mark {
+  --c: var(--yours-text);
 }
 .mark.own {
   z-index: 1;
-  background: var(--range-plain);
+  background: var(--c);
 }
-.mark.own.yours {
-  background: var(--range-yours);
-}
-.mark.own.theirs {
-  background: var(--range-theirs);
-}
-/* The mark the tooltip is on: ringed in ink. */
+/* The mark the tooltip is on: ringed in the text's color. */
 .track .mark.active {
   box-shadow:
     0 0 0 1px var(--panel),
-    0 0 0 2px var(--ink);
-}
-.mark.tie {
-  background: var(--ink);
+    0 0 0 2px var(--text);
 }
 /* No sets: its benchmarks, hollow and alike. */
 .mark.bench {
   height: 11px;
   background: var(--panel);
   box-shadow:
-    inset 0 0 0 1px var(--range-plain),
+    inset 0 0 0 1px var(--c),
     0 0 0 1px var(--panel);
 }
-.mark.bench.yours {
-  box-shadow:
-    inset 0 0 0 1px var(--range-yours),
-    0 0 0 1px var(--panel);
+/* The median of those shown, dashed, and yours, solid, down the rows, each row's part of them in its axis, so they never
+   cross its name. */
+.halved .track {
+  background: repeating-linear-gradient(color-mix(in srgb, var(--text) 30%, transparent) 0 3px, transparent 3px 6px)
+    var(--median) 0 / 1px 100% no-repeat;
 }
-.mark.bench.theirs {
-  box-shadow:
-    inset 0 0 0 1px var(--range-theirs),
-    0 0 0 1px var(--panel);
-}
-/* The median of those shown: a faint dashed line down the rows. */
-.median-line {
+.mined .track::after {
+  content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 0;
-  border-left: 1px dashed color-mix(in srgb, var(--text) 22%, transparent);
-}
-.mine-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+  inset: -3px auto -2px var(--mine);
+  z-index: 2;
   width: 2px;
   margin-left: -1px;
-  background: var(--accent);
+  background: var(--yours-text);
+  pointer-events: none;
 }
 /* Phones: the value beside the Pokémon and how yours does, the axis under them. */
 @media (max-width: 720px) {
   .odds,
   .odds.mined {
-    --cols: 2.6em minmax(0, 1fr) auto;
+    --cols: 3.3em minmax(0, 1fr) auto;
   }
   .head,
   .row {
@@ -672,19 +667,19 @@ onBeforeUnmount(() => {
       'speed who odds'
       'speed track track';
   }
-  .lines {
-    grid-template-areas: 'speed track track';
-  }
   .head .track {
     display: none;
   }
-  /* Tall enough that its tallest mark stays clear of the Pokémon's name over it (and its forme), with room between
-     them, so a tap on a bar's marks doesn't land on the link. */
+  .has-mine .speed {
+    align-self: start;
+    margin-top: 6px;
+  }
+  /* Its tallest mark clear of the Pokémon's name over it, so a tap on a bar's marks doesn't land on the link. */
   .track {
-    min-height: 48px;
+    min-height: 38px;
   }
   .row {
-    row-gap: 6px;
+    row-gap: 4px;
   }
 }
 </style>
