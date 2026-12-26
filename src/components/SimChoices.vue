@@ -320,6 +320,11 @@ function accuracyText(p: Place, m: MoveOption): string {
   if (!all.length || lo >= 100) return ''
   return t('sim.acc', { n: lo === hi ? `${lo}` : `${lo} – ${hi}` })
 }
+/** Its priority, where it has any. */
+function priorityText(p: Place, m: MoveOption): string {
+  const n = evolves(p) ? m.megaPriority : m.priority
+  return n ? t('sim.priority', { n: signed(n) }) : ''
+}
 /** On a target's, only where it isn't the same on each. */
 function aimAccuracy(p: Place, ref: MonRef): string {
   const m = optionOf(p, at_(p.side, p.i))
@@ -473,7 +478,8 @@ const picks = (p: Place, what: string) => {
                   :tip="false"
               /></span>
               <span class="name">{{ effectName(m.id) }}</span>
-              <small v-if="!m.disabled && accuracyText(now, m)" class="acc">{{ accuracyText(now, m) }}</small>
+              <small v-if="!m.disabled && priorityText(now, m)" class="weighed">{{ priorityText(now, m) }}</small>
+              <small v-if="!m.disabled && accuracyText(now, m)" class="weighed">{{ accuracyText(now, m) }}</small>
               <small v-if="m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>
               <SimDamage
                 v-if="!m.disabled && damage.get(m.id)?.length"
@@ -513,7 +519,7 @@ const picks = (p: Place, what: string) => {
               <small>{{ x.loc < 0 ? t('sim.ally') : '' }} {{ t('sim.hpLeft', { pct: hp(x.ref) }) }}</small>
               <span v-if="aimedAt(x.ref).length || aimAccuracy(now, x.ref)" class="damage aim">
                 <SimDamage v-if="aimedAt(x.ref).length" :hits="aimedAt(x.ref)" :view alone />
-                <small v-if="aimAccuracy(now, x.ref)" class="acc">{{ aimAccuracy(now, x.ref) }}</small>
+                <small v-if="aimAccuracy(now, x.ref)" class="weighed">{{ aimAccuracy(now, x.ref) }}</small>
               </span>
             </button>
           </div>
@@ -762,7 +768,7 @@ const picks = (p: Place, what: string) => {
   font-variant-numeric: tabular-nums;
 }
 /* Weighed with the damage, so not as quiet as the PP. */
-.cell:not(.on) .acc {
+.cell:not(.on) .weighed {
   color: var(--text);
 }
 .chip:not(.idle, .evolving):hover,

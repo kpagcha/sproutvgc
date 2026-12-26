@@ -18,6 +18,7 @@ export interface SimEffectState {
 export interface SimActiveMove extends SimEntry {
   accuracy: number | true
   category: string
+  priority: number
   ohko?: boolean | string
   alwaysHit?: boolean
   ignoreAbility?: boolean

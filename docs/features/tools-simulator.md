@@ -20,7 +20,8 @@
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`,
     `src/lib/sim/damage.ts`: the damage calculator on the battle as it stands), and its chance to knock out. A move that can miss says its accuracy as it stands
-    ("Acc. 75%", from the engine: `accuracyOn`, by Showdown's own events; Mega Evolved first when that's on), a target too where they differ; the knockout chance leaves it out. Out of its sight:
+    ("Acc. 75%", from the engine: `accuracyOn`, by Showdown's own events; Mega Evolved first when that's on), a target too where they differ; the knockout chance leaves it out. One with
+    priority says it too ("Priority +1", `priorityOf`: Prankster and Grassy Glide counted). Out of its sight:
     what the turn itself decides (Counter, Payback, Round) and Fling with another Pokémon's Mega Stone. The band is in the color of the side choosing, as the pickers', with an arrow back; under
     it, everyone's choice so far, each a way back to it. While a
     target's picked, the moves stay over the targets, to take another (on phones the one picked alone; pressed, the rest come back).

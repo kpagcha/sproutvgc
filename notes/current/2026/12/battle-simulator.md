@@ -178,7 +178,7 @@ item and Speed on a line at 1280, 920, 390 and 360px, long names, both themes.
 
 Since, asked for by the owner the same day: a thin HP bar beside each benched one's name; the bar stuck to the top without status and stat changes; bad poison's, sleep's and freeze's counts on
 their tags; each move's accuracy on its button ("Acc. 75%") where it can miss. Checked in battles, not on screen: the counts (`status.mjs`), and the accuracy against 771 rolls, all the
-same (`accuracy.mjs`).
+same (`accuracy.mjs`). Then its priority too, checked against the order the turn goes in (`priority.mjs`).
 
 ### `redesign`, merged in
 

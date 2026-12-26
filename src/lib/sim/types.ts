@@ -118,6 +118,9 @@ export interface MoveOption {
   /** Its chance to hit each it could, in percent, where it can miss: as it stands, and its user Mega Evolved first. */
   accuracy?: Partial<Record<MonRef, number>>
   megaAccuracy?: Partial<Record<MonRef, number>>
+  /** Its priority as it stands (Prankster, Grassy Glide), when it isn't 0; the same, Mega Evolved. */
+  priority?: number
+  megaPriority?: number
 }
 /** What a Pokémon on the field, or its place there, has to choose. */
 export type SlotAsk =

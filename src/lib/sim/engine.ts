@@ -412,7 +412,14 @@ function accuracyOn(b: Battle, p: SimPokemon, target: SimPokemon, id: string): n
   return typeof of100 === 'number' && of100 < 100 ? Math.max(1, Math.floor(of100)) : undefined
 }
 
-/** What's to choose, with each move's accuracy: on a battle thrown away after. */
+/** A move's priority as things stand, none when it's 0: as `resolveAction` has it in the queue. */
+function priorityOf(b: Battle, p: SimPokemon, id: string): number | undefined {
+  const move = b.dex.getActiveMove(id)
+  const own = b.singleEvent('ModifyPriority', move, null, p, null, null, move.priority)
+  return (b.runEvent('ModifyPriority', p, null, move, own) as number) || undefined
+}
+
+/** What's to choose, with each move's accuracy and priority: on a battle thrown away after. */
 function fullAsk(b: Battle): Ask | null {
   const ask = askOf(b)
   if (!ask) return null
@@ -431,13 +438,13 @@ function fullAsk(b: Battle): Ask | null {
         })
         return list.length ? Object.fromEntries(list) : undefined
       }
-      slot.moves = slot.moves.map((m) => ({ ...m, accuracy: of(m) }))
+      slot.moves = slot.moves.map((m) => ({ ...m, accuracy: of(m), priority: priorityOf(b, p, m.id) }))
       if (!p.canMegaEvo) continue
       const { ability } = p
       const { weather } = b.field
       p.ability = toId(b.dex.species.get(p.canMegaEvo).abilities['0']!)
       b.field.weather = SETS_WEATHER[p.ability] ?? weather
-      slot.moves = slot.moves.map((m) => ({ ...m, megaAccuracy: of(m) }))
+      slot.moves = slot.moves.map((m) => ({ ...m, megaAccuracy: of(m), megaPriority: priorityOf(b, p, m.id) }))
       p.ability = ability
       b.field.weather = weather
     }
@@ -847,7 +854,8 @@ function orderOf(state: string, actions: Actions, chosen: Record<string, string>
     if (p && (action.choice === 'move' || action.choice === 'switch') && p.isActive && !p.fainted && out.includes(p)) {
       const mon = refOf(p)
       if (!acted.some((x) => x.mon === mon)) {
-        const priority = action.choice === 'move' ? Math.trunc(action.priority ?? 0) : 0
+        // Whole: Stall and Quick Claw put a tenth on it.
+        const priority = action.choice === 'move' ? Math.round(action.priority ?? 0) || 0 : 0
         acted.push({ mon, priority })
       }
     }
