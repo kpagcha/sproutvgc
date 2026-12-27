@@ -8,6 +8,7 @@ import { MARK_SHARE } from '@/lib/speed'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
 import type { OddsRow } from '@/components/SpeedOdds.vue'
+import { oddsOf, reachOf, verdictOf, type Verdict } from '@/lib/speedOdds'
 
 // A row of the speed tiers' ladder (`SpeedOdds`), a component of its own so that it's drawn again only when what it
 // shows changes: everything it shows worked out once, from its props, rather than over and over in the template. The
@@ -22,20 +23,18 @@ const props = defineProps<{
   mine: number | null
   trickRoom: boolean
   possible: boolean
-  /** The first row at its Speed: its number in the column, a link to the page with it picked (`href`). */
+  /** The first row at its Speed. */
   first: boolean
-  href: string
   /** The Speed picked (`?at=`): a line down the row at it, the marks at it outlined. */
   probe: number | null
   /** The Speed yours is measured against, on the row it's against (null on the rest). */
   versusSpeed: number | null
-  /** Its Speed's link just copied. */
-  copied: boolean
 }>()
-const emit = defineEmits<{ chip: [event: MouseEvent]; share: [] }>()
+const emit = defineEmits<{ chip: [event: MouseEvent] }>()
 defineSlots<{ tags?: (props: { row: OddsRow }) => unknown }>()
 
-const canHover = window.matchMedia('(hover: hover)').matches
+/** The least share of ties said: under it, they change nothing. */
+const LEAST_TIES = 0.01
 /** The benchmarks as the bar runs, slowest first: a row with no sets' marks. */
 const ALONG: readonly Benchmark[] = ['min', 'none', 'maxNeutral', 'max']
 const benchLabel = (b: Benchmark) => t(`stat.bench.${b}`)
@@ -46,11 +45,8 @@ const v = computed(() => {
   const pct = (speed: number) => Math.min(100, Math.max(0, ((speed - lo) / span) * 100))
   const at = (speed: number) => `${pct(speed)}%`
   const between = (a: number, b: number) => ({ left: at(a), width: `calc(${at(b)} - ${at(a)})` })
-  const verdict = (speed: number): 'yours' | 'theirs' | 'tie' | undefined => {
-    if (mine === null) return undefined
-    if (speed === mine) return 'tie'
-    return speed < mine !== trickRoom ? 'yours' : 'theirs'
-  }
+  const verdict = (speed: number): Verdict | undefined =>
+    mine === null ? undefined : verdictOf(speed, mine, trickRoom)
   /** The Speeds drawn: those on at least `MARK_SHARE` of its sets (the rest count in its odds, undrawn). */
   const drawn = r.builds.filter((b) => b.share >= MARK_SHARE)
   const benchMarks = ALONG.filter((b) => inside(r.bench[b])).map((b) => ({
@@ -68,7 +64,7 @@ const v = computed(() => {
         .map((b) => ({
           speed: b.speed,
           cls: [
-            r.mine ? 'own-mine' : verdict(b.speed),
+            verdict(b.speed),
             r.own !== undefined && b.speed !== r.own && 'faint',
             r.versus && b.speed === versusSpeed && 'picked',
             b.speed === probe && 'probed',
@@ -113,25 +109,18 @@ const v = computed(() => {
   }
   const past = { lo: tag(all.filter((x) => x < lo)), hi: tag(all.filter((x) => !inside(x) && x > lo)) }
 
-  // With no sets: whether yours moves first against the whole of what it could reach, none of it, or part of it;
-  // with them, against how many of its sets yours moves first, and ties with.
-  let reachVerdict: 'always' | 'never' | 'depends' | null = null
-  let odds: { first: number; ties: number } | null = null
-  if (mine !== null && r.noSets) {
-    const ends = [verdict(r.reach.min), verdict(r.reach.max)]
-    reachVerdict = ends.every((x) => x === 'yours') ? 'always' : ends.every((x) => x === 'theirs') ? 'never' : 'depends'
-  } else if (mine !== null && r.builds.length) {
-    const total = r.builds.reduce((n, b) => n + b.share, 0)
-    if (total) {
-      let first = 0
-      let ties = 0
-      for (const b of r.builds) {
-        const k = verdict(b.speed)
-        if (k === 'yours') first += b.share
-        else if (k === 'tie') ties += b.share
-      }
-      odds = { first: first / total, ties: ties / total }
-    }
+  // How yours does: against its sets, the color that of whoever moves first against more of them; with none, against what
+  // it could reach.
+  const reachVerdict = mine !== null && r.noSets ? reachOf(r, mine, trickRoom) : null
+  const against = mine !== null && !r.noSets ? oddsOf(r, mine, trickRoom) : null
+  const odds = against && {
+    ...against,
+    lead:
+      against.first === against.after
+        ? undefined
+        : against.first > against.after
+          ? ('yours' as const)
+          : ('theirs' as const),
   }
 
   // The reach's ends said under them, its slowest at its start and its fastest at its end; not where the Speed said
@@ -169,7 +158,6 @@ const v = computed(() => {
     :class="{
       starts: first,
       hit: row.hit,
-      'has-mine': row.mine,
       versus: row.versus,
       rival: row.rival,
       extra: row.extra,
@@ -179,21 +167,12 @@ const v = computed(() => {
     :data-key="row.key"
     :data-speed="first ? row.speed : undefined"
   >
-    <!-- Its Speed, on the first row at it: a link to the page with it picked, copied when clicked. -->
-    <a
-      v-if="first"
-      v-tip="canHover && t('speed.rowLink')"
-      :href
-      class="speed num"
-      :aria-current="row.speed === probe ? 'true' : undefined"
-      @click.prevent="emit('share')"
-      >{{ row.speed }}<span v-if="copied" class="copied" role="status">{{ t('speed.copied') }}</span></a
-    >
-    <span v-else class="speed" aria-hidden="true"></span>
+    <!-- Its Speed's column: the number is its group's (`SpeedOdds`). -->
+    <span class="speed" aria-hidden="true"></span>
     <AppLink
       :to="{ name: 'metaPokemon', params: { id: row.id } }"
       class="who mon"
-      :class="{ hit: row.hit, mine: row.mine }"
+      :class="{ hit: row.hit }"
       @click.capture="emit('chip', $event)"
     >
       <PokemonIcon :id="row.id" /><span class="names"
@@ -271,13 +250,15 @@ const v = computed(() => {
       ><span class="line" :style="{ left: v.mineLeft }"></span
     ></span>
     <span v-if="mine !== null" class="odds-cell num">
-      <template v-if="row.mine"></template>
-      <span v-else-if="v.reachVerdict" class="reach-verdict" :class="v.reachVerdict">{{
+      <span v-if="v.reachVerdict" class="reach-verdict" :class="v.reachVerdict">{{
         t(`speed.oddsReach.${v.reachVerdict}`)
       }}</span>
       <template v-else-if="v.odds">
-        <span class="first">{{ percent(v.odds.first) }}</span>
-        <span v-if="v.odds.ties" class="ties">{{ t('speed.oddsTies', { pct: percent(v.odds.ties) }) }}</span>
+        <span class="first" :class="v.odds.lead">{{ percent(v.odds.first) }}</span
+        ><span class="share-bar" aria-hidden="true"><span :style="{ width: `${v.odds.first * 100}%` }"></span></span>
+        <span v-if="v.odds.ties >= LEAST_TIES" class="ties">{{
+          t('speed.oddsTies', { pct: percent(v.odds.ties) })
+        }}</span>
       </template>
       <span v-else class="muted">—</span>
     </span>
@@ -296,22 +277,13 @@ const v = computed(() => {
   gap: 4px 10px;
   position: relative;
   padding: 2px 0;
-  border-top: 1px solid color-mix(in srgb, var(--border) 30%, transparent);
+  /* What its numbers lie on, over yours' line. */
+  --under: var(--panel);
+  background: var(--under);
+  border-top: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
 }
 .speed {
   grid-area: speed;
-  position: relative;
-  align-self: start;
-  padding-top: 6px;
-  text-align: right;
-}
-/* In the text's color, as a number rather than a link (retro.css colors links). */
-:root:root a.speed {
-  color: var(--text);
-  text-decoration: none;
-}
-:root:root a.speed:hover {
-  text-decoration: underline;
 }
 .who {
   grid-area: who;
@@ -339,32 +311,22 @@ const v = computed(() => {
 }
 /* The rows at one Speed together: a rule over the first, a fainter one between the rest. */
 .row.starts {
-  border-top-color: var(--border);
-}
-.row:first-child {
-  border-top: none;
+  border-top-color: var(--line);
 }
 .row-line {
   display: none;
 }
-.row.has-mine {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-/* The one found: a neutral gray, darker than the panel, as the rest fade around it. */
+/* The one found: a cell's fill, as the rest fade around it. */
 .row.hit {
-  background: var(--found);
-}
-/* The Speed picked by its link (the line down the rows at it marking it too). */
-.row.at {
-  background: var(--sel);
+  --under: var(--cell);
 }
 /* The one yours is measured against: tinted the opponents' red, as yours is its color, rather than marked found too;
    the same Pokémon's other rows in a faint wash of it. */
 .row.versus {
-  background: color-mix(in srgb, var(--opponent) 14%, transparent);
+  --under: color-mix(in srgb, var(--opponent) 14%, var(--panel));
 }
 .row.rival {
-  background: color-mix(in srgb, var(--opponent) 6%, transparent);
+  --under: color-mix(in srgb, var(--opponent) 6%, var(--panel));
 }
 /* The row found from the comparison's card: a ring in the opponents' red pulsing twice, softly. */
 .row.flash {
@@ -400,18 +362,14 @@ const v = computed(() => {
   min-width: 0;
   padding-right: 4px;
   color: var(--text);
-  border-radius: 2px;
 }
 .mon:hover {
   text-decoration: none;
   background: var(--hover);
 }
-/* On a tinted row, a deeper tint of its own color rather than the hover's yellow. */
+/* On a tinted row, a deeper tint of its own color. */
 .row.versus .mon:hover {
   background: color-mix(in srgb, var(--opponent) 28%, transparent);
-}
-.row.has-mine .mon:hover {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 /* The name, and its base Speed beside it, smaller, and its forme and what the row is of (its build, its boost) on a line
    under it, wrapping. */
@@ -429,7 +387,7 @@ const v = computed(() => {
 }
 .base {
   flex: none;
-  font-size: 0.8em;
+  font-size: 0.81em;
   font-weight: normal;
   white-space: nowrap;
   color: var(--muted);
@@ -444,7 +402,7 @@ const v = computed(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
-  font-size: 0.8em;
+  font-size: 0.81em;
   color: var(--muted);
 }
 .sub:empty {
@@ -453,27 +411,9 @@ const v = computed(() => {
 .forme {
   white-space: nowrap;
 }
-.mon.mine {
-  font-weight: bold;
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
 .num {
   font-weight: bold;
   font-variant-numeric: tabular-nums;
-}
-/* From the Speed's left edge, so it grows into the row rather than off the screen's edge (the Speed is its first column). */
-.copied {
-  position: absolute;
-  left: 0;
-  top: 100%;
-  z-index: 3;
-  padding: 1px 6px;
-  font-size: 0.75em;
-  font-weight: normal;
-  white-space: nowrap;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--border-strong);
 }
 /* The axis as a faint groove (a track, not a rule that would read as a second divider), the range it could reach a
    deeper stretch of it, the range its sets span as a baseline on it, a mark rising from it at each Speed (as tall as
@@ -587,18 +527,17 @@ const v = computed(() => {
     inset 0 0 0 1px var(--ink),
     0 0 0 1px var(--panel);
 }
-/* Yours' own row: its Speed, in its color, full height. */
-.mark.own-mine {
-  background: var(--accent);
-}
 /* What it could reach, its two ends under them, quiet: the slowest from its start on, the fastest up to its end. */
 .end {
   position: absolute;
+  z-index: 1;
   top: calc(var(--bar-y) + 2px);
-  font-size: 0.7em;
-  line-height: 1.3;
+  font-size: 0.81em;
+  font-weight: normal;
+  line-height: 1.2;
   white-space: nowrap;
-  color: color-mix(in srgb, var(--muted) 55%, var(--panel));
+  color: var(--muted);
+  background: var(--under);
   pointer-events: none;
 }
 .end.hi {
@@ -608,20 +547,20 @@ const v = computed(() => {
    meet. */
 .value {
   position: absolute;
-  z-index: 1;
-  background: var(--panel);
+  z-index: 2;
+  background: var(--under);
   top: calc(var(--bar-y) + 2px);
   translate: -50% 0;
   padding: 0 2px;
-  font-size: 0.75em;
-  line-height: 1.3;
+  font-size: 0.81em;
+  line-height: 1.2;
   white-space: nowrap;
 }
 .value.yours {
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .value.theirs {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 .line {
   position: absolute;
@@ -638,12 +577,11 @@ const v = computed(() => {
   top: var(--bar-y);
   translate: 0 calc(-100% - 2px);
   padding: 0 3px;
-  font-size: 0.75em;
-  line-height: 1.3;
+  font-size: 0.81em;
+  line-height: 1.2;
   white-space: nowrap;
   color: var(--muted);
-  background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--border);
+  background: var(--cell);
 }
 .past.lo {
   left: 0;
@@ -652,10 +590,10 @@ const v = computed(() => {
   right: 0;
 }
 .past.yours {
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .past.theirs {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 /* The Speed picked: a dashed line in ink, under yours'; a Speed of the column hovered has the ladder's own instead. */
 .probe {
@@ -669,21 +607,37 @@ const v = computed(() => {
 .hovering .probe {
   display: none;
 }
-.first {
-  color: var(--accent);
+/* In the color of whoever moves first against more of its sets. */
+.first.yours {
+  color: var(--yours-text);
+}
+.first.theirs {
+  color: var(--theirs-text);
 }
 /* With no sets, a word rather than a share, in the color of who moves first. */
 .reach-verdict.always {
-  color: var(--accent);
+  color: var(--yours-text);
 }
 .reach-verdict.never {
-  color: var(--opponent);
+  color: var(--theirs-text);
 }
 .reach-verdict.depends {
   color: var(--muted);
 }
+/* The share as a bar under it, empty where yours never does: down the ladder, it fills. */
+.share-bar {
+  width: 100%;
+  height: 4px;
+  margin-top: 2px;
+  background: color-mix(in srgb, var(--groove) 70%, var(--under));
+}
+.share-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
 .ties {
-  font-size: 0.75em;
+  font-size: 0.81em;
   font-weight: normal;
   color: var(--muted);
 }
@@ -717,13 +671,17 @@ const v = computed(() => {
   /* The marks taller, as the bar has the row's whole width; the bar tall enough that the tallest stays clear of the
      Pokémon's name over it, so a tap on its marks doesn't land on the link. */
   .track {
-    min-height: 52px;
-    --mark-max: 24px;
+    min-height: 46px;
+    --mark-max: 21px;
   }
-  /* Behind the Pokémon. */
+  /* Behind the Pokémon, its words on the row's color. */
   .who {
     position: relative;
     z-index: 1;
+    background: var(--under);
+  }
+  .share-bar {
+    width: 4.5em;
   }
   .row {
     gap: 2px 8px;

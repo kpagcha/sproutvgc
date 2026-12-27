@@ -571,6 +571,57 @@ The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Spee
 - In the exact chart's place, not beside it: over the Speed map it repeated it. It took the map's numbers, into its ground, and its
   reading of a Speed; dragging means one thing, setting.
 
+## 38. A numbered list, the number its loudest part
+
+The Speed order, 2026-12-26 (`SpeedLineup`), and the speed comparison past a pair.
+
+- An outlined box a row, with an outlined badge in it, is a grid of black where nothing leads. One panel with hairlines, the place the
+  largest type of the row and without a box: the order reads down the left edge.
+- What's compared down a list is a column (the Speeds), not wherever the name before it ends.
+- A row that opens takes the heading strips' fill; ink only where what it opened ends.
+- A chart under a list with the same things in the same order goes into its rows (2026-12-27): each row its lane on one shared axis, the
+  thing itself its mark. The page is a panel shorter, and the order shows as a staircase.
+- A row dragged along its lane reorders the list once let go.
+- A choice says what it would do where it's made (its Speed, the place it would give), rather than standing where it would lead: put between the
+  rows, the choices broke the list up and moved it all on opening.
+- What opens in a list is one card with its row, short, with its rare actions as icons in the row; what's under it slides once, by `transform`.
+  Animating heights, or scrolling to hold something still, feels heavy.
+- A line that follows the pointer keeps every part in its place, those with nothing to say included, and as tall.
+- Where it could go: the rankings, an event's standings, the tiers' lists.
+
+## 39. The answer as a sentence, what's unknown in one place
+
+On the speed solver, 2026-12-27, after the damage solver (its goal and steps) and the comparison's race.
+
+- A solver's largest line is what it solved ("Garchomp needs ≥ 131 to outspeed Basculegion's 130"), how often it happens under it, small.
+- What's unknown is ticked in the goal alone; on the panels its parts are dashed and tagged "? Unknown", and once solved, the answer
+  goes in their place.
+- What gives it at each nature is on the chart itself: a slim lane a nature, one line crossing them all, the points said where it does. Rows with
+  a bar each, then a line of joined cells, were tried before.
+- The race's track where one has a range: it stands at the nearest Speed that does it, over the Speeds players run.
+- Builds against a single other are a cell each across the panel, not a column of a grid. Their squares stay sized by how common they are.
+- Parts that can each be unknown are a tick each, not named combinations: those leave cases out, and say the wrong thing in between.
+- Hovering a chart reads; only selecting moves what's in it. Marks and an answer that follow the pointer jitter.
+- Steps stay stacked, one under another: two side by side, to save height, broke their order.
+- Where it could go: the damage solver's results.
+
+## 40. The answer inside the card that sets it
+
+On the speed tiers, 2026-12-26, their phase 1.
+
+- Yours' card ended in what it comes to (since phase 3 beside the ladder it's on yours' row there): the share it moves first against, the largest number on it, over one bar split by who does. A
+  sentence of three shares had no order.
+- A page setting the same thing as another uses its editor, not a copy (`SpeedEditor`).
+- A share's color says who's ahead, so where a column turns from red to blue is where yours stands.
+- A number on a line lies on its row's color, so the line stops at it.
+- Its row in a long list sticks to the end of the screen it's past, so where it stands is never out of view.
+- A list measured against something isn't faded by a find: those found are tinted.
+- Phase 3: a list where most rows say the same folds those onto a shelf at each end, icons with their one number, and keeps full rows for
+  the ones in doubt. The thing measured is the row that divides them, filled in its color, in
+  the same columns as the rest, with the answer on it. A banner out of the columns, or a wash instead of the fill, were tried.
+- A heading for several rows (a Speed's number) follows along them as they scroll.
+- Where it could go: the bulk and power tiers, a team's Speed in the team builder.
+
 ## 41. The reader's own on a long list
 
 On the bulk tiers, 2026-12-26, from their redesign.

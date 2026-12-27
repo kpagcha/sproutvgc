@@ -167,7 +167,7 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
         <span ref="sample1" class="value num sample">8</span>
         <span ref="sample3" class="value num sample">888</span>
         <span class="end">{{ Math.round(axis.lo) }}</span>
-        <span v-if="mine !== null" class="mine-label" :style="{ left: at(mine) }">{{
+        <span v-if="mine !== null" class="mine-label" :style="{ '--at': at(mine) }">{{
           t('speed.yoursAt', { speed: mine })
         }}</span>
         <span class="end">{{ Math.round(axis.lo + axis.span) }}</span>
@@ -233,8 +233,8 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
 /* A row: the base, its Pokémon (taking what's left), and the bar with its Speeds; on phones, the base and the Pokémon
    on a line, the bar under them. */
 .ranges {
-  --range-yours: color-mix(in srgb, var(--accent) 75%, var(--panel));
-  --range-theirs: color-mix(in srgb, var(--opponent) 75%, var(--panel));
+  --range-yours: color-mix(in srgb, var(--yours-text) 80%, var(--panel));
+  --range-theirs: color-mix(in srgb, var(--theirs-text) 80%, var(--panel));
   --range-plain: color-mix(in srgb, var(--text) 35%, var(--panel));
   --cols: 2.6em minmax(0, 1fr) minmax(12em, 1fr);
 }
@@ -265,13 +265,12 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
 }
 .head {
   padding: 2px 0 4px;
-  font-weight: bold;
   color: var(--muted);
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line);
 }
 /* Smaller, its cells rather than the row: the columns' widths are in ems, and must be the rows' own. */
 .head > * {
-  font-size: 0.8em;
+  font-size: 0.85em;
 }
 .head .track {
   display: flex;
@@ -297,9 +296,13 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
 }
 .mine-label {
   position: absolute;
+  /* Over yours' line, but within the axis at its ends. */
+  left: clamp(2.4em, var(--at), 100% - 2.4em);
   top: 0;
   translate: -50% 0;
-  padding: 0 4px;
+  padding: 0 5px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
   color: var(--accent-text);
   white-space: nowrap;
   background: var(--accent);
@@ -319,7 +322,8 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
   position: relative;
   z-index: 1;
   padding: 12px 0 14px;
-  background: color-mix(in srgb, var(--opponent) 14%, var(--panel));
+  --under: color-mix(in srgb, var(--opponent) 14%, var(--panel));
+  background: var(--under);
 }
 .versus-body {
   grid-row: 1;
@@ -352,22 +356,26 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
   top: 4px;
   left: calc(2.2em + 8px);
   right: 8px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+  border-top: 1px solid var(--line);
 }
 .row {
   position: relative;
   padding: 2px 0;
-  border-bottom: 1px solid var(--border);
+  /* What its numbers lie on, over yours' line. */
+  --under: var(--panel);
+  background: var(--under);
+  border-bottom: 1px solid var(--line);
 }
 .row-line {
   display: none;
 }
-.row.has-mine {
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-}
-/* The one found: a neutral gray, darker than the panel, as the rest fade around it. */
+/* The one found: a cell's fill, as the rest fade around it. */
 .row.hit {
-  background: var(--found);
+  --under: var(--cell);
+}
+.row.has-mine {
+  --under: color-mix(in srgb, var(--accent) 14%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--accent);
 }
 /* Finding a Pokémon: the other rows faded. */
 .finding .row:not(.hit, .has-mine) {
@@ -387,21 +395,20 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
 /* Their marks drawn inside them, so two marked side by side (yours, the one it's measured against) don't overlap. */
 .mon {
   display: inline-flex;
-  border-radius: 2px;
 }
 .mon:hover {
   background: var(--hover);
 }
 .mon.hit {
-  background: var(--sel);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--ink);
 }
 .mon.mine {
   box-shadow: inset 0 0 0 2px var(--accent);
 }
 .mon.versus {
-  background: var(--opponent);
-  box-shadow: inset 0 0 0 2px var(--ink);
+  background: color-mix(in srgb, var(--opponent) 22%, var(--panel));
+  box-shadow: inset 0 0 0 2px var(--theirs-text);
 }
 /* The bar, on a thin rule standing for the axis; its benchmarks' ticks over it, each with its Speed; yours, a line
    through. */
@@ -409,7 +416,7 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
   content: '';
   position: absolute;
   inset: var(--bar-y) 0 auto;
-  border-top: 1px dashed var(--border);
+  border-top: 1px dashed var(--line);
 }
 .head .track::before {
   display: none;
@@ -420,7 +427,6 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
   height: 8px;
   translate: 0 -50%;
   background: var(--range-plain);
-  border: 1px solid var(--ink);
 }
 .bar.yours {
   background: var(--range-yours);
@@ -434,37 +440,38 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
   width: 2px;
   height: 12px;
   translate: -50% -50%;
-  background: var(--ink);
+  background: var(--text);
 }
 /* Each Speed under its tick, in the color of who moves first at it. */
 .value {
   position: absolute;
   z-index: 1;
+  background: var(--under);
   top: calc(var(--bar-y) + 8px);
   translate: -50% 0;
   padding: 0 2px;
-  font-size: 0.72em;
-  line-height: 1.3;
+  font-size: 0.81em;
+  line-height: 1.2;
   white-space: nowrap;
 }
 /* The samples measured: drawn as the numbers are (the heads' smaller text undone), unseen. */
 .value.sample {
-  font-size: 0.9em;
+  font-size: 0.953em;
+  font-weight: bold;
   visibility: hidden;
   pointer-events: none;
 }
 .value.yours {
-  color: var(--accent-text);
-  background: var(--range-yours);
+  color: var(--yours-text);
 }
 .value.theirs {
-  color: var(--opponent-text);
-  background: var(--range-theirs);
+  color: var(--theirs-text);
 }
 /* A tie, at yours' line: over it, on the panel's color, outlined. */
 .value.tie {
+  color: var(--text);
   background: var(--panel);
-  box-shadow: inset 0 0 0 1px var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line);
 }
 .line {
   position: absolute;
@@ -482,6 +489,15 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* Beside its card, yours' row always on the screen, stuck to the end of it it's past. */
+@media (min-width: 1100px) {
+  .row.has-mine {
+    position: sticky;
+    top: calc(var(--bar-h, 0px) + var(--pin-h, 0px));
+    bottom: 0;
+    z-index: 1;
+  }
 }
 @media (max-width: 720px) {
   /* Yours' line down the whole row, the bar's own left out (it would stop at the bar). */
@@ -502,6 +518,9 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
     --cols: 2.2em minmax(0, 1fr);
   }
   /* As the bar on phones: the row's whole width. */
+  .versus-row {
+    padding-block: 10px;
+  }
   .versus-track {
     grid-column: 1 / -1;
   }
