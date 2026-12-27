@@ -106,9 +106,9 @@ points dragged and a Pokémon tapped; contrast measured on the page.
 Phase 2, the same: the row stuck and brought to the middle, the mark tapped, phase 1's again, the comparison opened and its points set.
 
 Phase 3, the same: shelves unfolded, folded by keyboard, remembered on a reload and for another Pokémon, one of theirs tapped by mouse, touch
-and keyboard, Trick Room, boosts, every Pokémon, the fastest and the slowest as yours, the other views, long names at 390 and 360px.
+and keyboard, Trick Room, boosts, every Pokémon, the fastest and the slowest as yours, the other views, long names at 390 and 360px, the tour's steps on desktop.
 
-Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, motion turned on, the tour's steps, the rest by
+Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, motion turned on, the tour on a phone, the rest by
 keyboard, how it scrolls with every Pokémon on a slow computer.
 
 Under 4.5:1, for the colors' step: white on `--accent` in dark (4.1), the data button's "New" (3.6).
