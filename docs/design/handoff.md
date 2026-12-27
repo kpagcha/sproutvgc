@@ -211,11 +211,11 @@ old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used
 
 Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed their finds (entry 30 there).
 
-| Page        | Address             | View               | Status      | Stands out                | Main work                                                                                                                       |
-| ----------- | ------------------- | ------------------ | ----------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Speed tiers | `/meta/tiers/speed` | `SpeedTiersView`   | Done        | Where your Pokémon stands | Phase 3. Its checks left, in its note. `SpeedOdds`, `LadderDivide`, `SpeedRanges`. [pages/speed-tiers.md](pages/speed-tiers.md) |
-| Bulk tiers  | `/meta/tiers/bulk`  | `BalanceTiersView` | In progress | Where your Pokémon stands | Phase 3 built, with the owner: [pages/bulk.md](pages/bulk.md). `TierLadder`, `LadderDivide`, `LadderShelf`, `BalanceLanes`      |
-| Power tiers | `/meta/tiers/power` | `BalanceTiersView` | To do       | Where your Pokémon stands | Has the bulk's look already, sharing its view; its own switches, phases 2 and 3                                                 |
+| Page        | Address             | View               | Status | Stands out                | Main work                                                                                                                          |
+| ----------- | ------------------- | ------------------ | ------ | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Speed tiers | `/meta/tiers/speed` | `SpeedTiersView`   | Done   | Where your Pokémon stands | Phase 3. Its checks left, in its note. `SpeedOdds`, `LadderDivide`, `SpeedRanges`. [pages/speed-tiers.md](pages/speed-tiers.md)    |
+| Bulk tiers  | `/meta/tiers/bulk`  | `BalanceTiersView` | Done   | Where your Pokémon stands | Phase 3. Its checks left, in its note: [pages/bulk.md](pages/bulk.md). `TierLadder`, `LadderDivide`, `LadderShelf`, `BalanceLanes` |
+| Power tiers | `/meta/tiers/power` | `BalanceTiersView` | To do  | Where your Pokémon stands | Has all of the bulk's, sharing its view, phase 3 included; left, a look at its own switches and states                             |
 
 ### 4. Team builder
 

@@ -2,7 +2,7 @@
 
 The Bulk tiers (`/meta/tiers/bulk`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-Phase 3 built, with the owner to look at. What stands out: **where your Pokémon stands**. Strong color is for that alone: yours' band and
+Done, called so by the owner on 2026-12-27, after its three phases. What stands out: **where your Pokémon stands**. Strong color is for that alone: yours' band and
 line, and each mark's side of it. What's switched on is yellow.
 
 It shares its view, `BalanceTiersView`, with the Power tiers, whose own session comes after this one: its switches and its phases 2 and
@@ -126,7 +126,7 @@ Not checked: a real phone, Firefox, Safari, a screen reader, the page gone throu
 
 ## What's left
 
-- The owner's look at phase 3, and whether Both sides at once takes the Chart view's place.
+- Open, not needed for the page to be done: whether Both sides at once takes the Chart view's place.
 - **To carry over from `main`** when it comes in, after the whole redesign: it changed this view's finds. Yours and the find open the full
   picker (`PickField` and `SpeedPickDrawer`, with Load from paste and from teams: `loadMine`, `modsOf`, `addAllFound`), and a new regulation's
   new Pokémon are ranked by their share of its tournaments' teams (`useNewShares`, `mostUsed`, `waiting`). Their styling here is
