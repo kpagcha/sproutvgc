@@ -48,7 +48,10 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
     </div>
     <div class="rows">
       <div class="row">
-        <span class="row-label">{{ t(goal === 'need' ? 'calc.goal.find' : 'calc.goal.unknown') }}</span>
+        <span class="row-label"
+          >{{ t(goal === 'need' ? 'calc.goal.find' : 'calc.goal.unknown')
+          }}<PokemonIcon v-if="ids[side]" :id="ids[side]!" :scale="0.75"
+        /></span>
         <label v-for="p in PARTS" :key="p" class="tick" :class="{ on: on(p), locked: locked(p) }">
           <input
             type="checkbox"
@@ -59,7 +62,9 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
         </label>
       </div>
       <div v-if="goal === 'need'" class="row" role="radiogroup" :aria-labelledby="againstId">
-        <span :id="againstId" class="row-label">{{ t('calc.goal.against') }}</span>
+        <span :id="againstId" class="row-label"
+          >{{ t('calc.goal.against') }}<PokemonIcon v-if="ids.b" :id="ids.b" :scale="0.75"
+        /></span>
         <label v-for="o in ['this', 'likely'] as const" :key="o" class="tick either" :class="{ on: against === o }">
           <input
             type="radio"
@@ -132,7 +137,15 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
   flex-wrap: wrap;
   gap: 8px 14px;
 }
+.row-label :deep(.sheet-icon) {
+  margin: -6px -2px;
+}
+/* Its word, then whose it is. */
 .row-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
   font-size: 0.875em;
   color: var(--muted);
 }
@@ -183,9 +196,14 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
   }
   .tick {
     min-height: 34px;
+    gap: 4px;
+    padding-inline: 5px 7px;
+  }
+  .row {
+    gap: 5px;
   }
   .row-label {
-    min-width: 4.5em;
+    min-width: 5.8em;
   }
 }
 </style>
