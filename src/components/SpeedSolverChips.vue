@@ -45,7 +45,7 @@ const speedText = computed(() =>
       : `${props.range[0]}–${props.range[1]}`
     : String(props.speed),
 )
-const partName = (p: 'nature' | 'points') => t(p === 'nature' ? 'speed.natureLabel' : 'speed.pointsLabel')
+const partName = (p: 'nature' | 'points') => t(p === 'nature' ? 'speed.natureLabel' : 'compare.points')
 const tipOf = (p: 'nature' | 'points') =>
   props.work[p] ? t('reverse.bands.worked') : t('calc.bands.edit', { part: partName(p).toLowerCase() })
 const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.bands.pokemon'))

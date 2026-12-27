@@ -115,7 +115,8 @@ Don't bring these back without asking:
 - No new icons: Lucide and the site's own (see `CLAUDE.md`).
 - On the ladder, a badge is at the most a move deals, not the middle. No flag-shaped labels, no gray ranges along its
   rows. Phones show the damage beside each name, never its OHKO chance there: it has to mean what it does on desktop.
-- "All builds", not "Likely builds", in the Threats and the Solver.
+- "All builds", not "Likely builds", in the Threats. The solver's own All builds and Known build went (2026-12-27): what's unknown of the
+  opponent is ticked alone, none for a known build, as on the Speed solver.
 - The build unfolds under its move from its top edge down. Tried and dropped: sliding out like a drawer.
 
 ## Where things are

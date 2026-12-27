@@ -153,6 +153,20 @@
     border-top: 0;
   }
 
+  /* A step's number, on its part's heading as on the bar stuck to the top (`StepBar`). */
+  .step-n {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+    line-height: 1;
+    letter-spacing: 0;
+    color: var(--panel);
+    background: var(--text);
+  }
+
   /* ---------- A side's main result, at the end of its band ---------- */
   .result-tag {
     flex: none;

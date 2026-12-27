@@ -1,35 +1,31 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
-import { Info, Pencil, Play } from '@lucide/vue'
-import { createReusableTemplate, useResizeObserver } from '@vueuse/core'
+import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useElementSize } from '@vueuse/core'
+import { Info, Play, Undo2 } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
-import { t } from '@/i18n'
-import { buildSpeed, type SpeedBuild } from '@/lib/speedBuild'
-import type { SpeedBuildShare } from '@/lib/speed'
+import { natureName } from '@/data/natures'
+import { t, tSlots } from '@/i18n'
+import { buildSpeed, moveFirstPlan, type SpeedBuild } from '@/lib/speedBuild'
+import { NATURE_EFFECTS, NATURES_BY_EFFECT, type SpeedBuildShare } from '@/lib/speed'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
-import { NATURE_EFFECTS } from '@/lib/speed'
-import {
-  reverse,
-  SPEED_GOAL_OPTIONS,
-  speedGoalOf,
-  SPEED_GOALS,
-  type SpeedGoal,
-  type Fit,
-  type Unknowns,
-} from '@/lib/speedReverse'
+import { reverse, workedOut, type Fit, type Unknowns } from '@/lib/speedReverse'
 import { movesBefore } from '@/lib/speedLineup'
-import { dialsOf } from '@/lib/speedDial'
+import { confirmDialog } from '@/composables/useConfirm'
+import { needOf } from '@/lib/speedDial'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
-import SpeedMap, { type MapSide } from '@/components/SpeedMap.vue'
+import SpeedGoal from '@/components/SpeedGoal.vue'
+import SpeedModChips from '@/components/SpeedModChips.vue'
+import SpeedMap, { type MapCandidate, type MapRow, type MapSide } from '@/components/SpeedMap.vue'
 import SpeedPairs, { type PairBuild } from '@/components/SpeedPairs.vue'
 
-// The comparison read backwards ("Who moves first"): the two picked with their modifiers and what's given of them, and
-// which of them moves first, seen or wanted; what's worked out of them (their points, their natures, or both) could
-// then be. Each one's points as a range at each nature effect it could have, and a table of their common builds, one's
-// against the other's, each pair marked as fitting, a tie or ruled out. A short intro over it says what to do.
+// The comparison read backwards: the two picked with their modifiers and what's given of them, and which of them moves
+// first, seen or wanted; what's worked out of one (its points, its nature, or both) could then be. One panel, a part a step
+// of the page's bar: the goal (`SpeedGoal`), the order, and the results: the Speed it needs in a sentence, its points at each
+// nature effect it could have on lanes of the Speed map, with the other's, and its common builds. One is worked out at a time (yours, where
+// anything of yours is): the other, at every build it's run at, is read at its most common Speed, or at one picked on the map.
 type Side = 'a' | 'b'
 const props = defineProps<{
   sides: readonly {
@@ -44,12 +40,15 @@ const props = defineProps<{
   trickRoom: boolean
 }>()
 const emit = defineEmits<{
-  goal: [g: SpeedGoal]
+  work: [w: { a: Unknowns; b: Unknowns }]
   first: [s: Side]
   use: [s: Side, build: { effect: NatureEffect; points: number }]
+  /** The Speed needed in short, and whose, for the bands stuck to the top. */
+  answer: [a: { s: Side; short: string } | null]
 }>()
 
 const [sideA, sideB] = [computed(() => props.sides[0]!), computed(() => props.sides[1]!)]
+const sideOf = (s: Side) => (s === 'a' ? sideA.value : sideB.value)
 const ready = computed(() => !!sideA.value.id && !!sideB.value.id)
 const result = computed(() =>
   ready.value && props.first
@@ -61,383 +60,339 @@ const result = computed(() =>
       )
     : null,
 )
-const sideOf = (s: Side) => (s === 'a' ? sideA.value : sideB.value)
+const candidatesOf = (s: Side) => (s === 'a' ? result.value!.candA : result.value!.candB)
+/** The one worked out, none with nothing unknown; and the other. */
+const asked = computed<Side | null>(() =>
+  workedOut(sideA.value.work) ? 'a' : workedOut(sideB.value.work) ? 'b' : null,
+)
+const other = computed<Side>(() => (asked.value === 'a' ? 'b' : 'a'))
 
-/** A side's points at one nature effect, in short: any, a stretch, or one number. */
-function pointsText(r: { from: number; to: number }) {
-  if (r.from === 0 && r.to === MAX_POINTS) return t('reverse.pts.any')
-  if (r.from === r.to) return t('reverse.pts.exactly', { n: r.from })
-  if (r.from === 0) return t('reverse.pts.upTo', { n: r.to })
-  if (r.to === MAX_POINTS) return t('reverse.pts.from', { n: r.from })
-  return t('reverse.pts.between', { from: r.from, to: r.to })
+/** The Speeds the builds light on the map, the ones pinned on it, and the ones under the mouse there, by side. */
+type Speeds = Partial<Record<Side, number>>
+const lit = ref<Speeds>({})
+const pinned = ref<Speeds>({})
+const hovered = ref<Speeds>({})
+const set = (of: Speeds, s: Side, speed: number | null): Speeds => {
+  const next = { ...of }
+  if (speed === null) delete next[s]
+  else next[s] = speed
+  return next
 }
-/** Each side's builds it could have, with how each goes with the order: it fits where some pair with it does, a tie
- * where only ties do. */
-/** How a pair of Speeds, yours and the opponent's, goes with the order: the map reading one side against a Speed of
- * the other's. */
-const pairFit = (a: number, b: number): Fit => {
-  const r = movesBefore(a, b, props.trickRoom) * (props.first === 'a' ? 1 : -1)
-  return r > 0 ? 'fits' : r === 0 ? 'tie' : 'no'
-}
-const fitted = computed(() => {
-  const r = result.value
-  if (!r) return null
-  const of = (s: Side) =>
-    (s === 'a' ? r.candA : r.candB).map((c, i) => {
-      const pairs = s === 'a' ? r.grid[i]! : r.grid.map((row) => row[i]!)
-      const fit: Fit = pairs.includes('fits') ? 'fits' : pairs.includes('tie') ? 'tie' : 'no'
-      return { ...c, fit }
-    })
-  return { a: of('a'), b: of('b') }
+const readOf = (s: Side) => hovered.value[s] ?? pinned.value[s] ?? lit.value[s] ?? null
+/** The nature's lane a Speed of the one worked out was selected or is hovered on, if it was on one. */
+const rowPinned = ref<NatureEffect | null>(null)
+const rowHovered = ref<NatureEffect | null>(null)
+watch(result, () => {
+  pinned.value = {}
+  hovered.value = {}
+  rowPinned.value = null
+  rowHovered.value = null
 })
-/** Points in short, a stretch or one number ("19–20", "32"). */
-const ptsSpan = (pts: number[]) =>
-  pts.length > 1 && pts[0] !== pts[pts.length - 1] ? `${pts[0]}–${pts[pts.length - 1]}` : String(pts[0])
-/**
- * What each one worked out could have, but for one the order doesn't bind: its Speed where the order puts it (where it
- * moves first, a speed tie apart: "Speed 153 or more", "ties at 152"; only a tie, said so), then, its nature worked out,
- * a row per nature effect with its points there the same way ("20 pts or more · ties at 19 pts"), else its points
- * after its Speed.
- */
-const lines = computed(() => {
+function pin(s: Side, speed: number | null, row: NatureEffect | null = null) {
+  pinned.value = set(pinned.value, s, speed)
+  if (s === asked.value) rowPinned.value = row
+}
+function hover(s: Side, speed: number | null, row: NatureEffect | null) {
+  hovered.value = set(hovered.value, s, speed)
+  rowHovered.value = row
+}
+/** The lane of the Speed read on the one worked out; none where it's read whatever its nature. */
+const rowRead = computed(() => {
+  const s = asked.value
+  if (!s) return null
+  return hovered.value[s] !== undefined ? rowHovered.value : pinned.value[s] !== undefined ? rowPinned.value : null
+})
+/** A pair of builds tapped: their Speeds pinned on the map; tapped again, let go. */
+function pinCell(at: Speeds) {
+  const sides = Object.keys(at) as Side[]
+  const same = sides.every((s) => pinned.value[s] === at[s])
+  rowPinned.value = null
+  pinned.value = sides.reduce((next, s) => set(next, s, same ? null : at[s]!), pinned.value)
+}
+
+/** A side's sets at what's given of it, by Speed: how common each is; at one nature effect, of all of them. */
+function spreadOf(s: Side, effect?: NatureEffect) {
+  const { builds } = sideOf(s)
+  const shares = new Map<number, number>()
+  let total = 0
+  for (const c of candidatesOf(s)) {
+    const n = builds.filter((b) => b.effect === c.effect && b.points === c.points).reduce((x, b) => x + b.share, 0)
+    total += n
+    if (n && (!effect || c.effect === effect)) shares.set(c.speed, (shares.get(c.speed) ?? 0) + n)
+  }
+  return [...shares].map(([speed, n]) => ({ speed, share: n / total })).sort((x, y) => x.speed - y.speed)
+}
+const speedsOf = (s: Side) => candidatesOf(s).map((c) => c.speed)
+/** The most common Speed of a side at what's given of it; with no sets to go by, its fastest. */
+function commonOf(s: Side) {
+  const spread = spreadOf(s)
+  return spread.length ? spread.reduce((x, y) => (y.share > x.share ? y : x)).speed : Math.max(...speedsOf(s))
+}
+
+/** What the one worked out needs, against the other's Speed: the one selected on its lane, else its most common, or its own. A
+ * Speed only hovered is read under the track, so nothing moves with the pointer. */
+const answer = computed(() => {
   const r = result.value
-  const f = fitted.value
-  if (!r || !f) return []
-  return (['a', 'b'] as const).flatMap((s) => {
-    const { id, work } = sideOf(s)
-    if (!(work.nature || work.points)) return []
-    const cands = f[s]
-    const all = cands.map((c) => c.speed)
-    const [min, max] = [Math.min(...all), Math.max(...all)]
-    const wins = cands.filter((c) => c.fit === 'fits').map((c) => c.speed)
-    const ties = [...new Set(cands.filter((c) => c.fit === 'tie').map((c) => c.speed))].sort((x, y) => x - y)
-    if (!wins.length && !ties.length) return []
-    const base = wins.length ? wins : ties
-    const [lo, hi] = [Math.min(...base), Math.max(...base)]
-    const tieOut = wins.length ? ties.filter((x) => x < lo || x > hi) : []
-    if (lo === min && hi === max && !tieOut.length) return []
-    const speed =
-      lo === hi
-        ? t('reverse.speed.exactly', { n: lo })
-        : lo === min
-          ? t('reverse.speed.atMost', { n: hi })
-          : hi === max
-            ? t('reverse.speed.atLeast', { n: lo })
-            : t('reverse.speed.between', { from: lo, to: hi })
-    // A tie just past an end it can't reach the next Speed of (a nature's bump steps by 2): said against it, so "154"
-    // reads as "over 152".
-    const over = ties.find((x) => x < lo && lo - x > 1 && x === Math.max(...ties.filter((y) => y < lo)))
-    const under = ties.find((x) => x > hi && x - hi > 1 && x === Math.min(...ties.filter((y) => y > hi)))
-    const bound =
-      wins.length && hi === max && over !== undefined
-        ? t('reverse.speed.over', { n: over })
-        : wins.length && lo === min && under !== undefined
-          ? t('reverse.speed.under', { n: under })
-          : null
-    const tie = !wins.length
-      ? t('reverse.speed.tieOnly')
-      : tieOut.length
-        ? t('reverse.speed.tie', { n: tieOut.join(', ') })
-        : null
-    const effects = work.nature ? NATURE_EFFECTS : [sideOf(s).build.effect]
-    const natures = effects.map((effect) => {
-      const at = cands.filter((c) => c.effect === effect)
-      const w = at.filter((c) => c.fit === 'fits').map((c) => c.points)
-      const tp = at.filter((c) => c.fit === 'tie').map((c) => c.points)
-      const tieNote = tp.length ? t('reverse.pts.ties', { n: ptsSpan(tp) }) : null
-      let text: string
-      if (w.length) text = work.points ? pointsText({ from: w[0]!, to: w[w.length - 1]! }) : t('reverse.fit.fits')
-      else text = tieNote ?? t('reverse.fit.no')
-      return {
-        effect,
-        text,
-        tie: w.length ? tieNote : null,
-        out: !w.length && !tp.length,
-        tieOnly: !w.length && !!tp.length,
-      }
-    })
+  const s = asked.value
+  if (!r || !s) return null
+  const o = other.value
+  const many = workedOut(sideOf(o).work)
+  const target = (many ? pinned.value[o] : undefined) ?? commonOf(o)
+  return { ...against(s, target), s, o, many, common: many && pinned.value[o] === undefined }
+})
+/** What a side needs for the order against a Speed of the other's. */
+function against(s: Side, target: number) {
+  const fit = (v: number): Fit => {
+    const d = movesBefore(v, target, props.trickRoom) * (props.first === s ? 1 : -1)
+    return d > 0 ? 'fits' : d === 0 ? 'tie' : 'no'
+  }
+  const candidates: MapCandidate[] = candidatesOf(s).map((c) => ({ ...c, fit: fit(c.speed) }))
+  const does = candidates.filter((c) => c.fit === 'fits')
+  const ok = (does.length ? does : candidates.filter((c) => c.fit === 'tie')).map((c) => c.speed)
+  const all = candidates.map((c) => c.speed)
+  // Moving first takes a high Speed, or a low one under Trick Room; the other way round for moving second.
+  const high = (props.first === s) !== props.trickRoom
+  const edge = high
+    ? Math.min(...(ok.length ? ok : [Math.max(...all)]))
+    : Math.max(...(ok.length ? ok : [Math.min(...all)]))
+  const need = needOf(candidates)
+  return {
+    target,
+    fit,
+    candidates,
+    /** The Speed that does it nearest the other's; with none, the nearest it gets. */
+    edge,
+    high,
+    holds: ok.length ? ([Math.min(...ok), Math.max(...ok)] as const) : null,
+    kind: !ok.length ? ('cant' as const) : need ? ('needs' as const) : ('any' as const),
+    short: need?.short ?? '',
+    note: need?.shortNote ?? null,
+  }
+}
+const role = computed(
+  () => `${props.first === asked.value ? 'first' : 'second'}${props.trickRoom ? 'Tr' : ''}` as const,
+)
+/** The answer as a sentence, its Speed a slot of its own. */
+const sentence = computed(() => {
+  const a = answer.value
+  if (!a) return null
+  const speed = t(a.common ? 'reverse.ans.commonSpeed' : 'reverse.ans.speed', {
+    mon: sideOf(a.o).name ?? '',
+    n: a.target,
+  })
+  const text = { mon: sideOf(a.s).name ?? '', other: speed }
+  return tSlots(`reverse.ans.${a.kind}.${role.value}`).map((p) =>
+    typeof p === 'string' ? p : p.slot === 'need' ? { need: a.short } : text[p.slot as 'mon' | 'other'],
+  )
+})
+/** Yours out of reach of moving first: the modifiers that would, each on its own. */
+const help = computed(() => {
+  const a = answer.value
+  if (a?.kind !== 'cant' || a.s !== 'a' || props.first !== 'a') return null
+  return moveFirstPlan(sideA.value.id!, sideA.value.build, a.target, props.trickRoom).mods
+})
+/** The answer as tall as it's been for these two, so the track under it stays put while a Speed is dragged along it. */
+const said = useTemplateRef<HTMLElement>('said')
+const tallest = ref(0)
+const { height: saidHeight, width: saidWidth } = useElementSize(said)
+watch([result, saidWidth], () => (tallest.value = 0))
+watch(saidHeight, (h) => h > tallest.value && answer.value?.many && (tallest.value = Math.ceil(h)))
+/** The one worked out's lanes on the map, one a nature effect it could have: the points that do it, or, at a Speed selected,
+ * those giving it. */
+const rows = computed<MapRow[]>(() => {
+  const a = answer.value
+  if (!a) return []
+  const picked = pinned.value[a.s]
+  return NATURE_EFFECTS.flatMap((effect) => {
+    const of = a.candidates.filter((c) => c.effect === effect)
+    if (!of.length) return []
+    const speeds = of.map((c) => c.speed)
+    const does = of.filter((c) => c.fit === 'fits').map((c) => c.speed)
+    const exact = of.filter((c) => c.speed === picked).map((c) => c.points)
+    const words = pointsText(of)
     return [
       {
-        s,
-        id: id!,
-        // Only a tie: said with its Speed; else its ties are its points' (each nature effect's), not said twice.
-        speed: !wins.length ? `${speed}, ${t('reverse.speed.tieOnly')}` : bound ? `${speed} ${bound}` : speed,
-        // The same in short, for the map's line: "≤ 148", "≥ 154", "109–148", "= 152"; and what's said after it, muted.
-        short: lo === hi ? `= ${lo}` : lo === min ? `≤ ${hi}` : hi === max ? `≥ ${lo}` : `${lo}–${hi}`,
-        // Only a tie said by its chips ("=152"), not after it: the column would be as wide for good.
-        shortNote: wins.length ? bound : null,
-        tie,
-        // Its nature given, its points after its Speed.
-        points: work.nature ? null : natures[0]!,
-        natures: work.nature ? natures : [],
-        known: r.known[s],
+        effect,
+        names: effect === 'neutral' ? '' : NATURES_BY_EFFECT[effect].map(natureName).join(', '),
+        points: picked === undefined ? words.main : exact.length ? pointsSpan(exact) : '–',
+        tie: picked === undefined ? words.tie : null,
+        out: picked === undefined ? !of.some((c) => c.fit !== 'no') : !exact.length,
+        range: [Math.min(...speeds), Math.max(...speeds)] as const,
+        holds: does.length ? ([Math.min(...does), Math.max(...does)] as const) : null,
+        bars: spreadOf(a.s, effect).map((b) => ({ ...b, fit: a.fit(b.speed) })),
       },
     ]
   })
 })
-/**
- * The two on the Speed map, on one axis: each one's whole range at its modifiers (any nature, any points); one with
- * nothing worked out at its one Speed; else every build it could have with how it goes with the order, the Speeds
- * where the order holds, and its sets at what's given of it by Speed (its builds at each).
- */
-const mapSides = computed<MapSide[]>(() => {
-  const r = result.value
-  const f = fitted.value
-  if (!r || !f) return []
-  return (['a', 'b'] as const).map((s) => {
-    const side = sideOf(s)
-    const candidates = f[s]
-    const speed = s === 'a' ? r.speedA : r.speedB
-    const w = side.work
-    const worked = w.nature || w.points
-    // Its sets at what's given of it, by Speed: each Speed's share, its builds there, and the best fit among them.
-    const weights = candidates.map((c) =>
-      side.builds.filter((b) => b.effect === c.effect && b.points === c.points).reduce((n, b) => n + b.share, 0),
-    )
-    const total = weights.reduce((n, x) => n + x, 0)
-    const RANK: Record<Fit, number> = { fits: 2, tie: 1, no: 0 }
-    const bySpeed = new Map<number, MapSide['bars'][number]>()
-    if (worked && total)
-      candidates.forEach((c, i) => {
-        if (!weights[i]) return
-        const share = weights[i]! / total
-        const bar = bySpeed.get(c.speed) ?? { speed: c.speed, share: 0, fit: c.fit, builds: [] }
-        bar.share += share
-        if (RANK[c.fit] > RANK[bar.fit]) bar.fit = c.fit
-        bar.builds.push({ effect: c.effect, points: c.points, share })
-        bySpeed.set(c.speed, bar)
-      })
-    const at = (effect: NatureEffect, points: number) => buildSpeed(side.id!, { ...side.build, effect, points })
-    return {
-      s,
-      id: side.id!,
-      name: side.name ?? '',
-      range: [at('down', 0), at('up', MAX_POINTS)] as const,
-      benchmarks: [at('down', 0), at('neutral', 0), at('neutral', MAX_POINTS), at('up', MAX_POINTS)] as const,
-      known: worked ? null : { speed: candidates[0]!.speed, fit: candidates[0]!.fit },
-      holds: worked && speed ? ([speed.from, speed.to] as const) : null,
-      natures: w.nature,
-      need: lines.value.find((l) => l.s === s) ?? null,
-      candidates: worked ? candidates : [],
-      bars: [...bySpeed.values()].sort((x, y) => x.speed - y.speed),
-    }
-  })
-})
-/** The Speeds lit on the map, by side: a table's row, column or cell hovered (a cell lighting both). */
-const lit = ref<Partial<Record<Side, number>>>({})
-/** The Speed pinned on the map, by side, each apart: the table's builds at it highlighted, its row (yours) or column
- * (the opponent's). */
-const pinned = ref<Partial<Record<Side, number>>>({})
-const pin = (s: Side, speed: number | null) => {
-  const next = { ...pinned.value }
-  if (speed === null) delete next[s]
-  else next[s] = speed
-  pinned.value = next
+/** Points giving one Speed, one number or a stretch. */
+function pointsSpan(pts: readonly number[]) {
+  const [from, to] = [pts[0]!, pts.at(-1)!]
+  return from === to ? t('speed.points', { n: from }) : t('reverse.map.pts', { from, to })
 }
-/** A table cell tapped: its builds' Speeds pinned on the map (both sides' for a pair, its side's alone in a list);
- * tapped again, let go. */
-function pinCell(at: Partial<Record<Side, number>>) {
-  const sides = Object.keys(at) as Side[]
-  const same = sides.every((s) => pinned.value[s] === at[s])
-  const next = { ...pinned.value }
-  for (const s of sides) {
-    if (same) delete next[s]
-    else next[s] = at[s]!
-  }
-  pinned.value = next
-}
-/** The Speed under the mouse on the map, by side: the table's builds at it lit faintly, under a pin's. */
-const hovered = ref<Partial<Record<Side, number>>>({})
-const hover = (s: Side, speed: number | null) => {
-  const next = { ...hovered.value }
-  if (speed === null) delete next[s]
-  else next[s] = speed
-  hovered.value = next
-}
-watch(result, () => {
-  pinned.value = {}
-  hovered.value = {}
-})
-/** The nature effects as icons, up and down, neutral none, as the Speed editor's common builds have them. */
-/** The band's answer in short, as the map's chips say it: each nature effect that can, its points ("≥5"), no tie. */
-const barDials = computed(() => {
-  const f = fitted.value
-  const of = (s: Side) => (f ? dialsOf(f[s]).filter((d) => !d.out && d.label !== '✕' && !d.label.startsWith('=')) : [])
-  return { a: of('a'), b: of('b') }
-})
-
-// Its answer in short at the bottom of the screen while it's below (`ResultBar`), once both are picked: the order to
-// say, or what each one worked out could be (its Speed, its points, or the nature effects that fit with their points),
-// and how often it happens at their sets.
-const root = useTemplateRef<HTMLElement>('root')
-
-// The steps: the order, what to work out, what fits. One open at a time (or none, the answer read): at first the order,
-// or none when the page came with it; the order said, on to what to work out; a goal picked, folded, the answer in
-// front; the order unsaid (or another Pokémon picked), back to it.
-type Step = 'order' | 'goal' | 'fits'
-const openStep = ref<Step | null>(props.first ? null : 'order')
-watch(
-  () => props.first,
-  (f, old) => {
-    if (!f) openStep.value = 'order'
-    else if (f !== old) openStep.value = 'goal'
-  },
-)
-/** The order said on its step; the one already said tapped again unsays it (its step staying open). */
-const chooseFirst = (s: Side) => emit('first', s)
-/** A step's tab on the bar tapped: its choices opened under it, or, open and set, folded again. */
-function toggleStep(s: Step) {
-  if (!reached(s)) return
-  openStep.value = openStep.value === s && (s !== 'order' || (ready.value && !!props.first)) ? null : s
-}
-// A step opening and folding: what shows changes at once, and the part under the bar slides from its old height to its
-// new one (measured before and after the change), one smooth move. None with reduced motion.
-const dropEl = useTemplateRef<HTMLElement>('dropEl')
-const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-watch(
-  openStep,
-  async () => {
-    const el = dropEl.value
-    if (!el || reduceMotion.matches) return
-    const from = el.offsetHeight
-    await nextTick()
-    const to = el.offsetHeight
-    if (!el.isConnected || to === from) return
-    el.style.overflow = 'hidden'
-    const a = el.animate([{ height: `${from}px` }, { height: `${to}px` }], {
-      duration: 260,
-      easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-    })
-    a.onfinish = a.oncancel = () => (el.style.overflow = '')
-  },
-  { flush: 'pre' },
-)
-/** Whether a step can be shown yet: the order always, the rest once it's said. */
-const reached = (s: Step) => s === 'order' || (ready.value && !!props.first && (s === 'goal' || !!result.value))
-/** Set and not being set: folded to its line. The order folds only once said. */
-const folded = (s: Step) =>
-  s !== 'fits' && reached(s) && openStep.value !== s && (s !== 'order' || (ready.value && !!props.first))
-const stepClass = (s: Step) => ({ done: folded(s), ahead: !reached(s), open: reached(s) && !folded(s) })
-
-// What to work out, a card each as the damage solver's goals: the one what's worked out is lit, else Custom; Custom
-// picked stays lit until a goal is, the Work out toggles in the panels then the way to set it.
-const goalId = useId()
-const shownGoal = computed(() => speedGoalOf(sideA.value.work, sideB.value.work))
-const customPicked = ref(false)
-watch(shownGoal, (g) => {
-  if (!g) customPicked.value = false
-})
-const goalOn = (g: SpeedGoal | 'custom') =>
-  g === 'custom' ? customPicked.value || !shownGoal.value : !customPicked.value && shownGoal.value === g
-/** What a goal works out of each side, as the parts its chips name (Custom: what's worked out now). */
-function goalParts(g: SpeedGoal | 'custom') {
-  const w = g === 'custom' ? { a: sideA.value.work, b: sideB.value.work } : SPEED_GOALS[g]
-  return (['a', 'b'] as const).flatMap((s) => {
-    const parts = [w[s].nature && 'nature', w[s].points && 'points'].filter((x): x is 'nature' | 'points' => !!x)
-    const id = sideOf(s).id
-    return parts.length && id ? [{ s, id, parts }] : []
-  })
-}
-const [DefineGoalParts, GoalParts] = createReusableTemplate<{ g: SpeedGoal | 'custom'; compact?: boolean }>()
-/** The goal picked, or Custom. */
-const currentGoal = computed<SpeedGoal | 'custom'>(() =>
-  customPicked.value || !shownGoal.value ? 'custom' : shownGoal.value,
-)
-// The bar on one line while its three steps fit, else stacked: measured as it's drawn and as its panel changes width,
-// by what the steps take on one line (each tab's own width and the lines between them) against its width.
-const barEl = useTemplateRef<HTMLElement>('barEl')
-const stacked = ref(false)
-/** The line between two steps, and its margins, as the styles draw it. */
-const LINK = 48
-function measure() {
-  const bar = barEl.value
-  if (!bar) return
-  // Measured as the one line lays them out (stacked, the tabs take the whole width), then put back as it was.
-  const was = bar.classList.contains('stacked')
-  bar.classList.remove('stacked')
-  const tabs = [...bar.querySelectorAll<HTMLElement>('.step-tab')]
-  const need = tabs.reduce((n, el) => n + el.scrollWidth, 0) + LINK * (tabs.length - 1)
-  const css = getComputedStyle(bar)
-  const room = bar.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
-  if (was) bar.classList.add('stacked')
-  stacked.value = need > room
-}
-useResizeObserver(barEl, measure)
-watch([() => props.first, currentGoal, () => sideA.value.work, () => sideB.value.work, ready], () => nextTick(measure))
-function pickGoal(g: SpeedGoal | 'custom') {
-  customPicked.value = g === 'custom'
-  openStep.value = null
-  if (g !== 'custom') emit('goal', g)
+function pointsText(at: readonly MapCandidate[]) {
+  const pts = (fit: Fit) => at.filter((c) => c.fit === fit).map((c) => c.points)
+  const [wins, ties] = [pts('fits'), pts('tie')]
+  const span = (xs: number[]) => (xs[0] === xs.at(-1) ? String(xs[0]) : `${xs[0]}–${xs.at(-1)}`)
+  const tie = ties.length ? t('reverse.pts.ties', { n: span(ties) }) : null
+  if (!wins.length) return { main: tie ?? t('reverse.pts.cant'), tie: null }
+  const [from, to] = [wins[0]!, wins.at(-1)!]
+  const main =
+    at.length === 1 || from === to
+      ? t('reverse.pts.exactly', { n: from })
+      : from === 0 && to === MAX_POINTS
+        ? t('reverse.pts.any')
+        : from === 0
+          ? t('reverse.pts.upTo', { n: to })
+          : to === MAX_POINTS
+            ? t('reverse.pts.from', { n: from })
+            : t('reverse.pts.between', { from, to })
+  return { main, tie }
 }
 
-const worked = (s: Side) => sideOf(s).work.nature || sideOf(s).work.points
-/** What a side has worked out, in words: its nature, its Speed points or both. */
-function partsOf(s: Side) {
-  const w = sideOf(s).work
-  return w.nature && w.points
-    ? t('reverse.parts.both')
-    : w.nature
-      ? t('reverse.parts.nature')
-      : t('reverse.parts.points')
-}
-/** What the answer finds, in a line, as the damage solver's does. */
-const asksText = computed(() => {
-  const [a, b] = [worked('a'), worked('b')]
-  const names = { a: sideA.value.name ?? '', b: sideB.value.name ?? '' }
-  if (a && b) return t('reverse.asksBoth', { a: names.a, mine: partsOf('a'), b: names.b, theirs: partsOf('b') })
-  if (a) return t('reverse.asksYours', { a: names.a, parts: partsOf('a') })
-  if (b) return t('reverse.asks', { b: names.b, parts: partsOf('b') })
-  return t('reverse.asksNone')
-})
-const speedsOf = (s: Side) => (s === 'a' ? result.value!.candA : result.value!.candB).map((c) => c.speed)
-/** The order out of reach, with the numbers: the one said to move first at its best against the other at its. */
-/** The order that can't happen, its lead ("Gholdengo can't move first") apart from why, for the callout. */
-const impossibleParts = computed(() => {
-  const text = impossibleText.value ?? ''
-  const at = text.indexOf(': ')
-  return at < 0 ? { lead: text, rest: '' } : { lead: text.slice(0, at + 1), rest: text.slice(at + 1) }
-})
-const impossibleText = computed(() => {
-  const r = result.value
-  if (!r || r.possible || !props.first) return ''
-  const s = props.first
-  const o: Side = s === 'a' ? 'b' : 'a'
-  const mine = speedsOf(s)
-  const theirs = speedsOf(o)
-  const tr = props.trickRoom
-  const n = tr ? Math.min(...mine) : Math.max(...mine)
-  const m = tr ? Math.max(...theirs) : Math.min(...theirs)
-  const fixed = Math.min(...theirs) === Math.max(...theirs)
-  return t(tr ? (fixed ? 'reverse.cant.trExact' : 'reverse.cant.tr') : fixed ? 'reverse.cant.exact' : 'reverse.cant', {
-    mon: sideOf(s).name ?? '',
-    other: sideOf(o).name ?? '',
-    n,
-    m,
-  })
-})
 /** Nothing worked out: the order as it stands. */
 const settledText = computed(() => {
   const r = result.value
-  if (!r || worked('a') || worked('b') || !props.first) return null
+  if (!r || asked.value || !props.first) return null
   const [x, y] = [r.candA[0]!.speed, r.candB[0]!.speed]
   if (x === y) return t('reverse.settledTie', { n: x })
-  const s = props.first
-  return t('reverse.settled', {
-    mon: sideOf(s).name ?? '',
-    n: s === 'a' ? x : y,
-    m: s === 'a' ? y : x,
-  })
+  const s: Side = movesBefore(x, y, props.trickRoom) > 0 ? 'a' : 'b'
+  return t('reverse.settled', { mon: sideOf(s).name ?? '', n: s === 'a' ? x : y, m: s === 'a' ? y : x })
 })
-/** How often the order happens at the meta's builds of those worked out. */
-const chanceLine = computed(() => {
+/** Under the sentence: how often the order happens at the meta's builds, or how near it gets where it can't. */
+const underText = computed(() => {
   const r = result.value
-  if (!r || !(r.known.a || r.known.b)) return null
+  const a = answer.value
+  if (!r || !a) return null
+  if (a.kind === 'cant') return t(a.high ? 'reverse.ans.atMost' : 'reverse.ans.atLeast', { n: a.edge })
+  if (!(r.known.a || r.known.b)) return null
   const one = r.known.a && r.known.b ? null : (sideOf(r.known.a ? 'a' : 'b').name ?? '')
   if (!r.chance) return one === null ? t('reverse.noneRunBoth') : t('reverse.noneRun', { mon: one })
   return one === null
     ? t('reverse.chanceBoth', { pct: percent(r.chance) })
     : t(r.known.a ? 'reverse.chanceYours' : 'reverse.chance', { mon: one, pct: percent(r.chance) })
 })
+watch(
+  () => (answer.value && answer.value.kind === 'needs' ? { s: answer.value.s, short: answer.value.short } : null),
+  (a, was) => (a?.s !== was?.s || a?.short !== was?.short) && emit('answer', a),
+  { immediate: true },
+)
+
+/** The two on the map, yours over the opponent. */
+const mapSides = computed<MapSide[]>(() => {
+  const a = answer.value
+  if (!result.value) return []
+  return (['a', 'b'] as const).map((s) => {
+    const side = sideOf(s)
+    const reach = (effect: NatureEffect, points: number) => buildSpeed(side.id!, { ...side.build, effect, points })
+    const base = {
+      s,
+      id: side.id!,
+      name: side.name ?? '',
+      range: [reach('down', 0), reach('up', MAX_POINTS)] as const,
+      out: false,
+      note: null,
+      holds: null,
+    }
+    if (a && s === a.s) {
+      // At the Speed it needs, or at one selected on its lane, to see how it does.
+      const picked = pinned.value[s]
+      return {
+        ...base,
+        at: picked ?? a.edge,
+        from: a.edge,
+        text:
+          picked !== undefined
+            ? String(picked)
+            : a.kind === 'any'
+              ? t('reverse.gauge.anySpeed')
+              : a.kind === 'cant'
+                ? String(a.edge)
+                : a.short,
+        out: picked !== undefined ? a.fit(picked) === 'no' : a.kind === 'cant',
+        candidates: a.candidates,
+        bars: spreadOf(s).map((b) => ({ ...b, fit: a.fit(b.speed) })),
+        holds: a.holds,
+        rows: rows.value,
+      }
+    }
+    const many = !!a?.many
+    const speed = a ? a.target : candidatesOf(s)[0]!.speed
+    const r = result.value!
+    /** The other's Speeds: each fits where some build of the one worked out does it. */
+    const fitAt = (v: number): Fit => {
+      const i = candidatesOf(s).findIndex((c) => c.speed === v)
+      const col = s === 'a' ? r.grid[i]! : r.grid.map((row) => row[i]!)
+      return col.includes('fits') ? 'fits' : col.includes('tie') ? 'tie' : 'no'
+    }
+    return {
+      ...base,
+      at: speed,
+      text: String(speed),
+      note: a?.common ? t('compare.chips.common') : null,
+      candidates: many ? candidatesOf(s).map((c) => ({ ...c, fit: fitAt(c.speed) })) : [],
+      bars: many ? spreadOf(s).map((b) => ({ ...b, fit: fitAt(b.speed) })) : [],
+    }
+  })
+})
+/** The Speed read on the map, in a line under it: on the one worked out, whether it does it; on either, the builds giving it. */
+const reading = computed(() => {
+  const a = answer.value
+  if (!a) return null
+  const s = readOf(a.s) !== null ? a.s : a.many && readOf(a.o) !== null ? a.o : null
+  if (!s) return null
+  const speed = readOf(s)!
+  const row = s === a.s ? rowRead.value : null
+  const at = candidatesOf(s).filter((c) => c.speed === speed && (!row || c.effect === row))
+  if (!at.length) return null
+  const fit = s === a.s ? a.fit(speed) : null
+  // On the other's lane, what it takes against that Speed, unless the answer says it already.
+  const n = s === a.o && speed !== a.target ? against(a.s, speed) : null
+  const builds = [...new Set(at.map((c) => c.effect))].map((effect) => {
+    return { effect, text: pointsSpan(at.filter((c) => c.effect === effect).map((c) => c.points)) }
+  })
+  return {
+    s,
+    speed,
+    fit,
+    says:
+      fit && t(fit === 'tie' ? 'reverse.map.read.tie' : `reverse.map.read.${fit}.${role.value}`, { other: a.target }),
+    needs: n && t(`reverse.map.need.${n.kind}`, { mon: sideOf(a.s).name ?? '', need: n.short }),
+    builds,
+    share: spreadOf(s, row ?? undefined).find((b) => b.speed === speed)?.share ?? null,
+  }
+})
+/** The way back for each with a Speed selected, as the comparison's race has: yours or the opponent to where it stood, the
+ * Speed it needs or its most common. */
+const backs = computed(() => {
+  const a = answer.value
+  if (!a) return []
+  return (['a', 'b'] as const).flatMap((s) =>
+    pinned.value[s] === undefined
+      ? []
+      : [
+          {
+            s,
+            id: sideOf(s).id!,
+            name: sideOf(s).name ?? '',
+            text: t('compare.race.back', {
+              to: s === a.s ? (a.kind === 'needs' ? a.short : String(a.edge)) : String(commonOf(s)),
+            }),
+          },
+        ],
+  )
+})
+const trackPart = useTemplateRef<HTMLElement>('trackPart')
+/** Let go, the focus to its lane, as its button goes. */
+function goBack(s: Side) {
+  pin(s, null)
+  trackPart.value?.querySelector<HTMLElement>(`.lane.${s}`)?.focus({ preventScroll: true })
+}
+const readHint = computed(() =>
+  answer.value?.many
+    ? t('reverse.map.readOther', { name: sideOf(answer.value.s).name ?? '', other: sideOf(answer.value.o).name ?? '' })
+    : t('reverse.map.readOne'),
+)
+
 /**
  * Their common builds for the tiles, yours the fastest first and the opponent's the slowest first, each with the share
  * of the other's sets it holds against: every build the other could have, weighed by the meta's sets at what's given of
@@ -457,8 +412,10 @@ const pairs = computed(() => {
   }
   const [wA, wB] = [prior('a'), prior('b')]
   const LIKELIHOOD: Record<Fit, number> = { fits: 1, tie: 0.5, no: 0 }
-  const rowOdds = (i: number) => r.grid[i]!.reduce((n, f, j) => n + wB[j]! * LIKELIHOOD[f], 0)
-  const colOdds = (j: number) => r.grid.reduce((n, row, i) => n + wA[i]! * LIKELIHOOD[row[j]!], 0)
+  // Rounded off, so shares adding up to all of them are all.
+  const sum = (xs: number[]) => Math.round(xs.reduce((n, x) => n + x, 0) * 1e9) / 1e9
+  const rowOdds = (i: number) => sum(r.grid[i]!.map((f, j) => wB[j]! * LIKELIHOOD[f]))
+  const colOdds = (j: number) => sum(r.grid.map((row, i) => wA[i]! * LIKELIHOOD[row[j]!]))
   const rows: PairBuild[] = r.commonA.map((b) => ({ ...b, odds: r.candB.length > 1 ? rowOdds(b.i) : null }))
   const cols: PairBuild[] = [...r.commonB]
     .reverse()
@@ -470,50 +427,40 @@ const listSide = computed<Side | null>(() => {
   const r = result.value
   if (!r) return null
   const [na, nb] = [r.commonA.length, r.commonB.length]
-  if (worked('a') && !worked('b') && nb === 1) return 'a'
-  if (worked('b') && !worked('a') && na === 1) return 'b'
+  if (workedOut(sideA.value.work) && !workedOut(sideB.value.work) && nb === 1) return 'a'
+  if (workedOut(sideB.value.work) && !workedOut(sideA.value.work) && na === 1) return 'b'
   return null
 })
 /** Both worked out: their builds one against the other. */
-const grid = computed(() => !!result.value && worked('a') && worked('b'))
+const grid = computed(() => !!result.value && workedOut(sideA.value.work) && workedOut(sideB.value.work))
 /** Tooltips only where there's hover: on a touch screen a tap does what it says. */
 const canHover = window.matchMedia('(hover: hover)').matches
-const use = (s: Side, b: { effect: NatureEffect; points: number }) =>
-  emit('use', s, { effect: b.effect, points: b.points })
-const chanceText = computed(() => {
-  const r = result.value
-  if (!r || !(r.known.a || r.known.b)) return null
-  // Nothing worked out: the order alone, so the line says how often it holds.
-  if (!lines.value.length)
-    return r.chance ? t('reverse.bar.holds', { pct: percent(r.chance) }) : t('reverse.bar.holdsNone')
-  return r.chance ? t('reverse.bar.likely', { pct: percent(r.chance) }) : t('reverse.bar.unusual')
-})
+/** A build of Head to head used, confirmed first, as the damage solver's: it's no longer worked out then. */
+async function use(s: Side, b: PairBuild) {
+  const ok = await confirmDialog({
+    message: t(s === 'a' ? 'reverse.useConfirmYours' : 'reverse.useConfirm', { name: sideOf(s).name ?? '' }),
+    details: [
+      `${t('speed.natureLabel')}: ${t(`speed.effect.${b.effect}`)}`,
+      `${t('speed.pointsLabel')}: ${b.points}`,
+      `${t('stat.spe')}: ${b.speed}`,
+    ],
+    confirm: t('calc.reverse.useConfirmButton'),
+  })
+  if (ok) emit('use', s, { effect: b.effect, points: b.points })
+}
+const root = useTemplateRef<HTMLElement>('root')
+const results = useTemplateRef<HTMLElement>('results')
 </script>
 
 <template>
-  <!-- What a goal works out, as the bands' dashed chips: each side's icon and a chip per part; `compact` (the steps'
-       bar), a side's two parts one chip, "? Both". -->
-  <DefineGoalParts v-slot="{ g, compact }">
-    <span class="goal-parts" aria-hidden="true">
-      <template v-for="p in goalParts(g)" :key="p.s"
-        ><span class="goal-side"
-          ><PokemonIcon :id="p.id" :scale="0.75" /><span v-if="compact && p.parts.length > 1" class="q-chip"
-            ><span class="q">?</span>{{ t('reverse.goal.both') }}</span
-          ><span v-for="k in p.parts" v-else :key="k" class="q-chip"
-            ><span class="q">?</span>{{ t(`reverse.goal.${k}`) }}</span
-          ></span
-        ></template
-      ><span v-if="!goalParts(g).length" class="muted">{{ t('reverse.goal.nothing') }}</span>
-    </span>
-  </DefineGoalParts>
-  <section ref="root" class="panel banded grey reverse" :aria-label="t('reverse.title')">
+  <section ref="root" class="panel reverse" :class="{ idle: !ready }" :inert="!ready" :aria-label="t('reverse.title')">
+    <!-- The answer in short at the bottom of the screen while it's below; until the order's said, the two to tap. -->
     <ResultBar
       name="speedSolver"
-      :target="root"
+      :target="props.first ? results : root"
       :shown="ready"
       :label="props.first ? t('matchups.toResults') : undefined"
     >
-      <!-- The order still to say: the two, a tap saying which moved first, as the panel's choice. -->
       <template v-if="!props.first">
         <span class="cut">{{ t('reverse.question') }}</span>
         <span class="bar-choices" role="group" :aria-label="t('reverse.question')">
@@ -521,9 +468,7 @@ const chanceText = computed(() => {
             v-for="side in props.sides"
             :key="side.s"
             type="button"
-            class="btn choice"
-            :class="side.s === 'a' ? 'yours' : 'opponent'"
-            :aria-pressed="false"
+            class="btn bar-choice"
             :aria-label="side.name ?? undefined"
             @click="emit('first', side.s)"
           >
@@ -531,161 +476,117 @@ const chanceText = computed(() => {
           </button>
         </span>
       </template>
-      <span v-else-if="result && !result.possible" class="cut warn">{{ t('reverse.impossible') }}</span>
-      <template v-else-if="result">
-        <span v-for="l in lines" :key="l.s" class="bar-line" :class="l.s === 'a' ? 'yours' : 'opponent'"
-          ><PokemonIcon :id="l.id" :scale="0.75" /><b>{{ l.short }}</b
-          ><template v-for="d in barDials[l.s]" :key="d.effect"
-            >&nbsp;·&nbsp;<EffectTag :effect="d.effect" />&nbsp;{{ d.label }}</template
-          ></span
-        >
-        <span v-if="!lines.length && chanceText" class="cut">{{ chanceText }}</span>
-        <span v-else-if="!lines.length" class="cut">{{ t('reverse.bar.fits') }}</span>
-        <span v-else-if="chanceText" class="cut muted">{{ chanceText }}</span>
-      </template>
+      <span v-else-if="sentence" class="cut"
+        ><template v-for="(p, i) in sentence" :key="i"
+          ><b v-if="typeof p !== 'string'">{{ p.need }}</b
+          ><template v-else>{{ p }}</template></template
+        ></span
+      >
+      <span v-else class="cut">{{ settledText }}</span>
     </ResultBar>
-    <!-- The three steps as a bar across the panel's band, a numbered dot each joined by a line: the order, what to
-         work out, what fits. A step set says what it settled, a tap opening its choices under the bar (and again
-         folding them); one not reached yet faint. Under it, the step open, then the answer: the panel is the answer,
-         its setup its header. -->
-    <ol ref="barEl" class="band steps" :class="{ stacked }">
-      <li class="step step-order" :class="stepClass('order')">
+
+    <div id="speed-goal" class="part goal-part">
+      <h3 class="part-strip first"><span class="step-n">2</span>{{ t('reverse.goal.label') }}</h3>
+      <SpeedGoal
+        :ids="{ a: sideA.id, b: sideB.id }"
+        :work="{ a: sideA.work, b: sideB.work }"
+        @work="emit('work', $event)"
+      />
+    </div>
+
+    <div id="speed-order" class="part order-part">
+      <h3 class="part-strip"><span class="step-n">3</span>{{ t('reverse.question') }}</h3>
+      <div class="choices" role="group" :aria-label="t('reverse.question')">
         <button
+          v-for="side in props.sides"
+          :key="side.s"
           type="button"
-          class="step-tab"
-          :aria-expanded="openStep === 'order'"
-          :aria-label="folded('order') ? t('reverse.step.edit', { step: t('reverse.question') }) : undefined"
-          @click="toggleStep('order')"
+          class="choice"
+          :class="{ on: props.first === side.s }"
+          :aria-pressed="props.first === side.s"
+          @click="emit('first', side.s)"
         >
-          <span class="dot" aria-hidden="true">1</span>
-          <span class="tab-body">
-            <template v-if="props.first && ready"
-              ><Play class="summary-play" :size="10" aria-hidden="true" /><PokemonIcon
-                :id="sideOf(props.first).id!"
-                class="tab-icon"
-              /><span class="tab-text">{{
-                t('compare.first', { name: sideOf(props.first).name ?? '' })
-              }}</span></template
-            >
-            <span v-else class="tab-text">{{ t('reverse.question') }}</span>
-          </span>
-          <Pencil v-if="folded('order')" class="tab-edit" :size="14" aria-hidden="true" />
-        </button>
-      </li>
-      <li class="step step-goal" :class="stepClass('goal')">
-        <button
-          type="button"
-          class="step-tab"
-          :disabled="!reached('goal')"
-          :aria-expanded="openStep === 'goal'"
-          :aria-label="folded('goal') ? t('reverse.step.edit', { step: t('reverse.goal.label') }) : undefined"
-          @click="toggleStep('goal')"
-        >
-          <span class="dot" aria-hidden="true">2</span>
-          <span class="tab-body">
-            <template v-if="reached('goal')"
-              ><span class="tab-text">{{ t(`reverse.goal.${currentGoal}`) }}</span
-              ><GoalParts :g="currentGoal" :compact="true"
-            /></template>
-            <span v-else class="tab-text">{{ t('reverse.goal.label') }}</span>
-          </span>
-          <Pencil v-if="folded('goal')" class="tab-edit" :size="14" aria-hidden="true" />
-        </button>
-      </li>
-      <li class="step step-fits" :class="stepClass('fits')">
-        <span class="step-tab">
-          <span class="dot" aria-hidden="true">3</span
-          ><span class="tab-body"
-            ><span class="tab-text">{{ t('reverse.fitsTitle') }}</span></span
-          ><button
-            v-if="reached('fits')"
-            v-tip="t('reverse.how')"
-            type="button"
-            class="how"
-            :aria-label="t('calc.reverse.howLabel')"
+          <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon v-if="side.id" :id="side.id" /><span
+            class="choice-name"
+            >{{ side.name ?? t(side.s === 'a' ? 'speed.yours' : 'compare.opponent') }}</span
           >
-            <Info :size="14" aria-hidden="true" />
-          </button>
-        </span>
-      </li>
-    </ol>
-    <!-- The step open, under the bar, its height sliding as it opens and folds. -->
-    <div ref="dropEl" class="drop">
-      <div v-if="openStep === 'order'" class="step-panel step-drop">
-        <h2 class="drop-title">{{ t('reverse.question') }}</h2>
-        <p class="muted small">{{ t(ready ? 'reverse.intro' : 'reverse.introEmpty') }}</p>
-        <!-- The order: which of the two moves first. -->
-        <div v-if="ready" class="choices" role="group" :aria-label="t('reverse.question')">
-          <button
-            v-for="side in props.sides"
-            :key="side.s"
-            type="button"
-            class="btn choice"
-            :class="[side.s === 'a' ? 'yours' : 'opponent', { on: props.first === side.s }]"
-            :aria-pressed="props.first === side.s"
-            @click="chooseFirst(side.s)"
-          >
-            <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon :id="side.id!" /><span
-              class="choice-name"
-              >{{ side.name }}</span
-            >
-          </button>
-        </div>
-      </div>
-      <div v-else-if="openStep === 'goal' && reached('goal')" class="step-panel step-drop">
-        <h2 :id="goalId" class="drop-title">{{ t('reverse.goal.label') }}</h2>
-        <!-- What to work out, a card each. -->
-        <div v-if="reached('goal')" class="goal" role="radiogroup" :aria-labelledby="goalId">
-          <div class="goal-cards">
-            <label
-              v-for="g in [...SPEED_GOAL_OPTIONS, 'custom' as const]"
-              :key="g"
-              class="goal-card"
-              :class="{ on: goalOn(g) }"
-            >
-              <input :checked="goalOn(g)" type="radio" :name="goalId" :value="g" class="radio" @click="pickGoal(g)" />
-              <span class="goal-head"
-                ><Play class="goal-play" :size="10" aria-hidden="true" /><span class="goal-title">{{
-                  t(`reverse.goal.${g}`)
-                }}</span></span
-              >
-              <!-- What it works out, as the bands' dashed chips: each side's icon and a chip per part. -->
-              <GoalParts :g />
-            </label>
-          </div>
-        </div>
+        </button>
       </div>
     </div>
-    <!-- The answer: the headline, the Speed map and their common builds against each other. -->
-    <template v-if="reached('fits') && result">
-      <!-- The answer: how often the order happens, the headline; then the two on the Speed map, where each one can be;
-           then their common builds against each other. -->
-      <div class="step-panel answer">
-        <!-- The order can't happen: a quiet callout, what can't happen in bold, then why. -->
-        <p v-if="!result.possible" class="callout" role="status">
-          <b>{{ impossibleParts.lead }}</b
-          >{{ impossibleParts.rest }}
+
+    <div v-if="result" id="speed-results" ref="results" class="part results">
+      <h3 class="part-strip">
+        <span class="step-n">4</span>{{ t('calc.reverse.title')
+        }}<span v-tip="t('reverse.how')" class="how" tabindex="0" role="img" :aria-label="t('reverse.how')"
+          ><Info :size="14" aria-hidden="true"
+        /></span>
+      </h3>
+      <!-- The answer: the Speed needed, in a sentence. -->
+      <div
+        ref="said"
+        class="answer"
+        :class="{ many: answer?.many }"
+        role="status"
+        :style="tallest ? { minHeight: `max(${tallest}px, var(--room, 0px))` } : undefined"
+      >
+        <p v-if="sentence" class="says">
+          <template v-for="(p, i) in sentence" :key="i"
+            ><span v-if="typeof p !== 'string'" class="needed" :class="answer!.s">{{ p.need }}</span
+            ><template v-else>{{ p }}</template></template
+          ><span v-if="answer!.note" class="over">{{ ' ' + answer!.note }}</span>
         </p>
-        <p v-else-if="chanceLine" class="headline" role="status">{{ chanceLine }}</p>
-        <p v-if="result.possible && settledText" class="settled" role="status">{{ settledText }}</p>
-        <p class="muted small">{{ asksText }}</p>
+        <p v-else class="says">{{ settledText }}</p>
+        <p class="under">{{ underText ?? (asked ? '' : t('reverse.asksNone')) }}</p>
+      </div>
+      <div ref="trackPart" class="track-part">
         <SpeedMap
           :sides="mapSides"
-          :lit="lit"
-          :pinned="pinned"
-          :pair-fit="pairFit"
-          :first
+          :line="mapSides[asked === 'a' ? 1 : 0]!.at"
+          :lit
+          :pinned
+          :row="rowRead"
           :trick-room
           @pin="pin"
           @hover="hover"
         />
+        <p v-if="answer" class="reading" :class="{ many: answer.many }">
+          <template v-if="reading"
+            ><PokemonIcon :id="sideOf(reading.s).id!" :scale="0.75" class="reading-icon" /><b>{{ reading.speed }}</b
+            ><span v-if="reading.fit" :class="reading.fit">{{ reading.says }}</span
+            ><span v-for="b in reading.builds" :key="b.effect" class="reading-build"
+              ><EffectTag :effect="b.effect" /> {{ b.text }}</span
+            ><span v-if="reading.share !== null" class="reading-build">{{
+              t('reverse.map.read.share', { pct: percent(reading.share) })
+            }}</span
+            ><b v-if="reading.needs">{{ reading.needs }}</b></template
+          >
+          <template v-else>{{ readHint }}</template>
+        </p>
+        <!-- Its room there with none, so selecting a Speed moves nothing. -->
+        <div v-if="answer" class="backs">
+          <button
+            v-for="x in backs"
+            :key="x.s"
+            type="button"
+            class="back"
+            :aria-label="`${x.name}: ${x.text}`"
+            @click="goBack(x.s)"
+          >
+            <Undo2 :size="14" aria-hidden="true" /><PokemonIcon :id="x.id" :scale="0.75" />{{ x.text }}
+          </button>
+        </div>
       </div>
-      <!-- Their common builds, one's against the other's, under the answer. -->
-      <div v-if="listSide || grid" class="step-panel pairs-part">
-        <!-- One's builds against the other's, as tiles; one side set, a single row or column. -->
-        <h3 class="part-title">{{ t('reverse.pairs.title') }}</h3>
+
+      <!-- Out of reach: what in battle would do it. -->
+      <div v-if="help?.length" class="help">
+        <span class="help-lead">{{ t('reverse.help') }}</span>
+        <SpeedModChips :mods="help" :effect="sideA.work.nature ? undefined : sideA.build.effect" />
+      </div>
+
+      <!-- Its common builds against the other's. -->
+      <div v-if="pairs && (answer?.many || answer?.kind !== 'cant')" class="part">
+        <h3 class="part-strip">{{ t('reverse.pairs.title') }}</h3>
         <SpeedPairs
-          v-if="pairs"
           :a="{ id: sideA.id!, name: sideA.name ?? '' }"
           :b="{ id: sideB.id!, name: sideB.name ?? '' }"
           :rows="pairs.rows"
@@ -699,250 +600,106 @@ const chanceText = computed(() => {
           @lit="(at) => (lit = at)"
         />
       </div>
-    </template>
+    </div>
   </section>
 </template>
 
 <style scoped>
-.small {
-  font-size: 0.875em;
-}
-/* The steps as a bar across the panel's band (its grey one): a numbered square dot each, joined by a line, solid to a
-   step reached and dashed to one not; each a tab saying what it settled, a tap opening its choices under the bar. */
-:root:root .reverse > .steps.band {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 0;
-  padding-block: 8px;
-  list-style: none;
-}
-.step {
-  --dot: 26px;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-.step + .step::before {
-  content: '';
-  flex: none;
-  width: 28px;
-  margin: 0 10px;
-  border-top: 2px solid var(--ink);
-}
-.step.ahead::before {
-  border-top-style: dashed;
-  border-top-color: color-mix(in srgb, var(--text) 30%, transparent);
-}
-.step-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 0;
-  color: var(--text);
-  font: inherit;
-  font-weight: bold;
-  text-align: left;
-  background: none;
-  border: 0;
-}
-button.step-tab {
-  cursor: pointer;
-}
-button.step-tab:disabled {
-  cursor: default;
-}
-button.step-tab:not(:disabled):hover .tab-text {
-  text-decoration: underline;
-}
-button.step-tab:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-/* What a step says, between its dot and its pencil. */
-.tab-body {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.tab-text {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.tab-icon {
-  margin: -6px -4px;
-}
-.tab-edit {
-  flex: none;
-  color: var(--muted);
-}
-.step-tab :deep(.goal-parts) {
-  font-weight: normal;
-}
-.dot {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: var(--dot);
-  height: var(--dot);
-  font-size: 0.875em;
-  font-weight: bold;
-  font-variant-numeric: tabular-nums;
-  background: var(--panel);
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-xs);
-}
-/* Set: filled in ink. Being set, or read (the last): outlined in ink. Not reached: faint. No colors of their own: the
-   numbers say where you are, not whose. */
-.step.done .dot {
-  color: var(--panel);
-  background: var(--text);
-}
-.step.ahead .dot {
-  color: var(--muted);
-  border-color: color-mix(in srgb, var(--text) 30%, transparent);
-  box-shadow: none;
-}
-.step.ahead .tab-text {
-  color: var(--muted);
-  font-weight: normal;
-}
-/* On phones the steps one under another, joined by short lines down from dot to dot, their text wrapping rather than
-   cut short. */
-/* Stacked, when the three don't fit on one line (measured, `stacked`; phones' always): one under another, joined by
-   short lines down from dot to dot. */
-:root:root .reverse > .steps.band.stacked {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0;
-}
-.stacked .step {
-  position: relative;
-}
-.stacked .step + .step {
-  margin-top: 10px;
-}
-/* The line runs from under each dot down to the next one, however tall the step is. */
-.stacked .step + .step::before {
-  display: none;
-}
-.stacked .step:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: var(--dot);
-  bottom: -10px;
-  left: calc(var(--dot) / 2 - 1px);
-  border-left: 2px solid var(--ink);
-}
-.stacked .step:has(+ .step.ahead)::after {
-  border-left-style: dashed;
-  border-left-color: color-mix(in srgb, var(--text) 30%, transparent);
-}
-/* Stacked, each step two columns: its dot, then what it says, wrapping within its column, never under the dot; its
-   pencil pinned at the end of its first line, so every step's is in the same place; a goal's chips on a line of their
-   own under its name. */
-.stacked .step-tab {
-  display: grid;
-  grid-template-columns: var(--dot) minmax(0, 1fr) auto;
-  align-items: start;
-  column-gap: 8px;
-  width: 100%;
-}
-.stacked .dot,
-.stacked .tab-edit,
-.stacked .how {
-  align-self: start;
-}
-.stacked .tab-edit {
-  margin-top: calc((var(--dot) - 14px) / 2);
-}
-.stacked .tab-body {
-  flex-wrap: wrap;
-  row-gap: 4px;
-  min-height: var(--dot);
-}
-.stacked .tab-body > :deep(.goal-parts) {
-  flex-basis: 100%;
-}
-/* Its text wrapping in place beside its icon, rather than dropping under it whole. */
-.stacked .tab-text {
-  flex: 1 1 0;
-  min-width: 0;
-  white-space: normal;
-}
-.summary-play {
-  flex: none;
-  color: var(--text);
-  fill: currentColor;
-}
-/* The step open, under the bar, and the answer under it: the panel's own content. */
-.drop:not(:empty) {
-  margin-bottom: 20px;
-  padding-bottom: 20px;
-  border-bottom: 1px solid var(--border);
-}
-.drop-title {
-  margin: 0 0 -6px;
-  font-size: 1.125em;
-}
-.step-panel {
+.reverse {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-.step-panel > p {
-  margin: 0;
+.idle > .part {
+  opacity: 0.45;
 }
-/* The table under the answer, apart from it. */
-.reverse > .step-panel + .step-panel {
-  margin-top: 20px;
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
 }
-/* The order, two large buttons side by side, the one said filled in its side's color with a play mark before it (its
-   room kept on the other, so they line up). */
+.help-lead {
+  font-size: 0.9em;
+  color: var(--muted);
+}
+.results {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.part-strip {
+  gap: 8px;
+}
+.results {
+  --strip-gap: 0px;
+}
+.results > .part {
+  --strip-gap: 14px;
+}
+.how {
+  display: inline-flex;
+  padding: 6px;
+  margin: -6px;
+  cursor: help;
+}
+.how:hover {
+  color: var(--text);
+}
+/* Which moves first: two cells joined, the one said switched on. */
 .choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--ink);
 }
-.choices > .choice {
-  justify-content: flex-start;
-  gap: 8px;
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-width: 0;
-  min-height: 52px;
-  padding: 8px 14px;
-  font-size: 1.0625em;
+  min-height: 38px;
+  padding: 2px 8px;
+  font: inherit;
+  font-weight: bold;
+  color: var(--text);
+  background: var(--cell);
+  border: 0;
+  cursor: pointer;
 }
-:root:root .choices > .choice:not(.on):hover {
-  border-color: var(--accent);
+.choice :deep(.sheet-icon) {
+  margin-block: -6px;
 }
-:root:root .choices > .choice.opponent:not(.on):hover {
-  border-color: var(--opponent);
+.choice:hover {
+  background: var(--hover);
 }
-/* Its play mark: there on the one picked; on another hovered, sliding in faintly from the left, saying a tap picks it. */
+.choice.on {
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
+}
+@media (hover: hover) {
+  .choice.on:hover {
+    background: var(--sel-hover);
+  }
+}
+.choice:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+/* In its cell's corner, so the name keeps its place. */
 .play {
-  flex: none;
+  position: absolute;
+  left: 8px;
   fill: currentColor;
-  opacity: 0;
-  transform: translateX(-4px);
-  transition:
-    opacity 0.18s ease-out,
-    transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  visibility: hidden;
 }
 .choice.on .play {
-  opacity: 1;
-  transform: none;
-}
-.choice:not(.on):hover .play {
-  opacity: 0.45;
-  transform: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .play {
-    transition: none;
-  }
+  visibility: visible;
 }
 .choice-name {
   min-width: 0;
@@ -950,162 +707,107 @@ button.step-tab:focus-visible {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.choice.on.yours {
-  color: var(--accent-text);
-  background: var(--accent);
-}
-.choice.on.opponent {
-  color: var(--opponent-text);
-  background: var(--opponent);
-}
-/* The goals: a setting rather than a second big choice, one joined bar under its question, as What fits'. Each
-   cell its name and what it works out as the bands' dashed chips; the one picked tinted and outlined in the color of
-   whose it is (Custom, either, in ink), a play mark before it as the order's. */
-.goal {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.goal-cards {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--border);
-}
-.goal-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-  padding: 6px 10px;
-  font-size: 0.9375em;
-  background: var(--panel-alt);
-  cursor: pointer;
-}
-.goal-card + .goal-card {
-  border-left: 1px solid var(--border);
-}
-.goal-card:hover {
-  background: color-mix(in srgb, var(--text) 6%, var(--panel-alt));
-}
-/* The one picked: a wash of the text's color, outlined in it; no side colors. */
-.goal-card.on {
-  background: color-mix(in srgb, var(--text) 10%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--text);
-}
-.goal-card:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-  z-index: 1;
-}
-/* Two rows always: its name, then what it works out. */
-.goal-head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.goal-play {
-  display: none;
-  flex: none;
-  color: var(--text);
-  fill: currentColor;
-}
-.goal-card.on .goal-play {
-  display: block;
-}
-.goal-parts {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  font-size: 0.8125em;
-}
-.goal-side {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-.goal-side :deep(.sheet-icon) {
-  margin-block: -6px;
-}
-/* Worked out, as the bands' chips: dashed, a question mark before it. */
-.q-chip {
-  display: inline-flex;
-  gap: 3px;
-  padding: 0 5px;
-  line-height: 18px;
-  white-space: nowrap;
-  border: 1px dashed currentColor;
-}
-.radio {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-.goal-title {
-  font-weight: bold;
-}
-/* The answer, a part of its own under the question, a rule over it. */
+/* The answer: the page's largest line, the Speed in the color of whose it is. */
 .answer {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  text-align: center;
 }
 .answer > p {
   margin: 0;
 }
-.how {
-  display: inline-flex;
-  padding: 0;
+.says {
+  font-size: 1.4em;
+  font-weight: bold;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.needed {
+  white-space: nowrap;
+  color: var(--yours-text);
+}
+.needed.b {
+  color: var(--theirs-text);
+}
+.over {
+  font-size: 0.7em;
+  font-weight: normal;
   color: var(--muted);
-  background: none;
-  border: 0;
-  cursor: help;
 }
-.settled {
-  font-weight: bold;
+.under {
+  min-height: 1.4em;
+  margin-top: 4px;
+  font-size: 0.9em;
+  color: var(--muted);
 }
-/* The tiles, apart from the map over them: a rule across and their own heading, as the map's. */
-.pairs-part {
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
+.track-part {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.part-title {
-  margin: 0;
-  font-size: 1.125em;
+/* The ways back, as the comparison's race has them. */
+.backs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
 }
-/* The answer's headline: how often the order happens. */
-.headline {
-  margin: 0;
-  font-size: 1.25em;
-  font-weight: bold;
-}
-/* The answer in short, on the band at the screen's bottom: each one's a chip in its side's color. */
-.bar-line {
+.back {
   display: inline-flex;
-  flex: none;
   align-items: center;
   gap: 4px;
-  height: 26px;
-  padding: 0 8px 0 2px;
-  font-size: 0.875em;
-  background: color-mix(in srgb, var(--accent) 14%, var(--panel));
-  border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  height: 28px;
+  padding: 0 9px 0 7px;
+  font: inherit;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--cell);
+  border: 1px solid var(--ink);
+  cursor: pointer;
 }
-.bar-line.opponent {
-  background: color-mix(in srgb, var(--opponent) 14%, var(--panel));
-  border-color: color-mix(in srgb, var(--opponent) 70%, transparent);
+.back:hover {
+  background: var(--hover);
 }
-.bar-line :deep(.sheet-icon) {
-  margin: 0 -3px;
+.back:active {
+  box-shadow: var(--sunk);
 }
-/* Its text as large as the chips'. */
+.back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+/* What's read, or how to: one line's room either way. */
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 2px 8px;
+  min-height: 24px;
+  margin: 0;
+  font-size: 0.9em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.reading b {
+  color: var(--text);
+}
+.reading-icon {
+  margin: -6px -4px;
+}
+.reading .fits {
+  font-weight: bold;
+  color: var(--good);
+}
+.reading .no {
+  font-weight: bold;
+  color: var(--bad);
+}
+.reading-build {
+  color: var(--text);
+}
 .cut {
-  font-size: 0.875em;
   min-width: 0;
   overflow: hidden;
+  font-size: 0.875em;
   text-overflow: ellipsis;
 }
 .bar-choices {
@@ -1113,57 +815,43 @@ button.step-tab:focus-visible {
   flex: none;
   gap: 6px;
 }
-/* On the band, outlined in their side's color, no shadow (the band's line clips what spills out). */
-:root:root .bar-choices .choice {
+:root:root .bar-choice {
   min-height: 26px;
   padding: 0 4px;
-  border-color: var(--accent);
   box-shadow: none;
 }
-:root:root .bar-choices .choice.opponent {
-  border-color: var(--opponent);
-}
-/* In the bad color alone: bold, it shifts what's around it as it comes and goes. */
-.warn {
-  color: var(--bad);
-}
-/* A callout: set apart, toned down: a light red wash behind it and a thin outline in a softened red, what can't happen
-   in red and bold, why in the text's color. */
-.callout {
-  margin: 0;
-  padding: 12px 16px;
-  line-height: 1.45;
-  background: color-mix(in srgb, var(--bad) 8%, var(--panel));
-  border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--panel));
-}
-.callout b {
-  color: var(--bad);
-}
-/* On phones the other's Speed without its word, so the row keeps to the screen. */
 @media (max-width: 720px) {
-  .step {
-    --dot: 26px;
-    column-gap: 10px;
+  .choice {
+    min-height: 42px;
+    font-size: 0.93em;
   }
-  /* The order's two buttons one under the other, so neither name is cut short. */
-  .choices {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+  .play {
+    display: none;
   }
-  .choices > .choice {
-    min-height: 46px;
+  .says {
+    font-size: 1.15em;
   }
-  .goal-cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .reading {
+    align-content: flex-start;
+    min-height: 44px;
   }
-  .goal-card + .goal-card {
-    border-left: 0;
+  /* Room for all they can say, so a Speed read or dragged moves nothing. */
+  .reading.many {
+    min-height: 68px;
   }
-  .goal-card:nth-child(even) {
-    border-left: 1px solid var(--border);
+  /* The two on one row, as tall as a finger. */
+  .backs {
+    flex-wrap: nowrap;
+    min-height: 34px;
   }
-  .goal-card:nth-child(n + 3) {
-    border-top: 1px solid var(--border);
+  .back {
+    height: 34px;
+    padding-inline: 5px 7px;
+    font-size: 0.86em;
+  }
+  .answer.many {
+    --room: 116px;
+    min-height: var(--room);
   }
 }
 </style>

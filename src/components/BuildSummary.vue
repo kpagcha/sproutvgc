@@ -4,8 +4,8 @@ import { ChevronsDown, ChevronsUp } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { BUILD_TOGGLES, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
-import ItemIcon from '@/components/ItemIcon.vue'
+import type { SpeedBuild } from '@/lib/speedBuild'
+import BuildMods from '@/components/BuildMods.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // A Pokémon at a Speed build, in short, on one line: its icon, its name, its Speed, its build (but for a neutral nature
@@ -23,12 +23,6 @@ const props = defineProps<{
 }>()
 
 const EFFECT_ICONS = { up: ChevronsUp, neutral: undefined, down: ChevronsDown }
-const MOD_ITEMS: Partial<Record<BuildToggle, 'choicescarf' | 'ironball'>> = {
-  scarf: 'choicescarf',
-  ironball: 'ironball',
-}
-const stageLabel = (s: number) => (s > 0 ? `+${s}` : String(s).replace('-', '−'))
-
 const root = useTemplateRef<HTMLElement>('root')
 const name = useTemplateRef<HTMLElement>('name')
 const nameFits = shallowRef(true)
@@ -91,18 +85,7 @@ onBeforeUnmount(() => observer?.disconnect())
       ><template v-if="props.build.points > 0"> {{ t('speed.points', { n: props.build.points }) }}</template></span
     >
     <span v-if="props.build.toggles.length || props.build.stage" class="mods">
-      <span
-        v-for="k in BUILD_TOGGLES.filter((m) => props.build.toggles.includes(m))"
-        :key="k"
-        class="mod"
-        :class="{ item: MOD_ITEMS[k] }"
-        ><template v-if="MOD_ITEMS[k]"
-          ><ItemIcon :id="MOD_ITEMS[k]!" :scale="0.67" /><span class="visually-hidden">{{
-            t(`speed.modShort.${k}`)
-          }}</span></template
-        ><template v-else>{{ t(`speed.modShort.${k}`) }}</template></span
-      >
-      <span v-if="props.build.stage" class="mod">{{ stageLabel(props.build.stage) }}</span>
+      <BuildMods :build="props.build" />
     </span>
   </span>
 </template>
@@ -145,7 +128,7 @@ onBeforeUnmount(() => observer?.disconnect())
   opacity: 0.85;
   white-space: nowrap;
 }
-/* Its modifiers, in short, each in an outline of the text's color; an ellipsis at the end standing for those that
+/* Its modifiers (`BuildMods`); an ellipsis at the end standing for those that
    don't fit. */
 .mods {
   min-width: 0;
@@ -157,7 +140,6 @@ onBeforeUnmount(() => observer?.disconnect())
   display: inline-flex;
   align-items: center;
   height: 20px;
-  margin-right: 4px;
   padding: 0 4px;
   font-size: 0.8125em;
   font-weight: normal;
@@ -166,10 +148,6 @@ onBeforeUnmount(() => observer?.disconnect())
 }
 .mod.sets {
   flex: none;
-  margin-right: 0;
-}
-.mod.item {
-  padding: 0 2px;
 }
 .visually-hidden {
   position: absolute;
