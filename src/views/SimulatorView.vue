@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { until, useElementVisibility, useElementSize } from '@vueuse/core'
+import { until, useElementVisibility, useElementSize, useScroll } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, History, Link2, Play, Users } from '@lucide/vue'
 import { t, tSplit } from '@/i18n'
@@ -273,6 +273,10 @@ const { height: logHeight } = useElementSize(log)
 const { height: turnsHeight } = useElementSize(useTemplateRef<HTMLElement>('turns'))
 /** The log scrolls on its own: only then does it keep the wheel from the page. */
 const long = computed(() => turnsHeight.value > logHeight.value + 1)
+const { y: logTop } = useScroll(log)
+/** Whether there's more of it above, and below, what's in view: that edge fades. */
+const above = computed(() => long.value && logTop.value > 1)
+const below = computed(() => long.value && logTop.value + logHeight.value < turnsHeight.value - 1)
 useHeldScroll(
   page,
   computed(() => !!session.value),
@@ -521,7 +525,7 @@ function openSet(mon: MonRef) {
         />
         <SimOver v-else :view :busy :undo="undoLabel" @again="again" @teams="leave" @undo="undo" />
         <!-- The latest turn first; the one playing out, as far as it's got. -->
-        <section ref="log" class="panel log" :class="{ long }">
+        <section ref="log" class="panel log" :class="{ long, above, below }">
           <div ref="turns">
             <template v-for="i in steps.length" :key="steps.length - i">
               <SimStep
@@ -710,6 +714,34 @@ h2 {
   }
   .log.long {
     overscroll-behavior: contain;
+  }
+  /* Its edges fading where there's more of it past them, over the turns alone: not its outline, nor its scrollbar. */
+  .log::before,
+  .log::after {
+    position: sticky;
+    z-index: 2;
+    display: block;
+    height: 16px;
+    /* Across the panel, as each turn's heading. */
+    margin-inline: calc(-1 * var(--panel-pad));
+    pointer-events: none;
+    content: '';
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .log::before {
+    top: 0;
+    margin-bottom: -16px;
+    background: linear-gradient(to bottom, var(--panel), transparent);
+  }
+  .log::after {
+    bottom: 0;
+    margin-top: -16px;
+    background: linear-gradient(to top, var(--panel), transparent);
+  }
+  .log.above::before,
+  .log.below::after {
+    opacity: 0.85;
   }
 }
 /* A scrollbar of the page's own: square and flat, the darker the nearer to being used. */
