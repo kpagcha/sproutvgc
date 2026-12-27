@@ -5,7 +5,8 @@ Part of the site's feature spec, split out of CLAUDE.md (one long description, k
 **The look** (2026-12-26, `docs/design/`; the page has `.look`). Where the paragraph under this one differs, this wins; the Solver's own
 panel and what the map shows are as it says.
 
-- Tabs on a rule across the page, then Trick Room and Swap (in speed order, Clear list) as small boxes. Reset all clears the teams.
+- Tabs on a rule across the page, then Trick Room and Swap (in speed order, Clear list) as small boxes. Reset all clears the teams, the
+  speed order's list and Trick Room, on the three tabs, asking first past 4 Pokémon in all.
   Another for each team is a dashed slot under its side (on phones, the two in a row under the bands).
 - A side's editor (`SpeedEditor`): a strip, Build, with a switch at its end, One build or Every set (against opponents only), its common
   builds, then its nature beside its Speed points, a cell each; then Modifiers, its stage and what it has on as joined tiles. At every
@@ -34,6 +35,20 @@ panel and what the map shows are as it says.
 - The matchups' tiles are one size, as deep a green as how likely yours moves first; the two tapped show beside them as a
   face-off (`SpeedVerdict`). No colored edges on rows, lanes
   or the matchups: a side's Speeds are in its color.
+- Past a pair and in speed order, the Pokémon are one panel (`SpeedLineup`), a row each, its place large. Between teams each row is in its
+  side's color, their Speeds in a column on wide screens, and the Speed map is a panel of its own (`SpeedLanes`): a lane each on one axis, its
+  icon standing at its Speed (at its sets its most common, over the Speeds they run), what it says beside it.
+- In speed order the row has its lane in it (`SpeedOrderRow`; on phones under the rest), then its Speed, build and modifiers, so there's no Speed
+  map. A tap on either end opens what changes it, one card with the row: its build, then its modifiers as
+  tiles, each with the Speed and place it would give (`SpeedOrderMods`, `modChoices`), its stage a step either way; changing its Pokémon and
+  clearing it are icons in the row (on phones under the tiles). One more is
+  added from a slot under the list (`SpeedAddSecond`), how many of 20 at its end; at 20 it says the list is full.
+- In speed order a Pokémon dragged along its lane sets its points, at its nature; the rows change places once it's let go, and under them are its
+  place, the points it needs to pass the next one ahead (`toPass`) and "Back to 32 pts". The open row stays where it is until closed, and meanwhile the pointer
+  reads nothing on the lanes, only a tap.
+- On both, whoever's further right moves first, under Trick Room too. A Speed read on a lane (hovered, tapped, on the comparison a finger moved along it, the arrow
+  keys; selected again, Escape or "Deselect 149", in the line under them, letting go) is a line through every lane, those that move after it gray, and under them the builds giving
+  it and, all at one build, the place it would move in (`useSpeedLanes`, `SpeedTrack`, `SpeedReadout`).
 
 **The Solver** (2026-12-27; note: `docs/design/pages/speed-solver.md`). This wins over the paragraph under it.
 

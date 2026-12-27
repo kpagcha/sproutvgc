@@ -17,7 +17,12 @@ As of 2026-12-26:
   ([pages/speed.md](pages/speed.md)). Not checked: a real phone (dragging by touch above all), Firefox, Safari, a screen reader, the
   keyboard, the modern artwork, the tour's steps.
 - **Phase 2 to offer:** the calculator's three tabs, done before [it was decided](#phase-2-judging-the-page).
-- **Next:** the Speed order and the Speed solver, which took part of it already.
+- **Done:** the Speed order, called done by the owner on 2026-12-27 after its three phases ([pages/speed-order.md](pages/speed-order.md)). It
+  changed the Speed comparison past a pair too, its list and Speed map. Not checked: a real phone (dragging by touch above all), Firefox,
+  Safari, a screen reader.
+- **With the owner:** the Speed solver, its three phases built and merged 2026-12-27, to be called done
+  ([pages/speed-solver.md](pages/speed-solver.md)). Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the
+  tour's steps.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   Steps 1 and 2 wait: a page takes the changed colors through `.look`.
 
@@ -166,11 +171,11 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 Feature doc: `tools-speed.md`. Note: [pages/speed.md](pages/speed.md). One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status      | Stands out                 | Main work                                                                                                                                  |
-| ---------------- | ------------------------------ | ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Speed comparison | `/tools/compare-speeds`        | Done        | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`                              |
-| Speed order      | `/tools/compare-speeds/order`  | To do       | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                                                   |
-| Speed solver     | `/tools/compare-speeds/solver` | In progress | The Speed or points needed | Phase 3 built, with the owner. `SpeedReverse`, `SpeedGoal`, `SpeedMap`, `SpeedPairs`. Note: [pages/speed-solver.md](pages/speed-solver.md) |
+| Page             | Address                        | Status      | Stands out                 | Main work                                                                                                                                                         |
+| ---------------- | ------------------------------ | ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Speed comparison | `/tools/compare-speeds`        | Done        | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`                                                     |
+| Speed order      | `/tools/compare-speeds/order`  | Done        | The order they move in     | Phase 3. Its checks left, under Now. `SpeedLineup`, `SpeedOrderRow`, `SpeedOrderMods`, `SpeedTrack`. Note: [pages/speed-order.md](pages/speed-order.md)           |
+| Speed solver     | `/tools/compare-speeds/solver` | In progress | The Speed or points needed | Phase 3 built and merged, for the owner to call done. `SpeedReverse`, `SpeedGoal`, `SpeedMap`, `SpeedPairs`. Note: [pages/speed-solver.md](pages/speed-solver.md) |
 
 ### 3. Speed, bulk and power tiers
 

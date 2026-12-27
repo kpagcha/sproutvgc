@@ -81,13 +81,17 @@ where it could be many, a crowd of blocks under it. Its numbers are in its groun
 only chart of that stat on the page. Only where being
 further along is the answer. _`SpeedRace`; the speed comparison's._
 
+With more than two, a lane each on one axis, the icon its runner, what's said beside it on the side with room, or the lane in the row of
+a list that's in that order: then the list is the chart. _`SpeedTrack`, `useSpeedLanes`._
+
 ## Add slot
 
 What adds one more to a side or a list: a dashed box as wide as what it adds to, right under it, a plus and what it adds ("Add another
 of yours"), bold in its side's color on a faint wash of it (8%, 16% under the pointer), 2px dashed. It stands where the new one will
 go, so it reads as an empty place rather than a setting. In place from the start, faded until there's a first one. On phones the two
 sides' share a row, with fewer words. Not a small box in a toolbar: tried on the speed comparison to save height and turned down
-(2026-12-26). _`SpeedAddSecond`; the calculator's own (`CalcView`'s `.add-partner`) is thinner, 1px with no wash, to match when it's
+(2026-12-26). In a list with no sides it's in the text's color on `--panel-alt`, how many there are at its end; the list full, that's said
+in its place, not on a button that refuses. _`SpeedAddSecond`; the calculator's own (`CalcView`'s `.add-partner`) is thinner, 1px with no wash, to match when it's
 next touched._
 
 ## Setting boxes

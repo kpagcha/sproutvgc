@@ -5,14 +5,17 @@ import type { PokemonId } from '@/data/dex'
 import type { SpeedBuild } from '@/lib/speedBuild'
 import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 
-// The comparison's slot adding a team's second Pokémon: a dashed button in its team's color that picks one straight
+// The comparison's slot adding a team's second Pokémon, or one more to the speed order (no team, so no side's color, and
+// how many there are at its end): a dashed button in its team's color that picks one straight
 // away, as the damage calculator does (a drawer beside it, or on phones a dialog: `SpeedPickDrawer`), nothing changing
 // until one is picked (the page then going on to its Speed); left without one, it's as it was. Greyed out while the
 // team's first isn't picked.
 const props = defineProps<{
-  team: 'yours' | 'opponent'
+  team?: 'yours' | 'opponent'
   /** What it says: adding a second Pokémon, or which team's. */
   label: string
+  /** Said at its end, quietly: how many there are of how many. */
+  count?: string
   disabled?: boolean
   /** The team's first, which it can't be (nor one of its species). */
   taken?: readonly PokemonId[]
@@ -30,11 +33,12 @@ const button = useTemplateRef<HTMLElement>('button')
     v-bind="$attrs"
     type="button"
     class="add-second"
-    :class="props.team"
+    :class="props.team ?? 'neutral'"
     :disabled="props.disabled"
     @click="step = 'pokemon'"
   >
-    <Plus :size="16" aria-hidden="true" />{{ props.label }}
+    <Plus :size="16" aria-hidden="true" />{{ props.label
+    }}<span v-if="props.count" class="count">{{ props.count }}</span>
   </button>
   <SpeedPickDrawer
     v-model:step="step"
@@ -63,6 +67,17 @@ const button = useTemplateRef<HTMLElement>('button')
 .add-second.opponent {
   --team: var(--theirs-text);
 }
+.add-second.neutral {
+  --team: var(--text);
+  --tint: var(--panel-alt);
+}
+.count {
+  margin-left: auto;
+  font-size: 0.875em;
+  font-weight: normal;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
 button.add-second {
   padding: 8px 10px;
   text-align: left;
@@ -71,6 +86,12 @@ button.add-second {
 }
 button.add-second:hover:not(:disabled) {
   background: color-mix(in srgb, var(--team) 16%, var(--panel));
+}
+button.add-second.neutral {
+  border-color: var(--muted);
+}
+button.add-second.neutral:hover {
+  background: var(--cell);
 }
 button.add-second:focus-visible {
   outline: 3px solid var(--focus);

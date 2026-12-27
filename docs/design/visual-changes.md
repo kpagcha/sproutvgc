@@ -571,6 +571,24 @@ The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Spee
 - In the exact chart's place, not beside it: over the Speed map it repeated it. It took the map's numbers, into its ground, and its
   reading of a Speed; dragging means one thing, setting.
 
+## 38. A numbered list, the number its loudest part
+
+The Speed order, 2026-12-26 (`SpeedLineup`), and the speed comparison past a pair.
+
+- An outlined box a row, with an outlined badge in it, is a grid of black where nothing leads. One panel with hairlines, the place the
+  largest type of the row and without a box: the order reads down the left edge.
+- What's compared down a list is a column (the Speeds), not wherever the name before it ends.
+- A row that opens takes the heading strips' fill; ink only where what it opened ends.
+- A chart under a list with the same things in the same order goes into its rows (2026-12-27): each row its lane on one shared axis, the
+  thing itself its mark. The page is a panel shorter, and the order shows as a staircase.
+- A row dragged along its lane reorders the list once let go.
+- A choice says what it would do where it's made (its Speed, the place it would give), rather than standing where it would lead: put between the
+  rows, the choices broke the list up and moved it all on opening.
+- What opens in a list is one card with its row, short, with its rare actions as icons in the row; what's under it slides once, by `transform`.
+  Animating heights, or scrolling to hold something still, feels heavy.
+- A line that follows the pointer keeps every part in its place, those with nothing to say included, and as tall.
+- Where it could go: the rankings, an event's standings, the tiers' lists.
+
 ## 39. The answer as a sentence, what's unknown in one place
 
 On the speed solver, 2026-12-27, after the damage solver (its goal and steps) and the comparison's race.

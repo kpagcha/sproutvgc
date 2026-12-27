@@ -2,7 +2,7 @@
 import { computed, nextTick, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { createReusableTemplate, useEventListener, useElementSize } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, Pencil, Plus, RotateCcw, Trash2 } from '@lucide/vue'
 import FlatIcon from '@/components/FlatIcon'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { POKEMON, speciesOf } from '@/data/pokemon'
@@ -52,8 +52,6 @@ import BuildSummary from '@/components/BuildSummary.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import FolderTabs from '@/components/FolderTabs.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import PickField from '@/components/PickField.vue'
-import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import PageHistory from '@/components/PageHistory.vue'
 import { RECENT_ON } from '@/composables/useRecent'
@@ -61,7 +59,8 @@ import SpeedAddSecond from '@/components/SpeedAddSecond.vue'
 import SpeedEditor from '@/components/SpeedEditor.vue'
 import SpeedLineup, { type LineupEntry } from '@/components/SpeedLineup.vue'
 import SpeedMatchups from '@/components/SpeedMatchups.vue'
-import SpeedLanes, { type LaneMon } from '@/components/SpeedLanes.vue'
+import SpeedLanes from '@/components/SpeedLanes.vue'
+import type { LaneMon } from '@/composables/useSpeedLanes'
 import SpeedReverse from '@/components/SpeedReverse.vue'
 import StepBar, { type BarStep } from '@/components/StepBar.vue'
 import { speedGoalOf, type Unknowns } from '@/lib/speedReverse'
@@ -414,7 +413,7 @@ const lineup = computed<LineupEntry[]>(() =>
     .sort((x, y) => (x.entry.place?.rank ?? 99) - (y.entry.place?.rank ?? 99) || x.i - y.i)
     .map((x) => x.entry),
 )
-/** Past a pair, the Speed map's lanes: yours then the opponents, or in speed order the order they move in. */
+/** Past a pair, the Speed map's lanes: yours then the opponents, or in speed order, in the rows, the order they move in. */
 const laneMons = computed<LaneMon[]>(() => {
   const byKey = new Map(picked.value.map((e) => [e.key, e]))
   const keys =
@@ -749,13 +748,10 @@ const teamFull = (s: Side) => !nextSlot(s)
 const takenFor = (key: string) =>
   mode.value === 'vs' ? SLOTS.filter((s) => s !== key && teamOf(s) === teamOf(key)).flatMap((s) => idOf(s) ?? []) : []
 
-// In speed order, one added at the end of the list (at its common build), the field emptied for the next; past the
-// most it takes, a message saying so in its place, until one goes.
+// In speed order, one added at the end of the list (at its common build), until the list is as long as it can be.
 const full = computed(() => list.value.length >= LIST_MAX)
-const limitShown = ref(false)
-watch(full, (f) => !f && (limitShown.value = false))
 function add(id: PokemonId, given?: SpeedBuild) {
-  if (full.value) return void (limitShown.value = true)
+  if (full.value) return
   const key = `p${list.value.length}`
   openKey.value = key
   const done = setList([
@@ -765,8 +761,6 @@ function add(id: PokemonId, given?: SpeedBuild) {
   void toListTop(done)
   if (!given) void toSpeed(done, key)
 }
-const adderStep = ref<'pokemon' | 'speed' | null>(null)
-const adderButton = useTemplateRef<InstanceType<typeof PickField>>('adderButton')
 
 // Another view: its page, the URL carried over. Switching to the speed order with its list empty brings the Pokémon
 // compared over, to go on from them.
@@ -1043,7 +1037,14 @@ const startTour = () => (mode.value === 'reverse' ? startSolverTour() : startCom
 // Pokémon, their builds, Trick Room), the view, a page of its own, staying.
 // The data shown (`?meta=`) isn't the page's to reset: it's the reader's choice on every page.
 const allChanged = computed(() => Object.keys(withoutMeta(route.query)).length > 0)
-function resetAll() {
+/** Asked first past a few Pokémon, as clearing the list: it clears those of the other tabs too, out of sight. */
+async function resetAll() {
+  const picks = list.value.length + SLOTS.filter((s) => idOf(s)).length
+  if (
+    picks > 4 &&
+    !(await confirmDialog({ message: t('compare.resetConfirm'), confirm: t('speed.resetAll'), danger: true }))
+  )
+    return
   closeAll()
   folded.value = new Set()
   void router.replace({ query: {} })
@@ -1238,7 +1239,18 @@ function resetAll() {
 
     <!-- Past a pair, and in speed order: one under the other, in the order they move. -->
     <template v-if="stacked">
-      <SpeedLineup ref="lineupEl" :entries="lineup" :open-key="openKey" @tap="tapBand" @fold="foldBand">
+      <SpeedLineup
+        ref="lineupEl"
+        :entries="lineup"
+        :open-key="openKey"
+        :lanes="mode === 'order' ? laneMons : null"
+        :trick-room="trickRoom"
+        @tap="tapBand"
+        @fold="foldBand"
+        @build="setBuild"
+        @edit="(key: string) => editors[key]?.openPicker()"
+        @clear="clear"
+      >
         <template #editor="{ entry }">
           <SpeedEditor
             :ref="editorRef(entry.key)"
@@ -1253,6 +1265,7 @@ function resetAll() {
             :placeholder="pickLabel(entry.team)"
             :at-sets="mode === 'vs' ? !!entryOf(entry.key)?.sets : undefined"
             :range="entry.range"
+            :no-head="mode === 'order'"
             @sets="(on: boolean) => setSets(entry.key, on)"
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(entry.key, id, b)"
             @build="(b: Partial<SpeedBuild>) => setBuild(entry.key, b)"
@@ -1260,6 +1273,17 @@ function resetAll() {
             :move-label="moveLabel(entry.key)"
             @move="moveToOther(entry.key)"
           />
+        </template>
+        <!-- On phones, where its row has no room for them (`SpeedOrderRow`). -->
+        <template v-if="mode === 'order'" #actions="{ entry }">
+          <div class="entry-do">
+            <button type="button" @click="editors[entry.key]?.openPicker()">
+              <Pencil :size="15" aria-hidden="true" />{{ t('calc.bands.pokemon') }}
+            </button>
+            <button type="button" @click="clear(entry.key)">
+              <Trash2 :size="15" aria-hidden="true" />{{ t('speed.clear') }}
+            </button>
+          </div>
         </template>
         <!-- Yours against the opponents: a slot adding a second to each team that has room for one, greyed out until
              its first is picked. -->
@@ -1276,44 +1300,23 @@ function resetAll() {
             />
           </template>
         </template>
+        <!-- In speed order, one more; at the most it takes, that said in its place. -->
+        <template v-else #after>
+          <p v-if="!list.length" class="muted empty-note">{{ t('compare.emptyOrder') }}</p>
+          <p v-if="full" class="row-full">{{ t('compare.limit', { n: LIST_MAX }) }}</p>
+          <SpeedAddSecond
+            v-else
+            :class="{ 'row-add': list.length }"
+            :label="t('compare.add')"
+            :count="list.length ? `${list.length}/${LIST_MAX}` : undefined"
+            @pick="add"
+          />
+        </template>
       </SpeedLineup>
 
-      <!-- In speed order, one more added at the end; past the most it takes, a message saying so. -->
-      <div v-if="mode === 'order'" class="panel adder">
-        <p v-if="!list.length" class="muted small adder-empty">{{ t('compare.emptyOrder') }}</p>
-        <div class="adder-row">
-          <PickField
-            v-if="!full"
-            ref="adderButton"
-            :id="null"
-            :placeholder="t('compare.add')"
-            class="picker"
-            @click="adderStep = 'pokemon'"
-          />
-          <button
-            v-else
-            type="button"
-            class="btn adder-full"
-            :aria-describedby="limitShown ? 'compare-limit' : undefined"
-            @click="limitShown = true"
-          >
-            <Plus :size="16" aria-hidden="true" />{{ t('compare.add') }}
-          </button>
-          <span class="muted small count">{{ list.length }}/{{ LIST_MAX }}</span>
-        </div>
-        <SpeedPickDrawer
-          v-model:step="adderStep"
-          :id="null"
-          :anchor="adderButton?.$el"
-          @pick="(id: PokemonId) => add(id)"
-          @team="(id: PokemonId, b: SpeedBuild) => add(id, b)"
-        />
-        <p v-if="limitShown" id="compare-limit" class="limit" role="alert">{{ t('compare.limit', { n: LIST_MAX }) }}</p>
-      </div>
-
       <!-- Past a pair, every one on one Speed axis, a lane each. -->
-      <section v-if="stacked && laneMons.length > 1" class="panel lanes-panel">
-        <SpeedLanes :mons="laneMons" :trick-room="trickRoom" :lit="mode === 'vs' ? pair : null" />
+      <section v-if="mode === 'vs' && laneMons.length > 1" class="panel lanes-panel">
+        <SpeedLanes :mons="laneMons" :trick-room="trickRoom" :lit="pair" />
       </section>
       <!-- Yours against the opponents: how each does against each, and any two alone. -->
       <SpeedMatchups
@@ -1559,9 +1562,16 @@ function resetAll() {
         </div>
       </div>
     </div>
-    <p v-if="mode === 'order'" class="muted small page-note">{{ t('compare.introOrder') }}</p>
   </div>
 </template>
+
+<style>
+/* Room for the scrollbar whether it's there or not: what opens here takes the page past the window's height, and it would
+   all move sideways. */
+html:has(.compare-page) {
+  scrollbar-gutter: stable;
+}
+</style>
 
 <style scoped>
 /* The way to the speed tiers: a bold link, "Speed tiers ›", as the damage calculator's (no button's box). */
@@ -1611,10 +1621,6 @@ function resetAll() {
   flex-wrap: wrap;
   gap: 6px;
   margin: 12px 0;
-}
-/* The intro, at the page's end. */
-.page-note {
-  margin: 12px 0 0;
 }
 .small {
   font-size: 0.875em;
@@ -2058,39 +2064,43 @@ function resetAll() {
 :deep(.row-add) {
   margin-top: 6px;
 }
-/* In speed order, the field adding one more, how many there are beside it. */
-.adder {
-  margin-bottom: 12px;
+/* In speed order on phones, under an open one's modifiers: quiet, the icons its row has on wide screens with their words. */
+.entry-do {
+  display: none;
 }
-.adder-empty {
-  margin: 0 0 8px;
+@media (max-width: 720px) {
+  .entry-do {
+    display: flex;
+    gap: 18px;
+    margin: 6px 0 -6px;
+  }
+  .entry-do > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0;
+    font: inherit;
+    font-size: 0.93em;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .entry-do > button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 1px;
+  }
 }
-.adder-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.adder-row > .picker,
-.adder-full {
-  flex: 1;
-  min-width: 0;
-}
-.adder-full {
-  justify-content: flex-start;
-  gap: 6px;
+/* In speed order, the list at the most it takes: said where one more would go. */
+.row-full {
+  margin: 6px 0 0;
+  padding: 8px 10px;
   color: var(--muted);
+  border: 2px dashed var(--line);
 }
-.count {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-.limit {
-  margin: 8px 0 0;
-  padding: 4px 8px;
-  font-weight: bold;
-  color: var(--m0-fg);
-  background: var(--m0-bg);
-  border: 2px solid var(--ink);
+.empty-note {
+  margin: 0 0 8px;
 }
 .lanes-panel {
   margin-bottom: 12px;
