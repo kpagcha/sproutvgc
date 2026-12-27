@@ -78,7 +78,14 @@ const MOVES: [name: string, user: SimSet, move: string, foe: SimSet, said: Said]
     rotom('thunderbolt'),
     'hits',
   ],
-  ['Earthquake on Air Balloon', garchomp('earthquake'), 'earthquake', metagross('airballoon'), 'none'],
+  ['Earthquake on Air Balloon', garchomp('earthquake'), 'earthquake', metagross('airballoon'), 'none: airballoon'],
+  [
+    'Earthquake on Flying',
+    garchomp('earthquake'),
+    'earthquake',
+    mon('corviknight', 'pressure', 'bravebird', 'airballoon'),
+    'none',
+  ],
   [
     'Thunderbolt on Lightning Rod',
     rotom('thunderbolt'),
@@ -189,6 +196,13 @@ const TURNS: TurnCase[] = [
     you: [incineroar('fakeout'), use('fakeout', 1)],
     foe: [garchomp(), use('dragonclaw', 1)],
     review: ['p2:0 hits', 'cant: flinch'],
+  },
+  {
+    name: 'Earthquake after Magnet Rise',
+    you: [garchomp('earthquake', 'ironball'), use('earthquake')],
+    foe: [mon('magnezone', 'sturdy', 'magnetrise'), use('magnetrise')],
+    foeWith: [mon('corviknight', 'pressure', 'splash'), use('splash')],
+    review: ['p1:1 hits, p2:0 none: magnetrise, p2:1 none', 'works'],
   },
   {
     name: 'Counter',

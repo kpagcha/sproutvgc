@@ -105,6 +105,19 @@ const patches = (mod: string): Record<string, Patch[]> => ({
       "import { Utils } from '../lib/utils';\nimport { hook } from 'sim:hook';",
     ],
   ],
+  // What keeps one that isn't a Flying type off the ground, said as its ability is: Showdown says "immune" alone.
+  'sim/pokemon.ts': [
+    [
+      "\t\t} else {\n\t\t\tthis.battle.add('-immune', this);",
+      1,
+      `\t\t} else if (type === 'Ground' && (negateImmunity || !this.hasType('Flying'))) {
+\t\t\tconst by = this.volatiles['magnetrise'] ? 'move: Magnet Rise' :
+\t\t\t\tthis.volatiles['telekinesis'] ? 'move: Telekinesis' : 'item: Air Balloon';
+\t\t\tthis.battle.add('-immune', this, '[from] ' + by);
+\t\t} else {
+\t\t\tthis.battle.add('-immune', this);`,
+    ],
+  ],
   // A saved battle names its parts by their class, which the app's minifying renames.
   'sim/state.ts': [
     [

@@ -66,7 +66,7 @@ Review turn, and what's listed under Left as they are and in the calculator's on
 - Not looked at by the owner: any of the new wording, Review turn. Seen by Claude in headless Chrome at 360px alone.
 - To check again after a change to the engine: `npm run sim-check` (2026-12-27, `scripts/sim-check/`, in the feature doc), the audit's scripts cleaned up. The originals and the one-off ones (pictures, the
   calculator's comparison) are still in `notes/scratch/battle-sim/`.
-- Small gaps it knows of and leaves out, not fixed: Symbiosis's line doesn't name the item given, Lock-On and Minimize aren't on the field, and "No effect" doesn't name an Air Balloon.
+- The gaps it found are fixed (2026-12-27): Symbiosis's line names the item given, Lock-On and Minimize are on the field, and "No effect" names an Air Balloon, Magnet Rise or Telekinesis (a patch in `battleSim.ts`, so the log does too).
 - Next, none started: view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs. In the calculator's one on one, Aegislash is still hit in its Shield Forme after attacking.
 
 ### Where it stands

@@ -333,6 +333,8 @@ const EFFECTS = [
   'focusenergy',
   'dragoncheer',
   'charge',
+  'lockon',
+  'minimize',
   'stockpile',
   'aquaring',
   'ingrain',

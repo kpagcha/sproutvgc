@@ -37,8 +37,6 @@ const NOT_SHOWN = new Set([
   ...['mustrecharge', 'twoturnmove', 'lockedmove', 'partiallytrapped', 'choicelock'],
   // Its own count, and who traps rather than who's trapped.
   ...['stall', 'metronome', 'trapper', 'allyswitch'],
-  // Known gaps: the next move sure to hit, and Stomp and the like twice as strong. Counted in what's said of the moves.
-  ...['lockon', 'minimize'],
 ])
 /** Moves that change stats the field doesn't show: known, and left so. */
 const STAT_MOVES = new Set(['powersplit', 'guardsplit', 'powertrick', 'speedswap', 'transform'])
@@ -210,8 +208,8 @@ export const check: Check = {
                 example(`${stat} ${b.boosts[stat]} to ${a.boosts[stat]}, said ${said}`),
               )
           }
-        // Taken by another: whoever has it now is said to. Known gap: Symbiosis's line doesn't name the item it gives.
-        const taken = !a.item && events.some((e) => e.type === '-item' || e.id === 'symbiosis')
+        // Taken by another: whoever has it now is said to.
+        const taken = !a.item && events.some((e) => e.type === '-item' || (e.id === 'symbiosis' && e.move === b.item))
         if (a.item !== b.item && !taken && !has('-item', '-enditem'))
           report.problem('An item change with no line', example(`${b.item} to ${a.item || 'nothing'}`))
         if (changedForme) continue

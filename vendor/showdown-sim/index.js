@@ -106764,6 +106764,9 @@ var Pokemon = class {
 			if (this.hasAbility("levitate")) this.battle.add("-immune", this, "[from] ability: Levitate");
 			else if (this.hasAbility("eelevate")) this.battle.add("-immune", this, "[from] ability: Eelevate");
 			else this.battle.add("-immune", this);
+		} else if (type === "Ground" && (negateImmunity || !this.hasType("Flying"))) {
+			const by = this.volatiles["magnetrise"] ? "move: Magnet Rise" : this.volatiles["telekinesis"] ? "move: Telekinesis" : "item: Air Balloon";
+			this.battle.add("-immune", this, "[from] " + by);
 		} else this.battle.add("-immune", this);
 		return false;
 	}

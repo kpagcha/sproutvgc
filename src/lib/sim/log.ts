@@ -36,8 +36,8 @@ const MON_ONLY = new Set([
 ])
 /** Abilities that keep others from making a move: their line is about their holder, not one that can't move. */
 export const KEEPERS = new Set(['armortail', 'queenlymajesty', 'dazzling', 'damp'])
-/** Their lines name a move, and for PP how much of it. */
-const ABOUT_MOVE = new Set(['disable', 'spite', 'eeriespell', 'forewarn', 'leppaberry'])
+/** Their lines name a move, and for PP how much of it; Symbiosis's, the item it gives. */
+const ABOUT_MOVE = new Set(['disable', 'spite', 'eeriespell', 'forewarn', 'leppaberry', 'symbiosis'])
 const BOOSTS: Record<string, 1 | -1> = { '-boost': 1, '-unboost': -1 }
 
 /**

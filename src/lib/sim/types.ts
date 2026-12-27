@@ -163,7 +163,7 @@ export interface LogEvent {
   id?: string
   /** The priority a move was made at, when it isn't 0. */
   priority?: number
-  /** The move it's about: the one Disable or Spite is on, or Forewarn told of. */
+  /** The move it's about: the one Disable or Spite is on, or Forewarn told of. Symbiosis's, the item given. */
   move?: string
   /** An item gone: eaten, or eaten to weaken a hit. */
   how?: 'eat' | 'weaken'
