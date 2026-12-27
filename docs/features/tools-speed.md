@@ -44,9 +44,11 @@ panel and what the map shows are as it says.
   URL as before (`awork`, `bwork`). On a panel an unknown part is dashed, tagged "? Unknown"; a tap on it sets it. Its points say the
   Speed needed once there is one.
 - The results (`SpeedReverse`) are for one Pokémon, the one worked out. A sentence says the Speed it needs, that it can't, or that any does;
-  under it, how often the order happens, then its points at each nature it could have, joined cells, one hovered or tapped bringing it
-  out on the track. With the other at all its builds, it's against its most common Speed, or the one selected on its lane.
+  under it, how often the order happens. With the other at all its builds, it's against its most common Speed, or the one selected on its lane.
 - Out of reach, yours moving first: the modifiers that would do it, each on its own.
+- The one worked out has a slim lane on the track for each nature it could have (one alone where its nature's known), named with its
+  natures but for neutral: its builds there as blocks on one scale, where the order holds washed, and at the line where it stands the points
+  that do it, those only tying by them. At a Speed selected, the points giving it. A Speed selected on a lane is read at that nature alone.
 - The track (`SpeedMap`) is drawn as the comparison's race: the one worked out stands at the nearest Speed that does it, over the Speeds
   players run, where it holds washed; the other at its Speed, a finish line through both. Under Trick Room it runs the other way. A
   Speed hovered is only read, under the track: whether it does it, the builds giving it, its share, and on the other's lane what it takes

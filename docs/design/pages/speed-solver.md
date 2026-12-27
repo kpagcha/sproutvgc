@@ -51,15 +51,17 @@ After it, from the owner's use (2026-12-27): hovering the opponent's lane moved 
 and the lane itself as the answer changed height. A Speed hovered is only read now, and what's over the track keeps its height while one is
 dragged. On motion alone: the shots had it reduced, so it was missed.
 
-## Phase 3: ideas
+## Phase 3: a lane for each nature
 
-2026-12-27, as mockups in the owner's artifact, on the app's own Speeds and builds. None in the app until the owner says so.
+Built 2026-12-27 from a mockup, by the owner's word.
 
-- **A slim lane for each nature** (with the owner): the one solved has three lanes on the track in place of one, each a nature's, named with
-  its natures under it, its builds as blocks on one scale across the three. The line where it stands crosses them, its points said there
-  ("9+ pts"). It takes the place of the natures' line and its one lane. The other's lane, the text under the track and the ways back stay.
-- It came from a slide rule, whose rulers took too much room and weren't liked, and whose dots for builds are blocks again.
-- **Dropped: the points board**, every number of points at each nature a square, as green as how much it outspeeds.
+- The one worked out has a slim lane for each nature it could have, in place of the natures' line and its one lane. Its Pokémon stands over
+  them, the line where it stands crossing them all, its points said there ("9+ pts", "can't"), what only ties muted by it.
+- Its builds are blocks on one scale across the lanes, so they compare between natures. A block selected is that nature's alone.
+- Each lane is named with its natures, neutral without, by the owner's wish. On phones the names are over the lanes.
+- The other's lane, the text under the track, the ways back and Head to head stay as they were.
+- It came from a slide rule: its rulers took too much room and weren't liked, and its dots for builds were less read than blocks.
+- Dropped: a board of every number of points at each nature, as green as how much it outspeeds.
 
 ## Checked, and not checked
 
@@ -75,7 +77,7 @@ contrast measured on the new parts.
 
 - `src/components/SpeedReverse.vue`: the panel of the goal, the order and the results; what the answer says (`answer`, `sentence`).
 - `src/components/SpeedGoal.vue`: the goal and what's unknown.
-- `src/components/SpeedMap.vue`: the track. `src/components/SpeedPairs.vue`: Head to head.
+- `src/components/SpeedMap.vue`: the track, its natures' lanes (`rows`). `src/components/SpeedPairs.vue`: Head to head.
 - `src/components/SpeedEditor.vue` (`work`): a side's settings, shared with the comparison and the order.
 - `src/views/SpeedCompareView.vue`: the steps, the bands, what the goal writes to the URL (`setGoal`).
 - `src/lib/speedReverse.ts`: what could be, worked out.

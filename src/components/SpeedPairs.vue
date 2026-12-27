@@ -549,8 +549,9 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
     gap: 4px;
   }
   .item {
-    --tile: 28px;
-    grid-template-columns: var(--tile) 2.4em minmax(0, 1fr) auto 5.5em;
+    --tile: 24px;
+    grid-template-columns: var(--tile) 2.3em minmax(0, 1fr) auto auto;
+    column-gap: 6px;
     align-items: center;
     padding-block: 5px;
   }
@@ -559,6 +560,9 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
   }
   .item > .verdict {
     order: 1;
+    min-width: 5.2em;
+    font-size: 0.82em;
+    text-align: right;
   }
   /* Its icon alone: its name is in the sentence over it. */
   .axis-name {

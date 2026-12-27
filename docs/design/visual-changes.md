@@ -578,7 +578,8 @@ On the speed solver, 2026-12-27, after the damage solver (its goal and steps) an
 - A solver's largest line is what it solved ("Garchomp needs ≥ 131 to outspeed Basculegion's 130"), how often it happens under it, small.
 - What's unknown is ticked in the goal alone; on the panels its parts are dashed and tagged "? Unknown", and once solved, the answer
   goes in their place.
-- What gives it at each nature is one line of joined cells, words alone. A row each with a bar was too large for what it said.
+- What gives it at each nature is on the chart itself: a slim lane a nature, one line crossing them all, the points said where it does. Rows with
+  a bar each, then a line of joined cells, were tried before.
 - The race's track where one has a range: it stands at the nearest Speed that does it, over the Speeds players run.
 - Builds against a single other are a cell each across the panel, not a column of a grid. Their squares stay sized by how common they are.
 - Hovering a chart reads; only selecting moves what's in it. Marks and an answer that follow the pointer jitter.

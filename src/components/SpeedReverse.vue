@@ -4,25 +4,26 @@ import { useElementSize } from '@vueuse/core'
 import { Info, Play, Undo2 } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
+import { natureName } from '@/data/natures'
 import { t, tSlots } from '@/i18n'
 import { buildSpeed, moveFirstPlan, type SpeedBuild } from '@/lib/speedBuild'
-import type { SpeedBuildShare } from '@/lib/speed'
+import { NATURE_EFFECTS, NATURES_BY_EFFECT, type SpeedBuildShare } from '@/lib/speed'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { reverse, workedOut, type Fit, type Unknowns } from '@/lib/speedReverse'
 import { movesBefore } from '@/lib/speedLineup'
-import { dialsOf, needOf } from '@/lib/speedDial'
+import { needOf } from '@/lib/speedDial'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
 import SpeedGoal from '@/components/SpeedGoal.vue'
 import SpeedModChips from '@/components/SpeedModChips.vue'
-import SpeedMap, { type MapCandidate, type MapSide } from '@/components/SpeedMap.vue'
+import SpeedMap, { type MapCandidate, type MapRow, type MapSide } from '@/components/SpeedMap.vue'
 import SpeedPairs, { type PairBuild } from '@/components/SpeedPairs.vue'
 
 // The comparison read backwards: the two picked with their modifiers and what's given of them, and which of them moves
 // first, seen or wanted; what's worked out of one (its points, its nature, or both) could then be. One panel, a part a step
 // of the page's bar: the goal (`SpeedGoal`), the order, and the results: the Speed it needs in a sentence, its points at each
-// nature effect it could have, the two on the Speed map, and its common builds. One is worked out at a time (yours, where
+// nature effect it could have on lanes of the Speed map, with the other's, and its common builds. One is worked out at a time (yours, where
 // anything of yours is): the other, at every build it's run at, is read at its most common Speed, or at one picked on the map.
 type Side = 'a' | 'b'
 const props = defineProps<{
@@ -77,31 +78,47 @@ const set = (of: Speeds, s: Side, speed: number | null): Speeds => {
   return next
 }
 const readOf = (s: Side) => hovered.value[s] ?? pinned.value[s] ?? lit.value[s] ?? null
-/** A nature effect of the one worked out brought out on the map: hovered or focused, or tapped to stay. */
-const natureLit = ref<NatureEffect | null>(null)
-const naturePinned = ref<NatureEffect | null>(null)
-const nature = computed(() => natureLit.value ?? naturePinned.value)
+/** The nature's lane a Speed of the one worked out was selected or is hovered on, if it was on one. */
+const rowPinned = ref<NatureEffect | null>(null)
+const rowHovered = ref<NatureEffect | null>(null)
 watch(result, () => {
   pinned.value = {}
   hovered.value = {}
-  naturePinned.value = null
+  rowPinned.value = null
+  rowHovered.value = null
+})
+function pin(s: Side, speed: number | null, row: NatureEffect | null = null) {
+  pinned.value = set(pinned.value, s, speed)
+  if (s === asked.value) rowPinned.value = row
+}
+function hover(s: Side, speed: number | null, row: NatureEffect | null) {
+  hovered.value = set(hovered.value, s, speed)
+  rowHovered.value = row
+}
+/** The lane of the Speed read on the one worked out; none where it's read whatever its nature. */
+const rowRead = computed(() => {
+  const s = asked.value
+  if (!s) return null
+  return hovered.value[s] !== undefined ? rowHovered.value : pinned.value[s] !== undefined ? rowPinned.value : null
 })
 /** A pair of builds tapped: their Speeds pinned on the map; tapped again, let go. */
 function pinCell(at: Speeds) {
   const sides = Object.keys(at) as Side[]
   const same = sides.every((s) => pinned.value[s] === at[s])
+  rowPinned.value = null
   pinned.value = sides.reduce((next, s) => set(next, s, same ? null : at[s]!), pinned.value)
 }
 
-/** A side's sets at what's given of it, by Speed: how common each is. */
-function spreadOf(s: Side) {
+/** A side's sets at what's given of it, by Speed: how common each is; at one nature effect, of all of them. */
+function spreadOf(s: Side, effect?: NatureEffect) {
   const { builds } = sideOf(s)
   const shares = new Map<number, number>()
+  let total = 0
   for (const c of candidatesOf(s)) {
     const n = builds.filter((b) => b.effect === c.effect && b.points === c.points).reduce((x, b) => x + b.share, 0)
-    if (n) shares.set(c.speed, (shares.get(c.speed) ?? 0) + n)
+    total += n
+    if (n && (!effect || c.effect === effect)) shares.set(c.speed, (shares.get(c.speed) ?? 0) + n)
   }
-  const total = [...shares.values()].reduce((x, y) => x + y, 0)
   return [...shares].map(([speed, n]) => ({ speed, share: n / total })).sort((x, y) => x.speed - y.speed)
 }
 const speedsOf = (s: Side) => candidatesOf(s).map((c) => c.speed)
@@ -179,15 +196,38 @@ const tallest = ref(0)
 const { height: saidHeight, width: saidWidth } = useElementSize(said)
 watch([result, saidWidth], () => (tallest.value = 0))
 watch(saidHeight, (h) => h > tallest.value && answer.value?.many && (tallest.value = Math.ceil(h)))
-/** Its points at each nature effect it could have. */
-const natures = computed(() => {
+/** The one worked out's lanes on the map, one a nature effect it could have: the points that do it, or, at a Speed selected,
+ * those giving it. */
+const rows = computed<MapRow[]>(() => {
   const a = answer.value
   if (!a) return []
-  return dialsOf(a.candidates).map((d) => ({
-    ...d,
-    words: pointsText(a.candidates.filter((c) => c.effect === d.effect)),
-  }))
+  const picked = pinned.value[a.s]
+  return NATURE_EFFECTS.flatMap((effect) => {
+    const of = a.candidates.filter((c) => c.effect === effect)
+    if (!of.length) return []
+    const speeds = of.map((c) => c.speed)
+    const does = of.filter((c) => c.fit === 'fits').map((c) => c.speed)
+    const exact = of.filter((c) => c.speed === picked).map((c) => c.points)
+    const words = pointsText(of)
+    return [
+      {
+        effect,
+        names: effect === 'neutral' ? '' : NATURES_BY_EFFECT[effect].map(natureName).join(', '),
+        points: picked === undefined ? words.main : exact.length ? pointsSpan(exact) : '–',
+        tie: picked === undefined ? words.tie : null,
+        out: picked === undefined ? !of.some((c) => c.fit !== 'no') : !exact.length,
+        range: [Math.min(...speeds), Math.max(...speeds)] as const,
+        holds: does.length ? ([Math.min(...does), Math.max(...does)] as const) : null,
+        bars: spreadOf(a.s, effect).map((b) => ({ ...b, fit: a.fit(b.speed) })),
+      },
+    ]
+  })
 })
+/** Points giving one Speed, one number or a stretch. */
+function pointsSpan(pts: readonly number[]) {
+  const [from, to] = [pts[0]!, pts.at(-1)!]
+  return from === to ? t('speed.points', { n: from }) : t('reverse.map.pts', { from, to })
+}
 function pointsText(at: readonly MapCandidate[]) {
   const pts = (fit: Fit) => at.filter((c) => c.fit === fit).map((c) => c.points)
   const [wins, ties] = [pts('fits'), pts('tie')]
@@ -271,6 +311,7 @@ const mapSides = computed<MapSide[]>(() => {
         candidates: a.candidates,
         bars: spreadOf(s).map((b) => ({ ...b, fit: a.fit(b.speed) })),
         holds: a.holds,
+        rows: rows.value,
       }
     }
     const many = !!a?.many
@@ -299,18 +340,14 @@ const reading = computed(() => {
   const s = readOf(a.s) !== null ? a.s : a.many && readOf(a.o) !== null ? a.o : null
   if (!s) return null
   const speed = readOf(s)!
-  const at = candidatesOf(s).filter((c) => c.speed === speed)
+  const row = s === a.s ? rowRead.value : null
+  const at = candidatesOf(s).filter((c) => c.speed === speed && (!row || c.effect === row))
   if (!at.length) return null
   const fit = s === a.s ? a.fit(speed) : null
   // On the other's lane, what it takes against that Speed, unless the answer says it already.
   const n = s === a.o && speed !== a.target ? against(a.s, speed) : null
   const builds = [...new Set(at.map((c) => c.effect))].map((effect) => {
-    const pts = at.filter((c) => c.effect === effect).map((c) => c.points)
-    const [from, to] = [pts[0]!, pts.at(-1)!]
-    return {
-      effect,
-      text: from === to ? t('speed.points', { n: from }) : t('reverse.map.pts', { from, to }),
-    }
+    return { effect, text: pointsSpan(at.filter((c) => c.effect === effect).map((c) => c.points)) }
   })
   return {
     s,
@@ -320,7 +357,7 @@ const reading = computed(() => {
       fit && t(fit === 'tie' ? 'reverse.map.read.tie' : `reverse.map.read.${fit}.${role.value}`, { other: a.target }),
     needs: n && t(`reverse.map.need.${n.kind}`, { mon: sideOf(a.s).name ?? '', need: n.short }),
     builds,
-    share: spreadOf(s).find((b) => b.speed === speed)?.share ?? null,
+    share: spreadOf(s, row ?? undefined).find((b) => b.speed === speed)?.share ?? null,
   }
 })
 /** The way back for each with a Speed selected, as the comparison's race has: yours or the opponent to where it stood, the
@@ -336,7 +373,9 @@ const backs = computed(() => {
             s,
             id: sideOf(s).id!,
             name: sideOf(s).name ?? '',
-            text: t('compare.race.back', { to: s === a.s ? a.short || String(a.edge) : String(commonOf(s)) }),
+            text: t('compare.race.back', {
+              to: s === a.s ? (a.kind === 'needs' ? a.short : String(a.edge)) : String(commonOf(s)),
+            }),
           },
         ],
   )
@@ -344,7 +383,7 @@ const backs = computed(() => {
 const trackPart = useTemplateRef<HTMLElement>('trackPart')
 /** Let go, the focus to its lane, as its button goes. */
 function goBack(s: Side) {
-  pinned.value = set(pinned.value, s, null)
+  pin(s, null)
   trackPart.value?.querySelector<HTMLElement>(`.lane.${s}`)?.focus({ preventScroll: true })
 }
 const readHint = computed(() =>
@@ -487,37 +526,16 @@ const results = useTemplateRef<HTMLElement>('results')
         <p v-else class="says">{{ settledText }}</p>
         <p class="under">{{ underText ?? (asked ? '' : t('reverse.asksNone')) }}</p>
       </div>
-      <!-- What gives it at each nature effect it could have: its points, a cell each on one line. -->
-      <div v-if="answer && (answer.many || answer.kind !== 'cant')" class="natures" :class="{ many: answer.many }">
-        <button
-          v-for="n in natures"
-          :key="n.effect"
-          type="button"
-          class="nature"
-          :class="{ out: n.out, on: naturePinned === n.effect }"
-          :aria-pressed="naturePinned === n.effect"
-          @mouseenter="natureLit = n.effect"
-          @mouseleave="natureLit = null"
-          @focus="natureLit = n.effect"
-          @blur="natureLit = null"
-          @click="naturePinned = naturePinned === n.effect ? null : n.effect"
-        >
-          <EffectTag :effect="n.effect" class="nature-name" />
-          <b class="nature-points">{{ n.words.main }}</b>
-          <span v-if="n.words.tie" class="nature-tie">{{ n.words.tie }}</span>
-        </button>
-      </div>
-
       <div ref="trackPart" class="track-part">
         <SpeedMap
           :sides="mapSides"
           :line="mapSides[asked === 'a' ? 1 : 0]!.at"
           :lit
           :pinned
-          :nature="asked && nature ? { s: asked, effect: nature } : null"
+          :row="rowRead"
           :trick-room
-          @pin="(s, v) => (pinned = set(pinned, s, v))"
-          @hover="(s, v) => (hovered = set(hovered, s, v))"
+          @pin="pin"
+          @hover="hover"
         />
         <p v-if="answer" class="reading" :class="{ many: answer.many }">
           <template v-if="reading"
@@ -708,52 +726,6 @@ const results = useTemplateRef<HTMLElement>('results')
   font-size: 0.9em;
   color: var(--muted);
 }
-/* Its natures, joined cells as wide as their words, on one line under the answer. */
-.natures {
-  display: flex;
-  gap: 1px;
-  width: fit-content;
-  max-width: 100%;
-  margin: -6px auto 0;
-  background: var(--line);
-  border: 1px solid var(--line);
-}
-.nature {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  min-height: 28px;
-  padding: 4px 10px;
-  font: inherit;
-  font-size: 0.9em;
-  color: var(--text);
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  background: var(--cell);
-  border: 0;
-  cursor: pointer;
-}
-.nature:hover {
-  background: var(--hover);
-}
-.nature.on {
-  box-shadow: inset 0 0 0 2px var(--text);
-}
-.nature:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
-}
-.nature-name :deep(svg) {
-  vertical-align: -2px;
-}
-.nature-tie {
-  font-size: 0.9em;
-  color: var(--muted);
-}
-.nature.out .nature-points {
-  font-weight: normal;
-  color: var(--muted);
-}
 .track-part {
   display: flex;
   flex-direction: column;
@@ -847,20 +819,6 @@ const results = useTemplateRef<HTMLElement>('results')
   .says {
     font-size: 1.15em;
   }
-  /* A third each, its words under its name. */
-  .natures {
-    width: 100%;
-    margin-top: 0;
-  }
-  .nature {
-    flex: 1 1 0;
-    flex-direction: column;
-    align-items: center;
-    gap: 1px;
-    min-width: 0;
-    min-height: 44px;
-    padding: 4px 2px;
-  }
   .reading {
     align-content: flex-start;
     min-height: 44px;
@@ -868,9 +826,6 @@ const results = useTemplateRef<HTMLElement>('results')
   /* Room for all they can say, so a Speed read or dragged moves nothing. */
   .reading.many {
     min-height: 68px;
-  }
-  .many > .nature {
-    min-height: 66px;
   }
   /* The two on one row, as tall as a finger. */
   .backs {

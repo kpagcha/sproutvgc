@@ -2477,7 +2477,7 @@ export const messages = {
   'tour.speedSolver.first': '<p>Choose which one moved first. Here, {b} moved before your {a}.</p>',
   'tour.speedSolver.linesTitle': 'Read the result',
   'tour.speedSolver.lines':
-    '<p>Read the Speed it needs, then the points that give it at each nature.</p><p>The track shows both at their Speed. Whoever is further right moves first. The blocks are the Speeds players run, taller the more common. Select one to see what gives it.</p>',
+    '<p>Read the Speed it needs. Each nature has a lane, with the points that give it.</p><p>The track shows both at their Speed. Whoever is further right moves first. The blocks are the Speeds players run, taller the more common. Select one to see what gives it.</p>',
   'tour.speedSolver.tableTitle': 'Check their common builds',
   'tour.speedSolver.table':
     "<p>Check its common builds: green where the order holds, hatched on a tie, empty where it can't. Tap a build to use it.</p>",
@@ -2705,7 +2705,7 @@ export const messages = {
   'reverse.dial.any': 'any',
   'reverse.gauge.anySpeed': 'any Speed',
   'reverse.pts.ties': 'ties at {n}',
-  'reverse.pts.any': 'any points',
+  'reverse.pts.any': 'any pts',
   'reverse.pts.cant': "can't",
   'reverse.pts.exactly': '{n} pts',
   'reverse.pts.upTo': '{n} pts or less',
