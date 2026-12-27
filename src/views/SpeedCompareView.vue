@@ -504,8 +504,6 @@ function foldBand(key: string) {
   if (openKey.value) void nextTick(revealOpen)
 }
 
-/** Its Speed with no points at a neutral nature, as the editor's own heading says it. */
-const uninvested = (id: PokemonId) => speedStat(POKEMON[id].stats[5], 0, 'neutral')
 /** A Pokémon's builds in the meta, by nature effect and points (what Speed cares about), the most common first. */
 function commonBuilds(id: PokemonId | null) {
   return id ? common(speedBuilds(data.value?.[id]?.speeds ?? [])) : []
@@ -1211,21 +1209,10 @@ function resetAll() {
         @tap="tapBand"
         @fold="foldBand"
         @build="setBuild"
+        @edit="(key: string) => editors[key]?.openPicker()"
+        @clear="clear"
       >
         <template #editor="{ entry }">
-          <!-- In speed order its row says its name and Speed: here, what else can be done with it. -->
-          <div v-if="mode === 'order' && entry.id" class="entry-do">
-            <span class="muted">{{ t('compare.base', { n: uninvested(entry.id) }) }}</span>
-            <span v-if="entryOf(entry.key)?.stat !== entry.speed" class="muted">{{
-              t('compare.stat', { stat: entryOf(entry.key)!.stat! })
-            }}</span>
-            <button type="button" class="setting" @click="editors[entry.key]?.openPicker()">
-              <Pencil :size="14" aria-hidden="true" /><span>{{ t('calc.bands.pokemon') }}</span>
-            </button>
-            <button type="button" class="setting" @click="clear(entry.key)">
-              <Trash2 :size="16" aria-hidden="true" /><span>{{ t('speed.clear') }}</span>
-            </button>
-          </div>
           <SpeedEditor
             :ref="editorRef(entry.key)"
             :id="entry.id"
@@ -1247,6 +1234,17 @@ function resetAll() {
             :move-label="moveLabel(entry.key)"
             @move="moveToOther(entry.key)"
           />
+        </template>
+        <!-- On phones, where its row has no room for them (`SpeedOrderRow`). -->
+        <template v-if="mode === 'order'" #actions="{ entry }">
+          <div class="entry-do">
+            <button type="button" @click="editors[entry.key]?.openPicker()">
+              <Pencil :size="15" aria-hidden="true" />{{ t('calc.bands.pokemon') }}
+            </button>
+            <button type="button" @click="clear(entry.key)">
+              <Trash2 :size="15" aria-hidden="true" />{{ t('speed.clear') }}
+            </button>
+          </div>
         </template>
         <!-- Yours against the opponents: a slot adding a second to each team that has room for one, greyed out until
              its first is picked. -->
@@ -2018,34 +2016,32 @@ html:has(.compare-page) {
 :deep(.row-add) {
   margin-top: 6px;
 }
-/* In speed order, over an open one's build; the build's strip joins what's over it, so its own room is doubled. */
+/* In speed order on phones, under an open one's modifiers: quiet, the icons its row has on wide screens with their words. */
 .entry-do {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 8px;
-  margin-bottom: 24px;
+  display: none;
 }
-.entry-do > .setting:first-of-type {
-  margin-left: auto;
-}
-/* In a panel, so flat, over the shared box's own look. */
-:root:root:root:root:root .entry-do > .setting {
-  box-shadow: none;
-}
-:root:root:root:root:root .entry-do > .setting:not(:hover) {
-  background: var(--cell);
-}
-/* The two side by side, under what it says of its Speed. */
 @media (max-width: 720px) {
-  .entry-do::before {
-    content: '';
-    flex-basis: 100%;
-    order: 1;
+  .entry-do {
+    display: flex;
+    gap: 18px;
+    margin: 6px 0 -6px;
   }
-  .entry-do > .setting {
-    flex: 1 1 auto;
-    order: 2;
+  .entry-do > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0;
+    font: inherit;
+    font-size: 0.93em;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .entry-do > button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 1px;
   }
 }
 /* In speed order, the list at the most it takes: said where one more would go. */

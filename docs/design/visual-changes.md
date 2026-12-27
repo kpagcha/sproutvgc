@@ -581,10 +581,12 @@ The Speed order, 2026-12-26 (`SpeedLineup`), and the speed comparison past a pai
 - A row that opens takes the heading strips' fill; ink only where what it opened ends.
 - A chart under a list with the same things in the same order goes into its rows (2026-12-27): each row its lane on one shared axis, the
   thing itself its mark. The page is a panel shorter, and the order shows as a staircase.
-- A row dragged along its lane reorders the list as it goes; a choice that would move it stands where it would put it. On trial.
-- What's being changed never moves: the rest of the list goes round it, and where it moves now is marked.
+- A row dragged along its lane reorders the list once let go. On trial.
+- A choice says what it would do where it's made (its Speed, the place it would give), rather than standing where it would lead: put between the
+  rows, the choices broke the list up and moved it all on opening.
+- What opens in a list is one card with its row, short, with its rare actions as icons in the row; what's under it slides once, by `transform`.
+  Animating heights, or scrolling to hold something still, feels heavy.
 - A line that follows the pointer keeps every part in its place, those with nothing to say included, and as tall.
-- What's open in a list is parted from it by the page, not by a line: in dark, ink lines don't show.
 - Where it could go: the rankings, an event's standings, the tiers' lists.
 
 ## Not kept

@@ -1,9 +1,8 @@
-// The speed order's what-ifs: the fewest points that pass the next one ahead, and where each modifier would put one.
+// The speed order's what-ifs: the fewest points that pass the next one ahead, and the place each modifier would give one.
 
 import type { PokemonId } from '@/data/dex'
-import { t } from '@/i18n'
 import { buildSpeed, modButtons, toggled, type SpeedBuild } from './speedBuild'
-import { movesBefore } from './speedLineup'
+import { movePlaces, movesBefore } from './speedLineup'
 import { POINTS } from './speedReverse'
 
 interface Mover {
@@ -28,31 +27,28 @@ export function toPass(m: Mover, all: readonly Mover[], trickRoom: boolean) {
   return { next, by: by.length ? by.reduce((x, y) => (Math.abs(y) < Math.abs(x) ? y : x)) : null }
 }
 
-const stageLabel = (n: number) => t('compare.order.stage', { n: n > 0 ? `+${n}` : String(n).replace('-', '−') })
-
-/** A modifier one could take on or off (its stage a step either way), and its build and Speed then. */
-export function modChoices(id: PokemonId, build: SpeedBuild) {
-  const choices = modButtons(id).map((b) => {
-    const on = build.toggles.includes(b.key)
-    // Off, its name alone: how much it changes is said by the Speed.
-    const label = on ? t('compare.order.without', { mod: b.label.replace(/ ×.*$/, '') }) : b.label
-    return {
-      key: b.key as string,
-      label,
-      item: b.item,
-      to: { toggles: toggled(build.toggles, b.key) } as Partial<SpeedBuild>,
-    }
-  })
-  const steps = [1, -1]
-    .map((d) => ({ key: d > 0 ? 'stage-up' : 'stage-down', stage: build.stage + d }))
-    .filter((s) => Math.abs(s.stage) <= 6)
-    .map(({ key, stage }) => ({
-      key,
-      // Back to none, the one it takes off.
-      label: stage ? stageLabel(stage) : t('compare.order.without', { mod: stageLabel(build.stage) }),
-      item: undefined,
-      to: { stage } as Partial<SpeedBuild>,
-    }))
-  return [...choices, ...steps].map((c) => ({ ...c, speed: buildSpeed(id, { ...build, ...c.to }) }))
+/**
+ * What one would be at with each modifier turned on, or off when it's on, and with its stage a step up and down: its
+ * Speed, its place among the others, and whether that's earlier or later than now.
+ */
+export function modChoices(m: Mover, all: readonly Mover[], trickRoom: boolean) {
+  const placeAt = (speed: number) =>
+    movePlaces(
+      all.map((o) => ({ key: o.key, speed: o.key === m.key ? speed : o.speed })),
+      trickRoom,
+    ).get(m.key)!
+  const now = placeAt(m.speed).rank
+  const at = (to: Partial<SpeedBuild>) => {
+    const speed = buildSpeed(m.id, { ...m.build, ...to })
+    const place = placeAt(speed)
+    return { to, speed, place, way: place.rank < now ? 'earlier' : place.rank > now ? 'later' : 'same' } as const
+  }
+  return {
+    mods: modButtons(m.id).map((b) => ({
+      ...b,
+      on: m.build.toggles.includes(b.key),
+      ...at({ toggles: toggled(m.build.toggles, b.key) }),
+    })),
+    stage: { down: at({ stage: Math.max(-6, m.build.stage - 1) }), up: at({ stage: Math.min(6, m.build.stage + 1) }) },
+  }
 }
-export type ModChoice = ReturnType<typeof modChoices>[number]

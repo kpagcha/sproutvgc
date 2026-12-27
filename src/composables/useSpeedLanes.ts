@@ -67,10 +67,12 @@ export function useSpeedLanes(mons: () => readonly LaneMon[], trickRoom: () => b
   /** The one being dragged along its lane, where they can be (`SpeedTrack`'s `movable`). */
   const dragging = ref<string | null>(null)
   /** Read under the pointer; off a lane, let go a moment later, so going from one to the next doesn't blink. */
+  /** Nothing read under the pointer meanwhile, only by a tap. */
+  const quiet = ref(false)
   let leaving: ReturnType<typeof setTimeout> | undefined
   function hover(r: Read | null) {
     clearTimeout(leaving)
-    if (r) hovered.value = r
+    if (r && !quiet.value) hovered.value = r
     else leaving = setTimeout(() => (hovered.value = null), 180)
   }
   onScopeDispose(() => clearTimeout(leaving))
@@ -112,7 +114,7 @@ export function useSpeedLanes(mons: () => readonly LaneMon[], trickRoom: () => b
     const place = lanes.value.some((x) => x.m.sets) ? null : movePlaces(all, trickRoom()).get(r.key)!
     return { id: l.m.id, speed: r.speed, common: l.m.sets && r.speed === l.m.speed, builds, place }
   })
-  return { lanes, at, speedAt, hovered, hover, pinned, dragging, read, kindOf, readOut }
+  return { lanes, at, speedAt, hovered, hover, quiet, pinned, dragging, read, kindOf, readOut }
 }
 export type SpeedLanesState = ReturnType<typeof useSpeedLanes>
 export type SpeedLane = SpeedLanesState['lanes']['value'][number]

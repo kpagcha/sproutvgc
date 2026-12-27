@@ -16,6 +16,8 @@ changed here changes there.
 - 2026-12-27: a pencil on Change the Pokémon.
 - 2026-12-27: a drag moves no row until it's let go.
 - 2026-12-27: what's open told at once from the rest of the list, dark above all.
+- 2026-12-27: the open one is one compact card, its modifiers tiles with the place each gives, in place of the modifiers between the rows, which
+  made opening heavy and broke the list up.
 - 2026-12-27: sprites in the line under the list, and nothing moving in it from one lane to the next.
 
 ## The audit
@@ -66,25 +68,25 @@ Shown as a mockup, then both built 2026-12-27, by the owner's word ("let's try b
 - **Drag to overtake.** A Pokémon dragged along its lane sets its points at its nature. The rows change places once it's let go (as it
   went, at first: turned down); meanwhile the others' Speeds are lines on its lane. Under them: its place, the points it still needs to pass the next one ahead, and the way back to what it was. It took the
   place of a finger moved along a lane to read a Speed; a tap still reads one.
-- **What would move it.** With a row open, each modifier it could take on or off is between the rows it would move between, with the Speed it
-  would have. A tap does it. They took the place of the Modifiers tiles.
-- The open row keeps its place in the list and on the screen while it's changed, as it did before, so where it moves now is marked
-  ("Incineroar moves here"); closed, it goes there. In the mockup it moved at once, but there it had no controls under it to lose.
-- The open row is a card of its own: its row on a cell's fill, the list parted from it over and under, the page seen between. The modifiers lie
-  in gaps where the page is seen too. With the heading strips' fill and an ink line, in dark it was all one block.
-- What opens and folds slides its height (`slide`), and the row tapped, then its controls, are held where they are by scrolling as much, frame by
-  frame. Scrolled at once instead, the page jumped 40px and came back. The page keeps the scrollbar's room (`scrollbar-gutter`), or it all moved
-  sideways as the scrollbar came.
+- **What would move it.** First each modifier stood between the rows it would move the open one between. Audited by its looks and dropped the
+  same day: the gaps were the strongest shapes on the page and mostly empty, most modifiers fell in one, a sentence had to explain them, opening
+  added 375px and moved the whole page for up to 900ms. Now they're tiles in the open row's card (`SpeedOrderMods`), each with the Speed and the
+  place it would give, green earlier, red later; on, yellow, with what it would be off. The stage is a tile with a step either way.
+- The card is the row on a cell's fill and its controls under it, ink over and under the two, with no headings: about 190px. Changing its Pokémon and
+  clearing it are quiet icons in the row, on phones with their words under the tiles. "Base" went: it's the Speed with no points, not the base stat.
+- While one is open the pointer reads nothing on the lanes; a tap does.
+- It fades in and what's under it slides once, 170ms, by `transform` alone. Sliding heights, and scrolling to hold the row still, were what made it
+  heavy. The page keeps the scrollbar's room (`scrollbar-gutter`), or it all moved sideways as the scrollbar came.
+- The open row keeps its place in the list while it's changed, as before, its number saying where it moves now; closed, it goes there.
 - The Speed read has a place per nature effect, given or not, and is let go 180ms after the pointer leaves a lane, so going down the lanes blinks
   nothing.
-- `SpeedEditor` is the solver session's, so its tiles are hidden from `SpeedLineup`. Once that's merged, better a prop of its own.
-- Known weak point: in a long list a modifier can be a screen or more away from the open row.
+- `SpeedEditor` is the solver session's, so its headings and tiles are hidden from `SpeedLineup`. Once that's merged, better a prop of its own.
 
 ## Where things are
 
 - `src/composables/useSpeedLanes.ts`: several Pokémon on one axis, and the Speed read.
 - `src/components/SpeedTrack.vue`: one lane. `SpeedReadout.vue`: the line saying the Speed read.
-- `src/lib/speedOrder.ts`: what passes the next one ahead, and each modifier's build. `SpeedOrderGap.vue`: the modifiers between two rows.
+- `src/lib/speedOrder.ts`: what passes the next one ahead, and each modifier's build. `SpeedOrderMods.vue`: the open one's modifiers.
 - `src/components/SpeedOrderRow.vue`: a row of the order, in `SpeedLineup.vue`. `SpeedLanes.vue`: the comparison's map.
 
 ## Links to look at
