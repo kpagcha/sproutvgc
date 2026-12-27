@@ -5,7 +5,7 @@ import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t, tSplit, type MessageKey } from '@/i18n'
-import { effectName, mark, monName, noneText, partsOf, plainName, signed } from '@/lib/sim/words'
+import { effectName, moveName, mark, monName, noneText, partsOf, plainName, signed } from '@/lib/sim/words'
 import { revealAll, revealTop } from '@/lib/reveal'
 import { aimSlip } from '@/lib/sim/aim'
 import { stoneMega, type Member } from '@/lib/team'
@@ -214,7 +214,7 @@ async function aim(p: Place, target: number) {
   if (slip && settings.value.askAim && a?.do === 'move' && a.target !== target) {
     const ref = targetsOf(p, optionOf(p, a)).find((x) => x.loc === target)!.ref
     const ok = await confirmDialog({
-      message: t(`sim.slip.${slip}`, { move: effectName(a.move), name: plainName(props.view, ref) }),
+      message: t(`sim.slip.${slip}`, { move: moveName(a.move), name: plainName(props.view, ref) }),
       move: a.move in MOVES ? (a.move as MoveId) : undefined,
       confirm: t('sim.slip.go'),
       never: { label: t('sim.slip.never'), set: () => (settings.value.askAim = false) },
@@ -452,7 +452,7 @@ function choiceText(p: Place): string {
   if (a?.do === 'switch') return t('sim.switchesTo', { name: mark(a.to) })
   if (a?.do !== 'move') return ''
   const target = targetsOf(p, optionOf(p, a)).find((x) => x.loc === a.target)
-  const name = effectName(a.move)
+  const name = moveName(a.move)
   const hits = target ? [target.ref] : spreadOf(p, optionOf(p, a))
   const said = hits.length ? t('sim.moveOn', { move: name, target: hits.map(mark).join(' ') }) : name
   return said
@@ -506,7 +506,7 @@ const plan = computed(() =>
           mega: evolves(p) ? megaFor(p) : null,
           note: notes.filter(Boolean).join(' · '),
           move: made in MOVES ? (made as MoveId) : null,
-          what: effectName(made),
+          what: moveName(made),
           on: on.map((mon) => ({ mon, hits: hits.filter((x) => x.target === mon) })),
           whom: on.length || does?.cant ? '' : does?.fails ? noneText(does.fails) : forText(p, m),
         },
@@ -520,7 +520,7 @@ const heading = computed(() => {
   const name = plainName(props.view, p.slot.mon)
   const theirs = p.side === 'p2'
   const a = at_(p.side, p.i)
-  if (aiming.value && a?.do === 'move') return t('sim.aim', { move: effectName(a.move) })
+  if (aiming.value && a?.do === 'move') return t('sim.aim', { move: moveName(a.move) })
   if (p.slot.kind === 'switch' && p.slot.revives) return t('sim.whoRevives', { name })
   if (p.slot.kind === 'switch') return t(theirs ? 'sim.whoComesInTheirs' : 'sim.whoComesIn', { name })
   return t(theirs ? 'sim.whatWillTheirs' : 'sim.whatWill', { name })
@@ -606,7 +606,7 @@ const picks = (p: Place, what: string) => {
                   :category="MOVES[m.id as MoveId].category"
                   :tip="false"
               /></span>
-              <span class="name">{{ effectName(m.id) }}</span>
+              <span class="name">{{ moveName(m.id) }}</span>
               <small v-if="!m.disabled && priorityText(now, m)" class="weighed">{{ priorityText(now, m) }}</small>
               <small v-if="!m.disabled && accuracyText(now, m)" class="weighed">{{ accuracyText(now, m) }}</small>
               <small v-if="m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>

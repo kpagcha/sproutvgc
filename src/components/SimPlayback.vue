@@ -6,7 +6,7 @@ import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
 import type { Part } from '@/lib/sim/part'
-import { effectName, eventText, plainName } from '@/lib/sim/words'
+import { moveName, eventText, plainName } from '@/lib/sim/words'
 import type { BattleView, MonRef } from '@/lib/sim/types'
 import PokemonIcon from '@/components/PokemonIcon'
 import PokemonImage from '@/components/PokemonImage.vue'
@@ -53,7 +53,7 @@ const lines = computed(() => props.part.lines.slice(-2))
         <span v-if="move" class="what">
           <span class="who">{{ plainName(view, head.who!) }}</span>
           <b class="move">
-            <TypeIcon v-if="MOVES[move as MoveId]" :type="MOVES[move as MoveId].type" />{{ effectName(move) }}
+            <TypeIcon v-if="MOVES[move as MoveId]" :type="MOVES[move as MoveId].type" />{{ moveName(move) }}
           </b>
         </span>
         <b v-else class="what said"><SimText :text="eventText(head, view)" :view /></b>

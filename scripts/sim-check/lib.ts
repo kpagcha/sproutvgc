@@ -27,6 +27,7 @@ export const POKEMON = read<Record<string, PokemonData>>('pokemon.data')
 export const LEARNS = read<Record<string, string[]>>('pokemon.learnsets')
 export const MOVES = read<Record<string, { category: string; accuracy?: number; priority?: number }>>('moves.data')
 export const ITEMS = read<Record<string, { megas?: Record<string, string> }>>('items.data')
+export const MOVE_NAMES = read<Record<string, string>>('moves.names.en')
 /** The regulation's entries of a category. */
 export const legal = (category: 'moves' | 'abilities' | 'items') =>
   Object.entries(read<Record<string, { available?: boolean }>>(category)).flatMap(([id, x]) =>

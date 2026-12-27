@@ -41,6 +41,9 @@ export function effectName(id: string): string {
   return id
 }
 
+/** A move's name: Showdown's ID for some is a condition's too (Rain Dance and its rain). */
+export const moveName = (id: string) => (id in MOVES ? refName(move(id as keyof typeof MOVES)) : effectName(id))
+
 /** A Pokémon of the battle by its name alone, a Mega by the one it Mega Evolved from: said to be one beside it. */
 export function plainName(view: BattleView, ref: MonRef): string {
   const id = view.mons.find((m) => m.ref === ref)?.species as PokemonId | undefined
@@ -134,7 +137,7 @@ export function lastingShort(x: Lasting): string {
 }
 /** The same in full: "Encore (Fake Out), 2 turns left". */
 export function lastingText(x: Lasting): string {
-  const name = x.move ? `${effectName(x.id)} (${effectName(x.move)})` : effectName(x.id)
+  const name = x.move ? `${effectName(x.id)} (${moveName(x.move)})` : effectName(x.id)
   if (!x.turns) return lastingShort(x)
   return x.turns === 1 ? t('sim.turnLeft', { name }) : t('sim.turnsLeft', { name, n: x.turns })
 }
@@ -165,7 +168,7 @@ export const hitNote = (e: LogEvent) =>
 /** What an event says, its Pokémon marked, or nothing when another beside it says it. */
 export function eventText(e: LogEvent, view: BattleView): string {
   const who = e.who ? mark(e.who) : ''
-  const what = e.id ? effectName(e.id) : ''
+  const what = !e.id ? '' : e.type === 'move' ? moveName(e.id) : effectName(e.id)
   const from = e.from ? ` (${effectName(e.from)})` : ''
   const pp = e.move && e.n ? ` −${e.n} PP` : ''
   switch (e.type) {
@@ -249,8 +252,8 @@ export function eventText(e: LogEvent, view: BattleView): string {
   if (key)
     return t(key, { who, what, n: e.n ?? 0, target: e.target ? mark(e.target) : '' }) + (e.type === '-end' ? '' : from)
   if (!who || !what) return ''
-  if (pp) return `${who} ${effectName(e.move!)}${pp} (${what})`
-  const about = [e.move && effectName(e.move), e.from && e.from !== e.id && effectName(e.from)].filter(Boolean)
+  if (pp) return `${who} ${moveName(e.move!)}${pp} (${what})`
+  const about = [e.move && moveName(e.move), e.from && e.from !== e.id && effectName(e.from)].filter(Boolean)
   return `${who} ${what}${about.length ? ` (${about.join(', ')})` : ''}`
 }
 
@@ -265,7 +268,7 @@ export function rollName(r: Roll, view: BattleView, marked = false): string {
     return t(r.kind === 'tie' ? 'sim.roll.tie' : 'sim.roll.comesIn', { names })
   }
   if (r.kind === 'gender') return t('sim.roll.gender', { who: monName(view, r.source!) })
-  const what = r.effect ? effectName(r.effect) : r.move ? effectName(r.move) : ''
+  const what = r.effect ? effectName(r.effect) : r.move ? moveName(r.move) : ''
   const source = r.source ? monName(view, r.source) : ''
   if (!r.target || r.target === r.source) return `${source}: ${what}`
   return t('sim.roll.on', { source, what, target: monName(view, r.target) })
@@ -286,7 +289,9 @@ export const isQuiet = (r: Roll) =>
   !(sporesOf(r) && r.value !== 'none')
 /** The rolls of a step nothing came of, as one line: "Other rolls: Paralysis, Quick Claw". */
 export const quietText = (rolls: readonly Roll[]) =>
-  t('sim.otherRolls', { names: [...new Set(rolls.map((r) => effectName(r.effect ?? r.move ?? '')))].join(', ') })
+  t('sim.otherRolls', {
+    names: [...new Set(rolls.map((r) => (r.effect ? effectName(r.effect) : moveName(r.move ?? ''))))].join(', '),
+  })
 
 const KINDS: Partial<Record<Roll['kind'], [yes: MessageKey, no: MessageKey]>> = {
   hit: ['sim.roll.hits', 'sim.roll.misses'],

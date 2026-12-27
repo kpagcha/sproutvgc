@@ -9,7 +9,7 @@ import SimName from '@/components/SimName.vue'
 import SimRoll from '@/components/SimRoll.vue'
 import SimText from '@/components/SimText.vue'
 import TypeIcon from '@/components/TypeIcon'
-import { effectName, isQuiet, mark, outcomeName, quietText, rollName, signed } from '@/lib/sim/words'
+import { moveName, isQuiet, mark, outcomeName, quietText, rollName, signed } from '@/lib/sim/words'
 import type { Roll, Step } from '@/lib/sim/types'
 
 // A step of the battle, line by line: a move with its type, what it did under it, HP as a bar from what it was to what it
@@ -175,8 +175,8 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
                 <SimText
                   :text="
                     l.move.target && l.move.target !== l.move.who
-                      ? t('sim.moveOn', { move: effectName(l.move.id), target: mark(l.move.target) })
-                      : effectName(l.move.id)
+                      ? t('sim.moveOn', { move: moveName(l.move.id), target: mark(l.move.target) })
+                      : moveName(l.move.id)
                   "
                   :view="step.after"
                   bare

@@ -6,7 +6,7 @@ import { revealAll } from '@/lib/reveal'
 import { likeliest, reasonsOf, type Reason, type Side } from '@/lib/sim/reasons'
 import type { MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
-import { effectName, hitOf, isQuiet, mark, monName, outcomeText, rollName } from '@/lib/sim/words'
+import { moveName, hitOf, isQuiet, mark, monName, outcomeText, rollName } from '@/lib/sim/words'
 import type { Actions, BattleView, Dealt, MonRef, Roll, Turn } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
@@ -285,8 +285,8 @@ const whoseText = (r: Roll) =>
   !isAttack(r)
     ? rollName(r, props.view, true)
     : r.target && r.target !== r.source
-      ? `${mark(r.source!)} ${t('sim.moveOn', { move: effectName(r.move!), target: mark(r.target) })}`
-      : `${mark(r.source!)} ${effectName(r.move!)}`
+      ? `${mark(r.source!)} ${t('sim.moveOn', { move: moveName(r.move!), target: mark(r.target) })}`
+      : `${mark(r.source!)} ${moveName(r.move!)}`
 /** The outcomes to set for it to come about, the likeliest way it did; none when it does as they stand. */
 const way = shallowRef<Record<string, string> | null>(null)
 let looking = 0
@@ -437,7 +437,7 @@ async function setWay() {
         <p class="what">
           <SimName :view :mon="a.source" />
           <TypeIcon v-if="a.move in MOVES" :type="MOVES[a.move as MoveId].type" />
-          <b>{{ effectName(a.move) }}</b>
+          <b>{{ moveName(a.move) }}</b>
         </p>
         <SimRollGroup
           v-for="g in a.targets"

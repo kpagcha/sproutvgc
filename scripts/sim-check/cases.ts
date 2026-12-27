@@ -287,6 +287,10 @@ const AGAIN: [name: string, user: SimSet, move: string, said: Said, then?: strin
   ['Leech Seed again', mon('whimsicott', 'infiltrator', 'leechseed'), 'leechseed', 'already'],
   ['Tailwind again', mon('whimsicott', 'infiltrator', 'tailwind'), 'tailwind', 'already'],
   ['Rain Dance again', mon('milotic', 'marvelscale', 'raindance'), 'raindance', 'already'],
+  ['Substitute again', mon('whimsicott', 'infiltrator', 'substitute'), 'substitute', 'already'],
+  ['Aqua Ring again', mon('milotic', 'marvelscale', 'aquaring'), 'aquaring', 'already'],
+  ['Wish again', mon('sylveon', 'cutecharm', 'wish'), 'wish', 'already'],
+  ['Stockpile again, to add to it', mon('arbok', 'intimidate', 'stockpile'), 'stockpile', 'works'],
   ['Toxic on one burned', mon('milotic', 'marvelscale', ['willowisp', 'toxic']), 'willowisp', 'none: brn', 'toxic'],
 ]
 

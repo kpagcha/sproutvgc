@@ -662,7 +662,10 @@ function alreadySo(b: Battle, user: SimPokemon, move: SimActiveMove, out: readon
     else if (x.status && (move.status || move.id === 'yawn')) on.set(refOf(x), { by: x.status })
   }
   const side = b.sides.find((s) => (s === user.side) === (move.target !== 'foeSide'))!
+  const place = user.side.slotConditions[user.position] ?? {}
   const whole =
+    // On its user alone: Substitute, Aqua Ring, a Wish still to come.
+    (move.target === 'self' && (id in user.volatiles || toId(move.slotCondition ?? '') in place)) ||
     (!!move.sideCondition && toId(move.sideCondition) in side.sideConditions) ||
     (!!move.weather && b.field.weather === toId(move.weather)) ||
     (!!move.terrain && b.field.terrain === toId(move.terrain)) ||
@@ -828,6 +831,12 @@ function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, M
   const out: Record<string, MoveExpected> = {}
   for (const { id, disabled, target: kind = '' } of slot.moves) {
     const move = b.dex.getActiveMove(id)
+    // On its user alone, only that it's on already.
+    if (kind === 'self' && !disabled && move.category === 'Status') {
+      const { worked, already } = tryMove(state, ref, mega, id, undefined, 0)
+      if (!worked && already.whole) out[id] = { on: [], fails: { already: true } }
+      continue
+    }
     if (disabled || !move.exists || !(AIMED.has(kind) || WIDE.has(kind))) continue
     const attacks = move.category !== 'Status'
     const wide = WIDE.has(kind)

@@ -19,6 +19,7 @@ export interface SimActiveMove extends SimEntry {
   status?: string
   volatileStatus?: string
   sideCondition?: string
+  slotCondition?: string
   weather?: string
   terrain?: string
   exists: boolean

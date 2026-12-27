@@ -9,6 +9,7 @@ import {
   isTurn,
   ITEMS,
   LEARNS,
+  MOVE_NAMES,
   legal,
   POKEMON,
   randomActions,
@@ -155,6 +156,8 @@ export const check: Check = {
         const text = words.eventText(e, after)
         if (!text && !['upkeep', 'win', 'tie', 'detailschange'].includes(e.type))
           report.problem(`No words for ${e.type} ${e.id ?? ''}`, e)
+        if (e.type === 'move' && MOVE_NAMES[e.id!] && !text.includes(MOVE_NAMES[e.id!]))
+          report.problem(`${e.id} by another name`, text)
         if (/undefined|NaN|null/.test(text)) report.problem(`Broken words for ${e.type} ${e.id ?? ''}`, text)
         for (const id of [e.id, e.from])
           if (nameless(id) && text.includes(id!)) report.problem(`${id} has no name`, text)
