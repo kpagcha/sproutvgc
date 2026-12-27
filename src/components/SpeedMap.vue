@@ -125,11 +125,12 @@ const lanes = computed(() =>
 
 /** A side's Speeds it can be at, the slowest first. */
 const speedsOf = (x: MapSide) => [...new Set(x.candidates.map((c) => c.speed))].sort((p, q) => p - q)
-function snap(x: MapSide, e: PointerEvent) {
+/** The Speed it can be at nearest the pointer, `off` pixels from it (a Pokémon held off its middle). */
+function snap(x: MapSide, e: PointerEvent, off = 0) {
   const speeds = speedsOf(x)
   if (!track.value || !speeds.length) return null
   const r = track.value.getBoundingClientRect()
-  const k = (e.clientX - r.left - END) / (r.width - 2 * END)
+  const k = (e.clientX - off - r.left - END) / (r.width - 2 * END)
   const v = axis.value.lo + (props.trickRoom ? 1 - k : k) * axis.value.span
   return speeds.reduce((p, q) => (Math.abs(q - v) < Math.abs(p - v) ? q : p))
 }
@@ -141,19 +142,27 @@ function unhover(s: Side) {
   hovered.value = next
   emit('hover', s, null)
 }
-let drag: { s: Side; start: number; was: boolean; moved: boolean } | null = null
+/** How far a Pokémon's pressed before it's a drag. */
+const DRAG_FROM = 4
+let drag: { s: Side; start: number; was: boolean; moved: boolean; x: number; runner: boolean; off: number } | null =
+  null
 function onDown(x: MapSide, e: PointerEvent) {
   if (e.button !== 0) return
-  const sp = snap(x, e)
-  if (sp === null) return
+  // Held by its Pokémon, it goes from where it stands, and only once it's moved; anywhere else, the Speed there is taken.
+  const runner = (e.target as Element).closest('.runner')
+  const box = runner?.getBoundingClientRect()
+  const off = box ? e.clientX - (box.left + box.width / 2) : 0
+  const sp = runner ? x.at : snap(x, e)
+  if (sp === null || !x.candidates.length) return
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   unhover(x.s)
   held.value = true
-  drag = { s: x.s, start: sp, was: props.pinned?.[x.s] === sp, moved: false }
-  if (!drag.was) emit('pin', x.s, sp)
+  drag = { s: x.s, start: sp, was: props.pinned?.[x.s] === sp, moved: false, x: e.clientX, runner: !!runner, off }
+  if (!drag.was && !runner) emit('pin', x.s, sp)
 }
 function onMove(x: MapSide, e: PointerEvent) {
-  const sp = snap(x, e)
+  if (drag?.s === x.s && drag.runner && !drag.moved && Math.abs(e.clientX - drag.x) < DRAG_FROM) return
+  const sp = snap(x, e, drag?.off)
   if (sp === null) return
   if (drag?.s === x.s) {
     if (sp !== drag.start || drag.moved) {
@@ -431,8 +440,20 @@ function onKey(x: MapSide, e: KeyboardEvent) {
   pointer-events: none;
   transition: left var(--glide);
 }
+/* A handle where there's a Speed to pick. */
+.live > .runner {
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  pointer-events: auto;
+}
+.held > .live,
+.held > .live > .runner {
+  cursor: grabbing;
+}
 /* The sprites look left: turned to run right. */
 .runner img {
+  pointer-events: none;
   width: calc(var(--runner) * 1.15);
   max-width: none;
   height: auto;

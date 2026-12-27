@@ -52,7 +52,8 @@ panel and what the map shows are as it says.
   Speed hovered is only read, under the track: whether it does it, the builds giving it, its share, and on the other's lane what it takes
   against it. Nothing else moves with the pointer. One selected (a click, a drag, a tap, the arrow keys) stays, its Pokémon moving there
   (gray where it doesn't do it), and selected again goes back, as does "Back to ≥ 144" under the track, a chip a side; on the other's lane, the answer goes
-  with it.
+  with it. A Pokémon with Speeds to pick is a handle itself (a grab hand over it), dragged from where it stands; pressed alone, a selected
+  one goes back.
 - Head to head (`SpeedPairs`): with both at several builds, a grid, each pair a square as large as the two meet; with one at a single build,
   the other's builds a cell each. Not shown when it's out of reach.
 
