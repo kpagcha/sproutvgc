@@ -4,14 +4,13 @@ import { ArrowLeftRight, ChevronDown, Dices, Percent, Play, Undo2 } from '@lucid
 import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
-import { t, type MessageKey } from '@/i18n'
+import { t, tSplit, type MessageKey } from '@/i18n'
 import { effectName, mark, monName, partsOf, plainName, signed } from '@/lib/sim/words'
 import { revealAll, revealTop } from '@/lib/reveal'
 import { aimSlip } from '@/lib/sim/aim'
 import { expectedOf, type Expected } from '@/lib/sim/damage'
 import { stoneMega, type Member } from '@/lib/team'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk, Turn } from '@/lib/sim/types'
-import SimName from '@/components/SimName.vue'
 import SimReady from '@/components/SimReady.vue'
 import SimText from '@/components/SimText.vue'
 import { useBattleSim } from '@/composables/useBattleSim'
@@ -521,10 +520,21 @@ const picks = (p: Place, what: string) => {
               :key="x.loc"
               type="button"
               class="cell"
-              :class="{ on: aimedLoc === x.loc, unlikely: aimedLoc !== x.loc && slipOf(now, x.loc) }"
+              :class="[
+                x.ref.slice(0, 2),
+                {
+                  own: x.loc < 0,
+                  on: aimedLoc === x.loc,
+                  unlikely: aimedLoc !== x.loc && slipOf(now, x.loc),
+                },
+              ]"
               @click="aim(now, x.loc)"
             >
-              <SimName class="name" :view :mon="x.ref" />
+              <PokemonIcon v-if="icon(x.ref)" :id="icon(x.ref)!" :scale="x.loc < 0 ? 1 : 1.5" />
+              <span class="name"
+                ><span v-if="x.ref.startsWith('p2')" class="sr-only">{{ t('sim.opposingShort') }}</span
+                >{{ plainName(view, x.ref) }}</span
+              >
               <small>{{ x.loc < 0 ? t('sim.ally') : '' }} {{ t('sim.hpLeft', { pct: hp(x.ref) }) }}</small>
               <span v-if="aimedAt(x.ref).length || aimAccuracy(now, x.ref)" class="damage aim">
                 <SimDamage v-if="aimedAt(x.ref).length" :hits="aimedAt(x.ref)" :view alone />
@@ -534,9 +544,6 @@ const picks = (p: Place, what: string) => {
           </div>
         </div>
         <div v-else-if="now.slot.kind === 'switch' || now.slot.canSwitch" class="bench under">
-          <p v-if="now.slot.kind === 'move'" class="muted switch-to">
-            <ArrowLeftRight :size="14" aria-hidden="true" />{{ t('sim.switchTo') }}
-          </p>
           <div class="options">
             <button
               v-for="ref in ask.sides[now.side].bench"
@@ -547,8 +554,16 @@ const picks = (p: Place, what: string) => {
               :disabled="comingIn(now, ref)"
               @click="sendIn(now, ref)"
             >
-              <PokemonIcon v-if="icon(ref)" :id="icon(ref)!" />
+              <!-- Said on each: a switch is never taken for a target, which comes up in its place. -->
+              <template v-if="now.slot.kind === 'move'">
+                <ArrowLeftRight class="swap" :size="14" aria-hidden="true" />
+                <span>{{ tSplit('sim.switchTo', 'name')[0] }}</span>
+              </template>
+              <PokemonIcon v-if="icon(ref)" :id="icon(ref)!" :scale="0.8" />
               <span class="name">{{ plainName(view, ref) }}</span>
+              <span v-if="now.slot.kind === 'move' && tSplit('sim.switchTo', 'name')[1]">{{
+                tSplit('sim.switchTo', 'name')[1]
+              }}</span>
               <small>{{ hp(ref) }}</small>
             </button>
           </div>
@@ -776,8 +791,66 @@ const picks = (p: Place, what: string) => {
   flex: none;
   gap: 3px;
 }
+/* A switch: a slim line, a target being a tall box in its side's color. */
+.bench .cell {
+  flex-wrap: nowrap;
+  gap: 6px;
+  min-height: 34px;
+  padding-block: 2px;
+}
+.bench .name,
+.targets .name {
+  font-weight: bold;
+}
+.swap {
+  flex: none;
+}
+.bench .cell:not(.on) .swap {
+  color: var(--muted);
+}
+/* Its sprite, then its name and HP over what the move does to it. */
 .targets .cell {
+  --side: var(--accent);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
   min-height: 62px;
+  padding-left: 4px;
+}
+.targets .p2 {
+  --side: var(--opponent);
+}
+.targets .cell:not(.on) {
+  background: color-mix(in srgb, var(--side) 18%, var(--cell));
+}
+.targets .cell:not(.on):hover {
+  background: color-mix(in srgb, var(--side) 28%, var(--cell));
+}
+/* Muted is too faint on the wash. */
+.targets .cell:not(.on) small,
+.targets .cell:not(.on) :deep(.hits .muted) {
+  color: var(--text);
+}
+.targets .cell > .sheet-icon {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+/* A move with no damage to say: all on one line. */
+.targets .cell:not(:has(.aim)) {
+  align-items: center;
+}
+.targets .cell:not(:has(.aim)) > .sheet-icon {
+  grid-row: 1;
+}
+.targets .aim {
+  grid-column: 2 / -1;
+  align-items: baseline;
+  font-size: 1.15em;
+}
+/* One of its own side on a line of its own, away from the opponents. */
+.targets .own {
+  grid-column: 1 / -1;
+  min-height: 50px;
 }
 .for {
   font-size: 0.85em;
@@ -1009,28 +1082,11 @@ const picks = (p: Place, what: string) => {
     display: none;
   }
 }
-/* One to come in: its HP under its name, beside its icon. */
+/* A switch or a target to a line, its name and damage whole. */
 @container (max-width: 420px) {
-  .bench .cell {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 0 6px;
-    padding-inline: 4px;
-  }
-  .bench .cell > :first-child {
-    grid-row: 1 / span 2;
-  }
-  .bench .cell small {
-    margin: 0;
-  }
-}
-/* A target to a line, its damage and knockout whole. */
-@container (max-width: 320px) {
+  .bench .options,
   .targets {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .targets .cell {
-    min-height: 54px;
   }
 }
 </style>

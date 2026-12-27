@@ -3360,7 +3360,7 @@ export const messages = {
   'sim.skip': 'Skip',
   'sim.nextLine': 'What happens next',
   'sim.watch': 'Watch again',
-  'sim.switchTo': 'Switch to',
+  'sim.switchTo': 'Switch to {name}',
   'sim.stuck': "Can't switch",
   'sim.stuck.trapped': 'Trapped by {what}',
   'sim.megaEvolve': 'Mega Evolve',

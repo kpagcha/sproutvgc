@@ -24,7 +24,8 @@
     priority says it too ("Priority +1", `priorityOf`: Prankster and Grassy Glide counted). Out of its sight:
     what the turn itself decides (Counter, Payback, Round) and Fling with another Pokémon's Mega Stone. The band is in the color of the side choosing, as the pickers', with an arrow back; under
     it, everyone's choice so far, each a way back to it. While a
-    target's picked, the moves stay over the targets, to take another (on phones the one picked alone; pressed, the rest come back).
+    target's picked, the targets take the switches' place, each in a form of its own not to be taken for the other: a switch a slim line
+    that says it ("Switch to Sinistcha"), a target a taller box on its side's color, its sprite larger, an ally on a line of its own. The moves stay over the targets, to take another (on phones the one picked alone; pressed, the rest come back).
     A move that isn't aimed says whom it's for: its damage on each, else a word ("Own side"), but for one on its user alone. Once all are made, Play. Pokémon coming in for those that left go
     straight in; come back to with Undo or Go back, they're picked still, and Continue goes on. Undo takes the last step back with its choices kept, to change one.
   - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at
