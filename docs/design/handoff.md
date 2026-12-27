@@ -17,7 +17,7 @@ As of 2026-12-26:
   ([pages/speed.md](pages/speed.md)). Not checked: a real phone (dragging by touch above all), Firefox, Safari, a screen reader, the
   keyboard, the modern artwork, the tour's steps.
 - **Phase 2 to offer:** the calculator's three tabs, done before [it was decided](#phase-2-judging-the-page).
-- **In progress:** the Speed order, its phase 2 with the owner ([pages/speed-order.md](pages/speed-order.md)).
+- **In progress:** the Speed order, its phase 3 a mockup with the owner ([pages/speed-order.md](pages/speed-order.md)).
 - **Next:** the Speed solver, which took part of the comparison's look already.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   Steps 1 and 2 wait: a page takes the changed colors through `.look`.
@@ -167,11 +167,11 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 Feature doc: `tools-speed.md`. Note: [pages/speed.md](pages/speed.md). One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status      | Stands out                 | Main work                                                                                                       |
-| ---------------- | ------------------------------ | ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Speed comparison | `/tools/compare-speeds`        | Done        | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`   |
-| Speed order      | `/tools/compare-speeds/order`  | In progress | The order they move in     | Phase 2 shown. `SpeedLineup`, `SpeedOrderRow`, `SpeedTrack`. Note: [pages/speed-order.md](pages/speed-order.md) |
-| Speed solver     | `/tools/compare-speeds/solver` | To do       | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed         |
+| Page             | Address                        | Status      | Stands out                 | Main work                                                                                                              |
+| ---------------- | ------------------------------ | ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Speed comparison | `/tools/compare-speeds`        | Done        | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`          |
+| Speed order      | `/tools/compare-speeds/order`  | In progress | The order they move in     | Phase 3 mockup shown. `SpeedLineup`, `SpeedOrderRow`, `SpeedTrack`. Note: [pages/speed-order.md](pages/speed-order.md) |
+| Speed solver     | `/tools/compare-speeds/solver` | To do       | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed                |
 
 ### 3. Speed, bulk and power tiers
 

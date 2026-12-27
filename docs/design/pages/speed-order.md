@@ -3,7 +3,7 @@
 The Speed order (`/tools/compare-speeds/order`). The whole site's redesign is in [handoff.md](../handoff.md); the page it's a tab
 of, in [speed.md](speed.md). Written 2026-12-26.
 
-Phases 1 and 2 built, phase 2 with the owner. What stands out: **the order they move in**, so the place in it is the row's largest type. Strong color:
+Phases 1 and 2 built, phase 3 a mockup with the owner. What stands out: **the order they move in**, so the place in it is the row's largest type. Strong color:
 only what's switched on (Trick Room, the picks in an open editor).
 
 `SpeedLineup`, `SpeedLanes` and `SpeedAddSecond` are also on the Speed comparison with more than two Pokémon, so what's
@@ -11,7 +11,9 @@ changed here changes there.
 
 ## Decided by the owner
 
-2026-12-26: all three phases, each shown before the next.
+- 2026-12-26: all three phases, each shown before the next.
+- 2026-12-27: the new list and Speed map stay on the Speed comparison past a pair too.
+- 2026-12-27: a pencil on Change the Pokémon.
 
 ## The audit
 
@@ -53,6 +55,15 @@ Built 2026-12-27, by the owner's go-ahead for all three phases. By number of the
   Its list and its map stay apart: there the map has every set's Speeds, and a side's color on each band.
 
 Considered and left: dragging a runner to set its points, as in the race. It reorders the list, so it's an idea for phase 3.
+
+## Phase 3: ideas
+
+A mockup to play with, 2026-12-27, not in the app; built only if the owner picks one.
+
+- **Drag to overtake:** a Pokémon dragged along its lane sets its points, the rows changing places as it passes others, the points it still
+  needs said under them. It would take the place of dragging a finger along a lane to read a Speed. Recommended.
+- **What would move it:** a Pokémon selected, each modifier stands in the order where it would put it, a tap turning it on. It would take the
+  place of the Modifiers tiles. Not recommended before the first: the list opens up to make room.
 
 ## Where things are
 
