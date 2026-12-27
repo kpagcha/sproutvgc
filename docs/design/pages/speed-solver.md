@@ -3,7 +3,7 @@
 The Speed solver (`/tools/compare-speeds/solver`). The whole site's redesign is in [handoff.md](../handoff.md); the page it's a tab
 beside, in [speed.md](speed.md). Written 2026-12-27.
 
-In progress. What stands out: **the Speed or points needed**.
+Done, called so by the owner on 2026-12-27, after its three phases. What stands out: **the Speed or points needed**.
 
 ## Decided by the owner
 
@@ -16,7 +16,7 @@ In progress. What stands out: **the Speed or points needed**.
   ticks yours has; a part set on a panel from unknown has a chip taking it back.
 - 2026-12-27: the goal and the order stay stacked. Side by side, they broke the steps' order down the page.
 
-Taken on by the recommendation given with the audit, for the owner to confirm: **Known / Work out goes**, as on the damage solver.
+Taken on by the recommendation given with the audit: **Known / Work out goes**, as on the damage solver.
 What's unknown is set in one place, the Goal step.
 
 ## Phase 1: the audit, and what came of it
