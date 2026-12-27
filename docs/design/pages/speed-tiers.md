@@ -2,7 +2,7 @@
 
 The Speed tiers (`/meta/tiers/speed`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-In progress: phases 1 and 2 settled, phase 3 mocked up, for the owner to pick. The three were asked for from the start.
+In progress: phases 1 and 2 settled, phase 3 on its third idea, mocked up, with the owner. The three were asked for from the start.
 What stands out: **where your Pokémon stands**. Strong color is for three things: yours' row and share, who moves first (blue
 yours, red theirs), and what's switched on.
 
@@ -112,10 +112,23 @@ Under 4.5:1, for the colors' step: white on `--accent` in dark (4.1), the data b
 ## Phase 3: ideas
 
 2026-12-27, mocked up with the page's real data, for the owner to pick from. Neither is in the app. The mockup is in
-`notes/scratch/speed-tiers-phase3/`, not tracked.
+`notes/scratch/speed-tiers-phase3/`, not tracked (the third idea's in `second/`).
+
+The first two, turned down by the owner on 2026-12-27: with your Pokémon picked, the ladder already says where it is and whether it moves first.
 
 - **The crowd:** the top 50 standing at their most common Speed, larger the more they're used, yours dragged through them. In place of the
   card's "Moves first against" and Show on the ladder. About 340px over the ladder; each stands at one Speed, though it has many.
 - **The worth of each point:** a column per Speed point, as tall as the share it adds over none, the Pokémon passed standing on the steps
   that climb most. In place of the points' bar, its mark and "Moves first against". The one to build first. Drawn from zero at first, the
   whole share: nearly flat, as the points add 20.8% to Garchomp's 45.3%.
+
+The page looked at again the same day, at the owner's wish, for another idea. The weak spots found:
+
+1. Most rows say the same: with Garchomp, 29 of the top 50 at 95% or more, 8 at 5% or less, 13 in doubt, all as tall.
+2. The ladder starts 390px down on desktop, about 490px on a phone.
+3. "+<0.1% tie" on most rows: noise under 1%. A small fix, proposed whatever is picked.
+4. Show on the ladder has little left to do since yours' row sticks. The same.
+
+- **The fold** (third idea, mocked up, with the owner): with yours picked, those settled either way (95% of their sets) on two shelves of
+  icons with their Speed, each unfolding into its rows; full rows for those in doubt. The top 50 from 2,350px to about 1,000. With "the
+  divide", yours is a band between them with its share, in place of its row, the red band and the card's "Moves first against".
