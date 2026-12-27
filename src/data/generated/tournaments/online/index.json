@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "outlanders-trainers-camp-encampment-5-2026": {
+    "id": "outlanders-trainers-camp-encampment-5-2026",
+    "n": 1798340786,
+    "key": "6b3080b205a20e299439bcbd",
+    "format": 1,
+    "name": "Outlanders Trainers' Camp: Encampment #5",
+    "date": "2026-12-27",
+    "players": 9,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2841, "name": "Outlanders Trainers' Camp" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b3080b205a20e299439bcbd/standings",
+    "teams": 9,
+    "winner": {
+      "player": "Speqtral09",
+      "country": "PH",
+      "team": ["golisopodmega", "raichumegax", "sneasler", "archaludon", "basculegion", "pelipper"]
+    }
+  },
   "pokes-gratis-latam-cup-0-vgc-champions-2026": {
     "id": "pokes-gratis-latam-cup-0-vgc-champions-2026",
     "n": 1798329049,
@@ -43,6 +66,75 @@
       "player": "kira43",
       "country": "MX",
       "team": ["whimsicott", "charizardmegay", "kingambit", "sneasler", "basculegion", "regidrago"]
+    }
+  },
+  "sunday-showdown-11-weekly-series-s2-2026": {
+    "id": "sunday-showdown-11-weekly-series-s2-2026",
+    "n": 1797841345,
+    "key": "6b28e1c1688eccc4e903ef0a",
+    "format": 1,
+    "name": "Sunday Showdown #11 (Weekly Series - S2)",
+    "date": "2026-12-27",
+    "players": 49,
+    "topCut": 0,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2416, "name": "BoTS PTCG Pocket" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b28e1c1688eccc4e903ef0a/standings",
+    "teams": 49,
+    "winner": {
+      "player": "distant",
+      "country": "",
+      "team": ["archaludon", "pelipper", "venusaurmega", "basculegion", "grimmsnarl", "metagrossmega"]
+    }
+  },
+  "xperience-play-monthly-champions-500-tournament-2-2026": {
+    "id": "xperience-play-monthly-champions-500-tournament-2-2026",
+    "n": 1797387846,
+    "key": "6b21f646d3a8bbad6366ae18",
+    "format": 1,
+    "name": "Xperience Play-Monthly Champions $500 Tournament#2",
+    "date": "2026-12-27",
+    "players": 23,
+    "topCut": 16,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2731, "name": "Xperience Play" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b21f646d3a8bbad6366ae18/standings",
+    "teams": 23,
+    "winner": {
+      "player": "Yugax",
+      "country": "DE",
+      "team": ["salamencemega", "kingambit", "basculegion", "dragapult", "sneasler", "golisopodmega"]
+    }
+  },
+  "vgc-argentina-online-2-circuito-nacional-2027": {
+    "id": "vgc-argentina-online-2-circuito-nacional-2027",
+    "n": 1797196369,
+    "key": "6b1f0a51d3a8bbad63669195",
+    "format": 1,
+    "name": "VGC Argentina - Online #2 Circuito Nacional 2027",
+    "date": "2026-12-27",
+    "players": 51,
+    "topCut": 8,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 895, "name": "ARGENTINA VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1f0a51d3a8bbad63669195/standings",
+    "teams": 51,
+    "winner": {
+      "player": "tobías fioranelli",
+      "country": "AR",
+      "team": ["charizardmegay", "venusaur", "toxapex", "incineroar", "garchomp", "sylveon"]
     }
   },
   "cusca-champions-weekly-m-d-24-pcvgc-2026": {
@@ -135,6 +227,29 @@
       "player": "TheKoalaMan",
       "country": "AU",
       "team": ["froslass", "glalie", "rotomfrost", "mamoswine", "ninetalesalola", "baxcalibur"]
+    }
+  },
+  "ao-la-ng-lewlewvgc-3-2026": {
+    "id": "ao-la-ng-lewlewvgc-3-2026",
+    "n": 1797811192,
+    "key": "6b286bf8d5f70d6bd1a1d5ff",
+    "format": 1,
+    "name": "Ao Làng LewLewVGC #3",
+    "date": "2026-12-26",
+    "players": 26,
+    "topCut": 14,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1353, "name": "Bulba&Rowl" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b286bf8d5f70d6bd1a1d5ff/standings",
+    "teams": 26,
+    "winner": {
+      "player": "b11nny",
+      "country": "",
+      "team": ["sneasler", "kingambit", "basculegion", "salamencemega", "raichumegay", "rillaboom"]
     }
   },
   "vgc-uu-regulation-m-c-florence-regional-2026": {
