@@ -5,7 +5,7 @@ every page with its status. Start here. Updated in every commit of this work.
 
 ## Now
 
-As of 2026-12-26:
+As of 2026-12-27:
 
 - **Branch `redesign`.** Nothing merged or deployed, no pull request.
 - **Done for now:** the calculator's Damage tab, the look every rule is drawn from.
@@ -24,7 +24,9 @@ As of 2026-12-26:
   Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour's steps, the way back to unknown after a
   build set from Head to head or a part from the sticky bar.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
-  Steps 1 and 2 wait: a page takes the changed colors through `.look`.
+  A page takes the changed colors through `.look` until step 2.
+- **Next: the pages** (step 1), from the speed, bulk and power tiers on. After them all, the colors everywhere (step 2), then the shared
+  controls and the shell (step 3).
 
 ## The folder
 
@@ -49,22 +51,24 @@ What a page does stays in its feature doc (`docs/features/`). Each fact goes in 
 - It ships **all at once**, from this branch, when every page is done: the live site never has two looks.
 - `main` is merged in once, after every page is done (2026-12-26), not before nor along the way.
 - One page at a time, each shown to the owner before the next.
+- **The pages first, then the colors everywhere, then the shared controls and the shell** (2026-12-27): dialogs, menus, selects,
+  tooltips, the header.
 - **Every page in up to three phases** (2026-12-26): [the design system applied](#doing-a-page), [the page judged by its
   looks](#phase-2-judging-the-page), [something inventive](#phase-3-creativity). The owner is asked before each next one: a page can
   stop at any of them.
 
 ## The steps
 
-| Step | What                                                         | Status |
-| ---- | ------------------------------------------------------------ | ------ |
-| –    | The battle log, on the Damage tab                            | Done   |
-| –    | The damage solver, ahead of steps 0 to 2 by the owner's wish | Done   |
-| 0    | Make the look shareable, changing nothing on screen          | Done   |
-| 1    | The colors, everywhere                                       | To do  |
-| 2    | The shared controls and the shell                            | To do  |
-| 3    | The pages, by group                                          | To do  |
-| –    | `main` merged in                                             | To do  |
-| 4    | A last pass over the whole site, then ship                   | To do  |
+| Step | What                                                      | Status      |
+| ---- | --------------------------------------------------------- | ----------- |
+| –    | The battle log, on the Damage tab                         | Done        |
+| –    | The damage solver, ahead of the steps by the owner's wish | Done        |
+| 0    | Make the look shareable, changing nothing on screen       | Done        |
+| 1    | The pages, by group                                       | In progress |
+| 2    | The colors, everywhere                                    | To do       |
+| 3    | The shared controls and the shell                         | To do       |
+| –    | `main` merged in                                          | To do       |
+| 4    | A last pass over the whole site, then ship                | To do       |
 
 ### Bringing `main` in
 
@@ -91,52 +95,76 @@ Tried on 2026-12-25 without keeping it: the code merges by itself and two docs c
 Done 2026-12-26, the calculator's three tabs compared pixel for pixel.
 
 - [x] The new tokens in `main.css`, both dark blocks included, `--ko` and `--tag` too. The changed ones (`--hover`, `--sel`, `--good`,
-      `--bad`, `--warn`, `--muted`) are under `.look` until step 1, with those worked out from them; `--sel-text` is the text's color
+      `--bad`, `--warn`, `--muted`) are under `.look` until step 2, with those worked out from them; `--sel-text` is the text's color
       outside it.
 - [x] The parts a second page needed, in `look.css`: the plate, the heading strip (`.part-strip`), a band's result tag
       (`.result-tag`), the tabs (`.page-tabs`), the page's setting boxes (`.setting`). The rest move as a page needs them.
 - [x] The opt-in class, `.look`. Its rules start with `:root` four times only to win over the old look; as pages move, they go down into
       the components and that goes.
 
-### Step 1: the colors, everywhere
+### Step 1: the pages
 
-The changed tokens switched for the whole site in one change, then every area looked at in light and dark. It's the step that
+Groups in the order below, the closest to the Damage tab first, as they share its components. Each page is a commit of its
+own, and goes through [its phases](#doing-a-page), the owner asked before each next one.
+
+### Step 2: the colors, everywhere
+
+After the pages, which have them already through `.look`: the changed tokens switched for the whole site in one change, then every area looked at in light and dark. It's the step that
 touches most, and is easiest to undo while it's alone.
 
 - [ ] The tokens switched.
 - [ ] The Threats' two switches gold.
 - [ ] The contrasts [measured below target](system.md#accessibility) fixed.
 
-### Step 2: the shared controls and the shell
+### Step 3: the shared controls and the shell
 
-They bring the most pages along at once. Views: how many of the site's use each, counting through other components.
+After the pages. A page called done can still open a dialog or a menu not looked at yet: its row says nothing of them, these do. A change
+here shows on every page, so the ones done are looked at again. In the order below: dialogs, menus, selects and tooltips, then the rest.
 
-| Component                                                                | Views     | To do                                                         | Status |
-| ------------------------------------------------------------------------ | --------- | ------------------------------------------------------------- | ------ |
-| `ModalDialog`, `SideDrawer`, `ChoiceDialog`                              | 28, 4, 4  | Their lists take the field, row and state rules (proposed)    | To do  |
-| `SearchBox`, `FilterSearch` (`FilterAdder`, `TermOptions`, `DetailMenu`) | 22, 20    | Option rows, hover and picked states                          | To do  |
-| `SortHeader`, `MoveTable`, `SkeletonRows`                                | 15, 7, 11 | The table rules                                               | To do  |
-| `SegmentedControl`                                                       | 14        | Joined cells without a shadow inside panels                   | To do  |
-| `SectionNav`, `BandTabs`, `FolderTabs`                                   | 14, 6, 3  | As they are, checked against the new colors                   | To do  |
-| `MoreToggle`, `ScrollRow`, `OptionsMenu`                                 | 13, 10, 8 | States, arrows unboxed                                        | To do  |
-| `MetaDialog`, `MetaCard`                                                 | 11 each   | The data picker: gold for the one picked                      | To do  |
-| `EntryTitle`, `FavoriteStar`, `SetupStar`                                | 6, 9, 4   | Tokens                                                        | To do  |
-| `TeamSets`, `TeamActions`, `StandingRow`                                 | 8, 7, 4   | A team's sets and a result's row, the same wherever they show | To do  |
-| `TeamPicker`, `PointsEditor`                                             | 4 each    | The pickers' lists; the points as the Damage tab has them     | To do  |
-| `PointsBar`, `StageStepper`                                              | 6, 3      | As the Damage tab already draws them                          | To do  |
+Their rules go in [components.md](components.md) as each is settled: it has two lines on pickers, drawers and dialogs, and nothing yet on
+menus, selects or tooltips.
 
-The shell, on every page (`src/App.vue`): the header with its areas (`AreaMenu`, `AreaNav`, `NavPill`), the phones' menu
-(`NavDrawer`), the site's search (`HeaderSearch`), the account's and favorites' menus (`AccountMenu`, `FavoritesMenu`), the
-breadcrumbs, the footer, the tooltips. Status: to do.
+Views: how many of the site's use each, counting through other components.
 
-### Step 3: the pages
+| Component                                                                | Views     | To do                                                                                                                                                               | Status |
+| ------------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `ModalDialog`, `SideDrawer`, `ChoiceDialog`                              | 28, 4, 4  | Their lists take the field, row and state rules (proposed)                                                                                                          | To do  |
+| `ConfirmDialog`                                                          | All       | Its buttons, the one that deletes told apart                                                                                                                        | To do  |
+| `PasteSetDialog`, `ShareLinkDialog`                                      | 4, 1      | Their fields and buttons, in `ModalDialog`                                                                                                                          | To do  |
+| `MetaDialog`, `MetaCard`                                                 | 11 each   | The data picker: gold for the one picked                                                                                                                            | To do  |
+| `TeamPicker`, `PointsEditor`                                             | 4 each    | The pickers' lists; the points as the Damage tab has them                                                                                                           | To do  |
+| `PokemonPicker` (`PokemonSearchPanel`)                                   | 2         | Its list as the other pickers'                                                                                                                                      | To do  |
+| `OptionsMenu`, `ListOptions`                                             | 8, 1      | Option rows, hover and picked states                                                                                                                                | To do  |
+| `GenMenu`                                                                | 4         | As `OptionsMenu`                                                                                                                                                    | To do  |
+| Native `<select>`s                                                       | 23        | One look for the closed field; the list stays the browser's. In `FilterAdder`, `StatPickHeader`, `TeamsWindowFields`, `CalcBattle`, `MetaBuildView`, `TypeQuizView` | To do  |
+| Tooltips (`v-tip`)                                                       | All       | Edge, type and colors, in light and dark; those with content of their own (`SpeedOddsTip`, `TierMarkTip`)                                                           | To do  |
+| The tours (`useTour`, `TourToggle`)                                      | 3         | The steps' cards and their buttons                                                                                                                                  | To do  |
+| `SearchBox`, `FilterSearch` (`FilterAdder`, `TermOptions`, `DetailMenu`) | 22, 20    | Option rows, hover and picked states                                                                                                                                | To do  |
+| `SortHeader`, `MoveTable`, `SkeletonRows`                                | 15, 7, 11 | The table rules                                                                                                                                                     | To do  |
+| `SegmentedControl`                                                       | 14        | Joined cells without a shadow inside panels                                                                                                                         | To do  |
+| `SectionNav`, `BandTabs`, `FolderTabs`                                   | 14, 6, 3  | As they are, checked against the new colors                                                                                                                         | To do  |
+| `MoreToggle`, `ScrollRow`                                                | 13, 10    | States, arrows unboxed                                                                                                                                              | To do  |
+| `EntryTitle`, `FavoriteStar`, `SetupStar`                                | 6, 9, 4   | Tokens                                                                                                                                                              | To do  |
+| `TeamSets`, `TeamActions`, `StandingRow`                                 | 8, 7, 4   | A team's sets and a result's row, the same wherever they show                                                                                                       | To do  |
+| `PointsBar`, `StageStepper`                                              | 6, 3      | As the Damage tab already draws them                                                                                                                                | To do  |
 
-Groups in the order below, the closest to the Damage tab first, as they share its components. Each page is a commit of its
-own, and goes through [its phases](#doing-a-page), the owner asked before each next one.
+The shell, on every page (`src/App.vue`):
+
+| Part            | Components                       | To do                                                                                   | Status |
+| --------------- | -------------------------------- | --------------------------------------------------------------------------------------- | ------ |
+| Header          | `AreaNav`, `NavPill`             | Tokens, the current area's mark                                                         | To do  |
+| Areas' menu     | `AreaMenu`                       | As the other menus                                                                      | To do  |
+| Phones' menu    | `NavDrawer`                      | Its rows and their states                                                               | To do  |
+| Site search     | `HeaderSearch`, `RecentSearches` | Result rows, hover and picked states; the home and Dex pages' (`SearchResults`) with it | To do  |
+| Account's menu  | `AccountMenu`                    | As the other menus                                                                      | To do  |
+| Favorites' menu | `FavoritesMenu`                  | As the other menus                                                                      | To do  |
+| Breadcrumbs     | `BreadCrumbs`                    | Tokens                                                                                  | To do  |
+| Loading bar     | `NavProgress`                    | Its color                                                                               | To do  |
+| Footer          | In `App.vue`                     | Tokens                                                                                  | To do  |
 
 ### Step 4: a last pass, then ship
 
-- [ ] Every row of the tracker Done.
+- [ ] Every row of the tracker, and of step 3's two tables, Done.
 - [ ] Every area in light and dark, in both artworks, on desktop and a real phone.
 - [ ] Firefox, Safari, a screen reader: none tried yet on any page.
 - [ ] No leftovers: rules for the old look, the opt-in class, `arcade` props. The calculator's old branches (`v-if="arcade"`'s
@@ -194,7 +222,7 @@ Feature doc: `tools-team-builder.md`.
 | Page          | Address               | View              | Status | Stands out      | Main work                                                                                                               |
 | ------------- | --------------------- | ----------------- | ------ | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Team builder  | `/tools/team-builder` | `TeamBuilderView` | To do  | The team's gaps | `TeamSlot` as field cells or compact sets; its panels (`TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`) |
-| A shared team | `/t/:slug`            | `SharedTeamView`  | To do  | The team        | `TeamSets` and `TeamActions`, from step 2                                                                               |
+| A shared team | `/t/:slug`            | `SharedTeamView`  | To do  | The team        | `TeamSets` and `TeamActions`, from step 3                                                                               |
 
 ### 5. Type tools
 
@@ -251,7 +279,7 @@ a page per generation (`/dex/gen4/…`) and the Not legal entries: check one of 
 | ----------- | --------------------- | ---------------- | ------ | ---------------------- | --------------------------------------------------------- |
 | Pokémon     | `/dex/pokemon`        | `PokedexView`    | To do  | Name and stats         | The long table, `StatPickHeader`                          |
 | A Pokémon   | `/dex/pokemon/:id`    | `PokemonView`    | To do  | Its types and stats    | Stat bars flat and softened; `MoveTable`, `EvolutionTree` |
-| Moves       | `/dex/moves`          | `MovesView`      | To do  | Name and power         | `MoveTable`, from step 2                                  |
+| Moves       | `/dex/moves`          | `MovesView`      | To do  | Name and power         | `MoveTable`, from step 3                                  |
 | A move      | `/dex/moves/:id`      | `MoveView`       | To do  | Its numbers and effect | Its facts; `PokemonChips`                                 |
 | Abilities   | `/dex/abilities`      | `AbilitiesView`  | To do  | Name and effect        | The list                                                  |
 | An ability  | `/dex/abilities/:id`  | `AbilityView`    | To do  | Its effect             | `PokemonChips`, `RefInteractions`                         |

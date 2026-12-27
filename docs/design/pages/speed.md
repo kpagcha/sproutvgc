@@ -34,7 +34,7 @@ Built as planned, in one go. What came out differently:
 - Modifiers' points in "Outspeed the other side" lost their yellow, which is for what's on alone.
 - On phones a band with the tag may leave the Pokémon's name out, its icon standing for it.
 
-First, the handoff's step 0: the calculator's tokens and parts out of `calc.css`, nothing changing on screen. Its steps 1 and 2
+First, the handoff's step 0: the calculator's tokens and parts out of `calc.css`, nothing changing on screen. Its steps 2 and 3
 (the colors everywhere, the shared controls) wait until after this page, which takes the new colors on its own, as the
 calculator does. It gets a second look when the whole site switches.
 
@@ -85,7 +85,7 @@ Smaller:
 9. The hint under the tickets: about 3.4:1 in both themes, at about 10px.
 10. The plate's fold arrow has a box round it.
 11. The matchups' tiles grow on hover. Muted numbers on the pale green are about 4.0:1 in dark.
-12. In dark, what's on keeps light text: it needs `--sel-text` once `--sel` turns bright (step 1).
+12. In dark, what's on keeps light text: it needs `--sel-text` once `--sel` turns bright (step 2).
 13. Clear teams and Reset all overlap.
 
 ## Links to look at
