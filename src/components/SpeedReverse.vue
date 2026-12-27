@@ -4,16 +4,17 @@ import { Info, Play } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots } from '@/i18n'
-import { buildSpeed, type SpeedBuild } from '@/lib/speedBuild'
+import { buildSpeed, moveFirstPlan, type SpeedBuild } from '@/lib/speedBuild'
 import type { SpeedBuildShare } from '@/lib/speed'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { reverse, workedOut, type Fit, type Unknowns } from '@/lib/speedReverse'
 import { movesBefore } from '@/lib/speedLineup'
-import { dialsOf, needOf, slotAt } from '@/lib/speedDial'
+import { dialsOf, needOf } from '@/lib/speedDial'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 import ResultBar from '@/components/ResultBar.vue'
 import SpeedGoal from '@/components/SpeedGoal.vue'
+import SpeedModChips from '@/components/SpeedModChips.vue'
 import SpeedMap, { type MapCandidate, type MapSide } from '@/components/SpeedMap.vue'
 import SpeedPairs, { type PairBuild } from '@/components/SpeedPairs.vue'
 
@@ -164,6 +165,12 @@ const sentence = computed(() => {
   return tSlots(`reverse.ans.${a.kind}.${role.value}`).map((p) =>
     typeof p === 'string' ? p : p.slot === 'need' ? { need: a.short } : text[p.slot as 'mon' | 'other'],
   )
+})
+/** Yours out of reach of moving first: the modifiers that would, each on its own. */
+const help = computed(() => {
+  const a = answer.value
+  if (a?.kind !== 'cant' || a.s !== 'a' || props.first !== 'a') return null
+  return moveFirstPlan(sideA.value.id!, sideA.value.build, a.target, props.trickRoom).mods
 })
 /** Its points at each nature effect it could have. */
 const natures = computed(() => {
@@ -321,8 +328,10 @@ const pairs = computed(() => {
   }
   const [wA, wB] = [prior('a'), prior('b')]
   const LIKELIHOOD: Record<Fit, number> = { fits: 1, tie: 0.5, no: 0 }
-  const rowOdds = (i: number) => r.grid[i]!.reduce((n, f, j) => n + wB[j]! * LIKELIHOOD[f], 0)
-  const colOdds = (j: number) => r.grid.reduce((n, row, i) => n + wA[i]! * LIKELIHOOD[row[j]!], 0)
+  // Rounded off, so shares adding up to all of them are all.
+  const sum = (xs: number[]) => Math.round(xs.reduce((n, x) => n + x, 0) * 1e9) / 1e9
+  const rowOdds = (i: number) => sum(r.grid[i]!.map((f, j) => wB[j]! * LIKELIHOOD[f]))
+  const colOdds = (j: number) => sum(r.grid.map((row, i) => wA[i]! * LIKELIHOOD[row[j]!]))
   const rows: PairBuild[] = r.commonA.map((b) => ({ ...b, odds: r.candB.length > 1 ? rowOdds(b.i) : null }))
   const cols: PairBuild[] = [...r.commonB]
     .reverse()
@@ -344,8 +353,6 @@ const grid = computed(() => !!result.value && workedOut(sideA.value.work) && wor
 const canHover = window.matchMedia('(hover: hover)').matches
 const use = (s: Side, b: { effect: NatureEffect; points: number }) =>
   emit('use', s, { effect: b.effect, points: b.points })
-/** A stretch of a nature's points along its bar. */
-const span = (from: number, to: number) => ({ left: `${slotAt(from)}%`, width: `${slotAt(to + 1) - slotAt(from)}%` })
 const root = useTemplateRef<HTMLElement>('root')
 const results = useTemplateRef<HTMLElement>('results')
 </script>
@@ -383,32 +390,34 @@ const results = useTemplateRef<HTMLElement>('results')
       <span v-else class="cut">{{ settledText }}</span>
     </ResultBar>
 
-    <div id="speed-goal" class="part goal-part">
-      <h3 class="part-strip first"><span class="step-n">2</span>{{ t('reverse.goal.label') }}</h3>
-      <SpeedGoal
-        :ids="{ a: sideA.id, b: sideB.id }"
-        :work="{ a: sideA.work, b: sideB.work }"
-        @work="emit('work', $event)"
-      />
-    </div>
+    <div class="asks">
+      <div id="speed-goal" class="part goal-part">
+        <h3 class="part-strip first"><span class="step-n">2</span>{{ t('reverse.goal.label') }}</h3>
+        <SpeedGoal
+          :ids="{ a: sideA.id, b: sideB.id }"
+          :work="{ a: sideA.work, b: sideB.work }"
+          @work="emit('work', $event)"
+        />
+      </div>
 
-    <div id="speed-order" class="part order-part">
-      <h3 class="part-strip"><span class="step-n">3</span>{{ t('reverse.question') }}</h3>
-      <div class="choices" role="group" :aria-label="t('reverse.question')">
-        <button
-          v-for="side in props.sides"
-          :key="side.s"
-          type="button"
-          class="choice"
-          :class="{ on: props.first === side.s }"
-          :aria-pressed="props.first === side.s"
-          @click="emit('first', side.s)"
-        >
-          <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon v-if="side.id" :id="side.id" /><span
-            class="choice-name"
-            >{{ side.name ?? t(side.s === 'a' ? 'speed.yours' : 'compare.opponent') }}</span
+      <div id="speed-order" class="part order-part">
+        <h3 class="part-strip first"><span class="step-n">3</span>{{ t('reverse.question') }}</h3>
+        <div class="choices" role="group" :aria-label="t('reverse.question')">
+          <button
+            v-for="side in props.sides"
+            :key="side.s"
+            type="button"
+            class="choice"
+            :class="{ on: props.first === side.s }"
+            :aria-pressed="props.first === side.s"
+            @click="emit('first', side.s)"
           >
-        </button>
+            <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon v-if="side.id" :id="side.id" /><span
+              class="choice-name"
+              >{{ side.name ?? t(side.s === 'a' ? 'speed.yours' : 'compare.opponent') }}</span
+            >
+          </button>
+        </div>
       </div>
     </div>
 
@@ -430,14 +439,19 @@ const results = useTemplateRef<HTMLElement>('results')
         <p v-else class="says">{{ settledText }}</p>
         <p class="under">{{ underText ?? (asked ? '' : t('reverse.asksNone')) }}</p>
       </div>
-      <!-- What gives it at each nature effect it could have: its points, and where they are of all of them. -->
+      <!-- Out of reach: what in battle would do it. -->
+      <div v-if="help?.length" class="help">
+        <span class="help-lead">{{ t('reverse.help') }}</span>
+        <SpeedModChips :mods="help" :effect="sideA.work.nature ? undefined : sideA.build.effect" />
+      </div>
+      <!-- What gives it at each nature effect it could have: its points, a cell each on one line. -->
       <div v-if="answer && answer.kind !== 'cant'" class="natures">
         <button
           v-for="n in natures"
           :key="n.effect"
           type="button"
           class="nature"
-          :class="[answer.s, { out: n.out, on: naturePinned === n.effect }]"
+          :class="{ out: n.out, on: naturePinned === n.effect }"
           :aria-pressed="naturePinned === n.effect"
           @mouseenter="natureLit = n.effect"
           @mouseleave="natureLit = null"
@@ -447,14 +461,7 @@ const results = useTemplateRef<HTMLElement>('results')
         >
           <EffectTag :effect="n.effect" class="nature-name" />
           <b class="nature-points">{{ n.words.main }}</b>
-          <span class="nature-tie">{{ n.words.tie }}</span>
-          <span class="points" aria-hidden="true"
-            ><span v-for="r in n.runs" :key="r.from" class="run" :style="span(r.from, r.to)" /><span
-              v-for="p in n.ties"
-              :key="p"
-              class="run tie"
-              :style="span(p, p)" /><span v-if="n.needle" class="run" :style="span(n.needle.at, n.needle.at)"
-          /></span>
+          <span v-if="n.words.tie" class="nature-tie">{{ n.words.tie }}</span>
         </button>
       </div>
 
@@ -512,6 +519,47 @@ const results = useTemplateRef<HTMLElement>('results')
 }
 .idle > .part {
   opacity: 0.45;
+}
+/* The goal and the order side by side where there's room, so the results come up; their strips one across the panel. */
+.order-part {
+  position: relative;
+}
+@media (min-width: 721px) {
+  .asks {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+  .goal-part {
+    padding-right: var(--panel-pad);
+  }
+  .order-part {
+    padding-left: var(--panel-pad);
+  }
+  .order-part::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--panel-pad)) auto -16px 0;
+    border-left: 1px solid var(--line);
+  }
+}
+@media (max-width: 720px) {
+  .order-part {
+    margin-top: calc(var(--panel-pad) + 16px);
+  }
+  .order-part > .part-strip {
+    box-shadow: 0 -1px 0 var(--line);
+  }
+}
+.help {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+}
+.help-lead {
+  font-size: 0.9em;
+  color: var(--muted);
 }
 .results {
   display: flex;
@@ -627,27 +675,30 @@ const results = useTemplateRef<HTMLElement>('results')
   font-size: 0.9em;
   color: var(--muted);
 }
-/* A nature effect a row: its points in words, then where they are of all 32. */
+/* Its natures, joined cells as wide as their words, on one line under the answer. */
 .natures {
-  display: grid;
-  gap: 6px;
+  display: flex;
+  gap: 1px;
+  width: fit-content;
+  max-width: 100%;
+  margin: -6px auto 0;
+  background: var(--line);
+  border: 1px solid var(--line);
 }
 .nature {
-  --side: var(--accent);
-  display: grid;
-  grid-template-columns: 5em 9.5em 7.5em minmax(0, 1fr);
-  align-items: center;
-  min-height: 34px;
-  padding: 2px 9px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 28px;
+  padding: 4px 10px;
   font: inherit;
-  text-align: left;
+  font-size: 0.9em;
   color: var(--text);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   background: var(--cell);
   border: 0;
   cursor: pointer;
-}
-.nature.b {
-  --side: var(--opponent);
 }
 .nature:hover {
   background: var(--hover);
@@ -663,25 +714,12 @@ const results = useTemplateRef<HTMLElement>('results')
   vertical-align: -2px;
 }
 .nature-tie {
-  font-size: 0.85em;
+  font-size: 0.9em;
   color: var(--muted);
 }
 .nature.out .nature-points {
   font-weight: normal;
   color: var(--muted);
-}
-.points {
-  position: relative;
-  height: 10px;
-  background: var(--groove);
-}
-.run {
-  position: absolute;
-  inset-block: 0;
-  background: color-mix(in srgb, var(--side) 65%, var(--muted));
-}
-.run.tie {
-  background: repeating-linear-gradient(-45deg, var(--text) 0 1px, transparent 1px 3px);
 }
 .track-part {
   display: flex;
@@ -745,13 +783,19 @@ const results = useTemplateRef<HTMLElement>('results')
   .says {
     font-size: 1.15em;
   }
-  .nature {
-    grid-template-columns: 4.5em minmax(0, 1fr) auto;
-    gap: 4px 0;
-    padding-block: 6px 8px;
+  /* A third each, its words under its name. */
+  .natures {
+    width: 100%;
+    margin-top: 0;
   }
-  .points {
-    grid-column: 1 / -1;
+  .nature {
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    min-width: 0;
+    min-height: 44px;
+    padding: 4px 2px;
   }
   .reading {
     align-content: flex-start;

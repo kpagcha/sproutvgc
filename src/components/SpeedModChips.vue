@@ -9,8 +9,8 @@ import EffectTag from '@/components/EffectTag'
 // none, a line saying so.
 defineProps<{
   mods: NonNullable<ReturnType<typeof moveFirstPlan>['mods']>
-  /** The Pokémon's own nature effect. */
-  effect: NatureEffect
+  /** The Pokémon's own nature effect; none where it's worked out, every one then said. */
+  effect?: NatureEffect
 }>()
 </script>
 

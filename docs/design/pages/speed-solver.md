@@ -7,7 +7,9 @@ In progress. What stands out: **the Speed or points needed**.
 
 ## Decided by the owner
 
-- 2026-12-26: the three phases run through, each shown in the artifact. Phase 3 is a mockup, built only once picked.
+- 2026-12-27: phase 3 waits for the owner's word. It's a mockup, built only once picked.
+- 2026-12-27: each nature a row with a bar of its points took too much room. One line of joined cells, words alone.
+- 2026-12-27: Head to head keeps its squares, as large as how common the pair is. Tiles of one size were turned down.
 
 Taken on by the recommendation given with the audit, for the owner to confirm: **Known / Work out goes**, as on the damage solver.
 What's unknown is set in one place, the Goal step.
@@ -26,9 +28,36 @@ What's unknown is set in one place, the Goal step.
 6. The map was harder to read than the race. Redrawn as one (`SpeedMap`): each Pokémon stands at its Speed, the one worked out at the
    nearest one that does it. The race itself doesn't fit, as one worked out has a range and nothing to drag.
 7. An order out of reach was said three times. Once, with how near it gets; no builds under it.
-8. Head to head's tiles are one size.
+8. Head to head's tiles were made one size. Undone in phase 2.
 9. Colored left edges, the boxed callout, hard shadows on the order's buttons and the steps: gone.
 10. The two sides' editors are the comparison's own layout: nature beside points, common builds always there, so both are as tall.
+
+## Phase 2: the review
+
+2026-12-27, from screenshots of its states, light and dark. Built the same day.
+
+1. The results were still under the first screen, at about 1040px. The goal and the order are side by side on wide screens, which
+   brings them up to about 905px in a window 900px tall. The Speed needed is also in the panel, in the unknown points' place
+   ("Needs ≥ 131"), where it repeated the plate's range.
+2. Against one build, Head to head was a column beside an empty half. A cell a build, across the panel; a line each on phones.
+3. Out of reach said no way out. What would do it is under it, each on its own (`SpeedModChips`), for yours moving first.
+4. Head to head scrolled sideways on phones. It fits at 390 and 360px, neutral builds' points going without the word.
+5. The phones' bands: "? Points", so both unknown parts show beside the Speed needed where they fit.
+
+## Phase 3: ideas
+
+Not started. To mock up, on the owner's word: a slide rule (each nature's points as a ruler under the Speed axis, one line crossing
+them at what's needed), and a board of every point at each nature, as green as how often it works.
+
+## Checked, and not checked
+
+2026-12-27, in headless Chrome: 1100, 920, 390 and 360px with no sideways scroll, light and dark at 1100 and 390; your build, the
+opponent's, against every build, out of reach, everything on under Trick Room, empty; a Speed hovered, pinned, stepped to by keyboard
+and tapped; the steps, the goal and the order by mouse. The Speed comparison, the Speed order and the damage solver the same as
+before, pixel for pixel but for a few in the header.
+
+Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour's steps, motion (the shots had it reduced),
+contrast measured on the new parts.
 
 ## Where things are
 

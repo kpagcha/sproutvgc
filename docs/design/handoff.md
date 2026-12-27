@@ -166,11 +166,11 @@ Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `C
 Feature doc: `tools-speed.md`. Note: [pages/speed.md](pages/speed.md). One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status      | Stands out                 | Main work                                                                                                                 |
-| ---------------- | ------------------------------ | ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Speed comparison | `/tools/compare-speeds`        | Done        | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`             |
-| Speed order      | `/tools/compare-speeds/order`  | To do       | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                                  |
-| Speed solver     | `/tools/compare-speeds/solver` | In progress | The Speed or points needed | Phase 1 done. `SpeedReverse`, `SpeedGoal`, `SpeedMap`, `SpeedPairs`. Note: [pages/speed-solver.md](pages/speed-solver.md) |
+| Page             | Address                        | Status      | Stands out                 | Main work                                                                                                                                  |
+| ---------------- | ------------------------------ | ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Speed comparison | `/tools/compare-speeds`        | Done        | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`                              |
+| Speed order      | `/tools/compare-speeds/order`  | To do       | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                                                   |
+| Speed solver     | `/tools/compare-speeds/solver` | In progress | The Speed or points needed | Phase 2 built, with the owner. `SpeedReverse`, `SpeedGoal`, `SpeedMap`, `SpeedPairs`. Note: [pages/speed-solver.md](pages/speed-solver.md) |
 
 ### 3. Speed, bulk and power tiers
 

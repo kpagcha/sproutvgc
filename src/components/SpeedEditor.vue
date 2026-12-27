@@ -54,6 +54,8 @@ const props = withDefaults(
     /** Its Pokémon and Speed said elsewhere (the speed solver's band, which opens its picker): no picker field, Clear
      * nor Speed here, Clear in the picker instead. */
     noHead?: boolean
+    /** Worked out, the Speed it needs in short, said in its points' place. */
+    needs?: string | null
     /** What of its points outspeeds the other side: in words, and the point it starts or ends at. */
     mark?: { at: number | null; text: string } | null
   }>(),
@@ -217,6 +219,7 @@ const naturesOf = (e: NatureEffect) =>
                 <template v-if="sets">{{
                   t('compare.asRunSpeeds', { from: props.range![0], to: props.range![1] })
                 }}</template>
+                <b v-else-if="props.needs">{{ t('reverse.workedNeeds', { need: props.needs }) }}</b>
                 <template v-else>{{ t('reverse.workedPoints', { from: span![0], to: span![1] }) }}</template>
               </button>
               <PointsBar

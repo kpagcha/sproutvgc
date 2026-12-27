@@ -46,27 +46,29 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
         }}
       </label>
     </div>
-    <div class="row">
-      <span class="row-label">{{ t(goal === 'need' ? 'calc.goal.find' : 'calc.goal.unknown') }}</span>
-      <label v-for="p in PARTS" :key="p" class="tick" :class="{ on: on(p), locked: locked(p) }">
-        <input
-          type="checkbox"
-          :checked="on(p)"
-          :disabled="locked(p)"
-          @change="tick(p, ($event.target as HTMLInputElement).checked)"
-        />{{ t(p === 'nature' ? 'speed.natureLabel' : 'speed.pointsLabel') }}
-      </label>
-    </div>
-    <div v-if="goal === 'need'" class="row" role="radiogroup" :aria-labelledby="againstId">
-      <span :id="againstId" class="row-label">{{ t('calc.goal.against') }}</span>
-      <label v-for="o in ['this', 'likely'] as const" :key="o" class="tick either" :class="{ on: against === o }">
-        <input
-          type="radio"
-          :name="againstId"
-          :checked="against === o"
-          @change="emit('work', { ...work, b: o === 'likely' ? ALL_UNKNOWN : NONE_UNKNOWN })"
-        />{{ t(`calc.builds.${o}`) }}
-      </label>
+    <div class="rows">
+      <div class="row">
+        <span class="row-label">{{ t(goal === 'need' ? 'calc.goal.find' : 'calc.goal.unknown') }}</span>
+        <label v-for="p in PARTS" :key="p" class="tick" :class="{ on: on(p), locked: locked(p) }">
+          <input
+            type="checkbox"
+            :checked="on(p)"
+            :disabled="locked(p)"
+            @change="tick(p, ($event.target as HTMLInputElement).checked)"
+          />{{ t(p === 'nature' ? 'speed.natureLabel' : 'speed.pointsLabel') }}
+        </label>
+      </div>
+      <div v-if="goal === 'need'" class="row" role="radiogroup" :aria-labelledby="againstId">
+        <span :id="againstId" class="row-label">{{ t('calc.goal.against') }}</span>
+        <label v-for="o in ['this', 'likely'] as const" :key="o" class="tick either" :class="{ on: against === o }">
+          <input
+            type="radio"
+            :name="againstId"
+            :checked="against === o"
+            @change="emit('work', { ...work, b: o === 'likely' ? ALL_UNKNOWN : NONE_UNKNOWN })"
+          />{{ t(`calc.builds.${o}`) }}
+        </label>
+      </div>
     </div>
   </div>
 </template>
@@ -124,8 +126,13 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
   align-items: center;
   gap: 6px;
 }
+/* What to find and against what, read as one line where there's room. */
+.rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
 .row-label {
-  min-width: 5.5em;
   font-size: 0.875em;
   color: var(--muted);
 }
@@ -176,6 +183,9 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
   }
   .tick {
     min-height: 34px;
+  }
+  .row-label {
+    min-width: 4.5em;
   }
 }
 </style>

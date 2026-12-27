@@ -571,6 +571,19 @@ The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Spee
 - In the exact chart's place, not beside it: over the Speed map it repeated it. It took the map's numbers, into its ground, and its
   reading of a Speed; dragging means one thing, setting.
 
+## 39. The answer as a sentence, what's unknown in one place
+
+On the speed solver, 2026-12-27, after the damage solver (its goal and steps) and the comparison's race.
+
+- A solver's largest line is what it solved ("Garchomp needs ≥ 131 to outspeed Basculegion's 130"), how often it happens under it, small.
+- What's unknown is ticked in the goal alone; on the panels its parts are dashed and tagged "? Unknown", and once solved, the answer
+  goes in their place.
+- What gives it at each nature is one line of joined cells, words alone. A row each with a bar was too large for what it said.
+- The race's track where one has a range: it stands at the nearest Speed that does it, over the Speeds players run.
+- Builds against a single other are a cell each across the panel, not a column of a grid. Their squares stay sized by how common they are.
+- Two short steps share a row on wide screens, their heading strips one across the panel.
+- Where it could go: the damage solver's results.
+
 ## Not kept
 
 ### Common values as cards
