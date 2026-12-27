@@ -54,10 +54,6 @@ Built 2026-12-27, by the owner's go-ahead for all three phases. By number of the
 
 Considered and left: dragging a runner to set its points, as in the race. It reorders the list, so it's an idea for phase 3.
 
-Found on the way, on the comparison's pair (seen by the owner): hovering the opponent's lane with the page scrolled to its end made it
-jitter. What it takes to outspeed got shorter as a Speed was read, the page with it, and the lane slid out from under the pointer. That
-part now keeps the tallest room it has had for the matchup.
-
 ## Where things are
 
 - `src/composables/useSpeedLanes.ts`: several Pokémon on one axis, and the Speed read.
