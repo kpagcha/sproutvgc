@@ -3385,6 +3385,7 @@ export const messages = {
   'sim.draw': 'A tie',
   'sim.failed': "The simulator couldn't do that: {error}",
   'sim.dropped': 'Later turns removed: {n}. Their choices no longer fit.',
+  'sim.statChanged': '{stat} {from} → {to}',
   'sim.accuracy': 'Accuracy',
   'sim.evasion': 'Evasion',
   'sim.otherRolls': 'Other rolls: {names}',

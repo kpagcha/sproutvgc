@@ -277,6 +277,16 @@ function changedTypes(p: SimPokemon): string[] | undefined {
     : now.filter((x) => x !== '???').map((x) => x.toLowerCase())
 }
 
+/** The stats a move changed for it, but Speed, else none. Transformed, it has another's, as its species says. */
+function changedStats(p: SimPokemon): MonView['stats'] {
+  if (p.transformed || p.fainted) return undefined
+  const changed = ['atk', 'def', 'spa', 'spd'].flatMap((stat) => {
+    const [own, now] = [p.baseStoredStats[stat]!, p.storedStats[stat]!]
+    return own === now ? [] : [[stat, { own, now }] as const]
+  })
+  return changed.length ? Object.fromEntries(changed) : undefined
+}
+
 /** A Pokémon's Speed as it'd be Mega Evolved now: its Mega's own and its ability in place of its own for a moment. */
 function megaSpeed(b: Battle, p: SimPokemon): number | undefined {
   if (!p.canMegaEvo) return undefined
@@ -422,6 +432,7 @@ function viewOf(b: Battle): BattleView {
         ...(p.ability !== toId(p.set.ability ?? '') && { newAbility: true }),
         ...(p.isActive && { effects: effectsOf(b, p) }),
         boosts: Object.fromEntries(Object.entries(p.boosts).filter(([, n]) => n)),
+        ...(p.isActive && changedStats(p) && { stats: changedStats(p) }),
         // Slow Start is a count its ability keeps, down to none.
         on: SHOWN.filter((id) => id in p.volatiles || (id === p.ability && !!p.abilityState.counter)),
         ...(changedTypes(p) && { types: changedTypes(p) }),

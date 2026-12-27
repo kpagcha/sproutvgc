@@ -38,15 +38,16 @@ const NOT_SHOWN = new Set([
   // Its own count, and who traps rather than who's trapped.
   ...['stall', 'metronome', 'trapper', 'allyswitch'],
 ])
-/** Moves that change stats the field doesn't show: known, and left so. */
-const STAT_MOVES = new Set(['powersplit', 'guardsplit', 'powertrick', 'speedswap', 'transform'])
 
 interface MonState {
   species: string
   item: string
   ability: string
   types: string
+  /** All but Speed, which the field always has. */
   stats: string
+  /** Those a move changed, as the field has them. */
+  shown: string
   boosts: Record<string, number>
   out: boolean
   effects: string[]
@@ -61,7 +62,8 @@ function stateOf(b: Battle): Map<MonRef, MonState> {
           item: p.item,
           ability: p.ability,
           types: p.getTypes().join('/'),
-          stats: Object.values(p.storedStats).join(),
+          stats: ['atk', 'def', 'spa', 'spd'].map((stat) => p.storedStats[stat]).join(),
+          shown: '',
           boosts: { ...p.boosts },
           out: p.isActive && !p.fainted,
           effects: Object.keys(p.volatiles),
@@ -124,6 +126,7 @@ export const check: Check = {
       let before: typeof state | null = null
       for (let t = 0; t < 9 && battle; t++) {
         const step = battle.steps.at(-1)!
+        for (const m of step.after.mons) state.get(m.ref)!.shown = JSON.stringify(m.stats)
         report.count('steps')
         const lines = log.slice(read)
         read = log.length
@@ -218,8 +221,8 @@ export const check: Check = {
         const typed = ['mimicry', 'typechange', 'typeadd', 'reflecttype', 'burnup', 'doubleshock', 'roost']
         if (a.types !== b.types && !own.some((e) => typed.includes(e.id ?? '')))
           report.problem('A type change with no line', example(`${b.types} to ${a.types}`))
-        if (a.stats !== b.stats && !events.some((e) => STAT_MOVES.has(e.id ?? '')))
-          report.problem('Stats changed with no line', example(`${b.stats} to ${a.stats}`))
+        if (a.stats !== b.stats && a.shown === b.shown)
+          report.problem('Stats changed, but not on the field', example(`${b.stats} to ${a.stats}`))
       }
     }
   },

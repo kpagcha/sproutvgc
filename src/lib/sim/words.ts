@@ -119,6 +119,12 @@ export function boostList(boosts: Readonly<Record<string, number>>): string[] {
       .map((x) => one(x, boosts[x]!)),
   ]
 }
+/** Its stats a move changed: "Atk 152 → 121". */
+export const statChanges = ({ stats = {} }: MonView): { text: string; up: boolean }[] =>
+  Object.entries(stats).map(([id, { own, now }]) => ({
+    text: t('sim.statChanged', { stat: statName(id), from: own, to: now }).replaceAll(' ', '\u00a0'),
+    up: now > own,
+  }))
 /** What lasts, its turns as a number alone ("Tailwind 4"). */
 export function lastingShort(x: Lasting): string {
   const name = effectName(x.id)

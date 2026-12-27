@@ -71,6 +71,8 @@ export interface MonView {
   /** Its ability isn't the one it was brought with (Mega Evolution, Skill Swap). */
   newAbility?: boolean
   boosts: Record<string, number>
+  /** On the field, the stats a move gave it in place of its own (Power Split, Power Trick), but Speed: `speed` has it. */
+  stats?: Record<string, { own: number; now: number }>
   /** On the field, what's on it but its status and stat changes, and what's to land on its place (Wish, Future Sight). */
   effects?: Lasting[]
   /** On the field, its Speed as it stands (stat changes, Tailwind, its item, ability and status counted), and before any of

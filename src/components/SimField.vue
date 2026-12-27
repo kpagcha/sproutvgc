@@ -7,6 +7,7 @@ import type { TypeId } from '@/data/types'
 import { t } from '@/i18n'
 import {
   boostList,
+  statChanges,
   effectName,
   isMega,
   lastingShort,
@@ -119,7 +120,10 @@ const onIt = computed(
         .map((m) => {
           const effects = m.effects ?? []
           const ability = m.newAbility && !m.fainted ? effectName(m.ability) : ''
-          const boosts = boostList(m.boosts)
+          const boosts = [
+            ...boostList(m.boosts).map((text) => ({ text, up: text.startsWith('+') })),
+            ...(m.fainted ? [] : statChanges(m)),
+          ]
           return [m.ref, { effects, ability, boosts, n: effects.length + boosts.length + (ability ? 1 : 0) }] as const
         }),
     ),
@@ -200,8 +204,8 @@ const onIt = computed(
                 {{ onIt.get(m.ref)!.n }}<ChevronDown :size="14" aria-hidden="true" />
               </button>
               <span v-if="settings.effects" class="boosts">
-                <span v-for="x in onIt.get(m.ref)!.boosts" :key="x" :class="x.startsWith('+') ? 'raised' : 'dropped'">{{
-                  x
+                <span v-for="x in onIt.get(m.ref)!.boosts" :key="x.text" :class="x.up ? 'raised' : 'dropped'">{{
+                  x.text
                 }}</span>
               </span>
             </div>

@@ -60,6 +60,9 @@ export interface SimPokemon {
   /** Who it looks like (Zoroark's), if anyone. */
   illusion: SimPokemon | null
   storedStats: Record<string, number>
+  /** Its own, before a move changed them (Power Split). Mega Evolution changes both; Transform, the others alone. */
+  baseStoredStats: Record<string, number>
+  transformed: boolean
   getStat(stat: string): number
   /** What it Mega Evolves into, by name, while it can. */
   canMegaEvo: string | false | null
