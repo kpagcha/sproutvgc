@@ -38,6 +38,8 @@ const MON_ONLY = new Set([
 export const KEEPERS = new Set(['armortail', 'queenlymajesty', 'dazzling', 'damp'])
 /** Their lines name a move, and for PP how much of it; Symbiosis's, the item it gives. */
 const ABOUT_MOVE = new Set(['disable', 'spite', 'eeriespell', 'forewarn', 'leppaberry', 'symbiosis'])
+/** What takes or gives an item with a line for who has it now alone, whose it was only named in it. */
+const MOVES_ITEM = new Set(['covet', 'magician', 'bestow'])
 const BOOSTS: Record<string, 1 | -1> = { '-boost': 1, '-unboost': -1 }
 
 /**
@@ -127,7 +129,13 @@ export function readLog(
       add({ who: refOf(a!), species: toId(b!.split(',')[0]!) })
     else if (type === 'upkeep' || type === 'win' || type === 'tie') add({})
     else if (EFFECTS.has(type) && isMon(a)) {
-      if (!tags.has('silent')) {
+      // An item taken is kept silent (Thief, a Trick for nothing), as whoever has it now is said to.
+      if (!tags.has('silent') || (type === '-enditem' && from)) {
+        const loser = tags.get('of')
+        if (type === '-item' && MOVES_ITEM.has(from ?? '') && loser) {
+          events.push({ type: '-enditem', minor, from, who: refOf(loser), id: effectId(b) })
+          at.push(now)
+        }
         // Its new or added type is named after it: "typechange|Water", or "Fire/Flying".
         // One it lost is "???" (Burn Up).
         const types = /^type(change|add)$/.test(b ?? '') && c ? c.split('/').map(toId).filter(Boolean) : undefined

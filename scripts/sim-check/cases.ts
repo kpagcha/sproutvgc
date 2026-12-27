@@ -259,6 +259,45 @@ const INTIMIDATE: [ability: string, species: string, lines: string[], item?: str
   ['roughskin', 'garchomp', ['foe −1 Atk', 'foe +1 Spe (Adrenaline Orb)'], 'adrenalineorb'],
 ]
 
+/** An item going from one to another: the lines it's to have, `you` who makes the move or has the ability. */
+const ITEMS: [name: string, you: SimSet, move: string, foe: SimSet, lines: string[]][] = [
+  [
+    'Thief',
+    mon('weavile', 'pressure', 'thief'),
+    'thief',
+    metagross('sitrusberry'),
+    ['foe loses Sitrus Berry (Thief)', 'you holds Sitrus Berry (Thief)'],
+  ],
+  [
+    'Covet',
+    mon('sylveon', 'cutecharm', 'covet'),
+    'covet',
+    metagross('sitrusberry'),
+    ['foe loses Sitrus Berry (Covet)', 'you holds Sitrus Berry (Covet)'],
+  ],
+  [
+    'Magician',
+    mon('delphox', 'magician', 'psychic'),
+    'psychic',
+    metagross('sitrusberry'),
+    ['foe loses Sitrus Berry (Magician)', 'you holds Sitrus Berry (Magician)'],
+  ],
+  [
+    'Trick for nothing',
+    mon('alakazam', 'innerfocus', 'trick', 'choicescarf'),
+    'trick',
+    metagross(),
+    ['foe holds Choice Scarf (Trick)', 'you loses Choice Scarf (Trick)'],
+  ],
+  [
+    'Trick both ways',
+    mon('alakazam', 'innerfocus', 'trick', 'choicescarf'),
+    'trick',
+    metagross('sitrusberry'),
+    ['foe holds Choice Scarf (Trick)', 'you holds Sitrus Berry (Trick)'],
+  ],
+]
+
 const none = ({ by, back }: Pick<Expected, 'by' | 'back'>): Said => (back ? `back: ${by}` : by ? `none: ${by}` : 'none')
 function said(x: MoveExpected | undefined): Said {
   if (x?.fails) return 'fails'
@@ -288,6 +327,7 @@ export const check: Check = {
     }
     for (const x of MOVES) each(x[0], () => ofMove(report, ...x))
     for (const x of TURNS) each(x.name, () => ofTurn(report, x))
+    for (const x of ITEMS) each(x[0], () => ofItem(report, words, ...x))
     for (const x of INTIMIDATE) each(`Intimidate on ${x[0]}`, () => ofIntimidate(report, words, ...x))
   },
 }
@@ -351,4 +391,15 @@ function ofIntimidate(report: Report, words: Words, ability: string, species: st
   for (const line of lines)
     if (!got.includes(line))
       report.problem(`Intimidate on ${ability}${item && `, ${item}`}: no line "${line}"`, got.join(' / '))
+}
+
+function ofItem(report: Report, words: Words, name: string, you: SimSet, move: string, foe: SimSet, lines: string[]) {
+  begin([you, IDLE], [foe, IDLE])
+  const actions = { p1: [use(move, 1), use('splash')], p2: [use(foe.moves[0], 2), use('splash')] }
+  const { events, after } = run({ do: 'play', actions }).steps.at(-1)!
+  const got = words
+    .linesOf(events, after, events.length, new Set())
+    .map((x) => x.text.replaceAll('[[p1:0]]', 'you').replaceAll('[[p2:0]]', 'foe'))
+    .filter((x) => / (loses|holds) /.test(x))
+  if (got.join() !== lines.join()) report.problem(`${name}: not the lines it's to have`, got.join(' / '))
 }

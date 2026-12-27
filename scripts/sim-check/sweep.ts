@@ -211,9 +211,9 @@ export const check: Check = {
                 example(`${stat} ${b.boosts[stat]} to ${a.boosts[stat]}, said ${said}`),
               )
           }
-        // Taken by another: whoever has it now is said to.
-        const taken = !a.item && events.some((e) => e.type === '-item' || (e.id === 'symbiosis' && e.move === b.item))
-        if (a.item !== b.item && !taken && !has('-item', '-enditem'))
+        // Symbiosis's line names the item it gives, for the one giving it and the one it's given to.
+        const given = events.some((e) => e.id === 'symbiosis' && e.move === (a.item || b.item))
+        if (a.item !== b.item && !given && !has(a.item ? '-item' : '-enditem'))
           report.problem('An item change with no line', example(`${b.item} to ${a.item || 'nothing'}`))
         if (changedForme) continue
         if (a.ability !== b.ability && !has('-ability', '-endability'))

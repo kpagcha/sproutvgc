@@ -191,7 +191,7 @@ knockout moves said to do nothing. Making the move on a copy of the battle costs
 - **Review turn has what each move does as its time comes** (`doneInTurn`): Protect, Follow Me, Helping Hand, Counter, a flinch, a target gone or switched. `turn.mjs`: over 13,000 moves of
   3,800 turns against the turn then played, all four Pokémon's; `turncases.mjs`: the interactions one by one, with Intimidate and all it backfires on.
 - **Phones:** the choices and Review turn pictured at 360px in light and dark (`phone.mjs`): nothing wider than the screen.
-- Left as it is: what an item given away or stolen leaves its holder without (the field strikes it out). The stats Power Split, Guard Split and Power Trick change are on the field since.
+- Since: the stats Power Split, Guard Split and Power Trick change are on the field, and an item taken or given away is said of who lost it too ("loses Sitrus Berry (Thief)").
 - **The damage calculator, four abilities fixed the same day** and compared with the simulator (`calc.mjs`): Flash Fire's switch boosts Fire moves, Slow Start leaves special moves as they
   are, Aegislash attacks in its Blade Forme, and Rivalry, with no gender known, changes nothing (it always boosted). In the one on one, Aegislash is hit in its
   Blade Forme from its first attack on (`blade.ts`, turn by turn against the simulator).
