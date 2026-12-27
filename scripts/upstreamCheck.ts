@@ -20,15 +20,23 @@ const MOD_PATH = 'data/mods/champions'
 
 const token = process.env.GH_TOKEN ?? process.env.GITHUB_TOKEN
 
+/** A GET request's response. Server errors and dropped connections are usually brief: try a few times. */
+async function get(url: string, headers?: Record<string, string>): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(url, { headers }).catch((error: Error) => error)
+    if (res instanceof Response && res.ok) return res
+    if ((res instanceof Response && res.status < 500) || attempt === 4)
+      throw new Error(`${url}: ${res instanceof Response ? `HTTP ${res.status} ${await res.text()}` : res.message}`)
+    await new Promise((wait) => setTimeout(wait, 2000 * attempt))
+  }
+}
+
 async function gh<T>(path: string): Promise<T> {
-  const res = await fetch(`https://api.github.com/${path}`, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      'User-Agent': 'sproutvgc-upstream-check',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
+  const res = await get(`https://api.github.com/${path}`, {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'sproutvgc-upstream-check',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
   })
-  if (!res.ok) throw new Error(`GitHub ${path}: ${res.status} ${await res.text()}`)
   return (await res.json()) as T
 }
 
@@ -48,10 +56,7 @@ if (!current) throw new Error('No VITE_REGULATION in .env')
 const known = new Set([current, ...Object.keys(sources.smogon)])
 
 // Regulations Showdown has a Champions VGC format for, on its master.
-const formats = await fetch(`https://raw.githubusercontent.com/${REPO}/master/config/formats.ts`).then((r) => {
-  if (!r.ok) throw new Error(`formats.ts: ${r.status}`)
-  return r.text()
-})
+const formats = await get(`https://raw.githubusercontent.com/${REPO}/master/config/formats.ts`).then((r) => r.text())
 const regs = [...formats.matchAll(/name: "\[Gen 9 Champions\] VGC \d+ Reg ([^"\s(]+)"/g)].map((m) => m[1])
 const newRegs = [...new Set(regs)].filter((r) => !known.has(r))
 const currentDropped = !regs.includes(current)
