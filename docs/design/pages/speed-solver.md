@@ -12,6 +12,8 @@ In progress. What stands out: **the Speed or points needed**.
 - 2026-12-27: Head to head keeps its squares, as large as how common the pair is. Tiles of one size were turned down.
 - 2026-12-27: a mark selected on either lane moves its Pokémon there, one rule for both. The one worked out stayed at its answer
   before, which read as odd; the sentence, the wash and its number still say it.
+- 2026-12-27: the opponent can be known in part when yours is the goal. Known build and All builds, two choices for four states, became the
+  ticks yours has; a part set on a panel from unknown has a chip taking it back.
 - 2026-12-27: the goal and the order stay stacked. Side by side, they broke the steps' order down the page.
 
 Taken on by the recommendation given with the audit, for the owner to confirm: **Known / Work out goes**, as on the damage solver.

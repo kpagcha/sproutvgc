@@ -2713,6 +2713,8 @@ export const messages = {
   'reverse.pts.between': '{from}–{to} pts',
   'reverse.goal.build': "Opponent's build",
   'reverse.goal.need': 'Your build',
+  'reverse.goal.unknown': 'unknown:',
+  'reverse.goal.backToUnknown': '{part}: back to unknown',
   'reverse.goal.label': 'Pick your goal',
   'reverse.goal.nature': 'Nature',
   'reverse.goal.points': 'Pts',

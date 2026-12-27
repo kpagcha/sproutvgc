@@ -2,12 +2,12 @@
 import { computed, useId } from 'vue'
 import type { PokemonId } from '@/data/dex'
 import { t } from '@/i18n'
-import { ALL_UNKNOWN, NONE_UNKNOWN, speedGoalOf, workedOut, type SpeedGoal, type Unknowns } from '@/lib/speedReverse'
+import { ALL_UNKNOWN, NONE_UNKNOWN, speedGoalOf, type SpeedGoal, type Unknowns } from '@/lib/speedReverse'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The speed solver's goal, as the damage solver's (`SolverGoal`): the opponent's build, or yours; and under it the one place
-// what's unknown is set, its nature, its Speed points or both. For yours, the opponent at every build it's run at, or at the
-// one set on its panel.
+// what's unknown is set, its nature, its Speed points or both. For yours, the opponent's
+// parts too: none unknown, it's at the build set on its panel; both, at every build it's run at.
 const props = defineProps<{
   ids: { a: PokemonId | null; b: PokemonId | null }
   work: { a: Unknowns; b: Unknowns }
@@ -15,7 +15,6 @@ const props = defineProps<{
 const emit = defineEmits<{ work: [w: { a: Unknowns; b: Unknowns }] }>()
 
 const labelId = useId()
-const againstId = useId()
 const GOALS = ['build', 'need'] as const
 const goal = computed(() => speedGoalOf(props.work.a))
 /** The one worked out. */
@@ -27,13 +26,19 @@ function pick(g: SpeedGoal) {
     g === 'need' ? { a: ALL_UNKNOWN, b: NONE_UNKNOWN } : { a: NONE_UNKNOWN, b: { nature: false, points: true } },
   )
 }
+/** A line in words, for whom its icon isn't read out. */
+const labelOf = (s: 'a' | 'b') =>
+  s === side.value && goal.value === 'need'
+    ? t('calc.goal.find')
+    : `${t('compare.opponent')}: ${t('calc.goal.unknown')}`
 const PARTS = ['nature', 'points'] as const
-const on = (p: keyof Unknowns) => props.work[side.value][p]
-/** The last one ticked stays: something must be worked out. */
-const locked = (p: keyof Unknowns) => on(p) && PARTS.filter(on).length === 1
-const tick = (p: keyof Unknowns, v: boolean) =>
-  emit('work', { ...props.work, [side.value]: { ...props.work[side.value], [p]: v } })
-const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
+/** A line of ticks a side with something to set: the one to find, then, for yours, what's unknown of the opponent. */
+const lines = computed(() => (goal.value === 'need' ? (['a', 'b'] as const) : (['b'] as const)))
+/** The last one ticked of the one to find stays: something must be worked out. The opponent can be known whole. */
+const locked = (s: 'a' | 'b', p: keyof Unknowns) =>
+  s === side.value && props.work[s][p] && PARTS.filter((q) => props.work[s][q]).length === 1
+const tick = (s: 'a' | 'b', p: keyof Unknowns, v: boolean) =>
+  emit('work', { ...props.work, [s]: { ...props.work[s], [p]: v } })
 </script>
 
 <template>
@@ -47,31 +52,23 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
       </label>
     </div>
     <div class="rows">
-      <div class="row">
-        <span class="row-label"
-          >{{ t(goal === 'need' ? 'calc.goal.find' : 'calc.goal.unknown')
-          }}<PokemonIcon v-if="ids[side]" :id="ids[side]!" :scale="0.75"
-        /></span>
-        <label v-for="p in PARTS" :key="p" class="tick" :class="{ on: on(p), locked: locked(p) }">
+      <div v-for="s in lines" :key="s" class="row" role="group" :aria-label="labelOf(s)">
+        <span class="row-label" aria-hidden="true"
+          ><template v-if="s !== side"
+            ><span class="wide">{{ t('calc.goal.against') }}</span
+            ><span class="narrow">{{ t('calc.goal.unknown') }}</span></template
+          ><template v-else>{{ t(goal === 'need' ? 'calc.goal.find' : 'calc.goal.unknown') }}</template
+          ><PokemonIcon v-if="ids[s]" :id="ids[s]!" :scale="0.75" /><span v-if="s !== side" class="wide">{{
+            t('reverse.goal.unknown')
+          }}</span></span
+        >
+        <label v-for="p in PARTS" :key="p" class="tick" :class="{ on: work[s][p], locked: locked(s, p) }">
           <input
             type="checkbox"
-            :checked="on(p)"
-            :disabled="locked(p)"
-            @change="tick(p, ($event.target as HTMLInputElement).checked)"
+            :checked="work[s][p]"
+            :disabled="locked(s, p)"
+            @change="tick(s, p, ($event.target as HTMLInputElement).checked)"
           />{{ t(p === 'nature' ? 'speed.natureLabel' : 'speed.pointsLabel') }}
-        </label>
-      </div>
-      <div v-if="goal === 'need'" class="row" role="radiogroup" :aria-labelledby="againstId">
-        <span :id="againstId" class="row-label"
-          >{{ t('calc.goal.against') }}<PokemonIcon v-if="ids.b" :id="ids.b" :scale="0.75"
-        /></span>
-        <label v-for="o in ['this', 'likely'] as const" :key="o" class="tick either" :class="{ on: against === o }">
-          <input
-            type="radio"
-            :name="againstId"
-            :checked="against === o"
-            @change="emit('work', { ...work, b: o === 'likely' ? ALL_UNKNOWN : NONE_UNKNOWN })"
-          />{{ t(`calc.builds.${o}`) }}
         </label>
       </div>
     </div>
@@ -137,6 +134,9 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
   flex-wrap: wrap;
   gap: 8px 14px;
 }
+.narrow {
+  display: none;
+}
 .row-label :deep(.sheet-icon) {
   margin: -6px -2px;
 }
@@ -168,10 +168,7 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
   background: var(--sel);
   box-shadow: var(--sunk);
 }
-.tick.either.on {
-  background: var(--sel-quiet);
-}
-.tick.on:not(.either, .locked):hover {
+.tick.on:not(.locked):hover {
   background: var(--sel-hover);
 }
 .tick.locked {
@@ -202,8 +199,15 @@ const against = computed(() => (workedOut(props.work.b) ? 'likely' : 'this'))
   .row {
     gap: 5px;
   }
+  /* No room for both words: what's unknown, and of whom. */
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: inline;
+  }
   .row-label {
-    min-width: 5.8em;
+    min-width: 7em;
   }
 }
 </style>

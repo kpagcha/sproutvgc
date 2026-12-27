@@ -64,7 +64,7 @@ import SpeedMatchups from '@/components/SpeedMatchups.vue'
 import SpeedLanes, { type LaneMon } from '@/components/SpeedLanes.vue'
 import SpeedReverse from '@/components/SpeedReverse.vue'
 import StepBar, { type BarStep } from '@/components/StepBar.vue'
-import { workedOut, type Unknowns } from '@/lib/speedReverse'
+import { speedGoalOf, type Unknowns } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
 import StatPlate from '@/components/StatPlate.vue'
 import SpeedDuel from '@/components/SpeedDuel.vue'
@@ -250,17 +250,10 @@ const workQuery = (s: Side, w: Unknowns) => {
   }
 }
 const setWork = (s: Side, w: Unknowns) => replace(workQuery(s, w))
-/**
- * What's worked out of both, from the solver's goal. The opponent's, no longer worked out, goes to its most common build where
- * its points weren't set.
- */
+/** What's worked out of both, from the solver's goal. A part known again is as it was last set. */
 function setGoal(w: { a: Unknowns; b: Unknowns }) {
-  const top = workOf('b').points && !workedOut(w.b) ? commonBuilds(idOf('b'))[0] : null
-  void replace({
-    ...workQuery('a', w.a),
-    ...workQuery('b', w.b),
-    ...(top && { ...buildQuery({ ...slotBuild('b'), effect: top.effect, points: top.points }, 'b'), bsets: undefined }),
-  })
+  if (speedGoalOf(w.a) !== speedGoalOf(workOf('a'))) for (const s of SIDES) editors[s]?.forget()
+  void replace({ ...workQuery('a', w.a), ...workQuery('b', w.b) })
 }
 // Read backwards, its steps, a bar stuck to the top in the damage solver's way (`StepBar`), what's stuck under it by its height
 // (`--nav-h`): the two Pokémon, the goal, which comes set, the order, the results.
@@ -328,8 +321,10 @@ async function solverPart(s: Side, part: SpeedPart) {
   if (part === 'pokemon') return phone.value ? tapBand(s) : openPick(s)
   const w = workOf(s)
   if (isFolded(s)) toggleFold(s)
-  if (mode.value === 'reverse' && (part === 'nature' || part === 'points') && w[part])
+  if (mode.value === 'reverse' && (part === 'nature' || part === 'points') && w[part]) {
+    editors[s]?.remember(part)
     await setWork(s, { ...w, [part]: false })
+  }
   if (phone.value) openKey.value = s
   await nextTick()
   const panel = document.getElementById(`compare-${s}`)
@@ -569,6 +564,7 @@ function restoreBuild(s: Side, b: { effect: NatureEffect; points: number }, sets
 }
 /** A build from the solver's answer used: set, so no longer worked out. */
 async function useBuild(s: Side, b: { effect: NatureEffect; points: number }) {
+  editors[s]?.remember('nature', 'points')
   await setWork(s, { nature: false, points: false })
   setBuild(s, b)
 }

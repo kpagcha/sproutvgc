@@ -39,10 +39,11 @@ panel and what the map shows are as it says.
 
 - Its steps are stuck to the top (`StepBar`: Pokémon, Goal, Order, Results), what to do now under them; the two in short stick under it,
   the Speed needed in a black tag on its band.
-- What's unknown is set in the goal (`SpeedGoal`), not on the panels: the opponent's build or yours, its nature and Speed points ticked,
-  at least one; for yours, against the opponent's known build or all of its builds. Anything of yours worked out makes it yours. In the
-  URL as before (`awork`, `bwork`). On a panel an unknown part is dashed, tagged "? Unknown"; a tap on it sets it. Its points say the
-  Speed needed once there is one.
+- What's unknown is set in the goal (`SpeedGoal`), not on the panels: the opponent's build or yours, its nature and Speed points ticked, at
+  least one; for yours, the opponent's ticked too, none (its build known), either or both. Anything of yours worked out makes it yours. In
+  the URL as before (`awork`, `bwork`). A part known again is as it was last set. On a panel an unknown part is dashed, tagged "? Unknown"; a
+  tap on it sets it, a chip in the tag's place then ("Unknown", an undo) taking it back, until the goal changes. Its points say the Speed
+  needed once there is one.
 - The results (`SpeedReverse`) are for one Pokémon, the one worked out. A sentence says the Speed it needs, that it can't, or that any does;
   under it, how often the order happens. With the other at all its builds, it's against its most common Speed, or the one selected on its lane.
 - Out of reach, yours moving first: the modifiers that would do it, each on its own.

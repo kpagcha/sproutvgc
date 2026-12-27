@@ -582,6 +582,7 @@ On the speed solver, 2026-12-27, after the damage solver (its goal and steps) an
   a bar each, then a line of joined cells, were tried before.
 - The race's track where one has a range: it stands at the nearest Speed that does it, over the Speeds players run.
 - Builds against a single other are a cell each across the panel, not a column of a grid. Their squares stay sized by how common they are.
+- Parts that can each be unknown are a tick each, not named combinations: those leave cases out, and say the wrong thing in between.
 - Hovering a chart reads; only selecting moves what's in it. Marks and an answer that follow the pointer jitter.
 - Steps stay stacked, one under another: two side by side, to save height, broke their order.
 - Where it could go: the damage solver's results.

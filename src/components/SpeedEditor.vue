@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef, type Component } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch, type Component } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
-import { ArrowLeftRight, ChevronsDown, ChevronsUp, Ellipsis, Trash2, Wind, Zap } from '@lucide/vue'
+import { ArrowLeftRight, ChevronsDown, ChevronsUp, Ellipsis, Trash2, Undo2, Wind, Zap } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { POKEMON } from '@/data/pokemon'
@@ -96,15 +96,48 @@ const natureOptions = computed(() =>
     short: t('stat.spe'),
   })),
 )
+/** Its parts set from unknown, by hand, with what they were at: a way back beside each, until it's unknown again, it's another
+ * Pokémon or the page forgets it (another goal). */
+const setFrom = shallowRef<{ nature?: NatureEffect; points?: number }>({})
+function remember(...parts: (keyof Unknowns)[]) {
+  const next = { ...setFrom.value }
+  if (parts.includes('nature') && props.work?.nature) next.nature = props.build.effect
+  if (parts.includes('points') && props.work?.points) next.points = props.build.points
+  setFrom.value = next
+}
+const forget = () => void (setFrom.value = {})
+watch(() => props.id, forget)
+watch(
+  () => [props.work?.nature, props.work?.points],
+  ([nature, points]) => {
+    const next = { ...setFrom.value }
+    if (nature) delete next.nature
+    if (points) delete next.points
+    setFrom.value = next
+  },
+)
+const canUndo = (part: keyof Unknowns) => !!props.work && !props.work[part] && setFrom.value[part] !== undefined
+/** A part back to unknown, at what it was. */
+function backToUnknown(part: keyof Unknowns) {
+  const was = setFrom.value[part]
+  if (!props.work || was === undefined) return
+  emit('build', part === 'nature' ? { effect: was as NatureEffect } : { points: was as number }, {
+    ...props.work,
+    [part]: true,
+  })
+}
 function setNature(v: NatureEffect) {
+  remember('nature')
   emit('build', { effect: v }, props.work?.nature ? { ...props.work, nature: false } : undefined)
 }
 function setPoints(p: number) {
+  remember('points')
   emit('build', { points: p }, props.work?.points ? { ...props.work, points: false } : undefined)
 }
 /** A common build used: its nature and points, neither worked out then. */
 function useCommon(b: { effect: NatureEffect; points: number }) {
   const w = props.work
+  remember('nature', 'points')
   emit(
     'build',
     { effect: b.effect, points: b.points },
@@ -122,7 +155,12 @@ const anchor = computed(() => (step.value ? (root.value?.closest<HTMLElement>('.
 const [DefineBuild, Build] = createReusableTemplate()
 const [DefineCommonChips, CommonChips] = createReusableTemplate()
 const [DefineWorkHead, WorkHead] = createReusableTemplate<{ part: keyof Unknowns; label: string }>()
-defineExpose({ openPicker: (at: 'pokemon' | 'speed' = 'pokemon') => (step.value = at) })
+defineExpose({
+  openPicker: (at: 'pokemon' | 'speed' = 'pokemon') => (step.value = at),
+  /** Before the page sets parts of it from unknown itself, so there's a way back. */
+  remember,
+  forget,
+})
 
 const toggle = (k: BuildToggle) => emit('build', { toggles: toggled(props.build.toggles, k) })
 
@@ -131,7 +169,9 @@ const STAGE_MIN = -6
 const STAGE_MAX = 6
 /** At one build, or at every one its players run. */
 /** Its natures named in its cell's head, in its label's place: neutral ones are too many. */
-const named = computed(() => !sets.value && !props.work?.nature && props.build.effect !== 'neutral')
+const named = computed(
+  () => !sets.value && !props.work?.nature && !canUndo('nature') && props.build.effect !== 'neutral',
+)
 const setOptions = computed(() => [
   { value: 'one' as const, label: t('compare.oneBuild') },
   { value: 'sets' as const, label: t('compare.atSets') },
@@ -179,7 +219,9 @@ const naturesOf = (e: NatureEffect) =>
              a tap going back to one build. -->
           <div class="cell" :class="{ unset: sets || props.work?.nature }" data-part="nature">
             <WorkHead part="nature" :label="t('speed.natureLabel')">
-              <span v-if="!props.work?.nature && !sets" class="note">{{ naturesOf(props.build.effect) }}</span>
+              <span v-if="!props.work?.nature && !sets && !canUndo('nature')" class="note">{{
+                naturesOf(props.build.effect)
+              }}</span>
             </WorkHead>
             <SegmentedControl
               class="cells"
@@ -252,6 +294,16 @@ const naturesOf = (e: NatureEffect) =>
       <span v-if="props.work?.[part]" class="unknown"
         ><span aria-hidden="true">? </span>{{ t('calc.set.unknown') }}</span
       >
+      <!-- Set from unknown: the way back. -->
+      <button
+        v-else-if="canUndo(part)"
+        type="button"
+        class="undo"
+        :aria-label="t('reverse.goal.backToUnknown', { part: label })"
+        @click="backToUnknown(part)"
+      >
+        <Undo2 :size="12" aria-hidden="true" />{{ t('calc.set.unknown') }}
+      </button>
     </div>
   </DefineWorkHead>
   <DefineCommonChips>
@@ -609,6 +661,36 @@ const naturesOf = (e: NatureEffect) =>
   white-space: nowrap;
   background: var(--sel);
 }
+.undo {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  margin-right: -4px;
+  padding: 0 6px;
+  font: inherit;
+  font-size: 0.85em;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+/* Room for a finger round it. */
+.undo::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+.undo:hover {
+  background: var(--hover);
+}
+.undo:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
 /* The points' bar, flat and its side's color faint, so it isn't read as a result; one height set or not. */
 .points-row {
   display: flex;
@@ -809,6 +891,9 @@ const naturesOf = (e: NatureEffect) =>
   }
   .need {
     line-height: 26px;
+  }
+  .undo {
+    height: 26px;
   }
   .cell-head {
     min-height: 32px;
