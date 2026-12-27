@@ -47,6 +47,7 @@ import { lastBalanceQuery, withoutMeta } from '@/lib/tiersState'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useSlashFocus } from '@/composables/useSlashFocus'
 import { useMeta } from '@/composables/useMeta'
+import { useOpenState } from '@/composables/useOpenState'
 import { usePageEntered } from '@/composables/usePageEntered'
 import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
 import CategoryIcon from '@/components/CategoryIcon'
@@ -333,11 +334,15 @@ function pickMine(id: PokemonId | null) {
 }
 const setMyBuild = (b: Pick<TierBuild, 'effect' | 'points' | 'hp'>) =>
   set({ mynat: b.effect, mypts: String(b.points), myhp: isBulk.value ? String(b.hp) : undefined })
+/** Whether it's set away from the build it was picked at. */
 const myChanged = computed(() => {
-  const b = myCommon.value[0]
+  if (!mine.value) return false
+  const b = myDefault.value ?? { effect: 'up', points: MAX_POINTS, hp: MAX_POINTS }
   return (
-    !!b &&
-    (b.effect !== myNature.value || b.points !== myPoints.value || b.hp !== myHp.value || myMods.value.length > 0)
+    b.effect !== myNature.value ||
+    b.points !== myPoints.value ||
+    (isBulk.value && b.hp !== myHp.value) ||
+    query.value.mymods !== undefined
   )
 })
 const resetMine = () => mine.value && pickMine(mine.value)
@@ -354,6 +359,26 @@ function onRow(e: MouseEvent, key: string) {
   const ids = vsIds.value.includes(row.id) ? vsIds.value.filter((x) => x !== row.id) : [...vsIds.value, row.id]
   set({ vs: vsQuery(ids) })
 }
+/** Yours' band tapped: its place brought to the middle, beside its card; narrower, its card, to change its build. */
+function onLadder(e: MouseEvent, key: string) {
+  if (key !== 'mine') onRow(e, key)
+  else if (wide.value) centerMine()
+  else if (!yoursOpen.value) toggleYours()
+}
+/** One on a shelf tapped: measured against, so it has its row, brought into view. */
+async function onShelf(e: MouseEvent, key: string) {
+  const row = rows.value.find((r) => r.key === key)
+  if (!row || e.ctrlKey || e.metaKey || e.shiftKey) return
+  e.preventDefault()
+  await router.replace({ query: { ...query.value, vs: vsQuery([...vsIds.value, row.id]) } })
+  await nextTick()
+  const el = rowAt(key)
+  flashRow(el)
+  // Its icon gone with the focus, its row takes it.
+  el?.querySelector<HTMLElement>('.who')?.focus({ preventScroll: true })
+}
+const rowAt = (key: string) =>
+  [...document.querySelectorAll<HTMLElement>('.tier[data-key]')].find((el) => el.dataset.key === key)
 
 // The ladder's rows.
 interface Mon {
@@ -560,6 +585,23 @@ const summary = computed(() => {
   }
   return total ? { above: above / total, level: level / total, under: 1 - (above + level) / total } : null
 })
+// Those yours is above, or under, all but always fold onto a shelf at each end of the ladder, a row per Pokémon, as on the
+// speed tiers. Not while only those found show. Each shelf as last left, whatever's looked at next.
+const folding = computed(() => view.value === 'charts' && mine.value !== null && !onlyFound.value)
+const { open: openAbove, toggle: toggleAbove } = useOpenState(`sproutvgc.${props.measure}Tiers.shelf.above`, false)
+const { open: openUnder, toggle: toggleUnder } = useOpenState(`sproutvgc.${props.measure}Tiers.shelf.under`, false)
+/** How yours does against those shown, on its band on the ladder. */
+const standing = computed(() =>
+  summary.value
+    ? {
+        share: percent(summary.value.above),
+        note: t('tiers.standsNote'),
+        ties: summary.value.level >= 0.01 ? t('tiers.levelShort', { pct: percent(summary.value.level) }) : null,
+      }
+    : null,
+)
+/** Whether its card says it too: where no band does beside it. */
+const cardStands = computed(() => !!summary.value && (!wide.value || view.value === 'chart'))
 /** Yours against each Pokémon tapped: its most common value, the ratio, and the share of its sets yours is above. */
 const versus = computed(() => {
   if (myValue.value === null) return []
@@ -665,7 +707,13 @@ const brief = computed(() => !wide.value && !yoursOpen.value && !!mine.value)
 /** To yours' row on the ladder, centered on the screen (the card, folded over the ladder, folded away). */
 function toMine() {
   if (!wide.value) yoursOpen.value = false
-  void nextTick(() => center(document.querySelector('.tier.has-mine')))
+  void nextTick(centerMine)
+}
+/** Yours' band brought to the middle of the screen, by the row beside it: stuck to an end of the screen, it isn't where it
+ * belongs. */
+function centerMine() {
+  const row = document.querySelector('.tier.has-mine')
+  center(row?.previousElementSibling ?? row?.nextElementSibling ?? row)
 }
 // Narrower, the folded card sticks to the top of the screen; opened, it's back in its place over the ladder, brought
 // into view, as it may have been tapped far down the page.
@@ -728,60 +776,60 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
             </div>
             <!-- The side, how power's measured, boosts and Megas. -->
             <div class="settings-row switches">
-              <div class="sides" role="group">
+              <div class="options">
                 <button
                   v-for="s in sides"
                   :key="s.value"
                   type="button"
-                  class="box quiet no-lift"
+                  class="tile quiet"
                   :class="{ on: side === s.value }"
                   :aria-pressed="side === s.value"
                   @click="set({ side: s.value === 'physical' ? undefined : s.value })"
                 >
                   <CategoryIcon :category="s.value" :tip="false" />{{ s.label }}
                 </button>
+                <button
+                  v-if="!isBulk"
+                  v-tip="t('builder.balance.modeTip')"
+                  type="button"
+                  class="tile"
+                  :class="{ on: by === 'moves' }"
+                  :aria-pressed="by === 'moves'"
+                  @click="set({ by: by === 'moves' ? undefined : 'moves' })"
+                >
+                  {{ bys[1]!.label }}
+                </button>
+                <button
+                  v-if="boostsAvailable"
+                  v-tip="t(`tiers.boostsDesc.${measure}`)"
+                  type="button"
+                  class="tile"
+                  :class="{ on: showBoosts }"
+                  :aria-pressed="showBoosts"
+                  @click="set({ boosts: showBoosts ? undefined : '1' })"
+                >
+                  <Rocket :size="16" aria-hidden="true" />{{ t('speed.boosts') }}
+                </button>
+                <button
+                  type="button"
+                  class="tile quiet"
+                  :class="{ on: showMegas }"
+                  :aria-pressed="showMegas"
+                  @click="set({ megas: showMegas ? '0' : undefined })"
+                >
+                  {{ t('speed.megas') }}
+                </button>
+                <button
+                  v-tip="t('speed.resetControls')"
+                  type="button"
+                  class="tile reset-options"
+                  :disabled="!controlsChanged"
+                  :aria-label="t('speed.resetControls')"
+                  @click="resetControls"
+                >
+                  <RotateCcw :size="16" aria-hidden="true" />
+                </button>
               </div>
-              <button
-                v-if="!isBulk"
-                v-tip="t('builder.balance.modeTip')"
-                type="button"
-                class="box"
-                :class="{ on: by === 'moves' }"
-                :aria-pressed="by === 'moves'"
-                @click="set({ by: by === 'moves' ? undefined : 'moves' })"
-              >
-                {{ bys[1]!.label }}
-              </button>
-              <button
-                v-if="boostsAvailable"
-                v-tip="t(`tiers.boostsDesc.${measure}`)"
-                type="button"
-                class="box"
-                :class="{ on: showBoosts }"
-                :aria-pressed="showBoosts"
-                @click="set({ boosts: showBoosts ? undefined : '1' })"
-              >
-                <Rocket :size="16" aria-hidden="true" />{{ t('speed.boosts') }}
-              </button>
-              <button
-                type="button"
-                class="box quiet"
-                :class="{ on: showMegas }"
-                :aria-pressed="showMegas"
-                @click="set({ megas: showMegas ? '0' : undefined })"
-              >
-                {{ t('speed.megas') }}
-              </button>
-              <button
-                v-tip="t('speed.resetControls')"
-                type="button"
-                class="box"
-                :disabled="!controlsChanged"
-                :aria-label="t('speed.resetControls')"
-                @click="resetControls"
-              >
-                <RotateCcw :size="16" aria-hidden="true" />
-              </button>
               <!-- The find, the filters' fold at its end; then the ones found. -->
               <div class="finder">
                 <PokemonPicker
@@ -920,7 +968,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               v-else
               :rows
               :mine="myValue"
-              :finding="finding && !onlyFound"
+              :finding="finding && !onlyFound && !mine"
               :head="t(`tiers.head.${measure}`)"
               :head-tip="headTip"
               :ends
@@ -929,11 +977,19 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               :hp="isBulk"
               :median
               :builds="view === 'ladder'"
-              @chip="onRow"
+              :fold="folding"
+              :shelves="{ above: t(`tiers.shelf.${measure}.above`), under: t(`tiers.shelf.${measure}.under`) }"
+              :standing
+              :stands="t(`tiers.stands.${measure}`)"
+              :open-above="openAbove"
+              :open-under="openUnder"
+              @update:open-above="toggleAbove"
+              @update:open-under="toggleUnder"
+              @chip="onLadder"
+              @shelf="onShelf"
             >
               <template #tags="{ row }">
-                <span v-if="row.mine" class="tags">
-                  <span class="tag">{{ t('speed.yoursTag') }}</span>
+                <span v-if="row.mine" class="tags on-divide">
                   <span v-if="myNature !== 'neutral'" class="tag"><EffectTag :effect="myNature" :stat /></span>
                   <span v-if="isBulk" class="tag">{{ t('tiers.statBrief', { n: myHp, stat: t('stat.hp') }) }}</span>
                   <span class="tag">{{ t('tiers.statBrief', { n: myPoints, stat: t(`stat.${stat}`) }) }}</span>
@@ -1009,7 +1065,22 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
                 />{{ t('tiers.statBrief', { n: myPoints, stat: t(`stat.${stat}`) }) }}</span
               >
             </span>
-            <span v-else>{{ t('speed.yours') }}</span>
+            <template v-else>
+              <span>{{ t('speed.yours') }}</span>
+              <span v-if="myValue !== null" class="result-tag">{{ label(myValue) }}</span>
+            </template>
+            <!-- Back to its build as it was picked: the most common. -->
+            <button
+              v-if="mine && wide"
+              v-tip="t('speed.resetYours')"
+              type="button"
+              class="btn on-band band-clear"
+              :disabled="!myChanged"
+              :aria-label="t('speed.resetYours')"
+              @click.stop.prevent="resetMine"
+            >
+              <RotateCcw :size="16" aria-hidden="true" />
+            </button>
             <button
               v-if="mine && !brief"
               v-tip="t('speed.clear')"
@@ -1036,29 +1107,31 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
             />
           </div>
           <template v-if="mine">
-            <section v-if="myCommon.length" class="part">
-              <span class="part-label">{{ t('compare.common') }}</span>
-              <ScrollRow :key="mine" wrap-on-phones class="builds">
-                <button
-                  v-for="b in myCommon"
-                  :key="buildKey(b)"
-                  type="button"
-                  class="chip"
-                  :class="{ on: myNature === b.effect && myPoints === b.points && myHp === b.hp }"
-                  @click="setMyBuild(b)"
-                >
-                  <component
-                    :is="EFFECT_ICONS[b.effect]"
-                    v-if="EFFECT_ICONS[b.effect]"
-                    :size="14"
-                    aria-hidden="true"
-                  /><template v-if="isBulk">{{ t('tiers.statBrief', { n: b.hp, stat: t('stat.hp') }) }} · </template
-                  >{{ t('tiers.statBrief', { n: b.points, stat: t(`stat.${stat}`) }) }}
-                  <span class="share">{{ percent(b.share) }}</span>
-                </button>
-              </ScrollRow>
-            </section>
+            <!-- Its build and what multiplies it, as the speed tiers' card has them, each under a strip. -->
             <section class="part">
+              <h3 class="part-strip">{{ t('compare.build') }}</h3>
+              <div v-if="myCommon.length" class="commons">
+                <span class="part-label">{{ t('compare.common') }}</span>
+                <ScrollRow :key="mine" wrap-on-phones class="builds">
+                  <button
+                    v-for="b in myCommon"
+                    :key="buildKey(b)"
+                    type="button"
+                    class="chip"
+                    :class="{ on: myNature === b.effect && myPoints === b.points && myHp === b.hp }"
+                    @click="setMyBuild(b)"
+                  >
+                    <component
+                      :is="EFFECT_ICONS[b.effect]"
+                      v-if="EFFECT_ICONS[b.effect]"
+                      :size="14"
+                      aria-hidden="true"
+                    /><template v-if="isBulk">{{ t('tiers.statBrief', { n: b.hp, stat: t('stat.hp') }) }} · </template
+                    >{{ t('tiers.statBrief', { n: b.points, stat: t(`stat.${stat}`) }) }}
+                    <span class="share">{{ percent(b.share) }}</span>
+                  </button>
+                </ScrollRow>
+              </div>
               <div class="cell">
                 <div class="cell-head">
                   <span class="part-label" aria-hidden="true">{{ t('speed.natureLabel') }}</span>
@@ -1111,9 +1184,9 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               </div>
             </section>
             <section v-if="myBoosts.length" class="part">
-              <span class="part-label">{{
-                t(myBoosts.some((b) => b.kind === 'item') ? 'tiers.myBoosts' : 'tiers.myAbility')
-              }}</span>
+              <h3 class="part-strip">
+                {{ t(myBoosts.some((b) => b.kind === 'item') ? 'tiers.myBoosts' : 'tiers.myAbility') }}
+              </h3>
               <div class="tiles">
                 <button
                   v-for="b in myBoosts"
@@ -1136,47 +1209,59 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
                 {{ t(by === 'moves' ? 'tiers.noMoveNote' : 'tiers.noSideNote', { power: NOMINAL_POWER }) }}
               </p>
             </section>
-            <section v-if="summary" class="part said">
-              <p class="small">
-                {{
-                  t(`tiers.summary.${measure}`, {
-                    above: percent(summary.above),
-                    level: percent(summary.level),
-                    under: percent(summary.under),
-                  })
-                }}
+            <!-- Where it stands: the page's answer, then a bar split by it. Beside the ladder, its band there says it. -->
+            <section v-if="cardStands && summary" class="part stands">
+              <h3 class="part-strip">{{ t(`tiers.stands.${measure}`) }}</h3>
+              <p>
+                <strong>{{ percent(summary.above) }}</strong> <span class="muted">{{ t('tiers.standsNote') }}</span>
+              </p>
+              <div class="stands-bar" aria-hidden="true">
+                <span class="above" :style="{ flexGrow: summary.above }"></span
+                ><span :style="{ flexGrow: summary.level }"></span
+                ><span class="under" :style="{ flexGrow: summary.under }"></span>
+              </div>
+              <p class="stands-rest">
+                <span>{{ t('tiers.standsLevel', { pct: percent(summary.level) }) }}</span
+                ><span>{{ t(`tiers.standsUnder.${measure}`, { pct: percent(summary.under) }) }}</span>
               </p>
             </section>
-            <section v-if="versus.length" class="part said">
-              <span class="part-label">{{ t('tiers.against') }}</span>
-              <ul class="versus-list">
-                <li v-for="v in versus" :key="v.id">
-                  <PokemonIcon :id="v.id" />
-                  <span class="versus-name">{{ refName(pokemon(v.id)) }}</span>
-                  <span class="num" :class="v.ratio >= 0 ? 'good' : 'bad'">{{ signed(v.ratio) }}</span>
-                  <span class="muted above">{{ t('tiers.aboveSets', { pct: percent(v.above) }) }}</span>
-                  <button
-                    type="button"
-                    class="cross"
-                    :aria-label="t('speed.unfind', { name: refName(pokemon(v.id)) })"
-                    @click="set({ vs: vsQuery(vsIds.filter((x) => x !== v.id)) })"
-                  >
-                    <X :size="14" aria-hidden="true" />
-                  </button>
-                </li>
-              </ul>
-            </section>
-            <section class="part said">
-              <button v-if="myChanged" type="button" class="box reset-mine" @click="resetMine">
-                <RotateCcw :size="16" aria-hidden="true" />{{ t('speed.resetYours') }}
+            <!-- Narrower, the ladder is under this card: yours' place on it, its build as it was picked. -->
+            <section v-if="!wide" class="part said yours-actions">
+              <button v-if="view !== 'chart'" type="button" class="btn quiet show-yours" @click="toMine">
+                {{ t('speed.showYours') }}
               </button>
-              <button type="button" class="btn primary big-go" @click="toMine">
-                <span class="big-go-value">{{ myValue !== null ? label(myValue) : '' }}</span>
-                <span>{{ t('speed.showYours') }}</span>
+              <button
+                type="button"
+                class="box reset-mine"
+                :disabled="!myChanged"
+                :aria-label="t('speed.resetYours')"
+                @click="resetMine"
+              >
+                <RotateCcw :size="16" aria-hidden="true" />
               </button>
             </section>
           </template>
         </details>
+        <!-- Yours against those tapped, in a panel under its card; narrower, only while the card's open: their rows say it. -->
+        <section v-if="versus.length && (wide || yoursOpen)" class="panel versus-panel">
+          <h2 class="versus-head">{{ t('tiers.against') }}</h2>
+          <ul class="versus-list">
+            <li v-for="v in versus" :key="v.id">
+              <PokemonIcon :id="v.id" />
+              <span class="versus-name">{{ refName(pokemon(v.id)) }}</span>
+              <span class="num" :class="v.ratio >= 0 ? 'good' : 'bad'">{{ signed(v.ratio) }}</span>
+              <span class="muted above">{{ t('tiers.aboveSets', { pct: percent(v.above) }) }}</span>
+              <button
+                type="button"
+                class="cross"
+                :aria-label="t('speed.unfind', { name: refName(pokemon(v.id)) })"
+                @click="set({ vs: vsQuery(vsIds.filter((x) => x !== v.id)) })"
+              >
+                <X :size="14" aria-hidden="true" />
+              </button>
+            </li>
+          </ul>
+        </section>
       </div>
     </div>
   </div>
@@ -1207,6 +1292,10 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
   }
   .side-col > .yours {
     margin: 0;
+  }
+  /* What multiplies it in columns as wide as their names, as the speed tiers' card. */
+  .tiles .tile {
+    padding-inline: 5px 3px;
   }
 }
 /* Narrower, folded, stuck to the top of the screen on the page's own color: room above it, none under, so nothing but
@@ -1327,20 +1416,33 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
   outline: 3px solid var(--focus);
   outline-offset: 1px;
 }
-/* The side: two joined boxes, a hairline between. */
-.sides {
-  display: inline-flex;
+/* The side, how it's measured and what's on the ladder: joined tiles, as the speed tiers' options. */
+.options {
+  display: flex;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
 }
-.sides > .box + .box {
-  border-left-color: var(--line);
-  margin-left: -1px;
+.options > .tile {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 9px;
+  font-size: 0.92em;
+  white-space: nowrap;
 }
-.sides > .box:first-child {
-  border-right: 0;
+.tile.on.quiet {
+  background: var(--sel-quiet);
 }
-.sides > .box:focus-visible {
-  z-index: 1;
-  outline-offset: -3px;
+.options > .reset-options {
+  flex: none;
+  width: 38px;
+}
+.tile:disabled {
+  color: color-mix(in srgb, var(--muted) 60%, var(--cell));
+  background: var(--cell);
+  box-shadow: none;
+  cursor: default;
 }
 /* The find, the filters' fold joined to its end. */
 .finder {
@@ -1448,9 +1550,13 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
     --icon-scale: 0.9;
     gap: 6px;
   }
-  .switches .box {
+  .options {
+    flex: 1 1 100%;
+  }
+  .options > .tile {
     gap: 4px;
-    padding-inline: 6px;
+    min-height: 38px;
+    padding-inline: 5px;
   }
   /* The two choices halve a line, their labels read out but not shown. */
   .choices {
@@ -1509,6 +1615,10 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
   flex-wrap: wrap;
   align-items: center;
   gap: 0 4px;
+}
+/* On yours' band, in its text's color. */
+.on-divide .tag {
+  color: inherit;
 }
 /* Each centered on the line rather than on the words' baseline, which a nature's arrow would lift. */
 .tag {
@@ -1608,10 +1718,18 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 }
 /* Its parts, apart by space, what they say by a hairline. */
 .part {
+  /* Under a part's strip, with its gap. */
+  --strip-gap: 4px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin-top: 12px;
+}
+.commons {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 .part.said {
   padding-top: 12px;
@@ -1788,6 +1906,15 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 .mod-item {
   margin-block: -2px;
 }
+/* Under the card, in a panel of its own. */
+.versus-panel {
+  margin: 12px 0 0;
+  padding: 8px 6px 6px 10px;
+}
+.versus-head {
+  margin: 0 0 4px;
+  font-size: 1em;
+}
 /* Yours against those tapped: a row each, its icon and name, how much stronger or weaker and a cross letting it go, the
    share of its sets yours is above under them. */
 .versus-list {
@@ -1833,18 +1960,45 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 .bad {
   color: var(--bad);
 }
-/* Its value, large, on the way to its row. */
-.big-go {
-  justify-content: space-between;
-  padding: 4px 12px;
-}
-.big-go-value {
+/* The page's answer, the largest number on the card, over the bar split by it. */
+.stands strong {
+  margin-right: 4px;
   font-size: 1.75em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+  color: var(--yours-text);
+}
+.stands-bar {
+  display: flex;
+  height: 10px;
+  background: var(--groove);
+}
+.stands-bar > span {
+  flex: 0 1 0;
+}
+.stands-bar > .above {
+  background: var(--accent);
+}
+.stands-bar > .under {
+  background: var(--opponent);
+}
+.stands-rest {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.part.yours-actions {
+  flex-direction: row;
+}
+.show-yours {
+  flex: 1;
 }
 .reset-mine {
-  align-self: flex-start;
+  height: auto;
+  min-width: 40px;
 }
 @media (max-width: 720px) {
   .chip,

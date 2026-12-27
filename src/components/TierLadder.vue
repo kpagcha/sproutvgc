@@ -15,8 +15,11 @@ import type { MoveId, PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import type { StatId } from '@/data/pokemon'
 import { t } from '@/i18n'
+import { settledTier } from '@/lib/balanceTiers'
 import type { NatureEffect } from '@/lib/stats'
 import AppLink from '@/components/AppLink'
+import LadderDivide, { type Standing } from '@/components/LadderDivide.vue'
+import LadderShelf from '@/components/LadderShelf.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import TierMarkTip, { type TierPointed } from '@/components/TierMarkTip.vue'
 
@@ -27,7 +30,9 @@ import TierMarkTip, { type TierPointed } from '@/components/TierMarkTip.vue'
 // it could reach; the mark at the value it's placed at solid, the rest faint. A Pokémon with no sets has that stretch
 // with its four benchmarks on it, hollow and alike. With yours, its value is a line down the rows, each mark colored by
 // whether yours is above it (the accent) or not (the opponents' red), and at the row's end the share of its sets yours
-// is above. Tapping a row's Pokémon with yours picked measures yours against it (`chip`), the link still opening in a
+// is above; yours is a band across them, at its value (`LadderDivide`). Folded (`fold`), those above or under yours all but
+// always (`settledTier`) stand on a shelf at each end (`LadderShelf`), a tap measuring yours against one, which then has
+// its row. Tapping a row's Pokémon with yours picked measures yours against it (`chip`), the link still opening in a
 // new tab. Pointing along a row's bar names the mark nearest the pointer in one tooltip for the whole ladder, as the
 // speed tiers' does (`TierMarkTip`): its value and share and the builds reaching it, or the benchmark it is.
 /** A build reaching a mark: its nature's effect on the stat, its points, its HP points (bulk), its share of the mark. */
@@ -86,8 +91,21 @@ const props = defineProps<{
   median: number | null
   /** Its rows say their build, so their names take more room. */
   builds?: boolean
+  /** Whether those settled fold onto the shelves, and the shelves' headings: those above yours, those under it. */
+  fold: boolean
+  shelves: { above: string; under: string }
+  /** How yours does against those shown, on its band, and what that's of ("Bulkier than"). */
+  standing: Standing | null
+  stands: string
 }>()
-const emit = defineEmits<{ chip: [e: MouseEvent, key: string] }>()
+/** Each shelf unfolded into its rows. */
+const openAbove = defineModel<boolean>('openAbove', { required: true })
+const openUnder = defineModel<boolean>('openUnder', { required: true })
+const emit = defineEmits<{
+  chip: [e: MouseEvent, key: string]
+  /** One on a shelf tapped, to be measured against. */
+  shelf: [e: MouseEvent, key: string]
+}>()
 
 // One axis for every row: from the lowest any could reach to the highest.
 const axis = computed(() => {
@@ -130,8 +148,6 @@ const labels = computed(() => {
   const all = [mine, median].filter((l) => l !== null)
   return { mine, median, covered: [all.some((l) => l.from < END), all.some((l) => l.to > w - END)] }
 })
-/** Each row's whether it starts the rows at its value. */
-const firsts = computed(() => props.rows.map((r, i) => i === 0 || props.rows[i - 1]!.label !== r.label))
 /** Yours against one with no sets, by what it could be: above all of it, none or part. */
 const reachOf = (above: number) =>
   t(above >= 1 ? 'speed.oddsReach.always' : above <= 0 ? 'speed.oddsReach.never' : 'speed.oddsReach.depends')
@@ -153,7 +169,47 @@ const marksOf = (r: TierRow) => {
       : null,
   }
 }
-const drawn = computed(() => props.rows.map((r) => ({ r, ...marksOf(r) })))
+/** The ladder's parts in order: its rows, yours' band and, folded, a shelf at each end with those settled (but for the ones
+ * found or measured against, which keep their rows). */
+type Shelf = 'above' | 'under'
+type Part =
+  | ({ kind: 'row'; r: TierRow; starts: boolean } & ReturnType<typeof marksOf>)
+  | { kind: 'mine'; r: TierRow }
+  | { kind: 'shelf'; side: Shelf; rows: TierRow[]; open: boolean }
+const parts = computed<Part[]>(() => {
+  const { mine } = props
+  const shelves: Record<Shelf, TierRow[]> = { above: [], under: [] }
+  const settled = new Set<string>()
+  if (props.fold && mine !== null)
+    for (const r of props.rows) {
+      const side = r.mine || r.hit || r.versus ? null : settledTier(r, mine)
+      if (!side) continue
+      settled.add(r.key)
+      shelves[side].push(r)
+    }
+  const out: Part[] = []
+  // The rows at one value under one number, said again past a shelf's heading or yours' band.
+  const add = (rows: readonly TierRow[]) => {
+    for (const r of rows) {
+      const last = out.at(-1)
+      if (r.mine) out.push({ kind: 'mine', r })
+      else out.push({ kind: 'row', r, starts: last?.kind !== 'row' || last.r.label !== r.label, ...marksOf(r) })
+    }
+  }
+  const shelf = (side: Shelf, open: boolean) => {
+    if (!shelves[side].length) return
+    out.push({ kind: 'shelf', side, rows: shelves[side], open })
+    if (open) add(shelves[side])
+  }
+  shelf('above', openAbove.value)
+  add(props.rows.filter((r) => !settled.has(r.key)))
+  shelf('under', openUnder.value)
+  return out
+})
+function toggleShelf(side: Shelf) {
+  if (side === 'above') openAbove.value = !openAbove.value
+  else openUnder.value = !openUnder.value
+}
 
 // The marks' tooltip: one for the ladder, placed by hand on the mark nearest the pointer along the row's bar (within
 // reach, a finger's wider), what it says drawn by `TierMarkTip`; as the speed tiers' (`SpeedOdds`). With a mouse, it
@@ -335,73 +391,99 @@ onBeforeUnmount(() => {
       @pointerleave="onLeave"
       @pointercancel="hide"
     >
-      <li
-        v-for="({ r, marks, span }, i) in drawn"
-        :key="r.key"
-        class="row tier"
-        :class="{
-          starts: firsts[i],
-          hit: r.hit,
-          'has-mine': r.mine,
-          versus: r.versus,
-          possible: r.noSets,
-          extra: r.extra,
-          boost: r.boost,
-        }"
-        :data-key="r.key"
-      >
-        <span class="speed num">{{ firsts[i] ? r.label : '' }}</span>
-        <AppLink
-          :to="{ name: 'metaPokemon', params: { id: r.id } }"
-          class="who mon"
-          :class="{ hit: r.hit, mine: r.mine }"
-          @click.capture="emit('chip', $event, r.key)"
+      <template v-for="p in parts" :key="p.kind === 'shelf' ? `shelf:${p.side}` : p.r.key">
+        <LadderShelf
+          v-if="p.kind === 'shelf'"
+          :label="shelves[p.side]"
+          :side="p.side === 'above' ? 'theirs' : 'yours'"
+          :rows="p.rows"
+          :open="p.open"
+          @toggle="toggleShelf(p.side)"
+          @pick="(e: MouseEvent, key: string) => emit('shelf', e, key)"
+        />
+        <LadderDivide
+          v-else-if="p.kind === 'mine'"
+          :id="p.r.id"
+          :row-key="p.r.key"
+          :species="p.r.species"
+          :forme="p.r.forme"
+          :value="p.r.value"
+          :label="p.r.label"
+          :reach="p.r.reach"
+          :ends="[format(p.r.reach.min), format(p.r.reach.max)]"
+          :standing
+          :stands
+          :lo="axis.lo"
+          :span="axis.span"
+          @chip="(e: MouseEvent) => emit('chip', e, p.r.key)"
+          ><slot name="tags" :row="p.r"
+        /></LadderDivide>
+        <li
+          v-else
+          class="row tier"
+          :class="{
+            starts: p.starts,
+            hit: p.r.hit,
+            versus: p.r.versus,
+            possible: p.r.noSets,
+            extra: p.r.extra,
+            boost: p.r.boost,
+          }"
+          :data-key="p.r.key"
         >
-          <PokemonIcon :id="r.id" /><span class="names"
-            ><span class="name">{{ r.species }}</span
-            ><span class="sub"
-              ><span v-if="r.forme" class="forme">{{ r.forme }}</span
-              ><slot v-if="!r.verdict" name="tags" :row="r" /><span
-                v-else
-                class="verdict"
-                :class="{ good: r.verdict.good, bad: r.verdict.good === false }"
-                >{{ r.verdict.text }}</span
-              ></span
-            ></span
+          <span class="speed num">{{ p.starts ? p.r.label : '' }}</span>
+          <AppLink
+            :to="{ name: 'metaPokemon', params: { id: p.r.id } }"
+            class="who mon"
+            :class="{ hit: p.r.hit }"
+            @click.capture="emit('chip', $event, p.r.key)"
           >
-        </AppLink>
-        <span class="track">
-          <span
-            class="reach"
-            :style="{ left: at(r.reach.min), width: `calc(${at(r.reach.max)} - ${at(r.reach.min)})` }"
-            aria-hidden="true"
-          ></span>
-          <template v-if="r.noSets">
+            <PokemonIcon :id="p.r.id" /><span class="names"
+              ><span class="name">{{ p.r.species }}</span
+              ><span class="sub"
+                ><span v-if="p.r.forme" class="forme">{{ p.r.forme }}</span
+                ><slot v-if="!p.r.verdict" name="tags" :row="p.r" /><span
+                  v-else
+                  class="verdict"
+                  :class="{ good: p.r.verdict.good, bad: p.r.verdict.good === false }"
+                  >{{ p.r.verdict.text }}</span
+                ></span
+              ></span
+            >
+          </AppLink>
+          <span class="track">
             <span
-              v-for="(b, j) in r.bench"
-              :key="j"
-              :data-i="j"
-              class="mark bench"
-              :class="sideOf(b)"
-              :style="{ left: at(b) }"
+              class="reach"
+              :style="{ left: at(p.r.reach.min), width: `calc(${at(p.r.reach.max)} - ${at(p.r.reach.min)})` }"
+              aria-hidden="true"
             ></span>
-          </template>
-          <template v-else>
-            <span v-if="span" class="span" :style="span" aria-hidden="true"></span>
-            <span
-              v-for="(m, j) in marks"
-              :key="m.value"
-              :data-i="j"
-              class="mark"
-              :class="m.cls"
-              :style="{ left: m.left, '--tall': m.tall }"
-            ></span>
-          </template>
-        </span>
-        <span v-if="mine !== null" class="odds-cell num">{{
-          r.mine || r.above === undefined ? '' : r.noSets ? reachOf(r.above) : percent(r.above)
-        }}</span>
-      </li>
+            <template v-if="p.r.noSets">
+              <span
+                v-for="(b, j) in p.r.bench"
+                :key="j"
+                :data-i="j"
+                class="mark bench"
+                :class="sideOf(b)"
+                :style="{ left: at(b) }"
+              ></span>
+            </template>
+            <template v-else>
+              <span v-if="p.span" class="span" :style="p.span" aria-hidden="true"></span>
+              <span
+                v-for="(m, j) in p.marks"
+                :key="m.value"
+                :data-i="j"
+                class="mark"
+                :class="m.cls"
+                :style="{ left: m.left, '--tall': m.tall }"
+              ></span>
+            </template>
+          </span>
+          <span v-if="mine !== null" class="odds-cell num">{{
+            p.r.above === undefined ? '' : p.r.noSets ? reachOf(p.r.above) : percent(p.r.above)
+          }}</span>
+        </li>
+      </template>
     </ol>
     <!-- The marks' tooltip's content, moved into it by tippy. -->
     <div hidden>
@@ -416,10 +498,13 @@ onBeforeUnmount(() => {
 .odds {
   position: relative;
   --who: 15em;
+  /* How much is stuck over the rows: yours' bar, then the heading (none on phones). */
+  --bar-h: var(--stuck, 0px);
+  --pin-h: 33px;
   --cols: 3.2em minmax(8em, var(--who)) minmax(10em, 1fr);
 }
 .odds.mined {
-  --cols: 3.2em minmax(8em, var(--who)) minmax(10em, 1fr) 4.5em;
+  --cols: 3.2em minmax(8em, var(--who)) minmax(10em, 1fr) 5.4em;
 }
 .odds.builds {
   --who: 20em;
@@ -473,7 +558,7 @@ onBeforeUnmount(() => {
   text-underline-offset: 3px;
   cursor: help;
 }
-/* The lines' values, each hanging off its line, yours' in the black tag. */
+/* The lines' values, each hanging off its line, yours' in its color, as its band. */
 .line-label {
   position: absolute;
   inset-block: 0 -1px;
@@ -489,8 +574,8 @@ onBeforeUnmount(() => {
 .mine-label {
   margin-left: -1px;
   font-weight: bold;
-  color: #ffffff;
-  background: var(--tag);
+  color: var(--accent-text);
+  background: var(--accent);
 }
 .mine-label.before {
   margin-left: 1px;
@@ -508,8 +593,12 @@ onBeforeUnmount(() => {
 .row.starts {
   border-top-color: var(--line);
 }
-.row:first-child {
-  border-top: none;
+/* No rule where a shelf's or yours' own edge parts them already. */
+.row:first-child,
+.rows > :is(.shelf, .divide) + .row,
+.rows > .divide + .shelf,
+.shelf:first-child {
+  border-top-color: transparent;
 }
 .speed {
   grid-area: speed;
@@ -555,18 +644,6 @@ onBeforeUnmount(() => {
 .verdict.bad {
   color: var(--bad);
 }
-/* Yours: the page's answer, a wash of its color across, its value in the black tag. */
-.row.has-mine {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-}
-.has-mine .speed {
-  align-self: center;
-  justify-self: end;
-  padding: 0 5px;
-  line-height: 22px;
-  color: #ffffff;
-  background: var(--tag);
-}
 .row.hit {
   background: var(--found);
 }
@@ -596,8 +673,8 @@ onBeforeUnmount(() => {
   outline: 1px dashed var(--muted);
   outline-offset: -1px;
 }
-/* Finding Pokémon: the rest faded, but for yours, those it's measured against, and the lines. */
-.finding .row:not(.hit, .has-mine, .versus) :is(.speed, .mon, .odds-cell, .reach, .span, .mark) {
+/* Finding Pokémon, without yours: the rest faded, but for the lines. */
+.finding .row:not(.hit) :is(.speed, .mon, .odds-cell, .reach, .span, .mark) {
   opacity: 0.4;
 }
 .mon {
@@ -618,9 +695,6 @@ onBeforeUnmount(() => {
 .mon:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
-}
-.mon.mine .name {
-  font-weight: bold;
 }
 .names {
   display: flex;
@@ -698,9 +772,6 @@ onBeforeUnmount(() => {
 .mark.tie {
   --c: var(--text);
 }
-.has-mine .mark {
-  --c: var(--yours-text);
-}
 .mark.own {
   z-index: 1;
   background: var(--c);
@@ -738,6 +809,7 @@ onBeforeUnmount(() => {
 @media (max-width: 720px) {
   .odds,
   .odds.mined {
+    --col-gap: 10px;
     --cols: 3.3em minmax(0, 1fr) auto;
   }
   .head,
@@ -771,10 +843,6 @@ onBeforeUnmount(() => {
     background: var(--yours-text);
     opacity: 0.3;
     pointer-events: none;
-  }
-  .has-mine .speed {
-    align-self: start;
-    margin-top: 6px;
   }
   /* Its tallest mark clear of the Pokémon's name over it, so a tap on a bar's marks doesn't land on the link. */
   .track {

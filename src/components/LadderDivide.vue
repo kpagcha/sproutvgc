@@ -1,25 +1,36 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { POKEMON } from '@/data/pokemon'
-import { t } from '@/i18n'
+import type { PokemonId } from '@/data/dex'
 import PokemonIcon from '@/components/PokemonIcon'
-import type { OddsRow } from '@/components/SpeedOdds.vue'
 
-// Yours on the speed tiers' ladder (`SpeedOdds`): a row of it filled in its color, in the rows' own columns, those moving
-// first over it and those moving after under it. Its Speed, its name and build (the slot), its mark on the axis over what
-// it could reach, and, under "You first", the page's answer: the share of those shown it moves first against. Beside its
-// card, stuck to the end of the screen it's past, so it's always in view; a tap brings its place to the middle, or,
-// narrower, opens its card.
+// Yours on a tiers' ladder (the speed tiers' `SpeedOdds`, the bulk and power tiers' `TierLadder`): a row of it filled in
+// its color, in the rows' own columns (`--cols`), those ahead of it over it and those behind it under it. Its value, its
+// name and build (the slot), its mark on the axis over what it could reach, and at its end the page's answer: the share
+// of those shown it comes out ahead of. Beside its card, stuck to the end of the screen it's past, so it's always in
+// view; a tap brings its place to the middle, or, narrower, opens its card.
 export interface Standing {
-  /** The share it moves first against, of whom (read out: the settings over the ladder say it), and the ties when there
+  /** The share it comes out ahead of, of whom (read out: the settings over the ladder say it), and the ties when there
    * are any to speak of. */
   share: string
   note: string
   ties: string | null
 }
 const props = defineProps<{
-  row: OddsRow
+  rowKey: string
+  id: PokemonId
+  species: string
+  forme?: string
+  /** Its value, and as the column writes it. */
+  value: number
+  label: string
+  /** Its base stat, beside its name: what it is, read out, and its number. */
+  base?: { name: string; value: number }
+  /** What it could reach, and its ends as they're written. */
+  reach: { min: number; max: number }
+  ends: readonly [string, string]
   standing: Standing | null
+  /** What its share is of, read out ("Moves first against"). */
+  stands: string
   /** The axis: its start and its span. */
   lo: number
   span: number
@@ -27,37 +38,39 @@ const props = defineProps<{
 const emit = defineEmits<{ chip: [event: MouseEvent] }>()
 defineSlots<{ default?: () => unknown }>()
 
-const at = (speed: number) => `${Math.min(100, Math.max(0, ((speed - props.lo) / props.span) * 100))}%`
-const reach = computed(() => {
-  const { min, max } = props.row.reach
+const at = (v: number) => `${Math.min(100, Math.max(0, ((v - props.lo) / props.span) * 100))}%`
+const reachStyle = computed(() => {
+  const { min, max } = props.reach
   return { left: at(min), width: `calc(${at(max)} - ${at(min)})` }
 })
+/** Its ends too near each other for their numbers to fit between them: each hangs outside its own. */
+const tight = computed(() => (props.reach.max - props.reach.min) / props.span < 0.2)
 </script>
 
 <template>
-  <li class="row tier has-mine divide" :data-key="row.key">
+  <li class="tier has-mine divide" :data-key="rowKey">
     <button type="button" class="band" @click="emit('chip', $event)">
-      <strong class="speed">{{ row.speed }}</strong>
+      <strong class="speed">{{ label }}</strong>
       <span class="who"
-        ><PokemonIcon :id="row.id" /><span class="names"
+        ><PokemonIcon :id /><span class="names"
           ><span class="top"
-            ><strong class="name">{{ row.species }}</strong
-            ><span class="small"
-              ><span class="visually-hidden">{{ t('speed.base') }} </span>{{ POKEMON[row.id].stats[5] }}</span
+            ><strong class="name">{{ species }}</strong
+            ><span v-if="base" class="small"
+              ><span class="visually-hidden">{{ base.name }} </span>{{ base.value }}</span
             ></span
           ><span class="small sub"
-            ><span v-if="row.forme">{{ row.forme }}</span
+            ><span v-if="forme">{{ forme }}</span
             ><slot /></span></span
       ></span>
-      <span class="track" aria-hidden="true">
-        <span class="reach" :style="reach"></span>
-        <span class="small end" :style="{ left: at(row.reach.min) }">{{ row.reach.min }}</span>
-        <span class="small end hi" :style="{ left: at(row.reach.max) }">{{ row.reach.max }}</span>
-        <span class="mark" :style="{ left: at(row.speed) }"></span>
-        <span class="line" :style="{ left: at(row.speed) }"></span>
+      <span class="track" :class="{ tight }" aria-hidden="true">
+        <span class="reach" :style="reachStyle"></span>
+        <span class="small end" :style="{ left: at(reach.min) }">{{ ends[0] }}</span>
+        <span class="small end hi" :style="{ left: at(reach.max) }">{{ ends[1] }}</span>
+        <span class="mark" :style="{ left: at(value) }"></span>
+        <span class="line" :style="{ left: at(value) }"></span>
       </span>
       <span v-if="standing" class="odds"
-        ><span class="visually-hidden">{{ t('speed.stands') }} </span><strong class="share">{{ standing.share }}</strong
+        ><span class="visually-hidden">{{ stands }} </span><strong class="share">{{ standing.share }}</strong
         ><span class="visually-hidden"> {{ standing.note }} </span
         ><span v-if="standing.ties" class="small">{{ standing.ties }}</span></span
       >
@@ -66,7 +79,7 @@ const reach = computed(() => {
 </template>
 
 <style scoped>
-/* Across its panel, edge to edge, its cells in the rows' columns (`--cols`, `SpeedOdds`). */
+/* Across its panel, edge to edge, its cells in the rows' columns (`--cols`, the ladder's). */
 .divide {
   position: relative;
   z-index: 1;
@@ -175,8 +188,12 @@ const reach = computed(() => {
   top: calc(var(--bar-y) + 2px);
   line-height: 1.2;
 }
-.end.hi {
+.end.hi,
+.tight > .end {
   translate: -100% 0;
+}
+.tight > .end.hi {
+  translate: 0 0;
 }
 .mark {
   position: absolute;
@@ -228,7 +245,7 @@ const reach = computed(() => {
     grid-template-areas:
       'speed who odds'
       'speed track track';
-    gap: 2px 8px;
+    gap: 2px var(--col-gap, 8px);
   }
   .track {
     min-height: 46px;

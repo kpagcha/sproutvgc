@@ -626,8 +626,8 @@ On the speed tiers, 2026-12-26, their phase 1.
 
 On the bulk tiers, 2026-12-26, from their redesign.
 
-- Yours is the only strong color of a list of two hundred: a wash across its row, its value in the black tag, one line down every row,
-  and each mark in its color or the opponents' by the side of it it's on.
+- Yours is the only strong color of a list of two hundred: a band filled in its color (entry 40's, shared since 2026-12-27, with the
+  shelves for those settled; first a wash across its row), one line down every row, and each mark in its color or the opponents' by the side of it it's on.
 - A line down a list is drawn in each row's chart. Where rows stack it goes on over the names, faint and behind them.
 - Its value stays in reach: the heading sticks, two lines' labels hanging away from each other.
 - What a tap on a row does is said on the row, not only in a card that may be folded.

@@ -207,6 +207,19 @@ export function tierOdds(mine: number, marks: readonly { value: number; share: n
   return { above: above / total, level: level / total, under: Math.max(0, 1 - (above + level) / total) }
 }
 
+/** The least share of a row's sets that settles it, either way (as the speed tiers', `speedOdds.ts`). */
+const SETTLED = 0.95
+/** Whether a row is above yours or under it all but always, so that it folds; not when it's in doubt. With no sets, all of
+ * what it could be has to be. */
+export function settledTier(
+  row: { noSets: boolean; bench?: readonly number[]; marks: readonly { value: number; share: number }[] },
+  mine: number,
+): 'above' | 'under' | null {
+  const { above, under } = tierOdds(mine, row.noSets ? row.bench!.map((value) => ({ value, share: 1 })) : row.marks)
+  const least = row.noSets ? 1 : SETTLED
+  return above >= least ? 'under' : under >= least ? 'above' : null
+}
+
 /** The meta's Pokémon by usage, those it has. */
 export const byUsage = (data: MetaData) =>
   (Object.entries(data) as [PokemonId, PokemonMeta][])

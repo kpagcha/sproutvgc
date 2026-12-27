@@ -159,3 +159,9 @@ A chance out of a few outcomes as that many blocks, those that make it filled, w
 
 As they are: `SideDrawer` on wide screens, leaving clear what's being edited; `ModalDialog` on phones; its heading a band of
 the side's color. **Proposed:** their lists take the field, row and state rules above.
+
+## Yours on a ladder
+
+The reader's own as a row of the list filled in its color, in the rows' columns, its share at the end, stuck to the end of the screen it's
+past. At each end of the list a shelf folds those all but always ahead of it or behind it to icons over their number. _Shared:
+`LadderDivide`, `LadderShelf` (the Speed, Bulk and Power tiers)._

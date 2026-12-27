@@ -2,8 +2,8 @@
 
 The Bulk tiers (`/meta/tiers/bulk`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-Phases 1 and 2 built, phase 3 a mockup, with the owner. What stands out: **where your Pokémon stands**. Strong color is for that alone: yours' line, its row
-and value, and each mark's side of it. What's switched on is yellow.
+Phase 3 built, with the owner to look at. What stands out: **where your Pokémon stands**. Strong color is for that alone: yours' band and
+line, and each mark's side of it. What's switched on is yellow.
 
 It shares its view, `BalanceTiersView`, with the Power tiers, whose own session comes after this one: its switches and its phases 2 and
 3 are left to it.
@@ -13,9 +13,7 @@ It shares its view, `BalanceTiersView`, with the Power tiers, whose own session 
 2026-12-26:
 
 - All three phases, said from the start.
-- **The yours card is the Speed tiers' to lead** (branch `redesign-speed-tiers`): both pages end up with the same one. Here it has only the
-  basics, the colors, field cells, chips and tiles already built, in the order it had. It's out of this page's phases 2 and 3.
-
+- **The yours card is the Speed tiers' to lead**: both pages end up with the same one. Matched on 2026-12-27, below.
 - **The lines may cross the names** on phones, faint (after phase 1, which kept them out).
 
 ## The audit
@@ -69,9 +67,24 @@ Smaller:
 
 Looked at and left: the title's panel, the filters, the note at the end, the fading while finding.
 
-## Phase 3: ideas
+## Phase 3: the Speed tiers' card, band and shelves
 
-A mockup of each with the meta's data, not built: the owner picks.
+2026-12-27, picked by the owner in place of the two ideas below, so the three tier pages read as one. The Power tiers have it too.
+
+- Yours is a band among the rows (`LadderDivide`, the Speed tiers' own, now shared), with the share it's above; beside its card it sticks to
+  the end of the screen it's past. In place of its washed row, and of the card's sentence and big Show on the ladder.
+- By Pokémon, those yours is above or under on 95% of their sets stand on a shelf at each end (`LadderShelf`, shared too); one with no sets
+  only when all it could be is. Found or measured against, they keep their rows. Each page remembers its own shelves.
+- The card: its value and Reset on its band, its parts under strips. Narrower, or by Chart, where no band is beside it, it says the share.
+- Those tapped are in a panel under the card. Narrower, that shows only while the card is open: their rows say it.
+- The settings are joined tiles. With yours, a find no longer fades the ladder.
+- Reset compares with the build it was picked at: an always-on ability (Huge Power) counted as a change.
+- Left out: the value following along its rows, as few share one.
+
+## Phase 3: the first ideas
+
+A mockup of each with the meta's data, not built. The first is still open, for the Chart view; the second is close to one turned down on
+the Speed tiers.
 
 - **Both sides at once** (the one suggested): physical bulk across, special up, every Pokémon on it, yours' two lines cutting the meta in four.
   In the Chart view's place.
@@ -81,6 +94,8 @@ A mockup of each with the meta's data, not built: the owner picks.
 ## Where things are
 
 - `src/views/BalanceTiersView.vue`: the page, its settings and the yours card.
+- `src/components/LadderDivide.vue`, `LadderShelf.vue`: yours' band and the shelves, also the Speed tiers'. `settledTier`
+  (`src/lib/balanceTiers.ts`): whether one folds.
 - `src/components/TierLadder.vue`: the ladder; `TierMarkTip.vue`, its marks' tooltip.
 - `src/components/BalanceLanes.vue`: the chart, also the team builder's (`TeamBalance`, `TeamSpeed`).
 
@@ -103,13 +118,15 @@ Phases 1 and 2, 2026-12-26, in headless Chrome: 1100, 920, 390 and 360px with no
 view, filters, finds, boosts, a doubling ability, a mark's tooltip, the points by keyboard; the Power tiers in the same states; the team
 builder's charts pixel for pixel as before, light and dark. Lint, type check and build.
 
+Phase 3, 2026-12-27, the same widths: the band stuck at both ends and tapped, a shelf's Pokémon tapped, its row taking the focus, a shelf
+unfolded and kept on a reload, points, Reset, the narrow card, By build, Chart, boosts, the Power tiers; the Speed tiers pixel for pixel
+as before the band was shared, light, dark and 390px.
+
 Not checked: a real phone, Firefox, Safari, a screen reader, the page gone through by keyboard, contrast measured on the page.
 
 ## What's left
 
-- **The yours card, once the Speed tiers are merged into `redesign`:** bring `redesign` in, read their note in this folder, and match
-  their card, reusing its component if there's one. Then check the Bulk and the Power tiers again and update the artifact. This branch isn't to be
-  merged, nor its merge asked for, before that.
+- The owner's look at phase 3, and whether Both sides at once takes the Chart view's place.
 - **To carry over from `main`** when it comes in, after the whole redesign: it changed this view's finds. Yours and the find open the full
   picker (`PickField` and `SpeedPickDrawer`, with Load from paste and from teams: `loadMine`, `modsOf`, `addAllFound`), and a new regulation's
   new Pokémon are ranked by their share of its tournaments' teams (`useNewShares`, `mostUsed`, `waiting`). Their styling here is

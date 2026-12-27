@@ -94,7 +94,7 @@ Everything on
 
 - `src/views/SpeedTiersView.vue`: the page, its settings, yours' card and bar.
 - `src/components/SpeedOdds.vue`, `SpeedOddsRow.vue`: the ladder at the sets. `SpeedRanges.vue`: by base Speed.
-- `src/components/SpeedDivide.vue`: yours' band. `src/lib/speedOdds.ts`: how yours does against a row, and whether it's settled.
+- `src/components/LadderDivide.vue`, `LadderShelf.vue`: yours' band and the shelves, shared with the Bulk and Power tiers. `src/lib/speedOdds.ts`: how yours does against a row, and whether it's settled.
 - `src/components/VersusPanel.vue`, `VersusLine.vue`: yours against those tapped, beside the ladder or under their rows.
 
 ## Checked, and not checked
@@ -136,7 +136,7 @@ The page looked at again the same day, at the owner's wish, for another idea. Th
 
 What was built:
 
-- Yours is a row of the ladder filled in its color (`SpeedDivide`), at the sets whatever the view, in the rows' own columns: its Speed, its
+- Yours is a row of the ladder filled in its color (`LadderDivide`), at the sets whatever the view, in the rows' own columns: its Speed, its
   name and build, its mark on the axis, and under "You first" the share it moves first against. In place of the red band (kept by base
   Speed), and, beside the ladder, of the card's "Moves first against" and Show on the ladder. Narrower, the card covers the ladder, so it
   keeps both. It sticks as the row did.

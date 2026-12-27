@@ -10,14 +10,13 @@ import {
 } from 'vue'
 import tippy, { type Instance } from 'tippy.js'
 import type { PokemonId } from '@/data/dex'
+import { POKEMON } from '@/data/pokemon'
 import { t } from '@/i18n'
 import type { Benchmark, NatureEffect } from '@/lib/stats'
 import { MARK_SHARE } from '@/lib/speed'
 import { settledOf } from '@/lib/speedOdds'
-import { ChevronDown } from '@lucide/vue'
-import AppLink from '@/components/AppLink'
-import PokemonIcon from '@/components/PokemonIcon'
-import SpeedDivide, { type Standing } from '@/components/SpeedDivide.vue'
+import LadderDivide, { type Standing } from '@/components/LadderDivide.vue'
+import LadderShelf from '@/components/LadderShelf.vue'
 import SpeedOddsRow from '@/components/SpeedOddsRow.vue'
 import SpeedOddsTip, { type Pointed } from '@/components/SpeedOddsTip.vue'
 
@@ -27,9 +26,9 @@ import SpeedOddsTip, { type Pointed } from '@/components/SpeedOddsTip.vue'
 // from its slowest to its fastest, over a fainter stretch of what it could reach (Min− to Max+); the mark at the Speed
 // it's placed at (a row of one build's, or a Pokémon's most common) solid, the rest faint. With yours, its Speed is a line down the rows, each mark colored by who moves first
 // at it (yours the accent, them the opponents' red; under Trick Room the other way round), and at the row's end the
-// share of its sets yours moves first against (and ties with); yours is a band across them, at its Speed (`SpeedDivide`). Folded (`fold`), those
+// share of its sets yours moves first against (and ties with); yours is a band across them, at its Speed (`LadderDivide`). Folded (`fold`), those
 // that move before or after yours all but always (`settledOf`) stand on a shelf at each end, their icons over their
-// Speeds, a tap measuring yours against one, which then has its row; each shelf unfolds into its rows. A Pokémon with
+// Speeds (`LadderShelf`), a tap measuring yours against one, which then has its row; each shelf unfolds into its rows. A Pokémon with
 // no sets in the snapshot (every Pokémon shown) has that stretch with its four benchmarks on it, hollow and alike (how
 // common each is unknown), and, rather than a share, whether yours moves first against all of it, none of it or part of
 // it. A Speed of the column, hovered or picked, is a line down the rows too, the marks at it outlined. Each row is a
@@ -173,7 +172,6 @@ function toggleShelf(side: Side) {
   else openAfter.value = !openAfter.value
 }
 const canHover = window.matchMedia('(hover: hover)').matches
-const nameOf = (r: OddsRow) => [r.species, r.forme].filter(Boolean).join(' ')
 const byKey = computed(() => new Map(props.rows.map((r) => [r.key, r])))
 /** What "You first" is of, in its icon's tooltip: on a boost's row too, when there are any. */
 const oddsInfo = computed(() => t('speed.oddsInfo', { boost: props.boosts ? t('speed.oddsInfoBoost') : '' }))
@@ -452,35 +450,34 @@ onBeforeUnmount(() => {
         :key="p.kind === 'shelf' ? `shelf:${p.side}` : p.kind === 'mine' ? p.row.key : p.key"
       >
         <!-- Those settled, at an end of the ladder: folded, their icons over their Speeds. -->
-        <li v-if="p.kind === 'shelf'" class="shelf" :class="p.side">
-          <button type="button" class="shelf-head" :aria-expanded="p.open" @click="toggleShelf(p.side)">
-            <strong>{{ t(`speed.shelf.${p.side}`) }}</strong
-            ><span class="count">{{ p.rows.length }}</span
-            ><ChevronDown :size="18" class="chevron" :class="{ open: p.open }" aria-hidden="true" />
-          </button>
-          <div v-if="!p.open" class="shelf-mons">
-            <AppLink
-              v-for="r in p.rows"
-              :key="r.key"
-              v-tip:shelf="canHover && nameOf(r)"
-              :to="{ name: 'metaPokemon', params: { id: r.id } }"
-              class="shelf-mon no-lift"
-              :class="{ boost: r.boost }"
-              :aria-label="`${nameOf(r)}, ${r.speed}`"
-              @click.capture="emit('shelf', $event, r.key)"
-              ><PokemonIcon :id="r.id" /><span class="num" aria-hidden="true">{{ r.speed }}</span></AppLink
-            >
-          </div>
-        </li>
-        <SpeedDivide
+        <LadderShelf
+          v-if="p.kind === 'shelf'"
+          :label="t(`speed.shelf.${p.side}`)"
+          :side="p.side === 'before' ? 'theirs' : 'yours'"
+          :rows="p.rows"
+          :open="p.open"
+          @toggle="toggleShelf(p.side)"
+          @pick="(e: MouseEvent, key: string) => emit('shelf', e, key)"
+        />
+        <LadderDivide
           v-else-if="p.kind === 'mine'"
-          :row="p.row"
+          :id="p.row.id"
+          class="row"
+          :row-key="p.row.key"
+          :species="p.row.species"
+          :forme="p.row.forme"
+          :value="p.row.speed"
+          :label="String(p.row.speed)"
+          :base="{ name: t('speed.base'), value: POKEMON[p.row.id].stats[5] }"
+          :reach="p.row.reach"
+          :ends="[String(p.row.reach.min), String(p.row.reach.max)]"
           :standing
+          :stands="t('speed.stands')"
           :lo="axis.lo"
           :span="axis.span"
           @chip="(e: MouseEvent) => emit('chip', e, p.row.key)"
           ><slot name="tags" :row="p.row"
-        /></SpeedDivide>
+        /></LadderDivide>
         <!-- The rows at one Speed: its number beside them, following as they scroll (a link to the page with it picked,
              copied when clicked). -->
         <li v-else class="group" :class="{ at: p.speed === pickedSpeed }">
@@ -615,18 +612,6 @@ onBeforeUnmount(() => {
 .finding .row:not(.hit) {
   opacity: 0.45;
 }
-/* Those settled: washed in the color of who moves first, their count beside their name, its arrow folding them. */
-.shelf {
-  margin-inline: calc(-1 * var(--panel-pad));
-  padding: 2px var(--panel-pad) 8px;
-  border-top: 1px solid var(--line);
-}
-.shelf.before {
-  background: color-mix(in srgb, var(--opponent) 9%, var(--panel));
-}
-.shelf.after {
-  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
-}
 /* The rows at one Speed, and its number: in its column, as tall as they are, following along them under what's stuck to
    the screen's top (the page's bars, and yours, beside its card, once past). */
 .group {
@@ -692,72 +677,6 @@ onBeforeUnmount(() => {
 .rows > .divide + .shelf,
 .shelf:first-child {
   border-top-color: transparent;
-}
-.shelf-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 38px;
-  padding: 0;
-  font: inherit;
-  color: var(--text);
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.shelf:has(.shelf-head[aria-expanded='true']) {
-  padding-bottom: 2px;
-}
-.count {
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.chevron {
-  flex: none;
-  transition: rotate 0.15s;
-}
-/* Its arrow right after its name, in the text's color, so it reads as what opens the shelf. */
-.shelf-head:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.chevron.open {
-  rotate: 180deg;
-}
-.shelf-mons {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(46px, 1fr));
-  gap: 2px;
-}
-.shelf-mon {
-  display: grid;
-  justify-items: center;
-  padding: 1px 0 3px;
-  color: var(--text);
-}
-.shelf-mon:hover {
-  text-decoration: none;
-  background: var(--hover);
-}
-.shelf-mon.boost {
-  outline: 1px dashed var(--muted);
-  outline-offset: -1px;
-}
-.shelf-mon .num {
-  font-size: 0.85em;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-:is(.shelf-head, .shelf-mon):focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
-}
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
 }
 /* How yours does against the row over it: in its tint, joined to it, set apart from it by the room around it; on the
    rows' columns, its text from the Pokémon's, and yours' line through it from the divider,
