@@ -8,6 +8,7 @@ import { Battle, Dex, FORMAT, hook, State, type RollTag, type SimPokemon } from 
 import { KEEPERS, placeRolls, readLog, toId, type Rolled } from './log.ts'
 import type {
   Dealt,
+  Done,
   Expected,
   LogEvent,
   MoveExpected,
@@ -61,8 +62,9 @@ let playing: {
   draw?: Draw
   /** The log's line from which the start is set as asked for. */
   given?: number
-  /** A move tried (`triedOf`): it hits, nothing else by chance happens, and its damage is this roll. */
-  trial?: number
+  /** A move tried at a damage roll: alone (`tryMove`), hitting, and nothing else by chance happening; or one's (`mon`) in the
+   * turn as chosen (`actInTurn`), hitting unless set not to. */
+  trial?: { roll: number; mon?: MonRef }
 } | null = null
 
 // A Pokémon is told by its place in the team as brought, which the set carries: Showdown moves them round as they switch.
@@ -153,12 +155,14 @@ function roll(
 function happens(battle: Battle, kind: RollKind, p: number, tag?: RollTag): boolean {
   if (p >= 1) return true
   if (p <= 0) return false
-  if (playing?.trial !== undefined) return kind === 'hit'
+  const trial = playing?.trial
+  if (trial && !trial.mon) return kind === 'hit'
+  const hits = kind === 'hit' && !!tag?.source && trial?.mon === refOf(tag.source)
   const options = [
     { value: 'yes', p },
     { value: 'no', p: 1 - p },
   ]
-  return roll(battle, kind, options, p >= 0.5 ? 'yes' : 'no', tag) === 'yes'
+  return roll(battle, kind, options, hits || p >= 0.5 ? 'yes' : 'no', tag) === 'yes'
 }
 
 hook.chance = (battle, p, tag) => happens(battle, tag ? (tag.kind as RollKind) : 'effect', p, tag)
@@ -172,9 +176,11 @@ hook.random = (battle, m, n, tag) => {
     if (tag.chance === undefined) return from
     return happens(battle, 'secondary', tag.chance / 100, tag) ? 0 : 99
   }
-  if (tag?.kind === 'damage' && playing?.trial !== undefined) return from + playing.trial
+  const trial = tag?.kind === 'damage' ? playing?.trial : undefined
+  if (trial && !trial.mon) return from + trial.roll
+  const tried = trial && tag?.source && trial.mon === refOf(tag.source) ? trial.roll : MIDDLE_ROLL
   const count = to - from
-  const middle = tag?.kind === 'damage' ? MIDDLE_ROLL : from + Math.floor((count - 1) / 2)
+  const middle = tag?.kind === 'damage' ? tried : from + Math.floor((count - 1) / 2)
   if (count === 100 && battle.effect?.id === 'effectspore') {
     const options = SPORES.map(({ value, p }) => ({ value, p }))
     const value = roll(battle, 'pick', options, 'none')
@@ -188,6 +194,8 @@ hook.random = (battle, m, n, tag) => {
 /** What tells one of a list from another. */
 function label(x: unknown): string {
   if (isMon(x)) return refOf(x)
+  // Forewarn's: a move and whose.
+  if (Array.isArray(x)) return label(x[0])
   if (x && typeof x === 'object' && 'id' in x) return String(x.id)
   return typeof x === 'string' || typeof x === 'number' ? String(x) : JSON.stringify(x)
 }
@@ -264,7 +272,9 @@ const lasting = (id: string, s?: { duration?: number; layers?: number }): Lastin
 function changedTypes(p: SimPokemon): string[] | undefined {
   const now = p.getTypes()
   const own = p.species.types
-  return now.length === own.length && now.every((x) => own.includes(x)) ? undefined : now.map((x) => x.toLowerCase())
+  return now.length === own.length && now.every((x) => own.includes(x))
+    ? undefined
+    : now.filter((x) => x !== '???').map((x) => x.toLowerCase())
 }
 
 /** A Pokémon's Speed as it'd be Mega Evolved now: its Mega's own and its ability in place of its own for a moment. */
@@ -309,6 +319,7 @@ const EFFECTS = [
   'gastroacid',
   'attract',
   'mustrecharge',
+  'twoturnmove',
   'lockedmove',
   'uproar',
   'partiallytrapped',
@@ -334,7 +345,15 @@ const EFFECTS = [
   'unburden',
 ]
 /** Their turns say nothing of when they end. */
-const NO_TURNS = new Set(['lockedmove', 'glaiverush', 'mustrecharge', 'charge', 'destinybond', 'octolock'])
+const NO_TURNS = new Set([
+  'lockedmove',
+  'twoturnmove',
+  'glaiverush',
+  'mustrecharge',
+  'charge',
+  'destinybond',
+  'octolock',
+])
 
 function effectsOf(b: Battle, p: SimPokemon): Lasting[] {
   const own = EFFECTS.flatMap((id): Lasting[] => {
@@ -345,7 +364,8 @@ function effectsOf(b: Battle, p: SimPokemon): Lasting[] {
     const s = p.volatiles[id]
     if (!s) return []
     // Named by the move that did it: Outrage, Fire Spin.
-    const by = id === 'lockedmove' ? s.move : id === 'partiallytrapped' ? s.sourceEffect?.id : undefined
+    const by =
+      id === 'lockedmove' || id === 'twoturnmove' ? s.move : id === 'partiallytrapped' ? s.sourceEffect?.id : undefined
     return [
       {
         ...lasting(by ?? (id === 'mustrecharge' ? 'recharge' : id), s),
@@ -616,7 +636,7 @@ function tryMove(
   const p = of(ref)!
   const target = of(aim)
   const strikes: Tried['strikes'] = new Map()
-  playing = { chosen: {}, rolls: [], counts: new Map(), tied: new Map(), trial: damage }
+  playing = { chosen: {}, rolls: [], counts: new Map(), tied: new Map(), trial: { roll: damage } }
   try {
     if (mega) b.actions.runMegaEvo(p)
     const move = b.dex.getActiveMove(id)
@@ -625,6 +645,17 @@ function tryMove(
     b.queue.list = out
       .filter((x) => x !== p && (move.priority ? move.priority > 0 : x.getActionSpeed() < p.getActionSpeed()))
       .map((pokemon) => ({ choice: 'move', pokemon, move: b.dex.getActiveMove('tackle'), moveid: 'tackle' }))
+    // One underground or in the air that acts first is back by then.
+    for (const x of out)
+      if (
+        x !== p &&
+        x.volatiles.twoturnmove &&
+        !b.queue.list.some((a) => (a as { pokemon?: SimPokemon }).pokemon === x)
+      ) {
+        const away = x.volatiles.twoturnmove.move
+        delete x.volatiles.twoturnmove
+        if (away) delete x.volatiles[away]
+      }
     for (const x of out) {
       const take = x.damage
       if (x !== p)
@@ -671,6 +702,35 @@ function chanceToTake(at: readonly number[][], hp: number): number {
     sums = next
   }
   return sums.get(hp) ?? 0
+}
+
+/** What a move's hits take from one with that HP, and the chance they're its last, going through as few of the 16 rolls as tell
+ * it; null when none lands. */
+function hitOn(at: (roll: number) => Tried, target: MonRef, hp: number, maxhp: number): Expected | null {
+  const hits = (roll: number) => at(roll).strikes.get(target) ?? []
+  const sum = (roll: number) => hits(roll).reduce((s, x) => s + x, 0)
+  if (!sum(0)) return null
+  const [max, min] = [sum(0), sum(15)]
+  const faints = (roll: number) => at(roll).fainted.has(target)
+  let ko = 0
+  if (faints(15)) ko = 1
+  else if (hits(0).length > 1 && (faints(0) || max >= hp))
+    ko = chanceToTake(
+      Array.from({ length: 16 }, (_, roll) => hits(roll)),
+      hp,
+    )
+  else if (faints(0)) {
+    // The rolls go from the most to the least: the last that knocks it out.
+    let [yes, no] = [0, 15]
+    while (no - yes > 1) {
+      const mid = (yes + no) >> 1
+      if (faints(mid)) yes = mid
+      else no = mid
+    }
+    ko = (yes + 1) / 16
+  }
+  const pct = (n: number) => (n / maxhp) * 100
+  return { target, min: pct(Math.min(min, max)), max: pct(Math.max(min, max)), ko }
 }
 
 /** What kept a move from doing anything to one, by the log. */
@@ -731,34 +791,13 @@ function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, M
       }
       for (const target of aim ? [aim] : others.filter((x) => kind === 'allAdjacent' || !own(x))) {
         const p = b.sides.flatMap((s) => s.active).find((x) => x && refOf(x) === target)!
-        const hits = most.strikes.get(target) ?? []
-        const sum = (roll: number) => (at(roll).strikes.get(target) ?? []).reduce((s, x) => s + x, 0)
-        if (attacks && sum(0) > 0) {
-          const [max, min] = [sum(0), sum(15)]
-          const faints = (roll: number) => at(roll).fainted.has(target)
-          let ko = 0
-          if (faints(15)) ko = 1
-          else if (hits.length > 1 && (faints(0) || max >= p.hp))
-            ko = chanceToTake(
-              Array.from({ length: 16 }, (_, roll) => at(roll).strikes.get(target) ?? []),
-              p.hp,
-            )
-          else if (faints(0)) {
-            // The rolls go from the most to the least: the last that knocks it out.
-            let [yes, no] = [0, 15]
-            while (no - yes > 1) {
-              const mid = (yes + no) >> 1
-              if (faints(mid)) yes = mid
-              else no = mid
-            }
-            ko = (yes + 1) / 16
-          }
-          const pct = (n: number) => (n / p.maxhp) * 100
-          on.push({ target, min: pct(Math.min(min, max)), max: pct(Math.max(min, max)), ko })
+        const hit = attacks && hitOn(at, target, p.hp, p.maxhp)
+        if (hit) {
+          on.push(hit)
           continue
         }
         const healed = (most.hp.get(target) ?? 0) - p.hp
-        const { by, back } = stoppedBy(most, ref, target, id)
+        const { by = p.volatiles.twoturnmove?.move, back } = stoppedBy(most, ref, target, id)
         if (BY_TURN.has(id) && !by && !most.events.some((e) => e.type === '-immune' && e.who === target)) continue
         const touched = most.events.some(
           (e) =>
@@ -828,6 +867,40 @@ function choiceOf(b: Battle, id: SideId, actions: readonly Action[]): string {
 const wholePriority = (n = 0) => Math.round(n) || 0
 
 /** Plays what `act` does on a battle, its rolls as chosen. */
+/** Abilities swapped or passed on (Skill Swap, Mummy) that the log doesn't name: an event for each, once it's changed.
+ * `views` has the battle at each event. */
+function tellAbilities(
+  events: LogEvent[],
+  at: number[],
+  before: BattleView | undefined,
+  views: BattleView[],
+  after: BattleView,
+) {
+  const known = new Map<MonRef, string>()
+  const read = (v: BattleView | undefined) => v?.mons.filter((m) => m.slot !== null && !m.fainted) ?? []
+  for (const m of read(before)) known.set(m.ref, m.ability)
+  /** Changing forme, their ability with it: the page says that. */
+  const forming = new Set<MonRef>()
+  const out: { events: LogEvent[]; at: number[] } = { events: [], at: [] }
+  for (let i = 0; i <= events.length; i++) {
+    const e = events[i]
+    if (e?.who && (e.type === 'switch' || e.type === 'drag')) known.delete(e.who)
+    if (e?.who && (e.type === '-ability' || e.type === '-endability') && e.now) known.set(e.who, e.id!)
+    for (const m of read(i < events.length ? views[i] : after)) {
+      const was = known.get(m.ref)
+      known.set(m.ref, m.ability)
+      if (was === undefined || was === m.ability || forming.delete(m.ref)) continue
+      out.events.push({ type: '-ability', minor: true, who: m.ref, id: m.ability, now: true })
+      out.at.push(at[i - 1] ?? 0)
+    }
+    if (!e) break
+    if (e.who && ['-mega', '-formechange', 'detailschange'].includes(e.type)) forming.add(e.who)
+    out.events.push(e)
+    out.at.push(at[i]!)
+  }
+  return out
+}
+
 function record(
   b: Battle,
   chosen: Record<string, string>,
@@ -839,6 +912,7 @@ function record(
   playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), draw }
   // The battle as each line of the log is written, for the turn to be played out line by line.
   const seen: BattleView[] = []
+  const started = b.sides.every((s) => s?.active.some(Boolean)) ? viewOf(b) : undefined
   const LOGS = ['add', 'addMove'] as const
   for (const key of LOGS) {
     const write = b[key]
@@ -871,8 +945,18 @@ function record(
       hp,
     )
     const shown = log.events.map((e) => !standIn(e.who) && !standIn(e.target))
-    const events = log.events.filter((_, i) => shown[i])
-    const at = log.at.filter((_, i) => shown[i])
+    const own = log.at.filter((_, i) => shown[i])
+    // Before both sides had one in: as it stood once they did.
+    const viewsAt = (lines: number[], last: BattleView) =>
+      lines.map((line) => seen[line] ?? seen.find((v, i) => i > line && v) ?? last)
+    const now = viewOf(b)
+    const { events, at } = tellAbilities(
+      log.events.filter((_, i) => shown[i]),
+      own,
+      started,
+      viewsAt(own, now),
+      now,
+    )
     acts.forEach(({ mon, at: start, priority }, k) => {
       const end = acts[k + 1]?.at ?? Infinity
       // Its own: not one that calls another (Copycat), nor another Pokémon's after it (Dancer).
@@ -895,8 +979,7 @@ function record(
       rolls,
       events,
       after,
-      // Before both sides had one in: as it stood once they did.
-      views: at.map((line) => seen[line] ?? seen.find((v, i) => i > line && v) ?? after),
+      views: viewsAt(at, after),
     }
   } finally {
     restore()
@@ -1170,6 +1253,127 @@ function playOut(b: Battle): boolean {
   return cameIn
 }
 
+/** One's move as it comes to be made in the turn as chosen, the rest going as they most likely would: null when it never gets to
+ * act. `before` has the HP of those out by then. */
+function actInTurn(
+  state: string,
+  actions: Actions,
+  chosen: Record<string, string>,
+  ref: MonRef,
+  damage: number,
+): (Tried & { before: Map<MonRef, SimPokemon['hp']> }) | null {
+  const b = State.deserializeBattle(state)
+  b.restart(() => {})
+  const strikes: Tried['strikes'] = new Map()
+  let made: (Tried & { before: Map<MonRef, number> }) | null = null
+  const done = new Error('Done')
+  const run = b.runAction
+  b.runAction = (action) => {
+    const p = action.pokemon
+    if (action.choice !== 'move' || !p || refOf(p) !== ref) return run.call(b, action)
+    const out = b.sides.flatMap((s) => s.active).filter((x): x is SimPokemon => !!x && !x.fainted && !standIn(refOf(x)))
+    const before = new Map(out.map((x) => [refOf(x), x.hp]))
+    for (const x of out) {
+      const take = x.damage
+      if (x !== p)
+        x.damage = (n, source, effect) => {
+          if (source === p && effect?.effectType === 'Move')
+            strikes.set(refOf(x), [...(strikes.get(refOf(x)) ?? []), n])
+          return take.call(x, n, source, effect)
+        }
+    }
+    const from = b.log.length
+    run.call(b, action)
+    made = {
+      before,
+      strikes,
+      fainted: new Set(out.filter((x) => !x.hp).map(refOf)),
+      hp: new Map(out.map((x) => [refOf(x), x.hp])),
+      events: readLog(
+        b.log.slice(from),
+        (x) => `${x.slice(0, 2)}:${Number(x.split(': ')[1])}` as MonRef,
+        new Map(before),
+      ).events,
+      worked: true,
+    }
+    // What comes after doesn't matter.
+    throw done
+  }
+  playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), trial: { roll: damage, mon: ref } }
+  try {
+    choose(b, actions)
+    playOut(b)
+  } catch (e) {
+    if (e !== done) throw e
+  } finally {
+    playing = null
+  }
+  return made
+}
+
+/** What one's move does in the turn as chosen: Protect, Follow Me, Helping Hand, a flinch and who's left by then counted. */
+function doneInTurn(state: string, actions: Actions, chosen: Record<string, string>, ref: MonRef): Done | undefined {
+  const made = new Map<number, Tried>()
+  const most = actInTurn(state, actions, chosen, ref, 0)
+  if (!most) return undefined
+  made.set(0, most)
+  const at = (roll: number) => {
+    if (!made.has(roll)) made.set(roll, actInTurn(state, actions, chosen, ref, roll) ?? most)
+    return made.get(roll)!
+  }
+  const cant = most.events.find((e) => e.type === 'cant' && e.who === ref)
+  const move = most.events.find((e) => e.type === 'move' && e.who === ref)
+  if (!move) return { on: [], targets: [], ...(cant && { cant: cant.id }) }
+  const b = State.deserializeBattle(state)
+  const max = new Map(b.sides.flatMap((s) => s.pokemon).map((x) => [refOf(x), x.maxhp]))
+  const { category, target: kind = '' } = b.dex.getActiveMove(move.id!)
+  const others = [...most.before.keys()].filter((x) => x !== ref)
+  const own = (x: MonRef) => x.slice(0, 2) === ref.slice(0, 2)
+  const aimed = kind.startsWith('allAdjacent')
+    ? others.filter((x) => kind === 'allAdjacent' || !own(x))
+    : AIMED.has(kind) && move.target && move.target !== ref
+      ? [move.target]
+      : []
+  const targets = [...new Set([...aimed, ...most.strikes.keys()])]
+  const on = targets.flatMap((target): Expected[] => {
+    const hp = most.before.get(target)
+    const whole = max.get(target)
+    // Gone by then.
+    if (hp === undefined || !whole) return [{ target, min: 0, max: 0, ko: 0, none: true }]
+    const attacks = category !== 'Status'
+    const hit = attacks && hitOn(at, target, hp, whole)
+    if (hit) return [hit]
+    const none = { target, min: 0, max: 0, ko: 0 }
+    const about = most.events.filter((e) => e.who === target || e.target === target)
+    if (
+      about.some((e) => e.type === '-miss') &&
+      !b.sides.some((s) => s.active.some((x) => x && refOf(x) === target && x.volatiles.twoturnmove))
+    )
+      return [{ ...none, none: true, missed: true }]
+    const healed = most.hp.get(target)! - hp
+    const { by, back } = stoppedBy(most, ref, target, move.id!)
+    if (attacks && healed > 0 && !by) return [{ ...none, heals: (healed / whole) * 100 }]
+    // Two turns to it: nothing this one.
+    if (attacks && most.events.some((e) => e.type === '-prepare' && e.who === ref)) return []
+    const failed = most.events.some((e) => e.type === '-fail' && (e.who === ref || e.who === target))
+    const touched = about.some(
+      (e) =>
+        e.who === target &&
+        (['-status', '-start', '-item', '-swapboost', '-singleturn'].includes(e.type) ||
+          (/^-(un|set)?boost$/.test(e.type) && !!e.n && !e.from)),
+    )
+    if (
+      attacks
+        ? !most.events.some((e) => e.type === '-start' && e.id === move.id)
+        : back || (!touched && (by || failed || about.some((e) => e.type === '-immune')))
+    )
+      return [{ ...none, none: true, by, back, ...(by && TAKERS.has(by) && { taken: true }) }]
+    return []
+  })
+  const fails = !targets.length && most.events.some((e) => e.type === '-fail' && e.who === ref)
+  return { on, targets, move: move.id, ...(fails && { fails }) }
+}
+
 /** The order those out act in, the turn played as it most likely goes: from Showdown's own queue, so priority, Speed as it
  * changes on the way and who faints first are all counted. */
 function orderOf(state: string, actions: Actions, chosen: Record<string, string>): Turn[] {
@@ -1177,6 +1381,7 @@ function orderOf(state: string, actions: Actions, chosen: Record<string, string>
   b.restart(() => {})
   const out = b.sides.flatMap((s) => s.active.filter((p) => p !== null && !p.fainted)) as SimPokemon[]
   const acted: { mon: MonRef; priority: number }[] = []
+  const moving = new Set<MonRef>()
   const run = b.runAction
   b.runAction = (action) => {
     const p = action.pokemon
@@ -1185,6 +1390,7 @@ function orderOf(state: string, actions: Actions, chosen: Record<string, string>
       const mon = refOf(p)
       if (!acted.some((x) => x.mon === mon)) {
         const priority = action.choice === 'move' ? wholePriority(action.priority) : 0
+        if (action.choice === 'move') moving.add(mon)
         acted.push({ mon, priority })
       }
     }
@@ -1204,6 +1410,7 @@ function orderOf(state: string, actions: Actions, chosen: Record<string, string>
         fainted: at < 0 && p.fainted,
         priority: acted[at]?.priority ?? 0,
         tied: ties.includes(mon),
+        ...(moving.has(mon) && { does: doneInTurn(state, actions, chosen, mon) }),
       }
     })
   } finally {

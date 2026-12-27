@@ -47,12 +47,26 @@ simulator runs well in the browser before the page is designed.
 
 ## Handoff (2026-12-26)
 
-**Start here.** Branch `battle-simulator`, from `redesign`, in its worktree (`.claude/worktrees/battle-simulator`). Everything is
-committed. It works and is in the menus of the branch, which isn't merged into `redesign` yet. The work of 2026-12-26 was done on branches of its own (`sim-*`, a step
+**Start here.** Branch `battle-simulator`, from `redesign`, in its worktree (`.claude/worktrees/battle-simulator`). What isn't
+committed is under Left off. It works and is in the menus of the branch, which isn't merged into `redesign` yet. The work of 2026-12-26 was done on branches of its own (`sim-*`, a step
 each), all merged here the same day by the owner's word, the search pages of `sim-go-live` too.
 
 Read first: `docs/features/tools-simulator.md` (what it does, and which file does it), then the design system. To run it:
 `npm run dev`, `/tools/simulator` (5173 is often taken, so look at the port it prints). Teams kept in the browser are per port.
+
+### Left off (2026-12-27)
+
+The audit is done, its section below has what was checked and fixed. `d86a8710` (the audit's first part) and `202c0e50` (four abilities in the damage calculator) are committed. **What came after isn't**: the
+fixes from the sweep, Review turn having what each move really does, and "No effect" at normal size on the targets, in `engine.ts`, `log.ts`, `types.ts`, `words.ts`,
+`SimChoices.vue`, `en.ts`, the feature doc and this note. Build and lint pass. The owner was asked whether to commit it and hadn't answered: ask, or commit when told.
+
+- The numbers on the moves are asked of the worker (`expected`, `order`), no longer of the calculator. Not measured on a phone: about 45 ms for a Pokémon's moves and 50 ms for Review turn on a computer, with
+  several scripts running at once.
+- Not traced: 4 moves of 13,000 where Review turn had another move than the one then made (`turn.mjs`, `MOVE`: Shadow Ball said, Thunder Wave made).
+- Not looked at by the owner: any of the new wording, Review turn. Seen by Claude in headless Chrome at 360px alone.
+- To check again after a change to the engine, from `notes/scratch/battle-sim/gaps/`: `bash go.sh said.mjs 8 25`, `bash go.sh turn.mjs 8 35`, `bash go.sh sweep.mjs 8 45`, `node cases.mjs`, `node turncases.mjs`. Those that
+  use the page's words (`sweep`, `turncases`, `page`, `calc`) need `node build.mjs` in `dom/` first, then `out/package.json` with `{"type":"module"}`. `phone.mjs` takes a dev server's address and `link.mjs`'s query.
+- Next, none started: view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs. In the calculator's one on one, Aegislash is still hit in its Shield Forme after attacking.
 
 ### Where it stands
 
@@ -169,7 +183,15 @@ knockout moves said to do nothing. Making the move on a copy of the battle costs
 
 - [x] Fixed: status moves say when nothing comes of them; Taunt, Encore, Torment and Imprison ruled out by themselves name it; Effect Spore's roll can be set; Armor Tail's line in the log said its holder couldn't move; a battle was stuck on Revival Blessing, whose fainted Pokémon to bring back weren't offered.
 - The older scripts' random numbers fell into short cycles, so their seeds played nearly the same battles over and over: what they had checked before was less than it seemed.
-- Not checked: Protect and what gets through it, Follow Me and Rage Powder, and Intimidate's backfires (the turn's own doing, so nothing's said of them beforehand); the moves, abilities and items one by one.
+- **Every legal move, ability and item played** (`sweep.mjs`, over 4,000 battles built around them): Showdown's log and state compared with the page's words. Fixed: abilities swapped or
+  passed on (Skill Swap, Wandering Spirit, Mummy) never said which each ended up with; Transform and Imposter said nothing; resist berries were logged as used twice; a Clear Body read as the
+  move failing; Knock Off as "used up or lost"; Spite, Disable and Forewarn didn't name the move; what sets a weather or terrain wasn't said; Burn Up's lost type, Perish Song's count and Simple showed
+  raw; one underground or in the air wasn't marked, and what's expected on it now counts whether it's back by then.
+- **Review turn has what each move does as its time comes** (`doneInTurn`): Protect, Follow Me, Helping Hand, Counter, a flinch, a target gone or switched. `turn.mjs`: over 13,000 moves of
+  3,800 turns against the turn then played, all four Pokémon's; `turncases.mjs`: the interactions one by one, with Intimidate and all it backfires on.
+- **Phones:** the choices and Review turn pictured at 360px in light and dark (`phone.mjs`): nothing wider than the screen.
+- Left as they are: what an item given away or stolen leaves its holder without (the field strikes it out), and the stats Power Split, Guard Split and Power Trick change, which the field doesn't show; the damage
+  counts them.
 - **The damage calculator, four abilities fixed the same day** and compared with the simulator (`calc.mjs`): Flash Fire's switch boosts Fire moves, Slow Start leaves special moves as they
   are, Aegislash attacks in its Blade Forme, and Rivalry, with no gender known, changes nothing (it always boosted). Not done: in the one on one, Aegislash is still hit in its Shield
   Forme after it has attacked.

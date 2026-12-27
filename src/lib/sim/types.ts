@@ -163,6 +163,14 @@ export interface LogEvent {
   id?: string
   /** The priority a move was made at, when it isn't 0. */
   priority?: number
+  /** The move it's about: the one Disable or Spite is on, or Forewarn told of. */
+  move?: string
+  /** An item gone: eaten, or eaten to weaken a hit. */
+  how?: 'eat' | 'weaken'
+  /** A move that fails, of its own user rather than on one. */
+  own?: boolean
+  /** An ability come by in the battle rather than one at work. */
+  now?: boolean
   /** What caused it, when the line says. */
   from?: string
   hp?: number
@@ -236,6 +244,18 @@ export type Question =
       plan: [MonRef, boolean][]
       go: Record<string, string>
     }
+/** What a move does as its time comes in the turn. */
+export interface Done {
+  /** The move made: Encore's, not always the one chosen. */
+  move?: string
+  /** What keeps it from moving: a flinch, sleep. */
+  cant?: string
+  /** Whom it's on by then, those that draw it (Follow Me) in place of whom it was aimed at. */
+  targets: MonRef[]
+  on: Expected[]
+  /** It fails, on no one (Sucker Punch on one that doesn't attack). */
+  fails?: boolean
+}
 /** A Pokémon's place in the turn: none when it faints, or leaves, before its time comes. */
 export interface Turn {
   mon: MonRef
@@ -245,6 +265,8 @@ export interface Turn {
   priority: number
   /** Tied in Speed with another as it went. */
   tied: boolean
+  /** What its move does by then, if it gets to make it. */
+  does?: Done
 }
 /** What a hit takes, in percent of its target's whole HP, and whether that's its last. */
 export interface Dealt {
@@ -263,6 +285,8 @@ export interface Expected {
   by?: string
   /** A substitute or Disguise takes the hit. */
   taken?: boolean
+  /** It was set to miss. */
+  missed?: boolean
   /** It's sent back (Magic Bounce). */
   back?: boolean
   /** It heals it instead (Pollen Puff on an ally). */

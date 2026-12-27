@@ -487,16 +487,28 @@ const plan = computed(() =>
       const m = optionOf(p, a)
       if (!m) return []
       const target = targetsOf(p, m).find((x) => a?.do === 'move' && x.loc === a.target)
-      const on = target ? [target.ref] : spreadOf(p, m)
-      const hits = expected(p, m, true)
+      // As its time comes; one that never gets to act, as things stand.
+      const does = order.value.get(p.slot.mon)?.does
+      const planned = target ? [target.ref] : spreadOf(p, m)
+      const on = does?.targets.length ? does.targets : does?.cant ? [] : planned
+      const failed = (target: MonRef): Expected => ({ target, min: 0, max: 0, ko: 0, none: true })
+      const hits = does?.fails ? on.map(failed) : does ? does.on : expected(p, m, true)
+      const made = does?.move ?? m.id
+      const drawn = target && does?.targets.length === 1 && does.targets[0] !== target.ref
+      const notes = [
+        own.note,
+        does?.cant && t('sim.plan.cant', { what: effectName(does.cant) }),
+        drawn && t('sim.plan.aimedAt', { name: plainName(props.view, target.ref) }),
+      ]
       return [
         {
           ...own,
           mega: evolves(p) ? megaFor(p) : null,
-          move: m.id in MOVES ? (m.id as MoveId) : null,
-          what: effectName(m.id),
+          note: notes.filter(Boolean).join(' · '),
+          move: made in MOVES ? (made as MoveId) : null,
+          what: effectName(made),
           on: on.map((mon) => ({ mon, hits: hits.filter((x) => x.target === mon) })),
-          whom: on.length ? '' : forText(p, m),
+          whom: on.length || does?.cant ? '' : does?.fails ? t('sim.noEffect') : forText(p, m),
         },
       ]
     })
@@ -968,6 +980,10 @@ const picks = (p: Place, what: string) => {
   grid-column: 2 / -1;
   align-items: baseline;
   font-size: 1.15em;
+}
+/* Nothing coming of it isn't what's weighed: as large as on the move's button. */
+.targets .aim :deep(.none) {
+  font-size: 0.87em;
 }
 /* One of its own side on a line of its own, away from the opponents. */
 .targets .own {

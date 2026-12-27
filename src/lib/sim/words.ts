@@ -29,6 +29,10 @@ export function effectName(id: string): string {
   if (ref) return refName(ref)
   if (id === 'recoil' || id === 'drain') return t(`calc.log.${id}`)
   if (/^stockpile\d$/.test(id)) return effectName('stockpile')
+  if (/^perish\d$/.test(id)) return `${effectName('perishsong')} ${id.slice(6)}`
+  if (id === 'nopp') return t('sim.why.pp')
+  // Simple Beam's, which no Pokémon has of its own.
+  if (id === 'simple') return t('sim.simple')
   if (id === 'stall') return t('sim.protectAgain')
   if (id === 'recharge') return t('sim.recharging')
   if (id === 'stealeat') return t('sim.eaten')
@@ -79,12 +83,11 @@ const SAID: Record<string, MessageKey> = {
   '-supereffective': 'sim.log.super',
   '-resisted': 'sim.log.resisted',
   '-immune': 'sim.log.immune',
-  '-fail': 'sim.log.fail',
   '-notarget': 'sim.log.noTarget',
   '-mustrecharge': 'sim.log.recharge',
   '-status': 'sim.log.status',
   '-curestatus': 'sim.log.cured',
-  '-enditem': 'sim.log.itemGone',
+  '-transform': 'sim.log.transforms',
   '-item': 'sim.log.item',
   '-end': 'sim.log.ends',
   '-prepare': 'sim.log.prepares',
@@ -137,7 +140,8 @@ export function statusText({ status, statusCount: n }: MonView): string {
   return n === 1 ? t('sim.status.asleep.one') : t('sim.status.asleep', { n })
 }
 /** Why a move does nothing to one: "No effect (Levitate)", "Magic Bounce sends it back". */
-export function noneText({ by, back, taken }: Pick<Expected, 'by' | 'back' | 'taken'>): string {
+export function noneText({ by, back, taken, missed }: Pick<Expected, 'by' | 'back' | 'taken' | 'missed'>): string {
+  if (missed) return t('sim.roll.misses')
   if (!by) return t('sim.noEffect')
   return t(back ? 'sim.sentBack' : taken ? 'sim.taken' : 'sim.noEffect.by', { what: effectName(by) })
 }
@@ -150,6 +154,7 @@ export function eventText(e: LogEvent, view: BattleView): string {
   const who = e.who ? mark(e.who) : ''
   const what = e.id ? effectName(e.id) : ''
   const from = e.from ? ` (${effectName(e.from)})` : ''
+  const pp = e.move && e.n ? ` −${e.n} PP` : ''
   switch (e.type) {
     case 'switch':
     case 'drag':
@@ -187,9 +192,9 @@ export function eventText(e: LogEvent, view: BattleView): string {
     case '-clearnegativeboost':
       return t('sim.log.clearsDrops', { who }) + from
     case '-weather':
-      return e.id === 'none' ? t('sim.log.weatherEnds') : what
+      return e.id === 'none' ? t('sim.log.weatherEnds') : what + from
     case '-fieldstart':
-      return what
+      return what + from
     case '-fieldend':
       return t('sim.log.over', { what })
     case '-sidestart':
@@ -197,6 +202,19 @@ export function eventText(e: LogEvent, view: BattleView): string {
       const side = sideName(e.side === 'p1' ? 'p1' : 'p2')
       return `${side}: ${e.type === '-sidestart' ? what : t('sim.log.over', { what })}`
     }
+    case '-fail':
+      if (e.own) return t('sim.log.fails') + from
+      return t(e.id === 'unboost' ? 'sim.log.notLowered' : 'sim.log.fail', { who }) + from
+    case '-ability':
+      return e.now ? t('sim.log.abilityNow', { who, what }) + from : `${who} ${what}`
+    case '-enditem':
+      if (e.how) return t(e.how === 'eat' ? 'sim.log.eats' : 'sim.log.weakens', { who, what })
+      return e.from && e.from !== 'gem'
+        ? t('sim.log.loses', { who, what }) + from
+        : t('sim.log.itemUsed', { who, what })
+    case '-activate':
+      if (e.id === 'substitute') return `${who} ${t('sim.taken', { what })}`
+      break
     case '-clearallboost':
       return t('sim.log.clearAll')
     case '-formechange':
@@ -210,12 +228,17 @@ export function eventText(e: LogEvent, view: BattleView): string {
   }
   if (e.id === 'typechange' || e.id === 'typeadd') {
     const types = (e.types ?? []).map((x) => typeName(x as TypeId)).join(', ')
+    if (e.types && !types) return t('sim.log.typeless', { who }) + from
     if (!types) return t('sim.log.typeChanges', { who }) + from
     return t(e.id === 'typeadd' ? 'sim.log.typeAdded' : 'sim.log.typeIs', { who, types }) + from
   }
   const key = SAID[e.type]
-  if (key) return t(key, { who, what, n: e.n ?? 0 }) + (e.type === '-enditem' || e.type === '-end' ? '' : from)
-  return who && what ? `${who} ${what}` : ''
+  if (key)
+    return t(key, { who, what, n: e.n ?? 0, target: e.target ? mark(e.target) : '' }) + (e.type === '-end' ? '' : from)
+  if (!who || !what) return ''
+  if (pp) return `${who} ${effectName(e.move!)}${pp} (${what})`
+  const about = [e.move && effectName(e.move), e.from && e.from !== e.id && effectName(e.from)].filter(Boolean)
+  return `${who} ${what}${about.length ? ` (${about.join(', ')})` : ''}`
 }
 
 const pct = (p: number) => `${Math.round(p * 1000) / 10}%`

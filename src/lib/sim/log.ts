@@ -36,6 +36,8 @@ const MON_ONLY = new Set([
 ])
 /** Abilities that keep others from making a move: their line is about their holder, not one that can't move. */
 export const KEEPERS = new Set(['armortail', 'queenlymajesty', 'dazzling', 'damp'])
+/** Their lines name a move, and for PP how much of it. */
+const ABOUT_MOVE = new Set(['disable', 'spite', 'eeriespell', 'forewarn', 'leppaberry'])
 const BOOSTS: Record<string, 1 | -1> = { '-boost': 1, '-unboost': -1 }
 
 /**
@@ -101,6 +103,15 @@ export function readLog(
       const h = health(b)
       add({ who, before: hp.get(who), ...h })
       hp.set(who, h.hp)
+    } else if (type === '-transform') add({ who: refOf(a!), target: refOf(b!) })
+    else if (type === '-fail' && a && events.filter((e) => !e.minor).at(-1)?.who === refOf(a) && b !== 'unboost')
+      add({ who: refOf(a), own: true })
+    // Kept from being lowered (Clear Body), not a move that failed.
+    else if (type === '-fail' && b === 'unboost') add({ who: refOf(a!), id: 'unboost' })
+    // Said again as the berry weakens the hit it was eaten for.
+    else if (type === '-enditem' && tags.has('weaken')) {
+      const eaten = events.filter((e) => e.type === '-enditem' && e.who === refOf(a!) && e.id === effectId(b)).at(-1)
+      if (eaten) eaten.how = 'weaken'
     } else if (type in BOOSTS) add({ who: refOf(a!), stat: b, n: Number(c) * BOOSTS[type]! })
     else if (type === '-setboost') add({ who: refOf(a!), stat: b, n: Number(c) })
     else if (/^-(clear|invert|copy|swap)\w*boost$/.test(type)) {
@@ -118,8 +129,17 @@ export function readLog(
     else if (EFFECTS.has(type) && isMon(a)) {
       if (!tags.has('silent')) {
         // Its new or added type is named after it: "typechange|Water", or "Fire/Flying".
-        const types = /^type(change|add)$/.test(b ?? '') && c ? c.split('/').map(toId) : undefined
-        add({ who: refOf(a!), id: effectId(b), ...(types && { types }) })
+        // One it lost is "???" (Burn Up).
+        const types = /^type(change|add)$/.test(b ?? '') && c ? c.split('/').map(toId).filter(Boolean) : undefined
+        const id = effectId(b)
+        add({
+          who: refOf(a!),
+          id,
+          ...(types && { types }),
+          ...(c && ABOUT_MOVE.has(id!) && { move: toId(c), ...(Number(args[3]) && { n: Number(args[3]) }) }),
+          ...(type === '-enditem' && tags.has('eat') && { how: 'eat' as const }),
+          ...(type === '-ability' && from && { now: true }),
+        })
       }
     } else if (MON_ONLY.has(type) && isMon(a)) add({ who: refOf(a!) })
   }
