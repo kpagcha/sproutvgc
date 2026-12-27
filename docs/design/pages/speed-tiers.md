@@ -2,7 +2,7 @@
 
 The Speed tiers (`/meta/tiers/speed`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-In progress: phases 1 and 2 settled, phase 3 built, with the owner. The three were asked for from the start.
+Done, called so by the owner on 2026-12-27, after its three phases.
 What stands out: **where your Pokémon stands**. Strong color is for three things: yours' row and share, who moves first (blue
 yours, red theirs), and what's switched on.
 
@@ -115,8 +115,7 @@ Under 4.5:1, for the colors' step: white on `--accent` in dark (4.1), the data b
 
 ## Phase 3: ideas
 
-2026-12-27, mocked up with the page's real data, for the owner to pick from. Neither is in the app. The mockup is in
-`notes/scratch/speed-tiers-phase3/`, not tracked (the third idea's in `second/`).
+2026-12-27, mocked up with the page's real data, for the owner to pick from. Neither is in the app. The mockups weren't kept.
 
 The first two, turned down by the owner on 2026-12-27: with your Pokémon picked, the ladder already says where it is and whether it moves first.
 
@@ -137,12 +136,19 @@ The page looked at again the same day, at the owner's wish, for another idea. Th
 
 What was built:
 
-- Yours is a band across the ladder (`SpeedDivide`), at the sets whatever the view: its picture, build and Speed, and the share it moves
-  first against. In place of its row, of the red band (kept by base Speed, which has no band), and, beside the ladder, of the card's
-  "Moves first against" and Show on the ladder. Narrower, the card covers the ladder, so it keeps both. It sticks as the row did.
+- Yours is a row of the ladder filled in its color (`SpeedDivide`), at the sets whatever the view, in the rows' own columns: its Speed, its
+  name and build, its mark on the axis, and under "You first" the share it moves first against. In place of the red band (kept by base
+  Speed), and, beside the ladder, of the card's "Moves first against" and Show on the ladder. Narrower, the card covers the ladder, so it
+  keeps both. It sticks as the row did.
 - By Pokémon, those settled at 95% of their sets or more stand on a shelf at each end (`settledOf`). Those found, measured against or at the
   Speed picked keep their rows, and none folds while only those found show.
 - A tap on one of a shelf measures yours against it, as on a row's Pokémon: it gets its row, brought into view, with the focus.
 - Each shelf folded or not is remembered (`sproutvgc.speedTiers.shelf.before`, `.after`), whatever is looked at next, by the owner's wish.
 - "Tap one to compare" is in the ladder's head, in an empty cell. Swap is by those found. Reset is on the card's band.
+- By the owner, 2026-12-27: a shelf's arrow is right after its heading. Far at the end it was missed; with words (Show rows) or in a box
+  there it was too much.
+- The band was first a banner, its picture over its edge, its Speed in a tag and three lines of words: out of line with the rows. A wash of
+  the accent in place of the solid fill was turned down: it stood out less.
+- A Speed's number follows along its rows (`.rail`, sticky in a group of the rows at one Speed), under the pinned bar and yours: past ten
+  at 178 it was gone (the owner, 2026-12-27). `--bar-h` and `--pin-h` say how much is stuck over the ladder.
 - Ties under 1% aren't said on a row, nor on the band.

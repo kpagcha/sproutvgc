@@ -127,7 +127,7 @@ const at = (speed: number) => `${pct(speed)}%`
  * found, measured against or at the Speed picked, which keep their rows). */
 type Side = 'before' | 'after'
 type Part =
-  | { kind: 'row'; row: OddsRow; first: boolean }
+  | { kind: 'group'; key: string; speed: number; rows: OddsRow[] }
   | { kind: 'mine'; row: OddsRow }
   | { kind: 'shelf'; side: Side; rows: OddsRow[]; open: boolean }
 const parts = computed<Part[]>(() => {
@@ -142,15 +142,19 @@ const parts = computed<Part[]>(() => {
       shelves[side].push(r)
     }
   const out: Part[] = []
-  // The Speed's number on the first row at it, among those drawn.
-  let last: number | null = null
+  // Those at one Speed together, under one number, apart between a shelf's and the rest.
+  let zone = 0
   const add = (rows: readonly OddsRow[]) => {
+    zone++
     for (const r of rows) {
-      if (r.mine) out.push({ kind: 'mine', row: r })
-      else {
-        out.push({ kind: 'row', row: r, first: r.speed !== last })
-        last = r.speed
+      if (r.mine) {
+        out.push({ kind: 'mine', row: r })
+        continue
       }
+      const key = `${zone}:${r.speed}`
+      const last = out.at(-1)
+      if (last?.kind === 'group' && last.key === key) last.rows.push(r)
+      else out.push({ kind: 'group', key, speed: r.speed, rows: [r] })
     }
   }
   const shelf = (side: Side, open: boolean) => {
@@ -158,11 +162,9 @@ const parts = computed<Part[]>(() => {
     if (!rows.length) return
     out.push({ kind: 'shelf', side, rows, open })
     if (open) add(rows)
-    last = null
   }
   shelf('before', openBefore.value)
   add(props.rows.filter((r) => !sides.has(r.key)))
-  last = null
   shelf('after', openAfter.value)
   return out
 })
@@ -212,8 +214,8 @@ function setHovered(speed: number | null) {
 }
 /** The Speed of the column whose link is under an event, if any. */
 function speedOf(e: Event) {
-  const a = (e.target as Element).closest('a.speed')
-  return a ? { a, speed: Number(a.closest<HTMLElement>('.row')!.dataset.speed) } : null
+  const a = (e.target as Element).closest<HTMLElement>('a.speed')
+  return a ? { a, speed: Number(a.dataset.at) } : null
 }
 function onOver(e: Event) {
   const s = speedOf(e)
@@ -445,13 +447,16 @@ onBeforeUnmount(() => {
       @focusin="onOver"
       @focusout="onOut"
     >
-      <template v-for="p in parts" :key="p.kind === 'shelf' ? `shelf:${p.side}` : p.row.key">
+      <template
+        v-for="p in parts"
+        :key="p.kind === 'shelf' ? `shelf:${p.side}` : p.kind === 'mine' ? p.row.key : p.key"
+      >
         <!-- Those settled, at an end of the ladder: folded, their icons over their Speeds. -->
         <li v-if="p.kind === 'shelf'" class="shelf" :class="p.side">
           <button type="button" class="shelf-head" :aria-expanded="p.open" @click="toggleShelf(p.side)">
             <strong>{{ t(`speed.shelf.${p.side}`) }}</strong
             ><span class="count">{{ p.rows.length }}</span
-            ><ChevronDown :size="16" class="chevron" :class="{ open: p.open }" aria-hidden="true" />
+            ><ChevronDown :size="18" class="chevron" :class="{ open: p.open }" aria-hidden="true" />
           </button>
           <div v-if="!p.open" class="shelf-mons">
             <AppLink
@@ -471,34 +476,51 @@ onBeforeUnmount(() => {
           v-else-if="p.kind === 'mine'"
           :row="p.row"
           :standing
+          :lo="axis.lo"
+          :span="axis.span"
           @chip="(e: MouseEvent) => emit('chip', e, p.row.key)"
           ><slot name="tags" :row="p.row"
         /></SpeedDivide>
-        <template v-else>
-          <SpeedOddsRow
-            :row="p.row"
-            :lo="axis.lo"
-            :span="axis.span"
-            :mine
-            :trick-room
-            :possible
-            :first="p.first"
-            :href="p.first ? rowHref(p.row.speed) : ''"
-            :probe="pickedSpeed"
-            :versus-speed="p.row.versusAt"
-            :copied="p.first && copied === p.row.speed"
-            @chip="(e: MouseEvent) => emit('chip', e, p.row.key)"
-            @share="emit('share', p.row.speed)"
+        <!-- The rows at one Speed: its number beside them, following as they scroll (a link to the page with it picked,
+             copied when clicked). -->
+        <li v-else class="group" :class="{ at: p.speed === pickedSpeed }">
+          <span class="rail"
+            ><a
+              v-tip="canHover && t('speed.rowLink')"
+              :href="rowHref(p.speed)"
+              class="speed num"
+              :data-at="p.speed"
+              :aria-current="p.speed === pickedSpeed ? 'true' : undefined"
+              @click.prevent="emit('share', p.speed)"
+              >{{ p.speed
+              }}<span v-if="copied === p.speed" class="copied" role="status">{{ t('speed.copied') }}</span></a
+            ></span
           >
-            <template #tags="x"><slot name="tags" v-bind="x" /></template>
-          </SpeedOddsRow>
-          <li v-if="p.row.versus && $slots.versus" class="versus-row">
-            <span v-if="mine !== null" class="versus-track" aria-hidden="true"
-              ><span class="versus-mine" :style="{ left: at(mine) }"></span
-            ></span>
-            <div class="versus-body"><slot name="versus" :row="p.row" /></div>
-          </li>
-        </template>
+          <ol class="group-rows">
+            <template v-for="(r, i) in p.rows" :key="r.key">
+              <SpeedOddsRow
+                :row="r"
+                :lo="axis.lo"
+                :span="axis.span"
+                :mine
+                :trick-room
+                :possible
+                :first="!i"
+                :probe="pickedSpeed"
+                :versus-speed="r.versusAt"
+                @chip="(e: MouseEvent) => emit('chip', e, r.key)"
+              >
+                <template #tags="x"><slot name="tags" v-bind="x" /></template>
+              </SpeedOddsRow>
+              <li v-if="r.versus && $slots.versus" class="versus-row">
+                <span v-if="mine !== null" class="versus-track" aria-hidden="true"
+                  ><span class="versus-mine" :style="{ left: at(mine) }"></span
+                ></span>
+                <div class="versus-body"><slot name="versus" :row="r" /></div>
+              </li>
+            </template>
+          </ol>
+        </li>
       </template>
     </ol>
     <!-- A Speed of the column hovered: a line down the rows at it. -->
@@ -605,12 +627,78 @@ onBeforeUnmount(() => {
 .shelf.after {
   background: color-mix(in srgb, var(--accent) 9%, var(--panel));
 }
+/* The rows at one Speed, and its number: in its column, as tall as they are, following along them under what's stuck to
+   the screen's top (the page's bars, and yours, beside its card, once past). */
+.group {
+  position: relative;
+  --stuck: calc(var(--bar-h, 0px) + var(--pin-h, 0px));
+}
+.group-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rail {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 1;
+  width: 2.4em;
+  pointer-events: none;
+}
+/* In the text's color, as a number rather than a link (retro.css colors links). */
+:root:root a.speed {
+  position: sticky;
+  top: var(--stuck);
+  display: block;
+  padding-block: 6px 4px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--text);
+  text-decoration: none;
+  pointer-events: auto;
+}
+:root:root a.speed:hover {
+  text-decoration: underline;
+}
+/* The Speed picked by its link: its number in the selection's color, the line down the rows at it marking it too. */
+:root:root .at > .rail > a.speed {
+  color: var(--sel-text);
+  background: linear-gradient(var(--sel), var(--sel)) 0 6px / 100% 1.3em no-repeat;
+}
+@media (min-width: 1100px) {
+  .divide ~ .group {
+    --stuck: calc(var(--bar-h, 0px) + var(--pin-h, 0px) + 50px);
+  }
+}
+/* From the Speed's left edge, so it grows into the row rather than off the screen's edge. */
+.copied {
+  position: absolute;
+  left: 0;
+  top: 100%;
+  z-index: 3;
+  padding: 1px 6px;
+  font-size: 0.75em;
+  font-weight: normal;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+/* No rule where a shelf's or yours' own edge parts them already. */
+.rows > :is(.shelf, .divide) + .group > .group-rows > .row:first-child,
+.rows > .group:first-child > .group-rows > .row:first-child,
+.rows > .divide + .shelf,
+.shelf:first-child {
+  border-top-color: transparent;
+}
 .shelf-head {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 34px;
+  min-height: 38px;
   padding: 0;
   font: inherit;
   color: var(--text);
@@ -628,12 +716,12 @@ onBeforeUnmount(() => {
 }
 .chevron {
   flex: none;
-  margin-left: auto;
-  color: var(--muted);
   transition: rotate 0.15s;
 }
-.shelf-head:hover .chevron {
-  color: var(--text);
+/* Its arrow right after its name, in the text's color, so it reads as what opens the shelf. */
+.shelf-head:hover strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .chevron.open {
   rotate: 180deg;
@@ -735,6 +823,9 @@ onBeforeUnmount(() => {
   margin-top: 3px;
 }
 @media (max-width: 720px) {
+  .rail {
+    width: 2.2em;
+  }
   .odds,
   .odds.mined {
     --cols: 2.2em minmax(0, 1fr) auto;

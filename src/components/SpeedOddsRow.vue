@@ -23,22 +23,18 @@ const props = defineProps<{
   mine: number | null
   trickRoom: boolean
   possible: boolean
-  /** The first row at its Speed: its number in the column, a link to the page with it picked (`href`). */
+  /** The first row at its Speed. */
   first: boolean
-  href: string
   /** The Speed picked (`?at=`): a line down the row at it, the marks at it outlined. */
   probe: number | null
   /** The Speed yours is measured against, on the row it's against (null on the rest). */
   versusSpeed: number | null
-  /** Its Speed's link just copied. */
-  copied: boolean
 }>()
-const emit = defineEmits<{ chip: [event: MouseEvent]; share: [] }>()
+const emit = defineEmits<{ chip: [event: MouseEvent] }>()
 defineSlots<{ tags?: (props: { row: OddsRow }) => unknown }>()
 
 /** The least share of ties said: under it, they change nothing. */
 const LEAST_TIES = 0.01
-const canHover = window.matchMedia('(hover: hover)').matches
 /** The benchmarks as the bar runs, slowest first: a row with no sets' marks. */
 const ALONG: readonly Benchmark[] = ['min', 'none', 'maxNeutral', 'max']
 const benchLabel = (b: Benchmark) => t(`stat.bench.${b}`)
@@ -171,17 +167,8 @@ const v = computed(() => {
     :data-key="row.key"
     :data-speed="first ? row.speed : undefined"
   >
-    <!-- Its Speed, on the first row at it: a link to the page with it picked, copied when clicked. -->
-    <a
-      v-if="first"
-      v-tip="canHover && t('speed.rowLink')"
-      :href
-      class="speed num"
-      :aria-current="row.speed === probe ? 'true' : undefined"
-      @click.prevent="emit('share')"
-      >{{ row.speed }}<span v-if="copied" class="copied" role="status">{{ t('speed.copied') }}</span></a
-    >
-    <span v-else class="speed" aria-hidden="true"></span>
+    <!-- Its Speed's column: the number is its group's (`SpeedOdds`). -->
+    <span class="speed" aria-hidden="true"></span>
     <AppLink
       :to="{ name: 'metaPokemon', params: { id: row.id } }"
       class="who mon"
@@ -297,18 +284,6 @@ const v = computed(() => {
 }
 .speed {
   grid-area: speed;
-  position: relative;
-  align-self: start;
-  padding-top: 6px;
-  text-align: right;
-}
-/* In the text's color, as a number rather than a link (retro.css colors links). */
-:root:root a.speed {
-  color: var(--text);
-  text-decoration: none;
-}
-:root:root a.speed:hover {
-  text-decoration: underline;
 }
 .who {
   grid-area: who;
@@ -338,20 +313,12 @@ const v = computed(() => {
 .row.starts {
   border-top-color: var(--line);
 }
-.row:first-child {
-  border-top: none;
-}
 .row-line {
   display: none;
 }
 /* The one found: a cell's fill, as the rest fade around it. */
 .row.hit {
   --under: var(--cell);
-}
-/* The Speed picked by its link: its number in the selection's color, the line down the rows at it marking it too. */
-:root:root .row.at > a.speed {
-  color: var(--sel-text);
-  background: linear-gradient(var(--sel), var(--sel)) 0 6px / 100% 1.3em no-repeat;
 }
 /* The one yours is measured against: tinted the opponents' red, as yours is its color, rather than marked found too;
    the same Pokémon's other rows in a faint wash of it. */
@@ -376,7 +343,7 @@ const v = computed(() => {
   }
 }
 /* Shown though the view leaves it out, with no sets, or under the least share: a dotted rule over it. */
-.row.extra:not(:first-child) {
+.row.extra {
   border-top-style: dotted;
 }
 /* An item or ability its sets run, as what could be: dashed around its name, as the ladder's chips were. */
@@ -447,20 +414,6 @@ const v = computed(() => {
 .num {
   font-weight: bold;
   font-variant-numeric: tabular-nums;
-}
-/* From the Speed's left edge, so it grows into the row rather than off the screen's edge (the Speed is its first column). */
-.copied {
-  position: absolute;
-  left: 0;
-  top: 100%;
-  z-index: 3;
-  padding: 1px 6px;
-  font-size: 0.75em;
-  font-weight: normal;
-  white-space: nowrap;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--line);
 }
 /* The axis as a faint groove (a track, not a rule that would read as a second divider), the range it could reach a
    deeper stretch of it, the range its sets span as a baseline on it, a mark rising from it at each Speed (as tall as

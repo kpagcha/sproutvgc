@@ -494,7 +494,7 @@ const name = (m: RangeRow['mons'][number]) => [m.species, m.forme].filter(Boolea
 @media (min-width: 1100px) {
   .row.has-mine {
     position: sticky;
-    top: 46px;
+    top: calc(var(--bar-h, 0px) + var(--pin-h, 0px));
     bottom: 0;
     z-index: 1;
   }

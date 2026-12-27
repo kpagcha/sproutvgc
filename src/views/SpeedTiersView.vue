@@ -1550,7 +1550,9 @@ function compareLink(others: { id: PokemonId; build: SpeedBuild; sets: boolean }
  * belongs. */
 function centerMine() {
   const row = ladder.value?.querySelector('.tier.has-mine')
-  center(row?.previousElementSibling ?? row?.nextElementSibling ?? row)
+  // Those at one Speed are a group of rows: the nearest of them.
+  const [before, after] = [row?.previousElementSibling, row?.nextElementSibling]
+  center([...(before?.querySelectorAll('.row') ?? [])].at(-1) ?? before ?? after?.querySelector('.row') ?? after ?? row)
 }
 function toMine() {
   if (!side.value) yoursOpen.value = false
@@ -1720,6 +1722,21 @@ const toMatch = () => center(match.value?.el)
 // the search and the switches in reach. A marker where the ladder starts says when.
 const pinMark = useTemplateRef<HTMLElement>('pinMark')
 const pinned = shallowRef(false)
+/** Its height, for what sticks under it (yours on the ladder, a Speed's number along its rows). */
+const pinnedBar = useTemplateRef<HTMLElement>('pinnedBar')
+const pinHeight = shallowRef(0)
+let pinSize: ResizeObserver | undefined
+watch(
+  pinnedBar,
+  (el) => {
+    pinSize?.disconnect()
+    if (!el) return void (pinHeight.value = 0)
+    pinSize = new ResizeObserver(() => (pinHeight.value = el.offsetHeight))
+    pinSize.observe(el)
+  },
+  { flush: 'post' },
+)
+onBeforeUnmount(() => pinSize?.disconnect())
 let observer: IntersectionObserver | undefined
 watch(
   pinMark,
@@ -1941,7 +1958,7 @@ const { start: startTour } = useTour(
 
 <template>
   <!-- The controls and the ladder in panels of their own, under yours' bar. -->
-  <div class="look tiers" :style="{ '--bar-h': `${barHeight}px` }">
+  <div class="look tiers" :style="{ '--bar-h': `${barHeight}px`, '--pin-h': `${pinHeight}px` }">
     <!-- Yours against a Pokémon, under its row where there's no room beside the ladder: yours' Speed against its, the
          verdict and what it takes, the way to the comparison of the two, and the cross letting it go. -->
     <DefineVersusLine v-slot="{ id }">
@@ -2296,7 +2313,7 @@ const { start: startTour } = useTour(
           <!-- Pinned over the ladder once the controls are scrolled away; takes no room of its own. -->
           <div ref="pinMark" aria-hidden="true"></div>
           <div class="pin">
-            <div v-if="pinned" class="pinned" :class="{ opponents: mine }" data-top-bar>
+            <div v-if="pinned" ref="pinnedBar" class="pinned" :class="{ opponents: mine }" data-top-bar>
               <div class="find">
                 <PokemonPicker
                   ref="pinnedFindPicker"
@@ -3679,7 +3696,7 @@ const { start: startTour } = useTour(
 }
 /* Over yours' band, stuck to the screen's foot. */
 .float-dock.over {
-  bottom: 100px;
+  bottom: 72px;
 }
 .float-dock > * {
   pointer-events: auto;
