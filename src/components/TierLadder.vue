@@ -9,7 +9,7 @@ import {
   watch,
   type ComponentPublicInstance,
 } from 'vue'
-import { useElementSize } from '@vueuse/core'
+import { useElementSize, useMediaQuery } from '@vueuse/core'
 import tippy, { type Instance } from 'tippy.js'
 import type { MoveId, PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
@@ -125,12 +125,16 @@ const lines = computed(() => ({
 // at the axis' edge; an end's word gives way to one that reaches it.
 const axisHead = useTemplateRef<HTMLElement>('axisHead')
 const { width: axisWidth } = useElementSize(axisHead)
-/** About how wide a label is, by its letters, and an end's word; and how far out of the axis one may reach. */
+/** About how wide a label is, by its letters (larger on phones), and an end's word; and how far out of the axis one may
+ * reach. */
+const phone = useMediaQuery('(max-width: 720px)')
 const LETTER = 6.9
-const END = 50
+const PHONE_LETTER = 8
 const OUT = 10
 const labels = computed(() => {
   const w = axisWidth.value || 300
+  const letter = phone.value ? PHONE_LETTER : LETTER
+  const ends = props.ends.map((word) => word.length * letter + 4)
   const x = (v: number) => ((v - axis.value.lo) / axis.value.span) * w
   const text = {
     mine: props.mine === null ? null : t('tiers.yoursAt', { value: props.format(props.mine) }),
@@ -138,7 +142,7 @@ const labels = computed(() => {
   }
   const mineFirst = props.mine !== null && props.median !== null && props.mine < props.median
   const place = (v: number, words: string, before: boolean) => {
-    const long = words.length * LETTER + 12
+    const long = words.length * letter + 12
     const left = before ? x(v) - long >= -OUT : x(v) + long > w
     return { words, left, from: left ? x(v) - long : x(v), to: left ? x(v) : x(v) + long }
   }
@@ -146,7 +150,7 @@ const labels = computed(() => {
   let median = text.median ? place(props.median!, text.median, !mineFirst) : null
   if (mine && median && median.from < mine.to && mine.from < median.to) median = null
   const all = [mine, median].filter((l) => l !== null)
-  return { mine, median, covered: [all.some((l) => l.from < END), all.some((l) => l.to > w - END)] }
+  return { mine, median, covered: [all.some((l) => l.from < ends[0]!), all.some((l) => l.to > w - ends[1]!)] }
 })
 /** Yours against one with no sets, by what it could be: above all of it, none or part. */
 const reachOf = (above: number) =>
@@ -843,6 +847,9 @@ onBeforeUnmount(() => {
     background: var(--yours-text);
     opacity: 0.3;
     pointer-events: none;
+  }
+  .verdict {
+    white-space: normal;
   }
   /* Its tallest mark clear of the Pokémon's name over it, so a tap on a bar's marks doesn't land on the link. */
   .track {

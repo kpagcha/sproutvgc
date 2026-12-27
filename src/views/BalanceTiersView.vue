@@ -523,7 +523,13 @@ const rows = computed<TierRow[]>(() => {
       value: myValue.value,
       label: label(myValue.value),
       marks: [{ value: myValue.value, share: 1, sets: [{ ...myBuild.value, share: 1 }] }],
-      reach: tierReach(mine.value, props.measure, side.value, myFactor.value),
+      // With what multiplies it, as its value has it.
+      reach: tierReach(
+        mine.value,
+        props.measure,
+        side.value,
+        myMods.value.reduce((a, b) => a * b.factor, myFactor.value),
+      ),
       own: myValue.value,
       move:
         by.value !== 'moves'
@@ -1550,8 +1556,10 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
     --icon-scale: 0.9;
     gap: 6px;
   }
+  /* On as many rows as they take, each filled. */
   .options {
     flex: 1 1 100%;
+    flex-wrap: wrap;
   }
   .options > .tile {
     gap: 4px;
@@ -1631,6 +1639,13 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 .tag:not(:last-child)::after {
   content: '·';
   margin-left: 2px;
+}
+
+/* On phones they flow on after its form, rather than on lines of their own. */
+@media (max-width: 720px) {
+  .tags:not(.on-divide) {
+    display: contents;
+  }
 }
 
 /* ---------- Yours ---------- */
@@ -1862,7 +1877,8 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
 /* What multiplies it: joined tiles, two to a row. */
 .tiles {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  /* The first, an item with its icon, a little wider, so its name fits on a line. */
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 1px;
   background: var(--line);
   border: 1px solid var(--line);

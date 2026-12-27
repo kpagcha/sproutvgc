@@ -81,6 +81,17 @@ Looked at and left: the title's panel, the filters, the note at the end, the fad
 - Reset compares with the build it was picked at: an always-on ability (Huge Power) counted as a change.
 - Left out: the value following along its rows, as few share one.
 
+## The Power tiers' pass
+
+2026-12-27, its own switches and states: Stats and moves, Boosts, both sides, no attack on the side, an always-on ability, every view. Found and fixed,
+for both pages:
+
+- On phones its settings ran off the panel, Boosts, Megas and Reset out of reach: they take as many rows as they need. The check for sideways
+  scroll missed it, the page cutting off what's past it: measure each control against its panel.
+- The axis' end words ran into the lines' labels: they give way by their own length.
+- Yours' band left its item and ability out of what it could reach, its mark then outside it.
+- On narrow phones, how yours does ran under the share, and by build a row took four lines.
+
 ## Phase 3: the first ideas
 
 A mockup of each with the meta's data, not built. The first is still open, for the Chart view; the second is close to one turned down on
