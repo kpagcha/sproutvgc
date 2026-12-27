@@ -81,6 +81,9 @@ where it could be many, a crowd of blocks under it. Its numbers are in its groun
 only chart of that stat on the page. Only where being
 further along is the answer. _`SpeedRace`; the speed comparison's._
 
+With more than two, a lane each on one axis, the icon its runner, what's said beside it on the side with room, or the lane in the row of
+a list that's in that order: then the list is the chart. _`SpeedTrack`, `useSpeedLanes`._
+
 ## Add slot
 
 What adds one more to a side or a list: a dashed box as wide as what it adds to, right under it, a plus and what it adds ("Add another

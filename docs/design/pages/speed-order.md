@@ -3,7 +3,7 @@
 The Speed order (`/tools/compare-speeds/order`). The whole site's redesign is in [handoff.md](../handoff.md); the page it's a tab
 of, in [speed.md](speed.md). Written 2026-12-26.
 
-Phase 1 built, with the owner. What stands out: **the order they move in**, so the place in it is the row's largest type. Strong color:
+Phases 1 and 2 built, phase 2 with the owner. What stands out: **the order they move in**, so the place in it is the row's largest type. Strong color:
 only what's switched on (Trick Room, the picks in an open editor).
 
 `SpeedLineup`, `SpeedLanes` and `SpeedAddSecond` are also on the Speed comparison with more than two Pokémon, so what's
@@ -37,6 +37,33 @@ Left for phase 2, as they're about the looks and layout:
 13. Up to five rows pile up at the top of the screen, and at the bottom, with none of them open.
 14. Taking one out is three steps: open it, its menu, Clear.
 
+## Phase 2: the review
+
+Built 2026-12-27, by the owner's go-ahead for all three phases. By number of the audit:
+
+- **8, 9, 10: the list and the Speed map are one.** Each row has its Pokémon's lane, all on one Speed axis, and the icon is the runner,
+  standing at its Speed as in the comparison's race. In order, they make a staircase. Further right always moves first, under Trick Room
+  too. With 20 the page is a panel shorter by half.
+- **11:** on phones the lane is under the name and the build, so names, points and every modifier have room.
+- **12, 14:** an open row says its uninvested Speed, Change the Pokémon and Clear over its build, and no longer its name and Speed again.
+- **13:** only the open row sticks. The teams' bands on the comparison still pile up.
+- A Speed read on a lane draws a line through every row, grays those that move after it, and says under them the builds giving it and
+  the place it would move in.
+- The comparison past a pair has the same track (`SpeedTrack`) for its Speed map, what it says beside each runner instead of in a column.
+  Its list and its map stay apart: there the map has every set's Speeds, and a side's color on each band.
+
+Considered and left: dragging a runner to set its points, as in the race. It reorders the list, so it's an idea for phase 3.
+
+Found on the way, on the comparison's pair (seen by the owner): hovering the opponent's lane with the page scrolled to its end made it
+jitter. What it takes to outspeed got shorter as a Speed was read, the page with it, and the lane slid out from under the pointer. That
+part now keeps the tallest room it has had for the matchup.
+
+## Where things are
+
+- `src/composables/useSpeedLanes.ts`: several Pokémon on one axis, and the Speed read.
+- `src/components/SpeedTrack.vue`: one lane. `SpeedReadout.vue`: the line saying the Speed read.
+- `src/components/SpeedOrderRow.vue`: a row of the order, in `SpeedLineup.vue`. `SpeedLanes.vue`: the comparison's map.
+
 ## Links to look at
 
 After the dev server's address.
@@ -66,6 +93,9 @@ The comparison, two against three
 Phase 1, 2026-12-26, in headless Chrome: 1100, 920, 390 and 360px with no sideways scroll; light and dark at 1100 and 390; simulated
 touch; empty, one, five, ties, modifiers with Trick Room, 20; an editor open and stuck; a Speed read; opening by keyboard; reordering
 once folded; a Pokémon picked from the slot, with the mouse and by touch. The comparison with two against three.
+
+Phase 2, 2026-12-27, the same sizes and states, and: a Speed read by mouse, by touch and by the arrow keys, pinned and let go; a finger
+moved up on a lane scrolling the page; a Pokémon changed, cleared; Trick Room; the comparison's lanes hovered and read.
 
 Not checked: the rows' slide (the shots had motion reduced), the modern artwork, the
 longest names, a real phone, Firefox, Safari, a screen reader, contrast measured on the page.

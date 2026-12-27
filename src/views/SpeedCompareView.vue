@@ -59,7 +59,8 @@ import SpeedAddSecond from '@/components/SpeedAddSecond.vue'
 import SpeedEditor from '@/components/SpeedEditor.vue'
 import SpeedLineup, { type LineupEntry } from '@/components/SpeedLineup.vue'
 import SpeedMatchups from '@/components/SpeedMatchups.vue'
-import SpeedLanes, { type LaneMon } from '@/components/SpeedLanes.vue'
+import SpeedLanes from '@/components/SpeedLanes.vue'
+import type { LaneMon } from '@/composables/useSpeedLanes'
 import SpeedReverse from '@/components/SpeedReverse.vue'
 import { SPEED_GOALS, type SpeedGoal } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
@@ -387,7 +388,7 @@ const lineup = computed<LineupEntry[]>(() =>
     .sort((x, y) => (x.entry.place?.rank ?? 99) - (y.entry.place?.rank ?? 99) || x.i - y.i)
     .map((x) => x.entry),
 )
-/** Past a pair, the Speed map's lanes: yours then the opponents, or in speed order the order they move in. */
+/** Past a pair, the Speed map's lanes: yours then the opponents, or in speed order, in the rows, the order they move in. */
 const laneMons = computed<LaneMon[]>(() => {
   const byKey = new Map(picked.value.map((e) => [e.key, e]))
   const keys =
@@ -503,6 +504,8 @@ function foldBand(key: string) {
   if (openKey.value) void nextTick(revealOpen)
 }
 
+/** Its Speed with no points at a neutral nature, as the editor's own heading says it. */
+const uninvested = (id: PokemonId) => speedStat(POKEMON[id].stats[5], 0, 'neutral')
 /** A Pokémon's builds in the meta, by nature effect and points (what Speed cares about), the most common first. */
 function commonBuilds(id: PokemonId | null) {
   return id ? common(speedBuilds(data.value?.[id]?.speeds ?? [])) : []
@@ -1199,8 +1202,29 @@ function resetAll() {
 
     <!-- Past a pair, and in speed order: one under the other, in the order they move. -->
     <template v-if="stacked">
-      <SpeedLineup ref="lineupEl" :entries="lineup" :open-key="openKey" @tap="tapBand" @fold="foldBand">
+      <SpeedLineup
+        ref="lineupEl"
+        :entries="lineup"
+        :open-key="openKey"
+        :lanes="mode === 'order' ? laneMons : null"
+        :trick-room="trickRoom"
+        @tap="tapBand"
+        @fold="foldBand"
+      >
         <template #editor="{ entry }">
+          <!-- In speed order its row says its name and Speed: here, what else can be done with it. -->
+          <div v-if="mode === 'order' && entry.id" class="entry-do">
+            <span class="muted">{{ t('compare.base', { n: uninvested(entry.id) }) }}</span>
+            <span v-if="entryOf(entry.key)?.stat !== entry.speed" class="muted">{{
+              t('compare.stat', { stat: entryOf(entry.key)!.stat! })
+            }}</span>
+            <button type="button" class="setting" @click="editors[entry.key]?.openPicker()">
+              <span>{{ t('calc.bands.pokemon') }}</span>
+            </button>
+            <button type="button" class="setting" @click="clear(entry.key)">
+              <Trash2 :size="16" aria-hidden="true" /><span>{{ t('speed.clear') }}</span>
+            </button>
+          </div>
           <SpeedEditor
             :ref="editorRef(entry.key)"
             :id="entry.id"
@@ -1214,6 +1238,7 @@ function resetAll() {
             :placeholder="pickLabel(entry.team)"
             :at-sets="mode === 'vs' ? !!entryOf(entry.key)?.sets : undefined"
             :range="entry.range"
+            :no-head="mode === 'order'"
             @sets="(on: boolean) => setSets(entry.key, on)"
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(entry.key, id, b)"
             @build="(b: Partial<SpeedBuild>) => setBuild(entry.key, b)"
@@ -1252,8 +1277,8 @@ function resetAll() {
       </SpeedLineup>
 
       <!-- Past a pair, every one on one Speed axis, a lane each. -->
-      <section v-if="stacked && laneMons.length > 1" class="panel lanes-panel">
-        <SpeedLanes :mons="laneMons" :trick-room="trickRoom" :lit="mode === 'vs' ? pair : null" />
+      <section v-if="mode === 'vs' && laneMons.length > 1" class="panel lanes-panel">
+        <SpeedLanes :mons="laneMons" :trick-room="trickRoom" :lit="pair" />
       </section>
       <!-- Yours against the opponents: how each does against each, and any two alone. -->
       <SpeedMatchups
@@ -1983,6 +2008,21 @@ function resetAll() {
 }
 :deep(.row-add) {
   margin-top: 6px;
+}
+/* In speed order, over an open one's build; the build's strip joins what's over it, so its own room is doubled. */
+.entry-do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-bottom: 24px;
+}
+.entry-do > .setting:first-of-type {
+  margin-left: auto;
+}
+.entry-do > .setting {
+  background: var(--cell);
+  box-shadow: none;
 }
 /* In speed order, the list at the most it takes: said where one more would go. */
 .row-full {

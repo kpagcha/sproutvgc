@@ -6,15 +6,18 @@ import { t } from '@/i18n'
 import type { SpeedBuild } from '@/lib/speedBuild'
 import type { Place } from '@/lib/speedLineup'
 import { revealBelow } from '@/lib/scroll'
+import { useSpeedLanes, type LaneMon } from '@/composables/useSpeedLanes'
 import BuildSummary from '@/components/BuildSummary.vue'
+import SpeedOrderRow from '@/components/SpeedOrderRow.vue'
+import SpeedReadout from '@/components/SpeedReadout.vue'
 
-// The comparison's Pokémon one under the other, past a pair: one panel, a row each, in speed order a hairline between them,
-// between teams each a band of its team's color; with its place in the move order, numbered (one tied with another sharing
+// The comparison's Pokémon one under the other, past a pair: one panel, a row each: between teams each a band of its team's color, in
+// speed order plain, with its lane of the one track they share in it (`lanes`, `SpeedOrderRow`), the Speed read under them; with its place in the move order, numbered (one tied with another sharing
 // its number, marked `=`), and its Pokémon in short, their Speeds in a column on wide screens. Tapping one opens what changes it under it (the `editor` slot) and brings it into view, or, in its place
 // with it open right under it, folds it (`tap`); its arrow opens and folds it (`fold`): the page decides. While one is
 // open the bands keep their order, so what's being changed stays put; once none is, they move to the order they move
-// in, sliding there. The bands stick to the top and the bottom, piling up as the page scrolls, so every one stays in
-// view; a list too long for that keeps the open one alone in view. Under them, what the page adds (the `after` slot: rows adding one).
+// in, sliding there. The teams' bands stick to the top and the bottom, piling up as the page scrolls, so every one stays in
+// view; a list too long for that, and the speed order's, keep the open one alone in view. Under them, what the page adds (the `after` slot: rows adding one).
 export interface LineupEntry {
   key: string
   team: 'yours' | 'opponent' | null
@@ -30,12 +33,21 @@ const props = defineProps<{
   /** In the order they move, any not picked yet last. */
   entries: readonly LineupEntry[]
   openKey: string | null
+  /** In speed order, each one's lane; between teams they're a map of their own (`SpeedLanes`). */
+  lanes?: readonly LaneMon[] | null
+  trickRoom?: boolean
 }>()
 const emit = defineEmits<{ tap: [key: string]; fold: [key: string] }>()
 
 /** The most bands that pile up at the top; with more, only the open one stays. */
 const PILE_MAX = 5
-const pile = computed(() => props.entries.length <= PILE_MAX)
+const pile = computed(() => !props.lanes && props.entries.length <= PILE_MAX)
+
+const state = useSpeedLanes(
+  () => props.lanes ?? [],
+  () => props.trickRoom,
+)
+const laneOf = computed(() => new Map(state.lanes.value.map((l) => [l.m.key, l])))
 
 // The order the bands had when one opened, kept until none is; any added meanwhile after them.
 const frozen = ref<string[] | null>(null)
@@ -115,33 +127,53 @@ const teamLabel = (e: LineupEntry) =>
           :class="[e.team ?? 'neutral', { open: openKey === e.key, stuck: pile || openKey === e.key }]"
           :style="{ '--i': pile ? i : 0, '--after': pile ? shown.length - 1 - i : 0 }"
         >
-          <button type="button" class="row-main" :aria-controls="`editor-${e.key}`" @click="emit('tap', e.key)">
-            <span
-              v-tip="canHover && e.place && placeLabel(e.place)"
-              class="place"
-              :class="{ tie: e.place?.tie, unset: !e.place }"
-              :aria-label="e.place ? placeLabel(e.place) : undefined"
-              >{{ e.place ? `${e.place.tie ? '=' : ''}${e.place.rank}` : '' }}</span
+          <SpeedOrderRow
+            v-if="laneOf.has(e.key) && e.place"
+            :lane="laneOf.get(e.key)!"
+            :state="state"
+            :place="e.place"
+            :open="openKey === e.key"
+            :editor="`editor-${e.key}`"
+            @tap="emit('tap', e.key)"
+            @fold="emit('fold', e.key)"
+          />
+          <template v-else>
+            <button type="button" class="row-main" :aria-controls="`editor-${e.key}`" @click="emit('tap', e.key)">
+              <span
+                v-tip="canHover && e.place && placeLabel(e.place)"
+                class="place"
+                :class="{ tie: e.place?.tie, unset: !e.place }"
+                :aria-label="e.place ? placeLabel(e.place) : undefined"
+                >{{ e.place ? `${e.place.tie ? '=' : ''}${e.place.rank}` : '' }}</span
+              >
+              <span v-if="teamLabel(e)" class="visually-hidden">{{ teamLabel(e) }}</span>
+              <BuildSummary
+                v-if="e.id"
+                :id="e.id"
+                :speed="e.speed!"
+                :build="e.build"
+                :range="e.range"
+                class="summary"
+              />
+              <span v-else class="empty">{{ pickLabel(e) }}</span></button
+            ><button
+              v-if="e.id"
+              type="button"
+              class="row-fold"
+              :aria-expanded="openKey === e.key"
+              :aria-controls="`editor-${e.key}`"
+              :aria-label="t(openKey === e.key ? 'band.fold' : 'band.unfold')"
+              @click="emit('fold', e.key)"
             >
-            <span v-if="teamLabel(e)" class="visually-hidden">{{ teamLabel(e) }}</span>
-            <BuildSummary v-if="e.id" :id="e.id" :speed="e.speed!" :build="e.build" :range="e.range" class="summary" />
-            <span v-else class="empty">{{ pickLabel(e) }}</span></button
-          ><button
-            v-if="e.id"
-            type="button"
-            class="row-fold"
-            :aria-expanded="openKey === e.key"
-            :aria-controls="`editor-${e.key}`"
-            :aria-label="t(openKey === e.key ? 'band.fold' : 'band.unfold')"
-            @click="emit('fold', e.key)"
-          >
-            <ChevronDown :size="16" class="chevron" aria-hidden="true" />
-          </button>
+              <ChevronDown :size="16" class="chevron" aria-hidden="true" />
+            </button>
+          </template>
         </div>
         <div v-if="openKey === e.key" :id="`editor-${e.key}`" class="editor" :class="e.team ?? 'neutral'">
           <slot name="editor" :entry="e" />
         </div>
       </template>
+      <SpeedReadout v-if="laneOf.size > 1" :state="state" class="foot" />
     </div>
     <slot name="after" />
   </div>
@@ -170,6 +202,14 @@ const teamLabel = (e: LineupEntry) =>
   font-weight: bold;
   color: var(--text);
   background: var(--panel);
+}
+.row.neutral {
+  height: auto;
+  min-height: var(--band-h);
+}
+.foot {
+  padding: 4px 12px;
+  border-top: 1px solid var(--line);
 }
 .row.neutral + .row {
   box-shadow: inset 0 1px 0 var(--line);
@@ -276,11 +316,6 @@ const teamLabel = (e: LineupEntry) =>
 @media (min-width: 721px) {
   .summary :deep(.name) {
     min-width: 12em;
-  }
-  .row.neutral .summary :deep(.speed) {
-    min-width: 2.2em;
-    text-align: right;
-    margin-right: 10px;
   }
 }
 .empty {

@@ -579,7 +579,10 @@ The Speed order, 2026-12-26 (`SpeedLineup`), and the speed comparison past a pai
   largest type of the row and without a box: the order reads down the left edge.
 - What's compared down a list is a column (the Speeds), not wherever the name before it ends.
 - A row that opens takes the heading strips' fill; ink only where what it opened ends.
-- Where it could go: the rankings, an event's standings.
+- A chart under a list with the same things in the same order goes into its rows (2026-12-27): each row its lane on one shared axis, the
+  thing itself its mark. The page is a panel shorter, and the order shows as a staircase.
+- What's read by hovering never makes the page shorter: scrolled to its end, the page moves under the pointer and it jitters.
+- Where it could go: the rankings, an event's standings, the tiers' lists.
 
 ## Not kept
 
