@@ -72,6 +72,8 @@ const sides = computed(() =>
       active: [0, 1].map((slot) => mons.find((m) => m.slot === slot)),
       // As the leads come in, those yet to aren't on the bench: they'd have it a row taller for a moment.
       bench: mons.filter((m) => m.slot === null && (props.view.turn > 0 || Number(m.ref.slice(3)) > 1)),
+      /** Only two brought: never anyone on the bench. */
+      benchless: mons.length <= 2,
       // What runs out, then what stays (hazards).
       lasting: [...props.view.sides[id]].sort((a, b) => Number(!a.turns) - Number(!b.turns)),
     }
@@ -224,7 +226,7 @@ const onIt = computed(
             <span v-if="!m" class="mon none">{{ t('sim.empty') }}</span>
           </li>
         </ul>
-        <ul class="bench">
+        <ul class="bench" :class="{ none: s.benchless }">
           <li v-for="m in s.bench" :key="m.ref">
             <button type="button" class="benched" :class="{ down: m.fainted }" @click="emit('edit', m.ref)">
               <PokemonIcon v-if="known(m.species)" :id="m.species" />
@@ -625,6 +627,10 @@ button {
   align-content: start;
   min-height: 54px;
   padding: 4px 8px;
+}
+/* The cells' own margin under them, no more. */
+.bench.none {
+  min-height: 0;
 }
 .benched {
   display: flex;

@@ -15,7 +15,7 @@
   (`effectsOf`, in `engine.ts`: Substitute, Taunt, Encore, Perish Song's count…, and what's to land on its place, Wish or Future Sight), and its stat changes, green or red, with the stats a move gave it in place of its own, "Atk 152 → 121" (Power Split, Guard Split, Power Trick: `changedStats`)).
   All of that but the status (and Mega) folds away on every Pokémon out at once, with the arrow at its end, which counts it (`effects` in `useSimSettings`, unfolded at first). What lasts is its name
   and turns everywhere ("Tailwind 4"), in full in its tooltip and read out; on a side, what runs out comes before the hazards. An item used or taken is struck through (`SimItem`, which one only read out), and
-  items are faint under Magic Room. The bench has its name, a thin HP bar and its percent on a line, then status and item. Once scrolled past it's
+  items are faint under Magic Room. The bench, its room kept unless the side brought only two, has its name, a thin HP bar and its percent on a line, then status and item. Once scrolled past it's
   stuck to the top in short (`SimDock`: icons and HP, from 720px names too; a tap goes back up). Under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`), and its chance to knock out, or that nothing comes of it and
