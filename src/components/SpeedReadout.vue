@@ -80,7 +80,7 @@ function unpin() {
   gap: 5px;
 }
 .none {
-  opacity: 0.5;
+  color: var(--muted);
 }
 .deselect {
   display: inline-flex;

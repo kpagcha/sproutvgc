@@ -79,7 +79,7 @@ const placeLabel = (p: Place) => t(p.tie ? 'compare.placeTie' : 'compare.place',
 .order-row {
   display: grid;
   flex: 1;
-  grid-template-columns: 184px minmax(0, 1fr) 290px;
+  grid-template-columns: 184px minmax(0, 1fr) 314px;
   min-width: 0;
 }
 .end {
@@ -168,6 +168,10 @@ const placeLabel = (p: Place) => t(p.tie ? 'compare.placeTie' : 'compare.place',
   transform: rotate(180deg);
 }
 @media (hover: hover) {
+  /* Muted is too faint on a row under the pointer, in dark. */
+  .order-row:hover .spread {
+    color: var(--text);
+  }
   .icon:hover,
   .order-row:hover .icon:last-child {
     opacity: 1;
@@ -183,8 +187,13 @@ const placeLabel = (p: Place) => t(p.tie ? 'compare.placeTie' : 'compare.place',
     min-height: 34px;
   }
   .place {
-    width: 40px;
-    font-size: 1.2em;
+    width: 38px;
+    font-size: 1.1em;
+  }
+  /* The longest names whole, on two or three lines. */
+  .name {
+    padding: 3px 5px 3px 0;
+    font-size: 0.95em;
   }
   .build {
     display: grid;

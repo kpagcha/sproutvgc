@@ -129,5 +129,8 @@ Phase 3, 2026-12-27: dragged by mouse and simulated touch, and back; a swipe up 
 and off, the open row staying put and the focus kept; Trick Room; the same sizes. With
 real scrollbars, frame by frame: opening, a modifier, closing; the line under the list over 120 places of the pointer.
 
-Not checked: the rows' slide (the shots had motion reduced), the modern artwork, the
-longest names, a real phone, Firefox, Safari, a screen reader, contrast measured on the page.
+Last round, 2026-12-27, with `redesign` in (nothing new on it): 1100, 920, 390 and 360px, light and dark each, with one open, modifiers under Trick
+Room, 20, and the comparison with two against three; the longest names the regulation has; the modern artwork; by keyboard alone; contrast
+measured on the page, all text over 4.5.
+
+Not checked: a real phone, Firefox, Safari, a screen reader.
