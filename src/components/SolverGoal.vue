@@ -7,12 +7,10 @@ import { refName } from '@/i18n/refName'
 import type { OpponentUnknowns } from '@/lib/damageReverse'
 import {
   anyWorked,
-  EVERYTHING,
   GOAL_OPTIONS,
   GOAL_PARTS,
   GOALS,
   goalOf,
-  NOTHING,
   type BuildSource,
   type ItemSource,
   type Goal,
@@ -25,10 +23,10 @@ import PokemonIcon from '@/components/PokemonIcon'
 // solver's, side by side (a card per line on phones, so their chips don't wrap), each its name and what it works out
 // as the bands' dashed chips (Your spread's opponent muted: worked out, but not what's asked), the one picked washed and outlined in
 // the text's color, a play mark before its name. Under it, the one place what's unknown of each side is set: for the
-// opponent's build, which of its parts; for your spread, which of yours to find, and the opponent at its likely builds
-// (which of its parts unknown, all at first) or at its known build (as set on its panel). The goal follows from them
+// opponent's build, which of its parts; for your spread, which of yours to find, and which of the
+// opponent's are unknown: all at first, some, or none, its set then as on its panel. The goal follows from them
 // (`goalOf`): anything of yours to find, your spread. A side with no usage data has no item box (no items to try, so
-// it's as set) and says so under its row; the opponent's likely builds, any build then, every spread counting the same;
+// it's as set) and says so under its row; the opponent's unknown parts, any build then, every spread counting the same;
 // a Mega going by its base forme's data, said so too. Before both are picked, all of it muted, the goal picked too.
 const props = defineProps<{
   ids: { a: PokemonId | null; b: PokemonId | null }
@@ -50,7 +48,6 @@ const workYours = defineModel<OpponentUnknowns>('workYours', { required: true })
 const emit = defineEmits<{ changed: [] }>()
 
 const labelId = useId()
-const againstId = useId()
 const goal = computed(() => goalOf({ a: workYours.value, b: work.value }))
 /** A goal picked: yours' as its defaults, the opponent's kept where something of it is worked out. */
 function pick(g: Goal) {
@@ -90,7 +87,7 @@ const PART_LABELS: Record<GoalPart, 'builder.item' | 'builder.nature' | 'builder
 /** Whether a part is worked out, its box ticked. */
 const on = (s: 'a' | 'b', p: GoalPart) => (s === 'a' ? workYours.value : work.value)[p]
 /** The last part ticked can't be unticked where something must be worked out: the opponent's for its build, yours for
- * your spread (unticked, it'd be the other goal). The opponent's, for your spread, goes to Known build instead. */
+ * your spread (unticked, it'd be the other goal). For your spread, the opponent's all can: its set is then as it's known. */
 const locked = (s: 'a' | 'b', p: GoalPart) =>
   on(s, p) && partsOf(s).filter((q) => on(s, q)).length === 1 && (s === 'a' || goal.value === 'build')
 function tick(s: 'a' | 'b', p: GoalPart, v: boolean) {
@@ -98,19 +95,6 @@ function tick(s: 'a' | 'b', p: GoalPart, v: boolean) {
   else work.value = { ...work.value, [p]: v }
   emit('changed')
 }
-
-/** For your spread, the opponent at its likely builds (something of it unknown) or at its known build. */
-const buildOptions = computed(() => [
-  { value: 'likely' as const, label: t(props.sources.b === 'none' ? 'calc.builds.any' : 'calc.builds.likely') },
-  { value: 'this' as const, label: t('calc.builds.this') },
-])
-const opponentAt = computed({
-  get: () => (anyWorked(work.value) ? 'likely' : 'this'),
-  set: (v: 'likely' | 'this') => {
-    work.value = v === 'likely' ? { ...EVERYTHING } : { ...NOTHING }
-    emit('changed')
-  },
-})
 </script>
 
 <template>
@@ -158,28 +142,15 @@ const opponentAt = computed({
         </span>
         <span v-if="noteOf('a')" class="note muted">{{ noteOf('a') }}</span>
       </div>
-      <!-- The opponent: for your spread, at its likely builds or its known build; what of it is unknown. -->
+      <!-- What of the opponent is unknown; for your spread, none of it too, against its set as it is. -->
       <div class="row">
         <span class="who"
           ><PokemonIcon v-if="ids.b" :id="ids.b" /><span class="row-label">{{
-            t(goal === 'need' ? 'calc.goal.opponent' : 'calc.goal.unknown')
-          }}</span></span
+            t(goal === 'need' ? 'calc.goal.against' : 'calc.goal.unknown')
+          }}</span
+          ><span v-if="goal === 'need'" class="muted who-of">{{ t('calc.goal.unknown') }}</span></span
         >
-        <!-- Against its likely builds or its known build: radios drawn as the ticks are. -->
-        <span v-if="goal === 'need'" class="ticks" role="radiogroup" :aria-labelledby="againstId">
-          <span :id="againstId" class="muted ticks-label">{{ t('calc.goal.against') }}</span>
-          <label v-for="o in buildOptions" :key="o.value" class="tick either" :class="{ on: opponentAt === o.value }">
-            <input
-              type="radio"
-              :name="againstId"
-              :value="o.value"
-              :checked="opponentAt === o.value"
-              @change="opponentAt = o.value"
-            />{{ o.label }}
-          </label>
-        </span>
-        <span v-if="goal === 'build' || opponentAt === 'likely'" class="ticks">
-          <span v-if="goal === 'need'" class="muted ticks-label">{{ t('calc.goal.unknown') }}</span>
+        <span class="ticks">
           <label v-for="p in partsOf('b')" :key="p" class="tick" :class="{ on: on('b', p), locked: locked('b', p) }">
             <input
               type="checkbox"
@@ -189,9 +160,7 @@ const opponentAt = computed({
             />{{ t(PART_LABELS[p]) }}
           </label>
         </span>
-        <span v-if="noteOf('b') && (goal === 'build' || opponentAt === 'likely')" class="note muted">{{
-          noteOf('b')
-        }}</span>
+        <span v-if="noteOf('b') && anyWorked(work)" class="note muted">{{ noteOf('b') }}</span>
       </div>
     </div>
   </div>
@@ -289,8 +258,9 @@ const opponentAt = computed({
   align-items: center;
   gap: 6px;
 }
-.ticks-label {
-  font-size: 0.875em;
+.who-of {
+  margin-left: 4px;
+  font-weight: normal;
 }
 .tick {
   display: inline-flex;
@@ -306,16 +276,13 @@ const opponentAt = computed({
 .tick:hover:not(.locked) {
   background: var(--hover);
 }
-/* Worked out: switched on. One of two, always one picked: the quieter yellow. */
+/* Worked out: switched on. */
 .tick.on {
   color: var(--sel-text);
   background: var(--sel);
   box-shadow: var(--sunk);
 }
-.tick.either.on {
-  background: var(--sel-quiet);
-}
-.tick.on:not(.either, .locked):hover {
+.tick.on:not(.locked):hover {
   background: var(--sel-hover);
 }
 .tick:has(:focus-visible) {

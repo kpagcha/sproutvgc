@@ -480,7 +480,6 @@ export const messages = {
   'calc.goal.build': "Opponent's build",
   'calc.goal.need': 'Your spread',
   'calc.goal.find': 'Find',
-  'calc.goal.opponent': 'Opponent',
   'calc.goal.unknown': 'Unknown',
   'calc.goal.against': 'Against',
   'calc.goal.noDataTheirs': 'No usage data for {mon}: every spread counts the same, and its item is as set.',
@@ -666,7 +665,6 @@ export const messages = {
   'calc.tab.damage': 'Damage',
   'calc.builds.label': 'Opponent',
   'calc.builds.likely': 'All builds',
-  'calc.builds.any': 'Any build',
   'calc.builds.this': 'Known build',
   'calc.tab.inverse': 'Solver',
   'calc.tab.meta': 'Meta',
@@ -2452,7 +2450,7 @@ export const messages = {
     '<p>Now pick <em>Your spread</em> to find what your Pokémon needs. The hits you enter become outcomes you want, rather than things you saw.</p>',
   'tour.solver.findTitle': 'Choose what to find',
   'tour.solver.find':
-    '<p>Tick what to find for your {a2}: here, its nature and stat points. Its item stays as set unless you tick it too.</p><p>Keep <strong>All builds</strong> to measure it against what players run on {b2}, or pick <strong>Known build</strong> to use the build set on its card.</p>',
+    "<p>Tick what to find for your {a2}: here, its nature and stat points. Its item stays as set unless you tick it too.</p><p>Then tick what's unknown of {b2}, to measure it against what players run. With nothing ticked, it's the build set on its card.</p>",
   'tour.solver.wantTitle': 'Your spread: enter the outcome',
   'tour.solver.want':
     "<p>Enter the outcome you want. This example has two other Pokémon: here, your {a2} survives {b2}'s {theirMove}.</p>",
