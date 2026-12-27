@@ -172,6 +172,8 @@ interface Drag {
   was: boolean
   moved: boolean
   x: number
+  /** Nothing's taken until it's moved or let go: held by its Pokémon, or a finger, which may be scrolling the page. */
+  waits: boolean
   runner: boolean
   off: number
 }
@@ -188,11 +190,21 @@ function onDown(x: MapSide, e: PointerEvent) {
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
   unhover(x.s)
   held.value = true
-  drag = { s: x.s, row, start: sp, was: props.pinned?.[x.s] === sp, moved: false, x: e.clientX, runner: !!runner, off }
-  if (!drag.was && !runner) emit('pin', x.s, sp, row)
+  drag = {
+    s: x.s,
+    row,
+    start: sp,
+    was: props.pinned?.[x.s] === sp,
+    moved: false,
+    x: e.clientX,
+    waits: !!runner || e.pointerType !== 'mouse',
+    runner: !!runner,
+    off,
+  }
+  if (!drag.was && !drag.waits) emit('pin', x.s, sp, row)
 }
 function onMove(x: MapSide, e: PointerEvent) {
-  if (drag?.s === x.s && drag.runner && !drag.moved && Math.abs(e.clientX - drag.x) < DRAG_FROM) return
+  if (drag?.s === x.s && drag.waits && !drag.moved && Math.abs(e.clientX - drag.x) < DRAG_FROM) return
   const row = drag ? drag.row : rowAt(e)
   const sp = snap(x, e, row, drag?.off)
   if (sp === null) return
@@ -208,7 +220,14 @@ function onMove(x: MapSide, e: PointerEvent) {
   }
 }
 function onUp(x: MapSide) {
-  if (drag?.s === x.s && drag.was && !drag.moved) emit('pin', x.s, null, null)
+  if (drag?.s === x.s && !drag.moved) {
+    if (drag.was) emit('pin', x.s, null, null)
+    else if (drag.waits && !drag.runner) emit('pin', x.s, drag.start, drag.row)
+  }
+  letGo()
+}
+/** The page scrolled from it instead: nothing taken. */
+function letGo() {
   drag = null
   held.value = false
 }
@@ -259,7 +278,7 @@ function onKey(x: MapSide, e: KeyboardEvent) {
       @pointermove="onMove(x, $event)"
       @pointerup="onUp(x)"
       @pointerleave="onLeave(x, $event)"
-      @pointercancel="onUp(x)"
+      @pointercancel="letGo"
       @keydown="onKey(x, $event)"
     >
       <!-- The one worked out: a slim lane a nature effect, its name before it (on phones, over it). -->
