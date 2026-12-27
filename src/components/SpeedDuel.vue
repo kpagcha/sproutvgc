@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import { Undo2 } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
@@ -153,6 +154,18 @@ const ticketRows = computed(() =>
       mods: modLines.value.filter((l) => l.who === who),
     }))
     .filter((r) => r.chips.length),
+)
+// What it takes keeps the tallest room it has had for this matchup: reading a Speed on the track changes how much there is to
+// say, and a page getting shorter while scrolled to its end moves the lane out from under the pointer, back and forth.
+const needs = useTemplateRef<HTMLElement>('needs')
+const { width: needsWidth, height: needsHeight } = useElementSize(needs)
+const needsRoom = ref(0)
+watch([needsHeight, needsWidth], ([h, w], [, was]) => {
+  needsRoom.value = w === was ? Math.max(needsRoom.value, h) : h
+})
+watch(
+  () => [keyOf(props.a), keyOf(props.b), props.trickRoom].join(),
+  () => (needsRoom.value = 0),
 )
 /** Every build a Pokémon could have, at its modifiers, and its Speed. */
 const candidatesOf = (m: Mon) =>
@@ -367,53 +380,57 @@ const chipPin = (who: Side, speed: number) => {
            the track: a row hovered lights its Speed there, tapped pins it. -->
       <section class="part read-body">
         <h3 class="part-strip">{{ t('compare.chips.lead') }}</h3>
-        <div v-for="row in ticketRows" :key="row.who" class="ticket-row">
-          <div class="tickets">
-            <button
-              v-for="g in row.chips"
-              :key="g.key"
-              type="button"
-              class="ticket"
-              :class="[g.target, { out: !g.way, pinned: pinned[g.target] === g.speed }]"
-              :aria-label="`${monOf(g.who).name}: ${t('compare.chips.lead')} ${monOf(g.target).name} ${g.speed}${g.what ? ` (${g.what})` : ''}: ${
-                g.way ? `${g.way.text}` : `${t('compare.read.outOfReach')}, ${g.short}`
-              }`"
-              @mouseenter="chipLit(g.who, g.speed)"
-              @mouseleave="chipLit(g.who, null)"
-              @focus="chipLit(g.who, g.speed)"
-              @blur="chipLit(g.who, null)"
-              @click="chipPin(g.who, g.speed)"
-            >
-              <span class="t-stub" aria-hidden="true"
-                ><PokemonIcon :id="g.id" :scale="0.75" class="t-icon" /><span class="t-target"
-                  ><b>{{ g.speed }}</b
-                  ><span v-if="g.what" class="t-what">({{ g.what }})</span></span
-                ></span
-              ><span class="t-answer" aria-hidden="true"
-                ><PokemonIcon :id="monOf(g.who).id" :scale="0.75" class="t-icon" /><template v-if="g.way"
-                  ><span class="t-needs">{{ t('compare.chips.needs') }}</span
-                  ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
-                  ><span v-if="g.way.note" class="t-note">{{ g.way.note }}</span></template
-                ><template v-else
-                  ><span class="t-x">✕</span><span class="t-note">{{ g.short }}</span></template
-                ></span
-              >
-            </button>
-          </div>
-          <!-- For each chip out of reach, the modifiers that would get there, a line of its own saying which Speed it's
+        <div :style="{ minHeight: `${needsRoom}px` }">
+          <div ref="needs" class="needs">
+            <div v-for="row in ticketRows" :key="row.who" class="ticket-row">
+              <div class="tickets">
+                <button
+                  v-for="g in row.chips"
+                  :key="g.key"
+                  type="button"
+                  class="ticket"
+                  :class="[g.target, { out: !g.way, pinned: pinned[g.target] === g.speed }]"
+                  :aria-label="`${monOf(g.who).name}: ${t('compare.chips.lead')} ${monOf(g.target).name} ${g.speed}${g.what ? ` (${g.what})` : ''}: ${
+                    g.way ? `${g.way.text}` : `${t('compare.read.outOfReach')}, ${g.short}`
+                  }`"
+                  @mouseenter="chipLit(g.who, g.speed)"
+                  @mouseleave="chipLit(g.who, null)"
+                  @focus="chipLit(g.who, g.speed)"
+                  @blur="chipLit(g.who, null)"
+                  @click="chipPin(g.who, g.speed)"
+                >
+                  <span class="t-stub" aria-hidden="true"
+                    ><PokemonIcon :id="g.id" :scale="0.75" class="t-icon" /><span class="t-target"
+                      ><b>{{ g.speed }}</b
+                      ><span v-if="g.what" class="t-what">({{ g.what }})</span></span
+                    ></span
+                  ><span class="t-answer" aria-hidden="true"
+                    ><PokemonIcon :id="monOf(g.who).id" :scale="0.75" class="t-icon" /><template v-if="g.way"
+                      ><span class="t-needs">{{ t('compare.chips.needs') }}</span
+                      ><EffectTag :effect="g.way.effect" /><b>{{ g.way.text }}</b
+                      ><span v-if="g.way.note" class="t-note">{{ g.way.note }}</span></template
+                    ><template v-else
+                      ><span class="t-x">✕</span><span class="t-note">{{ g.short }}</span></template
+                    ></span
+                  >
+                </button>
+              </div>
+              <!-- For each chip out of reach, the modifiers that would get there, a line of its own saying which Speed it's
              for: always there, nothing folding. -->
-          <p v-for="l in row.mods" :key="l.key" class="mod-line">
-            <span>{{ t('compare.chips.withMods', { speed: l.speed }) }}</span>
-            <template v-if="l.mods.length"
-              ><template v-for="(m, i) in l.mods" :key="m.label"
-                ><span v-if="i" class="foot-sep">·</span
-                ><span class="mod"
-                  >{{ m.label }}<EffectTag v-if="m.effect" :effect="m.effect" /><b>{{ m.points }}</b></span
-                ></template
-              ></template
-            >
-            <span v-else>{{ t('speed.nothingDoes') }}</span>
-          </p>
+              <p v-for="l in row.mods" :key="l.key" class="mod-line">
+                <span>{{ t('compare.chips.withMods', { speed: l.speed }) }}</span>
+                <template v-if="l.mods.length"
+                  ><template v-for="(m, i) in l.mods" :key="m.label"
+                    ><span v-if="i" class="foot-sep">·</span
+                    ><span class="mod"
+                      >{{ m.label }}<EffectTag v-if="m.effect" :effect="m.effect" /><b>{{ m.points }}</b></span
+                    ></template
+                  ></template
+                >
+                <span v-else>{{ t('speed.nothingDoes') }}</span>
+              </p>
+            </div>
+          </div>
         </div>
       </section>
     </div>
@@ -570,6 +587,12 @@ const chipPin = (who: Side, speed: number) => {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+/* Its rows apart as the part's own. */
+.needs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .tickets,
 .ticket-row {
