@@ -45,6 +45,10 @@ What's unknown is set in one place, the Goal step.
 4. Head to head scrolled sideways on phones. It fits at 390 and 360px, neutral builds' points going without the word.
 5. The phones' bands: "? Points", so both unknown parts show beside the Speed needed where they fit.
 
+After it, from the owner's use (2026-12-27): hovering the opponent's lane moved its Pokémon, the finish line and the answer with the pointer,
+and the lane itself as the answer changed height. A Speed hovered is only read now, and what's over the track keeps its height while one is
+dragged. On motion alone: the shots had it reduced, so it was missed.
+
 ## Phase 3: ideas
 
 Not started. To mock up, on the owner's word: a slide rule (each nature's points as a ruler under the Speed axis, one line crossing

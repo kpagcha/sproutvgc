@@ -45,11 +45,13 @@ panel and what the map shows are as it says.
   Speed needed once there is one.
 - The results (`SpeedReverse`) are for one Pokémon, the one worked out. A sentence says the Speed it needs, that it can't, or that any does;
   under it, how often the order happens, then its points at each nature it could have, joined cells, one hovered or tapped bringing it
-  out on the track. With the other at all its builds, it's against its most common Speed, or the one read on its lane.
+  out on the track. With the other at all its builds, it's against its most common Speed, or the one selected on its lane.
 - Out of reach, yours moving first: the modifiers that would do it, each on its own.
 - The track (`SpeedMap`) is drawn as the comparison's race: the one worked out stands at the nearest Speed that does it, over the Speeds
   players run, where it holds washed; the other at its Speed, a finish line through both. Under Trick Room it runs the other way. A
-  Speed selected on a lane (a tap, a drag, the arrow keys) is read under it: whether it does it, the builds giving it, its share.
+  Speed hovered is only read, under the track: whether it does it, the builds giving it, its share, and on the other's lane what it takes
+  against it. Nothing else moves with the pointer. One selected (a click, a drag, a tap, the arrow keys) stays, and on the other's lane
+  moves its Pokémon there and the answer with it.
 - Head to head (`SpeedPairs`): with both at several builds, a grid, each pair a square as large as the two meet; with one at a single build,
   the other's builds a cell each. Not shown when it's out of reach.
 

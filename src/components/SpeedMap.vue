@@ -42,7 +42,7 @@ const props = defineProps<{
   sides: readonly MapSide[]
   /** The Speed the order is against: the finish line. */
   line: number
-  /** The Speeds the builds light, and the ones pinned, by side. */
+  /** The Speeds the builds light, and the ones pinned, by side: a pinned one moves its Pokémon, one hovered or lit is only read. */
   lit?: Partial<Record<Side, number>>
   pinned?: Partial<Record<Side, number>>
   /** A nature effect of a side brought out: where it does it, and what it can reach at all. */
@@ -130,12 +130,22 @@ function snap(x: MapSide, e: PointerEvent) {
   const v = axis.value.lo + (props.trickRoom ? 1 - k : k) * axis.value.span
   return speeds.reduce((p, q) => (Math.abs(q - v) < Math.abs(p - v) ? q : p))
 }
+/** A lane held: what moves with the pointer is at its Speed at once, rather than gliding after it. */
+const held = ref(false)
+function unhover(s: Side) {
+  const next = { ...hovered.value }
+  delete next[s]
+  hovered.value = next
+  emit('hover', s, null)
+}
 let drag: { s: Side; start: number; was: boolean; moved: boolean } | null = null
 function onDown(x: MapSide, e: PointerEvent) {
   if (e.button !== 0) return
   const sp = snap(x, e)
   if (sp === null) return
   ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+  unhover(x.s)
+  held.value = true
   drag = { s: x.s, start: sp, was: props.pinned?.[x.s] === sp, moved: false }
   if (!drag.was) emit('pin', x.s, sp)
 }
@@ -155,13 +165,11 @@ function onMove(x: MapSide, e: PointerEvent) {
 function onUp(x: MapSide) {
   if (drag?.s === x.s && drag.was && !drag.moved) emit('pin', x.s, null)
   drag = null
+  held.value = false
 }
 function onLeave(x: MapSide, e: PointerEvent) {
   if (e.pointerType !== 'mouse') return
-  const next = { ...hovered.value }
-  delete next[x.s]
-  hovered.value = next
-  emit('hover', x.s, null)
+  unhover(x.s)
 }
 /** The arrow keys step the pin along the Speeds it can be at, right always toward moving first; Home and End to its ends;
  * Escape lets it go. */
@@ -183,7 +191,7 @@ function onKey(x: MapSide, e: KeyboardEvent) {
 </script>
 
 <template>
-  <div ref="track" class="map">
+  <div ref="track" class="map" :class="{ held }">
     <span class="finish" :style="{ '--at': at(line) }" aria-hidden="true" />
     <div
       v-for="{ x, live, blocks, labels, nature: nat, read } in lanes"
@@ -465,6 +473,9 @@ function onKey(x: MapSide, e: KeyboardEvent) {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+.held :is(.runner, .post, .tag, .finish) {
+  transition: none;
 }
 @media (max-width: 720px) {
   .map {

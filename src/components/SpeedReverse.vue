@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import { Info, Play } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
@@ -110,15 +111,19 @@ function commonOf(s: Side) {
   return spread.length ? spread.reduce((x, y) => (y.share > x.share ? y : x)).speed : Math.max(...speedsOf(s))
 }
 
-/** What the one worked out needs, against the other's Speed: the one read on its lane, else its most common, or its own. */
+/** What the one worked out needs, against the other's Speed: the one selected on its lane, else its most common, or its own. A
+ * Speed only hovered is read under the track, so nothing moves with the pointer. */
 const answer = computed(() => {
   const r = result.value
   const s = asked.value
   if (!r || !s) return null
   const o = other.value
   const many = workedOut(sideOf(o).work)
-  const read = many ? readOf(o) : null
-  const target = read ?? commonOf(o)
+  const target = (many ? pinned.value[o] : undefined) ?? commonOf(o)
+  return { ...against(s, target), s, o, many, common: many && pinned.value[o] === undefined }
+})
+/** What a side needs for the order against a Speed of the other's. */
+function against(s: Side, target: number) {
   const fit = (v: number): Fit => {
     const d = movesBefore(v, target, props.trickRoom) * (props.first === s ? 1 : -1)
     return d > 0 ? 'fits' : d === 0 ? 'tie' : 'no'
@@ -134,11 +139,7 @@ const answer = computed(() => {
     : Math.max(...(ok.length ? ok : [Math.min(...all)]))
   const need = needOf(candidates)
   return {
-    s,
-    o,
-    many,
     target,
-    common: many && read === null,
     fit,
     candidates,
     /** The Speed that does it nearest the other's; with none, the nearest it gets. */
@@ -149,7 +150,7 @@ const answer = computed(() => {
     short: need?.short ?? '',
     note: need?.shortNote ?? null,
   }
-})
+}
 const role = computed(
   () => `${props.first === asked.value ? 'first' : 'second'}${props.trickRoom ? 'Tr' : ''}` as const,
 )
@@ -172,6 +173,12 @@ const help = computed(() => {
   if (a?.kind !== 'cant' || a.s !== 'a' || props.first !== 'a') return null
   return moveFirstPlan(sideA.value.id!, sideA.value.build, a.target, props.trickRoom).mods
 })
+/** The answer as tall as it's been for these two, so the track under it stays put while a Speed is dragged along it. */
+const said = useTemplateRef<HTMLElement>('said')
+const tallest = ref(0)
+const { height: saidHeight, width: saidWidth } = useElementSize(said)
+watch([result, saidWidth], () => (tallest.value = 0))
+watch(saidHeight, (h) => h > tallest.value && answer.value?.many && (tallest.value = Math.ceil(h)))
 /** Its points at each nature effect it could have. */
 const natures = computed(() => {
   const a = answer.value
@@ -285,6 +292,8 @@ const reading = computed(() => {
   const at = candidatesOf(s).filter((c) => c.speed === speed)
   if (!at.length) return null
   const fit = s === a.s ? a.fit(speed) : null
+  // On the other's lane, what it takes against that Speed, unless the answer says it already.
+  const n = s === a.o && speed !== a.target ? against(a.s, speed) : null
   const builds = [...new Set(at.map((c) => c.effect))].map((effect) => {
     const pts = at.filter((c) => c.effect === effect).map((c) => c.points)
     const [from, to] = [pts[0]!, pts.at(-1)!]
@@ -299,6 +308,7 @@ const reading = computed(() => {
     fit,
     says:
       fit && t(fit === 'tie' ? 'reverse.map.read.tie' : `reverse.map.read.${fit}.${role.value}`, { other: a.target }),
+    needs: n && t(`reverse.map.need.${n.kind}`, { mon: sideOf(a.s).name ?? '', need: n.short }),
     builds,
     share: spreadOf(s).find((b) => b.speed === speed)?.share ?? null,
   }
@@ -427,7 +437,13 @@ const results = useTemplateRef<HTMLElement>('results')
         /></span>
       </h3>
       <!-- The answer: the Speed needed, in a sentence. -->
-      <div class="answer" role="status">
+      <div
+        ref="said"
+        class="answer"
+        :class="{ many: answer?.many }"
+        role="status"
+        :style="tallest ? { minHeight: `max(${tallest}px, var(--room, 0px))` } : undefined"
+      >
         <p v-if="sentence" class="says">
           <template v-for="(p, i) in sentence" :key="i"
             ><span v-if="typeof p !== 'string'" class="needed" :class="answer!.s">{{ p.need }}</span
@@ -437,13 +453,8 @@ const results = useTemplateRef<HTMLElement>('results')
         <p v-else class="says">{{ settledText }}</p>
         <p class="under">{{ underText ?? (asked ? '' : t('reverse.asksNone')) }}</p>
       </div>
-      <!-- Out of reach: what in battle would do it. -->
-      <div v-if="help?.length" class="help">
-        <span class="help-lead">{{ t('reverse.help') }}</span>
-        <SpeedModChips :mods="help" :effect="sideA.work.nature ? undefined : sideA.build.effect" />
-      </div>
       <!-- What gives it at each nature effect it could have: its points, a cell each on one line. -->
-      <div v-if="answer && answer.kind !== 'cant'" class="natures">
+      <div v-if="answer && (answer.many || answer.kind !== 'cant')" class="natures" :class="{ many: answer.many }">
         <button
           v-for="n in natures"
           :key="n.effect"
@@ -474,7 +485,7 @@ const results = useTemplateRef<HTMLElement>('results')
           @pin="(s, v) => (pinned = set(pinned, s, v))"
           @hover="(s, v) => (hovered = set(hovered, s, v))"
         />
-        <p v-if="answer" class="reading">
+        <p v-if="answer" class="reading" :class="{ many: answer.many }">
           <template v-if="reading"
             ><PokemonIcon :id="sideOf(reading.s).id!" :scale="0.75" class="reading-icon" /><b>{{ reading.speed }}</b
             ><span v-if="reading.fit" :class="reading.fit">{{ reading.says }}</span
@@ -482,14 +493,21 @@ const results = useTemplateRef<HTMLElement>('results')
               ><EffectTag :effect="b.effect" /> {{ b.text }}</span
             ><span v-if="reading.share !== null" class="reading-build">{{
               t('reverse.map.read.share', { pct: percent(reading.share) })
-            }}</span></template
+            }}</span
+            ><b v-if="reading.needs">{{ reading.needs }}</b></template
           >
           <template v-else>{{ readHint }}</template>
         </p>
       </div>
 
+      <!-- Out of reach: what in battle would do it. -->
+      <div v-if="help?.length" class="help">
+        <span class="help-lead">{{ t('reverse.help') }}</span>
+        <SpeedModChips :mods="help" :effect="sideA.work.nature ? undefined : sideA.build.effect" />
+      </div>
+
       <!-- Its common builds against the other's. -->
-      <div v-if="pairs && answer?.kind !== 'cant'" class="part">
+      <div v-if="pairs && (answer?.many || answer?.kind !== 'cant')" class="part">
         <h3 class="part-strip">{{ t('reverse.pairs.title') }}</h3>
         <SpeedPairs
           :a="{ id: sideA.id!, name: sideA.name ?? '' }"
@@ -768,6 +786,17 @@ const results = useTemplateRef<HTMLElement>('results')
   .reading {
     align-content: flex-start;
     min-height: 44px;
+  }
+  /* Room for all they can say, so a Speed read or dragged moves nothing. */
+  .reading.many {
+    min-height: 68px;
+  }
+  .many > .nature {
+    min-height: 66px;
+  }
+  .answer.many {
+    --room: 116px;
+    min-height: var(--room);
   }
 }
 </style>
