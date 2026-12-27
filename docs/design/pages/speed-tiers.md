@@ -2,7 +2,7 @@
 
 The Speed tiers (`/meta/tiers/speed`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-In progress: phase 1 settled, phase 2 built, phase 3 mocked up, with the owner. The three were asked for from the start.
+In progress: phases 1 and 2 settled, phase 3 mocked up, for the owner to pick. The three were asked for from the start.
 What stands out: **where your Pokémon stands**. Strong color is for three things: yours' row and share, who moves first (blue
 yours, red theirs), and what's switched on.
 
@@ -109,11 +109,13 @@ keyboard, how it scrolls with every Pokémon on a slow computer.
 
 Under 4.5:1, for the colors' step: white on `--accent` in dark (4.1), the data button's "New" (3.6).
 
-## What's left
+## Phase 3: ideas
 
-Stopped 2026-12-26, partway through phase 3. Two ideas mocked up with real data, not shown to the owner yet and not in the app: **the crowd** (the
-top 50 standing at their Speeds, yours dragged through them) and **what each point buys** (a column per Speed point, as tall as the share
-it moves first against, the Pokémon it passes on its step; the one to build first). In `notes/scratch/speed-tiers-phase3/`, not tracked.
+2026-12-27, mocked up with the page's real data, for the owner to pick from. Neither is in the app. The mockup is in
+`notes/scratch/speed-tiers-phase3/`, not tracked.
 
-- To fix in the mockup: the nature and Trick Room picked don't turn yellow (`.seg button` wins over `[aria-pressed]`).
-- Then its own artifact, and the owner's pick. Either takes the place of the card's "Moves first against", not beside it.
+- **The crowd:** the top 50 standing at their most common Speed, larger the more they're used, yours dragged through them. In place of the
+  card's "Moves first against" and Show on the ladder. About 340px over the ladder; each stands at one Speed, though it has many.
+- **The worth of each point:** a column per Speed point, as tall as the share it adds over none, the Pokémon passed standing on the steps
+  that climb most. In place of the points' bar, its mark and "Moves first against". The one to build first. Drawn from zero at first, the
+  whole share: nearly flat, as the points add 20.8% to Garchomp's 45.3%.
