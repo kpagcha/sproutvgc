@@ -22,6 +22,75 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "pokes-gratis-latam-cup-0-vgc-champions-2026": {
+    "id": "pokes-gratis-latam-cup-0-vgc-champions-2026",
+    "n": 1798329049,
+    "key": "6b3052d91778cf2281e83bd9",
+    "format": 1,
+    "name": "🏆 Pokes Gratis LATAM Cup #0 | VGC Champions",
+    "date": "2026-12-27",
+    "players": 26,
+    "topCut": 8,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2895, "name": "Pokes Gratis" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b3052d91778cf2281e83bd9/standings",
+    "teams": 26,
+    "winner": {
+      "player": "kira43",
+      "country": "MX",
+      "team": ["whimsicott", "charizardmegay", "kingambit", "sneasler", "basculegion", "regidrago"]
+    }
+  },
+  "cusca-champions-weekly-m-d-24-pcvgc-2026": {
+    "id": "cusca-champions-weekly-m-d-24-pcvgc-2026",
+    "n": 1795448157,
+    "key": "6b045d5dada8eea1c94d0d80",
+    "format": 1,
+    "name": "Cusca Champions Weekly ⚡ M-D #24 (PCVGC)",
+    "date": "2026-12-27",
+    "players": 7,
+    "topCut": 0,
+    "rounds": 4,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2512, "name": "Cusca eSports" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b045d5dada8eea1c94d0d80/standings",
+    "teams": 7,
+    "winner": {
+      "player": "LEONARDO RITTER",
+      "country": "BR",
+      "team": ["salamencemega", "charizardmegay", "whimsicott", "basculegion", "sneasler", "kingambit"]
+    }
+  },
+  "apexvgc-reg-m-d-tour-4-2026": {
+    "id": "apexvgc-reg-m-d-tour-4-2026",
+    "n": 1798238005,
+    "key": "6b2eef3505a20e299439aa40",
+    "format": 1,
+    "name": "ApexVGC REG M-D TOUR -4",
+    "date": "2026-12-26",
+    "players": 24,
+    "topCut": 7,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2878, "name": "ApexVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2eef3505a20e299439aa40/standings",
+    "teams": 24,
+    "winner": {
+      "player": "KST| KAMPFI",
+      "country": "DE",
+      "team": ["floettemega", "sneasler", "incineroar", "sinistcha", "kingambit", "basculegion"]
+    }
+  },
   "valkrixvgc-champions-league-14-2-shiny-megas-2026": {
     "id": "valkrixvgc-champions-league-14-2-shiny-megas-2026",
     "n": 1798051020,
@@ -91,6 +160,29 @@
       "team": ["hydreigon", "arcanine", "primarina", "aegislash", "scovillainmega", "mamoswine"]
     }
   },
+  "thavorian-holiday-celebration-2026": {
+    "id": "thavorian-holiday-celebration-2026",
+    "n": 1797263476,
+    "key": "6b201074d3a8bbad6366980b",
+    "format": 1,
+    "name": "Thavorian Holiday celebration",
+    "date": "2026-12-26",
+    "players": 7,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2614, "name": "Thavorian Skies" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b201074d3a8bbad6366980b/standings",
+    "teams": 7,
+    "winner": {
+      "player": "[VdS] Pedrø",
+      "country": "BR",
+      "team": ["empoleon", "wyrdeer", "sinistcha", "sylveon", "chimechomega", "sirfetchd"]
+    }
+  },
   "alroy-circuit-4-2026": {
     "id": "alroy-circuit-4-2026",
     "n": 1796789243,
@@ -114,6 +206,29 @@
       "team": ["floettemega", "dragapult", "basculegion", "incineroar", "rillaboom", "sneasler"]
     }
   },
+  "chadweezy95-vgc-reg-m-d-300-usd-tournament-2026": {
+    "id": "chadweezy95-vgc-reg-m-d-300-usd-tournament-2026",
+    "n": 1796006096,
+    "key": "6b0ce0d0ada8eea1c94d5d7d",
+    "format": 1,
+    "name": "⛩️Chadweezy95 VGC Reg M-D|$300 USD Tournament!⛩️",
+    "date": "2026-12-26",
+    "players": 41,
+    "topCut": 8,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2687, "name": "Chadweezy95" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b0ce0d0ada8eea1c94d5d7d/standings",
+    "teams": 41,
+    "winner": {
+      "player": "Magic_rana",
+      "country": "IT",
+      "team": ["sylveon", "kingambit", "sneasler", "salamencemega", "raichumegay", "basculegion"]
+    }
+  },
   "holiday-regulation-tourney-prize-shiny-froslass-2026": {
     "id": "holiday-regulation-tourney-prize-shiny-froslass-2026",
     "n": 1795494688,
@@ -135,6 +250,29 @@
       "player": "Ubo",
       "country": "US",
       "team": ["floettemega", "scizor", "heatran", "talonflame", "rillaboom", "basculegion"]
+    }
+  },
+  "xmas-edition-open-champions-league-prize-2026": {
+    "id": "xmas-edition-open-champions-league-prize-2026",
+    "n": 1797955534,
+    "key": "6b2a9fceef9304f9b97ab8fb",
+    "format": 1,
+    "name": "XMAS EDITION: OPEN CHAMPIONS LEAGUE - PRIZE",
+    "date": "2026-12-25",
+    "players": 56,
+    "topCut": 16,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 826, "name": "Smilegazer League" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2a9fceef9304f9b97ab8fb/standings",
+    "teams": 56,
+    "winner": {
+      "player": "Magic_rana",
+      "country": "IT",
+      "team": ["dragonitemega", "basculegion", "sylveon", "sneasler", "rillaboom", "kingambit"]
     }
   },
   "vgc-indigo-league-12-prize-regieleki-2026": {
@@ -641,6 +779,29 @@
       "player": "Parker",
       "country": "US",
       "team": ["annihilape", "rillaboom", "ninetalesalola", "arcaninehisui", "salamencemega", "raichumegay"]
+    }
+  },
+  "lorcygang-in-house-2026": {
+    "id": "lorcygang-in-house-2026",
+    "n": 1797811736,
+    "key": "6b286e18d5f70d6bd1a1d61a",
+    "format": 1,
+    "name": "Lorcygang in-house",
+    "date": "2026-12-21",
+    "players": 10,
+    "topCut": 6,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1074, "name": "ArcanaMD" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b286e18d5f70d6bd1a1d61a/standings",
+    "teams": 10,
+    "winner": {
+      "player": "AbadanRiyi",
+      "country": "CL",
+      "team": ["regieleki", "cameruptmega", "rillaboom", "sneasler", "primarina", "farigiraf"]
     }
   },
   "christmas-intimidators-cup-porradaria-edition-2026": {
