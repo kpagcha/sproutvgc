@@ -5,8 +5,7 @@ The Bulk tiers (`/meta/tiers/bulk`). The whole site's redesign is in [handoff.md
 Done, called so by the owner on 2026-12-27, after its three phases. What stands out: **where your Pokémon stands**. Strong color is for that alone: yours' band and
 line, and each mark's side of it. What's switched on is yellow.
 
-It shares its view, `BalanceTiersView`, with the Power tiers, whose own session comes after this one: its switches and its phases 2 and
-3 are left to it.
+It shares its view, `BalanceTiersView`, with the Power tiers, which has all of this; its own switches: [The Power tiers' pass](#the-power-tiers-pass).
 
 ## Decided by the owner
 
@@ -83,7 +82,7 @@ Looked at and left: the title's panel, the filters, the note at the end, the fad
 
 ## The Power tiers' pass
 
-2026-12-27, its own switches and states: Stats and moves, Boosts, both sides, no attack on the side, an always-on ability, every view. Found and fixed,
+Done, called so by the owner on 2026-12-27. Its own switches and states: Stats and moves, Boosts, both sides, no attack on the side, an always-on ability, every view. Found and fixed,
 for both pages:
 
 - On phones its settings ran off the panel, Boosts, Megas and Reset out of reach: they take as many rows as they need. The check for sideways

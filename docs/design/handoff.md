@@ -27,7 +27,7 @@ As of 2026-12-27:
   Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour on a phone.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   A page takes the changed colors through `.look` until step 2.
-- **Next: the pages** (step 1), from the speed, bulk and power tiers on. After them all, the colors everywhere (step 2), then the shared
+- **Next: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
   controls and the shell (step 3).
 
 ## The folder
@@ -211,11 +211,11 @@ old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used
 
 Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed their finds (entry 30 there).
 
-| Page        | Address             | View               | Status      | Stands out                | Main work                                                                                                                                           |
-| ----------- | ------------------- | ------------------ | ----------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Speed tiers | `/meta/tiers/speed` | `SpeedTiersView`   | Done        | Where your Pokémon stands | Phase 3. Its checks left, in its note. `SpeedOdds`, `LadderDivide`, `SpeedRanges`. [pages/speed-tiers.md](pages/speed-tiers.md)                     |
-| Bulk tiers  | `/meta/tiers/bulk`  | `BalanceTiersView` | Done        | Where your Pokémon stands | Phase 3. Its checks left, in its note: [pages/bulk.md](pages/bulk.md). `TierLadder`, `LadderDivide`, `LadderShelf`, `BalanceLanes`                  |
-| Power tiers | `/meta/tiers/power` | `BalanceTiersView` | In progress | Where your Pokémon stands | Has all of the bulk's, sharing its view, phase 3 included; its own switches and states gone through, with the owner: [pages/bulk.md](pages/bulk.md) |
+| Page        | Address             | View               | Status | Stands out                | Main work                                                                                                                                                                |
+| ----------- | ------------------- | ------------------ | ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Speed tiers | `/meta/tiers/speed` | `SpeedTiersView`   | Done   | Where your Pokémon stands | Phase 3. Its checks left, in its note. `SpeedOdds`, `LadderDivide`, `SpeedRanges`. [pages/speed-tiers.md](pages/speed-tiers.md)                                          |
+| Bulk tiers  | `/meta/tiers/bulk`  | `BalanceTiersView` | Done   | Where your Pokémon stands | Phase 3. Its checks left, in its note: [pages/bulk.md](pages/bulk.md). `TierLadder`, `LadderDivide`, `LadderShelf`, `BalanceLanes`                                       |
+| Power tiers | `/meta/tiers/power` | `BalanceTiersView` | Done   | Where your Pokémon stands | Has all of the bulk's, sharing its view, phase 3 included; its own switches and states gone through. Its checks left, in the bulk's note: [pages/bulk.md](pages/bulk.md) |
 
 ### 4. Team builder
 
