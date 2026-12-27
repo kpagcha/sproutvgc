@@ -6,6 +6,7 @@ import type { OnlineSets } from '@/data/tournaments'
 import { locale, t, tSlots } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { NewcomerColumn, PartKind } from '@/lib/newcomers'
+import { DEFAULT_MIN } from '@/lib/teamWindow'
 import { useUnfolded } from '@/composables/useUnfolded'
 import AppLink from '@/components/AppLink'
 import ItemIcon from '@/components/ItemIcon.vue'
@@ -48,7 +49,7 @@ const typeOf = (id: string) => MOVES[id as MoveId]?.type
         <template v-if="typeof part === 'string'">{{ part }}</template>
         <AppLink
           v-else-if="part.slot === 'events'"
-          :to="{ name: 'tournaments', query: { cat: 'online', w: `reg-${regulation}` } }"
+          :to="{ name: 'tournaments', query: { cat: 'online', w: `reg-${regulation}`, min: DEFAULT_MIN } }"
           >{{ t('newcomers.events', { n: sets.events.toLocaleString(locale), reg: regulation }) }}</AppLink
         >
       </template>

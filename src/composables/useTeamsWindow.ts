@@ -5,6 +5,7 @@ import { latestFirst } from '@/data/regulationDates'
 import { DEFAULT_CATEGORIES, eventsIn, LATEST_REGULATION, loadTeams, type TeamEntry } from '@/data/teams'
 import { loadOnlineEvents, ONLINE_EVENTS, type TournamentCategory, type TournamentEvent } from '@/data/tournaments'
 import {
+  DEFAULT_MIN,
   eventsOfWindow,
   formatCategories,
   impliedCategories,
@@ -51,12 +52,18 @@ export function windowLabel(w: TeamWindow, events: readonly TournamentEvent[]): 
 // another keeps the same choice; and the teams themselves, loaded a regulation and category at a time, with those of
 // any other events asked for (`extra`: the events a window is set against), unless the page needs none (`teams: false`).
 // `restore: false`, for a page that only reads the choice (the upcoming events, the tournaments' page as they are).
+// `defaultMin`, the online events' size when the URL says none, for a page with its own (the timeline, `LIST_MIN`);
+// `countedPool` and `countedEvents` are the events at the other pages' default, for what such a page adds up.
 // `legacy`, for a page whose older links named its events otherwise (a build's, `?reg=`): the URL's keys in this
 // shape, put in its place, before the last left would be put back.
 export function useTeamsWindow(
   extra?: () => readonly TournamentEvent[],
   legacy?: (q: LocationQuery) => Record<string, string | undefined> | null,
-  { teams = true, restore = true }: { teams?: boolean; restore?: boolean } = {},
+  {
+    teams = true,
+    restore = true,
+    defaultMin = DEFAULT_MIN,
+  }: { teams?: boolean; restore?: boolean; defaultMin?: MinPlayers } = {},
 ) {
   const query = useActiveQuery()
   const router = useRouter()
@@ -91,8 +98,8 @@ export function useTeamsWindow(
     set: (c) => setIncluded({ cat: formatCategories(c, impliedCategories(window.value, DEFAULT_CATEGORIES)) }),
   })
   const minPlayers = computed<MinPlayers>({
-    get: () => parseMinPlayers(query.value.min),
-    set: (n) => setIncluded({ min: n === '20' ? undefined : n }),
+    get: () => parseMinPlayers(query.value.min, defaultMin),
+    set: (n) => setIncluded({ min: n === defaultMin ? undefined : n }),
   })
   const who = computed<TeamsWho>({
     get: () => parseWho(query.value.who),
@@ -113,12 +120,12 @@ export function useTeamsWindow(
     },
     { immediate: true },
   )
-  const pool = computed(() =>
-    listing.value
-      ? []
-      : eventsIn(categories.value).filter((e) => e.category !== 'online' || e.players >= Number(minPlayers.value)),
-  )
+  const poolOf = (min: MinPlayers) =>
+    listing.value ? [] : eventsIn(categories.value).filter((e) => e.category !== 'online' || e.players >= Number(min))
+  const pool = computed(() => poolOf(minPlayers.value))
   const shownEvents = computed(() => eventsOfWindow(window.value, pool.value))
+  const countedPool = computed(() => poolOf(parseMinPlayers(query.value.min)))
+  const countedEvents = computed(() => eventsOfWindow(window.value, countedPool.value))
 
   // The teams of the regulations the window's events are of, loaded as they're needed.
   const loaded = shallowRef(new Map<string, TeamEntry[]>())
@@ -177,7 +184,7 @@ export function useTeamsWindow(
   /** Whether what's tucked away (the window, the online events' size, whose teams) is as it is by default: the
    * categories, always in sight, aside. */
   const tuckedDefault = computed(
-    () => isDefaultWindow(window.value) && minPlayers.value === '20' && who.value === 'all',
+    () => isDefaultWindow(window.value) && minPlayers.value === defaultMin && who.value === 'all',
   )
   /** The keys of the choice as the URL has them, for links to the other pages to keep it. */
   const kept = computed(() =>
@@ -195,6 +202,8 @@ export function useTeamsWindow(
     who,
     pool,
     shownEvents,
+    countedPool,
+    countedEvents,
     loading,
     windowTeams,
     teamsOf,

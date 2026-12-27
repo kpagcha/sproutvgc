@@ -4,7 +4,7 @@ import { useMediaQuery } from '@vueuse/core'
 import { ListFilter, X } from '@lucide/vue'
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 import { t } from '@/i18n'
-import { isDefaultWindow, type MinPlayers, type TeamWindow, type TeamsWho } from '@/lib/teamWindow'
+import { DEFAULT_MIN, isDefaultWindow, type MinPlayers, type TeamWindow, type TeamsWho } from '@/lib/teamWindow'
 import CheckChip from '@/components/CheckChip.vue'
 import ModalDialog from '@/components/ModalDialog.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
@@ -15,7 +15,7 @@ import TeamsWindowFields from '@/components/TeamsWindowFields.vue'
 // under the filter icon, a drop-down of them (`TeamsWindowFields`); on phones a dialog, the checkboxes in it too. A dot
 // on the icon while anything tucked away isn't as it is by default.
 
-defineProps<{
+const { defaultMin = DEFAULT_MIN } = defineProps<{
   /** Every event of the categories picked, the latest first, to pick from. */
   events: readonly TournamentEvent[]
   /** The events the window takes. */
@@ -25,6 +25,8 @@ defineProps<{
   /** The drop-down from the icon's left edge, where the filters start their row (the Pokémon tab's), rather than from
    * its right, into the column it's in. */
   align?: 'left' | 'right'
+  /** The online events' size by default, where it's the page's own. */
+  defaultMin?: MinPlayers
 }>()
 const window = defineModel<TeamWindow>('window', { required: true })
 const categories = defineModel<TournamentCategory[]>('categories', { required: true })
@@ -43,7 +45,7 @@ const withOnline = computed({
 })
 /** Something tucked away set otherwise than by default. */
 const changed = computed(
-  () => !isDefaultWindow(window.value) || (withOnline.value && minPlayers.value !== '20') || who.value !== 'all',
+  () => !isDefaultWindow(window.value) || (withOnline.value && minPlayers.value !== defaultMin) || who.value !== 'all',
 )
 const phone = useMediaQuery('(max-width: 720px)')
 const open = ref(false)
@@ -83,6 +85,7 @@ const label = computed(() => t(changed.value ? 'tournaments.filtersChanged' : 't
             :events
             :shown
             :teams
+            :default-min="defaultMin"
             @reset="emit('reset')"
           />
         </div>
@@ -116,6 +119,7 @@ const label = computed(() => t(changed.value ? 'tournaments.filtersChanged' : 't
           :events
           :shown
           :teams
+          :default-min="defaultMin"
           @reset="emit('reset')"
         />
       </template>
