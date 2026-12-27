@@ -390,13 +390,15 @@ function onKey(x: MapSide, e: KeyboardEvent) {
 }
 /* The one worked out: its Pokémon over a slim lane a nature effect. */
 .lane.split {
-  --row: 33px;
+  --row: 36px;
   height: calc(var(--runner) + var(--rows) * var(--row));
   padding-top: var(--runner);
 }
 .row {
   --crowd: 16px;
-  --ground: 16px;
+  /* Its rail along the top of it, clear of the points under it. */
+  --points: 16px;
+  --ground: calc(var(--points) + 3px);
   position: relative;
   height: var(--row);
 }
@@ -433,7 +435,7 @@ function onKey(x: MapSide, e: KeyboardEvent) {
 .points {
   bottom: 0;
   z-index: 3;
-  line-height: var(--ground);
+  line-height: var(--points);
   white-space: nowrap;
   font-size: 0.9em;
   font-variant-numeric: tabular-nums;
@@ -683,10 +685,10 @@ function onKey(x: MapSide, e: KeyboardEvent) {
   }
   /* Their names over their lanes, over the lines too. */
   .lane.split {
-    --row: 50px;
+    --row: 53px;
   }
   .row {
-    --ground: 18px;
+    --points: 18px;
   }
   .row > .who {
     padding-right: 6px;

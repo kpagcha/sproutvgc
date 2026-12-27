@@ -2739,6 +2739,8 @@ export const messages = {
   'reverse.buildsYours': "Your {mon}'s builds",
   'reverse.useTip': 'Set the opponent to this build',
   'reverse.useTipYours': 'Set your Pokémon to this build',
+  'reverse.useConfirm': "Set the opponent's {name} to this build?",
+  'reverse.useConfirmYours': 'Set your {name} to this build?',
   'reverse.build': '{n} pts · {speed}',
   'reverse.fit.fits': 'Fits',
   'reverse.fit.tie': 'Tie',

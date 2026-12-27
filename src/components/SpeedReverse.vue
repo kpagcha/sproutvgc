@@ -11,6 +11,7 @@ import { NATURE_EFFECTS, NATURES_BY_EFFECT, type SpeedBuildShare } from '@/lib/s
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { reverse, workedOut, type Fit, type Unknowns } from '@/lib/speedReverse'
 import { movesBefore } from '@/lib/speedLineup'
+import { confirmDialog } from '@/composables/useConfirm'
 import { needOf } from '@/lib/speedDial'
 import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -434,8 +435,19 @@ const listSide = computed<Side | null>(() => {
 const grid = computed(() => !!result.value && workedOut(sideA.value.work) && workedOut(sideB.value.work))
 /** Tooltips only where there's hover: on a touch screen a tap does what it says. */
 const canHover = window.matchMedia('(hover: hover)').matches
-const use = (s: Side, b: { effect: NatureEffect; points: number }) =>
-  emit('use', s, { effect: b.effect, points: b.points })
+/** A build of Head to head used, confirmed first, as the damage solver's: it's no longer worked out then. */
+async function use(s: Side, b: PairBuild) {
+  const ok = await confirmDialog({
+    message: t(s === 'a' ? 'reverse.useConfirmYours' : 'reverse.useConfirm', { name: sideOf(s).name ?? '' }),
+    details: [
+      `${t('speed.natureLabel')}: ${t(`speed.effect.${b.effect}`)}`,
+      `${t('speed.pointsLabel')}: ${b.points}`,
+      `${t('stat.spe')}: ${b.speed}`,
+    ],
+    confirm: t('calc.reverse.useConfirmButton'),
+  })
+  if (ok) emit('use', s, { effect: b.effect, points: b.points })
+}
 const root = useTemplateRef<HTMLElement>('root')
 const results = useTemplateRef<HTMLElement>('results')
 </script>
