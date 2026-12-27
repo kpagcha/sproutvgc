@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useElementSize } from '@vueuse/core'
-import { Info, Play } from '@lucide/vue'
+import { Info, Play, Undo2 } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t, tSlots } from '@/i18n'
@@ -323,6 +323,30 @@ const reading = computed(() => {
     share: spreadOf(s).find((b) => b.speed === speed)?.share ?? null,
   }
 })
+/** The way back for each with a Speed selected, as the comparison's race has: yours or the opponent to where it stood, the
+ * Speed it needs or its most common. */
+const backs = computed(() => {
+  const a = answer.value
+  if (!a) return []
+  return (['a', 'b'] as const).flatMap((s) =>
+    pinned.value[s] === undefined
+      ? []
+      : [
+          {
+            s,
+            id: sideOf(s).id!,
+            name: sideOf(s).name ?? '',
+            text: t('compare.race.back', { to: s === a.s ? a.short || String(a.edge) : String(commonOf(s)) }),
+          },
+        ],
+  )
+})
+const trackPart = useTemplateRef<HTMLElement>('trackPart')
+/** Let go, the focus to its lane, as its button goes. */
+function goBack(s: Side) {
+  pinned.value = set(pinned.value, s, null)
+  trackPart.value?.querySelector<HTMLElement>(`.lane.${s}`)?.focus({ preventScroll: true })
+}
 const readHint = computed(() =>
   answer.value?.many
     ? t('reverse.map.readOther', { name: sideOf(answer.value.s).name ?? '', other: sideOf(answer.value.o).name ?? '' })
@@ -484,7 +508,7 @@ const results = useTemplateRef<HTMLElement>('results')
         </button>
       </div>
 
-      <div class="track-part">
+      <div ref="trackPart" class="track-part">
         <SpeedMap
           :sides="mapSides"
           :line="mapSides[asked === 'a' ? 1 : 0]!.at"
@@ -508,6 +532,19 @@ const results = useTemplateRef<HTMLElement>('results')
           >
           <template v-else>{{ readHint }}</template>
         </p>
+        <!-- Its room there with none, so selecting a Speed moves nothing. -->
+        <div v-if="answer" class="backs">
+          <button
+            v-for="x in backs"
+            :key="x.s"
+            type="button"
+            class="back"
+            :aria-label="`${x.name}: ${x.text}`"
+            @click="goBack(x.s)"
+          >
+            <Undo2 :size="14" aria-hidden="true" /><PokemonIcon :id="x.id" :scale="0.75" />{{ x.text }}
+          </button>
+        </div>
       </div>
 
       <!-- Out of reach: what in battle would do it. -->
@@ -722,6 +759,37 @@ const results = useTemplateRef<HTMLElement>('results')
   flex-direction: column;
   gap: 6px;
 }
+/* The ways back, as the comparison's race has them. */
+.backs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 9px 0 7px;
+  font: inherit;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--cell);
+  border: 1px solid var(--ink);
+  cursor: pointer;
+}
+.back:hover {
+  background: var(--hover);
+}
+.back:active {
+  box-shadow: var(--sunk);
+}
+.back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
 /* What's read, or how to: one line's room either way. */
 .reading {
   display: flex;
@@ -803,6 +871,16 @@ const results = useTemplateRef<HTMLElement>('results')
   }
   .many > .nature {
     min-height: 66px;
+  }
+  /* The two on one row, as tall as a finger. */
+  .backs {
+    flex-wrap: nowrap;
+    min-height: 34px;
+  }
+  .back {
+    height: 34px;
+    padding-inline: 5px 7px;
+    font-size: 0.86em;
   }
   .answer.many {
     --room: 116px;
