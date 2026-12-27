@@ -583,6 +583,8 @@ The Speed order, 2026-12-26 (`SpeedLineup`), and the speed comparison past a pai
   thing itself its mark. The page is a panel shorter, and the order shows as a staircase.
 - A row dragged along its lane reorders the list as it goes; a choice that would move it stands where it would put it. On trial.
 - What's being changed never moves: the rest of the list goes round it, and where it moves now is marked.
+- A line that follows the pointer keeps every part in its place, those with nothing to say included, and as tall.
+- What's open in a list is parted from it by the page, not by a line: in dark, ink lines don't show.
 - Where it could go: the rankings, an event's standings, the tiers' lists.
 
 ## Not kept

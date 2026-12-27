@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import { ChevronDown, Undo2 } from '@lucide/vue'
 import type { PokemonId } from '@/data/dex'
-import { t } from '@/i18n'
+import { t, tSlots, type MessageKey } from '@/i18n'
 import type { SpeedBuild } from '@/lib/speedBuild'
 import type { Place } from '@/lib/speedLineup'
 import { movesBefore } from '@/lib/speedLineup'
@@ -10,6 +10,7 @@ import { modChoices, toPass, type ModChoice } from '@/lib/speedOrder'
 import { revealBelow } from '@/lib/scroll'
 import { useSpeedLanes, type LaneMon } from '@/composables/useSpeedLanes'
 import BuildSummary from '@/components/BuildSummary.vue'
+import PokemonIcon from '@/components/PokemonIcon'
 import SpeedOrderGap from '@/components/SpeedOrderGap.vue'
 import SpeedOrderRow from '@/components/SpeedOrderRow.vue'
 import SpeedReadout from '@/components/SpeedReadout.vue'
@@ -66,8 +67,8 @@ watch(
   },
   { immediate: true },
 )
-// In speed order the open one alone keeps its place, the others in order round it; and while one's dragged none moves in
-// the page, only in what's seen (`order`), or the pointer would lose it.
+// In speed order the open one alone keeps its place, the others in order round it; and while one's dragged none moves,
+// until it's let go.
 const held = ref<string[] | null>(null)
 watch(
   () => state.dragging.value,
@@ -87,9 +88,6 @@ const shown = computed(() => {
   const kept = keep.flatMap((k) => byKey.get(k) ?? [])
   return [...kept, ...props.entries.filter((e) => !keep.includes(e.key))]
 })
-
-/** Dragged with none open, each one's place as seen. */
-const orderOf = computed(() => (held.value && !props.openKey ? new Map(props.entries.map((e, i) => [e.key, i])) : null))
 
 // In speed order, with one open: its modifiers, each between the rows it would move between (`SpeedOrderGap`), by how many
 // of the others would move before it; and there too that it moves there now, its row being elsewhere.
@@ -148,15 +146,24 @@ const lastDragged = computed(() => {
   const all = state.lanes.value.map((l) => l.m)
   const pass = toPass(m, all, props.trickRoom)
   const n = Math.abs(pass?.by ?? 0)
-  const next = !pass
-    ? t('compare.order.first')
-    : pass.by === null
-      ? t('compare.order.out', { name: pass.next.name })
-      : t(`compare.order.${pass.by > 0 ? 'more' : 'fewer'}${n === 1 ? 'One' : ''}`, { n, name: pass.next.name })
+  const say = (key: MessageKey, who: LaneMon, n = 0) =>
+    tSlots(key).map((w) => (typeof w === 'string' ? w : w.slot === 'name' ? { id: who.id, name: who.name } : String(n)))
   return {
     m,
     was: d.was,
-    text: `${t(place.tie ? 'compare.order.ties' : 'compare.order.moves', { name: m.name, n: place.rank })} ${next}`,
+    says: [
+      ...say(place.tie ? 'compare.order.ties' : 'compare.order.moves', m, place.rank),
+      ' ',
+      ...(!pass
+        ? [t('compare.order.first')]
+        : pass.by === null
+          ? say('compare.order.out', laneOf.value.get(pass.next.key)!.m)
+          : say(
+              `compare.order.${pass.by > 0 ? 'more' : 'fewer'}${n === 1 ? 'One' : ''}`,
+              laneOf.value.get(pass.next.key)!.m,
+              n,
+            )),
+    ],
   }
 })
 function goBack() {
@@ -173,7 +180,9 @@ const root = useTemplateRef<HTMLElement>('root')
  * The open one's card brought into view right under its band where that sticks (the ones piled over it too): opened
  * from a band stuck at the top, its card would otherwise be above the screen, or behind them.
  */
-function revealOpen() {
+async function revealOpen() {
+  // Once it has slid open.
+  if (props.lanes && !reduced.matches) await new Promise((r) => setTimeout(r, MOVE + 30))
   const key = props.openKey
   const band = key && root.value?.querySelector<HTMLElement>(`#band-${key}`)
   if (!band) return
@@ -183,45 +192,75 @@ function revealOpen() {
 // The list's top, for the page to bring into view (its bands stick, so their own place isn't where the list starts),
 // and the open one's card.
 defineExpose({ root, revealOpen })
-/** A row's place as seen. */
-const seen = (key: string) => orderOf.value?.get(key) ?? shown.value.findIndex((e) => e.key === key)
-const gapKey = computed(() => [...gaps.value].map(([n, g]) => `${n}${g.here}${g.choices.map((c) => c.key)}`).join())
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 watch(
-  () =>
-    [...shown.value]
-      .sort((x, y) => seen(x.key) - seen(y.key))
-      .map((e) => e.key)
-      .join() + gapKey.value,
+  () => shown.value.map((e) => e.key).join(),
   (now, was) => {
     const el = root.value
-    if (!el || !was) return
-    // In speed order, the open one stays where it is on the screen, whatever comes in over it.
-    const open = props.lanes && props.openKey
-    const anchor = () => (open ? (el.querySelector(`#editor-${open}`) ?? el.querySelector(`#band-${open}`)) : null)
-    const anchored = anchor()
-    const stood = anchored?.getBoundingClientRect().top
+    if (!el || !was || reduced.matches) return
     const bands = () => [...el.querySelectorAll<HTMLElement>(':scope > .row')]
     const before = new Map(bands().map((b) => [b.id, b.getBoundingClientRect().top]))
     void nextTick(() => {
-      if (anchored?.isConnected)
-        window.scrollBy({ top: anchored.getBoundingClientRect().top - stood!, behavior: 'instant' })
-      if (reduced.matches) return
       // One still sliding goes on from where it is.
       for (const b of bands()) for (const a of b.getAnimations()) a.cancel()
       for (const b of bands()) {
         const top = before.get(b.id)
         const dy = top === undefined ? 0 : top - b.getBoundingClientRect().top
         if (Math.abs(dy) > 1)
-          b.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], {
-            duration: 350,
-            easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
-          })
+          b.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: MOVE, easing: EASE })
       }
     })
   },
   { flush: 'pre' },
 )
+
+// In speed order, what opens and folds (an open one's controls, the modifiers between rows) slides its height, so what's
+// under it moves with it rather than jumping.
+const MOVE = 320
+const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
+const GONE = { height: '0px', paddingBlock: '0px', marginBlock: '0px', borderBlockWidth: '0px', opacity: 0 }
+function slide(el: Element, open: boolean, done: () => void) {
+  if (!props.lanes || reduced.matches) return done()
+  const box = el as HTMLElement
+  const c = getComputedStyle(box)
+  const full = {
+    height: `${box.offsetHeight}px`,
+    paddingBlock: `${c.paddingTop} ${c.paddingBottom}`,
+    marginBlock: `${c.marginTop} ${c.marginBottom}`,
+    borderBlockWidth: `${c.borderTopWidth} ${c.borderBottomWidth}`,
+    opacity: 1,
+  }
+  box.style.overflow = 'hidden'
+  const a = box.animate(open ? [GONE, full] : [full, GONE], { duration: MOVE, easing: EASE })
+  a.onfinish = a.oncancel = () => {
+    box.style.overflow = ''
+    done()
+  }
+}
+const onEnter = (el: Element, done: () => void) => slide(el, true, done)
+const onLeave = (el: Element, done: () => void) => slide(el, false, done)
+// The row opened, and then its controls while they're used, stay where they are on the screen, whatever opens or folds
+// over them: the page scrolls by as much, frame by frame.
+const gapKey = computed(() => [...gaps.value].map(([n, g]) => `${n}${g.here}${g.choices.map((c) => c.key)}`).join())
+let holding = 0
+watch(
+  [gapKey, () => props.openKey],
+  ([, key], [, was]) => {
+    const el = key && props.lanes && root.value?.querySelector(key === was ? `#editor-${key}` : `#band-${key}`)
+    if (!el) return void cancelAnimationFrame(holding)
+    const stood = el.getBoundingClientRect().top
+    const until = performance.now() + (reduced.matches ? 0 : MOVE) + 50
+    cancelAnimationFrame(holding)
+    const hold = () => {
+      const by = el.getBoundingClientRect().top - stood
+      if (Math.abs(by) >= 1) window.scrollBy({ top: by, behavior: 'instant' })
+      if (performance.now() < until) holding = requestAnimationFrame(hold)
+    }
+    void nextTick(hold)
+  },
+  { flush: 'pre' },
+)
+onBeforeUnmount(() => cancelAnimationFrame(holding))
 
 // Its place in words on hover; on touch screens a tap opens the band, and the badge is read out anyway.
 const canHover = window.matchMedia('(hover: hover)').matches
@@ -237,7 +276,9 @@ const teamLabel = (e: LineupEntry) =>
   <div class="lineup">
     <div v-if="shown.length" ref="root" class="order" :class="{ dragging: state.dragging.value }">
       <template v-for="(e, i) in shown" :key="e.key">
-        <SpeedOrderGap v-if="gapOver(i)" :choices="gapOver(i)!.choices" :here="here(gapOver(i)!)" @pick="pickMod" />
+        <Transition :css="false" @enter="onEnter" @leave="onLeave"
+          ><SpeedOrderGap v-if="gapOver(i)" :choices="gapOver(i)!.choices" :here="here(gapOver(i)!)" @pick="pickMod"
+        /></Transition>
         <div
           :id="`band-${e.key}`"
           class="row"
@@ -245,7 +286,7 @@ const teamLabel = (e: LineupEntry) =>
             e.team ?? 'neutral',
             { open: openKey === e.key, stuck: pile || openKey === e.key, dragged: state.dragging.value === e.key },
           ]"
-          :style="{ '--i': pile ? i : 0, '--after': pile ? shown.length - 1 - i : 0, order: orderOf?.get(e.key) }"
+          :style="{ '--i': pile ? i : 0, '--after': pile ? shown.length - 1 - i : 0 }"
         >
           <SpeedOrderRow
             v-if="laneOf.has(e.key) && e.place"
@@ -290,28 +331,42 @@ const teamLabel = (e: LineupEntry) =>
             </button>
           </template>
         </div>
-        <div v-if="openKey === e.key" :id="`editor-${e.key}`" class="editor" :class="e.team ?? 'neutral'">
-          <slot name="editor" :entry="e" />
-          <p v-if="openLane" class="mods-note muted">{{ t('compare.order.mods', { name: openLane.name }) }}</p>
-        </div>
-        <SpeedOrderGap
-          v-if="openKey === e.key && gapUnder"
-          :choices="gapUnder.choices"
-          :here="here(gapUnder)"
-          @pick="pickMod"
-        />
+        <Transition :css="false" @enter="onEnter" @leave="onLeave">
+          <div v-if="openKey === e.key" :id="`editor-${e.key}`" class="editor" :class="e.team ?? 'neutral'">
+            <slot name="editor" :entry="e" />
+            <p v-if="openLane" class="mods-note muted">{{ t('compare.order.mods', { name: openLane.name }) }}</p>
+          </div> </Transition
+        ><Transition :css="false" @enter="onEnter" @leave="onLeave">
+          <SpeedOrderGap
+            v-if="openKey === e.key && gapUnder"
+            :choices="gapUnder.choices"
+            :here="here(gapUnder)"
+            @pick="pickMod"
+        /></Transition>
       </template>
-      <SpeedOrderGap v-if="gapLast" :choices="gapLast.choices" :here="here(gapLast)" @pick="pickMod" />
+      <Transition :css="false" @enter="onEnter" @leave="onLeave"
+        ><SpeedOrderGap v-if="gapLast" :choices="gapLast.choices" :here="here(gapLast)" @pick="pickMod"
+      /></Transition>
       <SpeedReadout v-if="laneOf.size > 1" :state="state" class="foot">
-        <template v-if="lastDragged">
-          <span>{{ lastDragged.text }}</span>
-          <button v-if="lastDragged.was !== lastDragged.m.build.points" type="button" class="back" @click="goBack">
+        <p v-if="lastDragged" class="moved">
+          <template v-for="(w, i) in lastDragged.says" :key="i"
+            ><template v-if="typeof w === 'string'">{{ w }}</template
+            ><span v-else class="mon"><PokemonIcon :id="w.id" :scale="0.75" />{{ w.name }}</span></template
+          >
+        </p>
+        <span v-else class="muted">{{ t('compare.order.hint') }}</span>
+        <template #end>
+          <button
+            v-if="lastDragged && lastDragged.was !== lastDragged.m.build.points"
+            type="button"
+            class="back"
+            @click="goBack"
+          >
             <Undo2 :size="14" aria-hidden="true" />{{
               t('compare.race.back', { to: t('speed.points', { n: lastDragged.was }) })
             }}
           </button>
         </template>
-        <span v-else class="muted">{{ t('compare.order.hint') }}</span>
       </SpeedReadout>
     </div>
     <slot name="after" />
@@ -328,7 +383,8 @@ const teamLabel = (e: LineupEntry) =>
   display: flex;
   flex-direction: column;
   margin-bottom: 4px;
-  background: var(--panel);
+  /* Seen between rows where one's open: they part round it. */
+  background: var(--bg);
   border: 2px solid var(--ink);
   box-shadow: var(--hard);
   /* What's open is kept in place by hand. */
@@ -347,12 +403,27 @@ const teamLabel = (e: LineupEntry) =>
 .row.neutral {
   height: auto;
   min-height: var(--band-h);
+  transition: margin-top 0.32s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .foot {
-  order: 99;
-  padding: 4px 12px;
+  padding: 0 12px;
+  background: var(--panel);
+}
+.moved {
+  margin: 0;
+  line-height: 1.5;
+}
+.mon {
+  font-weight: bold;
+  white-space: nowrap;
+}
+.mon :deep(.sheet-icon) {
+  display: inline-block;
+  margin: -8px 1px -6px 0;
+  vertical-align: middle;
 }
 .back {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -378,14 +449,16 @@ const teamLabel = (e: LineupEntry) =>
 .row.neutral {
   box-shadow: inset 0 -1px 0 var(--line);
 }
-/* The open one is the heading of what changes it, the two closed off in ink. */
+/* The open one a card of its own, the rest of the list parted from it over and under: its row the heading, on a cell's
+   fill, over what changes it. */
 .row.neutral.open {
-  background: var(--panel-alt);
+  margin-top: 10px;
+  background: var(--cell);
+  border-top: 2px solid var(--ink);
 }
-.row.neutral.open:not(:first-child) {
-  box-shadow:
-    inset 0 2px 0 var(--ink),
-    inset 0 -1px 0 var(--line);
+.row.neutral.open:first-child {
+  margin-top: 0;
+  border-top: 0;
 }
 /* Its two buttons, the row's whole height: its place and Pokémon in short, bringing what changes it into view, and
    its arrow, folding it. */
@@ -498,8 +571,11 @@ const teamLabel = (e: LineupEntry) =>
   margin: 12px 0 0;
   font-size: 0.875em;
 }
-/* Closed off from what follows; its modifiers aren't tiles here, but in the order (`SpeedOrderGap`). */
+/* Its modifiers aren't tiles here, but in the order (`SpeedOrderGap`). */
 .editor.neutral {
+  flex: none;
+  margin-bottom: 10px;
+  background: var(--panel);
   border-bottom: 2px solid var(--ink);
 }
 .editor.neutral :deep([data-part='mods']) {
@@ -515,6 +591,15 @@ const teamLabel = (e: LineupEntry) =>
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+/* No room beside a Speed read: back once it's let go. */
+@media (max-width: 720px) {
+  .foot.reading .back {
+    display: none;
+  }
+  .moved {
+    line-height: 1.4;
+  }
 }
 @media (max-width: 720px) {
   .order {
@@ -534,6 +619,7 @@ const teamLabel = (e: LineupEntry) =>
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .row.neutral,
   .chevron {
     transition: none;
   }

@@ -30,7 +30,8 @@ const emit = defineEmits<{ pick: [choice: ModChoice] }>()
   align-items: center;
   gap: 6px;
   padding: 6px 12px 6px 54px;
-  background: var(--panel-alt);
+  /* A gap: the page seen between the rows. */
+  background: var(--bg);
   box-shadow: inset 0 -1px 0 var(--line);
 }
 .here {

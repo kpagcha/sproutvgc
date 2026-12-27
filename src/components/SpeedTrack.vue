@@ -38,7 +38,7 @@ function under(e: PointerEvent) {
     speed: nearest(props.state.speedAt((e.clientX - r.left - LANE_END) / (r.width - 2 * LANE_END))),
   }
 }
-const { hovered, pinned, dragging } = props.state
+const { hovered, hover, pinned, dragging } = props.state
 // A finger takes over only once it's moved sideways a few px, then reads along the lane; a tap alone pins, and up and
 // down is the page's scroll (`touch-action: pan-y`).
 let touch: { x: number; id: number; on: boolean } | null = null
@@ -55,7 +55,7 @@ function onMove(e: PointerEvent) {
   if (dragging.value) return
   // Over a runner that can be moved there's nothing to read.
   const grip = props.movable && !!(e.target as Element).closest('.runner')
-  if (e.pointerType === 'mouse') return void (hovered.value = grip ? null : under(e))
+  if (e.pointerType === 'mouse') return hover(grip ? null : under(e))
   if (props.movable) return
   if (!touch || e.pointerId !== touch.id) return
   if (!touch.on) {
@@ -135,7 +135,7 @@ function onKey(e: KeyboardEvent) {
     @pointermove="onMove"
     @pointerup="onUp"
     @pointercancel="onUp"
-    @pointerleave="hovered = null"
+    @pointerleave="hover(null)"
     @keydown="onKey"
   >
     <span class="rail" :style="rail" />

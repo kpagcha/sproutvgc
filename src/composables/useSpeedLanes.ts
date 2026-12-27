@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 import type { PokemonId } from '@/data/dex'
 import { percent } from '@/data/meta'
 import { t } from '@/i18n'
@@ -66,6 +66,14 @@ export function useSpeedLanes(mons: () => readonly LaneMon[], trickRoom: () => b
   const pinned = ref<Read | null>(null)
   /** The one being dragged along its lane, where they can be (`SpeedTrack`'s `movable`). */
   const dragging = ref<string | null>(null)
+  /** Read under the pointer; off a lane, let go a moment later, so going from one to the next doesn't blink. */
+  let leaving: ReturnType<typeof setTimeout> | undefined
+  function hover(r: Read | null) {
+    clearTimeout(leaving)
+    if (r) hovered.value = r
+    else leaving = setTimeout(() => (hovered.value = null), 180)
+  }
+  onScopeDispose(() => clearTimeout(leaving))
   /** The Speed read, while its lane is there and could be at it. */
   const read = computed(() => {
     const r = hovered.value ?? pinned.value
@@ -77,37 +85,34 @@ export function useSpeedLanes(mons: () => readonly LaneMon[], trickRoom: () => b
     return r > 0 ? 'before' : r < 0 ? 'after' : 'tie'
   }
   /**
-   * The Speed read, for the line that says it: whose lane it's on, the builds giving it (every nature effect reaching it
-   * with its points there, a stretch where several give it; those its sets run first with their share of its sets, then its
-   * own nature), whether it's its most common, and, all at one build, the place it would move in.
+   * The Speed read, for the line that says it: whose lane it's on, the points giving it at every nature
+   * effect (a stretch where several do, none out of its reach), with their share of its sets, whether it's its most common, and, all at one build, the place it would move in.
    */
   const readOut = computed(() => {
     const r = read.value
     const l = r && lanes.value.find((x) => x.m.key === r.key)
     if (!r || !l) return null
     const known = l.m.sets ? (l.m.spread.find((p) => p.speed === r.speed)?.builds ?? []) : []
-    const own = l.m.build.effect
-    const builds = [own, ...NATURE_EFFECTS.filter((e) => e !== own)]
-      .flatMap((effect) => {
-        const pts = l.cands.filter((c) => c.effect === effect && c.speed === r.speed).map((c) => c.points)
-        if (!pts.length) return []
-        const [lo, hi] = [Math.min(...pts), Math.max(...pts)]
-        const run = known.filter((k) => k.effect === effect).reduce((n, k) => n + k.share, 0)
-        return [
-          {
-            effect,
-            points: lo === hi ? t('speed.points', { n: lo }) : t('reverse.map.pts', { from: lo, to: hi }),
-            run,
-            share: run ? percent(run) : null,
-          },
-        ]
-      })
-      .sort((x, y) => y.run - x.run)
+    // Every nature effect in its own place, whether it gives this Speed or not, so nothing moves from one Speed to the next.
+    const builds = NATURE_EFFECTS.map((effect) => {
+      const pts = l.cands.filter((c) => c.effect === effect && c.speed === r.speed).map((c) => c.points)
+      const [lo, hi] = [Math.min(...pts), Math.max(...pts)]
+      const run = known.filter((k) => k.effect === effect).reduce((n, k) => n + k.share, 0)
+      return {
+        effect,
+        points: !pts.length
+          ? null
+          : lo === hi
+            ? t('speed.points', { n: lo })
+            : t('reverse.map.pts', { from: lo, to: hi }),
+        share: run ? percent(run) : null,
+      }
+    })
     const all = lanes.value.map(({ m }) => ({ key: m.key, speed: m.key === r.key ? r.speed : m.speed }))
     const place = lanes.value.some((x) => x.m.sets) ? null : movePlaces(all, trickRoom()).get(r.key)!
     return { id: l.m.id, speed: r.speed, common: l.m.sets && r.speed === l.m.speed, builds, place }
   })
-  return { lanes, at, speedAt, hovered, pinned, dragging, read, kindOf, readOut }
+  return { lanes, at, speedAt, hovered, hover, pinned, dragging, read, kindOf, readOut }
 }
 export type SpeedLanesState = ReturnType<typeof useSpeedLanes>
 export type SpeedLane = SpeedLanesState['lanes']['value'][number]

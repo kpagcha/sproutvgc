@@ -14,6 +14,9 @@ changed here changes there.
 - 2026-12-26: all three phases, each shown before the next.
 - 2026-12-27: the new list and Speed map stay on the Speed comparison past a pair too.
 - 2026-12-27: a pencil on Change the Pokémon.
+- 2026-12-27: a drag moves no row until it's let go.
+- 2026-12-27: what's open told at once from the rest of the list, dark above all.
+- 2026-12-27: sprites in the line under the list, and nothing moving in it from one lane to the next.
 
 ## The audit
 
@@ -60,14 +63,20 @@ Considered and left: dragging a runner to set its points, as in the race. It reo
 
 Shown as a mockup, then both built 2026-12-27, by the owner's word ("let's try both").
 
-- **Drag to overtake.** A Pokémon dragged along its lane sets its points at its nature. The rows change places as it passes others, whose
-  Speeds are lines on its lane. Under them: its place, the points it still needs to pass the next one ahead, and the way back to what it was. It took the
+- **Drag to overtake.** A Pokémon dragged along its lane sets its points at its nature. The rows change places once it's let go (as it
+  went, at first: turned down); meanwhile the others' Speeds are lines on its lane. Under them: its place, the points it still needs to pass the next one ahead, and the way back to what it was. It took the
   place of a finger moved along a lane to read a Speed; a tap still reads one.
 - **What would move it.** With a row open, each modifier it could take on or off is between the rows it would move between, with the Speed it
   would have. A tap does it. They took the place of the Modifiers tiles.
 - The open row keeps its place in the list and on the screen while it's changed, as it did before, so where it moves now is marked
   ("Incineroar moves here"); closed, it goes there. In the mockup it moved at once, but there it had no controls under it to lose.
-- While one is dragged its row doesn't move in the page, only in what's seen (CSS `order`), or the pointer would lose it.
+- The open row is a card of its own: its row on a cell's fill, the list parted from it over and under, the page seen between. The modifiers lie
+  in gaps where the page is seen too. With the heading strips' fill and an ink line, in dark it was all one block.
+- What opens and folds slides its height (`slide`), and the row tapped, then its controls, are held where they are by scrolling as much, frame by
+  frame. Scrolled at once instead, the page jumped 40px and came back. The page keeps the scrollbar's room (`scrollbar-gutter`), or it all moved
+  sideways as the scrollbar came.
+- The Speed read has a place per nature effect, given or not, and is let go 180ms after the pointer leaves a lane, so going down the lanes blinks
+  nothing.
 - `SpeedEditor` is the solver session's, so its tiles are hidden from `SpeedLineup`. Once that's merged, better a prop of its own.
 - Known weak point: in a long list a modifier can be a screen or more away from the open row.
 
@@ -112,7 +121,8 @@ Phase 2, 2026-12-27, the same sizes and states, and: a Speed read by mouse, by t
 moved up on a lane scrolling the page; a Pokémon changed, cleared; Trick Room; the comparison's lanes hovered and read.
 
 Phase 3, 2026-12-27: dragged by mouse and simulated touch, and back; a swipe up over a Pokémon scrolling the page; modifiers and stages on
-and off, the open row staying put and the focus kept; Trick Room; the same sizes.
+and off, the open row staying put and the focus kept; Trick Room; the same sizes. With
+real scrollbars, frame by frame: opening, a modifier, closing; the line under the list over 120 places of the pointer.
 
 Not checked: the rows' slide (the shots had motion reduced), the modern artwork, the
 longest names, a real phone, Firefox, Safari, a screen reader, contrast measured on the page.

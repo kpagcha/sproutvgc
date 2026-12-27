@@ -1527,6 +1527,14 @@ function resetAll() {
   </div>
 </template>
 
+<style>
+/* Room for the scrollbar whether it's there or not: what opens here takes the page past the window's height, and it would
+   all move sideways. */
+html:has(.compare-page) {
+  scrollbar-gutter: stable;
+}
+</style>
+
 <style scoped>
 /* The way to the speed tiers: a bold link, "Speed tiers ›", as the damage calculator's (no button's box). */
 .to-ladder-link {
