@@ -53,8 +53,12 @@ dragged. On motion alone: the shots had it reduced, so it was missed.
 
 ## Phase 3: ideas
 
-Not started. To mock up, on the owner's word: a slide rule (each nature's points as a ruler under the Speed axis, one line crossing
-them at what's needed), and a board of every point at each nature, as green as how often it works.
+2026-12-27, two mockups to play with, on the app's own Speeds and builds, in the owner's artifact. None in the app until one is picked.
+
+- **The slide rule** (recommended): a ruler of points per nature along the Speed axis, under the opponent's sets, one line crossing them all at
+  the Speed read. It would take the place of the natures' line, the solved one's lane and the text under the track.
+- **The points board:** every number of points at each nature a square, greener the more of the other's sets it outspeeds. It would take the
+  place of the natures' line and Head to head. Little to see against one known build, and close to the damage solver's grid.
 
 ## Checked, and not checked
 
