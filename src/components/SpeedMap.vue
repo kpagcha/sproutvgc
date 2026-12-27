@@ -12,7 +12,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // right moving first (under Trick Room it runs the other way), what each could reach a rail along its ground, its numbers
 // in it. One with something worked out stands at the Speed it needs, over the Speeds players run it at (a block each, as
 // tall as they're common by the square root of their share, in its color where the order holds), the stretch where it holds
-// washed; the other at its own Speed, or at the one it's read against, a finish line through both there. A click, a finger
+// washed; the other at its own Speed, or its most common, a finish line through both there. One with a Speed selected on its
+// lane stands at it. A click, a finger
 // dragged or the arrow keys pin a Speed on a lane worked out, the nearest it can be at; with a mouse, hovering reads it.
 export interface MapCandidate {
   effect: NatureEffect
@@ -34,6 +35,8 @@ export interface MapSide {
   /** Every build it could have (worked out), and its sets by Speed. */
   candidates: MapCandidate[]
   bars: { speed: number; share: number; fit: Fit }[]
+  /** Where the order starts holding, said in its ground wherever it stands. */
+  from?: number
   /** The Speeds where the order holds, on the one being solved. */
   holds: readonly [number, number] | null
 }
@@ -85,7 +88,7 @@ function labelsOf(x: MapSide) {
   const wanted: { speed: number; kind: Label['kind'] }[] = []
   const read = readOf(x.s)
   if (read !== undefined && x.candidates.length) wanted.push({ speed: read, kind: 'read' })
-  if (x.holds) wanted.push({ speed: x.at, kind: 'zone' })
+  if (x.holds) wanted.push({ speed: x.from ?? x.at, kind: 'zone' })
   wanted.push({ speed: x.range[0], kind: 'end' }, { speed: x.range[1], kind: 'end' })
   const out: Label[] = []
   for (const l of wanted) {

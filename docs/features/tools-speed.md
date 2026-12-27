@@ -50,8 +50,8 @@ panel and what the map shows are as it says.
 - The track (`SpeedMap`) is drawn as the comparison's race: the one worked out stands at the nearest Speed that does it, over the Speeds
   players run, where it holds washed; the other at its Speed, a finish line through both. Under Trick Room it runs the other way. A
   Speed hovered is only read, under the track: whether it does it, the builds giving it, its share, and on the other's lane what it takes
-  against it. Nothing else moves with the pointer. One selected (a click, a drag, a tap, the arrow keys) stays, and on the other's lane
-  moves its Pokémon there and the answer with it.
+  against it. Nothing else moves with the pointer. One selected (a click, a drag, a tap, the arrow keys) stays, its Pokémon moving there
+  (gray where it doesn't do it), and selected again goes back; on the other's lane, the answer goes with it.
 - Head to head (`SpeedPairs`): with both at several builds, a grid, each pair a square as large as the two meet; with one at a single build,
   the other's builds a cell each. Not shown when it's out of reach.
 

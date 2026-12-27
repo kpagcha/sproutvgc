@@ -253,11 +253,21 @@ const mapSides = computed<MapSide[]>(() => {
       holds: null,
     }
     if (a && s === a.s) {
+      // At the Speed it needs, or at one selected on its lane, to see how it does.
+      const picked = pinned.value[s]
       return {
         ...base,
-        at: a.edge,
-        text: a.kind === 'any' ? t('reverse.gauge.anySpeed') : a.kind === 'cant' ? String(a.edge) : a.short,
-        out: a.kind === 'cant',
+        at: picked ?? a.edge,
+        from: a.edge,
+        text:
+          picked !== undefined
+            ? String(picked)
+            : a.kind === 'any'
+              ? t('reverse.gauge.anySpeed')
+              : a.kind === 'cant'
+                ? String(a.edge)
+                : a.short,
+        out: picked !== undefined ? a.fit(picked) === 'no' : a.kind === 'cant',
         candidates: a.candidates,
         bars: spreadOf(s).map((b) => ({ ...b, fit: a.fit(b.speed) })),
         holds: a.holds,
