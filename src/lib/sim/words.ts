@@ -146,8 +146,15 @@ export function statusText({ status, statusCount: n }: MonView): string {
   return n === 1 ? t('sim.status.asleep.one') : t('sim.status.asleep', { n })
 }
 /** Why a move does nothing to one: "No effect (Levitate)", "Magic Bounce sends it back". */
-export function noneText({ by, back, taken, missed }: Pick<Expected, 'by' | 'back' | 'taken' | 'missed'>): string {
+export function noneText({
+  by,
+  back,
+  taken,
+  missed,
+  already,
+}: Pick<Expected, 'by' | 'back' | 'taken' | 'missed' | 'already'>): string {
   if (missed) return t('sim.roll.misses')
+  if (already) return t('sim.already')
   if (!by) return t('sim.noEffect')
   return t(back ? 'sim.sentBack' : taken ? 'sim.taken' : 'sim.noEffect.by', { what: effectName(by) })
 }

@@ -3299,6 +3299,7 @@ export const messages = {
   'sim.play': 'Play turn {n}',
   'sim.continue': 'Continue',
   'sim.noEffect': 'No effect',
+  'sim.already': 'Already in effect',
   'sim.noEffect.by': 'No effect ({what})',
   'sim.plan.cant': "Can't move ({what})",
   'sim.plan.aimedAt': 'Aimed at {name}',

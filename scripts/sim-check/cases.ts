@@ -25,7 +25,7 @@ const metagross = (item = '') => mon('metagross', 'clearbody', 'bulletpunch', it
 
 /** What's said of a move on its target: `hits`, `ko` (for sure), `works` (a status move with nothing against it), `fails`,
  * `none`, or `none: levitate`; `back: magicbounce` when sent back. */
-type Said = 'hits' | 'ko' | 'works' | 'fails' | 'none' | `none: ${string}` | `back: ${string}`
+type Said = 'already' | 'hits' | 'ko' | 'works' | 'fails' | 'none' | `none: ${string}` | `back: ${string}`
 
 const MOVES: [name: string, user: SimSet, move: string, foe: SimSet, said: Said][] = [
   ['Toxic on Steel', mon('toxapex', 'regenerator', 'toxic'), 'toxic', metagross(), 'none'],
@@ -205,6 +205,27 @@ const TURNS: TurnCase[] = [
     review: ['p1:1 hits, p2:0 none: magnetrise, p2:1 none', 'works'],
   },
   {
+    name: "Taunt, after an ally's",
+    you: [mon('whimsicott', 'infiltrator', 'taunt'), use('taunt', 1)],
+    youWith: [mon('whimsicott', 'prankster', 'taunt'), use('taunt', 1)],
+    foe: [mon('snorlax', 'thickfat', 'bodyslam'), use('bodyslam', 1)],
+    review: ['already', 'p1:0 hits'],
+  },
+  {
+    name: "Toxic, after an ally's Will-O-Wisp",
+    you: [mon('milotic', 'marvelscale', 'toxic'), use('toxic', 1)],
+    youWith: [mon('whimsicott', 'prankster', 'willowisp'), use('willowisp', 1)],
+    foe: [mon('snorlax', 'thickfat', 'bodyslam'), use('bodyslam', 1)],
+    review: ['none: brn', 'p1:0 hits'],
+  },
+  {
+    name: "Tailwind, after an ally's",
+    you: [mon('whimsicott', 'infiltrator', 'tailwind'), use('tailwind')],
+    youWith: [mon('whimsicott', 'prankster', 'tailwind'), use('tailwind')],
+    foe: [mon('snorlax', 'thickfat', 'bodyslam'), use('bodyslam', 1)],
+    review: ['already', 'p1:0 hits'],
+  },
+  {
     name: 'Counter',
     you: [incineroar('flareblitz'), use('flareblitz', 1)],
     foe: [mon('conkeldurr', 'guts', 'counter'), use('counter')],
@@ -259,6 +280,16 @@ const INTIMIDATE: [ability: string, species: string, lines: string[], item?: str
   ['roughskin', 'garchomp', ['foe −1 Atk', 'foe +1 Spe (Adrenaline Orb)'], 'adrenalineorb'],
 ]
 
+/** A move made again: what's said of it the second time. */
+const AGAIN: [name: string, user: SimSet, move: string, said: Said, then?: string][] = [
+  ['Lock-On again', mon('regirock', 'clearbody', 'lockon'), 'lockon', 'already'],
+  ['Taunt again', mon('whimsicott', 'infiltrator', 'taunt'), 'taunt', 'already'],
+  ['Leech Seed again', mon('whimsicott', 'infiltrator', 'leechseed'), 'leechseed', 'already'],
+  ['Tailwind again', mon('whimsicott', 'infiltrator', 'tailwind'), 'tailwind', 'already'],
+  ['Rain Dance again', mon('milotic', 'marvelscale', 'raindance'), 'raindance', 'already'],
+  ['Toxic on one burned', mon('milotic', 'marvelscale', ['willowisp', 'toxic']), 'willowisp', 'none: brn', 'toxic'],
+]
+
 /** An item going from one to another: the lines it's to have, `you` who makes the move or has the ability. */
 const ITEMS: [name: string, you: SimSet, move: string, foe: SimSet, lines: string[]][] = [
   [
@@ -298,9 +329,10 @@ const ITEMS: [name: string, you: SimSet, move: string, foe: SimSet, lines: strin
   ],
 ]
 
-const none = ({ by, back }: Pick<Expected, 'by' | 'back'>): Said => (back ? `back: ${by}` : by ? `none: ${by}` : 'none')
+const none = ({ by, back, already }: Pick<Expected, 'by' | 'back' | 'already'>): Said =>
+  already ? 'already' : back ? `back: ${by}` : by ? `none: ${by}` : 'none'
 function said(x: MoveExpected | undefined): Said {
-  if (x?.fails) return 'fails'
+  if (x?.fails) return x.fails.already ? 'already' : 'fails'
   const on = x?.on.find((y) => y.target === 'p2:0')
   if (!on) return 'works'
   return on.none ? none(on) : on.ko === 1 ? 'ko' : 'hits'
@@ -308,7 +340,7 @@ function said(x: MoveExpected | undefined): Said {
 function reviewed(does: Done | undefined): string {
   if (!does) return 'no move'
   if (does.cant) return `cant: ${does.cant}`
-  if (does.fails) return 'fails'
+  if (does.fails) return does.fails.already || does.fails.by ? none(does.fails) : 'fails'
   return does.on.map((x) => `${x.target} ${x.none ? none(x) : 'hits'}`).join(', ') || 'works'
 }
 
@@ -327,6 +359,7 @@ export const check: Check = {
     }
     for (const x of MOVES) each(x[0], () => ofMove(report, ...x))
     for (const x of TURNS) each(x.name, () => ofTurn(report, x))
+    for (const x of AGAIN) each(x[0], () => ofAgain(report, ...x))
     for (const x of ITEMS) each(x[0], () => ofItem(report, words, ...x))
     for (const x of INTIMIDATE) each(`Intimidate on ${x[0]}`, () => ofIntimidate(report, words, ...x))
   },
@@ -368,6 +401,19 @@ function ofMove(report: Report, name: string, user: SimSet, move: string, foe: S
           ? worked
           : !last && !worked
   if (!right) report.problem(`${name}: said "${wanted}", which isn't what happened`, brief(came))
+}
+
+function ofAgain(report: Report, name: string, user: SimSet, move: string, wanted: Said, then = move) {
+  const battle = begin([user, IDLE], [garchomp('swordsdance'), IDLE])
+  const slot = battle.ask!.sides.p1.slots[0]
+  const kind = slot.kind === 'move' && slot.moves.find((m) => m.id === move)?.target
+  const actions = {
+    p1: [use(move, kind === 'normal' ? 1 : undefined), use('splash')],
+    p2: [use('swordsdance'), use('splash')],
+  }
+  run({ do: 'play', actions })
+  const got = said(answer({ do: 'expected', mon: 'p1:0', mega: false }).expected?.[then])
+  if (got !== wanted) report.problem(`${name}: said "${got}", not "${wanted}"`, '')
 }
 
 function ofTurn(report: Report, { name, you, foe, youWith, foeWith, review }: TurnCase) {

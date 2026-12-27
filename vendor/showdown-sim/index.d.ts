@@ -16,6 +16,11 @@ export interface SimEffectState {
   endingTurn?: number
 }
 export interface SimActiveMove extends SimEntry {
+  status?: string
+  volatileStatus?: string
+  sideCondition?: string
+  weather?: string
+  terrain?: string
   exists: boolean
   accuracy: number | true
   flags: Record<string, 1 | undefined>
@@ -63,6 +68,8 @@ export interface SimPokemon {
   /** Its own, before a move changed them (Power Split). Mega Evolution changes both; Transform, the others alone. */
   baseStoredStats: Record<string, number>
   transformed: boolean
+  /** Who's at a place a move is aimed at, by Showdown's numbers. */
+  getAtLoc(targetLoc: number): SimPokemon | null
   getStat(stat: string): number
   /** What it Mega Evolves into, by name, while it can. */
   canMegaEvo: string | false | null

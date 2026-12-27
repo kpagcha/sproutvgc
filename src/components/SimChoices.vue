@@ -491,7 +491,7 @@ const plan = computed(() =>
       const does = order.value.get(p.slot.mon)?.does
       const planned = target ? [target.ref] : spreadOf(p, m)
       const on = does?.targets.length ? does.targets : does?.cant ? [] : planned
-      const failed = (target: MonRef): Expected => ({ target, min: 0, max: 0, ko: 0, none: true })
+      const failed = (target: MonRef): Expected => ({ target, min: 0, max: 0, ko: 0, none: true, ...does?.fails })
       const hits = does?.fails ? on.map(failed) : does ? does.on : expected(p, m, true)
       const made = does?.move ?? m.id
       const drawn = target && does?.targets.length === 1 && does.targets[0] !== target.ref
@@ -508,7 +508,7 @@ const plan = computed(() =>
           move: made in MOVES ? (made as MoveId) : null,
           what: effectName(made),
           on: on.map((mon) => ({ mon, hits: hits.filter((x) => x.target === mon) })),
-          whom: on.length || does?.cant ? '' : does?.fails ? t('sim.noEffect') : forText(p, m),
+          whom: on.length || does?.cant ? '' : does?.fails ? noneText(does.fails) : forText(p, m),
         },
       ]
     })

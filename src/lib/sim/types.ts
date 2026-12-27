@@ -255,8 +255,8 @@ export interface Done {
   /** Whom it's on by then, those that draw it (Follow Me) in place of whom it was aimed at. */
   targets: MonRef[]
   on: Expected[]
-  /** It fails, on no one (Sucker Punch on one that doesn't attack). */
-  fails?: boolean
+  /** It fails, on no one (Sucker Punch on one that doesn't attack), or what it does is already so. */
+  fails?: Pick<Expected, 'by' | 'already'>
 }
 /** A Pokémon's place in the turn: none when it faints, or leaves, before its time comes. */
 export interface Turn {
@@ -291,13 +291,15 @@ export interface Expected {
   missed?: boolean
   /** It's sent back (Magic Bounce). */
   back?: boolean
+  /** What it does is already so (Lock-On, Taunt, Tailwind up). */
+  already?: boolean
   /** It heals it instead (Pollen Puff on an ally). */
   heals?: number
 }
 /** A status move is only there where nothing would come of it: on whom, or, for one on a side or the field, `fails`. */
 export interface MoveExpected {
   on: Expected[]
-  fails?: Pick<Expected, 'by' | 'back'>
+  fails?: Pick<Expected, 'by' | 'back' | 'already'>
 }
 export interface Answer {
   /** By the move's ID. */

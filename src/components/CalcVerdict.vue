@@ -310,6 +310,10 @@ const compareQuery = computed(() => ({
 .hit b {
   font-size: 1.15em;
 }
+/* No space between them in the markup once it's compiled. */
+.hit > * + * {
+  margin-left: 0.35em;
+}
 .sr-only {
   position: absolute;
   width: 1px;

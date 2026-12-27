@@ -4,7 +4,16 @@
 // step is played from the battle as saved before it, so changing a roll plays it again, and those after it with the
 // same choices, as far as they still can be. Runs in a worker (`worker.ts`): Showdown takes a moment to start.
 
-import { Battle, Dex, FORMAT, hook, State, type RollTag, type SimPokemon } from '../../../vendor/showdown-sim/index.js'
+import {
+  Battle,
+  Dex,
+  FORMAT,
+  hook,
+  State,
+  type RollTag,
+  type SimActiveMove,
+  type SimPokemon,
+} from '../../../vendor/showdown-sim/index.js'
 import { KEEPERS, placeRolls, readLog, toId, type Rolled } from './log.ts'
 import type {
   Dealt,
@@ -631,6 +640,34 @@ interface Tried {
   events: LogEvent[]
   /** Whether Showdown counts it as having done anything. */
   worked: boolean
+  /** What was already so as it was made. */
+  already: Already
+  /** Whom it was aimed at: the log of one that fails doesn't say. */
+  aimed?: MonRef
+}
+/** What keeps a status move from doing anything more, on each and on no one of them (`whole`): it's already in effect, or the
+ * other has a status. */
+interface Already {
+  on: Map<MonRef, Pick<Expected, 'by' | 'already'>>
+  whole: boolean
+}
+function alreadySo(b: Battle, user: SimPokemon, move: SimActiveMove, out: readonly SimPokemon[]): Already {
+  const on: Already['on'] = new Map()
+  if (move.category !== 'Status') return { on, whole: false }
+  // Mean Look and the like trap by a name of their own.
+  const id = toId(move.volatileStatus ?? (['meanlook', 'block'].includes(move.id) ? 'trapped' : move.id))
+  for (const x of out) {
+    // Lock-On is on its user.
+    if ((move.id === 'lockon' ? user : x).volatiles[id]) on.set(refOf(x), { already: true })
+    else if (x.status && (move.status || move.id === 'yawn')) on.set(refOf(x), { by: x.status })
+  }
+  const side = b.sides.find((s) => (s === user.side) === (move.target !== 'foeSide'))!
+  const whole =
+    (!!move.sideCondition && toId(move.sideCondition) in side.sideConditions) ||
+    (!!move.weather && b.field.weather === toId(move.weather)) ||
+    (!!move.terrain && b.field.terrain === toId(move.terrain)) ||
+    (move.id === 'perishsong' && out.every((x) => x.volatiles.perishsong))
+  return { on, whole }
 }
 /** A move made now on a copy of the battle, before anyone else acts: those slower still to move, and attacking (Sucker
  * Punch), and one that takes two turns at its second. */
@@ -679,6 +716,7 @@ function tryMove(
         }
     }
     const hp = new Map(out.map((x) => [refOf(x), x.hp]))
+    const already = alreadySo(b, p, move, out)
     const from = b.log.length
     const use = () => {
       b.activeMove = move
@@ -696,6 +734,7 @@ function tryMove(
       hp: new Map(out.map((x) => [refOf(x), x.hp])),
       events: readLog(b.log.slice(from), ident, hp).events,
       worked,
+      already,
     }
   } finally {
     playing = null
@@ -747,10 +786,15 @@ function hitOn(at: (roll: number) => Tried, target: MonRef, hp: number, maxhp: n
 }
 
 /** What kept a move from doing anything to one, by the log. */
-function stoppedBy(tried: Tried, user: MonRef, on: MonRef | undefined, move: string): Pick<Expected, 'by' | 'back'> {
+function stoppedBy(
+  tried: Tried,
+  user: MonRef,
+  on: MonRef | undefined,
+  move: string,
+): Pick<Expected, 'by' | 'back' | 'already'> {
   const back = tried.events.find((e) => e.type === 'move' && e.who !== user && e.from === 'magicbounce')
   if (back) return { by: 'magicbounce', back: true }
-  if (!on) return {}
+  if (!on) return tried.already.whole ? { already: true } : {}
   for (const e of tried.events) {
     if (e.who !== on) continue
     const named = e.type === '-activate' || e.type === '-block' || e.type === '-ability' || e.type === '-end'
@@ -763,7 +807,11 @@ function stoppedBy(tried: Tried, user: MonRef, on: MonRef | undefined, move: str
     const id = e.from ?? e.id ?? ''
     return (e.type === '-block' && KEEPERS.has(id)) || (DRAWERS.has(id) && e.who !== user)
   })
-  return other ? { by: other.from ?? other.id } : {}
+  if (other) return { by: other.from ?? other.id }
+  // Its type may keep it off all the same.
+  const immune = tried.events.some((e) => e.type === '-immune' && e.who === on)
+  const failed = !tried.worked || tried.events.some((e) => e.type === '-fail')
+  return (!immune && failed && tried.already.on.get(on)) || {}
 }
 
 /** What each of a Pokémon's moves would do as things stand, itself Mega Evolved first or not: to each it could be aimed at
@@ -810,8 +858,10 @@ function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, M
           continue
         }
         const healed = (most.hp.get(target) ?? 0) - p.hp
-        const { by = p.volatiles.twoturnmove?.move, back } = stoppedBy(most, ref, target, id)
-        if (BY_TURN.has(id) && !by && !most.events.some((e) => e.type === '-immune' && e.who === target)) continue
+        const stop = stoppedBy(most, ref, target, id)
+        const { by = p.volatiles.twoturnmove?.move, back, already } = stop
+        if (BY_TURN.has(id) && !by && !already && !most.events.some((e) => e.type === '-immune' && e.who === target))
+          continue
         const touched = most.events.some(
           (e) =>
             e.who === target &&
@@ -822,7 +872,17 @@ function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, M
         // An ally at full HP may be hurt by then.
         else if (id === 'pollenpuff' && own(target) && !by) continue
         else if (attacks || !most.worked || back || (by && !touched && kind.startsWith('allAdjacent')))
-          on.push({ target, min: 0, max: 0, ko: 0, none: true, by, back, ...(by && TAKERS.has(by) && { taken: true }) })
+          on.push({
+            target,
+            min: 0,
+            max: 0,
+            ko: 0,
+            none: true,
+            by,
+            back,
+            already,
+            ...(by && TAKERS.has(by) && { taken: true }),
+          })
       }
     }
     if (on.length || fails) out[id] = { on, ...(fails && { fails }) }
@@ -1295,10 +1355,14 @@ function actInTurn(
           return take.call(x, n, source, effect)
         }
     }
+    const { move, targetLoc } = action as { move?: { id: string }; targetLoc?: number }
+    const aimed = targetLoc ? p.getAtLoc(targetLoc) : null
+    const already = alreadySo(b, p, b.dex.getActiveMove(move?.id ?? ''), out)
     const from = b.log.length
     run.call(b, action)
     made = {
       before,
+      ...(aimed && { aimed: refOf(aimed) }),
       strikes,
       fainted: new Set(out.filter((x) => !x.hp).map(refOf)),
       hp: new Map(out.map((x) => [refOf(x), x.hp])),
@@ -1308,6 +1372,7 @@ function actInTurn(
         new Map(before),
       ).events,
       worked: true,
+      already,
     }
     // What comes after doesn't matter.
     throw done
@@ -1364,7 +1429,7 @@ function doneInTurn(state: string, actions: Actions, chosen: Record<string, stri
     )
       return [{ ...none, none: true, missed: true }]
     const healed = most.hp.get(target)! - hp
-    const { by, back } = stoppedBy(most, ref, target, move.id!)
+    const { by, back, already } = stoppedBy(most, ref, target, move.id!)
     if (attacks && healed > 0 && !by) return [{ ...none, heals: (healed / whole) * 100 }]
     // Two turns to it: nothing this one.
     if (attacks && most.events.some((e) => e.type === '-prepare' && e.who === ref)) return []
@@ -1380,11 +1445,12 @@ function doneInTurn(state: string, actions: Actions, chosen: Record<string, stri
         ? !most.events.some((e) => e.type === '-start' && e.id === move.id)
         : back || (!touched && (by || failed || about.some((e) => e.type === '-immune')))
     )
-      return [{ ...none, none: true, by, back, ...(by && TAKERS.has(by) && { taken: true }) }]
+      return [{ ...none, none: true, by, back, already, ...(by && TAKERS.has(by) && { taken: true }) }]
     return []
   })
+  const why = most.already.whole ? { already: true } : ((most.aimed && most.already.on.get(most.aimed)) ?? {})
   const fails = !targets.length && most.events.some((e) => e.type === '-fail' && e.who === ref)
-  return { on, targets, move: move.id, ...(fails && { fails }) }
+  return { on, targets, move: move.id, ...(fails && { fails: why }) }
 }
 
 /** The order those out act in, the turn played as it most likely goes: from Showdown's own queue, so priority, Speed as it
