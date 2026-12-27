@@ -3,7 +3,7 @@
 The Speed order (`/tools/compare-speeds/order`). The whole site's redesign is in [handoff.md](../handoff.md); the page it's a tab
 of, in [speed.md](speed.md). Written 2026-12-26.
 
-Its three phases built, the third with the owner, on trial. What stands out: **the order they move in**, so the place in it is the row's largest type. Strong color:
+Done, called so by the owner on 2026-12-27, after its three phases. What stands out: **the order they move in**, so the place in it is the row's largest type. Strong color:
 only what's switched on (Trick Room, the picks in an open editor).
 
 `SpeedLineup`, `SpeedLanes` and `SpeedAddSecond` are also on the Speed comparison with more than two Pokémon, so what's
@@ -134,3 +134,8 @@ Room, 20, and the comparison with two against three; the longest names the regul
 measured on the page, all text over 4.5.
 
 Not checked: a real phone, Firefox, Safari, a screen reader.
+
+## What's left
+
+- `SpeedEditor`'s headings and modifiers are hidden from `SpeedLineup` by their classes and `data-part`: a prop of its own once the solver's
+  redesign is in. If that renames them, look at this page again.
