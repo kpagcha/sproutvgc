@@ -58,7 +58,6 @@ export interface SimPokemon {
   isActive: boolean
   moveSlots: { id: string; pp: number; maxpp: number; disabledSource?: string }[]
   side: SimSide
-  hasAbility(id: string): boolean
   getAbility(): { onStart?: unknown; onSwitchIn?: unknown; flags: Record<string, 1 | undefined> }
   sethp(hp: number): void
   setStatus(status: string, source: SimPokemon | null, effect: null, ignoreImmunities: boolean): boolean

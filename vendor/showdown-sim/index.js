@@ -47219,7 +47219,7 @@ var Moves$1 = {
 				if (target === source || move.flags["bypasssub"] || move.infiltrates) return;
 				let damage = this.actions.getDamage(source, target, move);
 				if (!damage && damage !== 0) {
-					this.add("-fail", source);
+					this.add("-fail", source, "[from] move: Substitute", `[of] ${target}`);
 					this.attrLastMove("[still]");
 					return null;
 				}

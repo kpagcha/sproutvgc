@@ -299,7 +299,19 @@ const TURNS: TurnCase[] = [
     name: 'Soak on a Water type behind Substitute',
     you: [gourgeist('soak'), use('soak', 1)],
     foe: [mon('greninja', 'torrent', 'substitute'), use('substitute')],
-    review: ['fails', 'works'],
+    review: ['none: substitute', 'works'],
+  },
+  {
+    name: 'Taunt, which goes through Substitute',
+    you: [mon('whimsicott', 'chlorophyll', 'taunt'), use('taunt', 1)],
+    foe: [mon('dragapult', 'clearbody', 'substitute'), use('substitute')],
+    review: ['works', 'works'],
+  },
+  {
+    name: 'Soak from Infiltrator, on one behind Substitute',
+    you: [mon('whimsicott', 'infiltrator', 'soak'), use('soak', 1)],
+    foe: [mon('dragapult', 'clearbody', 'substitute'), use('substitute')],
+    review: ['works', 'works'],
   },
   {
     name: "Toxic, after an ally's Will-O-Wisp",
@@ -396,6 +408,17 @@ const AGAIN: [name: string, user: SimSet, move: string, said: Said, then?: strin
   ['Toxic on one burned', mon('milotic', 'marvelscale', ['willowisp', 'toxic']), 'willowisp', 'none: brn', 'toxic'],
 ]
 
+/** A status move on one behind a substitute it already has: what's said of it before the turn. */
+const BEHIND: [name: string, user: SimSet, move: string, said: Said][] = [
+  ['Toxic', milotic('toxic'), 'toxic', 'none: substitute'],
+  ['Soak', gourgeist('soak'), 'soak', 'none: substitute'],
+  ['Leech Seed', gourgeist('leechseed'), 'leechseed', 'none: substitute'],
+  ['Cotton Spore', mon('whimsicott', 'chlorophyll', 'cottonspore'), 'cottonspore', 'none: substitute'],
+  ['Taunt', mon('whimsicott', 'chlorophyll', 'taunt'), 'taunt', 'works'],
+  ['Role Play', mon('alakazam', 'innerfocus', 'roleplay'), 'roleplay', 'works'],
+  ['Toxic from Infiltrator', mon('whimsicott', 'infiltrator', 'toxic'), 'toxic', 'works'],
+]
+
 /** An item going from one to another: the lines it's to have, `you` who makes the move or has the ability. */
 const ITEMS: [name: string, you: SimSet, move: string, foe: SimSet, lines: string[]][] = [
   [
@@ -474,6 +497,7 @@ export const check: Check = {
     for (const x of MOVES) each(x[0], () => ofMove(report, ...x))
     for (const x of TURNS) each(x.name, () => ofTurn(report, x))
     for (const x of AGAIN) each(x[0], () => ofAgain(report, ...x))
+    for (const x of BEHIND) each(`${x[0]} on a substitute`, () => ofBehind(report, ...x))
     for (const x of ITEMS) each(x[0], () => ofItem(report, words, ...x))
     for (const x of INTIMIDATE) each(`Intimidate on ${x[0]}`, () => ofIntimidate(report, words, ...x))
   },
@@ -529,6 +553,13 @@ function ofAgain(report: Report, name: string, user: SimSet, move: string, wante
   run({ do: 'play', actions })
   const got = said(answer({ do: 'expected', mon: 'p1:0', mega: false }).expected?.[then])
   if (got !== wanted) report.problem(`${name}: said "${got}", not "${wanted}"`, '')
+}
+
+function ofBehind(report: Report, name: string, user: SimSet, move: string, wanted: Said) {
+  begin([{ ...user, moves: [move, 'splash'] }, IDLE], [garchomp(['substitute', 'splash']), IDLE])
+  run({ do: 'play', actions: { p1: [use('splash'), use('splash')], p2: [use('substitute'), use('splash')] } })
+  const got = said(answer({ do: 'expected', mon: 'p1:0', mega: false }).expected?.[move])
+  if (got !== wanted) report.problem(`${name} on a substitute: said "${got}", not "${wanted}"`, '')
 }
 
 function ofTurn(report: Report, { name, you, foe, youWith, foeWith, review }: TurnCase) {

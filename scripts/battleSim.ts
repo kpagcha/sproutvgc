@@ -118,6 +118,14 @@ const patches = (mod: string): Record<string, Patch[]> => ({
 \t\t\tthis.battle.add('-immune', this);`,
     ],
   ],
+  // A status move a substitute stops: Showdown says it fails, and no more.
+  'data/moves.ts': [
+    [
+      "if (!damage && damage !== 0) {\n\t\t\t\t\tthis.add('-fail', source);",
+      1,
+      "if (!damage && damage !== 0) {\n\t\t\t\t\tthis.add('-fail', source, '[from] move: Substitute', `[of] ${target}`);",
+    ],
+  ],
   // A saved battle names its parts by their class, which the app's minifying renames.
   'sim/state.ts': [
     [

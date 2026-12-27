@@ -107,7 +107,7 @@ export function readLog(
       hp.set(who, h.hp)
     } else if (type === '-transform') add({ who: refOf(a!), target: refOf(b!) })
     else if (type === '-fail' && a && events.filter((e) => !e.minor).at(-1)?.who === refOf(a) && b !== 'unboost')
-      add({ who: refOf(a), own: true })
+      add({ who: refOf(a), own: true, ...(isMon(tags.get('of')) && { target: refOf(tags.get('of')!) }) })
     // Kept from being lowered (Clear Body), not a move that failed.
     else if (type === '-fail' && b === 'unboost') add({ who: refOf(a!), id: 'unboost' })
     // Said again as the berry weakens the hit it was eaten for.

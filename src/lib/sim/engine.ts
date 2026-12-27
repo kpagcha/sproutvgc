@@ -663,8 +663,6 @@ const GIVES_ABILITY: Record<string, string> = { worryseed: 'insomnia', simplebea
 function hasAlready(user: SimPokemon, move: SimActiveMove, x: SimPokemon): AlreadySo | undefined {
   const type = TURNS_INTO[move.id] ?? ADDS_TYPE[move.id]
   if (type) {
-    // A substitute stops it first.
-    if (x.volatiles.substitute && !user.hasAbility('infiltrator')) return undefined
     const types = x.getTypes().map(toId)
     return types.includes(type) && (move.id in ADDS_TYPE || types.length === 1) ? { type } : undefined
   }
@@ -824,6 +822,9 @@ function hitOn(at: (roll: number) => Tried, target: MonRef, hp: number, maxhp: n
   return { target, min: pct(Math.min(min, max)), max: pct(Math.max(min, max)), ko }
 }
 
+/** Whether a substitute stopped a status move, by the log: said of its user, as failing. */
+const stoppedBySub = ({ events }: Tried, on: MonRef) =>
+  events.some((e) => e.type === '-fail' && e.from === 'substitute' && e.target === on)
 /** What kept a move from doing anything to one, by the log. */
 function stoppedBy(
   tried: Tried,
@@ -847,6 +848,7 @@ function stoppedBy(
     return (e.type === '-block' && KEEPERS.has(id)) || (DRAWERS.has(id) && e.who !== user)
   })
   if (other) return { by: other.from ?? other.id }
+  if (stoppedBySub(tried, on)) return { by: 'substitute' }
   const immune = tried.events.some((e) => e.type === '-immune' && e.who === on)
   const already = tried.already.on.get(on)
   // The one immunity that is its being so already: Worry Seed's on Insomnia, looked at before any other.
@@ -920,8 +922,15 @@ function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, M
         if (attacks && healed > 0 && !by) on.push({ target, min: 0, max: 0, ko: 0, heals: (healed / p.maxhp) * 100 })
         // An ally at full HP may be hurt by then.
         else if (id === 'pollenpuff' && own(target) && !by) continue
-        // Doodle fails and counts as having worked.
-        else if (attacks || !most.worked || back || already || (by && !touched && kind.startsWith('allAdjacent')))
+        // Doodle fails and counts as having worked, as does one a substitute stops.
+        else if (
+          attacks ||
+          !most.worked ||
+          back ||
+          already ||
+          by === 'substitute' ||
+          (by && !touched && kind.startsWith('allAdjacent'))
+        )
           on.push({
             target,
             min: 0,
@@ -931,7 +940,7 @@ function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, M
             by,
             back,
             already,
-            ...(by && TAKERS.has(by) && { taken: true }),
+            ...(attacks && by && TAKERS.has(by) && { taken: true }),
           })
       }
     }
@@ -1495,12 +1504,14 @@ function doneInTurn(state: string, actions: Actions, chosen: Record<string, stri
         ? !most.events.some((e) => e.type === '-start' && e.id === move.id)
         : back || (!touched && (by || failed || about.some((e) => e.type === '-immune')))
     )
-      return [{ ...none, none: true, by, back, already, ...(by && TAKERS.has(by) && { taken: true }) }]
+      return [{ ...none, none: true, by, back, already, ...(attacks && by && TAKERS.has(by) && { taken: true }) }]
     return []
   })
   const why = most.already.whole
     ? { already: most.already.whole }
-    : ((most.aimed && most.already.on.get(most.aimed)) ?? {})
+    : most.aimed && stoppedBySub(most, most.aimed)
+      ? { by: 'substitute' }
+      : ((most.aimed && most.already.on.get(most.aimed)) ?? {})
   const fails = !targets.length && most.events.some((e) => e.type === '-fail' && e.who === ref)
   return { on, targets, move: move.id, ...(fails && { fails: why }) }
 }
