@@ -419,6 +419,12 @@ const BEHIND: [name: string, user: SimSet, move: string, said: Said][] = [
   ['Toxic from Infiltrator', mon('whimsicott', 'infiltrator', 'toxic'), 'toxic', 'works'],
 ]
 
+/** With none of its moves left to make, Struggle: why each of its own is ruled out, `pp` those out of it. */
+const STRUGGLES: [name: string, moves: string[], foe: SimSet, why: string[]][] = [
+  ['Taunt', ['recover', 'toxic'], mon('whimsicott', 'prankster', ['taunt', 'splash']), ['taunt', 'taunt']],
+  ['no PP left', ['recover'], mon('whimsicott', 'prankster', 'splash'), ['pp']],
+]
+
 /** An item going from one to another: the lines it's to have, `you` who makes the move or has the ability. */
 const ITEMS: [name: string, you: SimSet, move: string, foe: SimSet, lines: string[]][] = [
   [
@@ -498,6 +504,7 @@ export const check: Check = {
     for (const x of TURNS) each(x.name, () => ofTurn(report, x))
     for (const x of AGAIN) each(x[0], () => ofAgain(report, ...x))
     for (const x of BEHIND) each(`${x[0]} on a substitute`, () => ofBehind(report, ...x))
+    for (const x of STRUGGLES) each(`Struggle, ${x[0]}`, () => ofStruggle(report, words, ...x))
     for (const x of ITEMS) each(x[0], () => ofItem(report, words, ...x))
     for (const x of INTIMIDATE) each(`Intimidate on ${x[0]}`, () => ofIntimidate(report, words, ...x))
   },
@@ -560,6 +567,38 @@ function ofBehind(report: Report, name: string, user: SimSet, move: string, want
   run({ do: 'play', actions: { p1: [use('splash'), use('splash')], p2: [use('substitute'), use('splash')] } })
   const got = said(answer({ do: 'expected', mon: 'p1:0', mega: false }).expected?.[move])
   if (got !== wanted) report.problem(`${name} on a substitute: said "${got}", not "${wanted}"`, '')
+}
+
+function ofStruggle(report: Report, words: Words, name: string, moves: string[], foe: SimSet, wanted: string[]) {
+  let battle = begin([milotic(moves), IDLE], [foe, IDLE])
+  const slot = () => battle.ask!.sides.p1.slots[0]
+  const left = () => {
+    const s = slot()
+    return s.kind === 'move' ? s.moves : []
+  }
+  // Recover has at most 8 PP.
+  for (let i = 0; i < 20 && !left().some((m) => m.id === 'struggle'); i++)
+    battle = run({
+      do: 'play',
+      actions: {
+        p1: [use(moves[0]), use('splash')],
+        p2: [use(foe.moves[0], foe.moves[0] === 'taunt' ? 1 : undefined), use('splash')],
+      },
+    })
+  const got = left()
+    .map((m) => (m.disabled ? m.why : m.id))
+    .join()
+  if (got !== [...wanted, 'struggle'].join()) return report.problem(`Struggle, ${name}: its moves are "${got}"`, '')
+  const { events, after } = run({
+    do: 'play',
+    actions: { p1: [use('struggle'), use('splash')], p2: [use('splash'), use('splash')] },
+  }).steps.at(-1)!
+  const lines = events.filter((e) => e.who === 'p1:0').map((e) => words.eventText(e, after))
+  if (
+    !lines.some((x) => x.endsWith('has no moves left')) ||
+    !events.some((e) => e.type === 'move' && e.id === 'struggle')
+  )
+    report.problem(`Struggle, ${name}: the log has "${lines.join(' / ')}"`, '')
 }
 
 function ofTurn(report: Report, { name, you, foe, youWith, foeWith, review }: TurnCase) {

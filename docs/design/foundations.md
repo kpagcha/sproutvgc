@@ -177,7 +177,7 @@ One rule each. If two apply, the outer one wins.
 | On or picked   | `--sel` or `--sel-quiet`, `--sel-text`, `--sunk`. Keeps its color under the pointer (`--sel-hover`), same weight |
 | Being edited   | 3px `--focus` ring, while its picker is open                                                                     |
 | Keyboard focus | 3px `--focus` ring: outside a box standing alone, inside (−3px) for one joined to others                         |
-| Disabled       | Muted, no fill, `--border` edge, no shadow                                                                       |
+| Disabled       | Muted, `--border` edge, no shadow, no fill; a cell among others, half its fill and its badges gray               |
 | Working out    | What it showed stays, at half opacity, until the new one's in                                                    |
 | Empty          | Dashed box saying what to pick ("Pick your Pokémon"); the first one to do glows                                  |
 

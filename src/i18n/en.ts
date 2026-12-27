@@ -3429,6 +3429,7 @@ export const messages = {
   'sim.log.immune': "{who} isn't affected",
   'sim.log.fail': 'It fails on {who}',
   'sim.log.fails': 'It fails',
+  'sim.log.noMoves': '{who} has no moves left',
   'sim.log.noTarget': 'No target left',
   'sim.log.recharge': '{who} must recharge',
   'sim.log.status': '{who} {what}',

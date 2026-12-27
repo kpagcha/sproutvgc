@@ -1025,10 +1025,17 @@ const picks = (p: Place, what: string) => {
 .cell.on :deep(.hits .muted) {
   color: color-mix(in srgb, var(--sel-text) 72%, var(--sel));
 }
+/* Still a box among the others, faded: half their fill, an edge, its badges without their color. */
 .cell:disabled {
   color: var(--muted);
-  background: none;
+  background: color-mix(in srgb, var(--cell) 50%, var(--panel));
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
   cursor: default;
+}
+.cell:disabled .badges {
+  opacity: 0.55;
+  filter: grayscale(1);
 }
 /* The one special thing here, and it looks it: an edge in the Mega Stone's colors, a glint across it when pointed at;
    on, filled with them, drifting, its Pokémon stepping forward. Its sprite as large as the choices so far's. */

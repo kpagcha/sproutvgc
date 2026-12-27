@@ -235,6 +235,7 @@ export function eventText(e: LogEvent, view: BattleView): string {
         : t('sim.log.itemUsed', { who, what })
     case '-activate':
       if (e.id === 'substitute') return `${who} ${t('sim.taken', { what })}`
+      if (e.id === 'struggle') return t('sim.log.noMoves', { who })
       break
     case '-clearallboost':
       return t('sim.log.clearAll')

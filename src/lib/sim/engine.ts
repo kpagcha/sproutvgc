@@ -12,6 +12,7 @@ import {
   State,
   type RollTag,
   type SimActiveMove,
+  type SimMoveRequest,
   type SimPokemon,
 } from '../../../vendor/showdown-sim/index.js'
 import { KEEPERS, placeRolls, readLog, toId, type Rolled } from './log.ts'
@@ -592,10 +593,15 @@ function askOf(b: Battle): Ask | null {
       // A player isn't told of a move or a switch the opponent secretly rules out (Imprison, Shadow Tag) until they try
       // it; here both sides are known.
       const barred = new Set(p.getMoves().flatMap((m) => (m.disabled ? [m.id] : [])))
+      // With nothing left but Struggle, Showdown lists it alone: its own moves go before it, each with why it's ruled out.
+      const own: SimMoveRequest['moves'] =
+        r.moves.length === 1 && r.moves[0]!.id === 'struggle'
+          ? p.moveSlots.map(({ id, pp, maxpp }) => ({ id, move: id, pp, maxpp, disabled: true }))
+          : []
       return {
         kind: 'move',
         mon: refOf(p),
-        moves: r.moves.map((m) => {
+        moves: [...own, ...r.moves].map((m) => {
           const disabled = !!m.disabled || (r.moves.length > 1 && barred.has(m.id))
           const slot = p.moveSlots.find((x) => x.id === m.id)
           const why = !disabled ? undefined : slot && !slot.pp ? 'pp' : toId(slot?.disabledSource ?? '')
