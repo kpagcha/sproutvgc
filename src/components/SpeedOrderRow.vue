@@ -8,10 +8,11 @@ import EffectTag from '@/components/EffectTag'
 import SpeedTrack from '@/components/SpeedTrack.vue'
 
 // A row of the speed order: its place and name, its lane of the one track every row shares (`SpeedTrack`), its Speed and
-// build in columns, and its arrow. A tap on either end opens what changes it (`tap`, `fold`), one on the lane reads a Speed.
+// build in columns, and its arrow. A tap on either end opens what changes it (`tap`, `fold`), one on the lane reads a Speed, and
+// its Pokémon dragged along it sets its points.
 // On phones its lane is under the rest, and its modifiers, when it has any, on a line of their own.
 defineProps<{ lane: SpeedLane; state: SpeedLanesState; place: Place; open: boolean; editor: string }>()
-const emit = defineEmits<{ tap: []; fold: [] }>()
+const emit = defineEmits<{ tap: []; fold: []; points: [points: number] }>()
 const canHover = window.matchMedia('(hover: hover)').matches
 const placeLabel = (p: Place) => t(p.tie ? 'compare.placeTie' : 'compare.place', { n: p.rank })
 </script>
@@ -23,7 +24,11 @@ const placeLabel = (p: Place) => t(p.tie ? 'compare.placeTie' : 'compare.place',
         >{{ place.tie ? '=' : '' }}{{ place.rank }}</span
       ><span class="name">{{ lane.m.name }}</span>
     </button>
-    <SpeedTrack :lane="lane" :state="state" class="track" />
+    <SpeedTrack :lane="lane" :state="state" movable class="track" @points="emit('points', $event)">
+      <b v-if="state.dragging.value === lane.m.key" class="drag-points">{{
+        t('speed.points', { n: lane.m.build.points })
+      }}</b>
+    </SpeedTrack>
     <button type="button" class="build" :aria-expanded="open" :aria-controls="editor" @click="emit('fold')">
       <b class="speed">{{ lane.m.speed }}</b>
       <span class="spread"
@@ -75,6 +80,12 @@ const placeLabel = (p: Place) => t(p.tie ? 'compare.placeTie' : 'compare.place',
 }
 .track {
   align-self: end;
+}
+/* The points it's dragged to. */
+.drag-points {
+  padding: 0 5px;
+  color: var(--panel);
+  background: var(--text);
 }
 .build {
   gap: 10px;

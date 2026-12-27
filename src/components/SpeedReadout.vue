@@ -6,7 +6,7 @@ import EffectTag from '@/components/EffectTag'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // Under several Pokémon's lanes, the Speed read on one: whose, the builds giving it, and the place it would move in; with
-// none read, how to read one. One line, always there, so nothing moves (on phones it wraps, its room kept for two).
+// none read, what the page puts there, else how to read one. One line, always there, so nothing moves (on phones it wraps, its room kept for two).
 const props = defineProps<{ state: SpeedLanesState }>()
 const out = computed(() => props.state.readOut.value)
 </script>
@@ -22,7 +22,9 @@ const out = computed(() => props.state.readOut.value)
         t(out.place.tie ? 'compare.lanes.placeTie' : 'compare.place', { n: out.place.rank })
       }}</b></template
     >
-    <span v-else class="muted">{{ t('compare.lanes.hint') }}</span>
+    <slot v-else
+      ><span class="muted">{{ t('compare.lanes.hint') }}</span></slot
+    >
   </p>
 </template>
 

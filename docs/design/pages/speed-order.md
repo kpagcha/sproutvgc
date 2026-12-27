@@ -3,7 +3,7 @@
 The Speed order (`/tools/compare-speeds/order`). The whole site's redesign is in [handoff.md](../handoff.md); the page it's a tab
 of, in [speed.md](speed.md). Written 2026-12-26.
 
-Phases 1 and 2 built, phase 3 a mockup with the owner. What stands out: **the order they move in**, so the place in it is the row's largest type. Strong color:
+Its three phases built, the third with the owner, on trial. What stands out: **the order they move in**, so the place in it is the row's largest type. Strong color:
 only what's switched on (Trick Room, the picks in an open editor).
 
 `SpeedLineup`, `SpeedLanes` and `SpeedAddSecond` are also on the Speed comparison with more than two Pokémon, so what's
@@ -56,19 +56,26 @@ Built 2026-12-27, by the owner's go-ahead for all three phases. By number of the
 
 Considered and left: dragging a runner to set its points, as in the race. It reorders the list, so it's an idea for phase 3.
 
-## Phase 3: ideas
+## Phase 3: two ideas
 
-A mockup to play with, 2026-12-27, not in the app; built only if the owner picks one.
+Shown as a mockup, then both built 2026-12-27, by the owner's word ("let's try both").
 
-- **Drag to overtake:** a Pokémon dragged along its lane sets its points, the rows changing places as it passes others, the points it still
-  needs said under them. It would take the place of dragging a finger along a lane to read a Speed. Recommended.
-- **What would move it:** a Pokémon selected, each modifier stands in the order where it would put it, a tap turning it on. It would take the
-  place of the Modifiers tiles. Not recommended before the first: the list opens up to make room.
+- **Drag to overtake.** A Pokémon dragged along its lane sets its points at its nature. The rows change places as it passes others, whose
+  Speeds are lines on its lane. Under them: its place, the points it still needs to pass the next one ahead, and the way back to what it was. It took the
+  place of a finger moved along a lane to read a Speed; a tap still reads one.
+- **What would move it.** With a row open, each modifier it could take on or off is between the rows it would move between, with the Speed it
+  would have. A tap does it. They took the place of the Modifiers tiles.
+- The open row keeps its place in the list and on the screen while it's changed, as it did before, so where it moves now is marked
+  ("Incineroar moves here"); closed, it goes there. In the mockup it moved at once, but there it had no controls under it to lose.
+- While one is dragged its row doesn't move in the page, only in what's seen (CSS `order`), or the pointer would lose it.
+- `SpeedEditor` is the solver session's, so its tiles are hidden from `SpeedLineup`. Once that's merged, better a prop of its own.
+- Known weak point: in a long list a modifier can be a screen or more away from the open row.
 
 ## Where things are
 
 - `src/composables/useSpeedLanes.ts`: several Pokémon on one axis, and the Speed read.
 - `src/components/SpeedTrack.vue`: one lane. `SpeedReadout.vue`: the line saying the Speed read.
+- `src/lib/speedOrder.ts`: what passes the next one ahead, and each modifier's build. `SpeedOrderGap.vue`: the modifiers between two rows.
 - `src/components/SpeedOrderRow.vue`: a row of the order, in `SpeedLineup.vue`. `SpeedLanes.vue`: the comparison's map.
 
 ## Links to look at
@@ -103,6 +110,9 @@ once folded; a Pokémon picked from the slot, with the mouse and by touch. The c
 
 Phase 2, 2026-12-27, the same sizes and states, and: a Speed read by mouse, by touch and by the arrow keys, pinned and let go; a finger
 moved up on a lane scrolling the page; a Pokémon changed, cleared; Trick Room; the comparison's lanes hovered and read.
+
+Phase 3, 2026-12-27: dragged by mouse and simulated touch, and back; a swipe up over a Pokémon scrolling the page; modifiers and stages on
+and off, the open row staying put and the focus kept; Trick Room; the same sizes.
 
 Not checked: the rows' slide (the shots had motion reduced), the modern artwork, the
 longest names, a real phone, Firefox, Safari, a screen reader, contrast measured on the page.

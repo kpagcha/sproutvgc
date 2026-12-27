@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, useTemplateRef } from 'vue'
 import { t } from '@/i18n'
+import { buildSpeed } from '@/lib/speedBuild'
+import { POINTS } from '@/lib/speedReverse'
 import { LANE_END, type SpeedLane, type SpeedLanesState } from '@/composables/useSpeedLanes'
 import PokemonIcon from '@/components/PokemonIcon'
 
@@ -8,8 +10,13 @@ import PokemonIcon from '@/components/PokemonIcon'
 // stands at its Speed on its ground, the rail along it every Speed it could be at, its benchmarks ticks; at its sets, over
 // a crowd of the Speeds they run, a block each as tall as it's common. A Speed is read under the mouse; selected, by a tap,
 // a finger moved along it or the arrow keys, it's pinned, selected again or Escape letting go. What's said beside the
-// runner goes in the slot, on the side with room.
-const props = defineProps<{ lane: SpeedLane; state: SpeedLanesState }>()
+// runner goes in the slot, on the side with room. Where it can be moved, its runner dragged sets its points, the others'
+// Speeds lines on its lane meanwhile; a finger moved along the lane then reads nothing, a tap still does.
+const props = defineProps<{ lane: SpeedLane; state: SpeedLanesState; movable?: boolean }>()
+const emit = defineEmits<{
+  /** Dragged to these points. */
+  points: [points: number]
+}>()
 const key = computed(() => props.lane.m.key)
 const read = computed(() => props.state.read.value)
 const own = computed(() => read.value?.key === key.value)
@@ -31,7 +38,7 @@ function under(e: PointerEvent) {
     speed: nearest(props.state.speedAt((e.clientX - r.left - LANE_END) / (r.width - 2 * LANE_END))),
   }
 }
-const { hovered, pinned } = props.state
+const { hovered, pinned, dragging } = props.state
 // A finger takes over only once it's moved sideways a few px, then reads along the lane; a tap alone pins, and up and
 // down is the page's scroll (`touch-action: pan-y`).
 let touch: { x: number; id: number; on: boolean } | null = null
@@ -45,7 +52,11 @@ function onDown(e: PointerEvent) {
   else touch = { x: e.clientX, id: e.pointerId, on: false }
 }
 function onMove(e: PointerEvent) {
-  if (e.pointerType === 'mouse') return void (hovered.value = under(e))
+  if (dragging.value) return
+  // Over a runner that can be moved there's nothing to read.
+  const grip = props.movable && !!(e.target as Element).closest('.runner')
+  if (e.pointerType === 'mouse') return void (hovered.value = grip ? null : under(e))
+  if (props.movable) return
   if (!touch || e.pointerId !== touch.id) return
   if (!touch.on) {
     if (Math.abs(e.clientX - touch.x) < 4) return
@@ -58,6 +69,42 @@ function onUp(e: PointerEvent) {
   if (touch && !touch.on && e.type === 'pointerup' && e.pointerId === touch.id) toggle(e)
   touch = null
 }
+// Dragged: listened for on the window, as its row changes places under the pointer.
+const DRAG_FROM = 5
+let grab: { x: number; id: number } | null = null
+function onGrab(e: PointerEvent) {
+  if (!props.movable || e.button) return
+  e.stopPropagation()
+  grab = { x: e.clientX, id: e.pointerId }
+  window.addEventListener('pointermove', onDrag)
+  window.addEventListener('pointerup', onDrop)
+  window.addEventListener('pointercancel', onDrop)
+}
+function onDrag(e: PointerEvent) {
+  if (e.pointerId !== grab?.id) return
+  if (!dragging.value) {
+    if (Math.abs(e.clientX - grab.x) < DRAG_FROM) return
+    hovered.value = pinned.value = null
+    dragging.value = key.value
+  }
+  const r = track.value!.getBoundingClientRect()
+  const speed = props.state.speedAt((e.clientX - r.left - LANE_END) / (r.width - 2 * LANE_END))
+  const { id, build } = props.lane.m
+  const off = (points: number) => Math.abs(buildSpeed(id, { ...build, points }) - speed)
+  const points = POINTS.reduce((best, p) => (off(p) < off(best) ? p : best))
+  if (points !== build.points) emit('points', points)
+}
+function drop() {
+  grab = null
+  window.removeEventListener('pointermove', onDrag)
+  window.removeEventListener('pointerup', onDrop)
+  window.removeEventListener('pointercancel', onDrop)
+  if (dragging.value === key.value) dragging.value = null
+}
+const onDrop = (e: PointerEvent) => e.pointerId === grab?.id && drop()
+onBeforeUnmount(drop)
+const held = computed(() => dragging.value === key.value)
+const others = computed(() => (held.value ? props.state.lanes.value.filter((l) => l.m.key !== key.value) : []))
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') return void (pinned.value = null)
   // Right is always toward moving first.
@@ -76,7 +123,7 @@ function onKey(e: KeyboardEvent) {
   <div
     ref="track"
     class="speed-track"
-    :class="[lane.m.team ?? 'neutral', { crowded: lane.crowd.length }]"
+    :class="[lane.m.team ?? 'neutral', { crowded: lane.crowd.length, movable, held }]"
     :style="{ '--end': `${LANE_END}px` }"
     tabindex="0"
     role="slider"
@@ -100,8 +147,11 @@ function onKey(e: KeyboardEvent) {
       :class="against(c.speed)"
       :style="{ ...at(c.speed), '--tall': c.tall }"
     />
+    <span v-for="o in others" :key="o.m.key" class="read-line" :style="at(o.m.speed)" />
     <span v-if="read" class="read-line" :class="{ own }" :style="at(read.speed)" />
-    <span class="runner" :class="against(lane.m.speed)" :style="at(lane.m.speed)"><PokemonIcon :id="lane.m.id" /></span>
+    <span class="runner" :class="against(lane.m.speed)" :style="at(lane.m.speed)" @pointerdown="onGrab"
+      ><PokemonIcon :id="lane.m.id"
+    /></span>
     <span v-if="$slots.default" class="says" :class="{ ahead }" :style="at(lane.m.speed)"><slot /></span>
     <b v-if="own" class="read-num" :style="at(read!.speed)">{{ read!.speed }}</b>
   </div>
@@ -178,6 +228,18 @@ function onKey(e: KeyboardEvent) {
   /* The icons look left: turned to run right. */
   transform: scaleX(-1);
   transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Moved sideways by the pointer; up and down still scrolls the page. */
+.movable .runner {
+  cursor: grab;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+}
+.held .runner {
+  cursor: grabbing;
+}
+.held :is(.runner, .says) {
+  transition: none;
 }
 .crowded .runner {
   bottom: calc(var(--ground) + var(--crowd) - 2px);

@@ -38,9 +38,13 @@ panel and what the map shows are as it says.
   side's color, their Speeds in a column on wide screens, and the Speed map is a panel of its own (`SpeedLanes`): a lane each on one axis, its
   icon standing at its Speed (at its sets its most common, over the Speeds they run), what it says beside it.
 - In speed order the row has its lane in it (`SpeedOrderRow`; on phones under the rest), then its Speed, build and modifiers, so there's no Speed
-  map. A tap on either end opens what changes it: its Speed with no points, Change the Pokémon, Clear, then its build and modifiers. One more is
+  map. A tap on either end opens what changes it: its Speed with no points, Change the Pokémon, Clear, then its build. One more is
   added from a slot under the list (`SpeedAddSecond`), how many of 20 at its end; at 20 it says the list is full.
-- On both, whoever's further right moves first, under Trick Room too. A Speed read on a lane (hovered, tapped, a finger moved along it, the arrow
+- In speed order a Pokémon dragged along its lane sets its points, at its nature; the rows change places as it passes others, and under them are its
+  place, the points it needs to pass the next one ahead (`toPass`) and "Back to 32 pts". With a row open, the modifiers it could take on or off, its
+  stage a step at a time among them, are between the rows each would put it between, with its Speed then (`SpeedOrderGap`, `modChoices`); a tap
+  does it. The open row stays where it is until closed, where it moves now marked.
+- On both, whoever's further right moves first, under Trick Room too. A Speed read on a lane (hovered, tapped, on the comparison a finger moved along it, the arrow
   keys; selected again or Escape letting go) is a line through every lane, those that move after it gray, and under them the builds giving
   it and, all at one build, the place it would move in (`useSpeedLanes`, `SpeedTrack`, `SpeedReadout`).
 

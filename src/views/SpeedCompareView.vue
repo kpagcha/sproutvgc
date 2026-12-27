@@ -1210,6 +1210,7 @@ function resetAll() {
         :trick-room="trickRoom"
         @tap="tapBand"
         @fold="foldBand"
+        @build="setBuild"
       >
         <template #editor="{ entry }">
           <!-- In speed order its row says its name and Speed: here, what else can be done with it. -->

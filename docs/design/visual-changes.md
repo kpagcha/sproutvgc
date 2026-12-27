@@ -581,6 +581,8 @@ The Speed order, 2026-12-26 (`SpeedLineup`), and the speed comparison past a pai
 - A row that opens takes the heading strips' fill; ink only where what it opened ends.
 - A chart under a list with the same things in the same order goes into its rows (2026-12-27): each row its lane on one shared axis, the
   thing itself its mark. The page is a panel shorter, and the order shows as a staircase.
+- A row dragged along its lane reorders the list as it goes; a choice that would move it stands where it would put it. On trial.
+- What's being changed never moves: the rest of the list goes round it, and where it moves now is marked.
 - Where it could go: the rankings, an event's standings, the tiers' lists.
 
 ## Not kept
