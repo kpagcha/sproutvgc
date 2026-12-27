@@ -67,7 +67,7 @@ Review turn.
 - To check again after a change to the engine: `npm run sim-check` (2026-12-27, `scripts/sim-check/`, in the feature doc), the audit's scripts cleaned up. The originals and the one-off ones (pictures, the
   calculator's comparison) are still in `notes/scratch/battle-sim/`.
 - The gaps it found are fixed (2026-12-27): Symbiosis's line names the item given, Lock-On and Minimize are on the field, and "No effect" names an Air Balloon, Magnet Rise or Telekinesis (a patch in `battleSim.ts`, so the log does too).
-- Next, none started: undoing an Undo, view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs.
+- Next, none started: view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs.
 
 ### Where it stands
 
@@ -163,7 +163,7 @@ Asked for by the owner, 2026-12-27.
 
 - [x] **The page scrolls over the log:** with the pointer on the battle log, the page doesn't scroll, even when the log is too short to scroll itself. It should whenever the log has nothing to scroll.
 - [x] **A scrollbar of our own on the log,** vertical, in place of the browser's.
-- [ ] **Undo an Undo:** going back to a turn can be undone (Go back, then Undo); undoing the last turn can't. It should be the same.
+- [x] **Undo an Undo:** going back to a turn can be undone (Go back, then Undo); undoing the last turn can't. It should be the same.
 
 ### Next: keyboard shortcuts
 

@@ -16,10 +16,20 @@ const from = shallowRef<Record<SideId, number[]> | null>(null)
 const busy = ref(false)
 const error = shallowRef('')
 /** The battle before a change that left some of its steps impossible, to go back to. */
-const before = shallowRef<{ setup: Setup; steps: Steps } | null>(null)
+interface Battle {
+  setup: Setup
+  steps: Steps
+}
+const before = shallowRef<Battle | null>(null)
 /** The step gone back to, and how many of those after it are gone: said, with the way to put them back (`before`), until
  * the battle goes on. */
-const wentBack = shallowRef<{ step: Step; steps: Step[] } | null>(null)
+interface Back {
+  step: Step
+  steps: Step[]
+}
+const wentBack = shallowRef<Back | null>(null)
+/** Those gone back from before that one, the battle not having gone on since: put back after it, the last first. */
+let earlier: { before: Battle; wentBack: Back }[] = []
 let worker: Worker | undefined
 let last = 0
 
@@ -73,6 +83,7 @@ async function send(command: Command, quiet = false): Promise<boolean> {
     const was = session.value && setup.value
     before.value = reply.session.dropped && was ? { setup: was, steps: stepsOf(session.value!.steps) } : null
     wentBack.value = null
+    earlier = []
     session.value = quiet ? { ...reply.session, frames: undefined } : reply.session
     return true
   } catch (e) {
@@ -101,25 +112,38 @@ async function edit(mon: MonRef, member: Member): Promise<boolean> {
   const changed = { ...members, [side]: members[side].map((m, i) => (i === at ? member : m)) }
   return load({ ...setup.value, members: changed }, steps)
 }
-/** Back to before a step, those after it gone too. */
+/** Back to before a step, those after it gone too: an Undo, when it's the last. */
 async function goBack(to: number): Promise<boolean> {
   if (!setup.value || !session.value) return false
   const was = { setup: setup.value, steps: stepsOf(session.value.steps) }
   const { steps } = session.value
+  const last = before.value && wentBack.value && { before: before.value, wentBack: wentBack.value }
+  const others = last ? [...earlier, last] : []
   if (!(await send({ do: 'back', steps: to }))) return false
   before.value = was
   wentBack.value = { step: steps[to]!, steps: steps.slice(to + 1) }
+  earlier = others
   return true
 }
+/** Puts back what the last of those took away, then the one before it is there to be. */
 async function putBack() {
   const to = before.value
-  if (to) await load(to.setup, to.steps)
+  const others = earlier
+  if (!to || !(await load(to.setup, to.steps))) return
+  const last = others.at(-1)
+  if (!last) return
+  before.value = last.before
+  wentBack.value = last.wentBack
+  earlier = others.slice(0, -1)
 }
+/** The step whose choices are to be made again once `putBack` is done, if it only goes part of the way. */
+const stillBack = () => earlier.at(-1)?.wentBack.step
 function end() {
   session.value = null
   setup.value = null
   before.value = null
   wentBack.value = null
+  earlier = []
   error.value = ''
 }
 
@@ -153,6 +177,7 @@ export function useBattleSim() {
     edit,
     goBack,
     putBack,
+    stillBack,
     end,
     readLast,
     saveLast,

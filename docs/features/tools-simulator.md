@@ -45,7 +45,7 @@
   count taking in the one it ends on: "1 turn 33.3%". Rest's own sleep has no roll.
 - **Back to a turn:** each turn of the log but the last (Undo's) has Go back, by Watch again: asked first, saying how many later turns go, then
   the battle is at that turn's start with the choices and rolls it had, to change one (`goBack`, `useBattleSim`). A line over the choices says so, with
-  Put turns back until the battle goes on. What a change to an earlier turn drops is said in the same place.
+  Put turns back until the battle goes on; an Undo says it too ("Put turn 3 back"), several put back one at a time, the last first. What a change to an earlier turn drops is said in the same place.
 - **A target the move isn't meant for** (`aimSlip`, `src/lib/sim/aim.ts`, its lists kept by hand: an attack or a hindrance on its own
   side, a help on the other) is dimmed, and asked about before it's picked, unless told not to: in the question itself or in Battle
   settings, the gear by the page's heading (`useSimSettings`, `sproutvgc.sim.settings.v1`).

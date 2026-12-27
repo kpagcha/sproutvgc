@@ -3404,6 +3404,7 @@ export const messages = {
   'sim.goBack.removes': 'Later turns will be removed: {n}.',
   'sim.goBack.done': 'Back at {turn}.',
   'sim.goBack.undo': 'Put turns back',
+  'sim.goBack.undoOne': 'Put {turn} back',
   'sim.goBack.removed': 'Later turns removed: {n}.',
   'sim.undoTurn': 'Undo turn {n}',
   'sim.undoSwitch': 'Undo the switch',

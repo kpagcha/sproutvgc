@@ -92,6 +92,7 @@ const {
   edit,
   goBack,
   putBack,
+  stillBack,
   end,
   readLast,
   saveLast,
@@ -316,9 +317,16 @@ function play(actions: Actions, chosen: Record<string, string>) {
   keep()
   void send({ do: 'play', actions, chosen, luck })
 }
-function undo() {
+async function undo() {
+  if (busy.value) return
   keep(steps.value.at(-1))
-  void send({ do: 'back', steps: steps.value.length - 1 })
+  if (!(await goBack(steps.value.length - 1))) {
+    keep()
+    return asLast()
+  }
+  await nextTick()
+  // With nothing before it to undo, its button is gone.
+  if (document.activeElement === document.body) backNotice.value?.focus({ preventScroll: true })
 }
 /** The last turn with the same choices and other luck. */
 function reroll() {
@@ -351,9 +359,10 @@ async function backTo(to: number) {
 }
 /** The turns gone put back, as they were. */
 async function restore() {
-  keep()
+  const still = stillBack()
+  keep(still)
   await putBack()
-  asLast()
+  if (!still) asLast()
   await nextTick()
   // Its button is gone with what it said.
   panels.value?.focus({ preventScroll: true })
@@ -482,7 +491,9 @@ function openSet(mon: MonRef) {
             t('sim.goBack.removed', { n: turnsAfter(wentBack.step, wentBack.steps) })
           }}</span>
           <button type="button" class="btn small" :disabled="busy" @click="restore">
-            {{ t('sim.goBack.undo') }}
+            {{
+              wentBack.steps.length ? t('sim.goBack.undo') : t('sim.goBack.undoOne', { turn: nameOf(wentBack.step) })
+            }}
           </button>
         </p>
         <SimPlayback
