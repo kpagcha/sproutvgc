@@ -412,6 +412,29 @@ img.pixel {
   stroke-linecap: square;
   stroke-linejoin: miter;
 }
+/* An arrow's shaft ends in its head's corner, where a square end would stick out past the tip. */
+.lucide-trending-up path:last-child,
+.lucide-arrow-up-right path:last-child,
+.lucide-arrow-up path:last-child,
+.lucide-arrow-left path:last-child,
+.lucide-arrow-right path:first-child,
+.lucide-arrow-down path:first-child,
+.lucide-arrow-left-right path:nth-child(even),
+.lucide-download path:first-child,
+.lucide-undo-2 path:last-child,
+.lucide-rotate-ccw path:first-child,
+.lucide-clipboard-copy path:nth-last-child(2),
+.lucide-clipboard-paste path:first-child {
+  stroke-linecap: butt;
+}
+/* The image's slope ends on its frame, as a shaft in its head. Its arrow's shaft and half its head are one line, whose
+   sharp corner would spike past the tip; the other half's end fills it. */
+.lucide-image-down path:first-child {
+  stroke-linecap: butt;
+}
+.lucide-image-down path:nth-child(2) {
+  stroke-linejoin: bevel;
+}
 /* Flaticon's UIcons (`FlatIcon`), the battle conditions' and Trick Room's, standing among Lucide's as one of them. */
 .flaticon {
   flex: none;
