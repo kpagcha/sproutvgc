@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
-import { until, useElementVisibility } from '@vueuse/core'
+import { until, useElementVisibility, useElementSize } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { Check, History, Link2, Play, Users } from '@lucide/vue'
 import { t, tSplit } from '@/i18n'
@@ -268,6 +268,10 @@ watch(session, (now) => {
 const page = useTemplateRef<HTMLElement>('page')
 const panels = useTemplateRef<HTMLElement>('panels')
 const log = useTemplateRef<HTMLElement>('log')
+const { height: logHeight } = useElementSize(log)
+const { height: turnsHeight } = useElementSize(useTemplateRef<HTMLElement>('turns'))
+/** The log scrolls on its own: only then does it keep the wheel from the page. */
+const long = computed(() => turnsHeight.value > logHeight.value + 1)
 useHeldScroll(
   page,
   computed(() => !!session.value),
@@ -506,22 +510,24 @@ function openSet(mon: MonRef) {
         />
         <SimOver v-else :view :busy :undo="undoLabel" @again="again" @teams="leave" @undo="undo" />
         <!-- The latest turn first; the one playing out, as far as it's got. -->
-        <section ref="log" class="panel log">
-          <template v-for="i in steps.length" :key="steps.length - i">
-            <SimStep
-              v-if="!playing || steps.length - i <= playing.step"
-              :step="steps[steps.length - i]!"
-              :busy
-              :latest="i === 1"
-              :up-to="playing?.step === steps.length - i ? playing.i : undefined"
-              @roll="(key, value) => send({ do: 'roll', step: steps.length - i, key, value })"
-              :can-back="i > 1 && steps.length - i > 0"
-              @watch="send({ do: 'watch', step: steps.length - i })"
-              :can-reroll="i === 1 && canReroll"
-              @reroll="reroll"
-              @back="backTo(steps.length - i)"
-            />
-          </template>
+        <section ref="log" class="panel log" :class="{ long }">
+          <div ref="turns">
+            <template v-for="i in steps.length" :key="steps.length - i">
+              <SimStep
+                v-if="!playing || steps.length - i <= playing.step"
+                :step="steps[steps.length - i]!"
+                :busy
+                :latest="i === 1"
+                :up-to="playing?.step === steps.length - i ? playing.i : undefined"
+                @roll="(key, value) => send({ do: 'roll', step: steps.length - i, key, value })"
+                :can-back="i > 1 && steps.length - i > 0"
+                @watch="send({ do: 'watch', step: steps.length - i })"
+                :can-reroll="i === 1 && canReroll"
+                @reroll="reroll"
+                @back="backTo(steps.length - i)"
+              />
+            </template>
+          </div>
         </section>
       </div>
       <SimSetDialog
@@ -690,7 +696,36 @@ h2 {
     top: 56px;
     max-height: calc(100vh - 80px);
     overflow-y: auto;
+  }
+  .log.long {
     overscroll-behavior: contain;
+  }
+}
+/* A scrollbar of the page's own: square and flat, the darker the nearer to being used. */
+.log::-webkit-scrollbar {
+  width: 12px;
+}
+.log::-webkit-scrollbar-track {
+  background: var(--panel-alt);
+  border-left: 1px solid var(--line);
+}
+.log::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 70%, var(--panel-alt));
+  background-clip: padding-box;
+  border: solid transparent;
+  border-width: 2px 2px 2px 3px;
+}
+.log::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
+}
+.log::-webkit-scrollbar-thumb:active {
+  background-color: var(--text);
+}
+/* Firefox has its colors and width alone. */
+@supports not selector(::-webkit-scrollbar) {
+  .log {
+    scrollbar-color: var(--muted) var(--panel-alt);
+    scrollbar-width: thin;
   }
 }
 .from-tournaments {
