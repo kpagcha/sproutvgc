@@ -53,12 +53,13 @@ dragged. On motion alone: the shots had it reduced, so it was missed.
 
 ## Phase 3: ideas
 
-2026-12-27, two mockups to play with, on the app's own Speeds and builds, in the owner's artifact. None in the app until one is picked.
+2026-12-27, as mockups in the owner's artifact, on the app's own Speeds and builds. None in the app until the owner says so.
 
-- **The slide rule** (recommended): a ruler of points per nature along the Speed axis, under the opponent's sets, one line crossing them all at
-  the Speed read. It would take the place of the natures' line, the solved one's lane and the text under the track.
-- **The points board:** every number of points at each nature a square, greener the more of the other's sets it outspeeds. It would take the
-  place of the natures' line and Head to head. Little to see against one known build, and close to the damage solver's grid.
+- **A slim lane for each nature** (with the owner): the one solved has three lanes on the track in place of one, each a nature's, named with
+  its natures under it, its builds as blocks on one scale across the three. The line where it stands crosses them, its points said there
+  ("9+ pts"). It takes the place of the natures' line and its one lane. The other's lane, the text under the track and the ways back stay.
+- It came from a slide rule, whose rulers took too much room and weren't liked, and whose dots for builds are blocks again.
+- **Dropped: the points board**, every number of points at each nature a square, as green as how much it outspeeds.
 
 ## Checked, and not checked
 
