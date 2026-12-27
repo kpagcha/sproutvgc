@@ -26,6 +26,7 @@ export interface SimActiveMove extends SimEntry {
   accuracy: number | true
   flags: Record<string, 1 | undefined>
   category: string
+  type: string
   priority: number
   ohko?: boolean | string
   alwaysHit?: boolean
@@ -57,7 +58,8 @@ export interface SimPokemon {
   isActive: boolean
   moveSlots: { id: string; pp: number; maxpp: number; disabledSource?: string }[]
   side: SimSide
-  getAbility(): { onStart?: unknown; onSwitchIn?: unknown }
+  hasAbility(id: string): boolean
+  getAbility(): { onStart?: unknown; onSwitchIn?: unknown; flags: Record<string, 1 | undefined> }
   sethp(hp: number): void
   setStatus(status: string, source: SimPokemon | null, effect: null, ignoreImmunities: boolean): boolean
   setBoost(boosts: Record<string, number>): void

@@ -1,6 +1,8 @@
 // What the battle simulator's worker and its page say to each other: plain data, by Showdown's IDs, which are the dex's
 // but for a few conditions' (`showdownId`).
 
+import type { TypeId } from '../../data/types.ts'
+
 export type SideId = 'p1' | 'p2'
 /** A Pokémon of the battle: its side and its place in the team brought ("p1:0"), the same all battle. */
 export type MonRef = `${SideId}:${number}`
@@ -275,6 +277,9 @@ export interface Dealt {
   pct: number
   ko: boolean
 }
+/** What a move does is so already: its effect is on (`true`), or the one it's made on, or its user, has the type or the ability
+ * it gives, or both have the same ability. */
+export type AlreadySo = true | { type: TypeId } | { ability: string } | 'sameAbility'
 /** What a move would do to one, made before anyone else acts, in percent of its whole HP. */
 export interface Expected {
   target: MonRef
@@ -291,8 +296,8 @@ export interface Expected {
   missed?: boolean
   /** It's sent back (Magic Bounce). */
   back?: boolean
-  /** What it does is already so (Lock-On, Taunt, Tailwind up). */
-  already?: boolean
+  /** What it does is already so (Taunt, Tailwind up, Soak on a Water type). */
+  already?: AlreadySo
   /** It heals it instead (Pollen Puff on an ally). */
   heals?: number
 }

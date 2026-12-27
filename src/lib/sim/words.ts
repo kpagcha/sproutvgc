@@ -157,7 +157,12 @@ export function noneText({
   already,
 }: Pick<Expected, 'by' | 'back' | 'taken' | 'missed' | 'already'>): string {
   if (missed) return t('sim.roll.misses')
-  if (already) return t('sim.already')
+  if (already === true) return t('sim.already')
+  if (already === 'sameAbility') return t('sim.already.sameAbility')
+  if (already)
+    return 'type' in already
+      ? t('sim.already.type', { type: typeName(already.type) })
+      : t('sim.already.ability', { ability: effectName(already.ability) })
   if (!by) return t('sim.noEffect')
   return t(back ? 'sim.sentBack' : taken ? 'sim.taken' : 'sim.noEffect.by', { what: effectName(by) })
 }

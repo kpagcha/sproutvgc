@@ -21,11 +21,14 @@ const IDLE = mon('snorlax', 'thickfat', ['splash', 'yawn', 'protect'])
 const garchomp = (moves: string | string[] = 'dragonclaw', item = '') => mon('garchomp', 'roughskin', moves, item)
 const incineroar = (moves: string | string[]) => mon('incineroar', 'intimidate', moves)
 const rotom = (move: string) => mon('rotomwash', 'levitate', move)
+const milotic = (moves: string | string[] = 'splash') => mon('milotic', 'marvelscale', moves)
+const gourgeist = (moves: string | string[]) => mon('gourgeist', 'frisk', moves)
 const metagross = (item = '') => mon('metagross', 'clearbody', 'bulletpunch', item)
 
 /** What's said of a move on its target: `hits`, `ko` (for sure), `works` (a status move with nothing against it), `fails`,
- * `none`, or `none: levitate`; `back: magicbounce` when sent back. */
-type Said = 'already' | 'hits' | 'ko' | 'works' | 'fails' | 'none' | `none: ${string}` | `back: ${string}`
+ * `none`, or `none: levitate`; `back: magicbounce` when sent back; `already`, with the type or ability it has. */
+type Said =
+  'already' | `already: ${string}` | 'hits' | 'ko' | 'works' | 'fails' | 'none' | `none: ${string}` | `back: ${string}`
 
 const MOVES: [name: string, user: SimSet, move: string, foe: SimSet, said: Said][] = [
   ['Toxic on Steel', mon('toxapex', 'regenerator', 'toxic'), 'toxic', metagross(), 'none'],
@@ -53,6 +56,61 @@ const MOVES: [name: string, user: SimSet, move: string, foe: SimSet, said: Said]
     'sleeppowder',
     garchomp('dragonclaw', 'safetygoggles'),
     'none: safetygoggles',
+  ],
+  ['Soak on a Water type', milotic('soak'), 'soak', milotic(), 'already: water'],
+  ['Soak on one half Water', milotic('soak'), 'soak', mon('pelipper', 'keeneye', 'splash'), 'works'],
+  ['Trick-or-Treat on a Ghost type', gourgeist('trickortreat'), 'trickortreat', gourgeist('splash'), 'already: ghost'],
+  [
+    'Worry Seed on Insomnia',
+    gourgeist('worryseed'),
+    'worryseed',
+    mon('ariados', 'insomnia', 'splash'),
+    'already: insomnia',
+  ],
+  ['Worry Seed on another', gourgeist('worryseed'), 'worryseed', garchomp('splash'), 'works'],
+  [
+    'Worry Seed on an ability that stays',
+    gourgeist('worryseed'),
+    'worryseed',
+    mon('mimikyu', 'disguise', 'splash'),
+    'none',
+  ],
+  ['Soak on Good as Gold', milotic('soak'), 'soak', mon('gholdengo', 'goodasgold', 'splash'), 'none: goodasgold'],
+  [
+    'Magic Powder on a Grass type',
+    mon('hatterene', 'healer', 'magicpowder'),
+    'magicpowder',
+    mon('rillaboom', 'overgrow', 'splash'),
+    'none',
+  ],
+  [
+    'Entrainment on the same ability',
+    mon('audino', 'healer', 'entrainment'),
+    'entrainment',
+    mon('hatterene', 'healer', 'splash'),
+    'already: sameAbility',
+  ],
+  [
+    'Role Play on an ability that stays',
+    mon('alakazam', 'innerfocus', 'roleplay'),
+    'roleplay',
+    mon('mimikyu', 'disguise', 'splash'),
+    'none',
+  ],
+  [
+    'Skill Swap on the same ability',
+    mon('alakazam', 'innerfocus', 'skillswap'),
+    'skillswap',
+    mon('lucario', 'innerfocus', 'splash'),
+    'works',
+  ],
+  // Its ally, IDLE, has Thick Fat.
+  [
+    'Doodle, all with the same ability',
+    mon('grafaiai', 'thickfat', 'doodle'),
+    'doodle',
+    mon('snorlax', 'thickfat', 'splash'),
+    'already: sameAbility',
   ],
   ['Prankster on Dark', mon('whimsicott', 'prankster', 'taunt'), 'taunt', incineroar('fakeout'), 'none'],
   ['The same without Prankster', mon('whimsicott', 'infiltrator', 'taunt'), 'taunt', incineroar('fakeout'), 'works'],
@@ -212,6 +270,38 @@ const TURNS: TurnCase[] = [
     review: ['already', 'p1:0 hits'],
   },
   {
+    name: "Soak, after an ally's",
+    you: [milotic('soak'), use('soak', 1)],
+    youWith: [mon('greninja', 'torrent', 'soak'), use('soak', 1)],
+    foe: [mon('snorlax', 'thickfat', 'bodyslam'), use('bodyslam', 1)],
+    review: ['p2:0 already: water', 'p1:0 hits'],
+  },
+  {
+    name: 'Doodle, all with the same ability',
+    you: [mon('grafaiai', 'thickfat', 'doodle'), use('doodle', 1)],
+    foe: [mon('snorlax', 'thickfat', 'bodyslam'), use('bodyslam', 2)],
+    review: ['already: sameAbility', 'p1:1 hits'],
+  },
+  {
+    name: 'Worry Seed, the first',
+    you: [gourgeist('worryseed'), use('worryseed', 1)],
+    foe: [mon('snorlax', 'thickfat', 'bodyslam'), use('bodyslam', 2)],
+    review: ['works', 'p1:1 hits'],
+  },
+  {
+    name: "Worry Seed, after an ally's",
+    you: [gourgeist('worryseed'), use('worryseed', 1)],
+    youWith: [mon('meowscarada', 'overgrow', 'worryseed'), use('worryseed', 1)],
+    foe: [mon('snorlax', 'thickfat', 'bodyslam'), use('bodyslam', 2)],
+    review: ['p2:0 already: insomnia', 'p1:1 hits'],
+  },
+  {
+    name: 'Soak on a Water type behind Substitute',
+    you: [gourgeist('soak'), use('soak', 1)],
+    foe: [mon('greninja', 'torrent', 'substitute'), use('substitute')],
+    review: ['fails', 'works'],
+  },
+  {
     name: "Toxic, after an ally's Will-O-Wisp",
     you: [mon('milotic', 'marvelscale', 'toxic'), use('toxic', 1)],
     youWith: [mon('whimsicott', 'prankster', 'willowisp'), use('willowisp', 1)],
@@ -290,6 +380,18 @@ const AGAIN: [name: string, user: SimSet, move: string, said: Said, then?: strin
   ['Substitute again', mon('whimsicott', 'infiltrator', 'substitute'), 'substitute', 'already'],
   ['Aqua Ring again', mon('milotic', 'marvelscale', 'aquaring'), 'aquaring', 'already'],
   ['Wish again', mon('sylveon', 'cutecharm', 'wish'), 'wish', 'already'],
+  ['Soak again', mon('milotic', 'marvelscale', 'soak'), 'soak', 'already: water'],
+  ['Magic Powder again', mon('hatterene', 'healer', 'magicpowder'), 'magicpowder', 'already: psychic'],
+  ['Trick-or-Treat again', gourgeist('trickortreat'), 'trickortreat', 'already: ghost'],
+  ["Forest's Curse again", mon('trevenant', 'naturalcure', 'forestscurse'), 'forestscurse', 'already: grass'],
+  ['Worry Seed again', gourgeist('worryseed'), 'worryseed', 'already: insomnia'],
+  ['Simple Beam again', mon('audino', 'healer', 'simplebeam'), 'simplebeam', 'already: simple'],
+  ['Entrainment again', mon('audino', 'healer', 'entrainment'), 'entrainment', 'already: sameAbility'],
+  ['Role Play again', mon('alakazam', 'innerfocus', 'roleplay'), 'roleplay', 'already: sameAbility'],
+  ['Conversion again', mon('porygonz', 'adaptability', ['icebeam', 'conversion']), 'conversion', 'already: ice'],
+  ['Soak after Trick-or-Treat', gourgeist(['trickortreat', 'soak']), 'trickortreat', 'works', 'soak'],
+  ['Trick-or-Treat after Soak', gourgeist(['soak', 'trickortreat']), 'soak', 'works', 'trickortreat'],
+  ['Skill Swap again, to swap back', mon('alakazam', 'innerfocus', 'skillswap'), 'skillswap', 'works'],
   ['Stockpile again, to add to it', mon('arbok', 'intimidate', 'stockpile'), 'stockpile', 'works'],
   ['Toxic on one burned', mon('milotic', 'marvelscale', ['willowisp', 'toxic']), 'willowisp', 'none: brn', 'toxic'],
 ]
@@ -334,9 +436,17 @@ const ITEMS: [name: string, you: SimSet, move: string, foe: SimSet, lines: strin
 ]
 
 const none = ({ by, back, already }: Pick<Expected, 'by' | 'back' | 'already'>): Said =>
-  already ? 'already' : back ? `back: ${by}` : by ? `none: ${by}` : 'none'
+  already === true
+    ? 'already'
+    : already
+      ? `already: ${typeof already === 'string' ? already : 'type' in already ? already.type : already.ability}`
+      : back
+        ? `back: ${by}`
+        : by
+          ? `none: ${by}`
+          : 'none'
 function said(x: MoveExpected | undefined): Said {
-  if (x?.fails) return x.fails.already ? 'already' : 'fails'
+  if (x?.fails) return x.fails.already ? none(x.fails) : 'fails'
   const on = x?.on.find((y) => y.target === 'p2:0')
   if (!on) return 'works'
   return on.none ? none(on) : on.ko === 1 ? 'ko' : 'hits'
@@ -380,7 +490,7 @@ function ofMove(report: Report, name: string, user: SimSet, move: string, foe: S
   const kind = slot.kind === 'move' && slot.moves.find((m) => m.id === move)?.target
   // The foe's at the ally, away from who's making the move.
   const actions = {
-    p1: [use(move, kind === 'normal' ? 1 : undefined), use('splash')],
+    p1: [use(move, kind === 'normal' || kind === 'adjacentFoe' ? 1 : undefined), use('splash')],
     p2: [use(foe.moves[0], 2), use('splash')],
   }
   const { events } = run({ do: 'play', actions }).steps.at(-1)!
@@ -392,8 +502,9 @@ function ofMove(report: Report, name: string, user: SimSet, move: string, foe: S
   // What stops it can start something of its own (Flash Fire).
   const worked = came.some(
     (e) =>
-      ['-status', '-start', '-sidestart'].includes(e.type) &&
-      (e.who === 'p2:0' || e.side === 'p1') &&
+      ['-status', '-start', '-sidestart', '-ability', '-activate'].includes(e.type) &&
+      // Skill Swap's is said of its user.
+      (e.who === 'p2:0' || e.side === 'p1' || e.id === 'skillswap') &&
       wanted !== `none: ${e.id}`,
   )
   const right =

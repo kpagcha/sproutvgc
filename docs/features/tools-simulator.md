@@ -19,7 +19,7 @@
   stuck to the top in short (`SimDock`: icons and HP, from 720px names too; a tap goes back up). Under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`), and its chance to knock out, or that nothing comes of it and
-    why ("No effect (Good as Gold)", "Substitute takes it", "Magic Bounce sends it back", "Already in effect" for one whose effect is on already, a status in the way by its name: `alreadySo`), status moves too. It's the simulator's own answer, not the damage calculator's: each move
+    why ("No effect (Good as Gold)", "Substitute takes it", "Magic Bounce sends it back", "Already in effect" for one whose effect is on already, "Already Water type", "Already has Insomnia" or "Same ability" for one that gives a type or an ability it has (Soak, Trick-or-Treat, Worry Seed, Role Play…: `hasAlready`), only where that's why it fails, a status in the way by its name: `alreadySo`), status moves too. It's the simulator's own answer, not the damage calculator's: each move
     is made on a copy of the battle (`expectedOf`, in `engine.ts`; asked for everyone as the choices are, `expected`), hitting, with no crit, at its most and least damage, before anyone else acts. A move that can miss says its accuracy as it stands
     ("Acc. 75%", from the engine: `accuracyOn`, by Showdown's own events; Mega Evolved first when that's on), a target too where they differ; the knockout chance leaves it out. One with
     priority says it too ("Priority +1", `priorityOf`: Prankster and Grassy Glide counted). Out of its sight:

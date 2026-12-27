@@ -15,7 +15,9 @@ import {
   type SimPokemon,
 } from '../../../vendor/showdown-sim/index.js'
 import { KEEPERS, placeRolls, readLog, toId, type Rolled } from './log.ts'
+import type { TypeId } from '../../data/types.ts'
 import type {
+  AlreadySo,
   Dealt,
   Done,
   Expected,
@@ -645,20 +647,48 @@ interface Tried {
   /** Whom it was aimed at: the log of one that fails doesn't say. */
   aimed?: MonRef
 }
-/** What keeps a status move from doing anything more, on each and on no one of them (`whole`): it's already in effect, or the
- * other has a status. */
+/** What keeps a status move from doing anything more, on each and on no one of them (`whole`): it's already in effect, the
+ * other has the type or the ability it gives, or has a status. */
 interface Already {
   on: Map<MonRef, Pick<Expected, 'by' | 'already'>>
-  whole: boolean
+  whole?: AlreadySo
+}
+/** Moves that make their target one type alone, and those that add one to its own. */
+const TURNS_INTO: Record<string, TypeId> = { soak: 'water', magicpowder: 'psychic' }
+const ADDS_TYPE: Record<string, TypeId> = { trickortreat: 'ghost', forestscurse: 'grass' }
+/** Moves that give their target an ability. */
+const GIVES_ABILITY: Record<string, string> = { worryseed: 'insomnia', simplebeam: 'simple' }
+/** The type or the ability a move gives, had already, as each move's own code checks it. Not Skill Swap, which works between two
+ * of the same ability, nor Reflect Type, which never looks. */
+function hasAlready(user: SimPokemon, move: SimActiveMove, x: SimPokemon): AlreadySo | undefined {
+  const type = TURNS_INTO[move.id] ?? ADDS_TYPE[move.id]
+  if (type) {
+    // A substitute stops it first.
+    if (x.volatiles.substitute && !user.hasAbility('infiltrator')) return undefined
+    const types = x.getTypes().map(toId)
+    return types.includes(type) && (move.id in ADDS_TYPE || types.length === 1) ? { type } : undefined
+  }
+  const ability = GIVES_ABILITY[move.id]
+  if (ability) return x.ability === ability ? { ability } : undefined
+  const same =
+    move.id === 'entrainment' || move.id === 'roleplay'
+      ? x.ability === user.ability
+      : // To its whole side.
+        move.id === 'doodle' &&
+        !x.getAbility().flags.failroleplay &&
+        user.side.active.every((own) => !own || own.fainted || own.ability === x.ability)
+  return same ? 'sameAbility' : undefined
 }
 function alreadySo(b: Battle, user: SimPokemon, move: SimActiveMove, out: readonly SimPokemon[]): Already {
   const on: Already['on'] = new Map()
-  if (move.category !== 'Status') return { on, whole: false }
+  if (move.category !== 'Status') return { on }
   // Mean Look and the like trap by a name of their own.
   const id = toId(move.volatileStatus ?? (['meanlook', 'block'].includes(move.id) ? 'trapped' : move.id))
   for (const x of out) {
+    const has = x !== user && hasAlready(user, move, x)
+    if (has) on.set(refOf(x), { already: has })
     // Lock-On is on its user.
-    if ((move.id === 'lockon' ? user : x).volatiles[id]) on.set(refOf(x), { already: true })
+    else if ((move.id === 'lockon' ? user : x).volatiles[id]) on.set(refOf(x), { already: true })
     else if (x.status && (move.status || move.id === 'yawn')) on.set(refOf(x), { by: x.status })
   }
   const side = b.sides.find((s) => (s === user.side) === (move.target !== 'foeSide'))!
@@ -670,7 +700,13 @@ function alreadySo(b: Battle, user: SimPokemon, move: SimActiveMove, out: readon
     (!!move.weather && b.field.weather === toId(move.weather)) ||
     (!!move.terrain && b.field.terrain === toId(move.terrain)) ||
     (move.id === 'perishsong' && out.every((x) => x.volatiles.perishsong))
-  return { on, whole }
+  if (whole) return { on, whole }
+  // Its user's own type.
+  if (move.id === 'conversion') {
+    const { type } = b.dex.getActiveMove(user.moveSlots[0]!.id)
+    if (user.hasType(type)) return { on, whole: { type: toId(type) as TypeId } }
+  }
+  return { on }
 }
 /** A move made now on a copy of the battle, before anyone else acts: those slower still to move, and attacking (Sucker
  * Punch), and one that takes two turns at its second. */
@@ -797,7 +833,7 @@ function stoppedBy(
 ): Pick<Expected, 'by' | 'back' | 'already'> {
   const back = tried.events.find((e) => e.type === 'move' && e.who !== user && e.from === 'magicbounce')
   if (back) return { by: 'magicbounce', back: true }
-  if (!on) return tried.already.whole ? { already: true } : {}
+  if (!on) return tried.already.whole ? { already: tried.already.whole } : {}
   for (const e of tried.events) {
     if (e.who !== on) continue
     const named = e.type === '-activate' || e.type === '-block' || e.type === '-ability' || e.type === '-end'
@@ -811,10 +847,14 @@ function stoppedBy(
     return (e.type === '-block' && KEEPERS.has(id)) || (DRAWERS.has(id) && e.who !== user)
   })
   if (other) return { by: other.from ?? other.id }
-  // Its type may keep it off all the same.
   const immune = tried.events.some((e) => e.type === '-immune' && e.who === on)
+  const already = tried.already.on.get(on)
+  // The one immunity that is its being so already: Worry Seed's on Insomnia, looked at before any other.
+  if (immune) return (move === 'worryseed' && already) || {}
+  // Out of its reach.
+  if (tried.events.some((e) => e.type === '-miss' && e.target === on)) return {}
   const failed = !tried.worked || tried.events.some((e) => e.type === '-fail')
-  return (!immune && failed && tried.already.on.get(on)) || {}
+  return (failed && already) || {}
 }
 
 /** What each of a Pokémon's moves would do as things stand, itself Mega Evolved first or not: to each it could be aimed at
@@ -834,7 +874,7 @@ function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, M
     // On its user alone, only that it's on already.
     if (kind === 'self' && !disabled && move.category === 'Status') {
       const { worked, already } = tryMove(state, ref, mega, id, undefined, 0)
-      if (!worked && already.whole) out[id] = { on: [], fails: { already: true } }
+      if (!worked && already.whole) out[id] = { on: [], fails: { already: already.whole } }
       continue
     }
     if (disabled || !move.exists || !(AIMED.has(kind) || WIDE.has(kind))) continue
@@ -880,7 +920,8 @@ function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, M
         if (attacks && healed > 0 && !by) on.push({ target, min: 0, max: 0, ko: 0, heals: (healed / p.maxhp) * 100 })
         // An ally at full HP may be hurt by then.
         else if (id === 'pollenpuff' && own(target) && !by) continue
-        else if (attacks || !most.worked || back || (by && !touched && kind.startsWith('allAdjacent')))
+        // Doodle fails and counts as having worked.
+        else if (attacks || !most.worked || back || already || (by && !touched && kind.startsWith('allAdjacent')))
           on.push({
             target,
             min: 0,
@@ -1457,7 +1498,9 @@ function doneInTurn(state: string, actions: Actions, chosen: Record<string, stri
       return [{ ...none, none: true, by, back, already, ...(by && TAKERS.has(by) && { taken: true }) }]
     return []
   })
-  const why = most.already.whole ? { already: true } : ((most.aimed && most.already.on.get(most.aimed)) ?? {})
+  const why = most.already.whole
+    ? { already: most.already.whole }
+    : ((most.aimed && most.already.on.get(most.aimed)) ?? {})
   const fails = !targets.length && most.events.some((e) => e.type === '-fail' && e.who === ref)
   return { on, targets, move: move.id, ...(fails && { fails: why }) }
 }

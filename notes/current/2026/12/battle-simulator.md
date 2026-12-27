@@ -67,6 +67,8 @@ Review turn.
 - To check again after a change to the engine: `npm run sim-check` (2026-12-27, `scripts/sim-check/`, in the feature doc), the audit's scripts cleaned up. The originals and the one-off ones (pictures, the
   calculator's comparison) are still in `notes/scratch/battle-sim/`.
 - The gaps it found are fixed (2026-12-27): Symbiosis's line names the item given, Lock-On and Minimize are on the field, and "No effect" names an Air Balloon, Magnet Rise or Telekinesis (a patch in `battleSim.ts`, so the log does too).
+- Soak, Magic Powder, Trick-or-Treat, Forest's Curse, Conversion, Worry Seed, Simple Beam, Entrainment, Role Play and Doodle say it when the type or ability is already so (2026-12-27, `hasAlready` in `engine.ts`). Not Skill Swap, which works
+  between two of the same ability, nor Reflect Type, which never fails for it. The wording is proposed, the owner to settle it: "Already Water type", "Already has Insomnia", "Same ability".
 - Next, none started: view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs.
 
 ### Where it stands
