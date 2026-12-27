@@ -171,6 +171,9 @@ The shell, on every page (`src/App.vue`):
 - [ ] Every row of the tracker, and of step 3's two tables, Done.
 - [ ] Every area in light and dark, in both artworks, on desktop and a real phone.
 - [ ] Firefox, Safari, a screen reader: none tried yet on any page.
+- [ ] How pages link to each other, a pass over the whole site: links to clean up, update or add (the owner, 2026-12-27).
+- [ ] A performance check of every page, at the very end, once nothing else changes (the owner, 2026-12-27): on the production build
+      (`just preview`), as the dev server is slower.
 - [ ] No leftovers: rules for the old look, the opt-in class, `arcade` props. The calculator's old branches (`v-if="arcade"`'s
       else, `CalcView`'s folding conditions bar, `SolverSet` and `DamageRow` without `card`) are on no page since 2026-12-26.
 - [ ] Docs: the feature docs, `CLAUDE.md`, the changelog if it's to say so. This file and `pages/` move to
