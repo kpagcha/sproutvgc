@@ -329,14 +329,14 @@ const chipText = computed(() =>
 </template>
 
 <style scoped>
-/* As a tournament team's set (`TeamSets`), every part a button: a 2px ink border rather than a hard shadow, as the
-   damage calculator's and the speed pages' controls are. */
+/* As a tournament team's set (`TeamSets`), every part a button: a thin ink outline, as what's set has, its parts apart
+   by hairlines. Its parts have no pencils nor boxes of their own: six slots of nine would be all pencils. */
 .set {
   display: flex;
   flex-direction: column;
   min-width: 0;
   background: var(--panel);
-  border: 2px solid var(--ink);
+  border: 1px solid var(--ink);
 }
 /* Its type badges flat, no shadow, not lifting as what they're in is hovered. */
 :root:root .set :deep(:is(.type-badge, .category-badge)),
@@ -345,8 +345,8 @@ const chipText = computed(() =>
   transform: none;
 }
 .set.empty {
+  border-color: var(--muted);
   border-style: dashed;
-  box-shadow: none;
 }
 .set-head {
   display: flex;
@@ -354,7 +354,7 @@ const chipText = computed(() =>
   gap: 10px;
   padding: 2px 6px 2px 6px;
   background: var(--panel-alt);
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 /* An empty slot's placeholders, but the Pokémon's, faded: they need a Pokémon first. */
 .set.empty .set-facts,
@@ -368,29 +368,35 @@ const chipText = computed(() =>
   height: 22px;
   border: 1px dashed var(--border);
 }
+/* Filled under the pointer a little past its text, the room taken back by its margin. */
 .slot-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
-  padding: 0;
+  margin: 0 -5px;
+  padding: 1px 4px;
   font: inherit;
   font-weight: bold;
-  color: var(--link);
+  color: var(--text);
   text-align: left;
   background: none;
   border: 1px solid transparent;
   cursor: pointer;
 }
 .slot-btn:hover {
-  text-decoration: underline;
+  background: var(--hover);
+}
+.slot-btn:active {
+  box-shadow: var(--sunk);
 }
 /* What's not picked yet: a dashed box saying what goes there. */
 .slot-btn.placeholder {
-  padding: 0 6px;
+  margin: 0;
+  padding: 1px 6px;
   font-weight: normal;
   color: var(--muted);
-  border: 1px dashed var(--border);
+  border: 1px dashed var(--muted);
 }
 /* A part breaking the team's rules: in red, a wavy underline under it, its tooltip saying why. */
 .slot-btn.clash {
@@ -399,12 +405,15 @@ const chipText = computed(() =>
   text-underline-offset: 3px;
 }
 /* The part being picked. */
-.slot-btn.active {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
+.slot-btn.active,
+.slot-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
 }
 .sprite-btn {
   flex: none;
+  margin: 0;
+  padding: 0;
 }
 /* The first step: the Pokémon's placeholders glowing in the accent and back, slowly; held lit with reduced motion. */
 .beckon .blank,
@@ -469,8 +478,9 @@ const chipText = computed(() =>
 .set-item {
   flex: 0 1 auto;
   min-width: 0;
-  margin-left: 6px;
+  margin-left: 2px;
   font-size: 0.92em;
+  font-weight: normal;
   white-space: nowrap;
 }
 .set-item > :deep(*) {
@@ -492,11 +502,11 @@ const chipText = computed(() =>
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 6px;
-  padding: 8px 10px 4px;
+  gap: 2px 10px;
+  padding: 7px 10px 5px;
 }
 .nature {
-  color: var(--muted);
+  font-weight: normal;
 }
 /* Holding its Mega Stone, whether it's the one that Mega Evolves: a switch in its menu (a track and its knob, the knob
    right and the track filled when on). */
@@ -521,11 +531,11 @@ const chipText = computed(() =>
   transition: transform 0.15s ease;
 }
 .mega-item.on .track {
-  background: var(--accent);
+  background: var(--sel);
   border-color: var(--ink);
 }
 .mega-item.on .knob {
-  background: var(--accent-text);
+  background: var(--sel-text);
   transform: translateX(14px);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -549,9 +559,9 @@ const chipText = computed(() =>
   --icon-scale: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
+  gap: 6px;
   margin: 0;
-  padding: 4px 8px 8px;
+  padding: 4px 8px 10px;
   list-style: none;
 }
 .set-move {
@@ -559,15 +569,19 @@ const chipText = computed(() =>
   min-height: 28px;
   width: 100%;
   gap: 5px;
+  margin: 0;
   padding: 3px 5px 3px 3px;
-  font-size: 0.9em;
+  font-size: 0.92em;
   font-weight: normal;
-  color: inherit;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
+  background: var(--cell);
+}
+.set-move:hover {
+  background: var(--hover);
 }
 .set-move.placeholder {
   padding-left: 8px;
+}
+.set-move.placeholder:not(:hover) {
   background: none;
 }
 .move-name {
@@ -578,41 +592,45 @@ const chipText = computed(() =>
 /* The stat points' row at the card's foot. */
 .stats-box {
   margin-top: auto;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .stats-line {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
+  padding: 4px;
 }
-/* The compact row: a button, quiet (no outline, no tints) until hovered, when it's lit as the page's quiet ones are;
-   each stat's shorthand, faint, over its stat; what's left to spend after them, the pencil at its end. */
+/* The compact row: a button, quiet (no outline, no tints) until hovered; what's left to spend after its stats. */
 .stats-chip {
   display: inline-flex;
   flex: 1;
   min-width: 0;
   align-items: center;
   gap: 5px;
-  padding: 3px 5px;
+  padding: 4px 6px;
   font: inherit;
   color: inherit;
   text-align: left;
   background: none;
-  border: 1px solid transparent;
+  border: 0;
+}
+button.stats-chip {
   cursor: pointer;
 }
 button.stats-chip:hover {
   background: var(--hover);
-  border-color: var(--border-strong);
 }
-.stats-chip.active {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+button.stats-chip:active {
+  box-shadow: var(--sunk);
+}
+.stats-chip.active,
+.stats-chip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 0;
 }
 /* Its stats as the damage solver's box, compact: two groups of three rows side by side, a stat's name, a thin bar of
-   its points (none to all, the text's color softened), its points and the stat they give, lined up down the rows. */
+   its points (none to all, flat, in a softened blue), its points and the stat they give, lined up down the rows. */
 .prows {
   display: grid;
   flex: 1;
@@ -620,7 +638,7 @@ button.stats-chip:hover {
   align-items: center;
   gap: 1px 6px;
   min-width: 0;
-  font-size: 0.78em;
+  font-size: 0.82em;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
@@ -649,13 +667,13 @@ button.stats-chip:hover {
 }
 .pbar {
   position: relative;
-  height: 4px;
-  background: color-mix(in srgb, var(--border) 40%, transparent);
+  height: 6px;
+  background: var(--groove);
 }
 .pfill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: color-mix(in srgb, var(--text) 55%, transparent);
+  background: color-mix(in srgb, var(--accent) 65%, var(--muted));
 }
 .ppts {
   text-align: right;
@@ -684,13 +702,22 @@ button.stats-chip:hover {
 .chip-left.over {
   color: var(--bad);
 }
-.editor {
-  padding: 0 8px 8px;
-}
 /* Two cards to a row (narrow, `TeamBuilderView`'s), their moves one under another; one to a row, two by two again. */
 @media (max-width: 900px) and (min-width: 521px) {
   .set-moves {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* On phones, room for a finger. */
+@media (max-width: 720px) {
+  .set-move {
+    min-height: 34px;
+  }
+  .set-facts .slot-btn {
+    min-height: 32px;
+  }
+  .set-facts {
+    padding-block: 5px 3px;
   }
 }
 </style>

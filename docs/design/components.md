@@ -101,11 +101,22 @@ of its own. Named for what it sets ("Weather") until something's picked. As wide
 end. On phones one row, More opening a dialog. _`.setting`, look; one of
 several, `CalcFieldRow` and `CalcMoreConditions`._
 
+## Choice in a panel
+
+One of a few where one always is (a chart's view): joined cells, 1px ink round them, a hairline between, the one shown in the gold.
+In a part's heading strip it's at its end. _`SegmentedControl` with `cells-switch`, look. **Proposed:** on the team builder first._
+
 ## Tiles
 
 On or off settings that belong to a panel: joined tiles, three to a row so every name fits on one line, a hairline between, the
 last one More. Mixed one- and two-line names don't line up. Two to a row where
 the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
+
+## Team slot
+
+A team's set as a sheet: 1px ink round it, hairlines between its parts, its moves on faint cells. Each part is a button in the text's
+color, filled under the pointer, a dashed box until it's picked. No pencils nor cells of their own: six slots of nine parts would be
+all pencils. _`TeamSlot`; the team builder's._
 
 ## Compact set
 

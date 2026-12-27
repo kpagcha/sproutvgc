@@ -116,7 +116,7 @@ const title = computed(() =>
 
       <!-- The teams closest to it: its Pokémon on them at full strength, the rest faded. -->
       <template v-if="closest.length">
-        <h3 class="closest-head">{{ t('builder.tournaments.closest') }}</h3>
+        <h3 class="part-strip closest-head">{{ t('builder.tournaments.closest') }}</h3>
         <ul class="closest">
           <li v-for="c in closest" :key="`${c.team.event.id}:${c.team.placing}`">
             <AppLink
@@ -154,27 +154,16 @@ const title = computed(() =>
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 12px;
-  border: 2px solid var(--ink);
-  background: var(--panel-alt);
-}
-.core-numbers.idle {
-  border-style: dashed;
-  border-color: var(--border-strong);
-  background: transparent;
 }
 .cn-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 4px 8px;
 }
 .cn-title {
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  font-size: 0.8em;
+  font-size: 1.1em;
+  font-weight: bold;
 }
 .cn-mons {
   display: inline-flex;
@@ -185,8 +174,12 @@ const title = computed(() =>
   gap: 8px;
   margin: 0;
 }
+.cn-grid > div + div {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
 .cn-grid dt {
-  font-size: 0.78em;
+  font-size: 0.85em;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -194,12 +187,14 @@ const title = computed(() =>
   margin: 0;
 }
 .big {
-  font-size: 1.45em;
-  font-weight: 800;
-  line-height: 1.1;
+  font-size: 1.4em;
+  font-weight: bold;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
 }
 .sub {
-  font-size: 0.8em;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
   color: var(--muted);
 }
 .good {
@@ -208,34 +203,38 @@ const title = computed(() =>
 .bad {
   color: var(--bad);
 }
-.closest-head {
-  margin: 14px 0 6px;
-  font-size: 0.75em;
-  font-weight: bold;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--muted);
+.core-numbers + .closest-head {
+  --strip-gap: 0px;
 }
+/* Rows across the panel, a hairline between. */
 .closest {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 0;
+  margin: 0 calc(-1 * var(--panel-pad));
   padding: 0;
   list-style: none;
+}
+.core-numbers:has(+ .closest-head) {
+  margin-bottom: 16px;
+}
+.closest > li {
+  border-bottom: 1px solid var(--line);
 }
 .closest-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 12px;
-  padding: 4px 6px;
+  padding: 4px var(--panel-pad);
   color: inherit;
   text-decoration: none;
-  border: 1px solid var(--border);
 }
 .closest-row:hover {
-  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+  background: var(--hover);
+}
+.closest-row:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 .six {
   display: inline-flex;
@@ -252,6 +251,7 @@ const title = computed(() =>
 }
 .player {
   font-weight: bold;
+  color: var(--link);
 }
 .to-teams {
   margin: 12px 0 0;

@@ -25,6 +25,8 @@ As of 2026-12-27:
   build set from Head to head or a part from the sticky bar.
 - **Done:** the Speed tiers, called done by the owner on 2026-12-27 after their three phases ([pages/speed-tiers.md](pages/speed-tiers.md)).
   Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour on a phone.
+- **In progress:** the team builder, on branch `redesign-team-builder`, its phase 1 settled by the owner on 2026-12-27 ([pages/team-builder.md](pages/team-builder.md)).
+  Looked at in Chrome in light, dark and on a phone's width; what's left is in its note.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   A page takes the changed colors through `.look` until step 2.
 - **Next: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
@@ -221,10 +223,10 @@ Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed the
 
 Feature doc: `tools-team-builder.md`.
 
-| Page          | Address               | View              | Status | Stands out      | Main work                                                                                                               |
-| ------------- | --------------------- | ----------------- | ------ | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Team builder  | `/tools/team-builder` | `TeamBuilderView` | To do  | The team's gaps | `TeamSlot` as field cells or compact sets; its panels (`TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`) |
-| A shared team | `/t/:slug`            | `SharedTeamView`  | To do  | The team        | `TeamSets` and `TeamActions`, from step 3                                                                               |
+| Page          | Address               | View              | Status      | Stands out      | Main work                                                                                                                                                            |
+| ------------- | --------------------- | ----------------- | ----------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Team builder  | `/tools/team-builder` | `TeamBuilderView` | In progress | The team's gaps | Phase 1 settled; phase 2 to offer. `TeamSlot`, `TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`. Note: [pages/team-builder.md](pages/team-builder.md) |
+| A shared team | `/t/:slug`            | `SharedTeamView`  | To do       | The team        | `TeamSets` and `TeamActions`, from step 3                                                                                                                            |
 
 ### 5. Type tools
 
@@ -340,12 +342,29 @@ when it's merged. Merging it conflicts in docs only (tried 2026-12-25):
 3. Build it, by While. A rule that doesn't fit the page: ask, then change the rule where it's written.
 4. Start a note in `pages/` if there's something to remember: the owner's decisions, what was tried and dropped, what's left. A page
    that only took tokens needs none.
-5. Show it and stop. Once the owner says it's settled, **ask: phase 2, or happy with it as it is?**
+5. Show it, in [its artifact](#a-pages-artifact), and stop. Once the owner says it's settled, **ask: phase 2, or happy with it as it is?**
 6. [Phase 2](#phase-2-judging-the-page), if they want it: look, suggest, build what they pick, show it. Then **ask: phase 3, or happy with
    phase 2?**
 7. [Phase 3](#phase-3-creativity), if they want it.
 8. Go through After, update the docs, and mark the row Done, saying which phase it stopped at. Say which checks weren't done: browser
    ones are only on the owner's word.
+
+### A page's artifact
+
+Every page has one artifact, "<Page>, every phase", and it grows: Before and Phase 1 when phase 1 is shown, then Phase 2, then Phase 3, each
+added to the same artifact as it's built, never a new one a phase (the owner, 2026-12-27). A page isn't shown without it.
+
+- **Real screenshots, the same setup in every phase**: the same Pokémon, settings, windows and scroll. Before is the page as it was before
+  phase 1, shot from a worktree of that commit; it can't be shot later without one, so it's kept.
+- A switch stuck to the top flips every desktop screenshot in place; phones' stand side by side. Under each, what changed in that phase, in a
+  few short lines.
+- The states that matter: the first screen, each main panel, dark, phones, and whatever the phase changed most.
+- Look at every screenshot before it goes up, zoomed in, and fix the page where they show something wrong. Taking them is part of the
+  phase: it needs no asking, unlike other browser checks.
+- A phase changed after it was shown: its screenshots are taken again.
+- Its link goes in the page's note. What makes it (the script, the shots, the page) stays in `notes/scratch/<page>-phases/`, untracked, for the
+  next phase. The models: [Bulk tiers](https://claude.ai/artifact/J6Eero21NYJbnE6v6tKUHD) and
+  [Team builder](https://claude.ai/artifact/EHQEHmbHAW9U7kg3EGqDUt).
 
 ### Phase 2: judging the page
 
@@ -404,6 +423,7 @@ something found on no other page. Never started without asking, and most pages m
 - [ ] By keyboard, and with reduced motion.
 - [ ] Every other page using a component that changed.
 - [ ] Contrast on `--cell` and `--hover`.
+- [ ] Its artifact has this phase, its screenshots looked at.
 - [ ] `npm run lint` and `npm run build`; the docs updated in the same change.
 
 ### A page's note
@@ -411,7 +431,7 @@ something found on no other page. Never started without asking, and most pages m
 ```md
 # <Page>: redesign
 
-Status, and what stands out on it.
+Status, what stands out on it, and the link to its artifact.
 
 ## Decided by the owner
 

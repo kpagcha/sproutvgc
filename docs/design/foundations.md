@@ -182,7 +182,8 @@ part of a panel follow this table instead.
 
 - **The owner picks icons.** Lucide, squared off, and Flaticon's Regular Straight for battle conditions. Don't add, draw or
   trace one.
-- **A pencil opens an editor or a picker. An arrow drops or folds in place.** Nothing else means either.
+- **A pencil opens an editor or a picker. An arrow drops or folds in place.** Nothing else means either. The exception is a team's
+  slots, whose parts open pickers with no pencil: there would be over fifty (2026-12-27).
 - Both are quiet (`--muted`, 75% opacity), without a box of their own, in one column at the end of the rows: the whole cell or
   line is the button. A bordered square round each made the least important part of the row its loudest.
 - An arrow that folds something is **one button for both states, in the same exact place,** and turns 180°.

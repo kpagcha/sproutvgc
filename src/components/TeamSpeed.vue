@@ -14,9 +14,9 @@ import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
-// The team builder's Speed, a panel laid out as its Defense and Offense (`TeamBalance`): a verdict, then cards: the
+// The team builder's Speed, a panel laid out as its Defense and Offense (`TeamBalance`): a verdict, then its parts: the
 // chart against the meta's Speeds (`BalanceLanes`, one lane; the team's side as it is, in Tailwind or under Trick Room,
-// its choice in the card's header, remembered), with the ways to the speed tiers (the team found there) and the
+// its choice in the strip, remembered), with the ways to the speed tiers (the team found there) and the
 // comparison (the team as yours, at its builds) under it, and what controls Speed on the team. The meta's side comes in after the page (`meta`: undefined until
 // then, null with no meta). Folds, folded by default on phones, then as last left. Bare (`bare`), its chart alone with
 // its choice over it, for the pinned slot's dock on phones, the choice shared with the panel (`useChartModes`).
@@ -90,7 +90,7 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
 
 <template>
   <div v-if="bare" class="bare">
-    <SegmentedControl v-model="mode" class="mode soft" :label="t('builder.speed.modeLabel')" :options="modes" />
+    <SegmentedControl v-model="mode" class="mode cells-switch" :label="t('builder.speed.modeLabel')" :options="modes" />
     <BalanceLanes
       :lanes
       :ends
@@ -107,8 +107,8 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
     <div class="dash-wrap">
       <div class="dash">
         <!-- The chart against the meta. -->
-        <section class="card chart-card">
-          <header class="card-head">
+        <section class="part chart-part">
+          <header class="part-strip">
             <h3 v-tip="howBody" class="tipped" tabindex="0" :aria-label="howBody?.textContent ?? undefined">
               {{ t('builder.speed.chart') }}
             </h3>
@@ -120,7 +120,7 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
             </div>
             <SegmentedControl
               v-model="mode"
-              class="mode soft"
+              class="mode cells-switch"
               :label="t('builder.speed.modeLabel')"
               :tip="t('builder.speed.modeTip')"
               :options="modes"
@@ -138,8 +138,8 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
         </section>
 
         <!-- What controls Speed. -->
-        <section class="card control-card">
-          <header class="card-head">
+        <section class="part control-part">
+          <header class="part-strip">
             <h3>{{ t('builder.speed.control') }}</h3>
           </header>
           <p v-if="!control.length" class="muted none">{{ t('builder.speed.noControl') }}</p>
@@ -164,65 +164,69 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
   flex-direction: column;
   gap: 6px;
 }
+/* Its parts reach its foot, their own room under them; eased with the summary's margin as it folds. */
+.balance {
+  transition: padding-bottom 0.2s ease-out;
+}
+.balance[open] {
+  padding-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .balance {
+    transition: none;
+  }
+}
 .balance > summary {
   cursor: pointer;
   font-family: var(--font-display, inherit);
   font-weight: bold;
 }
-/* The verdict, as the Defense and Offense panels': a callout before the cards, its left edge the lane's color. */
+/* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  font-weight: 600;
+  margin: 0 0 var(--panel-pad);
+  font-size: 1.1em;
+  font-weight: bold;
   line-height: 1.35;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
 }
-/* The chart and what controls Speed side by side (wide), one under the other (narrow). */
+/* The chart and what controls Speed side by side (wide), one under the other (narrow), across the panel. */
 .dash-wrap {
   container-type: inline-size;
+  margin: 0 calc(-1 * var(--panel-pad));
 }
 .dash {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'chart' 'control';
-  gap: 12px;
 }
 @container (min-width: 760px) {
   .dash {
     grid-template-columns: minmax(0, 1fr) 15rem;
     grid-template-areas: 'chart control';
   }
+  .control-part {
+    border-left: 1px solid var(--line);
+  }
 }
-.chart-card {
+.chart-part {
   grid-area: chart;
 }
-.control-card {
+.control-part {
   grid-area: control;
 }
-.card {
+/* A part: a quiet strip over what answers it. Beside another, a hairline between. */
+.part {
   min-width: 0;
-  padding: 12px 14px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
+  padding: 0 var(--panel-pad) 16px;
 }
-.card-head {
-  display: flex;
+.part-strip {
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  margin-bottom: 12px;
+  gap: 4px 12px;
 }
-.card-head h3 {
+.part-strip h3 {
   margin: 0;
-  font-size: 0.78em;
-  font-weight: bold;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: inherit;
 }
-.card-head h3.tipped {
+.part-strip h3.tipped {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
   cursor: help;
@@ -236,17 +240,14 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
 .how p + p {
   margin-top: 6px;
 }
+/* Its label and choices each on one line, the choices under the label where the two don't fit on one. */
 .mode {
-  margin-left: auto;
-  font-size: 0.9em;
   flex-wrap: wrap;
   row-gap: 4px;
-  white-space: nowrap;
 }
-@media (max-width: 720px) {
-  .mode {
-    margin-left: 0;
-  }
+/* No taller than the strip beside it. */
+.part-strip > .mode {
+  padding-block: 3px;
 }
 /* What controls Speed: a group per kind, its name over its chips. */
 .control-group + .control-group {
@@ -273,8 +274,7 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
   min-height: 26px;
   padding: 1px 4px 1px 8px;
   font-size: 0.85em;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  background: var(--cell);
 }
 /* The ways to the speed pages, under the chart. */
 .links {
@@ -286,7 +286,7 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
 }
 .bone {
   display: block;
-  background: var(--border);
+  background: var(--groove);
   opacity: 0.5;
   animation: pulse 1.2s ease-in-out infinite alternate;
 }

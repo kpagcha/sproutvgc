@@ -293,7 +293,7 @@ const colLabel = (c: Chart, col: Column) =>
 /* Opened out over what's around it. */
 .col.open {
   z-index: 2;
-  background-color: color-mix(in srgb, var(--accent) 8%, transparent);
+  background-color: var(--hover);
 }
 .side {
   display: flex;
@@ -361,9 +361,6 @@ const colLabel = (c: Chart, col: Column) =>
 .down .block + .block {
   margin-top: -1px;
 }
-.open .side {
-  filter: drop-shadow(2px 2px 0 var(--ink));
-}
 /* STAB: a dot in the block's corner, clear of its icon. */
 :is(.block, .swatch).stab {
   background-image: radial-gradient(circle at right 4px top 3px, var(--m2-fg) 0 2px, transparent 2.5px);
@@ -380,7 +377,7 @@ const colLabel = (c: Chart, col: Column) =>
   flex-wrap: wrap;
   gap: 4px 14px;
   margin: 16px 0 0;
-  font-size: 0.78em;
+  font-size: 0.85em;
 }
 .legend-side {
   display: inline-flex;
@@ -447,9 +444,6 @@ const colLabel = (c: Chart, col: Column) =>
   .side {
     width: auto;
     min-width: 0;
-  }
-  .open .side {
-    filter: none;
   }
   .up {
     flex-direction: row;

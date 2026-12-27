@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
 import { createReusableTemplate, useElementSize, useMediaQuery, watchDebounced } from '@vueuse/core'
+import '@/styles/look.css'
 import { shareHistory } from '@/lib/shareLink'
 import { useRouter } from 'vue-router'
 import {
@@ -688,7 +689,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
 </script>
 
 <template>
-  <div class="builder">
+  <div class="builder look">
     <!-- Its sections, a row of links stuck to the top, the one being read marked. -->
     <SectionNav :sections>
       <!-- The team's Megas, at hand as the page scrolls: the one that Mega Evolves in the insights pressed. -->
@@ -790,7 +791,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
       <SyncNote part="teams" />
       <p v-if="localOnly" class="sync-note muted">{{ t('builder.sync.localOnly', { cap: teamsCap }) }}</p>
       <ModalDialog v-model:open="menuOpen" :label="t('builder.saved')">
-        <div class="panel saved-dialog">
+        <div class="look panel saved-dialog">
           <!-- Its heading, and at its end the way to delete them all, quiet, as the site's other clearing is. -->
           <div class="saved-head">
             <h2>{{ t('builder.saved') }}</h2>
@@ -819,7 +820,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
             <template #button="{ open: on, toggle }">
               <button
                 type="button"
-                class="btn common-all share-toggle"
+                class="btn quiet common-all share-toggle"
                 :class="{ changed: shareChanged }"
                 :aria-expanded="on"
                 @click="toggle"
@@ -868,7 +869,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           <!-- What the meta shown runs most, put in every slot at once: their sets, or their spreads alone. -->
           <OptionsMenu v-if="hasAny" :title="t('builder.common')">
             <template #button="{ open: on, toggle }">
-              <button type="button" class="btn common-all" :aria-expanded="on" @click="toggle">
+              <button type="button" class="btn quiet common-all" :aria-expanded="on" @click="toggle">
                 <Sparkles :size="14" aria-hidden="true" />{{ t('builder.common') }}
                 <ChevronDown class="chevron" :class="{ open: on }" :size="14" aria-hidden="true" />
               </button>
@@ -962,7 +963,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           fill
           @update:open="!$event && (pinnedAt = null)"
         >
-          <div v-if="pinned !== null" class="panel pin-dialog">
+          <div v-if="pinned !== null" class="look panel pin-dialog">
             <div class="pin-bar">
               <span class="pin-title">
                 <PokemonIcon :id="battling[pinned]!.as!" />
@@ -976,7 +977,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
               <section class="dock-chart">
                 <SegmentedControl
                   v-model="dockChart"
-                  class="soft dock-tabs"
+                  class="cells-switch dock-tabs"
                   :label="t('builder.pinChart')"
                   :options="dockCharts"
                 />
@@ -986,7 +987,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
               <section class="dock-edit">
                 <SegmentedControl
                   v-model="dockEdit"
-                  class="soft dock-tabs"
+                  class="cells-switch dock-tabs"
                   :label="t('builder.pinEdit')"
                   :options="dockEdits"
                 />
@@ -1000,7 +1001,9 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
                     >
                       {{ members[pinned]!.nature ? natureName(members[pinned]!.nature!) : t('builder.nature') }}
                     </button>
-                    <span v-if="dockLeft" class="dock-left">{{ dockLeft }}</span>
+                    <span v-if="dockLeft" class="dock-left" :class="{ over: pointsLeft(members[pinned]!) < 0 }">{{
+                      dockLeft
+                    }}</span>
                   </p>
                   <PointsEditor
                     no-confirm
@@ -1288,10 +1291,20 @@ section {
   padding: 2px 8px;
   font: inherit;
   color: inherit;
-  background: var(--panel-alt);
-  border: 1px solid var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  background: var(--panel);
+  border: 1px solid var(--ink);
   cursor: pointer;
+}
+.saved-toggle:hover {
+  background: var(--hover);
+}
+.saved-toggle:active {
+  box-shadow: var(--sunk);
+}
+.saved-toggle:focus-visible,
+.saved-team :is(.saved-open, .icon-btn):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -2px;
 }
 /* A drop-down's button's chevron, turned over while it's open. */
 .chevron {
@@ -1380,12 +1393,17 @@ section {
   align-items: center;
   gap: 2px;
   padding: 2px 4px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
+  background: var(--cell);
 }
+.saved-team:hover {
+  background: var(--hover);
+}
+/* The open one, in the quiet yellow: one always is. */
 .saved-team.on {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  --muted: var(--sel-text);
+  color: var(--sel-text);
+  background: var(--sel-quiet);
+  box-shadow: var(--sunk);
 }
 .saved-list .saved-team {
   min-width: 0;
@@ -1452,6 +1470,9 @@ section {
 .star.starred {
   color: var(--accent);
 }
+.saved-team.on .star.starred {
+  color: inherit;
+}
 .star.starred :deep(svg) {
   fill: currentColor;
 }
@@ -1516,7 +1537,7 @@ section {
   display: flex;
   align-items: stretch;
   background: var(--panel-alt);
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--line);
 }
 .pin-title {
   display: flex;
@@ -1529,10 +1550,10 @@ section {
 }
 .pin-off {
   padding: 0 12px;
-  color: var(--accent);
+  color: var(--muted);
   background: none;
   border: 0;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line);
   cursor: pointer;
 }
 .pin-name {
@@ -1561,7 +1582,7 @@ section {
 .dock-edit {
   margin-top: auto;
   padding-top: 8px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .dock-tabs {
   align-self: flex-start;
@@ -1575,13 +1596,16 @@ section {
 }
 .dock-left {
   font-weight: bold;
-  color: var(--accent);
+  color: var(--warn);
+}
+.dock-left.over {
+  color: var(--bad);
 }
 .dock-nature {
   padding: 0;
   font: inherit;
   font-weight: bold;
-  color: var(--link);
+  color: var(--text);
   background: none;
   border: 0;
   cursor: pointer;
@@ -1590,10 +1614,10 @@ section {
   padding: 0 6px;
   font-weight: normal;
   color: var(--muted);
-  border: 1px dashed var(--border);
+  border: 1px dashed var(--muted);
 }
-.dock-edit .pin-slot :deep(.set) {
-  box-shadow: none;
+.dock-nature:hover {
+  background: var(--hover);
 }
 .team-head {
   display: flex;
@@ -1611,7 +1635,7 @@ section {
 .share-toggle {
   position: relative;
 }
-.share-toggle.changed {
+:root:root:root .share-toggle.changed {
   color: var(--warn);
 }
 .share-toggle .dot {
@@ -1647,6 +1671,9 @@ section {
   font: inherit;
   font-size: 1.15em;
   font-weight: bold;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--ink);
 }
 /* On phones the name the row's width, the way to copy the team under it. */
 @media (max-width: 720px) {
@@ -1664,13 +1691,12 @@ section {
   margin-bottom: 12px;
   padding: 8px 10px 10px;
   background: var(--panel-alt);
-  border: 1px solid var(--border);
+  border: 1px solid var(--line);
 }
 .notes-label {
   display: block;
   margin-bottom: 4px;
-  font-size: 0.8em;
-  font-weight: bold;
+  font-size: 0.85em;
 }
 .notes textarea {
   display: block;
@@ -1747,26 +1773,25 @@ section {
   justify-content: flex-end;
   margin-top: 0;
 }
-/* The team's Megas in the row of section links, as quiet as the links: each a small icon, faint until it's the one
-   that Mega Evolves, which is underlined as the section being read is. */
+/* The team's Megas in the row of section links: each a small icon, faint until it's the one that Mega Evolves, lit in
+   the selection's yellow. */
 .megas {
   display: flex;
   align-items: center;
   gap: 4px;
   padding-left: 8px;
-  border-left: 1px solid var(--border);
+  border-left: 1px solid var(--line);
 }
 .megas-label {
-  font-size: 0.78em;
+  font-size: 0.85em;
   font-weight: bold;
 }
 .mega-pick {
   display: flex;
-  padding: 2px 2px 0;
+  padding: 2px;
   line-height: 0;
   background: none;
   border: 0;
-  border-bottom: 2px solid transparent;
   cursor: pointer;
 }
 .mega-pick:not(.on) :deep(.sheet-icon) {
@@ -1777,6 +1802,11 @@ section {
   opacity: 1;
 }
 .mega-pick.on {
-  border-bottom-color: var(--accent);
+  background: var(--sel);
+  box-shadow: var(--sunk);
+}
+.mega-pick:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 </style>

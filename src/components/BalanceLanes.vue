@@ -9,16 +9,16 @@ import type { Plotted, Shape, Side } from '@/lib/teamBalance'
 import CategoryIcon from '@/components/CategoryIcon'
 import PokemonIcon from '@/components/PokemonIcon'
 
-// The team builder's Defense or Offense chart (`TeamBalance`'s chart card): a lane per side, physical and special,
-// each labeled by its category's badge and drawn in its color, along one axis of the value they share (an attacking
+// The team builder's Defense or Offense chart (`TeamBalance`'s chart): a lane per side, physical and special,
+// each labeled by its category's badge and drawn in gray, along one axis of the value they share (an attacking
 // stat, or bulk), weaker to the left. In each, the meta's values as a soft ridge (how many of the meta are at each
 // value), the middle half of it a band and its median a line, and over them the team's Pokémon at their own values,
 // stacked a row up where they'd overlap (up to `ROWS`, the plots' height fixed, so every panel's look alike), a
-// diamond on the line at their average; attacking with moves, a line from each to what it hits for at its peak, and
+// diamond in their color on the line at their average; attacking with moves, a line from each to what it hits for at its peak, and
 // the meta's at theirs a dashed curve (`peakShape`). Narrow, each lane's label over its plot. What each mark is in a tooltip
 // (`tip`, `meanTip`); the legend an icon's tooltip at the first plot's top right (tapped on phones). While the meta's
 // side is worked out (`state` 'pending') the plots are placeholders, and with no meta (`state` 'none') they say so.
-// The Speed panel's lane is `speed`, with no badge, in the accent's color.
+// The Speed panel's lane is `speed`, with no badge.
 export type Lane = Side | 'speed'
 export interface LaneView<S extends Lane = Side> {
   side: S
@@ -251,14 +251,9 @@ const placed = computed(() =>
   align-items: end;
   gap: 10px 14px;
 }
-[data-side='physical'] {
-  --c: var(--physical);
-}
-[data-side='special'] {
-  --c: var(--special);
-}
-[data-side='speed'] {
-  --c: var(--accent);
+/* The meta is the ground, in gray whatever the lane, and the reader's own is what stands out, in their color. */
+[data-side] {
+  --c: var(--muted);
 }
 .lane-label {
   --icon-scale: 1.2;
@@ -295,8 +290,8 @@ const placed = computed(() =>
   position: relative;
   /* The same in every panel: room for its rows of icons, and a little over them for the ridge's peak. */
   height: calc(var(--rows) * var(--row-h) + 14px);
-  background: color-mix(in srgb, var(--c) 5%, transparent);
-  border-bottom: 2px solid var(--c);
+  background: var(--cell);
+  border-bottom: 1px solid var(--c);
 }
 /* Placeholders while the meta's side is worked out; with no meta, a word in the first. */
 .plot.pending {
@@ -345,9 +340,7 @@ const placed = computed(() =>
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 2px;
-  margin-left: -1px;
-  background: var(--c);
+  border-left: 1px dashed var(--c);
 }
 .mon {
   position: absolute;
@@ -409,7 +402,7 @@ const placed = computed(() =>
   width: 13px;
   height: 13px;
   margin-left: -6.5px;
-  background: var(--text);
+  background: var(--yours-text);
   border: 2px solid var(--panel);
   transform: rotate(45deg);
 }
@@ -469,9 +462,9 @@ const placed = computed(() =>
   border: 1px solid color-mix(in srgb, var(--text) 40%, transparent);
 }
 .key-median {
-  width: 2px;
+  width: 0;
   height: 12px;
-  background: var(--muted);
+  border-left: 1px dashed var(--muted);
 }
 .key-peak {
   height: 2px;
@@ -481,7 +474,7 @@ const placed = computed(() =>
 .key-mean {
   width: 8px;
   height: 8px;
-  background: var(--text);
+  background: var(--yours-text);
   transform: rotate(45deg);
 }
 .key-ridge-peak path {
@@ -495,23 +488,7 @@ const placed = computed(() =>
 .lanes.no-label > :is(.plot, .axis) {
   grid-column: 1;
 }
-/* There the meta is the ground, in gray, and the reader's own is what stands out: a line in their color, its diamond at
-   its foot. */
-.no-label [data-side] {
-  --c: var(--muted);
-}
-.no-label .plot {
-  background: var(--cell);
-  border-bottom-width: 1px;
-}
-.no-label .median {
-  width: 0;
-  background: none;
-  border-left: 1px dashed var(--muted);
-}
-.no-label .mean {
-  background: var(--yours-text);
-}
+/* There the reader's own is a line too, its diamond at its foot. */
 .no-label .mean-line {
   position: absolute;
   top: 0;

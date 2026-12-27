@@ -167,6 +167,52 @@
     background: var(--text);
   }
 
+  /* What's switched in it, at its end, in its own case. */
+  .part-strip > .segmented {
+    margin-left: auto;
+    font-size: 1em;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  /* ---------- A choice inside a panel: joined cells, the one shown in the quiet yellow ---------- */
+  .segmented.cells-switch {
+    font-size: 0.875em;
+    white-space: nowrap;
+  }
+  .segmented.cells-switch .segments {
+    border: 1px solid var(--ink);
+    box-shadow: none;
+  }
+  .segmented.cells-switch .segments label {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px;
+    color: var(--text);
+    background: var(--cell);
+  }
+  .segmented.cells-switch .segments label + label {
+    border-left: 1px solid var(--line);
+  }
+  .segmented.cells-switch .segments label:hover {
+    background: var(--hover);
+  }
+  .segmented.cells-switch .segments label.on {
+    color: var(--sel-text);
+    background: var(--sel-quiet);
+    box-shadow: var(--sunk);
+  }
+  .segmented.cells-switch .segments label:has(:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+  @media (max-width: 720px) {
+    .segmented.cells-switch .segments label {
+      height: 34px;
+    }
+  }
+
   /* ---------- A side's main result, at the end of its band ---------- */
   .result-tag {
     flex: none;

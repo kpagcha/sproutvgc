@@ -26,13 +26,13 @@ import PokemonIcon from '@/components/PokemonIcon'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import TeamCoverage from '@/components/TeamCoverage.vue'
 
-// One side of the team builder's team, a panel of its own laid out as a dashboard: Defense or Offense
+// One side of the team builder's team, a panel of its own: Defense or Offense
 // (`teamBalance.ts`). Its verdict, a line, a lightbulb by it opening the numbers behind it (`OptionsMenu`): each side's
 // percentile among the meta, the team's mean (defending, each lane's name tells the meta's share of attacks on its side,
-// on hover); then cards, each a question with its own header: the chart against the meta, a lane per side
-// (`BalanceLanes`; attacking, measured by stats alone or with moves, its choice in the card's header, and those
+// on hover); then its parts, each under a strip across the panel: the chart against the meta, a lane per side
+// (`BalanceLanes`; attacking, measured by stats alone or with moves, its choice in the strip, and those
 // off the lanes under it), what helps each side (guards defending, boosts attacking), and its types (`TeamCoverage`).
-// Wide, the chart and what helps side by side; narrow, every card under the last. The meta's side comes in after the
+// Wide, the chart and what helps side by side; narrow, every part under the last. The meta's side comes in after the
 // page (`meta`: undefined until then, placeholders meanwhile; null with no meta, said so). Folds, folded by default
 // on phones, then as last left. Bare (`bare`), its chart alone with its choice over it, for the pinned slot's dock on
 // phones, the choice shared with the panel (`useChartModes`).
@@ -47,7 +47,7 @@ const { open, onToggle } = useOpenState(
   `sproutvgc.builder.${props.side}Open`,
   !window.matchMedia('(max-width: 720px)').matches,
 )
-// Its types' card, on phones, folded until unfolded, then as last left.
+// Its types, on phones, folded until unfolded, then as last left.
 const narrow = useMediaQuery('(max-width: 720px)')
 const { open: typesOpen, toggle: toggleTypes } = useOpenState(`sproutvgc.builder.${props.side}TypesOpen`, false)
 const defending = props.side === 'defense'
@@ -179,7 +179,7 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     <SegmentedControl
       v-if="!defending"
       v-model="mode"
-      class="mode soft"
+      class="mode cells-switch"
       :label="t('builder.balance.modeLabel')"
       :options="modes"
     />
@@ -197,7 +197,7 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     <!-- Its verdict, a line, and the numbers behind it in its lightbulb's popover; a placeholder until the meta's
          side is in. -->
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
-    <div v-else-if="verdict" class="verdict" :data-side="verdict.side">
+    <div v-else-if="verdict" class="verdict">
       <CategoryIcon v-if="verdict.side" :category="verdict.side" :tip="false" /><span>{{ verdict.text }}</span>
       <OptionsMenu :title="t('builder.balance.insights')" :icon="Lightbulb" align="left">
         <dl class="insights">
@@ -214,8 +214,8 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     <div class="dash-wrap">
       <div class="dash">
         <!-- The chart against the meta. -->
-        <section class="card chart-card">
-          <header class="card-head">
+        <section class="part chart-part">
+          <header class="part-strip">
             <!-- How its percentages come about, in plain words, on its heading's hover (tapped on phones). -->
             <h3 v-tip="howBody" class="tipped" tabindex="0" :aria-label="howBody?.textContent ?? undefined">
               {{ t(defending ? 'builder.balance.chartDef' : 'builder.balance.chartAtk') }}
@@ -233,7 +233,7 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
             <SegmentedControl
               v-if="!defending"
               v-model="mode"
-              class="mode soft"
+              class="mode cells-switch"
               :label="t('builder.balance.modeLabel')"
               :tip="t('builder.balance.modeTip')"
               :options="modes"
@@ -255,8 +255,8 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
         </section>
 
         <!-- What helps each side. -->
-        <section class="card helps-card">
-          <header class="card-head">
+        <section class="part helps-part">
+          <header class="part-strip">
             <h3>{{ t(defending ? 'builder.balance.guards' : 'builder.balance.boosts') }}</h3>
           </header>
           <p v-if="!helps.length" class="muted helps-none">
@@ -278,8 +278,8 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
         </section>
 
         <!-- Its types; on phones folded until unfolded, then as last left. -->
-        <section class="card types-card" :class="{ folded: narrow && !typesOpen }">
-          <header class="card-head">
+        <section class="part types-part" :class="{ folded: narrow && !typesOpen }">
+          <header class="part-strip">
             <button
               v-if="narrow"
               type="button"
@@ -289,12 +289,16 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
               @click="toggleTypes"
             >
               <span class="title">{{ t('builder.balance.types') }}</span>
-              <span class="card-sub">{{ t(defending ? 'builder.balance.typesDef' : 'builder.balance.typesAtk') }}</span>
+              <span class="strip-sub">{{
+                t(defending ? 'builder.balance.typesDef' : 'builder.balance.typesAtk')
+              }}</span>
               <ChevronDown class="fold-chevron" :size="16" aria-hidden="true" />
             </button>
             <template v-else>
               <h3>{{ t('builder.balance.types') }}</h3>
-              <span class="card-sub">{{ t(defending ? 'builder.balance.typesDef' : 'builder.balance.typesAtk') }}</span>
+              <span class="strip-sub">{{
+                t(defending ? 'builder.balance.typesDef' : 'builder.balance.typesAtk')
+              }}</span>
             </template>
           </header>
           <TeamCoverage v-if="!narrow || typesOpen" :id="`${side}-types`" :side="defending ? 'def' : 'atk'" :members />
@@ -311,73 +315,77 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
   flex-direction: column;
   gap: 6px;
 }
+/* Its parts reach its foot, their own room under them; eased with the summary's margin as it folds. */
+.balance {
+  transition: padding-bottom 0.2s ease-out;
+}
+.balance[open] {
+  padding-bottom: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .balance {
+    transition: none;
+  }
+}
 .balance > summary {
   cursor: pointer;
   font-family: var(--font-display, inherit);
   font-weight: bold;
 }
-/* The verdict: what to take from the panel, a callout before its cards, framed as they are; its left edge in the
-   color of the side it's about (neutral when it's about both), its text the text's own color, a little heavier. */
+/* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
-  padding: 10px 14px;
-  font-weight: 600;
+  margin: 0 0 var(--panel-pad);
+  font-size: 1.1em;
+  font-weight: bold;
   line-height: 1.35;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--muted);
 }
-.verdict[data-side='physical'] {
-  border-left-color: var(--physical);
-}
-.verdict[data-side='special'] {
-  border-left-color: var(--special);
-}
-/* The dashboard: tiles across, then the chart and what helps side by side (wide), then the types across; laid out by
+/* Its parts, across the panel: the chart and what helps side by side (wide), then the types across; laid out by
    the panel's width (its wrapper the container: a grid can't query its own). */
 .dash-wrap {
   container-type: inline-size;
+  margin: 0 calc(-1 * var(--panel-pad));
 }
 .dash {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: 'chart' 'helps' 'types';
-  gap: 12px;
 }
 @container (min-width: 760px) {
   .dash {
     grid-template-columns: minmax(0, 1fr) 15rem;
     grid-template-areas: 'chart helps' 'types types';
   }
+  .helps-part {
+    border-left: 1px solid var(--line);
+  }
 }
-.chart-card {
+.chart-part {
   grid-area: chart;
 }
-.helps-card {
+.helps-part {
   grid-area: helps;
 }
-.types-card {
+.types-part {
   grid-area: types;
 }
-/* A card: a question of its own, its header over what answers it. */
-.card {
+/* A part: a quiet strip over what answers it. Beside another, a hairline between. */
+.part {
   min-width: 0;
-  padding: 12px 14px;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
+  padding: 0 var(--panel-pad) 16px;
 }
-.card-head {
-  display: flex;
+.part-strip {
   flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 12px;
-  margin-bottom: 12px;
+  gap: 4px 12px;
 }
-/* A heading with more to it on hover: how the card's numbers come about. */
-.card-head h3.tipped {
+.part-strip h3 {
+  margin: 0;
+  font-size: inherit;
+}
+/* A heading with more to it on hover: how the part's numbers come about. */
+.part-strip h3.tipped {
   text-decoration: underline dotted;
   text-underline-offset: 3px;
   cursor: help;
@@ -391,23 +399,38 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
 .how p + p {
   margin-top: 6px;
 }
-.types-card.folded .card-head {
-  margin-bottom: 0;
+.types-part.folded {
+  --strip-gap: 0px;
+  padding-bottom: 0;
 }
-/* The types' header on phones, the way to fold them: across the card, its chevron at the end. */
+:root:root:root:root .types-part.folded .part-strip {
+  border-bottom: 0;
+}
+/* The types' strip on phones, the way to fold them: all of it the button, its chevron at the end. */
 .fold {
   display: flex;
   flex: 1;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 12px;
-  padding: 0;
+  gap: 2px 12px;
+  min-height: 46px;
+  margin: 0 calc(-1 * var(--panel-pad));
+  padding: 6px var(--panel-pad);
   font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
   color: inherit;
   text-align: left;
   background: none;
   border: 0;
   cursor: pointer;
+}
+.fold:hover {
+  background: var(--hover);
+}
+.fold:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 .fold-chevron {
   margin-left: auto;
@@ -422,32 +445,22 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     transition: none;
   }
 }
-.card-head :is(h3, .title) {
-  margin: 0;
-  font-size: 0.78em;
+.fold .title {
   font-weight: bold;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
-.card-sub {
-  font-size: 0.85em;
-  color: var(--muted);
+.strip-sub {
+  letter-spacing: 0;
+  text-transform: none;
 }
 .mode {
-  margin-left: auto;
-  font-size: 0.9em;
   /* Its label and choices each on one line, squeezed under the heading, and the choices under the label where the
      two don't fit on one. */
   flex-wrap: wrap;
   row-gap: 4px;
-  white-space: nowrap;
 }
-/* On phones, under the heading at the left. */
-@media (max-width: 720px) {
-  .mode {
-    margin-left: 0;
-  }
+/* No taller than the strip beside it. */
+.part-strip > .mode {
+  padding-block: 3px;
 }
 /* The insights, in the lightbulb's popover: a side per line, its badge and name, its percentile and what it means. */
 .insights {
@@ -480,7 +493,7 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
   margin: 14px 0 0;
   padding-top: 10px;
   font-size: 0.85em;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--line);
 }
 .tray-group {
   display: inline-flex;
@@ -528,13 +541,12 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
   min-height: var(--row);
   padding: 1px 4px 1px 8px;
   font-size: 0.85em;
-  background: var(--panel);
-  border: 1px solid var(--border);
+  background: var(--cell);
 }
 /* Placeholders while the meta's side is worked out. */
 .bone {
   display: block;
-  background: var(--border);
+  background: var(--groove);
   opacity: 0.5;
   animation: pulse 1.2s ease-in-out infinite alternate;
 }
