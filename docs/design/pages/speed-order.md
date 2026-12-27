@@ -18,6 +18,8 @@ changed here changes there.
 - 2026-12-27: what's open told at once from the rest of the list, dark above all.
 - 2026-12-27: the open one is one compact card, its modifiers tiles with the place each gives, in place of the modifiers between the rows, which
   made opening heavy and broke the list up.
+- 2026-12-27: a button letting go of a Speed kept on a lane, by the owner's wish: "Deselect 149", as the hint says to select one; "Unpin" was on
+  no part of the page.
 - 2026-12-27: sprites in the line under the list, and nothing moving in it from one lane to the next.
 
 ## The audit

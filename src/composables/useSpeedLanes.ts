@@ -64,6 +64,7 @@ export function useSpeedLanes(mons: () => readonly LaneMon[], trickRoom: () => b
   type Read = { key: string; speed: number }
   const hovered = ref<Read | null>(null)
   const pinned = ref<Read | null>(null)
+  const unpin = () => void (pinned.value = null)
   /** The one being dragged along its lane, where they can be (`SpeedTrack`'s `movable`). */
   const dragging = ref<string | null>(null)
   /** Read under the pointer; off a lane, let go a moment later, so going from one to the next doesn't blink. */
@@ -114,7 +115,7 @@ export function useSpeedLanes(mons: () => readonly LaneMon[], trickRoom: () => b
     const place = lanes.value.some((x) => x.m.sets) ? null : movePlaces(all, trickRoom()).get(r.key)!
     return { id: l.m.id, speed: r.speed, common: l.m.sets && r.speed === l.m.speed, builds, place }
   })
-  return { lanes, at, speedAt, hovered, hover, quiet, pinned, dragging, read, kindOf, readOut }
+  return { lanes, at, speedAt, hovered, hover, quiet, pinned, unpin, dragging, read, kindOf, readOut }
 }
 export type SpeedLanesState = ReturnType<typeof useSpeedLanes>
 export type SpeedLane = SpeedLanesState['lanes']['value'][number]

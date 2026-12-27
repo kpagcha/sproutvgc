@@ -2818,6 +2818,7 @@ export const messages = {
   'compare.lanes.tied': '{speed}, tied',
   'compare.lanes.mostCommon': 'most common',
   'compare.lanes.pick': "Read a Speed on {name}'s lane",
+  'compare.lanes.deselect': 'Deselect {speed}',
   'compare.lanes.placeTie': 'Tied for #{n}',
   'compare.order.off': 'Off',
   'compare.order.hint': 'Drag a Pokémon to set its points, or select a Speed on any lane.',

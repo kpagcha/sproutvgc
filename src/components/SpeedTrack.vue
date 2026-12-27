@@ -122,6 +122,7 @@ function onKey(e: KeyboardEvent) {
 <template>
   <div
     ref="track"
+    :data-lane="key"
     class="speed-track"
     :class="[lane.m.team ?? 'neutral', { crowded: lane.crowd.length, movable, held }]"
     :style="{ '--end': `${LANE_END}px` }"

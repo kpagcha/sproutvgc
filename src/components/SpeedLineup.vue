@@ -329,7 +329,8 @@ const teamLabel = (e: LineupEntry) =>
   min-height: var(--band-h);
 }
 .foot {
-  padding: 0 12px;
+  --foot-pad: 12px;
+  padding: 0 var(--foot-pad);
   background: var(--panel);
 }
 .moved {
