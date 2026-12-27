@@ -89,8 +89,6 @@ export interface Fighter {
   /** Its moves' options against the other (a critical hit, one target alone…), by the move: a move picked again finds
    * them as left. */
   hitOpts?: Partial<Record<MoveId, HitOptions>>
-  /** Its types as a battle left them (Protean, Soak), when they aren't its own: the battle simulator's; never kept. */
-  types?: readonly TypeId[]
   /** Those stats, in `STATS` order, as the page works them out from the meta shown (`atSets`); never kept. */
   pooled?: readonly number[]
 }
@@ -183,7 +181,7 @@ function pokemonOf(f: Fighter): Pokemon | null {
   const mon = new Pokemon(GEN, speciesName(id), {
     // Our data's types and stats, from the same Champions mod, so the two never disagree.
     overrides: {
-      types: (f.types ?? p.types).map((t) => (t[0]!.toUpperCase() + t.slice(1)) as never) as never,
+      types: p.types.map((t) => (t[0]!.toUpperCase() + t.slice(1)) as never) as never,
       baseStats: Object.fromEntries(STATS.map((s, i) => [s, p.stats[i]!])) as never,
     },
     ability: (() => {

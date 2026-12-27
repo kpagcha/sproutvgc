@@ -61,7 +61,7 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 - Audited twice in Chrome on 2026-12-25, before most of its look was redone, the normal flow and the rarer states, at 360, 390 and 1280px in light and dark (920px, the normal
   flow alone). Never tried on a real phone, in Firefox or in Safari.
 - The simulator itself: hundreds of random battles without an error, each coming out the same when played again. The damage
-  expected falls within what it deals about 97% of the time.
+  expected is its own (2026-12-27), so it's what it then deals.
 
 ### What the owner decided
 
@@ -149,18 +149,29 @@ Asked for by the owner, 2026-12-27. Not built.
 - [ ] **Shortcuts to choose a move and its target.** Careful that a key shown on a button isn't taken for a place in the turn's order, which is a number too (on the field, the chips and
       Review turn). To settle: letters or numbers, how a key is drawn so it reads as one, and whether switches, Mega Evolution, going back and Play have theirs.
 
-### Next: an audit for gaps and wrong information
+### An audit for gaps and wrong information (2026-12-27)
 
-Asked for by the owner, 2026-12-27. Not started. Some gaps were found and fixed one at a time (how far bad poison has gone, a move's accuracy and priority, turns asleep
-or confused); this is to look for the rest on purpose, nothing important missing and nothing shown wrong.
+Asked for by the owner. Done in random battles, on the meta's sets and on anything a Pokémon learns, and on a list of interactions; the scripts are in
+`notes/scratch/battle-sim/gaps/`. Its page was drawn in a simulated window, not looked at in a browser.
 
-- [ ] **Shown wrong:** what the page works out itself, against what Showdown then does: the damage and knockouts expected (`damage.ts`, the calculator), accuracy, priority,
-      Speed and the turn's order, whom a move is for, why a move or a switch is ruled out, and turns left.
-- [ ] **Interactions, each played out and what the page says before and after compared:** status immunities (Poison and Steel types and poison, Corrosion, Electric and paralysis, Fire and
-      burns, Grass and powders, Safety Goggles), Prankster against Dark types, Scrappy on Ghosts, Levitate and the grounded, abilities that take a type (Lightning Rod, Storm Drain, Flash Fire), Mold
-      Breaker, Psychic Terrain and priority, Protect and what gets through it, redirection (Follow Me, Rage Powder), Good as Gold, Magic Bounce, Intimidate and those it backfires on.
-- [ ] **Missing:** what happens in the battle and the page doesn't say, or can't be set. Known: Effect Spore's roll (100 outcomes, over `MAX_OPTIONS`) can't be set, and on Most likely never triggers.
-- [ ] Go through the regulation's moves, abilities and items for those with an effect of their own, the most used first, and list what's checked, so it isn't gone over again.
+**The damage expected is the simulator's own now, no longer the damage calculator's** (`src/lib/sim/damage.ts` is gone). The calculator missed 3% of hits, as it only
+knew part of the battle: Aegislash's Blade Forme and Palafin's Hero (half the damage or less), Rage Fist, Flash Fire's boost, Rivalry, Disguise, a Focus Sash still said to be a knockout, one-hit
+knockout moves said to do nothing. Making the move on a copy of the battle costs as little (1.7 ms), and is right in every state.
+
+| Checked                                                                                                                                                                                                                                  | How                                           | Result                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------- |
+| Damage and knockouts said, against the turn's first move                                                                                                                                                                                 | `said.mjs`, 18 seeds                          | over 2,700 hits, all within what was said      |
+| Moves said to do nothing                                                                                                                                                                                                                 | the same                                      | over 440, all right                            |
+| The reasons given                                                                                                                                                                                                                        | `why.mjs`, tallied by ability, item, terrain  | read through                                   |
+| 31 interactions: status immunities, Corrosion, powders, Safety Goggles, Prankster, Scrappy, Levitate, Mold Breaker, Lightning Rod, Storm Drain, Flash Fire, Psychic Terrain, Armor Tail, Good as Gold, Magic Bounce, Sturdy, Focus Sash… | `cases.mjs`                                   | all as said                                    |
+| Turns left (weather, terrain, sides, Taunt, traps…), bad poison's next loss, why a move or a switch is ruled out                                                                                                                         | `left.mjs`                                    | over 11,000 counts and 117 poison losses right |
+| Accuracy, priority, effects, replays, luck                                                                                                                                                                                               | the older scripts, their random numbers fixed | right                                          |
+
+- [x] Fixed: status moves say when nothing comes of them; Taunt, Encore, Torment and Imprison ruled out by themselves name it; Effect Spore's roll can be set; Armor Tail's line in the log said its holder couldn't move; a battle was stuck on Revival Blessing, whose fainted Pokémon to bring back weren't offered.
+- The older scripts' random numbers fell into short cycles, so their seeds played nearly the same battles over and over: what they had checked before was less than it seemed.
+- Not checked: Protect and what gets through it, Follow Me and Rage Powder, and Intimidate's backfires (the turn's own doing, so nothing's said of them beforehand); the moves, abilities and items one by one.
+- **In the damage calculator, not fixed:** Flash Fire's switch adds no boost (`isFireBoost` is never given to the calc), Slow Start halves special moves too, Aegislash attacks with its Shield Forme's stats, and Rivalry always
+  counts as the same gender.
 
 ### Next: shorter links, a turn limit, errors and hangs
 

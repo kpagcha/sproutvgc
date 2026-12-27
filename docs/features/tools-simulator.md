@@ -18,15 +18,16 @@
   items are faint under Magic Room. The bench has its name, a thin HP bar and its percent on a line, then status and item. Once scrolled past it's
   stuck to the top in short (`SimDock`: icons and HP, from 720px names too; a tap goes back up). Under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
-    switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`,
-    `src/lib/sim/damage.ts`: the damage calculator on the battle as it stands), and its chance to knock out. A move that can miss says its accuracy as it stands
+    switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`), and its chance to knock out, or that nothing comes of it and
+    why ("No effect (Good as Gold)", "Substitute takes it", "Magic Bounce sends it back"), status moves too. It's the simulator's own answer, not the damage calculator's: each move
+    is made on a copy of the battle (`expectedOf`, in `engine.ts`; asked for everyone as the choices are, `expected`), hitting, with no crit, at its most and least damage, before anyone else acts. A move that can miss says its accuracy as it stands
     ("Acc. 75%", from the engine: `accuracyOn`, by Showdown's own events; Mega Evolved first when that's on), a target too where they differ; the knockout chance leaves it out. One with
     priority says it too ("Priority +1", `priorityOf`: Prankster and Grassy Glide counted). Out of its sight:
-    what the turn itself decides (Counter, Payback, Round) and Fling with another Pokémon's Mega Stone. The band is in the color of the side choosing, as the pickers', with an arrow back; under
+    what the turn itself decides (Counter, Avalanche, Encore on one still to move): of those (`BY_TURN`), only what's sure to stop them is said. Sucker Punch counts on its target attacking, and Payback on those slower moving after. The band is in the color of the side choosing, as the pickers', with an arrow back; under
     it, everyone's choice so far, each a way back to it. While a
     target's picked, the targets take the switches' place, each in a form of its own not to be taken for the other: a switch a slim line
     that says it ("Switch to Sinistcha"), a target a taller box on its side's color, its sprite larger, an ally on a line of its own. The moves stay over the targets, to take another (on phones the one picked alone; pressed, the rest come back).
-    A move that isn't aimed says whom it's for: its damage on each, else a word ("Own side"), but for one on its user alone. Once all are made, Play. Pokémon coming in for those that left go
+    A move that isn't aimed says whom it's for: its damage on each, else a word ("Own side"), but for one on its user alone. Once all are made, Play. After Revival Blessing, those that have fainted are the ones to pick from (`revives`). Pokémon coming in for those that left go
     straight in; come back to with Undo or Go back, they're picked still, and Continue goes on. Undo takes the last step back with its choices kept, to change one.
   - **The turn played out** (`SimPlayback`, `usePlayback`): event by event in the order they happened, the field as it stood at
     each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined, the one hit
@@ -102,7 +103,7 @@
   (`src/lib/reveal.ts`), the targets, odds and rolls only as far as they need. As it gets shorter the page keeps the height the view
   needs (`useHeldScroll`), the room at its foot. From 900px the log scrolls on its own.
 - **The rarer states:** a fainted Pokémon keeps its place, gray, until another comes in. A move ruled out says by what (`why`: "Locked
-  by Choice Scarf", "No PP left", "Can't be used now" when it's the move itself, as Fake Out past its first turn), and one that can't switch what by, where the switches would be (`stuckBy`: "Trapped by Infestation", "Locked by Outrage"). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
+  by Choice Scarf", "No PP left", "Can't be used now" when it's its own doing (`itself`), as Fake Out past its first turn), and one that can't switch what by, where the switches would be (`stuckBy`: "Trapped by Infestation", "Locked by Outrage"). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
   Set up from the calculator, only the field shows it (`given` events, left out of the log). Only a battle started here has its Pokémon
   seen coming in, not one opened from a link.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing

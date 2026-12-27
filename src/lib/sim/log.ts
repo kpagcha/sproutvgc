@@ -34,6 +34,8 @@ const MON_ONLY = new Set([
   '-mustrecharge',
   '-notarget',
 ])
+/** Abilities that keep others from making a move: their line is about their holder, not one that can't move. */
+export const KEEPERS = new Set(['armortail', 'queenlymajesty', 'dazzling', 'damp'])
 const BOOSTS: Record<string, 1 | -1> = { '-boost': 1, '-unboost': -1 }
 
 /**
@@ -65,7 +67,8 @@ export function readLog(
   return { events, at }
 
   function read(line: string) {
-    const [, type = '', ...rest] = line.split('|')
+    const [, kind = '', ...rest] = line.split('|')
+    const type = kind === 'cant' && KEEPERS.has(effectId(rest[1]) ?? '') ? '-block' : kind
     const tags = new Map<string, string>()
     const args: string[] = []
     for (const a of rest) {

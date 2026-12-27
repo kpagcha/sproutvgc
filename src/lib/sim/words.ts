@@ -10,7 +10,7 @@ import { POKEMON } from '@/data/pokemon'
 import type { TypeId } from '@/data/types'
 import { t, typeName, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import type { BattleView, Lasting, LogEvent, MonRef, MonView, Roll } from './types'
+import type { BattleView, Expected, Lasting, LogEvent, MonRef, MonView, Roll } from './types'
 
 const BY_SHOWDOWN = new Map((Object.keys(CONDITIONS) as ConditionId[]).map((id) => [showdownId(id), id]))
 
@@ -136,6 +136,11 @@ export function statusText({ status, statusCount: n }: MonView): string {
   if (status === 'frz') return n === 1 ? t('sim.status.frozen.one') : t('sim.status.frozen', { n })
   return n === 1 ? t('sim.status.asleep.one') : t('sim.status.asleep', { n })
 }
+/** Why a move does nothing to one: "No effect (Levitate)", "Magic Bounce sends it back". */
+export function noneText({ by, back, taken }: Pick<Expected, 'by' | 'back' | 'taken'>): string {
+  if (!by) return t('sim.noEffect')
+  return t(back ? 'sim.sentBack' : taken ? 'sim.taken' : 'sim.noEffect.by', { what: effectName(by) })
+}
 /** How a hit landed, after its damage: "super effective". */
 export const hitNote = (e: LogEvent) =>
   t(e.type === '-crit' ? 'sim.note.crit' : e.type === '-resisted' ? 'sim.note.resisted' : 'sim.note.super')
@@ -233,9 +238,16 @@ export function rollName(r: Roll, view: BattleView, marked = false): string {
 /** Which of a move's hits a roll is of: a key made again in the turn ends in how many came before it. */
 export const hitOf = (r: Roll) => 1 + Number(/#(\d+)$/.exec(r.key)?.[1] ?? 0)
 
+/** Effect Spore's: which status it gives, if any. */
+const sporesOf = (r: Roll) => r.kind === 'pick' && r.effect === 'effectspore'
+
 /** Whether a roll changed nothing to be seen: an effect that didn't trigger, how long one lasts. */
 export const isQuiet = (r: Roll) =>
-  r.own && r.kind !== 'comesIn' && r.kind !== 'gender' && !(r.kind === 'effect' && r.value === 'yes')
+  r.own &&
+  r.kind !== 'comesIn' &&
+  r.kind !== 'gender' &&
+  !(r.kind === 'effect' && r.value === 'yes') &&
+  !(sporesOf(r) && r.value !== 'none')
 /** The rolls of a step nothing came of, as one line: "Other rolls: Paralysis, Quick Claw". */
 export const quietText = (rolls: readonly Roll[]) =>
   t('sim.otherRolls', { names: [...new Set(rolls.map((r) => effectName(r.effect ?? r.move ?? '')))].join(', ') })
@@ -249,7 +261,7 @@ const KINDS: Partial<Record<Roll['kind'], [yes: MessageKey, no: MessageKey]>> = 
 /** An outcome of a roll in words, its chance with it. */
 export function outcomeName(r: Roll, o: Roll['options'][number], view: BattleView): string {
   const said = outcomeText(r, o, view)
-  return CHANCED.has(r.kind) || turnsOf(r, o.value, view) !== null ? `${said} ${pct(o.p)}` : said
+  return CHANCED.has(r.kind) || sporesOf(r) || turnsOf(r, o.value, view) !== null ? `${said} ${pct(o.p)}` : said
 }
 /** Those whose outcomes say their chance. */
 const CHANCED = new Set<Roll['kind']>(['hit', 'crit', 'secondary', 'effect', 'hits'])
@@ -275,6 +287,7 @@ export function outcomeText(r: Roll, o: Roll['options'][number], view: BattleVie
   // The most damage is all of it, each roll under it 1% less. A confused Pokémon's on itself has 16 too.
   if (r.kind === 'damage' || (r.kind === 'pick' && r.options.length === 16))
     return t('sim.roll.damage', { pct: 100 - Number(o.value) })
+  if (o.value === 'none') return t('sim.roll.doesNot')
   if (r.kind === 'gender') return t(o.value === 'M' ? 'sim.roll.male' : 'sim.roll.female')
   if (r.kind === 'hits') return t('sim.roll.times', { n: o.value })
   if (r.kind === 'tie' || r.kind === 'comesIn') return t('sim.roll.first', { name: monName(view, o.value as MonRef) })

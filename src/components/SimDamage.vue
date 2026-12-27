@@ -1,25 +1,21 @@
 <script setup lang="ts">
 import { t } from '@/i18n'
-import type { Expected } from '@/lib/sim/damage'
-import type { BattleView } from '@/lib/sim/types'
-import type { Hit } from '@/lib/damage'
+import type { BattleView, Expected } from '@/lib/sim/types'
+import { noneText } from '@/lib/sim/words'
 import { chancePct, wholePct } from '@/components/calcKo'
 import SimName from '@/components/SimName.vue'
 
 // What a move is expected to do to each Pokémon it could hit, in percent of its whole HP, and whether that knocks it out
-// from where it is. `alone` leaves out whose it is, on a button that says it.
+// from where it is; or that it does nothing there, and why. `alone` leaves out whose it is, on a button that says it.
 defineProps<{ hits: readonly Expected[]; view: BattleView; alone?: boolean }>()
 
-const range = (h: Hit) => {
-  const [lo, hi] = [wholePct(h.minPct), wholePct(h.maxPct)]
+function range(x: Expected): string {
+  if (x.heals) return t('sim.heals', { pct: wholePct(x.heals) })
+  const [lo, hi] = [wholePct(x.min), wholePct(x.max)]
   return lo === hi ? `${hi}%` : `${lo} – ${hi}%`
 }
-const ko = (h: Hit) =>
-  h.koHits !== 1 || !h.koChance
-    ? ''
-    : h.koChance >= 1
-      ? t('calc.log.ko')
-      : t('calc.log.koChance', { pct: chancePct(h.koChance) })
+const ko = (x: Expected) =>
+  !x.ko ? '' : x.ko >= 1 ? t('calc.log.ko') : t('calc.log.koChance', { pct: chancePct(x.ko) })
 </script>
 
 <template>
@@ -28,8 +24,8 @@ const ko = (h: Hit) =>
       <template v-if="!alone">
         <SimName :view :mon="x.target" bare />
       </template>
-      <span :class="x.hit.none ? 'muted' : 'range'">{{ x.hit.none ? t('sim.noEffect') : range(x.hit) }}</span>
-      <b v-if="ko(x.hit)" class="ko">{{ ko(x.hit) }}</b>
+      <span :class="x.none ? 'muted none' : 'range'">{{ x.none ? noneText(x) : range(x) }}</span>
+      <b v-if="ko(x)" class="ko">{{ ko(x) }}</b>
     </span>
   </span>
 </template>
@@ -46,6 +42,10 @@ const ko = (h: Hit) =>
   align-items: center;
   gap: 4px;
   white-space: nowrap;
+}
+/* As long as what it names: over as many lines as it takes. */
+.none {
+  white-space: normal;
 }
 /* What's weighed when choosing: the boldest thing on its button. */
 .range {

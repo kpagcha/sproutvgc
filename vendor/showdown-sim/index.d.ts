@@ -18,6 +18,7 @@ export interface SimEffectState {
 export interface SimActiveMove extends SimEntry {
   exists: boolean
   accuracy: number | true
+  flags: Record<string, 1 | undefined>
   category: string
   priority: number
   ohko?: boolean | string
@@ -63,6 +64,11 @@ export interface SimPokemon {
   /** What it Mega Evolves into, by name, while it can. */
   canMegaEvo: string | false | null
   set: { item?: string; ability?: string }
+  /** The moves it's gone for since it came in. */
+  activeMoveActions: number
+  /** Its Speed as the turn's order has it: the more, the sooner, under Trick Room too. */
+  getActionSpeed(): number
+  damage(amount: number, source?: SimPokemon | null, effect?: { effectType?: string } | null): number
   getMoves(): { id: string; disabled?: boolean | string }[]
 }
 export interface SimMoveRequest {
@@ -87,6 +93,7 @@ export interface SimSide {
   } | null
   choice: { error: string }
   addSideCondition(id: string, source: SimPokemon): boolean
+  removeSlotCondition(target: SimPokemon, id: string): boolean
 }
 export interface RollTag {
   kind: 'hit' | 'crit' | 'damage' | 'secondary' | 'hits' | 'target' | 'silent'
@@ -128,6 +135,10 @@ export class Battle {
   addMove(...parts: unknown[]): void
   turn: number
   queue: { list: { choice: string }[] }
+  actions: {
+    runMegaEvo(pokemon: SimPokemon): boolean
+    useMove(move: SimActiveMove, pokemon: SimPokemon, options?: { target?: SimPokemon }): boolean
+  }
   requestState: '' | 'teampreview' | 'move' | 'switch'
   ended: boolean
   winner?: string

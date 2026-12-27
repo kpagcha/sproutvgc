@@ -1,7 +1,6 @@
 <script lang="ts">
 import type { MoveId, PokemonId } from '@/data/dex'
-import type { Expected } from '@/lib/sim/damage'
-import type { MonRef } from '@/lib/sim/types'
+import type { Expected, MonRef } from '@/lib/sim/types'
 
 /** What one of those out does in the turn, or that it has nothing to choose. */
 export interface Planned {

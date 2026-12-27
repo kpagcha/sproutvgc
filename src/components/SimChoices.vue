@@ -5,12 +5,23 @@ import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
 import { t, tSplit, type MessageKey } from '@/i18n'
-import { effectName, mark, monName, partsOf, plainName, signed } from '@/lib/sim/words'
+import { effectName, mark, monName, noneText, partsOf, plainName, signed } from '@/lib/sim/words'
 import { revealAll, revealTop } from '@/lib/reveal'
 import { aimSlip } from '@/lib/sim/aim'
-import { expectedOf, type Expected } from '@/lib/sim/damage'
 import { stoneMega, type Member } from '@/lib/team'
-import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk, Turn } from '@/lib/sim/types'
+import type {
+  Action,
+  Actions,
+  Ask,
+  BattleView,
+  Expected,
+  MonRef,
+  MoveExpected,
+  MoveOption,
+  SideId,
+  SlotAsk,
+  Turn,
+} from '@/lib/sim/types'
 import SimPlan, { type Planned } from '@/components/SimPlan.vue'
 import SimReady from '@/components/SimReady.vue'
 import SimRollsName from '@/components/SimRollsName.vue'
@@ -31,7 +42,7 @@ import TypeIcon from '@/components/TypeIcon'
 const props = defineProps<{
   ask: Ask
   view: BattleView
-  /** The sets brought, for the damage expected. */
+  /** The sets brought, for what each Mega Evolves into. */
   members: Record<SideId, readonly Member[]>
   busy: boolean
   /** The choices of a step taken back: made again, to change one or play them. */
@@ -314,14 +325,46 @@ watch(
 )
 
 // ---------- The damage expected ----------
-const expected = (p: Place, m: MoveOption, ally: boolean) =>
-  expectedOf(props.view, props.members, p.slot.mon, m, mega.value[p.side] === p.i, ally)
+/** What each one's moves would do, by the simulator itself (`expectedOf`, in `engine.ts`), as it is and Mega Evolved first: asked
+ * for as the turn's choices are, everyone's, to be there by the time they're chosen for. */
+const said = shallowRef<ReadonlyMap<string, Record<string, MoveExpected>>>(new Map())
+const saidKey = (mon: MonRef, evolved: boolean) => `${mon}${evolved ? '+' : ''}`
+let saying = 0
+watch(
+  () => props.ask,
+  async () => {
+    const id = ++saying
+    said.value = new Map()
+    const asking = places.value.flatMap(({ slot }) => (slot.kind === 'move' ? [slot] : []))
+    const list = [
+      ...asking.map((s) => ({ mon: s.mon, mega: false })),
+      ...asking.flatMap((s) => (s.mega ? [{ mon: s.mon, mega: true }] : [])),
+    ]
+    for (const x of list) {
+      const a = await askEngine({ do: 'expected', ...x })
+      if (id !== saying) return
+      said.value = new Map(said.value).set(saidKey(x.mon, x.mega), a?.expected ?? {})
+    }
+  },
+  { immediate: true },
+)
+onBeforeUnmount(() => saying++)
+const saidOf = (p: Place) => said.value.get(saidKey(p.slot.mon, evolves(p)))
+/** To each it could hit, its ally too with `ally`; a status move, those it'd do nothing to. */
+function expected(p: Place, m: MoveOption, ally: boolean): readonly Expected[] {
+  const on = saidOf(p)?.[m.id]?.on ?? []
+  const all = ally || m.target === 'allAdjacent' || m.target === 'adjacentAlly'
+  return all ? on : on.filter((x) => !x.target.startsWith(p.side))
+}
 /** What each move of the one choosing would do, by the move's ID. */
 const damage = computed(() => {
   const p = now.value
-  if (p?.slot.kind !== 'move') return new Map<string, Expected[]>()
+  if (p?.slot.kind !== 'move') return new Map<string, readonly Expected[]>()
   return new Map(p.slot.moves.map((m) => [m.id, expected(p, m, false)]))
 })
+/** Its numbers still being worked out: their line is kept for them. */
+const working = (p: Place, m: MoveOption) =>
+  !m.disabled && !saidOf(p) && m.id in MOVES && MOVES[m.id as MoveId].category !== 'status'
 /** What the one being aimed would, its ally too. */
 const aimed = computed(() => {
   const p = now.value
@@ -385,11 +428,11 @@ const FOR: Record<string, MessageKey> = {
 }
 /** What leaves the others for the one it's held to, rather than ruling some out. */
 const LOCKS = new Set(['choiceband', 'choicescarf', 'choicespecs', 'encore', 'gorillatactics'])
-/** Why a move can't be picked; its own doing (Fake Out past its first turn), nothing else named. */
-const whyText = (why: string, id: string) =>
+/** Why a move can't be picked; its own doing, nothing named. */
+const whyText = (why: string) =>
   why === 'pp'
     ? t('sim.why.pp')
-    : why === id
+    : why === 'itself'
       ? t('sim.why.now')
       : t(LOCKS.has(why) ? 'sim.why.locked' : 'sim.why', { what: effectName(why) })
 /** Why there's no switching: "Trapped by Infestation", "Locked by Outrage", "Recharging". */
@@ -399,7 +442,11 @@ const stuckText = ({ by, lock }: { by?: string; lock?: boolean }) =>
     : by === 'recharge'
       ? effectName(by)
       : t(lock ? 'sim.why.locked' : 'sim.stuck.trapped', { what: effectName(by) })
-const forText = (m: MoveOption) => (m.target && FOR[m.target] ? t(FOR[m.target]!) : '')
+const forText = (p: Place, m: MoveOption) => {
+  const fails = saidOf(p)?.[m.id]?.fails
+  if (fails) return noneText(fails)
+  return m.target && FOR[m.target] ? t(FOR[m.target]!) : ''
+}
 function choiceText(p: Place): string {
   const a = at_(p.side, p.i)
   if (a?.do === 'switch') return t('sim.switchesTo', { name: mark(a.to) })
@@ -449,7 +496,7 @@ const plan = computed(() =>
           move: m.id in MOVES ? (m.id as MoveId) : null,
           what: effectName(m.id),
           on: on.map((mon) => ({ mon, hits: hits.filter((x) => x.target === mon) })),
-          whom: on.length ? '' : forText(m),
+          whom: on.length ? '' : forText(p, m),
         },
       ]
     })
@@ -462,6 +509,7 @@ const heading = computed(() => {
   const theirs = p.side === 'p2'
   const a = at_(p.side, p.i)
   if (aiming.value && a?.do === 'move') return t('sim.aim', { move: effectName(a.move) })
+  if (p.slot.kind === 'switch' && p.slot.revives) return t('sim.whoRevives', { name })
   if (p.slot.kind === 'switch') return t(theirs ? 'sim.whoComesInTheirs' : 'sim.whoComesIn', { name })
   return t(theirs ? 'sim.whatWillTheirs' : 'sim.whatWill', { name })
 })
@@ -556,8 +604,9 @@ const picks = (p: Place, what: string) => {
                 :hits="damage.get(m.id)!"
                 :view
               />
-              <span v-else-if="m.why ?? forText(m)" class="damage for">{{
-                m.why ? whyText(m.why, m.id) : forText(m)
+              <span v-else-if="working(now, m)" class="damage" aria-hidden="true">&nbsp;</span>
+              <span v-else-if="m.why ?? forText(now, m)" class="damage for">{{
+                m.why ? whyText(m.why) : forText(now, m)
               }}</span>
             </button>
           </div>

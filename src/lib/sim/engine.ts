@@ -5,9 +5,12 @@
 // same choices, as far as they still can be. Runs in a worker (`worker.ts`): Showdown takes a moment to start.
 
 import { Battle, Dex, FORMAT, hook, State, type RollTag, type SimPokemon } from '../../../vendor/showdown-sim/index.js'
-import { placeRolls, readLog, toId, type Rolled } from './log.ts'
+import { KEEPERS, placeRolls, readLog, toId, type Rolled } from './log.ts'
 import type {
   Dealt,
+  Expected,
+  LogEvent,
+  MoveExpected,
   Action,
   Answer,
   Actions,
@@ -37,6 +40,13 @@ const STAT_IDS = ['hp', 'atk', 'def', 'spa', 'spd', 'spe'] as const
 const MIDDLE_ROLL = 7
 /** Past this many outcomes a list isn't worth choosing from (Metronome): its first is taken. */
 const MAX_OPTIONS = 20
+/** What Effect Spore's one roll of 100 comes to: the first number of each outcome, and its chance. */
+const SPORES = [
+  { value: 'none', from: 30, p: 0.7 },
+  { value: 'slp', from: 0, p: 0.11 },
+  { value: 'par', from: 11, p: 0.1 },
+  { value: 'psn', from: 21, p: 0.09 },
+]
 
 // ---------- Rolls ----------
 
@@ -51,6 +61,8 @@ let playing: {
   draw?: Draw
   /** The log's line from which the start is set as asked for. */
   given?: number
+  /** A move tried (`triedOf`): it hits, nothing else by chance happens, and its damage is this roll. */
+  trial?: number
 } | null = null
 
 // A Pokémon is told by its place in the team as brought, which the set carries: Showdown moves them round as they switch.
@@ -141,6 +153,7 @@ function roll(
 function happens(battle: Battle, kind: RollKind, p: number, tag?: RollTag): boolean {
   if (p >= 1) return true
   if (p <= 0) return false
+  if (playing?.trial !== undefined) return kind === 'hit'
   const options = [
     { value: 'yes', p },
     { value: 'no', p: 1 - p },
@@ -159,8 +172,14 @@ hook.random = (battle, m, n, tag) => {
     if (tag.chance === undefined) return from
     return happens(battle, 'secondary', tag.chance / 100, tag) ? 0 : 99
   }
+  if (tag?.kind === 'damage' && playing?.trial !== undefined) return from + playing.trial
   const count = to - from
   const middle = tag?.kind === 'damage' ? MIDDLE_ROLL : from + Math.floor((count - 1) / 2)
+  if (count === 100 && battle.effect?.id === 'effectspore') {
+    const options = SPORES.map(({ value, p }) => ({ value, p }))
+    const value = roll(battle, 'pick', options, 'none')
+    return SPORES.find((x) => x.value === value)!.from
+  }
   if (count > MAX_OPTIONS) return from + unnoted('range', count, middle - from)
   const options = Array.from({ length: count }, (_, i) => ({ value: String(from + i), p: 1 / count }))
   return Number(roll(battle, tag ? (tag.kind as RollKind) : 'pick', options, String(middle), tag))
@@ -263,6 +282,9 @@ function megaSpeed(b: Battle, p: SimPokemon): number | undefined {
     p.storedStats.spe = spe!
   }
 }
+
+/** Moves that rule out others, and themselves too: not their own doing when they're what's ruled out. */
+const RULING = new Set(['taunt', 'encore', 'torment', 'imprison', 'disable'])
 
 const SHOWN = ['slowstart', 'flashfire', 'charge', 'commanding']
 
@@ -465,8 +487,7 @@ function accuracyOn(b: Battle, p: SimPokemon, target: SimPokemon, id: string): n
 }
 
 /** A move's priority as things stand, none when it's 0: as `resolveAction` has it in the queue. */
-function priorityOf(b: Battle, p: SimPokemon, id: string): number | undefined {
-  const move = b.dex.getActiveMove(id)
+function priorityOf(b: Battle, p: SimPokemon, id: string, move = b.dex.getActiveMove(id)): number | undefined {
   if (!move.exists) return undefined
   const own = b.singleEvent('ModifyPriority', move, null, p, null, null, move.priority)
   return (b.runEvent('ModifyPriority', p, null, move, own) as number) || undefined
@@ -510,11 +531,17 @@ function askOf(b: Battle): Ask | null {
   const side = (i: number): Ask['sides'][SideId] => {
     const s = b.sides[i]!
     const request = s.activeRequest
-    const bench = s.pokemon.filter((p) => !p.isActive && !p.fainted).map(refOf)
+    // Revival Blessing picks one that has fainted, on the field or not.
+    const reviving = !!request?.forceSwitch?.some((x, k) => x && s.slotConditions[k]?.revivalblessing)
+    const bench = s.pokemon
+      .filter((p) => (reviving ? p.fainted && !standIn(refOf(p)) : !p.isActive && !p.fainted))
+      .map(refOf)
     const slots = s.active.map((p, k): SlotAsk => {
       if (!p || !request || request.wait) return { kind: 'none' }
       if (request.forceSwitch)
-        return request.forceSwitch[k] && bench.length ? { kind: 'switch', mon: refOf(p) } : { kind: 'none' }
+        return request.forceSwitch[k] && bench.length
+          ? { kind: 'switch', mon: refOf(p), ...(reviving && { revives: true }) }
+          : { kind: 'none' }
       const r = request.active?.[k]
       // In Dondozo's mouth (Commander), Tatsugiri does nothing: no move, no switch.
       if (!r || p.fainted || 'commanding' in p.volatiles) return { kind: 'none' }
@@ -528,7 +555,14 @@ function askOf(b: Battle): Ask | null {
           const disabled = !!m.disabled || (r.moves.length > 1 && barred.has(m.id))
           const slot = p.moveSlots.find((x) => x.id === m.id)
           const why = !disabled ? undefined : slot && !slot.pp ? 'pp' : toId(slot?.disabledSource ?? '')
-          return { id: m.id, pp: m.pp, maxpp: m.maxpp, disabled, ...(why && { why }), target: m.target }
+          return {
+            id: m.id,
+            pp: m.pp,
+            maxpp: m.maxpp,
+            disabled,
+            ...(why && { why: why === m.id && !RULING.has(why) ? 'itself' : why }),
+            target: m.target,
+          }
         }),
         canSwitch: !r.trapped && !p.trapped && bench.length > 0,
         ...((r.trapped || p.trapped) && bench.length > 0 && { stuck: stuckBy(b, p) }),
@@ -539,6 +573,209 @@ function askOf(b: Battle): Ask | null {
     return { slots, bench }
   }
   return { sides: { p1: side(0), p2: side(1) } }
+}
+
+// ---------- What a move would do ----------
+
+/** What they do hangs on the turn itself, not known yet: only what's sure to stop them is said. */
+const BY_TURN = new Set([
+  ...['counter', 'mirrorcoat', 'metalburst', 'comeuppance', 'afteryou', 'quash', 'instruct', 'electrify', 'powder'],
+  ...['mefirst', 'copycat', 'encore', 'disable', 'spite', 'healpulse', 'floralhealing', 'upperhand'],
+])
+/** Whom a move is on when it's aimed at no one Pokémon. */
+const WIDE = new Set(['allAdjacentFoes', 'allAdjacent', 'allySide', 'foeSide', 'all'])
+const AIMED = new Set(['normal', 'any', 'adjacentFoe', 'adjacentAlly', 'adjacentAllyOrSelf', 'randomNormal'])
+/** What draws a move aimed at another. */
+const DRAWERS = new Set(['lightningrod', 'stormdrain'])
+/** What stands in a hit's way and takes it. */
+const TAKERS = new Set(['substitute', 'disguise'])
+
+interface Tried {
+  /** Each hit's damage to each it was on, before what HP it had left. */
+  strikes: Map<MonRef, number[]>
+  fainted: Set<MonRef>
+  hp: Map<MonRef, number>
+  events: LogEvent[]
+  /** Whether Showdown counts it as having done anything. */
+  worked: boolean
+}
+/** A move made now on a copy of the battle, before anyone else acts: those slower still to move, and attacking (Sucker
+ * Punch), and one that takes two turns at its second. */
+function tryMove(
+  state: string,
+  ref: MonRef,
+  mega: boolean,
+  id: string,
+  aim: MonRef | undefined,
+  damage: number,
+): Tried {
+  const b = State.deserializeBattle(state)
+  b.restart(() => {})
+  const out = b.sides.flatMap((s) => s.active).filter((x): x is SimPokemon => !!x && !x.fainted)
+  const of = (mon: MonRef | undefined) => out.find((x) => refOf(x) === mon)
+  const p = of(ref)!
+  const target = of(aim)
+  const strikes: Tried['strikes'] = new Map()
+  playing = { chosen: {}, rolls: [], counts: new Map(), tied: new Map(), trial: damage }
+  try {
+    if (mega) b.actions.runMegaEvo(p)
+    const move = b.dex.getActiveMove(id)
+    move.priority = (priorityOf(b, p, id, move) as number | undefined) ?? 0
+    p.activeMoveActions++
+    b.queue.list = out
+      .filter((x) => x !== p && (move.priority ? move.priority > 0 : x.getActionSpeed() < p.getActionSpeed()))
+      .map((pokemon) => ({ choice: 'move', pokemon, move: b.dex.getActiveMove('tackle'), moveid: 'tackle' }))
+    for (const x of out) {
+      const take = x.damage
+      if (x !== p)
+        x.damage = (n, source, effect) => {
+          if (source === p && effect?.effectType === 'Move')
+            strikes.set(refOf(x), [...(strikes.get(refOf(x)) ?? []), n])
+          return take.call(x, n, source, effect)
+        }
+    }
+    const hp = new Map(out.map((x) => [refOf(x), x.hp]))
+    const from = b.log.length
+    const use = () => {
+      b.activeMove = move
+      b.activePokemon = p
+      return b.actions.useMove(move, p, { target })
+    }
+    let worked = !!use()
+    if (move.flags.charge && !strikes.size && (p.volatiles[id] || p.volatiles.twoturnmove)) worked = !!use()
+    // Future Sight, as it lands.
+    if (move.flags.futuremove && worked && target) target.side.removeSlotCondition(target, 'futuremove')
+    const ident = (x: string) => `${x.slice(0, 2)}:${Number(x.split(': ')[1])}` as MonRef
+    return {
+      strikes,
+      fainted: new Set(out.filter((x) => !x.hp).map(refOf)),
+      hp: new Map(out.map((x) => [refOf(x), x.hp])),
+      events: readLog(b.log.slice(from), ident, hp).events,
+      worked,
+    }
+  } finally {
+    playing = null
+  }
+}
+
+/** The chance hits that each take one of 16 rolls add up to `hp`: `at` has each roll's hits. */
+function chanceToTake(at: readonly number[][], hp: number): number {
+  let sums = new Map([[0, 1]])
+  for (let k = 0; k < Math.max(...at.map((x) => x.length)); k++) {
+    const next = new Map<number, number>()
+    for (const [sum, chance] of sums)
+      for (const hits of at) {
+        const to = Math.min(hp, sum + (hits[k] ?? 0))
+        next.set(to, (next.get(to) ?? 0) + chance / at.length)
+      }
+    sums = next
+  }
+  return sums.get(hp) ?? 0
+}
+
+/** What kept a move from doing anything to one, by the log. */
+function stoppedBy(tried: Tried, user: MonRef, on: MonRef | undefined, move: string): Pick<Expected, 'by' | 'back'> {
+  const back = tried.events.find((e) => e.type === 'move' && e.who !== user && e.from === 'magicbounce')
+  if (back) return { by: 'magicbounce', back: true }
+  if (!on) return {}
+  for (const e of tried.events) {
+    if (e.who !== on) continue
+    const named = e.type === '-activate' || e.type === '-block' || e.type === '-ability' || e.type === '-end'
+    const by = e.from ?? (named || (e.type === '-start' && e.id === 'flashfire') ? e.id : undefined)
+    if (by && by !== move && (named || ['-immune', '-fail', '-start', '-boost', '-heal'].includes(e.type)))
+      return { by }
+  }
+  // On another: a move drawn to it, or one it keeps everyone on its side from.
+  const other = tried.events.find((e) => {
+    const id = e.from ?? e.id ?? ''
+    return (e.type === '-block' && KEEPERS.has(id)) || (DRAWERS.has(id) && e.who !== user)
+  })
+  return other ? { by: other.from ?? other.id } : {}
+}
+
+/** What each of a Pokémon's moves would do as things stand, itself Mega Evolved first or not: to each it could be aimed at
+ * or hits, by the simulator itself. */
+function expectedOf(state: string, ref: MonRef, mega: boolean): Record<string, MoveExpected> {
+  const b = State.deserializeBattle(state)
+  const slot = SIDES.flatMap((id) => askOf(b)?.sides[id].slots ?? []).find((x) => x.kind === 'move' && x.mon === ref)
+  if (slot?.kind !== 'move') return {}
+  const others = b.sides
+    .flatMap((s) => s.active)
+    .filter((x): x is SimPokemon => !!x && !x.fainted && refOf(x) !== ref && !x.volatiles.commanding)
+    .map(refOf)
+  const own = (x: MonRef) => x.slice(0, 2) === ref.slice(0, 2)
+  const out: Record<string, MoveExpected> = {}
+  for (const { id, disabled, target: kind = '' } of slot.moves) {
+    const move = b.dex.getActiveMove(id)
+    if (disabled || !move.exists || !(AIMED.has(kind) || WIDE.has(kind))) continue
+    const attacks = move.category !== 'Status'
+    const wide = WIDE.has(kind)
+    const aims = wide
+      ? [undefined]
+      : others.filter((x) =>
+          kind === 'adjacentFoe' || kind === 'randomNormal' ? !own(x) : kind.startsWith('adjacentAlly') ? own(x) : true,
+        )
+    const on: Expected[] = []
+    let fails: MoveExpected['fails']
+    for (const aim of aims) {
+      const done = new Map<number, Tried>()
+      const at = (roll: number) => {
+        if (!done.has(roll)) done.set(roll, tryMove(state, ref, mega, id, aim, roll))
+        return done.get(roll)!
+      }
+      const most = at(0)
+      const sided = wide && !kind.startsWith('allAdjacent')
+      if (sided && !attacks) {
+        if (!most.worked) fails = stoppedBy(most, ref, undefined, id)
+        continue
+      }
+      for (const target of aim ? [aim] : others.filter((x) => kind === 'allAdjacent' || !own(x))) {
+        const p = b.sides.flatMap((s) => s.active).find((x) => x && refOf(x) === target)!
+        const hits = most.strikes.get(target) ?? []
+        const sum = (roll: number) => (at(roll).strikes.get(target) ?? []).reduce((s, x) => s + x, 0)
+        if (attacks && sum(0) > 0) {
+          const [max, min] = [sum(0), sum(15)]
+          const faints = (roll: number) => at(roll).fainted.has(target)
+          let ko = 0
+          if (faints(15)) ko = 1
+          else if (hits.length > 1 && (faints(0) || max >= p.hp))
+            ko = chanceToTake(
+              Array.from({ length: 16 }, (_, roll) => at(roll).strikes.get(target) ?? []),
+              p.hp,
+            )
+          else if (faints(0)) {
+            // The rolls go from the most to the least: the last that knocks it out.
+            let [yes, no] = [0, 15]
+            while (no - yes > 1) {
+              const mid = (yes + no) >> 1
+              if (faints(mid)) yes = mid
+              else no = mid
+            }
+            ko = (yes + 1) / 16
+          }
+          const pct = (n: number) => (n / p.maxhp) * 100
+          on.push({ target, min: pct(Math.min(min, max)), max: pct(Math.max(min, max)), ko })
+          continue
+        }
+        const healed = (most.hp.get(target) ?? 0) - p.hp
+        const { by, back } = stoppedBy(most, ref, target, id)
+        if (BY_TURN.has(id) && !by && !most.events.some((e) => e.type === '-immune' && e.who === target)) continue
+        const touched = most.events.some(
+          (e) =>
+            e.who === target &&
+            (['-status', '-start', '-item', '-swapboost', '-singleturn'].includes(e.type) ||
+              (/^-(un|set)?boost$/.test(e.type) && !!e.n && !e.from)),
+        )
+        if (attacks && healed > 0 && !by) on.push({ target, min: 0, max: 0, ko: 0, heals: (healed / p.maxhp) * 100 })
+        // An ally at full HP may be hurt by then.
+        else if (id === 'pollenpuff' && own(target) && !by) continue
+        else if (attacks || !most.worked || back || (by && !touched && kind.startsWith('allAdjacent')))
+          on.push({ target, min: 0, max: 0, ko: 0, none: true, by, back, ...(by && TAKERS.has(by) && { taken: true }) })
+      }
+    }
+    if (on.length || fails) out[id] = { on, ...(fails && { fails }) }
+  }
+  return out
 }
 
 // ---------- Steps ----------
@@ -1051,8 +1288,9 @@ function wayOf(
 
 /** Answers about the turn to play, leaving the battle as it is. */
 export function answer(question: Question): Answer {
-  const { actions, chosen } = question
   const { state } = played.at(-1)!
+  if (question.do === 'expected') return { expected: expectedOf(state, question.mon, question.mega) }
+  const { actions, chosen } = question
   if (question.do === 'rolls') return { rolls: playStep(state, actions, chosen).step.rolls }
   if (question.do === 'damages') return { damages: damagesOf(state, actions, chosen, question.key) }
   if (question.do === 'order') return { order: orderOf(state, actions, chosen) }

@@ -111,7 +111,8 @@ export interface MoveOption {
   pp?: number
   maxpp?: number
   disabled: boolean
-  /** What rules it out, by its ID (a Choice item, Taunt); `pp`, none left. */
+  /** What rules it out, by its ID (a Choice item, Taunt); `pp`, none left; `itself`, its own doing (Fake Out past its first
+   * turn). */
   why?: string
   /** Showdown's target kind: `normal`, `adjacentAlly`, `allAdjacentFoes`… */
   target?: string
@@ -135,7 +136,8 @@ export type SlotAsk =
       mega: 'mega' | 'megax' | 'megay' | null
       /** Its Speed once Mega Evolved, as things stand. */ megaSpeed?: number
     }
-  | { kind: 'switch'; mon: MonRef }
+  /** Who comes in for it; with `revives`, the fainted Pokémon its Revival Blessing brings back. */
+  | { kind: 'switch'; mon: MonRef; revives?: boolean }
   | { kind: 'none' }
 export interface Ask {
   sides: Record<SideId, { slots: SlotAsk[]; bench: MonRef[] }>
@@ -218,6 +220,8 @@ export type Command =
 /** A turn asked about without playing it, with the outcomes chosen for it: the rolls it'd make, or `runs` goes at it with
  * every other roll left to chance. */
 export type Question =
+  /** What each of a Pokémon's moves would do as things stand, itself Mega Evolved first or not. */
+  | { do: 'expected'; mon: MonRef; mega: boolean }
   | { do: 'rolls'; actions: Actions; chosen: Record<string, string> }
   /** What each outcome of a damage roll does there, the rest coming out as chosen. */
   | { do: 'damages'; actions: Actions; chosen: Record<string, string>; key: string }
@@ -247,7 +251,31 @@ export interface Dealt {
   pct: number
   ko: boolean
 }
+/** What a move would do to one, made before anyone else acts, in percent of its whole HP. */
+export interface Expected {
+  target: MonRef
+  min: number
+  max: number
+  /** The chance it's knocked out. */
+  ko: number
+  /** Nothing comes of it: by its type, or `by` an ability, an item, a terrain… (its ID). */
+  none?: boolean
+  by?: string
+  /** A substitute or Disguise takes the hit. */
+  taken?: boolean
+  /** It's sent back (Magic Bounce). */
+  back?: boolean
+  /** It heals it instead (Pollen Puff on an ally). */
+  heals?: number
+}
+/** A status move is only there where nothing would come of it: on whom, or, for one on a side or the field, `fails`. */
+export interface MoveExpected {
+  on: Expected[]
+  fails?: Pick<Expected, 'by' | 'back'>
+}
 export interface Answer {
+  /** By the move's ID. */
+  expected?: Record<string, MoveExpected>
   /** By the outcome's value. */
   damages?: Record<string, Dealt>
   order?: Turn[]
