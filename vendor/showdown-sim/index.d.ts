@@ -144,7 +144,7 @@ export class Battle {
     addPseudoWeather(id: string, source: SimPokemon): boolean
   }
   effect: { id: string; effectType?: string; name?: string } | null
-  effectState: { target?: unknown }
+  effectState: { target?: unknown; source?: unknown }
   event: { id: string; target?: unknown; source?: unknown }
   activeMove: SimEntry | null
   activePokemon: SimPokemon | null

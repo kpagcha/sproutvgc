@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, shallowRef, useTemplateRef, watch } from 'vue'
-import { ArrowLeftRight, ChevronDown, Dices, Percent, Play, Undo2 } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, Dices, ListOrdered, Percent, Play, Undo2 } from '@lucide/vue'
 import type { MoveId, PokemonId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { POKEMON } from '@/data/pokemon'
@@ -11,7 +11,9 @@ import { aimSlip } from '@/lib/sim/aim'
 import { expectedOf, type Expected } from '@/lib/sim/damage'
 import { stoneMega, type Member } from '@/lib/team'
 import type { Action, Actions, Ask, BattleView, MonRef, MoveOption, SideId, SlotAsk, Turn } from '@/lib/sim/types'
+import SimPlan, { type Planned } from '@/components/SimPlan.vue'
 import SimReady from '@/components/SimReady.vue'
+import SimRollsName from '@/components/SimRollsName.vue'
 import SimText from '@/components/SimText.vue'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { confirmDialog } from '@/composables/useConfirm'
@@ -39,6 +41,8 @@ const props = defineProps<{
   /** What taking the last step back is called; none to take back. */
   undo?: string
 }>()
+/** Whether the turn's rolls that aren't set come out at random (`SimRollMode`). */
+const random = defineModel<boolean>('random', { required: true })
 const emit = defineEmits<{
   play: [actions: Actions, chosen: Record<string, string>]
   undo: []
@@ -115,9 +119,17 @@ function missing(p: Place): boolean {
   return a.do === 'move' && a.target === undefined && targetsOf(p, optionOf(p, a)).length > 0
 }
 const now = computed(() => places.value[at.value])
+/** Everyone has an action, one of them open or not: the turn can be played. */
+const complete = computed(() => !places.value.some(missing))
 const ready = computed(() => at.value >= places.value.length)
 
 // ---------- From one to the next ----------
+/** The panel of the turn's to have open as it's come to, by its button under a choice come back to. */
+const opening = shallowRef<'odds' | 'rolls'>()
+function openReady(what: 'odds' | 'rolls') {
+  opening.value = what
+  void show(places.value.length)
+}
 const root = useTemplateRef<HTMLElement>('root')
 const title = useTemplateRef<HTMLElement>('title')
 const targetsEl = useTemplateRef<HTMLElement>('targetsEl')
@@ -130,6 +142,7 @@ function dropUnaimed() {
 /** What was pressed goes away with its step: the focus goes on to the next one's heading, or to Play. */
 async function show(place: number, aim = false) {
   if (!aim) dropUnaimed()
+  if (place < places.value.length) opening.value = undefined
   const held = root.value?.contains(document.activeElement)
   at.value = place
   aiming.value = aim
@@ -231,15 +244,23 @@ const chosen = shallowRef<Record<string, string>>({})
 // ---------- The turn's order ----------
 /** The order they'd act in, once everyone has a choice: the turn played without keeping it (`orderOf`, in `engine.ts`). */
 const order = shallowRef<ReadonlyMap<MonRef, Turn>>(new Map())
+/** Whether it's in, or couldn't be told: not shown in another order for a moment before. */
+const ordered = shallowRef(false)
 const { ask: askEngine } = useBattleSim()
 let asked = 0
 watch(
   () => (ready.value && !forced.value ? { actions: made.value, chosen: chosen.value } : null),
   async (turn) => {
     const id = ++asked
-    if (!turn) return void (order.value = new Map())
+    if (!turn) {
+      order.value = new Map()
+      ordered.value = false
+      return
+    }
     const a = await askEngine({ do: 'order', ...turn })
-    if (id === asked) order.value = new Map((a?.order ?? []).map((x) => [x.mon, x]))
+    if (id !== asked) return
+    order.value = new Map((a?.order ?? []).map((x) => [x.mon, x]))
+    ordered.value = true
   },
   { immediate: true },
 )
@@ -249,7 +270,7 @@ function turnOf(p: Place) {
   const x = order.value.get(p.slot.mon)
   if (!x) return null
   const note = x.fainted
-    ? t('sim.faintsFirst')
+    ? t(random.value ? 'sim.faintsFirst.likely' : 'sim.faintsFirst')
     : x.priority
       ? t('sim.priority', { n: signed(x.priority) })
       : x.tied
@@ -397,9 +418,46 @@ const spoken = (text: string) =>
   partsOf(text)
     .map((x) => (typeof x === 'string' ? x : monName(props.view, x.mon)))
     .join('')
+/** The turn as chosen, in the order they act; those that may not get to, or have nothing to choose, last. */
+const plan = computed(() =>
+  chips.value
+    .flatMap(({ k, p, idle }): Planned[] => {
+      const none = { place: null, note: '', mega: null, move: null, switching: false, on: [], whom: '' }
+      if (!p) return idle ? [{ ...none, mon: idle, what: effectName('commander') }] : []
+      const a = at_(p.side, p.i)
+      const turn = turnOf(p)
+      const own = {
+        ...none,
+        mon: p.slot.mon,
+        place: turn?.place ?? null,
+        note: turn?.note ?? '',
+        back: () => reopen(k),
+      }
+      if (a?.do === 'switch')
+        return [
+          { ...own, switching: true, what: tSplit('sim.switchTo', 'name')[0].trim(), on: [{ mon: a.to, hits: [] }] },
+        ]
+      const m = optionOf(p, a)
+      if (!m) return []
+      const target = targetsOf(p, m).find((x) => a?.do === 'move' && x.loc === a.target)
+      const on = target ? [target.ref] : spreadOf(p, m)
+      const hits = expected(p, m, true)
+      return [
+        {
+          ...own,
+          mega: evolves(p) ? megaFor(p) : null,
+          move: m.id in MOVES ? (m.id as MoveId) : null,
+          what: effectName(m.id),
+          on: on.map((mon) => ({ mon, hits: hits.filter((x) => x.target === mon) })),
+          whom: on.length ? '' : forText(m),
+        },
+      ]
+    })
+    .sort((x, y) => (x.place ?? 9) - (y.place ?? 9)),
+)
 const heading = computed(() => {
   const p = now.value
-  if (!p) return t(ready.value ? 'sim.ready' : 'sim.chooseActions')
+  if (!p) return ready.value ? t('sim.ready', { n: props.view.turn }) : t('sim.chooseActions')
   const name = plainName(props.view, p.slot.mon)
   const theirs = p.side === 'p2'
   const a = at_(p.side, p.i)
@@ -428,8 +486,9 @@ const picks = (p: Place, what: string) => {
         <Undo2 :size="14" aria-hidden="true" /><span>{{ undo }}</span>
       </button>
     </h2>
-    <!-- Everyone's choice so far: a way back to any of them. -->
-    <ol class="made">
+    <!-- Everyone's choice so far: a way back to any of them; all made, the turn they come to, in order. -->
+    <SimPlan v-if="ready && !forced" :rows="plan" :view :class="{ waiting: !ordered }" />
+    <ol v-else class="made">
       <li v-for="{ key, side, k, p, idle } in chips" :key>
         <button
           v-if="p"
@@ -460,11 +519,13 @@ const picks = (p: Place, what: string) => {
         <SimReady
           ref="playButton"
           v-model:chosen="chosen"
+          v-model:random="random"
           :actions="made"
           :view
           :busy
           :turn="view.turn"
           :order
+          :opening
           @play="play"
         />
       </template>
@@ -579,20 +640,28 @@ const picks = (p: Place, what: string) => {
         <Play :size="16" aria-hidden="true" />{{ t('sim.continue') }}
       </button>
     </div>
-    <!-- What comes once everyone has a move, there from the start to be known of. -->
+    <!-- What comes once everyone has a move, there from the start to be known of; at hand while one's looked at again. -->
     <div v-if="!ready && !forced" class="later">
-      <button type="button" class="btn" disabled>
+      <button type="button" class="btn" :class="{ primary: complete }" :disabled="!complete || busy" @click="play">
         <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: view.turn }) }}
       </button>
-      <button type="button" class="btn" disabled>
+      <button type="button" class="btn" :disabled="!complete || busy" @click="openReady('odds')">
         <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')
         }}<ChevronDown class="down" :size="16" aria-hidden="true" />
       </button>
-      <button type="button" class="btn" disabled>
-        <Dices :size="16" aria-hidden="true" />{{ t('sim.setRolls')
-        }}<ChevronDown class="down" :size="16" aria-hidden="true" />
+      <button type="button" class="btn" :disabled="!complete || busy" @click="openReady('rolls')">
+        <Dices :size="16" aria-hidden="true" /><SimRollsName :random /><ChevronDown
+          class="down"
+          :size="16"
+          aria-hidden="true"
+        />
       </button>
-      <span class="muted">{{ t('sim.chooseFirst') }}</span>
+      <span class="last">
+        <button v-if="complete" type="button" class="btn quiet small" :disabled="busy" @click="show(places.length)">
+          <ListOrdered :size="14" aria-hidden="true" />{{ t('sim.review') }}
+        </button>
+        <span v-else class="muted">{{ t('sim.chooseFirst') }}</span>
+      </span>
     </div>
   </section>
 </template>
@@ -636,6 +705,10 @@ const picks = (p: Place, what: string) => {
 }
 .undo > span {
   text-decoration: underline;
+}
+/* As tall as it'll be, until its order's in. */
+.waiting {
+  visibility: hidden;
 }
 .made {
   display: grid;
@@ -1016,6 +1089,16 @@ const picks = (p: Place, what: string) => {
   align-items: center;
   gap: 6px;
 }
+/* Apart from the turn's buttons, under a hairline; as tall with either, for the panel not to move. */
+.later .last {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  min-height: 49px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
 .later .btn {
   gap: 6px;
 }
@@ -1051,13 +1134,14 @@ const picks = (p: Place, what: string) => {
   .later {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
   .later .btn {
     justify-content: center;
     gap: 4px;
     padding-inline: 4px;
   }
-  .later > :is(:first-child, .muted) {
+  .later > :is(:first-child, .last) {
     grid-column: 1 / -1;
   }
   /* A finger's room round the arrow and Undo, without making the band taller. */

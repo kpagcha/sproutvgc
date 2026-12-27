@@ -34,6 +34,14 @@
     has come of it so far adding up under it, a row a Pokémon (HP before and after, how the hit landed, stat changes, a knockout).
     A tap goes on, Skip to the end. Then the next turn's choices. Watch again plays a turn of the log again. A battle opened
     from a link, or an outcome changed, isn't played out.
+- **Random or likeliest rolls** (`SimRollMode`, Random or Most likely, the Rolls panel's first part; the button that opens it says which, "Rolls: Random", `SimRollsName`): how the rolls that aren't set come out. A new battle's are random, or as last picked (`useSimSettings`), its leads
+  coming in too; each turn then goes on as the one before (`random`, `SimulatorView`), an undone or gone back to one as it was played. Only the reader changes
+  it: setting a roll leaves it as it is. At random, nothing's marked in the panel until it's set, a damage roll showing its range alone, "Random" where what it takes goes; the step a press would set rises under the mouse. Random ones come from the battle's seed, the step, how
+  many times it's been rolled again (`luck`) and the roll's key (`drawOf`, `engine.ts`), so a battle replays the same, a turn undone and played again
+  keeps its luck, and changing a roll in the log leaves the others. **Roll again**, on the log's last turn when it had random rolls, is the same choices with other luck. Turn odds, the turn's
+  order and the Rolls panel never tell what's to come.
+- **How long an effect lasts** (sleep, confusion, a trap, Outrage), where it's rolled as it starts, is said in the turns it's felt on (`turnsOf`, `words.ts`), Showdown's
+  count taking in the one it ends on: "1 turn 33.3%". Rest's own sleep has no roll.
 - **Back to a turn:** each turn of the log but the last (Undo's) has Go back, by Watch again: asked first, saying how many later turns go, then
   the battle is at that turn's start with the choices and rolls it had, to change one (`goBack`, `useBattleSim`). A line over the choices says so, with
   Put turns back until the battle goes on. What a change to an earlier turn drops is said in the same place.
@@ -43,14 +51,13 @@
 - **Who's faster:** each one out has, on a row at the foot of its cell, level with the others', its Speed as it stands on the field (Showdown's own, `MonView.speed`; set to Mega Evolve, its
   Mega's, `megaSpeed`), green or red when changed, and its place, `=` when tied. It's by who'd move first with no priority, so the slowest is
   1st under Trick Room, its icon there.
-- **The turn's order,** once everyone has a choice: a number on each one's chip, and why when it isn't its Speed's (priority, a tie, fainting
-  first). From Showdown's queue as the turn would most likely go (`orderOf`, in `engine.ts`).
-- **Before the turn's played** (`SimReady`), its buttons grayed out under the choices until everyone has a move:
-  - **Set rolls:** the attacks in the order they're made, a cell each, with a line for each Pokémon it hits (`SimRollGroup`), nothing to open. Its damage is a scale of the 16 rolls (`SimDamageRoll`), those that knock out in
+- **The turn's order,** once everyone has a choice: the chips give way to the turn as a list (`SimPlan`), a row each in the order they act, with its move, whom it's on by name and
+  the damage expected there, and why when its place isn't its Speed's (priority, a tie, fainting first, only likely while rolls are random); a row pressed goes back to its choice. From Showdown's queue as the turn would most likely go (`orderOf`, in `engine.ts`).
+- **Before the turn's played** (`SimReady`), its buttons grayed out under the choices until everyone has a move, then working from there too, with a choice come back to still open (`complete`, `SimChoices`), Review turn going on to the list without opening either; the panel each opens folds from it or from its own heading:
+  - **Rolls:** two named parts, a rule and its exceptions: Every roll, how they come out (Random or Most likely, below), and Except those you set, with their count and Reset: the attacks in the order they're made, a hairline between, with a line for each Pokémon it hits (`SimRollGroup`), nothing to open. Its damage is a scale of the 16 rolls (`SimDamageRoll`), those that knock out in
     color, the one it has standing taller, yellow once set, with the HP it takes after it (`damages`, the turn played with each); dragged, tapped (where it stands too, to set the one it has) or by the arrow keys; Clear lets it go. A miss, a crit or an added effect has both
     outcomes joined, the likelier first and without its chance, a tap to set (yellow) and to let go. Rolls with more outcomes have theirs side by side (`SimRoll`, the log's too). An attack that hits several times has its first hit's, the rest under Later
-    hits, by hit, worked out only once shown. Then what's on its own (a speed tie), and those that seldom matter (a Quick Claw) folded under Other rolls. Reset every roll once any is set. A line over them says those not set use
-    the likeliest result, or the average damage. They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
+    hits, by hit, worked out only once shown. Then what's on its own (a speed tie), and those that seldom matter (a Quick Claw) folded under Other rolls. They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
   - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: a row for each Pokémon out, in the turn's order, with how often it has fainted by its end, a bar (an opponent's
     green, one of the reader's red) and its number, and a switch to plan on it fainting or surviving. Under them, once anything's picked, how often all of it happens together, the largest number there, its line there before too, saying to pick. One that leaves
     partway (Parting Shot) is followed by the first on its bench.
@@ -77,7 +84,7 @@
   `beginOf`). What's an ally's or one turn's (Helping Hand, Friend Guard, Fairy Aura) isn't carried over. A side can have one
   Pokémon: a fainted stand-in, never shown, takes the second place Showdown needs (`STAND_IN`).
 - **The battle is in the URL** (`src/lib/sim/setup.ts`): `a`, `b` and `f` as the calculator writes its sides and field, with `!`
-  between a side's Pokémon, `p`, the choices and the outcomes chosen, packed, and `na` and `nb`, the sides' names, if given (a link's shown in place of the
+  between a side's Pokémon, `p`, the choices and the outcomes chosen, packed (with random rolls, each step's `luck` and the battle's seed; a link without them has the likeliest), and `na` and `nb`, the sides' names, if given (a link's shown in place of the
   reader's own, which stay as saved). So it's shared with Copy link, starred
   (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
   can play out differently once Showdown is repinned.

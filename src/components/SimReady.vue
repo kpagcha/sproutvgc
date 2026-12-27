@@ -11,7 +11,9 @@ import type { Actions, BattleView, Dealt, MonRef, Roll, Turn } from '@/lib/sim/t
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
 import SimName from '@/components/SimName.vue'
+import SimRollMode from '@/components/SimRollMode.vue'
 import SimRollGroup from '@/components/SimRollGroup.vue'
+import SimRollsName from '@/components/SimRollsName.vue'
 import SimText from '@/components/SimText.vue'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -25,14 +27,23 @@ const props = defineProps<{
   turn: number
   /** Each one's place in the turn, once it's known. */
   order: ReadonlyMap<MonRef, Turn>
+  /** The panel to start with open. */
+  opening?: 'odds' | 'rolls'
 }>()
 /** The outcomes set, by their rolls' keys. */
 const chosen = defineModel<Record<string, string>>('chosen', { required: true })
+/** Whether the others come out at random. */
+const random = defineModel<boolean>('random', { required: true })
 const emit = defineEmits<{ play: [] }>()
 
 const { ask } = useBattleSim()
 const playButton = useTemplateRef<HTMLButtonElement>('playButton')
-defineExpose({ focus: () => playButton.value?.focus({ preventScroll: true }) })
+defineExpose({
+  focus: () => {
+    const to = props.opening === 'odds' ? oddsButton : props.opening === 'rolls' ? rollsButton : playButton
+    to.value?.focus({ preventScroll: true })
+  },
+})
 let gone = false
 onBeforeUnmount(() => (gone = true))
 
@@ -42,7 +53,11 @@ async function readRolls() {
   const a = await ask({ do: 'rolls', actions: props.actions, chosen: chosen.value })
   if (!gone && a?.rolls) rolls.value = a.rolls
 }
-onMounted(readRolls)
+onMounted(async () => {
+  if (props.opening === 'odds') toggleOdds()
+  await readRolls()
+  if (!gone && props.opening === 'rolls') toggleRolls()
+})
 const setting = shallowRef(false)
 const count = computed(() => rolls.value.filter((r) => r.set).length)
 /** What rolls for: an attack's on one of its targets, or one on its own (a tie, a Quick Claw). */
@@ -103,8 +118,11 @@ async function readDealt() {
   }
   dealt.value = next
 }
+const exceptEl = useTemplateRef<HTMLElement>('exceptEl')
 async function resetAll() {
   chosen.value = {}
+  // Its button goes away with what it did.
+  exceptEl.value?.focus({ preventScroll: true })
   await nextTick()
   await changed()
 }
@@ -152,6 +170,17 @@ function toggleRolls() {
   setting.value = !setting.value
   void readDealt()
   if (setting.value) void nextTick(() => revealAll(rollsEl.value))
+}
+/** Folded from its own heading, which goes with it: the focus goes to the button that opens it again. */
+const oddsButton = useTemplateRef<HTMLButtonElement>('oddsButton')
+const rollsButton = useTemplateRef<HTMLButtonElement>('rollsButton')
+function foldOdds() {
+  toggleOdds()
+  oddsButton.value?.focus({ preventScroll: true })
+}
+function foldRolls() {
+  toggleRolls()
+  rollsButton.value?.focus({ preventScroll: true })
 }
 const oddsEl = useTemplateRef<HTMLElement>('oddsEl')
 const rollsEl = useTemplateRef<HTMLElement>('rollsEl')
@@ -296,21 +325,31 @@ async function setWay() {
       <button ref="playButton" type="button" class="btn primary play" :disabled="busy" @click="emit('play')">
         <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: turn }) }}
       </button>
-      <button type="button" class="btn fold" :disabled="busy" :aria-expanded="oddsOpen" @click="toggleOdds">
+      <button
+        ref="oddsButton"
+        type="button"
+        class="btn fold"
+        :disabled="busy"
+        :aria-expanded="oddsOpen"
+        @click="toggleOdds"
+      >
         <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')
         }}<ChevronDown class="arrow" :size="16" aria-hidden="true" />
       </button>
-      <button v-if="rolls.length" type="button" class="btn fold" :aria-expanded="setting" @click="toggleRolls">
-        <Dices :size="16" aria-hidden="true" />{{ t('sim.setRolls') }}
+      <button ref="rollsButton" type="button" class="btn fold" :aria-expanded="setting" @click="toggleRolls">
+        <Dices :size="16" aria-hidden="true" /><SimRollsName :random />
         <span v-if="count" class="count">{{ count }}</span
         ><ChevronDown class="arrow" :size="16" aria-hidden="true" />
       </button>
     </div>
 
     <section v-if="oddsOpen && goes" ref="oddsEl" class="odds" :aria-busy="!settled">
-      <div class="strip">
-        <h3>{{ t('sim.odds') }}</h3>
-      </div>
+      <h3>
+        <button type="button" class="strip" aria-expanded="true" @click="foldOdds">
+          <span class="label">{{ t('sim.odds') }}</span>
+          <ChevronDown class="arrow" :size="16" aria-hidden="true" />
+        </button>
+      </h3>
       <div class="fates">
         <p class="heads" aria-hidden="true">
           <span class="chance">{{ t('sim.odds.chance') }}</span
@@ -376,11 +415,24 @@ async function setWay() {
     </section>
 
     <section v-if="setting" ref="rollsEl" class="set">
-      <div class="strip">
-        <h3>{{ t('sim.setRolls') }}</h3>
-        <button v-if="count" type="button" class="reset" @click="resetAll">{{ t('sim.resetAll') }}</button>
+      <h3>
+        <button type="button" class="strip" aria-expanded="true" @click="foldRolls">
+          <span class="label">{{ t('sim.rolls') }}</span>
+          <ChevronDown class="arrow" :size="16" aria-hidden="true" />
+        </button>
+      </h3>
+      <!-- The rule, then its exceptions: the two names read on, "Every roll: Random. Except those you set". -->
+      <div class="every">
+        <h4 class="part">{{ t('sim.rolls.every') }}</h4>
+        <SimRollMode v-model="random" />
       </div>
-      <p class="muted">{{ t('sim.setRolls.unset') }}</p>
+      <div v-if="rolls.length" class="except">
+        <h4 ref="exceptEl" class="part" tabindex="-1">{{ t('sim.rolls.except') }}</h4>
+        <span v-if="count" class="count">{{ count }}</span>
+        <button v-if="count" type="button" class="reset" :aria-label="t('sim.resetAll')" @click="resetAll">
+          {{ t('sim.rolls.reset') }}
+        </button>
+      </div>
       <div v-for="a in attacks" :key="a.key" class="attack">
         <p class="what">
           <SimName :view :mon="a.source" />
@@ -395,6 +447,7 @@ async function setWay() {
           :dealt
           :view
           :busy
+          :random
           @later="showLater(g)"
           @choose="choose"
         />
@@ -408,12 +461,13 @@ async function setWay() {
           :dealt
           :view
           :busy
+          :random
           @choose="choose"
         />
       </div>
       <!-- Those that seldom matter. -->
       <template v-if="others.quiet.length">
-        <button type="button" class="strip seldom" :aria-expanded="quietOpen" @click="quietOpen = !quietOpen">
+        <button type="button" class="seldom" :aria-expanded="quietOpen" @click="quietOpen = !quietOpen">
           <span class="label">{{ t('sim.setRolls.others') }}</span>
           <span v-if="quietSet" class="count">{{ quietSet }}</span>
           <ChevronDown class="arrow" :size="16" aria-hidden="true" />
@@ -427,6 +481,7 @@ async function setWay() {
             :dealt
             :view
             :busy
+            :random
             @choose="choose"
           />
         </div>
@@ -661,34 +716,77 @@ h4 {
   display: grid;
   gap: 12px;
 }
-/* A part's heading, across the panel. */
+/* A part's heading, across the panel, all of it a press to fold it. */
 .strip {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: calc(100% + 2 * var(--panel-pad));
   min-height: 34px;
   margin: 0 calc(-1 * var(--panel-pad));
   padding: 0 var(--panel-pad);
+  font: inherit;
+  color: var(--text);
   background: var(--panel-alt);
-  border-block: 1px solid var(--line);
+  border: solid var(--line);
+  border-width: 1px 0;
+  cursor: pointer;
+}
+.strip:hover {
+  background: var(--hover);
+}
+.strip:hover :is(.label, .arrow) {
+  color: var(--text);
+}
+.strip:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.part {
+  font-size: 1em;
+  font-weight: bold;
+  color: var(--text);
+}
+.part:focus {
+  outline: none;
+}
+/* The switch over the rolls' own choices, their column's (`SimRollGroup`). */
+.every {
+  display: grid;
+  grid-template-columns: 9.5em minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.except,
+.seldom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.except .reset {
+  margin-left: auto;
 }
 /* The rolls that seldom matter, folded under one. */
 .seldom {
-  gap: 8px;
+  padding-bottom: 0;
   font: inherit;
   color: var(--text);
-  border-inline: 0;
+  background: none;
+  border-width: 1px 0 0;
   cursor: pointer;
 }
-.seldom:hover {
-  background: var(--hover);
+.seldom:hover .label,
+.seldom:hover .arrow {
+  color: var(--text);
 }
 .seldom .arrow {
   margin-left: auto;
 }
 .seldom .label,
-.strip h3 {
-  margin: 0;
+.strip .label {
   font-size: 0.85em;
   font-weight: bold;
   color: var(--muted);
@@ -708,8 +806,11 @@ h4 {
 .attack {
   display: grid;
   gap: 8px;
-  padding: 8px 9px;
-  background: var(--cell);
+}
+/* A hairline between, not a box each: they're the panel's own. */
+.attack + .attack {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 .what {
   --icon-scale: 0.8;
@@ -721,6 +822,9 @@ h4 {
 @media (max-width: 720px) {
   .reset {
     min-height: 34px;
+  }
+  .every {
+    grid-template-columns: auto minmax(0, 1fr);
   }
   .sides {
     flex: 1 0 100%;
@@ -765,6 +869,7 @@ h4 {
   .buttons {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
   }
   .buttons .btn {
     justify-content: center;

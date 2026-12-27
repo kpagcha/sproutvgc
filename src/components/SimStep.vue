@@ -25,11 +25,14 @@ const props = defineProps<{
   upTo?: number
   /** Whether the battle can go back to it: not the last, which Undo takes back. */
   canBack?: boolean
+  /** Whether its random rolls can be made again: the last one's. */
+  canReroll?: boolean
 }>()
 const emit = defineEmits<{
   roll: [key: string, value: string | null]
   /** To be played out again. */
   watch: []
+  reroll: []
   /** The battle to go on from it again. */
   back: []
 }>()
@@ -132,6 +135,9 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
           {{ t('sim.goBack') }}
         </button>
         <button type="button" class="reset" @click="!busy && emit('watch')">{{ t('sim.watch') }}</button>
+        <button v-if="canReroll" type="button" class="reset" @click="!busy && emit('reroll')">
+          {{ t('sim.rollAgain') }}
+        </button>
       </span>
     </div>
     <ul v-if="unfolded || playing" class="lines">

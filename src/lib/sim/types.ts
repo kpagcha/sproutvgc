@@ -179,6 +179,8 @@ export interface Step {
   actions: Actions | null
   /** The outcomes chosen, by their rolls' keys. */
   chosen: Record<string, string>
+  /** Its other rolls at random: how many times it's been rolled again. None, each as it most likely would. */
+  luck?: number
   rolls: Roll[]
   events: LogEvent[]
   after: BattleView
@@ -198,12 +200,17 @@ export interface Script {
   teams: Record<SideId, SimSet[]>
   begin: Begin | null
   /** The start, with no actions, then each step. */
-  steps: { actions: Actions | null; chosen: Record<string, string> }[]
+  steps: { actions: Actions | null; chosen: Record<string, string>; luck?: number }[]
+  /** What its random rolls come from, with the step, its `luck` and the roll's key: so they come out the same played again,
+   * and changing one leaves the others. */
+  seed: number
 }
 
 export type Command =
   | { do: 'load'; script: Script }
-  | { do: 'play'; actions: Actions; chosen?: Record<string, string> }
+  | { do: 'play'; actions: Actions; chosen?: Record<string, string>; luck?: number }
+  /** The last step again with the same choices, its random rolls others. */
+  | { do: 'reroll' }
   | { do: 'roll'; step: number; key: string; value: string | null }
   | { do: 'back'; steps: number }
   | { do: 'watch'; step: number }

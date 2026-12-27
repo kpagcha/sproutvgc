@@ -6,8 +6,14 @@ import { rollName } from '@/lib/sim/words'
 import type { BattleView, Dealt, Roll } from '@/lib/sim/types'
 
 // A damage roll before the turn's played: its 16 rolls as a scale, the least on the left, those that knock out in color, the one
-// it has standing taller, yellow once it's the reader's; dragged, tapped or by the arrow keys. After it, what that one takes.
-const props = defineProps<{ roll: Roll; view: BattleView; busy: boolean; dealt?: Record<string, Dealt> }>()
+// it has standing taller (none while it's to come out at random), yellow once it's the reader's; dragged, tapped or by the arrow keys. After it, what that one takes.
+const props = defineProps<{
+  roll: Roll
+  view: BattleView
+  busy: boolean
+  random: boolean
+  dealt?: Record<string, Dealt>
+}>()
 const emit = defineEmits<{ choose: [value: string | null] }>()
 
 /** From the least: the engine counts down from the most, 0. */
@@ -24,12 +30,24 @@ watch(
 )
 const at = computed(() => held.value ?? LAST - Number(props.roll.value))
 const now = computed(() => props.dealt?.[steps[at.value]!])
+/** Whether it's known which one it'll be. */
+const settled = computed(() => !props.random || props.roll.set || held.value !== null)
 const lost = (d: Dealt | undefined) => (d ? `−${wholePct(d.pct)}%` : '')
-const said = computed(
-  () =>
-    t('sim.roll.damage', { pct: 85 + at.value }) +
-    (now.value ? `: ${lost(now.value)}${now.value.ko ? `, ${t('calc.log.ko')}` : ''}` : ''),
+const said = computed(() =>
+  !settled.value
+    ? t('sim.rolls.random')
+    : t('sim.roll.damage', { pct: 85 + at.value }) +
+      (now.value ? `: ${lost(now.value)}${now.value.ko ? `, ${t('calc.log.ko')}` : ''}` : ''),
 )
+/** The step under the mouse, the one a press would set: the browser's own handle, unseen, is this wide. */
+const HANDLE = 16
+const over = shallowRef<number | null>(null)
+function point(e: PointerEvent) {
+  if (e.pointerType !== 'mouse') return
+  const { left, width } = (e.target as HTMLElement).getBoundingClientRect()
+  const share = (e.clientX - left - HANDLE / 2) / (width - HANDLE)
+  over.value = Math.round(Math.min(1, Math.max(0, share)) * LAST)
+}
 /** Set already, while the turn's played again with it. */
 let sent: string | null = null
 /** Let go of, or pressed where it stands: set there, the one it has too. */
@@ -52,7 +70,7 @@ function set(e: Event) {
         v-for="(v, i) in steps"
         :key="v"
         class="step"
-        :class="{ kos: dealt?.[v]?.ko, now: i === at }"
+        :class="{ kos: dealt?.[v]?.ko, now: settled && i === at, over: i === over }"
         aria-hidden="true"
       ></span>
       <input
@@ -65,13 +83,16 @@ function set(e: Event) {
         @input="held = Number(($event.target as HTMLInputElement).value)"
         @change="set"
         @click="set"
+        @pointermove="point"
+        @pointerleave="over = null"
         @keydown.enter.space.prevent="set"
       />
     </span>
     <span class="end">{{ lost(dealt?.[0]) }}</span>
     <span class="now-is" aria-hidden="true">
-      <b>{{ lost(now) }}</b>
-      <b v-if="now?.ko" class="ko">{{ t('calc.log.ko') }}</b>
+      <b v-if="settled">{{ lost(now) }}</b>
+      <span v-else class="unset">{{ t('sim.rolls.random') }}</span>
+      <b v-if="settled && now?.ko" class="ko">{{ t('calc.log.ko') }}</b>
     </span>
     <button type="button" class="reset" :class="{ idle: !roll.set }" @click="!busy && emit('choose', null)">
       {{ t('sim.reset') }}
@@ -113,6 +134,9 @@ function set(e: Event) {
   height: 10px;
   background: color-mix(in srgb, var(--text) 32%, var(--cell));
 }
+.step.over {
+  height: 16px;
+}
 .step.kos {
   background: var(--ko);
 }
@@ -147,6 +171,9 @@ input {
   align-items: center;
   gap: 6px;
   min-width: 6.2em;
+}
+.unset {
+  color: var(--muted);
 }
 .ko {
   padding: 0 6px;
@@ -186,6 +213,13 @@ input {
   }
   .scale {
     height: 34px;
+  }
+  /* With no pointer to raise one, they look to be tapped as they are. */
+  .step {
+    height: 16px;
+  }
+  .step:not(.kos, .now) {
+    background: color-mix(in srgb, var(--text) 45%, var(--cell));
   }
   .step.now {
     height: 26px;

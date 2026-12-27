@@ -96,9 +96,10 @@ async function edit(mon: MonRef, member: Member): Promise<boolean> {
   if (!setup.value || !session.value) return false
   const side = mon.slice(0, 2) as SideId
   const at = Number(mon.slice(3))
-  const { members, start } = setup.value
+  const { members } = setup.value
   const steps = withMoves(session.value.steps, mon, members[side][at]!, member)
-  return load({ members: { ...members, [side]: members[side].map((m, i) => (i === at ? member : m)) }, start }, steps)
+  const changed = { ...members, [side]: members[side].map((m, i) => (i === at ? member : m)) }
+  return load({ ...setup.value, members: changed }, steps)
 }
 /** Back to before a step, those after it gone too. */
 async function goBack(to: number): Promise<boolean> {

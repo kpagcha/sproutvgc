@@ -115,12 +115,12 @@ Known, for later:
 
 ### Next: random rolls, a compact log, the field's speeds
 
-Asked for by the owner, 2026-12-26. None of it built.
+Asked for by the owner, 2026-12-26. All done.
 
-- [ ] **Random rolls:** a mode where each roll comes out by chance, as in a real battle, arguably the default. Today one not set always takes its
-      likeliest result. To settle: where it's switched, and which is the default; whether a turn's results are kept when it's undone and played again. The
-      results have to be kept in the battle to replay it the same (reload, link, star), so links grow: see the shorter links below. Each could still be changed
-      in the log, and Set rolls still set some beforehand; its line saying that rolls not set use the likeliest result has to change with the mode.
+- [x] **Random rolls** (2026-12-27): a switch, Random or Most likely, Random the default, the owner's three calls: that default, a turn undone and played again
+      keeping its luck, with Roll again for other luck, and the switch by Play rather than in Battle settings: since, first in the Rolls panel (Set rolls before), as Every roll over Except those you set, its button saying the mode, as on its own it floated. Each turn goes on in the mode of the one before; only the reader moves the switch (setting
+      a roll turned it to Likeliest at first, dropped the same day: one roll set changed all the others). No result is kept: each comes from one seed a battle (`drawOf`), so links barely grow. Checked over some 1,900 random turns
+      (`luck.mjs`: replays, undo, changes, and how often each outcome comes up) and in a simulated page (`dom/mode.mjs`), not in a browser.
 - [x] **A compact turn in the log:** tried and banked (2026-12-26, branch `sim-compact-log`, not merged), the log left as it was. Each turn summed up by its
       moves, targets, knockouts and switches: on the strip, it was hard to tell which turn they were of; under it, an arrow that didn't hide it all misled,
       and Show details and Show less in its place didn't convince the owner either.
@@ -134,6 +134,33 @@ Asked for by the owner, 2026-12-26. None of it built.
       a line of its own. The other, the targets inside the picked move, moved the other moves about. Looked at by the owner.
 - [x] **Garchomp badly poisoned by Toxic, in a link of the owner's:** right as it is. Only Poison and Steel types can't be poisoned; Ground takes half from
       Poison-type attacks, no more. Played again: Toxapex's Toxic hit it on turn 1, before any Protect.
+
+### Next: view modes
+
+Asked for by the owner, 2026-12-27. Not built.
+
+- [ ] **View modes:** the battle shows a lot at once, which is fine, but some would rather see less. A few ready-made views to pick from, and an advanced one where each
+      thing shown is turned on or off. To settle: which views, what each leaves out, where it's picked, and what can never be hidden.
+
+### Next: keyboard shortcuts
+
+Asked for by the owner, 2026-12-27. Not built.
+
+- [ ] **Shortcuts to choose a move and its target.** Careful that a key shown on a button isn't taken for a place in the turn's order, which is a number too (on the field, the chips and
+      Review turn). To settle: letters or numbers, how a key is drawn so it reads as one, and whether switches, Mega Evolution, going back and Play have theirs.
+
+### Next: an audit for gaps and wrong information
+
+Asked for by the owner, 2026-12-27. Not started. Some gaps were found and fixed one at a time (how far bad poison has gone, a move's accuracy and priority, turns asleep
+or confused); this is to look for the rest on purpose, nothing important missing and nothing shown wrong.
+
+- [ ] **Shown wrong:** what the page works out itself, against what Showdown then does: the damage and knockouts expected (`damage.ts`, the calculator), accuracy, priority,
+      Speed and the turn's order, whom a move is for, why a move or a switch is ruled out, and turns left.
+- [ ] **Interactions, each played out and what the page says before and after compared:** status immunities (Poison and Steel types and poison, Corrosion, Electric and paralysis, Fire and
+      burns, Grass and powders, Safety Goggles), Prankster against Dark types, Scrappy on Ghosts, Levitate and the grounded, abilities that take a type (Lightning Rod, Storm Drain, Flash Fire), Mold
+      Breaker, Psychic Terrain and priority, Protect and what gets through it, redirection (Follow Me, Rage Powder), Good as Gold, Magic Bounce, Intimidate and those it backfires on.
+- [ ] **Missing:** what happens in the battle and the page doesn't say, or can't be set. Known: Effect Spore's roll (100 outcomes, over `MAX_OPTIONS`) can't be set, and on Most likely never triggers.
+- [ ] Go through the regulation's moves, abilities and items for those with an effect of their own, the most used first, and list what's checked, so it isn't gone over again.
 
 ### Next: shorter links, a turn limit, errors and hangs
 

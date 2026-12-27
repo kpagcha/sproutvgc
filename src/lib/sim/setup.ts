@@ -33,7 +33,11 @@ export interface Setup {
   /** Those brought, the first two leading. */
   members: Record<SideId, Member[]>
   start: Start | null
+  /** What its random rolls come from (`Script`). */
+  seed: number
 }
+/** Luck of its own for a battle. */
+export const newSeed = () => Math.floor(Math.random() * 2 ** 32)
 
 export const WEATHER_IDS: Record<Weather, string> = {
   '': '',
@@ -106,8 +110,10 @@ export const scriptOf = (setup: Setup, steps: Steps): Script => ({
   teams: { p1: setup.members.p1.map(simSet), p2: setup.members.p2.map(simSet) },
   begin: beginOf(setup.start),
   steps,
+  seed: setup.seed,
 })
-export const stepsOf = (steps: readonly Step[]): Steps => steps.map(({ actions, chosen }) => ({ actions, chosen }))
+export const stepsOf = (steps: readonly Step[]): Steps =>
+  steps.map(({ actions, chosen, luck }) => ({ actions, chosen, luck }))
 
 /** A set with stat points of its own: its most used spread, at its nature if it has one. */
 export function withPoints(m: Member, data: MetaData | null): Member {
@@ -125,8 +131,8 @@ export function withMoves(steps: readonly Step[], ref: MonRef, before: Member, a
     if (old && to && old !== to && !after.moves.includes(old)) now.set(old, to)
   })
   const side = ref.slice(0, 2) as SideId
-  return stepsOf(steps).map(({ actions, chosen }, k) => {
-    if (!actions || !now.size) return { actions, chosen }
+  return stepsOf(steps).map(({ actions, chosen, luck }, k) => {
+    if (!actions || !now.size) return { actions, chosen, luck }
     const slot = steps[k - 1]!.after.mons.find((m) => m.ref === ref)?.slot
     const own = actions[side].map((a, i) =>
       i === slot && a.do === 'move' ? { ...a, move: now.get(a.move) ?? a.move } : a,
@@ -136,7 +142,7 @@ export function withMoves(steps: readonly Step[], ref: MonRef, before: Member, a
       if (parts[1] === ref && now.has(parts[2]!)) parts[2] = now.get(parts[2]!)!
       return [parts.join('|'), value] as const
     })
-    return { actions: { ...actions, [side]: own }, chosen: Object.fromEntries(rolls) }
+    return { actions: { ...actions, [side]: own }, chosen: Object.fromEntries(rolls), luck }
   })
 }
 
@@ -190,12 +196,15 @@ function unpackAction(s: string, side: SideId): Action {
 async function through(bytes: Uint8Array<ArrayBuffer>, by: CompressionStream | DecompressionStream) {
   return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(by)).arrayBuffer())
 }
-type Packed = [p1: string[], p2: string[], chosen: Record<string, string>]
-async function packSteps(steps: Steps): Promise<string> {
-  const rows = steps.map(({ actions, chosen }): Packed => [
+/** With random rolls, a step's `luck` too, and the battle's seed on the first. */
+type Packed = [p1: string[], p2: string[], chosen: Record<string, string>, luck?: number | null, seed?: number]
+async function packSteps(steps: Steps, seed: number): Promise<string> {
+  const random = steps.some((s) => s.luck !== undefined)
+  const rows = steps.map(({ actions, chosen, luck }, i): Packed => [
     actions?.p1.map(packAction) ?? [],
     actions?.p2.map(packAction) ?? [],
     chosen,
+    ...((!i && random ? [luck ?? null, seed] : luck === undefined ? [] : [luck]) as [number?, number?]),
   ])
   const bytes = await through(new TextEncoder().encode(JSON.stringify(rows)), new CompressionStream('deflate-raw'))
   return btoa(String.fromCharCode(...bytes))
@@ -203,19 +212,21 @@ async function packSteps(steps: Steps): Promise<string> {
     .replace(/\//g, '_')
     .replace(/=+$/, '')
 }
-async function unpackSteps(p: string): Promise<Steps> {
+async function unpackSteps(p: string): Promise<{ steps: Steps; seed: number }> {
   const text = atob(p.replace(/-/g, '+').replace(/_/g, '/'))
   const bytes = await through(
     Uint8Array.from(text, (c) => c.charCodeAt(0)),
     new DecompressionStream('deflate-raw'),
   )
   const rows = JSON.parse(new TextDecoder().decode(bytes)) as Packed[]
-  return rows.map(([p1, p2, chosen], i) => ({
+  const steps = rows.map(([p1, p2, chosen, luck], i) => ({
     actions: i
       ? ({ p1: p1.map((a) => unpackAction(a, 'p1')), p2: p2.map((a) => unpackAction(a, 'p2')) } as Actions)
       : null,
     chosen,
+    ...(typeof luck === 'number' && { luck }),
   }))
+  return { steps, seed: rows[0]?.[4] ?? newSeed() }
 }
 
 const packSide = (members: readonly Member[], first: Fighter | null) =>
@@ -229,7 +240,7 @@ function unpackSide(s: unknown): Fighter[] {
 }
 
 /** The teams and the start a query has, a damage calc's or a battle's. */
-export function setupOf(query: Record<string, unknown>): Setup {
+export function setupOf(query: Record<string, unknown>): Omit<Setup, 'seed'> {
   const sides = { p1: unpackSide(query.a), p2: unpackSide(query.b) }
   const start = { field: decodeField(query.f), p1: sides.p1[0] ?? null, p2: sides.p2[0] ?? null }
   return {
@@ -237,13 +248,13 @@ export function setupOf(query: Record<string, unknown>): Setup {
     start: beginOf(start) && start,
   }
 }
-export async function queryOf({ members, start }: Setup, steps: Steps): Promise<SimQuery> {
+export async function queryOf({ members, start, seed }: Setup, steps: Steps): Promise<SimQuery> {
   const f = encodeField(start?.field ?? emptyField())
   return {
     a: packSide(members.p1, start?.p1 ?? null),
     b: packSide(members.p2, start?.p2 ?? null),
     ...(f && { f }),
-    p: await packSteps(steps),
+    p: await packSteps(steps, seed),
   }
 }
 /** The battle a query has: null when it has none, or not one that can be read. */
@@ -251,7 +262,8 @@ export async function battleOf(query: Record<string, unknown>): Promise<{ setup:
   const setup = setupOf(query)
   if (typeof query.p !== 'string' || !setup.members.p1.length || !setup.members.p2.length) return null
   try {
-    return { setup, steps: await unpackSteps(query.p) }
+    const { steps, seed } = await unpackSteps(query.p)
+    return { setup: { ...setup, seed }, steps }
   } catch {
     return null
   }

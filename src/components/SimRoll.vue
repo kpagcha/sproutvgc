@@ -15,9 +15,13 @@ const props = defineProps<{
   dealt?: Record<string, Dealt>
   /** Before the turn's played: the one it has can be set too, so the odds count on it, and pressed again is let go. */
   letsGo?: boolean
+  /** It comes out at random unless set: none is marked until then. */
+  random?: boolean
 }>()
 const emit = defineEmits<{ choose: [value: string | null] }>()
 
+/** The outcome it has; none while that's to come. */
+const now = computed(() => (props.random && !props.roll.set ? '' : props.roll.value))
 /** Up to this many outcomes are side by side. */
 const SIDE_BY_SIDE = 4
 /** The damage rolls that answer most questions: the least, the one taken unless chosen, the most. */
@@ -52,7 +56,7 @@ function chooseFrom(e: Event) {
   const el = e.target as HTMLSelectElement
   choose(el.value)
   // Shown as it is until it's played.
-  el.value = props.roll.value
+  el.value = now.value
 }
 </script>
 
@@ -63,7 +67,7 @@ function chooseFrom(e: Event) {
         v-for="o in buttons"
         :key="o.value"
         type="button"
-        :class="{ picked: o.value === roll.value, on: o.value === roll.value && roll.set }"
+        :class="{ picked: o.value === now, on: o.value === now && roll.set }"
         :aria-pressed="o.value === roll.value && (!letsGo || roll.set)"
         @click="choose(o.value)"
       >
@@ -74,11 +78,12 @@ function chooseFrom(e: Event) {
     </div>
     <select
       v-if="roll.kind === 'damage' || !buttons.length"
-      :value="roll.value"
+      :value="now"
       :class="{ on: roll.set }"
       :aria-label="rollName(roll, view)"
       @change="chooseFrom"
     >
+      <option v-if="!now" value="">{{ t('sim.rolls.random') }}</option>
       <option v-for="o in roll.options" :key="o.value" :value="o.value">
         {{
           roll.kind !== 'damage'

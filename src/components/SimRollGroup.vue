@@ -19,6 +19,8 @@ const props = defineProps<{
   dealt: Record<string, Record<string, Dealt>>
   view: BattleView
   busy: boolean
+  /** Those not set come out at random: none of their outcomes is marked. */
+  random: boolean
 }>()
 const emit = defineEmits<{
   choose: [key: string, value: string | null]
@@ -69,6 +71,7 @@ function toggle() {
           :roll="r"
           :view
           :busy
+          :random
           lets-go
           @choose="(value) => emit('choose', r.key, value)"
         />
@@ -78,6 +81,7 @@ function toggle() {
           :roll="r"
           :view
           :busy
+          :random
           :dealt="dealt[r.key]"
           @choose="(value) => emit('choose', r.key, value)"
         />
@@ -86,7 +90,7 @@ function toggle() {
             v-for="o in sidesOf(r)"
             :key="o.value"
             type="button"
-            :class="{ has: o.value === r.value, on: r.set && o.value === r.value }"
+            :class="{ has: !random && o.value === r.value, on: r.set && o.value === r.value }"
             :aria-pressed="r.set && o.value === r.value"
             @click="!busy && emit('choose', r.key, r.set && o.value === r.value ? null : o.value)"
           >
@@ -118,7 +122,7 @@ function toggle() {
   color: var(--muted);
 }
 .rolls {
-  --option: var(--panel);
+  --option: var(--cell);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -132,24 +136,25 @@ function toggle() {
   padding: 2px 9px;
   font: inherit;
   font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  background: none;
+  color: var(--text);
+  background: var(--option);
   border: 1px solid var(--line);
   cursor: pointer;
 }
 .pair button + button {
   border-left: 0;
 }
-/* The one it has; yellow once it's the reader's. */
-.pair .has {
-  color: var(--text);
-  background: var(--panel);
-}
 .pair button:hover {
-  color: var(--text);
   background: var(--hover);
 }
-.pair .on {
+/* The one it has, pressed in; yellow once it's the reader's. */
+.pair .has,
+.pair .has:hover {
+  background: var(--groove);
+  box-shadow: var(--sunk);
+}
+.pair .on,
+.pair .on:hover {
   color: var(--sel-text);
   background: var(--sel);
   box-shadow: var(--sunk);

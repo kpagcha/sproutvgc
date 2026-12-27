@@ -1,6 +1,6 @@
 // A battle played out on Showdown's simulator (`vendor/showdown-sim`, built by `scripts/battleSim.ts`), one step at a
-// time. Nothing in it is left to chance: each roll comes out as it most likely would (a 90% move hits, a crit doesn't
-// happen, damage is a middle roll) unless the reader chose otherwise, and each step keeps its rolls to choose from. A
+// time. Nothing in it changes when it's played again: each roll the reader didn't choose comes out as it most likely would (a
+// 90% move hits, a crit doesn't happen, damage is a middle roll) or at random, from the battle's seed, and each step keeps its rolls to choose from. A
 // step is played from the battle as saved before it, so changing a roll plays it again, and those after it with the
 // same choices, as far as they still can be. Runs in a worker (`worker.ts`): Showdown takes a moment to start.
 
@@ -40,13 +40,15 @@ const MAX_OPTIONS = 20
 
 // ---------- Rolls ----------
 
+type Draw = (key: string) => number
 /** The step being played: the outcomes chosen for it, and the rolls made so far. */
 let playing: {
   chosen: Record<string, string>
   rolls: Rolled[]
   counts: Map<string, number>
   tied: Map<string, string>
-  chance?: boolean
+  /** Rolls that aren't chosen left to chance: a number from 0 to 1 for each, by its key. */
+  draw?: Draw
   /** The log's line from which the start is set as asked for. */
   given?: number
 } | null = null
@@ -56,10 +58,34 @@ const refOf = (p: SimPokemon): MonRef => `${p.side.id}:${Number(p.fullname.slice
 const isMon = (x: unknown): x is SimPokemon => !!x && typeof x === 'object' && 'fullname' in x && 'moveSlots' in x
 
 /** One of the outcomes, each as likely as it is. */
-function byChance(options: Roll['options']): string {
-  let x = Math.random()
+function byChance(options: Roll['options'], drawn: number): string {
+  let x = drawn
   for (const o of options) if ((x -= o.p) < 0) return o.value
   return options.at(-1)!.value
+}
+
+/** A step's random rolls, each from its own key alone (cyrb53): the same whenever it's played again, whatever others come up. */
+function drawOf(seed: number, step: number, luck: number | undefined): Draw | undefined {
+  if (luck === undefined) return undefined
+  return (key) => {
+    const text = `${seed}|${step}|${luck}|${key}`
+    let [a, b] = [0xdeadbeef, 0x41c6ce57]
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i)
+      a = Math.imul(a ^ c, 2654435761)
+      b = Math.imul(b ^ c, 1597334677)
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+    return (4294967296 * (2097151 & b) + (a >>> 0)) / 2 ** 53
+  }
+}
+/** One of `count`, for what isn't noted as a roll; `usual` when nothing's left to chance. */
+function unnoted(what: string, count: number, usual: number): number {
+  if (!playing?.draw) return usual
+  const n = playing.counts.get(what) ?? 0
+  playing.counts.set(what, n + 1)
+  return Math.floor(playing.draw(`${what}#${n}`) * count)
 }
 
 /** Notes a roll and returns its outcome: the one chosen, if it's still one of its own, else `likely`. */
@@ -91,7 +117,7 @@ function roll(
   // Settled already this step.
   const before = once ? playing.tied.get(base) : undefined
   if (before !== undefined) return before
-  const value = set ? chosen : playing.chance ? byChance(options) : likely
+  const value = set ? chosen : playing.draw ? byChance(options, playing.draw(key)) : likely
   if (once) playing.tied.set(base, value)
   const added = tag.added && { ...tag.added, ...tag.added.self }
   const id = added?.status ?? added?.volatileStatus
@@ -125,7 +151,7 @@ function happens(battle: Battle, kind: RollKind, p: number, tag?: RollTag): bool
 hook.chance = (battle, p, tag) => happens(battle, tag ? (tag.kind as RollKind) : 'effect', p, tag)
 
 hook.random = (battle, m, n, tag) => {
-  if (m === undefined) return playing?.chance ? Math.random() : 0.5
+  if (m === undefined) return playing?.draw ? unnoted('float', 2 ** 32, 0) / 2 ** 32 : 0.5
   const [from, to] = n === undefined ? [0, m] : [m, n]
   if (tag?.kind === 'silent' || to - from < 2) return from
   if (tag?.kind === 'secondary') {
@@ -135,7 +161,7 @@ hook.random = (battle, m, n, tag) => {
   }
   const count = to - from
   const middle = tag?.kind === 'damage' ? MIDDLE_ROLL : from + Math.floor((count - 1) / 2)
-  if (count > MAX_OPTIONS) return playing?.chance ? from + Math.floor(Math.random() * count) : middle
+  if (count > MAX_OPTIONS) return from + unnoted('range', count, middle - from)
   const options = Array.from({ length: count }, (_, i) => ({ value: String(from + i), p: 1 / count }))
   return Number(roll(battle, tag ? (tag.kind as RollKind) : 'pick', options, String(middle), tag))
 }
@@ -151,10 +177,13 @@ hook.sample = (battle, items, tag) => {
   if (items.every(isMon) && (tag?.kind !== 'target' || tag.move?.target !== 'randomNormal')) return items[0]!
   // A Pokémon's gender, as it's made.
   if (!battle.turn && !tag && label(items[0]) === 'M') return items[0]!
+  // How long Rest's sleep lasts is its own, whatever this says.
+  const { source, target } = battle.effectState
+  if (battle.effect?.id === 'slp' && source && source === target) return items[0]!
   const shares = new Map<string, number>()
   for (const x of items) shares.set(label(x), (shares.get(label(x)) ?? 0) + 1 / items.length)
   if (shares.size < 2) return items[0]!
-  if (shares.size > MAX_OPTIONS) return items[playing?.chance ? Math.floor(Math.random() * items.length) : 0]!
+  if (shares.size > MAX_OPTIONS) return items[unnoted('sample', items.length, 0)]!
   const options = [...shares].map(([value, p]) => ({ value, p }))
   // How many times a move hits: the middle one (3 of 2 to 5). Of anything else, the likeliest.
   const likely =
@@ -525,6 +554,7 @@ interface Played {
 type Teams = Script['teams']
 let teams: Teams | null = null
 let begin: Begin | null = null
+let seed = 0
 let played: Played[] = []
 
 /** Where a move is aimed, when that's chosen: where it was, else (a set changed, its move now another) at the first
@@ -564,11 +594,12 @@ const wholePriority = (n = 0) => Math.round(n) || 0
 function record(
   b: Battle,
   chosen: Record<string, string>,
+  draw: Draw | undefined,
   act: () => void,
 ): Omit<Played, 'step'> & Pick<Step, 'rolls' | 'events' | 'after'> {
   const from = b.log.length
   const hp = new Map(b.sides.flatMap((s) => (s?.pokemon ?? []).map((p) => [refOf(p), p.hp] as const)))
-  playing = { chosen, rolls: [], counts: new Map(), tied: new Map() }
+  playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), draw }
   // The battle as each line of the log is written, for the turn to be played out line by line.
   const seen: BattleView[] = []
   const LOGS = ['add', 'addMove'] as const
@@ -646,8 +677,8 @@ function genderOf(teams: Teams, ref: MonRef, set: SimSet, chosen: Record<string,
   const all = SIDES.flatMap((id) => teams[id])
   if (!all.some((s) => GENDERED.has(s.ability) || s.moves.some((m) => GENDERED.has(m)))) return likely
   const key = `gender|${ref}`
-  const value = chosen[key] ?? likely
   const options = (['M', 'F'] as const).map((g) => ({ value: g, p: genderRatio[g] }))
+  const value = chosen[key] ?? (playing!.draw ? byChance(options, playing!.draw(key)) : likely)
   playing!.rolls.push({ at: 0, key, kind: 'gender', source: ref, options, value, set: key in chosen })
   return value
 }
@@ -711,9 +742,9 @@ const filled = (sets: readonly SimSet[]) => [
   ...(sets.length < 2 ? [{ set: STAND_IN, i: STAND_IN_AT }] : []),
 ]
 
-function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, string>): Played {
+function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, string>, luck?: number): Played {
   const b = new Battle({ formatid: FORMAT, seed: [1, 2, 3, 4] })
-  const { rolls, events, after, views, state } = record(b, chosen, () => {
+  const { rolls, events, after, views, state } = record(b, chosen, drawOf(seed, 0, luck), () => {
     for (const id of SIDES)
       b.setPlayer(id, {
         name: id,
@@ -754,7 +785,7 @@ function playStart(teams: Teams, begin: Begin | null, chosen: Record<string, str
       applyBegin(b, begin)
     }
   })
-  return { step: { turn: 0, kind: 'start', actions: null, chosen, rolls, events, after }, chosen, state, views }
+  return { step: { turn: 0, kind: 'start', actions: null, chosen, luck, rolls, events, after }, chosen, state, views }
 }
 
 let unmasked = false
@@ -785,15 +816,16 @@ function choose(b: Battle, actions: Actions) {
   for (const [id, choice] of choices) if (!b.choose(id, choice)) throw new Error(errorOf(b, id))
 }
 
-function playStep(before: string, actions: Actions, chosen: Record<string, string>): Played {
+/** Plays a step, the battle's `at`th when its rolls are at random (`luck`). */
+function playStep(before: string, actions: Actions, chosen: Record<string, string>, at = 0, luck?: number): Played {
   const b = State.deserializeBattle(before)
   b.restart(() => {})
   const { turn } = b
   const kind = b.requestState === 'switch' ? 'switch' : 'move'
-  const { rolls, events, after, views, state } = record(b, chosen, () => {
+  const { rolls, events, after, views, state } = record(b, chosen, drawOf(seed, at, luck), () => {
     choose(b, actions)
   })
-  return { step: { turn, kind, actions, chosen, rolls, events, after }, chosen, state, views }
+  return { step: { turn, kind, actions, chosen, luck, rolls, events, after }, chosen, state, views }
 }
 
 function session(dropped = 0): Session {
@@ -808,11 +840,11 @@ function session(dropped = 0): Session {
 const framesOf = (step: number) => ({ frames: { step, views: played[step]!.views } })
 
 /** The steps after `from`, with the choices they had, while those can still be made. */
-function playOn(from: Played[], steps: readonly Pick<Step, 'actions' | 'chosen'>[]): Played[] {
+function playOn(from: Played[], steps: readonly Pick<Step, 'actions' | 'chosen' | 'luck'>[]): Played[] {
   const out = [...from]
-  for (const { actions, chosen } of steps) {
+  for (const { actions, chosen, luck } of steps) {
     try {
-      out.push(playStep(out.at(-1)!.state, actions!, chosen))
+      out.push(playStep(out.at(-1)!.state, actions!, chosen, out.length, luck))
     } catch {
       break
     }
@@ -826,7 +858,16 @@ export function run(command: Command): Session {
     case 'load': {
       const { script } = command
       const [first, ...rest] = script.steps
-      const next = playOn([playStart(script.teams, script.begin, first?.chosen ?? {})], rest)
+      const was = seed
+      seed = script.seed
+      let next: Played[]
+      try {
+        next = playOn([playStart(script.teams, script.begin, first?.chosen ?? {}, first?.luck)], rest)
+      } catch (e) {
+        // The battle there stays, with its own.
+        seed = was
+        throw e
+      }
       teams = script.teams
       begin = script.begin
       played = next
@@ -834,8 +875,18 @@ export function run(command: Command): Session {
       return { ...session(1 + rest.length - next.length), ...(next.length === 1 && framesOf(0)) }
     }
     case 'play': {
-      played = [...played, playStep(played.at(-1)!.state, command.actions, command.chosen ?? {})]
+      played = [
+        ...played,
+        playStep(played.at(-1)!.state, command.actions, command.chosen ?? {}, played.length, command.luck),
+      ]
       return { ...session(), ...framesOf(played.length - 1) }
+    }
+    case 'reroll': {
+      const at = played.length - 1
+      const { actions, chosen, luck = 0 } = played[at]!.step
+      if (!at) return session()
+      played = [...played.slice(0, at), playStep(played[at - 1]!.state, actions!, chosen, at, luck + 1)]
+      return { ...session(), ...framesOf(at) }
     }
     case 'watch':
       return { ...session(), ...framesOf(command.step) }
@@ -850,8 +901,8 @@ export function run(command: Command): Session {
       else chosen[command.key] = command.value
       const before = played.slice(0, command.step)
       const changed = before.length
-        ? playStep(before.at(-1)!.state, at.step.actions!, chosen)
-        : playStart(teams!, begin, chosen)
+        ? playStep(before.at(-1)!.state, at.step.actions!, chosen, command.step, at.step.luck)
+        : playStart(teams!, begin, chosen, at.step.luck)
       const again = playOn(
         [...before, changed],
         played.slice(command.step + 1).map((p) => p.step),
@@ -934,7 +985,7 @@ function chanceTurn(
   const b = State.deserializeBattle(state)
   b.restart(() => {})
   const out = b.sides.flatMap((s) => s.active.filter((p) => p !== null && !p.fainted)) as SimPokemon[]
-  playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), chance }
+  playing = { chosen, rolls: [], counts: new Map(), tied: new Map(), draw: chance ? Math.random : undefined }
   try {
     choose(b, actions)
     const cameIn = playOut(b)

@@ -11,12 +11,14 @@ import { BROUGHT, emptyMember, type Member } from '@/lib/team'
 import {
   battleOf,
   beginOf,
+  newSeed,
   outlineOf,
   queryOf,
   setupOf,
   SIDES,
   stepsOf,
   withPoints,
+  type Setup,
   type SimQuery,
   type Start,
 } from '@/lib/sim/setup'
@@ -94,19 +96,30 @@ const {
   readLast,
   saveLast,
 } = useBattleSim()
+const settings = useSimSettings()
+/** Whether the next turn's rolls are at random, as the last one's were until the reader says otherwise. */
+const random = ref(settings.value.random)
+const asLast = () => {
+  const last = session.value?.steps.at(-1)
+  if (last) random.value = last.luck !== undefined
+}
+asLast()
 const armed = computed(() =>
   SIDES.every((s) => teams.value[s].brought.every((i) => teams.value[s].members[i]?.moves.some(Boolean))),
 )
 const ready = computed(() => armed.value && SIDES.every((s) => teams.value[s].brought.length > 0))
 const plain = <T,>(x: T) => JSON.parse(JSON.stringify(x)) as T
+/** A battle from its start, with luck of its own. */
+const begin = (to: Setup) => load(to, [{ actions: null, chosen: {}, ...(random.value && { luck: 0 }) }], true)
 async function start() {
   const of = (s: Side) => plain(s.brought.map((i) => s.members[i]!))
   const brought = { p1: [...teams.value.p1.brought], p2: [...teams.value.p2.brought] }
   const members = { p1: of(teams.value.p1), p2: of(teams.value.p2) }
-  if (await load({ members, start: plain(teams.value.start ?? null) }, [], true)) from.value = brought
+  random.value = settings.value.random
+  if (await begin({ members, start: plain(teams.value.start ?? null), seed: newSeed() })) from.value = brought
 }
 /** The same battle from its start. */
-const again = () => setup.value && load(setup.value, [], true)
+const again = () => setup.value && begin({ ...setup.value, seed: newSeed() })
 const fromTournaments = computed(() => tSplit('sim.fromTournaments', 'tournaments'))
 // Both teams done, each bringing as many as it can and no picker of theirs open: down to Start, flashing once. Not for
 // teams there already as the page opens.
@@ -156,7 +169,6 @@ const route = useRoute()
 const router = useRouter()
 const { data } = useMeta()
 const { given } = useSideNames()
-const settings = useSimSettings()
 const same = (x: SimQuery, y: SimQuery) =>
   (['a', 'b', 'f', 'p', 'na', 'nb'] as const).every((k) => (x[k] ?? '') === (y[k] ?? ''))
 /** The battle as it was last written to the URL. */
@@ -197,7 +209,7 @@ async function open(query: SimQuery) {
       from.value = null
       openNames(query.na, query.nb)
       if (battle.steps.length < 2) opening.value = { ...now, loading: 'start' }
-      await load(battle.setup, battle.steps)
+      if (await load(battle.setup, battle.steps)) asLast()
     } finally {
       opening.value = null
     }
@@ -286,16 +298,28 @@ const clear = computed(() => {
 /** The choices of the step taken back, to change one of them. */
 const kept = shallowRef<Actions | null>(null)
 const keptRolls = shallowRef<Record<string, string>>({})
+/** Its luck too, so changing a choice is all that changes. */
+let keptLuck = 0
+/** Takes a step's choices, and how its rolls came out, to play it again; none, nothing kept. */
+function keep(s?: Step) {
+  kept.value = s?.actions ?? null
+  keptRolls.value = s?.chosen ?? {}
+  keptLuck = s?.luck ?? 0
+  if (s) random.value = s.luck !== undefined
+}
 function play(actions: Actions, chosen: Record<string, string>) {
-  kept.value = null
-  keptRolls.value = {}
-  void send({ do: 'play', actions, chosen })
+  const luck = random.value ? keptLuck : undefined
+  keep()
+  void send({ do: 'play', actions, chosen, luck })
 }
 function undo() {
-  const undone = steps.value.at(-1)
-  kept.value = undone?.actions ?? null
-  keptRolls.value = undone?.chosen ?? {}
+  keep(steps.value.at(-1))
   void send({ do: 'back', steps: steps.value.length - 1 })
+}
+/** The last turn with the same choices and other luck. */
+function reroll() {
+  keep()
+  void send({ do: 'reroll' })
 }
 const nameOf = (s: Step) => t(s.kind === 'switch' ? 'sim.goBack.switches' : 'sim.goBack.turn', { n: s.turn })
 /** The turns after a step, its own left out: a turn's switches go with it. */
@@ -311,9 +335,11 @@ async function backTo(to: number) {
     confirm: t('sim.goBack'),
   })
   if (!ok || busy.value) return
-  kept.value = s.actions
-  keptRolls.value = s.chosen
-  if (!(await goBack(to))) return void (kept.value = null)
+  keep(s)
+  if (!(await goBack(to))) {
+    keep()
+    return asLast()
+  }
   await nextTick()
   // The button pressed is gone with its turn: the focus goes on to what it did, over the choices.
   backNotice.value?.focus({ preventScroll: true })
@@ -321,13 +347,17 @@ async function backTo(to: number) {
 }
 /** The turns gone put back, as they were. */
 async function restore() {
-  kept.value = null
-  keptRolls.value = {}
+  keep()
   await putBack()
+  asLast()
   await nextTick()
   // Its button is gone with what it said.
   panels.value?.focus({ preventScroll: true })
 }
+const canReroll = computed(() => {
+  const s = steps.value.at(-1)
+  return !!s && s.kind !== 'start' && s.luck !== undefined && s.rolls.some((r) => !r.set)
+})
 const undoLabel = computed(() => {
   const s = steps.value.at(-1)
   if (!s || s.kind === 'start') return undefined
@@ -469,6 +499,7 @@ function openSet(mon: MonRef) {
           :kept
           :kept-rolls
           :undo="undoLabel"
+          v-model:random="random"
           @play="play"
           @evolving="evolving = $event"
           @undo="undo"
@@ -486,6 +517,8 @@ function openSet(mon: MonRef) {
               @roll="(key, value) => send({ do: 'roll', step: steps.length - i, key, value })"
               :can-back="i > 1 && steps.length - i > 0"
               @watch="send({ do: 'watch', step: steps.length - i })"
+              :can-reroll="i === 1 && canReroll"
+              @reroll="reroll"
               @back="backTo(steps.length - i)"
             />
           </template>
@@ -512,6 +545,7 @@ function openSet(mon: MonRef) {
   --groove: #cfc4ac;
   --lost: #a59a84;
   --sel-text: #141414;
+  --sel-quiet: var(--sel);
   --sunk: inset 1px 1px 0 rgb(0 0 0 / 0.22);
   --focus: var(--accent);
   --good: #1a6c28;
@@ -527,6 +561,7 @@ function openSet(mon: MonRef) {
     --groove: #1a191e;
     --lost: #605e69;
     --sel: #e6c34f;
+    --sel-quiet: #c9a23a;
     --focus: #e6c34f;
     --muted: #b0aba1;
     --good: #7fcf86;
@@ -542,6 +577,7 @@ function openSet(mon: MonRef) {
   --groove: #1a191e;
   --lost: #605e69;
   --sel: #e6c34f;
+  --sel-quiet: #c9a23a;
   --focus: #e6c34f;
   --muted: #b0aba1;
   --good: #7fcf86;

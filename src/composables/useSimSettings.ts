@@ -7,13 +7,15 @@ interface Settings {
   askAim: boolean
   /** Each Pokémon out with its stat changes and what's on it, rather than their count alone. */
   effects: boolean
+  /** The rolls of a new battle at random, rather than each as it most likely would. */
+  random: boolean
 }
 function read(): Settings {
   try {
     const x = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Settings> | null
-    return { askAim: x?.askAim !== false, effects: x?.effects !== false }
+    return { askAim: x?.askAim !== false, effects: x?.effects !== false, random: x?.random !== false }
   } catch {
-    return { askAim: true, effects: true }
+    return { askAim: true, effects: true, random: true }
   }
 }
 const settings = ref(read())

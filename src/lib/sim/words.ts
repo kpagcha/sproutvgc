@@ -249,10 +249,20 @@ const KINDS: Partial<Record<Roll['kind'], [yes: MessageKey, no: MessageKey]>> = 
 /** An outcome of a roll in words, its chance with it. */
 export function outcomeName(r: Roll, o: Roll['options'][number], view: BattleView): string {
   const said = outcomeText(r, o, view)
-  return CHANCED.has(r.kind) ? `${said} ${pct(o.p)}` : said
+  return CHANCED.has(r.kind) || turnsOf(r, o.value, view) !== null ? `${said} ${pct(o.p)}` : said
 }
 /** Those whose outcomes say their chance. */
 const CHANCED = new Set<Roll['kind']>(['hit', 'crit', 'secondary', 'effect', 'hits'])
+/** How many turns an outcome has an effect last, where that's what the roll decides: those it's felt on. Showdown's own count
+ * takes in the one it ends on. */
+function turnsOf(r: Roll, value: string, view: BattleView): number | null {
+  if (r.kind !== 'pick' || r.options.length === 16 || !/^\d+$/.test(value)) return null
+  const n = Number(value)
+  if (r.effect === 'lockedmove') return n
+  // Early Bird sleeps two turns in one.
+  const early = r.effect === 'slp' && view.mons.find((m) => m.ref === r.source)?.ability === 'earlybird'
+  return early ? Math.ceil(n / 2) - 1 : n - 1
+}
 /** An outcome in words alone. */
 export function outcomeText(r: Roll, o: Roll['options'][number], view: BattleView): string {
   if (r.kind === 'secondary' && r.adds && (r.adds.id || r.adds.boosts)) {
@@ -262,12 +272,16 @@ export function outcomeText(r: Roll, o: Roll['options'][number], view: BattleVie
   }
   const kind = KINDS[r.kind]
   if (kind) return t(kind[o.value === 'yes' ? 0 : 1])
-  // The most damage is all of it, each roll under it 1% less.
-  if (r.kind === 'damage') return t('sim.roll.damage', { pct: 100 - Number(o.value) })
+  // The most damage is all of it, each roll under it 1% less. A confused Pokémon's on itself has 16 too.
+  if (r.kind === 'damage' || (r.kind === 'pick' && r.options.length === 16))
+    return t('sim.roll.damage', { pct: 100 - Number(o.value) })
   if (r.kind === 'gender') return t(o.value === 'M' ? 'sim.roll.male' : 'sim.roll.female')
   if (r.kind === 'hits') return t('sim.roll.times', { n: o.value })
   if (r.kind === 'tie' || r.kind === 'comesIn') return t('sim.roll.first', { name: monName(view, o.value as MonRef) })
+  const turns = turnsOf(r, o.value, view)
+  if (turns !== null)
+    return turns ? t(turns === 1 ? 'sim.roll.turn' : 'sim.roll.turns', { n: turns }) : t('sim.roll.wakes')
   if (/^p[12]:\d$/.test(o.value)) return monName(view, o.value as MonRef)
   if (o.value in STAT_KEYS) return statName(o.value)
-  return /^\d+$/.test(o.value) ? o.value : effectName(o.value)
+  return effectName(o.value)
 }
