@@ -2,7 +2,7 @@
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import { createReusableTemplate, useEventListener } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, Pencil, Plus, RotateCcw, Trash2 } from '@lucide/vue'
 import FlatIcon from '@/components/FlatIcon'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { POKEMON, speciesOf } from '@/data/pokemon'
@@ -1219,7 +1219,7 @@ function resetAll() {
               t('compare.stat', { stat: entryOf(entry.key)!.stat! })
             }}</span>
             <button type="button" class="setting" @click="editors[entry.key]?.openPicker()">
-              <span>{{ t('calc.bands.pokemon') }}</span>
+              <Pencil :size="14" aria-hidden="true" /><span>{{ t('calc.bands.pokemon') }}</span>
             </button>
             <button type="button" class="setting" @click="clear(entry.key)">
               <Trash2 :size="16" aria-hidden="true" /><span>{{ t('speed.clear') }}</span>
@@ -2020,9 +2020,24 @@ function resetAll() {
 .entry-do > .setting:first-of-type {
   margin-left: auto;
 }
-.entry-do > .setting {
-  background: var(--cell);
+/* In a panel, so flat, over the shared box's own look. */
+:root:root:root:root:root .entry-do > .setting {
   box-shadow: none;
+}
+:root:root:root:root:root .entry-do > .setting:not(:hover) {
+  background: var(--cell);
+}
+/* The two side by side, under what it says of its Speed. */
+@media (max-width: 720px) {
+  .entry-do::before {
+    content: '';
+    flex-basis: 100%;
+    order: 1;
+  }
+  .entry-do > .setting {
+    flex: 1 1 auto;
+    order: 2;
+  }
 }
 /* In speed order, the list at the most it takes: said where one more would go. */
 .row-full {
