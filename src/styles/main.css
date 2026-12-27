@@ -427,6 +427,14 @@ img.pixel {
 .lucide-clipboard-paste path:first-child {
   stroke-linecap: butt;
 }
+/* The image's slope ends on its frame, as a shaft in its head. Its arrow's shaft and half its head are one line, whose
+   sharp corner would spike past the tip; the other half's end fills it. */
+.lucide-image-down path:first-child {
+  stroke-linecap: butt;
+}
+.lucide-image-down path:nth-child(2) {
+  stroke-linejoin: bevel;
+}
 /* Flaticon's UIcons (`FlatIcon`), the battle conditions' and Trick Room's, standing among Lucide's as one of them. */
 .flaticon {
   flex: none;
