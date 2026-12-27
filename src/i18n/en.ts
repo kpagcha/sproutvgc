@@ -2349,10 +2349,10 @@ export const messages = {
   'tour.tiers.filters': '<p>Show only the Pokémon of a type, or those running an ability or item.</p>',
   'tour.tiers.yoursTitle': 'Pick your Pokémon',
   'tour.tiers.yours':
-    '<p>Pick yours and its build: one of the builds players run in a tap, or a nature and points, plus modifiers of its own.</p><p>Here, your {a} with {pts} points in Speed is at {aspeed}. Read how often it moves first against those shown, weighted by usage.</p>',
+    '<p>Pick yours and its build: one of the builds players run in a tap, or a nature and points, plus modifiers of its own.</p><p>Here, your {a} with {pts} points in Speed is at {aspeed}.</p>',
   'tour.tiers.mineRowTitle': 'Find yours on the ladder',
   'tour.tiers.mineRow':
-    '<p>Yours gets a row of its own, and a line down the ladder at its Speed. Everyone over the line moves first; everyone under it, after yours.</p>',
+    '<p>Yours is the line across the ladder. Everyone over it is most often faster; everyone under it, slower. On it, read how often yours moves first against those shown, weighted by usage.</p><p>Those that all but always move before or after yours fold onto a shelf at each end. Tap one to compare, or unfold the shelf.</p>',
   'tour.tiers.vsTitle': 'Check against one',
   'tour.tiers.vs':
     "<p>Tap a row's Pokémon, or one of its marks, to check yours against it. Here, {b} at {bspeed} moves before your {a} at {aspeed}: read the points yours needs to move first.</p><p>Tap <strong>Compare</strong> to put the two side by side on a page of their own.</p>",
@@ -2505,6 +2505,8 @@ export const messages = {
   'speed.pointsLabel': 'Speed points',
   'speed.showYours': 'Show on the ladder',
   'speed.stands': 'Moves first against',
+  'speed.shelf.before': 'Move before you',
+  'speed.shelf.after': 'Move after you',
   'speed.standsTies': 'Ties {pct}',
   'speed.standsAfter': 'Moves after {pct}',
   'speed.summarySets': "of {slice}'s sets",

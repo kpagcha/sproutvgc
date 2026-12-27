@@ -1197,13 +1197,13 @@ const rangeRows = computed<RangeRow[]>(() => {
  * isn't. */
 const topEntry = (id: PokemonId) =>
   entries.value.filter((x) => x.id === id && !x.boost).sort((a, b) => (b.share ?? 0) - (a.share ?? 0))[0]
-/** Yours, tapped: its card, to change its build (dropped from the bar, or beside the ladder brought into view); its
- * page still opens in a new tab. */
+/** Yours, tapped on the ladder: its place there brought to the middle, beside its card; narrower, its card, to change its
+ * build. Its page still opens in a new tab. */
 function openMine(ev: MouseEvent) {
   if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return
   ev.preventDefault()
   ev.stopPropagation()
-  if (side.value) reveal(yoursCard.value)
+  if (side.value) centerMine()
   else yoursOpen.value = true
 }
 function onRangeChip(ev: MouseEvent, id: PokemonId) {
@@ -1216,6 +1216,18 @@ function onRow(ev: MouseEvent, key: string) {
   const e = ladderRows.value.chips.get(key)
   if (key === 'mine') openMine(ev)
   else if (e) onChip(ev, e)
+}
+/** One on a shelf tapped: measured against, so it has its row, brought into view. */
+async function onShelf(ev: MouseEvent, key: string) {
+  const e = ladderRows.value.chips.get(key)
+  if (!e || ev.ctrlKey || ev.metaKey || ev.shiftKey) return
+  onChip(ev, e)
+  await nextTick()
+  setTimeout(() => {
+    locateFound(e.id)
+    // Its icon gone with the focus, its row takes it.
+    rowsOf(e.id, '.row.versus')[0]?.querySelector<HTMLElement>('.who')?.focus({ preventScroll: true })
+  }, 60)
 }
 /** A mark tapped, with yours: measured against that Speed of its row, at the most common build reaching it (with its
  * boost); on a row with no sets, at that benchmark. Slid to, rather than tapped, it's picked even if it already was. */
@@ -1427,6 +1439,22 @@ watch([perMon, mine, foundIds, vsKeys, entries, letGo], () => {
   })
   if (add.length) set('vs', vsQuery([...vsKeys.value, ...add]))
 })
+// Those that all but always move before yours, or after it, fold onto a shelf at each end of the ladder, a row per
+// Pokémon: which are most of them, the ones in doubt keeping their rows. Not while only those found show. Each shelf as
+// last left, whatever's looked at next.
+const folding = computed(() => view.value === 'charts' && mine.value !== null && !onlyFound.value)
+const { open: openBefore, toggle: toggleBefore } = useOpenState('sproutvgc.speedTiers.shelf.before', false)
+const { open: openAfter, toggle: toggleAfter } = useOpenState('sproutvgc.speedTiers.shelf.after', false)
+/** How yours does against those shown, on its band on the ladder. */
+const standing = computed(() =>
+  summary.value
+    ? {
+        share: percent(summary.value.first),
+        note: summaryNote.value,
+        ties: summary.value.ties >= 0.01 ? t('speed.oddsTies', { pct: percent(summary.value.ties) }) : null,
+      }
+    : null,
+)
 // The comparisons' panel beside the ladder, folded until unfolded, then as last left; narrower, each its line under
 // the row it's of, out of the way of the ladder (`VersusLine`), with the way to the comparison of yours and it alone.
 const { open: versusOpen, toggle: toggleVersus } = useOpenState('sproutvgc.speedTiers.versusOpen', false)
@@ -2208,6 +2236,12 @@ const { start: startTour } = useTour(
                   {{ t('speed.unfindAll') }}
                 </button>
               </li>
+              <!-- Yours and the one found swapped; by base Speed, on the opponents' band. -->
+              <li v-if="swapWith && bySets">
+                <button type="button" class="btn small found-clear" @click="swapMine">
+                  <ArrowLeftRight :size="14" aria-hidden="true" />{{ t('compare.swap') }}
+                </button>
+              </li>
             </ul>
             <div v-else-if="finding" class="found-list">
               <FoundStack
@@ -2238,8 +2272,9 @@ const { start: startTour } = useTour(
               <FilterSearch v-model:filters="filters" class="filter-search" :kinds="filterKinds" :count="filterCount" />
             </div>
           </div>
-          <!-- With yours picked, the ladder is its opponents: said over it, with what tapping one does. -->
-          <div v-if="mine" class="band opponents-head">
+          <!-- By base Speed, with yours picked: its opponents, said over them, with what tapping one does. At the sets,
+               yours' band among them says it. -->
+          <div v-if="mine && !bySets" class="band opponents-head">
             <strong>{{ t('speed.opponentsHead') }}</strong>
             <!-- What tapping one does, left out when it doesn't fit on the band's line. -->
             <span class="opponents-hint"
@@ -2506,13 +2541,19 @@ const { start: startTour } = useTour(
               :row-href="rowHref"
               :possible="view === 'max'"
               :boosts="showBoosts || !!inPlay"
+              :fold="folding"
+              :standing
+              :open-before="openBefore"
+              :open-after="openAfter"
+              @update:open-before="toggleBefore"
+              @update:open-after="toggleAfter"
               @chip="onRow"
+              @shelf="onShelf"
               @mark="onMark"
               @share="share"
             >
               <template #tags="{ row }">
-                <span v-if="row.mine" class="tags">
-                  <span class="tag">{{ t('speed.yoursTag') }}</span>
+                <span v-if="row.mine" class="tags on-divide">
                   <span class="tag"><EffectTag :effect="myNature" /></span>
                   <span class="tag">{{ t('speed.points', { n: myPoints }) }}</span>
                 </span>
@@ -2625,6 +2666,18 @@ const { start: startTour } = useTour(
               <span v-tip="t('speed.yoursIntro')" class="tipped">{{ t('speed.yours') }}</span>
               <!-- Its Speed, following its build, as the page's sides have theirs. -->
               <span v-if="mine" class="result-tag">{{ mySpeed }}</span>
+              <!-- Beside the ladder, its build as it was picked: the most common, with no modifiers. -->
+              <button
+                v-if="mine && side"
+                v-tip="t('speed.resetYours')"
+                type="button"
+                class="btn on-band band-clear reset-yours"
+                :disabled="!myChanged"
+                :aria-label="t('speed.resetYours')"
+                @click.stop.prevent="resetMine"
+              >
+                <RotateCcw :size="16" aria-hidden="true" />
+              </button>
               <!-- Unpicking yours, at the band's end: its own click, not the heading's. -->
               <button
                 v-if="mine"
@@ -2672,8 +2725,9 @@ const { start: startTour } = useTour(
                   @settled="(p: number) => setMyPoints(String(p))"
                 />
               </div>
-              <!-- Where it stands: the share of them it moves first against, the page's answer, then a bar split by who does. -->
-              <section v-if="summary" class="stands">
+              <!-- Where it stands: the share of them it moves first against, the page's answer, then a bar split by who does.
+                   Beside the ladder, its band there says it, always in view. -->
+              <section v-if="summary && !(side && bySets)" class="stands">
                 <h3 class="part-strip">{{ t('speed.stands') }}</h3>
                 <p class="stands-share">
                   <strong>{{ percent(summary.first) }}</strong> <span class="muted">{{ summaryNote }}</span>
@@ -2688,10 +2742,11 @@ const { start: startTour } = useTour(
                   ><span>{{ t('speed.standsAfter', { pct: percent(summary.after) }) }}</span>
                 </p>
               </section>
-              <!-- Its row on the ladder, and its build as it was picked: the most common, with no modifiers. -->
-              <section class="yours-go">
+              <!-- Narrower, the ladder is under this card: yours' place on it, its build as it was picked, and its opponents.
+                   Beside the ladder, yours is always in view on it. -->
+              <section v-if="!side" class="yours-go">
                 <div class="yours-actions">
-                  <button type="button" class="btn show-yours" @click="toMine">{{ t('speed.showYours') }}</button>
+                  <button type="button" class="btn quiet show-yours" @click="toMine">{{ t('speed.showYours') }}</button>
                   <button
                     v-tip="canHover && t('speed.resetYours')"
                     type="button"
@@ -2703,9 +2758,7 @@ const { start: startTour } = useTour(
                     <RotateCcw :size="16" aria-hidden="true" />
                   </button>
                 </div>
-                <!-- Narrower, the ladder is under this card, its opponents band out of view: a way to it, said as it's
-                 picked. -->
-                <button v-if="!side" type="button" class="btn opponents-go" @click="toOpponents">
+                <button type="button" class="btn opponents-go" @click="toOpponents">
                   <span class="opponents-tag">{{ t('speed.opponentsHead') }}</span>
                   <span>{{ t('speed.opponentsGo') }}</span>
                 </button>
@@ -2714,7 +2767,7 @@ const { start: startTour } = useTour(
             <!-- Yours on the comparison's page, to add opponents to there: greyed out until there's yours, saying why in
                  a tooltip, or under it where there's no hovering. Not with a chip tapped beside the ladder: the
                  comparisons' panel goes there with them. -->
-            <section v-if="!(side && versus.length)" class="yours-compare" :class="{ alone: !mine }">
+            <section v-if="!(side && versus.length)" class="yours-compare" :class="{ alone: !mine || side }">
               <AppLink v-if="compareTarget" :to="compareTarget" class="btn primary compare-go"
                 ><Columns2 :size="16" aria-hidden="true" />{{ t('compare.open')
                 }}<ArrowRight :size="16" aria-hidden="true"
@@ -3565,6 +3618,10 @@ const { start: startTour } = useTour(
   color: var(--muted);
   white-space: nowrap;
 }
+/* On yours' band, in its text's color. */
+.on-divide .tag {
+  color: inherit;
+}
 .tag + .tag::before {
   content: '·';
   margin-right: 4px;
@@ -3620,9 +3677,9 @@ const { start: startTour } = useTour(
   margin: 0 auto;
   pointer-events: none;
 }
-/* Over yours' row, stuck to the screen's foot. */
+/* Over yours' band, stuck to the screen's foot. */
 .float-dock.over {
-  bottom: 64px;
+  bottom: 100px;
 }
 .float-dock > * {
   pointer-events: auto;

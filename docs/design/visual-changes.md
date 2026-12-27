@@ -582,6 +582,8 @@ On the speed tiers, 2026-12-26, their phase 1.
 - A number on a line lies on its row's color, so the line stops at it.
 - Its row in a long list sticks to the end of the screen it's past, so where it stands is never out of view.
 - A list measured against something isn't faded by a find: those found are tinted.
+- Phase 3: a list where most rows say the same folds those onto a shelf at each end, icons with their one number, and keeps full rows for
+  the ones in doubt. The thing measured is the band that divides them, with the answer on it.
 - Where it could go: the bulk and power tiers, a team's Speed in the team builder.
 
 ## Not kept

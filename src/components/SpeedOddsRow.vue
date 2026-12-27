@@ -8,6 +8,7 @@ import { MARK_SHARE } from '@/lib/speed'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
 import type { OddsRow } from '@/components/SpeedOdds.vue'
+import { oddsOf, reachOf, verdictOf, type Verdict } from '@/lib/speedOdds'
 
 // A row of the speed tiers' ladder (`SpeedOdds`), a component of its own so that it's drawn again only when what it
 // shows changes: everything it shows worked out once, from its props, rather than over and over in the template. The
@@ -35,6 +36,8 @@ const props = defineProps<{
 const emit = defineEmits<{ chip: [event: MouseEvent]; share: [] }>()
 defineSlots<{ tags?: (props: { row: OddsRow }) => unknown }>()
 
+/** The least share of ties said: under it, they change nothing. */
+const LEAST_TIES = 0.01
 const canHover = window.matchMedia('(hover: hover)').matches
 /** The benchmarks as the bar runs, slowest first: a row with no sets' marks. */
 const ALONG: readonly Benchmark[] = ['min', 'none', 'maxNeutral', 'max']
@@ -46,11 +49,8 @@ const v = computed(() => {
   const pct = (speed: number) => Math.min(100, Math.max(0, ((speed - lo) / span) * 100))
   const at = (speed: number) => `${pct(speed)}%`
   const between = (a: number, b: number) => ({ left: at(a), width: `calc(${at(b)} - ${at(a)})` })
-  const verdict = (speed: number): 'yours' | 'theirs' | 'tie' | undefined => {
-    if (mine === null) return undefined
-    if (speed === mine) return 'tie'
-    return speed < mine !== trickRoom ? 'yours' : 'theirs'
-  }
+  const verdict = (speed: number): Verdict | undefined =>
+    mine === null ? undefined : verdictOf(speed, mine, trickRoom)
   /** The Speeds drawn: those on at least `MARK_SHARE` of its sets (the rest count in its odds, undrawn). */
   const drawn = r.builds.filter((b) => b.share >= MARK_SHARE)
   const benchMarks = ALONG.filter((b) => inside(r.bench[b])).map((b) => ({
@@ -68,7 +68,7 @@ const v = computed(() => {
         .map((b) => ({
           speed: b.speed,
           cls: [
-            r.mine ? 'own-mine' : verdict(b.speed),
+            verdict(b.speed),
             r.own !== undefined && b.speed !== r.own && 'faint',
             r.versus && b.speed === versusSpeed && 'picked',
             b.speed === probe && 'probed',
@@ -113,30 +113,18 @@ const v = computed(() => {
   }
   const past = { lo: tag(all.filter((x) => x < lo)), hi: tag(all.filter((x) => !inside(x) && x > lo)) }
 
-  // With no sets: whether yours moves first against the whole of what it could reach, none of it, or part of it;
-  // with them, against how many of its sets yours moves first, and ties with.
-  let reachVerdict: 'always' | 'never' | 'depends' | null = null
-  let odds: { first: number; ties: number; lead?: 'yours' | 'theirs' } | null = null
-  if (mine !== null && r.noSets) {
-    const ends = [verdict(r.reach.min), verdict(r.reach.max)]
-    reachVerdict = ends.every((x) => x === 'yours') ? 'always' : ends.every((x) => x === 'theirs') ? 'never' : 'depends'
-  } else if (mine !== null && r.builds.length) {
-    const total = r.builds.reduce((n, b) => n + b.share, 0)
-    if (total) {
-      let first = 0
-      let ties = 0
-      for (const b of r.builds) {
-        const k = verdict(b.speed)
-        if (k === 'yours') first += b.share
-        else if (k === 'tie') ties += b.share
-      }
-      const after = total - first - ties
-      odds = {
-        first: first / total,
-        ties: ties / total,
-        lead: first === after ? undefined : first > after ? 'yours' : 'theirs',
-      }
-    }
+  // How yours does: against its sets, the color that of whoever moves first against more of them; with none, against what
+  // it could reach.
+  const reachVerdict = mine !== null && r.noSets ? reachOf(r, mine, trickRoom) : null
+  const against = mine !== null && !r.noSets ? oddsOf(r, mine, trickRoom) : null
+  const odds = against && {
+    ...against,
+    lead:
+      against.first === against.after
+        ? undefined
+        : against.first > against.after
+          ? ('yours' as const)
+          : ('theirs' as const),
   }
 
   // The reach's ends said under them, its slowest at its start and its fastest at its end; not where the Speed said
@@ -174,7 +162,6 @@ const v = computed(() => {
     :class="{
       starts: first,
       hit: row.hit,
-      'has-mine': row.mine,
       versus: row.versus,
       rival: row.rival,
       extra: row.extra,
@@ -198,7 +185,7 @@ const v = computed(() => {
     <AppLink
       :to="{ name: 'metaPokemon', params: { id: row.id } }"
       class="who mon"
-      :class="{ hit: row.hit, mine: row.mine }"
+      :class="{ hit: row.hit }"
       @click.capture="emit('chip', $event)"
     >
       <PokemonIcon :id="row.id" /><span class="names"
@@ -276,14 +263,15 @@ const v = computed(() => {
       ><span class="line" :style="{ left: v.mineLeft }"></span
     ></span>
     <span v-if="mine !== null" class="odds-cell num">
-      <template v-if="row.mine"></template>
-      <span v-else-if="v.reachVerdict" class="reach-verdict" :class="v.reachVerdict">{{
+      <span v-if="v.reachVerdict" class="reach-verdict" :class="v.reachVerdict">{{
         t(`speed.oddsReach.${v.reachVerdict}`)
       }}</span>
       <template v-else-if="v.odds">
         <span class="first" :class="v.odds.lead">{{ percent(v.odds.first) }}</span
         ><span class="share-bar" aria-hidden="true"><span :style="{ width: `${v.odds.first * 100}%` }"></span></span>
-        <span v-if="v.odds.ties" class="ties">{{ t('speed.oddsTies', { pct: percent(v.odds.ties) }) }}</span>
+        <span v-if="v.odds.ties >= LEAST_TIES" class="ties">{{
+          t('speed.oddsTies', { pct: percent(v.odds.ties) })
+        }}</span>
       </template>
       <span v-else class="muted">—</span>
     </span>
@@ -356,10 +344,6 @@ const v = computed(() => {
 .row-line {
   display: none;
 }
-.row.has-mine {
-  --under: color-mix(in srgb, var(--accent) 14%, var(--panel));
-  box-shadow: inset 0 0 0 2px var(--accent);
-}
 /* The one found: a cell's fill, as the rest fade around it. */
 .row.hit {
   --under: var(--cell);
@@ -420,9 +404,6 @@ const v = computed(() => {
 .row.versus .mon:hover {
   background: color-mix(in srgb, var(--opponent) 28%, transparent);
 }
-.row.has-mine .mon:hover {
-  background: color-mix(in srgb, var(--accent) 22%, transparent);
-}
 /* The name, and its base Speed beside it, smaller, and its forme and what the row is of (its build, its boost) on a line
    under it, wrapping. */
 .names {
@@ -462,9 +443,6 @@ const v = computed(() => {
 }
 .forme {
   white-space: nowrap;
-}
-.mon.mine .name {
-  font-weight: bold;
 }
 .num {
   font-weight: bold;
@@ -596,10 +574,6 @@ const v = computed(() => {
     inset 0 0 0 1px var(--ink),
     0 0 0 1px var(--panel);
 }
-/* Yours' own row: its Speed, in its color, full height. */
-.mark.own-mine {
-  background: var(--accent);
-}
 /* What it could reach, its two ends under them, quiet: the slowest from its start on, the fastest up to its end. */
 .end {
   position: absolute;
@@ -721,16 +695,6 @@ const v = computed(() => {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-/* Beside its card, yours' row always on the screen: at its place, or stuck to the end of the screen it's past, under the
-   bar pinned over the ladder. */
-@media (min-width: 1100px) {
-  .row.has-mine {
-    position: sticky;
-    top: 46px;
-    bottom: 0;
-    z-index: 1;
-  }
 }
 @media (max-width: 720px) {
   /* Yours' line down the whole row, the bar's own left out (it would stop at the bar). */

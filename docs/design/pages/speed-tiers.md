@@ -2,7 +2,7 @@
 
 The Speed tiers (`/meta/tiers/speed`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-26.
 
-In progress: phases 1 and 2 settled, phase 3 on its third idea, mocked up, with the owner. The three were asked for from the start.
+In progress: phases 1 and 2 settled, phase 3 built, with the owner. The three were asked for from the start.
 What stands out: **where your Pokémon stands**. Strong color is for three things: yours' row and share, who moves first (blue
 yours, red theirs), and what's switched on.
 
@@ -94,6 +94,7 @@ Everything on
 
 - `src/views/SpeedTiersView.vue`: the page, its settings, yours' card and bar.
 - `src/components/SpeedOdds.vue`, `SpeedOddsRow.vue`: the ladder at the sets. `SpeedRanges.vue`: by base Speed.
+- `src/components/SpeedDivide.vue`: yours' band. `src/lib/speedOdds.ts`: how yours does against a row, and whether it's settled.
 - `src/components/VersusPanel.vue`, `VersusLine.vue`: yours against those tapped, beside the ladder or under their rows.
 
 ## Checked, and not checked
@@ -103,6 +104,9 @@ and by the End key, its nature, modifiers, stage and reset; the field's cross; a
 points dragged and a Pokémon tapped; contrast measured on the page.
 
 Phase 2, the same: the row stuck and brought to the middle, the mark tapped, phase 1's again, the comparison opened and its points set.
+
+Phase 3, the same: shelves unfolded, folded by keyboard, remembered on a reload and for another Pokémon, one of theirs tapped by mouse, touch
+and keyboard, Trick Room, boosts, every Pokémon, the fastest and the slowest as yours, the other views, long names at 390 and 360px.
 
 Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, motion turned on, the tour's steps, the rest by
 keyboard, how it scrolls with every Pokémon on a slow computer.
@@ -129,6 +133,16 @@ The page looked at again the same day, at the owner's wish, for another idea. Th
 3. "+<0.1% tie" on most rows: noise under 1%. A small fix, proposed whatever is picked.
 4. Show on the ladder has little left to do since yours' row sticks. The same.
 
-- **The fold** (third idea, mocked up, with the owner): with yours picked, those settled either way (95% of their sets) on two shelves of
-  icons with their Speed, each unfolding into its rows; full rows for those in doubt. The top 50 from 2,350px to about 1,000. With "the
-  divide", yours is a band between them with its share, in place of its row, the red band and the card's "Moves first against".
+- **The fold and the divide** (third idea): picked by the owner on 2026-12-27 and built the same day, with 3 and 4.
+
+What was built:
+
+- Yours is a band across the ladder (`SpeedDivide`), at the sets whatever the view: its picture, build and Speed, and the share it moves
+  first against. In place of its row, of the red band (kept by base Speed, which has no band), and, beside the ladder, of the card's
+  "Moves first against" and Show on the ladder. Narrower, the card covers the ladder, so it keeps both. It sticks as the row did.
+- By Pokémon, those settled at 95% of their sets or more stand on a shelf at each end (`settledOf`). Those found, measured against or at the
+  Speed picked keep their rows, and none folds while only those found show.
+- A tap on one of a shelf measures yours against it, as on a row's Pokémon: it gets its row, brought into view, with the focus.
+- Each shelf folded or not is remembered (`sproutvgc.speedTiers.shelf.before`, `.after`), whatever is looked at next, by the owner's wish.
+- "Tap one to compare" is in the ladder's head, in an empty cell. Swap is by those found. Reset is on the card's band.
+- Ties under 1% aren't said on a row, nor on the band.
