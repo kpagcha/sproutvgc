@@ -57,7 +57,7 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 ### Left off (2026-12-27)
 
 The audit's checks are done, its section below has what was checked and fixed, and all of it is committed (`d86a8710`, `202c0e50`, `7fe19b51`). Still open of it: the owner's look at the new wording and
-Review turn, and what's listed under Left as they are and in the calculator's one on one.
+Review turn, and what's listed under Left as they are.
 
 - The numbers on the moves are asked of the worker (`expected`, `order`), no longer of the calculator. Not measured on a phone: about 45 ms for a Pokémon's moves and 50 ms for Review turn on a computer, with
   several scripts running at once.
@@ -67,7 +67,7 @@ Review turn, and what's listed under Left as they are and in the calculator's on
 - To check again after a change to the engine: `npm run sim-check` (2026-12-27, `scripts/sim-check/`, in the feature doc), the audit's scripts cleaned up. The originals and the one-off ones (pictures, the
   calculator's comparison) are still in `notes/scratch/battle-sim/`.
 - The gaps it found are fixed (2026-12-27): Symbiosis's line names the item given, Lock-On and Minimize are on the field, and "No effect" names an Air Balloon, Magnet Rise or Telekinesis (a patch in `battleSim.ts`, so the log does too).
-- Next, none started: view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs. In the calculator's one on one, Aegislash is still hit in its Shield Forme after attacking.
+- Next, none started: view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs.
 
 ### Where it stands
 
@@ -194,8 +194,8 @@ knockout moves said to do nothing. Making the move on a copy of the battle costs
 - Left as they are: what an item given away or stolen leaves its holder without (the field strikes it out), and the stats Power Split, Guard Split and Power Trick change, which the field doesn't show; the damage
   counts them.
 - **The damage calculator, four abilities fixed the same day** and compared with the simulator (`calc.mjs`): Flash Fire's switch boosts Fire moves, Slow Start leaves special moves as they
-  are, Aegislash attacks in its Blade Forme, and Rivalry, with no gender known, changes nothing (it always boosted). Not done: in the one on one, Aegislash is still hit in its Shield
-  Forme after it has attacked.
+  are, Aegislash attacks in its Blade Forme, and Rivalry, with no gender known, changes nothing (it always boosted). In the one on one, Aegislash is hit in its
+  Blade Forme from its first attack on (`blade.ts`, turn by turn against the simulator).
 
 ### Next: shorter links, a turn limit, errors and hangs
 

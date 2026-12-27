@@ -14,4 +14,4 @@ Part of the site's feature spec, split out of CLAUDE.md (one long description, k
 
 The one on one's links also lead to the battle simulator, at the two as they stand (Play it out: `docs/features/tools-simulator.md`).
 
-**Abilities the calc needs help with** (`src/lib/damage.ts`): Aegislash attacks in its Blade Forme and is hit in its Shield one (Stance Change, `attacking`); Flash Fire's switch gives its Fire moves 1.5×; Slow Start's halves physical moves alone; Rivalry changes nothing, as genders aren't known.
+**Abilities the calc needs help with** (`src/lib/damage.ts`): Aegislash attacks in its Blade Forme and is hit in its Shield one (Stance Change, `attacking`; in the one on one it's hit in its Blade Forme from its first attack on, `bladeOf`); Flash Fire's switch gives its Fire moves 1.5×; Slow Start's halves physical moves alone; Rivalry changes nothing, as genders aren't known.

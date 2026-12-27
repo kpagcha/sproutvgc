@@ -646,12 +646,10 @@ const FLUNG_AS: Partial<Record<ItemId, ItemId>> = {
   fairyfeather: 'redcard',
 }
 
-/** A side as it attacks: Aegislash in its Blade Forme (Stance Change), and Slow Start leaving special moves as they are. Made
- * once per side object, for `cachedPokemon`. */
 const BLADES = new WeakMap<Fighter, Fighter>()
-function attacking(f: Fighter, move: MoveId): Fighter {
-  if (abilityOf(f) === 'slowstart' && f.abilityOn && MOVES[move]?.category === 'special')
-    return { ...f, abilityOn: false }
+/** Aegislash in its Blade Forme, as it is from its first attack on (Stance Change); any other as it was. Made once per side
+ * object, for `cachedPokemon`. */
+export function bladeOf(f: Fighter): Fighter {
   if (f.member.pokemon !== 'aegislash' || abilityOf(f) !== 'stancechange') return f
   let blade = BLADES.get(f)
   if (!blade) {
@@ -665,6 +663,11 @@ function attacking(f: Fighter, move: MoveId): Fighter {
   }
   return blade
 }
+/** A side as it attacks: Aegislash in its Blade Forme, and Slow Start leaving special moves as they are. */
+const attacking = (f: Fighter, move: MoveId): Fighter =>
+  abilityOf(f) === 'slowstart' && f.abilityOn && MOVES[move]?.category === 'special'
+    ? { ...f, abilityOn: false }
+    : bladeOf(f)
 
 /** What one side's move does to the other, on this field. */
 export function hit(
