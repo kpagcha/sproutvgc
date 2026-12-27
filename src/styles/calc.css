@@ -997,18 +997,6 @@
     gap: 8px;
     align-items: center;
   }
-  .step-n {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    font-size: 11px;
-    line-height: 1;
-    letter-spacing: 0;
-    color: var(--panel);
-    background: var(--text);
-  }
 
   /* ---------- The Meta tab: yours in a narrow column ---------- */
   @media (min-width: 900px) {

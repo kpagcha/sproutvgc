@@ -49,7 +49,7 @@ const props = withDefaults(
     atSets?: boolean
     range?: readonly [number, number] | null
     /** Read backwards (the speed solver): what of it is worked out, its nature, its points, either or both, toggled
-     * by "? Work out" in each one's heading; what's worked out picks nothing or is a dashed stretch of what it could be. */
+     * by the solver's goal; what's worked out picks nothing or is a dashed stretch of what it could be. */
     work?: Unknowns
     /** Its Pokémon and Speed said elsewhere (the speed solver's band, which opens its picker): no picker field, Clear
      * nor Speed here, Clear in the picker instead. */
@@ -69,7 +69,6 @@ const emit = defineEmits<{
   clear: []
   /** Moved to the other team. */
   move: []
-  work: [w: Unknowns]
 }>()
 const sets = computed(() => !!props.atSets && !!props.range)
 /** Its Speed with no stat points and a neutral nature: a stat, as the game has it, rather than its base. */
@@ -83,7 +82,7 @@ const span = computed(() => {
   const hi = ends(nature ? 'up' : props.build.effect, points ? MAX_POINTS : props.build.points)
   return [lo, hi] as const
 })
-// Read backwards, what's worked out is said by "? Work out" in its part's heading; its control then picks nothing (its
+// Read backwards, what's worked out is said by "? Unknown" in its part's heading; its control then picks nothing (its
 // nature) or is a dashed stretch (its points), a tap on it setting it, so no longer worked out (in one change, the
 // build and what's worked out together).
 const natureValue = computed(() => (sets.value || props.work?.nature ? ('' as NatureEffect) : props.build.effect))
@@ -130,7 +129,7 @@ const STAGE_MIN = -6
 const STAGE_MAX = 6
 /** At one build, or at every one its players run. */
 /** Its natures named in its cell's head, in its label's place: neutral ones are too many. */
-const named = computed(() => !sets.value && !props.work && props.build.effect !== 'neutral')
+const named = computed(() => !sets.value && !props.work?.nature && props.build.effect !== 'neutral')
 const setOptions = computed(() => [
   { value: 'one' as const, label: t('compare.oneBuild') },
   { value: 'sets' as const, label: t('compare.atSets') },
@@ -165,20 +164,20 @@ const naturesOf = (e: NatureEffect) =>
             @update:model-value="(v: 'one' | 'sets') => emit('sets', v === 'sets')"
           />
         </div>
-        <!-- The meta's builds of it, to pick one in a tap; read backwards they're under the points instead. On one line,
+        <!-- The meta's builds of it, to pick one in a tap. On one line,
              scrolling sideways when they don't fit; on phones, wrapping. Each Pokémon's from its start, not where the last
              one's was left. -->
-        <div v-if="props.common.length && !props.work" class="commons">
+        <div v-if="props.common.length" class="commons">
           <span class="part-label">{{ t('compare.common') }}</span>
           <ScrollRow :key="props.id" wrap-on-phones class="builds"><CommonChips /></ScrollRow>
         </div>
 
-        <div class="two" :class="{ stacked: props.work }">
-          <!-- Its nature's effect; read backwards, a switch in its name's row works it out, none of the three picked then (a
-             tap on one setting it); none either at every set, a tap going back to one build. -->
+        <div class="two">
+          <!-- Its nature's effect; worked out, none of the three picked (a tap on one setting it); none either at every set,
+             a tap going back to one build. -->
           <div class="cell" :class="{ unset: sets || props.work?.nature }" data-part="nature">
             <WorkHead part="nature" :label="t('speed.natureLabel')">
-              <span v-if="!props.work && !sets" class="note">{{ naturesOf(props.build.effect) }}</span>
+              <span v-if="!props.work?.nature && !sets" class="note">{{ naturesOf(props.build.effect) }}</span>
             </WorkHead>
             <SegmentedControl
               class="cells"
@@ -190,14 +189,11 @@ const naturesOf = (e: NatureEffect) =>
               @update:model-value="setNature"
             />
           </div>
-          <p v-if="props.work" class="muted small names">
-            {{ props.work.nature ? t('reverse.workedNature') : naturesOf(props.build.effect) }}
-          </p>
 
           <!-- Its points: the team builder's bar; worked out or at every set, a stretch of the Speeds it could be at in its
              place, as tall, a tap setting them. -->
           <div class="cell" :class="{ unset: sets || props.work?.points }" data-part="points">
-            <WorkHead part="points" :label="t(props.work ? 'speed.pointsLabel' : 'compare.points')">
+            <WorkHead part="points" :label="t('compare.points')">
               <!-- What of them outspeeds the other side: marked on the bar, a tap setting it. -->
               <template v-if="mark && !sets && !props.work">
                 <button
@@ -221,10 +217,7 @@ const naturesOf = (e: NatureEffect) =>
                 <template v-if="sets">{{
                   t('compare.asRunSpeeds', { from: props.range![0], to: props.range![1] })
                 }}</template>
-                <template v-else
-                  ><span class="q" aria-hidden="true">?</span
-                  >{{ t('reverse.workedPoints', { from: span![0], to: span![1] }) }}</template
-                >
+                <template v-else>{{ t('reverse.workedPoints', { from: span![0], to: span![1] }) }}</template>
               </button>
               <PointsBar
                 v-else
@@ -244,38 +237,18 @@ const naturesOf = (e: NatureEffect) =>
             </div>
           </div>
         </div>
-        <!-- Read backwards, its common builds, shortcuts under the bar. -->
-        <div v-if="props.work && props.common.length && !props.work.points" class="commons">
-          <span class="part-label">{{ t('compare.common') }}</span>
-          <ScrollRow :key="props.id" wrap-on-phones class="builds"><CommonChips /></ScrollRow>
-        </div>
       </section>
     </template>
   </DefineBuild>
-  <!-- A part's heading; read backwards, a switch at its end, known or worked out (the damage solver's). -->
+  <!-- A part's heading; worked out, said so at its end. -->
   <DefineWorkHead v-slot="{ part, label, $slots }">
     <div class="cell-head">
       <!-- Its natures by name need no heading. -->
       <span class="part-label" :class="{ said: part === 'nature' && named }">{{ label }}</span>
       <component :is="$slots.default" v-if="$slots.default" />
-      <span v-if="props.work" class="know" role="group" :aria-label="label">
-        <button
-          type="button"
-          :class="{ on: !props.work[part] }"
-          :aria-pressed="!props.work[part]"
-          @click="props.work[part] && emit('work', { ...props.work, [part]: false })"
-        >
-          {{ t('calc.set.known') }}
-        </button>
-        <button
-          type="button"
-          :class="{ on: props.work[part] }"
-          :aria-pressed="props.work[part]"
-          @click="!props.work[part] && emit('work', { ...props.work, [part]: true })"
-        >
-          <span class="q" aria-hidden="true">?</span>{{ t('reverse.workOut') }}
-        </button>
-      </span>
+      <span v-if="props.work?.[part]" class="unknown"
+        ><span aria-hidden="true">? </span>{{ t('calc.set.unknown') }}</span
+      >
     </div>
   </DefineWorkHead>
   <DefineCommonChips>
@@ -483,7 +456,7 @@ const naturesOf = (e: NatureEffect) =>
   gap: 8px;
 }
 @container (min-width: 400px) {
-  .two:not(.stacked) {
+  .two {
     grid-template-columns: minmax(0, 47fr) minmax(0, 53fr);
   }
 }
@@ -512,9 +485,6 @@ const naturesOf = (e: NatureEffect) =>
   font-size: 0.85em;
   color: var(--muted);
   text-align: right;
-}
-.names {
-  margin: -2px 0 2px;
 }
 /* Nothing set: worked out, or at every set. */
 .cell.unset {
@@ -625,48 +595,16 @@ const naturesOf = (e: NatureEffect) =>
 .chip.on .share {
   color: inherit;
 }
-.q {
-  margin-right: 3px;
-  font-weight: bold;
-}
-/* Known or worked out, a switch at its name's end: joined, the one picked in yellow. What's to work out is the reader's
-   doing, so in the bright one. */
-.know {
-  display: inline-flex;
-  margin-right: -5px;
-  border: 1px solid var(--line);
-}
-.know > button {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  color: var(--muted);
-  font: inherit;
-  /* Its own line, no taller than the room inside its borders, so its words sit in the middle. */
-  line-height: 1;
-  font-size: 0.81em;
-  white-space: nowrap;
-  background: var(--panel);
-  border: 0;
-  cursor: pointer;
-}
-.know > button:hover:not(.on) {
-  color: var(--text);
-  background: var(--hover);
-}
-.know > button.on {
+/* Worked out: the reader's doing, so in the brighter yellow. */
+.unknown {
+  flex: none;
+  margin-right: -4px;
+  padding: 0 6px;
+  font-size: 0.85em;
+  line-height: 18px;
   color: var(--sel-text);
-  background: var(--sel-quiet);
-  box-shadow: var(--sunk);
-  cursor: default;
-}
-.know > button.on:last-child {
+  white-space: nowrap;
   background: var(--sel);
-}
-.know > button:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 1px;
 }
 /* The points' bar, flat and its side's color faint, so it isn't read as a result; one height set or not. */
 .points-row {
@@ -863,7 +801,6 @@ const naturesOf = (e: NatureEffect) =>
   .cells :deep(.segments label) {
     height: 34px;
   }
-  .know > button,
   .cells.picks :deep(.segments label) {
     height: 30px;
   }

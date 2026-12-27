@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
-import { createReusableTemplate, useEventListener } from '@vueuse/core'
+import { computed, nextTick, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { createReusableTemplate, useEventListener, useElementSize } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vue'
 import FlatIcon from '@/components/FlatIcon'
@@ -23,7 +23,7 @@ import {
   type SpeedBuild,
 } from '@/lib/speedBuild'
 import { firstOf, wholeShare } from '@/lib/speedVerdict'
-import { revealBelow, toTopOf, underBand } from '@/lib/scroll'
+import { revealBelow, toTopAt, toTopOf, underBand } from '@/lib/scroll'
 import {
   LIST_MAX,
   commonSpeed,
@@ -63,10 +63,10 @@ import SpeedLineup, { type LineupEntry } from '@/components/SpeedLineup.vue'
 import SpeedMatchups from '@/components/SpeedMatchups.vue'
 import SpeedLanes, { type LaneMon } from '@/components/SpeedLanes.vue'
 import SpeedReverse from '@/components/SpeedReverse.vue'
-import { SPEED_GOALS, type SpeedGoal } from '@/lib/speedReverse'
+import StepBar, { type BarStep } from '@/components/StepBar.vue'
+import { workedOut, type Unknowns } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
 import StatPlate from '@/components/StatPlate.vue'
-import type { Unknowns } from '@/lib/speedReverse'
 import SpeedDuel from '@/components/SpeedDuel.vue'
 import TourToggle from '@/components/TourToggle.vue'
 import '@/styles/look.css'
@@ -251,19 +251,48 @@ const workQuery = (s: Side, w: Unknowns) => {
 }
 const setWork = (s: Side, w: Unknowns) => replace(workQuery(s, w))
 /**
- * A goal picked over the solver's answer: what it works out of each side, at once. What yours needs puts the opponent
- * at its most common build, what it's set to then, as the damage solver's goals fill in what's now known.
+ * What's worked out of both, from the solver's goal. The opponent's, no longer worked out, goes to its most common build where
+ * its points weren't set.
  */
-function applyGoal(g: SpeedGoal) {
-  const w = SPEED_GOALS[g]
-  const b = idOf('b')
-  const top = w.b.nature || w.b.points ? null : commonBuilds(b)[0]
+function setGoal(w: { a: Unknowns; b: Unknowns }) {
+  const top = workOf('b').points && !workedOut(w.b) ? commonBuilds(idOf('b'))[0] : null
   void replace({
     ...workQuery('a', w.a),
     ...workQuery('b', w.b),
     ...(top && { ...buildQuery({ ...slotBuild('b'), effect: top.effect, points: top.points }, 'b'), bsets: undefined }),
   })
 }
+// Read backwards, its steps, a bar stuck to the top in the damage solver's way (`StepBar`), what's stuck under it by its height
+// (`--nav-h`): the two Pokémon, the goal, which comes set, the order, the results.
+const solverSteps = computed((): BarStep[] => {
+  const both = !!idOf('a') && !!idOf('b')
+  const said = both && !!first.value
+  return [
+    { key: 'compare-sides', label: t('calc.section.pokemon'), state: both ? 'done' : 'now' },
+    { key: 'speed-goal', label: t('calc.steps.goal'), state: both ? 'done' : 'ahead', off: !both },
+    { key: 'speed-order', label: t('reverse.steps.order'), state: said ? 'done' : both ? 'now' : 'ahead', off: !both },
+    { key: 'speed-results', label: t('calc.reverse.title'), state: said ? 'now' : 'ahead', off: !said },
+  ]
+})
+const stepHint = computed(() => {
+  const [a, b] = [!!idOf('a'), !!idOf('b')]
+  if (!a || !b) return t(a ? 'calc.steps.do.theirs' : b ? 'calc.steps.do.yours' : 'calc.steps.do.both')
+  return first.value ? '' : t('reverse.steps.do.order')
+})
+const stepBar = useTemplateRef<InstanceType<typeof StepBar>>('stepBar')
+const { height: stepBarH } = useElementSize(() => stepBar.value?.$el as HTMLElement | undefined, undefined, {
+  box: 'border-box',
+})
+/** The room the two in short take where they stick on wide screens, past their panels; on phones the bands scroll away with
+ * theirs. */
+const DOCK_H = 60
+/** A step tapped: its part under what's stuck to the top. */
+function toStep(key: string) {
+  const dock = key === 'compare-sides' || phone.value ? 0 : DOCK_H
+  toTopAt(document.getElementById(key), (stepBar.value?.$el.offsetHeight ?? 0) + dock + 8)
+}
+/** The Speed needed, in short, and whose: said on its band. */
+const solved = shallowRef<{ s: Side; short: string } | null>(null)
 const reverseSides = computed(() =>
   sides.value.map((x) => ({
     s: x.s,
@@ -342,6 +371,7 @@ function markOf(s: Side) {
 /** What a side's band says of who moves first: how often it does, on the likelier's (on both when neither is), with either at
  * its sets; else that it's first, or tied. */
 function firstTag(s: Side) {
+  if (mode.value === 'reverse') return first.value && solved.value?.s === s ? solved.value.short : null
   const v = verdict.value
   if (!v || mode.value !== 'vs') return null
   if (v.first && v.first !== s) return null
@@ -973,13 +1003,13 @@ const { start: startSolverTour } = useTour(
         stage: stage(true),
       },
       {
-        el: ['#compare-b [data-part="points"]', '.duel'],
-        title: 'tour.speedSolver.workTitle',
-        text: 'tour.speedSolver.work',
-        side: 'bottom',
+        el: '#speed-goal',
+        title: 'tour.speedSolver.goalTitle',
+        text: 'tour.speedSolver.goal',
+        side: 'top',
       },
       {
-        el: ['.reverse .step-order', '.reverse'],
+        el: '#speed-order',
         title: 'tour.speedSolver.firstTitle',
         text: 'tour.speedSolver.first',
         params,
@@ -987,13 +1017,7 @@ const { start: startSolverTour } = useTour(
         stage: stage(true, 'b'),
       },
       {
-        el: ['.reverse .goal', '.reverse .step-goal'],
-        title: 'tour.speedSolver.goalTitle',
-        text: 'tour.speedSolver.goal',
-        side: 'top',
-      },
-      {
-        el: ['.reverse .map', '.reverse .answer'],
+        el: '#speed-results',
         title: 'tour.speedSolver.linesTitle',
         text: 'tour.speedSolver.lines',
         params,
@@ -1007,7 +1031,7 @@ const { start: startSolverTour } = useTour(
       },
       // Yours worked out instead, said rather than walked through: the same answer, read the same way.
       {
-        el: ['.reverse .goal', '.reverse .step-goal'],
+        el: '#speed-goal',
         title: 'tour.speedSolver.yoursTitle',
         text: 'tour.speedSolver.yours',
         side: 'top',
@@ -1031,7 +1055,7 @@ function resetAll() {
 </script>
 
 <template>
-  <div class="compare-page look">
+  <div class="compare-page look" :style="mode === 'reverse' && { '--nav-h': `${stepBarH}px` }">
     <!-- Reset all, on the row of the way back to the speed tiers (the app's frame has a place for it there). -->
     <Teleport to="#back-actions-speedCompare" defer>
       <button v-if="allChanged" type="button" class="btn inverted" @click="resetAll">
@@ -1059,6 +1083,16 @@ function resetAll() {
       :label="t('compare.mode')"
       :options="modeTabs"
       @update:model-value="(m: Mode) => setMode(m)"
+    />
+    <!-- The solver's steps, stuck to the top. -->
+    <StepBar
+      v-if="mode === 'reverse'"
+      ref="stepBar"
+      class="solver-steps"
+      :steps="solverSteps"
+      :label="t('calc.steps.label')"
+      :hint="stepHint"
+      @go="toStep"
     />
     <!-- What applies to every one shown, small boxes on the page: Trick Room, turning over everything under it; swapping the
          teams; in speed order, clearing the list. There from the start, so nothing under it moves on the first pick. Clearing
@@ -1136,9 +1170,11 @@ function resetAll() {
               compact
               class="band-chips"
               @part="solverPart(side.s, $event)"
-            />
+            /><span v-if="reverse && side.id && firstTag(side.s)" class="result-tag solved-tag">{{
+              firstTag(side.s)
+            }}</span>
             <button
-              v-else
+              v-if="!(reverse && side.id)"
               type="button"
               class="band-main"
               :aria-controls="`compare-${side.s}`"
@@ -1192,7 +1228,6 @@ function resetAll() {
               :work="reverse ? workOf(side.s) : undefined"
               :mark="markOf(side.s)"
               @sets="(on: boolean) => setSets(side.s, on)"
-              @work="(w: Unknowns) => setWork(side.s, w)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
               @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
               @clear="clear(side.s)"
@@ -1297,9 +1332,9 @@ function resetAll() {
     <!-- Read backwards: the two with their modifiers and what's given of them (what's worked out has no control), and
          under them which one moves first, and what they could have; a floating button down to it while it's below. -->
     <template v-else-if="mode === 'reverse'">
-      <Duel v-if="phone" :reverse="true" />
+      <Duel v-if="phone" id="compare-sides" :reverse="true" />
       <Dock v-if="!phone" />
-      <div v-if="!phone" class="reverse-sides">
+      <div v-if="!phone" id="compare-sides" class="reverse-sides">
         <section
           v-for="side in sides"
           :id="`compare-${side.s}`"
@@ -1342,7 +1377,6 @@ function resetAll() {
             :tone="side.s === 'a' ? 'yours' : 'opponent'"
             :work="workOf(side.s)"
             :no-head="!!side.id"
-            @work="(w: Unknowns) => setWork(side.s, w)"
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
             @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
             @clear="clear(side.s)"
@@ -1355,7 +1389,8 @@ function resetAll() {
         :trick-room="trickRoom"
         @first="setFirst"
         @use="useBuild"
-        @goal="applyGoal"
+        @work="setGoal"
+        @answer="(a) => (solved = a)"
       />
     </template>
 
@@ -1568,6 +1603,10 @@ function resetAll() {
   flex: 0 1 auto;
   margin-left: auto;
 }
+/* Over what sticks under it. */
+.solver-steps {
+  z-index: 50;
+}
 /* What applies to every one, a row of small boxes on the page. */
 .toolbar {
   display: flex;
@@ -1701,7 +1740,7 @@ function resetAll() {
 }
 .side-band {
   position: sticky;
-  top: 0;
+  top: var(--nav-h, 0px);
   bottom: calc(var(--band-h) - 2px);
   z-index: 40;
   display: flex;
@@ -1718,6 +1757,10 @@ function resetAll() {
 .band-chips {
   align-self: stretch;
   padding: 0 4px 0 8px;
+}
+/* The Speed needed, on its band. */
+.solved-tag {
+  padding: 0 6px;
 }
 /* Read backwards on wide screens, the two in short stuck to the top once the panels' bands are past. */
 .solver-dock {
@@ -1843,7 +1886,7 @@ function resetAll() {
   outline-offset: -4px;
 }
 .side-band.theirs {
-  top: calc(var(--band-h) - 2px);
+  top: calc(var(--nav-h, 0px) + var(--band-h) - 2px);
   bottom: 0;
   z-index: 39;
   color: var(--opponent-text);

@@ -11,10 +11,9 @@ import EffectTag from '@/components/EffectTag'
 
 // The speed solver's common builds, one's against the other's, as tiles rather than a table: yours down (the fastest
 // first, as yours sits above the Speed map), the opponent's across (the slowest first, as the map's axis), each pair a
-// tile as large as the two meet in the meta (yours' share times the opponent's), green where the order holds, hatched on
-// a tie, an empty outline where it can't; an ink line between the tiles where the order stops holding, so its edge reads
-// as a staircase. Each build's head its Speed, large, its points and nature after it, and its share a bar in its side's
-// color; tapped, it's used. Past each row and under each column, the share of the other's sets (every one the meta runs,
+// tile, green where the order holds, hatched on a tie, empty where it can't; an ink line between the tiles where the order
+// stops holding, so its edge reads as a staircase. Each build's head its Speed, large, its points and nature after it, and
+// its share a thin bar; tapped, it's used. Past each row and under each column, the share of the other's sets (every one the meta runs,
 // not only these) it holds against. One side not worked out: a single row or column.
 export interface PairBuild {
   /** Its place among its side's candidates. */
@@ -45,12 +44,9 @@ const emit = defineEmits<{
 }>()
 
 const tip = (s: Side) => (props.canHover ? t(s === 'a' ? 'reverse.useTipYours' : 'reverse.useTip') : undefined)
-/** Each tile: how it goes, its size (by how often the two meet: the larger, the more; at least a third of its cell),
- * and the ink edges where the order stops holding between it and the tile beside it. */
+/** Each tile: how it goes, and the ink edges where the order stops holding between it and the tile beside it. */
 const tiles = computed(() => {
   const ok = (r: number, c: number) => props.fit(props.rows[r]!.i, props.cols[c]!.i) !== 'no'
-  const meet = (x: PairBuild, y: PairBuild) => (x.share ?? 1) * (y.share ?? 1)
-  const top = Math.max(...props.rows.flatMap((x) => props.cols.map((y) => meet(x, y))), 1e-9)
   return props.rows.map((x, r) =>
     props.cols.map((y, c) => {
       const here = ok(r, c)
@@ -60,7 +56,6 @@ const tiles = computed(() => {
         x,
         y,
         fit: props.fit(x.i, y.i),
-        size: 0.34 + 0.66 * Math.sqrt(meet(x, y) / top),
         edges: { t: edge(r - 1, c), r: edge(r, c + 1), b: edge(r + 1, c), l: edge(r, c - 1) },
       }
     }),
@@ -81,7 +76,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
       class="pairs"
       :style="{
         '--cols': cols.length,
-        gridTemplateColumns: `max-content ${cols.length === 1 ? 'minmax(var(--tile), max-content)' : `repeat(${cols.length}, var(--tile))`}${rowOdds ? ' max-content' : ''}`,
+        gridTemplateColumns: `max-content ${cols.length === 1 ? 'minmax(var(--tile), max-content)' : `repeat(${cols.length}, minmax(var(--least), var(--tile)))`}${rowOdds ? ' max-content' : ''}`,
       }"
       role="grid"
       :aria-label="`${t('reverse.builds', { mon: b.name })} · ${t('reverse.buildsYours', { mon: a.name })}`"
@@ -162,7 +157,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
           @pointerleave="emit('lit', {})"
           @click="emit('pin', { a: tile.x.speed, b: tile.y.speed })"
         >
-          <span class="tile" :style="{ '--size': tile.size }" />
+          <span class="tile" />
         </button>
         <span v-if="rowOdds" class="odds">
           <span class="odds-bar"><span class="odds-fill a" :style="{ '--of': rows[r]!.odds ?? 0 }" /></span
@@ -195,11 +190,12 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
 }
 /* Yours' heads, a tile per opponent's build, then what yours holds against; its rows a head, the tiles, the totals. */
 .pairs {
-  --tile: 60px;
+  --tile: 72px;
+  --least: 46px;
   display: grid;
   grid-auto-rows: auto;
   align-items: stretch;
-  width: max-content;
+  width: fit-content;
   font-variant-numeric: tabular-nums;
 }
 /* Whose builds go where: yours down the left (its color down the heads), the opponent's across (its color under its
@@ -214,15 +210,13 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
 .corner {
   grid-row: 1 / span 2;
   align-self: end;
-  padding: 0 16px 12px 10px;
-  border-left: 3px solid var(--accent);
+  padding: 0 16px 12px 0;
 }
 .axis-b {
   grid-column: 2 / span var(--cols);
   justify-content: center;
-  padding-bottom: 6px;
-  margin: 0 6px 8px;
-  border-bottom: 3px solid var(--opponent);
+  min-width: 0;
+  padding-bottom: 4px;
 }
 .axis-name {
   overflow: hidden;
@@ -241,7 +235,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
   grid-column: 1;
   grid-row: auto;
   align-self: start;
-  padding: 10px 16px 0 13px;
+  padding: 10px 16px 0 0;
   text-align: right;
 }
 /* A build's head: its Speed, its points and nature, its share a short bar in its side's color over its number; a tap
@@ -272,8 +266,7 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
   grid-template-rows: auto auto;
   align-content: center;
   column-gap: 14px;
-  padding: 4px 16px 4px 10px;
-  border-left: 3px solid var(--accent);
+  padding: 4px 16px 4px 0;
 }
 .head .speed {
   font-size: 1.0625em;
@@ -336,20 +329,25 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
 .head:hover,
 .head:focus-visible {
   outline: none;
-  background: color-mix(in srgb, var(--text) 6%, transparent);
+  background: var(--hover);
+}
+.head:focus-visible,
+.cell:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
 }
 .head.picked {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 2px var(--text);
 }
 .head.hovered:not(.picked) {
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
-/* A pair's cell: its tile in the middle, as large as the two meet. */
+/* A pair's cell: its tile filling it but for a gap. */
 .cell {
   position: relative;
   display: grid;
   place-items: center;
-  height: var(--tile);
+  height: 44px;
   padding: 0;
   font: inherit;
   background: none;
@@ -381,15 +379,12 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
 /* Its tile: a real border, its fill kept inside it (a tie's stripes too). */
 .tile {
   box-sizing: border-box;
-  width: calc(var(--size) * (var(--tile) - 14px));
-  aspect-ratio: 1;
-  background-clip: padding-box;
-  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
-  transition: transform 0.12s ease-out;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  background: var(--cell);
 }
 .cell.fits .tile {
-  background-color: var(--m2-bg);
-  border-color: color-mix(in srgb, var(--m2-fg) 40%, transparent);
+  background: var(--fit-pale);
 }
 .cell.tie .tile {
   background-image: repeating-linear-gradient(
@@ -397,22 +392,16 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
     color-mix(in srgb, var(--text) 50%, transparent) 0 1.5px,
     transparent 1.5px 5px
   );
-  border-color: color-mix(in srgb, var(--text) 50%, transparent);
 }
-.cell:hover .tile,
-.cell:focus-visible .tile {
-  transform: scale(1.08);
-}
-.cell:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+.cell:hover .tile {
+  box-shadow: inset 0 0 0 2px var(--text);
 }
 /* A build pinned or hovered on the map: its row and column washed, as the heads are. */
 .cell.hovered {
-  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .cell.picked {
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  background: color-mix(in srgb, var(--text) 14%, transparent);
 }
 /* What a build holds against: a thin bar and its share; past each row, under each column. */
 .odds {
@@ -445,9 +434,44 @@ const label = (b: PairBuild) => t('reverse.build', { n: b.points, speed: b.speed
 .odds-pct {
   color: var(--muted);
 }
-@media (prefers-reduced-motion: reduce) {
-  .tile {
-    transition: none;
+@media (max-width: 720px) {
+  .pairs {
+    --least: 42px;
+  }
+  .corner,
+  .head.row,
+  .odds-head.left {
+    padding-right: 8px;
+  }
+  .head.row {
+    grid-template-columns: auto;
+  }
+  .head.row .share {
+    grid-row: auto;
+    grid-column: 1;
+    flex-direction: row;
+    gap: 5px;
+  }
+  .head.col .pts {
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+  .odds {
+    padding-left: 8px;
+  }
+  .odds:not(.col) {
+    flex-direction: column;
+    gap: 3px;
+    justify-content: center;
+  }
+  .odds-head {
+    padding-left: 8px;
+    white-space: normal;
+  }
+  .cell {
+    height: 52px;
   }
 }
 </style>
