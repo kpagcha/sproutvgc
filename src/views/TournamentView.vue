@@ -444,7 +444,7 @@ const platformName = (p: string) =>
       <div class="title">
         <h1>{{ event.name }}</h1>
         <FavoriteStar
-          :on="isPageFavorite({ fav: 'tournament', id: event.id })"
+          :on="isPageFavorite({ fav: 'tournament', id: event.id, online: event.category === 'online' })"
           @flip="
             togglePage({
               fav: 'tournament',
