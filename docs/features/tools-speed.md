@@ -5,7 +5,8 @@ Part of the site's feature spec, split out of CLAUDE.md (one long description, k
 **The look** (2026-12-26, `docs/design/`; the page has `.look`). Where the paragraph under this one differs, this wins; the Solver's own
 panel and what the map shows are as it says.
 
-- Tabs on a rule across the page, then Trick Room and Swap (in speed order, Clear list) as small boxes. Reset all clears the teams.
+- Tabs on a rule across the page, then Trick Room and Swap (in speed order, Clear list) as small boxes. Reset all clears the teams, the
+  speed order's list and Trick Room, on the three tabs, asking first past 4 Pokémon in all.
   Another for each team is a dashed slot under its side (on phones, the two in a row under the bands).
 - A side's editor (`SpeedEditor`): a strip, Build, with a switch at its end, One build or Every set (against opponents only), its common
   builds, then its nature beside its Speed points, a cell each; then Modifiers, its stage and what it has on as joined tiles. At every

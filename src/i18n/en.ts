@@ -2648,6 +2648,7 @@ export const messages = {
   'compare.moveToOpponents': 'Move to the opponents',
   'compare.moveToYours': 'Move to your Pokémon',
   'compare.clearList': 'Clear list',
+  'compare.resetConfirm': 'Reset all three tabs? This clears their Pokémon and Trick Room.',
   'compare.clearListConfirm': 'Clear the {n} Pokémon in the list?',
   'compare.trickroomTip': 'The slower one moves first.',
   'compare.toLadder': 'See on the speed tiers',

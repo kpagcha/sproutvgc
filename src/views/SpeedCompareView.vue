@@ -1017,7 +1017,14 @@ const startTour = () => (mode.value === 'reverse' ? startSolverTour() : startCom
 // Pokémon, their builds, Trick Room), the view, a page of its own, staying.
 // The data shown (`?meta=`) isn't the page's to reset: it's the reader's choice on every page.
 const allChanged = computed(() => Object.keys(withoutMeta(route.query)).length > 0)
-function resetAll() {
+/** Asked first past a few Pokémon, as clearing the list: it clears those of the other tabs too, out of sight. */
+async function resetAll() {
+  const picks = list.value.length + SLOTS.filter((s) => idOf(s)).length
+  if (
+    picks > 4 &&
+    !(await confirmDialog({ message: t('compare.resetConfirm'), confirm: t('speed.resetAll'), danger: true }))
+  )
+    return
   closeAll()
   folded.value = new Set()
   void router.replace({ query: {} })
