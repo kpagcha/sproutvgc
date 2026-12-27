@@ -390,34 +390,32 @@ const results = useTemplateRef<HTMLElement>('results')
       <span v-else class="cut">{{ settledText }}</span>
     </ResultBar>
 
-    <div class="asks">
-      <div id="speed-goal" class="part goal-part">
-        <h3 class="part-strip first"><span class="step-n">2</span>{{ t('reverse.goal.label') }}</h3>
-        <SpeedGoal
-          :ids="{ a: sideA.id, b: sideB.id }"
-          :work="{ a: sideA.work, b: sideB.work }"
-          @work="emit('work', $event)"
-        />
-      </div>
+    <div id="speed-goal" class="part goal-part">
+      <h3 class="part-strip first"><span class="step-n">2</span>{{ t('reverse.goal.label') }}</h3>
+      <SpeedGoal
+        :ids="{ a: sideA.id, b: sideB.id }"
+        :work="{ a: sideA.work, b: sideB.work }"
+        @work="emit('work', $event)"
+      />
+    </div>
 
-      <div id="speed-order" class="part order-part">
-        <h3 class="part-strip first"><span class="step-n">3</span>{{ t('reverse.question') }}</h3>
-        <div class="choices" role="group" :aria-label="t('reverse.question')">
-          <button
-            v-for="side in props.sides"
-            :key="side.s"
-            type="button"
-            class="choice"
-            :class="{ on: props.first === side.s }"
-            :aria-pressed="props.first === side.s"
-            @click="emit('first', side.s)"
+    <div id="speed-order" class="part order-part">
+      <h3 class="part-strip"><span class="step-n">3</span>{{ t('reverse.question') }}</h3>
+      <div class="choices" role="group" :aria-label="t('reverse.question')">
+        <button
+          v-for="side in props.sides"
+          :key="side.s"
+          type="button"
+          class="choice"
+          :class="{ on: props.first === side.s }"
+          :aria-pressed="props.first === side.s"
+          @click="emit('first', side.s)"
+        >
+          <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon v-if="side.id" :id="side.id" /><span
+            class="choice-name"
+            >{{ side.name ?? t(side.s === 'a' ? 'speed.yours' : 'compare.opponent') }}</span
           >
-            <Play class="play" :size="12" aria-hidden="true" /><PokemonIcon v-if="side.id" :id="side.id" /><span
-              class="choice-name"
-              >{{ side.name ?? t(side.s === 'a' ? 'speed.yours' : 'compare.opponent') }}</span
-            >
-          </button>
-        </div>
+        </button>
       </div>
     </div>
 
@@ -519,36 +517,6 @@ const results = useTemplateRef<HTMLElement>('results')
 }
 .idle > .part {
   opacity: 0.45;
-}
-/* The goal and the order side by side where there's room, so the results come up; their strips one across the panel. */
-.order-part {
-  position: relative;
-}
-@media (min-width: 721px) {
-  .asks {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-  .goal-part {
-    padding-right: var(--panel-pad);
-  }
-  .order-part {
-    padding-left: var(--panel-pad);
-  }
-  .order-part::before {
-    content: '';
-    position: absolute;
-    inset: calc(-1 * var(--panel-pad)) auto -16px 0;
-    border-left: 1px solid var(--line);
-  }
-}
-@media (max-width: 720px) {
-  .order-part {
-    margin-top: calc(var(--panel-pad) + 16px);
-  }
-  .order-part > .part-strip {
-    box-shadow: 0 -1px 0 var(--line);
-  }
 }
 .help {
   display: flex;

@@ -10,6 +10,7 @@ In progress. What stands out: **the Speed or points needed**.
 - 2026-12-27: phase 3 waits for the owner's word. It's a mockup, built only once picked.
 - 2026-12-27: each nature a row with a bar of its points took too much room. One line of joined cells, words alone.
 - 2026-12-27: Head to head keeps its squares, as large as how common the pair is. Tiles of one size were turned down.
+- 2026-12-27: the goal and the order stay stacked. Side by side, they broke the steps' order down the page.
 
 Taken on by the recommendation given with the audit, for the owner to confirm: **Known / Work out goes**, as on the damage solver.
 What's unknown is set in one place, the Goal step.
@@ -36,9 +37,9 @@ What's unknown is set in one place, the Goal step.
 
 2026-12-27, from screenshots of its states, light and dark. Built the same day.
 
-1. The results were still under the first screen, at about 1040px. The goal and the order are side by side on wide screens, which
-   brings them up to about 905px in a window 900px tall. The Speed needed is also in the panel, in the unknown points' place
-   ("Needs ≥ 131"), where it repeated the plate's range.
+1. The results were still under the first screen. The goal's two choices share a line, and the Speed needed is also in the panel, in the
+   unknown points' place ("Needs ≥ 131"), where it repeated the plate's range. The goal and the order side by side was built, then
+   taken back.
 2. Against one build, Head to head was a column beside an empty half. A cell a build, across the panel; a line each on phones.
 3. Out of reach said no way out. What would do it is under it, each on its own (`SpeedModChips`), for yours moving first.
 4. Head to head scrolled sideways on phones. It fits at 390 and 360px, neutral builds' points going without the word.
