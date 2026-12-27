@@ -7,6 +7,7 @@ import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { fold } from '@/lib/search'
 import {
+  DEFAULT_MIN,
   DEFAULT_WINDOW,
   isDefaultWindow,
   MIN_PLAYERS,
@@ -38,6 +39,8 @@ const props = defineProps<{
   categories?: boolean
   /** Its controls quiet (in a drop-down): outlined faintly, no hard shadow. */
   quiet?: boolean
+  /** The online events' size by default, where it's the page's own. */
+  defaultMin?: MinPlayers
 }>()
 const window = defineModel<TeamWindow>('window', { required: true })
 const cats = defineModel<TournamentCategory[]>('cats', { required: true })
@@ -49,7 +52,7 @@ const isDefault = computed(
   () =>
     isDefaultWindow(window.value) &&
     sameCategories(cats.value, DEFAULT_CATEGORIES) &&
-    minPlayers.value === '20' &&
+    minPlayers.value === (props.defaultMin ?? DEFAULT_MIN) &&
     who.value === 'all',
 )
 
@@ -154,7 +157,12 @@ const shortDate = (d: string) =>
       <template v-if="withOnline">
         <label class="label" for="teams-min">{{ t('tournaments.minPlayers') }}</label>
         <span class="controls">
-          <select id="teams-min" v-model="minPlayers" class="search compact" :class="{ picked: minPlayers !== '20' }">
+          <select
+            id="teams-min"
+            v-model="minPlayers"
+            class="search compact"
+            :class="{ picked: minPlayers !== (defaultMin ?? DEFAULT_MIN) }"
+          >
             <option v-for="n in MIN_PLAYERS" :key="n" :value="n">
               {{ n === '0' ? t('tournaments.anySizeOnline') : t('tournaments.minPlayersOnline', { n }) }}
             </option>

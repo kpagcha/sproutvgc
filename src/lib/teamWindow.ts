@@ -157,11 +157,15 @@ export const formatCategories = (
 export type TeamsWho = 'all' | 'day2' | 'topcut'
 export const parseWho = (raw: unknown): TeamsWho => (raw === 'day2' || raw === 'topcut' ? raw : 'all')
 
-/** The fewest players an online event counted has (`?min=`, as the tournaments' timeline has it): 20 by default, `0`
- * any; the official ones all counted, whatever their size. */
+/** The fewest players an online event counted has (`?min=`): `DEFAULT_MIN` unless said, `LIST_MIN` on the tournaments'
+ * timeline, `0` any; the official ones all counted, whatever their size. */
 export const MIN_PLAYERS = ['0', '20', '50', '100'] as const
 export type MinPlayers = (typeof MIN_PLAYERS)[number]
-export const parseMinPlayers = (raw: unknown): MinPlayers => MIN_PLAYERS.find((n) => n === raw) ?? '20'
+export const DEFAULT_MIN: MinPlayers = '20'
+/** The timeline's own default: it lists the events, so the small ones would crowd it; what's counted takes them. */
+export const LIST_MIN: MinPlayers = '50'
+export const parseMinPlayers = (raw: unknown, fallback: MinPlayers = DEFAULT_MIN): MinPlayers =>
+  MIN_PLAYERS.find((n) => n === raw) ?? fallback
 
 /** The teams included, as the URL has them: the window, the categories, whose teams, the online events' size (each
  * unsaid at its default). */

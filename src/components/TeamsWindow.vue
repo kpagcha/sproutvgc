@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { CalendarRange, ChevronDown, X } from '@lucide/vue'
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 import { t } from '@/i18n'
-import type { MinPlayers, TeamWindow, TeamsWho } from '@/lib/teamWindow'
+import { DEFAULT_MIN, type MinPlayers, type TeamWindow, type TeamsWho } from '@/lib/teamWindow'
 import { windowLabel } from '@/composables/useTeamsWindow'
 import ModalDialog from '@/components/ModalDialog.vue'
 import TeamsWindowFields from '@/components/TeamsWindowFields.vue'
@@ -46,7 +46,7 @@ const summary = computed(() => windowLabel(window.value, props.events))
       <span class="parts">
         <span class="what">{{ summary }}</span>
         <span class="what muted"><span class="sep" aria-hidden="true">· </span>{{ t(`teams.cat.${category}`) }}</span>
-        <span v-if="withOnline && minPlayers !== '20'" class="what muted"
+        <span v-if="withOnline && minPlayers !== DEFAULT_MIN" class="what muted"
           ><span class="sep" aria-hidden="true">· </span
           >{{ minPlayers === '0' ? t('teams.anySize') : t('teams.minPlayers', { n: minPlayers }) }}</span
         >
