@@ -195,6 +195,8 @@ function pokemonOf(f: Fighter): Pokemon | null {
     boosts: Object.fromEntries(BOOSTED.map((s, i) => [s, f.boosts[i]!])),
     status: f.status,
     alliesFainted: f.fainted,
+    // Not known: the calc would take everyone as male, and Rivalry as always boosted.
+    gender: 'N',
   })
   mon.originalCurHP = Math.max(1, Math.round((mon.maxHP() * f.hp) / 100))
   return mon
@@ -226,6 +228,7 @@ const sideOf = (f: Fighter) => ({
   isSeeded: f.side.includes('leechSeed'),
   isSaltCured: f.side.includes('saltCure'),
   isCharge: f.side.includes('charge'),
+  isFireBoost: f.abilityOn && abilityOf(f) === 'flashfire',
 })
 
 const calcField = (field: Battlefield, atkSide: ReturnType<typeof sideOf>, defSide: ReturnType<typeof sideOf>) =>
@@ -643,6 +646,26 @@ const FLUNG_AS: Partial<Record<ItemId, ItemId>> = {
   fairyfeather: 'redcard',
 }
 
+/** A side as it attacks: Aegislash in its Blade Forme (Stance Change), and Slow Start leaving special moves as they are. Made
+ * once per side object, for `cachedPokemon`. */
+const BLADES = new WeakMap<Fighter, Fighter>()
+function attacking(f: Fighter, move: MoveId): Fighter {
+  if (abilityOf(f) === 'slowstart' && f.abilityOn && MOVES[move]?.category === 'special')
+    return { ...f, abilityOn: false }
+  if (f.member.pokemon !== 'aegislash' || abilityOf(f) !== 'stancechange') return f
+  let blade = BLADES.get(f)
+  if (!blade) {
+    const [own, its] = [POKEMON.aegislash.stats, POKEMON.aegislashblade.stats]
+    blade = {
+      ...f,
+      member: { ...f.member, pokemon: 'aegislashblade' },
+      ...(f.pooled && { pooled: f.pooled.map((x, i) => x + its[i]! - own[i]!) }),
+    }
+    BLADES.set(f, blade)
+  }
+  return blade
+}
+
 /** What one side's move does to the other, on this field. */
 export function hit(
   attacker: Fighter,
@@ -677,6 +700,7 @@ export function hit(
       defender = atSpe(defender, -by)
     }
   }
+  attacker = attacking(attacker, move)
   const a = opts.lean ? cachedPokemon(attacker) : pokemonOf(attacker)
   const d = opts.lean ? cachedPokemon(defender) : pokemonOf(defender)
   if (!a || !d) return null

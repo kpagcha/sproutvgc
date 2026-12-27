@@ -170,8 +170,9 @@ knockout moves said to do nothing. Making the move on a copy of the battle costs
 - [x] Fixed: status moves say when nothing comes of them; Taunt, Encore, Torment and Imprison ruled out by themselves name it; Effect Spore's roll can be set; Armor Tail's line in the log said its holder couldn't move; a battle was stuck on Revival Blessing, whose fainted Pokémon to bring back weren't offered.
 - The older scripts' random numbers fell into short cycles, so their seeds played nearly the same battles over and over: what they had checked before was less than it seemed.
 - Not checked: Protect and what gets through it, Follow Me and Rage Powder, and Intimidate's backfires (the turn's own doing, so nothing's said of them beforehand); the moves, abilities and items one by one.
-- **In the damage calculator, not fixed:** Flash Fire's switch adds no boost (`isFireBoost` is never given to the calc), Slow Start halves special moves too, Aegislash attacks with its Shield Forme's stats, and Rivalry always
-  counts as the same gender.
+- **The damage calculator, four abilities fixed the same day** and compared with the simulator (`calc.mjs`): Flash Fire's switch boosts Fire moves, Slow Start leaves special moves as they
+  are, Aegislash attacks in its Blade Forme, and Rivalry, with no gender known, changes nothing (it always boosted). Not done: in the one on one, Aegislash is still hit in its Shield
+  Forme after it has attacked.
 
 ### Next: shorter links, a turn limit, errors and hangs
 
