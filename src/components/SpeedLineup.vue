@@ -216,7 +216,7 @@ watch(
 
 // In speed order, what opens and folds (an open one's controls, the modifiers between rows) slides its height, so what's
 // under it moves with it rather than jumping.
-const MOVE = 320
+const MOVE = 160
 const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
 const GONE = { height: '0px', paddingBlock: '0px', marginBlock: '0px', borderBlockWidth: '0px', opacity: 0 }
 function slide(el: Element, open: boolean, done: () => void) {
@@ -403,7 +403,7 @@ const teamLabel = (e: LineupEntry) =>
 .row.neutral {
   height: auto;
   min-height: var(--band-h);
-  transition: margin-top 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: margin-top 0.16s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .foot {
   padding: 0 12px;
