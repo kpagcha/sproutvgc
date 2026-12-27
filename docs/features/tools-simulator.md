@@ -115,3 +115,10 @@
 - **The simulator** (`vendor/showdown-sim/index.js`) is built by `npm run battle-sim` (`scripts/battleSim.ts`) from the commit
   `scripts/sources.json` pins and `VITE_REGULATION`. Run it after either changes. It stops if Showdown moved a line it
   patches to name a roll.
+- **Checking it:** `npm run sim-check` (`scripts/sim-check/`) plays battles out and compares what the page says with what
+  Showdown's simulator then does, in about a minute: `expected` (what's said of a move), `turn` (Review turn), `numbers`
+  (accuracy, priority), `states` (turns left, what's ruled out), `replay` (a battle opened again is the same, rolls at their
+  odds), `sweep` (every legal move, ability and item has its words) and `cases` (interactions one by one, with how each should
+  come out: add to it when one is fixed). Run it after `npm run battle-sim` or a change to `src/lib/sim/`. The same battles each
+  time unless given another `--seed`; a rare interaction the check itself doesn't know can turn up there, so read the example
+  before taking it for a mistake of the page. It can't tell whether Showdown has the game right.

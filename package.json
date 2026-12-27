@@ -11,6 +11,7 @@
     "upstream-check": "node scripts/upstreamCheck.ts",
     "flaticons": "node scripts/flaticons.ts",
     "battle-sim": "node scripts/battleSim.ts",
+    "sim-check": "node scripts/sim-check/index.ts",
     "bench-search": "node scripts/bench-search.ts",
     "build": "run-p check-text type-check \"build-only {@}\" --",
     "preview": "vite preview",

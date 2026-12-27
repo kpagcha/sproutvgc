@@ -56,16 +56,17 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 ### Left off (2026-12-27)
 
-The audit is done, its section below has what was checked and fixed. `d86a8710` (the audit's first part) and `202c0e50` (four abilities in the damage calculator) are committed. **What came after isn't**: the
-fixes from the sweep, Review turn having what each move really does, and "No effect" at normal size on the targets, in `engine.ts`, `log.ts`, `types.ts`, `words.ts`,
-`SimChoices.vue`, `en.ts`, the feature doc and this note. Build and lint pass. The owner was asked whether to commit it and hadn't answered: ask, or commit when told.
+The audit's checks are done, its section below has what was checked and fixed, and all of it is committed (`d86a8710`, `202c0e50`, `7fe19b51`). Still open of it: the owner's look at the new wording and
+Review turn, and what's listed under Left as they are and in the calculator's one on one.
 
 - The numbers on the moves are asked of the worker (`expected`, `order`), no longer of the calculator. Not measured on a phone: about 45 ms for a Pokémon's moves and 50 ms for Review turn on a computer, with
   several scripts running at once.
-- Not traced: 4 moves of 13,000 where Review turn had another move than the one then made (`turn.mjs`, `MOVE`: Shadow Ball said, Thunder Wave made).
+- Traced 2026-12-27: the few moves where Review turn had another than the one made (`turn.mjs`, `MOVE`) were the script's mistake. It took a move sent back by Magic Bounce for the Pokémon's own, made later
+  in the turn as Review turn said. Fixed in the script: none left in over 20,000 moves. Sleep Talk and Snore, "asleep" and then made, were misread the same way.
 - Not looked at by the owner: any of the new wording, Review turn. Seen by Claude in headless Chrome at 360px alone.
-- To check again after a change to the engine, from `notes/scratch/battle-sim/gaps/`: `bash go.sh said.mjs 8 25`, `bash go.sh turn.mjs 8 35`, `bash go.sh sweep.mjs 8 45`, `node cases.mjs`, `node turncases.mjs`. Those that
-  use the page's words (`sweep`, `turncases`, `page`, `calc`) need `node build.mjs` in `dom/` first, then `out/package.json` with `{"type":"module"}`. `phone.mjs` takes a dev server's address and `link.mjs`'s query.
+- To check again after a change to the engine: `npm run sim-check` (2026-12-27, `scripts/sim-check/`, in the feature doc), the audit's scripts cleaned up. The originals and the one-off ones (pictures, the
+  calculator's comparison) are still in `notes/scratch/battle-sim/`.
+- Small gaps it knows of and leaves out, not fixed: Symbiosis's line doesn't name the item given, Lock-On and Minimize aren't on the field, and "No effect" doesn't name an Air Balloon.
 - Next, none started: view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs. In the calculator's one on one, Aegislash is still hit in its Shield Forme after attacking.
 
 ### Where it stands

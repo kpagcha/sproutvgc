@@ -57,7 +57,7 @@ the table says, or not, and list it either way.
 | Targets                                | `spreadIn` (`damage.ts`)                                                | `TARGET_HANDLED`                                   |
 | A one on one (HP, stats, items, turns) | `duel.ts`                                                               | `DUEL_HANDLED`, `DUEL_LEFT_OUT`, `DUEL_UNAFFECTED` |
 
-- [ ] The battle simulator rebuilt: `npm run battle-sim` (`docs/features/tools-simulator.md`).
+- [ ] The battle simulator rebuilt: `npm run battle-sim` (`docs/features/tools-simulator.md`), then checked: `npm run sim-check`.
 - [ ] A new berry that heals: `BERRIES` in `duel.ts`. A new end of turn effect: the calc counts it on its own, but its
       name in the turn by turn goes in `sourcesOf`.
 - [ ] A new ability changing its own stats when hit: `reaction` in `duel.ts`; doing anything else then: `react`.

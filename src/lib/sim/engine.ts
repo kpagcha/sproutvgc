@@ -598,7 +598,7 @@ function askOf(b: Battle): Ask | null {
 // ---------- What a move would do ----------
 
 /** What they do hangs on the turn itself, not known yet: only what's sure to stop them is said. */
-const BY_TURN = new Set([
+export const BY_TURN = new Set([
   ...['counter', 'mirrorcoat', 'metalburst', 'comeuppance', 'afteryou', 'quash', 'instruct', 'electrify', 'powder'],
   ...['mefirst', 'copycat', 'encore', 'disable', 'spite', 'healpulse', 'floralhealing', 'upperhand'],
 ])
