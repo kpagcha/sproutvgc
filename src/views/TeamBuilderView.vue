@@ -70,6 +70,7 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import SideDrawer from '@/components/SideDrawer.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import TeamBalance from '@/components/TeamBalance.vue'
+import TeamGaps from '@/components/TeamGaps.vue'
 import TeamPicker from '@/components/TeamPicker.vue'
 import TeamSlot from '@/components/TeamSlot.vue'
 import TeamSpeed from '@/components/TeamSpeed.vue'
@@ -921,11 +922,15 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
             @clear="clearSlot(i)"
           />
         </ul>
+        <TeamGaps v-if="hasAny" :key="current.id" :members="battling" />
       </section>
       <!-- The reader's own notes on it: its plan, leads, weaknesses. -->
       <section id="sec-notes" class="notes">
         <label for="team-notes" class="notes-label muted">{{ t('builder.section.notes') }}</label>
-        <textarea id="team-notes" v-model="notes" rows="3" :maxlength="NOTES_MAX"></textarea>
+        <!-- Its text again, unseen, under the box: what makes it as tall as what's written. -->
+        <span class="notes-box" :data-text="notes + ' '">
+          <textarea id="team-notes" v-model="notes" rows="1" :maxlength="NOTES_MAX"></textarea>
+        </span>
         <p v-if="notesLeft <= NOTES_MAX / 5" class="notes-left" :class="{ out: !notesLeft }" aria-live="polite">
           {{ t('builder.notesLeft', { n: notesLeft }) }}
         </p>
@@ -1675,8 +1680,12 @@ section {
   background: var(--panel);
   border: 1px solid var(--ink);
 }
-/* On phones the name the row's width, the way to copy the team under it. */
+/* On phones the name the row's width, the way to copy the team under it; the data beside the title, over the buttons. */
 @media (max-width: 720px) {
+  .head-actions {
+    order: 1;
+    flex-basis: 100%;
+  }
   .team-head {
     flex-wrap: wrap;
   }
@@ -1687,27 +1696,49 @@ section {
 /* The notes: a soft box rather than a panel, no ink nor shadow, its label small; closer to the team's panel than the
    panels are to each other (half as far), going with it, and the margin under it a panel's. */
 .notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
   margin-top: -12px;
   margin-bottom: 12px;
-  padding: 8px 10px 10px;
+  padding: 6px 8px 6px 10px;
   background: var(--panel-alt);
   border: 1px solid var(--line);
 }
 .notes-label {
-  display: block;
-  margin-bottom: 4px;
   font-size: 0.85em;
 }
+/* A line until written in, then as tall as its text. */
+.notes-box {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.notes-box::after,
 .notes textarea {
-  display: block;
+  grid-area: 1 / 1;
   width: 100%;
-  min-height: 4.5em;
-  padding: 6px 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 5px 8px;
   font: inherit;
   line-height: 1.45;
-  resize: vertical;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--ink);
+}
+.notes-box::after {
+  content: attr(data-text);
+  visibility: hidden;
+}
+.notes textarea {
+  height: 100%;
+  overflow: hidden;
+  resize: none;
 }
 .notes-left {
+  flex-basis: 100%;
   margin: 4px 0 0;
   font-size: 0.85em;
   text-align: right;

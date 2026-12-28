@@ -10,6 +10,7 @@ import {
   EllipsisVertical,
   Pin,
   PinOff,
+  Plus,
   X,
 } from '@lucide/vue'
 import { ability, item, move, pokemon, type MoveId } from '@/data/dex'
@@ -35,13 +36,13 @@ import { natureTip } from '@/components/natureTip'
 // band with its item, then its ability and nature, then its four moves two by two. Every part is a button opening its
 // picker (`field`), a part not picked yet a placeholder saying what goes there; the one being picked marked
 // (`active`). Under them its stat points in a compact row (each stat's shorthand, faint, over its stat, all alike, unoutlined;
-// what's left to spend), a button opening their step in the picker, the set's last (`points`). An empty slot is the
-// same card, all
-// placeholders, each opening the Pokémon's picker: the rest needs a Pokémon first. Holding its Mega Stone, a switch at
+// what's left to spend), a button opening their step in the picker, the set's last (`points`). An empty slot is
+// one dashed box, opening the Pokémon's picker: the rest comes with a Pokémon (its button is the sprite's, the same
+// element once picked, so the focus isn't lost). Holding its Mega Stone, a switch at
 // the stat points line's end says whether it's the one that Mega Evolves in the team's insights (`evolved`, `mega`);
 // while it is, the card shows the Mega (its name, sprite, types and stats, and its ability after the one its sheet
 // registers, what it does on hover). A part that breaks the team's rules (`clashes`: its Pokémon, item, ability or a move, with why) is
-// marked, its tooltip saying why. The first step (`hint`: the team has no Pokémon yet), its Pokémon's placeholders
+// marked, its tooltip saying why. The first step (`hint`: the team has no Pokémon yet), the box
 // glowing in the accent and back, in a loop, until its picker opens. A menu at its top right
 // (`OptionsMenu`) opens it in the damage calculator or the speed tiers, or clears it; in the team builder (`pinnable`)
 // it also pins it beside the team's insights (`pinned`, `pin`), to edit it there as they follow. The team builder's
@@ -52,7 +53,7 @@ const props = defineProps<{
   clashes?: { pokemon?: string; item?: string; ability?: string; moves: Partial<Record<MoveId, string>> }
   /** It's the one that Mega Evolves in the team's insights. */
   evolved?: boolean
-  /** The first step: its Pokémon's placeholders glow in a loop. */
+  /** The first step: its box glows in a loop. */
   hint?: boolean
   /** It has a pin, there being the team's insights to pin it beside (the team builder's, not the damage calculator's). */
   pinnable?: boolean
@@ -87,8 +88,8 @@ const megaAbility = computed(() => {
   const id = mega.value ? (POKEMON[mega.value]?.abilities[0] ?? null) : null
   return id === props.member.ability ? null : id
 })
-/** Opens a part's picker: the Pokémon's, until there's one. */
-const go = (f: Field) => emit('field', shown.value ? f : 'pokemon')
+/** Opens a part's picker. */
+const go = (f: Field) => emit('field', f)
 const left = computed(() => pointsLeft(props.member))
 
 // Its menu's ways to the damage calculator, as yours at its set (Mega Evolving as it does here), and to the speed tiers,
@@ -149,21 +150,20 @@ const chipText = computed(() =>
           draggable="false"
         />
         <span v-else-if="shown" class="set-sprite icon-sprite"><PokemonIcon :id="shown" /></span>
-        <span v-else class="set-sprite blank" aria-hidden="true">?</span>
+        <template v-else><Plus :size="16" aria-hidden="true" />{{ t('builder.pokemon') }}</template>
       </button>
-      <span class="set-who">
+      <span v-if="shown" class="set-who">
         <button
           v-tip="clashes?.pokemon"
           type="button"
           class="slot-btn set-name"
-          :class="{ active: active === 'pokemon', placeholder: !shown, clash: clashes?.pokemon }"
+          :class="{ active: active === 'pokemon', clash: clashes?.pokemon }"
           @click="emit('field', 'pokemon')"
         >
-          {{ shown ? refName(pokemon(shown)) : t('builder.pokemon') }}
+          {{ refName(pokemon(shown)) }}
         </button>
         <span class="set-types">
-          <template v-if="shown"><TypeIcon v-for="ty in POKEMON[shown]?.types ?? []" :key="ty" :type="ty" /></template>
-          <span v-else class="type-blank" aria-hidden="true"></span>
+          <TypeIcon v-for="ty in POKEMON[shown]?.types ?? []" :key="ty" :type="ty" />
           <button
             v-tip="clashes?.item"
             type="button"
@@ -218,7 +218,7 @@ const chipText = computed(() =>
         </button>
       </OptionsMenu>
     </div>
-    <div ref="facts" class="set-facts">
+    <div v-if="shown" ref="facts" class="set-facts">
       <button
         v-tip="clashes?.ability"
         type="button"
@@ -248,7 +248,7 @@ const chipText = computed(() =>
         {{ member.nature ? natureName(member.nature) : t('builder.nature') }}
       </button>
     </div>
-    <ul class="set-moves">
+    <ul v-if="shown" class="set-moves">
       <li v-for="(mv, i) in member.moves" :key="i">
         <button
           v-tip="mv ? clashes?.moves[mv] : undefined"
@@ -306,25 +306,6 @@ const chipText = computed(() =>
         </button>
       </div>
     </div>
-    <div v-else-if="!shown" class="stats-box stats-blank" aria-hidden="true">
-      <div class="stats-line">
-        <span class="stats-chip">
-          <span class="prows">
-            <span
-              v-for="(stat, i) in STATS"
-              :key="stat"
-              class="prow"
-              :style="{ '--r': (i % 3) + 1, '--c': i < 3 ? 0 : 4 }"
-            >
-              <span class="plabel">{{ t(`stat.${stat}`) }}</span>
-              <span class="pbar"></span>
-              <span class="ppts none">–</span>
-              <span class="ptotal">–</span>
-            </span>
-          </span>
-        </span>
-      </div>
-    </div>
   </li>
 </template>
 
@@ -356,17 +337,29 @@ const chipText = computed(() =>
   background: var(--panel-alt);
   border-bottom: 1px solid var(--line);
 }
-/* An empty slot's placeholders, but the Pokémon's, faded: they need a Pokémon first. */
-.set.empty .set-facts,
-.set.empty .set-moves,
-.set.empty .set-item,
-.stats-blank {
-  opacity: 0.55;
+/* Empty: one dashed box, the whole of it the button. As tall as the slots beside it, and in a row of empty ones as a slot
+   just picked, so the rows under don't move; one to a row, short. */
+.set.empty {
+  align-self: stretch;
+  min-height: 233px;
 }
-.type-blank {
-  width: 26px;
-  height: 22px;
-  border: 1px dashed var(--border);
+.empty .set-head {
+  flex: 1;
+  align-items: stretch;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.empty .sprite-btn {
+  flex: 1;
+  gap: 6px;
+  justify-content: center;
+  font-weight: normal;
+  color: var(--muted);
+  border: 0;
+}
+.empty .sprite-btn:hover {
+  color: var(--text);
 }
 /* Filled under the pointer a little past its text, the room taken back by its margin. */
 .slot-btn {
@@ -415,9 +408,9 @@ const chipText = computed(() =>
   margin: 0;
   padding: 0;
 }
-/* The first step: the Pokémon's placeholders glowing in the accent and back, slowly; held lit with reduced motion. */
-.beckon .blank,
-.beckon .set-name.placeholder {
+/* The first step: the empty box glowing in the accent and back, slowly; held lit with reduced motion. */
+.set.beckon,
+.beckon .sprite-btn {
   animation: hint 2.4s ease-in-out infinite;
 }
 @keyframes hint {
@@ -432,8 +425,8 @@ const chipText = computed(() =>
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .beckon .blank,
-  .beckon .set-name.placeholder {
+  .set.beckon,
+  .beckon .sprite-btn {
     animation: none;
     color: var(--accent);
     border-color: var(--accent);
@@ -446,15 +439,10 @@ const chipText = computed(() =>
   object-fit: contain;
   image-rendering: pixelated;
 }
-.icon-sprite,
-.blank {
+.icon-sprite {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-.blank {
-  font-size: 1.4em;
-  color: var(--muted);
 }
 .set-who {
   display: flex;
@@ -473,6 +461,8 @@ const chipText = computed(() =>
   align-items: center;
   gap: 4px;
   min-width: 0;
+  /* Under the menu at the head's top right, its item's name taking that room too. */
+  margin-right: -30px;
 }
 /* Its item, its name cut short with "…" where the row is narrow. */
 .set-item {
@@ -704,8 +694,29 @@ button.stats-chip:active {
 }
 /* Two cards to a row (narrow, `TeamBuilderView`'s), their moves one under another; one to a row, two by two again. */
 @media (max-width: 900px) and (min-width: 521px) {
+  .set.empty {
+    min-height: 339px;
+  }
   .set-moves {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Three to a row on a narrower window: the longest moves whole. */
+@media (max-width: 960px) and (min-width: 901px) {
+  .set-moves {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .set-move {
+    gap: 4px;
+    padding-right: 2px;
+    font-size: 0.88em;
+  }
+}
+/* One to a row. */
+@media (max-width: 520px) {
+  .set.empty {
+    min-height: 54px;
   }
 }
 /* On phones, room for a finger. */

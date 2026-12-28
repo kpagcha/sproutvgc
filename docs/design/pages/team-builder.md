@@ -2,18 +2,20 @@
 
 The team builder (`/tools/team-builder`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-27.
 
-In progress, on branch `redesign-team-builder`: phase 1 settled by the owner on 2026-12-27. What stands out: **the team's gaps**, each panel's verdict. Strong color: red and green for
+In progress, on branch `redesign-team-builder`: phase 1 settled by the owner on 2026-12-27. What stands out: **the team panel**, its six slots, then its
+type gaps at its foot; Tournaments next; Speed, Bulk and Power after them. Strong color: red and green for
 the types' weaknesses and resists, the win rate and a broken rule; yellow for the Pokémon that Mega Evolves, gold for the open team and
 the charts' views; orange for points left to spend; blue for the panels' bands, the team on the charts, and links.
 
-Every phase, side by side: [its artifact](https://claude.ai/artifact/EHQEHmbHAW9U7kg3EGqDUt), private to the owner. Before and Phase 1 so far. What
+Every phase, side by side: [its artifact](https://claude.ai/artifact/EHQEHmbHAW9U7kg3EGqDUt), private to the owner. Before, Phase 1 and Phase 2 so far. What
 makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main checkout): `shots.mjs` takes a phase's screenshots, `webp.cjs` converts them.
 
 ## Decided by the owner
 
 2026-12-27:
 
-- The gaps are the page's answer.
+- The gaps are the page's answer. Changed the same day, in phase 2: **the team panel is the most important thing on the page by far,
+  Tournaments comes before the verdicts, and the rest is secondary**, kept but not put first.
 - **Slots outlined, with no pencils**: a part shows it's a button under the pointer, and is a dashed box until picked. Not a compact set
   of chips, which looks less like a team sheet.
 
@@ -25,6 +27,25 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
   category's own color.
 - Tournaments: its numbers unboxed, the closest teams rows with a hairline between.
 - Saved teams on cells, the open one gold. Share and Most common are quiet buttons.
+
+## Phase 2: the review
+
+2026-12-27, from screenshots of its states: empty, half set, six complete, many teams, the pickers, 920, 390 and 360px, dark.
+
+Built, with the owner:
+
+- **Type gaps** (`TeamGaps`), the owner's idea: at the foot of the team panel, the types more of the team are weak to than resist, and those none
+  of its moves hit super effectively; the four brought to a battle picked there, the rest dimmed and left out.
+- **An empty slot is one dashed box**, "Pokémon": as tall as the slots beside it, so picking one moves nothing under it; one to a row, a short row.
+- **Type gaps says who resists**, by their icons beside who's weak, "None" in red (the owner, 2026-12-28). It was a count.
+- **Notes a line** until written in, then as tall as its text.
+- Item and move names whole at 920 and 360px; the data button beside the title on phones; room round a strip's heading over its switch.
+
+Turned down: Tournaments under Power.
+
+Suggested, not picked yet: a folded panel's verdict on its band; the numbers behind the lightbulb in the empty side
+column; no "Speed" label by its chart; the types chart without its empty band. Advised against: finished slots
+folding on phones.
 
 ## Where things are
 
@@ -41,7 +62,12 @@ browser's own border, and room left under the folded types.
 Not checked: 920 and 360px, the modern artwork, the types unfolded on a phone, hover and the part being picked, more teams than fit a
 row, the keyboard, a real phone, Firefox, Safari, a screen reader. `npm run lint` and `npm run build` not run.
 
+2026-12-28, the same way: an empty team, picking a Pokémon into one, Notes typed in, the type gaps, at 1100, 920, 800, 600, 390 and 360px,
+the slots in dark. `npm run lint`'s ESLint on the files changed and the type-check; not the build.
+
 ## What's left
 
-- Phase 2 to offer.
+- Two to a row (about 600px), older than this work: points left to spend run over the stat beside them, and long item names are cut.
+- The drawer closed with Escape leaves the focus on nothing; the phones' dialog gives it back.
+- The rest of phase 2, once picked.
 - The pickers, menus and dialogs wait for step 3.

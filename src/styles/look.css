@@ -167,6 +167,12 @@
     background: var(--text);
   }
 
+  /* What's switched in it can go under its heading: room over and under the two. */
+  @media (max-width: 720px) {
+    .part-strip:has(> .segmented) {
+      padding-block: 6px 4px;
+    }
+  }
   /* What's switched in it, at its end, in its own case. */
   .part-strip > .segmented {
     margin-left: auto;

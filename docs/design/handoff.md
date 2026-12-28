@@ -226,10 +226,10 @@ Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed the
 
 Feature doc: `tools-team-builder.md`.
 
-| Page          | Address               | View              | Status      | Stands out      | Main work                                                                                                                                                            |
-| ------------- | --------------------- | ----------------- | ----------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Team builder  | `/tools/team-builder` | `TeamBuilderView` | In progress | The team's gaps | Phase 1 settled; phase 2 to offer. `TeamSlot`, `TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`. Note: [pages/team-builder.md](pages/team-builder.md) |
-| A shared team | `/t/:slug`            | `SharedTeamView`  | To do       | The team        | `TeamSets` and `TeamActions`, from step 3                                                                                                                            |
+| Page          | Address               | View              | Status      | Stands out     | Main work                                                                                                                                                                                          |
+| ------------- | --------------------- | ----------------- | ----------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Team builder  | `/tools/team-builder` | `TeamBuilderView` | In progress | The team panel | Phase 2 in part: the team panel done, the secondary panels next. `TeamSlot`, `TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`. Note: [pages/team-builder.md](pages/team-builder.md) |
+| A shared team | `/t/:slug`            | `SharedTeamView`  | To do       | The team       | `TeamSets` and `TeamActions`, from step 3                                                                                                                                                          |
 
 ### 5. Type tools
 
