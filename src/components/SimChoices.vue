@@ -775,7 +775,7 @@ const picks = (p: Place, what: string) => {
               <!-- Said on each: a switch is never taken for a target, which comes up in its place. -->
               <template v-if="now.slot.kind === 'move'">
                 <ArrowLeftRight class="swap" :size="14" aria-hidden="true" />
-                <span>{{ tSplit('sim.switchTo', 'name')[0] }}</span>
+                <span class="to">{{ tSplit('sim.switchTo', 'name')[0] }}</span>
               </template>
               <PokemonIcon v-if="icon(ref)" :id="icon(ref)!" :scale="0.8" />
               <span class="name">{{ plainName(view, ref) }}</span>
@@ -1057,6 +1057,11 @@ const picks = (p: Place, what: string) => {
 }
 .swap {
   flex: none;
+}
+/* Whole on its line: a long name wraps instead. */
+.to {
+  flex: none;
+  white-space: nowrap;
 }
 .bench .cell:not(.on) .swap {
   color: var(--muted);
