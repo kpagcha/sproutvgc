@@ -12,6 +12,7 @@ import {
   Copy,
   ImageDown,
   Link2,
+  Pencil,
   PinOff,
   Plus,
   Share2,
@@ -810,12 +811,20 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
     <div v-if="current" class="work">
       <section id="sec-team" class="panel team-panel">
         <div class="team-head">
-          <input
-            v-model="name"
-            class="team-name"
-            :placeholder="t('builder.untitled')"
-            :aria-label="t('builder.name')"
-          />
+          <!-- The panel's title, written in place, a pencil after it saying so; its text again, unseen, is what makes it
+               as wide as it is. -->
+          <label class="team-title">
+            <span class="team-name-box" :data-text="name || t('builder.untitled')">
+              <input
+                v-model="name"
+                class="team-name"
+                size="1"
+                :placeholder="t('builder.untitled')"
+                :aria-label="t('builder.name')"
+              />
+            </span>
+            <Pencil class="team-pencil" :size="14" aria-hidden="true" />
+          </label>
           <!-- Out of the team: copied as a paste, or shared as an image (its dialog outside the menu, which closes). -->
           <OptionsMenu v-if="hasAny" :title="t('builder.share')">
             <template #button="{ open: on, toggle }">
@@ -1671,16 +1680,51 @@ section {
   font-size: 0.85em;
   color: var(--muted);
 }
-.team-name {
+.team-title {
+  display: flex;
   flex: 1;
+  align-items: center;
   min-width: 0;
-  padding: 4px 6px;
+  cursor: text;
+}
+.team-name-box {
+  display: grid;
+  min-width: 0;
+  margin-left: -7px;
+}
+.team-name-box::after,
+:root:root .team-name {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  padding: 3px 6px;
+  overflow: hidden;
   font: inherit;
-  font-size: 1.15em;
+  font-size: 1.4em;
   font-weight: bold;
+  line-height: 1.25;
   color: inherit;
-  background: var(--panel);
-  border: 1px solid var(--ink);
+  text-overflow: ellipsis;
+  white-space: pre;
+  background: none;
+  border: 1px solid transparent;
+}
+.team-name-box::after {
+  content: attr(data-text);
+  visibility: hidden;
+}
+:root:root .team-title:hover .team-name:not(:focus) {
+  background: var(--hover);
+}
+.team-pencil {
+  flex: none;
+  margin-left: 4px;
+  color: var(--muted);
+  opacity: 0.75;
+}
+.team-title:hover .team-pencil {
+  color: var(--text);
+  opacity: 1;
 }
 /* On phones the name the row's width, the way to copy the team under it; the data beside the title, over the buttons. */
 @media (max-width: 720px) {
@@ -1691,8 +1735,12 @@ section {
   .team-head {
     flex-wrap: wrap;
   }
-  .team-name {
+  .team-title {
     flex-basis: 100%;
+  }
+  .team-name-box::after,
+  :root:root .team-name {
+    font-size: 1.25em;
   }
 }
 /* The notes: a soft box rather than a panel, no ink nor shadow, its label small; closer to the team's panel than the
@@ -1761,9 +1809,10 @@ section {
 .sets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  /* Between its rows, room for the Pokémon standing over their cards' tops. */
+  gap: 20px 14px;
   margin: 0 calc(-1 * var(--panel-pad));
-  padding: 12px var(--panel-pad);
+  padding: 20px var(--panel-pad) 14px;
   background: var(--bg);
   border-top: 1px solid var(--line);
   list-style: none;

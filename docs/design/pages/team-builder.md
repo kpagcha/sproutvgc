@@ -47,12 +47,15 @@ Turned down: Tournaments under Power.
 - The team panel reviewed (2026-12-28): slots in line with the panel's edge; only the names bold, the rest in one size; unset parts apart from each
   other; the slot's menu 38px to a finger; Bringing says "Pick up to 4"; and Weak to lists what two or more are weak to unless more resist it, as
   counting only the lopsided ones could leave it empty with real gaps.
+- **The cards' look** (2026-12-28, chosen from three tried side by side): the Pokémon stands on its head's foot at 74px, its own head over the card's top
+  in the 20px between rows; its name 1.2em; its moves joined, a hairline between, to the card's edges, no cells; a small hard shadow, as it lies on the
+  page's color. At 84px the tallest ran into the card over it. The team's name is the panel's title, written in place, a pencil after it, not a box.
 - **The slots lie on the page's color**, their heads on `--cell`: the owner found them hard to tell apart in dark. More room between them alone, and the
   stronger heads alone, weren't enough.
 - A slot is pinned beside the charts alone, Tournaments over them at its full width.
 - **Slots two to a row, three rows** (the owner, 2026-12-28), for the moves to fit: no move's name is cut, from 360px up (on phones a long one takes two
   lines). In the moves' two columns: the head has its name over its types, and its item over its ability; the row under it its nature and
-  its spread (the owner's split; all of it in the head was tried and turned down). So nothing wraps and the slots of a row stay level. Its forme is by its types: 37 names were too long with it. A slot is 163px tall, from 233.
+  its spread (the owner's split; all of it in the head was tried and turned down). So nothing wraps and the slots of a row stay level. Its forme is by its types: 37 names were too long with it. A slot is 159px tall, from 233.
 - **A slot's stat points are its spread alone**, beside its nature and in its type: "2 HP / 32 Atk / 32 Spe" (the owner, 2026-12-28). The stats they give are in the picker, a tap
   away. It was six bars and twelve numbers.
 - **Speed, Bulk and Power**: folded, the verdict on the band; the numbers behind the lightbulb in the side column, as "Your average", the lightbulb

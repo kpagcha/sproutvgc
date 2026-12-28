@@ -114,7 +114,8 @@ the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
 
 ## Team slot
 
-A team's set as a sheet: 1px ink round it, hairlines between its parts, its moves on faint cells. Each part is a button in the text's
+A team's set as a sheet: 1px ink round it, hairlines between its parts, its moves joined under it, `--hard-sm`. The Pokémon stands on its
+head's foot, over the card's top a little, the rows 20px apart for it. Each part is a button in the text's
 color, filled under the pointer, a dashed box until it's picked; an empty slot is one
 dashed box, as tall as the slots beside it. No pencils nor cells of their own: six slots of nine parts would be
 all pencils. Several lie on the page's own color (`--bg`) across the panel,

@@ -301,6 +301,7 @@ const chipText = computed(() =>
   min-width: 0;
   background: var(--panel);
   border: 1px solid var(--ink);
+  box-shadow: var(--hard-sm);
 }
 /* Its type badges flat, no shadow, not lifting as what they're in is hovered. */
 :root:root .set :deep(:is(.type-badge, .category-badge)),
@@ -325,7 +326,8 @@ const chipText = computed(() =>
 .set.empty {
   align-self: stretch;
   background: none;
-  min-height: 163px;
+  box-shadow: none;
+  min-height: 159px;
 }
 .empty .set-top {
   display: flex;
@@ -420,10 +422,19 @@ const chipText = computed(() =>
     border-color: var(--accent);
   }
 }
+/* The Pokémon stands on its head's foot, its own head over the card's top, in the room between the rows. */
+.set:not(.empty) .sprite-btn {
+  align-self: flex-end;
+  margin: -12px -2px -2px;
+}
+.set:not(.empty) .sprite-btn:hover {
+  background: none;
+  filter: brightness(1.1);
+}
 .set-sprite {
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 64px;
+  height: 64px;
   object-fit: contain;
   image-rendering: pixelated;
 }
@@ -440,7 +451,7 @@ const chipText = computed(() =>
   min-width: 0;
 }
 .set-name {
-  font-size: 1.05em;
+  font-size: 1.2em;
   align-self: flex-start;
 }
 .set-types {
@@ -481,6 +492,11 @@ const chipText = computed(() =>
 .set-top .slot-btn.placeholder {
   padding-block: 0;
   line-height: 18px;
+}
+.forme-after {
+  font-size: 0.72em;
+  font-weight: normal;
+  color: var(--muted);
 }
 .forme-by {
   display: none;
@@ -566,34 +582,33 @@ const chipText = computed(() =>
 .wrapped {
   visibility: hidden;
 }
+/* Its moves joined, a hairline between, to the card's edges. */
 .set-moves {
   --icon-scale: 1;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  margin: 0;
-  padding: 6px 8px 8px;
+  gap: 1px;
+  margin: auto 0 0;
+  padding: 1px 0 0;
   list-style: none;
+  background: var(--line);
+}
+.set-moves > li {
+  display: flex;
+  background: var(--panel);
 }
 .set-move {
-  /* As tall as one with its type's badge, placeholder or not. */
-  min-height: 28px;
+  min-height: 32px;
   width: 100%;
   gap: 5px;
   margin: 0;
-  padding: 3px 5px 3px 3px;
+  padding: 3px 5px 3px 7px;
   font-size: 0.92em;
   font-weight: normal;
-  background: var(--cell);
-}
-.set-move:hover {
-  background: var(--hover);
 }
 .set-move.placeholder {
-  padding-left: 8px;
-}
-.set-move.placeholder:not(:hover) {
-  background: none;
+  min-height: 24px;
+  margin: 4px 7px;
 }
 .move-name {
   overflow: hidden;
@@ -634,11 +649,11 @@ const chipText = computed(() =>
     position: relative;
     display: grid;
     grid-template-rows: 24px 24px minmax(32px, auto);
-    grid-template-columns: 58px calc(50% - 61px) minmax(0, 1fr);
+    grid-template-columns: 78px calc(50% - 81px) minmax(0, 1fr);
     column-gap: 0;
     align-items: center;
     justify-items: start;
-    padding: 5px 8px 0;
+    padding: 5px 8px 6px;
   }
   /* The head's strip, behind its two lines. */
   .set:not(.empty) .set-top::before {
@@ -658,6 +673,12 @@ const chipText = computed(() =>
   }
   .set:not(.empty) .sprite-btn {
     grid-area: 1 / 1 / 3 / 2;
+    align-self: end;
+    margin: 0 0 -5px -2px;
+  }
+  .set-sprite {
+    width: 74px;
+    height: 74px;
   }
   .set-name {
     grid-area: 1 / 2;
@@ -707,11 +728,18 @@ const chipText = computed(() =>
     margin: 0;
   }
 }
+/* Barely wide: a smaller Pokémon, for its forme to fit by its types. */
+@container (min-width: 401px) and (max-width: 435px) {
+  .set:not(.empty) .set-top {
+    grid-template-columns: 64px calc(50% - 67px) minmax(0, 1fr);
+  }
+  .set-sprite {
+    width: 62px;
+    height: 62px;
+  }
+}
 /* On a phone, a long move's name on two lines rather than cut. */
 @container (max-width: 340px) {
-  .set-moves > li {
-    display: flex;
-  }
   .set-move {
     font-size: 0.88em;
   }
@@ -722,6 +750,13 @@ const chipText = computed(() =>
 }
 /* Narrow (two to a row on a small window, or pinned): a move a line, and a long item's name on a line of its own. */
 @container (max-width: 285px) {
+  .set-name {
+    font-size: 1.05em;
+  }
+  .set-sprite {
+    width: 52px;
+    height: 52px;
+  }
   .set-types {
     flex-wrap: wrap;
   }
@@ -734,12 +769,12 @@ const chipText = computed(() =>
 }
 @media (max-width: 875px) {
   .set.empty {
-    min-height: 193px;
+    min-height: 183px;
   }
 }
 @media (max-width: 645px) {
   .set.empty {
-    min-height: 304px;
+    min-height: 284px;
   }
 }
 /* One to a row. */
@@ -751,7 +786,7 @@ const chipText = computed(() =>
 /* On phones, room for a finger. */
 @media (max-width: 720px) {
   .set-move {
-    min-height: 34px;
+    min-height: 36px;
   }
   .set-line {
     gap: 0;
