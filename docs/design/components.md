@@ -10,6 +10,8 @@ page with `.look`; "tab" that its new look is still only in `calc.css` and has t
 inside is counted in it (`.on-count`), in yellow. _Shared panel; strip: `.part-strip`,
 look; folding, `CalcSide`'s `.part-toggle`, tab._
 
+A part that folds as a `<details class="folding">` with its strip the summary: _`.folding`, look; the type matchups' Resisted or immune._
+
 ## Panel's band
 
 A panel's title is a band across its top in the **accent**, as today, and so are the page's tabs (`BandTabs`), the one shown in
@@ -106,6 +108,11 @@ several, `CalcFieldRow` and `CalcMoreConditions`._
 On or off settings that belong to a panel: joined tiles, three to a row so every name fits on one line, a hairline between, the
 last one More. Mixed one- and two-line names don't line up. Two to a row where
 the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
+
+## Types picked
+
+`TypePicker`: the site's badges, still raised; a picked one pushed in, on the selection's yellow with a thin ink outline round it, on phones
+round the badge as it fills its cell. _`.picker`, look; the type matchups'._
 
 ## Compact set
 

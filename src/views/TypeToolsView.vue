@@ -2,6 +2,7 @@
 import { computed, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { t } from '@/i18n'
+import '@/styles/look.css'
 import FolderTabs from '@/components/FolderTabs.vue'
 import TypeMatchupsView from '@/views/TypeMatchupsView.vue'
 import TypeChartView from '@/views/TypeChartView.vue'
@@ -32,22 +33,21 @@ const toTab = (to: Tab) => {
 </script>
 
 <template>
-  <h1 class="types-title">{{ t('title.matchups') }}</h1>
-  <div class="types-tabs">
-    <FolderTabs :model-value="tab" :label="t('title.matchups')" :options="tabs" @update:model-value="toTab" />
+  <div class="look">
+    <h1 class="types-title">{{ t('title.matchups') }}</h1>
+    <div class="types-tabs page-tabs">
+      <FolderTabs :model-value="tab" :label="t('title.matchups')" :options="tabs" @update:model-value="toTab" />
+    </div>
+    <TypeMatchupsView v-if="tab === 'matchups'" />
+    <TypeChartView v-else />
   </div>
-  <TypeMatchupsView v-if="tab === 'matchups'" />
-  <TypeChartView v-else />
 </template>
 
 <style scoped>
 .types-title {
   margin: 4px 0 8px;
 }
-/* The tabs on a rule across the page, the one shown the page's color, joined to it. */
 .types-tabs {
-  --tab-bg: var(--bg);
   margin-bottom: 12px;
-  border-bottom: 2px solid var(--ink);
 }
 </style>
