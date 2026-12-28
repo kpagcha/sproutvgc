@@ -4,7 +4,7 @@ The matchups tab of the type tools (`/tools/types/matchups`, and `/def` and `/at
 [handoff.md](../handoff.md). Written 2026-12-28.
 
 Phases 1 and 2 done and committed on branch `redesign-type-tools`, called done by the owner on 2026-12-28. Phase 3 built later that day from a
-mockup, with the owner. What stands out: **the weaknesses, and the holes in the
+mockup, and called done by the owner. What stands out: **the weaknesses, and the holes in the
 coverage**. Strong color: the multipliers' (on the damage taken, and on what a moveset doesn't hit super effectively), and yellow for the types
 picked.
 

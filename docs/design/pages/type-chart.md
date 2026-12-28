@@ -4,7 +4,7 @@ The chart's tab of the type tools (`/tools/types/chart`). The whole site's redes
 [type-matchups.md](type-matchups.md). Written 2026-12-28.
 
 Phases 1 and 2 done and committed on branch `redesign-type-tools`, called done by the owner on 2026-12-28 after trying it on their phone. Phase 3
-built later that day, with the owner. What stands out: **the multiplier where a row meets a column**.
+built later that day, and called done by the owner. What stands out: **the multiplier where a row meets a column**.
 Strong color: the multipliers', and yellow for the two types of the cell picked.
 
 Every phase, side by side: [its artifact](https://claude.ai/artifact/82zbTY6eZ7b94rnYPED3N6), private to the owner. What makes it is in `notes/scratch/type-chart-phases/` (untracked, in
