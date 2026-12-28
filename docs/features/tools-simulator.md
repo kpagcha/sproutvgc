@@ -96,7 +96,8 @@
   can play out differently once Showdown is repinned.
 - **While it loads,** the page is there at once (`SimulatorPage`, the route's own component, in the site's first code): its frame in gray bars, as tall as the page will be so nothing moves, while its code and
   names come in (`loadSimulator`, `src/lib/sim/start.ts`; the router waits for neither, unlike the other pages), and a message with a way to reload if they don't. The simulator's worker, a large download, starts as a
-  battle's link is gone to (`simWorker`), and a second into picking teams otherwise. A damage number or Review turn still being worked out has a bar in its place, after a moment.
+  battle's link is gone to (`simWorker`), and a second into picking teams otherwise. A damage number or Review turn still being worked out has a bar in its place, after a moment, a move's with
+  the room its numbers will take (`standIns`, `SimChoices.vue`), and Review turn's as tall as its rows will be (`planAhead`).
 - **Opened from a link or reloaded,** the battle's outline is there at once (`SimOutline`, `outlineOf`), in gray what isn't known until
   its turns are played again: at its first turn, the numbers alone; further on, who's out too. A link that can't be read gives way to
   the teams to pick, saying so.

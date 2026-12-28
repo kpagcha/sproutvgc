@@ -395,6 +395,15 @@ const damage = computed(() => {
 /** Its numbers still being worked out: their line is kept for them. */
 const working = (p: Place, m: MoveOption) =>
   !m.disabled && !saidOf(p) && m.id in MOVES && MOVES[m.id as MoveId].category !== 'status'
+/** Stand-ins for those numbers, one for each it could hit, unseen: they wrap as the numbers will, so nothing moves once those
+ * are in. */
+function standIns(p: Place, m: MoveOption): Expected[] {
+  const foes = [0, 1].map((k) => monAt(p.side === 'p1' ? 'p2' : 'p1', k))
+  const ally = m.target === 'allAdjacent' || m.target === 'adjacentAlly' ? monAt(p.side, 1 - p.i) : undefined
+  return [ally, ...(m.target === 'adjacentAlly' ? [] : foes)].flatMap((x) =>
+    x ? [{ target: x.ref, min: 50, max: 60, ko: 0 }] : [],
+  )
+}
 /** What the one being aimed would, its ally too. */
 const aimed = computed(() => {
   const p = now.value
@@ -544,6 +553,49 @@ const plan = computed(() =>
     })
     .sort((x, y) => (x.place ?? 9) - (y.place ?? 9)),
 )
+/** Moves that keep others' off their user. */
+const SHIELDS = new Set([
+  'protect',
+  'detect',
+  'spikyshield',
+  'banefulbunker',
+  'burningbulwark',
+  'silktrap',
+  'kingsshield',
+])
+/** The same until its order's in, unseen, to be as tall as it'll be: what each does alone, plus what may take a line more: a
+ * priority, a Protect, and a knockout where they add up to one. */
+const planAhead = computed(() => {
+  const slower = props.view.field.some((x) => x.id === 'trickroom') ? -1 : 1
+  const first = places.value
+    .map((p) => {
+      const m = optionOf(p, at_(p.side, p.i))
+      return { mon: p.slot.mon, id: m?.id ?? '', priority: (evolves(p) ? m?.megaPriority : m?.priority) ?? 0 }
+    })
+    .sort((x, y) => y.priority - x.priority || slower * ((mon(y.mon).speed?.now ?? 0) - (mon(x.mon).speed?.now ?? 0)))
+  const shielded = new Map(first.flatMap((x) => (SHIELDS.has(x.id) ? [[x.mon, x.id] as const] : [])))
+  const taken = new Map<MonRef, number>()
+  const rows = new Map(plan.value.map((x) => [x.mon, x]))
+  for (const { mon: ref, priority } of first) {
+    const x = rows.get(ref)
+    if (!x) continue
+    const on = x.on.map((o) => {
+      const by = x.switching ? undefined : shielded.get(o.mon)
+      if (by && !o.hits.some((h) => h.none))
+        return { ...o, hits: [{ target: o.mon, min: 0, max: 0, ko: 0, none: true, by }] }
+      const hits = o.hits.map((h) => {
+        const before = taken.get(o.mon) ?? 0
+        const left = (mon(o.mon).hp / mon(o.mon).maxhp) * 100 - before
+        taken.set(o.mon, before + (h.min + h.max) / 2)
+        return h.ko || h.none || !before || left <= 0 || h.max < left ? h : { ...h, ko: 0.5 }
+      })
+      return { ...o, hits }
+    })
+    const note = priority ? t('sim.priority', { n: signed(priority) }) : x.note
+    rows.set(ref, { ...x, on, note })
+  }
+  return [...rows.values()]
+})
 const heading = computed(() => {
   const p = now.value
   if (!p) return ready.value ? t('sim.ready', { n: props.view.turn }) : t('sim.chooseActions')
@@ -578,7 +630,7 @@ const picks = (p: Place, what: string) => {
     </h2>
     <!-- Everyone's choice so far: a way back to any of them; all made, the turn they come to, in order. -->
     <div v-if="ready && !forced" class="planned" :aria-busy="!ordered">
-      <SimPlan :rows="plan" :view :class="{ waiting: !ordered }" />
+      <SimPlan :rows="ordered ? plan : planAhead" :view :class="{ waiting: !ordered }" />
       <div v-if="!ordered" class="bones soon" aria-hidden="true">
         <SkeletonBone v-for="x in plan" :key="x.mon" height="100%" />
       </div>
@@ -658,8 +710,8 @@ const picks = (p: Place, what: string) => {
                 :hits="damage.get(m.id)!"
                 :view
               />
-              <span v-else-if="working(now, m)" class="damage soon" aria-hidden="true"
-                ><SkeletonBone width="4.5em"
+              <span v-else-if="working(now, m)" class="damage working soon" aria-hidden="true"
+                ><SimDamage class="unseen" :hits="standIns(now, m)" :view /><SkeletonBone width="4.5em"
               /></span>
               <span v-else-if="m.why ?? forText(now, m)" class="damage for">{{
                 m.why ? whyText(m.why) : forText(now, m)
@@ -1190,6 +1242,18 @@ const picks = (p: Place, what: string) => {
 .moves .damage {
   min-height: 20px;
   line-height: 20px;
+}
+/* The bar on the first of the lines kept for the numbers. */
+.working {
+  position: relative;
+}
+.unseen {
+  visibility: hidden;
+}
+.working > .bone {
+  position: absolute;
+  top: calc(10px - 0.4em);
+  left: 0;
 }
 /* What's to pick next stands out by the rest stepping back: the others' choices, made or not, and once a move's picked, the
    moves left and Mega Evolve, its targets alone at full strength. All still there to press, back as they're pointed at. */

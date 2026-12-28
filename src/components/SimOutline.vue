@@ -49,6 +49,10 @@ defineProps<{ view: BattleView; loading: 'start' | 'all' }>()
 .battle > .panel {
   margin: 0;
 }
+/* As tall as the frame before it (`SimulatorPage`). */
+.battle > .banded {
+  min-height: 471px;
+}
 .band {
   min-height: 42px;
 }
@@ -84,6 +88,11 @@ defineProps<{ view: BattleView; loading: 'start' | 'all' }>()
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+@media (max-width: 720px) {
+  .battle > .banded {
+    min-height: 692px;
+  }
 }
 @media (min-width: 900px) {
   .battle {

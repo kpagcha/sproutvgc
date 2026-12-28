@@ -22,6 +22,7 @@ The site's tokens are in `src/styles/main.css`. The Damage tab and the solver ad
 | `--line`      | `#d4c9b1` | `#4c4b55` | The hairline between parts                              | New              |
 | `--groove`    | `#cfc4ac` | `#1a191e` | An empty bar                                            | New              |
 | `--ink`       | `#141414` | `#000000` | Outlines and hard shadows                               | Site             |
+| `--bone`      | `#c9c1b1` | `#8a8791` | A bar in place of text still to come (`SkeletonBone`)   | Site             |
 
 **Text and meaning**
 

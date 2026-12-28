@@ -64,7 +64,10 @@ owner: copying a damage calc from the log, view modes, keyboard shortcuts (the l
 - **Decided this day:** 15 seconds before a job counts as hung (`JOB_LIMIT`, `client.ts`); Turn odds stays at 399 goes; a battle ends at 100 turns; fewer, larger files is an idea of its own, on `main`
   (`notes/ideas/2026/12/fewer-files.md`).
 - **How errors look:** the owner turned down a panel, a raised Try again and an icon. They're a plain line in red, Try again as underlined text at its end (`SimFailed.vue`). "This is taking longer than usual…" is gray, under the buttons pressed.
-- **Not looked at by the owner:** the page's frame while it loads (`SimulatorPage.vue`), the bars for what's being worked out, the line that fills under Turn odds' heading.
+- **The loading states, looked at by the owner 2026-12-28** (the page's frame, the bars for what's being worked out, the line under Turn odds' heading). Two things fixed after: a move's bar keeps the room its numbers will
+  take, so nothing drops as they come in (a knockout's tag or a long "No effect" can still take one more line), and the bars are lighter in dark (`--bone`). Review turn
+  is as tall as it'll be too: a priority, a Protect and moves that add up to a knockout are counted beforehand. Rarely it's still off by a line: a second Protect in a row, one asleep. `speed/bars.mjs <width> <theme> [link]` pictures and measures them,
+  `speed/review.mjs <width> <theme> <link>` Review turn over random choices.
 - **Not checked:** a real phone, Firefox, Safari; `gen-data` run with the trimmed calculator's library.
 - **To check a change,** beside `npm run sim-check`: the scripts in `notes/scratch/battle-sim/speed/` (untracked). `npm run build`, then `serve.mjs` (the build as GitHub Pages serves it, on 4190; start it again after each build), then
   `break.mjs <case>` (each error), `phone.mjs run <1|4|6> <flows>` (times), `first.mjs`, `memory.mjs <case>`. `same.sh check` and `calc-same.ts check`: the engine's and the calculator's answers as they were on 2026-12-28, to be saved again
