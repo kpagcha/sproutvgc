@@ -1,27 +1,39 @@
 <script setup lang="ts">
 import { t } from '@/i18n'
 
-// Something the simulator couldn't work out, said where it'd be, with a way to try again.
-defineProps<{ text: string }>()
+// Something that went wrong in the battle simulator, said where it'd be: a plain line in red, no box, and what to do about it as
+// underlined text at its end.
+defineProps<{ text: string; action?: string }>()
 const emit = defineEmits<{ again: [] }>()
 </script>
 
 <template>
   <p class="sim-failed" role="alert">
-    <span>{{ text }}</span>
-    <button type="button" class="btn small" @click="emit('again')">{{ t('sim.tryAgain') }}</button>
+    {{ text }} <button type="button" @click="emit('again')">{{ action ?? t('sim.tryAgain') }}</button>
   </p>
 </template>
 
 <style scoped>
 .sim-failed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
   margin: 0;
-}
-.sim-failed > span {
   color: var(--bad);
+}
+button {
+  position: relative;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+/* A finger's room. */
+button::after {
+  position: absolute;
+  inset: -7px -6px;
+  content: '';
 }
 </style>

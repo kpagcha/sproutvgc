@@ -464,8 +464,8 @@ function openSet(mon: MonRef) {
         </OptionsMenu>
       </span>
     </div>
-    <SimFailed v-if="failedLink" class="panel said" :text="linkError" @again="open(failedLink)" />
-    <p v-if="badLink && !session" class="panel said problem" role="alert">{{ t('sim.badLink') }}</p>
+    <SimFailed v-if="failedLink" class="said" :text="linkError" @again="open(failedLink)" />
+    <p v-if="badLink && !session" class="said problem" role="alert">{{ t('sim.badLink') }}</p>
     <SimOutline v-if="opening && !session" :view="opening.view" :loading="opening.loading" />
     <template v-else-if="!session || !view">
       <p v-if="beginOf(teams.start ?? null)" class="from-calc">
@@ -493,7 +493,7 @@ function openSet(mon: MonRef) {
         />
       </div>
       <!-- By the button that was pressed. -->
-      <p v-if="error && !failedLink" ref="notStarted" class="panel said problem" role="alert">
+      <p v-if="error && !failedLink" ref="notStarted" class="said problem" role="alert">
         {{ t(error === 'load' ? 'sim.error.load' : 'sim.error.start') }}
       </p>
       <div class="actions">
@@ -527,7 +527,7 @@ function openSet(mon: MonRef) {
         />
       </section>
       <div ref="panels" class="battle" tabindex="-1">
-        <p v-if="error && !failedLink" class="panel notice" role="alert">
+        <p v-if="error && !failedLink" class="notice" role="alert">
           <span class="lost">{{ t(`sim.error.${error}`) }}</span>
         </p>
         <p v-else-if="slow && showing !== 'choices'" class="notice muted" role="status">{{ t('sim.slow') }}</p>

@@ -3,6 +3,7 @@ import { onBeforeUnmount, shallowRef, type Component } from 'vue'
 import { useRoute } from 'vue-router'
 import { t } from '@/i18n'
 import { loadSimulator, simulatorView } from '@/lib/sim/start'
+import SimFailed from '@/components/SimFailed.vue'
 import SkeletonBone from '@/components/SkeletonBone.vue'
 
 // The battle simulator's page, shown at once: its frame, empty, while its code (`SimulatorView`) and the names it shows load,
@@ -23,11 +24,8 @@ const reload = () => location.reload()
 <template>
   <component :is="view" v-if="view" />
   <div v-else>
-    <h1 :class="{ battle }">{{ t('title.sim') }}</h1>
-    <div v-if="failed" class="panel failed" role="alert">
-      <span>{{ t('sim.notLoaded') }}</span>
-      <button type="button" class="btn" @click="reload">{{ t('sim.reload') }}</button>
-    </div>
+    <h1 :class="{ battle: battle && !failed }">{{ t('title.sim') }}</h1>
+    <SimFailed v-if="failed" :text="t('sim.notLoaded')" :action="t('sim.reload')" @again="reload" />
     <div v-else class="frame" aria-busy="true">
       <p class="sr-only" role="status">{{ t('sim.starting') }}</p>
       <div v-if="battle" aria-hidden="true">
@@ -63,12 +61,6 @@ h1 {
 .hint {
   height: 19px;
   margin: 0 0 12px;
-}
-.failed {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
 }
 /* Unseen for its first moment, not to flash by when that's quick. */
 .frame {

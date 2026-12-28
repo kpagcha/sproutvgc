@@ -54,7 +54,24 @@ each), all merged here the same day by the owner's word, the search pages of `si
 Read first: `docs/features/tools-simulator.md` (what it does, and which file does it), then the design system. To run it:
 `npm run dev`, `/tools/simulator` (5173 is often taken, so look at the port it prints). Teams kept in the browser are per port.
 
-### Left off (2026-12-27)
+### Left off (2026-12-28)
+
+All of it is committed. Done this day: its speed on a phone measured and improved, its memory looked at, the calculator's library trimmed, errors and hangs (each in its own section below).
+
+**Next: shorter links and the 100-turn limit,** on hold: ask the owner before starting. Nothing written yet; the plan and what was read for it are in "Next: shorter links and a turn limit". After it, in the order suggested to the
+owner: copying a damage calc from the log, view modes, keyboard shortcuts (the last two need the owner's answers first, in their sections).
+
+- **Decided this day:** 15 seconds before a job counts as hung (`JOB_LIMIT`, `client.ts`); Turn odds stays at 399 goes; a battle ends at 100 turns; fewer, larger files is an idea of its own, on `main`
+  (`notes/ideas/2026/12/fewer-files.md`).
+- **How errors look:** the owner turned down a panel, a raised Try again and an icon. They're a plain line in red, Try again as underlined text at its end (`SimFailed.vue`). "This is taking longer than usual…" is gray, under the buttons pressed.
+- **Not looked at by the owner:** the page's frame while it loads (`SimulatorPage.vue`), the bars for what's being worked out, the line that fills under Turn odds' heading.
+- **Not checked:** a real phone, Firefox, Safari; `gen-data` run with the trimmed calculator's library.
+- **To check a change,** beside `npm run sim-check`: the scripts in `notes/scratch/battle-sim/speed/` (untracked). `npm run build`, then `serve.mjs` (the build as GitHub Pages serves it, on 4190; start it again after each build), then
+  `break.mjs <case>` (each error), `phone.mjs run <1|4|6> <flows>` (times), `first.mjs`, `memory.mjs <case>`. `same.sh check` and `calc-same.ts check`: the engine's and the calculator's answers as they were on 2026-12-28, to be saved again
+  (`save`) before a change that means to alter them. Timing runs go one at a time, nothing else running.
+  Every error, pictured: https://claude.ai/artifact/KZuJLLzJaBhNAQw1Y9eetT.
+
+### Before that (2026-12-27)
 
 The audit's checks are done, its section below has what was checked and fixed, and all of it is committed (`d86a8710`, `202c0e50`, `7fe19b51`). The owner accepted Review turn and
 the new wording on 2026-12-28.
@@ -70,9 +87,8 @@ the new wording on 2026-12-28.
   between two of the same ability, nor Reflect Type, which never fails for it. The wording, accepted by the owner: "Already Water type", "Already has Insomnia", "Same ability".
 - A status move a substitute stops says "No effect (Substitute)" on its button and in Review turn, "It fails (Substitute)" in the log (2026-12-27, a patch in `battleSim.ts`).
 - With Struggle alone left, the Pokémon's own moves stay in the choices, grayed out with why, and the log says it "has no moves left" (2026-12-27).
-- Measured 2026-12-28: its speed on a simulated phone, under "Its speed on a phone", and its first two fixes made the same day. Not looked at by the owner: the loading frame, the bars for what's being worked out, Turn odds' line.
+- Measured 2026-12-28: its speed on a simulated phone, under "Its speed on a phone", and its first two fixes made the same day.
 - Its memory looked at (2026-12-28), under "Its speed on a phone": nothing to fix.
-- Next, none started: view modes, keyboard shortcuts, copying a damage calc from the log, shorter links with a turn limit.
 
 ### Its speed on a phone (2026-12-28)
 
@@ -344,6 +360,14 @@ live site), so a link that long fails on opening or reloading, before the app ca
 | 50    | 950             | 2,700    | 5,300     |
 | 100   | 1,500           | 4,700    | 9,600     |
 
+What was read for it (2026-12-28), nothing written:
+
+- `packSteps` (`setup.ts`) makes a row a step, `[p1's actions, p2's, the outcomes set, luck, seed]`, as JSON, deflated, in base64. An action is text: `rockslide`, `flareblitz,1`, `earthquake,,m`, `>2`.
+- A key is `kind|source|move|target|effect` (`roll`, `engine.ts`), each part empty when there's none, `#n` on the nth like it in a step. The kinds: `RollKind`, `types.ts`. A tie's is `tie|p1:0=p2:1` (or `comesIn|…`), any number of
+  Pokémon. A value is `yes`, `no`, a damage roll's 0 to 15, a number, an ID or a Pokémon (`p1:0`).
+- So a move can go by its place among its user's four, with its ID kept for any other (Struggle, one called by another), and a key that fits no shape kept whole.
+- A battle ends by Showdown's word alone (`b.ended`, and `winner` in the view, `tie` with none): a limit of ours needs its own way to say so, in `fullAsk` and `SimOver.vue`.
+
 - [ ] Shorten the outcomes' keys (`crit|p1:0|rockslide|p2:1`, made in `roll`, `engine.ts`), most of `p` once outcomes are set: a
       letter for the kind, a digit for each Pokémon, the move by its slot. In packing alone (`packSteps`, `setup.ts`), the engine's
       keys left as they are. Some keys don't fit that shape: ties list Pokémon, effects name theirs, repeats end in `#1`, and a move
@@ -355,11 +379,11 @@ live site), so a link that long fails on opening or reloading, before the app ca
 
 **A turn limit.**
 
-- [ ] A limit of our own, its number to be decided: Showdown's is a tie past turn 1,000, far more than a link holds. At the limit the
+- [ ] A limit of our own, 100 turns (the owner, 2026-12-28): Showdown's is a tie past turn 1,000, far more than a link holds. At the limit the
       battle stops, saying so, with Undo and Go back still there. A link with more turns than that is held to it too.
 
 **Errors and hangs.** Done 2026-12-28 (`src/lib/sim/client.ts`; what it does is in the feature doc). Tried on purpose in the real build at 390px (`speed/break.mjs`): a turn that never ends, one that breaks the worker,
-the same for a Pokémon's damage, Turn odds, the turn's order, the rolls and a link as it opens, and the simulator's file refused. Each said so, kept the battle, and worked when tried again. The owner saw every state on 2026-12-28 and had three changed: that it's taking long goes under the buttons pressed, what fails on the page itself in a panel, and an unreadable link says what to check. The 15 seconds are Claude's call, not settled.
+the same for a Pokémon's damage, Turn odds, the turn's order, the rolls and a link as it opens, and the simulator's file refused. Each said so, kept the battle, and worked when tried again. The owner saw every state on 2026-12-28 and had three changed: that it's taking long goes under the buttons pressed, what fails in a panel (turned down since, a plain red line now), and an unreadable link says what to check. The 15 seconds stay (the owner, 2026-12-28).
 
 - [x] A link's address was dropped as it began to open, so reloading meanwhile lost the battle: it stays until it's open.
 
