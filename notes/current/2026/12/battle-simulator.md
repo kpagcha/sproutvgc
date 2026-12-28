@@ -72,7 +72,7 @@ the new wording on 2026-12-28.
 - With Struggle alone left, the Pokémon's own moves stay in the choices, grayed out with why, and the log says it "has no moves left" (2026-12-27).
 - Measured 2026-12-28: its speed on a simulated phone, under "Its speed on a phone", and its first two fixes made the same day. Not looked at by the owner: the loading frame, the bars for what's being worked out, Turn odds' line.
 - Its memory looked at (2026-12-28), under "Its speed on a phone": nothing to fix.
-- Next, none started: view modes, keyboard shortcuts, copying a damage calc from the log, shorter links with a turn limit and what to do on errors and hangs.
+- Next, none started: view modes, keyboard shortcuts, copying a damage calc from the log, shorter links with a turn limit.
 
 ### Its speed on a phone (2026-12-28)
 
@@ -330,9 +330,9 @@ Asked for by the owner, 2026-12-28. Not built.
 
 - [ ] **Copy the damage calc of a hit in the log.**
 
-### Next: shorter links, a turn limit, errors and hangs
+### Next: shorter links and a turn limit
 
-Asked for by the owner, 2026-12-26. None of it built.
+Asked for by the owner, 2026-12-26, with errors and hangs, which are done. The rest isn't built.
 
 **Shorter links.** GitHub Pages answers 414 to a URL past about 8,000 characters (8,000 of query load, 8,500 don't: tested on the
 live site), so a link that long fails on opening or reloading, before the app can say anything. Discord cuts a message at 2,000.
@@ -358,18 +358,10 @@ live site), so a link that long fails on opening or reloading, before the app ca
 - [ ] A limit of our own, its number to be decided: Showdown's is a tie past turn 1,000, far more than a link holds. At the limit the
       battle stops, saying so, with Undo and Go back still there. A link with more turns than that is held to it too.
 
-**Errors and hangs.** The engine runs in a worker, so a loop in it doesn't freeze the page, but nothing ends it: the reply never
-comes, `busy` stays on and every command after is ignored (`send`, `useBattleSim.ts`).
+**Errors and hangs.** Done 2026-12-28 (`src/lib/sim/client.ts`; what it does is in the feature doc). Tried on purpose in the real build at 390px (`speed/break.mjs`): a turn that never ends, one that breaks the worker,
+the same for a Pokémon's damage, Turn odds, the turn's order, the rolls and a link as it opens, and the simulator's file refused. Each said so, kept the battle, and worked when tried again. The owner saw every state on 2026-12-28 and had three changed: that it's taking long goes under the buttons pressed, what fails on the page itself in a panel, and an unreadable link says what to check. The 15 seconds are Claude's call, not settled.
 
-- [ ] A timeout on every request (`post`): past it, the worker is terminated, all that's waiting on it rejected, and another started.
-      The time has to allow for the engine loading the first time, for a long battle played again from its start and for slow phones:
-      a turn took 6 to 20 ms on a computer, and Turn odds plays 57 at a time.
-- [ ] A new worker has no battle: play it again up to the last step that worked, rather than lose it (today `send` clears the session
-      when the worker breaks). The step that hung isn't tried again on its own, nor on a reload.
-- [ ] A link that hangs or breaks as it's opened gives way to the teams, saying so.
-- [ ] Errors in plain words: today the engine's own message is what's shown. A question that fails (Turn odds, Set rolls)
-      comes back as null, its reason lost: say it there, with a way to try again.
-- [ ] Try each on purpose: an endless loop, a throw, a worker that doesn't load.
+- [x] A link's address was dropped as it began to open, so reloading meanwhile lost the battle: it stays until it's open.
 
 ### The polish (2026-12-26, branch `sim-polish`)
 

@@ -10,6 +10,7 @@ import { moveName, hitOf, isQuiet, mark, monName, outcomeText, rollName } from '
 import type { Actions, BattleView, Dealt, MonRef, Roll, Turn } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
+import SimFailed from '@/components/SimFailed.vue'
 import SimName from '@/components/SimName.vue'
 import SkeletonBone from '@/components/SkeletonBone.vue'
 import SimRollMode from '@/components/SimRollMode.vue'
@@ -25,6 +26,8 @@ const props = defineProps<{
   actions: Actions
   view: BattleView
   busy: boolean
+  /** What was pressed is taking long. */
+  slow: boolean
   turn: number
   /** Each one's place in the turn, once it's known. */
   order: ReadonlyMap<MonRef, Turn>
@@ -45,14 +48,20 @@ defineExpose({
     to.value?.focus({ preventScroll: true })
   },
 })
+// Under the buttons, past the screen's foot as they may be at.
+const slowEl = useTemplateRef<HTMLElement>('slowEl')
+watch(slowEl, (el) => revealAll(el), { flush: 'post' })
 let gone = false
 onBeforeUnmount(() => (gone = true))
 
 // ---------- The rolls ----------
 const rolls = shallowRef<Roll[]>([])
+const rollsFailed = shallowRef(false)
 async function readRolls() {
   const a = await ask({ do: 'rolls', actions: props.actions, chosen: chosen.value })
-  if (!gone && a?.rolls) rolls.value = a.rolls
+  if (gone) return
+  rollsFailed.value = !a?.rolls
+  if (a?.rolls) rolls.value = a.rolls
 }
 onMounted(async () => {
   if (props.opening === 'odds') toggleOdds()
@@ -165,6 +174,7 @@ const made = shallowRef<Record<string, string>[]>([])
 const kinds = shallowRef<Roll[]>([])
 /** Whether they're all in, for the rolls as they're set. */
 const settled = shallowRef(false)
+const oddsFailed = shallowRef(false)
 const cameIn = shallowRef(false)
 const oddsOpen = shallowRef(false)
 function toggleOdds() {
@@ -198,6 +208,7 @@ async function readOdds() {
   stale.value = goes.value.length > 0
   done.value = 0
   settled.value = false
+  oddsFailed.value = false
   let [fainted, outcomes, seen, came]: [MonRef[][], Record<string, string>[], Roll[], boolean] = [[], [], [], false]
   while (fainted.length < GOES) {
     const a = await ask({ do: 'odds', actions: props.actions, chosen: chosen.value, runs: AT_ONCE })
@@ -205,7 +216,7 @@ async function readOdds() {
     if (gone || id !== asked || props.busy) return
     if (!a?.fainted) {
       goes.value = null
-      oddsOpen.value = false
+      oddsFailed.value = true
       return
     }
     const known = new Set(seen.map((r) => r.key))
@@ -227,7 +238,7 @@ async function readOdds() {
 // The turn couldn't be played after all: on with them.
 watch(
   () => props.busy,
-  (busy) => !busy && oddsOpen.value && !settled.value && void readOdds(),
+  (busy) => !busy && oddsOpen.value && !settled.value && !oddsFailed.value && void readOdds(),
 )
 /** Those out in the order they move, as their chips are numbered; who faints before its time last. */
 const placeOf = (ref: MonRef) => props.order.get(ref)?.place ?? 9
@@ -358,19 +369,25 @@ async function setWay() {
         <span v-if="count" class="count">{{ count }}</span
         ><ChevronDown class="arrow" :size="16" aria-hidden="true" />
       </button>
+      <p v-if="slow" ref="slowEl" class="slow muted" role="status">{{ t('sim.slow') }}</p>
     </div>
 
-    <section v-if="oddsOpen && goes" ref="oddsEl" class="odds" :aria-busy="!settled">
+    <section v-if="oddsOpen && (goes || oddsFailed)" ref="oddsEl" class="odds" :aria-busy="!settled && !oddsFailed">
       <h3>
         <button type="button" class="strip" aria-expanded="true" @click="foldOdds">
           <span class="label">{{ t('sim.odds') }}</span>
           <ChevronDown class="arrow" :size="16" aria-hidden="true" />
           <Transition name="counting">
-            <span v-if="!settled" class="counting" :style="{ transform: `scaleX(${done / GOES})` }"></span>
+            <span
+              v-if="!settled && !oddsFailed"
+              class="counting"
+              :style="{ transform: `scaleX(${done / GOES})` }"
+            ></span>
           </Transition>
         </button>
       </h3>
-      <div class="fates" :class="{ stale }">
+      <SimFailed v-if="oddsFailed" :text="t('sim.error.odds')" @again="readOdds" />
+      <div v-if="goes" class="fates" :class="{ stale }">
         <p class="heads" aria-hidden="true">
           <span class="chance">{{ t('sim.odds.chance') }}</span
           ><span class="goal">{{ t('sim.odds.plan') }}</span>
@@ -399,7 +416,7 @@ async function setWay() {
           </span>
         </div>
       </div>
-      <p class="plan" :class="{ stale }" aria-live="polite">
+      <p v-if="goes" class="plan" :class="{ stale }" aria-live="polite">
         <template v-if="wanted.size"
           >{{ t(wanted.size > 1 ? 'sim.odds.together' : 'sim.odds.one') }}
           <b
@@ -451,6 +468,7 @@ async function setWay() {
         <h4 class="part">{{ t('sim.rolls.every') }}</h4>
         <SimRollMode v-model="random" />
       </div>
+      <SimFailed v-if="rollsFailed" :text="t('sim.error.rolls')" @again="changed" />
       <div v-if="rolls.length" class="except">
         <h4 ref="exceptEl" class="part" tabindex="-1">{{ t('sim.rolls.except') }}</h4>
         <span v-if="count" class="count">{{ count }}</span>
@@ -528,6 +546,12 @@ async function setWay() {
 }
 .buttons .btn {
   min-height: 46px;
+}
+/* On a line of its own under them, by what was pressed. */
+.slow {
+  flex-basis: 100%;
+  scroll-margin-bottom: 24px;
+  grid-column: 1 / -1;
 }
 .play {
   gap: 8px;

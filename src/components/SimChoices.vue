@@ -22,6 +22,7 @@ import type {
   SlotAsk,
   Turn,
 } from '@/lib/sim/types'
+import SimFailed from '@/components/SimFailed.vue'
 import SimPlan, { type Planned } from '@/components/SimPlan.vue'
 import SimReady from '@/components/SimReady.vue'
 import SimRollsName from '@/components/SimRollsName.vue'
@@ -46,6 +47,8 @@ const props = defineProps<{
   /** The sets brought, for what each Mega Evolves into. */
   members: Record<SideId, readonly Member[]>
   busy: boolean
+  /** What was pressed is taking long. */
+  slow: boolean
   /** The choices of a step taken back: made again, to change one or play them. */
   kept?: Actions | null
   /** The outcomes that step had chosen. */
@@ -258,19 +261,25 @@ const chosen = shallowRef<Record<string, string>>({})
 const order = shallowRef<ReadonlyMap<MonRef, Turn>>(new Map())
 /** Whether it's in, or couldn't be told: not shown in another order for a moment before. */
 const ordered = shallowRef(false)
+const orderFailed = shallowRef(false)
+/** How many times it's been asked for again. */
+const orderTries = shallowRef(0)
 const { ask: askEngine } = useBattleSim()
 let asked = 0
 watch(
-  () => (ready.value && !forced.value ? { actions: made.value, chosen: chosen.value } : null),
+  () => (ready.value && !forced.value ? { actions: made.value, chosen: chosen.value, again: orderTries.value } : null),
   async (turn) => {
     const id = ++asked
+    if (orderFailed.value) ordered.value = false
+    orderFailed.value = false
     if (!turn) {
       order.value = new Map()
       ordered.value = false
       return
     }
-    const a = await askEngine({ do: 'order', ...turn })
+    const a = await askEngine({ do: 'order', actions: turn.actions, chosen: turn.chosen })
     if (id !== asked) return
+    orderFailed.value = !a?.order
     order.value = new Map((a?.order ?? []).map((x) => [x.mon, x]))
     ordered.value = true
   },
@@ -331,29 +340,44 @@ watch(
  * going straight to another, or Mega Evolving, doesn't wait for the rest. */
 const said = shallowRef<ReadonlyMap<string, Record<string, MoveExpected>>>(new Map())
 const saidKey = (mon: MonRef, evolved: boolean) => `${mon}${evolved ? '+' : ''}`
+/** Those that couldn't be told. */
+const unsaid = shallowRef<ReadonlySet<string>>(new Set())
 let saying = 0
 watch(
   () => props.ask,
-  async () => {
-    const id = ++saying
+  () => {
     said.value = new Map()
+    unsaid.value = new Set()
     const asking = places.value.flatMap(({ slot }) => (slot.kind === 'move' ? [slot] : []))
     const list = [
       ...asking.map((s) => ({ mon: s.mon, mega: false })),
       ...asking.flatMap((s) => (s.mega ? [{ mon: s.mon, mega: true }] : [])),
     ]
-    while (list.length) {
-      const p = now.value
-      const choosing = p && saidKey(p.slot.mon, evolves(p))
-      const next = list.findIndex((x) => saidKey(x.mon, x.mega) === choosing)
-      const x = list.splice(Math.max(0, next), 1)[0]!
-      const a = await askEngine({ do: 'expected', ...x })
-      if (id !== saying) return
-      said.value = new Map(said.value).set(saidKey(x.mon, x.mega), a?.expected ?? {})
-    }
+    void readDamage(list)
   },
   { immediate: true },
 )
+async function readDamage(list: { mon: MonRef; mega: boolean }[]) {
+  const id = ++saying
+  while (list.length) {
+    const p = now.value
+    const choosing = p && saidKey(p.slot.mon, evolves(p))
+    const next = list.findIndex((x) => saidKey(x.mon, x.mega) === choosing)
+    const x = list.splice(Math.max(0, next), 1)[0]!
+    const a = await askEngine({ do: 'expected', ...x })
+    if (id !== saying) return
+    const key = saidKey(x.mon, x.mega)
+    if (!a?.expected) unsaid.value = new Set(unsaid.value).add(key)
+    said.value = new Map(said.value).set(key, a?.expected ?? {})
+  }
+}
+/** Asks again for those that couldn't be told, everyone's that failed. */
+function readUnsaid() {
+  const failed = unsaid.value
+  unsaid.value = new Set()
+  said.value = new Map([...said.value].filter(([key]) => !failed.has(key)))
+  void readDamage([...failed].map((key) => ({ mon: key.replace('+', '') as MonRef, mega: key.endsWith('+') })))
+}
 onBeforeUnmount(() => saying++)
 const saidOf = (p: Place) => said.value.get(saidKey(p.slot.mon, evolves(p)))
 /** To each it could hit, its ally too with `ally`; a status move, those it'd do nothing to. */
@@ -587,6 +611,7 @@ const picks = (p: Place, what: string) => {
     </ol>
     <div class="step">
       <template v-if="ready">
+        <SimFailed v-if="orderFailed" :text="t('sim.error.order')" @again="orderTries++" />
         <SimReady
           ref="playButton"
           v-model:chosen="chosen"
@@ -594,6 +619,7 @@ const picks = (p: Place, what: string) => {
           :actions="made"
           :view
           :busy
+          :slow
           :turn="view.turn"
           :order
           :opening
@@ -602,6 +628,11 @@ const picks = (p: Place, what: string) => {
       </template>
       <template v-else-if="now">
         <template v-if="now.slot.kind === 'move'">
+          <SimFailed
+            v-if="unsaid.has(saidKey(now.slot.mon, evolves(now)))"
+            :text="t('sim.error.damage', { name: plainName(view, now.slot.mon) })"
+            @again="readUnsaid"
+          />
           <div class="options moves" :class="{ aiming }">
             <button
               v-for="m in now.slot.moves"
@@ -737,6 +768,7 @@ const picks = (p: Place, what: string) => {
         <span v-else class="muted">{{ t('sim.chooseFirst') }}</span>
       </span>
     </div>
+    <p v-if="slow && !ready" class="slow muted" role="status">{{ t('sim.slow') }}</p>
   </section>
 </template>
 
@@ -914,6 +946,9 @@ const picks = (p: Place, what: string) => {
 }
 .resume {
   margin-top: 12px;
+}
+.slow {
+  margin: 12px 0 0;
 }
 .options {
   display: grid;

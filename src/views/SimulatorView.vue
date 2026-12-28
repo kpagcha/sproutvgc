@@ -6,7 +6,7 @@ import { Check, History, Link2, Play, Users } from '@lucide/vue'
 import { t, tSplit } from '@/i18n'
 import { POKEMON } from '@/data/pokemon'
 import { copy } from '@/lib/clipboard'
-import { revealTop } from '@/lib/reveal'
+import { revealAll, revealTop } from '@/lib/reveal'
 import { BROUGHT, emptyMember, type Member } from '@/lib/team'
 import {
   battleOf,
@@ -38,6 +38,7 @@ import SimDock from '@/components/SimDock.vue'
 import SimOutline from '@/components/SimOutline.vue'
 import SimOver from '@/components/SimOver.vue'
 import SimPlayback from '@/components/SimPlayback.vue'
+import SimFailed from '@/components/SimFailed.vue'
 import SimField from '@/components/SimField.vue'
 import SimSetDialog from '@/components/SimSetDialog.vue'
 import SimStep from '@/components/SimStep.vue'
@@ -85,6 +86,7 @@ const {
   session,
   setup,
   busy,
+  slow,
   error,
   before,
   wentBack,
@@ -178,9 +180,15 @@ let written: SimQuery = {}
 let shown = true
 /** Opened with a battle that can't be read. */
 const badLink = ref(false)
+/** The battle of a link that couldn't be played, to try again: the page is on the teams, or the battle there was. */
+const failedLink = shallowRef<SimQuery | null>(null)
+// Anything else done since: what's said is of that.
+watch(busy, (now) => now && (failedLink.value = null), { flush: 'sync' })
 onBeforeUnmount(() => (shown = false))
 async function write() {
   if (!session.value || !setup.value) {
+    // A link's on its way: it stays, for a reload to open it again.
+    if (opening.value) return
     written = {}
     if (route.query.a || route.query.p) await router.replace({ query: {} })
     return
@@ -199,6 +207,7 @@ const opening = shallowRef<{ view: BattleView; loading: 'start' | 'all' } | null
 /** What the page is opened with: a battle, played again, or a damage calc's sides. */
 async function open(query: SimQuery) {
   if (same(query, written) || !(query.a || query.b)) return
+  failedLink.value = null
   if (query.p) {
     const { members } = setupOf(query as Record<string, unknown>)
     const now = { view: outlineOf(members), loading: 'all' as 'start' | 'all' }
@@ -212,6 +221,11 @@ async function open(query: SimQuery) {
       openNames(query.na, query.nb)
       if (battle.steps.length < 2) opening.value = { ...now, loading: 'start' }
       if (await load(battle.setup, battle.steps)) asLast()
+      else {
+        failedLink.value = query
+        // Out of the URL, so reloading doesn't go through it again; not when only the simulator is missing.
+        if (shown && error.value !== 'load') await router.replace({ query: { ...written } })
+      }
     } finally {
       opening.value = null
     }
@@ -242,6 +256,16 @@ watch(
   { immediate: true },
 )
 watch([session, setup, given], write)
+
+const linkError = computed(() => (error.value === 'load' ? t('sim.error.load') : t('sim.error.link')))
+const notStarted = useTemplateRef<HTMLElement>('notStarted')
+// Said over the choices, or by Start: brought into view when it's past the screen.
+watch(error, async (now) => {
+  if (!now) return
+  await nextTick()
+  if (session.value) revealTop(panels.value)
+  else revealAll(notStarted.value)
+})
 
 const lastBattle = readLast()
 // Picking the teams: the simulator loads meanwhile, once the page is in, for Start to find it there.
@@ -320,10 +344,12 @@ function keep(s?: Step) {
   keptLuck = s?.luck ?? 0
   if (s) random.value = s.luck !== undefined
 }
-function play(actions: Actions, chosen: Record<string, string>) {
+async function play(actions: Actions, chosen: Record<string, string>) {
   const luck = random.value ? keptLuck : undefined
+  const was = [kept.value, keptRolls.value, keptLuck] as const
   keep()
-  void send({ do: 'play', actions, chosen, luck })
+  // Not played: its choices are still there, and what they were kept from.
+  if (!(await send({ do: 'play', actions, chosen, luck }))) [kept.value, keptRolls.value, keptLuck] = was
 }
 async function undo() {
   if (busy.value) return
@@ -419,7 +445,16 @@ function openSet(mon: MonRef) {
     <div class="top">
       <h1>{{ t('title.sim') }}<SetupStar /></h1>
       <span class="tools">
-        <button v-if="session" type="button" class="btn quiet small" @click="copyLink">
+        <span v-if="slow && opening && !session" class="muted wait" role="status">{{ t('sim.slow') }}</span>
+        <!-- Its room there as a battle opens, for nothing to move once it's in. -->
+        <button
+          v-else-if="session || opening"
+          type="button"
+          class="btn quiet small"
+          :class="{ unseen: !session }"
+          :disabled="!session"
+          @click="copyLink"
+        >
           <component :is="copied ? Check : Link2" :size="14" aria-hidden="true" />{{
             t(copied ? 'speed.copied' : 'sim.copyLink')
           }}
@@ -429,8 +464,8 @@ function openSet(mon: MonRef) {
         </OptionsMenu>
       </span>
     </div>
-    <p v-if="error" class="problem" role="alert">{{ t('sim.failed', { error }) }}</p>
-    <p v-if="badLink && !session" class="problem" role="alert">{{ t('sim.badLink') }}</p>
+    <SimFailed v-if="failedLink" class="panel said" :text="linkError" @again="open(failedLink)" />
+    <p v-if="badLink && !session" class="panel said problem" role="alert">{{ t('sim.badLink') }}</p>
     <SimOutline v-if="opening && !session" :view="opening.view" :loading="opening.loading" />
     <template v-else-if="!session || !view">
       <p v-if="beginOf(teams.start ?? null)" class="from-calc">
@@ -457,6 +492,10 @@ function openSet(mon: MonRef) {
           :hint="!!teams.p1.members.length && !teams.p2.members.length"
         />
       </div>
+      <!-- By the button that was pressed. -->
+      <p v-if="error && !failedLink" ref="notStarted" class="panel said problem" role="alert">
+        {{ t(error === 'load' ? 'sim.error.load' : 'sim.error.start') }}
+      </p>
       <div class="actions">
         <button
           type="button"
@@ -470,6 +509,7 @@ function openSet(mon: MonRef) {
           <Play :size="14" aria-hidden="true" />{{ t(busy ? 'sim.starting' : 'sim.start') }}
         </button>
         <span v-if="need" class="muted">{{ need }}</span>
+        <span v-else-if="slow" class="muted" role="status">{{ t('sim.slow') }}</span>
         <button v-if="lastBattle?.p" type="button" class="btn" :disabled="busy" @click="open(lastBattle)">
           <History :size="14" aria-hidden="true" />{{ t('sim.last') }}
         </button>
@@ -487,6 +527,10 @@ function openSet(mon: MonRef) {
         />
       </section>
       <div ref="panels" class="battle" tabindex="-1">
+        <p v-if="error && !failedLink" class="panel notice" role="alert">
+          <span class="lost">{{ t(`sim.error.${error}`) }}</span>
+        </p>
+        <p v-else-if="slow && showing !== 'choices'" class="notice muted" role="status">{{ t('sim.slow') }}</p>
         <p v-if="session.dropped" class="notice" role="status">
           <span class="lost">{{ t('sim.dropped', { n: session.dropped }) }}</span>
           <button v-if="before" type="button" class="btn small" :disabled="busy" @click="restore">
@@ -519,6 +563,7 @@ function openSet(mon: MonRef) {
           :ask="session.ask"
           :view
           :busy
+          :slow
           :kept
           :kept-rolls
           :undo="undoLabel"
@@ -786,6 +831,20 @@ h2 {
 }
 .problem {
   color: var(--bad);
+}
+/* What went wrong, over the teams or the battle. */
+.said {
+  margin: 0 0 16px;
+  scroll-margin: 72px 0 24px;
+}
+.unseen {
+  visibility: hidden;
+}
+/* As tall as the button it's in place of. */
+.wait {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
 }
 @media (max-width: 900px) {
   .teams {

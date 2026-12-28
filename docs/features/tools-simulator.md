@@ -74,6 +74,11 @@
   turn's last line, Other rolls. An outcome the
   reader chose is said on the line in yellow, the likeliest's only once it's open. Kept while the site's open
   (`useBattleSim`).
+- **When the simulator hangs or breaks** (`src/lib/sim/client.ts`): what's asked of it goes one at a time, what changes the battle before the questions waiting, each with a limit: 15 seconds, more for a long battle played again, 90 for its
+  code to load, only those with the page shown counted. Past it, or when it breaks, that worker is ended, and the next thing asked starts another, given the battle up to the last step that worked. Only what failed is lost, and it
+  isn't tried again on its own. A step says so over the choices, still there ("Your battle is as it was."); a command past 3 seconds, that it's taking longer than usual, under the buttons that were pressed; Turn odds, Rolls, the turn's order and a Pokémon's damage, each in its
+  place with Try again (`SimFailed`). A link that can't be played gives way to the teams, or the battle there was, with Try again, and leaves the URL, so a reload doesn't go through it again; it stays there when only the simulator didn't
+  load. The simulator's own words go to the console.
 - **A set is picked or changed** in the team builder's picker (`SimSetDialog`: a drawer beside its place, from the left for the opponent's, a dialog on phones), a part
   at a time, the Pokémon first, or a whole set: pasted, from the reader's teams (`LoadSet`) or a common one. One there already
   opens on its card (`TeamSlot`, with no menu nor Mega), each part leading to its step. It needs a move at least: before the

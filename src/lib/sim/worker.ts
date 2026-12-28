@@ -5,6 +5,10 @@ import { answer, run } from './engine'
 import type { Answer, Command, Question, Session } from './types'
 
 export type Ask = { id: number } & ({ command: Command } | { question: Question })
+/** Said once its code is in and ready to be asked. */
+export interface Ready {
+  ready: true
+}
 export type Reply = { id: number } & ({ session: Session } | { answer: Answer } | { error: string })
 
 self.onmessage = (e: MessageEvent<Ask>) => {
@@ -17,3 +21,4 @@ self.onmessage = (e: MessageEvent<Ask>) => {
   }
   self.postMessage(reply)
 }
+self.postMessage({ ready: true } satisfies Ready)

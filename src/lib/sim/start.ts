@@ -9,16 +9,29 @@ import { loadDexNames } from '@/i18n/refName'
 // apart from what uses it, for the router to have this alone.
 
 let worker: Worker | undefined
+const loaded = new WeakMap<Worker, Promise<void>>()
 
 /** The worker, started if it isn't there. One that breaks, or never loads, is let go of: the next call starts another. */
 export function simWorker(): Worker {
   if (worker) return worker
   const started = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })
-  started.addEventListener('error', () => {
-    started.terminate()
-    if (worker === started) worker = undefined
+  const ready = new Promise<void>((resolve, reject) => {
+    started.addEventListener('message', () => resolve(), { once: true })
+    started.addEventListener('error', () => {
+      stopWorker(started)
+      reject(new Error("The simulator's worker broke"))
+    })
   })
+  // Started ahead, nothing may be waiting on it yet.
+  ready.catch(() => {})
+  loaded.set(started, ready)
   return (worker = started)
+}
+/** Once its code is in. */
+export const loadedWorker = (of: Worker) => loaded.get(of)!
+export function stopWorker(of: Worker) {
+  of.terminate()
+  if (worker === of) worker = undefined
 }
 
 const view = shallowRef<Component>()

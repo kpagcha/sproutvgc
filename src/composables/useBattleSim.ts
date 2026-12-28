@@ -1,8 +1,7 @@
 import { ref, shallowRef } from 'vue'
 import { scriptOf, stepsOf, withMoves, type Setup, type SimQuery, type Steps } from '@/lib/sim/setup'
-import { simWorker } from '@/lib/sim/start'
+import { keepBattle, request, SimError, type SimFailure } from '@/lib/sim/client'
 import type { Answer, Command, MonRef, Question, Session, SideId, Step } from '@/lib/sim/types'
-import type { Reply } from '@/lib/sim/worker'
 import type { Member } from '@/lib/team'
 
 // The battle being played out, in a worker of its own started with the first battle and kept while the site's open, so
@@ -15,7 +14,7 @@ const setup = shallowRef<Setup | null>(null)
 /** Each side's places in the page's teams of those in the battle, when it was started from them. */
 const from = shallowRef<Record<SideId, number[]> | null>(null)
 const busy = ref(false)
-const error = shallowRef('')
+const error = shallowRef<SimFailure | null>(null)
 /** The battle before a change that left some of its steps impossible, to go back to. */
 interface Battle {
   setup: Setup
@@ -31,55 +30,29 @@ interface Back {
 const wentBack = shallowRef<Back | null>(null)
 /** Those gone back from before that one, the battle not having gone on since: put back after it, the last first. */
 let earlier: { before: Battle; wentBack: Back }[] = []
-/** The worker listened to: another once that one breaks. */
-let heard: Worker | undefined
-let last = 0
-
-/** Those waiting for the worker, by what they asked. */
-const waiting = new Map<number, { resolve: (reply: Reply) => void; reject: (error: Error) => void }>()
-type Message = { command: Command } | { question: Question }
-
-/** Asks the worker, starting it if it isn't there. */
-function post(message: Message): Promise<Reply> {
-  const worker = simWorker()
-  if (worker !== heard) {
-    heard = worker
-    worker.addEventListener('message', (e: MessageEvent<Reply>) => {
-      waiting.get(e.data.id)?.resolve(e.data)
-      waiting.delete(e.data.id)
-    })
-    worker.addEventListener('error', (e) => {
-      for (const w of waiting.values()) w.reject(new Error(e.message))
-      waiting.clear()
-    })
-  }
-  const id = ++last
-  return new Promise((resolve, reject) => {
-    waiting.set(id, { resolve, reject })
-    worker.postMessage({ id, ...message })
-  })
-}
+/** A command that's taking long: said, with nothing else to do about it. */
+const slow = ref(false)
+const SLOW_MS = 3000
+keepBattle(() => (session.value && setup.value ? scriptOf(setup.value, stepsOf(session.value.steps)) : null))
 
 /** Asks about the turn to play, leaving the battle as it is; null when it can't be answered. */
 async function ask(question: Question): Promise<Answer | null> {
   try {
-    const reply = await post({ question })
+    const reply = await request({ question })
     return 'answer' in reply ? reply.answer : null
   } catch {
     return null
   }
 }
 
+/** Has it done, or leaves the battle as it was, `error` saying why. */
 async function send(command: Command, quiet = false): Promise<boolean> {
   if (busy.value) return false
   busy.value = true
-  error.value = ''
+  error.value = null
+  const timer = setTimeout(() => (slow.value = true), SLOW_MS)
   try {
-    const reply = await post({ command })
-    if ('error' in reply) {
-      error.value = reply.error
-      return false
-    }
+    const reply = await request({ command })
     if (!('session' in reply)) return false
     const was = session.value && setup.value
     before.value = reply.session.dropped && was ? { setup: was, steps: stepsOf(session.value!.steps) } : null
@@ -88,11 +61,11 @@ async function send(command: Command, quiet = false): Promise<boolean> {
     session.value = quiet ? { ...reply.session, frames: undefined } : reply.session
     return true
   } catch (e) {
-    // It didn't load, or broke: the next command starts another.
-    session.value = null
-    error.value = e instanceof Error ? e.message : String(e)
+    error.value = e instanceof SimError ? e.kind : 'failed'
     return false
   } finally {
+    clearTimeout(timer)
+    slow.value = false
     busy.value = false
   }
 }
@@ -145,7 +118,7 @@ function end() {
   before.value = null
   wentBack.value = null
   earlier = []
-  error.value = ''
+  error.value = null
 }
 
 function readLast(): SimQuery | null {
@@ -169,6 +142,7 @@ export function useBattleSim() {
     session,
     setup,
     busy,
+    slow,
     error,
     before,
     wentBack,
