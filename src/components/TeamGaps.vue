@@ -3,7 +3,7 @@ import { computed, shallowRef } from 'vue'
 import { X } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { TYPES, type TypeId } from '@/data/types'
-import { t, typeName } from '@/i18n'
+import { t, typeName, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { Battler } from '@/lib/team'
 import { defenseOf, offenseOf } from '@/lib/teamCoverage'
@@ -11,7 +11,7 @@ import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
 
 // The team's type gaps, at the foot of the team builder's team: the types more of its Pokémon are weak to than resist,
-// the worst first, each with who's weak to it and who resists it, and the types none of them hits super
+// the worst first, each with who's weak to it and, in a quiet line, who resists it, and the types none of them hits super
 // effectively. Of the whole team until the Pokémon brought to a battle are picked, four at most, the rest then dimmed
 // and left out.
 const props = defineProps<{ members: readonly Battler[] }>()
@@ -57,6 +57,20 @@ const uncovered = computed<TypeId[] | null>(() => {
 })
 
 const name = (id: PokemonId) => refName(pokemon(id))
+/** Who resists it, in words: "Kingambit resists · Garchomp is immune". */
+function resistText(w: Weakness): string {
+  const names = (immune: boolean) => w.resist.filter((x) => x.immune === immune).map((x) => name(x.pokemon))
+  const part = (list: string[], one: MessageKey, many: MessageKey) =>
+    list.length ? t(list.length === 1 ? one : many, { names: list.join(', ') }) : ''
+  return (
+    [
+      part(names(false), 'builder.gaps.oneResists', 'builder.gaps.resist'),
+      part(names(true), 'builder.gaps.oneImmune', 'builder.gaps.immune'),
+    ]
+      .filter(Boolean)
+      .join(' · ') || t('builder.gaps.noneResist')
+  )
+}
 </script>
 
 <template>
@@ -101,41 +115,19 @@ const name = (id: PokemonId) => refName(pokemon(id))
     <div class="answers">
       <div class="answer">
         <h3>{{ t('builder.gaps.weak') }}</h3>
-        <table v-if="weaknesses.length" class="weak">
-          <thead>
-            <tr>
-              <th scope="col">{{ t('builder.gaps.type') }}</th>
-              <th scope="col">{{ t('builder.coverage.weak') }}</th>
-              <th scope="col">{{ t('builder.coverage.resists') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="w in weaknesses" :key="w.type">
-              <th scope="row">
-                <span class="type"
-                  ><TypeIcon :type="w.type" /><b class="type-name">{{ typeName(w.type) }}</b></span
-                >
-              </th>
-              <td>
-                <span class="who">
-                  <span v-for="(x, i) in w.weak" :key="i" v-tip="name(x.pokemon)" class="who-mon"
-                    ><span class="sr-only">{{ name(x.pokemon) }}</span
-                    ><PokemonIcon :id="x.pokemon" :scale="0.75" /><span v-if="x.worst" class="worst">4×</span></span
-                  >
-                </span>
-              </td>
-              <td>
-                <span v-if="w.resist.length" class="who">
-                  <span v-for="(x, i) in w.resist" :key="i" v-tip="name(x.pokemon)" class="who-mon"
-                    ><span class="sr-only">{{ name(x.pokemon) }}</span
-                    ><PokemonIcon :id="x.pokemon" :scale="0.75" /><span v-if="x.immune" class="immune">0×</span></span
-                  >
-                </span>
-                <span v-else class="none">{{ t('builder.gaps.none') }}</span>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <ul v-if="weaknesses.length" class="weak">
+          <li v-for="w in weaknesses" :key="w.type">
+            <TypeIcon :type="w.type" />
+            <b class="type-name">{{ typeName(w.type) }}</b>
+            <span class="who">
+              <span v-for="(x, i) in w.weak" :key="i" v-tip="name(x.pokemon)" class="who-mon"
+                ><span class="sr-only">{{ name(x.pokemon) }}</span
+                ><PokemonIcon :id="x.pokemon" :scale="0.75" /><span v-if="x.worst" class="worst">4×</span></span
+              >
+            </span>
+            <span class="resist" :class="{ none: !w.resist.length }">{{ resistText(w) }}</span>
+          </li>
+        </ul>
         <p v-else class="muted">{{ t('builder.gaps.noWeak') }}</p>
       </div>
       <div class="answer">
@@ -265,44 +257,22 @@ ul {
   padding: 0;
   list-style: none;
 }
-.weak {
-  width: 100%;
-  border-collapse: collapse;
-}
-.weak :is(th, td) {
-  height: 32px;
-  padding: 0 12px 0 0;
-  font-weight: normal;
-  text-align: left;
-}
-.weak thead th {
-  height: auto;
-  padding-bottom: 4px;
-  font-size: 0.85em;
-  color: var(--muted);
-}
-.weak tbody tr {
-  border-top: 1px solid var(--line);
-}
-.weak th:first-child {
-  width: 1%;
-  white-space: nowrap;
-}
-.weak :is(th, td):last-child {
-  width: 42%;
-  padding-right: 0;
-}
-.type {
+.weak li {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0 8px;
+  min-height: 32px;
+}
+.weak li + li {
+  border-top: 1px solid var(--line);
+}
+.weak .type-name {
+  width: 5.2em;
 }
 .who {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
-}
-td:last-child .who {
-  flex-wrap: nowrap;
 }
 .who-mon {
   display: inline-flex;
@@ -317,22 +287,18 @@ td:last-child .who {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.worst,
-.immune {
+.worst {
   margin-right: 4px;
   font-size: 0.85em;
   font-weight: bold;
-}
-.worst,
-.none {
   color: var(--bad);
 }
-.immune {
-  color: var(--good);
-}
-.none {
+.resist {
   font-size: 0.85em;
-  font-weight: bold;
+  color: var(--muted);
+}
+.resist.none {
+  color: var(--bad);
 }
 .open {
   display: flex;
@@ -351,8 +317,14 @@ td:last-child .who {
   font-size: 0.92em;
 }
 @media (max-width: 720px) {
-  .weak :is(th, td):last-child {
-    width: 90px;
+  /* Who resists it under who's weak to it. */
+  .weak li {
+    flex-wrap: wrap;
+    padding-block: 4px;
+  }
+  .resist {
+    flex-basis: 100%;
+    padding-left: 34px;
   }
   /* The heading and the count on a line, the Pokémon across the one under it. */
   :root:root:root:root .part-strip {

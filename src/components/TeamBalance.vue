@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
-import { ChevronDown, Lightbulb } from '@lucide/vue'
+import { ChevronDown } from '@lucide/vue'
 import { ability, move, pokemon, type AbilityId, type MoveId, type PokemonId } from '@/data/dex'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
@@ -21,18 +21,16 @@ import {
 } from '@/lib/teamBalance'
 import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
 import CategoryIcon from '@/components/CategoryIcon'
-import OptionsMenu from '@/components/OptionsMenu.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import TeamCoverage from '@/components/TeamCoverage.vue'
 
 // One side of the team builder's team, a panel of its own: Defense or Offense
-// (`teamBalance.ts`). Its verdict, a line, a lightbulb by it opening the numbers behind it (`OptionsMenu`): each side's
-// percentile among the meta, the team's mean (defending, each lane's name tells the meta's share of attacks on its side,
-// on hover); then its parts, each under a strip across the panel: the chart against the meta, a lane per side
+// (`teamBalance.ts`). Its verdict, a line, on its band while it's folded; then its parts, each under a strip across the panel: the chart against the meta, a lane per side
 // (`BalanceLanes`; attacking, measured by stats alone or with moves, its choice in the strip, and those
-// off the lanes under it), what helps each side (guards defending, boosts attacking), and its types (`TeamCoverage`).
-// Wide, the chart and what helps side by side; narrow, every part under the last. The meta's side comes in after the
+// off the lanes under it; defending, each lane's name tells the meta's share of attacks on its side, on hover), the
+// numbers behind the verdict (each side's percentile among the meta, the team's mean), what helps each side (guards defending, boosts attacking), and its types (`TeamCoverage`).
+// Wide, the numbers and what helps in a column beside the chart; narrow, every part under the last. The meta's side comes in after the
 // page (`meta`: undefined until then, placeholders meanwhile; null with no meta, said so). Folds, folded by default
 // on phones, then as last left. Bare (`bare`), its chart alone with its choice over it, for the pinned slot's dock on
 // phones, the choice shared with the panel (`useChartModes`).
@@ -117,19 +115,10 @@ function meanTip(l: LaneView): string {
   return [t('builder.balance.average'), rank === null ? '' : standing(l.side, rank)].filter(Boolean).join(' · ')
 }
 
-// The insights behind the verdict, in its lightbulb's popover: each side's percentile among the meta, the team's mean.
+// The numbers behind the verdict: each side's percentile among the meta, the team's mean.
 const insights = computed(() =>
   SIDES.map((side) => ({
     side,
-    label: t(
-      defending
-        ? side === 'physical'
-          ? 'builder.balance.physBulk'
-          : 'builder.balance.specBulk'
-        : side === 'physical'
-          ? 'builder.balance.physAttack'
-          : 'builder.balance.specAttack',
-    ),
     rank: teamLanes.value[side].rank,
     caption: defending
       ? t('builder.balance.tileBulk')
@@ -193,23 +182,13 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     />
   </div>
   <details v-else class="panel banded balance" :open @toggle="onToggle">
-    <summary>{{ t(`builder.section.${side}`) }}</summary>
-    <!-- Its verdict, a line, and the numbers behind it in its lightbulb's popover; a placeholder until the meta's
-         side is in. -->
+    <summary>
+      {{ t(`builder.section.${side}`) }}<span v-if="!open && verdict" class="fold-verdict">{{ verdict.text }}</span>
+    </summary>
+    <!-- Its verdict, a line; a placeholder until the meta's side is in. -->
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
     <div v-else-if="verdict" class="verdict">
       <CategoryIcon v-if="verdict.side" :category="verdict.side" :tip="false" /><span>{{ verdict.text }}</span>
-      <OptionsMenu :title="t('builder.balance.insights')" :icon="Lightbulb" align="left">
-        <dl class="insights">
-          <div v-for="x in insights" :key="x.side" class="insight">
-            <dt><CategoryIcon :category="x.side" :tip="false" />{{ x.label }}</dt>
-            <dd>
-              <span class="insight-value">{{ x.rank === null ? '—' : pct(x.rank) }}</span>
-              <span class="muted">{{ x.caption }}</span>
-            </dd>
-          </div>
-        </dl>
-      </OptionsMenu>
     </div>
     <div class="dash-wrap">
       <div class="dash">
@@ -254,28 +233,44 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
           </p>
         </section>
 
-        <!-- What helps each side. -->
-        <section class="part helps-part">
-          <header class="part-strip">
-            <h3>{{ t(defending ? 'builder.balance.guards' : 'builder.balance.boosts') }}</h3>
-          </header>
-          <p v-if="!helps.length" class="muted helps-none">
-            {{ t(defending ? 'builder.balance.noGuards' : 'builder.balance.noBoosts') }}
-          </p>
-          <div v-for="h in helps" :key="h.side" class="help-group">
-            <span class="help-side">
-              <template v-if="h.side === 'both'"
-                ><CategoryIcon category="physical" :tip="false" /><CategoryIcon category="special" :tip="false"
-              /></template>
-              <CategoryIcon v-else :category="h.side" :tip="false" />
-            </span>
-            <span class="help-items">
-              <span v-for="x in h.items" :key="`${x.kind}:${x.id}`" v-tip="supportTip(x)" class="chip"
-                >{{ supportName(x) }}<PokemonIcon v-for="p in x.pokemon" :id="p" :key="p" :scale="0.75"
-              /></span>
-            </span>
-          </div>
-        </section>
+        <!-- The numbers behind the verdict, then what helps each side. -->
+        <div class="beside">
+          <section v-if="meta" class="part">
+            <header class="part-strip">
+              <h3>{{ t('builder.balance.average') }}</h3>
+            </header>
+            <dl class="insights">
+              <div v-for="x in insights" :key="x.side" class="insight">
+                <dt><CategoryIcon :category="x.side" :tip="false" /></dt>
+                <dd>
+                  <b class="insight-value">{{ x.rank === null ? '—' : pct(x.rank) }}</b>
+                  <span v-if="x.rank !== null" class="muted">{{ x.caption }}</span>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <section class="part">
+            <header class="part-strip">
+              <h3>{{ t(defending ? 'builder.balance.guards' : 'builder.balance.boosts') }}</h3>
+            </header>
+            <p v-if="!helps.length" class="muted helps-none">
+              {{ t(defending ? 'builder.balance.noGuards' : 'builder.balance.noBoosts') }}
+            </p>
+            <div v-for="h in helps" :key="h.side" class="help-group">
+              <span class="help-side">
+                <template v-if="h.side === 'both'"
+                  ><CategoryIcon category="physical" :tip="false" /><CategoryIcon category="special" :tip="false"
+                /></template>
+                <CategoryIcon v-else :category="h.side" :tip="false" />
+              </span>
+              <span class="help-items">
+                <span v-for="x in h.items" :key="`${x.kind}:${x.id}`" v-tip="supportTip(x)" class="chip"
+                  >{{ supportName(x) }}<PokemonIcon v-for="p in x.pokemon" :id="p" :key="p" :scale="0.75"
+                /></span>
+              </span>
+            </div>
+          </section>
+        </div>
 
         <!-- Its types; on phones folded until unfolded, then as last left. -->
         <section class="part types-part" :class="{ folded: narrow && !typesOpen }">
@@ -332,6 +327,18 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
   font-family: var(--font-display, inherit);
   font-weight: bold;
 }
+/* Folded, its verdict on its band. */
+.fold-verdict {
+  margin-left: 10px;
+  font-weight: normal;
+}
+@media (max-width: 720px) {
+  .fold-verdict {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 0.92em;
+  }
+}
 /* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {
   display: flex;
@@ -358,14 +365,16 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     grid-template-columns: minmax(0, 1fr) 15rem;
     grid-template-areas: 'chart helps' 'types types';
   }
-  .helps-part {
+  .beside {
     border-left: 1px solid var(--line);
   }
 }
 .chart-part {
   grid-area: chart;
 }
-.helps-part {
+/* Its column's parts, one under the other. */
+.beside {
+  min-width: 0;
   grid-area: helps;
 }
 .types-part {
@@ -462,29 +471,33 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
 .part-strip > .mode {
   padding-block: 3px;
 }
-/* The insights, in the lightbulb's popover: a side per line, its badge and name, its percentile and what it means. */
+/* A side per line: its badge, its percentile and what it means. */
 .insights {
   display: grid;
-  gap: 10px;
-  min-width: 15rem;
+  gap: 8px;
   margin: 0;
 }
-.insight dt {
+.insight {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: bold;
+  align-items: baseline;
+  gap: 8px;
+}
+.insight dt {
+  align-self: flex-start;
 }
 .insight dd {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  margin: 2px 0 0;
-  font-size: 0.9em;
+  gap: 8px;
+  margin: 0;
+  line-height: 1.3;
 }
 .insight-value {
-  font-size: 1.3em;
-  font-weight: bold;
+  min-width: 2.6em;
+  font-variant-numeric: tabular-nums;
+}
+.insight .muted {
+  font-size: 0.85em;
 }
 .tray {
   display: flex;

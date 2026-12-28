@@ -39,7 +39,7 @@ interface Column {
 interface Chart {
   id: 'def' | 'atk'
   cols: Column[]
-  /** The most blocks a side can have: the line stays put as the team's sets change. */
+  /** How many Pokémon it's of. */
   most: number
   legend: { up: { m: number; label: string }[]; down: { m: number; label: string }[] }
 }
@@ -183,6 +183,8 @@ useEventListener(document, 'pointerdown', (e: PointerEvent) => {
   if (e.pointerType !== 'mouse' && !(e.target as Element | null)?.closest?.('.coverage .col, [data-tippy-root]'))
     opened.value = null
 })
+/** The tallest bar on a side of the line, the room that side takes. */
+const tallest = (c: Chart, side: 'up' | 'down') => Math.max(1, ...c.cols.map((col) => col[side].length))
 const colLabel = (c: Chart, col: Column) =>
   t(c.id === 'def' ? 'builder.coverage.colDef' : 'builder.coverage.colAtk', {
     type: typeName(col.type),
@@ -194,7 +196,12 @@ const colLabel = (c: Chart, col: Column) =>
 <template>
   <div class="coverage">
     <div class="charts" :class="{ focused: !!opened }">
-      <div v-for="c in charts" :key="c.id" class="chart" :style="{ '--most': Math.max(c.most, 1) }">
+      <div
+        v-for="c in charts"
+        :key="c.id"
+        class="chart"
+        :style="{ '--up': tallest(c, 'up'), '--down': tallest(c, 'down') }"
+      >
         <p v-if="!c.most" class="muted empty">{{ t('builder.coverage.noMoves') }}</p>
         <template v-else>
           <div class="cols">
@@ -262,7 +269,8 @@ const colLabel = (c: Chart, col: Column) =>
   --icon-w: 30px;
   --whole: 23px;
   --peek: 7px;
-  --side: calc(var(--whole) + (var(--most) - 1) * var(--peek));
+  --up-h: calc(var(--whole) + (var(--up) - 1) * var(--peek));
+  --down-h: calc(var(--whole) + (var(--down) - 1) * var(--peek));
   --axis: 24px;
   container-type: inline-size;
   min-width: 0;
@@ -278,7 +286,7 @@ const colLabel = (c: Chart, col: Column) =>
 .col {
   flex: 1;
   display: grid;
-  grid-template-rows: var(--side) var(--axis) var(--side);
+  grid-template-rows: var(--up-h) var(--axis) var(--down-h);
   grid-template-areas: 'up' 'axis' 'down';
   justify-items: center;
   position: relative;

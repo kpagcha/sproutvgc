@@ -14,7 +14,7 @@ import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
-// The team builder's Speed, a panel laid out as its Defense and Offense (`TeamBalance`): a verdict, then its parts: the
+// The team builder's Speed, a panel laid out as its Defense and Offense (`TeamBalance`): a verdict, on its band while it's folded, then its parts: the
 // chart against the meta's Speeds (`BalanceLanes`, one lane; the team's side as it is, in Tailwind or under Trick Room,
 // its choice in the strip, remembered), with the ways to the speed tiers (the team found there) and the
 // comparison (the team as yours, at its builds) under it, and what controls Speed on the team. The meta's side comes in after the page (`meta`: undefined until
@@ -40,7 +40,6 @@ const lanes = computed((): LaneView<'speed'>[] => [
   {
     side: 'speed',
     label: t('builder.speed.lane'),
-    sub: mode.value === 'none' ? undefined : t(`builder.speed.mode.${mode.value}`),
     shape: props.meta?.speed.shape ?? null,
     points: speed.value.entries,
     mean: speed.value.mean,
@@ -96,12 +95,15 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
       :ends
       :tip
       :mean-tip
+      no-label
       :rows="2"
       :state="pending ? 'pending' : meta === null ? 'none' : undefined"
     />
   </div>
   <details v-else class="panel banded balance" :open @toggle="onToggle">
-    <summary>{{ t('builder.section.speed') }}</summary>
+    <summary>
+      {{ t('builder.section.speed') }}<span v-if="!open && verdict" class="fold-verdict">{{ verdict }}</span>
+    </summary>
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
     <p v-else-if="verdict" class="verdict">{{ verdict }}</p>
     <div class="dash-wrap">
@@ -126,7 +128,14 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
               :options="modes"
             />
           </header>
-          <BalanceLanes :lanes :ends :tip :mean-tip :state="pending ? 'pending' : meta === null ? 'none' : undefined" />
+          <BalanceLanes
+            :lanes
+            :ends
+            :tip
+            :mean-tip
+            no-label
+            :state="pending ? 'pending' : meta === null ? 'none' : undefined"
+          />
           <p v-if="speed.entries.length" class="links">
             <AppLink v-tip="t('builder.speed.tiersTip')" :to="{ name: 'speedTiers', query: tiersQuery }"
               >{{ t('title.speedTiers') }} ›</AppLink
@@ -180,6 +189,18 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
   cursor: pointer;
   font-family: var(--font-display, inherit);
   font-weight: bold;
+}
+/* Folded, its verdict on its band. */
+.fold-verdict {
+  margin-left: 10px;
+  font-weight: normal;
+}
+@media (max-width: 720px) {
+  .fold-verdict {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 0.92em;
+  }
 }
 /* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {

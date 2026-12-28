@@ -7,7 +7,7 @@ import { drawersOpen } from '@/composables/drawersOpen'
 // as the page scrolls or the anchor changes size. It comes from the side the anchor leaves free, chosen as it opens
 // (the right without one), sliding in from that edge and back out to it. The backdrop's click and Escape close it. With
 // `defer`, its content is built once it's slid in, placeholder rows until then: a long list built as it slides would
-// hold it up.
+// hold it up. Closed from the keyboard, the focus goes back to what had it as it opened.
 const props = defineProps<{ open: boolean; anchor?: HTMLElement | null; label: string; defer?: boolean }>()
 const emit = defineEmits<{ close: [] }>()
 
@@ -68,6 +68,19 @@ function count(on: boolean) {
 }
 watch(() => props.open, count, { immediate: true })
 
+// Only from the keyboard: with the mouse, a ring would show on what was clicked.
+let before: HTMLElement | null = null
+let keyed = false
+const onPointer = () => (keyed = false)
+const onAnyKey = () => (keyed = true)
+watch(
+  () => props.open,
+  (on) => {
+    if (on) before = document.activeElement as HTMLElement | null
+    else if (keyed && before?.isConnected) before.focus({ preventScroll: true })
+  },
+)
+
 const onKey = (e: KeyboardEvent) => {
   if (e.key === 'Escape' && props.open) emit('close')
 }
@@ -75,6 +88,8 @@ onMounted(() => {
   window.addEventListener('scroll', measureSoon, { passive: true })
   window.addEventListener('resize', measureSoon)
   window.addEventListener('keydown', onKey)
+  window.addEventListener('keydown', onAnyKey, true)
+  window.addEventListener('pointerdown', onPointer, true)
 })
 onBeforeUnmount(() => {
   count(false)
@@ -83,6 +98,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', measureSoon)
   window.removeEventListener('resize', measureSoon)
   window.removeEventListener('keydown', onKey)
+  window.removeEventListener('keydown', onAnyKey, true)
+  window.removeEventListener('pointerdown', onPointer, true)
 })
 </script>
 

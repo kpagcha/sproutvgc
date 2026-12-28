@@ -37,14 +37,20 @@ Built, with the owner:
 - **Type gaps** (`TeamGaps`), the owner's idea: at the foot of the team panel, the types more of the team are weak to than resist, and those none
   of its moves hit super effectively; the four brought to a battle picked there, the rest dimmed and left out.
 - **An empty slot is one dashed box**, "Pokémon": as tall as the slots beside it, so picking one moves nothing under it; one to a row, a short row.
-- **Type gaps says who resists**, by their icons beside who's weak, "None" in red (the owner, 2026-12-28). It was a count.
+- **Type gaps says who resists**, by name in a quiet line at the row's end, under it on phones, "None resist" in red (the owner, 2026-12-28).
+  It was a count, then a column of icons as loud as who's weak, turned down.
 - **Notes a line** until written in, then as tall as its text.
 - Item and move names whole at 920 and 360px; the data button beside the title on phones; room round a strip's heading over its switch.
 
 Turned down: Tournaments under Power.
 
-Suggested, not picked yet: a folded panel's verdict on its band; the numbers behind the lightbulb in the empty side
-column; no "Speed" label by its chart; the types chart without its empty band. Advised against: finished slots
+- **Speed, Bulk and Power**: folded, the verdict on the band; the numbers behind the lightbulb in the side column, as "Your average", the lightbulb
+  gone; Speed's chart across, with no label and the average a line, as on the tiers; the types chart only as tall as its bars.
+- Two to a row (about 600px): a long item's name takes a line of its own, and points left to spend go under the stats.
+- The picker's drawer closed from the keyboard gives the focus back to the slot (`SideDrawer`).
+
+To decide: the slots' stat points, and what the Bulk and Power charts are for (reviewed 2026-12-28). The charts' `BalanceLanes` is also the bulk and
+power tiers' Chart view. Advised against: finished slots
 folding on phones.
 
 ## Where things are
@@ -67,7 +73,5 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 
 ## What's left
 
-- Two to a row (about 600px), older than this work: points left to spend run over the stat beside them, and long item names are cut.
-- The drawer closed with Escape leaves the focus on nothing; the phones' dialog gives it back.
-- The rest of phase 2, once picked.
+- The stat points and the Bulk and Power charts, once decided.
 - The pickers, menus and dialogs wait for step 3.

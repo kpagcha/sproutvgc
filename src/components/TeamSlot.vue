@@ -697,6 +697,22 @@ button.stats-chip:active {
   .set.empty {
     min-height: 339px;
   }
+  /* A long item's name on a line of its own rather than cut, and what's left to spend under the stats. */
+  .set-types {
+    flex-wrap: wrap;
+  }
+  .set-item {
+    max-width: 100%;
+  }
+  .stats-chip {
+    flex-wrap: wrap;
+  }
+  .prows {
+    flex-basis: 100%;
+  }
+  .chip-left {
+    margin-left: auto;
+  }
   .set-moves {
     grid-template-columns: minmax(0, 1fr);
   }

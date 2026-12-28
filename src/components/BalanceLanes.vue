@@ -42,7 +42,8 @@ const props = defineProps<{
   state?: 'pending' | 'none'
   /** The rows of icons a plot has room for, `ROWS` unless fewer (a compact chart). */
   rows?: number
-  /** No label before the plot: the plot alone, its lane said elsewhere (the bulk and power tiers' chart). */
+  /** No label before the plot: the plot alone, its lane said elsewhere (the bulk and power tiers' chart, the team's
+   * Speed). */
   noLabel?: boolean
   /** The reader's picks (the rankings' overview): placed first, on the lowest rows, outlined in their lane's color with
    * the rest faded. */
@@ -140,7 +141,7 @@ const placed = computed(() =>
 <template>
   <!-- The size container the narrow layout asks: a container query never matches its own element. -->
   <div class="lanes-box">
-    <div class="lanes" :class="{ dimmed, 'no-label': noLabel }" :style="{ '--rows': rows }">
+    <div class="lanes" :class="{ dimmed, 'no-label': noLabel, tagged: $slots.mean }" :style="{ '--rows': rows }">
       <template v-for="(l, i) in lanes" :key="l.side">
         <div v-if="!noLabel" class="lane-label" :data-side="l.side">
           <CategoryIcon v-if="l.side !== 'speed'" :category="l.side as Side" :tip="false" />
@@ -517,10 +518,10 @@ const placed = computed(() =>
   right: 0;
   left: auto;
 }
-.no-label .plot {
+.tagged .plot {
   margin-top: 26px;
 }
-.no-label .mean-line {
+.tagged .mean-line {
   top: -26px;
 }
 /* Narrow: each lane's label over its plot. */
