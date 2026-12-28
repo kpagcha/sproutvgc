@@ -30,7 +30,7 @@ None.
 
 ### Open
 
-None.
+- 2026-12 · [Getting visitors](open/2026/12/getting-visitors.md)
 
 ### Ideas
 
