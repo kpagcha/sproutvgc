@@ -59,7 +59,7 @@
     color, the one it has standing taller, yellow once set, with the HP it takes after it (`damages`, the turn played with each); dragged, tapped (where it stands too, to set the one it has) or by the arrow keys; Clear lets it go. A miss, a crit or an added effect has both
     outcomes joined, the likelier first and without its chance, a tap to set (yellow) and to let go. Rolls with more outcomes have theirs side by side (`SimRoll`, the log's too). An attack that hits several times has its first hit's, the rest under Later
     hits, by hit, worked out only once shown. Then what's on its own (a speed tie), and those that seldom matter (a Quick Claw) folded under Other rolls. They're read by playing the turn without keeping it (`answer`, in `engine.ts`), so they're the very ones it'll make.
-  - **Turn odds:** the turn gone at 399 times, 57 at a time so the numbers fill in, every roll but those set left to chance: a row for each Pokémon out, in the turn's order, with how often it has fainted by its end, a bar (an opponent's
+  - **Turn odds:** the turn gone at 399 times, 19 at a time so the first numbers are soon in and Play never waits long, those shown changing every 57 (bars in their place until the first, a line along the heading's foot for how far it's got, the old ones faint once a roll changes), every roll but those set left to chance: a row for each Pokémon out, in the turn's order, with how often it has fainted by its end, a bar (an opponent's
     green, one of the reader's red) and its number, and a switch to plan on it fainting or surviving. Under them, once anything's picked, how often all of it happens together, the largest number there, its line there before too, saying to pick. One that leaves
     partway (Parting Shot) is followed by the first on its bench.
 - **What decides the odds:** a result picked in Turn odds shows its deciding rolls (`reasonsOf`, `src/lib/sim/reasons.ts`: over the same goes, at most three, each split
@@ -89,6 +89,9 @@
   reader's own, which stay as saved). So it's shared with Copy link, starred
   (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
   can play out differently once Showdown is repinned.
+- **While it loads,** the page is there at once (`SimulatorPage`, the route's own component, in the site's first code): its frame in gray bars, as tall as the page will be so nothing moves, while its code and
+  names come in (`loadSimulator`, `src/lib/sim/start.ts`; the router waits for neither, unlike the other pages), and a message with a way to reload if they don't. The simulator's worker, a large download, starts as a
+  battle's link is gone to (`simWorker`), and a second into picking teams otherwise. A damage number or Review turn still being worked out has a bar in its place, after a moment.
 - **Opened from a link or reloaded,** the battle's outline is there at once (`SimOutline`, `outlineOf`), in gray what isn't known until
   its turns are played again: at its first turn, the numbers alone; further on, who's out too. A link that can't be read gives way to
   the teams to pick, saying so.

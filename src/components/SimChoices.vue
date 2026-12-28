@@ -26,6 +26,7 @@ import SimPlan, { type Planned } from '@/components/SimPlan.vue'
 import SimReady from '@/components/SimReady.vue'
 import SimRollsName from '@/components/SimRollsName.vue'
 import SimText from '@/components/SimText.vue'
+import SkeletonBone from '@/components/SkeletonBone.vue'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { confirmDialog } from '@/composables/useConfirm'
 import { useSimSettings } from '@/composables/useSimSettings'
@@ -547,7 +548,12 @@ const picks = (p: Place, what: string) => {
       </button>
     </h2>
     <!-- Everyone's choice so far: a way back to any of them; all made, the turn they come to, in order. -->
-    <SimPlan v-if="ready && !forced" :rows="plan" :view :class="{ waiting: !ordered }" />
+    <div v-if="ready && !forced" class="planned" :aria-busy="!ordered">
+      <SimPlan :rows="plan" :view :class="{ waiting: !ordered }" />
+      <div v-if="!ordered" class="bones soon" aria-hidden="true">
+        <SkeletonBone v-for="x in plan" :key="x.mon" height="100%" />
+      </div>
+    </div>
     <ol v-else class="made">
       <li v-for="{ key, side, k, p, idle } in chips" :key>
         <button
@@ -616,7 +622,9 @@ const picks = (p: Place, what: string) => {
                 :hits="damage.get(m.id)!"
                 :view
               />
-              <span v-else-if="working(now, m)" class="damage" aria-hidden="true">&nbsp;</span>
+              <span v-else-if="working(now, m)" class="damage soon" aria-hidden="true"
+                ><SkeletonBone width="4.5em"
+              /></span>
               <span v-else-if="m.why ?? forText(now, m)" class="damage for">{{
                 m.why ? whyText(m.why) : forText(now, m)
               }}</span>
@@ -767,9 +775,28 @@ const picks = (p: Place, what: string) => {
 .undo > span {
   text-decoration: underline;
 }
-/* As tall as it'll be, until its order's in. */
+/* As tall as it'll be, until its order's in: a bar for each row meanwhile. */
+.planned {
+  position: relative;
+}
 .waiting {
   visibility: hidden;
+}
+.bones {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 6px;
+}
+/* What stands in for what's worked out: unseen for a moment, not to flash by when that's quick. */
+.soon {
+  animation: soon 0.15s linear 0.15s backwards;
+}
+@keyframes soon {
+  from {
+    opacity: 0;
+  }
 }
 .made {
   display: grid;

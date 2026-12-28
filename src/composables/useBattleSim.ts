@@ -1,5 +1,6 @@
 import { ref, shallowRef } from 'vue'
 import { scriptOf, stepsOf, withMoves, type Setup, type SimQuery, type Steps } from '@/lib/sim/setup'
+import { simWorker } from '@/lib/sim/start'
 import type { Answer, Command, MonRef, Question, Session, SideId, Step } from '@/lib/sim/types'
 import type { Reply } from '@/lib/sim/worker'
 import type { Member } from '@/lib/team'
@@ -30,7 +31,8 @@ interface Back {
 const wentBack = shallowRef<Back | null>(null)
 /** Those gone back from before that one, the battle not having gone on since: put back after it, the last first. */
 let earlier: { before: Battle; wentBack: Back }[] = []
-let worker: Worker | undefined
+/** The worker listened to: another once that one breaks. */
+let heard: Worker | undefined
 let last = 0
 
 /** Those waiting for the worker, by what they asked. */
@@ -39,23 +41,22 @@ type Message = { command: Command } | { question: Question }
 
 /** Asks the worker, starting it if it isn't there. */
 function post(message: Message): Promise<Reply> {
-  if (!worker) {
-    worker = new Worker(new URL('../lib/sim/worker.ts', import.meta.url), { type: 'module' })
-    worker.onmessage = (e: MessageEvent<Reply>) => {
+  const worker = simWorker()
+  if (worker !== heard) {
+    heard = worker
+    worker.addEventListener('message', (e: MessageEvent<Reply>) => {
       waiting.get(e.data.id)?.resolve(e.data)
       waiting.delete(e.data.id)
-    }
-    worker.onerror = (e) => {
-      worker?.terminate()
-      worker = undefined
+    })
+    worker.addEventListener('error', (e) => {
       for (const w of waiting.values()) w.reject(new Error(e.message))
       waiting.clear()
-    }
+    })
   }
   const id = ++last
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject })
-    worker!.postMessage({ id, ...message })
+    worker.postMessage({ id, ...message })
   })
 }
 

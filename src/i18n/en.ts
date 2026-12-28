@@ -3233,6 +3233,8 @@ export const messages = {
   'sim.lead': 'Lead',
   'sim.back': 'Back',
   'sim.start': 'Start the battle',
+  'sim.notLoaded': "The battle simulator didn't load.",
+  'sim.reload': 'Reload the page',
   'sim.starting': 'Loading the simulator…',
   'sim.new': 'Back to the teams',
   'sim.last': 'Open your last battle',

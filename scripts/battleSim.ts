@@ -102,7 +102,14 @@ const patches = (mod: string): Record<string, Patch[]> => ({
     [
       "import { Utils } from '../lib/utils';",
       1,
-      "import { Utils } from '../lib/utils';\nimport { hook } from 'sim:hook';",
+      "import { Utils } from '../lib/utils';\nimport { hook } from 'sim:hook';\nimport { handled } from 'sim:handled';",
+    ],
+    // Every event asks each Pokémon out for what it has for it, its allies' and its foes' too, and mostly nothing in the
+    // game has any: not looked for then. A switch in's can be an ability's or an item's `onStart`.
+    [
+      "findPokemonEventHandlers(pokemon: Pokemon, callbackName: string, getKey?: 'duration') {\n\t\tconst handlers: EventListener[] = [];",
+      1,
+      "findPokemonEventHandlers(pokemon: Pokemon, callbackName: string, getKey?: 'duration') {\n\t\tconst handlers: EventListener[] = [];\n\t\tif (!getKey && callbackName !== 'onSwitchIn' && !handled(callbackName)) return handlers;",
     ],
   ],
   // What keeps one that isn't a Flying type off the ground, said as its ability is: Showdown says "immune" alone.
@@ -217,7 +224,7 @@ function showdown(vgc: { mod?: string }): Plugin {
     // What Showdown requires by path, from the bundle.
     'sim:files': `
       ${files.map((f, i) => `import * as f${i} from '${DIR}/${f}.ts'`).join('\n')}
-      const FILES = {
+      export const FILES = {
         ${files.map((f, i) => `'/${f}': f${i},`).join('\n')}
         ${Object.entries(EMPTY)
           .map(([f, name]) => `'/data/${f}': { ${name}: {} },`)
@@ -228,6 +235,25 @@ function showdown(vgc: { mod?: string }): Plugin {
         const file = FILES[path.replace('/sim/..', '')]
         if (!file) throw Object.assign(new Error('Not in the bundle: ' + path), { code: 'MODULE_NOT_FOUND' })
         return file
+      }`,
+    // Every handler there is in the data, wherever in it: read once, as the first is asked for.
+    'sim:handled': `
+      import { FILES } from 'sim:files'
+      let names
+      const read = (x, seen) => {
+        if (!x || typeof x !== 'object' || seen.has(x)) return
+        seen.add(x)
+        for (const key of Object.keys(x)) {
+          if (key.startsWith('on')) names.add(key)
+          read(x[key], seen)
+        }
+      }
+      export const handled = (name) => {
+        if (!names) {
+          names = new Set()
+          read(Object.values(FILES).map((f) => ({ ...f })), new Set())
+        }
+        return names.has(name)
       }`,
     fs: `export const readdirSync = () => ['${mod}']`,
     path: `export const resolve = (...parts) => parts.join('/').replace('/sim/..', '').replace('/./', '/')`,

@@ -59,7 +59,7 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 The audit's checks are done, its section below has what was checked and fixed, and all of it is committed (`d86a8710`, `202c0e50`, `7fe19b51`). The owner accepted Review turn and
 the new wording on 2026-12-28.
 
-- The numbers on the moves are asked of the worker (`expected`, `order`), no longer of the calculator. Not measured on a phone: about 45 ms for a Pokémon's moves and 50 ms for Review turn on a computer, with
+- The numbers on the moves are asked of the worker (`expected`, `order`), no longer of the calculator. About 45 ms for a Pokémon's moves and 50 ms for Review turn on a computer, with
   several scripts running at once.
 - Traced 2026-12-27: the few moves where Review turn had another than the one made (`turn.mjs`, `MOVE`) were the script's mistake. It took a move sent back by Magic Bounce for the Pokémon's own, made later
   in the turn as Review turn said. Fixed in the script: none left in over 20,000 moves. Sleep Talk and Snore, "asleep" and then made, were misread the same way.
@@ -70,12 +70,78 @@ the new wording on 2026-12-28.
   between two of the same ability, nor Reflect Type, which never fails for it. The wording, accepted by the owner: "Already Water type", "Already has Insomnia", "Same ability".
 - A status move a substitute stops says "No effect (Substitute)" on its button and in Review turn, "It fails (Substitute)" in the log (2026-12-27, a patch in `battleSim.ts`).
 - With Struggle alone left, the Pokémon's own moves stay in the choices, grayed out with why, and the log says it "has no moves left" (2026-12-27).
-- To do, not started: measure its speed on a simulated phone, the prompt for it under "To do: its speed on a phone".
+- Measured 2026-12-28: its speed on a simulated phone, under "Its speed on a phone", and its first two fixes made the same day. Not looked at by the owner: the loading frame, the bars for what's being worked out, Turn odds' line.
 - Next, none started: view modes, keyboard shortcuts, copying a damage calc from the log, shorter links with a turn limit and what to do on errors and hangs.
 
-### To do: its speed on a phone
+### Its speed on a phone (2026-12-28)
 
-Not started (added 2026-12-27). The owner's prompt, whole:
+As measured before the fixes, under the tables. In a battle, all but Turn odds is fast enough; opening the page is slow, mostly not for the simulator.
+
+In ms, the production build in headless Chrome at 390px, a battle with spread moves, two runs each (one for the first visit). The page is slowed by Chrome; its throttling doesn't reach workers
+(checked with fixed work), so each of the worker's jobs is made to take 4 or 6 times as long: the 4x and 6x are simulated, not a phone's.
+
+| Action                                          | This computer | 4x            | 6x            |
+| ----------------------------------------------- | ------------- | ------------- | ------------- |
+| Opening a link, first visit on 4G               | 4,570         | 5,910         | 6,660         |
+| Opening a link again, new battle                | 340 – 420     | 1,700 – 3,340 | 2,370 – 3,150 |
+| The same, 10 turns                              | 390 – 410     | 2,240 – 2,940 | 2,790 – 2,850 |
+| The same, 30 turns                              | 490 – 600     | 2,390 – 3,260 | 3,580 – 3,630 |
+| The same, 50 turns                              | 630 – 710     | 2,760 – 3,160 | 4,120 – 4,830 |
+| A move picked, until the next one's numbers     | 12 – 28       | 42 – 65       | 65 – 84       |
+| The last choice, until Review turn is filled in | 43 – 48       | 155 – 199     | 223 – 261     |
+| Play, until the turn starts                     | 20 – 25       | 71 – 101      | 95 – 156      |
+| Turn odds, first numbers                        | 129 – 160     | 570 – 670     | 737 – 1,091   |
+| Turn odds, all in                               | 650 – 1,040   | 3,000 – 3,160 | 4,280 – 5,070 |
+| Longest task on the main thread, opening        | 65 – 97       | 373 – 765     | 602 – 923     |
+| Longest task on the main thread, in a turn      | under 50      | up to 64      | up to 85      |
+
+The engine alone, in Node, over 17 random battles (not pinned to the fast cores, so its slowest may be the core's):
+
+| Job                                      | Median | 95th  | Slowest |
+| ---------------------------------------- | ------ | ----- | ------- |
+| `expected`, one Pokémon                  | 20     | 52    | 252     |
+| `expected`, all of them as a turn starts | 87     | 200   | 568     |
+| `order` (Review turn)                    | 22     | 65    | 73      |
+| `odds`, 57 goes                          | 221    | 518   | 554     |
+| `odds`, all 399                          | 1,600  | 3,700 | 3,700   |
+| `play`, a turn                           | 8      | 18    | 31      |
+| `load`, a link of 10 turns               | 66     | 96    | 96      |
+| `load`, 30 turns                         | 191    | 203   | 203     |
+| `load`, 50 turns                         | 296    | 378   | 378     |
+
+So the battle pictured is a light one for Turn odds: the usual one would take about 6 s at 4x and 10 s at 6x, a heavy one 15 to 22 s (estimated). The numbers of a turn's start are asked one
+Pokémon after another: someone picking at once in a heavy battle could wait about 1 s at 6x (estimated).
+
+The first visit on 4G is 115 files and about 1 MB before the simulator's own 360 KB: first paint at 1.8 s, the page's code and the usage stats (152 KB) until 4.1 s, and only then is the worker asked for.
+Sent over HTTP/1.1, six files at a time; GitHub Pages' HTTP/2 should do better.
+
+What it can't tell: memory, heat, Safari, a real phone's network and its slow cores.
+
+Worth fixing, most useful first:
+
+- [x] The worker started as the page is gone to, beside its code (2026-12-28), and the page shown at once as a frame. The meta's data no longer comes first on a battle's link.
+- [x] Turn odds, 19 goes at a time (2026-12-28), and an event nothing in the game answers no longer looked for on every Pokémon (`handled`, a patch in `battleSim.ts`). 2,047 answers of random battles the same
+      before and after (`same.sh`), and `sim-check` right.
+- [x] Turn odds all in: 5 s at 6x still, nearly all of it the simulator's. The owner keeps the 399 goes (2026-12-28): give or take 5 points, and half that takes four times as many.
+- [ ] Opening, the main thread's long tasks (up to 0.9 s at 6x): find what they are; the site's as much as this page's.
+- [ ] The numbers of who's choosing asked first, ahead of the others'.
+
+Old and new, one after the other (the computer slower by then than for the tables above, so only to be compared with each other):
+
+| Action                             | Before        | After         |
+| ---------------------------------- | ------------- | ------------- |
+| First visit on 4G, page shown      | 4,130         | 1,980         |
+| First visit on 4G, choices usable  | 4,860         | 4,100         |
+| The same at 6x, page shown         | 5,640         | 2,920         |
+| The same at 6x, choices usable     | 7,850         | 6,350         |
+| Opened again at 6x, page shown     | 3,460         | 1,910         |
+| Opened again at 6x, choices usable | 5,280         | 4,280         |
+| Turn odds at 6x, first numbers     | 1,270 – 1,500 | 350 – 370     |
+| Turn odds at 6x, all in            | 6,200 – 6,980 | 5,040 – 5,140 |
+
+Scripts, untracked: `notes/scratch/battle-sim/speed/` (`engine.ts`; `long.ts` then `links.ts` for the battles; `serve.mjs`, the build gzipped; `reach.mjs`; `phone.mjs check|cold|look|odds|run <rate>`; `same.sh save|check`, the engine's answers before and after a change).
+
+The owner's prompt for it, whole:
 
 ```text
 Battle simulator: measure how fast it would be on a phone, simulated.

@@ -110197,6 +110197,24 @@ var BattleActions = class {
 	}
 };
 //#endregion
+//#region \0sim:handled
+var names;
+var read = (x, seen) => {
+	if (!x || typeof x !== "object" || seen.has(x)) return;
+	seen.add(x);
+	for (const key of Object.keys(x)) {
+		if (key.startsWith("on")) names.add(key);
+		read(x[key], seen);
+	}
+};
+var handled = (name) => {
+	if (!names) {
+		names = /* @__PURE__ */ new Set();
+		read(Object.values(FILES).map((f) => ({ ...f })), /* @__PURE__ */ new Set());
+	}
+	return names.has(name);
+};
+//#endregion
 //#region node_modules/.cache/showdown/afbe26a9c78cc285ce394a07bd4b69607ef8b91b/sim/battle.ts
 /**
 * Simulator Battle
@@ -111006,6 +111024,7 @@ var Battle = class Battle {
 	}
 	findPokemonEventHandlers(pokemon, callbackName, getKey) {
 		const handlers = [];
+		if (!getKey && callbackName !== "onSwitchIn" && !handled(callbackName)) return handlers;
 		const status = pokemon.getStatus();
 		let callback = this.getCallback(pokemon, status, callbackName);
 		if (callback !== void 0 || getKey && pokemon.statusState[getKey]) handlers.push(this.resolvePriority({

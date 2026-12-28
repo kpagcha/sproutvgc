@@ -12,6 +12,8 @@ import { hasRecent, visitPage } from '@/composables/useRecent'
 import { endVisit, recordSetup } from '@/composables/usePageHistory'
 import { loadDescriptions, type DescribedKind } from '@/i18n/descriptions'
 import { compareMode, compareParams } from '@/lib/tiersState'
+import { loadSimulator, simWorker } from '@/lib/sim/start'
+import SimulatorPage from '@/views/SimulatorPage.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -781,15 +783,20 @@ export const router = createRouter({
     {
       path: '/tools/simulator',
       name: 'simulator',
-      component: () => import('@/views/SimulatorView.vue'),
+      // Shown at once, its frame while its code and names load (`SimulatorPage`): the router waits for none of it.
+      component: SimulatorPage,
       meta: {
-        metaData: 'shown',
+        // A battle's link needs the simulator, not the meta's data, which only its sets' pickers show.
+        prefetch: (to) => {
+          // A failed load is the page's to show.
+          loadSimulator().catch(() => {})
+          if (to.query.p) simWorker()
+          else prefetchMeta(to, 'shown')
+        },
         titleKey: 'title.sim',
         descKey: 'desc.sim',
         headKey: 'head.sim',
         keywordsKey: 'keywords.sim',
-        dexNames: true,
-        descriptions: ['ability', 'move', 'item'],
         // A battle, not the two sides a damage calc opens it with.
         setup: (query) => (query.p ? stringQuery(query, ['meta']) : null),
         ...inArea('tools', 'simulator'),

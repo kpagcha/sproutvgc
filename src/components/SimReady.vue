@@ -11,6 +11,7 @@ import type { Actions, BattleView, Dealt, MonRef, Roll, Turn } from '@/lib/sim/t
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
 import SimName from '@/components/SimName.vue'
+import SkeletonBone from '@/components/SkeletonBone.vue'
 import SimRollMode from '@/components/SimRollMode.vue'
 import SimRollGroup from '@/components/SimRollGroup.vue'
 import SimRollsName from '@/components/SimRollsName.vue'
@@ -147,10 +148,16 @@ async function changed() {
 }
 
 // ---------- The odds ----------
-/** So many goes at a time, for the numbers to fill in as they come and the page to answer meanwhile. An odd number in all: no
- * share is then exactly half a percent, which would round up both for an outcome and for its opposite. */
+/** So few goes at a time that the first numbers are soon in, and that Play never waits long behind them. An odd number in all:
+ * no share is then exactly half a percent, which would round up both for an outcome and for its opposite. */
 const GOES = 399
-const AT_ONCE = 57
+const AT_ONCE = 19
+/** The numbers shown change only once so many more are in, not to flicker. */
+const SHOWN_EVERY = 57
+/** How many are in, for the line that fills under the heading. */
+const done = shallowRef(0)
+/** Those shown are of other rolls than the ones set now, until the first of the new ones are in. */
+const stale = shallowRef(false)
 /** Each go's Pokémon fainted; null until asked for. */
 const goes = shallowRef<MonRef[][] | null>(null)
 /** Their outcomes, by their rolls' keys, and those rolls. */
@@ -187,14 +194,15 @@ const rollsEl = useTemplateRef<HTMLElement>('rollsEl')
 let asked = 0
 async function readOdds() {
   const id = ++asked
-  // What's there stays, faint, until the first of the new ones are in.
   goes.value ??= []
+  stale.value = goes.value.length > 0
+  done.value = 0
   settled.value = false
   let [fainted, outcomes, seen, came]: [MonRef[][], Record<string, string>[], Roll[], boolean] = [[], [], [], false]
   while (fainted.length < GOES) {
     const a = await ask({ do: 'odds', actions: props.actions, chosen: chosen.value, runs: AT_ONCE })
-    // Another set of rolls asked about since, or the turn left.
-    if (gone || id !== asked) return
+    // Another set of rolls asked about since, or the turn being played.
+    if (gone || id !== asked || props.busy) return
     if (!a?.fainted) {
       goes.value = null
       oddsOpen.value = false
@@ -205,6 +213,10 @@ async function readOdds() {
     outcomes = [...outcomes, ...(a.made ?? [])]
     fainted = [...fainted, ...a.fainted]
     came ||= !!a.cameIn
+    done.value = fainted.length
+    if (!stale.value && goes.value?.length && done.value < GOES && done.value - goes.value.length < SHOWN_EVERY)
+      continue
+    stale.value = false
     kinds.value = seen
     made.value = outcomes
     cameIn.value = came
@@ -212,6 +224,11 @@ async function readOdds() {
     goes.value = fainted
   }
 }
+// The turn couldn't be played after all: on with them.
+watch(
+  () => props.busy,
+  (busy) => !busy && oddsOpen.value && !settled.value && void readOdds(),
+)
 /** Those out in the order they move, as their chips are numbered; who faints before its time last. */
 const placeOf = (ref: MonRef) => props.order.get(ref)?.place ?? 9
 const out = computed(() =>
@@ -348,9 +365,12 @@ async function setWay() {
         <button type="button" class="strip" aria-expanded="true" @click="foldOdds">
           <span class="label">{{ t('sim.odds') }}</span>
           <ChevronDown class="arrow" :size="16" aria-hidden="true" />
+          <Transition name="counting">
+            <span v-if="!settled" class="counting" :style="{ transform: `scaleX(${done / GOES})` }"></span>
+          </Transition>
         </button>
       </h3>
-      <div class="fates">
+      <div class="fates" :class="{ stale }">
         <p class="heads" aria-hidden="true">
           <span class="chance">{{ t('sim.odds.chance') }}</span
           ><span class="goal">{{ t('sim.odds.plan') }}</span>
@@ -361,7 +381,9 @@ async function setWay() {
             <SimName :view :mon="ref" />
           </p>
           <span class="bar" aria-hidden="true"><span :style="{ width: widthOf(ref) }"></span></span>
-          <b class="num" :class="{ none: faints(ref) === '0%' }" aria-hidden="true">{{ faints(ref) }}</b>
+          <b class="num" :class="{ none: faints(ref) === '0%' }" aria-hidden="true"
+            ><SkeletonBone v-if="!goes.length" width="2.2em" /><template v-else>{{ faints(ref) }}</template></b
+          >
           <span class="goals">
             <button
               v-for="what in FATES"
@@ -377,9 +399,12 @@ async function setWay() {
           </span>
         </div>
       </div>
-      <p class="plan" aria-live="polite">
+      <p class="plan" :class="{ stale }" aria-live="polite">
         <template v-if="wanted.size"
-          >{{ t(wanted.size > 1 ? 'sim.odds.together' : 'sim.odds.one') }} <b>{{ together }}</b></template
+          >{{ t(wanted.size > 1 ? 'sim.odds.together' : 'sim.odds.one') }}
+          <b
+            ><SkeletonBone v-if="!goes.length" width="2.2em" /><template v-else>{{ together }}</template></b
+          ></template
         >
         <span v-else class="muted">{{ t('sim.odds.pick') }}</span>
       </p>
@@ -718,6 +743,7 @@ h4 {
 }
 /* A part's heading, across the panel, all of it a press to fold it. */
 .strip {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -731,6 +757,21 @@ h4 {
   border: solid var(--line);
   border-width: 1px 0;
   cursor: pointer;
+}
+/* How far the odds have got, along the heading's foot. */
+.counting {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--muted);
+  transform-origin: left;
+  transition: transform 0.15s linear;
+}
+.counting-leave-active {
+  transition: opacity 0.2s ease-out;
+}
+.counting-leave-to {
+  opacity: 0;
 }
 .strip:hover {
   background: var(--hover);

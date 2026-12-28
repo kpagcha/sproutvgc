@@ -1566,6 +1566,17 @@ function orderOf(state: string, actions: Actions, chosen: Record<string, string>
   }
 }
 
+/** The battle without what its log says, for one played over and over that nobody reads: as many lines, as Showdown finds a
+ * move's by its place. The last one asked about is kept, the odds being asked for a few goes at a time. */
+let bare: { of: string; state: string } | null = null
+function withoutLog(state: string): string {
+  if (bare?.of !== state) {
+    const battle = JSON.parse(state) as { log: string[] }
+    bare = { of: state, state: JSON.stringify({ ...battle, log: battle.log.map(() => '') }) }
+  }
+  return bare.state
+}
+
 /** A turn played to its end, with every roll but those chosen left to chance, or, without `chance`, at its likeliest: who
  * fainted, of those out as it began, and the rolls it made. */
 function chanceTurn(
@@ -1650,7 +1661,8 @@ export function answer(question: Question): Answer {
   if (question.do === 'damages') return { damages: damagesOf(state, actions, chosen, question.key) }
   if (question.do === 'order') return { order: orderOf(state, actions, chosen) }
   if (question.do === 'way') return { way: wayOf(state, actions, chosen, question.plan, question.go) }
-  const goes = Array.from({ length: question.runs }, () => chanceTurn(state, actions, chosen))
+  const from = withoutLog(state)
+  const goes = Array.from({ length: question.runs }, () => chanceTurn(from, actions, chosen))
   const kinds = new Map(goes.flatMap((g) => g.rolls).map((x) => [x.key, { ...x, line: 0, own: false }]))
   return {
     fainted: goes.map((g) => g.fainted),

@@ -25,6 +25,7 @@ import {
 import type { Actions, BattleView, MonRef, SideId, Step } from '@/lib/sim/types'
 import { confirmDialog } from '@/composables/useConfirm'
 import { useBattleSim } from '@/composables/useBattleSim'
+import { simWorker } from '@/lib/sim/start'
 import { useMeta } from '@/composables/useMeta'
 import { useHeldScroll } from '@/composables/useHeldScroll'
 import { usePlayback } from '@/composables/usePlayback'
@@ -243,6 +244,9 @@ watch(
 watch([session, setup, given], write)
 
 const lastBattle = readLast()
+// Picking the teams: the simulator loads meanwhile, once the page is in, for Start to find it there.
+const warm = setTimeout(() => simWorker(), 1000)
+onBeforeUnmount(() => clearTimeout(warm))
 const copied = ref(false)
 async function copyLink() {
   copied.value = await copy(location.href)
