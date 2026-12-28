@@ -47,22 +47,7 @@ Turned down: Tournaments under Power.
 - The team panel reviewed (2026-12-28): slots in line with the panel's edge; only the names bold, the rest in one size; unset parts apart from each
   other; the slot's menu 38px to a finger; Bringing says "Pick up to 4"; and Weak to lists what two or more are weak to unless more resist it, as
   counting only the lopsided ones could leave it empty with real gaps.
-- **The slots as trading cards** (the owner, 2026-12-28, from Pokémon, Digimon, One Piece and Lorcana cards): upright, three to a row, two under 900px, one
-  on phones. Chosen over the types' colors behind the Pokémon on the cards before, and over an art
-  window at their side. No move power, by the owner's choice; the print of dots over the art hardly there. It takes the place of what the entries below say
-  of the slots' layout. **The version before it is pinned at the tag `team-cards-v1`.**
-- **The cards' top, last** (the owner, 2026-12-28, of three tried): the Pokémon at 70px over the card's top, its name and types on one bar beside it, so a card is
-  241px. Behind it, flat bands on the slant for the pixels, which looked like a blotch among flat colors. What the next entry says of the top is before this.
-- **The cards again** (the owner, the same day; the first ones are at the tag `team-cards-v2`): 278px tall, from 354, by a shorter art its Pokémon stands
-  out of and the moves two by two everywhere; the pixels between the types much quieter, none on the Mega; the moves' types as blocks of color cut on
-  the slant, for the outlined badges. Then, reviewed: 259px, the Pokémon smaller and first, at the left, standing on its name's plate (the plate beside it was turned down), the gold on the frame alone,
-  the tags and the moves' blocks lighter, the names in line, the nature's column as wide on every card, no dots; the pixels 4px with
-  softened edges, between hard squares and a grain too faint; one ring round the art and the name while the Pokémon is picked; the Mega's colors blended, no outline on the sprites, no ink
-  behind the types, no light over
-  the art as it's pointed at (the owner).
-- **The cards' look** (2026-12-28, chosen from three tried side by side): the Pokémon stands on its head's foot at 74px, its own head over the card's top
-  in the 20px between rows; its name 1.2em; its moves joined, a hairline between, to the card's edges, no cells; a small hard shadow, as it lies on the
-  page's color. At 84px the tallest ran into the card over it. The team's name is the panel's title, written in place, a pencil after it, not a box.
+- The team's name is the panel's title, written in place, a pencil after it, not a box.
 - **The slots lie on the page's color**, their heads on `--cell`: the owner found them hard to tell apart in dark. More room between them alone, and the
   stronger heads alone, weren't enough.
 - A slot is pinned beside the charts alone, Tournaments over them at its full width.
@@ -75,6 +60,19 @@ Turned down: Tournaments under Power.
   gone; Speed's chart across, with no label and the average a line, as on the tiers; the types chart only as tall as its bars.
 - Two to a row (about 600px): a long item's name takes a line of its own, and points left to spend go under the stats.
 - The picker's drawer closed from the keyboard gives the focus back to the slot (`SideDrawer`).
+
+### A maybe: the slots as trading cards
+
+Built and gone over with the owner on 2026-12-28, from Pokémon, Digimon, One Piece and Lorcana cards, then set aside as a maybe the same day: the page has the
+slots as they were before (the entries above), and the cards are dev only, switched on in Settings (`src/dev/TeamCard.vue`, `cardArt.ts`, `teamCards.ts`).
+A change to `TeamSlot`'s props or events goes to `TeamCard` too. Every version is at a tag: `team-cards-v1` (the slots with the Pokémon standing over their
+tops, no card yet), `team-cards-v2` (the first cards), `team-cards-v3` (the last).
+
+A team's Pokémon as a trading card: a 5px frame in `--cell` with ink round it and `--hard-sm`, yellow (`--sel`) for the one that Mega Evolves. From the top: its art, 60px, on its types' colors, flat, one stepping into the other in two bands on the card's slant (the Mega's smoothly, with rays from behind the middle of its body), the sprite first, at 70px, its head over the card's top, then a slanted black plate to the art's edge with its name and its types, its forme on a small one over it; its ability and item, each after a small slanted tag, quieter than it, the item's icon after its name; its moves two by two, a hairline between, each headed by its type on a block of its color cut on the same slant; and at the foot, on `--cell`, its nature and stat points under the same tags. Each part is a button, its name included, a dashed box until it's picked; an empty slot is one dashed box, as tall as the cards beside it. No pencils: six cards of nine parts would be all pencils. Several lie on the page's own color (`--bg`) across the panel, 14px apart: on the panel's, dark's black outline is 1.4:1 and they run together. The slant is the card's alone. _`TeamSlot`, `cardArt`; the team builder's._
+
+If it comes: it needs the exception to "a type's color is the badge's alone" (foundations.md) for the ground behind the Pokémon, which the owner agreed to. Turned
+down on the way: move power, a print of dots, pixels between the types, an outline on the sprites, ink behind the types, a light over the art as it's
+pointed at, the name's plate floating beside the Pokémon.
 
 To decide: what the Bulk and Power charts are for (reviewed 2026-12-28). The charts' `BalanceLanes` is also the bulk and
 power tiers' Chart view. Advised against: finished slots
@@ -101,4 +99,7 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 ## What's left
 
 - The Bulk and Power charts, once decided.
+- **The wording of Type gaps' "Not covered"**, to review with the owner, who finds it very confusing: "Not covered", "No super effective move", and
+  under them "Every type is covered."
+- Whether the trading cards come.
 - The pickers, menus and dialogs wait for step 3.

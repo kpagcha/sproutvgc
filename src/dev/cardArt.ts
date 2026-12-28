@@ -1,7 +1,7 @@
 import { TYPE_COLORS } from '@/data/typeColors'
 import type { TypeId } from '@/data/types'
 
-// The ground behind a Pokémon on its card in the team builder (`TeamSlot`): its types' colors, flat, one stepping into the
+// The ground behind a Pokémon on its card in the team builder (`TeamCard`): its types' colors, flat, one stepping into the
 // other across two bands between them, cut on the same slant as the plate under them; a type alone steps into a darker
 // shade of itself. The one that Mega Evolves has its two colors run smoothly into each other instead, with rays from
 // behind it.

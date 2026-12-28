@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
+import { computed, defineAsyncComponent, shallowRef } from 'vue'
 import { THEME_MODES, useTheme, type ThemeMode } from '@/composables/useTheme'
 import { ARTS, useArt, type Art } from '@/composables/useArt'
 import { LOCALES, locale, setLocale, t, type Locale } from '@/i18n'
@@ -10,6 +10,9 @@ import ChoiceDialog from '@/components/ChoiceDialog.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import AccountAvatar from '@/components/AccountAvatar.vue'
 import SharedLinks from '@/components/SharedLinks.vue'
+
+// Designs being tried, switched on here; the dev server's alone.
+const DevSettings = import.meta.env.DEV ? defineAsyncComponent(() => import('@/dev/DevSettings.vue')) : null
 
 // One panel, a row per setting: its name, then its control, what it does under it when the name doesn't say.
 const { mode, setMode } = useTheme()
@@ -168,6 +171,7 @@ async function clearAll() {
         <p class="muted note">{{ t('settings.clearWarning') }}</p>
       </div>
     </section>
+    <component :is="DevSettings" v-if="DevSettings" />
   </div>
 </template>
 

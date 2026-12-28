@@ -1,5 +1,14 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onMounted,
+  shallowRef,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue'
 import { createReusableTemplate, useElementSize, useMediaQuery, watchDebounced } from '@vueuse/core'
 import '@/styles/look.css'
 import { shareHistory } from '@/lib/shareLink'
@@ -119,6 +128,13 @@ const notes = computed({
   },
 })
 const notesLeft = computed(() => NOTES_MAX - notes.value.length)
+
+// Dev only: the slots drawn as trading cards while it's switched on in Settings (`src/dev/teamCards.ts`).
+const TeamCard = import.meta.env.DEV ? defineAsyncComponent(() => import('@/dev/TeamCard.vue')) : null
+const asCards = shallowRef(false)
+if (import.meta.env.DEV)
+  void import('@/dev/teamCards').then((m) => watch(m.teamCards, (on) => (asCards.value = on), { immediate: true }))
+const Slot = computed(() => (asCards.value && TeamCard) || TeamSlot)
 
 // The part being picked: its slot and field, and whether from the slot pinned beside the insights (`pin`, its card the
 // one the drawer leaves clear); right after a Pokémon's picked, the meta's entry whose most common set can be loaded
@@ -912,8 +928,9 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         <ul v-if="issues.length" class="issues" aria-live="polite">
           <li v-for="(i, n) in issues" :key="n">{{ issueText(i) }}</li>
         </ul>
-        <ul class="sets">
-          <TeamSlot
+        <ul class="sets" :class="{ cards: Slot !== TeamSlot }">
+          <component
+            :is="Slot"
             v-for="(m, i) in members"
             :key="i"
             :ref="(el) => setSlotEl(i, el)"
@@ -958,7 +975,8 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         <!-- The slot pinned: beside the insights, stuck as they scroll. -->
         <DefinePinned>
           <ul class="pin-slot">
-            <TeamSlot
+            <component
+              :is="Slot"
               v-if="pinned !== null"
               :ref="setPinEl"
               :member="members[pinned]!"
@@ -1804,15 +1822,14 @@ section {
   font-weight: bold;
   color: var(--bad);
 }
-/* Three upright cards to a row; on the page's own color, across the panel, for each to stand apart: on the panel's, a
-   black outline in dark is all but lost. */
+/* Two to a row, for every move's name to fit whole; on the page's own color, across the panel, for each card to stand
+   apart: on the panel's, a black outline in dark is all but lost. */
 .sets {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  /* Over each row, room for the Pokémon's heads. */
-  gap: 18px 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin: 0 calc(-1 * var(--panel-pad));
-  padding: 18px var(--panel-pad) 14px;
+  padding: 12px var(--panel-pad);
   background: var(--bg);
   border-top: 1px solid var(--line);
   list-style: none;
@@ -1820,11 +1837,6 @@ section {
 /* With nothing under them (an empty team), to the panel's foot. */
 .sets:last-child {
   margin-bottom: calc(-1 * var(--panel-pad));
-}
-@media (max-width: 900px) {
-  .sets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 520px) {
   .sets {

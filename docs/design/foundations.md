@@ -78,8 +78,7 @@ side's main number, the same in both themes.
 - **Orange is unfinished.** Points left to spend. Over the limit is `--bad`.
 - **Gray is gone or out of play:** HP already lost, what a filter leaves out.
 - **Blue text is a link to another page.** A name that opens a picker is in the text's color; its pencil says it opens.
-- **A type's color is the badge's alone.** No washes of it behind rows. The one exception is the ground behind the Pokémon on a team
-  builder's card, flat, in bands on the slant (`cardArt`), nothing written on it (the owner, 2026-12-28).
+- **A type's color is the badge's alone.** No washes of it behind rows.
 
 ### Proportions
 
