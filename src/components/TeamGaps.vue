@@ -11,7 +11,7 @@ import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
 
 // The team's type gaps, at the foot of the team builder's team: the types more of its Pokémon are weak to than resist,
-// the worst first, each with who's weak to it and, in a quiet line, who resists it, and the types none of them hits super
+// or two or more are and no more resist, the worst first, each with who's weak to it and, in a quiet line, who resists it, and the types none of them hits super
 // effectively. Of the whole team until the Pokémon brought to a battle are picked, four at most, the rest then dimmed
 // and left out.
 const props = defineProps<{ members: readonly Battler[] }>()
@@ -45,7 +45,7 @@ const weaknesses = computed<Weakness[]>(() => {
     weak: by[type].filter((x) => x.mult > 1).map((x) => ({ pokemon: x.pokemon, worst: x.mult >= 4 })),
     resist: by[type].filter((x) => x.mult < 1).map((x) => ({ pokemon: x.pokemon, immune: x.mult === 0 })),
   }))
-    .filter((w) => score(w) > 0)
+    .filter((w) => score(w) > 0 || (w.weak.length >= 2 && score(w) === 0))
     .sort((a, b) => score(b) - score(a) || worst(b) - worst(a) || b.weak.length - a.weak.length)
 })
 
@@ -97,7 +97,9 @@ function resistText(w: Weakness): string {
         </span>
         <!-- Its room kept, so the icons don't move as they're picked. -->
         <span class="bring-count" aria-live="polite">{{
-          brought.length ? t('builder.gaps.count', { n: brought.length, of: BROUGHT }) : t('builder.gaps.whole')
+          brought.length
+            ? t('builder.gaps.count', { n: brought.length, of: BROUGHT })
+            : t(slots.length > BROUGHT ? 'builder.gaps.pick' : 'builder.gaps.whole', { n: BROUGHT })
         }}</span>
         <button
           v-tip="t('builder.gaps.whole')"
@@ -271,7 +273,8 @@ ul {
 }
 .who {
   display: flex;
-  flex: 1;
+  flex: 1 0 auto;
+  max-width: 60%;
   flex-wrap: wrap;
 }
 .who-mon {
@@ -295,6 +298,7 @@ ul {
 }
 .resist {
   font-size: 0.85em;
+  text-align: right;
   color: var(--muted);
 }
 .resist.none {
@@ -325,6 +329,7 @@ ul {
   .resist {
     flex-basis: 100%;
     padding-left: 34px;
+    text-align: left;
   }
   /* The heading and the count on a line, the Pokémon across the one under it. */
   :root:root:root:root .part-strip {

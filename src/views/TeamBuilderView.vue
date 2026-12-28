@@ -1762,7 +1762,7 @@ section {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
-  padding: 4px 4px 12px;
+  padding: 4px 0 12px;
   list-style: none;
 }
 @media (max-width: 520px) {

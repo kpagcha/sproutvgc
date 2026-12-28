@@ -324,7 +324,7 @@ const chipText = computed(() =>
    just picked, so the rows under don't move; one to a row, short. */
 .set.empty {
   align-self: stretch;
-  min-height: 165px;
+  min-height: 163px;
 }
 .empty .set-top {
   display: flex;
@@ -469,6 +469,18 @@ const chipText = computed(() =>
 .set-ability {
   display: contents;
 }
+/* All but its name in one size and weight, for the names to stand out. */
+.set-line {
+  font-size: 0.92em;
+}
+.set-line .slot-btn {
+  font-weight: normal;
+}
+/* Set apart from what's over and under it, whole lines though they are. */
+.set-top .slot-btn.placeholder {
+  padding-block: 0;
+  line-height: 18px;
+}
 .forme-by {
   display: none;
   margin-left: 2px;
@@ -559,7 +571,7 @@ const chipText = computed(() =>
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
-  padding: 4px 8px 10px;
+  padding: 6px 8px 8px;
   list-style: none;
 }
 .set-move {
@@ -620,7 +632,7 @@ const chipText = computed(() =>
   .set:not(.empty) .set-top {
     position: relative;
     display: grid;
-    grid-template-rows: 24px 24px minmax(28px, auto);
+    grid-template-rows: 24px 24px minmax(32px, auto);
     grid-template-columns: 58px calc(50% - 61px) minmax(0, 1fr);
     column-gap: 0;
     align-items: center;
@@ -721,7 +733,7 @@ const chipText = computed(() =>
 }
 @media (max-width: 875px) {
   .set.empty {
-    min-height: 198px;
+    min-height: 193px;
   }
 }
 @media (max-width: 645px) {
@@ -740,8 +752,24 @@ const chipText = computed(() =>
   .set-move {
     min-height: 34px;
   }
+  .set-line {
+    gap: 0;
+  }
   .set-line .slot-btn {
-    min-height: 32px;
+    min-height: 30px;
+  }
+  .set-top .slot-btn.placeholder {
+    min-height: 26px;
+    margin-block: 2px;
+  }
+  /* Its menu's room reaches past it. */
+  .slot-menu :deep(.toggle) {
+    position: relative;
+  }
+  .slot-menu :deep(.toggle)::after {
+    content: '';
+    position: absolute;
+    inset: -8px;
   }
   .set-line {
     padding-block: 5px 3px;
