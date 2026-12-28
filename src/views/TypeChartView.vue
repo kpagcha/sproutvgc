@@ -3,7 +3,8 @@ import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { TYPES, chart, isType } from '@/data/types'
 import { t, typeName } from '@/i18n'
-import { chartCellText, multClass } from '@/lib/typecalc'
+import { chartCellText, formatMult, multClass } from '@/lib/typecalc'
+import '@/styles/look.css'
 import TypeIcon from '@/components/TypeIcon'
 import { Download } from '@lucide/vue'
 
@@ -57,73 +58,165 @@ function onLeave() {
 }
 function onClick(e: MouseEvent) {
   const cell = cellAt(e)
-  if (!cell) return
+  if (cell) pick(cell)
+}
+function pick(cell: { r: number; c: number }) {
+  active.value = cell
   const same = sel.value?.r === cell.r && sel.value?.c === cell.c
   router.replace({ query: same ? {} : { atk: TYPES[cell.r], def: TYPES[cell.c] } })
 }
 
-// On a shared link, bring the selected cell into view (the chart scrolls on phones).
+// The picked one, in words, in the sentence's place.
+const picked = computed(() => {
+  if (!sel.value) return null
+  const { r, c } = sel.value
+  return { atk: TYPES[r]!, def: TYPES[c]!, ...rows[r]![c]! }
+})
+const cellName = (r: number, c: number) =>
+  `${typeName(TYPES[r]!)} → ${typeName(TYPES[c]!)}: ${formatMult(rows[r]![c]!.m)}`
+
+// By keyboard, the cells are one stop: the arrows go from one to the next, Enter or the space bar picks.
 const table = useTemplateRef<HTMLTableElement>('table')
+const active = ref(sel.value ?? { r: 0, c: 0 })
+const LAST = TYPES.length - 1
+const MOVES: Record<string, (at: { r: number; c: number }) => { r: number; c: number }> = {
+  ArrowUp: ({ r, c }) => ({ r: Math.max(r - 1, 0), c }),
+  ArrowDown: ({ r, c }) => ({ r: Math.min(r + 1, LAST), c }),
+  ArrowLeft: ({ r, c }) => ({ r, c: Math.max(c - 1, 0) }),
+  ArrowRight: ({ r, c }) => ({ r, c: Math.min(c + 1, LAST) }),
+  Home: ({ r }) => ({ r, c: 0 }),
+  End: ({ r }) => ({ r, c: LAST }),
+}
+const cellEl = ({ r, c }: { r: number; c: number }) =>
+  table.value?.querySelector<HTMLElement>(`[data-r="${r}"][data-c="${c}"]`)
+function onKey(e: KeyboardEvent) {
+  const cell = cellAt(e)
+  if (!cell || e.ctrlKey || e.metaKey || e.altKey) return
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    pick(cell)
+  } else if (MOVES[e.key]) {
+    e.preventDefault()
+    active.value = MOVES[e.key]!(cell)
+    cellEl(active.value)?.focus()
+  }
+}
+// The one the keyboard's on has its row and column shown, as one pointed at.
+function onFocus(e: FocusEvent) {
+  if ((e.target as HTMLElement).matches(':focus-visible')) hover.value = cellAt(e)
+}
+
+/** The types' names on hover, where there's any: a tap follows the link. */
+const canHover = window.matchMedia('(hover: hover)').matches
+
+// On a shared link, bring the selected cell into view.
 onMounted(async () => {
   if (!sel.value) return
   await nextTick()
-  table.value
-    ?.querySelector(`[data-r="${sel.value.r}"][data-c="${sel.value.c}"]`)
-    ?.scrollIntoView({ block: 'nearest', inline: 'center' })
+  cellEl(sel.value)?.scrollIntoView({ block: 'nearest', inline: 'center' })
 })
 </script>
 
 <template>
   <!-- Titled by its tabs' page (`TypeToolsView`). -->
-  <div class="panel">
-    <p class="muted intro">{{ t('chart.intro') }}</p>
+  <div class="panel chart-panel">
+    <!-- How it's read, or the matchup picked, in the same room. -->
+    <p class="intro" role="status">
+      <span class="muted" :class="{ gone: picked }">{{ t('chart.intro') }}</span>
+      <span v-if="picked" class="said">
+        <b>{{ typeName(picked.atk) }} → {{ typeName(picked.def) }}</b>
+        <b class="said-mult" :class="picked.cls">{{ formatMult(picked.m) }}</b>
+      </span>
+    </p>
+    <button type="button" class="btn download" :disabled="busy" @click="download">
+      <Download :size="14" :stroke-width="3" />{{ t('chart.download') }}
+    </button>
+    <div class="chart-box">
+      <table
+        ref="table"
+        class="chart"
+        role="grid"
+        :aria-label="t('title.chart')"
+        @mouseover="onOver"
+        @mouseleave="onLeave"
+        @click="onClick"
+        @keydown="onKey"
+        @focusin="onFocus"
+        @focusout="onLeave"
+      >
+        <thead>
+          <tr>
+            <th class="corner">
+              <span>{{ t('chart.atk') }} ↓</span><span>{{ t('chart.def') }} →</span>
+            </th>
+            <th v-for="(def, j) in TYPES" :key="def" :class="{ hl: hc === j, picked: sel?.c === j }">
+              <RouterLink v-tip:edges="canHover && typeName(def)" :to="{ name: 'matchups', query: { def } }">
+                <TypeIcon :type="def" />
+              </RouterLink>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(atk, i) in TYPES" :key="atk" :class="{ hl: hr === i }">
+            <th class="rowh" :class="{ picked: sel?.r === i }">
+              <RouterLink
+                v-tip:edges="canHover && typeName(atk)"
+                :to="{ name: 'matchups', query: { mode: 'atk', atk } }"
+              >
+                <TypeIcon :type="atk" />
+              </RouterLink>
+            </th>
+            <td
+              class="num"
+              v-for="(cell, j) in rows[i]"
+              :key="j"
+              :data-r="i"
+              :data-c="j"
+              :class="[cell.cls, { hc: hc === j, cur: hr === i && hc === j, selected: sel?.r === i && sel?.c === j }]"
+              v-tip:chart="cellName(i, j)"
+              role="gridcell"
+              :tabindex="active.r === i && active.c === j ? 0 : -1"
+              :aria-label="cellName(i, j)"
+              :aria-selected="sel?.r === i && sel?.c === j"
+            >
+              {{ cell.text }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
-
-  <div class="scroller">
-    <table ref="table" class="chart" @mouseover="onOver" @mouseleave="onLeave" @click="onClick">
-      <thead>
-        <tr>
-          <th class="corner">
-            <span>{{ t('chart.atk') }} ↓</span><span>{{ t('chart.def') }} →</span>
-          </th>
-          <th v-for="(def, j) in TYPES" :key="def" :class="{ hl: hc === j }">
-            <RouterLink :to="{ name: 'matchups', query: { def } }">
-              <TypeIcon :type="def" />
-            </RouterLink>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="(atk, i) in TYPES" :key="atk" :class="{ hl: hr === i }">
-          <th class="rowh">
-            <RouterLink :to="{ name: 'matchups', query: { mode: 'atk', atk } }">
-              <TypeIcon :type="atk" />
-            </RouterLink>
-          </th>
-          <td
-            class="num"
-            v-for="(cell, j) in rows[i]"
-            :key="j"
-            :data-r="i"
-            :data-c="j"
-            :class="[cell.cls, { hc: hc === j, cur: hr === i && hc === j, selected: sel?.r === i && sel?.c === j }]"
-            v-tip:chart="`${typeName(atk)} → ${typeName(TYPES[j]!)}: ${cell.m}×`"
-          >
-            {{ cell.text }}
-          </td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-
-  <button type="button" class="btn download" :disabled="busy" @click="download">
-    <Download :size="14" :stroke-width="3" />{{ t('chart.download') }}
-  </button>
 </template>
 
 <style scoped>
+.chart-panel {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
 .intro {
+  display: grid;
+  align-items: center;
   margin: 0;
+}
+.intro > * {
+  grid-area: 1 / 1;
+}
+.gone {
+  visibility: hidden;
+}
+.said {
+  font-size: 1.1em;
+}
+.said-mult {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 0.45em;
+}
+.said-mult.m-1 {
+  background: var(--cell);
 }
 .download {
   display: inline-flex;
@@ -131,26 +224,26 @@ onMounted(async () => {
   gap: 6px;
 }
 
-.scroller {
-  overflow-x: auto;
-  margin-bottom: 12px;
+/* Its margins on phones are this box's, not the table's: with its own, Firefox makes it wider than the panel. */
+.chart-box {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
-
+/* As wide as its panel, its columns alike. */
 .chart {
   /* Keep the dense chart compact: icons stay 1× on phones. */
   --icon-scale: 1;
-  /* Separate borders (each cell draws its right/bottom edge, the first row/column add top/left) rather than
-     collapsed: collapsed borders are shared half-and-half between cells, which on fractional-DPR phones leaves a
-     sliver to the left of the sticky column where scrolled cells show through. */
+  /* Each cell draws its right and bottom edges, the first row and column the rest. */
   border-collapse: separate;
   border-spacing: 0;
+  table-layout: fixed;
+  width: 100%;
   font-weight: bold;
-  background: var(--panel);
 }
 
 .chart th,
 .chart td {
-  border: 0 solid var(--border);
+  border: 0 solid var(--line);
   border-width: 0 1px 1px 0;
   padding: 0;
   text-align: center;
@@ -163,31 +256,28 @@ onMounted(async () => {
   border-left-width: 1px;
 }
 
+/* The defending types stay as the chart scrolls. */
 .chart thead th {
-  padding: 4px 2px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 5px 0;
+}
+.chart thead .corner {
+  z-index: 3;
+}
+.chart th {
   background: var(--panel-alt);
 }
 
 .chart td {
-  width: 36px;
-  min-width: 36px;
-  height: 24px;
+  height: 28px;
   cursor: pointer;
 }
 
-.rowh {
-  position: sticky;
-  left: 0;
-  z-index: 1;
-  padding: 2px 4px;
-  background: var(--panel-alt);
-}
-
 .corner {
-  position: sticky;
-  left: 0;
-  z-index: 2;
-  font-size: calc(9px * var(--text-scale));
+  width: 52px;
+  font-size: 0.81em;
   font-weight: normal;
   color: var(--muted);
   line-height: 1.2;
@@ -200,22 +290,79 @@ onMounted(async () => {
 .chart th a {
   display: inline-block;
   line-height: 0;
+  vertical-align: middle;
 }
 
+/* The row and the column of the cell under the pointer or the keyboard, or else of the one picked. */
 .chart thead th.hl,
 .chart tr.hl .rowh {
   background: var(--hover);
 }
 .chart tr.hl td,
 .chart td.hc {
-  box-shadow: inset 0 0 0 999px rgb(127 160 220 / 0.08);
+  box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--text) 8%, transparent);
 }
 .chart td.cur {
-  outline: 1px solid var(--accent);
+  outline: 1px solid var(--text);
   outline-offset: -1px;
 }
+/* The one picked: its two types on the selection's yellow, its own color kept, as it's the answer. */
+.chart thead th.picked,
+.chart tr .rowh.picked {
+  background: var(--sel);
+}
 .chart td.selected {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--text);
   outline-offset: -2px;
+}
+.chart td:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+
+/* Phones: the button under the chart, which goes to the panel's edges. */
+@media (max-width: 720px) {
+  .chart-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chart-box {
+    margin-inline: calc(-1 * var(--panel-pad));
+  }
+  .download {
+    order: 1;
+    justify-self: start;
+  }
+}
+/* Too narrow for every column: the chart scrolls sideways, its rows low enough for all of it to fit
+   a phone's height, and up and down too on a shorter screen, in a box of its own, so both its
+   headers stay. The box leaves room for what's under it, so its top is still on screen at the page's end. */
+@container (max-width: 600px) {
+  .chart-box {
+    /* As tall as lets the 18 rows end with the first screen: 265px is what's over them. */
+    --row: clamp(24px, calc((100svh - 265px) / 18), 36px);
+    max-height: max(300px, calc(100svh - 190px));
+    overflow: auto;
+    overscroll-behavior-x: contain;
+  }
+  .chart {
+    min-width: calc(40px + 18 * (var(--row) + 8px));
+  }
+  .chart td {
+    height: var(--row);
+    scroll-margin: 36px 0 0 44px;
+  }
+  .chart .rowh {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+  }
+  .corner {
+    left: 0;
+    width: 40px;
+    font-size: 0.7em;
+  }
+  .chart thead th {
+    padding: 3px 0;
+  }
 }
 </style>

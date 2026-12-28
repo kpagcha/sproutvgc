@@ -28,6 +28,8 @@ As of 2026-12-27:
 - **Done:** the type matchups, called done by the owner on 2026-12-28 after two phases, on branch `redesign-type-tools`
   ([pages/type-matchups.md](pages/type-matchups.md)). Not checked: hover, the keyboard, the modern artwork, a real phone, Firefox, Safari, a
   screen reader.
+- **Done:** the type chart, called done by the owner on 2026-12-28 after two phases, on the same branch
+  ([pages/type-chart.md](pages/type-chart.md)). Not checked: Safari, a screen reader.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   A page takes the changed colors through `.look` until step 2.
 - **Next: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
@@ -252,7 +254,7 @@ Pokémon's meta page.
 | Page          | Address                 | View               | Status | Stands out                | Main work                                                                                                                                                                            |
 | ------------- | ----------------------- | ------------------ | ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Type matchups | `/tools/types/matchups` | `TypeMatchupsView` | Done   | The weaknesses, the holes | Phase 2. Its checks left, under Now. `TypePicker`, `DefenseResults`, `OffenseResults`; also `/def` and `/atk`, one side each. Note: [pages/type-matchups.md](pages/type-matchups.md) |
-| Type chart    | `/tools/types/chart`    | `TypeChartView`    | To do  | The multipliers           | The multipliers' colors (`--m*`) on the new surfaces                                                                                                                                 |
+| Type chart    | `/tools/types/chart`    | `TypeChartView`    | Done   | The multipliers           | Phase 2. Its checks left, under Now. Note: [pages/type-chart.md](pages/type-chart.md). The multipliers' colors (`--m*`) on the new surfaces                                          |
 
 ### 6. Usage: rankings and meta pages
 
