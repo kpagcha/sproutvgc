@@ -22,6 +22,52 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "end-of-year-celebration-tour-2026": {
+    "id": "end-of-year-celebration-tour-2026",
+    "n": 1797991209,
+    "key": "6b2b2b29ef9304f9b97ac053",
+    "format": 1,
+    "name": "End of Year Celebration Tour",
+    "date": "2026-12-28",
+    "players": 20,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2889, "name": "Chandeliere Tours" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2b2b29ef9304f9b97ac053/standings",
+    "teams": 20,
+    "winner": {
+      "player": "TitanoPigro3",
+      "country": "IT",
+      "team": ["aerodactyl", "lycanrocdusk", "charizardmegay", "venusaur", "raichumegay", "metagross"]
+    }
+  },
+  "sketch-academy-sunday-regulation-m-d-tournament-2026-03ef48": {
+    "id": "sketch-academy-sunday-regulation-m-d-tournament-2026-03ef48",
+    "n": 1797847507,
+    "key": "6b28f9d3688eccc4e903ef48",
+    "format": 1,
+    "name": "Sketch Academy Sunday Regulation M-D Tournament",
+    "date": "2026-12-28",
+    "players": 25,
+    "topCut": 8,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1651, "name": "Sketch Academy" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b28f9d3688eccc4e903ef48/standings",
+    "teams": 25,
+    "winner": {
+      "player": "Evan M",
+      "country": "US",
+      "team": ["floettemega", "raichumegay", "basculegion", "rillaboom", "incineroar", "volcarona"]
+    }
+  },
   "outlanders-trainers-camp-encampment-5-2026": {
     "id": "outlanders-trainers-camp-encampment-5-2026",
     "n": 1798340786,
@@ -1563,6 +1609,29 @@
       "team": ["charizardmegay", "floettemega", "basculegion", "garchomp", "kingambit", "whimsicott"]
     }
   },
+  "sky-pillar-weekly-competition-ss10-w2-2026": {
+    "id": "sky-pillar-weekly-competition-ss10-w2-2026",
+    "n": 1797179214,
+    "key": "6b1ec74ed3a8bbad63668eae",
+    "format": 1,
+    "name": "Sky Pillar Weekly Competition - SS10 - W2",
+    "date": "2026-12-18",
+    "players": 22,
+    "topCut": 9,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2794, "name": "Zorya Academy" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1ec74ed3a8bbad63668eae/standings",
+    "teams": 22,
+    "winner": {
+      "player": "Dkhoi3005",
+      "country": "VN",
+      "team": ["charizardmegay", "sneasler", "whimsicott", "greninjamega", "indeedee", "basculegion"]
+    }
+  },
   "friday-fight-night-86-50-prize-team-report-m-d-2026": {
     "id": "friday-fight-night-86-50-prize-team-report-m-d-2026",
     "n": 1797064010,
@@ -3102,6 +3171,29 @@
       "player": "Raincastle",
       "country": "",
       "team": ["rillaboom", "staraptormega", "raichumegay", "primarina", "heatran", "dragapult"]
+    }
+  },
+  "sky-pillar-weekly-competition-ss10-w1-2026": {
+    "id": "sky-pillar-weekly-competition-ss10-w1-2026",
+    "n": 1796624212,
+    "key": "6b164f5410f9412be58b7af1",
+    "format": 1,
+    "name": "Sky Pillar Weekly Competition - SS10 - W1",
+    "date": "2026-12-11",
+    "players": 34,
+    "topCut": 13,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2794, "name": "Zorya Academy" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b164f5410f9412be58b7af1/standings",
+    "teams": 34,
+    "winner": {
+      "player": "Nghi Xu",
+      "country": "VN",
+      "team": ["rillaboom", "incineroar", "basculegion", "sneasler", "raichumegay", "floettemega"]
     }
   },
   "vgc-indigo-league-10-prize-shiny-dondozo-2026": {
