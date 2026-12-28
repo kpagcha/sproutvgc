@@ -36,6 +36,8 @@ interface Weakness {
   weak: { pokemon: PokemonId; worst: boolean }[]
   resist: { pokemon: PokemonId; immune: boolean }[]
 }
+/** Two or more are weak to it, or one doubly: the rest any team has a few of. */
+const serious = (w: Weakness) => w.weak.length > 1 || w.weak.some((x) => x.worst)
 const weaknesses = computed<Weakness[]>(() => {
   const by = defenseOf(counted.value)
   const score = (w: Weakness) => w.weak.length - w.resist.length
@@ -46,14 +48,26 @@ const weaknesses = computed<Weakness[]>(() => {
     resist: by[type].filter((x) => x.mult < 1).map((x) => ({ pokemon: x.pokemon, immune: x.mult === 0 })),
   }))
     .filter((w) => score(w) > 0 || (w.weak.length >= 2 && score(w) === 0))
-    .sort((a, b) => score(b) - score(a) || worst(b) - worst(a) || b.weak.length - a.weak.length)
+    .sort(
+      (a, b) =>
+        Number(serious(b)) - Number(serious(a)) ||
+        score(b) - score(a) ||
+        worst(b) - worst(a) ||
+        b.weak.length - a.weak.length,
+    )
 })
 
-// Null with no attacking moves among them yet.
-const uncovered = computed<TypeId[] | null>(() => {
+// What their moves don't hit super effectively: its heading and the types it's of. With more than half of the types, the
+// few they do instead, the shorter answer; a sentence alone with every type or none. Null with no attacking moves yet.
+const offense = computed<{ head: string; types: TypeId[] } | null>(() => {
   const by = offenseOf(counted.value)
   if (!by.normal.length) return null
-  return TYPES.filter((type) => !by[type].some((x) => x.mult > 1))
+  const hit = TYPES.filter((type) => by[type].some((x) => x.mult > 1))
+  if (hit.length === TYPES.length) return { head: t('builder.gaps.covered'), types: [] }
+  if (!hit.length) return { head: t('builder.gaps.noneCovered'), types: [] }
+  return hit.length < TYPES.length / 2
+    ? { head: t('builder.gaps.only'), types: hit }
+    : { head: t('builder.gaps.uncovered'), types: TYPES.filter((type) => !hit.includes(type)) }
 })
 
 const name = (id: PokemonId) => refName(pokemon(id))
@@ -108,18 +122,20 @@ const resisting = (w: Weakness) =>
         </button>
       </div>
     </header>
-    <div class="answers">
+    <div>
       <div class="answer">
         <h3>{{ t('builder.gaps.weak') }}</h3>
         <ul v-if="weaknesses.length" class="weak">
-          <li v-for="w in weaknesses" :key="w.type">
-            <TypeIcon :type="w.type" />
-            <b class="type-name">{{ typeName(w.type) }}</b>
-            <span class="who">
-              <span v-for="(x, i) in w.weak" :key="i" v-tip="name(x.pokemon)" class="who-mon"
-                ><span class="sr-only">{{ name(x.pokemon) }}</span
-                ><PokemonIcon :id="x.pokemon" :scale="0.75" /><span v-if="x.worst" class="worst">4×</span></span
-              >
+          <li v-for="w in weaknesses" :key="w.type" :class="{ lone: !serious(w) }">
+            <span class="against">
+              <TypeIcon :type="w.type" />
+              <b class="type-name">{{ typeName(w.type) }}</b>
+              <span class="who">
+                <span v-for="(x, i) in w.weak" :key="i" v-tip="name(x.pokemon)" class="who-mon"
+                  ><span class="sr-only">{{ name(x.pokemon) }}</span
+                  ><PokemonIcon :id="x.pokemon" :scale="0.75" /><span v-if="x.worst" class="worst">4×</span></span
+                >
+              </span>
             </span>
             <span v-if="w.resist.length" class="resist">
               <span v-for="g in resisting(w)" :key="g.word" class="resist-group">
@@ -135,15 +151,13 @@ const resisting = (w: Weakness) =>
         <p v-else class="muted">{{ t('builder.gaps.noWeak') }}</p>
       </div>
       <div class="answer">
-        <!-- None: the sentence alone, the heading saying the opposite. -->
-        <h3 v-if="!uncovered || uncovered.length">{{ t('builder.gaps.uncovered') }}</h3>
-        <p v-if="!uncovered" class="muted">{{ t('builder.coverage.noMoves') }}</p>
-        <ul v-else-if="uncovered.length" class="open">
-          <li v-for="type in uncovered" :key="type">
+        <h3>{{ offense ? offense.head : t('builder.gaps.uncovered') }}</h3>
+        <p v-if="!offense" class="muted">{{ t('builder.coverage.noMoves') }}</p>
+        <ul v-else-if="offense.types.length" class="open">
+          <li v-for="type in offense.types" :key="type">
             <TypeIcon :type="type" /><b class="type-name">{{ typeName(type) }}</b>
           </li>
         </ul>
-        <h3 v-else>{{ t('builder.gaps.covered') }}</h3>
       </div>
     </div>
   </section>
@@ -232,45 +246,66 @@ const resisting = (w: Weakness) =>
   outline: 3px solid var(--focus);
   outline-offset: -3px;
 }
-/* Its two answers side by side, a hairline between; one under the other on phones. */
-.answers {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  gap: 16px;
-}
+/* Its two answers one over the other, a hairline between, each only as tall as its own list: its heading, then its types
+   under it, across. */
 .answer + .answer {
-  padding-left: 16px;
-  border-left: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
 }
 h3 {
-  margin: 0 0 8px;
+  margin: 0;
   font-size: 1.1em;
+  line-height: 1.3;
 }
 .answer p {
   margin: 0;
+}
+.answer h3 + :is(p, ul) {
+  margin-top: 8px;
 }
 ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.weak li {
+/* A chip a type, as wide as what's in it: who's weak to it, then, past a hairline, who resists it. */
+.weak,
+.open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.gaps li {
   display: flex;
   align-items: center;
-  gap: 0 8px;
+  gap: 6px;
   min-height: 32px;
+  padding: 0 9px 0 4px;
+  background: var(--cell);
 }
-.weak li + li {
-  border-top: 1px solid var(--line);
+.gaps .type-name {
+  font-size: 0.92em;
 }
-.weak .type-name {
-  width: 5.2em;
+/* One Pokémon's alone, quieter: no fill. */
+.gaps .lone {
+  padding-left: 0;
+  background: none;
+}
+.lone .type-name {
+  font-weight: normal;
+}
+/* Its type badges flat, as the slots'. */
+:root:root .gaps :deep(.type-badge) {
+  box-shadow: none;
+}
+.against {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .who {
   display: flex;
-  flex: 1 0 auto;
-  max-width: 60%;
-  flex-wrap: wrap;
 }
 .who-mon {
   display: inline-flex;
@@ -286,52 +321,27 @@ ul {
   white-space: nowrap;
 }
 .worst {
-  margin-right: 4px;
   font-size: 0.85em;
   font-weight: bold;
   color: var(--bad);
 }
 .resist {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-  justify-content: flex-end;
-  margin-left: auto;
+  gap: 0 10px;
+  align-self: stretch;
+  align-items: center;
+  margin-left: 2px;
+  padding-left: 6px;
   font-size: 0.85em;
   color: var(--muted);
+  border-left: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
 }
 .resist-group {
   display: inline-flex;
   gap: 4px;
   align-items: center;
 }
-.open {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.open li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 30px;
-  padding: 0 9px 0 4px;
-  background: var(--cell);
-}
-.open .type-name {
-  font-size: 0.92em;
-}
 @media (max-width: 720px) {
-  /* Who resists it under who's weak to it. */
-  .weak li {
-    flex-wrap: wrap;
-    padding-block: 4px;
-  }
-  .resist {
-    flex-basis: 100%;
-    justify-content: flex-start;
-    padding-left: 34px;
-  }
   /* The heading and the count on a line, the Pokémon across the one under it. */
   :root:root:root:root .part-strip {
     padding-block: 6px 8px;
@@ -359,14 +369,6 @@ ul {
     flex: 1;
     justify-content: center;
     padding: 3px 0;
-  }
-  .answers {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .answer + .answer {
-    padding: 14px 0 0;
-    border-top: 1px solid var(--line);
-    border-left: 0;
   }
 }
 </style>

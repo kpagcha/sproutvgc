@@ -2125,6 +2125,8 @@ export const messages = {
   'builder.gaps.immune': 'immune',
   'builder.gaps.noWeak': 'No type stands out.',
   'builder.gaps.uncovered': 'No super effective move against',
+  'builder.gaps.only': 'Super effective only against',
+  'builder.gaps.noneCovered': 'No type is hit super effectively.',
   'builder.gaps.covered': 'Your team hits every type super effectively.',
   'builder.coverage.resists': 'Resists',
   'builder.coverage.weak': 'Weak',

@@ -41,6 +41,8 @@ Built, with the owner:
   does (the owner, 2026-12-28). Tried and turned down: a count, a column as loud as who's weak, their names.
 - Its second answer reads "No super effective move against", then the types; with none, "Your team hits every type super effectively." in its
   place (the owner, 2026-12-28). It was "Not covered", which confused.
+- **Its answers one over the other**, across the panel, each heading on its own row (the owner, 2026-12-28), both in chips as wide as what's in them, a weakness of one Pokémon alone with no fill, after those shared or 4×: side by side, two lists of
+  unrelated lengths left a hole. With more than half of the types missing, it lists the few hit instead, "Super effective only against".
 - **Notes a line** until written in, then as tall as its text.
 - Item and move names whole at 920 and 360px; the data button beside the title on phones; room round a strip's heading over its switch.
 
