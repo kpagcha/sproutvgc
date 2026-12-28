@@ -47,6 +47,8 @@ Turned down: Tournaments under Power.
 - The team panel reviewed (2026-12-28): slots in line with the panel's edge; only the names bold, the rest in one size; unset parts apart from each
   other; the slot's menu 38px to a finger; Bringing says "Pick up to 4"; and Weak to lists what two or more are weak to unless more resist it, as
   counting only the lopsided ones could leave it empty with real gaps.
+- **The slots lie on the page's color**, their heads on `--cell`: the owner found them hard to tell apart in dark. More room between them alone, and the
+  stronger heads alone, weren't enough.
 - A slot is pinned beside the charts alone, Tournaments over them at its full width.
 - **Slots two to a row, three rows** (the owner, 2026-12-28), for the moves to fit: no move's name is cut, from 360px up (on phones a long one takes two
   lines). In the moves' two columns: the head has its name over its types, and its item over its ability; the row under it its nature and

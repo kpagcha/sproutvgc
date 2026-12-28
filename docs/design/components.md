@@ -117,7 +117,8 @@ the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
 A team's set as a sheet: 1px ink round it, hairlines between its parts, its moves on faint cells. Each part is a button in the text's
 color, filled under the pointer, a dashed box until it's picked; an empty slot is one
 dashed box, as tall as the slots beside it. No pencils nor cells of their own: six slots of nine parts would be
-all pencils. _`TeamSlot`; the team builder's._
+all pencils. Several lie on the page's own color (`--bg`) across the panel,
+12px apart, each headed by a strip in `--cell`: on the panel's color, dark's black outline is 1.4:1 and they run together (2026-12-28). _`TeamSlot`; the team builder's._
 
 ## Compact set
 

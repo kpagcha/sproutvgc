@@ -317,13 +317,14 @@ const chipText = computed(() =>
   align-items: center;
   gap: 10px;
   padding: 2px 6px 2px 6px;
-  background: var(--panel-alt);
+  background: var(--cell);
   border-bottom: 1px solid var(--line);
 }
 /* Empty: one dashed box, the whole of it the button. As tall as the slots beside it, and in a row of empty ones as a slot
    just picked, so the rows under don't move; one to a row, short. */
 .set.empty {
   align-self: stretch;
+  background: none;
   min-height: 163px;
 }
 .empty .set-top {
@@ -646,7 +647,7 @@ const chipText = computed(() =>
     align-self: stretch;
     justify-self: stretch;
     margin: -5px -8px;
-    background: var(--panel-alt);
+    background: var(--cell);
     border-bottom: 1px solid var(--line);
   }
   .set:not(.empty) :is(.set-head, .set-who, .set-types, .set-line, .set-facts) {

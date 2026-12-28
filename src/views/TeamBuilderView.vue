@@ -1756,14 +1756,21 @@ section {
   font-weight: bold;
   color: var(--bad);
 }
-/* Two to a row, for every move's name to fit whole. */
+/* Two to a row, for every move's name to fit whole; on the page's own color, across the panel, for each card to stand
+   apart: on the panel's, a black outline in dark is all but lost. */
 .sets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 4px 0 12px;
+  gap: 12px;
+  margin: 0 calc(-1 * var(--panel-pad));
+  padding: 12px var(--panel-pad);
+  background: var(--bg);
+  border-top: 1px solid var(--line);
   list-style: none;
+}
+/* With nothing under them (an empty team), to the panel's foot. */
+.sets:last-child {
+  margin-bottom: calc(-1 * var(--panel-pad));
 }
 @media (max-width: 520px) {
   .sets {
