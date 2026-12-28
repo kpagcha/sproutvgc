@@ -3,7 +3,8 @@
 The chart's tab of the type tools (`/tools/types/chart`). The whole site's redesign is in [handoff.md](../handoff.md); its other tab is in
 [type-matchups.md](type-matchups.md). Written 2026-12-28.
 
-Done, on branch `redesign-type-tools`: called done by the owner on 2026-12-28, after phase 2, tried on their phone. What stands out: **the multiplier where a row meets a column**.
+Phases 1 and 2 done and committed on branch `redesign-type-tools`, called done by the owner on 2026-12-28 after trying it on their phone. Phase 3
+asked for later that day, not started: where to start is in [type-matchups.md](type-matchups.md#phase-3-where-to-start), for both pages. What stands out: **the multiplier where a row meets a column**.
 Strong color: the multipliers', and yellow for the two types of the cell picked.
 
 Every phase, side by side: [its artifact](https://claude.ai/artifact/82zbTY6eZ7b94rnYPED3N6), private to the owner. What makes it is in `notes/scratch/type-chart-phases/` (untracked, in
@@ -57,4 +58,4 @@ Tried there too: the keyboard, a tap on a phone, a type pointed at, 320px, the m
 In Firefox at 1100, 720, 412 and 360px: the chart ran past its panel on phones (the owner's screenshot), as a table with margins of its own is
 made wider there; the margins are a box's round it since. `ff.mjs`, beside `shots.mjs`, takes Firefox's screenshots.
 
-Not checked: a real phone's touch, Safari, a screen reader.
+Not checked: Safari, a screen reader.

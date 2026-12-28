@@ -3,7 +3,8 @@
 The matchups tab of the type tools (`/tools/types/matchups`, and `/def` and `/atk`, one side each). The whole site's redesign is in
 [handoff.md](../handoff.md). Written 2026-12-28.
 
-Done, on branch `redesign-type-tools`: called done by the owner on 2026-12-28, after phase 2. What stands out: **the weaknesses, and the holes in the
+Phases 1 and 2 done and committed on branch `redesign-type-tools`, called done by the owner on 2026-12-28. Phase 3 asked for later that day, not
+started. What stands out: **the weaknesses, and the holes in the
 coverage**. Strong color: the multipliers' (on the damage taken, and on what a moveset doesn't hit super effectively), and yellow for the types
 picked.
 
@@ -47,6 +48,39 @@ How they were built:
   Immune stays black on both sides.
 - The names picked take the hint's place without moving anything, on wide screens alone: elsewhere the badges have their names.
 - On phones the offense's types go under their multiplier.
+
+## Phase 3: where to start
+
+For this page and the type chart, in a new session. Nothing is proposed or built. The rules are in [handoff.md](../handoff.md#phase-3-creativity):
+one or two ideas a page, each with what it gains, what it risks and whether you'd do it; a mockup to play with first, with real data, apart
+from the app; built only on the owner's word. What's added takes the place of what says the same.
+
+What the two pages don't do today, noticed while redoing them. Facts to think from, not ideas agreed:
+
+- The two sides of the matchups know nothing of each other: a Pokémon's types and its moves are read apart.
+- Types are picked by hand alone, not from a Pokémon, a set or a saved team.
+- The coverage counts all 171 single and dual types alike, whether any Pokémon has them or players use it.
+- The chart answers one matchup at a time; a whole type is a link away, to the matchups.
+- The two pages say the same facts in two shapes, and carry nothing from one to the other.
+- The team builder's type gaps (`TeamGaps`, on branch `redesign-team-builder`) already answer for a team: don't repeat them.
+
+The owner's taste, from phases 1 and 2:
+
+- No accented (blue) bands on the matchups. Bold only where it points at something.
+- On a phone nothing tiny: 18px cells were turned down at once. What's tall should fit a regular phone's height, theirs a Xiaomi 17T, about
+  412 by 800 of page.
+- They try it on their phone, in Firefox: check both browsers before showing anything.
+
+To work on it:
+
+- `npx vite --port 5191 --strictPort` in the worktree (its packages are installed). Give the owner the link in the state shown, with `localhost` and
+  with the computer's network address, for the phone, as well as the artifact.
+- Before is shot already: phase 3's screenshots are phase `3`. In the main checkout, `notes/scratch/type-matchups-phases/` and
+  `type-chart-phases/`, run from inside: `BASE=http://localhost:5191 node shots.mjs 3 [names]`, then `node webp.cjs 3`. `ff.mjs`, in the chart's,
+  is Firefox, at 412, 360, 720 and 1100px, for both pages.
+- In each `index.html`: the phase's name in `N`, and what changed as one more list in each entry of `S` and `P`.
+- An artifact is updated from files in the session's own folder: copy `index.html` and `art/` to the worktree's `notes/scratch/` first. A page has
+  one artifact, which grows with each phase; it's never a new one.
 
 ## Where things are
 
