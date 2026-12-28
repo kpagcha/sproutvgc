@@ -636,6 +636,17 @@ On the bulk tiers, 2026-12-26, from their redesign.
 - Settings over a list are its panel's quiet head, not a darker slab.
 - Where it could go: the power tiers have it; the rankings' overview, a tournament's Pokémon.
 
+## 42. Both sides on one board
+
+On the type matchups and the type chart, 2026-12-28, their phase 3.
+
+- Two results read apart are joined on a board, one across and one down, with the things themselves in its cells: the corner says who's a problem. A count of
+  every case there could be said nothing of who it was.
+- Rows and columns with nothing in them are left out, not drawn empty.
+- What a choice would add is on the choice itself, before it's made; pointed at, what it changes stands out.
+- A table sorts itself by what's picked on its edges, and glides there, so the eye follows. What it's sorted by is first, ruled off, and stays on phones.
+- Where it could go: the damage calculator's Meta tab, the team builder's coverage.
+
 ## Not kept
 
 ### Common values as cards

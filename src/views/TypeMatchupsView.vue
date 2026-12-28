@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, ref, shallowReactive } from 'vue'
+import { computed, onScopeDispose, ref, shallowReactive, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { isType, type TypeId } from '@/data/types'
+import { isType, TYPES, type TypeId } from '@/data/types'
 import { t, typeName } from '@/i18n'
 import '@/styles/look.css'
+import { useMeta } from '@/composables/useMeta'
+import { gainedWith, loadField, type FieldMon } from '@/lib/typeField'
 import TypePicker from '@/components/TypePicker.vue'
 import DefenseResults from '@/components/DefenseResults.vue'
 import OffenseResults from '@/components/OffenseResults.vue'
+import TypeField from '@/components/TypeField.vue'
 import JumpButton from '@/components/JumpButton.vue'
 import BandTabs from '@/components/BandTabs.vue'
 
@@ -64,6 +67,40 @@ function setQuery(patch: Record<string, string | undefined>) {
   return router.replace({ query: q })
 }
 
+// The Pokémon players use, which the board under the panels sets both sides against (`TypeField`).
+const { snapshot, data } = useMeta()
+const mons = shallowRef<FieldMon[] | null>(null)
+watch(
+  data,
+  async (d) => {
+    const s = snapshot.value
+    if (!d || !s) return
+    const field = await loadField(s, d)
+    if (data.value === d) mons.value = field
+  },
+  { immediate: true },
+)
+// By each attacking type, how many of them it would hit super effectively that the ones picked don't, or for one of those
+// picked, that the rest wouldn't. With four picked there's no room for one more to add.
+const gains = computed(() => {
+  const counts = TYPES.map((type) => ({
+    type,
+    on: atk.value.includes(type),
+    n: mons.value ? gainedWith(type, atk.value, mons.value).length : null,
+  }))
+  const best = Math.max(1, ...counts.filter((c) => !c.on).map((c) => c.n ?? 0))
+  const full = atk.value.length >= SIDES.atk.max
+  return Object.fromEntries(
+    counts.map(({ type, on, n }) => [
+      type,
+      { text: n === null || (full && !on) ? '' : `${on ? '−' : '+'}${n}`, best: !on && !full && n === best },
+    ]),
+  ) as Record<TypeId, { text: string; best: boolean }>
+})
+/** The attacking type under the pointer. */
+const pointed = shallowRef<TypeId | null>(null)
+const canHover = window.matchMedia('(hover: hover)').matches
+
 // The side whose results the scrolling and the floating button follow: the open tab, or side by side, the last one
 // picked from.
 const lastPicked = ref<Side>(mode.value)
@@ -105,14 +142,19 @@ function pick(which: Side, v: TypeId[]) {
         :model-value="picked[s]"
         :max="SIDES[s].max"
         :compact="cols"
+        :notes="s === 'atk' ? gains : undefined"
+        @point="(type) => (pointed = s === 'atk' && canHover ? type : null)"
         @update:model-value="(v) => pick(s, v)"
       />
+      <p v-if="s === 'atk'" class="gains-key muted">{{ t('matchups.gains') }}</p>
       <div v-if="picked[s].length" :ref="setResults[s]" :data-side="s" class="results">
         <DefenseResults v-if="s === 'def'" :types="def" />
         <OffenseResults v-else :types="atk" />
       </div>
       <p v-else class="empty">{{ t('matchups.selectHint') }}</p>
     </section>
+
+    <TypeField class="field" :mons :def="single === 'atk' ? [] : def" :atk="single === 'def' ? [] : atk" :pointed />
 
     <JumpButton :target="results" :label="t('matchups.toResults')" />
   </div>
@@ -128,6 +170,17 @@ function pick(which: Side, v: TypeId[]) {
 /* Lets each column shrink to its half, so the pickers and results wrap instead of widening it. */
 .side {
   min-width: 0;
+}
+.field {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+:not(.cols) > .field {
+  margin-top: 12px;
+}
+.gains-key {
+  margin: 6px 0 0;
+  font-size: 0.85em;
 }
 .side-title {
   font-size: 1.1em;

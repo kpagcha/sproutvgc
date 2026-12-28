@@ -448,7 +448,7 @@ const termRows = useId()
               </div>
             </div>
             <div role="cell">
-              <TypeIcon v-tip:group="typeName(r.data.type)" :type="r.data.type" />
+              <TypeIcon v-tip:types.slow="typeName(r.data.type)" :type="r.data.type" />
             </div>
             <div role="cell">
               <CategoryIcon v-tip:group="t(`move.category.${r.data.category}`)" :category="r.data.category" />

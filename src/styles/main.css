@@ -64,13 +64,13 @@
 
   --m0-bg: #2f2f2f;
   --m0-fg: #ffffff;
-  --m025-bg: #c0392b;
+  --m025-bg: #a92a1f;
   --m025-fg: #ffffff;
-  --m05-bg: #f4b6b0;
-  --m05-fg: #6b1510;
-  --m2-bg: #a9dba0;
-  --m2-fg: #134a13;
-  --m4-bg: #3a9a3a;
+  --m05-bg: #ee9a8c;
+  --m05-fg: #4f0f09;
+  --m2-bg: #8ccb8b;
+  --m2-fg: #0c3a16;
+  --m4-bg: #1f7a3a;
   --m4-fg: #ffffff;
 }
 
@@ -114,14 +114,14 @@
 
     --m0-bg: #000000;
     --m0-fg: #bbbbbb;
-    --m025-bg: #a1302a;
-    --m025-fg: #ffffff;
-    --m05-bg: #5c2a28;
-    --m05-fg: #f4b6b0;
-    --m2-bg: #2b5a2b;
-    --m2-fg: #c3ecbc;
-    --m4-bg: #3e923e;
-    --m4-fg: #ffffff;
+    --m025-bg: #e8705f;
+    --m025-fg: #2a0805;
+    --m05-bg: #81352e;
+    --m05-fg: #ffd9d3;
+    --m2-bg: #2c6e3f;
+    --m2-fg: #d9f5dc;
+    --m4-bg: #63c67c;
+    --m4-fg: #10240f;
   }
 }
 
@@ -164,14 +164,14 @@
 
   --m0-bg: #000000;
   --m0-fg: #bbbbbb;
-  --m025-bg: #a1302a;
-  --m025-fg: #ffffff;
-  --m05-bg: #5c2a28;
-  --m05-fg: #f4b6b0;
-  --m2-bg: #2b5a2b;
-  --m2-fg: #c3ecbc;
-  --m4-bg: #3e923e;
-  --m4-fg: #ffffff;
+  --m025-bg: #e8705f;
+  --m025-fg: #2a0805;
+  --m05-bg: #81352e;
+  --m05-fg: #ffd9d3;
+  --m2-bg: #2c6e3f;
+  --m2-fg: #d9f5dc;
+  --m4-bg: #63c67c;
+  --m4-fg: #10240f;
 }
 
 /* Phones get larger text and type icons. */

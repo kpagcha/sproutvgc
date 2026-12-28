@@ -3,8 +3,8 @@
 The matchups tab of the type tools (`/tools/types/matchups`, and `/def` and `/atk`, one side each). The whole site's redesign is in
 [handoff.md](../handoff.md). Written 2026-12-28.
 
-Phases 1 and 2 done and committed on branch `redesign-type-tools`, called done by the owner on 2026-12-28. Phase 3 asked for later that day, not
-started. What stands out: **the weaknesses, and the holes in the
+Phases 1 and 2 done and committed on branch `redesign-type-tools`, called done by the owner on 2026-12-28. Phase 3 built later that day from a
+mockup, with the owner. What stands out: **the weaknesses, and the holes in the
 coverage**. Strong color: the multipliers' (on the damage taken, and on what a moveset doesn't hit super effectively), and yellow for the types
 picked.
 
@@ -49,20 +49,31 @@ How they were built:
 - The names picked take the hint's place without moving anything, on wide screens alone: elsewhere the badges have their names.
 - On phones the offense's types go under their multiplier.
 
-## Phase 3: where to start
+## Phase 3: the Pokémon players use
 
-For this page and the type chart, in a new session. Nothing is proposed or built. The rules are in [handoff.md](../handoff.md#phase-3-creativity):
-one or two ideas a page, each with what it gains, what it risks and whether you'd do it; a mockup to play with first, with real data, apart
-from the app; built only on the owner's word. What's added takes the place of what says the same.
+2026-12-28, for this page and the type chart. Three ideas mocked up together, [to play with](https://claude.ai/artifact/KtMi8FvHVaFbhqArNbfYH5), all
+three picked and built the same day. The chart's is in [its note](type-chart.md#phase-3-sorted-by-the-types-picked).
 
-What the two pages don't do today, noticed while redoing them. Facts to think from, not ideas agreed:
+1. The board: the Pokémon players use, by how hard you hit them and they hit you. It joins the two sides, and takes the place of the bar of 171 type
+   pairs and of Resisted or immune.
+2. What each attacking type would add, or takes away, in Pokémon hit super effectively, on the picker itself.
 
-- The two sides of the matchups know nothing of each other: a Pokémon's types and its moves are read apart.
-- Types are picked by hand alone, not from a Pokémon, a set or a saved team.
-- The coverage counts all 171 single and dual types alike, whether any Pokémon has them or players use it.
-- The chart answers one matchup at a time; a whole type is a link away, to the matchups.
-- The two pages say the same facts in two shapes, and carry nothing from one to the other.
-- The team builder's type gaps (`TeamGaps`, on branch `redesign-team-builder`) already answer for a team: don't repeat them.
+Decided by the owner:
+
+- Who's on it: over 1% usage, not a fixed number, and while a new regulation has no data of its own, those on over 1% of its tournament teams too, new to it
+  (Regieleki) or risen (Dragonite). Online events of 20 players or more, as the tournaments' pages.
+- One known from the tournaments alone has no share said.
+- The multipliers in richer greens and reds, on the whole site. Teal and red was built first, then changed for them; the logo's olive with brick was
+  mocked up too.
+
+How it was built:
+
+- A row or column with no one in it is left out: a moveset is rarely resisted by all, so three by three was mostly empty.
+- Each Pokémon counts as one, whatever its usage: "+8" is Pokémon. Weighing them by usage was offered, not taken.
+- It's types, abilities and moves, not power: a weak move counts as a strong one.
+- On a phone it's over a screen tall.
+- The keyboard's ring on a type is in the text's color, not yellow, which in dark read as picked.
+- The teams come from the tournaments' search file (277 KB for M-D today, compressed), loaded only while another regulation's data stands in.
 
 The owner's taste, from phases 1 and 2:
 
@@ -75,7 +86,7 @@ To work on it:
 
 - `npx vite --port 5191 --strictPort` in the worktree (its packages are installed). Give the owner the link in the state shown, with `localhost` and
   with the computer's network address, for the phone, as well as the artifact.
-- Before is shot already: phase 3's screenshots are phase `3`. In the main checkout, `notes/scratch/type-matchups-phases/` and
+- A phase's screenshots, phase 3's being `3`: in the main checkout, `notes/scratch/type-matchups-phases/` and
   `type-chart-phases/`, run from inside: `BASE=http://localhost:5191 node shots.mjs 3 [names]`, then `node webp.cjs 3`. `ff.mjs`, in the chart's,
   is Firefox, at 412, 360, 720 and 1100px, for both pages.
 - In each `index.html`: the phase's name in `N`, and what changed as one more list in each entry of `S` and `P`.
@@ -83,6 +94,10 @@ To work on it:
   one artifact, which grows with each phase; it's never a new one.
 
 ## Where things are
+
+- `TypeField`: the board. `src/lib/typeField.ts`: who's on it, and what hits what. `takes` and `deals` (`teamCoverage.ts`) count abilities, as the team
+  builder does.
+- `TypePicker`'s `notes`: the number by each type. `src/lib/glide.ts`: what changes places glides there; the chart's too.
 
 - `MultRows`: the rows of both sides, a multiplier each.
 - `.folding` (`look.css`): a part whose strip folds it, for any page.
@@ -95,7 +110,10 @@ To work on it:
 Looked at in Chrome on 2026-12-28, from screenshots at 1100, 870, 390 and 360px, light and dark: both sides, one alone, none picked, one side
 picked, Resisted unfolded, the other effects unfolded. No sideways scroll nor console errors.
 
-Not checked: hover, the keyboard, the modern artwork, a real phone, Firefox, Safari, a screen reader.
+Phase 3, the same day: in Chrome at 1100, 870, 412 and 360px and Firefox at 1100 and 412px, light and dark; every number on the picker against what picking
+its type does; hover, a Pokémon tapped, one side alone, none picked.
+
+Not checked: the modern artwork, a real phone, Safari, a screen reader; phase 3's keyboard, its board on another regulation's data.
 
 ## What's left
 

@@ -748,7 +748,7 @@ const sections = computed(() =>
         <EntryTitle :to="ref_" meta />
         <div class="types">
           <AppLink v-for="ty in mon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
-            <TypeIcon v-tip="typeName(ty)" :type="ty" />
+            <TypeIcon v-tip.slow="typeName(ty)" :type="ty" />
           </AppLink>
         </div>
         <!-- Its other formes, each a link to its meta page. -->

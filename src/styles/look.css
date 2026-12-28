@@ -229,9 +229,14 @@
         0 0 0 4px var(--ink);
     }
   }
+  /* Not in yellow, as the ring is elsewhere in dark: here that's the types picked. */
   .picker .opt:focus-visible {
-    outline: 3px solid var(--focus);
+    outline: 2px solid var(--text);
     outline-offset: 1px;
+  }
+  /* With a note beside each, the yellow is the cell's own. */
+  .picker.noted .opt.on:not(.ok, .missed, .wrong) {
+    box-shadow: none;
   }
 
   /* ---------- A side's main result, at the end of its band ---------- */

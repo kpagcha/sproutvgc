@@ -4,7 +4,7 @@ The chart's tab of the type tools (`/tools/types/chart`). The whole site's redes
 [type-matchups.md](type-matchups.md). Written 2026-12-28.
 
 Phases 1 and 2 done and committed on branch `redesign-type-tools`, called done by the owner on 2026-12-28 after trying it on their phone. Phase 3
-asked for later that day, not started: where to start is in [type-matchups.md](type-matchups.md#phase-3-where-to-start), for both pages. What stands out: **the multiplier where a row meets a column**.
+built later that day, with the owner. What stands out: **the multiplier where a row meets a column**.
 Strong color: the multipliers', and yellow for the two types of the cell picked.
 
 Every phase, side by side: [its artifact](https://claude.ai/artifact/82zbTY6eZ7b94rnYPED3N6), private to the owner. What makes it is in `notes/scratch/type-chart-phases/` (untracked, in
@@ -48,6 +48,19 @@ How they were built:
 - The matchup's words take the sentence's room, two lines on phones, so nothing moves. They're read out as they change.
 - The types on the edges are still a stop each by keyboard, being links; the cells are one.
 
+## Phase 3: sorted by the types picked
+
+2026-12-28, picked from [a mockup](https://claude.ai/artifact/KtMi8FvHVaFbhqArNbfYH5) shared with the [matchups](type-matchups.md#phase-3-the-pokémon-players-use), and built the
+same day.
+
+- Types picked on the edges, up to four attacking and two defending, come first, and the rest sort by them. Both is the two defending as one Pokémon, with
+  its 4× and ¼×; Best is the best of the attacking.
+- What it's sorted by is ruled off, and on phones stays as the chart scrolls: a Pokémon's weaknesses are on the first screen.
+- The picks are the matchups' too, and go from tab to tab. The edges no longer lead there; See matchups does.
+- A link to a cell from before (`?atk=fire&def=steel`) now opens sorted by its two types, their matchup in words.
+- With Best and Both the rows go a little past a phone's first screen; the box scrolls.
+- The multipliers are in richer greens and reds, on the whole site; the image downloaded too.
+
 ## Checked, and not checked
 
 Looked at in Chrome on 2026-12-28, from screenshots at 1100, 870, 720, 390 and 360px, light and dark, with a cell picked and one pointed at. No
@@ -58,4 +71,6 @@ Tried there too: the keyboard, a tap on a phone, a type pointed at, 320px, the m
 In Firefox at 1100, 720, 412 and 360px: the chart ran past its panel on phones (the owner's screenshot), as a table with margins of its own is
 made wider there; the margins are a box's round it since. `ff.mjs`, beside `shots.mjs`, takes Firefox's screenshots.
 
-Not checked: Safari, a screen reader.
+Phase 3: in Chrome at 1100, 870, 720, 412, 390 and 360px and Firefox at 1100 and 412px, light and dark; picking, clearing, going from tab to tab, an old link.
+
+Not checked: Safari, a screen reader; phase 3 with the keyboard, the modern artwork and the image downloaded.
