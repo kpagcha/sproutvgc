@@ -7,7 +7,7 @@ import { bestAgainst, chartCellText, formatMult, multClass } from '@/lib/typecal
 import { glide } from '@/lib/glide'
 import '@/styles/look.css'
 import TypeIcon from '@/components/TypeIcon'
-import { Download } from '@lucide/vue'
+import { Download, Eraser } from '@lucide/vue'
 
 // The chart as a PNG, drawn on demand (its code loads on the first click), in the page's font.
 const busy = ref(false)
@@ -195,28 +195,22 @@ onMounted(async () => {
           </span>
           <template v-else>
             <span v-if="picks.atk.length" class="types"
-              >{{ t('chart.attacking') }} <TypeIcon v-for="type in picks.atk" :key="type" :type
+              ><span class="long">{{ t('chart.attacking') }}</span
+              ><span class="short">{{ t('chart.atk') }}</span> <TypeIcon v-for="type in picks.atk" :key="type" :type
             /></span>
             <span v-if="picks.def.length" class="types"
-              >{{ t('chart.defending') }} <TypeIcon v-for="type in picks.def" :key="type" :type
+              ><span class="long">{{ t('chart.defending') }}</span
+              ><span class="short">{{ t('chart.def') }}</span> <TypeIcon v-for="type in picks.def" :key="type" :type
             /></span>
           </template>
         </p>
-        <div v-if="any" class="acts">
-          <RouterLink
-            class="btn"
-            :to="{
-              name: 'matchups',
-              query: { atk: route.query.atk, def: route.query.def, mode: picks.def.length ? undefined : 'atk' },
-            }"
-            >{{ t('chart.toMatchups') }}</RouterLink
-          >
-          <button type="button" class="btn" @click="clear">{{ t('chart.clear') }}</button>
-        </div>
+        <button v-if="any" type="button" class="flat clear" @click="clear">
+          <Eraser :size="14" aria-hidden="true" />{{ t('chart.clear') }}
+        </button>
       </div>
     </div>
-    <button type="button" class="btn download" :disabled="busy" @click="download">
-      <Download :size="14" :stroke-width="3" />{{ t('chart.download') }}
+    <button type="button" class="flat download" :disabled="busy" @click="download">
+      <Download :size="14" />{{ t('chart.download') }}
     </button>
     <div ref="box" class="chart-box">
       <table
@@ -312,10 +306,16 @@ onMounted(async () => {
 }
 .now {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  gap: 14px;
+}
+/* At the end of the row, whatever's picked. */
+.clear {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
 }
 .now p {
   display: flex;
@@ -323,18 +323,41 @@ onMounted(async () => {
   gap: 4px 14px;
   margin: 0;
 }
+.short {
+  display: none;
+}
 .types {
   display: inline-flex;
   align-items: center;
   gap: 5px;
 }
-.acts {
-  display: flex;
-  gap: 8px;
+/* What can be pressed in a panel: flat, so the chart stays what's looked at. */
+.flat {
+  position: relative;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.92em;
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--cell);
+  border: 0;
+  cursor: pointer;
 }
-.acts .btn {
-  color: inherit;
-  text-decoration: none;
+.flat:hover:not(:disabled) {
+  background: var(--hover);
+}
+.flat:active:not(:disabled) {
+  box-shadow: var(--sunk);
+}
+.flat:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+/* As tall to a finger as it should be. */
+.flat::after {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
 }
 .gone {
   visibility: hidden;
@@ -513,8 +536,8 @@ onMounted(async () => {
    headers stay. The box leaves room for what's under it, so its top is still on screen at the page's end. */
 @container (max-width: 600px) {
   .chart-box {
-    /* As tall as lets every row end with the first screen: 310px is what's over them. */
-    --row: clamp(24px, calc((100svh - 310px) / 19), 36px);
+    /* As tall as lets every row end with the first screen: 254px is what's over them. */
+    --row: clamp(24px, calc((100svh - 254px) / 19), 36px);
     max-height: max(300px, calc(100svh - 190px));
     overflow: auto;
     overscroll-behavior-x: contain;
@@ -561,7 +584,17 @@ onMounted(async () => {
   .word {
     font-size: 0.72em;
   }
-  /* Both sides' types on a line. */
+  /* Both sides' types on a line beside Clear, however many: the corner's short words. */
+  .long {
+    display: none;
+  }
+  .short {
+    display: inline;
+  }
+  .intro,
+  .said {
+    font-size: 0.92em;
+  }
   .types {
     --icon-scale: 0.85;
     gap: 3px;
@@ -572,8 +605,7 @@ onMounted(async () => {
     min-height: 24px;
   }
   .top {
-    min-height: 84px;
-    align-items: start;
+    min-height: 28px;
   }
   .corner {
     left: 0;

@@ -56,7 +56,8 @@ same day.
 - Types picked on the edges, up to four attacking and two defending, come first, and the rest sort by them. Both is the two defending as one Pokémon, with
   its 4× and ¼×; Best is the best of the attacking.
 - What it's sorted by is ruled off, and on phones stays as the chart scrolls: a Pokémon's weaknesses are on the first screen.
-- The picks are the matchups' too, and go from tab to tab. The edges no longer lead there; See matchups does.
+- The picks are the matchups' too, and go from tab to tab. The edges no longer lead there; the tab does. A See matchups button saying
+  the same was dropped (the owner, 2026-12-28), and Clear put at the end of the types' row, with the site's eraser. Both buttons left are flat.
 - A link to a cell from before (`?atk=fire&def=steel`) now opens sorted by its two types, their matchup in words.
 - With Best and Both the rows go a little past a phone's first screen; the box scrolls.
 - The multipliers are in richer greens and reds, on the whole site; the image downloaded too.
