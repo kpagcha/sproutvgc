@@ -56,9 +56,14 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 ### Left off (2026-12-28)
 
-All of it is committed. Done this day: its speed on a phone measured and improved, its memory looked at, the calculator's library trimmed, errors and hangs (each in its own section below).
+All of it is committed, nothing half done.
 
-**Shorter links and the 100-turn limit: done 2026-12-28,** not looked at by the owner yet (their section below). **Next,** in the order suggested to the owner: view modes, then keyboard shortcuts (both need the owner's answers first, in their sections). Copying a damage calc from the log is done too.
+**Next: view modes, then keyboard shortcuts.** Both need the owner's answers before any code: the questions are in their sections ("Next: view modes", "Next: keyboard shortcuts"). Start by suggesting options for them, as offered to the owner.
+
+**Done this day,** each in its section below: its speed on a phone, its memory, the calculator's library trimmed, errors and hangs, the loading states, shorter links and the 100-turn limit, copying a hit's damage calc from the log, and "Switch to" whole on its line.
+The owner had each of them committed, but hasn't said anything of the links, the limit's end screen or the damage calc's place in the log.
+
+**`redesign` has moved on** since it was last merged in here (71 commits on 2026-12-28: the type tools, the tiers, the icons). The simulator doesn't have them. Merging this branch into `redesign` is the last step, once the owner calls the simulator done: not a pending item.
 
 - **Decided this day:** 15 seconds before a job counts as hung (`JOB_LIMIT`, `client.ts`); Turn odds stays at 399 goes; a battle ends at 100 turns; fewer, larger files is an idea of its own, on `main`
   (`notes/ideas/2026/12/fewer-files.md`).
@@ -69,9 +74,10 @@ All of it is committed. Done this day: its speed on a phone measured and improve
   `speed/review.mjs <width> <theme> <link>` Review turn over random choices.
 - **Not checked:** a real phone, Firefox, Safari; `gen-data` run with the trimmed calculator's library.
 - **To check a change,** beside `npm run sim-check`: the scripts in `notes/scratch/battle-sim/speed/` (untracked). `npm run build`, then `serve.mjs` (the build as GitHub Pages serves it, on 4190; start it again after each build), then
-  `break.mjs <case>` (each error), `phone.mjs run <1|4|6> <flows>` (times), `first.mjs`, `memory.mjs <case>`. `same.sh check` and `calc-same.ts check`: the engine's and the calculator's answers as they were on 2026-12-28, to be saved again
+  `limit.mjs` (turn 100, old and broken links), `copycalc.mjs` (a calc copied from the log), `switch.mjs`, `break.mjs <case>` (each error), `phone.mjs run <1|4|6> <flows>` (times), `first.mjs`, `memory.mjs <case>`. `same.sh check` and `calc-same.ts check`: the engine's and the calculator's answers as they were on 2026-12-28, to be saved again
   (`save`) before a change that means to alter them. Timing runs go one at a time, nothing else running.
-  Every error, pictured: https://claude.ai/artifact/KZuJLLzJaBhNAQw1Y9eetT.
+  Without a browser: `sizes.ts <0-3>` and `worst.ts` (links' lengths, read back), `calcline.ts <0-3>` (the log's calcs against the damage dealt).
+  Every error, pictured: https://claude.ai/artifact/KZuJLLzJaBhNAQw1Y9eetT. The loading states, before those two fixes: https://claude.ai/artifact/FqfibaLZWi1Dr7L9hAji3W.
 
 ### Before that (2026-12-27)
 
