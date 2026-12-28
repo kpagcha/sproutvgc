@@ -1804,15 +1804,14 @@ section {
   font-weight: bold;
   color: var(--bad);
 }
-/* Two to a row, for every move's name to fit whole; on the page's own color, across the panel, for each card to stand
-   apart: on the panel's, a black outline in dark is all but lost. */
+/* Three upright cards to a row; on the page's own color, across the panel, for each to stand apart: on the panel's, a
+   black outline in dark is all but lost. */
 .sets {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  /* Between its rows, room for the Pokémon standing over their cards' tops. */
-  gap: 20px 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
   margin: 0 calc(-1 * var(--panel-pad));
-  padding: 20px var(--panel-pad) 14px;
+  padding: 14px var(--panel-pad);
   background: var(--bg);
   border-top: 1px solid var(--line);
   list-style: none;
@@ -1820,6 +1819,11 @@ section {
 /* With nothing under them (an empty team), to the panel's foot. */
 .sets:last-child {
   margin-bottom: calc(-1 * var(--panel-pad));
+}
+@media (max-width: 900px) {
+  .sets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 520px) {
   .sets {

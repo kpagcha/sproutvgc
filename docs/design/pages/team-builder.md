@@ -47,6 +47,10 @@ Turned down: Tournaments under Power.
 - The team panel reviewed (2026-12-28): slots in line with the panel's edge; only the names bold, the rest in one size; unset parts apart from each
   other; the slot's menu 38px to a finger; Bringing says "Pick up to 4"; and Weak to lists what two or more are weak to unless more resist it, as
   counting only the lopsided ones could leave it empty with real gaps.
+- **The slots as trading cards** (the owner, 2026-12-28, from Pokémon, Digimon, One Piece and Lorcana cards): upright, three to a row, two under 900px, one
+  on phones, their moves two by two where a card is wider than 295px. Chosen over the types' colors behind the Pokémon on the cards before, and over an art
+  window at their side. No move power, by the owner's choice; the print of dots over the art hardly there. It takes the place of what the entries below say
+  of the slots' layout. **The version before it is pinned at the tag `team-cards-v1`.**
 - **The cards' look** (2026-12-28, chosen from three tried side by side): the Pokémon stands on its head's foot at 74px, its own head over the card's top
   in the 20px between rows; its name 1.2em; its moves joined, a hairline between, to the card's edges, no cells; a small hard shadow, as it lies on the
   page's color. At 84px the tallest ran into the card over it. The team's name is the panel's title, written in place, a pencil after it, not a box.

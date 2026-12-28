@@ -112,14 +112,15 @@ On or off settings that belong to a panel: joined tiles, three to a row so every
 last one More. Mixed one- and two-line names don't line up. Two to a row where
 the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
 
-## Team slot
+## Team card
 
-A team's set as a sheet: 1px ink round it, hairlines between its parts, its moves joined under it, `--hard-sm`. The Pokémon stands on its
-head's foot, over the card's top a little, the rows 20px apart for it. Each part is a button in the text's
-color, filled under the pointer, a dashed box until it's picked; an empty slot is one
-dashed box, as tall as the slots beside it. No pencils nor cells of their own: six slots of nine parts would be
-all pencils. Several lie on the page's own color (`--bg`) across the panel,
-12px apart, each headed by a strip in `--cell`: on the panel's color, dark's black outline is 1.4:1 and they run together (2026-12-28). _`TeamSlot`; the team builder's._
+A team's Pokémon as a trading card: a 5px frame in `--cell` with ink round it and `--hard-sm`, yellow (`--sel`) for the one that Mega Evolves.
+From the top: its art, the sprite at its own size on its types' colors, one giving way to the other in dithered pixels, never mixed; its name on a
+slanted black plate over the art's foot; its ability and item, each after a small slanted tag; its moves, a line each, a hairline between; and on the
+frame at the foot, its nature and stat points under their names. Each part is a button, a dashed box until it's picked; an empty slot is one dashed box, as
+tall as the cards beside it. No pencils: six cards of nine parts would be all pencils. Several lie on the page's own color (`--bg`) across the panel,
+14px apart: on the panel's, dark's black outline is 1.4:1 and they run together. The slant is the card's alone. _`TeamSlot`, `cardArt`; the team
+builder's._
 
 ## Compact set
 

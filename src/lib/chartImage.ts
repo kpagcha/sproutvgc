@@ -1,6 +1,7 @@
 // The type chart as a PNG to download: drawn on a canvas rather than captured from the page (the badges' glyphs are
 // CSS masks, which DOM-to-image tools don't render well), always in the light palette so the image is the same
 // whatever the reader's theme.
+import { TYPE_COLORS } from '@/data/typeColors'
 import { TYPES, chart, type TypeId } from '@/data/types'
 import { TYPE_GLYPHS } from '@/data/typeGlyphs'
 import { chartCellText } from '@/lib/typecalc'
@@ -22,28 +23,6 @@ const MULT: Record<number, { bg: string; fg: string }> = {
   0.5: { bg: '#f4b6b0', fg: '#6b1510' },
   2: { bg: '#a9dba0', fg: '#134a13' },
   4: { bg: '#3a9a3a', fg: '#ffffff' },
-}
-
-// The official type colors (retro.css's `--tc`).
-const TYPE_COLORS: Record<TypeId, string> = {
-  normal: '#9fa19f',
-  fire: '#e62829',
-  water: '#2980ef',
-  electric: '#fac000',
-  grass: '#3fa129',
-  ice: '#3fd8ff',
-  fighting: '#ff8000',
-  poison: '#9141cb',
-  ground: '#915121',
-  flying: '#81b9ef',
-  psychic: '#ef4179',
-  bug: '#91a119',
-  rock: '#afa981',
-  ghost: '#704170',
-  dragon: '#5060e1',
-  dark: '#50413f',
-  steel: '#60a1b8',
-  fairy: '#ef70ef',
 }
 
 // Layout in CSS pixels, drawn at SCALE for a sharp image.
