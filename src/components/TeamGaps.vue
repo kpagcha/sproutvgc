@@ -3,7 +3,7 @@ import { computed, shallowRef } from 'vue'
 import { X } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { TYPES, type TypeId } from '@/data/types'
-import { t, typeName, type MessageKey } from '@/i18n'
+import { t, typeName } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import type { Battler } from '@/lib/team'
 import { defenseOf, offenseOf } from '@/lib/teamCoverage'
@@ -11,7 +11,7 @@ import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
 
 // The team's type gaps, at the foot of the team builder's team: the types more of its Pokémon are weak to than resist,
-// or two or more are and no more resist, the worst first, each with who's weak to it and, in a quiet line, who resists it, and the types none of them hits super
+// or two or more are and no more resist, the worst first, each with who's weak to it and, quietly after them, who resists it, and the types none of them hits super
 // effectively. Of the whole team until the Pokémon brought to a battle are picked, four at most, the rest then dimmed
 // and left out.
 const props = defineProps<{ members: readonly Battler[] }>()
@@ -57,20 +57,14 @@ const uncovered = computed<TypeId[] | null>(() => {
 })
 
 const name = (id: PokemonId) => refName(pokemon(id))
-/** Who resists it, in words: "Kingambit resists · Garchomp is immune". */
-function resistText(w: Weakness): string {
-  const names = (immune: boolean) => w.resist.filter((x) => x.immune === immune).map((x) => name(x.pokemon))
-  const part = (list: string[], one: MessageKey, many: MessageKey) =>
-    list.length ? t(list.length === 1 ? one : many, { names: list.join(', ') }) : ''
-  return (
-    [
-      part(names(false), 'builder.gaps.oneResists', 'builder.gaps.resist'),
-      part(names(true), 'builder.gaps.oneImmune', 'builder.gaps.immune'),
-    ]
-      .filter(Boolean)
-      .join(' · ') || t('builder.gaps.noneResist')
-  )
-}
+/** Who resists it, then who's immune, each group with its word after it. */
+const resisting = (w: Weakness) =>
+  [false, true].flatMap((immune) => {
+    const mons = w.resist.filter((x) => x.immune === immune).map((x) => x.pokemon)
+    if (!mons.length) return []
+    const word = immune ? 'builder.gaps.immune' : mons.length === 1 ? 'builder.gaps.oneResists' : 'builder.gaps.resist'
+    return [{ mons, word: t(word) }]
+  })
 </script>
 
 <template>
@@ -127,7 +121,16 @@ function resistText(w: Weakness): string {
                 ><PokemonIcon :id="x.pokemon" :scale="0.75" /><span v-if="x.worst" class="worst">4×</span></span
               >
             </span>
-            <span class="resist" :class="{ none: !w.resist.length }">{{ resistText(w) }}</span>
+            <span v-if="!w.resist.length" class="resist none">{{ t('builder.gaps.noneResist') }}</span>
+            <span v-else class="resist">
+              <span v-for="g in resisting(w)" :key="g.word" class="resist-group">
+                <span v-for="(id, i) in g.mons" :key="i" v-tip="name(id)" class="who-mon"
+                  ><span class="sr-only">{{ name(id) }}</span
+                  ><PokemonIcon :id="id" :scale="0.75"
+                /></span>
+                {{ g.word }}
+              </span>
+            </span>
           </li>
         </ul>
         <p v-else class="muted">{{ t('builder.gaps.noWeak') }}</p>
@@ -297,9 +300,21 @@ ul {
   color: var(--bad);
 }
 .resist {
+  margin-left: auto;
   font-size: 0.85em;
   text-align: right;
   color: var(--muted);
+}
+.resist:not(.none) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  justify-content: flex-end;
+}
+.resist-group {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
 }
 .resist.none {
   color: var(--bad);
@@ -330,6 +345,9 @@ ul {
     flex-basis: 100%;
     padding-left: 34px;
     text-align: left;
+  }
+  .resist:not(.none) {
+    justify-content: flex-start;
   }
   /* The heading and the count on a line, the Pokémon across the one under it. */
   :root:root:root:root .part-strip {
