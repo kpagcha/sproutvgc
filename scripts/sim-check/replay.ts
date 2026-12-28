@@ -4,6 +4,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { readSteps, writeSteps } from '../../src/lib/sim/pack.ts'
 import type { Script, Session } from '../../src/lib/sim/types.ts'
+import { answer } from '../../src/lib/sim/engine.ts'
 import { attempt, POKEMON, randomActions, randomTeams, start, type Check } from './lib.ts'
 
 /** As a link or the worker's messages carry it. */
@@ -79,6 +80,19 @@ export const check: Check = {
         last = battle
       }
       if (!last) continue
+      // A hit's damage calc: what it dealt is within it, or all that was left.
+      for (const [step, { events, rolls }] of last.steps.entries())
+        for (const r of rolls) {
+          const e = events[r.line]
+          if (r.kind !== 'damage' || r.own || e?.type !== '-damage' || r.move === 'futuresight' || !e.hp) continue
+          const { hit } = answer({ do: 'hit', step, event: r.line })
+          const dealt = e.before! - e.hp
+          report.count('damage calcs')
+          if (!hit) report.problem('A hit with no damage calc', `${r.key}, step ${step}`)
+          // A Focus Sash or Sturdy holds it at 1, and a Disguise takes it.
+          else if (hit.hits === 1 && dealt && (dealt > hit.max || (dealt < hit.min && e.hp > 1)))
+            report.problem("A hit not within its damage calc's", `${r.key}: ${dealt}, not ${hit.min}-${hit.max}`)
+        }
       const script: Script = {
         teams,
         begin: null,

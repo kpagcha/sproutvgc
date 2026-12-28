@@ -580,8 +580,10 @@ function openSet(mon: MonRef) {
           <div ref="turns">
             <template v-for="i in steps.length" :key="steps.length - i">
               <SimStep
-                v-if="!playing || steps.length - i <= playing.step"
+                v-if="setup && (!playing || steps.length - i <= playing.step)"
                 :step="steps[steps.length - i]!"
+                :at="steps.length - i"
+                :members="setup.members"
                 :busy
                 :latest="i === 1"
                 :up-to="playing?.step === steps.length - i ? playing.i : undefined"

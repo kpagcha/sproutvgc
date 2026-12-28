@@ -3399,6 +3399,7 @@ export const messages = {
   'sim.error.odds': "The odds couldn't be worked out.",
   'sim.error.rolls': "The rolls couldn't be worked out.",
   'sim.error.order': "The turn's order couldn't be worked out.",
+  'sim.error.calc': "The damage calc couldn't be worked out.",
   'sim.error.damage': "{name}'s damage couldn't be worked out.",
   'sim.tryAgain': 'Try again',
   'sim.slow': 'This is taking longer than usual…',

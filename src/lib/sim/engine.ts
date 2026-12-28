@@ -44,6 +44,7 @@ import type {
   SimSet,
   SlotAsk,
   Step,
+  Struck,
   Turn,
 } from './types.ts'
 
@@ -1656,8 +1657,82 @@ function wayOf(
   return way
 }
 
-/** Answers about the turn to play, leaving the battle as it is. */
+/** A step played again up to a move's hit on one, the `nth` like it, a damage roll of its own set: what it deals, before a Focus Sash
+ * or the HP left. */
+function strikeAt(step: number, { source, target, move, key }: Roll, nth: number, value: string): number | null {
+  const { actions, chosen, luck } = played[step]!.step
+  const b = State.deserializeBattle(played[step - 1]!.state)
+  b.restart(() => {})
+  let dealt: number | null = null
+  let seen = 0
+  const done = new Error('Done')
+  const at = (b as unknown as { actions: { modifyDamage(...args: unknown[]): unknown } }).actions
+  const { modifyDamage } = at
+  at.modifyDamage = function (...args) {
+    const [, user, on, made] = args as [number, SimPokemon, SimPokemon, SimActiveMove]
+    const n = Number(modifyDamage.apply(this, args))
+    if (refOf(user) !== source || refOf(on) !== target || made.id !== move || seen++ < nth) return n
+    dealt = n
+    throw done
+  }
+  playing = {
+    chosen: { ...chosen, [key]: value },
+    rolls: [],
+    counts: new Map(),
+    tied: new Map(),
+    draw: drawOf(seed, step, luck),
+  }
+  try {
+    choose(b, actions!)
+  } catch (e) {
+    if (e !== done) throw e
+  } finally {
+    playing = null
+  }
+  return dealt
+}
+
+/** What the move behind a step's hit could have dealt to that one, and the battle it was made in. */
+function struckAt(step: number, event: number): Struck | null {
+  const { step: made, views } = played[step] ?? {}
+  const e = made?.events[event]
+  if (!made || !e?.who || e.type !== '-damage' || e.from) return null
+  const { events, rolls } = made
+  let from = event
+  while (from >= 0 && events[from]!.minor) from--
+  const { type, who: user, id: move } = events[from] ?? {}
+  if (type !== 'move' || !user || !move) return null
+  let to = from + 1
+  while (to < events.length && events[to]!.minor) to++
+  const alike = rolls.filter((r) => r.kind === 'damage' && r.source === user && r.target === e.who && r.move === move)
+  const own = alike.filter((r) => !r.own && r.line > from && r.line < to)
+  if (!own.length) return null
+  const at = (r: Roll, value: number) => strikeAt(step, r, alike.indexOf(r), String(value))
+  const most = own.map((r) => at(r, 0))
+  const least = own.map((r) => at(r, 15))
+  if ([...most, ...least].some((n) => n === null)) return null
+  const [min, max] = [least, most].map((all) => all.reduce((sum: number, n) => sum + n!, 0)) as [number, number]
+  const part = events.slice(from, to)
+  const hp = part.find((x) => x.type === '-damage' && !x.from && x.who === e.who)?.before ?? 0
+  const over = () => Array.from({ length: 16 }, (_, i) => at(own[0]!, i)!).filter((n) => n >= hp).length / 16
+  return {
+    user,
+    target: e.who,
+    move,
+    view: views![from]!,
+    hits: own.length,
+    crit: part.filter((x) => x.type === '-crit' && x.who === e.who).length === own.length,
+    helped: events.slice(0, from).some((x) => x.type === '-singleturn' && x.id === 'helpinghand' && x.who === user),
+    min,
+    max,
+    hp,
+    ...(min >= hp ? { ko: 1 } : max < hp ? { ko: 0 } : own.length === 1 && { ko: over() }),
+  }
+}
+
+/** Answers about the turn to play, or one played, leaving the battle as it is. */
 export function answer(question: Question): Answer {
+  if (question.do === 'hit') return { hit: struckAt(question.step, question.event) }
   const { state } = played.at(-1)!
   if (question.do === 'expected') return { expected: expectedOf(state, question.mon, question.mega) }
   const { actions, chosen } = question

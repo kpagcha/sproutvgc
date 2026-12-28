@@ -5,19 +5,24 @@ import { t } from '@/i18n'
 import type { MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
 import { linesOf, type LogLine } from '@/lib/sim/lines'
+import type { Setup } from '@/lib/sim/setup'
+import SimCalc from '@/components/SimCalc.vue'
 import SimName from '@/components/SimName.vue'
 import SimRoll from '@/components/SimRoll.vue'
 import SimText from '@/components/SimText.vue'
 import TypeIcon from '@/components/TypeIcon'
 import { moveName, isQuiet, mark, outcomeName, quietText, rollName, signed } from '@/lib/sim/words'
-import type { Roll, Step } from '@/lib/sim/types'
+import type { LogEvent, Roll, Step } from '@/lib/sim/types'
 
 // A step of the battle, line by line: a move with its type, what it did under it, HP as a bar from what it was to what it
 // is, a knockout on the hit that made it. A line that hung on a roll opens onto its outcomes, to choose another; those
-// chosen stay said on the line, so what isn't the likeliest is seen with every line closed. The rolls nothing came of
-// share the last line.
+// chosen stay said on the line, so what isn't the likeliest is seen with every line closed. A hit's has its damage calc
+// under them, to copy. The rolls nothing came of share the last line.
 const props = defineProps<{
   step: Step
+  /** Its place in the battle. */
+  at: number
+  members: Setup['members']
   busy: boolean
   /** The last one: in full, where those before fold. */
   latest: boolean
@@ -48,9 +53,15 @@ interface Line extends Pick<LogLine, 'move' | 'hp' | 'ko'> {
   text: string
   minor: boolean
   rolls: Roll[]
+  /** The event of a move's hit, for its damage calc. */
+  hit?: number
   /** Of several things, each named beside its outcomes. */
   named?: boolean
 }
+/** Moves that land turns after they're made, so not in the battle they were made in. */
+const DELAYED = new Set(['futuresight', 'doomdesire'])
+/** Whether a hit took anything: not one a Disguise did. */
+const took = (e: LogEvent) => e.type === '-damage' && e.hp !== e.before
 const lines = computed(() => {
   const { events, rolls, after } = props.step
   const own = rolls.filter((r) => r.own && !isQuiet(r))
@@ -82,6 +93,7 @@ const lines = computed(() => {
       hp: l.hp,
       ko: l.ko,
       rolls: on,
+      hit: on.find((r) => r.kind === 'damage' && !DELAYED.has(r.move!) && took(events[r.line]!))?.line,
     })
   }
   ownBefore(events.length)
@@ -203,6 +215,7 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
             <span v-if="l.named" class="name">{{ rollName(r, step.after) }}</span>
             <SimRoll :roll="r" :view="step.after" :busy @choose="(value) => emit('roll', r.key, value)" />
           </template>
+          <SimCalc v-if="l.hit !== undefined" :members :step :at :event="l.hit" />
         </div>
       </li>
     </ul>

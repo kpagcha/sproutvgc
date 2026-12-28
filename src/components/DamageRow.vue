@@ -1,15 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
-import { Check, ChevronDown, ChevronUp, Copy, Crosshair, Pencil, Plus, Zap } from '@lucide/vue'
+import { ChevronDown, ChevronUp, Crosshair, Pencil, Plus, Zap } from '@lucide/vue'
 import { move, type MoveId } from '@/data/dex'
 import { isSpread, MOVES } from '@/data/moves'
 import { t, tSplit, typeName } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { copy } from '@/lib/clipboard'
 import { follow, metaHref } from '@/lib/links'
 import { DOUBLING, hitChoices, isFixed, koKind, MAX_STOCKPILE, type Hit } from '@/lib/damage'
 import { koShort } from '@/components/calcKo'
+import CalcDesc from '@/components/CalcDesc.vue'
 import CategoryIcon from '@/components/CategoryIcon'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -118,12 +118,6 @@ const sortedRolls = computed(() => [...(props.hit?.rolls ?? [])].sort((a, b) => 
 
 // The calc's line, to share (`DESC_ON`).
 const DESC_ON = true
-const copied = ref(false)
-async function share() {
-  if (!props.hit?.desc) return
-  copied.value = await copy(props.hit.desc)
-  setTimeout(() => (copied.value = false), 1500)
-}
 const choices = computed(() => (props.id ? hitChoices(props.id) : null))
 // The hits picked, else those the calc hit (its default for the move).
 const hitsOn = computed(() => props.hits ?? props.hit?.hits)
@@ -381,19 +375,7 @@ const blockedText = tSplit('calc.blockedBy', 'what')
           <span class="roll-list">{{ hit.rolls.join(', ') }}</span>
         </p>
         <p v-if="hit.extra" class="extra muted">{{ hit.extra }}</p>
-        <div v-if="DESC_ON" class="desc-row">
-          <code class="desc">{{ hit.desc }}</code>
-          <button
-            v-tip.brief="copied ? t('calc.copied') : t('calc.copy')"
-            type="button"
-            class="copy"
-            :class="{ copied }"
-            :aria-label="copied ? t('calc.copied') : t('calc.copy')"
-            @click="share"
-          >
-            <component :is="copied ? Check : Copy" :size="14" aria-hidden="true" />
-          </button>
-        </div>
+        <CalcDesc v-if="DESC_ON" :text="hit.desc" />
       </template>
       <!-- Last, the way to its meta page. -->
       <a :href="metaHref(move(id))" class="to-meta" @click="follow">{{ t('lists.toMeta') }} ›</a>
@@ -685,37 +667,6 @@ const blockedText = tSplit('calc.blockedBy', 'what')
 }
 .roll-list {
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-/* The calc's line in a box, the way to copy it an icon in its top right corner, the text kept clear of it. */
-.desc-row {
-  position: relative;
-}
-.copy {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  display: flex;
-  padding: 3px;
-  color: var(--muted);
-  background: var(--panel-alt);
-  border: 1px solid transparent;
-  cursor: pointer;
-}
-.copy:hover {
-  color: var(--text);
-  border-color: var(--border);
-}
-.copy.copied {
-  color: var(--good);
-}
-.desc {
-  display: block;
-  min-width: 0;
-  padding: 4px 32px 4px 6px;
-  font-size: 0.95em;
-  background: var(--panel-alt);
-  border: 1px solid var(--border);
   overflow-wrap: anywhere;
 }
 /* Narrow (a phone, or the Meta tab's side beside its matchups), its name across the top, the range at the verdict's

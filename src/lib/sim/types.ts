@@ -238,6 +238,8 @@ export type Question =
   /** What each outcome of a damage roll does there, the rest coming out as chosen. */
   | { do: 'damages'; actions: Actions; chosen: Record<string, string>; key: string }
   | { do: 'order'; actions: Actions; chosen: Record<string, string> }
+  /** What a hit of a step already played, its event's, could have dealt. */
+  | { do: 'hit'; step: number; event: number }
   | { do: 'odds'; actions: Actions; chosen: Record<string, string>; runs: number }
   /** The fewest outcomes to set for each of `plan` to have fainted, or not, by the turn's end, out of a go's (`go`) where
    * it was so. */
@@ -306,7 +308,29 @@ export interface MoveExpected {
   on: Expected[]
   fails?: Pick<Expected, 'by' | 'back' | 'already'>
 }
+/** A move's damage to one in a turn played, all its hits of it added up, over its damage rolls. */
+export interface Struck {
+  user: MonRef
+  target: MonRef
+  move: string
+  /** The battle as the move was made. */
+  view: BattleView
+  /** How many times it hit. */
+  hits: number
+  crit: boolean
+  /** Helping Hand on its user. */
+  helped: boolean
+  /** The least and the most it could deal, before what HP the target had left, or what held it on. */
+  min: number
+  max: number
+  /** The target's HP before it. */
+  hp: number
+  /** The chance, over its damage rolls, that it takes all of it; none for one of several hits, where that isn't worked out. */
+  ko?: number
+}
 export interface Answer {
+  /** Null when it can't be told: not a move's, or one with no damage roll. */
+  hit?: Struck | null
   /** By the move's ID. */
   expected?: Record<string, MoveExpected>
   /** By the outcome's value. */

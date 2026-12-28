@@ -58,7 +58,7 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 All of it is committed. Done this day: its speed on a phone measured and improved, its memory looked at, the calculator's library trimmed, errors and hangs (each in its own section below).
 
-**Shorter links and the 100-turn limit: done 2026-12-28,** not looked at by the owner yet (their section below). **Next,** in the order suggested to the owner: copying a damage calc from the log, view modes, keyboard shortcuts (the last two need the owner's answers first, in their sections).
+**Shorter links and the 100-turn limit: done 2026-12-28,** not looked at by the owner yet (their section below). **Next,** in the order suggested to the owner: view modes, then keyboard shortcuts (both need the owner's answers first, in their sections). Copying a damage calc from the log is done too.
 
 - **Decided this day:** 15 seconds before a job counts as hung (`JOB_LIMIT`, `client.ts`); Turn odds stays at 399 goes; a battle ends at 100 turns; fewer, larger files is an idea of its own, on `main`
   (`notes/ideas/2026/12/fewer-files.md`).
@@ -344,9 +344,10 @@ knockout moves said to do nothing. Making the move on a copy of the battle costs
 
 ### Next: copy a damage calc from the log
 
-Asked for by the owner, 2026-12-28. Not built.
+Asked for by the owner, 2026-12-28. Built.
 
-- [ ] **Copy the damage calc of a hit in the log.**
+- [x] **Copy the damage calc of a hit in the log.** Done 2026-12-28, not looked at by the owner yet. In the line opened, under its outcomes, in the calculator's box: its words, its numbers held against the simulator's. Over 7,990 hits of
+      random battles, 96% had the calculator's own numbers, and what each dealt was within its line's but for two hits of a move a Disguise took part of (`speed/calcline.ts`). In the build at 390 and 1280px: `speed/copycalc.mjs`.
 
 ### Next: shorter links and a turn limit
 

@@ -119,6 +119,9 @@
   seen coming in, not one opened from a link.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing
   one plays its step again, and those after it with the same choices, dropping those that no longer fit.
+- **A hit's damage calc,** to copy, under its outcomes when its line in the log is opened (`SimCalc`, the calculator's own `CalcDesc`): the calculator's line for the battle as it stood when the move
+  was made (`calcLine.ts`, loaded then, the calculator being large). Its range is held against the simulator's own, the move made again at its least and its most (`struckAt`, `engine.ts`); where they differ (4% of hits: Beat Up,
+  Payback, moves of several hits), the line has the simulator's numbers. One of several hits has them all added up. None for a move with no damage roll (Night Shade), one that lands turns later (Future Sight), or a hit a Disguise took.
 - **Gender** is a roll of the leads' step, offered when a move or ability in the battle hangs on it. Speed ties are offered
   between moves, and between abilities as Pokémon come in.
 - **The engine** (`src/lib/sim/`): `engine.ts` over Showdown's simulator, in a worker (`worker.ts`); `log.ts` reads its log into
