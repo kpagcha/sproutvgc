@@ -26,8 +26,7 @@ As of 2026-12-27:
 - **Done:** the Speed tiers, called done by the owner on 2026-12-27 after their three phases ([pages/speed-tiers.md](pages/speed-tiers.md)).
   Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour on a phone.
 - **Done:** the type matchups and the type chart, called done by the owner on 2026-12-28 after their three phases
-  ([pages/type-matchups.md](pages/type-matchups.md), [pages/type-chart.md](pages/type-chart.md)). They changed the multipliers' colors on the whole site. On branch
-  `redesign-type-tools`, in its worktree `.claude/worktrees/type-tools`; not merged into `redesign` nor pushed. Not checked: Safari, a screen reader, the
+  ([pages/type-matchups.md](pages/type-matchups.md), [pages/type-chart.md](pages/type-chart.md)). They changed the multipliers' colors on the whole site. Not checked: Safari, a screen reader, the
   modern artwork, phase 3 by keyboard.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   A page takes the changed colors through `.look` until step 2.
