@@ -71,7 +71,7 @@ the new wording on 2026-12-28.
 - A status move a substitute stops says "No effect (Substitute)" on its button and in Review turn, "It fails (Substitute)" in the log (2026-12-27, a patch in `battleSim.ts`).
 - With Struggle alone left, the Pokémon's own moves stay in the choices, grayed out with why, and the log says it "has no moves left" (2026-12-27).
 - Measured 2026-12-28: its speed on a simulated phone, under "Its speed on a phone", and its first two fixes made the same day. Not looked at by the owner: the loading frame, the bars for what's being worked out, Turn odds' line.
-- To do: a look at its memory, under "Its speed on a phone".
+- Its memory looked at (2026-12-28), under "Its speed on a phone": nothing to fix.
 - Next, none started: view modes, keyboard shortcuts, copying a damage calc from the log, shorter links with a turn limit and what to do on errors and hangs.
 
 ### Its speed on a phone (2026-12-28)
@@ -130,9 +130,20 @@ Worth fixing, most useful first:
     458, the team builder's 601 to 462, the calculator's 665 to 627. 10,647 answers of the calculator's the same before and after (`calc-same.ts`).
   - 120 to 280, the site starting: about half its own, the rest asking for the page's code, some 80 files one by one. An idea of its own, on `main`: `notes/ideas/2026/12/fewer-files.md`.
   - 70 to 100, the battle drawn. Left as it is.
-- [ ] Memory: how much the page and its worker hold on a phone, on opening, after a long battle and after Turn odds, and whether it's let go of on leaving. Asked for by the owner, 2026-12-28. Each step keeps its
-      state, a view for each event and its log, and the worker lives on while the site's open.
-- [ ] The numbers of who's choosing asked first, ahead of the others'.
+- [x] Memory (2026-12-28, `memory.mjs`): nothing to fix, nothing changed. In headless Chrome at 390px, garbage collected first, each page in a browser of its own, in MB; the whole tab is the system's figure and swings by 10 or so:
+
+  |                                  | Page | Worker | Whole tab |
+  | -------------------------------- | ---- | ------ | --------- |
+  | A new battle                     | 11   | 6      | 70 to 73  |
+  | A link of 50 turns               | 11   | 10     | 82        |
+  | Played on, nine steps in the log | 12   | 7      | 98        |
+  | Turn odds worked out seven times | 15   | 7      | 100       |
+  | Left and come back to 24 times   | 13   | 9      | 96        |
+  | For comparison: the calculator   | 12   | none   | 56        |
+  | The rankings of Pokémon          | 31   | none   | 88        |
+
+  A turn adds under 0.1 to the worker. Leaving lets go of the page's part; the worker keeps its 6 to 10, for the battle to be there on coming back. Coming and going levels off after some 12 times, so nothing leaks. Not
+  measured: the highest it gets while loading, Safari, a real phone.
 
 Old and new, one after the other (the computer slower by then than for the tables above, so only to be compared with each other):
 
