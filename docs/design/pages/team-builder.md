@@ -48,9 +48,18 @@ Turned down: Tournaments under Power.
   other; the slot's menu 38px to a finger; Bringing says "Pick up to 4"; and Weak to lists what two or more are weak to unless more resist it, as
   counting only the lopsided ones could leave it empty with real gaps.
 - **The slots as trading cards** (the owner, 2026-12-28, from Pokémon, Digimon, One Piece and Lorcana cards): upright, three to a row, two under 900px, one
-  on phones, their moves two by two where a card is wider than 295px. Chosen over the types' colors behind the Pokémon on the cards before, and over an art
+  on phones. Chosen over the types' colors behind the Pokémon on the cards before, and over an art
   window at their side. No move power, by the owner's choice; the print of dots over the art hardly there. It takes the place of what the entries below say
   of the slots' layout. **The version before it is pinned at the tag `team-cards-v1`.**
+- **The cards' top, last** (the owner, 2026-12-28, of three tried): the Pokémon at 70px over the card's top, its name and types on one bar beside it, so a card is
+  241px. Behind it, flat bands on the slant for the pixels, which looked like a blotch among flat colors. What the next entry says of the top is before this.
+- **The cards again** (the owner, the same day; the first ones are at the tag `team-cards-v2`): 278px tall, from 354, by a shorter art its Pokémon stands
+  out of and the moves two by two everywhere; the pixels between the types much quieter, none on the Mega; the moves' types as blocks of color cut on
+  the slant, for the outlined badges. Then, reviewed: 259px, the Pokémon smaller and first, at the left, standing on its name's plate (the plate beside it was turned down), the gold on the frame alone,
+  the tags and the moves' blocks lighter, the names in line, the nature's column as wide on every card, no dots; the pixels 4px with
+  softened edges, between hard squares and a grain too faint; one ring round the art and the name while the Pokémon is picked; the Mega's colors blended, no outline on the sprites, no ink
+  behind the types, no light over
+  the art as it's pointed at (the owner).
 - **The cards' look** (2026-12-28, chosen from three tried side by side): the Pokémon stands on its head's foot at 74px, its own head over the card's top
   in the 20px between rows; its name 1.2em; its moves joined, a hairline between, to the card's edges, no cells; a small hard shadow, as it lies on the
   page's color. At 84px the tallest ran into the card over it. The team's name is the panel's title, written in place, a pencil after it, not a box.

@@ -1809,9 +1809,10 @@ section {
 .sets {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  /* Over each row, room for the Pokémon's heads. */
+  gap: 18px 14px;
   margin: 0 calc(-1 * var(--panel-pad));
-  padding: 14px var(--panel-pad);
+  padding: 18px var(--panel-pad) 14px;
   background: var(--bg);
   border-top: 1px solid var(--line);
   list-style: none;
