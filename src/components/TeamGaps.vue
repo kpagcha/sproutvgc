@@ -121,8 +121,7 @@ const resisting = (w: Weakness) =>
                 ><PokemonIcon :id="x.pokemon" :scale="0.75" /><span v-if="x.worst" class="worst">4×</span></span
               >
             </span>
-            <span v-if="!w.resist.length" class="resist none">{{ t('builder.gaps.noneResist') }}</span>
-            <span v-else class="resist">
+            <span v-if="w.resist.length" class="resist">
               <span v-for="g in resisting(w)" :key="g.word" class="resist-group">
                 <span v-for="(id, i) in g.mons" :key="i" v-tip="name(id)" class="who-mon"
                   ><span class="sr-only">{{ name(id) }}</span
@@ -136,16 +135,15 @@ const resisting = (w: Weakness) =>
         <p v-else class="muted">{{ t('builder.gaps.noWeak') }}</p>
       </div>
       <div class="answer">
-        <h3>
-          {{ t('builder.gaps.uncovered') }} <span class="sub">{{ t('builder.gaps.uncoveredSub') }}</span>
-        </h3>
+        <!-- None: the sentence alone, the heading saying the opposite. -->
+        <h3 v-if="!uncovered || uncovered.length">{{ t('builder.gaps.uncovered') }}</h3>
         <p v-if="!uncovered" class="muted">{{ t('builder.coverage.noMoves') }}</p>
         <ul v-else-if="uncovered.length" class="open">
           <li v-for="type in uncovered" :key="type">
             <TypeIcon :type="type" /><b class="type-name">{{ typeName(type) }}</b>
           </li>
         </ul>
-        <p v-else class="muted">{{ t('builder.gaps.covered') }}</p>
+        <h3 v-else>{{ t('builder.gaps.covered') }}</h3>
       </div>
     </div>
   </section>
@@ -248,12 +246,6 @@ h3 {
   margin: 0 0 8px;
   font-size: 1.1em;
 }
-.sub {
-  margin-left: 4px;
-  font-size: 0.78em;
-  font-weight: normal;
-  color: var(--muted);
-}
 .answer p {
   margin: 0;
 }
@@ -300,24 +292,18 @@ ul {
   color: var(--bad);
 }
 .resist {
-  margin-left: auto;
-  font-size: 0.85em;
-  text-align: right;
-  color: var(--muted);
-}
-.resist:not(.none) {
   display: flex;
   flex-wrap: wrap;
   gap: 0 12px;
   justify-content: flex-end;
+  margin-left: auto;
+  font-size: 0.85em;
+  color: var(--muted);
 }
 .resist-group {
   display: inline-flex;
   gap: 4px;
   align-items: center;
-}
-.resist.none {
-  color: var(--bad);
 }
 .open {
   display: flex;
@@ -343,11 +329,8 @@ ul {
   }
   .resist {
     flex-basis: 100%;
-    padding-left: 34px;
-    text-align: left;
-  }
-  .resist:not(.none) {
     justify-content: flex-start;
+    padding-left: 34px;
   }
   /* The heading and the count on a line, the Pokémon across the one under it. */
   :root:root:root:root .part-strip {

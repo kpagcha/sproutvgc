@@ -37,8 +37,10 @@ Built, with the owner:
 - **Type gaps** (`TeamGaps`), the owner's idea: at the foot of the team panel, the types more of the team are weak to than resist, and those none
   of its moves hit super effectively; the four brought to a battle picked there, the rest dimmed and left out.
 - **An empty slot is one dashed box**, "Pokémon": as tall as the slots beside it, so picking one moves nothing under it; one to a row, a short row.
-- **Type gaps says who resists**, by their icons with a quiet word after them ("resist", "immune") at the row's end, under it on phones,
-  "None resist" in red (the owner, 2026-12-28). Tried and turned down: a count, a column as loud as who's weak, their names.
+- **Type gaps says who resists**, by their icons with a quiet word after them ("resist", "immune") at the row's end, under it on phones, nothing where none
+  does (the owner, 2026-12-28). Tried and turned down: a count, a column as loud as who's weak, their names.
+- Its second answer reads "No super effective move against", then the types; with none, "Your team hits every type super effectively." in its
+  place (the owner, 2026-12-28). It was "Not covered", which confused.
 - **Notes a line** until written in, then as tall as its text.
 - Item and move names whole at 920 and 360px; the data button beside the title on phones; room round a strip's heading over its switch.
 
@@ -99,7 +101,5 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 ## What's left
 
 - The Bulk and Power charts, once decided.
-- **The wording of Type gaps' "Not covered"**, to review with the owner, who finds it very confusing: "Not covered", "No super effective move", and
-  under them "Every type is covered."
 - Whether the trading cards come.
 - The pickers, menus and dialogs wait for step 3.
