@@ -16,7 +16,7 @@ import {
   type SideGroup,
   type Terrain,
   type Weather,
-} from '@/lib/damage'
+} from '@/lib/fighter'
 import TypeGlyph from '@/components/TypeGlyph'
 import { flaticon } from '@/components/FlatIcon'
 

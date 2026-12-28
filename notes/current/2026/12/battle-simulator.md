@@ -71,6 +71,7 @@ the new wording on 2026-12-28.
 - A status move a substitute stops says "No effect (Substitute)" on its button and in Review turn, "It fails (Substitute)" in the log (2026-12-27, a patch in `battleSim.ts`).
 - With Struggle alone left, the Pokémon's own moves stay in the choices, grayed out with why, and the log says it "has no moves left" (2026-12-27).
 - Measured 2026-12-28: its speed on a simulated phone, under "Its speed on a phone", and its first two fixes made the same day. Not looked at by the owner: the loading frame, the bars for what's being worked out, Turn odds' line.
+- To do: a look at its memory, under "Its speed on a phone".
 - Next, none started: view modes, keyboard shortcuts, copying a damage calc from the log, shorter links with a turn limit and what to do on errors and hangs.
 
 ### Its speed on a phone (2026-12-28)
@@ -123,7 +124,14 @@ Worth fixing, most useful first:
 - [x] Turn odds, 19 goes at a time (2026-12-28), and an event nothing in the game answers no longer looked for on every Pokémon (`handled`, a patch in `battleSim.ts`). 2,047 answers of random battles the same
       before and after (`same.sh`), and `sim-check` right.
 - [x] Turn odds all in: 5 s at 6x still, nearly all of it the simulator's. The owner keeps the 399 goes (2026-12-28): give or take 5 points, and half that takes four times as many.
-- [ ] Opening, the main thread's long tasks (up to 0.9 s at 6x): find what they are; the site's as much as this page's.
+- [x] Opening, the main thread's long tasks (2026-12-28, `trace.mjs`), at 4x, opened again, in ms:
+  - 145 to 180, the damage calculator's library building every generation's moves, items and Pokémon as it loads. Gone: the simulator and the team builder no longer load it (a side and the field are in
+    `src/lib/fighter.ts`, what a chain of hits is in `hitChain.ts`), and it's packed with the data the site uses alone (`trimData`, `scripts/damageCalc.ts`), for the calculator too. The page's code, gzipped: the simulator's 596 KB to
+    458, the team builder's 601 to 462, the calculator's 665 to 627. 10,647 answers of the calculator's the same before and after (`calc-same.ts`).
+  - 120 to 280, the site starting: about half its own, the rest asking for the page's code, some 80 files one by one. An idea of its own, on `main`: `notes/ideas/2026/12/fewer-files.md`.
+  - 70 to 100, the battle drawn. Left as it is.
+- [ ] Memory: how much the page and its worker hold on a phone, on opening, after a long battle and after Turn odds, and whether it's let go of on leaving. Asked for by the owner, 2026-12-28. Each step keeps its
+      state, a view for each event and its log, and the worker lives on while the site's open.
 - [ ] The numbers of who's choosing asked first, ahead of the others'.
 
 Old and new, one after the other (the computer slower by then than for the tables above, so only to be compared with each other):

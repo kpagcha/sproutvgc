@@ -16,7 +16,7 @@ import {
   type SideEffect,
   type Terrain,
   type Weather,
-} from '@/lib/damage'
+} from '@/lib/fighter'
 import { BROUGHT, setsAs, type Member } from '@/lib/team'
 import type { Action, Actions, BattleView, Begin, BeginSide, MonRef, Script, SideId, SimSet, Step } from './types'
 
