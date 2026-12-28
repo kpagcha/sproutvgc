@@ -56,22 +56,52 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 ### Left off (2026-12-27)
 
-The audit's checks are done, its section below has what was checked and fixed, and all of it is committed (`d86a8710`, `202c0e50`, `7fe19b51`). Still open of it: the owner's look at the new wording and
-Review turn.
+The audit's checks are done, its section below has what was checked and fixed, and all of it is committed (`d86a8710`, `202c0e50`, `7fe19b51`). The owner accepted Review turn and
+the new wording on 2026-12-28.
 
 - The numbers on the moves are asked of the worker (`expected`, `order`), no longer of the calculator. Not measured on a phone: about 45 ms for a Pokémon's moves and 50 ms for Review turn on a computer, with
   several scripts running at once.
 - Traced 2026-12-27: the few moves where Review turn had another than the one made (`turn.mjs`, `MOVE`) were the script's mistake. It took a move sent back by Magic Bounce for the Pokémon's own, made later
   in the turn as Review turn said. Fixed in the script: none left in over 20,000 moves. Sleep Talk and Snore, "asleep" and then made, were misread the same way.
-- Not looked at by the owner: any of the new wording, Review turn. Seen by Claude in headless Chrome at 360px alone.
 - To check again after a change to the engine: `npm run sim-check` (2026-12-27, `scripts/sim-check/`, in the feature doc), the audit's scripts cleaned up. The originals and the one-off ones (pictures, the
   calculator's comparison) are still in `notes/scratch/battle-sim/`.
 - The gaps it found are fixed (2026-12-27): Symbiosis's line names the item given, Lock-On and Minimize are on the field, and "No effect" names an Air Balloon, Magnet Rise or Telekinesis (a patch in `battleSim.ts`, so the log does too).
 - Soak, Magic Powder, Trick-or-Treat, Forest's Curse, Conversion, Worry Seed, Simple Beam, Entrainment, Role Play and Doodle say it when the type or ability is already so (2026-12-27, `hasAlready` in `engine.ts`). Not Skill Swap, which works
-  between two of the same ability, nor Reflect Type, which never fails for it. The wording is proposed, the owner to settle it: "Already Water type", "Already has Insomnia", "Same ability".
+  between two of the same ability, nor Reflect Type, which never fails for it. The wording, accepted by the owner: "Already Water type", "Already has Insomnia", "Same ability".
 - A status move a substitute stops says "No effect (Substitute)" on its button and in Review turn, "It fails (Substitute)" in the log (2026-12-27, a patch in `battleSim.ts`).
 - With Struggle alone left, the Pokémon's own moves stay in the choices, grayed out with why, and the log says it "has no moves left" (2026-12-27).
-- Next, none started: view modes, keyboard shortcuts, shorter links with a turn limit and what to do on errors and hangs.
+- To do, not started: measure its speed on a simulated phone, the prompt for it under "To do: its speed on a phone".
+- Next, none started: view modes, keyboard shortcuts, copying a damage calc from the log, shorter links with a turn limit and what to do on errors and hangs.
+
+### To do: its speed on a phone
+
+Not started (added 2026-12-27). The owner's prompt, whole:
+
+```text
+Battle simulator: measure how fast it would be on a phone, simulated.
+
+Work in the worktree .claude/worktrees/battle-simulator (branch battle-simulator). Read first: "Left off" in notes/current/2026/12/battle-simulator.md, and docs/features/tools-simulator.md. Only measure and report: don't optimize anything until I've seen the numbers.
+
+Why: the numbers on the move buttons (`expected`) and Review turn (`order`) now come from the simulator, which plays each move on a copy of the battle. On this computer that was about 45 ms for one Pokémon's moves and 50 ms for Review turn, but with several scripts running at once. Never measured on anything slower.
+
+The engine (src/lib/sim/engine.ts) runs in a web worker (src/lib/sim/worker.ts), asked through src/composables/useBattleSim.ts.
+
+1. The engine alone, in Node, with nothing else running: `load`, `play`, `expected`, `order`, and Turn odds (`odds`, at the number of runs the page asks for). Warm it up first, and give the median, the 95th percentile and the slowest. Use varied battles (the helpers in scripts/sim-check/lib.ts make random ones), including spread and multi-hit moves, and long battles: opening a link replays them from the start, so try 10, 30 and 50 turns.
+
+2. The production build in headless Chrome, which is fine to use for this: npm run build, serve it with vite preview on a free port (not 5175, which is another worktree's), 390px wide with touch. Throttle the CPU 4x for a mid-range phone and 6x for a slow one. Chrome's CPU throttling may not reach web workers, where all this runs: check that first by timing the same work in the worker with and without it. If it doesn't, say so and scale the worker's unthrottled times by 4 and 6 instead, labeled as estimates.
+   Measure what I'd feel:
+   - opening a battle link until the choices can be used, cold and warm (the simulator's download is large: throttle the network to a typical 4G for the cold one)
+   - picking a move for one Pokémon until the next one's damage numbers show
+   - the last choice until Review turn is filled in
+   - pressing Play until the turn starts playing out
+   - opening Turn odds until the odds show
+   - any long task on the main thread while these run
+   notes/scratch/battle-sim/gaps/phone.mjs already drives headless Chrome at a phone's width, and gaps/links.ts builds battle links.
+
+3. Report a table: each action on this computer, at 4x and at 6x, measured or estimated. Judge them: under 100 ms feels instant, up to 300 ms is fine, past 1 s needs fixing. Say which are worth fixing and what you'd do, most useful first. A simulated phone isn't a real one (memory, heat, Safari), so say what this can't tell us.
+
+Put the scripts in notes/scratch/battle-sim/, untracked, and the results in the note. Stop any server or Chrome you start. Don't commit until I say so.
+```
 
 ### Where it stands
 
@@ -118,13 +148,13 @@ Known, for later:
 
 - None of the redone parts has been looked at in a browser by Claude, only run in a simulated page, which has no layout: scrolling
   (`useHeldScroll`, `revealTop`), heights and phones are the owner's to judge.
-- New colors to settle, marked proposed in the design system: a status on its type's, Mega Evolution's own.
+- The colors of a status, on its type's, and of Mega Evolution, its own: accepted by the owner, 2026-12-28.
 - White on the accent in dark is 4.1:1, the site's own, to be fixed with the tokens.
 
 ### Left to build
 
-- [x] **Back to a turn** (2026-12-26, branch `sim-back-to-turn`): Go back on each turn of the log but the last. Claude's calls, for the owner to
-      confirm: it goes to the turn's start, its choices kept, and can be undone until the battle goes on.
+- [x] **Back to a turn** (2026-12-26, branch `sim-back-to-turn`): Go back on each turn of the log but the last. Claude's calls, confirmed by
+      the owner on 2026-12-28: it goes to the turn's start, its choices kept, and can be undone until the battle goes on.
 - [x] What decides the odds (2026-12-26, branch `sim-odds-reasons`): the deciding rolls of a result picked, and its likeliest way set. Checked over 134
       results of random battles: the rolls it set brought each about.
 - [x] The pages to be found (branch `sim-go-live`): its title, keywords and sitemap entry. The changelog has nothing to
@@ -208,6 +238,12 @@ knockout moves said to do nothing. Making the move on a copy of the battle costs
   are, Aegislash attacks in its Blade Forme, and Rivalry, with no gender known, changes nothing (it always boosted). In the one on one, Aegislash is hit in its
   Blade Forme from its first attack on (`blade.ts`, turn by turn against the simulator).
 
+### Next: copy a damage calc from the log
+
+Asked for by the owner, 2026-12-28. Not built.
+
+- [ ] **Copy the damage calc of a hit in the log.**
+
 ### Next: shorter links, a turn limit, errors and hangs
 
 Asked for by the owner, 2026-12-26. None of it built.
@@ -265,7 +301,7 @@ Not checked: a real phone, Firefox, Safari, a screen reader. Under 4.5:1 still, 
 ### The field, less crowded (2026-12-26)
 
 The owner's: HP on its bar, the bench with status and item, and what's on a Pokémon but its status folding away, its count on the arrow, unfolded at first. Claude's calls, to
-confirm: the arrow folds all four at once and is remembered, as folding one alone wouldn't make the field any shorter; it's not there with nothing to fold; Wish and Future Sight are on the
+confirm: the arrow folds all four at once (confirmed by the owner, 2026-12-28) and is remembered, as folding one alone wouldn't make the field any shorter; it's not there with nothing to fold; Wish and Future Sight are on the
 Pokémon in the place they'll land on, not on the side's band; an item gone is struck through, for lack of room for "used".
 
 Checked by random battles alone (`notes/scratch/battle-sim/effects.mjs`): no effect without a name, turns always over 0, replays the same. Not looked at in a browser: HP on the bar and
@@ -278,7 +314,7 @@ same (`accuracy.mjs`). Then its priority too, checked against the order the turn
 ### `redesign`, merged in
 
 2026-12-26, on branch `sim-merge-redesign`: its design docs (`docs/design/`) are the ones to follow, the page has its row in
-`docs/design/handoff.md`, and the two proposed colors (a status on its type's wash, Mega Evolution's own) are in `foundations.md`. Play it
+`docs/design/handoff.md`, and the two colors it added (a status on its type's wash, Mega Evolution's own) are in `foundations.md`. Play it
 out is in the calculator's face-off (`CalcVerdict.vue`), first of its links.
 
 ### Traps
