@@ -70,6 +70,7 @@ What a page does stays in its feature doc (`docs/features/`). Each fact goes in 
 | 2    | The colors, everywhere                                    | To do       |
 | 3    | The shared controls and the shell                         | To do       |
 | –    | `main` merged in                                          | To do       |
+| –    | New icons, and perhaps new type, explored                 | To do       |
 | 4    | A last pass over the whole site, then ship                | To do       |
 
 ### Bringing `main` in
@@ -163,6 +164,17 @@ The shell, on every page (`src/App.vue`):
 | Breadcrumbs     | `BreadCrumbs`                    | Tokens                                                                                  | To do  |
 | Loading bar     | `NavProgress`                    | Its color                                                                               | To do  |
 | Footer          | In `App.vue`                     | Tokens                                                                                  | To do  |
+
+### New icons, and perhaps new type
+
+Asked for by the owner on 2026-12-28, to explore, not started. Lucide is good, but so many sites use it that this one ends up looking
+like them. When it's done is still open; before the last pass, as it touches every page.
+
+- [ ] Icon packs to replace Lucide, compared on the site's own pages. The owner picks. Pixelarticons was turned down twice already.
+- [ ] Whether Flaticon's icons (battle conditions, Trick Room) stay beside the new pack, or it covers them too.
+- [ ] Perhaps the fonts: Verdana for text, JetBrains Mono.
+- [ ] Until something is picked, pages keep to the icons and fonts there are. Then the rules in [foundations.md](foundations.md),
+      `CLAUDE.md` and the credits page are updated.
 
 ### Step 4: a last pass, then ship
 
