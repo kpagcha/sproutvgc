@@ -58,8 +58,7 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 All of it is committed. Done this day: its speed on a phone measured and improved, its memory looked at, the calculator's library trimmed, errors and hangs (each in its own section below).
 
-**Next: shorter links and the 100-turn limit,** on hold: ask the owner before starting. Nothing written yet; the plan and what was read for it are in "Next: shorter links and a turn limit". After it, in the order suggested to the
-owner: copying a damage calc from the log, view modes, keyboard shortcuts (the last two need the owner's answers first, in their sections).
+**Shorter links and the 100-turn limit: done 2026-12-28,** not looked at by the owner yet (their section below). **Next,** in the order suggested to the owner: copying a damage calc from the log, view modes, keyboard shortcuts (the last two need the owner's answers first, in their sections).
 
 - **Decided this day:** 15 seconds before a job counts as hung (`JOB_LIMIT`, `client.ts`); Turn odds stays at 399 goes; a battle ends at 100 turns; fewer, larger files is an idea of its own, on `main`
   (`notes/ideas/2026/12/fewer-files.md`).
@@ -351,7 +350,7 @@ Asked for by the owner, 2026-12-28. Not built.
 
 ### Next: shorter links and a turn limit
 
-Asked for by the owner, 2026-12-26, with errors and hangs, which are done. The rest isn't built.
+Asked for by the owner, 2026-12-26, with errors and hangs. All done.
 
 **Shorter links.** GitHub Pages answers 414 to a URL past about 8,000 characters (8,000 of query load, 8,500 don't: tested on the
 live site), so a link that long fails on opening or reloading, before the app can say anything. Discord cuts a message at 2,000.
@@ -363,26 +362,25 @@ live site), so a link that long fails on opening or reloading, before the app ca
 | 50    | 950             | 2,700    | 5,300     |
 | 100   | 1,500           | 4,700    | 9,600     |
 
-What was read for it (2026-12-28), nothing written:
+**Done 2026-12-28** (`src/lib/sim/pack.ts`): bytes in place of JSON, by places, marked `2.`; the first links still read. Measured over 373 random battles (`speed/sizes.ts`), each read back and played again the same, in both formats:
 
-- `packSteps` (`setup.ts`) makes a row a step, `[p1's actions, p2's, the outcomes set, luck, seed]`, as JSON, deflated, in base64. An action is text: `rockslide`, `flareblitz,1`, `earthquake,,m`, `>2`.
-- A key is `kind|source|move|target|effect` (`roll`, `engine.ts`), each part empty when there's none, `#n` on the nth like it in a step. The kinds: `RollKind`, `types.ts`. A tie's is `tie|p1:0=p2:1` (or `comesIn|…`), any number of
-  Pokémon. A value is `yes`, `no`, a damage roll's 0 to 15, a number, an ID or a Pokémon (`p1:0`).
-- So a move can go by its place among its user's four, with its ID kept for any other (Struggle, one called by another), and a key that fits no shape kept whole.
-- A battle ends by Showdown's word alone (`b.ended`, and `winner` in the view, `tie` with none): a limit of ours needs its own way to say so, in `fullAsk` and `SimOver.vue`.
+| Turns | Set a turn, up to | `p` before | `p` now |
+| ----- | ----------------- | ---------- | ------- |
+| 10    | 0                 | 297        | 93      |
+| 10    | 12                | 664        | 263     |
+| 50    | 0                 | 710        | 243     |
+| 50    | 12                | 1,520      | 743     |
 
-- [ ] Shorten the outcomes' keys (`crit|p1:0|rockslide|p2:1`, made in `roll`, `engine.ts`), most of `p` once outcomes are set: a
-      letter for the kind, a digit for each Pokémon, the move by its slot. In packing alone (`packSteps`, `setup.ts`), the engine's
-      keys left as they are. Some keys don't fit that shape: ties list Pokémon, effects name theirs, repeats end in `#1`, and a move
-      may not be one of the Pokémon's four (Struggle, one called by another).
-- [ ] See what else makes `p` smaller, measured on real battles: moves by slot in the actions too, a plainer layout than JSON.
-- [ ] Links, stars and the last battle already kept are in today's format: mark the new one with a version, and go on reading the old.
+The longest there could be, 12 set in each of 100 turns (`speed/worst.ts`): 4,100, from 6,000; some 5,000 the whole link. The estimates above were of made-up battles.
+
+- [x] The outcomes' keys, the moves in the actions, a plainer layout than JSON, and a version.
+- [ ] A battle starred in the first format opens, but its star isn't lit, the URL being written anew. The simulator isn't out yet, so only the owner's can be so.
 
 `a`, `b` and `f` stay out of `p`: they're the calculator's own format, and the outline is drawn from them before `p` is unpacked.
 
 **A turn limit.**
 
-- [ ] A limit of our own, 100 turns (the owner, 2026-12-28): Showdown's is a tie past turn 1,000, far more than a link holds. At the limit the
+- [x] Done 2026-12-28, checked in the build at 390 and 1280px (`speed/limit.mjs`). A limit of our own, 100 turns (the owner, 2026-12-28): Showdown's is a tie past turn 1,000, far more than a link holds. At the limit the
       battle stops, saying so, with Undo and Go back still there. A link with more turns than that is held to it too.
 
 **Errors and hangs.** Done 2026-12-28 (`src/lib/sim/client.ts`; what it does is in the feature doc). Tried on purpose in the real build at 390px (`speed/break.mjs`): a turn that never ends, one that breaks the worker,

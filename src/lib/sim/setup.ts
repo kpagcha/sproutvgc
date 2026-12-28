@@ -1,7 +1,7 @@
 // A battle of the simulator from the reader's side: each side's Pokémon as the team builder has them, how it starts (a
 // damage calc played out), and its steps. As the simulator takes it (`scriptOf`), and in the page's URL, so a battle is a
 // link: the teams and the start as the damage calculator writes its sides and field (`calcState.ts`; several Pokémon a
-// side, `!` between them), the steps packed in `p`.
+// side, `!` between them), the steps packed in `p` (`pack.ts`).
 
 import { POKEMON } from '@/data/pokemon'
 import type { MetaData } from '@/data/meta'
@@ -18,7 +18,8 @@ import {
   type Weather,
 } from '@/lib/fighter'
 import { BROUGHT, setsAs, type Member } from '@/lib/team'
-import type { Action, Actions, BattleView, Begin, BeginSide, MonRef, Script, SideId, SimSet, Step } from './types'
+import { packSteps, unpackSteps, type MovesOf } from './pack'
+import type { BattleView, Begin, BeginSide, MonRef, Script, SideId, SimSet, Step } from './types'
 
 export const SIDES = ['p1', 'p2'] as const
 export type Steps = Script['steps']
@@ -180,54 +181,11 @@ export interface SimQuery {
   nb?: string
 }
 
-/** An action as text: `rockslide`, `flareblitz,1`, `earthquake,,m` Mega Evolving, `>2` switching to its third. */
-function packAction(a: Action): string {
-  if (a.do === 'pass') return ''
-  if (a.do === 'switch') return `>${a.to.split(':')[1]}`
-  return [a.move, a.target ?? '', a.mega ? 'm' : ''].join(',').replace(/,+$/, '')
-}
-function unpackAction(s: string, side: SideId): Action {
-  if (!s) return { do: 'pass' }
-  if (s[0] === '>') return { do: 'switch', to: `${side}:${Number(s.slice(1)) || 0}` }
-  const [move = '', target, mega] = s.split(',')
-  return { do: 'move', move, ...(target && { target: Number(target) }), ...(mega && { mega: true }) }
-}
-
-async function through(bytes: Uint8Array<ArrayBuffer>, by: CompressionStream | DecompressionStream) {
-  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(by)).arrayBuffer())
-}
-/** With random rolls, a step's `luck` too, and the battle's seed on the first. */
-type Packed = [p1: string[], p2: string[], chosen: Record<string, string>, luck?: number | null, seed?: number]
-async function packSteps(steps: Steps, seed: number): Promise<string> {
-  const random = steps.some((s) => s.luck !== undefined)
-  const rows = steps.map(({ actions, chosen, luck }, i): Packed => [
-    actions?.p1.map(packAction) ?? [],
-    actions?.p2.map(packAction) ?? [],
-    chosen,
-    ...((!i && random ? [luck ?? null, seed] : luck === undefined ? [] : [luck]) as [number?, number?]),
-  ])
-  const bytes = await through(new TextEncoder().encode(JSON.stringify(rows)), new CompressionStream('deflate-raw'))
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '')
-}
-async function unpackSteps(p: string): Promise<{ steps: Steps; seed: number }> {
-  const text = atob(p.replace(/-/g, '+').replace(/_/g, '/'))
-  const bytes = await through(
-    Uint8Array.from(text, (c) => c.charCodeAt(0)),
-    new DecompressionStream('deflate-raw'),
-  )
-  const rows = JSON.parse(new TextDecoder().decode(bytes)) as Packed[]
-  const steps = rows.map(([p1, p2, chosen, luck], i) => ({
-    actions: i
-      ? ({ p1: p1.map((a) => unpackAction(a, 'p1')), p2: p2.map((a) => unpackAction(a, 'p2')) } as Actions)
-      : null,
-    chosen,
-    ...(typeof luck === 'number' && { luck }),
-  }))
-  return { steps, seed: rows[0]?.[4] ?? newSeed() }
-}
+/** Each one's moves in their places, for the steps to name them by (`pack.ts`). */
+const movesOf = (members: Setup['members']): MovesOf => ({
+  p1: members.p1.map((m) => m.moves),
+  p2: members.p2.map((m) => m.moves),
+})
 
 const packSide = (members: readonly Member[], first: Fighter | null) =>
   members.map((m, i) => encodeFighter(!i && first ? { ...first, member: m } : emptyFighter(m))).join('!')
@@ -254,7 +212,7 @@ export async function queryOf({ members, start, seed }: Setup, steps: Steps): Pr
     a: packSide(members.p1, start?.p1 ?? null),
     b: packSide(members.p2, start?.p2 ?? null),
     ...(f && { f }),
-    p: await packSteps(steps, seed),
+    p: await packSteps(steps, seed, movesOf(members)),
   }
 }
 /** The battle a query has: null when it has none, or not one that can be read. */
@@ -262,7 +220,7 @@ export async function battleOf(query: Record<string, unknown>): Promise<{ setup:
   const setup = setupOf(query)
   if (typeof query.p !== 'string' || !setup.members.p1.length || !setup.members.p2.length) return null
   try {
-    const { steps, seed } = await unpackSteps(query.p)
+    const { steps, seed = newSeed() } = await unpackSteps(query.p, movesOf(setup.members))
     return { setup: { ...setup, seed }, steps }
   } catch {
     return null

@@ -532,7 +532,9 @@ function openSet(mon: MonRef) {
         </p>
         <p v-else-if="slow && showing !== 'choices'" class="notice muted" role="status">{{ t('sim.slow') }}</p>
         <p v-if="session.dropped" class="notice" role="status">
-          <span class="lost">{{ t('sim.dropped', { n: session.dropped }) }}</span>
+          <span class="lost">{{
+            t(view.winner === 'limit' ? 'sim.goBack.removed' : 'sim.dropped', { n: session.dropped })
+          }}</span>
           <button v-if="before" type="button" class="btn small" :disabled="busy" @click="restore">
             {{ t('calc.change.undo') }}
           </button>

@@ -3389,6 +3389,8 @@ export const messages = {
   'sim.youWin': 'You win',
   'sim.theyWin': 'The opponent wins',
   'sim.draw': 'A tie',
+  'sim.limit': 'Turn limit reached',
+  'sim.limit.turns': 'Battles end after {n} turns.',
   'sim.error.load': "The simulator didn't load. Check your connection.",
   'sim.error.hang': 'The simulator took too long. Your battle is as it was.',
   'sim.error.failed': "The simulator couldn't do that. Your battle is as it was.",

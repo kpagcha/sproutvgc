@@ -106,8 +106,8 @@ export interface BattleView {
   terrain: Lasting | null
   field: Lasting[]
   sides: Record<SideId, Lasting[]>
-  /** The side that won, or a tie, once it's over. */
-  winner: SideId | 'tie' | null
+  /** The side that won, a tie, or neither at the last turn a battle has (`TURN_LIMIT`), once it's over. */
+  winner: SideId | 'tie' | 'limit' | null
 }
 
 export interface MoveOption {

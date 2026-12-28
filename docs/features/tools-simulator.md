@@ -91,7 +91,9 @@
   Pokémon: a fainted stand-in, never shown, takes the second place Showdown needs (`STAND_IN`).
 - **The battle is in the URL** (`src/lib/sim/setup.ts`): `a`, `b` and `f` as the calculator writes its sides and field, with `!`
   between a side's Pokémon, `p`, the choices and the outcomes chosen, packed (with random rolls, each step's `luck` and the battle's seed; a link without them has the likeliest), and `na` and `nb`, the sides' names, if given (a link's shown in place of the
-  reader's own, which stay as saved). So it's shared with Copy link, starred
+  reader's own, which stay as saved). `p` goes by places (`pack.ts`): a byte a
+  choice, three an outcome, what fits no such shape as text; it starts with its version (`2.`), and the first links, JSON with none, are still read. GitHub Pages takes some 8,000 characters: 100 turns with 12 outcomes set in each come to about 5,000,
+  the teams included. So it's shared with Copy link, starred
   (`SetupStar`), and played again on a reload; the last one is kept in this browser (`sproutvgc.sim.battle.v1`). A link
   can play out differently once Showdown is repinned.
 - **While it loads,** the page is there at once (`SimulatorPage`, the route's own component, in the site's first code): its frame in gray bars, as tall as the page will be so nothing moves, while its code and
@@ -112,7 +114,7 @@
   (`src/lib/reveal.ts`), the targets, odds and rolls only as far as they need. As it gets shorter the page keeps the height the view
   needs (`useHeldScroll`), the room at its foot. From 900px the log scrolls on its own.
 - **The rarer states:** a fainted Pokémon keeps its place, gray, until another comes in. A move ruled out says by what (`why`: "Locked
-  by Choice Scarf", "No PP left", "Can't be used now" when it's its own doing (`itself`), as Fake Out past its first turn), and one that can't switch what by, where the switches would be (`stuckBy`: "Trapped by Infestation", "Locked by Outrage"). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again.
+  by Choice Scarf", "No PP left", "Can't be used now" when it's its own doing (`itself`), as Fake Out past its first turn), and one that can't switch what by, where the switches would be (`stuckBy`: "Trapped by Infestation", "Locked by Outrage"). Start says what's missing. The battle over (`SimOver`): who won, who's left standing, and Play again. It ends at 100 turns too (`TURN_LIMIT`, `engine.ts`; `winner` is `limit`), a link with more held to it.
   Set up from the calculator, only the field shows it (`given` events, left out of the log). Only a battle started here has its Pokémon
   seen coming in, not one opened from a link.
 - **Nothing is random:** a roll comes out as it most likely would (damage a middle roll) until another outcome is chosen. Changing

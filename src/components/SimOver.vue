@@ -6,21 +6,23 @@ import type { BattleView } from '@/lib/sim/types'
 import { winText } from '@/composables/useSideNames'
 import SimName from '@/components/SimName.vue'
 
-// The battle over, in the choices' place: who won, on a band in its side's color, the Pokémon it has left, and what's
-// next: the same battle from its start, the teams, or the last turn taken back.
+// The battle over, in the choices' place: who won, on a band in its side's color, and the Pokémon it has left, or that it's
+// out of turns, and what's next: the same battle from its start, the teams, or the last turn taken back.
 const props = defineProps<{ view: BattleView; busy: boolean; undo?: string }>()
 const emit = defineEmits<{ again: []; teams: []; undo: [] }>()
 
 const title = computed(() => {
   const { winner } = props.view
-  return winner === 'p1' || winner === 'p2' ? winText(winner) : t('sim.draw')
+  if (winner === 'p1' || winner === 'p2') return winText(winner)
+  return t(winner === 'limit' ? 'sim.limit' : 'sim.draw')
 })
 const left = computed(() => props.view.mons.filter((m) => m.ref.startsWith(props.view.winner ?? '-') && !m.fainted))
 </script>
 
 <template>
-  <section class="panel banded over" :class="view.winner === 'tie' ? 'grey' : view.winner">
+  <section class="panel banded over" :class="view.winner?.startsWith('p') ? view.winner : 'grey'">
     <h2 class="band">{{ title }}</h2>
+    <p v-if="view.winner === 'limit'">{{ t('sim.limit.turns', { n: view.turn - 1 }) }}</p>
     <template v-if="left.length">
       <h3>{{ t('sim.standing') }}</h3>
       <ul>
@@ -54,6 +56,9 @@ const left = computed(() => props.view.mons.filter((m) => m.ref.startsWith(props
 :root:root .over.p2 > .band {
   color: var(--opponent-text);
   background: var(--opponent);
+}
+p {
+  margin: 0;
 }
 h3 {
   margin: 0 0 8px;

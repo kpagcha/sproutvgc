@@ -2,11 +2,15 @@
 // come out at their odds, and one set by the reader leaves the others.
 
 import { isDeepStrictEqual } from 'node:util'
+import { readSteps, writeSteps } from '../../src/lib/sim/pack.ts'
 import type { Script, Session } from '../../src/lib/sim/types.ts'
 import { attempt, POKEMON, randomActions, randomTeams, start, type Check } from './lib.ts'
 
 /** As a link or the worker's messages carry it. */
 const plain = <T>(x: T) => JSON.parse(JSON.stringify(x)) as T
+
+/** A step but for how its choices are written: no Mega Evolution said or not. */
+const shown = (step: Session['steps'][number]) => ({ ...step, actions: null })
 
 export const check: Check = {
   parts: 2,
@@ -82,6 +86,11 @@ export const check: Check = {
         steps: last.steps.map(({ actions, chosen, luck }) => ({ actions, chosen, luck })),
       }
       const again = attempt(report, { do: 'load', script: plain(script) })
+      const moves = { p1: teams.p1.map((s) => s.moves), p2: teams.p2.map((s) => s.moves) }
+      const read = readSteps(writeSteps(script, moves), moves)
+      const link = attempt(report, { do: 'load', script: { ...script, ...plain(read), seed: read.seed ?? seed } })
+      if (link && !isDeepStrictEqual(plain(link.steps).map(shown), plain(last.steps).map(shown)))
+        report.problem('A battle opened from its link differs', script)
       report.count('battles')
       if (again && (again.dropped || !isDeepStrictEqual(plain(again.steps), plain(last.steps))))
         report.problem('A battle opened again differs', script)

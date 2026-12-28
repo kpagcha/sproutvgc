@@ -427,6 +427,10 @@ function goneOf(p: SimPokemon): MonView['gone'] {
   return id ? { id, used: !!p.lastItem } : undefined
 }
 
+/** A battle's last turn: Showdown's own limit, 1,000, is far more than a link holds. */
+const TURN_LIMIT = 100
+const outOfTurns = (b: Battle) => b.turn > TURN_LIMIT
+
 function viewOf(b: Battle): BattleView {
   const mons = b.sides.flatMap((side) =>
     side.pokemon
@@ -464,7 +468,7 @@ function viewOf(b: Battle): BattleView {
       .filter(([, s]) => s.duration)
       .map(([id, s]) => lasting(id, s)),
     sides: { p1: conditions(0), p2: conditions(1) },
-    winner: !b.ended ? null : b.winner === 'p1' || b.winner === 'p2' ? b.winner : 'tie',
+    winner: !b.ended ? (outOfTurns(b) ? 'limit' : null) : b.winner === 'p1' || b.winner === 'p2' ? b.winner : 'tie',
   }
 }
 
@@ -572,7 +576,7 @@ function fullAsk(b: Battle): Ask | null {
 }
 
 function askOf(b: Battle): Ask | null {
-  if (b.ended) return null
+  if (b.ended || outOfTurns(b)) return null
   const side = (i: number): Ask['sides'][SideId] => {
     const s = b.sides[i]!
     const request = s.activeRequest
