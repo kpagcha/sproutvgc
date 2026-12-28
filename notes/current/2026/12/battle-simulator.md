@@ -130,6 +130,7 @@ Worth fixing, most useful first:
     458, the team builder's 601 to 462, the calculator's 665 to 627. 10,647 answers of the calculator's the same before and after (`calc-same.ts`).
   - 120 to 280, the site starting: about half its own, the rest asking for the page's code, some 80 files one by one. An idea of its own, on `main`: `notes/ideas/2026/12/fewer-files.md`.
   - 70 to 100, the battle drawn. Left as it is.
+- [x] The numbers of who's choosing asked for next, ahead of the others' (2026-12-28), its Mega's once Mega Evolve is on (`first.mjs`).
 - [x] Memory (2026-12-28, `memory.mjs`): nothing to fix, nothing changed. In headless Chrome at 390px, garbage collected first, each page in a browser of its own, in MB; the whole tab is the system's figure and swings by 10 or so:
 
   |                                  | Page | Worker | Whole tab |

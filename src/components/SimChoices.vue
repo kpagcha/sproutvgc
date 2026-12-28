@@ -327,7 +327,8 @@ watch(
 
 // ---------- The damage expected ----------
 /** What each one's moves would do, by the simulator itself (`expectedOf`, in `engine.ts`), as it is and Mega Evolved first: asked
- * for as the turn's choices are, everyone's, to be there by the time they're chosen for. */
+ * for as the turn's choices are, everyone's, to be there by the time they're chosen for; the one choosing always next, so
+ * going straight to another, or Mega Evolving, doesn't wait for the rest. */
 const said = shallowRef<ReadonlyMap<string, Record<string, MoveExpected>>>(new Map())
 const saidKey = (mon: MonRef, evolved: boolean) => `${mon}${evolved ? '+' : ''}`
 let saying = 0
@@ -341,7 +342,11 @@ watch(
       ...asking.map((s) => ({ mon: s.mon, mega: false })),
       ...asking.flatMap((s) => (s.mega ? [{ mon: s.mon, mega: true }] : [])),
     ]
-    for (const x of list) {
+    while (list.length) {
+      const p = now.value
+      const choosing = p && saidKey(p.slot.mon, evolves(p))
+      const next = list.findIndex((x) => saidKey(x.mon, x.mega) === choosing)
+      const x = list.splice(Math.max(0, next), 1)[0]!
       const a = await askEngine({ do: 'expected', ...x })
       if (id !== saying) return
       said.value = new Map(said.value).set(saidKey(x.mon, x.mega), a?.expected ?? {})
