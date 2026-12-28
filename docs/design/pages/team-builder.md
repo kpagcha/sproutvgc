@@ -44,12 +44,17 @@ Built, with the owner:
 
 Turned down: Tournaments under Power.
 
+- **Slots two to a row, three rows** (the owner, 2026-12-28), for the moves to fit: no move's name is cut, from 360px up (on phones a long one takes two
+  lines). In the moves' two columns: the head has its name over its types, and its item over its ability; the row under it its nature and
+  its spread (the owner's split; all of it in the head was tried and turned down). So nothing wraps and the slots of a row stay level. Its forme is by its types: 37 names were too long with it. A slot is 165px tall, from 233.
+- **A slot's stat points are its spread alone**, beside its nature and in its type: "2 HP / 32 Atk / 32 Spe" (the owner, 2026-12-28). The stats they give are in the picker, a tap
+  away. It was six bars and twelve numbers.
 - **Speed, Bulk and Power**: folded, the verdict on the band; the numbers behind the lightbulb in the side column, as "Your average", the lightbulb
   gone; Speed's chart across, with no label and the average a line, as on the tiers; the types chart only as tall as its bars.
 - Two to a row (about 600px): a long item's name takes a line of its own, and points left to spend go under the stats.
 - The picker's drawer closed from the keyboard gives the focus back to the slot (`SideDrawer`).
 
-To decide: the slots' stat points, and what the Bulk and Power charts are for (reviewed 2026-12-28). The charts' `BalanceLanes` is also the bulk and
+To decide: what the Bulk and Power charts are for (reviewed 2026-12-28). The charts' `BalanceLanes` is also the bulk and
 power tiers' Chart view. Advised against: finished slots
 folding on phones.
 
@@ -73,5 +78,5 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 
 ## What's left
 
-- The stat points and the Bulk and Power charts, once decided.
+- The Bulk and Power charts, once decided.
 - The pickers, menus and dialogs wait for step 3.

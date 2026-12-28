@@ -1,23 +1,11 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
-import {
-  Calculator,
-  ChartNoAxesColumn,
-  ChevronsDown,
-  ChevronsUp,
-  CircleAlert,
-  EllipsisVertical,
-  Pin,
-  PinOff,
-  Plus,
-  X,
-} from '@lucide/vue'
+import { Calculator, ChartNoAxesColumn, CircleAlert, EllipsisVertical, Pin, PinOff, Plus, X } from '@lucide/vue'
 import { ability, item, move, pokemon, type MoveId } from '@/data/dex'
 import { MOVES } from '@/data/moves'
-import { natureEffectOn, natureName } from '@/data/natures'
-import { MAX_POINTS, statValue } from '@/lib/stats'
-import { POKEMON, spriteUrl, STATS } from '@/data/pokemon'
+import { natureName } from '@/data/natures'
+import { POKEMON, splitForme, spriteUrl, STATS } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { shortText } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
@@ -33,14 +21,15 @@ import TypeIcon from '@/components/TypeIcon'
 import { natureTip } from '@/components/natureTip'
 
 // One slot of a team in the builder, laid out as a tournament team's set (`TeamSets`): its sprite, name and types in a
-// band with its item, then its ability and nature, then its four moves two by two. Every part is a button opening its
+// band with its item, then its ability and nature, its spread beside them, then its four moves two by two. Every part is a button opening its
 // picker (`field`), a part not picked yet a placeholder saying what goes there; the one being picked marked
-// (`active`). Under them its stat points in a compact row (each stat's shorthand, faint, over its stat, all alike, unoutlined;
-// what's left to spend), a button opening their step in the picker, the set's last (`points`). An empty slot is
+// (`active`). Its spread is the stats with points in
+// them (what's left to spend after), a button opening their step in the picker, the set's last (`points`), where
+// the stats they give are. An empty slot is
 // one dashed box, opening the Pokémon's picker: the rest comes with a Pokémon (its button is the sprite's, the same
 // element once picked, so the focus isn't lost). Holding its Mega Stone, a switch at
 // the stat points line's end says whether it's the one that Mega Evolves in the team's insights (`evolved`, `mega`);
-// while it is, the card shows the Mega (its name, sprite, types and stats, and its ability after the one its sheet
+// while it is, the card shows the Mega (its name, sprite and types, and its ability after the one its sheet
 // registers, what it does on hover). A part that breaks the team's rules (`clashes`: its Pokémon, item, ability or a move, with why) is
 // marked, its tooltip saying why. The first step (`hint`: the team has no Pokémon yet), the box
 // glowing in the accent and back, in a loop, until its picker opens. A menu at its top right
@@ -82,6 +71,8 @@ useResizeObserver([facts, natureBtn], measure)
 const mega = computed(() => stoneMega(props.member))
 /** The Pokémon the card shows: its Mega while it's the one that Mega Evolves, else itself. */
 const shown = computed(() => (props.evolved && mega.value) || props.member.pokemon)
+/** Its name, its forme apart: in brackets after it, or, wide, by its types, where there's always room for it. */
+const named = computed(() => (shown.value ? splitForme(shown.value, refName(pokemon(shown.value))) : null))
 /** Its Mega's ability, shown after its sheet's while it Mega Evolves, its room kept while it doesn't (so the switch
  *  doesn't wrap the line and move the card); none when it's the sheet's own, saying nothing new. */
 const megaAbility = computed(() => {
@@ -106,14 +97,9 @@ const tiersLink = computed(() => ({
   },
 }))
 
-/** Each stat's points as the compact row shows them, and the stat they give. */
-const cells = computed(() =>
-  STATS.map((stat, i) => {
-    const effect = props.member.nature ? natureEffectOn(props.member.nature, stat) : 'neutral'
-    const points = props.member.points[i]!
-    const base = shown.value ? POKEMON[shown.value]!.stats[i]! : 0
-    return { stat, effect, points, value: statValue(base, points, effect, i === 0) }
-  }),
+/** Its spread: the stats with points in them, the rest said by leaving them out. */
+const spread = computed(() =>
+  STATS.flatMap((stat, i) => (props.member.points[i] ? [{ stat, points: props.member.points[i]! }] : [])),
 )
 /** How many points are left to spend, or over, said in full; none when all are spent. */
 const leftText = computed(() => {
@@ -123,130 +109,166 @@ const leftText = computed(() => {
   return n === -1 ? t('builder.pointOver') : t('builder.pointsOver', { n: -n })
 })
 const chipText = computed(() =>
-  [cells.value.map((c) => `${t(`stat.${c.stat}`)} ${c.value} (${c.points})`).join(', '), leftText.value]
-    .filter(Boolean)
-    .join('. '),
+  [spread.value.map((c) => `${c.points} ${t(`stat.${c.stat}`)}`).join(', '), leftText.value].filter(Boolean).join('. '),
 )
 </script>
 
 <template>
   <li class="set" :class="{ empty: !shown, beckon: hint && !active }">
-    <div class="set-head">
-      <button
-        type="button"
-        class="slot-btn sprite-btn"
-        :class="{ active: active === 'pokemon' }"
-        :aria-label="shown ? refName(pokemon(shown)) : t('builder.pickPokemon')"
-        @click="emit('field', 'pokemon')"
-      >
-        <img
-          v-if="shown && !POKEMON[shown]?.noSprite"
-          v-wait
-          class="pixel set-sprite"
-          :src="spriteUrl(shown)"
-          alt=""
-          width="96"
-          height="96"
-          draggable="false"
-        />
-        <span v-else-if="shown" class="set-sprite icon-sprite"><PokemonIcon :id="shown" /></span>
-        <template v-else><Plus :size="16" aria-hidden="true" />{{ t('builder.pokemon') }}</template>
-      </button>
-      <span v-if="shown" class="set-who">
+    <div class="set-top">
+      <div class="set-head">
         <button
-          v-tip="clashes?.pokemon"
           type="button"
-          class="slot-btn set-name"
-          :class="{ active: active === 'pokemon', clash: clashes?.pokemon }"
+          class="slot-btn sprite-btn"
+          :class="{ active: active === 'pokemon' }"
+          :aria-label="shown ? refName(pokemon(shown)) : t('builder.pickPokemon')"
           @click="emit('field', 'pokemon')"
         >
-          {{ refName(pokemon(shown)) }}
+          <img
+            v-if="shown && !POKEMON[shown]?.noSprite"
+            v-wait
+            class="pixel set-sprite"
+            :src="spriteUrl(shown)"
+            alt=""
+            width="96"
+            height="96"
+            draggable="false"
+          />
+          <span v-else-if="shown" class="set-sprite icon-sprite"><PokemonIcon :id="shown" /></span>
+          <template v-else><Plus :size="16" aria-hidden="true" />{{ t('builder.pokemon') }}</template>
         </button>
-        <span class="set-types">
-          <TypeIcon v-for="ty in POKEMON[shown]?.types ?? []" :key="ty" :type="ty" />
+        <span v-if="shown" class="set-who">
           <button
-            v-tip="clashes?.item"
+            v-tip="clashes?.pokemon"
             type="button"
-            class="slot-btn set-item"
-            :class="{ active: active === 'item', placeholder: !member.item, clash: clashes?.item }"
-            @click="go('item')"
+            class="slot-btn set-name"
+            :class="{ active: active === 'pokemon', clash: clashes?.pokemon }"
+            :aria-label="refName(pokemon(shown))"
+            @click="emit('field', 'pokemon')"
           >
-            <template v-if="member.item"
-              ><ItemIcon :id="member.item" /><span class="item-name">{{ refName(item(member.item)) }}</span></template
+            <span
+              >{{ named?.species }}<span v-if="named?.forme" class="forme-after"> ({{ named.forme }})</span></span
             >
-            <template v-else>{{ t('builder.item') }}</template>
           </button>
+          <span class="set-types">
+            <span class="set-badges"
+              ><TypeIcon v-for="ty in POKEMON[shown]?.types ?? []" :key="ty" :type="ty" /><span
+                v-if="named?.forme"
+                class="forme-by muted"
+                aria-hidden="true"
+                >{{ named.forme }}</span
+              ></span
+            >
+            <button
+              v-tip="clashes?.item"
+              type="button"
+              class="slot-btn set-item"
+              :class="{ active: active === 'item', placeholder: !member.item, clash: clashes?.item }"
+              @click="go('item')"
+            >
+              <template v-if="member.item"
+                ><ItemIcon :id="member.item" /><span class="item-name">{{ refName(item(member.item)) }}</span></template
+              >
+              <template v-else>{{ t('builder.item') }}</template>
+            </button>
+          </span>
         </span>
-      </span>
-      <!-- What can be done with it, a menu at its top right: pin it, open it in the damage calculator or the speed
+        <!-- What can be done with it, a menu at its top right: pin it, open it in the damage calculator or the speed
            tiers, clear it. -->
-      <OptionsMenu
-        v-if="shown"
-        v-slot="{ close }"
-        class="slot-menu"
-        :title="t('builder.slotMenu')"
-        :icon="EllipsisVertical"
-        no-tip
-      >
-        <!-- Holding its Mega Stone, whether it's the one that Mega Evolves in the team's insights: a switch, the menu
+        <OptionsMenu
+          v-if="shown"
+          v-slot="{ close }"
+          class="slot-menu"
+          :title="t('builder.slotMenu')"
+          :icon="EllipsisVertical"
+          no-tip
+        >
+          <!-- Holding its Mega Stone, whether it's the one that Mega Evolves in the team's insights: a switch, the menu
              kept open to show it turned. -->
+          <button
+            v-if="mega"
+            type="button"
+            role="switch"
+            class="menu-item mega-item"
+            :class="{ on: evolved }"
+            :aria-checked="!!evolved"
+            @click="emit('mega')"
+          >
+            <span class="track" aria-hidden="true"><span class="knob"></span></span>{{ t('builder.mega') }}
+          </button>
+          <hr v-if="mega" class="menu-divider" />
+          <button v-if="pinnable" type="button" class="menu-item" @click="(close(), emit('pin'))">
+            <component :is="pinned ? PinOff : Pin" :size="14" aria-hidden="true" />{{
+              t(pinned ? 'builder.unpin' : 'builder.pinShort')
+            }}
+          </button>
+          <RouterLink :to="calcLink" class="menu-item" @click="close()"
+            ><Calculator :size="14" aria-hidden="true" />{{ t('builder.openCalc') }}</RouterLink
+          >
+          <RouterLink :to="tiersLink" class="menu-item" @click="close()"
+            ><ChartNoAxesColumn :size="14" aria-hidden="true" />{{ t('builder.openSpeedTiers') }}</RouterLink
+          >
+          <button type="button" class="menu-item danger" @click="(close(), emit('clear'))">
+            <X :size="14" aria-hidden="true" />{{ t('builder.clearSlot') }}
+          </button>
+        </OptionsMenu>
+      </div>
+      <div v-if="shown" class="set-line">
+        <div ref="facts" class="set-facts">
+          <span class="set-ability">
+            <button
+              v-tip="clashes?.ability"
+              type="button"
+              class="slot-btn"
+              :class="{ active: active === 'ability', placeholder: !member.ability, clash: clashes?.ability }"
+              @click="go('ability')"
+            >
+              {{ member.ability ? refName(ability(member.ability)) : t('builder.ability') }}
+            </button>
+            <span
+              v-if="megaAbility"
+              v-tip="evolved ? (shortText(ability(megaAbility)) ?? t('builder.megaAbility')) : undefined"
+              class="mega-ability muted"
+              :class="{ unseen: !evolved }"
+              :aria-hidden="!evolved"
+              >→ {{ refName(ability(megaAbility)) }}</span
+            >
+          </span>
+          <span ref="dot" class="set-dot muted" :class="{ wrapped }" aria-hidden="true">·</span>
+          <button
+            ref="natureBtn"
+            v-tip="member.nature ? natureTip(member.nature) : undefined"
+            type="button"
+            class="slot-btn nature"
+            :class="{ active: active === 'nature', placeholder: !member.nature }"
+            @click="go('nature')"
+          >
+            {{ member.nature ? natureName(member.nature) : t('builder.nature') }}
+          </button>
+        </div>
+        <!-- Its spread beside its nature, a button opening its stat points' step in the picker, where the stats they give
+         are; while any are left to spend (or over), an alert's icon and how many. -->
         <button
-          v-if="mega"
           type="button"
-          role="switch"
-          class="menu-item mega-item"
-          :class="{ on: evolved }"
-          :aria-checked="!!evolved"
-          @click="emit('mega')"
+          class="slot-btn spread"
+          :class="{ active: active === 'points', placeholder: !spread.length }"
+          :aria-label="`${t('builder.editPoints')}: ${chipText}`"
+          @click="go('points')"
         >
-          <span class="track" aria-hidden="true"><span class="knob"></span></span>{{ t('builder.mega') }}
+          <template v-if="!spread.length">{{ t('builder.points') }}</template>
+          <span v-for="(c, i) in spread" :key="c.stat" class="spent" aria-hidden="true"
+            >{{ c.points }} {{ t(`stat.${c.stat}`) }}<span v-if="i < spread.length - 1" class="muted"> /</span></span
+          >
+          <span
+            v-if="spread.length && leftText"
+            v-tip="leftText"
+            class="chip-left"
+            :class="{ over: left < 0 }"
+            aria-hidden="true"
+            ><CircleAlert :size="14" />{{ Math.abs(left) }}</span
+          >
         </button>
-        <hr v-if="mega" class="menu-divider" />
-        <button v-if="pinnable" type="button" class="menu-item" @click="(close(), emit('pin'))">
-          <component :is="pinned ? PinOff : Pin" :size="14" aria-hidden="true" />{{
-            t(pinned ? 'builder.unpin' : 'builder.pinShort')
-          }}
-        </button>
-        <RouterLink :to="calcLink" class="menu-item" @click="close()"
-          ><Calculator :size="14" aria-hidden="true" />{{ t('builder.openCalc') }}</RouterLink
-        >
-        <RouterLink :to="tiersLink" class="menu-item" @click="close()"
-          ><ChartNoAxesColumn :size="14" aria-hidden="true" />{{ t('builder.openSpeedTiers') }}</RouterLink
-        >
-        <button type="button" class="menu-item danger" @click="(close(), emit('clear'))">
-          <X :size="14" aria-hidden="true" />{{ t('builder.clearSlot') }}
-        </button>
-      </OptionsMenu>
-    </div>
-    <div v-if="shown" ref="facts" class="set-facts">
-      <button
-        v-tip="clashes?.ability"
-        type="button"
-        class="slot-btn"
-        :class="{ active: active === 'ability', placeholder: !member.ability, clash: clashes?.ability }"
-        @click="go('ability')"
-      >
-        {{ member.ability ? refName(ability(member.ability)) : t('builder.ability') }}
-      </button>
-      <span
-        v-if="megaAbility"
-        v-tip="evolved ? (shortText(ability(megaAbility)) ?? t('builder.megaAbility')) : undefined"
-        class="mega-ability muted"
-        :class="{ unseen: !evolved }"
-        :aria-hidden="!evolved"
-        >→ {{ refName(ability(megaAbility)) }}</span
-      >
-      <span ref="dot" class="muted" :class="{ wrapped }" aria-hidden="true">·</span>
-      <button
-        ref="natureBtn"
-        v-tip="member.nature ? natureTip(member.nature) : undefined"
-        type="button"
-        class="slot-btn nature"
-        :class="{ active: active === 'nature', placeholder: !member.nature }"
-        @click="go('nature')"
-      >
-        {{ member.nature ? natureName(member.nature) : t('builder.nature') }}
-      </button>
+      </div>
     </div>
     <ul v-if="shown" class="set-moves">
       <li v-for="(mv, i) in member.moves" :key="i">
@@ -266,46 +288,6 @@ const chipText = computed(() =>
         </button>
       </li>
     </ul>
-    <!-- Its stat points, a button opening their step in the picker: the damage solver's box, compact (two groups of
-         three rows, each stat's name, a thin bar of its points, its points and the stat they give, the nature's chevron
-         by it);
-         while any are left to spend (or over), an alert's icon and how many; and holding its Mega Stone, whether it Mega
-         Evolves, a switch at the row's end. -->
-    <div v-if="shown" class="stats-box">
-      <div class="stats-line">
-        <button
-          type="button"
-          class="stats-chip"
-          :class="{ active: active === 'points' }"
-          :aria-label="`${t('builder.editPoints')}: ${chipText}`"
-          @click="go('points')"
-        >
-          <span class="prows" aria-hidden="true">
-            <span
-              v-for="(c, i) in cells"
-              :key="c.stat"
-              class="prow"
-              :style="{ '--r': (i % 3) + 1, '--c': i < 3 ? 0 : 4 }"
-            >
-              <span class="plabel">{{ t(`stat.${c.stat}`) }}</span>
-              <span class="pbar"><span class="pfill" :style="{ width: `${(c.points / MAX_POINTS) * 100}%` }" /></span>
-              <span class="ppts" :class="{ none: !c.points }">{{ c.points }}</span>
-              <span class="ptotal"
-                ><component
-                  :is="c.effect === 'up' ? ChevronsUp : ChevronsDown"
-                  v-if="c.effect !== 'neutral'"
-                  :size="11"
-                  :stroke-width="2.5"
-                />{{ c.value }}</span
-              >
-            </span>
-          </span>
-          <span v-if="leftText" v-tip="leftText" class="chip-left" :class="{ over: left < 0 }" aria-hidden="true"
-            ><CircleAlert :size="14" />{{ Math.abs(left) }}</span
-          >
-        </button>
-      </div>
-    </div>
   </li>
 </template>
 
@@ -313,6 +295,7 @@ const chipText = computed(() =>
 /* As a tournament team's set (`TeamSets`), every part a button: a thin ink outline, as what's set has, its parts apart
    by hairlines. Its parts have no pencils nor boxes of their own: six slots of nine would be all pencils. */
 .set {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -341,7 +324,11 @@ const chipText = computed(() =>
    just picked, so the rows under don't move; one to a row, short. */
 .set.empty {
   align-self: stretch;
-  min-height: 233px;
+  min-height: 165px;
+}
+.empty .set-top {
+  display: flex;
+  flex: 1;
 }
 .empty .set-head {
   flex: 1;
@@ -473,6 +460,21 @@ const chipText = computed(() =>
   font-weight: normal;
   white-space: nowrap;
 }
+.set-badges {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.set-ability {
+  display: contents;
+}
+.forme-by {
+  display: none;
+  margin-left: 2px;
+  font-size: 0.85em;
+  white-space: nowrap;
+}
 .set-item > :deep(*) {
   flex: none;
 }
@@ -488,12 +490,18 @@ const chipText = computed(() =>
   margin-top: 4px;
   margin-left: auto;
 }
+/* Its ability and nature, its spread under them. */
+.set-line {
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+  padding: 6px 8px 4px;
+}
 .set-facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 10px;
-  padding: 7px 10px 5px;
 }
 .nature {
   font-weight: normal;
@@ -579,112 +587,26 @@ const chipText = computed(() =>
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The stat points' row at the card's foot. */
-.stats-box {
-  margin-top: auto;
-  border-top: 1px solid var(--line);
-}
-.stats-line {
-  display: flex;
+/* Its spread, as players write it, in the nature's own type. */
+.spread {
   flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 4px;
-}
-/* The compact row: a button, quiet (no outline, no tints) until hovered; what's left to spend after its stats. */
-.stats-chip {
-  display: inline-flex;
-  flex: 1;
-  min-width: 0;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 6px;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-}
-button.stats-chip {
-  cursor: pointer;
-}
-button.stats-chip:hover {
-  background: var(--hover);
-}
-button.stats-chip:active {
-  box-shadow: var(--sunk);
-}
-.stats-chip.active,
-.stats-chip:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 0;
-}
-/* Its stats as the damage solver's box, compact: two groups of three rows side by side, a stat's name, a thin bar of
-   its points (none to all, flat, in a softened blue), its points and the stat they give, lined up down the rows. */
-.prows {
-  display: grid;
-  flex: 1;
-  grid-template-columns: repeat(2, auto minmax(0, 1fr) 2ch auto);
-  align-items: center;
-  gap: 1px 6px;
-  min-width: 0;
-  font-size: 0.82em;
-  line-height: 1.25;
+  gap: 0 5px;
+  font-weight: normal;
   font-variant-numeric: tabular-nums;
 }
-.prow {
-  display: contents;
+.spread.placeholder {
+  justify-self: start;
 }
-.prow > * {
-  grid-row: var(--r);
-}
-.plabel {
-  grid-column: calc(var(--c) + 1);
-  color: var(--muted);
-}
-.prow > .pbar {
-  grid-column: calc(var(--c) + 2);
-}
-.prow > .ppts {
-  grid-column: calc(var(--c) + 3);
-}
-.prow > .ptotal {
-  grid-column: calc(var(--c) + 4);
-}
-/* The second group set apart from the first. */
-.prow:nth-child(n + 4) > .plabel {
-  margin-left: 10px;
-}
-.pbar {
-  position: relative;
-  height: 6px;
-  background: var(--groove);
-}
-.pfill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  background: color-mix(in srgb, var(--accent) 65%, var(--muted));
-}
-.ppts {
-  text-align: right;
-}
-.ppts.none {
-  color: var(--muted);
-}
-.ptotal {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 1px;
-  min-width: 3.2em;
-  font-weight: bold;
+.spent {
+  white-space: nowrap;
 }
 /* Points left to spend, or over: an alert's icon and how many, in the warm warning (red, over). */
 .chip-left {
   display: inline-flex;
+  margin-left: 5px;
   align-items: center;
   gap: 3px;
-  font-size: 0.85em;
+  font-size: 0.92em;
   font-weight: bold;
   color: var(--warn);
   font-variant-numeric: tabular-nums;
@@ -692,41 +614,119 @@ button.stats-chip:active {
 .chip-left.over {
   color: var(--bad);
 }
-/* Two cards to a row (narrow, `TeamBuilderView`'s), their moves one under another; one to a row, two by two again. */
-@media (max-width: 900px) and (min-width: 521px) {
-  .set.empty {
-    min-height: 339px;
+/* Wide: in the moves' two columns, its head its name over its types, then its item over its ability; under it a row of
+   its nature and its spread. Each has a line of its own, so no slot is taller than the next for a long one. */
+@container (min-width: 401px) {
+  .set:not(.empty) .set-top {
+    position: relative;
+    display: grid;
+    grid-template-rows: 24px 24px minmax(28px, auto);
+    grid-template-columns: 58px calc(50% - 61px) minmax(0, 1fr);
+    column-gap: 0;
+    align-items: center;
+    justify-items: start;
+    padding: 5px 8px 0;
   }
-  /* A long item's name on a line of its own rather than cut, and what's left to spend under the stats. */
+  /* The head's strip, behind its two lines. */
+  .set:not(.empty) .set-top::before {
+    content: '';
+    grid-area: 1 / 1 / 3 / -1;
+    align-self: stretch;
+    justify-self: stretch;
+    margin: -5px -8px;
+    background: var(--panel-alt);
+    border-bottom: 1px solid var(--line);
+  }
+  .set:not(.empty) :is(.set-head, .set-who, .set-types, .set-line, .set-facts) {
+    display: contents;
+  }
+  .set:not(.empty) .set-top :is(.slot-btn, .set-badges, .set-ability) {
+    position: relative;
+  }
+  .set:not(.empty) .sprite-btn {
+    grid-area: 1 / 1 / 3 / 2;
+  }
+  .set-name {
+    grid-area: 1 / 2;
+    align-self: center;
+  }
+  .set-badges {
+    grid-area: 2 / 2;
+  }
+  .set-item {
+    grid-area: 1 / 3;
+    max-width: calc(100% - 20px);
+    margin-left: 1px;
+  }
+  .set-ability {
+    display: flex;
+    grid-area: 2 / 3;
+    gap: 10px;
+    align-items: center;
+    margin-left: 6px;
+    white-space: nowrap;
+  }
+  .set-facts .nature {
+    grid-area: 3 / 1 / 4 / 3;
+  }
+  .spread {
+    grid-area: 3 / 3;
+    margin-left: 1px;
+  }
+  .set-line :is(.nature, .spread) {
+    margin-top: 11px;
+  }
+  .set-item.placeholder,
+  .set-line .spread.placeholder {
+    margin-left: 6px;
+  }
+  .forme-after,
+  .set-dot {
+    display: none;
+  }
+  .forme-by {
+    display: inline;
+  }
+  .set:not(.empty) .slot-menu {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    margin: 0;
+  }
+}
+/* On a phone, a long move's name on two lines rather than cut. */
+@container (max-width: 340px) {
+  .set-moves > li {
+    display: flex;
+  }
+  .set-move {
+    font-size: 0.88em;
+  }
+  .move-name {
+    line-height: 1.15;
+    white-space: normal;
+  }
+}
+/* Narrow (two to a row on a small window, or pinned): a move a line, and a long item's name on a line of its own. */
+@container (max-width: 285px) {
   .set-types {
     flex-wrap: wrap;
   }
   .set-item {
     max-width: 100%;
   }
-  .stats-chip {
-    flex-wrap: wrap;
-  }
-  .prows {
-    flex-basis: 100%;
-  }
-  .chip-left {
-    margin-left: auto;
-  }
   .set-moves {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-/* Three to a row on a narrower window: the longest moves whole. */
-@media (max-width: 960px) and (min-width: 901px) {
-  .set-moves {
-    gap: 4px;
-    padding-inline: 6px;
+@media (max-width: 875px) {
+  .set.empty {
+    min-height: 198px;
   }
-  .set-move {
-    gap: 4px;
-    padding-right: 2px;
-    font-size: 0.88em;
+}
+@media (max-width: 645px) {
+  .set.empty {
+    min-height: 304px;
   }
 }
 /* One to a row. */
@@ -740,10 +740,10 @@ button.stats-chip:active {
   .set-move {
     min-height: 34px;
   }
-  .set-facts .slot-btn {
+  .set-line .slot-btn {
     min-height: 32px;
   }
-  .set-facts {
+  .set-line {
     padding-block: 5px 3px;
   }
 }

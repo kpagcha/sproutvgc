@@ -1754,20 +1754,14 @@ section {
   font-weight: bold;
   color: var(--bad);
 }
+/* Two to a row, for every move's name to fit whole. */
 .sets {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  /* A card's editor unfolded leaves the others in its row as they were. */
-  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   margin: 0;
   padding: 4px 4px 12px;
   list-style: none;
-}
-@media (max-width: 900px) {
-  .sets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 520px) {
   .sets {
