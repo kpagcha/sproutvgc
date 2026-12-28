@@ -935,6 +935,16 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           {{ t('builder.notesLeft', { n: notesLeft }) }}
         </p>
       </section>
+      <!-- Apart from the charts: a slot is pinned beside those alone. -->
+      <TeamAtTournaments
+        v-if="hasAny"
+        id="sec-tournaments"
+        ref="tournamentsPanel"
+        :mons="teamMons"
+        :teams="regTeams"
+        :category="teamsCategory"
+        :regulation="snapshot?.regulation"
+      />
       <div v-if="hasAny" class="insights" :class="{ pinning: pinned !== null && pinSide }">
         <!-- The slot pinned: beside the insights, stuck as they scroll. -->
         <DefinePinned>
@@ -1026,14 +1036,6 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           </div>
         </ModalDialog>
         <div class="insight-panels">
-          <TeamAtTournaments
-            id="sec-tournaments"
-            ref="tournamentsPanel"
-            :mons="teamMons"
-            :teams="regTeams"
-            :category="teamsCategory"
-            :regulation="snapshot?.regulation"
-          />
           <TeamSpeed id="sec-speed" :members="battling" :meta="balance" />
           <TeamBalance id="sec-defense" side="defense" :members="battling" :meta="balance" />
           <TeamBalance id="sec-offense" side="offense" :members="battling" :meta="balance" />
