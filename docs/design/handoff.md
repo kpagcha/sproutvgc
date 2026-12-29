@@ -181,6 +181,15 @@ like them. When it's done is still open; before the last pass, as it touches eve
 - [ ] Until something is picked, pages keep to the icons and fonts there are. Then the rules in [foundations.md](foundations.md),
       `CLAUDE.md` and the credits page are updated.
 
+### Ideas that might be part of it
+
+Noted by the owner on 2026-12-29, not explored; whether any is part of the redesign is open.
+
+- [Customizable battle simulator](../../notes/ideas/2026/12/customizable-simulator.md)
+- [Full-page animated logo while loading](../../notes/ideas/2026/12/animated-logo-loading.md)
+- [Opponent predictor](../../notes/ideas/2026/12/opponent-predictor.md)
+- [Advanced team builder](../../notes/ideas/2026/12/advanced-team-builder.md)
+
 ### Step 4: a last pass, then ship
 
 - [ ] Every row of the tracker, and of step 3's two tables, Done.
