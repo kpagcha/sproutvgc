@@ -48,7 +48,7 @@ reasons, what was tried and the pages left. A page already done takes them only 
     **Kept as a variant** (the owner, 2026-12-29), but its three panels on blue draw too much attention: the page's secondary ones outshine the team.
 - [x] **Ninth mockup: slanted 2, quiet** (2026-12-29), at the same link: `quiet.css`. The eighth's shapes on the ink shadow, with no blue plates; Speed's, Bulk's and Power's headings on
       `--cell`, blue only in their two slanted bands. Tournaments' heading alone is all blue.
-- [x] **The ninth picked and built** (the owner, 2026-12-29) on the team builder. The shapes are shared, in `look.css`: `slanted` (`quiet`, `end`) and `drawer`,
+- [x] **The ninth picked and built** (the owner, 2026-12-29) on the team builder. The shapes are shared, in `look.css`: `slanted` (`quiet`, `end`) and `tucked`,
       in [components.md](components.md). Looked at in Chrome: 1280, 1100, 920, 760, 390 and 360px, light and dark, a pinned slot, All types unfolded, an empty team and one of two, long notes,
       four brought, the last row under the pointer, the section links.
 - [x] The owner's word on it: kept, and part of the design system.

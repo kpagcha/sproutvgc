@@ -153,6 +153,49 @@
     border-top: 0;
   }
 
+  /* A part that folds (`<details class="folding">`), its whole strip the button, an arrow at its end. */
+  .folding > .part-strip {
+    gap: 8px;
+    margin-bottom: 0;
+    cursor: pointer;
+    list-style: none;
+  }
+  .folding[open] > .part-strip {
+    margin-bottom: 14px;
+  }
+  .folding > .part-strip::-webkit-details-marker {
+    display: none;
+  }
+  .folding > .part-strip:hover {
+    color: var(--text);
+    background: var(--hover);
+  }
+  .folding > .part-strip:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: -3px;
+  }
+  .folding > .part-strip h3 {
+    flex: 1;
+    margin: 0;
+    font-size: 1em;
+  }
+  .folding > .part-strip .fold-chev {
+    flex: none;
+    opacity: 0.75;
+    transition: transform 0.15s;
+  }
+  .folding > .part-strip:hover .fold-chev {
+    opacity: 1;
+  }
+  .folding[open] > .part-strip .fold-chev {
+    transform: rotate(180deg);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .folding > .part-strip .fold-chev {
+      transition: none;
+    }
+  }
+
   /* A step's number, on its part's heading as on the bar stuck to the top (`StepBar`). */
   .step-n {
     display: grid;
@@ -217,6 +260,35 @@
     .segmented.cells-switch .segments label {
       height: 34px;
     }
+  }
+
+  /* ---------- Types picked: on the selection's yellow, a thin outline round it ---------- */
+  .picker .opt.on:not(.ok, .missed, .wrong) {
+    background: var(--sel);
+    border-color: var(--ink);
+  }
+  .picker .opt.on:not(.ok, .missed, .wrong):hover {
+    background: var(--sel-hover);
+  }
+  .picker .opt.on:not(.ok, .missed, .wrong) .type-badge {
+    outline: 0;
+  }
+  /* On phones the badge fills its cell: the yellow and its outline go round it. */
+  @media (max-width: 720px) {
+    .picker .opt.on:not(.ok, .missed, .wrong) {
+      box-shadow:
+        0 0 0 3px var(--sel),
+        0 0 0 4px var(--ink);
+    }
+  }
+  /* Not in yellow, as the ring is elsewhere in dark: here that's the types picked. */
+  .picker .opt:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+  }
+  /* With a note beside each, the yellow is the cell's own. */
+  .picker.noted .opt.on:not(.ok, .missed, .wrong) {
+    box-shadow: none;
   }
 
   /* ---------- A side's main result, at the end of its band ---------- */
@@ -505,20 +577,20 @@
     }
   }
 
-  /* ---------- A drawer: a panel that belongs to the one over it, narrower, out from under its foot ----------
+  /* ---------- Tucked, a drawer: a panel that belongs to the one over it, narrower, out from under its foot ----------
      The one over it is above it (`z-index`), and leaves it 12px and its own margin. Its name is its first strip
      (`.part-strip`). */
-  .panel.drawer {
+  .panel.tucked {
     margin: -28px 28px 0;
     padding-top: 11px;
     background: linear-gradient(rgb(0 0 0 / 0.32) 0 11px, transparent 11px), var(--panel);
     border-top: 0;
   }
-  .panel.drawer > .part-strip:first-child {
+  .panel.tucked > .part-strip:first-child {
     border-top: 0;
   }
   @media (max-width: 720px) {
-    .panel.drawer {
+    .panel.tucked {
       margin-inline: 8px;
     }
   }

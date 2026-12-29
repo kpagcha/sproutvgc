@@ -10,6 +10,8 @@ page with `.look`; "tab" that its new look is still only in `calc.css` and has t
 inside is counted in it (`.on-count`), in yellow. _Shared panel; strip: `.part-strip`,
 look; folding, `CalcSide`'s `.part-toggle`, tab._
 
+A part that folds as a `<details class="folding">` with its strip the summary: _`.folding`, look; the type matchups' Resisted or immune._
+
 ## Panel's band
 
 A panel's title is a band across its top in the **accent**, as today, and so are the page's tabs (`BandTabs`), the one shown in
@@ -33,7 +35,7 @@ right and the upper left corner cut, for the second of a pair that face each oth
 ## Drawer
 
 A panel that belongs to the one over it: narrower (28px a side, 8px on phones), square, out from under its foot with a shade along its top, its name a heading strip, no band. The one over it is
-above it (`z-index`). Decided as the slanted panel. _`.panel.drawer`, look; the team builder's type gaps._
+above it (`z-index`). Decided as the slanted panel. _`.panel.tucked`, look; the team builder's type gaps._
 
 ## Side's plate
 
@@ -123,6 +125,11 @@ In a part's heading strip it's at its end. _`SegmentedControl` with `cells-switc
 On or off settings that belong to a panel: joined tiles, three to a row so every name fits on one line, a hairline between, the
 last one More. Mixed one- and two-line names don't line up. Two to a row where
 the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
+
+## Types picked
+
+`TypePicker`: the site's badges, still raised; a picked one pushed in, on the selection's yellow with a thin ink outline round it, on phones
+round the badge as it fills its cell. _`.picker`, look; the type matchups'._
 
 ## Team slot
 

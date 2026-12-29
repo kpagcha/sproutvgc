@@ -2006,6 +2006,8 @@ function face(f: Fighter) {
             :data
             :side-open="sideOpen"
             :set-folded="setFolded[k]"
+            :built="setFold.built.value[k]"
+            :other-built="setFold.built.value[k === 'a' ? 'b' : 'a']"
             :chips-on-band="inverse && !wide"
             @set-folded="setFold.set(k, $event)"
             :moves-folded="movesFolded[k].value"
@@ -2026,7 +2028,7 @@ function face(f: Fighter) {
             <template v-if="wide && plates[k]" #title>
               <button
                 type="button"
-                class="plate-open"
+                class="plate-open no-lift"
                 :aria-label="`${nameOf(sides[k])}. ${t('calc.bands.pokemon')}`"
                 @click="picking = { side: k, field: 'pokemon' }"
               >
@@ -2325,6 +2327,7 @@ function face(f: Fighter) {
       ref="drawer"
       :open="drawerOpen"
       :anchor="picking ? (bandAnchor ?? drawerAnchor) : hitRow"
+      :flush="!!picking && !bandAnchor && !!drawerAnchor?.matches('.body')"
       :label="picking ? t('builder.picker') : t('calc.hits.move')"
       defer
       @close="closeDrawer"

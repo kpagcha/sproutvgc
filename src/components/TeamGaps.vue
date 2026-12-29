@@ -73,7 +73,7 @@ const resisting = (w: Weakness) =>
 </script>
 
 <template>
-  <section class="panel drawer gaps">
+  <section class="panel tucked gaps">
     <header class="part-strip">
       <h2>{{ t('builder.gaps') }}</h2>
       <!-- Which Pokémon it counts, and picking them. -->

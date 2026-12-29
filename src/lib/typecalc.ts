@@ -49,50 +49,7 @@ export function attackProfile(atk: TypeId): Profile {
   return p
 }
 
-/** All 18 single types followed by all 153 dual-type combinations. */
-export const ALL_DEFENDERS: readonly (readonly TypeId[])[] = (() => {
-  const out: TypeId[][] = TYPES.map((t) => [t])
-  for (let i = 0; i < TYPES.length; i++) {
-    for (let j = i + 1; j < TYPES.length; j++) out.push([TYPES[i]!, TYPES[j]!])
-  }
-  return out
-})()
-
-export interface CoverageEntry {
-  def: readonly TypeId[]
-  best: Multiplier
-}
-
-export interface RootGroup {
-  /** Single type that walls the coverage on its own. */
-  root: CoverageEntry
-  /** Dual types containing `root`, with the partner type. */
-  combos: { partner: TypeId; entry: CoverageEntry }[]
-}
-
-/**
- * Group walling entries by the single type responsible, so each combo is
- * listed once: under the first single type in it that walls on its own, or
- * in `pairOnly` when only the pairing walls.
- */
-export function groupByRoot(entries: readonly CoverageEntry[]) {
-  const groups = new Map<TypeId, RootGroup>()
-  for (const e of entries) if (e.def.length === 1) groups.set(e.def[0]!, { root: e, combos: [] })
-  const pairOnly: CoverageEntry[] = []
-  for (const e of entries) {
-    if (e.def.length === 1) continue
-    const root = e.def.find((t) => groups.has(t))
-    if (root) groups.get(root)!.combos.push({ partner: e.def.find((t) => t !== root)!, entry: e })
-    else pairOnly.push(e)
-  }
-  return { groups: [...groups.values()], pairOnly }
-}
-
-/** Best multiplier any of `atks` reaches against every defending type combination. */
-export function offensiveProfile(atks: readonly TypeId[]): CoverageEntry[] {
-  return ALL_DEFENDERS.map((def) => {
-    let best = 0
-    for (const a of atks) best = Math.max(best, effectiveness(a, def))
-    return { def, best: best as Multiplier }
-  })
+/** The best multiplier any of `atks` reaches against `def`. */
+export function bestAgainst(atks: readonly TypeId[], def: readonly TypeId[]): Multiplier {
+  return Math.max(0, ...atks.map((a) => effectiveness(a, def))) as Multiplier
 }

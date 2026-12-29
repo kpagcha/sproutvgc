@@ -14,13 +14,14 @@ withDefaults(defineProps<{ width?: string; height?: string }>(), { width: '100%'
   max-width: 100%;
   height: 0.8em;
   vertical-align: middle;
-  background: var(--border);
+  background: var(--bone);
   border-radius: 2px;
   opacity: 0.6;
   animation: pulse 1.2s ease-in-out infinite alternate;
 }
 .bone.block {
   display: block;
+  background: var(--border);
 }
 @keyframes pulse {
   to {

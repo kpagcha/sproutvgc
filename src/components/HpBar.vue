@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, useTemplateRef } from 'vue'
 import { t } from '@/i18n'
-import { hpShown } from '@/lib/damage'
+import { hpShown } from '@/lib/fighter'
 
 // A Pokémon's HP left, kept in percent (`hp`, not rounded: a whole number of its HP points out of `max`), as a slider
 // drawn as the damage calculator's bars of HP are (`DamageRow`): what's left in the HP colors (green over half, yellow

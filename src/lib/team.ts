@@ -15,6 +15,8 @@ import { TOTAL_POINTS } from '@/lib/stats'
 export type Field = 'pokemon' | 'item' | 'ability' | 'nature' | 0 | 1 | 2 | 3 | 'points'
 
 export const TEAM_SIZE = RULES.teamSize
+/** The Pokémon a team brings to a battle, two of them leading. */
+export const BROUGHT = 4
 export const MOVE_SLOTS = RULES.moves
 
 export type Points = [number, number, number, number, number, number]
@@ -99,8 +101,6 @@ export const battlers = (
     ...(m.pokemon && brought.length && !brought.includes(i) && { out: true }),
   }))
 
-/** How many Pokémon a battle takes of a team. */
-export const BROUGHT = 4
 /** Those brought, each in its slot, a slot left out empty. */
 export const broughtOf = (members: readonly Battler[]): Battler[] =>
   members.map((m) => (m.out ? { ...emptyMember(), as: null } : m))

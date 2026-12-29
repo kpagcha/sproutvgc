@@ -36,6 +36,7 @@ import {
   speedOf,
   turnEndOf,
   battlerOf,
+  bladeOf,
   type TurnEnd,
   type Battlefield,
   type Boosted,
@@ -657,6 +658,10 @@ function* turnsOf(
           does(m, { idle: 'flinches' })
           continue
         }
+        // Aegislash is in its Blade Forme from its first attack on, and hit in it.
+        const blade = bladeOf(x.now[k])
+        const drawn = blade !== x.now[k]
+        if (drawn) become(x, k, blade)
         const effect = effectOf(m)
         if (effect.turn === 'charge' && !x.charging[k] && effect.skips !== field.weather) {
           set('charging', k, m)
@@ -677,6 +682,7 @@ function* turnsOf(
           blow: x.disguised[foe] ? { ...blow, busts: Math.floor(hpOf(sides[foe]).max / 8) } : blow,
           accuracy: accuracyOf(x.now[k], x.now[foe], m, field, k !== first),
         })
+        if (drawn) act.notes.push({ what: ability('stancechange' as AbilityId), lo: 0, hi: 0, chance: 1 })
         set('disguised', foe, false)
         set('resting', k, effect.turn === 'recharge')
         set('hurt', foe, true)

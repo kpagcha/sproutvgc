@@ -1347,7 +1347,7 @@ async function resetAll() {
             <button
               v-if="side.id"
               type="button"
-              class="plate-open"
+              class="plate-open no-lift"
               :aria-label="`${side.name}. ${t('calc.bands.pokemon')}`"
               @click="editors[side.s]?.openPicker()"
             >
@@ -1428,7 +1428,7 @@ async function resetAll() {
               <button
                 v-if="side.id"
                 type="button"
-                class="plate-open"
+                class="plate-open no-lift"
                 :aria-label="`${side.name}. ${t('calc.bands.pokemon')}`"
                 @click="openPick(side.s)"
               >

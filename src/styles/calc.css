@@ -374,6 +374,11 @@
   /* In battle's heading and what's under it on rows of their own, so the headings stay level with one side's folded, whose
      panel ends there. */
   @media (min-width: 900px) {
+    /* The panels' own gap, so the rows they share need no share of it from what's in them: a heading within a panel's
+       own grid left its out, and what's under it moved as the other side folded. */
+    .duel.aligned {
+      row-gap: 16px;
+    }
     .duel.aligned > section {
       grid-row: span 5;
     }
@@ -383,10 +388,19 @@
       grid-template-rows: subgrid;
       row-gap: 16px;
     }
+    /* As tall as a folded one's with its panel's border under it, whatever the 2px are drawn as (1.71px at 175% zoom), so
+       a folded panel's foot doesn't move as the other side's opens. */
+    .duel.aligned > section:not(.battle-folded) > .battle > .part-head {
+      margin-bottom: -2px;
+      border-bottom: 2px solid transparent;
+    }
     .duel.aligned > section.battle-folded {
       grid-row: span 4;
-      /* Its share of the gap after the open one's heading (half the 16px, less its border), left under the panel. */
-      margin-bottom: 6px;
+    }
+    /* Beside an open one, its border under the headings' row rather than in it, which would push down what's under the
+       open one's. */
+    .duel.aligned:has(> section:not(.battle-folded)) > section.battle-folded {
+      margin-bottom: -2px;
     }
     .duel.aligned > section.battle-folded > .battle {
       display: flex;

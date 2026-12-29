@@ -52,6 +52,28 @@ export const FIXED = new Set<string>([
   'comeuppance',
 ])
 
+/** What a Pokémon of these types takes from an attacking type, its ability counted. */
+export function takes(atk: TypeId, types: readonly TypeId[], ability: AbilityId | null): Multiplier {
+  let mult: number = effectiveness(atk, types)
+  if (ability === 'wonderguard' && mult < 2) mult = 0
+  const by = ability && TAKES[ability]?.[atk]
+  if (by !== undefined && by !== null) mult *= by
+  // Thick Fat on a double resistance: still a quarter, the chart's smallest step.
+  if (mult > 0 && mult < 0.25) mult = 0.25
+  return mult as Multiplier
+}
+/** The type a move is used as with an ability. */
+export function moveType(type: TypeId, ability: AbilityId | null): TypeId {
+  if (ability === 'normalize') return 'normal'
+  return (type === 'normal' && ability && ATE[ability]) || type
+}
+/** What an attacking type does to these types, the attacker's ability counted. */
+export function deals(atk: TypeId, types: readonly TypeId[], ability: AbilityId | null): Multiplier {
+  const scrappy = !!ability && SCRAPPY.has(ability)
+  const by = types.map((d) => chart(atk, d) || (scrappy && d === 'ghost' ? 1 : 0))
+  return by.reduce((m, x) => m * x, 1) as Multiplier
+}
+
 /** The ability a slot battles with: a Mega's own, else the one picked. */
 export function abilityOf(m: Battler, id: PokemonId): AbilityId | null {
   if (id !== m.pokemon) return POKEMON[id].abilities[0] ?? null
@@ -71,15 +93,7 @@ export function defenseOf(members: readonly Battler[]): Record<TypeId, Taken[]> 
     if (!id) continue
     const ability = abilityOf(m, id)
     const types = POKEMON[id].types
-    for (const atk of TYPES) {
-      let mult: number = effectiveness(atk, types)
-      if (ability === 'wonderguard' && mult < 2) mult = 0
-      const by = ability && TAKES[ability]?.[atk]
-      if (by !== undefined && by !== null) mult *= by
-      // Thick Fat on a double resistance: still a quarter, the chart's smallest step.
-      if (mult > 0 && mult < 0.25) mult = 0.25
-      out[atk].push({ pokemon: id, mult: mult as Multiplier })
-    }
+    for (const atk of TYPES) out[atk].push({ pokemon: id, mult: takes(atk, types, ability) })
   }
   return out
 }
@@ -105,18 +119,15 @@ export function offenseOf(members: readonly Battler[]): Record<TypeId, Hit[]> {
     const moves = m.moves.flatMap((mv) => {
       const data = mv && MOVES[mv]
       if (!data || data.category === 'status' || FIXED.has(mv)) return []
-      const ate = ability && ATE[ability]
-      const type: TypeId = ability === 'normalize' ? 'normal' : ate && data.type === 'normal' ? ate : data.type
-      return [{ id: mv, type }]
+      return [{ id: mv, type: moveType(data.type, ability) }]
     })
     if (!moves.length) continue
     for (const def of TYPES) {
       let best: Hit | null = null
       for (const mv of moves) {
-        let mult: number = chart(mv.type, def)
-        if (mult === 0 && def === 'ghost' && ability && SCRAPPY.has(ability)) mult = 1
+        const mult = deals(mv.type, [def], ability)
         const stab = types.includes(mv.type)
-        if (!best || mult > best.mult) best = { pokemon: id, mult: mult as Multiplier, moves: [mv], stab }
+        if (!best || mult > best.mult) best = { pokemon: id, mult, moves: [mv], stab }
         else if (mult === best.mult) {
           best.moves.push(mv)
           best.stab ||= stab

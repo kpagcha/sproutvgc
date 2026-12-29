@@ -106,4 +106,19 @@ const statusAbbr = (ref: Ref) =>
 .of {
   align-self: center;
 }
+
+/* In the redesigned look: what's read, on a faint fill with no edge, its multiplier a tag. */
+.look .term {
+  background: var(--cell);
+  border-color: transparent;
+}
+.look .status:hover {
+  background: var(--hover);
+}
+:root:root .look .mult-tag {
+  border: 0;
+}
+.look .effect {
+  color: var(--text);
+}
 </style>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef, watch, type ComponentPublicInstance } from 'vue'
+import { computed, shallowRef, useTemplateRef, watch } from 'vue'
 import { createReusableTemplate } from '@vueuse/core'
 import { ChevronDown, Plus } from '@lucide/vue'
 import { pokemon, type MoveId } from '@/data/dex'
@@ -59,6 +59,9 @@ const props = defineProps<{
   setFolded?: boolean
   /** The solver's on phones: its band over it has its set as chips, so folded, its set is its heading alone. */
   chipsOnBand?: boolean
+  /** Its set, and the other side's, put together once: from then on a change to it is marked on the moves. */
+  built?: boolean
+  otherBuilt?: boolean
   /** Its moves folded away, its heading alone. */
   movesFolded: boolean
   /** What the battle adds to it folded away, its heading alone. */
@@ -97,10 +100,8 @@ const [DefineFainted, ReuseFainted] = createReusableTemplate()
 const [DefineAttacked, ReuseAttacked] = createReusableTemplate()
 const set = (patch: Partial<Fighter>) => emit('update:fighter', { ...props.fighter, ...patch })
 
-/** The slot's card, which the picker's drawer leaves clear. */
+/** Its set's part of the panel, edge to edge, which the picker's drawer leaves clear. */
 const card = shallowRef<HTMLElement | null>(null)
-const setCard = (el: Element | ComponentPublicInstance | null) =>
-  (card.value = el && '$el' in el ? (el.$el as HTMLElement) : (el as HTMLElement | null))
 defineExpose({ card })
 
 // The damage tab's set, folding to a row of chips and back: one form fades out, then the other in, while the panel's
@@ -152,6 +153,7 @@ const { before, from } = useBefore(
     field: props.field,
     data: props.data,
     undone: props.undone ?? 0,
+    built: { fighter: !!props.built, other: !!props.otherBuilt },
   }),
   () => hits.value,
 )
@@ -234,12 +236,12 @@ const onSide = computed(() => [
       <span class="side-actions"><slot name="actions" /></span>
     </div>
 
-    <div class="body">
+    <div ref="card" class="body">
       <!-- Its set a part each (`SolverSet`); on the solver, what can be worked out switched from its heading; its
            Pokémon a field of its own where no readout on its band shows it. -->
       <!-- The damage tab's: its Pokémon where no plate shows it, always; then its set, in full under a heading folding
            it, or in short, a chip a part and the arrow unfolding it. -->
-      <div v-if="shown && arcade" :ref="setCard" class="set-box">
+      <div v-if="shown && arcade" class="set-box">
         <SolverSet
           v-if="!plated"
           :fighter
@@ -287,7 +289,6 @@ const onSide = computed(() => [
       </div>
       <SolverSet
         v-else-if="shown"
-        :ref="setCard"
         :fighter
         :battler="shown"
         :work
@@ -300,7 +301,6 @@ const onSide = computed(() => [
       <!-- With none yet, one button picking it, glowing for yours until its picker opens. -->
       <button
         v-else
-        :ref="setCard"
         type="button"
         class="pick-mon"
         :class="{ active: active === 'pokemon', beckon: !theirs && !active }"

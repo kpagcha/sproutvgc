@@ -293,7 +293,7 @@ watchEffect(async () => {
         <EntryTitle :to="ref_" />
         <div class="types">
           <RouterLink v-for="ty in mon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
-            <TypeIcon v-tip="typeName(ty)" :type="ty" />
+            <TypeIcon v-tip.slow="typeName(ty)" :type="ty" />
           </RouterLink>
           <!-- Its meta page. -->
           <RouterLink :to="{ name: 'metaPokemon', params: { id } }" class="other-page"
@@ -390,7 +390,7 @@ watchEffect(async () => {
         <OutsideTitle :name="dexName('pokemon', oid)" class="entry-title" />
         <div class="types">
           <RouterLink v-for="ty in omon.types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
-            <TypeIcon v-tip="typeName(ty)" :type="ty" />
+            <TypeIcon v-tip.slow="typeName(ty)" :type="ty" />
           </RouterLink>
         </div>
         <dl v-if="oAbilities.length" class="abilities">

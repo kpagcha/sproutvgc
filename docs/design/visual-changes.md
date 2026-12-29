@@ -636,7 +636,25 @@ On the bulk tiers, 2026-12-26, from their redesign.
 - Settings over a list are its panel's quiet head, not a darker slab.
 - Where it could go: the power tiers have it; the rankings' overview, a tournament's Pokémon.
 
-## 42. A row a Pokémon, two sides on one line
+## 42. Both sides on one board
+
+On the type matchups and the type chart, 2026-12-28, their phase 3.
+
+- Two results read apart are joined on a board, one across and one down, with the things themselves in its cells: the corner says who's a problem. A count of
+  every case there could be said nothing of who it was.
+- Rows and columns with nothing in them are left out, not drawn empty.
+- What a choice would add is on the choice itself, before it's made; pointed at, what it changes stands out.
+- A table sorts itself by what's picked on its edges, and glides there, so the eye follows. What it's sorted by is first, ruled off, and stays on phones.
+- Where it could go: the damage calculator's Meta tab, the team builder's coverage.
+
+## 43. A log that shows what it says
+
+The battle simulator's log (2026-12-26): each turn under a heading strip that folds it, a move as its Pokémon, its type's badge and its name, and what it did to each
+under it: whose and the HP before and after ("100% → 58%") level down the turn, over a thin bar with what went in gray and what came back in green, a KO tag beside the
+name, how it landed small under it. The numbers were first in a line with the note, and dropped to the next whenever it was long: what lines up goes first,
+what varies in length under it. Its Turn odds follow the same: a bar beside each number, never under it.
+
+## 44. A row a Pokémon, two sides on one line
 
 On the team builder's Bulk and Power, 2026-12-29. They were the meta's curves with the team's sprites on them.
 
@@ -648,7 +666,7 @@ On the team builder's Bulk and Power, 2026-12-29. They were the meta's curves wi
 - Compact, an icon stands for the name, a line a row.
 - Where it could go: a Pokémon's meta page, its two bulks.
 
-## 43. The team on a ladder of the meta
+## 45. The team on a ladder of the meta
 
 On the team builder's Speed, 2026-12-29. It was the meta's curve with the team's sprites on it and its average.
 
@@ -657,7 +675,7 @@ On the team builder's Speed, 2026-12-29. It was the meta's curve with the team's
 - What's past the end stands at the end, marked, and the axis keeps its scale.
 - Where it could go: the bulk and power tiers' charts.
 
-## 44. One choice the whole page follows
+## 46. One choice the whole page follows
 
 On the team builder, 2026-12-29, its phase 3: the four Pokémon brought to a battle, once picked in one panel for it alone, are picked in a strip stuck to the top.
 
@@ -667,7 +685,7 @@ On the team builder, 2026-12-29, its phase 3: the four Pokémon brought to a bat
 - Saved things as tabs on the panel they fill save a box, and the open one's name isn't said twice.
 - Where it could go: a tournament team's page, the simulator's teams.
 
-## 45. A sentence, then who's like it
+## 47. A sentence, then who's like it
 
 On the team builder's Tournaments, 2026-12-29. It was three big numbers beside the closest teams.
 
@@ -677,7 +695,7 @@ On the team builder's Tournaments, 2026-12-29. It was three big numbers beside t
 - The same as the reader's own takes two rows at most, so the differences always show.
 - Where it could go: a tournament's teams, the Teams page's compositions.
 
-## 46. Shapes from the page's own slant
+## 48. Shapes from the page's own slant
 
 On the team builder, 2026-12-29, as the site was panel after panel. Every section under the team had the same outlined box with a blue band across.
 

@@ -25,6 +25,11 @@ As of 2026-12-27:
   build set from Head to head or a part from the sticky bar.
 - **Done:** the Speed tiers, called done by the owner on 2026-12-27 after their three phases ([pages/speed-tiers.md](pages/speed-tiers.md)).
   Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour on a phone.
+- **Done:** the type matchups and the type chart, called done by the owner on 2026-12-28 after their three phases
+  ([pages/type-matchups.md](pages/type-matchups.md), [pages/type-chart.md](pages/type-chart.md)). They changed the multipliers' colors on the whole site. Not checked: Safari, a screen reader, the
+  modern artwork, phase 3 by keyboard.
+- **Done:** the battle simulator, called done by the owner on 2026-12-29, built on this look from the start ([its note](../../notes/archived/2026/12/battle-simulator.md)). Not
+  checked: a real phone, Firefox, Safari, a screen reader.
 - **How pages group their content** ([grouping.md](grouping.md)), as the site was panel after panel: settled on the team builder (the owner, 2026-12-29), its slanted panel and
   drawer part of the design system. A page to do takes them where they fit; one already done, only on the owner's word.
 - **Later:** pages wider than 960px, an idea ([wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md)); 960px stays the rule until it's taken up.
@@ -32,8 +37,7 @@ As of 2026-12-27:
   ([pages/team-builder.md](pages/team-builder.md)). Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, signed in.
 - **After the redesign, not before** (the owner, 2026-12-29): the team builder's bigger ideas, a Pokémon set up against a target first
   ([team-builder-ideas.md](../../notes/ideas/2026/12/team-builder-ideas.md)). They aren't part of any step.
-  The same goes for the four ideas noted on `redesign` (the customizable simulator, the animated logo while loading, the opponent predictor, the advanced team builder): as the
-  branches are merged, its section "Ideas that might be part of it" is to say after the redesign.
+  The same goes for the four [below](#ideas-for-after-it).
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   A page takes the changed colors through `.look` until step 2.
 - **Next: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
@@ -80,6 +84,7 @@ What a page does stays in its feature doc (`docs/features/`). Each fact goes in 
 | 2    | The colors, everywhere                                    | To do       |
 | 3    | The shared controls and the shell                         | To do       |
 | –    | `main` merged in                                          | To do       |
+| –    | New icons, and perhaps new type, explored                 | To do       |
 | 4    | A last pass over the whole site, then ship                | To do       |
 
 ### Bringing `main` in
@@ -174,6 +179,26 @@ The shell, on every page (`src/App.vue`):
 | Loading bar     | `NavProgress`                    | Its color                                                                               | To do  |
 | Footer          | In `App.vue`                     | Tokens                                                                                  | To do  |
 
+### New icons, and perhaps new type
+
+Asked for by the owner on 2026-12-28, to explore, not started. Lucide is good, but so many sites use it that this one ends up looking
+like them. When it's done is still open; before the last pass, as it touches every page.
+
+- [ ] Icon packs to replace Lucide, compared on the site's own pages. The owner picks. Pixelarticons was turned down twice already.
+- [ ] Whether Flaticon's icons (battle conditions, Trick Room) stay beside the new pack, or it covers them too.
+- [ ] Perhaps the fonts: Verdana for text, JetBrains Mono.
+- [ ] Until something is picked, pages keep to the icons and fonts there are. Then the rules in [foundations.md](foundations.md),
+      `CLAUDE.md` and the credits page are updated.
+
+### Ideas for after it
+
+Noted by the owner on 2026-12-29, not explored, for after the redesign.
+
+- [Customizable battle simulator](../../notes/ideas/2026/12/customizable-simulator.md)
+- [Full-page animated logo while loading](../../notes/ideas/2026/12/animated-logo-loading.md)
+- [Opponent predictor](../../notes/ideas/2026/12/opponent-predictor.md)
+- [Advanced team builder](../../notes/ideas/2026/12/advanced-team-builder.md)
+
 ### Step 4: a last pass, then ship
 
 - [ ] Every row of the tracker, and of step 3's two tables, Done.
@@ -244,10 +269,19 @@ Feature doc: `tools-team-builder.md`.
 Feature doc: `tools-types.md`. The two are tabs of `TypeToolsView`. Missing from the first plan; put here as the matchups' results (`DefenseResults`) are also on a
 Pokémon's meta page.
 
-| Page          | Address                 | View               | Status | Stands out                | Main work                                                                               |
-| ------------- | ----------------------- | ------------------ | ------ | ------------------------- | --------------------------------------------------------------------------------------- |
-| Type matchups | `/tools/types/matchups` | `TypeMatchupsView` | To do  | The weaknesses, the holes | `TypePicker`, `DefenseResults`, `OffenseResults`; also `/def` and `/atk`, one side each |
-| Type chart    | `/tools/types/chart`    | `TypeChartView`    | To do  | The multipliers           | The multipliers' colors (`--m*`) on the new surfaces                                    |
+| Page          | Address                 | View               | Status | Stands out                | Main work                                                                                                                                                                                           |
+| ------------- | ----------------------- | ------------------ | ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type matchups | `/tools/types/matchups` | `TypeMatchupsView` | Done   | The weaknesses, the holes | Phase 3. Its checks left, in its note. `TypePicker`, `DefenseResults`, `OffenseResults`, `TypeField`; also `/def` and `/atk`, one side each. Note: [pages/type-matchups.md](pages/type-matchups.md) |
+| Type chart    | `/tools/types/chart`    | `TypeChartView`    | Done   | The multipliers           | Phase 3. Its checks left, in its note. Note: [pages/type-chart.md](pages/type-chart.md). The multipliers' colors (`--m*`) on the new surfaces                                                       |
+
+### Battle simulator
+
+Feature doc: `tools-simulator.md`. Note: `notes/archived/2026/12/battle-simulator.md`. Built on this look from the start; its styles are its own
+(`SimulatorView`'s tokens, the `Sim*` components), not under `.calc.arcade`.
+
+| Page             | Address            | Status | Stands out                              | Main work                    |
+| ---------------- | ------------------ | ------ | --------------------------------------- | ---------------------------- |
+| Battle simulator | `/tools/simulator` | Done   | The turn: damage, knockouts, who's next | None. Its checks left, above |
 
 ### 6. Usage: rankings and meta pages
 
@@ -334,17 +368,6 @@ partly decided, not built: [pages/home.md](pages/home.md).
 | Privacy   | `/privacy`   | `PrivacyView`   | To do  | The text                     | Tokens                                                                  |
 
 `/meta` has no page of its own: it leads to the Pokémon rankings.
-
-### On another branch
-
-The battle simulator (`/tools/simulator`, branch `battle-simulator`, from this one) is built on this look already. Its row goes in
-when it's merged. Merging it conflicts in docs only (tried 2026-12-25):
-
-- `docs/design-system.md`: delete it. Its one change there (no page past 960px) is already in [system.md](system.md). A comment
-  in `SimulatorView.vue` still names the old file.
-- `notes/current/2026/12/battle-simulator.md`: git offers to move it to `docs/design/pages/`. Leave it in `notes/`.
-- `notes/README.md`: keep both of its Current lines, the redesign's as here.
-- `docs/features/tools-calc.md`: by hand.
 
 ## Doing a page
 

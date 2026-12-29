@@ -99,13 +99,14 @@ type TipValue = TipContent | false | null | undefined
 // Grouped tips share one singleton tooltip that glides between its targets.
 // Membership changes are batched per tick so several joining at once don't rebuild it each time, except for a tip just
 // pointed at (`wake`), whose group is updated right away so that it shows.
-// A slow group (a chart that scrolls sideways) waits longer to show, and hides as soon as anything scrolls, so its
-// tooltip doesn't chase what passes under the pointer; on a screen with no hover, its taps show it as any other's.
+// A slow one (a type badge's name, which the pointer is mostly passing over; a chart that scrolls sideways) waits longer to
+// show, and hides as soon as anything scrolls, so its tooltip doesn't chase what passes under the pointer; on a screen with no hover, its taps show it as any other's.
 const SLOW_MS = 500
 function slowProps() {
   let onScroll: (() => void) | null = null
   return {
     onShow(instance: Instance) {
+      if (quietFocus(instance) === false) return false
       onScroll = () => instance.hide()
       document.addEventListener('scroll', onScroll, { capture: true, passive: true })
     },
@@ -178,6 +179,7 @@ function create(el: TipEl, content: TipContent, groupName?: string, now = false)
     content,
     ...(el._tipPlacement && { placement: el._tipPlacement }),
     ...(el._tipBrief && briefProps()),
+    ...(el._tipSlow && !groupName && { delay: [SLOW_MS, 0], ...slowProps() }),
     ...(el._tipAt && {
       getReferenceClientRect: () => (el.querySelector('[data-tip-at]') ?? el).getBoundingClientRect(),
     }),
@@ -233,7 +235,7 @@ function wake(this: TipEl, e: Event) {
 // v-tip.brief="text": hidden on its own a moment after it shows (`BRIEF_MS`).
 // v-tip.at="text": placed by the part of the element marked `data-tip-at`, not the whole of it (a chart's tall column,
 // its tooltip over its point).
-// v-tip:group.slow="text": the group's waits longer to show, and hides on scroll (`SLOW_MS`).
+// v-tip.slow="text", v-tip:group.slow="text": waits longer to show, and hides on scroll (`SLOW_MS`): a type badge's name.
 const PLACEMENTS = ['right', 'left', 'bottom'] as const
 export const vTip: Directive<TipEl, TipValue> = {
   mounted(el, { value, arg, modifiers }) {

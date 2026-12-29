@@ -5,10 +5,18 @@ import { drawersOpen } from '@/composables/drawersOpen'
 // A drawer over the page from one side of the window, over a backdrop dimming it but for a hole where `anchor` is (the
 // element it's for, which stays as it is to work on: `clip-path`, which lets the pointer through there too), followed
 // as the page scrolls or the anchor changes size. It comes from the side the anchor leaves free, chosen as it opens
-// (the right without one), sliding in from that edge and back out to it. The backdrop's click and Escape close it. With
+// (the right without one), or always from the one given (`from`), sliding in from that edge and back out to it. The backdrop's click and Escape close it. With
 // `defer`, its content is built once it's slid in, placeholder rows until then: a long list built as it slides would
 // hold it up. Closed from the keyboard, the focus goes back to what had it as it opened.
-const props = defineProps<{ open: boolean; anchor?: HTMLElement | null; label: string; defer?: boolean }>()
+const props = defineProps<{
+  open: boolean
+  anchor?: HTMLElement | null
+  label: string
+  defer?: boolean
+  from?: 'left' | 'right'
+  /** The hole right at the anchor's edges, for a part of a panel, rather than with some room round it. */
+  flush?: boolean
+}>()
 const emit = defineEmits<{ close: [] }>()
 
 const WIDTH = 480
@@ -29,7 +37,8 @@ function measure() {
   const el = props.open ? props.anchor : null
   if (!el) return void (hole.value = null)
   const r = el.getBoundingClientRect()
-  hole.value = { x: r.left - PAD, y: r.top - PAD, w: r.width + 2 * PAD, h: r.height + 2 * PAD }
+  const pad = props.flush ? 0 : PAD
+  hole.value = { x: r.left - pad, y: r.top - pad, w: r.width + 2 * pad, h: r.height + 2 * pad }
 }
 const clip = computed(() => {
   const h = hole.value
@@ -110,7 +119,7 @@ onBeforeUnmount(() => {
       <div v-if="open" class="backdrop" :style="{ clipPath: clip }" aria-hidden="true" @click="emit('close')"></div>
     </Transition>
     <Transition name="drawer" @after-enter="ready = true" @after-leave="ready = false">
-      <aside v-if="open" ref="box" class="panel drawer" :class="side" :aria-label="label">
+      <aside v-if="open" ref="box" class="panel drawer" :class="from ?? side" :aria-label="label">
         <div v-if="defer && !ready" class="skeleton" aria-hidden="true">
           <span class="sk sk-title"></span>
           <span class="sk sk-search"></span>
