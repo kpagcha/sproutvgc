@@ -25,7 +25,7 @@ import { loadLearnsets, POKEMON, splitForme } from '@/data/pokemon'
 import { RULES } from '@/data/rules'
 import type { Slot } from '@/data/tournaments'
 import { copy } from '@/lib/clipboard'
-import { t } from '@/i18n'
+import { t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { confirmDialog } from '@/composables/useConfirm'
 import { useMeta } from '@/composables/useMeta'
@@ -499,6 +499,7 @@ async function copyPaste(close: () => void) {
     pasteCopied.value = false
   }, 700)
 }
+const fromTournaments = computed(() => tSplit('builder.fromTournaments', 'tournaments'))
 const hasAny = computed(() => members.value.some((m) => m.pokemon))
 // Which slot Mega Evolves in the insights (one at most, as in a battle), and the slots as they battle for them;
 // toggling a slot's Mega makes it the one, or none when it was.
@@ -723,6 +724,10 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         </span>
         <MetaDialog v-if="snapshot" class="head-meta" />
       </div>
+      <p class="from-tournaments muted">
+        {{ fromTournaments[0] }}<RouterLink :to="{ name: 'tournaments' }">{{ t('nav.tournaments') }}</RouterLink
+        >{{ fromTournaments[1] }}
+      </p>
       <!-- A saved team's chip: its star, its name and Pokémon opening it, duplicating and deleting it. -->
       <DefineTeam v-slot="{ team }">
         <li class="saved-team" :class="{ on: team.id === current?.id }">
@@ -1253,6 +1258,9 @@ section {
 }
 .head-meta {
   margin-left: auto;
+}
+.from-tournaments {
+  margin: 8px 0 0;
 }
 /* The saved teams: one row, as wide as they are (measured against the box to fold them away). The row kept laid out
    while folded clipped to the box, so it doesn't widen the page (on phones, the page laid out as wide as it, which

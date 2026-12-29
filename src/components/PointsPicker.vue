@@ -29,6 +29,8 @@ const props = defineProps<{
   pokemon: PokemonId
   spreads: readonly Spread[]
   canPool?: boolean
+  /** No Done at its foot, nor closed by a common spread picked: what it's in has its own (the battle simulator's). */
+  noDone?: boolean
   /** At its average build, its points and stats, and what of it is averaged. */
   pooled?: PooledView
 }>()
@@ -47,7 +49,7 @@ const locked = computed(() => (avgPoints.value ? props.pooled : undefined))
 /** A common spread picked: its points and nature set, and the step closed, nothing left to set. */
 function pickSpread(sp: Spread) {
   emit('change', { points: [...sp.points], nature: sp.nature })
-  emit('done')
+  if (!props.noDone) emit('done')
 }
 const points = computed({
   get: () => props.member.points,
@@ -138,7 +140,7 @@ const points = computed({
 
     <AverageOption v-if="canPool" :on="avgPoints" @pick="emit('sets', !avgPoints)" />
 
-    <button type="button" class="done" @click="emit('done')">{{ t('picker.done') }}</button>
+    <button v-if="!noDone" type="button" class="done" @click="emit('done')">{{ t('picker.done') }}</button>
   </div>
 </template>
 

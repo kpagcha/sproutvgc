@@ -647,6 +647,13 @@ On the type matchups and the type chart, 2026-12-28, their phase 3.
 - A table sorts itself by what's picked on its edges, and glides there, so the eye follows. What it's sorted by is first, ruled off, and stays on phones.
 - Where it could go: the damage calculator's Meta tab, the team builder's coverage.
 
+## 43. A log that shows what it says
+
+The battle simulator's log (2026-12-26): each turn under a heading strip that folds it, a move as its Pokémon, its type's badge and its name, and what it did to each
+under it: whose and the HP before and after ("100% → 58%") level down the turn, over a thin bar with what went in gray and what came back in green, a KO tag beside the
+name, how it landed small under it. The numbers were first in a line with the note, and dropped to the next whenever it was long: what lines up goes first,
+what varies in length under it. Its Turn odds follow the same: a bar beside each number, never under it.
+
 ## Not kept
 
 ### Common values as cards

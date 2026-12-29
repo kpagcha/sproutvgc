@@ -22,6 +22,7 @@ The site's tokens are in `src/styles/main.css`, the new ones included. Those mar
 | `--line`      | `#d4c9b1` | `#4c4b55` | The hairline between parts                              | New              |
 | `--groove`    | `#cfc4ac` | `#1a191e` | An empty bar                                            | New              |
 | `--ink`       | `#141414` | `#000000` | Outlines and hard shadows                               | Site             |
+| `--bone`      | `#c9c1b1` | `#8a8791` | A bar in place of text still to come (`SkeletonBone`)   | Site             |
 
 **Text and meaning**
 
@@ -79,6 +80,12 @@ side's main number, the same in both themes.
   Pokémon takes has them the other way round where it's the reader's. Its number is always
   on it, as the two are close for some color-blind readers.
 - **Orange is unfinished.** Points left to spend. Over the limit is `--bad`.
+- **Mega Evolution has colors of its own,** the Mega Stone's, as an edge and, once on, as the fill in place of the yellow, on
+  the battle simulator's Mega Evolve, and as the edge of who does.
+- **A status is on a wash of the type it's known by** (a burn's Fire, poison's Poison; asleep, Psychic), 45% over the panel (32% in dark, for its name to be read), its name in
+  `--text`, on the battle simulator's field.
+- **A side's color fills a button that picks one of its Pokémon,** at 18% over `--cell` (28% under the pointer), its text all in `--text`.
+  **Proposed**, on the battle simulator's targets.
 - **Gray is gone or out of play:** HP already lost, what a filter leaves out.
 - **Blue text is a link to another page.** A name that opens a picker is in the text's color; its pencil says it opens.
 - **A type's color is the badge's alone.** No washes of it behind rows.
@@ -174,7 +181,7 @@ One rule each. If two apply, the outer one wins.
 | On or picked   | `--sel` or `--sel-quiet`, `--sel-text`, `--sunk`. Keeps its color under the pointer (`--sel-hover`), same weight                                           |
 | Being edited   | 3px `--focus` ring, while its picker is open                                                                                                               |
 | Keyboard focus | 3px `--focus` ring: outside a box standing alone, inside (−3px) for one joined to others; in the text's color on the types to pick, where yellow is picked |
-| Disabled       | Muted, no fill, `--border` edge, no shadow                                                                                                                 |
+| Disabled       | Muted, `--border` edge, no shadow, no fill; a cell among others, half its fill and its badges gray                                                         |
 | Working out    | What it showed stays, at half opacity, until the new one's in                                                                                              |
 | Empty          | Dashed box saying what to pick ("Pick your Pokémon"); the first one to do glows                                                                            |
 

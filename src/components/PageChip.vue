@@ -45,13 +45,17 @@ function view(visit: PageVisit) {
   const team = (keys: string[]) => keys.flatMap((k) => mon(q[k]) ?? [])
   // A comparison's icons: each team's, or the speed order's list (a setup saved says its view as `mode`, a page left
   // has it in its path); a damage calc's, each side's Pokémon.
-  const groups = CALC_PAGES.includes(name)
-    ? ['a', 'b'].flatMap((s) => [calcSide(q[s])].filter((id): id is PokemonId => !!id)).map((id) => [id])
-    : !compare
-      ? null
-      : q.mode === 'order' || to.params.view === 'order'
-        ? [readList(q.list).map((e) => e.id)]
-        : ['a', 'b'].map((s) => team([s, ...[2, 3, 4, 5, 6].map((n) => `${s}${n}`)]))
+  // A battle simulated: each side's Pokémon brought.
+  const groups =
+    name === 'simulator'
+      ? ['a', 'b'].map((s) => (q[s] ?? '').split('!').flatMap((x) => calcSide(x) ?? []))
+      : CALC_PAGES.includes(name)
+        ? ['a', 'b'].flatMap((s) => [calcSide(q[s])].filter((id): id is PokemonId => !!id)).map((id) => [id])
+        : !compare
+          ? null
+          : q.mode === 'order' || to.params.view === 'order'
+            ? [readList(q.list).map((e) => e.id)]
+            : ['a', 'b'].map((s) => team([s, ...[2, 3, 4, 5, 6].map((n) => `${s}${n}`)]))
   return {
     to,
     titleKey: to.meta.titleKey,

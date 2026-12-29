@@ -75,6 +75,8 @@ const props = defineProps<{
   spreads?: readonly Spread[]
   canPool?: boolean
   pooled?: PooledView
+  /** Its stat points' step with no Done of its own (`PointsPicker`). */
+  noDone?: boolean
   /** There's a step before this one to go back to (`back`). */
   canBack?: boolean
   /** It's walking through the set, so its item, moves, nature and stat points can be skipped, left as they are (`skip`):
@@ -513,6 +515,7 @@ const termRows = useId()
       :spreads="spreads ?? []"
       :can-pool
       :pooled
+      :no-done
       @change="emit('change', $event)"
       @sets="emit('sets', $event)"
       @nature="emit('nature')"

@@ -29,7 +29,16 @@ const KINDS: Partial<Record<string, Kind>> = {
   condition: 'condition',
 }
 /** The pages whose setups can be starred. */
-const SETUP_PAGES = ['speedTiers', 'bulkTiers', 'powerTiers', 'speedCompare', 'calc', 'calcInverse', 'calcMeta']
+const SETUP_PAGES = [
+  'speedTiers',
+  'bulkTiers',
+  'powerTiers',
+  'speedCompare',
+  'calc',
+  'calcInverse',
+  'calcMeta',
+  'simulator',
+]
 
 const { favorites, metaEntries, setups, tournaments, players } = useFavorites()
 const kind = computed(() => KINDS[props.page])

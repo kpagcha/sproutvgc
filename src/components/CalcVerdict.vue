@@ -4,6 +4,7 @@ import { move, pokemon } from '@/data/dex'
 import { POKEMON, spriteUrl } from '@/data/pokemon'
 import { natureEffectOn } from '@/data/natures'
 import { t } from '@/i18n'
+import { encodeField, encodeFighter } from '@/lib/calcState'
 import { refName } from '@/i18n/refName'
 import {
   accuracyOf,
@@ -109,6 +110,12 @@ function buildOf(f: Fighter): SpeedBuild {
     stage: f.boosts[4],
   }
 }
+/** The two in the battle simulator, as they stand here. */
+const simQuery = computed(() => ({
+  a: encodeFighter(props.a),
+  b: encodeFighter(props.b),
+  f: encodeField(props.field) || undefined,
+}))
 const tr = computed(() => (trickRoom.value ? '1' : undefined))
 const tiersQuery = computed(() => ({
   mine: ids.value.a ?? undefined,
@@ -185,6 +192,7 @@ const compareQuery = computed(() => ({
         <b>{{ speeds.a }}</b> {{ t('calc.vs') }} <b>{{ speeds.b }}</b>
       </span>
       <span class="links">
+        <AppLink :to="{ name: 'simulator', query: simQuery }">{{ t('sim.playOut') }} ›</AppLink>
         <AppLink v-tip="t('calc.tiersTip')" :to="{ name: 'speedTiers', query: tiersQuery }"
           >{{ t('title.speedTiers') }} ›</AppLink
         >
@@ -301,6 +309,10 @@ const compareQuery = computed(() => ({
 }
 .hit b {
   font-size: 1.15em;
+}
+/* No space between them in the markup once it's compiled. */
+.hit > * + * {
+  margin-left: 0.35em;
 }
 .sr-only {
   position: absolute;

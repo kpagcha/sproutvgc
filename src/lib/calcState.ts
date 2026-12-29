@@ -27,11 +27,12 @@ import {
   type HitOptions,
   type SideEffect,
   type Status,
-} from '@/lib/damage'
+} from '@/lib/fighter'
 import { emptyMember, MOVE_SLOTS, stoneMega, type Points } from '@/lib/team'
 import { MAX_POINTS } from '@/lib/stats'
 import { TTL } from '@/lib/tiersState'
-import { relinked, type HitSeen, type Partner, type Saw } from '@/lib/damageReverse'
+import type { HitSeen, Partner, Saw } from '@/lib/damageReverse'
+import { relinked } from '@/lib/hitChain'
 
 const SIDE_CODES: Record<SideEffect, string> = {
   reflect: 'R',

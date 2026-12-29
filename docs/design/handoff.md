@@ -28,6 +28,8 @@ As of 2026-12-27:
 - **Done:** the type matchups and the type chart, called done by the owner on 2026-12-28 after their three phases
   ([pages/type-matchups.md](pages/type-matchups.md), [pages/type-chart.md](pages/type-chart.md)). They changed the multipliers' colors on the whole site. Not checked: Safari, a screen reader, the
   modern artwork, phase 3 by keyboard.
+- **Done:** the battle simulator, called done by the owner on 2026-12-29, built on this look from the start ([its note](../../notes/archived/2026/12/battle-simulator.md)). Not
+  checked: a real phone, Firefox, Safari, a screen reader.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   A page takes the changed colors through `.look` until step 2.
 - **Next: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
@@ -254,6 +256,15 @@ Pokémon's meta page.
 | Type matchups | `/tools/types/matchups` | `TypeMatchupsView` | Done   | The weaknesses, the holes | Phase 3. Its checks left, in its note. `TypePicker`, `DefenseResults`, `OffenseResults`, `TypeField`; also `/def` and `/atk`, one side each. Note: [pages/type-matchups.md](pages/type-matchups.md) |
 | Type chart    | `/tools/types/chart`    | `TypeChartView`    | Done   | The multipliers           | Phase 3. Its checks left, in its note. Note: [pages/type-chart.md](pages/type-chart.md). The multipliers' colors (`--m*`) on the new surfaces                                                       |
 
+### Battle simulator
+
+Feature doc: `tools-simulator.md`. Note: `notes/archived/2026/12/battle-simulator.md`. Built on this look from the start; its styles are its own
+(`SimulatorView`'s tokens, the `Sim*` components), not under `.calc.arcade`.
+
+| Page             | Address            | Status | Stands out                              | Main work                    |
+| ---------------- | ------------------ | ------ | --------------------------------------- | ---------------------------- |
+| Battle simulator | `/tools/simulator` | Done   | The turn: damage, knockouts, who's next | None. Its checks left, above |
+
 ### 6. Usage: rankings and meta pages
 
 Feature docs: `meta-rankings.md`, `meta-pokemon.md`. To carry over when `main` comes in: it redid a Pokémon's page and the trends (entries 31 and
@@ -339,17 +350,6 @@ partly decided, not built: [pages/home.md](pages/home.md).
 | Privacy   | `/privacy`   | `PrivacyView`   | To do  | The text                     | Tokens                                                                  |
 
 `/meta` has no page of its own: it leads to the Pokémon rankings.
-
-### On another branch
-
-The battle simulator (`/tools/simulator`, branch `battle-simulator`, from this one) is built on this look already. Its row goes in
-when it's merged. Merging it conflicts in docs only (tried 2026-12-25):
-
-- `docs/design-system.md`: delete it. Its one change there (no page past 960px) is already in [system.md](system.md). A comment
-  in `SimulatorView.vue` still names the old file.
-- `notes/current/2026/12/battle-simulator.md`: git offers to move it to `docs/design/pages/`. Leave it in `notes/`.
-- `notes/README.md`: keep both of its Current lines, the redesign's as here.
-- `docs/features/tools-calc.md`: by hand.
 
 ## Doing a page
 

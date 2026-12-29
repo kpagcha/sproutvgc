@@ -69,6 +69,14 @@ check-text:
 upstream-check:
     npm run upstream-check
 
+# Rebuild Showdown's battle simulator for the browser, at the pinned commit
+battle-sim:
+    npm run battle-sim
+
+# Check what the battle simulator's page says against Showdown's simulator, in battles played out: about a minute (`just sim-check turn cases` for those alone, `--seed=7` other battles, `--times=5` more of them)
+sim-check *args:
+    npm run sim-check -- {{args}}
+
 # Time the search's matching over every language's names, at 1×, 10× and 50× the dex (`just bench-search 1 100` for others)
 bench-search *args:
     npm run bench-search -- {{args}}

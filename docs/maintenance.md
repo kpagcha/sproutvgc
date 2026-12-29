@@ -52,6 +52,9 @@ calc …`. Smogon's damage calc (built from its GitHub repo, pinned in `scripts/
 --update-calc`. If it still stops, work the effect out in `src/lib/damage.ts` (moves' power: `patchOf`) and list it in
    `src/lib/battleRules.ts`, or, if it changes no damage the calculator shows, list it there as checked.
 
+   Another, `The calc's … check its data`, comes from a newer calc whose files changed shape: `trimData`, in
+   `scripts/damageCalc.ts`, takes the generations the site doesn't use out of them.
+
    `--update` also repins the calc, which changes `vendor/`, `package.json` and `package-lock.json`: commit them too.
 
 4. **Do what it printed.** Read the output, top to bottom, and handle each warning:

@@ -2,11 +2,13 @@
 // (`calc`) rather than taken from npm, whose releases lag the game by months: a regulation's new moves, items and
 // abilities reach the repo's Champions mechanics long before a release (0.12.0 had no Choice Band, Assault Vest nor
 // Dragon Energy in its Champions data). Its `calc/` folder is compiled as its own build does (`tsc`, CommonJS) and packed
-// into `vendor/`, a tarball the app's `package.json` depends on, so the app imports it as it would the npm package.
+// (less the data of the generations the app doesn't use, `trimData`) into `vendor/`, a tarball the app's `package.json`
+// depends on, so the app imports it as it would the npm package.
 // Run by `gen-data`; `--update` and `--update-calc` repin it.
 
 import { execFileSync, type ExecFileSyncOptions } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 
 export const CALC_REPO = 'https://github.com/smogon/damage-calc.git'
@@ -19,6 +21,45 @@ const npm = (args: string[], options: ExecFileSyncOptions) =>
   process.env.npm_execpath
     ? execFileSync(process.execPath, [process.env.npm_execpath, ...args], options)
     : execFileSync('npm', args, options)
+
+/** The calc's data by generation, 0 being Champions: each file's list of them, those kept, and what else of the file is used (`also`, exported; `own`, not). The app works in Champions', and
+ * looks a move Champions' data lacks up in Gen 9's (`unknownMove`, `src/lib/damage.ts`). */
+const KEPT: Record<string, { list: string; gens: number[]; also?: string[]; own?: string[] }> = {
+  species: { list: 'SPECIES', gens: [0] },
+  moves: { list: 'MOVES', gens: [0, 9] },
+  items: { list: 'ITEMS', gens: [0], also: ['MEGA_STONES'], own: ['BERRIES'] },
+  abilities: { list: 'ABILITIES', gens: [0] },
+}
+/** The data of the generations not kept taken out of the compiled calc, each file's written out as it ends up: the calc has them all,
+ * each built from the one before as it loads, most of its size and of the time it took. Those taken out are empty. */
+function trimData(dist: string) {
+  const require = createRequire(import.meta.url)
+  for (const [name, { list, gens, also = [], own = [] }] of Object.entries(KEPT)) {
+    const file = join(dist, `data/${name}.js`)
+    const code = readFileSync(file, 'utf8')
+    const at = new RegExp(`^exports\\.${list} = \\[.*\\];$`, 'm').exec(code)
+    if (!at) throw new Error(`The calc's ${name} no longer end in a list of every generation's: check its data`)
+    const all = require(file) as Record<string, unknown>
+    const kept = (all[list] as object[]).map((x, gen) => (gens.includes(gen) ? x : Array.isArray(x) ? [] : {}))
+    const json = (x: unknown) => `JSON.parse(${JSON.stringify(JSON.stringify(x))})`
+    const exported = [`exports.${list} = ${json(kept)};`, ...also.map((x) => `exports.${x} = ${json(all[x])};`)]
+    const util = 'const util_1 = require("../util");'
+    if (!code.includes(util)) throw new Error(`The calc's ${name} no longer take "${util}": check its data`)
+    const consts = own.map((x) => {
+      const found = new RegExp(`^const ${x} = \\{$[\\s\\S]*?^\\};$`, 'm').exec(code)
+      if (!found) throw new Error(`The calc's ${name} no longer have ${x}: check its data`)
+      return found[0]
+    })
+    // Read as the app will, before and after: every entry kept the same.
+    const Entries = Object.values(all).find((x) => typeof x === 'function') as new (gen: number) => Iterable<object>
+    const read = (Of: typeof Entries) => JSON.stringify(gens.map((gen) => [...new Of(gen)]))
+    const before = read(Entries)
+    writeFileSync(file, ['"use strict";', util, ...consts, ...exported, code.slice(at.index + at[0].length)].join('\n'))
+    delete require.cache[require.resolve(file)]
+    const after = require(file) as Record<string, typeof Entries>
+    if (read(after[Entries.name]!) !== before) throw new Error(`The calc's ${name}, trimmed, aren't the same`)
+  }
+}
 
 /** The tarball's name, by the commit, in `vendor/`. */
 export const calcTarball = (commit: string) => `smogon-calc-${commit.slice(0, 10)}.tgz`
@@ -97,6 +138,7 @@ export function ensureCalc(root: string, cache: string, commit: string): boolean
     const shim = 'const Acalculate = exports.calculate;'
     if (code.split(shim).length !== 2) throw new Error(`The calc's entry no longer has "${shim}": check its build`)
     writeFileSync(index, code.replace(shim, 'const Acalculate = undefined;'))
+    trimData(join(out, 'dist'))
     writeFileSync(
       join(out, 'package.json'),
       JSON.stringify(

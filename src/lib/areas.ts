@@ -121,6 +121,7 @@ export const AREAS: Area[] = [
         desc: 'desc.speedMovedFirst',
       },
       { key: 'teamBuilder', route: 'teamBuilder', label: 'nav.teamBuilder', desc: 'desc.teamBuilder' },
+      { key: 'simulator', route: 'simulator', label: 'nav.sim', desc: 'desc.sim' },
       {
         key: 'matchups',
         route: 'matchups',

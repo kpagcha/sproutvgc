@@ -323,6 +323,7 @@ export function seoPages(): Plugin {
           schema: 'WebApplication',
         },
         searched('tools/team-builder', 'teamBuilder'),
+        searched('tools/simulator', 'sim'),
         searched('tools/types/matchups', 'matchups'),
         searched('tools/types/chart', 'chart', 'WebPage'),
         { path: 'quizzes', title: 'title.quizzes', desc: 'desc.quizzes', schema: 'CollectionPage' },
