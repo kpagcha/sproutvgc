@@ -68,6 +68,52 @@
       "team": ["floettemega", "raichumegay", "basculegion", "rillaboom", "incineroar", "volcarona"]
     }
   },
+  "champions-collective-23-2026": {
+    "id": "champions-collective-23-2026",
+    "n": 1796738697,
+    "key": "6b180e8910f9412be58b89a1",
+    "format": 1,
+    "name": "Champions Collective #23",
+    "date": "2026-12-28",
+    "players": 70,
+    "topCut": 10,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2636, "name": "Champions Collective FR" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b180e8910f9412be58b89a1/standings",
+    "teams": 70,
+    "winner": {
+      "player": "HeraDitCation",
+      "country": "TW",
+      "team": ["salamencemega", "rillaboom", "kingambit", "sneasler", "basculegion", "raichumegay"]
+    }
+  },
+  "rookideevgc-qualifier-prize-shiny-metagross-2026": {
+    "id": "rookideevgc-qualifier-prize-shiny-metagross-2026",
+    "n": 1791061789,
+    "key": "6ac16f1d245696afb351590d",
+    "format": 1,
+    "name": "RookideeVGC Qualifier| Prize Shiny Metagross",
+    "date": "2026-12-28",
+    "players": 29,
+    "topCut": 9,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2513, "name": "RookideeVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ac16f1d245696afb351590d/standings",
+    "teams": 29,
+    "winner": {
+      "player": "DarthGlacies",
+      "country": "US",
+      "team": ["froslassmega", "whimsicott", "glimmora", "armarouge", "kingambit", "staraptormega"]
+    }
+  },
   "outlanders-trainers-camp-encampment-5-2026": {
     "id": "outlanders-trainers-camp-encampment-5-2026",
     "n": 1798340786,
