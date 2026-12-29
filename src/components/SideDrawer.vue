@@ -14,6 +14,8 @@ const props = defineProps<{
   label: string
   defer?: boolean
   from?: 'left' | 'right'
+  /** The hole right at the anchor's edges, for a part of a panel, rather than with some room round it. */
+  flush?: boolean
 }>()
 const emit = defineEmits<{ close: [] }>()
 
@@ -35,7 +37,8 @@ function measure() {
   const el = props.open ? props.anchor : null
   if (!el) return void (hole.value = null)
   const r = el.getBoundingClientRect()
-  hole.value = { x: r.left - PAD, y: r.top - PAD, w: r.width + 2 * PAD, h: r.height + 2 * PAD }
+  const pad = props.flush ? 0 : PAD
+  hole.value = { x: r.left - pad, y: r.top - pad, w: r.width + 2 * pad, h: r.height + 2 * pad }
 }
 const clip = computed(() => {
   const h = hole.value

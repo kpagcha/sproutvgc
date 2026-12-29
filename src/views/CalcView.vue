@@ -2325,6 +2325,7 @@ function face(f: Fighter) {
       ref="drawer"
       :open="drawerOpen"
       :anchor="picking ? (bandAnchor ?? drawerAnchor) : hitRow"
+      :flush="!!picking && !bandAnchor && !!drawerAnchor?.matches('.body')"
       :label="picking ? t('builder.picker') : t('calc.hits.move')"
       defer
       @close="closeDrawer"
