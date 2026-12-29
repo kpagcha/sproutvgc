@@ -2,11 +2,13 @@
 import { computed, shallowRef, watch } from 'vue'
 import { t } from '@/i18n'
 import { wholePct } from '@/components/calcKo'
-import { rollName } from '@/lib/sim/words'
+import { effectName, rollName } from '@/lib/sim/words'
 import type { BattleView, Dealt, Roll } from '@/lib/sim/types'
+import { useSimShown } from '@/composables/useSimSettings'
 
 // A damage roll before the turn's played: its 16 rolls as a scale, the least on the left, those that knock out in color, the one
-// it has standing taller (none while it's to come out at random), yellow once it's the reader's; dragged, tapped or by the arrow keys. After it, what that one takes.
+// it has standing taller (none while it's to come out at random), yellow once it's the reader's; dragged, tapped or by the arrow keys. After it, what that one takes, or
+// the one under the mouse. When they all take the same (a Focus Sash, a sure knockout), a note says so, the roll still there to set.
 const props = defineProps<{
   roll: Roll
   view: BattleView
@@ -33,14 +35,25 @@ watch(
 const takes = computed(() => (props.plain ? undefined : props.dealt))
 const at = computed(() => held.value ?? LAST - Number(props.roll.value))
 const now = computed(() => takes.value?.[steps[at.value]!])
+/** What every roll takes, when it's the same. */
+const same = computed(() => {
+  const all = steps.map((v) => takes.value?.[v])
+  const first = all[0]
+  if (!first || all.some((d) => d?.hp !== first.hp || d.ko !== first.ko)) return null
+  return { ...first, by: all.find((d) => d?.by)?.by }
+})
 /** Whether it's known which one it'll be. */
 const settled = computed(() => !props.random || props.roll.set || held.value !== null)
+const shown = useSimShown()
 const lost = (d: Dealt | undefined) => (d ? `−${wholePct(d.pct)}%` : '')
+const lostHp = (d: Dealt | undefined) => (d && shown.value.hp ? t('sim.roll.hp', { n: d.hp }) : '')
 const said = computed(() =>
   !settled.value
     ? t('sim.rolls.random')
     : t('sim.roll.damage', { pct: 85 + at.value }) +
-      (now.value ? `: ${lost(now.value)}${now.value.ko ? `, ${t('calc.log.ko')}` : ''}` : ''),
+      (now.value
+        ? `: ${[lost(now.value), lostHp(now.value)].filter(Boolean).join(', ')}${now.value.ko ? `, ${t('calc.log.ko')}` : ''}`
+        : ''),
 )
 /** The step under the mouse, the one a press would set: the browser's own handle, unseen, is this wide. */
 const HANDLE = 16
@@ -51,6 +64,10 @@ function point(e: PointerEvent) {
   const share = (e.clientX - left - HANDLE / 2) / (width - HANDLE)
   over.value = Math.round(Math.min(1, Math.max(0, share)) * LAST)
 }
+/** The one said after the scale: under the mouse, when that isn't the one it has. */
+const peeked = computed(() => held.value === null && over.value !== null && !(settled.value && over.value === at.value))
+const saidAt = computed(() => (peeked.value ? over.value! : at.value))
+const saidOf = computed(() => takes.value?.[steps[saidAt.value]!])
 /** Set already, while the turn's played again with it. */
 let sent: string | null = null
 /** Let go of, or pressed where it stands: set there, the one it has too. */
@@ -67,7 +84,7 @@ function set(e: Event) {
 
 <template>
   <div class="damage" :class="[roll.target?.slice(0, 2), { chosen: roll.set || held !== null }]">
-    <span class="end">{{ plain ? t('sim.roll.lowest') : lost(dealt?.[LAST]) }}</span>
+    <span class="end">{{ plain || same ? t('sim.roll.lowest') : lost(dealt?.[LAST]) }}</span>
     <span class="scale">
       <span
         v-for="(v, i) in steps"
@@ -91,16 +108,22 @@ function set(e: Event) {
         @keydown.enter.space.prevent="set"
       />
     </span>
-    <span class="end">{{ plain ? t('sim.roll.highest') : lost(dealt?.[0]) }}</span>
-    <span class="now-is" aria-hidden="true">
-      <b v-if="settled">{{ plain ? t('sim.odds.damage.is', { pct: 85 + at }) : lost(now) }}</b>
+    <span class="end">{{ plain || same ? t('sim.roll.highest') : lost(dealt?.[0]) }}</span>
+    <span class="now-is" :class="{ peeked }" aria-hidden="true">
+      <template v-if="settled || peeked || same">
+        <b>{{ plain ? t('sim.odds.damage.is', { pct: 85 + saidAt }) : lost(saidOf) }}</b>
+        <b v-if="saidOf?.ko" class="ko">{{ t('calc.log.ko') }}</b>
+        <span v-else-if="lostHp(saidOf)" class="hp">{{ lostHp(saidOf) }}</span>
+      </template>
       <span v-else class="unset">{{ t('sim.rolls.random') }}</span>
-      <b v-if="settled && now?.ko" class="ko">{{ t('calc.log.ko') }}</b>
     </span>
     <button type="button" class="reset" :class="{ idle: !roll.set }" @click="!busy && emit('choose', null)">
       {{ t('sim.reset') }}
     </button>
   </div>
+  <span v-if="same" class="note">{{
+    same.by ? t('sim.roll.sameBy', { what: effectName(same.by) }) : t('sim.roll.same')
+  }}</span>
 </template>
 
 <style scoped>
@@ -169,13 +192,27 @@ input {
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
+/* What it takes, as wide whatever it says. */
 .now-is {
   display: flex;
-  align-items: center;
+  flex: none;
+  align-items: baseline;
   gap: 6px;
-  min-width: 6.2em;
+  width: 7.8em;
+  white-space: nowrap;
 }
-.unset {
+.hp {
+  font-size: 0.82em;
+  color: color-mix(in srgb, var(--muted) 85%, var(--panel));
+}
+.peeked > b:not(.ko) {
+  font-weight: normal;
+  color: var(--muted);
+}
+/* Under the scale, across. */
+.note {
+  flex: 1 0 100%;
+  font-size: 0.85em;
   color: var(--muted);
 }
 .ko {
@@ -208,6 +245,7 @@ input {
   .now-is {
     grid-row: 1;
     grid-column: 1 / 3;
+    width: auto;
   }
   .reset {
     grid-row: 1;
