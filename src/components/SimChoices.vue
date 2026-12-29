@@ -30,7 +30,7 @@ import SimText from '@/components/SimText.vue'
 import SkeletonBone from '@/components/SkeletonBone.vue'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { confirmDialog } from '@/composables/useConfirm'
-import { useSimSettings } from '@/composables/useSimSettings'
+import { useSimSettings, useSimShown } from '@/composables/useSimSettings'
 import CategoryIcon from '@/components/CategoryIcon'
 import PokemonIcon from '@/components/PokemonIcon'
 import SimDamage from '@/components/SimDamage.vue'
@@ -91,6 +91,9 @@ const chips = computed(() =>
 )
 
 const settings = useSimSettings()
+/** What the reader's view shows. */
+const shown = useSimShown()
+const inView = (x: Expected) => (x.none ? shown.value.fails : shown.value.damage)
 const picked = shallowRef<Record<SideId, (Action | null)[]>>({ p1: [], p2: [] })
 /** The place on each side that Mega Evolves. */
 const mega = shallowRef<Record<SideId, number | null>>({ p1: null, p2: null })
@@ -267,7 +270,10 @@ const orderTries = shallowRef(0)
 const { ask: askEngine } = useBattleSim()
 let asked = 0
 watch(
-  () => (ready.value && !forced.value ? { actions: made.value, chosen: chosen.value, again: orderTries.value } : null),
+  () =>
+    ready.value && !forced.value && shown.value.review
+      ? { actions: made.value, chosen: chosen.value, again: orderTries.value }
+      : null,
   async (turn) => {
     const id = ++asked
     if (orderFailed.value) ordered.value = false
@@ -344,11 +350,11 @@ const saidKey = (mon: MonRef, evolved: boolean) => `${mon}${evolved ? '+' : ''}`
 const unsaid = shallowRef<ReadonlySet<string>>(new Set())
 let saying = 0
 watch(
-  () => props.ask,
-  () => {
+  [() => props.ask, () => shown.value.damage || shown.value.fails],
+  ([, wanted]) => {
     said.value = new Map()
     unsaid.value = new Set()
-    const asking = places.value.flatMap(({ slot }) => (slot.kind === 'move' ? [slot] : []))
+    const asking = wanted ? places.value.flatMap(({ slot }) => (slot.kind === 'move' ? [slot] : [])) : []
     const list = [
       ...asking.map((s) => ({ mon: s.mon, mega: false })),
       ...asking.flatMap((s) => (s.mega ? [{ mon: s.mon, mega: true }] : [])),
@@ -382,7 +388,7 @@ onBeforeUnmount(() => saying++)
 const saidOf = (p: Place) => said.value.get(saidKey(p.slot.mon, evolves(p)))
 /** To each it could hit, its ally too with `ally`; a status move, those it'd do nothing to. */
 function expected(p: Place, m: MoveOption, ally: boolean): readonly Expected[] {
-  const on = saidOf(p)?.[m.id]?.on ?? []
+  const on = (saidOf(p)?.[m.id]?.on ?? []).filter(inView)
   const all = ally || m.target === 'allAdjacent' || m.target === 'adjacentAlly'
   return all ? on : on.filter((x) => !x.target.startsWith(p.side))
 }
@@ -394,7 +400,7 @@ const damage = computed(() => {
 })
 /** Its numbers still being worked out: their line is kept for them. */
 const working = (p: Place, m: MoveOption) =>
-  !m.disabled && !saidOf(p) && m.id in MOVES && MOVES[m.id as MoveId].category !== 'status'
+  shown.value.damage && !m.disabled && !saidOf(p) && m.id in MOVES && MOVES[m.id as MoveId].category !== 'status'
 /** Stand-ins for those numbers, one for each it could hit, unseen: they wrap as the numbers will, so nothing moves once those
  * are in. */
 function standIns(p: Place, m: MoveOption): Expected[] {
@@ -418,6 +424,7 @@ const chances = (p: Place, m: MoveOption, on: readonly MonRef[]) => {
 }
 /** On its button, when it can miss: against the opponents, and its ally when it hits it too; lowest to highest where they differ. */
 function accuracyText(p: Place, m: MoveOption): string {
+  if (!shown.value.accuracy) return ''
   const spread = spreadOf(p, m)
   const on = spread.length ? spread : targetsOf(p, m).flatMap((x) => (x.loc > 0 ? [x.ref] : []))
   const all = chances(p, m, on)
@@ -427,11 +434,13 @@ function accuracyText(p: Place, m: MoveOption): string {
 }
 /** Its priority, where it has any. */
 function priorityText(p: Place, m: MoveOption): string {
+  if (!shown.value.accuracy) return ''
   const n = evolves(p) ? m.megaPriority : m.priority
   return n ? t('sim.priority', { n: signed(n) }) : ''
 }
 /** On a target's, only where it isn't the same on each. */
 function aimAccuracy(p: Place, ref: MonRef): string {
+  if (!shown.value.accuracy) return ''
   const m = optionOf(p, at_(p.side, p.i))
   const all = m
     ? chances(
@@ -483,7 +492,7 @@ const stuckText = ({ by, lock }: { by?: string; lock?: boolean }) =>
       : t(lock ? 'sim.why.locked' : 'sim.stuck.trapped', { what: effectName(by) })
 const forText = (p: Place, m: MoveOption) => {
   const fails = saidOf(p)?.[m.id]?.fails
-  if (fails) return noneText(fails)
+  if (fails && shown.value.fails) return noneText(fails)
   return m.target && FOR[m.target] ? t(FOR[m.target]!) : ''
 }
 function choiceText(p: Place): string {
@@ -531,7 +540,7 @@ const plan = computed(() =>
       const planned = target ? [target.ref] : spreadOf(p, m)
       const on = does?.targets.length ? does.targets : does?.cant ? [] : planned
       const failed = (target: MonRef): Expected => ({ target, min: 0, max: 0, ko: 0, none: true, ...does?.fails })
-      const hits = does?.fails ? on.map(failed) : does ? does.on : expected(p, m, true)
+      const hits = (does?.fails ? on.map(failed) : does ? does.on : expected(p, m, true)).filter(inView)
       const made = does?.move ?? m.id
       const drawn = target && does?.targets.length === 1 && does.targets[0] !== target.ref
       const notes = [
@@ -547,7 +556,7 @@ const plan = computed(() =>
           move: made in MOVES ? (made as MoveId) : null,
           what: moveName(made),
           on: on.map((mon) => ({ mon, hits: hits.filter((x) => x.target === mon) })),
-          whom: on.length || does?.cant ? '' : does?.fails ? noneText(does.fails) : forText(p, m),
+          whom: on.length || does?.cant ? '' : does?.fails && shown.value.fails ? noneText(does.fails) : forText(p, m),
         },
       ]
     })
@@ -582,7 +591,7 @@ const planAhead = computed(() => {
     const on = x.on.map((o) => {
       const by = x.switching ? undefined : shielded.get(o.mon)
       if (by && !o.hits.some((h) => h.none))
-        return { ...o, hits: [{ target: o.mon, min: 0, max: 0, ko: 0, none: true, by }] }
+        return { ...o, hits: [{ target: o.mon, min: 0, max: 0, ko: 0, none: true, by }].filter(inView) }
       const hits = o.hits.map((h) => {
         const before = taken.get(o.mon) ?? 0
         const left = (mon(o.mon).hp / mon(o.mon).maxhp) * 100 - before
@@ -598,7 +607,10 @@ const planAhead = computed(() => {
 })
 const heading = computed(() => {
   const p = now.value
-  if (!p) return ready.value ? t('sim.ready', { n: props.view.turn }) : t('sim.chooseActions')
+  if (!p) {
+    if (!ready.value) return t('sim.chooseActions')
+    return t(shown.value.review ? 'sim.ready' : 'sim.turn', { n: props.view.turn })
+  }
   const name = plainName(props.view, p.slot.mon)
   const theirs = p.side === 'p2'
   const a = at_(p.side, p.i)
@@ -629,7 +641,7 @@ const picks = (p: Place, what: string) => {
       </button>
     </h2>
     <!-- Everyone's choice so far: a way back to any of them; all made, the turn they come to, in order. -->
-    <div v-if="ready && !forced" class="planned" :aria-busy="!ordered">
+    <div v-if="ready && !forced && shown.review" class="planned" :aria-busy="!ordered">
       <SimPlan :rows="ordered ? plan : planAhead" :view :class="{ waiting: !ordered }" />
       <div v-if="!ordered" class="bones soon" aria-hidden="true">
         <SkeletonBone v-for="x in plan" :key="x.mon" height="100%" />
@@ -703,7 +715,7 @@ const picks = (p: Place, what: string) => {
               <span class="name">{{ moveName(m.id) }}</span>
               <small v-if="!m.disabled && priorityText(now, m)" class="weighed">{{ priorityText(now, m) }}</small>
               <small v-if="!m.disabled && accuracyText(now, m)" class="weighed">{{ accuracyText(now, m) }}</small>
-              <small v-if="m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>
+              <small v-if="shown.pp && m.pp !== undefined">{{ m.pp }}/{{ m.maxpp }}</small>
               <SimDamage
                 v-if="!m.disabled && damage.get(m.id)?.length"
                 class="damage"
@@ -802,11 +814,17 @@ const picks = (p: Place, what: string) => {
       <button type="button" class="btn" :class="{ primary: complete }" :disabled="!complete || busy" @click="play">
         <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: view.turn }) }}
       </button>
-      <button type="button" class="btn" :disabled="!complete || busy" @click="openReady('odds')">
+      <button v-if="shown.odds" type="button" class="btn" :disabled="!complete || busy" @click="openReady('odds')">
         <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')
         }}<ChevronDown class="down" :size="16" aria-hidden="true" />
       </button>
-      <button type="button" class="btn" :disabled="!complete || busy" @click="openReady('rolls')">
+      <button
+        type="button"
+        class="btn"
+        :class="{ whole: !shown.odds }"
+        :disabled="!complete || busy"
+        @click="openReady('rolls')"
+      >
         <Dices :size="16" aria-hidden="true" /><SimRollsName :random /><ChevronDown
           class="down"
           :size="16"
@@ -814,10 +832,16 @@ const picks = (p: Place, what: string) => {
         />
       </button>
       <span class="last">
-        <button v-if="complete" type="button" class="btn quiet small" :disabled="busy" @click="show(places.length)">
+        <button
+          v-if="complete && shown.review"
+          type="button"
+          class="btn quiet small"
+          :disabled="busy"
+          @click="show(places.length)"
+        >
           <ListOrdered :size="14" aria-hidden="true" />{{ t('sim.review') }}
         </button>
-        <span v-else class="muted">{{ t('sim.chooseFirst') }}</span>
+        <span v-else-if="!complete" class="muted">{{ t('sim.chooseFirst') }}</span>
       </span>
     </div>
     <p v-if="slow && !ready" class="slow muted" role="status">{{ t('sim.slow') }}</p>
@@ -1349,7 +1373,7 @@ const picks = (p: Place, what: string) => {
     gap: 4px;
     padding-inline: 4px;
   }
-  .later > :is(:first-child, .last) {
+  .later > :is(:first-child, .last, .whole) {
     grid-column: 1 / -1;
   }
   /* A finger's room round the arrow and Undo, without making the band taller. */

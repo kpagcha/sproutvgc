@@ -10,6 +10,7 @@ import { moveName, hitOf, isQuiet, mark, monName, outcomeText, rollName } from '
 import type { Actions, BattleView, Dealt, MonRef, Roll, Turn } from '@/lib/sim/types'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
+import { useSimShown } from '@/composables/useSimSettings'
 import SimFailed from '@/components/SimFailed.vue'
 import SimName from '@/components/SimName.vue'
 import SkeletonBone from '@/components/SkeletonBone.vue'
@@ -41,6 +42,8 @@ const random = defineModel<boolean>('random', { required: true })
 const emit = defineEmits<{ play: [] }>()
 
 const { ask } = useBattleSim()
+/** What the reader's view shows. */
+const shown = useSimShown()
 const playButton = useTemplateRef<HTMLButtonElement>('playButton')
 defineExpose({
   focus: () => {
@@ -89,7 +92,11 @@ const attacks = computed(() => {
     const g = a.targets.get(target) ?? { key: `${key}|${target}`, text: mark(target), rolls: [] }
     a.targets.set(target, { ...g, rolls: [...g.rolls, r] })
   }
-  return [...by.values()].map((a) => ({ ...a, targets: [...a.targets.values()] }))
+  const all = [...by.values()].map((a) => ({ ...a, targets: [...a.targets.values()] }))
+  // The order they're made in would tell who moves first: by side and place instead, where the view leaves that out.
+  if (shown.value.review) return all
+  const slot = (ref: MonRef) => props.view.mons.find((m) => m.ref === ref)?.slot ?? 9
+  return all.sort((a, b) => a.source.slice(0, 2).localeCompare(b.source.slice(0, 2)) || slot(a.source) - slot(b.source))
 })
 const others = computed(() => {
   const all = rolls.value
@@ -111,7 +118,7 @@ function showLater(g: Group) {
 let reading = 0
 async function readDealt() {
   const id = ++reading
-  if (!setting.value) return
+  if (!setting.value || !shown.value.rolls) return
   const wanted = attacks.value.flatMap((a) =>
     a.targets.flatMap((g) => {
       const damage = g.rolls.filter((r) => r.kind === 'damage')
@@ -202,6 +209,20 @@ function foldRolls() {
 const oddsEl = useTemplateRef<HTMLElement>('oddsEl')
 const rollsEl = useTemplateRef<HTMLElement>('rollsEl')
 let asked = 0
+// Another view picked meanwhile.
+watch(
+  () => shown.value.odds,
+  (on) => {
+    if (on) return
+    asked++
+    oddsOpen.value = false
+    goes.value = null
+  },
+)
+watch(
+  () => shown.value.rolls,
+  () => void readDealt(),
+)
 async function readOdds() {
   const id = ++asked
   goes.value ??= []
@@ -354,6 +375,7 @@ async function setWay() {
         <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: turn }) }}
       </button>
       <button
+        v-if="shown.odds"
         ref="oddsButton"
         type="button"
         class="btn fold"
@@ -364,7 +386,14 @@ async function setWay() {
         <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')
         }}<ChevronDown class="arrow" :size="16" aria-hidden="true" />
       </button>
-      <button ref="rollsButton" type="button" class="btn fold" :aria-expanded="setting" @click="toggleRolls">
+      <button
+        ref="rollsButton"
+        type="button"
+        class="btn fold"
+        :class="{ whole: !shown.odds }"
+        :aria-expanded="setting"
+        @click="toggleRolls"
+      >
         <Dices :size="16" aria-hidden="true" /><SimRollsName :random />
         <span v-if="count" class="count">{{ count }}</span
         ><ChevronDown class="arrow" :size="16" aria-hidden="true" />
@@ -491,6 +520,7 @@ async function setWay() {
           :view
           :busy
           :random
+          :plain="!shown.rolls"
           @later="showLater(g)"
           @choose="choose"
         />
@@ -505,6 +535,7 @@ async function setWay() {
           :view
           :busy
           :random
+          :plain="!shown.rolls"
           @choose="choose"
         />
       </div>
@@ -525,6 +556,7 @@ async function setWay() {
             :view
             :busy
             :random
+            :plain="!shown.rolls"
             @choose="choose"
           />
         </div>
@@ -941,7 +973,8 @@ h4 {
     gap: 4px;
     padding-inline: 4px;
   }
-  .play {
+  .play,
+  .buttons .whole {
     grid-column: 1 / -1;
   }
 }

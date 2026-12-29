@@ -15,7 +15,7 @@
   (`effectsOf`, in `engine.ts`: Substitute, Taunt, Encore, Perish Song's count…, and what's to land on its place, Wish or Future Sight), and its stat changes, green or red, with the stats a move gave it in place of its own, "Atk 152 → 121" (Power Split, Guard Split, Power Trick: `changedStats`)).
   All of that but the status (and Mega) folds away on every Pokémon out at once, with the arrow at its end, which counts it (`effects` in `useSimSettings`, unfolded at first). What lasts is its name
   and turns everywhere ("Tailwind 4"), in full in its tooltip and read out; on a side, what runs out comes before the hazards. An item used or taken is struck through (`SimItem`, which one only read out), and
-  items are faint under Magic Room. The bench, its room kept unless the side brought only two, has its name, a thin HP bar and its percent on a line, then status and item. Once scrolled past it's
+  items are faint under Magic Room. The bench, its room kept unless the side brought only two, has its name and its HP's percent on a line, no bar, then status and item. Once scrolled past it's
   stuck to the top in short (`SimDock`: icons and HP, from 720px names too; a tap goes back up). Under it one thing at a time:
   - **The choices** (`SimChoices`): each of the reader's Pokémon, then each of the opponent's; its move, Mega Evolution or a
     switch, then who it's aimed at. Each move, and each target, says the damage expected there (`SimDamage`), and its chance to knock out, or that nothing comes of it and
@@ -49,6 +49,10 @@
 - **A target the move isn't meant for** (`aimSlip`, `src/lib/sim/aim.ts`, its lists kept by hand: an attack or a hindrance on its own
   side, a help on the other) is dimmed, and asked about before it's picked, unless told not to: in the question itself or in Battle
   settings, the gear by the page's heading (`useSimSettings`, `sproutvgc.sim.settings.v1`).
+- **Views** (`SimViews`, in Battle settings; `useSimShown`, `useSimSettings.ts`): how much the battle shows. Full, the default; Simple, calmer: no types, HP numbers, Speed (its place stays), accuracy, priority nor PP; Custom, a checkbox
+  for each thing (`SHOWN`), listed on Custom alone, starting as the view it was picked from and kept while another is. **Hints**, on at first, is a switch apart from them; off, the turn is left to work out in any view: no damage, "No effect", accuracy, priority, Speed, its order, types, Review turn nor Turn odds; on Custom, those are
+  grayed out meanwhile. In this browser alone, never in the link. Always there: names, HP bars and percent, status, items, what's on the field and the sides, why something's ruled out, the count of stat changes and effects, rolls set, errors, and the log whole. With no Review turn, everyone's choices stay as chips
+  once all are made. Rolls without its numbers (`plain`) has a damage roll from Lowest to Highest, neither what it takes nor which knock out, the other outcomes without their chances, and the attacks by side and place, as the order they're made in would tell who's faster.
 - **Who's faster:** each one out has, on a row at the foot of its cell, level with the others', its Speed as it stands on the field (Showdown's own, `MonView.speed`; set to Mega Evolve, its
   Mega's, `megaSpeed`), green or red when changed, and its place, `=` when tied. It's by who'd move first with no priority, so the slowest is
   1st under Trick Room, its icon there.

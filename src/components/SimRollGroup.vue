@@ -21,6 +21,8 @@ const props = defineProps<{
   busy: boolean
   /** Those not set come out at random: none of their outcomes is marked. */
   random: boolean
+  /** With neither what it takes nor its chances. */
+  plain?: boolean
 }>()
 const emit = defineEmits<{
   choose: [key: string, value: string | null]
@@ -34,7 +36,7 @@ const sidesOf = (r: Roll) => {
   const [x, y] = r.options
   return (x!.p >= y!.p ? [x!, y!] : [y!, x!]).map((o, i) => ({
     value: o.value,
-    text: i || x!.p === y!.p ? outcomeName(r, o, props.view) : outcomeText(r, o, props.view),
+    text: !props.plain && (i || x!.p === y!.p) ? outcomeName(r, o, props.view) : outcomeText(r, o, props.view),
   }))
 }
 /** By hit, the first with all that isn't of one alone; in each, the damage over the pairs. */
@@ -72,6 +74,7 @@ function toggle() {
           :view
           :busy
           :random
+          :plain
           lets-go
           @choose="(value) => emit('choose', r.key, value)"
         />
@@ -82,6 +85,7 @@ function toggle() {
           :view
           :busy
           :random
+          :plain
           :dealt="dealt[r.key]"
           @choose="(value) => emit('choose', r.key, value)"
         />

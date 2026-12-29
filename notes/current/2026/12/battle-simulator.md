@@ -56,9 +56,10 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 ### Left off (2026-12-28)
 
-All of it is committed, nothing half done.
+**View modes are built (2026-12-28), not committed.** Run in the simulated page alone (`dom/views.mjs`, in `notes/scratch/battle-sim/`, after `dom/buildapp.mjs`), the views, Custom and Hints, with a turn played; not looked at in a browser: heights,
+narrow cells without types, and the menu on a phone. The owner has tried the first version, not the second, with Hints as a switch. The rest is committed.
 
-**Next: view modes, then keyboard shortcuts.** Both need the owner's answers before any code: the questions are in their sections ("Next: view modes", "Next: keyboard shortcuts"). Start by suggesting options for them, as offered to the owner.
+**Next: keyboard shortcuts.** Decided 2026-12-29, in "Next: keyboard shortcuts"; to build once the owner says so and picks the control's icon.
 
 **Done this day,** each in its section below: its speed on a phone, its memory, the calculator's library trimmed, errors and hangs, the loading states, shorter links and the 100-turn limit, copying a hit's damage calc from the log, and "Switch to" whole on its line.
 The owner had each of them committed, but hasn't said anything of the links, the limit's end screen or the damage calc's place in the log.
@@ -296,10 +297,34 @@ Asked for by the owner, 2026-12-26. All done.
 
 ### Next: view modes
 
-Asked for by the owner, 2026-12-27. Not built.
+Asked for by the owner, 2026-12-27; decided and built 2026-12-28.
 
-- [ ] **View modes:** the battle shows a lot at once, which is fine, but some would rather see less. A few ready-made views to pick from, and an advanced one where each
-      thing shown is turned on or off. To settle: which views, what each leaves out, where it's picked, and what can never be hidden.
+- [x] **View modes:** the battle shows a lot at once, which is fine, but some would rather see less.
+
+**Three views,** for two reasons to see less: Simple for a calmer battle, No hints to work the turn out oneself. Full is the default, on phones too.
+
+|                                        | Full (as now)      | Simple                        | No hints           |
+| -------------------------------------- | ------------------ | ----------------------------- | ------------------ |
+| Damage and knockout chance on moves    | Yes                | Yes                           | No                 |
+| "No effect" and why                    | Yes                | Yes                           | No                 |
+| Accuracy, priority                     | Yes                | Only in Review turn's reasons | No                 |
+| PP                                     | Yes                | No                            | Yes                |
+| Speed and place on the field           | Yes                | Place only                    | No                 |
+| Turn order on the choices, Review turn | Yes                | Review turn only              | No                 |
+| Types on the field                     | Yes                | No                            | No                 |
+| HP                                     | Number and percent | Percent                       | Number and percent |
+| Turn odds                              | Yes                | Yes                           | No                 |
+| Rolls                                  | Yes                | Yes                           | Without numbers    |
+
+- **Changed 2026-12-28, the owner's, once tried:** the view is Full, Simple or Custom, and No hints isn't a view but a switch apart, Hints, on at first; off, it leaves out what No hints did, in any view. What's shown is listed on Custom alone, which starts as the view it's picked from. This replaces the next point. Those on the bench have no HP bar in any view, their percent alone.
+- **Advanced:** one list of about ten switches under the views, grouped as Field, Moves and Turn. Picking a view sets them; changing one makes the view Custom.
+- **Where:** in Battle settings, the gear by the heading. Kept in the browser (`useSimSettings`), never in the link: a shared battle opens in the reader's own view.
+- **Never hidden:** names, sprites, HP bars with their percent, status, fainted, Mega; items, one used or taken included; weather, terrain and what's on each side, with turns left; why a move or a switch is ruled out;
+  the count of stat changes and effects, whose arrow stays apart from the views; rolls set, and errors.
+- **The log** is the same in every view.
+- **Rolls in No hints** keeps its panel without the numbers (the owner's): no HP taken, no knockouts in color.
+- **Claude's calls, to confirm:** there Rolls leaves out the chances too (they'd tell the accuracy) and lists the attacks by side, not in the order they're made (that'd tell who's faster). The numbers go by the switch "Damage and chances in Rolls", the order by Review turn's. "Turn order on the choices" and Review turn turned out to be the same
+  thing, so one switch: eleven in all. Custom is kept while another view's picked.
 
 ### Next: the log's scrolling, and undoing an Undo
 
@@ -311,10 +336,25 @@ Asked for by the owner, 2026-12-27.
 
 ### Next: keyboard shortcuts
 
-Asked for by the owner, 2026-12-27. Not built.
+Asked for by the owner, 2026-12-27; decided 2026-12-29. Not built.
 
-- [ ] **Shortcuts to choose a move and its target.** Careful that a key shown on a button isn't taken for a place in the turn's order, which is a number too (on the field, the chips and
-      Review turn). To settle: letters or numbers, how a key is drawn so it reads as one, and whether switches, Mega Evolution, going back and Play have theirs.
+- [ ] **Shortcuts to choose a move and its target,** numbers that follow the step (over letters by place, and numbers for moves with letters for targets):
+
+| Step         | Keys                                                                                                                               |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| A move       | `1` to `4` the moves, `5` `6` the switches (the same with fewer moves), `M` Mega Evolve, `Backspace` the previous Pokémon's choice |
+| Its target   | `1` `2` the opponents, `3` the ally (`1` `2` for a move on its user or the ally), `Backspace` the moves                            |
+| Who comes in | `1` to `3` in order, `Backspace` the previous choice                                                                               |
+| The turn     | `Enter` Play turn or Continue; as it plays out, `Enter` the next part, `Esc` Skip                                                  |
+
+- **None for** Undo a turn, Roll again, Rolls and Turn odds (the owner's).
+- **The keycap** is at the start of the button, drawn as the search boxes' `/` (`.hotkey`): outlined, where a place in the turn is a solid square.
+- **A control of its own beside Battle settings,** not in them: the switch, on at first, and the list of keys. Off, the keycaps go too.
+- **The first time a key is used,** a dialog asks whether to leave them on or turn them off, as it may have been hit by accident. Once for the site, kept in this browser, not once a battle.
+- **Phones and tablets** have none of it: no keys, keycaps, control nor dialog.
+- **Claude's calls, to confirm:** the first key waits for the dialog's answer, then does what it was pressed for if they're left on; none for Review turn. Keys do nothing while typing, in a dialog, held down, or with Ctrl, Alt or Cmd. `Enter` on a focused button presses that button, and doesn't count as a shortcut.
+  With the targets up, the moves have no keycap. One ruled out keeps its number, without a keycap; Struggle alone is `1`. A move that has its target already opens its targets again, where `pickMove` would unpick it.
+- **To settle:** the control's icon, the owner's to pick.
 
 ### An audit for gaps and wrong information (2026-12-27)
 

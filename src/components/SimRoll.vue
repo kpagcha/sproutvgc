@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { t } from '@/i18n'
 import { wholePct } from '@/components/calcKo'
-import { outcomeName, rollName } from '@/lib/sim/words'
+import { outcomeName, outcomeText, rollName } from '@/lib/sim/words'
 import type { BattleView, Dealt, Roll } from '@/lib/sim/types'
 
 // A roll's outcomes, to choose one: side by side while they're few, else in a list; a damage roll's lowest, average and
@@ -17,9 +17,12 @@ const props = defineProps<{
   letsGo?: boolean
   /** It comes out at random unless set: none is marked until then. */
   random?: boolean
+  /** Its outcomes without their chances. */
+  plain?: boolean
 }>()
 const emit = defineEmits<{ choose: [value: string | null] }>()
 
+const nameOf = (o: Roll['options'][number]) => (props.plain ? outcomeText : outcomeName)(props.roll, o, props.view)
 /** The outcome it has; none while that's to come. */
 const now = computed(() => (props.random && !props.roll.set ? '' : props.roll.value))
 /** Up to this many outcomes are side by side. */
@@ -34,7 +37,7 @@ const buttons = computed(() =>
   props.roll.kind === 'damage'
     ? DAMAGE.map((d) => ({ value: d.value, text: t(d.key) }))
     : props.roll.options.length <= SIDE_BY_SIDE
-      ? props.roll.options.map((o) => ({ value: o.value, text: outcomeName(props.roll, o, props.view) }))
+      ? props.roll.options.map((o) => ({ value: o.value, text: nameOf(o) }))
       : [],
 )
 const lost = (value: string) => {
@@ -87,7 +90,7 @@ function chooseFrom(e: Event) {
       <option v-for="o in roll.options" :key="o.value" :value="o.value">
         {{
           roll.kind !== 'damage'
-            ? outcomeName(roll, o, view)
+            ? nameOf(o)
             : t('sim.roll.damage', { pct: 100 - Number(o.value) }) +
               (lost(o.value) && `: ${lost(o.value)}`) +
               (kos(o.value) ? `, ${t('calc.log.ko')}` : '')

@@ -18,7 +18,7 @@ import {
 } from '@/lib/sim/words'
 import type { BattleView, Lasting, MonRef, MonView, SideId } from '@/lib/sim/types'
 import { FIELD_IDS, SIDE_IDS, TERRAIN_IDS, WEATHER_IDS } from '@/lib/sim/setup'
-import { useSimSettings } from '@/composables/useSimSettings'
+import { useSimSettings, useSimShown } from '@/composables/useSimSettings'
 import { fieldEffects, sideEffects, terrains, weathers } from '@/components/calcConditions'
 import PokemonIcon from '@/components/PokemonIcon'
 import PokemonImage from '@/components/PokemonImage.vue'
@@ -113,6 +113,7 @@ const speeds = computed(() => {
 })
 const magicRoom = computed(() => props.view.field.some((x) => x.id === 'magicroom'))
 const settings = useSimSettings()
+const shown = useSimShown()
 /** What folds away on each one out: what's on it with its ability once it's another, and its stat changes. */
 const onIt = computed(
   () =>
@@ -152,7 +153,7 @@ const onIt = computed(
               v-if="m"
               type="button"
               class="mon no-lift"
-              :class="{ down: m.fainted }"
+              :class="{ down: m.fainted, typeless: !shown.types }"
               @click="emit('edit', m.ref)"
             >
               <span v-if="known(m.species)" class="art" :class="hit?.mon === m.ref && `hit${hit.at % 2}`">
@@ -164,11 +165,11 @@ const onIt = computed(
               <b class="name">{{ plainName(view, m.ref) }}</b>
               <Pencil class="pencil" :size="12" aria-hidden="true" />
               <span class="sr-only">{{ t('sim.editSet', { name: monName(view, m.ref) }) }}</span>
-              <span class="types"><TypeIcon v-for="ty in typesOf(m)" :key="ty" :type="ty" /></span>
+              <span v-if="shown.types" class="types"><TypeIcon v-for="ty in typesOf(m)" :key="ty" :type="ty" /></span>
               <span class="bar" :class="{ low: !m.fainted && m.hp <= m.maxhp / 4 }"
                 ><span :style="{ width: `${(m.hp / m.maxhp) * 100}%` }"></span
                 ><span class="left">{{
-                  m.fainted ? t('sim.fainted') : `${m.hp}/${m.maxhp} · ${pctOf(m)}%`
+                  m.fainted ? t('sim.fainted') : `${shown.hp ? `${m.hp}/${m.maxhp} · ` : ''}${pctOf(m)}%`
                 }}</span></span
               >
               <SimItem :mon="m" :off="magicRoom" class="item" />
@@ -212,13 +213,13 @@ const onIt = computed(
               </span>
             </div>
             <!-- Its Speed as things stand, and its place among those out: the cell's foot, its room kept once it has fainted. -->
-            <p v-if="m" class="speed" :class="{ idle: !speeds.get(m.ref) }">
+            <p v-if="m && (shown.speed || shown.place)" class="speed" :class="{ idle: !speeds.get(m.ref) }">
               <template v-if="speeds.get(m.ref)">
                 <component :is="trickRoom ? iconOf('trickroom') : ChevronsRight" :size="12" aria-hidden="true" />
                 <span class="caption" aria-hidden="true">{{ t('sim.speed.short') }}</span>
                 <span class="sr-only">{{ t('sim.speed') }}</span>
-                <b :class="speeds.get(m.ref)!.change">{{ speeds.get(m.ref)!.text }}</b>
-                <span class="place" :class="{ first: speeds.get(m.ref)!.place === 1 }">{{
+                <b v-if="shown.speed" :class="speeds.get(m.ref)!.change">{{ speeds.get(m.ref)!.text }}</b>
+                <span v-if="shown.place" class="place" :class="{ first: speeds.get(m.ref)!.place === 1 }">{{
                   speeds.get(m.ref)!.placeText
                 }}</span>
               </template>
@@ -232,14 +233,9 @@ const onIt = computed(
               <PokemonIcon v-if="known(m.species)" :id="m.species" />
               <span class="who">
                 <span>{{ plainName(view, m.ref) }}</span>
-                <span class="health">
-                  <span class="thin" aria-hidden="true"
-                    ><span :style="{ width: `${(m.hp / m.maxhp) * 100}%` }"></span
-                  ></span>
-                  <span class="num" :class="{ low: !m.fainted && m.hp <= m.maxhp / 4 }">{{
-                    m.fainted ? t('sim.fainted') : `${pctOf(m)}%`
-                  }}</span>
-                </span>
+                <span class="num" :class="{ low: !m.fainted && m.hp <= m.maxhp / 4 }">{{
+                  m.fainted ? t('sim.fainted') : `${pctOf(m)}%`
+                }}</span>
                 <span class="has">
                   <span v-if="m.status" class="tag status" :data-type="STATUS_TYPES[m.status]">{{
                     statusText(m)
@@ -380,6 +376,10 @@ button {
   min-width: 0;
   padding: 6px 9px 2px;
   background: none;
+}
+/* With no types; in the narrow cells its item has their place. */
+.mon.typeless {
+  grid-template-areas: 'art name pencil' 'art bar bar' 'item item item';
 }
 .mon.none {
   grid-template: none;
@@ -650,27 +650,6 @@ button {
   align-items: baseline;
   line-height: 1.25;
 }
-/* Its HP beside its name, the bars ending level; on a line of its own where a long name leaves no room. */
-.health {
-  display: flex;
-  flex: 1 1 74px;
-  gap: 6px;
-  align-items: center;
-}
-.health .num {
-  min-width: 2.9em;
-  text-align: right;
-}
-.thin {
-  flex: 1;
-  height: 8px;
-  background: var(--groove);
-}
-.thin > span {
-  display: block;
-  height: 100%;
-  background: var(--side);
-}
 /* Under its name: its status and what it holds. */
 .has {
   display: flex;
@@ -682,7 +661,7 @@ button {
   color: var(--muted);
 }
 /* Not known yet: a gray bar where each will be. */
-.loading :is(.bar, .thin) > span {
+.loading .bar > span {
   width: 0 !important;
 }
 .loading :is(.left, .pencil),
@@ -722,11 +701,17 @@ button {
   .mon:not(.none) {
     grid-template-areas: 'art name pencil' 'art types types' 'bar bar bar' 'item item item';
   }
+  .mon.typeless:not(.none) {
+    grid-template-areas: 'art name pencil' 'art item item' 'bar bar bar';
+  }
 }
 @container (max-width: 420px) {
   /* The small icon beside the types, for the name and the HP to have the cell's width. */
   .mon:not(.none) {
     grid-template-areas: 'name name pencil' 'art types types' 'bar bar bar' 'item item item';
+  }
+  .mon.typeless:not(.none) {
+    grid-template-areas: 'name name pencil' 'art item item' 'bar bar bar';
   }
   .sprite {
     display: none;

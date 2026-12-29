@@ -12,6 +12,8 @@ const props = defineProps<{
   view: BattleView
   busy: boolean
   random: boolean
+  /** Without what it takes nor which knock out: how high it is alone. */
+  plain?: boolean
   dealt?: Record<string, Dealt>
 }>()
 const emit = defineEmits<{ choose: [value: string | null] }>()
@@ -28,8 +30,9 @@ watch(
     sent = null
   },
 )
+const takes = computed(() => (props.plain ? undefined : props.dealt))
 const at = computed(() => held.value ?? LAST - Number(props.roll.value))
-const now = computed(() => props.dealt?.[steps[at.value]!])
+const now = computed(() => takes.value?.[steps[at.value]!])
 /** Whether it's known which one it'll be. */
 const settled = computed(() => !props.random || props.roll.set || held.value !== null)
 const lost = (d: Dealt | undefined) => (d ? `−${wholePct(d.pct)}%` : '')
@@ -64,13 +67,13 @@ function set(e: Event) {
 
 <template>
   <div class="damage" :class="[roll.target?.slice(0, 2), { chosen: roll.set || held !== null }]">
-    <span class="end">{{ lost(dealt?.[LAST]) }}</span>
+    <span class="end">{{ plain ? t('sim.roll.lowest') : lost(dealt?.[LAST]) }}</span>
     <span class="scale">
       <span
         v-for="(v, i) in steps"
         :key="v"
         class="step"
-        :class="{ kos: dealt?.[v]?.ko, now: settled && i === at, over: i === over }"
+        :class="{ kos: takes?.[v]?.ko, now: settled && i === at, over: i === over }"
         aria-hidden="true"
       ></span>
       <input
@@ -88,9 +91,9 @@ function set(e: Event) {
         @keydown.enter.space.prevent="set"
       />
     </span>
-    <span class="end">{{ lost(dealt?.[0]) }}</span>
+    <span class="end">{{ plain ? t('sim.roll.highest') : lost(dealt?.[0]) }}</span>
     <span class="now-is" aria-hidden="true">
-      <b v-if="settled">{{ lost(now) }}</b>
+      <b v-if="settled">{{ plain ? t('sim.odds.damage.is', { pct: 85 + at }) : lost(now) }}</b>
       <span v-else class="unset">{{ t('sim.rolls.random') }}</span>
       <b v-if="settled && now?.ko" class="ko">{{ t('calc.log.ko') }}</b>
     </span>

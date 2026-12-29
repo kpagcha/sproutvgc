@@ -35,6 +35,7 @@ import OptionsMenu from '@/components/OptionsMenu.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
 import SimDock from '@/components/SimDock.vue'
+import SimViews from '@/components/SimViews.vue'
 import SimOutline from '@/components/SimOutline.vue'
 import SimOver from '@/components/SimOver.vue'
 import SimPlayback from '@/components/SimPlayback.vue'
@@ -460,6 +461,8 @@ function openSet(mon: MonRef) {
           }}
         </button>
         <OptionsMenu :title="t('sim.settings')">
+          <SimViews />
+          <hr class="menu-divider" />
           <label><input v-model="settings.askAim" type="checkbox" />{{ t('sim.settings.askAim') }}</label>
         </OptionsMenu>
       </span>
