@@ -82,6 +82,7 @@ import TeamGaps from '@/components/TeamGaps.vue'
 import TeamPicker from '@/components/TeamPicker.vue'
 import TeamSlot from '@/components/TeamSlot.vue'
 import TeamSpeed from '@/components/TeamSpeed.vue'
+import BroughtMenu from '@/components/BroughtMenu.vue'
 import TeamStrip from '@/components/TeamStrip.vue'
 import TeamTabs from '@/components/TeamTabs.vue'
 import SyncNote from '@/components/SyncNote.vue'
@@ -990,7 +991,9 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           </div>
         </section>
       </div>
-      <TeamGaps v-if="hasAny" id="sec-gaps" :key="current.id" :members="battling" />
+      <TeamGaps v-if="hasAny" id="sec-gaps" :key="current.id" :members="battling">
+        <template #brought><BroughtMenu v-model="brought" :slots="strip" /></template>
+      </TeamGaps>
       <!-- Apart from the charts: a slot is pinned beside those alone. -->
       <TeamAtTournaments
         v-if="hasAny"
@@ -1092,7 +1095,9 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
           </div>
         </ModalDialog>
         <div class="insight-panels">
-          <TeamSpeed id="sec-speed" :members="battling" :meta="balance" />
+          <TeamSpeed id="sec-speed" :members="battling" :meta="balance">
+            <template #brought><BroughtMenu v-model="brought" :slots="strip" /></template>
+          </TeamSpeed>
           <!-- Its bulk and its power, side by side where there's room; on phones a link each. -->
           <section id="sec-balance" class="halves-box" :aria-label="t('builder.section.balance')">
             <div class="halves">

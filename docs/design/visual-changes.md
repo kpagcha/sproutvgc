@@ -687,6 +687,8 @@ On the team builder, 2026-12-29, as the site was panel after panel. Every sectio
 - The full blue title is for the first section alone; the others have it in two bands.
 - Tried and turned down: no panels at all (text floating), a block of solid blue, everything in one board (it changed what the panels hold), a frame each from an unrelated object (paper read as tabs, a gray
   screen outshone its chart), three joined in one block (plain panels again), blue plates in place of the ink shadow (the secondary panels outshone the team).
+- Straight edges are real outlines and shadows, only the slants cut out: a whole outline cut out as a shape isn't put on whole pixels, so at 125% or 175% its lines blurred, differed in thickness and missed each
+  other at the joints. Look at a new shape enlarged, at a scale of 1.75 too.
 - Where it could go: any page of several sections.
 
 ## Not kept

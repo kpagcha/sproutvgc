@@ -185,6 +185,10 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
 :root:root:root:root .panel.slanted.half {
   --slant-w: 150px;
 }
+/* Its verdict clear of the cut corner, as far down on both for them to stay level. */
+:root:root:root:root .panel.slanted.half > .band {
+  margin-bottom: 20px;
+}
 .part-strip {
   font-weight: bold;
 }

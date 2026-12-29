@@ -74,7 +74,11 @@ const resisting = (w: Weakness) =>
 
 <template>
   <section class="panel drawer gaps">
-    <h2 class="part-strip">{{ t('builder.gaps') }}</h2>
+    <header class="part-strip">
+      <h2>{{ t('builder.gaps') }}</h2>
+      <!-- Which Pokémon it counts, and picking them. -->
+      <slot name="brought" />
+    </header>
     <div>
       <div class="answer">
         <h3>{{ t('builder.gaps.weak') }}</h3>
@@ -136,6 +140,20 @@ const resisting = (w: Weakness) =>
 .part-strip {
   flex-wrap: wrap;
   gap: 4px 12px;
+  justify-content: space-between;
+}
+.part-strip h2 {
+  margin: 0;
+  font-size: inherit;
+}
+.gaps > .part-strip {
+  position: relative;
+  min-height: 38px;
+}
+@media (max-width: 720px) {
+  .gaps > .part-strip {
+    padding-block: 0;
+  }
 }
 /* Every type, at its foot: its strip all of it the button. */
 .gaps {

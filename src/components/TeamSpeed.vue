@@ -127,6 +127,8 @@ const Bars =
   </div>
   <section v-else v-bind="$attrs" class="panel banded slanted quiet balance">
     <h2 class="band">{{ t('builder.section.speed') }}</h2>
+    <!-- Which Pokémon it counts, and picking them: over the panel's edge, across from its title. -->
+    <span class="over"><slot name="brought" /></span>
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
     <p v-else-if="verdict" class="verdict">{{ verdict }}</p>
     <div class="dash-wrap">
@@ -190,6 +192,23 @@ const Bars =
 /* Its parts reach its foot, their own room under them. */
 .balance {
   padding-bottom: 0;
+}
+.over {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+}
+/* A small box on the page. */
+.over :deep(:is(.counts, .picks)) {
+  box-shadow: var(--hard-xs);
+}
+@media (max-width: 720px) {
+  .over {
+    left: 0;
+    display: flex;
+    justify-content: flex-end;
+  }
 }
 /* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {

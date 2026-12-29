@@ -156,6 +156,7 @@ One rule each. If two apply, the outer one wins.
 | Not picked yet                                     | 1px dashed, muted            | None              |
 | One more to add, under what it's added to          | 2px dashed, its side's color | None              |
 
+- **A slant is always the slots'**: 1 across, 2 up, leaning right, on a panel's title and its cut corner ([components.md](components.md)).
 - **Only what lies on the page casts a hard shadow.** In a panel everything is flat.
 - **Outlined is what you set, filled is what it gives.** That's how a set's cells are told from the moves under them.
 - **Parts are apart by space or a hairline,** never by another box. No box inside a box inside a box.

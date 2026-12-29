@@ -24,6 +24,9 @@ disagrees with these files, these win ([What it replaces](#what-it-replaces)).
 offset shadows, warm paper, highlighter yellow. That character belongs to the _panels_. Inside a panel everything is calm:
 faint fills, hairlines, space, neutral headings, and strong color only where the answer is.
 
+A page isn't the same panel again and again. Shapes tell its sections apart and what belongs together: a slanted panel, a drawer under what it belongs to, two that
+face each other ([components.md](components.md), [grouping.md](grouping.md)).
+
 It took three rounds to get there, which is the main lesson. The first version outlined every box, washed every move in its
 type's color, banded every heading and wrote numbers on the bars. Each was fine alone; together they were hard on the eyes
 and nothing stood out. If a page feels heavy, the fix is to remove, not to add emphasis somewhere else.
@@ -152,8 +155,7 @@ yellow on the set. The speed solver's still has it, to be looked at with that pa
 
 ## Open questions
 
-One for the site as a whole: how a page groups its content, so that it isn't panel after panel. It may change [The idea](#the-idea), and is being tried on the
-team builder: [grouping.md](grouping.md). Whether pages may go wider than 960px is an idea, not agreed to:
+One for the site as a whole: whether pages may go wider than 960px, an idea to be taken up later (the owner, 2026-12-29):
 [wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md). What concerns one page (whether its long lists take cells for rows, how a control of its own is
 drawn) is decided when that page is redesigned, in its row or note
 in [handoff.md](handoff.md), not here.

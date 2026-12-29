@@ -1,6 +1,6 @@
 # Layouts wider than 960px
 
-Written 2026-12-29. The owner's idea, while working on [how pages group their content](../../../../docs/design/grouping.md). Not agreed to, nothing built. Until it is, 960px
+Written 2026-12-29. The owner's idea, while working on [how pages group their content](../../../../docs/design/grouping.md). Not agreed to, nothing built, to be taken up later. Until it is, 960px
 stays the rule ([system.md](../../../../docs/design/system.md), Layout).
 
 ## The idea

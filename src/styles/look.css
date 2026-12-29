@@ -331,76 +331,100 @@
      Its heading stands over its top edge at the left, `--slant-w` wide, its color stepping out in the slots' two bands and
      its end cut on the slant, and its lower right corner is cut on it. `quiet`: the heading on `--cell`, the accent in its
      two bands alone. `end`: the heading at the right, and the upper left corner cut, to face one at its left.
-     The shape is two layers under its contents, ink and then its fill 2px in, its border kept as their room; its shadow
-     follows the shape. What fills to its cut corner is cut with it (`--slant-foot`). */
+     How it's drawn: every straight edge is a real outline and hard shadow (the panel's, under its contents, `::before`;
+     the heading's, under that), as only those are put on whole pixels of the screen, all of one thickness; a shape cut
+     out instead came out blurred, and in two lines a pixel apart where the heading meets the panel. So the line under the
+     heading is the panel's own, across, and the cuts take away only what's past a slant, its ink a strip laid over it
+     (`::after`), the shadow's with it. Its border is kept, unseen, as the outline's room. */
   .panel.slanted {
     --slant-w: 236px;
     --slant-foot: polygon(0 0, 100% 0, 100% calc(100% - 26.5px), calc(100% - 13.2px) 100%, 0 100%);
-    --slant-out: polygon(
-      0 0,
-      calc(var(--slant-w) + 17px) 0,
-      var(--slant-w) 34px,
-      100% 34px,
-      100% calc(100% - 28px),
-      calc(100% - 14px) 100%,
-      0 100%
-    );
-    --slant-in: polygon(
-      0 0,
-      calc(var(--slant-w) + 11.8px) 0,
-      calc(var(--slant-w) - 5.2px) 34px,
-      100% 34px,
-      100% calc(100% - 26.5px),
-      calc(100% - 13.2px) 100%,
-      0 100%
-    );
+    /* As thick across a slant as the straight lines come out (a line's cut to whole pixels), measured level: 2px × 1.118. */
+    --slant-ink: 2.24px;
+    /* Where a slant's strip starts under the 2px kept for the outline, which can come out thinner. */
+    --slant-top: calc(2px - var(--slant-ink) * 0.894);
     position: relative;
     isolation: isolate;
     background: none;
     border-color: transparent;
     box-shadow: none;
-    filter: drop-shadow(3px 3px 0 var(--ink));
   }
-  .panel.slanted.end {
-    --slant-out: polygon(
-      100% 0,
-      calc(100% - var(--slant-w)) 0,
-      calc(100% - var(--slant-w) - 17px) 34px,
-      14px 34px,
-      0 62px,
-      0 100%,
-      100% 100%
-    );
-    --slant-in: polygon(
-      100% 0,
-      calc(100% - var(--slant-w) + 3.2px) 0,
-      calc(100% - var(--slant-w) - 13.8px) 34px,
-      13.2px 34px,
-      0 60.5px,
-      0 100%,
-      100% 100%
-    );
+  @media (min-resolution: 1.05dppx) and (max-resolution: 1.49dppx) {
+    .panel.slanted {
+      --slant-ink: 1.8px;
+    }
+  }
+  @media (min-resolution: 1.6dppx) and (max-resolution: 1.99dppx) {
+    .panel.slanted {
+      --slant-ink: 1.92px;
+    }
   }
   .panel.slanted::before,
   .panel.slanted::after {
     content: '';
     position: absolute;
-    inset: -2px;
     z-index: -1;
-    background: var(--ink);
-    clip-path: var(--slant-out);
+  }
+  .panel.slanted::before {
+    inset: 34px 0 0;
+    background: var(--panel);
+    outline: 2px solid var(--ink);
+    /* The shadow's of the box with its outline. */
+    box-shadow: 3px 3px 0 2px var(--ink);
+    clip-path: polygon(
+      -8px -8px,
+      calc(100% + 8px) -8px,
+      calc(100% + 8px) calc(100% - 29px),
+      calc(100% - 10.5px) calc(100% + 8px),
+      -8px calc(100% + 8px)
+    );
   }
   .panel.slanted::after {
-    inset: 0;
-    background: var(--panel);
-    clip-path: var(--slant-in);
+    right: -5px;
+    bottom: -5px;
+    width: 25px;
+    height: 40px;
+    background: var(--ink);
+    clip-path: polygon(
+      20px calc(35px - 24px - var(--slant-ink) * 2 + 2px),
+      25px calc(35px - 24px - var(--slant-ink) * 2 + 2px),
+      25px 12px,
+      11px 40px,
+      calc(9px - var(--slant-ink)) 40px,
+      calc(9px - var(--slant-ink)) 35px
+    );
+  }
+  .panel.slanted.end::before {
+    clip-path: polygon(
+      15px -8px,
+      calc(100% + 8px) -8px,
+      calc(100% + 8px) calc(100% + 8px),
+      -8px calc(100% + 8px),
+      -8px 38px
+    );
+  }
+  .panel.slanted.end::after {
+    inset: 32px auto auto -2px;
+    width: 18px;
+    height: 32px;
+    clip-path: polygon(
+      calc(14px - var(--slant-top) / 2) var(--slant-top),
+      calc(14px + var(--slant-ink)) var(--slant-top),
+      calc(13px + var(--slant-ink)) 2px,
+      2px calc(24px + var(--slant-ink) * 2),
+      var(--slant-top) calc(24px + var(--slant-ink) * 2),
+      var(--slant-top) calc(28px - var(--slant-top) * 2)
+    );
   }
   .panel.slanted > .band {
     --band: var(--accent);
     --step-1: color-mix(in srgb, var(--accent) 66%, var(--panel));
     --step-2: color-mix(in srgb, var(--accent) 33%, var(--panel));
+    /* Ink past its slant, for its color not to show along the strip's edge. */
+    position: relative;
+    z-index: -2;
     box-sizing: border-box;
-    width: calc(var(--slant-w) + 14px);
+    width: calc(var(--slant-w) + 30px);
     height: 34px;
     margin: calc(-1 * var(--panel-pad)) 0 var(--panel-pad) calc(-1 * var(--panel-pad));
     padding: 0 var(--panel-pad);
@@ -408,8 +432,37 @@
     font-weight: bold;
     line-height: 32px;
     white-space: nowrap;
-    background: linear-gradient(116.6deg, var(--band) 73%, var(--step-1) 73.3% 83.5%, var(--step-2) 83.8%);
-    clip-path: polygon(0 0, calc(var(--slant-w) + 11.8px) 0, calc(var(--slant-w) - 5.2px) 100%, 0 100%);
+    background: linear-gradient(
+      116.6deg,
+      var(--band) calc(var(--slant-w) * 0.653 + 20px),
+      var(--step-1) calc(var(--slant-w) * 0.653 + 20.5px) calc(var(--slant-w) * 0.747 + 23px),
+      var(--step-2) calc(var(--slant-w) * 0.747 + 23.5px) calc(var(--slant-w) * 0.894 + 11.5px),
+      var(--ink) calc(var(--slant-w) * 0.894 + 11.5px)
+    );
+    border: 0;
+    outline: 2px solid var(--ink);
+    clip-path: polygon(
+      -8px -8px,
+      calc(var(--slant-w) + 18px) -8px,
+      calc(var(--slant-w) + 13.5px) 1px,
+      calc(var(--slant-w) + 18px) 1px,
+      calc(var(--slant-w) + 1.5px) 100%,
+      -8px 100%
+    );
+  }
+  .panel.slanted > .band::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0 0;
+    background: var(--ink);
+    clip-path: polygon(
+      calc(var(--slant-w) + 15px - var(--slant-ink)) var(--slant-top),
+      calc(var(--slant-w) + 15px - var(--slant-top) / 2) var(--slant-top),
+      calc(var(--slant-w) + 13.5px) 3px,
+      calc(var(--slant-w) + 18px) 3px,
+      calc(var(--slant-w) + 1.5px) 100%,
+      calc(var(--slant-w) - 3px - var(--slant-ink)) 100%
+    );
   }
   .panel.slanted.quiet > .band {
     --band: var(--cell);
@@ -420,8 +473,31 @@
     margin-right: calc(-1 * var(--panel-pad));
     margin-left: auto;
     text-align: right;
-    background: linear-gradient(116.6deg, var(--step-2) 18%, var(--step-1) 18.3% 30%, var(--band) 30.3%);
-    clip-path: polygon(17px 0, 100% 0, 100% 100%, 0 100%);
+    background: linear-gradient(
+      116.6deg,
+      var(--ink) 28.5px,
+      var(--step-2) 28.5px calc(var(--slant-w) * 0.161 + 19px),
+      var(--step-1) calc(var(--slant-w) * 0.161 + 19.5px) calc(var(--slant-w) * 0.268 + 22.5px),
+      var(--band) calc(var(--slant-w) * 0.268 + 23px)
+    );
+    box-shadow: 3px 3px 0 2px var(--ink);
+    /* Its shadow on into the panel's, under it. */
+    clip-path: polygon(
+      35px -8px,
+      calc(100% + 8px) -8px,
+      calc(100% + 8px) calc(100% + 6px),
+      100% calc(100% + 6px),
+      100% 100%,
+      14px 100%
+    );
+  }
+  .panel.slanted.end > .band::after {
+    clip-path: polygon(
+      calc(32px - var(--slant-top) / 2) var(--slant-top),
+      calc(32px + var(--slant-ink)) var(--slant-top),
+      calc(14px + var(--slant-ink)) 100%,
+      14px 100%
+    );
   }
   @media (max-width: 720px) {
     .panel.slanted {

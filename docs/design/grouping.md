@@ -1,10 +1,10 @@
 # Grouping: past panel after panel
 
-How a page groups and presents its content, so that it isn't one panel after another. **Being worked on now** (the owner, 2026-12-29), on the
-team builder first, branch `redesign-team-builder`. It may reach most of the site, pages already done included.
+How a page groups and presents its content, so that it isn't one panel after another. Tried on the
+team builder first, and settled there (the owner, 2026-12-29). It may reach most of the site, pages already done included.
 
-**Built on the team builder, Proposed for the rest of the site** until the owner has seen it there. Until then [system.md](system.md) and [foundations.md](foundations.md)
-stand as they are, and no other page takes this. Once settled, the rules move there and this file keeps the reasons and the pages left.
+**The slanted panel, its variants and the drawer are part of the design system** (the owner, 2026-12-29), to be used on other pages where they fit: [components.md](components.md). This file keeps the
+reasons, what was tried and the pages left. A page already done takes them only on the owner's word.
 
 ## Where it stands
 
@@ -51,11 +51,12 @@ stand as they are, and no other page takes this. Once settled, the rules move th
 - [x] **The ninth picked and built** (the owner, 2026-12-29) on the team builder. The shapes are shared, in `look.css`: `slanted` (`quiet`, `end`) and `drawer`,
       in [components.md](components.md). Looked at in Chrome: 1280, 1100, 920, 760, 390 and 360px, light and dark, a pinned slot, All types unfolded, an empty team and one of two, long notes,
       four brought, the last row under the pointer, the section links.
-- [ ] **Next: the owner's word on it built**, then the smaller things and the other pages, below.
+- [x] The owner's word on it: kept, and part of the design system.
+- [ ] **Next: the smaller things and the other pages,** below.
 
 **Decided** (the owner, 2026-12-29): Notes goes in the team's panel, after the six, not in a panel of its own.
 
-- [ ] The rules into `system.md`, `foundations.md` and `components.md`.
+- [x] The rules into `system.md`, `foundations.md` and `components.md`.
 - [ ] The other pages, [below](#the-other-pages).
 
 ## The problem

@@ -14,9 +14,9 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 
 2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
 
-**Being worked on now: how the page groups its content** (the owner, 2026-12-29), as it's panel after panel. The review, the nine
+**How the page groups its content** (the owner, 2026-12-29), as it's panel after panel. The review, the nine
 mockups and what was picked are in [grouping.md](../grouping.md): read it first. **Built the same day**: Notes in the team's panel after the six, Type gaps a drawer under it, Tournaments and Speed
-slanted panels, Bulk and Power a pair facing each other. Next, the owner's word on it. This page is the trial for the site, and isn't called done before it.
+slanted panels, Bulk and Power a pair facing each other. Kept by the owner, and part of the design system. Merged into `redesign` the same day; the page isn't called done yet.
 
 **The rest of phase 3 is built.** Its other ideas (a Pokémon set up against a target, threats, game plans, the last slot tried on, a poster) are **for after the whole redesign** (the owner,
 2026-12-29): don't start on them, nor propose them, before it's done. They're in [team-builder-ideas.md](../../../notes/ideas/2026/12/team-builder-ideas.md).
@@ -29,6 +29,8 @@ What it built:
   - The strip stands apart from the links (the owner), with no line under the two (`SectionNav`'s `endBar`): "Bring 0/4", the six alone in a box, and Mega a button of its own, the word alone, icons only with two or more.
     One box round Bring, the six, "up to 4" with an × and Mega's icon was tried and turned down: five things of one weight, a hole, the Mega's icon twice.
     Turned down too, from [mockups](https://claude.ai/artifact/GDsTMEPqtKsNiZwchNPy2v): the picked ones on their types' colors, numbered in the order picked, and both. It stays as it is.
+  - **Picking who's brought, easier to notice** (the owner, 2026-12-29: it was easy to miss), from [a mockup](https://claude.ai/artifact/F8wj9b7uEsWGwrgViRdXi5): a box to tick on each of the strip's Pokémon, "All 6" in
+    place of "Bring 0/4", and a button on Type gaps and Speed saying who they count, which opens into the six. On those two alone, the owner's pick over all four panels. In the mockup it dropped a menu, over the verdict; built, it opens in its own place.
   - **The tabs** (`TeamTabs`): the saved teams standing on the team panel, in place of their own box, with their Pokémon, not names alone (the owner). Those that don't fit are behind "6 more": nothing limits
     how many are saved. The team's name, once the panel's title, is the open tab's.
   - Claude's calls, for the owner to confirm: Tournaments stays the whole team's; the strip shows from two Pokémon; tabs keep their order while the page is open.

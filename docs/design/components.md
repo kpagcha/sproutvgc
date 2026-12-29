@@ -28,12 +28,12 @@ Don't confuse it with a heading strip, which is inside a panel and stays quiet.
 The slots' slant (`SLANT`, 1 across, 2 up) as a panel's shape: its title stands over its top edge, as wide as `--slant-w`, its color stepping out in two bands and its end cut on
 the slant; its lower right corner is cut on it; the ink outline and the hard shadow follow it all. `quiet`: the title on `--cell`, the accent in its two bands alone. `end`: the title at the
 right and the upper left corner cut, for the second of a pair that face each other. What fills to the cut corner takes `clip-path: var(--slant-foot)`. The title takes 34px over the panel, so there are
-26 to 30px between two. **Proposed:** on the team builder first ([grouping.md](grouping.md)). _`.panel.banded.slanted`, look._
+26 to 30px between two. Decided 2026-12-29, for any page where it fits: the reasons in [grouping.md](grouping.md). _`.panel.banded.slanted`, look._
 
 ## Drawer
 
 A panel that belongs to the one over it: narrower (28px a side, 8px on phones), square, out from under its foot with a shade along its top, its name a heading strip, no band. The one over it is
-above it (`z-index`). **Proposed**, as the slanted panel. _`.panel.drawer`, look; the team builder's type gaps._
+above it (`z-index`). Decided as the slanted panel. _`.panel.drawer`, look; the team builder's type gaps._
 
 ## Side's plate
 
@@ -138,8 +138,9 @@ the team builder's._
 
 ## Team strip
 
-A team as joined icons (1px ink, `--hard-xs`) beside the row of links, stuck to the top with it, no line under the two, what it's for and how many before it ("Bring 2/4"), any other switch after it a box of its own: those picked in the selection's yellow, the rest dimmed, and every panel under it following. Narrow, a row of its own
-across, under the links. What's left out of a panel is dimmed in its place (`.left-out`, look), never taken away. _`TeamStrip`, `SectionNav` with `endBar`; the team builder's._
+A team as joined icons (1px ink, `--hard-xs`) beside the row of links, stuck to the top with it, no line under the two, a box to tick on each, and how many before it ("Bring 2/4", or "All 6" with none picked), any other switch after it a box of its own: those picked in the selection's yellow, the rest dimmed, and every panel under it following. Narrow, a row of its own
+across, under the links. What's left out of a panel is dimmed in its place (`.left-out`, look), never taken away. A result far from the strip says who it counts, across from its title, in a button
+that opens into the same icons in its own place, so nothing the panel says is covered. _`TeamStrip`, `BroughtIcons`, `BroughtMenu`, `SectionNav` with `endBar`; the team builder's._
 
 ## Tabs on a panel
 
