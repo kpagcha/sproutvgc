@@ -36,12 +36,13 @@ function onClose() {
   pending.value = null
   const ok = dialog.value?.returnValue === 'confirm'
   if (ok && never.value) p?.never?.set()
+  if (dialog.value?.returnValue === 'cancel') p?.decline?.()
   p?.resolve(ok)
 }
 
 // A click on the backdrop lands on the dialog element itself.
 function onClick(e: MouseEvent) {
-  if (e.target === dialog.value) dialog.value?.close('cancel')
+  if (e.target === dialog.value) dialog.value?.close('')
 }
 </script>
 

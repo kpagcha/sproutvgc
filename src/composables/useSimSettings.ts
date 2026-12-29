@@ -39,6 +39,10 @@ interface Settings {
   custom: Shown | null
   /** Off, the view goes without them (`isHint`). */
   hints: boolean
+  /** The keyboard shortcuts (`useSimKeys`). */
+  keys: boolean
+  /** Asked already, at the first one used, whether to leave them on. */
+  keysAsked: boolean
 }
 function read(): Settings {
   let x: Partial<Settings> | null = null
@@ -57,6 +61,8 @@ function read(): Settings {
     view,
     custom,
     hints: x?.hints !== false,
+    keys: x?.keys !== false,
+    keysAsked: x?.keysAsked === true,
   }
 }
 const settings = ref(read())

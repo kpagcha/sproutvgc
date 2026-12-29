@@ -8,8 +8,10 @@ import { t } from '@/i18n'
 import type { Part } from '@/lib/sim/part'
 import { moveName, eventText, plainName } from '@/lib/sim/words'
 import type { BattleView, MonRef } from '@/lib/sim/types'
+import { keysOn, useSimKeys } from '@/composables/useSimKeys'
 import PokemonIcon from '@/components/PokemonIcon'
 import PokemonImage from '@/components/PokemonImage.vue'
+import SimKey from '@/components/SimKey.vue'
 import SimText from '@/components/SimText.vue'
 import TypeIcon from '@/components/TypeIcon'
 
@@ -24,6 +26,11 @@ const props = defineProps<{
   view: BattleView
 }>()
 const emit = defineEmits<{ next: []; skip: [] }>()
+
+useSimKeys((key) => {
+  if (key === 'Enter') return { does: t('sim.nextLine'), run: () => emit('next') }
+  return key === 'Escape' ? { does: t('sim.skip'), run: () => emit('skip') } : null
+})
 
 const speciesOf = (ref: MonRef | undefined) => {
   const id = props.view.mons.find((m) => m.ref === ref)?.species
@@ -40,8 +47,13 @@ const lines = computed(() => props.part.lines.slice(-2))
   <section class="panel banded playback" :class="head?.who ? head.who.slice(0, 2) : 'grey'">
     <h2 class="band">
       {{ title }}
-      <button type="button" class="btn on-band" @click="emit('skip')">
-        {{ t('sim.skip') }}<SkipForward :size="14" aria-hidden="true" />
+      <button
+        type="button"
+        class="btn on-band"
+        :aria-keyshortcuts="keysOn ? 'Escape' : undefined"
+        @click="emit('skip')"
+      >
+        <SimKey k="Esc" />{{ t('sim.skip') }}<SkipForward :size="14" aria-hidden="true" />
       </button>
     </h2>
     <p class="sr-only" aria-live="polite"><SimText :text :view /></p>
@@ -118,7 +130,14 @@ const lines = computed(() => props.part.lines.slice(-2))
   background: var(--opponent) !important;
 }
 .on-band {
-  gap: 5px;
+  gap: 6px;
+}
+/* Clear of the button's own outline. */
+.on-band:has(> .keycap) {
+  padding-block: 3px !important;
+}
+.on-band > .keycap {
+  padding: 1px 4px;
 }
 .now {
   display: flex;

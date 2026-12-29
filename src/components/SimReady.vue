@@ -11,6 +11,7 @@ import type { Actions, BattleView, Dealt, MonRef, Roll, Turn } from '@/lib/sim/t
 import { useBattleSim } from '@/composables/useBattleSim'
 import { chancePct } from '@/components/calcKo'
 import { useSimShown } from '@/composables/useSimSettings'
+import SimKey from '@/components/SimKey.vue'
 import SimFailed from '@/components/SimFailed.vue'
 import SimName from '@/components/SimName.vue'
 import SkeletonBone from '@/components/SkeletonBone.vue'
@@ -372,7 +373,7 @@ async function setWay() {
   <div class="ready">
     <div class="buttons">
       <button ref="playButton" type="button" class="btn primary play" :disabled="busy" @click="emit('play')">
-        <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: turn }) }}
+        <SimKey k="↵" /><Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: turn }) }}
       </button>
       <button
         v-if="shown.odds"
@@ -589,6 +590,10 @@ async function setWay() {
   gap: 8px;
   padding-inline: 28px;
   font-size: 1.1em;
+}
+/* Its key takes the room from its sides, for the three to stay on a line. */
+.play:has(> .keycap) {
+  padding-inline: 16px;
 }
 .fold {
   gap: 6px;

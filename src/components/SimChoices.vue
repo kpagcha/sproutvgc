@@ -23,6 +23,7 @@ import type {
   Turn,
 } from '@/lib/sim/types'
 import SimFailed from '@/components/SimFailed.vue'
+import SimKey from '@/components/SimKey.vue'
 import SimPlan, { type Planned } from '@/components/SimPlan.vue'
 import SimReady from '@/components/SimReady.vue'
 import SimRollsName from '@/components/SimRollsName.vue'
@@ -30,6 +31,7 @@ import SimText from '@/components/SimText.vue'
 import SkeletonBone from '@/components/SkeletonBone.vue'
 import { useBattleSim } from '@/composables/useBattleSim'
 import { confirmDialog } from '@/composables/useConfirm'
+import { keysOn, useSimKeys, type Shortcut } from '@/composables/useSimKeys'
 import { useSimSettings, useSimShown } from '@/composables/useSimSettings'
 import CategoryIcon from '@/components/CategoryIcon'
 import PokemonIcon from '@/components/PokemonIcon'
@@ -629,6 +631,56 @@ const picks = (p: Place, what: string) => {
   const a = at_(p.side, p.i)
   return a?.do === 'move' ? a.move === what : a?.do === 'switch' && a.to === what
 }
+
+// ---------- By keyboard ----------
+/** Who the move picked can be aimed at. */
+const targets = computed(() => {
+  const p = now.value
+  return p ? targetsOf(p, optionOf(p, at_(p.side, p.i))) : []
+})
+/** Each button's key: the moves' by their place (Struggle, after moves all ruled out, the first's), the switches' after them, whatever
+ * the moves; a target's or who comes in by theirs, an ally after both opponents' even with one of them left. */
+const moveKey = (m: MoveOption, k: number) => (m.id === 'struggle' ? '1' : `${k + 1}`)
+const benchKey = (k: number) => `${k + (now.value?.slot.kind === 'move' ? 5 : 1)}`
+const targetKey = (k: number) => (targets.value[k]!.loc < 0 && targets.value[0]!.loc > 0 ? '3' : `${k + 1}`)
+const shortcutOf = (key: string) => (keysOn.value ? key : undefined)
+/** One picked already goes on with it, where a press of its button unpicks it. */
+function goOn(p: Place) {
+  if (aimable(p)) void show(at.value, true)
+  else if (!forced.value) next()
+  // Who comes in, all picked: Continue plays them, not this.
+  else if (at.value < places.value.length - 1) void show(at.value + 1)
+}
+const aimable = (p: Place) => at_(p.side, p.i)?.do === 'move' && targets.value.length > 1
+useSimKeys((key): Shortcut | null => {
+  if (props.busy) return null
+  if (key === 'Backspace') return at.value > 0 || aiming.value ? { does: t('picker.back'), run: back } : null
+  if (key === 'Enter') {
+    if (!complete.value || (forced.value && !resumed.value)) return null
+    return { does: forced.value ? t('sim.continue') : t('sim.play', { n: props.view.turn }), run: play }
+  }
+  const p = now.value
+  if (!p) return null
+  const { slot } = p
+  if (key === 'M')
+    return slot.kind === 'move' && slot.mega ? { does: t('sim.megaEvolve'), run: () => toggleMega(p) } : null
+  if (aiming.value) {
+    const x = targets.value.find((_, k) => targetKey(k) === key)
+    return x ? { does: plainName(props.view, x.ref), run: () => void aim(p, x.loc) } : null
+  }
+  if (slot.kind === 'move') {
+    const m = slot.moves.find((x, k) => !x.disabled && moveKey(x, k) === key)
+    if (m) return { does: moveName(m.id), run: () => (picks(p, m.id) ? goOn(p) : pickMove(p, m)) }
+    if (!slot.canSwitch) return null
+  }
+  const ref = props.ask.sides[p.side].bench.find((x, k) => !comingIn(p, x) && benchKey(k) === key)
+  if (!ref) return null
+  const name = plainName(props.view, ref)
+  return {
+    does: slot.kind === 'move' ? t('sim.switchTo', { name }) : name,
+    run: () => (picks(p, ref) ? goOn(p) : sendIn(p, ref)),
+  }
+})
 </script>
 
 <template>
@@ -699,14 +751,16 @@ const picks = (p: Place, what: string) => {
           />
           <div class="options moves" :class="{ aiming }">
             <button
-              v-for="m in now.slot.moves"
+              v-for="(m, k) in now.slot.moves"
               :key="m.id"
               type="button"
               class="cell no-lift"
               :class="{ on: picks(now, m.id) }"
               :disabled="m.disabled"
+              :aria-keyshortcuts="aiming ? undefined : shortcutOf(moveKey(m, k))"
               @click="pickMove(now, m)"
             >
+              <SimKey :k="moveKey(m, k)" :idle="m.disabled || aiming" />
               <span v-if="m.id in MOVES" class="badges"
                 ><TypeIcon :type="MOVES[m.id as MoveId].type" /><CategoryIcon
                   :category="MOVES[m.id as MoveId].category"
@@ -736,9 +790,10 @@ const picks = (p: Place, what: string) => {
             class="cell mega"
             :class="{ on: mega[now.side] === now.i }"
             :aria-pressed="mega[now.side] === now.i"
+            :aria-keyshortcuts="shortcutOf('M')"
             @click="toggleMega(now)"
           >
-            <PokemonIcon v-if="megaOf" :id="megaOf" />{{ t('sim.megaEvolve') }}
+            <SimKey k="M" /><PokemonIcon v-if="megaOf" :id="megaOf" />{{ t('sim.megaEvolve') }}
           </button>
         </template>
         <!-- Who it's aimed at, where the switches were: the moves stay, to see the one picked or take another. -->
@@ -746,7 +801,7 @@ const picks = (p: Place, what: string) => {
           <p>{{ t('sim.target') }}</p>
           <div class="options targets">
             <button
-              v-for="x in targetsOf(now, optionOf(now, at_(now.side, now.i)))"
+              v-for="(x, k) in targets"
               :key="x.loc"
               type="button"
               class="cell"
@@ -758,8 +813,10 @@ const picks = (p: Place, what: string) => {
                   unlikely: aimedLoc !== x.loc && slipOf(now, x.loc),
                 },
               ]"
+              :aria-keyshortcuts="shortcutOf(targetKey(k))"
               @click="aim(now, x.loc)"
             >
+              <SimKey :k="targetKey(k)" />
               <PokemonIcon v-if="icon(x.ref)" :id="icon(x.ref)!" :scale="x.loc < 0 ? 1 : 1.5" />
               <span class="name"
                 ><span v-if="x.ref.startsWith('p2')" class="sr-only">{{ t('sim.opposingShort') }}</span
@@ -774,24 +831,27 @@ const picks = (p: Place, what: string) => {
           </div>
         </div>
         <div v-else-if="now.slot.kind === 'switch' || now.slot.canSwitch" class="bench under">
+          <!-- Over them as over the targets, which come up in their place; read out on each. -->
+          <p v-if="now.slot.kind === 'move'" class="to" aria-hidden="true">{{ t('sim.switchHeading') }}</p>
           <div class="options">
             <button
-              v-for="ref in ask.sides[now.side].bench"
+              v-for="(ref, k) in ask.sides[now.side].bench"
               :key="ref"
               type="button"
               class="cell"
               :class="{ on: picks(now, ref) }"
               :disabled="comingIn(now, ref)"
+              :aria-keyshortcuts="shortcutOf(benchKey(k))"
               @click="sendIn(now, ref)"
             >
-              <!-- Said on each: a switch is never taken for a target, which comes up in its place. -->
+              <SimKey :k="benchKey(k)" :idle="comingIn(now, ref)" />
               <template v-if="now.slot.kind === 'move'">
                 <ArrowLeftRight class="swap" :size="14" aria-hidden="true" />
-                <span class="to">{{ tSplit('sim.switchTo', 'name')[0] }}</span>
+                <span class="sr-only">{{ tSplit('sim.switchTo', 'name')[0] }}</span>
               </template>
               <PokemonIcon v-if="icon(ref)" :id="icon(ref)!" :scale="0.8" />
               <span class="name">{{ plainName(view, ref) }}</span>
-              <span v-if="now.slot.kind === 'move' && tSplit('sim.switchTo', 'name')[1]">{{
+              <span v-if="now.slot.kind === 'move' && tSplit('sim.switchTo', 'name')[1]" class="sr-only">{{
                 tSplit('sim.switchTo', 'name')[1]
               }}</span>
               <small>{{ hp(ref) }}</small>
@@ -806,13 +866,13 @@ const picks = (p: Place, what: string) => {
     </div>
     <div v-if="resumed" class="resume">
       <button type="button" class="btn primary" :disabled="busy || places.some(missing)" @click="play">
-        <Play :size="16" aria-hidden="true" />{{ t('sim.continue') }}
+        <SimKey k="↵" /><Play :size="16" aria-hidden="true" />{{ t('sim.continue') }}
       </button>
     </div>
     <!-- What comes once everyone has a move, there from the start to be known of; at hand while one's looked at again. -->
     <div v-if="!ready && !forced" class="later">
       <button type="button" class="btn" :class="{ primary: complete }" :disabled="!complete || busy" @click="play">
-        <Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: view.turn }) }}
+        <SimKey k="↵" /><Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: view.turn }) }}
       </button>
       <button v-if="shown.odds" type="button" class="btn" :disabled="!complete || busy" @click="openReady('odds')">
         <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')
@@ -1082,11 +1142,6 @@ const picks = (p: Place, what: string) => {
 .swap {
   flex: none;
 }
-/* Whole on its line: a long name wraps instead. */
-.to {
-  flex: none;
-  white-space: nowrap;
-}
 .bench .cell:not(.on) .swap {
   color: var(--muted);
 }
@@ -1123,6 +1178,21 @@ const picks = (p: Place, what: string) => {
 }
 .targets .cell:not(:has(.aim)) > .sheet-icon {
   grid-row: 1;
+}
+/* Its key before them, in the middle of both lines. */
+.targets .cell:has(> .keycap) {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  padding-left: 9px;
+}
+.targets .cell > .keycap {
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+.targets .cell:not(:has(.aim)) > .keycap {
+  grid-row: 1;
+}
+.targets .cell:has(> .keycap) .aim {
+  grid-column: 3 / -1;
 }
 .targets .aim {
   grid-column: 2 / -1;
@@ -1309,7 +1379,8 @@ const picks = (p: Place, what: string) => {
 .targeting {
   scroll-margin: 56px 0 20px;
 }
-.targeting > p {
+.targeting > p,
+.bench > .to {
   font-weight: bold;
 }
 .under p {

@@ -56,10 +56,10 @@ Read first: `docs/features/tools-simulator.md` (what it does, and which file doe
 
 ### Left off (2026-12-28)
 
-**View modes are built (2026-12-28), not committed.** Run in the simulated page alone (`dom/views.mjs`, in `notes/scratch/battle-sim/`, after `dom/buildapp.mjs`), the views, Custom and Hints, with a turn played; not looked at in a browser: heights,
+**View modes are built (2026-12-28), committed 2026-12-29.** Run in the simulated page alone (`dom/views.mjs`, in `notes/scratch/battle-sim/`, after `dom/buildapp.mjs`), the views, Custom and Hints, with a turn played; not looked at in a browser: heights,
 narrow cells without types, and the menu on a phone. The owner has tried the first version, not the second, with Hints as a switch. The rest is committed.
 
-**Next: keyboard shortcuts.** Decided 2026-12-29, in "Next: keyboard shortcuts"; to build once the owner says so and picks the control's icon.
+**Keyboard shortcuts are built and committed (2026-12-29).** Run in the simulated page (`dom/keys.mjs`, `keys2.mjs`, after `dom/buildapp.mjs`, which needs `outapp/package.json` with `"type": "module"` put back) and pictured headless (`speed/keys.mjs <width> <theme>`, the dev server on 5195). "Switch to" is now a heading over the switches, the owner's: with a keycap a name had no room on its line. If it's to change, HP under the name was their second choice.
 
 **Done this day,** each in its section below: its speed on a phone, its memory, the calculator's library trimmed, errors and hangs, the loading states, shorter links and the 100-turn limit, copying a hit's damage calc from the log, and "Switch to" whole on its line.
 The owner had each of them committed, but hasn't said anything of the links, the limit's end screen or the damage calc's place in the log.
@@ -336,9 +336,9 @@ Asked for by the owner, 2026-12-27.
 
 ### Next: keyboard shortcuts
 
-Asked for by the owner, 2026-12-27; decided 2026-12-29. Not built.
+Asked for by the owner, 2026-12-27; decided and built 2026-12-29.
 
-- [ ] **Shortcuts to choose a move and its target,** numbers that follow the step (over letters by place, and numbers for moves with letters for targets):
+- [x] **Shortcuts to choose a move and its target,** numbers that follow the step (over letters by place, and numbers for moves with letters for targets):
 
 | Step         | Keys                                                                                                                               |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
@@ -352,9 +352,10 @@ Asked for by the owner, 2026-12-27; decided 2026-12-29. Not built.
 - **A control of its own beside Battle settings,** not in them: the switch, on at first, and the list of keys. Off, the keycaps go too.
 - **The first time a key is used,** a dialog asks whether to leave them on or turn them off, as it may have been hit by accident. Once for the site, kept in this browser, not once a battle.
 - **Phones and tablets** have none of it: no keys, keycaps, control nor dialog.
-- **Claude's calls, to confirm:** the first key waits for the dialog's answer, then does what it was pressed for if they're left on; none for Review turn. Keys do nothing while typing, in a dialog, held down, or with Ctrl, Alt or Cmd. `Enter` on a focused button presses that button, and doesn't count as a shortcut.
+- **The first key** waits for the dialog's answer, then does what it was pressed for if they're left on (the owner's).
+- **Claude's calls, to confirm:** the dialog closed without an answer (`Esc`, a click outside) does nothing and asks again next time; none for Review turn. Keys do nothing while typing, in a dialog, held down, or with Ctrl, Alt or Cmd. `Enter` on a focused button presses that button, and doesn't count as a shortcut.
   With the targets up, the moves have no keycap. One ruled out keeps its number, without a keycap; Struggle alone is `1`. A move that has its target already opens its targets again, where `pickMove` would unpick it.
-- **To settle:** the control's icon, the owner's to pick.
+- **The control's icon** is Lucide's `keyboard` (the owner's).
 
 ### An audit for gaps and wrong information (2026-12-27)
 

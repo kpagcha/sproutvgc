@@ -1,4 +1,5 @@
-import { computed, onBeforeUnmount, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
+import { keysAsking } from '@/composables/useSimKeys'
 import { isEcho } from '@/lib/sim/lines'
 import { partOf } from '@/lib/sim/part'
 import { eventText } from '@/lib/sim/words'
@@ -37,6 +38,15 @@ export function usePlayback() {
     playing.value = null
   }
   onBeforeUnmount(stop)
+  // It waits while the first keyboard shortcut used asks whether to leave them on.
+  watch(
+    keysAsking,
+    (on) => {
+      clearTimeout(timer)
+      if (!on && playing.value) timer = setTimeout(next, MINOR_MS)
+    },
+    { flush: 'sync' },
+  )
 
   const text = computed(() => (playing.value ? textAt(playing.value, playing.value.i) : ''))
   /** The Pokémon acting: whose move, or switch, the line is part of. */

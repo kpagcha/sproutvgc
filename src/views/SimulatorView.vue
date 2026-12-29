@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { until, useElementVisibility, useElementSize, useScroll } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { Check, History, Link2, Play, Users } from '@lucide/vue'
+import { Check, History, Keyboard, Link2, Play, Users } from '@lucide/vue'
 import { t, tSplit } from '@/i18n'
 import { POKEMON } from '@/data/pokemon'
 import { copy } from '@/lib/clipboard'
@@ -30,11 +30,13 @@ import { useMeta } from '@/composables/useMeta'
 import { useHeldScroll } from '@/composables/useHeldScroll'
 import { usePlayback } from '@/composables/usePlayback'
 import { openNames, useSideNames } from '@/composables/useSideNames'
+import { hasKeyboard } from '@/composables/useSimKeys'
 import { useSimSettings } from '@/composables/useSimSettings'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import SimChoices from '@/components/SimChoices.vue'
 import SimDock from '@/components/SimDock.vue'
+import SimKeys from '@/components/SimKeys.vue'
 import SimViews from '@/components/SimViews.vue'
 import SimOutline from '@/components/SimOutline.vue'
 import SimOver from '@/components/SimOver.vue'
@@ -460,6 +462,7 @@ function openSet(mon: MonRef) {
             t(copied ? 'speed.copied' : 'sim.copyLink')
           }}
         </button>
+        <OptionsMenu v-if="hasKeyboard" :title="t('sim.keys')" :icon="Keyboard"><SimKeys /></OptionsMenu>
         <OptionsMenu :title="t('sim.settings')">
           <SimViews />
           <hr class="menu-divider" />
