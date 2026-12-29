@@ -114,12 +114,14 @@ the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
 
 ## Team slot
 
-A team's set, laid out as the live site's, each kind of part in a form of its own, for them to be told apart at a glance: 1px ink round it, its head a
-strip on `--panel-alt`, `--line` hairlines between its parts. Its Pokémon, item (after its icon), ability and nature are names in blue, each
-move a box (`--panel-alt`, 1px `--line`) with its type's badge, and its spread one too, on a line with its nature at the foot. Each is a button filled under the pointer,
-ringed while picked, a dashed box until it is; an empty slot is one dashed box, as tall as the slots beside it. No pencils. Several lie on the page's own
-color (`--bg`) across the panel, three to a row, 10px apart: on the panel's, dark's black outline is 1.4:1 and they run together. Making every part the same chip or cell
-was tried several ways and turned down (2026-12-29). _`TeamSlot`; the team builder's._
+A team's set in layers: 1px ink round it, the card itself on `--cell`, the Pokémon on it, its sprite, name and types; over it, on `--panel`, an island each for
+what's edited. One spot of it is loud: a corner of the card, behind the Pokémon, in its types' colors, flat, half and half, one stepping into the other in two bands, cut on a slant.
+Its islands, 6px apart and from its edges, with no outline: its item over its ability, its nature beside its stat points, its moves two by two, each a cell, `--line`
+hairlines between an island's own, the moves headed by their type on a block of its color cut on the same slant, flush with the cell's edge, which is the team's slots' alone. The one
+that Mega Evolves looks as the others do. Each part is a button in the text's color, its whole cell filled under the pointer, ringed inside while picked, a dashed box in its cell until
+it's picked; narrow, a part too long for its half takes a line; an empty slot is one dashed box, as tall as the slots beside it. Its name, which isn't a cell, has the slot's one pencil.
+Several lie on the page's own color (`--bg`) across the panel, two to a row, 12px apart: on the panel's, dark's black outline is 1.4:1 and they run together. _`TeamSlot`, `typeBands`;
+the team builder's._
 
 ## Compact set
 

@@ -134,7 +134,7 @@ const LOOKS = import.meta.env.DEV
   ? {
       chips: defineAsyncComponent(() => import('@/dev/TeamSlotChips.vue')),
       sheet: defineAsyncComponent(() => import('@/dev/TeamSlotSheet.vue')),
-      islands: defineAsyncComponent(() => import('@/dev/TeamSlotIslands.vue')),
+      prod: defineAsyncComponent(() => import('@/dev/TeamSlotProd.vue')),
       plain: defineAsyncComponent(() => import('@/dev/TeamSlotPlain.vue')),
       cards: defineAsyncComponent(() => import('@/dev/TeamCard.vue')),
       next: defineAsyncComponent(() => import('@/dev/TeamSlotNext.vue')),
@@ -937,10 +937,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         <ul v-if="issues.length" class="issues" aria-live="polite">
           <li v-for="(i, n) in issues" :key="n">{{ issueText(i) }}</li>
         </ul>
-        <ul
-          class="sets"
-          :class="{ cards: look === 'cards', two: ['chips', 'sheet', 'islands', 'plain'].includes(look) }"
-        >
+        <ul class="sets" :class="{ cards: look === 'cards', three: look === 'prod' || look === 'next' }">
           <component
             :is="Slot"
             v-for="(m, i) in members"
@@ -1838,8 +1835,8 @@ section {
    apart: on the panel's, a black outline in dark is all but lost. */
 .sets {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
   margin: 0 calc(-1 * var(--panel-pad));
   padding: 12px var(--panel-pad);
   background: var(--bg);
@@ -1850,19 +1847,15 @@ section {
 .sets:last-child {
   margin-bottom: calc(-1 * var(--panel-pad));
 }
-@media (max-width: 900px) {
-  .sets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Dev only: the looks made for three to a row. */
+@media (min-width: 901px) {
+  .sets.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
 }
-/* Dev only: the looks made for two to a row. */
-.sets.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
 @media (max-width: 520px) {
-  .sets,
-  .sets.two {
+  .sets {
     grid-template-columns: minmax(0, 1fr);
   }
 }

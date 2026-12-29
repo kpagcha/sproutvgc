@@ -14,28 +14,28 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 
 2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
 
-**Committed 2026-12-29**: the slots on the live site's layout, both phases, and the looks kept in `src/dev/` with their setting. ESLint and the type-check pass; the full
+**Committed 2026-12-29**: the portrait islands as the slots, the looks kept in `src/dev/`, and the Bulk and Power mockups, dev only. ESLint and the type-check pass; the full
 build hasn't been run on them. Ask the owner before committing, as always here.
 
-**The slots, started over from the live site's** (the owner, 2026-12-29): every look since made it harder to tell apart what can be edited than the live site does.
-Why it works: each part has a form of its own (the item an icon and a name, the ability and nature words, a move a box), where ours were all one chip or cell. Its phases 1
-and 2 are run again, for the slots alone; the rest of the page keeps its own.
+**The slots: the portrait in islands** (`TeamSlot`), the owner's final pick, 2026-12-29, "all the way". The Pokémon is the back layer: the corner in its types' colors, its sprite,
+name and types on the card's gray (`--cell`). Over it three islands on the panel's color: item and ability, nature and stat points, moves; hairlines between an island's own parts. Two to a
+row, 180px tall. Don't reopen it. That morning the slots were started over from the live site's layout, both phases run again, and that turned down for this.
 
-- **Phase 1**: the live site's layout in the system's edges and colors, three to a row, its names blue as there (an exception to the system's rule, written in
-  `foundations.md`, for the owner to confirm). Its stats are the spread alone, not the bars (the owner).
-- **Phase 2, built** (`TeamSlot`): the nature and the spread on one line at the foot, the nature blue and the spread in a box, as everything else that's edited. What the nature raises
-  and lowers isn't said there, only on hover (the owner: the line is worth more). 200px tall, two rows. Not looked at by the owner yet as built. A spread of four stats beside
-  a long nature can take two lines in its box.
-- **For phase 3, maybe**: the corner in the types' colors. The owner isn't sure of it. Dev only, `src/dev/TeamSlotNext.vue`, `?slots=next`.
+**Kept in `src/dev/`**, picked in Settings or by `?slots=`:
 
-**Kept for the future, not to be deleted** (the owner, 2026-12-29), each a file of its own in `src/dev/`: the trading cards (`TeamCard`) and the portraits, `TeamSlotChips`
-(gray chips), `TeamSlotSheet` (one table) and `TeamSlotIslands` (islands over the card's gray). `?slots=` `cards`, `chips`, `sheet`, `islands`; `portrait` is the site's.
+- **The trading cards, not to be deleted** (the owner: a cool design, kept in the back): `TeamCard`, `cards`.
+- The portraits before the islands: `TeamSlotChips` (`chips`), `TeamSlotSheet` (`sheet`).
+- The live site's layout, with the spread for its bars, plain and with the corner: `TeamSlotProd` (`prod`), `TeamSlotNext` (`next`). The plain slots: `TeamSlotPlain` (`plain`).
 
 - The owner decides from mockups of a real team, side by side, in dark first (what they use): show two or three before building.
 - Turned down for the slots, besides those kept: a line under each part, a wash of the type on its parts or its whole card, lines, gaps or a band between groups.
 
-**Next:** the Bulk and Power charts, the last piece of phase 2. Claude's proposal, not decided: a row a Pokémon with its own bars and numbers in place of the curves, in the
-team builder only (`BalanceLanes` is also the bulk and power tiers' chart), the verdict naming who is frail rather than an average.
+**Open: the Bulk and Power charts**, the last piece of phase 2, mocked up 2026-12-29, waiting for the owner's pick. What's wrong with the curves: no Pokémon has a number, and the
+verdict and "Your average" hide the one that matters (a team "bulkier than most of the meta on both sides" with Torkoal at 19% on the special side). Two ways, dev only
+(`src/dev/BalanceRows.vue`), in Settings or by `?balance=`: `bars` (a row a Pokémon, a bar and a number a side, Claude's pick) and `line` (both sides on one line, joined);
+`curves` is the site's. Both: the share of the meta it's bulkier (or hits harder) than, a line at the meta's middle, red for the frailest quarter, the verdict naming who's
+frail or hits hard, "Your average" gone, and with Stats and moves the move under its bar (`bars` alone so far). In the team builder only: `BalanceLanes` stays the tiers' chart, and
+the pinned slot's. `bal.mjs` shoots them. The one picked needs its words in `en.ts`, and the pinned slot's chart decided.
 
 **Checking it**, from `notes/scratch/team-builder-phases/` in the main checkout, with `BASE=http://localhost:5173`:
 
@@ -51,7 +51,7 @@ team builder only (`BalanceLanes` is also the bulk and power tiers' chart), the 
 
 - The gaps are the page's answer. Changed the same day, in phase 2: **the team panel is the most important thing on the page by far,
   Tournaments comes before the verdicts, and the rest is secondary**, kept but not put first.
-- Changed 2026-12-29: **the slots go back to the live site's layout**, with the spread in place of its stat bars.
+- Changed 2026-12-29: **the slots are the portrait in islands**, whatever's edited a cell of an island over the card, with no pencil; its name has the slot's only one.
 - **Slots outlined, with no pencils**: a part shows it's a button under the pointer, and is a dashed box until picked. Not a compact set
   of chips, which looks less like a team sheet.
 
@@ -91,7 +91,7 @@ Turned down: Tournaments under Power.
 - **The slots lie on the page's color**, their heads on `--cell`: the owner found them hard to tell apart in dark. More room between them alone, and the
   stronger heads alone, weren't enough.
 - A slot is pinned beside the charts alone, Tournaments over them at its full width.
-- Superseded 2026-12-29 (three to a row again): **slots two to a row, three rows** (the owner, 2026-12-28), for the moves to fit: no move's name is cut, from 360px up (on phones a long one takes two
+- **Slots two to a row, three rows** (the owner, 2026-12-28), for the moves to fit: no move's name is cut, from 360px up (on phones a long one takes two
   lines). In the moves' two columns: the head has its name over its types, and its item over its ability; the row under it its nature and
   its spread (the owner's split; all of it in the head was tried and turned down). So nothing wraps and the slots of a row stay level. Its forme is by its types: 37 names were too long with it. A slot is 159px tall, from 233.
 - **A slot's stat points are its spread alone**, beside its nature and in its type: "2 HP / 32 Atk / 32 Spe" (the owner, 2026-12-28). The stats they give are in the picker, a tap
@@ -103,7 +103,7 @@ Turned down: Tournaments under Power.
 
 ### The slots' looks: portrait, plain, trading cards
 
-Superseded 2026-12-29: the site's slot is the live site's layout again, and these are kept in `src/dev/`.
+These came before the islands, and are kept in `src/dev/`.
 
 2026-12-28. **The portrait is the site's** (`TeamSlot`), the owner's pick between two in-betweens (the other a banner across the whole head, with the name on a
 black bar): from the trading cards it takes the types' colors behind the Pokémon, in one corner, a bigger sprite, the slant and the moves' blocks of color; from

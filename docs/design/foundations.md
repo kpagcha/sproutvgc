@@ -77,9 +77,9 @@ side's main number, the same in both themes.
   words aren't in a side's color; its panel is lined inside in the winner's.
 - **Orange is unfinished.** Points left to spend. Over the limit is `--bad`.
 - **Gray is gone or out of play:** HP already lost, what a filter leaves out.
-- **Blue text is a link to another page.** A name that opens a picker is in the text's color; its pencil says it opens. The exception is a team's
-  slots, whose names are blue though they open pickers: it's what shows they can be changed (from the live site, 2026-12-29).
-- **A type's color is the badge's alone.** No washes of it behind rows.
+- **Blue text is a link to another page.** A name that opens a picker is in the text's color; its pencil says it opens.
+- **A type's color is the badge's alone.** No washes of it behind rows. The one exception is the corner behind the Pokémon on a team builder's
+  slot, flat, nothing written on it (the owner, 2026-12-28).
 
 ### Proportions
 
@@ -184,7 +184,7 @@ part of a panel follow this table instead.
 - **The owner picks icons.** Lucide, squared off, and Flaticon's Regular Straight for battle conditions. Don't add, draw or
   trace one.
 - **A pencil opens an editor or a picker. An arrow drops or folds in place.** Nothing else means either. The exception is a team's
-  slots, whose parts open pickers with no pencil: there would be over fifty (2026-12-27).
+  slots, whose parts are cells of islands that open pickers with no pencil, there would be over fifty, only the Pokémon's name having one (2026-12-28).
 - Both are quiet (`--muted`, 75% opacity), without a box of their own, in one column at the end of the rows: the whole cell or
   line is the button. A bordered square round each made the least important part of the row its loudest.
 - An arrow that folds something is **one button for both states, in the same exact place,** and turns 180°.

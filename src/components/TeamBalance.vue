@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, shallowRef, useTemplateRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown } from '@lucide/vue'
 import { ability, move, pokemon, type AbilityId, type MoveId, type PokemonId } from '@/data/dex'
@@ -149,6 +149,20 @@ const verdict = computed((): { text: string; side?: Side } | null => {
   }
 })
 
+// Dev only: its chart as rows to compare, picked in Settings (`src/dev/balanceLook.ts`), its verdict naming who stands out.
+const Rows = import.meta.env.DEV ? defineAsyncComponent(() => import('@/dev/BalanceRows.vue')) : null
+const dev = shallowRef<typeof import('@/dev/balanceLook') | null>(null)
+if (import.meta.env.DEV) void import('@/dev/balanceLook').then((m) => (dev.value = m))
+const asRows = computed(() => !!dev.value && dev.value.balanceLook.value !== 'curves')
+const team = computed(() => props.members.flatMap((m) => (m.as ? [m.as] : [])))
+const said = computed(() => {
+  if (!asRows.value || !meta.value) return verdict.value
+  const text = defending
+    ? dev.value!.bulkVerdict(teamLanes.value)
+    : dev.value!.powerVerdict(teamLanes.value, offenseVerdict(offense.value!))
+  return { text, side: undefined }
+})
+
 // What helps each side: a group per side (physical, special, both), those it has.
 const helps = computed(() => {
   const list = defense.value?.guards ?? offense.value!.boosts
@@ -183,12 +197,12 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
   </div>
   <details v-else class="panel banded balance" :open @toggle="onToggle">
     <summary>
-      {{ t(`builder.section.${side}`) }}<span v-if="!open && verdict" class="fold-verdict">{{ verdict.text }}</span>
+      {{ t(`builder.section.${side}`) }}<span v-if="!open && said" class="fold-verdict">{{ said.text }}</span>
     </summary>
     <!-- Its verdict, a line; a placeholder until the meta's side is in. -->
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
-    <div v-else-if="verdict" class="verdict">
-      <CategoryIcon v-if="verdict.side" :category="verdict.side" :tip="false" /><span>{{ verdict.text }}</span>
+    <div v-else-if="said" class="verdict">
+      <CategoryIcon v-if="said.side" :category="said.side" :tip="false" /><span>{{ said.text }}</span>
     </div>
     <div class="dash-wrap">
       <div class="dash">
@@ -218,9 +232,27 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
               :options="modes"
             />
           </header>
-          <BalanceLanes :lanes :ends :tip :mean-tip :state="pending ? 'pending' : meta === null ? 'none' : undefined" />
+          <component
+            :is="Rows"
+            v-if="Rows && asRows && meta !== null"
+            :lanes="teamLanes"
+            :team
+            :support="offense?.support ?? []"
+            :unset="offense?.unset ?? []"
+            :defending
+            :pending
+            :tip
+          />
+          <BalanceLanes
+            v-else
+            :lanes
+            :ends
+            :tip
+            :mean-tip
+            :state="pending ? 'pending' : meta === null ? 'none' : undefined"
+          />
           <!-- Attacking, those off the lanes. -->
-          <p v-if="offense && (offense.support.length || offense.unset.length)" class="tray">
+          <p v-if="!asRows && offense && (offense.support.length || offense.unset.length)" class="tray">
             <span v-if="offense.support.length" class="tray-group"
               ><span class="muted">{{ t('builder.balance.supportOnly') }}</span
               ><span v-for="p in offense.support" :key="p" v-tip="name(p)" class="tray-mon"
@@ -235,7 +267,7 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
 
         <!-- The numbers behind the verdict, then what helps each side. -->
         <div class="beside">
-          <section v-if="meta" class="part">
+          <section v-if="meta && !asRows" class="part">
             <header class="part-strip">
               <h3>{{ t('builder.balance.average') }}</h3>
             </header>

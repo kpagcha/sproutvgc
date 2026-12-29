@@ -20,7 +20,7 @@ import PokemonIcon from '@/components/PokemonIcon'
 import TypeIcon from '@/components/TypeIcon'
 import { natureTip } from '@/components/natureTip'
 
-// Dev only: an idea for phase 3, the site's slot with a corner in the types' colors behind the Pokémon (`src/dev/teamSlots.ts`).
+// Dev only: the live site's layout (`TeamSlotProd`) with a corner in the types' colors behind the Pokémon (`src/dev/teamSlots.ts`).
 //
 // One slot of a team in the builder, laid out as a tournament team's set (`TeamSets`): its sprite, name and types in a band with its
 // item, then its ability, its four moves two by two, and its nature and spread at the foot. Each kind of part has a form
