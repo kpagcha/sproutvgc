@@ -2,8 +2,8 @@
 
 The team builder (`/tools/team-builder`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-27.
 
-In progress, on branch `redesign-team-builder`: phase 1 settled by the owner on 2026-12-27. What stands out: **the team panel**, its six slots, then its
-type gaps at its foot; Tournaments next; Speed, Bulk and Power after them. Strong color: red and green for
+In progress, on branch `redesign-team-builder`: phase 1 settled by the owner on 2026-12-27, phase 2 on 2026-12-29. What stands out: **the team panel**, its six slots, then its
+type gaps, a panel of their own; Tournaments next; Speed, then Bulk & Power after them. Strong color: red and green for
 the types' weaknesses and resists, the win rate and a broken rule; yellow for the Pokémon that Mega Evolves, gold for the open team and
 the charts' views; orange for points left to spend; blue for the panels' bands, the team on the charts, and links.
 
@@ -13,6 +13,8 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 ## Start here: where it stands
 
 2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
+
+**Next: phase 3**, something inventive for the page, the owner's go-ahead given on 2026-12-29: suggest ideas first, then mock up those picked. Nothing of it started.
 
 **Committed 2026-12-29**: everything so far, phase 2 whole. Ask the owner before committing, as always here.
 
@@ -42,7 +44,7 @@ against the types was mocked up and turned down). Two columns, kept: Tournaments
 **The Bulk and Power charts: one line** (`BalanceRows`), the owner's pick over bars, 2026-12-29, built: a row a Pokémon, both sides on one line, joined, each side's number after it.
 The verdict names who's frail or hits hard, "Your average" is gone, the move counted is under its Pokémon. The curves hid the one that mattered: a team
 "bulkier than most of the meta on both sides" with Torkoal at 19% on the special side. The pinned slot's dock has it too, an icon a row (Claude's call, for the owner to confirm).
-The tiers pages keep the curves (`BalanceLanes`). Next: ask the owner whether phase 2 is settled, then whether they want a phase 3.
+The tiers pages keep the curves (`BalanceLanes`).
 
 **Speed's chart: a ladder** (`SpeedLadder`), the owner's pick over bars, 2026-12-29, built: the meta's 30 most used at their most common Speed (20 where it's narrow), the team under them, a line from
 each up through the meta, its Speed and the share of the meta it moves first against. The verdict names who's fast and who's slow; the average is gone. The pinned slot's dock has it too. The bars (Speed in ranges
