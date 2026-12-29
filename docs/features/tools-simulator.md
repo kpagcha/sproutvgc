@@ -33,7 +33,7 @@
     each (`Session.frames`, the engine's view of the battle as each line of Showdown's log is written), the one acting outlined, the one hit
     shaking. The panel has a part of the turn at a time (`partOf`, `src/lib/sim/part.ts`): who acts and with what, on a band of its side's color, and what
     has come of it so far adding up under it, a row a Pokémon (HP before and after, how the hit landed, stat changes, a knockout).
-    A tap goes on, Skip to the end. Then the next turn's choices. Watch again plays a turn of the log again. A battle opened
+    A tap goes on, Skip to the end. Then the next turn's choices. Watch again plays a turn of the log again. As either starts, the page scrolls to have the field and the panel in the middle of the screen (the field at its top when they don't both fit). A battle opened
     from a link, or an outcome changed, isn't played out.
 - **Random or likeliest rolls** (`SimRollMode`, Random or Most likely, the Rolls panel's first part; the button that opens it says which, "Rolls: Random", `SimRollsName`): how the rolls that aren't set come out. A new battle's are random, or as last picked (`useSimSettings`), its leads
   coming in too; each turn then goes on as the one before (`random`, `SimulatorView`), an undone or gone back to one as it was played. Only the reader changes

@@ -6,7 +6,7 @@ import { Check, History, Keyboard, Link2, Play, Users } from '@lucide/vue'
 import { t, tSplit } from '@/i18n'
 import { POKEMON } from '@/data/pokemon'
 import { copy } from '@/lib/clipboard'
-import { revealAll, revealTop } from '@/lib/reveal'
+import { revealAll, revealMiddle, revealTop } from '@/lib/reveal'
 import { BROUGHT, emptyMember, type Member } from '@/lib/team'
 import {
   battleOf,
@@ -296,7 +296,7 @@ watch(session, (now) => {
   playOut(now.frames.step, now.steps[now.frames.step]!.events, now.frames.views)
 })
 // The view stays on the panel under the field, whatever's in it (the choices, the turn playing out, the end), its top
-// the same place: it's scrolled to only when it's out of sight. The leads coming in are seen on the field instead.
+// the same place: it's scrolled to only when it's out of sight, but for a turn playing out.
 const page = useTemplateRef<HTMLElement>('page')
 const panels = useTemplateRef<HTMLElement>('panels')
 const log = useTemplateRef<HTMLElement>('log')
@@ -315,12 +315,15 @@ useHeldScroll(
 const showing = computed(() =>
   playing.value ? 'turn' : session.value?.ask ? 'choices' : session.value ? 'over' : null,
 )
+const playback = useTemplateRef<InstanceType<typeof SimPlayback>>('playback')
+// A turn playing out, or one of the log again: the field and the panel under it in the middle of the screen, as the
+// choices there were are often taller.
+watch(session, () => playing.value && revealMiddle(stage.value, playback.value?.$el), { flush: 'post' })
 watch(
-  [showing, () => playing.value?.step],
-  ([now, step], [before]) => {
-    if (now === 'turn' && !step) stage.value?.scrollIntoView?.({ block: 'nearest' })
+  showing,
+  (now, before) => {
     // Opened from a link, the page is seen from its top.
-    else if (now && before) revealTop(panels.value)
+    if (now && now !== 'turn' && before) revealTop(panels.value)
   },
   { flush: 'post' },
 )
@@ -558,6 +561,7 @@ function openSet(mon: MonRef) {
         </p>
         <SimPlayback
           v-if="playing && part"
+          ref="playback"
           :title="playingTitle"
           :text
           :part
