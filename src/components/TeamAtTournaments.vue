@@ -7,7 +7,6 @@ import type { TournamentCategory } from '@/data/tournaments'
 import { t } from '@/i18n'
 import { formatCore } from '@/lib/teamFilters'
 import { closestTeams, largestCore, MIN_TEAMS, numbersOf, winRate, withCore } from '@/lib/teamStats'
-import { useOpenState } from '@/composables/useOpenState'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
 
@@ -23,8 +22,6 @@ const props = defineProps<{
   category: TournamentCategory | null
   regulation: string | undefined
 }>()
-const { open, onToggle } = useOpenState('sproutvgc.builder.tournamentsOpen', true)
-defineExpose({ open })
 
 const ids = computed(() => [...new Set(props.mons)])
 const SHOWN = 5
@@ -68,8 +65,8 @@ const title = computed(() =>
 </script>
 
 <template>
-  <details class="panel banded balance" :open @toggle="onToggle">
-    <summary>{{ t('builder.section.tournaments') }}</summary>
+  <section class="panel banded balance">
+    <h2 class="band">{{ t('builder.section.tournaments') }}</h2>
     <p v-if="regulation && category" class="muted small intro">
       {{
         t(category === 'online' ? 'builder.tournaments.ofOnline' : 'builder.tournaments.of', {
@@ -138,13 +135,13 @@ const title = computed(() =>
         <AppLink :to="toTeams">{{ t('builder.tournaments.toTeams') }} ›</AppLink>
       </p>
     </template>
-  </details>
+  </section>
 </template>
 
 <style scoped>
-.balance > summary {
-  cursor: pointer;
+.balance > .band {
   font-family: var(--font-display, inherit);
+  font-size: inherit;
   font-weight: bold;
 }
 .intro {

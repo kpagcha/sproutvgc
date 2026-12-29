@@ -14,21 +14,20 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 
 2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
 
-**Committed 2026-12-29**: the slots, the looks kept in `src/dev/`, and the Bulk and Power charts. The full build passes on all of it. Ask the owner before committing, as always
-here.
+**Committed 2026-12-29**: everything so far, phase 2 whole. Ask the owner before committing, as always here.
 
 **The slots: the portrait in islands** (`TeamSlot`), the owner's final pick, 2026-12-29, "all the way". The Pokémon is the back layer: the corner in its types' colors, its sprite,
 name and types on the card's gray (`--cell`). Over it three islands on the panel's color: item and ability, nature and stat points, moves; hairlines between an island's own parts. Two to a
 row, 180px tall. Don't reopen it. That morning the slots were started over from the live site's layout, both phases run again, and that turned down for this.
 
-**Kept in `src/dev/`**, picked in Settings or by `?slots=`:
-
-- **The trading cards, not to be deleted** (the owner: a cool design, kept in the back): `TeamCard`, `cards`.
-- The portraits before the islands: `TeamSlotChips` (`chips`), `TeamSlotSheet` (`sheet`).
-- The live site's layout, with the spread for its bars, plain and with the corner: `TeamSlotProd` (`prod`), `TeamSlotNext` (`next`). The plain slots: `TeamSlotPlain` (`plain`).
+**Kept in `src/dev/`**, picked in Settings or by `?slots=cards`: the trading cards (`TeamCard`), **not to be deleted** (the owner: a cool design, kept in the back). The other looks
+were taken out on 2026-12-29, all in git at `e77f2212`, `src/dev/`: `TeamSlotChips` and `TeamSlotSheet` (the portraits before the islands), `TeamSlotProd` and `TeamSlotNext` (the
+live site's layout, plain and with the corner), `TeamSlotPlain` (the slots before the portraits).
 
 - The owner decides from mockups of a real team, side by side, in dark first (what they use): show two or three before building.
 - Turned down for the slots, besides those kept: a line under each part, a wash of the type on its parts or its whole card, lines, gaps or a band between groups.
+
+**No panel folds** (the owner, 2026-12-29): Tournaments, Speed, Bulk and Power are always open, on phones too. Only the types inside Bulk and Power still fold on phones.
 
 **The Bulk and Power charts: one line** (`BalanceRows`), the owner's pick over bars, 2026-12-29, built: a row a Pokémon, both sides on one line, joined, each side's number after it.
 The verdict names who's frail or hits hard, "Your average" is gone, the move counted is under its Pokémon with Stats and moves. The curves hid the one that mattered: a team
@@ -101,15 +100,14 @@ Turned down: Tournaments under Power.
 
 ### The slots' looks: portrait, plain, trading cards
 
-These came before the islands, and are kept in `src/dev/`.
+These came before the islands; of them only the trading cards are kept in `src/dev/`.
 
 2026-12-28. **The portrait is the site's** (`TeamSlot`), the owner's pick between two in-betweens (the other a banner across the whole head, with the name on a
 black bar): from the trading cards it takes the types' colors behind the Pokémon, in one corner, a bigger sprite, the slant and the moves' blocks of color; from
 the plain slots, everything else. Its second color has as much room as the first, and the one that Mega Evolves no frame nor rays of its own (the owner). Reviewed with the owner: one clean cut between the colors was tried for the bands and turned down; the nature's effect beside it; with no points spent, the box itself the warning, "66 points left".
 
-The two others are dev only, to compare, picked in Settings (`src/dev/teamSlots.ts`): the plain slots before it (`TeamSlotPlain.vue`) and the trading cards
-(`TeamCard.vue`, `cardArt.ts`), built and gone over the same day from Pokémon, Digimon, One Piece and Lorcana cards. A change to `TeamSlot`'s props or events
-goes to both too. Tags: `team-cards-v1` (the plain slots with the Pokémon standing over their tops), `team-cards-v2` (the first cards), `team-cards-v3` (the last).
+The trading cards (`TeamCard.vue`, `cardArt.ts`) are dev only, picked in Settings, built and gone over the same day from Pokémon, Digimon, One Piece and Lorcana cards. A change to
+`TeamSlot`'s props or events goes to them too. Tags: `team-cards-v1` (the plain slots with the Pokémon standing over their tops), `team-cards-v2` (the first cards), `team-cards-v3` (the last).
 
 A team's Pokémon as a trading card: a 5px frame in `--cell` with ink round it and `--hard-sm`, yellow (`--sel`) for the one that Mega Evolves. From the top: its art, 60px, on its types' colors, flat, one stepping into the other in two bands on the card's slant (the Mega's smoothly, with rays from behind the middle of its body), the sprite first, at 70px, its head over the card's top, then a slanted black plate to the art's edge with its name and its types, its forme on a small one over it; its ability and item, each after a small slanted tag, quieter than it, the item's icon after its name; its moves two by two, a hairline between, each headed by its type on a block of its color cut on the same slant; and at the foot, on `--cell`, its nature and stat points under the same tags. Each part is a button, its name included, a dashed box until it's picked; an empty slot is one dashed box, as tall as the cards beside it. No pencils: six cards of nine parts would be all pencils. Several lie on the page's own color (`--bg`) across the panel, 14px apart: on the panel's, dark's black outline is 1.4:1 and they run together. The slant is the card's alone. _`TeamSlot`, `cardArt`; the team builder's._
 

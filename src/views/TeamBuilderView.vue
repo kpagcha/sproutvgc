@@ -132,12 +132,7 @@ const notesLeft = computed(() => NOTES_MAX - notes.value.length)
 // Dev only: the slots' other looks, picked in Settings to compare (`src/dev/teamSlots.ts`).
 const LOOKS = import.meta.env.DEV
   ? {
-      chips: defineAsyncComponent(() => import('@/dev/TeamSlotChips.vue')),
-      sheet: defineAsyncComponent(() => import('@/dev/TeamSlotSheet.vue')),
-      prod: defineAsyncComponent(() => import('@/dev/TeamSlotProd.vue')),
-      plain: defineAsyncComponent(() => import('@/dev/TeamSlotPlain.vue')),
       cards: defineAsyncComponent(() => import('@/dev/TeamCard.vue')),
-      next: defineAsyncComponent(() => import('@/dev/TeamSlotNext.vue')),
     }
   : null
 const look = shallowRef('portrait')
@@ -628,11 +623,10 @@ const monsOf = (list: readonly Member[]) => list.flatMap((m) => (m.pokemon ? [se
 const teamMons = computed(() => monsOf(members.value))
 /** The team's other Pokémon, the slot's Pokémon being picked, for what pairs with them. */
 const pairMons = computed(() => (picking.value?.field === 'pokemon' ? monsOf(othersOf(picking.value.slot)) : []))
-const tournamentsPanel = useTemplateRef<{ open: boolean }>('tournamentsPanel')
 const pairing = computed(() => pickBy.value === 'team' && pairMons.value.length > 0)
 const { teams: regTeams, category: teamsCategory } = useRegulationTeams(
   snapshot,
-  computed(() => pairing.value || (teamMons.value.length >= 2 && !!tournamentsPanel.value?.open)),
+  computed(() => pairing.value || teamMons.value.length >= 2),
 )
 const pairable = computed(() => pairMons.value.length > 0 && !!teamsCategory.value)
 const pickCounts = computed(() => {
@@ -937,7 +931,7 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         <ul v-if="issues.length" class="issues" aria-live="polite">
           <li v-for="(i, n) in issues" :key="n">{{ issueText(i) }}</li>
         </ul>
-        <ul class="sets" :class="{ cards: look === 'cards', three: look === 'prod' || look === 'next' }">
+        <ul class="sets" :class="{ cards: look === 'cards' }">
           <component
             :is="Slot"
             v-for="(m, i) in members"
@@ -974,7 +968,6 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
       <TeamAtTournaments
         v-if="hasAny"
         id="sec-tournaments"
-        ref="tournamentsPanel"
         :mons="teamMons"
         :teams="regTeams"
         :category="teamsCategory"
@@ -1846,13 +1839,6 @@ section {
 /* With nothing under them (an empty team), to the panel's foot. */
 .sets:last-child {
   margin-bottom: calc(-1 * var(--panel-pad));
-}
-/* Dev only: the looks made for three to a row. */
-@media (min-width: 901px) {
-  .sets.three {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
 }
 @media (max-width: 520px) {
   .sets {

@@ -4,7 +4,6 @@ import { move, pokemon, type PokemonId } from '@/data/dex'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { useChartModes } from '@/composables/useChartModes'
-import { useOpenState } from '@/composables/useOpenState'
 import { buildQuery } from '@/lib/speedBuild'
 import type { Battler } from '@/lib/team'
 import type { MetaBalance, Plotted } from '@/lib/teamBalance'
@@ -14,11 +13,11 @@ import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 
-// The team builder's Speed, a panel laid out as its Defense and Offense (`TeamBalance`): a verdict, on its band while it's folded, then its parts: the
+// The team builder's Speed, a panel laid out as its Defense and Offense (`TeamBalance`): a verdict, then its parts: the
 // chart against the meta's Speeds (`BalanceLanes`, one lane; the team's side as it is, in Tailwind or under Trick Room,
 // its choice in the strip, remembered), with the ways to the speed tiers (the team found there) and the
 // comparison (the team as yours, at its builds) under it, and what controls Speed on the team. The meta's side comes in after the page (`meta`: undefined until
-// then, null with no meta). Folds, folded by default on phones, then as last left. Bare (`bare`), its chart alone with
+// then, null with no meta). Bare (`bare`), its chart alone with
 // its choice over it, for the pinned slot's dock on phones, the choice shared with the panel (`useChartModes`).
 const props = defineProps<{
   members: readonly Battler[]
@@ -26,7 +25,6 @@ const props = defineProps<{
   bare?: boolean
 }>()
 
-const { open, onToggle } = useOpenState('sproutvgc.builder.speedOpen', !window.matchMedia('(max-width: 720px)').matches)
 const pending = computed(() => props.meta === undefined)
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const name = (id: PokemonId) => refName(pokemon(id))
@@ -100,10 +98,8 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
       :state="pending ? 'pending' : meta === null ? 'none' : undefined"
     />
   </div>
-  <details v-else class="panel banded balance" :open @toggle="onToggle">
-    <summary>
-      {{ t('builder.section.speed') }}<span v-if="!open && verdict" class="fold-verdict">{{ verdict }}</span>
-    </summary>
+  <section v-else class="panel banded balance">
+    <h2 class="band">{{ t('builder.section.speed') }}</h2>
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
     <p v-else-if="verdict" class="verdict">{{ verdict }}</p>
     <div class="dash-wrap">
@@ -163,7 +159,7 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
         </section>
       </div>
     </div>
-  </details>
+  </section>
 </template>
 
 <style scoped>
@@ -173,34 +169,14 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
   flex-direction: column;
   gap: 6px;
 }
-/* Its parts reach its foot, their own room under them; eased with the summary's margin as it folds. */
+/* Its parts reach its foot, their own room under them. */
 .balance {
-  transition: padding-bottom 0.2s ease-out;
-}
-.balance[open] {
   padding-bottom: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .balance {
-    transition: none;
-  }
-}
-.balance > summary {
-  cursor: pointer;
+.balance > .band {
   font-family: var(--font-display, inherit);
+  font-size: inherit;
   font-weight: bold;
-}
-/* Folded, its verdict on its band. */
-.fold-verdict {
-  margin-left: 10px;
-  font-weight: normal;
-}
-@media (max-width: 720px) {
-  .fold-verdict {
-    display: block;
-    margin: 2px 0 0;
-    font-size: 0.92em;
-  }
 }
 /* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {

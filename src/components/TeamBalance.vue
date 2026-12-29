@@ -26,12 +26,12 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import TeamCoverage from '@/components/TeamCoverage.vue'
 
 // One side of the team builder's team, a panel of its own: Defense or Offense
-// (`teamBalance.ts`). Its verdict, a line, on its band while it's folded; then its parts, each under a strip across the panel: the chart against the meta, a row a Pokémon
+// (`teamBalance.ts`). Its verdict, a line; then its parts, each under a strip across the panel: the chart against the meta, a row a Pokémon
 // (`BalanceRows`; attacking, measured by stats alone or with moves, its choice in the strip; defending, each side's badge tells the
 // meta's share of attacks on it, on hover), what helps each side (guards defending, boosts attacking), and its types (`TeamCoverage`).
 // Wide, what helps in a column beside the chart; narrow, every part under the last. The meta's side comes in after the
-// page (`meta`: undefined until then, placeholders meanwhile; null with no meta, said so). Folds, folded by default
-// on phones, then as last left. Bare (`bare`), its chart alone with its choice over it, for the pinned slot's dock on
+// page (`meta`: undefined until then, placeholders meanwhile; null with no meta, said so). Never folds, but its types
+// on phones. Bare (`bare`), its chart alone with its choice over it, for the pinned slot's dock on
 // phones, the choice shared with the panel (`useChartModes`).
 const props = defineProps<{
   side: 'defense' | 'offense'
@@ -40,10 +40,6 @@ const props = defineProps<{
   bare?: boolean
 }>()
 
-const { open, onToggle } = useOpenState(
-  `sproutvgc.builder.${props.side}Open`,
-  !window.matchMedia('(max-width: 720px)').matches,
-)
 // Its types, on phones, folded until unfolded, then as last left.
 const narrow = useMediaQuery('(max-width: 720px)')
 const { open: typesOpen, toggle: toggleTypes } = useOpenState(`sproutvgc.builder.${props.side}TypesOpen`, false)
@@ -144,10 +140,8 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     />
     <BalanceRows :team :lanes="teamLanes" :defending :unset="offense?.unset" :tip :side-tip="sideTip" :state compact />
   </div>
-  <details v-else class="panel banded balance" :open @toggle="onToggle">
-    <summary>
-      {{ t(`builder.section.${side}`) }}<span v-if="!open && verdict" class="fold-verdict">{{ verdict }}</span>
-    </summary>
+  <section v-else class="panel banded balance">
+    <h2 class="band">{{ t(`builder.section.${side}`) }}</h2>
     <!-- Its verdict, a line; a placeholder until the meta's side is in. -->
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
     <p v-else-if="verdict" class="verdict">{{ verdict }}</p>
@@ -235,7 +229,7 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
         </section>
       </div>
     </div>
-  </details>
+  </section>
 </template>
 
 <style scoped>
@@ -245,34 +239,14 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
   flex-direction: column;
   gap: 6px;
 }
-/* Its parts reach its foot, their own room under them; eased with the summary's margin as it folds. */
+/* Its parts reach its foot, their own room under them. */
 .balance {
-  transition: padding-bottom 0.2s ease-out;
-}
-.balance[open] {
   padding-bottom: 0;
 }
-@media (prefers-reduced-motion: reduce) {
-  .balance {
-    transition: none;
-  }
-}
-.balance > summary {
-  cursor: pointer;
+.balance > .band {
   font-family: var(--font-display, inherit);
+  font-size: inherit;
   font-weight: bold;
-}
-/* Folded, its verdict on its band. */
-.fold-verdict {
-  margin-left: 10px;
-  font-weight: normal;
-}
-@media (max-width: 720px) {
-  .fold-verdict {
-    display: block;
-    margin: 2px 0 0;
-    font-size: 0.92em;
-  }
 }
 /* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {
