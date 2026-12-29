@@ -2006,6 +2006,8 @@ function face(f: Fighter) {
             :data
             :side-open="sideOpen"
             :set-folded="setFolded[k]"
+            :built="setFold.built.value[k]"
+            :other-built="setFold.built.value[k === 'a' ? 'b' : 'a']"
             :chips-on-band="inverse && !wide"
             @set-folded="setFold.set(k, $event)"
             :moves-folded="movesFolded[k].value"

@@ -47,6 +47,12 @@ export function useSetFold(
     a: { id: null, done: false },
     b: { id: null, done: false },
   }
+  /** Whether each side's set has been put together once, for the Pokémon it has: what's changed of it from then on is a
+   * change, before it still the setting up. */
+  const built = shallowRef<Record<SideKey, boolean>>({ a: false, b: false })
+  const tell = () => {
+    if (KEYS.some((k) => built.value[k] !== seen[k].done)) built.value = { a: seen.a.done, b: seen.b.done }
+  }
   /** The change is another Pokémon's, its set coming with it: shown as it is, nothing slid from what was there. */
   let arrived = false
   watch(
@@ -67,6 +73,7 @@ export function useSetFold(
           next[k] = true
         }
       })
+      tell()
       if (KEYS.some((k) => next[k] !== folded.value[k])) {
         arrived = another
         folded.value = next
@@ -127,16 +134,19 @@ export function useSetFold(
 
   return {
     folded,
+    built,
     level: computed(() => folded.value.a === folded.value.b && !moving.value),
     set: (k: SideKey, to: boolean) => (folded.value = { ...folded.value, [k]: to }),
     /** The two swapped, each set as it was. */
     swap() {
       seen = { a: seen.b, b: seen.a }
+      tell()
       folded.value = { a: folded.value.b, b: folded.value.a }
     },
     /** Both in full and left so, whatever Pokémon come in with them (the tour's). */
     keepOpen(now: Record<SideKey, Fighter>) {
       for (const k of KEYS) seen[k] = { id: now[k].member.pokemon, done: true }
+      tell()
       folded.value = { a: false, b: false }
     },
   }

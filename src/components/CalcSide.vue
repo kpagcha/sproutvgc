@@ -59,6 +59,9 @@ const props = defineProps<{
   setFolded?: boolean
   /** The solver's on phones: its band over it has its set as chips, so folded, its set is its heading alone. */
   chipsOnBand?: boolean
+  /** Its set, and the other side's, put together once: from then on a change to it is marked on the moves. */
+  built?: boolean
+  otherBuilt?: boolean
   /** Its moves folded away, its heading alone. */
   movesFolded: boolean
   /** What the battle adds to it folded away, its heading alone. */
@@ -150,6 +153,7 @@ const { before, from } = useBefore(
     field: props.field,
     data: props.data,
     undone: props.undone ?? 0,
+    built: { fighter: !!props.built, other: !!props.otherBuilt },
   }),
   () => hits.value,
 )

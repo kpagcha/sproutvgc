@@ -154,7 +154,8 @@ Don't bring these back without asking:
   (`--groove`) and the lines (`--line`) on it again.
 - Pass boolean props to template pieces as `:quiet="true"`: a bare attribute arrives as an empty string.
 - `useBefore` counts changes within 1.2 seconds as one, and starts over with another Pokémon, when the data
-  loads or after an Undo. Its `from` is the setup before the change: what `changesText` names and Undo goes back to.
+  loads, after an Undo, or while a set is still being put together (`built`, from `useSetFold`: complete once, its picker
+  closed). Its `from` is the setup before the change: what `changesText` names and Undo goes back to.
 - Undo goes back one change, the two Pokémon and the field together (`undo` in `CalcView`). A change that moves no damage
   shows no mark, so it has no Undo.
 
