@@ -14,7 +14,8 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 
 2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
 
-**Next: phase 3**, something inventive for the page, the owner's go-ahead given on 2026-12-29: suggest ideas first, then mock up those picked. Nothing of it started.
+**Next: phase 3**, something inventive for the page, the owner's go-ahead given on 2026-12-29: suggest ideas first, then mock up those picked. A first round (threats, game plans, the last slot tried on, a poster) was set apart the same day as broader than phase 3, for later:
+[team-builder-ideas.md](../../../notes/ideas/2026/12/team-builder-ideas.md). Phase 3 is the page itself: a second round to be picked from. Nothing built.
 
 **Committed 2026-12-29**: everything so far, phase 2 whole. Ask the owner before committing, as always here.
 
