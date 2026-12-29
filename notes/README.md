@@ -34,6 +34,7 @@ None.
 
 ### Ideas
 
+- 2026-12 · [Layouts wider than 960px](ideas/2026/12/wider-layouts.md)
 - 2026-12 · [Team builder: ideas for later](ideas/2026/12/team-builder-ideas.md)
 - 2026-12 · [Battle simulator: play out your own turns](ideas/2026/12/battle-simulator.md)
 - 2026-12 · [Falling HP chart for the turn by turn](ideas/2026/12/falling-hp-chart.md)

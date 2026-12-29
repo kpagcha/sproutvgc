@@ -563,8 +563,8 @@ const SIDES = ['defense', 'offense'] as const
 // Its sections, as the row of links at its top lists them: the coverage once there's a Pokémon to cover.
 const sections = computed(() => [
   { id: 'sec-team', label: t('builder.section.team') },
-  ...(hasAny.value ? [{ id: 'sec-gaps', label: t('builder.gaps') }] : []),
   { id: 'sec-notes', label: t('builder.section.notes') },
+  ...(hasAny.value ? [{ id: 'sec-gaps', label: t('builder.gaps') }] : []),
   ...(hasAny.value
     ? [
         { id: 'sec-tournaments', label: t('builder.section.tournaments') },
@@ -975,20 +975,22 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
               @clear="clearSlot(i)"
             />
           </ul>
+          <!-- The reader's own notes on it: its plan, leads, weaknesses. -->
+          <div id="sec-notes" class="notes">
+            <label class="notes-box">
+              <span class="notes-label muted">{{ t('builder.section.notes') }}</span>
+              <!-- Its text again, unseen, under the box: what makes it as tall as what's written. -->
+              <span class="notes-text" :data-text="notes + ' '">
+                <textarea v-model="notes" rows="1" :maxlength="NOTES_MAX"></textarea>
+              </span>
+            </label>
+            <p v-if="notesLeft <= NOTES_MAX / 5" class="notes-left" :class="{ out: !notesLeft }" aria-live="polite">
+              {{ t('builder.notesLeft', { n: notesLeft }) }}
+            </p>
+          </div>
         </section>
       </div>
       <TeamGaps v-if="hasAny" id="sec-gaps" :key="current.id" :members="battling" />
-      <!-- The reader's own notes on it: its plan, leads, weaknesses. -->
-      <section id="sec-notes" class="notes">
-        <label for="team-notes" class="notes-label muted">{{ t('builder.section.notes') }}</label>
-        <!-- Its text again, unseen, under the box: what makes it as tall as what's written. -->
-        <span class="notes-box" :data-text="notes + ' '">
-          <textarea id="team-notes" v-model="notes" rows="1" :maxlength="NOTES_MAX"></textarea>
-        </span>
-        <p v-if="notesLeft <= NOTES_MAX / 5" class="notes-left" :class="{ out: !notesLeft }" aria-live="polite">
-          {{ t('builder.notesLeft', { n: notesLeft }) }}
-        </p>
-      </section>
       <!-- Apart from the charts: a slot is pinned beside those alone. -->
       <TeamAtTournaments
         v-if="hasAny"
@@ -1091,24 +1093,17 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         </ModalDialog>
         <div class="insight-panels">
           <TeamSpeed id="sec-speed" :members="battling" :meta="balance" />
-          <!-- Its bulk and its power, side by side where there's room; on phones a panel each. -->
-          <template v-if="onPhone">
-            <section v-for="side in SIDES" :id="`sec-${side}`" :key="side" class="panel banded balance-panel">
-              <h2 class="band">{{ t(`builder.section.${side}`) }}</h2>
-              <div class="halves-box alone">
-                <div class="halves">
-                  <TeamBalance :side alone :members="battling" :meta="balance" />
-                </div>
-              </div>
-            </section>
-          </template>
-          <section v-else id="sec-balance" class="panel banded balance-panel">
-            <h2 class="band">{{ t('builder.section.balance') }}</h2>
-            <div class="halves-box">
-              <div class="halves">
-                <TeamBalance side="defense" :members="battling" :meta="balance" />
-                <TeamBalance side="offense" :members="battling" :meta="balance" />
-              </div>
+          <!-- Its bulk and its power, side by side where there's room; on phones a link each. -->
+          <section id="sec-balance" class="halves-box" :aria-label="t('builder.section.balance')">
+            <div class="halves">
+              <TeamBalance
+                v-for="side in SIDES"
+                :id="`sec-${side}`"
+                :key="side"
+                :side
+                :members="battling"
+                :meta="balance"
+              />
             </div>
           </section>
         </div>
@@ -1322,12 +1317,15 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
 }
 /* Room above a section scrolled to for the row of links stuck to the top. */
 section,
+.notes,
+.insight-panels > :deep(.panel),
 .team-wrap {
   scroll-margin-top: 48px;
 }
 /* The team's strip on a row of its own under the links. */
 @media (max-width: 959px) {
-  .builder.with-strip :is(section, .team-wrap) {
+  .builder.with-strip :is(section, .notes, .team-wrap),
+  .builder.with-strip .insight-panels > :deep(.panel) {
     scroll-margin-top: 96px;
   }
 }
@@ -1499,6 +1497,11 @@ section,
   align-items: center;
   gap: 6px;
 }
+/* Over the drawer under it. */
+.team-wrap {
+  position: relative;
+  z-index: 1;
+}
 .work {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1513,32 +1516,35 @@ section,
   gap: 12px;
   min-width: 0;
 }
-/* Bulk and Power: a column each, their parts level, a hairline between; one under the other where there's no room. */
-.balance-panel {
-  padding-bottom: 0;
+/* Speed, Bulk and Power, more room between them than in them, each heading standing over its panel. */
+.insight-panels {
+  gap: 26px;
+  padding-bottom: 18px;
 }
-.balance-panel > .band {
-  font-family: var(--font-display, inherit);
-  font-size: inherit;
-  font-weight: bold;
+.insight-panels > :deep(.panel) {
+  margin-bottom: 0;
 }
+.work > .at-tournaments {
+  margin-block: 30px;
+}
+/* Bulk and Power: a panel each, facing, their parts level; one under the other where there's no room. */
 .halves-box {
-  margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) 0;
   container-type: inline-size;
-}
-.halves-box.alone {
-  margin-top: 0;
 }
 .halves {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  column-gap: 24px;
+}
+.halves > :last-child {
+  margin-top: 26px;
 }
 @container (min-width: 760px) {
   .halves {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .halves > :last-child {
-    border-left: 1px solid var(--line);
+    margin-top: 0;
   }
 }
 .insights.pinning {
@@ -1745,44 +1751,57 @@ section,
 }
 /* The notes: a soft box rather than a panel, no ink nor shadow, its label small; closer to the team's panel than the
    panels are to each other (half as far), going with it, and the margin under it a panel's. */
+/* The reader's notes, after the six and in line with them: a field, its name inside it, on the page's color as they are. */
 .notes {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 10px;
-  margin-top: -12px;
-  margin-bottom: 12px;
-  padding: 6px 8px 6px 10px;
-  background: var(--panel-alt);
-  border: 1px solid var(--line);
-}
-.notes-label {
-  font-size: 0.85em;
+  margin: 0 calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad));
+  padding: 0 var(--panel-pad) 12px;
+  background: var(--bg);
 }
 /* A line until written in, then as tall as its text. */
 .notes-box {
   display: grid;
-  flex: 1;
+  background: var(--panel);
+  border: 1px solid var(--ink);
+  cursor: text;
+}
+.notes-box:hover {
+  background: var(--hover);
+}
+.notes-box:focus-within {
+  background: var(--panel);
+  outline: 3px solid var(--focus);
+}
+.notes-label {
+  padding: 6px 10px 0;
+  font-size: 0.81em;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.notes-text {
+  display: grid;
   min-width: 0;
 }
-.notes-box::after,
-.notes textarea {
+.notes-text::after,
+:root:root:root .notes textarea {
   grid-area: 1 / 1;
   width: 100%;
   min-width: 0;
   margin: 0;
-  padding: 5px 8px;
+  padding: 2px 10px 7px;
   font: inherit;
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  border: 1px solid var(--ink);
+  background: none;
+  border: 0;
+  box-shadow: none;
+  outline: 0;
 }
-.notes-box::after {
+.notes-text::after {
   content: attr(data-text);
   visibility: hidden;
 }
-.notes textarea {
+:root:root:root .notes textarea {
   height: 100%;
   overflow: hidden;
   resize: none;
@@ -1815,10 +1834,6 @@ section,
   background: var(--bg);
   border-top: 1px solid var(--line);
   list-style: none;
-}
-/* With nothing under them (an empty team), to the panel's foot. */
-.sets:last-child {
-  margin-bottom: calc(-1 * var(--panel-pad));
 }
 @media (max-width: 520px) {
   .sets {

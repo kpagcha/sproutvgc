@@ -677,6 +677,18 @@ On the team builder's Tournaments, 2026-12-29. It was three big numbers beside t
 - The same as the reader's own takes two rows at most, so the differences always show.
 - Where it could go: a tournament's teams, the Teams page's compositions.
 
+## 46. Shapes from the page's own slant
+
+On the team builder, 2026-12-29, as the site was panel after panel. Every section under the team had the same outlined box with a blue band across.
+
+- The slant behind each slot's Pokémon is the source of every shape: titles that stand over their panel and end on it, a corner cut on it. All lean the same way; one leaning back left an odd triangle.
+- A panel that belongs to another comes out from under it, as a drawer.
+- Two that answer each other face each other, a title at each end.
+- The full blue title is for the first section alone; the others have it in two bands.
+- Tried and turned down: no panels at all (text floating), a block of solid blue, everything in one board (it changed what the panels hold), a frame each from an unrelated object (paper read as tabs, a gray
+  screen outshone its chart), three joined in one block (plain panels again), blue plates in place of the ink shadow (the secondary panels outshone the team).
+- Where it could go: any page of several sections.
+
 ## Not kept
 
 ### Common values as cards

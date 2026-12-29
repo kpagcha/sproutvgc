@@ -139,7 +139,7 @@ const toTeams = computed(() => {
 </script>
 
 <template>
-  <section class="panel banded at-tournaments">
+  <section class="panel banded slanted at-tournaments">
     <h2 class="band">{{ t('builder.section.tournaments') }}</h2>
     <p v-if="ids.length < 2" class="muted">{{ t('builder.tournaments.needTwo') }}</p>
     <p v-else-if="!category" class="muted">{{ t('builder.tournaments.none') }}</p>
@@ -230,11 +230,6 @@ const toTeams = computed(() => {
 </template>
 
 <style scoped>
-.at-tournaments > .band {
-  font-family: var(--font-display, inherit);
-  font-size: inherit;
-  font-weight: bold;
-}
 .at-tournaments:has(.rows) {
   padding-bottom: 0;
 }
@@ -331,6 +326,10 @@ const toTeams = computed(() => {
   padding: 4px var(--panel-pad);
   color: inherit;
   text-decoration: none;
+}
+/* The last one's fill cut with the panel's corner. */
+.rows > li:last-child .row {
+  clip-path: var(--slant-foot);
 }
 .part .row {
   grid-template-columns: auto minmax(0, 1fr) auto auto;

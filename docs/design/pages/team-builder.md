@@ -14,7 +14,11 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 
 2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
 
-**Phase 3 has nothing else to build.** Its other ideas (a Pokémon set up against a target, threats, game plans, the last slot tried on, a poster) are **for after the whole redesign** (the owner,
+**Being worked on now: how the page groups its content** (the owner, 2026-12-29), as it's panel after panel. The review, the nine
+mockups and what was picked are in [grouping.md](../grouping.md): read it first. **Built the same day**: Notes in the team's panel after the six, Type gaps a drawer under it, Tournaments and Speed
+slanted panels, Bulk and Power a pair facing each other. Next, the owner's word on it. This page is the trial for the site, and isn't called done before it.
+
+**The rest of phase 3 is built.** Its other ideas (a Pokémon set up against a target, threats, game plans, the last slot tried on, a poster) are **for after the whole redesign** (the owner,
 2026-12-29): don't start on them, nor propose them, before it's done. They're in [team-builder-ideas.md](../../../notes/ideas/2026/12/team-builder-ideas.md).
 
 What it built:
@@ -185,5 +189,6 @@ Tournaments, 2026-12-29, the same way: 1000, 760, 390 and 360px in dark, 1000px 
 
 ## What's left
 
+- The grouping, and the smaller things its review found: [grouping.md](../grouping.md).
 - Whether the trading cards or a portrait come elsewhere (Share's image, the shared team).
 - The pickers, menus and dialogs wait for step 3.

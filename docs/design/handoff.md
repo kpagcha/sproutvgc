@@ -25,7 +25,9 @@ As of 2026-12-27:
   build set from Head to head or a part from the sticky bar.
 - **Done:** the Speed tiers, called done by the owner on 2026-12-27 after their three phases ([pages/speed-tiers.md](pages/speed-tiers.md)).
   Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour on a phone.
-- **In progress:** the team builder, on branch `redesign-team-builder`, its three phases built and committed, phases 1 and 2 settled by the owner, for them to call the page done
+- **Being worked on now: how pages group their content** ([grouping.md](grouping.md); the owner, 2026-12-29), as the site is panel after panel. Built on
+  the team builder, for the owner to see; it may then reach most pages, those done included, the tools' perhaps less. No other page takes it until it's settled there.
+- **In progress:** the team builder, on branch `redesign-team-builder`, its three phases built and committed, phases 1 and 2 settled by the owner; its grouping next, before the page is called done
   ([pages/team-builder.md](pages/team-builder.md)). Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, signed in.
 - **After the redesign, not before** (the owner, 2026-12-29): the team builder's bigger ideas, a Pokémon set up against a target first
   ([team-builder-ideas.md](../../notes/ideas/2026/12/team-builder-ideas.md)). They aren't part of any step.
@@ -38,14 +40,15 @@ As of 2026-12-27:
 
 ## The folder
 
-| File                                   | What it holds                                                             | Read it                            |
-| -------------------------------------- | ------------------------------------------------------------------------- | ---------------------------------- |
-| `handoff.md`                           | Status, order, how a page is done, the tracker                            | First, always                      |
-| [system.md](system.md)                 | The rules: principles, layout, phones, motion, words, accessibility       | Before any work on screen          |
-| [foundations.md](foundations.md)       | Color, type, space, edges, states, icons                                  | Before any work on screen          |
-| [components.md](components.md)         | What's built, to reuse                                                    | Before building or changing a part |
-| [visual-changes.md](visual-changes.md) | The log of patterns, numbered: how each came about, what was dropped      | For the patterns the page has      |
-| [pages/](pages/)                       | A note per page being redone, or done with something to remember about it | When working on that page          |
+| File                                   | What it holds                                                                | Read it                             |
+| -------------------------------------- | ---------------------------------------------------------------------------- | ----------------------------------- |
+| `handoff.md`                           | Status, order, how a page is done, the tracker                               | First, always                       |
+| [system.md](system.md)                 | The rules: principles, layout, phones, motion, words, accessibility          | Before any work on screen           |
+| [foundations.md](foundations.md)       | Color, type, space, edges, states, icons                                     | Before any work on screen           |
+| [components.md](components.md)         | What's built, to reuse                                                       | Before building or changing a part  |
+| [grouping.md](grouping.md)             | How a page groups its content, past panel after panel: proposed, being tried | Before laying out a page's sections |
+| [visual-changes.md](visual-changes.md) | The log of patterns, numbered: how each came about, what was dropped         | For the patterns the page has       |
+| [pages/](pages/)                       | A note per page being redone, or done with something to remember about it    | When working on that page           |
 
 What a page does stays in its feature doc (`docs/features/`). Each fact goes in one place:
 
@@ -230,10 +233,10 @@ Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed the
 
 Feature doc: `tools-team-builder.md`.
 
-| Page          | Address               | View              | Status      | Stands out     | Main work                                                                                                                                                                                                                                                      |
-| ------------- | --------------------- | ----------------- | ----------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Team builder  | `/tools/team-builder` | `TeamBuilderView` | In progress | The team panel | Phase 3 built 2026-12-29, for the owner to call done; its bigger ideas wait for after the redesign. `TeamStrip`, `TeamTabs`, `TeamSlot`, `TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`. Note: [pages/team-builder.md](pages/team-builder.md) |
-| A shared team | `/t/:slug`            | `SharedTeamView`  | To do       | The team       | `TeamSets` and `TeamActions`, from step 3                                                                                                                                                                                                                      |
+| Page          | Address               | View              | Status      | Stands out     | Main work                                                                                                                                                                                                                                                                                     |
+| ------------- | --------------------- | ----------------- | ----------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Team builder  | `/tools/team-builder` | `TeamBuilderView` | In progress | The team panel | Phase 3 built 2026-12-29; its grouping being worked on ([grouping.md](grouping.md)); its bigger ideas wait for after the redesign. `TeamStrip`, `TeamTabs`, `TeamSlot`, `TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`. Note: [pages/team-builder.md](pages/team-builder.md) |
+| A shared team | `/t/:slug`            | `SharedTeamView`  | To do       | The team       | `TeamSets` and `TeamActions`, from step 3                                                                                                                                                                                                                                                     |
 
 ### 5. Type tools
 

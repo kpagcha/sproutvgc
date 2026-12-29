@@ -19,7 +19,7 @@ import BalanceRows from '@/components/BalanceRows.vue'
 import CategoryIcon from '@/components/CategoryIcon'
 import PokemonIcon from '@/components/PokemonIcon'
 
-// One side of the team builder's Bulk and Power, a column each in a panel of the two (`TeamBuilderView`'s `.halves`),
+// One side of the team builder's Bulk and Power, a slanted panel each, facing (`end`, look), side by side (`TeamBuilderView`'s `.halves`),
 // their parts level (a subgrid: a row each, and a row for each Pokémon): its name, its verdict, a line, the chart against the meta, a row a Pokémon
 // (`BalanceRows`; attacking, by each one's best move; defending, each side's badge tells the meta's share of attacks on
 // it, on hover), then what helps each side (guards defending, boosts attacking). The meta's side comes in after the
@@ -30,8 +30,6 @@ const props = defineProps<{
   members: readonly Battler[]
   meta: MetaBalance | null | undefined
   bare?: boolean
-  /** Alone in a panel that names it (a phone's): no heading of its own. */
-  alone?: boolean
 }>()
 
 const defending = props.side === 'defense'
@@ -134,13 +132,18 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     :state
     compact
   />
-  <section v-else class="half" :style="{ '--mons': team.length }" :aria-label="t(`builder.section.${side}`)">
-    <h3 v-if="!alone" class="part-strip">{{ t(`builder.section.${side}`) }}</h3>
+  <section
+    v-else
+    class="panel banded slanted quiet half"
+    :class="{ end: !defending }"
+    :style="{ '--mons': team.length }"
+  >
+    <h2 class="band">{{ t(`builder.section.${side}`) }}</h2>
     <!-- Its verdict, a line; a placeholder until the meta's side is in. -->
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
     <p v-else class="verdict">{{ verdict }}</p>
     <BalanceRows :team :lanes="teamLanes" :defending :unset="offense?.unset" :tip :side-tip="sideTip" :state />
-    <h4 class="part-strip">{{ t(defending ? 'builder.balance.guards' : 'builder.balance.boosts') }}</h4>
+    <h3 class="part-strip">{{ t(defending ? 'builder.balance.guards' : 'builder.balance.boosts') }}</h3>
     <div class="helps">
       <p v-if="!helps.length" class="muted helps-none">
         {{ t(defending ? 'builder.balance.noGuards' : 'builder.balance.noBoosts') }}
@@ -176,7 +179,11 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
   grid-template-rows: subgrid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-  padding: 0 var(--panel-pad) 16px;
+  margin: 0;
+  padding-bottom: 16px;
+}
+:root:root:root:root .panel.slanted.half {
+  --slant-w: 150px;
 }
 .part-strip {
   font-weight: bold;

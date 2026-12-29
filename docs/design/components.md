@@ -23,6 +23,18 @@ is gray (`grey`).
 
 Don't confuse it with a heading strip, which is inside a panel and stays quiet.
 
+## Slanted panel
+
+The slots' slant (`SLANT`, 1 across, 2 up) as a panel's shape: its title stands over its top edge, as wide as `--slant-w`, its color stepping out in two bands and its end cut on
+the slant; its lower right corner is cut on it; the ink outline and the hard shadow follow it all. `quiet`: the title on `--cell`, the accent in its two bands alone. `end`: the title at the
+right and the upper left corner cut, for the second of a pair that face each other. What fills to the cut corner takes `clip-path: var(--slant-foot)`. The title takes 34px over the panel, so there are
+26 to 30px between two. **Proposed:** on the team builder first ([grouping.md](grouping.md)). _`.panel.banded.slanted`, look._
+
+## Drawer
+
+A panel that belongs to the one over it: narrower (28px a side, 8px on phones), square, out from under its foot with a shade along its top, its name a heading strip, no band. The one over it is
+above it (`z-index`). **Proposed**, as the slanted panel. _`.panel.drawer`, look; the team builder's type gaps._
+
 ## Side's plate
 
 `StatPlate`, on the band of a side's color: icon, name, types, a gauge with a yellow on black tag. The whole plate opens the

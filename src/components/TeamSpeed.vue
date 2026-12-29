@@ -125,7 +125,7 @@ const Bars =
     <ReuseToggles />
     <SpeedLadder :entries="speed.entries" :foes />
   </div>
-  <section v-else v-bind="$attrs" class="panel banded balance">
+  <section v-else v-bind="$attrs" class="panel banded slanted quiet balance">
     <h2 class="band">{{ t('builder.section.speed') }}</h2>
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
     <p v-else-if="verdict" class="verdict">{{ verdict }}</p>
@@ -190,11 +190,6 @@ const Bars =
 /* Its parts reach its foot, their own room under them. */
 .balance {
   padding-bottom: 0;
-}
-.balance > .band {
-  font-family: var(--font-display, inherit);
-  font-size: inherit;
-  font-weight: bold;
 }
 /* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {

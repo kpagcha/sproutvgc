@@ -152,6 +152,8 @@ yellow on the set. The speed solver's still has it, to be looked at with that pa
 
 ## Open questions
 
-None for the site as a whole. What concerns one page (whether its long lists take cells for rows, how a control of its own is
+One for the site as a whole: how a page groups its content, so that it isn't panel after panel. It may change [The idea](#the-idea), and is being tried on the
+team builder: [grouping.md](grouping.md). Whether pages may go wider than 960px is an idea, not agreed to:
+[wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md). What concerns one page (whether its long lists take cells for rows, how a control of its own is
 drawn) is decided when that page is redesigned, in its row or note
 in [handoff.md](handoff.md), not here.

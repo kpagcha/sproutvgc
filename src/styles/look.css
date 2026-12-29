@@ -325,4 +325,125 @@
   .left-out .left-out {
     opacity: 1;
   }
+
+  /* ---------- A slanted panel (`panel banded slanted`, its heading a `band`): the slots' slant (`SLANT`, 1 across, 2 up)
+     as its shape ----------
+     Its heading stands over its top edge at the left, `--slant-w` wide, its color stepping out in the slots' two bands and
+     its end cut on the slant, and its lower right corner is cut on it. `quiet`: the heading on `--cell`, the accent in its
+     two bands alone. `end`: the heading at the right, and the upper left corner cut, to face one at its left.
+     The shape is two layers under its contents, ink and then its fill 2px in, its border kept as their room; its shadow
+     follows the shape. What fills to its cut corner is cut with it (`--slant-foot`). */
+  .panel.slanted {
+    --slant-w: 236px;
+    --slant-foot: polygon(0 0, 100% 0, 100% calc(100% - 26.5px), calc(100% - 13.2px) 100%, 0 100%);
+    --slant-out: polygon(
+      0 0,
+      calc(var(--slant-w) + 17px) 0,
+      var(--slant-w) 34px,
+      100% 34px,
+      100% calc(100% - 28px),
+      calc(100% - 14px) 100%,
+      0 100%
+    );
+    --slant-in: polygon(
+      0 0,
+      calc(var(--slant-w) + 11.8px) 0,
+      calc(var(--slant-w) - 5.2px) 34px,
+      100% 34px,
+      100% calc(100% - 26.5px),
+      calc(100% - 13.2px) 100%,
+      0 100%
+    );
+    position: relative;
+    isolation: isolate;
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    filter: drop-shadow(3px 3px 0 var(--ink));
+  }
+  .panel.slanted.end {
+    --slant-out: polygon(
+      100% 0,
+      calc(100% - var(--slant-w)) 0,
+      calc(100% - var(--slant-w) - 17px) 34px,
+      14px 34px,
+      0 62px,
+      0 100%,
+      100% 100%
+    );
+    --slant-in: polygon(
+      100% 0,
+      calc(100% - var(--slant-w) + 3.2px) 0,
+      calc(100% - var(--slant-w) - 13.8px) 34px,
+      13.2px 34px,
+      0 60.5px,
+      0 100%,
+      100% 100%
+    );
+  }
+  .panel.slanted::before,
+  .panel.slanted::after {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    background: var(--ink);
+    clip-path: var(--slant-out);
+  }
+  .panel.slanted::after {
+    inset: 0;
+    background: var(--panel);
+    clip-path: var(--slant-in);
+  }
+  .panel.slanted > .band {
+    --band: var(--accent);
+    --step-1: color-mix(in srgb, var(--accent) 66%, var(--panel));
+    --step-2: color-mix(in srgb, var(--accent) 33%, var(--panel));
+    box-sizing: border-box;
+    width: calc(var(--slant-w) + 14px);
+    height: 34px;
+    margin: calc(-1 * var(--panel-pad)) 0 var(--panel-pad) calc(-1 * var(--panel-pad));
+    padding: 0 var(--panel-pad);
+    font-size: 1em;
+    font-weight: bold;
+    line-height: 32px;
+    white-space: nowrap;
+    background: linear-gradient(116.6deg, var(--band) 73%, var(--step-1) 73.3% 83.5%, var(--step-2) 83.8%);
+    clip-path: polygon(0 0, calc(var(--slant-w) + 11.8px) 0, calc(var(--slant-w) - 5.2px) 100%, 0 100%);
+  }
+  .panel.slanted.quiet > .band {
+    --band: var(--cell);
+    --step-2: var(--accent);
+    color: var(--text);
+  }
+  .panel.slanted.end > .band {
+    margin-right: calc(-1 * var(--panel-pad));
+    margin-left: auto;
+    text-align: right;
+    background: linear-gradient(116.6deg, var(--step-2) 18%, var(--step-1) 18.3% 30%, var(--band) 30.3%);
+    clip-path: polygon(17px 0, 100% 0, 100% 100%, 0 100%);
+  }
+  @media (max-width: 720px) {
+    .panel.slanted {
+      --slant-w: 190px;
+    }
+  }
+
+  /* ---------- A drawer: a panel that belongs to the one over it, narrower, out from under its foot ----------
+     The one over it is above it (`z-index`), and leaves it 12px and its own margin. Its name is its first strip
+     (`.part-strip`). */
+  .panel.drawer {
+    margin: -28px 28px 0;
+    padding-top: 11px;
+    background: linear-gradient(rgb(0 0 0 / 0.32) 0 11px, transparent 11px), var(--panel);
+    border-top: 0;
+  }
+  .panel.drawer > .part-strip:first-child {
+    border-top: 0;
+  }
+  @media (max-width: 720px) {
+    .panel.drawer {
+      margin-inline: 8px;
+    }
+  }
 }

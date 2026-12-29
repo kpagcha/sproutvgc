@@ -73,8 +73,8 @@ const resisting = (w: Weakness) =>
 </script>
 
 <template>
-  <section class="panel banded gaps">
-    <h2 class="band">{{ t('builder.gaps') }}</h2>
+  <section class="panel drawer gaps">
+    <h2 class="part-strip">{{ t('builder.gaps') }}</h2>
     <div>
       <div class="answer">
         <h3>{{ t('builder.gaps.weak') }}</h3>
@@ -136,11 +136,6 @@ const resisting = (w: Weakness) =>
 .part-strip {
   flex-wrap: wrap;
   gap: 4px 12px;
-}
-.gaps > .band {
-  font-family: var(--font-display, inherit);
-  font-size: inherit;
-  font-weight: bold;
 }
 /* Every type, at its foot: its strip all of it the button. */
 .gaps {
