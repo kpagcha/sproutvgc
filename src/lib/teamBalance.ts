@@ -20,7 +20,7 @@ import { distribution, type Distribution } from '@/lib/statPercentiles'
 import type { Battler } from '@/lib/team'
 import { bestMove, fieldOf, powersUp, type PowerMode } from '@/lib/movePower'
 import { abilityOf, FIXED } from '@/lib/teamCoverage'
-import { metaSpeedPoints } from '@/lib/teamSpeed'
+import { metaFoes, metaSpeedPoints, type MetaFoe } from '@/lib/teamSpeed'
 
 export type Side = 'physical' | 'special'
 
@@ -113,6 +113,8 @@ export interface MetaBalance {
   specBulk: MetaLane
   /** Its Speeds, for the Speed panel (`teamSpeed.ts`): every build its sets run, with their Speed items. */
   speed: MetaLane
+  /** Its most used, each at its most common Speed, for the Speed ladder. */
+  foes: MetaFoe[]
 }
 
 function laneOf(points: [number, number][]): MetaLane {
@@ -249,6 +251,7 @@ function metaBalance(data: MetaData): MetaBalance {
     atkPeak: laneOf(points.atkPeak),
     spaPeak: laneOf(points.spaPeak),
     speed: laneOf(metaSpeedPoints(data)),
+    foes: metaFoes(data, 30),
   }
 }
 

@@ -646,7 +646,16 @@ On the team builder's Bulk and Power, 2026-12-29. They were the meta's curves wi
 - The number is a share of the meta, not the stat behind it, which says nothing alone.
 - Marks that would cover each other go one up and one down.
 - Compact, an icon stands for the name, a line a row.
-- Where it could go: a team's Speed; a Pokémon's meta page, its two bulks.
+- Where it could go: a Pokémon's meta page, its two bulks.
+
+## 43. The team on a ladder of the meta
+
+On the team builder's Speed, 2026-12-29. It was the meta's curve with the team's sprites on it and its average.
+
+- Speed is about who's before whom, so the crowd is the Pokémon themselves, each at its place on the axis, one over another where they'd overlap. A curve says how many, not who.
+- The team stands in a row under the axis, never overlapping, a line from each to its place: its numbers are read on a phone too.
+- What's past the end stands at the end, marked, and the axis keeps its scale.
+- Where it could go: the bulk and power tiers' charts.
 
 ## Not kept
 

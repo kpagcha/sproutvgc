@@ -1,24 +1,25 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, useTemplateRef } from 'vue'
 import { move, pokemon, type PokemonId } from '@/data/dex'
-import { t } from '@/i18n'
+import { splitForme } from '@/data/pokemon'
+import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { useChartModes } from '@/composables/useChartModes'
 import { buildQuery } from '@/lib/speedBuild'
 import type { Battler } from '@/lib/team'
-import type { MetaBalance, Plotted } from '@/lib/teamBalance'
-import { teamSpeed, type ControlKind, type SpeedControl } from '@/lib/teamSpeed'
+import type { MetaBalance } from '@/lib/teamBalance'
+import { speedVerdict, teamSpeed, type ControlKind, type SpeedControl } from '@/lib/teamSpeed'
 import AppLink from '@/components/AppLink'
-import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SegmentedControl from '@/components/SegmentedControl.vue'
+import SpeedLadder from '@/components/SpeedLadder.vue'
 
-// The team builder's Speed, a panel laid out as its Defense and Offense (`TeamBalance`): a verdict, then its parts: the
-// chart against the meta's Speeds (`BalanceLanes`, one lane; the team's side as it is, in Tailwind or under Trick Room,
-// its choice in the strip, remembered), with the ways to the speed tiers (the team found there) and the
-// comparison (the team as yours, at its builds) under it, and what controls Speed on the team. The meta's side comes in after the page (`meta`: undefined until
-// then, null with no meta). Bare (`bare`), its chart alone with
-// its choice over it, for the pinned slot's dock on phones, the choice shared with the panel (`useChartModes`).
+// The team builder's Speed, a panel laid out as its Bulk and Power (`TeamBalance`): a verdict, naming who's fast and
+// who's slow, then its parts: the chart against the meta (`SpeedLadder`; the team's side as it is, in Tailwind or under
+// Trick Room, its choice in the strip, remembered), with the ways to the speed tiers (the team found there) and the
+// comparison (the team as yours, at its builds) under it, and what controls Speed on the team. The meta's side comes in
+// after the page (`meta`: undefined until then, null with no meta). Bare (`bare`), its chart alone with its choice over
+// it, for the pinned slot's dock, the choice shared with the panel (`useChartModes`).
 const props = defineProps<{
   members: readonly Battler[]
   meta: MetaBalance | null | undefined
@@ -26,7 +27,6 @@ const props = defineProps<{
 }>()
 
 const pending = computed(() => props.meta === undefined)
-const pct = (x: number) => `${Math.round(x * 100)}%`
 const name = (id: PokemonId) => refName(pokemon(id))
 
 const MODES = ['none', 'tailwind', 'trickroom'] as const
@@ -34,25 +34,25 @@ const { speedMode: mode } = useChartModes()
 const modes = computed(() => MODES.map((value) => ({ value, label: t(`builder.speed.mode.${value}`) })))
 
 const speed = computed(() => teamSpeed(props.members, props.meta?.speed ?? null, mode.value))
-const lanes = computed((): LaneView<'speed'>[] => [
-  {
-    side: 'speed',
-    label: t('builder.speed.lane'),
-    shape: props.meta?.speed.shape ?? null,
-    points: speed.value.entries,
-    mean: speed.value.mean,
-  },
-])
-const ends: [string, string] = [t('builder.speed.slower'), t('builder.speed.faster')]
-const first = (rank: number | null) => (rank === null ? '' : t('builder.speed.first', { pct: pct(rank) }))
-const tip = (p: Plotted) => [name(p.pokemon), `${t('stat.spe')} ${p.value}`, first(p.rank)].filter(Boolean).join(' · ')
-const meanTip = () => [t('builder.balance.average'), first(speed.value.rank)].filter(Boolean).join(' · ')
+const foes = computed(() => props.meta && props.meta.foes)
 
-const verdict = computed(() => {
-  const r = speed.value.rank
-  if (r === null) return null
-  const how = r >= 0.6 ? 'good' : r <= 0.4 ? 'bad' : 'even'
-  return t(`builder.speed.verdict.${mode.value}.${how}`, { pct: pct(r) })
+// The panel's verdict, naming who to know of: who moves before most of the meta, and who after.
+const verdict = computed((): string | null => {
+  const v = speedVerdict(speed.value)
+  if (!v) return null
+  const all = speed.value.entries.length
+  const say = (key: 'first' | 'last', ids: PokemonId[]) => {
+    if (!ids.length) return []
+    const whole = ids.length === all && all > 2
+    const names = whole
+      ? t('builder.speed.team')
+      : new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(
+          ids.map((id) => splitForme(id, name(id)).species),
+        )
+    return [t(`builder.speed.${key}.${mode.value}${whole || ids.length === 1 ? '' : 'Many'}`, { names })]
+  }
+  const said = [...say('first', v.first), ...say('last', v.last)]
+  return said.length ? said.join(' ') : t(`builder.speed.middle.${mode.value}`)
 })
 
 // What controls Speed: a group per kind, those it has.
@@ -83,20 +83,18 @@ const compareQuery = computed(() => ({
   trickroom: trickroom.value,
 }))
 const howBody = useTemplateRef<HTMLElement>('howBody')
+
+// Dev only: the chart tried as bars (`?speed=bars`), turned down and kept.
+const Bars =
+  import.meta.env.DEV && new URLSearchParams(location.search).get('speed') === 'bars'
+    ? defineAsyncComponent(() => import('@/dev/SpeedTrialBars.vue'))
+    : undefined
 </script>
 
 <template>
   <div v-if="bare" class="bare">
     <SegmentedControl v-model="mode" class="mode cells-switch" :label="t('builder.speed.modeLabel')" :options="modes" />
-    <BalanceLanes
-      :lanes
-      :ends
-      :tip
-      :mean-tip
-      no-label
-      :rows="2"
-      :state="pending ? 'pending' : meta === null ? 'none' : undefined"
-    />
+    <SpeedLadder :entries="speed.entries" :foes />
   </div>
   <section v-else class="panel banded balance">
     <h2 class="band">{{ t('builder.section.speed') }}</h2>
@@ -124,14 +122,8 @@ const howBody = useTemplateRef<HTMLElement>('howBody')
               :options="modes"
             />
           </header>
-          <BalanceLanes
-            :lanes
-            :ends
-            :tip
-            :mean-tip
-            no-label
-            :state="pending ? 'pending' : meta === null ? 'none' : undefined"
-          />
+          <component :is="Bars" v-if="Bars" :entries="speed.entries" />
+          <SpeedLadder v-else :entries="speed.entries" :foes />
           <p v-if="speed.entries.length" class="links">
             <AppLink v-tip="t('builder.speed.tiersTip')" :to="{ name: 'speedTiers', query: tiersQuery }"
               >{{ t('title.speedTiers') }} ›</AppLink

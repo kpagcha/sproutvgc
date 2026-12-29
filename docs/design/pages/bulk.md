@@ -107,7 +107,7 @@ the Speed tiers.
 - `src/components/LadderDivide.vue`, `LadderShelf.vue`: yours' band and the shelves, also the Speed tiers'. `settledTier`
   (`src/lib/balanceTiers.ts`): whether one folds.
 - `src/components/TierLadder.vue`: the ladder; `TierMarkTip.vue`, its marks' tooltip.
-- `src/components/BalanceLanes.vue`: the chart, also the team builder's (`TeamBalance`, `TeamSpeed`).
+- `src/components/BalanceLanes.vue`: the chart, these pages' alone.
 
 ## Links to look at
 

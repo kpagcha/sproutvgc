@@ -1,4 +1,4 @@
-<script setup lang="ts" generic="S extends Side | 'speed' = Side">
+<script setup lang="ts">
 import { computed, useTemplateRef } from 'vue'
 import { useElementSize } from '@vueuse/core'
 import { Info } from '@lucide/vue'
@@ -16,10 +16,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // diamond in their color on the line at their average. Narrow, each lane's label over its plot. What each mark is in a tooltip
 // (`tip`, `meanTip`); the legend an icon's tooltip at the first plot's top right (tapped on phones). While the meta's
 // side is worked out (`state` 'pending') the plots are placeholders, and with no meta (`state` 'none') they say so.
-// The Speed panel's lane is `speed`, with no badge.
-export type Lane = Side | 'speed'
-export interface LaneView<S extends Lane = Side> {
-  side: S
+export interface LaneView {
+  side: Side
   label: string
   /** A caption under its name, if any. */
   sub?: string
@@ -30,16 +28,15 @@ export interface LaneView<S extends Lane = Side> {
   mean: number | null
 }
 const props = defineProps<{
-  lanes: LaneView<S>[]
+  lanes: LaneView[]
   /** The axis' ends: the weaker side's, then the stronger's. */
   ends: [string, string]
-  tip: (p: Plotted, side: S) => string
-  meanTip: (lane: LaneView<S>) => string
+  tip: (p: Plotted, side: Side) => string
+  meanTip: (lane: LaneView) => string
   state?: 'pending' | 'none'
   /** The rows of icons a plot has room for, `ROWS` unless fewer (a compact chart). */
   rows?: number
-  /** No label before the plot: the plot alone, its lane said elsewhere (the bulk and power tiers' chart, the team's
-   * Speed). */
+  /** No label before the plot: the plot alone, its lane said elsewhere (the bulk and power tiers' chart). */
   noLabel?: boolean
   /** The reader's picks (the rankings' overview): placed first, on the lowest rows, outlined in their lane's color with
    * the rest faded. */
@@ -117,7 +114,7 @@ const placed = computed(() =>
     <div class="lanes" :class="{ dimmed, 'no-label': noLabel, tagged: $slots.mean }" :style="{ '--rows': rows }">
       <template v-for="(l, i) in lanes" :key="l.side">
         <div v-if="!noLabel" class="lane-label" :data-side="l.side">
-          <CategoryIcon v-if="l.side !== 'speed'" :category="l.side as Side" :tip="false" />
+          <CategoryIcon :category="l.side" :tip="false" />
           <span class="lane-text">
             <span v-tip="l.tip" class="lane-name" :class="{ tipped: l.tip }" :tabindex="l.tip ? 0 : undefined">{{
               l.label

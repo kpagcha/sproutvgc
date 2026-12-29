@@ -44,6 +44,28 @@ export function metaSpeedPoints(data: MetaData): [number, number][] {
   return points
 }
 
+/** One of the meta's most used, at its most common Speed. */
+export interface MetaFoe {
+  id: PokemonId
+  usage: number
+  speed: number
+  /** With a Choice Scarf, as most of its sets hold one. */
+  scarf: boolean
+}
+
+/** The meta's `n` most used, most used first, for the Speed ladder. */
+export const metaFoes = (data: MetaData, n: number): MetaFoe[] =>
+  (Object.entries(data) as [PokemonId, PokemonMeta][])
+    .filter(([id, d]) => d.usage && POKEMON[id])
+    .sort((a, b) => b[1].usage! - a[1].usage!)
+    .slice(0, n)
+    .map(([id, d]) => {
+      const top = buildsOf(d).reduce((a, b) => (b.share > a.share ? b : a))
+      const scarf = shareOf(d, 'choicescarf') > 0.5
+      const speed = inBattle(speedStat(POKEMON[id].stats[5], top.points, top.effect), scarf ? { scarf } : {})
+      return { id, usage: d.usage!, speed, scarf }
+    })
+
 /** How the team's side is read: as it is, in Tailwind (its Speed doubled), or under Trick Room (the slower first). */
 export type SpeedMode = 'none' | 'tailwind' | 'trickroom'
 
@@ -101,13 +123,8 @@ const CONTROL: Partial<Record<MoveId, ControlKind>> = {
 export interface TeamSpeed {
   /** Its Pokémon in the order they move: the fastest first, the slowest under Trick Room. */
   entries: SpeedEntry[]
-  mean: number | null
-  /** The mean of their ranks: the share of the meta each moves first against (null with no meta). */
-  rank: number | null
   control: SpeedControl[]
 }
-
-const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
 
 export function teamSpeed(members: readonly Battler[], meta: MetaLane | null, mode: SpeedMode): TeamSpeed {
   const entries: SpeedEntry[] = []
@@ -128,10 +145,20 @@ export function teamSpeed(members: readonly Battler[], meta: MetaLane | null, mo
     }
   }
   entries.sort((a, b) => (mode === 'trickroom' ? a.value - b.value : b.value - a.value))
+  return { entries, control: [...control.values()] }
+}
+
+/** Moving first against this share of the meta or more, a Pokémon is fast; against no more than this one, slow: the
+ * meta's outer quarters. */
+const FAST = 0.75
+const SLOW = 0.25
+
+/** Who to know of on Speed: who moves before most of the meta, and who after (null with no Pokémon, or no meta). */
+export function speedVerdict(s: TeamSpeed): { first: PokemonId[]; last: PokemonId[] } | null {
+  const ranked = s.entries.filter((e) => e.rank !== null)
+  if (!ranked.length) return null
   return {
-    entries,
-    mean: avg(entries.map((e) => e.value)),
-    rank: avg(entries.map((e) => e.rank).filter((r): r is number => r !== null)),
-    control: [...control.values()],
+    first: ranked.filter((e) => e.rank! >= FAST).map((e) => e.pokemon),
+    last: ranked.filter((e) => e.rank! <= SLOW).map((e) => e.pokemon),
   }
 }

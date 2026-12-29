@@ -35,7 +35,11 @@ notch in the item's part alone, and the menu by the name, were mocked up and tur
 **The Bulk and Power charts: one line** (`BalanceRows`), the owner's pick over bars, 2026-12-29, built: a row a Pokémon, both sides on one line, joined, each side's number after it.
 The verdict names who's frail or hits hard, "Your average" is gone, the move counted is under its Pokémon with Stats and moves. The curves hid the one that mattered: a team
 "bulkier than most of the meta on both sides" with Torkoal at 19% on the special side. The pinned slot's dock has it too, an icon a row (Claude's call, for the owner to confirm).
-Speed and the tiers pages keep the curves (`BalanceLanes`). **That was phase 2's last piece**: next, ask the owner whether phase 2 is settled, then whether they want a phase 3.
+The tiers pages keep the curves (`BalanceLanes`). Next: the reminder under What's left, then ask the owner whether phase 2 is settled, then whether they want a phase 3.
+
+**Speed's chart: a ladder** (`SpeedLadder`), the owner's pick over bars, 2026-12-29, built: the meta's 30 most used at their most common Speed (20 where it's narrow), the team under them, a line from
+each up through the meta, its Speed and the share of the meta it moves first against. The verdict names who's fast and who's slow; the average is gone. The pinned slot's dock has it too. The bars (Speed in ranges
+of one size, the Pokémon that make each up drawn in it, the team standing on theirs) are kept, dev only: `?speed=bars`, `src/dev/SpeedTrialBars.vue`. `spd2.mjs` takes the ladder's screenshots.
 
 **Checking it**, from `notes/scratch/team-builder-phases/` in the main checkout, with `BASE=http://localhost:5173`:
 
@@ -123,7 +127,7 @@ Advised against: finished slots folding on phones.
 ## Where things are
 
 - `look.css`: `.cells-switch` (a choice inside a panel) is new, for any page.
-- `BalanceLanes` is Speed's chart and the bulk and power tiers'; `BalanceRows` is Bulk's and Power's.
+- `SpeedLadder` is Speed's chart, `BalanceRows` Bulk's and Power's, `BalanceLanes` the bulk and power tiers'.
 
 ## Checked, and not checked
 
@@ -140,5 +144,6 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 
 ## What's left
 
+- **To raise with the owner, Speed's chart being done**: the Types parts of Bulk and Power might be redundant with the team panel's type gaps (the owner, 2026-12-29).
 - Whether the trading cards or a portrait come elsewhere (Share's image, the shared team).
 - The pickers, menus and dialogs wait for step 3.
