@@ -28,6 +28,8 @@ As of 2026-12-27:
 - **Done:** the type matchups and the type chart, called done by the owner on 2026-12-28 after their three phases
   ([pages/type-matchups.md](pages/type-matchups.md), [pages/type-chart.md](pages/type-chart.md)). They changed the multipliers' colors on the whole site. Not checked: Safari, a screen reader, the
   modern artwork, phase 3 by keyboard.
+- **Done:** the battle simulator, called done by the owner on 2026-12-29, built on this look from the start ([its note](../../notes/archived/2026/12/battle-simulator.md)). Not
+  checked: a real phone, Firefox, Safari, a screen reader.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   A page takes the changed colors through `.look` until step 2.
 - **Next: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
@@ -256,12 +258,12 @@ Pokémon's meta page.
 
 ### Battle simulator
 
-Feature doc: `tools-simulator.md`. Note: `notes/current/2026/12/battle-simulator.md`. Built on this look from the start; its styles are its own
+Feature doc: `tools-simulator.md`. Note: `notes/archived/2026/12/battle-simulator.md`. Built on this look from the start; its styles are its own
 (`SimulatorView`'s tokens, the `Sim*` components), not under `.calc.arcade`.
 
-| Page             | Address            | Status      | Stands out                              | Main work                      |
-| ---------------- | ------------------ | ----------- | --------------------------------------- | ------------------------------ |
-| Battle simulator | `/tools/simulator` | In progress | The turn: damage, knockouts, who's next | In its note, under what's left |
+| Page             | Address            | Status | Stands out                              | Main work                    |
+| ---------------- | ------------------ | ------ | --------------------------------------- | ---------------------------- |
+| Battle simulator | `/tools/simulator` | Done   | The turn: damage, knockouts, who's next | None. Its checks left, above |
 
 ### 6. Usage: rankings and meta pages
 

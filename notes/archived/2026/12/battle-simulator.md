@@ -3,6 +3,8 @@
 Written 2026-12-25. Asked for by the owner: build your own turns and see how they go, turn by turn, up to 4 Pokémon a
 side, with switches, faints, misses, crits and what each turn's end takes.
 
+**Done,** called so by the owner on 2026-12-29 and merged into `redesign`. Not checked: a real phone, Firefox, Safari, a screen reader. The handoff below is as it was then.
+
 ## The plan
 
 - **A page of its own in Tools**, doubles with 4 a side from the start. Teams come from the team builder, and the damage
@@ -191,7 +193,7 @@ The owner's prompt for it, whole:
 ```text
 Battle simulator: measure how fast it would be on a phone, simulated.
 
-Work in the worktree .claude/worktrees/battle-simulator (branch battle-simulator). Read first: "Left off" in notes/current/2026/12/battle-simulator.md, and docs/features/tools-simulator.md. Only measure and report: don't optimize anything until I've seen the numbers.
+Work in the worktree .claude/worktrees/battle-simulator (branch battle-simulator). Read first: "Left off" in notes/archived/2026/12/battle-simulator.md, and docs/features/tools-simulator.md. Only measure and report: don't optimize anything until I've seen the numbers.
 
 Why: the numbers on the move buttons (`expected`) and Review turn (`order`) now come from the simulator, which plays each move on a copy of the battle. On this computer that was about 45 ms for one Pokémon's moves and 50 ms for Review turn, but with several scripts running at once. Never measured on anything slower.
 
