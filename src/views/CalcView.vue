@@ -2026,7 +2026,7 @@ function face(f: Fighter) {
             <template v-if="wide && plates[k]" #title>
               <button
                 type="button"
-                class="plate-open"
+                class="plate-open no-lift"
                 :aria-label="`${nameOf(sides[k])}. ${t('calc.bands.pokemon')}`"
                 @click="picking = { side: k, field: 'pokemon' }"
               >

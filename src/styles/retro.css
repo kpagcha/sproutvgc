@@ -565,6 +565,11 @@
   transform: none;
   box-shadow: 1px 1px 0 var(--ink);
 }
+/* The soft ones with no shadow, as at rest. */
+:root:root :is(a, button).no-lift:hover .soft-badges :is(.type-badge, .category-badge),
+:root:root .soft-badges :is(a, button).no-lift:hover :is(.type-badge, .category-badge) {
+  box-shadow: none;
+}
 @media (prefers-reduced-motion: reduce) {
   :root:root :is(a, button) :is(.type-badge, .category-badge) {
     transition: none;
