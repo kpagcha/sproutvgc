@@ -33,12 +33,16 @@ notch in the item's part alone, and the menu by the name, were mocked up and tur
 **The charts' settings** (the owner, 2026-12-29): Power has none, always counting each one's best move, as the switch by stats alone gave one team two headlines; Speed's are two buttons,
 Tailwind and Trick Room, either or both on. The headings' tooltips on how the numbers are counted are gone from all three.
 
-**No panel folds** (the owner, 2026-12-29): Tournaments, Speed, Bulk and Power are always open, on phones too. Only the types inside Bulk and Power still fold on phones.
+**The panels' layout** (the owner, 2026-12-29): the type gaps are a panel of their own, linked in the row at the top, with every type folded at its foot as the charts Bulk and Power had (a grid of the Pokémon
+against the types was mocked up and turned down). Two columns, kept: Tournaments, its numbers beside the closest teams; Bulk and Power, joined in one panel, their rows level. Under 760px of panel, one column; on phones Bulk and Power are a panel each (the owner).
+`col.mjs` takes their screenshots.
+
+**No panel folds** (the owner, 2026-12-29): Tournaments, Speed, Bulk and Power are always open, on phones too. Only All types folds, at the foot of the type gaps.
 
 **The Bulk and Power charts: one line** (`BalanceRows`), the owner's pick over bars, 2026-12-29, built: a row a Pokémon, both sides on one line, joined, each side's number after it.
 The verdict names who's frail or hits hard, "Your average" is gone, the move counted is under its Pokémon. The curves hid the one that mattered: a team
 "bulkier than most of the meta on both sides" with Torkoal at 19% on the special side. The pinned slot's dock has it too, an icon a row (Claude's call, for the owner to confirm).
-The tiers pages keep the curves (`BalanceLanes`). Next: the reminder under What's left, then ask the owner whether phase 2 is settled, then whether they want a phase 3.
+The tiers pages keep the curves (`BalanceLanes`). Next: ask the owner whether phase 2 is settled, then whether they want a phase 3.
 
 **Speed's chart: a ladder** (`SpeedLadder`), the owner's pick over bars, 2026-12-29, built: the meta's 30 most used at their most common Speed (20 where it's narrow), the team under them, a line from
 each up through the meta, its Speed and the share of the meta it moves first against. The verdict names who's fast and who's slow; the average is gone. The pinned slot's dock has it too. The bars (Speed in ranges
@@ -77,7 +81,7 @@ of one size, the Pokémon that make each up drawn in it, the team standing on th
 
 Built, with the owner:
 
-- **Type gaps** (`TeamGaps`), the owner's idea: at the foot of the team panel, the types more of the team are weak to than resist, and those none
+- **Type gaps** (`TeamGaps`), the owner's idea: at the foot of the team panel (its own panel since 2026-12-29), the types more of the team are weak to than resist, and those none
   of its moves hit super effectively; the four brought to a battle picked there, the rest dimmed and left out.
 - **An empty slot is one dashed box**, "Pokémon": as tall as the slots beside it, so picking one moves nothing under it; one to a row, a short row.
 - **Type gaps says who resists**, by their icons with a quiet word after them ("resist", "immune") at the row's end, under it on phones, nothing where none
@@ -147,6 +151,5 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 
 ## What's left
 
-- **To raise with the owner, Speed's chart being done**: the Types parts of Bulk and Power might be redundant with the team panel's type gaps (the owner, 2026-12-29).
 - Whether the trading cards or a portrait come elsewhere (Share's image, the shared team).
 - The pickers, menus and dialogs wait for step 3.

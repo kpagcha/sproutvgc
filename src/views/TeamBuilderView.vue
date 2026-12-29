@@ -92,7 +92,7 @@ import TeamAtTournaments from '@/components/TeamAtTournaments.vue'
 // side away from the slot, over a backdrop dimming the page but for the slot, which stays as it is to pick on; on
 // phones a dialog over it. Picking one moves on to the next part the slot hasn't got yet. The team goes out as a
 // paste (Showdown's format, `membersPaste`) and comes in from one (`parsePaste`, what it couldn't read said); under it,
-// its Speed against the meta's, with the ways to the speed pages (`TeamSpeed`), then its Defense and Offense, each how it stands against the meta on the physical and special sides and its type coverage
+// its Speed against the meta's, with the ways to the speed pages (`TeamSpeed`), then its Bulk and Power, a panel of the two, each how it stands against the meta on the physical and special sides
 // (`TeamBalance`, the meta's numbers worked out once the page is in, `loadMetaBalance`). What it breaks of the rules (`teamIssues`: Species and
 // Item Clause, more than two Megas; a move twice, another Pokémon's Mega Stone or mask, an ability it can't have, a move not in its learnset) is listed under its name, each part that clashes marked on its slot,
 // and the pickers mark what the other slots have taken already; nothing's stopped, a paste bringing in what it may.
@@ -544,17 +544,22 @@ const spreadsOf = (m: Member) => {
   const id = setsAs(m)
   return (id && data.value?.[id]?.spreads) || []
 }
+// On phones, Bulk and Power are a panel each; wider, one of the two.
+const onPhone = useMediaQuery('(max-width: 720px)')
+const SIDES = ['defense', 'offense'] as const
 // Its sections, as the row of links at its top lists them: the coverage once there's a Pokémon to cover.
 const sections = computed(() => [
   { id: 'sec-teams', label: t('builder.section.teams') },
   { id: 'sec-team', label: t('builder.section.team') },
+  ...(hasAny.value ? [{ id: 'sec-gaps', label: t('builder.gaps') }] : []),
   { id: 'sec-notes', label: t('builder.section.notes') },
   ...(hasAny.value
     ? [
         { id: 'sec-tournaments', label: t('builder.section.tournaments') },
         { id: 'sec-speed', label: t('builder.section.speed') },
-        { id: 'sec-defense', label: t('builder.section.defense') },
-        { id: 'sec-offense', label: t('builder.section.offense') },
+        ...(onPhone.value
+          ? SIDES.map((side) => ({ id: `sec-${side}`, label: t(`builder.section.${side}`) }))
+          : [{ id: 'sec-balance', label: t('builder.section.balance') }]),
       ]
     : []),
 ])
@@ -951,8 +956,8 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
             @clear="clearSlot(i)"
           />
         </ul>
-        <TeamGaps v-if="hasAny" :key="current.id" :members="battling" />
       </section>
+      <TeamGaps v-if="hasAny" id="sec-gaps" :key="current.id" :members="battling" />
       <!-- The reader's own notes on it: its plan, leads, weaknesses. -->
       <section id="sec-notes" class="notes">
         <label for="team-notes" class="notes-label muted">{{ t('builder.section.notes') }}</label>
@@ -1066,8 +1071,26 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         </ModalDialog>
         <div class="insight-panels">
           <TeamSpeed id="sec-speed" :members="battling" :meta="balance" />
-          <TeamBalance id="sec-defense" side="defense" :members="battling" :meta="balance" />
-          <TeamBalance id="sec-offense" side="offense" :members="battling" :meta="balance" />
+          <!-- Its bulk and its power, side by side where there's room; on phones a panel each. -->
+          <template v-if="onPhone">
+            <section v-for="side in SIDES" :id="`sec-${side}`" :key="side" class="panel banded balance-panel">
+              <h2 class="band">{{ t(`builder.section.${side}`) }}</h2>
+              <div class="halves-box alone">
+                <div class="halves">
+                  <TeamBalance :side alone :members="battling" :meta="balance" />
+                </div>
+              </div>
+            </section>
+          </template>
+          <section v-else id="sec-balance" class="panel banded balance-panel">
+            <h2 class="band">{{ t('builder.section.balance') }}</h2>
+            <div class="halves-box">
+              <div class="halves">
+                <TeamBalance side="defense" :members="battling" :meta="balance" />
+                <TeamBalance side="offense" :members="battling" :meta="balance" />
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -1542,6 +1565,34 @@ section {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+}
+/* Bulk and Power: a column each, their parts level, a hairline between; one under the other where there's no room. */
+.balance-panel {
+  padding-bottom: 0;
+}
+.balance-panel > .band {
+  font-family: var(--font-display, inherit);
+  font-size: inherit;
+  font-weight: bold;
+}
+.halves-box {
+  margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) 0;
+  container-type: inline-size;
+}
+.halves-box.alone {
+  margin-top: 0;
+}
+.halves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (min-width: 760px) {
+  .halves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .halves > :last-child {
+    border-left: 1px solid var(--line);
+  }
 }
 .insights.pinning {
   display: grid;

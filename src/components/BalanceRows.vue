@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import { move, pokemon, type PokemonId } from '@/data/dex'
 import { splitForme } from '@/data/pokemon'
 import { t } from '@/i18n'
@@ -28,9 +29,11 @@ const props = defineProps<{
   compact?: boolean
 }>()
 const SIDES = ['physical', 'special'] as const
-/** Two marks nearer than this (of the line's length, short in the dock) would cover each other: one goes up a little,
+/** Two marks nearer than a badge's width, on a line as long as these are, would cover each other: one goes up a little,
  * the other down. */
-const near = computed(() => (props.compact ? 0.14 : 0.07))
+const tracks = useTemplateRef<HTMLElement[]>('tracks')
+const { width } = useElementSize(() => tracks.value?.[0])
+const near = computed(() => (width.value ? 26 / width.value : 0.07))
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const name = (id: PokemonId) => splitForme(id, refName(pokemon(id))).species
 
@@ -90,7 +93,7 @@ function tipOf(p: Plotted, side: Side): string {
         </span>
         <span v-if="r.note" class="note muted">{{ r.note }}</span>
         <template v-else>
-          <span class="track">
+          <span ref="tracks" class="track">
             <span
               v-if="r.to > r.from"
               class="join"

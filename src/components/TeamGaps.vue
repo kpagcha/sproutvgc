@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
-import { X } from '@lucide/vue'
+import { ChevronDown, X } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { TYPES, type TypeId } from '@/data/types'
 import { t, typeName } from '@/i18n'
 import { refName } from '@/i18n/refName'
+import { useOpenState } from '@/composables/useOpenState'
 import type { Battler } from '@/lib/team'
 import { defenseOf, offenseOf } from '@/lib/teamCoverage'
 import PokemonIcon from '@/components/PokemonIcon'
+import TeamCoverage from '@/components/TeamCoverage.vue'
 import TypeIcon from '@/components/TypeIcon'
 
-// The team's type gaps, at the foot of the team builder's team: the types more of its Pokémon are weak to than resist,
+// The team's type gaps, a panel under the team builder's team: the types more of its Pokémon are weak to than resist,
 // or two or more are and no more resist, the worst first, each with who's weak to it and, quietly after them, who resists it, and the types none of them hits super
 // effectively. Of the whole team until the Pokémon brought to a battle are picked, four at most, the rest then dimmed
-// and left out.
+// and left out. At its foot, folded, every type, defending and attacking, a chart each (`TeamCoverage`).
 const props = defineProps<{ members: readonly Battler[] }>()
 
 /** How many a battle takes. */
@@ -70,6 +72,9 @@ const offense = computed<{ head: string; types: TypeId[] } | null>(() => {
     : { head: t('builder.gaps.uncovered'), types: TYPES.filter((type) => !hit.includes(type)) }
 })
 
+// Every type, folded until unfolded, then as last left.
+const { open: allOpen, toggle: toggleAll } = useOpenState('sproutvgc.builder.allTypesOpen', false)
+
 const name = (id: PokemonId) => refName(pokemon(id))
 /** Who resists it, then who's immune, each group with its word after it. */
 const resisting = (w: Weakness) =>
@@ -82,9 +87,9 @@ const resisting = (w: Weakness) =>
 </script>
 
 <template>
-  <section class="gaps">
-    <header class="part-strip">
-      <h2>{{ t('builder.gaps') }}</h2>
+  <section class="panel banded gaps">
+    <h2 class="band">{{ t('builder.gaps') }}</h2>
+    <header class="part-strip first">
       <div class="bring" role="group" :aria-label="t('builder.gaps.bring')">
         <span class="bring-label">{{ t('builder.gaps.bring') }}</span>
         <span class="bring-mons">
@@ -160,6 +165,19 @@ const resisting = (w: Weakness) =>
         </ul>
       </div>
     </div>
+    <div class="all" :class="{ unfolded: allOpen }">
+      <h3 class="part-strip">
+        <button type="button" class="fold" :aria-expanded="allOpen" aria-controls="all-types" @click="toggleAll">
+          {{ t('builder.gaps.all') }}<ChevronDown class="fold-chevron" :size="16" aria-hidden="true" />
+        </button>
+      </h3>
+      <div v-if="allOpen" id="all-types">
+        <h4>{{ t('builder.gaps.defending') }}</h4>
+        <TeamCoverage side="def" :members="counted" />
+        <h4>{{ t('builder.gaps.attacking') }}</h4>
+        <TeamCoverage side="atk" :members="counted" />
+      </div>
+    </div>
   </section>
 </template>
 
@@ -171,15 +189,74 @@ const resisting = (w: Weakness) =>
   flex-wrap: wrap;
   gap: 4px 12px;
 }
-.part-strip h2 {
-  margin: 0;
+.gaps > .band {
+  font-family: var(--font-display, inherit);
   font-size: inherit;
+  font-weight: bold;
+}
+/* Every type, at its foot: its strip all of it the button. */
+.gaps {
+  padding-bottom: 0;
+}
+.all {
+  margin-top: 16px;
+}
+.all.unfolded {
+  padding-bottom: 16px;
+}
+.all:not(.unfolded) {
+  --strip-gap: 0px;
+}
+:root:root:root:root .all:not(.unfolded) .part-strip {
+  border-bottom: 0;
+}
+:root:root:root:root .all .part-strip {
+  padding: 0;
+}
+.fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 var(--panel-pad);
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.fold:hover {
+  background: var(--hover);
+}
+.fold:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
+.fold-chevron {
+  transition: transform 0.15s;
+}
+.unfolded .fold-chevron {
+  transform: rotate(180deg);
+}
+@media (max-width: 720px) {
+  .fold {
+    min-height: 46px;
+  }
+}
+h4 {
+  margin: 0 0 8px;
+  font-size: 1.1em;
+}
+.coverage + h4 {
+  margin-top: 20px;
 }
 .bring {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-left: auto;
   padding-block: 4px;
   letter-spacing: 0;
   text-transform: none;
@@ -349,10 +426,13 @@ ul {
   .bring {
     display: contents;
   }
-  .bring-label {
-    margin-left: auto;
+  /* A chip wider than the screen: who resists under who's weak. */
+  .gaps li {
+    flex-wrap: wrap;
+    max-width: 100%;
   }
   .bring-count {
+    margin-left: auto;
     min-width: 0;
   }
   .bring-clear {

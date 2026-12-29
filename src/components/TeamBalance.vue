@@ -1,12 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useMediaQuery } from '@vueuse/core'
-import { ChevronDown } from '@lucide/vue'
 import { ability, move, pokemon, type AbilityId, type MoveId, type PokemonId } from '@/data/dex'
 import { splitForme } from '@/data/pokemon'
 import { locale, t, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { useOpenState } from '@/composables/useOpenState'
 import type { Battler } from '@/lib/team'
 import {
   defenseVerdict,
@@ -21,25 +18,22 @@ import {
 import BalanceRows from '@/components/BalanceRows.vue'
 import CategoryIcon from '@/components/CategoryIcon'
 import PokemonIcon from '@/components/PokemonIcon'
-import TeamCoverage from '@/components/TeamCoverage.vue'
 
-// One side of the team builder's team, a panel of its own: Defense or Offense
-// (`teamBalance.ts`). Its verdict, a line; then its parts, each under a strip across the panel: the chart against the meta, a row a Pokémon
-// (`BalanceRows`; attacking, by each one's best move; defending, each side's badge tells the
-// meta's share of attacks on it, on hover), what helps each side (guards defending, boosts attacking), and its types (`TeamCoverage`).
-// Wide, what helps in a column beside the chart; narrow, every part under the last. The meta's side comes in after the
-// page (`meta`: undefined until then, placeholders meanwhile; null with no meta, said so). Never folds, but its types
-// on phones. Bare (`bare`), its chart alone, for the pinned slot's dock.
+// One side of the team builder's Bulk and Power, a column each in a panel of the two (`TeamBuilderView`'s `.halves`),
+// their parts level (a subgrid: a row each, and a row for each Pokémon): its name, its verdict, a line, the chart against the meta, a row a Pokémon
+// (`BalanceRows`; attacking, by each one's best move; defending, each side's badge tells the meta's share of attacks on
+// it, on hover), then what helps each side (guards defending, boosts attacking). The meta's side comes in after the
+// page (`meta`: undefined until then, placeholders meanwhile; null with no meta, said so). Bare (`bare`), its chart
+// alone, for the pinned slot's dock.
 const props = defineProps<{
   side: 'defense' | 'offense'
   members: readonly Battler[]
   meta: MetaBalance | null | undefined
   bare?: boolean
+  /** Alone in a panel that names it (a phone's): no heading of its own. */
+  alone?: boolean
 }>()
 
-// Its types, on phones, folded until unfolded, then as last left.
-const narrow = useMediaQuery('(max-width: 720px)')
-const { open: typesOpen, toggle: toggleTypes } = useOpenState(`sproutvgc.builder.${props.side}TypesOpen`, false)
 const defending = props.side === 'defense'
 const meta = computed(() => props.meta ?? null)
 const pending = computed(() => props.meta === undefined)
@@ -126,197 +120,62 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
     :state
     compact
   />
-  <section v-else class="panel banded balance">
-    <h2 class="band">{{ t(`builder.section.${side}`) }}</h2>
+  <section v-else class="half" :style="{ '--mons': team.length }" :aria-label="t(`builder.section.${side}`)">
+    <h3 v-if="!alone" class="part-strip">{{ t(`builder.section.${side}`) }}</h3>
     <!-- Its verdict, a line; a placeholder until the meta's side is in. -->
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
-    <p v-else-if="verdict" class="verdict">{{ verdict }}</p>
-    <div class="dash-wrap">
-      <div class="dash">
-        <!-- The chart against the meta. -->
-        <section class="part chart-part">
-          <header class="part-strip">
-            <h3>{{ t(defending ? 'builder.balance.chartDef' : 'builder.balance.chartAtk') }}</h3>
-          </header>
-          <BalanceRows :team :lanes="teamLanes" :defending :unset="offense?.unset" :tip :side-tip="sideTip" :state />
-        </section>
-
-        <!-- What helps each side. -->
-        <div class="beside">
-          <section class="part">
-            <header class="part-strip">
-              <h3>{{ t(defending ? 'builder.balance.guards' : 'builder.balance.boosts') }}</h3>
-            </header>
-            <p v-if="!helps.length" class="muted helps-none">
-              {{ t(defending ? 'builder.balance.noGuards' : 'builder.balance.noBoosts') }}
-            </p>
-            <div v-for="h in helps" :key="h.side" class="help-group">
-              <span class="help-side">
-                <template v-if="h.side === 'both'"
-                  ><CategoryIcon category="physical" :tip="false" /><CategoryIcon category="special" :tip="false"
-                /></template>
-                <CategoryIcon v-else :category="h.side" :tip="false" />
-              </span>
-              <span class="help-items">
-                <span v-for="x in h.items" :key="`${x.kind}:${x.id}`" v-tip="supportTip(x)" class="chip"
-                  >{{ supportName(x) }}<PokemonIcon v-for="p in x.pokemon" :id="p" :key="p" :scale="0.75"
-                /></span>
-              </span>
-            </div>
-          </section>
-        </div>
-
-        <!-- Its types; on phones folded until unfolded, then as last left. -->
-        <section class="part types-part" :class="{ folded: narrow && !typesOpen }">
-          <header class="part-strip">
-            <button
-              v-if="narrow"
-              type="button"
-              class="fold"
-              :aria-expanded="typesOpen"
-              :aria-controls="`${side}-types`"
-              @click="toggleTypes"
-            >
-              <span class="title">{{ t('builder.balance.types') }}</span>
-              <span class="strip-sub">{{
-                t(defending ? 'builder.balance.typesDef' : 'builder.balance.typesAtk')
-              }}</span>
-              <ChevronDown class="fold-chevron" :size="16" aria-hidden="true" />
-            </button>
-            <template v-else>
-              <h3>{{ t('builder.balance.types') }}</h3>
-              <span class="strip-sub">{{
-                t(defending ? 'builder.balance.typesDef' : 'builder.balance.typesAtk')
-              }}</span>
-            </template>
-          </header>
-          <TeamCoverage v-if="!narrow || typesOpen" :id="`${side}-types`" :side="defending ? 'def' : 'atk'" :members />
-        </section>
+    <p v-else class="verdict">{{ verdict }}</p>
+    <BalanceRows :team :lanes="teamLanes" :defending :unset="offense?.unset" :tip :side-tip="sideTip" :state />
+    <h4 class="part-strip">{{ t(defending ? 'builder.balance.guards' : 'builder.balance.boosts') }}</h4>
+    <div class="helps">
+      <p v-if="!helps.length" class="muted helps-none">
+        {{ t(defending ? 'builder.balance.noGuards' : 'builder.balance.noBoosts') }}
+      </p>
+      <div v-for="h in helps" :key="h.side" class="help-group">
+        <span class="help-side">
+          <template v-if="h.side === 'both'"
+            ><CategoryIcon category="physical" :tip="false" /><CategoryIcon category="special" :tip="false"
+          /></template>
+          <CategoryIcon v-else :category="h.side" :tip="false" />
+        </span>
+        <span class="help-items">
+          <span v-for="x in h.items" :key="`${x.kind}:${x.id}`" v-tip="supportTip(x)" class="chip"
+            >{{ supportName(x) }}<PokemonIcon v-for="p in x.pokemon" :id="p" :key="p" :scale="0.75"
+          /></span>
+        </span>
       </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* Bare: its choice over its chart. */
-.bare {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-/* Its parts reach its foot, their own room under them. */
-.balance {
-  padding-bottom: 0;
-}
-.balance > .band {
-  font-family: var(--font-display, inherit);
-  font-size: inherit;
-  font-weight: bold;
-}
-/* The verdict: the panel's answer, its summary line, over its parts. */
-.verdict {
-  margin: 0 0 var(--panel-pad);
-  font-size: 1.1em;
-  font-weight: bold;
-  line-height: 1.35;
-}
-/* Its parts, across the panel: the chart and what helps side by side (wide), then the types across; laid out by
-   the panel's width (its wrapper the container: a grid can't query its own). */
-.dash-wrap {
-  container-type: inline-size;
-  margin: 0 calc(-1 * var(--panel-pad));
-}
-.dash {
+/* Its parts one under the other, level with the other side's where the two are side by side. */
+.half {
   display: grid;
+  grid-row: span calc(5 + var(--mons));
+  grid-template-rows: subgrid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas: 'chart' 'helps' 'types';
-}
-@container (min-width: 760px) {
-  .dash {
-    grid-template-columns: minmax(0, 1fr) 15rem;
-    grid-template-areas: 'chart helps' 'types types';
-  }
-  .beside {
-    border-left: 1px solid var(--line);
-  }
-}
-.chart-part {
-  grid-area: chart;
-}
-/* Its column's parts, one under the other. */
-.beside {
-  min-width: 0;
-  grid-area: helps;
-}
-.types-part {
-  grid-area: types;
-}
-/* A part: a quiet strip over what answers it. Beside another, a hairline between. */
-.part {
   min-width: 0;
   padding: 0 var(--panel-pad) 16px;
 }
 .part-strip {
-  flex-wrap: wrap;
-  gap: 4px 12px;
-}
-.part-strip h3 {
-  margin: 0;
-  font-size: inherit;
-}
-/* A heading with more to it on hover: how the part's numbers come about. */
-.types-part.folded {
-  --strip-gap: 0px;
-  padding-bottom: 0;
-}
-:root:root:root:root .types-part.folded .part-strip {
-  border-bottom: 0;
-}
-/* The types' strip on phones, the way to fold them: all of it the button, its chevron at the end. */
-.fold {
-  display: flex;
-  flex: 1;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
-  min-height: 46px;
-  margin: 0 calc(-1 * var(--panel-pad));
-  padding: 6px var(--panel-pad);
-  font: inherit;
-  letter-spacing: inherit;
-  text-transform: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.fold:hover {
-  background: var(--hover);
-}
-.fold:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
-}
-.fold-chevron {
-  margin-left: auto;
-  color: var(--muted);
-  transition: transform 0.18s ease;
-}
-.folded .fold-chevron {
-  transform: rotate(-90deg);
-}
-@media (prefers-reduced-motion: reduce) {
-  .fold-chevron {
-    transition: none;
-  }
-}
-.fold .title {
   font-weight: bold;
 }
-.strip-sub {
-  letter-spacing: 0;
-  text-transform: none;
+.verdict {
+  margin: 0 0 12px;
+  font-size: 1.1em;
+  font-weight: bold;
+  line-height: 1.35;
+}
+/* Its chart's rows are the grid's, so each Pokémon's are level on both sides. */
+.half > :deep(.rows) {
+  display: grid;
+  grid-row: span calc(1 + var(--mons));
+  grid-template-rows: subgrid;
+  margin-bottom: 16px;
+}
+.half > :deep(.rows) > ul {
+  display: contents;
 }
 /* What helps: a group per side, its badge (both for both) by its chips. */
 .help-group {
