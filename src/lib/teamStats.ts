@@ -230,6 +230,25 @@ export function closestTeams(teams: readonly TeamEntry[], mons: readonly Pokemon
     .sort((a, b) => b.shared - a.shared || (betterPlaced(a.team, b.team) ? -1 : betterPlaced(b.team, a.team) ? 1 : 0))
 }
 
+/** The change most teams made to a full team: of those with all but one of its Pokémon (`near`), the one they left out
+ * and the one they have instead, from `min` teams up. */
+export function commonChange(near: readonly TeamEntry[], mons: readonly PokemonId[], min = 3) {
+  const of = new Set(mons)
+  const changes = new Map<string, { out: PokemonId; in: PokemonId; teams: TeamEntry[] }>()
+  for (const team of near) {
+    const has = new Set(team.team.map(([p]) => p))
+    const out = mons.find((p) => !has.has(p))
+    const other = [...has].find((p) => !of.has(p))
+    if (!out || !other) continue
+    const key = `${out}>${other}`
+    const c = changes.get(key)
+    if (c) c.teams.push(team)
+    else changes.set(key, { out, in: other, teams: [team] })
+  }
+  const best = [...changes.values()].sort((a, b) => b.teams.length - a.teams.length)[0]
+  return best && best.teams.length >= min ? best : null
+}
+
 /** The largest part of a team being built that teams have brought together (two Pokémon at least), the one on the most
  * teams of its size: its Pokémon and those teams; none when no two of them were ever together. */
 export function largestCore(

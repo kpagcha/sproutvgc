@@ -667,6 +667,16 @@ On the team builder, 2026-12-29, its phase 3: the four Pokémon brought to a bat
 - Saved things as tabs on the panel they fill save a box, and the open one's name isn't said twice.
 - Where it could go: a tournament team's page, the simulator's teams.
 
+## 45. A sentence, then who's like it
+
+On the team builder's Tournaments, 2026-12-29. It was three big numbers beside the closest teams.
+
+- Counts too small for a rate are said in a sentence. "1 team, 100%, —" set large said nothing.
+- A rate stands beside everyone's, and has color only when it's far enough from it to mean something.
+- What's compared with the reader's own is drawn in the reader's order: what's missing grayed in its place, what's there instead after it, by name. The difference is the loudest part of the row, not the faintest.
+- The same as the reader's own takes two rows at most, so the differences always show.
+- Where it could go: a tournament's teams, the Teams page's compositions.
+
 ## Not kept
 
 ### Common values as cards

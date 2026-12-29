@@ -50,8 +50,20 @@ notch in the item's part alone, and the menu by the name, were mocked up and tur
 Tailwind and Trick Room, either or both on. The headings' tooltips on how the numbers are counted are gone from all three.
 
 **The panels' layout** (the owner, 2026-12-29): the type gaps are a panel of their own, linked in the row at the top, with every type folded at its foot as the charts Bulk and Power had (a grid of the Pokémon
-against the types was mocked up and turned down). Two columns, kept: Tournaments, its numbers beside the closest teams; Bulk and Power, joined in one panel, their rows level. Under 760px of panel, one column; on phones Bulk and Power are a panel each (the owner).
+against the types was mocked up and turned down). Two columns, kept: Bulk and Power, joined in one panel, their rows level. Under 760px of panel, one column; on phones Bulk and Power are a panel each (the owner).
 `col.mjs` takes their screenshots.
+
+**Tournaments, reviewed again** (the owner, 2026-12-29): one sentence, then the teams, picked over a list grouped by swap and over repairing the two columns, from [a mockup](https://claude.ai/artifact/324SR7VScGtBF1CsyKsnzk), built the same day in
+place of the two columns. `tour.mjs` takes its screenshots, by case and width.
+
+- **The words** (the owner): "2 teams have your 6 Pokémon. 30 more have 5 of them." Not "brought" nor "bring", not "these six", not "one Pokémon off".
+
+- The sentence says how many teams have the six, and how many five of them (four or fewer, when none has). Top cut and win rate only from 5 teams up, each beside all teams' own; the win rate colored only 2 points or more from 50%.
+- The rows are the panel's width: the team in its own order, the Pokémon left out grayed, then who they ran instead, by name. At most two teams with the same six, then the variations. A core's rows show who was added.
+- A row ends in a blue "›", as the site's links do, its player underlined under the pointer: the name's blue alone didn't show that the row is a link (the owner). For the tournament pages' rows that lead to a page too.
+- Over them, the most common change, when 3 or more teams made it.
+- Open in Teams opens the part of the team that teams have: with a team nobody has, it opened all six, which found nothing.
+- Waiting for the tournament pages (handoff.md, "7. Tournaments"): the player's row (`StandingRow`: medals, flags, its sets in place) and how a core's numbers look on the Teams page.
 
 **No panel folds** (the owner, 2026-12-29): Tournaments, Speed, Bulk and Power are always open, on phones too. Only All types folds, at the foot of the type gaps.
 
@@ -168,6 +180,8 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 2026-12-29, phase 3, the same way: 1280, 1100, 1000, 960, 900, 800, 760, 390 and 360px in dark, 1000px in light: the strip picked and cleared, the charts and
 verdicts following (a team with two Drought setters left out too), a pinned slot, a picker open on one left out, 3 and 9 teams, a long name, an empty team, a tab opened, renamed and starred, the trading cards.
 ESLint on the files changed and the type-check; not the build. Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, signed in (the sync notes).
+
+Tournaments, 2026-12-29, the same way: 1000, 760, 390 and 360px in dark, 1000px in light; teams few, many and none have, three, five and one Pokémon; Open in Teams followed. ESLint on the files changed and the type-check; not the build. Not checked: official events' teams, the keyboard, a real phone, Firefox, Safari, a screen reader.
 
 ## What's left
 
