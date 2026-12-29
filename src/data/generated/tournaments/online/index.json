@@ -22,6 +22,52 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "shaymin-fc-2026-e85d8f": {
+    "id": "shaymin-fc-2026-e85d8f",
+    "n": 1798519773,
+    "key": "6b333bdd1778cf2281e85d8f",
+    "format": 1,
+    "name": "Shaymin FC",
+    "date": "2026-12-29",
+    "players": 18,
+    "topCut": 0,
+    "rounds": 4,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2710, "name": "Mahir PokéVgc" },
+    "platform": "SIM",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b333bdd1778cf2281e85d8f/standings",
+    "teams": 18,
+    "winner": {
+      "player": "GAURAV ",
+      "country": "IN",
+      "team": ["froslassmega", "rillaboom", "heatran", "sneasler", "primarina", "latiasmega"]
+    }
+  },
+  "pomelo-late-night-practice-m-d-2026-e8559a": {
+    "id": "pomelo-late-night-practice-m-d-2026-e8559a",
+    "n": 1798485845,
+    "key": "6b32b7551778cf2281e8559a",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice (M-D)",
+    "date": "2026-12-29",
+    "players": 11,
+    "topCut": 8,
+    "rounds": 8,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b32b7551778cf2281e8559a/standings",
+    "teams": 11,
+    "winner": {
+      "player": "LawrenceVGC",
+      "country": "PH",
+      "team": ["gengarmega", "dragonitemega", "rillaboom", "sneasler", "kingambit", "basculegion"]
+    }
+  },
   "end-of-year-celebration-tour-2026": {
     "id": "end-of-year-celebration-tour-2026",
     "n": 1797991209,
@@ -43,6 +89,29 @@
       "player": "TitanoPigro3",
       "country": "IT",
       "team": ["aerodactyl", "lycanrocdusk", "charizardmegay", "venusaur", "raichumegay", "metagross"]
+    }
+  },
+  "amyverse-vgc-champions-arena-25-cash-prize-2026": {
+    "id": "amyverse-vgc-champions-arena-25-cash-prize-2026",
+    "n": 1797911672,
+    "key": "6b29f478ef9304f9b97ab41c",
+    "format": 1,
+    "name": "Amyverse VGC Champions Arena #25 ❤️ Cash Prize!",
+    "date": "2026-12-28",
+    "players": 95,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2679, "name": "The Amyverse" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b29f478ef9304f9b97ab41c/standings",
+    "teams": 95,
+    "winner": {
+      "player": "TFZ_Jordan",
+      "country": "DE",
+      "team": ["garchompmegaz", "floettemega", "rillaboom", "incineroar", "sneasler", "basculegion"]
     }
   },
   "sketch-academy-sunday-regulation-m-d-tournament-2026-03ef48": {
