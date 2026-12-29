@@ -20,6 +20,9 @@ const props = defineProps<{
   attached?: boolean
   inBar?: boolean
   noBar?: boolean
+  /** What's in its slot is a control, not more of the links: no line under the two, so each stands on its own; narrow, on a
+   * row of its own under them, across. */
+  endBar?: boolean
 }>()
 
 const active = shallowRef<string | null>(null)
@@ -190,7 +193,7 @@ function go(id: string) {
 </script>
 
 <template>
-  <nav class="section-nav" :class="{ attached, 'in-bar': inBar, 'no-bar': noBar }">
+  <nav class="section-nav" :class="{ attached, 'in-bar': inBar, 'no-bar': noBar, 'end-bar': endBar }">
     <div ref="row" class="row">
       <a
         v-for="s in sections"
@@ -283,6 +286,34 @@ function go(id: string) {
   flex: none;
   display: flex;
   align-items: center;
+}
+.section-nav.end-bar {
+  gap: 20px;
+  padding: 4px 0;
+  border-bottom: 0;
+}
+.end-bar .row {
+  gap: 2px;
+}
+.end-bar .link {
+  padding-inline: 8px;
+}
+.end-bar .end {
+  gap: 10px;
+}
+@media (max-width: 959px) {
+  .section-nav.end-bar {
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 0 6px;
+  }
+  .end-bar .row {
+    flex-basis: 100%;
+  }
+  .end-bar .end {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
 }
 .row::-webkit-scrollbar {
   display: none;

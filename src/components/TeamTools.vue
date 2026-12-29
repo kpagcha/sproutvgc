@@ -27,9 +27,15 @@ const link = computed(() => {
   const page = { name: 'tournamentPlayer', params: { id: props.event, placing: String(props.placing) } }
   return new URL(router.resolve(page).href, location.origin).href
 })
+/** A name without its emoji: on a team's tab or in the list, an event's star reads as a control. */
+const plain = (name: string) =>
+  name
+    .replace(/(?:\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)\uFE0F?\u200D?/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 function openTeam() {
   create(
-    t('builder.fromTournament', { player: props.player, event: eventName.value }),
+    t('builder.fromTournament', { player: plain(props.player) || props.player, event: plain(eventName.value) }),
     props.team.slice(0, 6).map(memberFromSlot),
   )
   void router.push({ name: 'teamBuilder' })

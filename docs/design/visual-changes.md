@@ -657,6 +657,16 @@ On the team builder's Speed, 2026-12-29. It was the meta's curve with the team's
 - What's past the end stands at the end, marked, and the axis keeps its scale.
 - Where it could go: the bulk and power tiers' charts.
 
+## 44. One choice the whole page follows
+
+On the team builder, 2026-12-29, its phase 3: the four Pokémon brought to a battle, once picked in one panel for it alone, are picked in a strip stuck to the top.
+
+- A choice that matters to every panel goes where it's always in reach, and every panel follows.
+- What it leaves out stays in place, dimmed: nothing moves, and the rest is still there to compare with. What can still be edited dims less, and comes back whole as it's gone to.
+- The sentences and what depends on the others (the weather they set) are worked out again, not only dimmed.
+- Saved things as tabs on the panel they fill save a box, and the open one's name isn't said twice.
+- Where it could go: a tournament team's page, the simulator's teams.
+
 ## Not kept
 
 ### Common values as cards

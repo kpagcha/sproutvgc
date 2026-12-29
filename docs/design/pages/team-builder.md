@@ -2,20 +2,38 @@
 
 The team builder (`/tools/team-builder`). The whole site's redesign is in [handoff.md](../handoff.md). Written 2026-12-27.
 
-In progress, on branch `redesign-team-builder`: phase 1 settled by the owner on 2026-12-27, phase 2 on 2026-12-29. What stands out: **the team panel**, its six slots, then its
+In progress, on branch `redesign-team-builder`: phase 1 settled by the owner on 2026-12-27, phase 2 on 2026-12-29, phase 3 under way. What stands out: **the team panel**, its six slots, then its
 type gaps, a panel of their own; Tournaments next; Speed, then Bulk & Power after them. Strong color: red and green for
 the types' weaknesses and resists, the win rate and a broken rule; yellow for the Pokémon that Mega Evolves, gold for the open team and
 the charts' views; orange for points left to spend; blue for the panels' bands, the team on the charts, and links.
 
-Every phase, side by side: [its artifact](https://claude.ai/artifact/EHQEHmbHAW9U7kg3EGqDUt), private to the owner. Before, Phase 1 and Phase 2 so far. What
+Every phase, side by side: [its artifact](https://claude.ai/artifact/EHQEHmbHAW9U7kg3EGqDUt), private to the owner. Before, Phase 1, Phase 2 and Phase 3 so far. What
 makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main checkout): `shots.mjs` takes a phase's screenshots, `webp.cjs` converts them.
 
 ## Start here: where it stands
 
 2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
 
-**Next: phase 3**, something inventive for the page, the owner's go-ahead given on 2026-12-29: suggest ideas first, then mock up those picked. A first round (threats, game plans, the last slot tried on, a poster) was set apart the same day as broader than phase 3, for later:
-[team-builder-ideas.md](../../../notes/ideas/2026/12/team-builder-ideas.md). Phase 3 is the page itself: a second round to be picked from. Nothing built.
+**Phase 3**, the owner's go-ahead given on 2026-12-29. A first round of ideas (threats, game plans, the last slot tried on, a poster) was set apart the same day as broader than it, for later:
+[team-builder-ideas.md](../../../notes/ideas/2026/12/team-builder-ideas.md). From the second, about the page itself, the owner picked, 2026-12-29:
+
+- **Built 2026-12-29, from [a mockup](https://claude.ai/artifact/95Gg1UoUR2UUxsi3Q4C5GG): the team strip and the team tabs.** Committed the same day.
+  - **The strip** (`TeamStrip`): the four brought picked beside the links, and the whole page following, in place of Type gaps' Bringing row. On phones a row of its own under the links, with no count nor ×: they
+    sat on the links' row in the mockup, and tapping a Pokémon off is enough (the owner). The slots left out dim too (the owner), less than on the charts, and come back whole to be edited.
+  - The strip stands apart from the links (the owner), with no line under the two (`SectionNav`'s `endBar`): "Bring 0/4", the six alone in a box, and Mega a button of its own, the word alone, icons only with two or more.
+    One box round Bring, the six, "up to 4" with an × and Mega's icon was tried and turned down: five things of one weight, a hole, the Mega's icon twice.
+    Turned down too, from [mockups](https://claude.ai/artifact/GDsTMEPqtKsNiZwchNPy2v): the picked ones on their types' colors, numbered in the order picked, and both. It stays as it is.
+  - **The tabs** (`TeamTabs`): the saved teams standing on the team panel, in place of their own box, with their Pokémon, not names alone (the owner). Those that don't fit are behind "6 more": nothing limits
+    how many are saved. The team's name, once the panel's title, is the open tab's.
+  - Claude's calls, for the owner to confirm: Tournaments stays the whole team's; the strip shows from two Pokémon; tabs keep their order while the page is open; "up to 4" where the count goes before any is picked.
+- **Next task: a Pokémon set up against a target** (the owner's, taking further the idea of dragging the team on the Speed ladder). Pick one of yours and a goal, and get the
+  nature and stat points that reach it, or come as near as they can:
+  - Resist a hit: Charizard's Heat Wave under the sun, or as much as possible (only 1 or 2 of its damage rolls knocking yours out).
+  - Knock out: OHKO a Mega Tyranitar under the sand.
+  - Speed: outspeed a Jolly Basculegion at full Speed, a Chlorophyll Venusaur under the sun, a Farigiraf under Trick Room.
+  - It must be an easy widget, not overly complicated. Open: how much of what's built can go in it (the damage solver's `damageGoal.ts`, the speed solver's `speedReverse.ts`, `SpeedGoal`, the calculator,
+    the speed tiers and comparison), or whether it's made from scratch. Mock it up before building.
+- Turned down for now: an animation as a Pokémon lands in its slot.
 
 **Committed 2026-12-29**: everything so far, phase 2 whole. Ask the owner before committing, as always here.
 
@@ -151,6 +169,10 @@ row, the keyboard, a real phone, Firefox, Safari, a screen reader. `npm run lint
 
 2026-12-28, the same way: an empty team, picking a Pokémon into one, Notes typed in, the type gaps, at 1100, 920, 800, 600, 390 and 360px,
 the slots in dark. `npm run lint`'s ESLint on the files changed and the type-check; not the build.
+
+2026-12-29, phase 3, the same way: 1280, 1100, 1000, 960, 900, 800, 760, 390 and 360px in dark, 1000px in light: the strip picked and cleared, the charts and
+verdicts following (a team with two Drought setters left out too), a pinned slot, a picker open on one left out, 3 and 9 teams, a long name, an empty team, a tab opened, renamed and starred, the trading cards.
+ESLint on the files changed and the type-check; not the build. Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, signed in (the sync notes).
 
 ## What's left
 

@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
-import { ChevronDown, X } from '@lucide/vue'
+import { computed } from 'vue'
+import { ChevronDown } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { TYPES, type TypeId } from '@/data/types'
 import { t, typeName } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { useOpenState } from '@/composables/useOpenState'
-import type { Battler } from '@/lib/team'
+import { broughtOf, type Battler } from '@/lib/team'
 import { defenseOf, offenseOf } from '@/lib/teamCoverage'
 import PokemonIcon from '@/components/PokemonIcon'
 import TeamCoverage from '@/components/TeamCoverage.vue'
@@ -14,24 +14,10 @@ import TypeIcon from '@/components/TypeIcon'
 
 // The team's type gaps, a panel under the team builder's team: the types more of its Pokémon are weak to than resist,
 // or two or more are and no more resist, the worst first, each with who's weak to it and, quietly after them, who resists it, and the types none of them hits super
-// effectively. Of the whole team until the Pokémon brought to a battle are picked, four at most, the rest then dimmed
-// and left out. At its foot, folded, every type, defending and attacking, a chart each (`TeamCoverage`).
+// effectively. Of the Pokémon brought to a battle, once picked in the strip at the page's top (`TeamStrip`). At its foot, folded, every type, defending and attacking, a chart each (`TeamCoverage`).
 const props = defineProps<{ members: readonly Battler[] }>()
 
-/** How many a battle takes. */
-const BROUGHT = 4
-
-const picked = shallowRef<number[]>([])
-const slots = computed(() => props.members.flatMap((m, slot) => (m.as ? [{ slot, id: m.as }] : [])))
-// Those picked that are still there: a slot emptied since is out.
-const brought = computed(() => picked.value.filter((i) => slots.value.some((s) => s.slot === i)))
-const full = computed(() => brought.value.length >= BROUGHT)
-const toggle = (slot: number) =>
-  (picked.value = brought.value.includes(slot) ? brought.value.filter((i) => i !== slot) : [...brought.value, slot])
-
-const counted = computed(() =>
-  brought.value.length ? props.members.filter((_, i) => brought.value.includes(i)) : props.members,
-)
+const counted = computed(() => broughtOf(props.members))
 
 interface Weakness {
   type: TypeId
@@ -89,44 +75,6 @@ const resisting = (w: Weakness) =>
 <template>
   <section class="panel banded gaps">
     <h2 class="band">{{ t('builder.gaps') }}</h2>
-    <header class="part-strip first">
-      <div class="bring" role="group" :aria-label="t('builder.gaps.bring')">
-        <span class="bring-label">{{ t('builder.gaps.bring') }}</span>
-        <span class="bring-mons">
-          <button
-            v-for="s in slots"
-            :key="s.slot"
-            v-tip.brief="name(s.id)"
-            type="button"
-            class="bring-mon"
-            :class="{ on: brought.includes(s.slot), out: brought.length && !brought.includes(s.slot) }"
-            :aria-pressed="brought.includes(s.slot)"
-            :aria-label="name(s.id)"
-            :disabled="full && !brought.includes(s.slot)"
-            @click="toggle(s.slot)"
-          >
-            <PokemonIcon :id="s.id" />
-          </button>
-        </span>
-        <!-- Its room kept, so the icons don't move as they're picked. -->
-        <span class="bring-count" aria-live="polite">{{
-          brought.length
-            ? t('builder.gaps.count', { n: brought.length, of: BROUGHT })
-            : t(slots.length > BROUGHT ? 'builder.gaps.pick' : 'builder.gaps.whole', { n: BROUGHT })
-        }}</span>
-        <button
-          v-tip="t('builder.gaps.whole')"
-          type="button"
-          class="bring-clear"
-          :class="{ unseen: !brought.length }"
-          :disabled="!brought.length"
-          :aria-label="t('builder.gaps.whole')"
-          @click="picked = []"
-        >
-          <X :size="16" aria-hidden="true" />
-        </button>
-      </div>
-    </header>
     <div>
       <div class="answer">
         <h3>{{ t('builder.gaps.weak') }}</h3>
@@ -253,76 +201,6 @@ h4 {
 .coverage + h4 {
   margin-top: 20px;
 }
-.bring {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-block: 4px;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.bring-mons {
-  display: flex;
-  background: var(--cell);
-  border: 1px solid var(--ink);
-}
-.bring-mon {
-  display: flex;
-  padding: 1px 2px;
-  line-height: 0;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.bring-mon + .bring-mon {
-  border-left: 1px solid var(--line);
-}
-.bring-mon:hover:not(:disabled) {
-  background: var(--hover);
-}
-.bring-mon.on {
-  background: var(--sel);
-  box-shadow: var(--sunk);
-}
-.bring-mon.on:hover {
-  background: var(--sel-hover);
-}
-.bring-mon.out :deep(.sheet-icon) {
-  opacity: 0.4;
-  filter: grayscale(1);
-}
-.bring-mon:disabled {
-  cursor: default;
-}
-.bring-mon:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
-}
-.bring-count {
-  min-width: 6.5em;
-  font-variant-numeric: tabular-nums;
-}
-/* Back to the whole team, over the room the count leaves. */
-.bring-clear {
-  display: flex;
-  margin-left: -34px;
-  padding: 5px;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.bring-clear.unseen {
-  visibility: hidden;
-}
-.bring-clear:hover {
-  color: var(--text);
-  background: var(--hover);
-}
-.bring-clear:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -3px;
-}
 /* Its two answers one over the other, a hairline between, each only as tall as its own list: its heading, then its types
    under it, across. */
 .answer + .answer {
@@ -419,36 +297,10 @@ ul {
   align-items: center;
 }
 @media (max-width: 720px) {
-  /* The heading and the count on a line, the Pokémon across the one under it. */
-  :root:root:root:root .part-strip {
-    padding-block: 6px 8px;
-  }
-  .bring {
-    display: contents;
-  }
   /* A chip wider than the screen: who resists under who's weak. */
   .gaps li {
     flex-wrap: wrap;
     max-width: 100%;
-  }
-  .bring-count {
-    margin-left: auto;
-    min-width: 0;
-  }
-  .bring-clear {
-    margin-left: -8px;
-  }
-  .bring-clear.unseen {
-    display: none;
-  }
-  .bring-mons {
-    order: 1;
-    flex-basis: 100%;
-  }
-  .bring-mon {
-    flex: 1;
-    justify-content: center;
-    padding: 3px 0;
   }
 }
 </style>

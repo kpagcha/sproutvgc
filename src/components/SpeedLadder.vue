@@ -105,7 +105,13 @@ const past = (v: number) => v > domain.value.hi
       <span v-for="v in ticks" :key="v" class="tick" :style="{ left: `${x(v)}px` }">{{ v }}</span>
     </div>
     <div class="meta" :style="{ height: `${metaHeight}px` }">
-      <span v-for="(m, i) in mine" :key="i" class="rule" :style="{ left: `${m.at}px` }"></span>
+      <span
+        v-for="(m, i) in mine"
+        :key="i"
+        class="rule"
+        :class="{ 'left-out': m.e.out }"
+        :style="{ left: `${m.at}px` }"
+      ></span>
       <span
         v-for="{ f, at, row } in stacked"
         :key="f.id"
@@ -118,7 +124,7 @@ const past = (v: number) => v > domain.value.hi
       /></span>
     </div>
     <svg v-if="mine.length" class="leads" :width="width" height="18" aria-hidden="true">
-      <path v-for="(m, i) in mine" :key="i" :d="`M${m.at} 0V4L${m.to} 14V18`" />
+      <path v-for="(m, i) in mine" :key="i" :class="{ 'left-out': m.e.out }" :d="`M${m.at} 0V4L${m.to} 14V18`" />
     </svg>
     <div v-if="mine.length" class="team">
       <span
@@ -126,6 +132,7 @@ const past = (v: number) => v > domain.value.hi
         :key="i"
         v-tip:group="mineTip(m.e)"
         class="mine"
+        :class="{ 'left-out': m.e.out }"
         :style="{ left: `${m.to}px`, width: `${MINE_W}px` }"
       >
         <span class="sr-only">{{ name(m.e.pokemon) }}</span>

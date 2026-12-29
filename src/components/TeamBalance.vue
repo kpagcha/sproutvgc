@@ -4,7 +4,7 @@ import { ability, move, pokemon, type AbilityId, type MoveId, type PokemonId } f
 import { splitForme } from '@/data/pokemon'
 import { locale, t, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import type { Battler } from '@/lib/team'
+import { broughtOf, leftOut, type Battler } from '@/lib/team'
 import {
   defenseVerdict,
   offenseVerdict,
@@ -44,10 +44,24 @@ const split = computed(() => meta.value?.physicalShare ?? null)
 
 const defense = computed(() => (defending ? teamDefense(props.members, meta.value) : null))
 const offense = computed(() => (defending ? null : teamOffense(props.members, meta.value)))
-const teamLanes = computed(() => (defense.value ?? offense.value)!.lanes)
+// Of the Pokémon brought to a battle alone, once picked: what the verdict is of, and their places on the chart, as the
+// weather and terrain that count are those they set. Those left out keep the places they have in the whole team.
+const kept = computed(() => broughtOf(props.members))
+const keptDefense = computed(() => (defending ? teamDefense(kept.value, meta.value) : null))
+const keptOffense = computed(() => (defending ? null : teamOffense(kept.value, meta.value)))
+const teamLanes = computed(() => {
+  const all = (defense.value ?? offense.value)!.lanes
+  const four = (keptDefense.value ?? keptOffense.value)!.lanes
+  const lane = (side: Side) => ({
+    side,
+    points: [...four[side].points, ...all[side].points.filter((p) => props.members[p.slot!]?.out)],
+  })
+  return { physical: lane('physical'), special: lane('special') }
+})
+const out = computed(() => leftOut(props.members))
 
 // The chart.
-const team = computed(() => props.members.flatMap((m, slot) => (m.as ? [{ slot, pokemon: m.as }] : [])))
+const team = computed(() => props.members.flatMap((m, slot) => (m.as ? [{ slot, pokemon: m.as, out: m.out }] : [])))
 const state = computed(() => (pending.value ? 'pending' : meta.value ? undefined : 'none'))
 /** Defending, the meta's share of attacks on a side, on its badge's hover. */
 const sideTip = (side: Side) =>
@@ -75,8 +89,8 @@ const named = (ids: PokemonId[], one: MessageKey, many: MessageKey) =>
     : ''
 const verdict = computed((): string | null => {
   if (!meta.value) return null
-  if (defense.value) {
-    const v = defenseVerdict(defense.value)
+  if (keptDefense.value) {
+    const v = defenseVerdict(keptDefense.value)
     return (
       v &&
       ([
@@ -89,7 +103,7 @@ const verdict = computed((): string | null => {
         t('builder.balance.noneFrail'))
     )
   }
-  const v = offenseVerdict(offense.value!)
+  const v = offenseVerdict(keptOffense.value!)
   if (!v) return t('builder.balance.noAttacks')
   const hard =
     v.hard && (named(v.hard, 'builder.balance.hard', 'builder.balance.hardMany') || t('builder.balance.noneHard'))
@@ -139,8 +153,14 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
           <CategoryIcon v-else :category="h.side" :tip="false" />
         </span>
         <span class="help-items">
-          <span v-for="x in h.items" :key="`${x.kind}:${x.id}`" v-tip="supportTip(x)" class="chip"
-            >{{ supportName(x) }}<PokemonIcon v-for="p in x.pokemon" :id="p" :key="p" :scale="0.75"
+          <span
+            v-for="x in h.items"
+            :key="`${x.kind}:${x.id}`"
+            v-tip="supportTip(x)"
+            class="chip"
+            :class="{ 'left-out': x.pokemon.every((p) => out.has(p)) }"
+            >{{ supportName(x)
+            }}<PokemonIcon v-for="p in x.pokemon" :id="p" :key="p" :scale="0.75" :class="{ 'left-out': out.has(p) }"
           /></span>
         </span>
       </div>

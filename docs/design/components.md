@@ -124,6 +124,16 @@ slot's, its menu, is on the card, never on an island.
 Several lie on the page's own color (`--bg`) across the panel, two to a row, 12px apart: on the panel's, dark's black outline is 1.4:1 and they run together. _`TeamSlot`, `typeBands`;
 the team builder's._
 
+## Team strip
+
+A team as joined icons (1px ink, `--hard-xs`) beside the row of links, stuck to the top with it, no line under the two, what it's for and how many before it ("Bring 2/4"), any other switch after it a box of its own: those picked in the selection's yellow, the rest dimmed, and every panel under it following. Narrow, a row of its own
+across, under the links. What's left out of a panel is dimmed in its place (`.left-out`, look), never taken away. _`TeamStrip`, `SectionNav` with `endBar`; the team builder's._
+
+## Tabs on a panel
+
+One of several things of the reader's, each a folder tab on the panel it fills: 2px ink, the open one in the panel's color and joined to it, higher, its name the panel's title; the others on `--panel-alt`,
+their name over what they hold. As many as fit, then "6 more", opening them all. They don't change places while in use. _`TeamTabs`; the team builder's._
+
 ## Compact set
 
 A finished set as a row of chips on as many lines as it takes, each opening its editor, what's missing said on its chip.

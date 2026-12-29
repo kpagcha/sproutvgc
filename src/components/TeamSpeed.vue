@@ -7,7 +7,7 @@ import { locale, t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { useChartModes } from '@/composables/useChartModes'
 import { buildQuery } from '@/lib/speedBuild'
-import type { Battler } from '@/lib/team'
+import { broughtOf, leftOut, type Battler } from '@/lib/team'
 import type { MetaBalance } from '@/lib/teamBalance'
 import { inTailwind, inTrickRoom, speedVerdict, teamSpeed, type ControlKind, type SpeedControl } from '@/lib/teamSpeed'
 import AppLink from '@/components/AppLink'
@@ -45,16 +45,18 @@ function toggle(key: 'tailwind' | 'trickroom') {
 }
 
 const speed = computed(() => teamSpeed(props.members, props.meta?.speed ?? null, mode.value))
+/** Of the Pokémon brought to a battle alone, once picked: what the verdict is of. */
+const kept = computed(() => teamSpeed(broughtOf(props.members), props.meta?.speed ?? null, mode.value))
 const foes = computed(() => props.meta && props.meta.foes)
 
 // The panel's verdict, naming who to know of: who moves before most of the meta, and who after.
 const verdict = computed((): string | null => {
-  const v = speedVerdict(speed.value)
+  const v = speedVerdict(kept.value)
   if (!v) return null
-  const all = speed.value.entries.length
+  const all = kept.value.entries.length
   const say = (key: 'first' | 'last', ids: PokemonId[]) => {
     if (!ids.length) return []
-    const whole = ids.length === all && all > 2
+    const whole = ids.length === all && all > 2 && all === speed.value.entries.length
     const names = whole
       ? t('builder.speed.team')
       : new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(
@@ -66,6 +68,8 @@ const verdict = computed((): string | null => {
   return said.length ? said.join(' ') : t(`builder.speed.middle.${mode.value}`)
 })
 
+// The Pokémon left out of those brought to a battle: dimmed on what has them, what only they have dimmed whole.
+const out = computed(() => leftOut(props.members))
 // What controls Speed: a group per kind, those it has.
 const KINDS: ControlKind[] = ['ours', 'theirs', 'room']
 const control = computed(() =>
@@ -154,8 +158,19 @@ const Bars =
           <div v-for="g in control" :key="g.kind" class="control-group">
             <span class="control-kind muted">{{ t(`builder.speed.control.${g.kind}`) }}</span>
             <span class="control-items">
-              <span v-for="c in g.items" :key="c.move" v-tip="controlTip(c)" class="chip"
-                >{{ refName(move(c.move)) }}<PokemonIcon v-for="p in c.pokemon" :id="p" :key="p" :scale="0.75"
+              <span
+                v-for="c in g.items"
+                :key="c.move"
+                v-tip="controlTip(c)"
+                class="chip"
+                :class="{ 'left-out': c.pokemon.every((p) => out.has(p)) }"
+                >{{ refName(move(c.move))
+                }}<PokemonIcon
+                  v-for="p in c.pokemon"
+                  :id="p"
+                  :key="p"
+                  :scale="0.75"
+                  :class="{ 'left-out': out.has(p) }"
               /></span>
             </span>
           </div>

@@ -9,7 +9,7 @@ import {
   watch,
   type ComponentPublicInstance,
 } from 'vue'
-import { createReusableTemplate, useElementSize, useMediaQuery, watchDebounced } from '@vueuse/core'
+import { createReusableTemplate, useMediaQuery, watchDebounced } from '@vueuse/core'
 import '@/styles/look.css'
 import { shareHistory } from '@/lib/shareLink'
 import { useRouter } from 'vue-router'
@@ -21,7 +21,6 @@ import {
   Copy,
   ImageDown,
   Link2,
-  Pencil,
   PinOff,
   Plus,
   Share2,
@@ -63,7 +62,6 @@ import {
   type Field,
   type Member,
   type Points,
-  type Team,
   type TeamIssue,
 } from '@/lib/team'
 import CommonSetOffer from '@/components/CommonSetOffer.vue'
@@ -84,6 +82,8 @@ import TeamGaps from '@/components/TeamGaps.vue'
 import TeamPicker from '@/components/TeamPicker.vue'
 import TeamSlot from '@/components/TeamSlot.vue'
 import TeamSpeed from '@/components/TeamSpeed.vue'
+import TeamStrip from '@/components/TeamStrip.vue'
+import TeamTabs from '@/components/TeamTabs.vue'
 import SyncNote from '@/components/SyncNote.vue'
 import TeamAtTournaments from '@/components/TeamAtTournaments.vue'
 
@@ -97,7 +97,7 @@ import TeamAtTournaments from '@/components/TeamAtTournaments.vue'
 // Item Clause, more than two Megas; a move twice, another Pokémon's Mega Stone or mask, an ability it can't have, a move not in its learnset) is listed under its name, each part that clashes marked on its slot,
 // and the pickers mark what the other slots have taken already; nothing's stopped, a paste bringing in what it may.
 // Every team
-// is saved in this browser as it's edited (`useTeams`), listed over the open one, the starred first.
+// is saved in this browser as it's edited (`useTeams`), a tab each on the open one's panel (`TeamTabs`), the starred first.
 const { teams, current, open, create, touch, remove, removeAll, duplicate, star } = useTeams()
 const { snapshot, data } = useMeta()
 // The tournaments' whole sets, the common sets to load.
@@ -526,7 +526,20 @@ const hasAny = computed(() => members.value.some((m) => m.pokemon))
 // Which slot Mega Evolves in the insights (one at most, as in a battle), and the slots as they battle for them;
 // toggling a slot's Mega makes it the one, or none when it was.
 const evolving = computed(() => (current.value ? evolvingSlot(current.value) : null))
-const battling = computed(() => battlers(members.value, evolving.value))
+// The slots brought to a battle, four at most, picked in the strip at the page's top (`TeamStrip`): every panel but its
+// tournaments then goes by them, the rest dimmed. None picked, the whole team; not saved with it.
+const picked = shallowRef<readonly number[]>([])
+watch(
+  () => current.value?.id,
+  () => (picked.value = []),
+)
+// Those picked still there: a slot emptied since is out.
+const brought = computed({
+  get: () => picked.value.filter((i) => members.value[i]?.pokemon),
+  set: (v) => (picked.value = v),
+})
+const battling = computed(() => battlers(members.value, evolving.value, brought.value))
+const strip = computed(() => battling.value.flatMap((m, slot) => (m.as ? [{ slot, id: m.as }] : [])))
 // The slots holding their Mega Stone, each with its Mega: at hand in the row of section links, stuck to the top.
 const stoneHolders = computed(() =>
   members.value.flatMap((m, slot) => {
@@ -549,7 +562,6 @@ const onPhone = useMediaQuery('(max-width: 720px)')
 const SIDES = ['defense', 'offense'] as const
 // Its sections, as the row of links at its top lists them: the coverage once there's a Pokémon to cover.
 const sections = computed(() => [
-  { id: 'sec-teams', label: t('builder.section.teams') },
   { id: 'sec-team', label: t('builder.section.team') },
   ...(hasAny.value ? [{ id: 'sec-gaps', label: t('builder.gaps') }] : []),
   { id: 'sec-notes', label: t('builder.section.notes') },
@@ -697,15 +709,9 @@ const shareChanged = computed(() => !!sharedHash.value && !!nowHash.value && now
 const localOnly = computed(() => !!current.value && !!sync.value?.localOnly.includes(current.value.id))
 const teamsCap = computed(() => sync.value?.cap ?? 0)
 
-// The saved teams on one row while they fit; past it, a button showing the open one, opening every team in a dialog
-// over the page (`ModalDialog`; closed as a team opens). The row is kept laid out (hidden) while folded, measured to
-// know when it fits again; a team's chip drawn once for both.
-const [DefineTeam, ReuseTeam] = createReusableTemplate<{ team: Team }>()
-const savedBox = useTemplateRef<HTMLElement>('savedBox')
-const savedRow = useTemplateRef<HTMLElement>('savedRow')
-const { width: boxWidth } = useElementSize(savedBox)
-const { width: rowWidth } = useElementSize(savedRow)
-const folded = computed(() => rowWidth.value > boxWidth.value + 0.5)
+// The teams with a tab: the saved ones, and the open one while it has no Pokémon yet. All of them in a dialog over the
+// page (`ModalDialog`; closed as a team opens), from the tabs' last where they don't all fit.
+const tabTeams = computed(() => teams.value.filter((tm) => tm === current.value || savedTeams.value.includes(tm)))
 const menuOpen = shallowRef(false)
 watch(
   () => current.value?.id,
@@ -715,28 +721,44 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
 </script>
 
 <template>
-  <div class="builder look">
+  <div class="builder look" :class="{ 'with-strip': strip.length > 1 }">
     <!-- Its sections, a row of links stuck to the top, the one being read marked. -->
-    <SectionNav :sections>
-      <!-- The team's Megas, at hand as the page scrolls: the one that Mega Evolves in the insights pressed. -->
-      <span v-if="stoneHolders.length" class="megas" role="group" :aria-label="t('builder.mega')">
+    <SectionNav :sections :end-bar="strip.length > 1">
+      <!-- Its Pokémon, those brought to a battle picked there, the page following. -->
+      <TeamStrip v-if="strip.length > 1" v-model="brought" class="nav-strip" :slots="strip" />
+      <!-- The team's Mega, at hand as the page scrolls: whether it Mega Evolves in the insights; with more than one, an icon
+           each, the one that does pressed. -->
+      <button
+        v-if="stoneHolders.length === 1"
+        v-tip="refName(pokemon(stoneHolders[0]!.mega))"
+        type="button"
+        class="mega-one"
+        :class="{ on: evolving === stoneHolders[0]!.slot }"
+        :aria-pressed="evolving === stoneHolders[0]!.slot"
+        @click="toggleMega(stoneHolders[0]!.slot)"
+      >
+        {{ t('builder.mega') }}
+      </button>
+      <span v-else-if="stoneHolders.length" class="megas" role="group" :aria-label="t('builder.mega')">
         <span class="megas-label muted" aria-hidden="true">{{ t('builder.mega') }}</span>
-        <button
-          v-for="h in stoneHolders"
-          :key="h.slot"
-          v-tip.brief="refName(pokemon(h.mega))"
-          type="button"
-          class="mega-pick"
-          :class="{ on: evolving === h.slot }"
-          :aria-pressed="evolving === h.slot"
-          :aria-label="refName(pokemon(h.mega))"
-          @click="toggleMega(h.slot)"
-        >
-          <PokemonIcon :id="h.mega" :scale="0.75" />
-        </button>
+        <span class="mega-picks">
+          <button
+            v-for="h in stoneHolders"
+            :key="h.slot"
+            v-tip.brief="refName(pokemon(h.mega))"
+            type="button"
+            class="mega-pick"
+            :class="{ on: evolving === h.slot }"
+            :aria-pressed="evolving === h.slot"
+            :aria-label="refName(pokemon(h.mega))"
+            @click="toggleMega(h.slot)"
+          >
+            <PokemonIcon :id="h.mega" />
+          </button>
+        </span>
       </span>
     </SectionNav>
-    <section id="sec-teams" class="panel">
+    <header class="page-head">
       <div class="head">
         <h1>{{ t('title.teamBuilder') }}</h1>
         <!-- Starting a team, or bringing one in, on the heading's line. -->
@@ -750,213 +772,211 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         </span>
         <MetaDialog v-if="snapshot" class="head-meta" />
       </div>
-      <!-- A saved team's chip: its star, its name and Pokémon opening it, duplicating and deleting it. -->
-      <DefineTeam v-slot="{ team }">
-        <li class="saved-team" :class="{ on: team.id === current?.id }">
-          <button
-            v-tip="t(team.starred ? 'builder.unstar' : 'builder.star')"
-            type="button"
-            class="icon-btn star"
-            :class="{ starred: team.starred }"
-            :aria-pressed="!!team.starred"
-            :aria-label="t(team.starred ? 'builder.unstar' : 'builder.star')"
-            @click="star(team.id)"
-          >
-            <Star :size="14" aria-hidden="true" />
-          </button>
-          <button type="button" class="saved-open" @click="open(team.id)">
-            <span class="saved-name">{{ team.name || t('builder.untitled') }}</span>
-            <span class="saved-icons"><PokemonIcon v-for="(p, i) in icons(team.members)" :id="p" :key="i" /></span>
-          </button>
-          <button
-            v-tip="t('builder.duplicate')"
-            type="button"
-            class="icon-btn"
-            :aria-label="t('builder.duplicate')"
-            @click="duplicate(team.id, t('builder.copyOf', { name: team.name || t('builder.untitled') }))"
-          >
-            <Copy :size="14" aria-hidden="true" />
-          </button>
-          <button
-            v-tip="t('builder.delete')"
-            type="button"
-            class="icon-btn"
-            :aria-label="t('builder.delete')"
-            @click="removeTeam(team.id, team.name)"
-          >
-            <Trash2 :size="14" aria-hidden="true" />
-          </button>
-        </li>
-      </DefineTeam>
-      <!-- The saved teams, the starred first, the open one marked: a row while they fit, else a drop-down. -->
-      <div ref="savedBox" class="saved-box" :class="{ folded }">
-        <ul ref="savedRow" class="saved" :aria-label="t('builder.saved')" :inert="folded">
-          <ReuseTeam v-for="team in teams" :key="team.id" :team />
-        </ul>
-        <button
-          v-if="folded"
-          type="button"
-          class="saved-toggle"
-          aria-haspopup="dialog"
-          :aria-expanded="menuOpen"
-          @click="menuOpen = true"
-        >
-          <span class="saved-name">{{ current?.name || t('builder.untitled') }}</span>
-          <!-- Its six slots, an empty one a placeholder, so on phones the row under its name is never blank. -->
-          <span class="saved-icons">
-            <template v-for="(m, i) in members" :key="i">
-              <PokemonIcon v-if="m.pokemon" :id="m.pokemon" />
-              <span v-else class="icon-blank" aria-hidden="true"></span>
-            </template>
-          </span>
-          <span v-if="savedTeams.length" class="muted saved-count">{{
-            savedTeams.length === 1 ? t('builder.teamsCountOne') : t('builder.teamsCount', { n: savedTeams.length })
-          }}</span>
-        </button>
-      </div>
       <SyncNote part="teams" />
       <p v-if="localOnly" class="sync-note muted">{{ t('builder.sync.localOnly', { cap: teamsCap }) }}</p>
-      <ModalDialog v-model:open="menuOpen" :label="t('builder.saved')">
-        <div class="look panel saved-dialog">
-          <!-- Its heading, and at its end the way to delete them all, quiet, as the site's other clearing is. -->
-          <div class="saved-head">
-            <h2>{{ t('builder.saved') }}</h2>
-            <button type="button" class="btn quiet small" @click="removeAllTeams">
-              <Trash2 :size="14" aria-hidden="true" />{{ t('builder.deleteAll') }}
-            </button>
-          </div>
-          <ul class="saved-list" :aria-label="t('builder.saved')">
-            <ReuseTeam v-for="team in savedTeams" :key="team.id" :team />
-          </ul>
+    </header>
+    <!-- Every saved team: its star, its name and Pokémon opening it, duplicating and deleting it. -->
+    <ModalDialog v-model:open="menuOpen" :label="t('builder.saved')">
+      <div class="look panel saved-dialog">
+        <!-- Its heading, and at its end the way to delete them all, quiet, as the site's other clearing is. -->
+        <div class="saved-head">
+          <h2>{{ t('builder.saved') }}</h2>
+          <button type="button" class="btn quiet small" @click="removeAllTeams">
+            <Trash2 :size="14" aria-hidden="true" />{{ t('builder.deleteAll') }}
+          </button>
         </div>
-      </ModalDialog>
-    </section>
+        <ul class="saved-list" :aria-label="t('builder.saved')">
+          <li v-for="team in savedTeams" :key="team.id" class="saved-team" :class="{ on: team.id === current?.id }">
+            <button
+              v-tip="t(team.starred ? 'builder.unstar' : 'builder.star')"
+              type="button"
+              class="icon-btn star"
+              :class="{ starred: team.starred }"
+              :aria-pressed="!!team.starred"
+              :aria-label="t(team.starred ? 'builder.unstar' : 'builder.star')"
+              @click="star(team.id)"
+            >
+              <Star :size="14" aria-hidden="true" />
+            </button>
+            <button type="button" class="saved-open" @click="open(team.id)">
+              <span class="saved-name">{{ team.name || t('builder.untitled') }}</span>
+              <span class="saved-icons"><PokemonIcon v-for="(p, i) in icons(team.members)" :id="p" :key="i" /></span>
+            </button>
+            <button
+              v-tip="t('builder.duplicate')"
+              type="button"
+              class="icon-btn"
+              :aria-label="t('builder.duplicate')"
+              @click="duplicate(team.id, t('builder.copyOf', { name: team.name || t('builder.untitled') }))"
+            >
+              <Copy :size="14" aria-hidden="true" />
+            </button>
+            <button
+              v-tip="t('builder.delete')"
+              type="button"
+              class="icon-btn"
+              :aria-label="t('builder.delete')"
+              @click="removeTeam(team.id, team.name)"
+            >
+              <Trash2 :size="14" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
+      </div>
+    </ModalDialog>
 
     <div v-if="current" class="work">
-      <section id="sec-team" class="panel team-panel">
-        <div class="team-head">
-          <!-- The panel's title, written in place, a pencil after it saying so; its text again, unseen, is what makes it
-               as wide as it is. -->
-          <label class="team-title">
-            <span class="team-name-box" :data-text="name || t('builder.untitled')">
-              <input
-                v-model="name"
-                class="team-name"
-                size="1"
-                :placeholder="t('builder.untitled')"
-                :aria-label="t('builder.name')"
-              />
-            </span>
-            <Pencil class="team-pencil" :size="14" aria-hidden="true" />
-          </label>
-          <!-- Out of the team: copied as a paste, or shared as an image (its dialog outside the menu, which closes). -->
-          <OptionsMenu v-if="hasAny" :title="t('builder.share')">
-            <template #button="{ open: on, toggle }">
-              <button
-                type="button"
-                class="btn quiet common-all share-toggle"
-                :class="{ changed: shareChanged }"
-                :aria-expanded="on"
-                @click="toggle"
-              >
-                <Share2 :size="14" aria-hidden="true" />{{ t('builder.share') }}
-                <ChevronDown class="chevron" :class="{ open: on }" :size="14" aria-hidden="true" />
-                <span v-if="shareChanged" class="dot" aria-hidden="true" />
-              </button>
-            </template>
-            <template #default="{ close }">
-              <button type="button" class="menu-item" @click="copyPaste(close)">
-                <component :is="pasteCopied ? Check : ClipboardCopy" :size="14" aria-hidden="true" />{{
-                  t(pasteCopied ? 'tournaments.pasteCopied' : 'tournaments.copyPaste')
-                }}
-              </button>
-              <button type="button" class="menu-item" @click="(close(), shareImage?.show())">
-                <ImageDown :size="14" aria-hidden="true" />{{ t('share.button') }}
-              </button>
-              <button
-                v-if="ACCOUNTS"
-                type="button"
-                class="menu-item"
-                :class="{ 'with-sub': shareChanged }"
-                @click="(close(), shareLink())"
-              >
-                <Link2 :size="14" aria-hidden="true" />
-                <span class="item-text">
-                  {{ t('shareLink.button') }}
-                  <span v-if="shareChanged" class="item-sub">{{
-                    t(shareHistory ? 'shareLink.changedNew' : 'shareLink.changedUpdate')
-                  }}</span>
-                </span>
-              </button>
-            </template>
-          </OptionsMenu>
-          <ShareLinkDialog v-if="ACCOUNTS" ref="linkDialog" :team="current" @closed="checkShared" />
-          <ShareTeamImage
-            v-if="hasAny"
-            ref="shareImage"
-            no-button
-            :team="shareSlots"
-            :points="sharePoints"
-            :title="name || t('builder.untitled')"
-            :file="name || 'team'"
-          />
-          <!-- What the meta shown runs most, put in every slot at once: their sets, or their spreads alone. -->
-          <OptionsMenu v-if="hasAny" :title="t('builder.common')">
-            <template #button="{ open: on, toggle }">
-              <button type="button" class="btn quiet common-all" :aria-expanded="on" @click="toggle">
-                <Sparkles :size="14" aria-hidden="true" />{{ t('builder.common') }}
-                <ChevronDown class="chevron" :class="{ open: on }" :size="14" aria-hidden="true" />
-              </button>
-            </template>
-            <template #default="{ close }">
-              <button
-                type="button"
-                class="menu-item"
-                :disabled="!commonSets.length"
-                @click="(close(), applyCommonSets())"
-              >
-                {{ t('builder.commonSets') }}
-              </button>
-              <fieldset>
-                <legend>{{ t('builder.commonSpreads') }}</legend>
+      <div id="sec-team" class="team-wrap">
+        <TeamTabs
+          v-model:name="name"
+          :teams="tabTeams"
+          :current
+          :expanded="menuOpen"
+          @open="open"
+          @star="star(current.id)"
+          @more="menuOpen = true"
+        />
+        <section class="panel team-panel">
+          <div class="team-head">
+            <!-- Out of the team: copied as a paste, or shared as an image (its dialog outside the menu, which closes). -->
+            <OptionsMenu :title="t('builder.share')">
+              <template #button="{ open: on, toggle }">
                 <button
-                  v-for="mode in SPREAD_MODES"
-                  :key="mode"
+                  type="button"
+                  class="btn quiet common-all share-toggle"
+                  :class="{ changed: shareChanged }"
+                  :disabled="!hasAny"
+                  :aria-expanded="on"
+                  @click="toggle"
+                >
+                  <Share2 :size="14" aria-hidden="true" />{{ t('builder.share') }}
+                  <ChevronDown class="chevron" :class="{ open: on }" :size="14" aria-hidden="true" />
+                  <span v-if="shareChanged" class="dot" aria-hidden="true" />
+                </button>
+              </template>
+              <template #default="{ close }">
+                <button type="button" class="menu-item" @click="copyPaste(close)">
+                  <component :is="pasteCopied ? Check : ClipboardCopy" :size="14" aria-hidden="true" />{{
+                    t(pasteCopied ? 'tournaments.pasteCopied' : 'tournaments.copyPaste')
+                  }}
+                </button>
+                <button type="button" class="menu-item" @click="(close(), shareImage?.show())">
+                  <ImageDown :size="14" aria-hidden="true" />{{ t('share.button') }}
+                </button>
+                <button
+                  v-if="ACCOUNTS"
                   type="button"
                   class="menu-item"
-                  :disabled="!commonSpreads[mode].length"
-                  @click="(close(), applyCommonSpreads(mode))"
+                  :class="{ 'with-sub': shareChanged }"
+                  @click="(close(), shareLink())"
                 >
-                  {{ t(`builder.commonSpreads.${mode}`) }}
+                  <Link2 :size="14" aria-hidden="true" />
+                  <span class="item-text">
+                    {{ t('shareLink.button') }}
+                    <span v-if="shareChanged" class="item-sub">{{
+                      t(shareHistory ? 'shareLink.changedNew' : 'shareLink.changedUpdate')
+                    }}</span>
+                  </span>
                 </button>
-              </fieldset>
-            </template>
-          </OptionsMenu>
-        </div>
-        <ul v-if="issues.length" class="issues" aria-live="polite">
-          <li v-for="(i, n) in issues" :key="n">{{ issueText(i) }}</li>
-        </ul>
-        <ul class="sets" :class="{ cards: look === 'cards' }">
-          <component
-            :is="Slot"
-            v-for="(m, i) in members"
-            :key="i"
-            :ref="(el) => setSlotEl(i, el)"
-            :member="m"
-            :active="picking?.slot === i ? picking.field : null"
-            :clashes="clashes[i]"
-            :evolved="evolving === i"
-            :hint="i === 0 && !hasAny"
-            pinnable
-            :pinned="pinned === i"
-            @mega="toggleMega(i)"
-            @pin="togglePin(i)"
-            @field="picking = { slot: i, field: $event }"
-            @change="update(i, $event)"
-            @clear="clearSlot(i)"
-          />
-        </ul>
-      </section>
+              </template>
+            </OptionsMenu>
+            <ShareLinkDialog v-if="ACCOUNTS" ref="linkDialog" :team="current" @closed="checkShared" />
+            <ShareTeamImage
+              v-if="hasAny"
+              ref="shareImage"
+              no-button
+              :team="shareSlots"
+              :points="sharePoints"
+              :title="name || t('builder.untitled')"
+              :file="name || 'team'"
+            />
+            <!-- What the meta shown runs most, put in every slot at once: their sets, or their spreads alone. -->
+            <OptionsMenu :title="t('builder.common')">
+              <template #button="{ open: on, toggle }">
+                <button
+                  type="button"
+                  class="btn quiet common-all"
+                  :disabled="!hasAny"
+                  :aria-expanded="on"
+                  @click="toggle"
+                >
+                  <Sparkles :size="14" aria-hidden="true" />{{ t('builder.common') }}
+                  <ChevronDown class="chevron" :class="{ open: on }" :size="14" aria-hidden="true" />
+                </button>
+              </template>
+              <template #default="{ close }">
+                <button
+                  type="button"
+                  class="menu-item"
+                  :disabled="!commonSets.length"
+                  @click="(close(), applyCommonSets())"
+                >
+                  {{ t('builder.commonSets') }}
+                </button>
+                <fieldset>
+                  <legend>{{ t('builder.commonSpreads') }}</legend>
+                  <button
+                    v-for="mode in SPREAD_MODES"
+                    :key="mode"
+                    type="button"
+                    class="menu-item"
+                    :disabled="!commonSpreads[mode].length"
+                    @click="(close(), applyCommonSpreads(mode))"
+                  >
+                    {{ t(`builder.commonSpreads.${mode}`) }}
+                  </button>
+                </fieldset>
+              </template>
+            </OptionsMenu>
+            <span class="team-actions">
+              <button
+                v-tip="t('builder.duplicate')"
+                type="button"
+                class="icon-btn"
+                :disabled="!hasAny"
+                :aria-label="t('builder.duplicate')"
+                @click="duplicate(current.id, t('builder.copyOf', { name: name || t('builder.untitled') }))"
+              >
+                <Copy :size="16" aria-hidden="true" />
+              </button>
+              <button
+                v-tip="t('builder.delete')"
+                type="button"
+                class="icon-btn"
+                :disabled="!hasAny"
+                :aria-label="t('builder.delete')"
+                @click="removeTeam(current.id, name)"
+              >
+                <Trash2 :size="16" aria-hidden="true" />
+              </button>
+            </span>
+          </div>
+          <ul v-if="issues.length" class="issues" aria-live="polite">
+            <li v-for="(i, n) in issues" :key="n">{{ issueText(i) }}</li>
+          </ul>
+          <ul class="sets" :class="{ cards: look === 'cards' }">
+            <component
+              :is="Slot"
+              v-for="(m, i) in members"
+              :key="i"
+              :ref="(el) => setSlotEl(i, el)"
+              :member="m"
+              :active="picking?.slot === i ? picking.field : null"
+              :clashes="clashes[i]"
+              :evolved="evolving === i"
+              :hint="i === 0 && !hasAny"
+              :class="{ 'left-out': battling[i]?.out && picking?.slot !== i }"
+              pinnable
+              :pinned="pinned === i"
+              @mega="toggleMega(i)"
+              @pin="togglePin(i)"
+              @field="picking = { slot: i, field: $event }"
+              @change="update(i, $event)"
+              @clear="clearSlot(i)"
+            />
+          </ul>
+        </section>
+      </div>
       <TeamGaps v-if="hasAny" id="sec-gaps" :key="current.id" :members="battling" />
       <!-- The reader's own notes on it: its plan, leads, weaknesses. -->
       <section id="sec-notes" class="notes">
@@ -1301,8 +1321,21 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
   gap: 12px;
 }
 /* Room above a section scrolled to for the row of links stuck to the top. */
-section {
+section,
+.team-wrap {
   scroll-margin-top: 48px;
+}
+/* The team's strip on a row of its own under the links. */
+@media (max-width: 959px) {
+  .builder.with-strip :is(section, .team-wrap) {
+    scroll-margin-top: 96px;
+  }
+}
+/* On phones the strip takes what its Mega leaves of their row. */
+@media (max-width: 720px) {
+  .nav-strip {
+    flex: 1;
+  }
 }
 .head {
   display: flex;
@@ -1316,65 +1349,12 @@ section {
 .head-meta {
   margin-left: auto;
 }
-/* The saved teams: one row, as wide as they are (measured against the box to fold them away). The row kept laid out
-   while folded clipped to the box, so it doesn't widen the page (on phones, the page laid out as wide as it, which
-   unsticks what sticks to the top); the drop-down's shadow let through. */
-.saved-box {
-  position: relative;
-  margin-top: 12px;
-  overflow-x: clip;
-  overflow-clip-margin: 8px;
-}
-.saved {
-  display: flex;
-  gap: 6px;
-  width: max-content;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* Folded: the row kept laid out but unseen, for measuring; the drop-down in its place. */
-.saved-box.folded > .saved {
-  position: absolute;
-  top: 0;
-  left: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-.saved-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  max-width: 100%;
-  padding: 2px 8px;
-  font: inherit;
-  color: inherit;
-  background: var(--panel);
-  border: 1px solid var(--ink);
-  cursor: pointer;
-}
-.saved-toggle:hover {
-  background: var(--hover);
-}
-.saved-toggle:active {
-  box-shadow: var(--sunk);
-}
-.saved-toggle:focus-visible,
-.saved-team :is(.saved-open, .icon-btn):focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: -2px;
-}
 /* A drop-down's button's chevron, turned over while it's open. */
 .chevron {
   transition: transform 0.15s;
 }
 .chevron.open {
   transform: rotate(180deg);
-}
-.saved-count {
-  font-size: 0.85em;
-  white-space: nowrap;
 }
 /* Syncing the teams not going well, under them. */
 .sync-note {
@@ -1385,25 +1365,7 @@ section {
   margin: 8px 0 0;
   font-size: 0.85em;
 }
-/* On phones, the open one's name and how many teams over its Pokémon, so the button keeps to the screen. */
 @media (max-width: 720px) {
-  .saved-toggle {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'name count' 'icons icons';
-    align-items: center;
-    width: 100%;
-    text-align: left;
-  }
-  .saved-toggle > .saved-name {
-    grid-area: name;
-  }
-  .saved-toggle > .saved-icons {
-    grid-area: icons;
-  }
-  .saved-toggle > .saved-count {
-    grid-area: count;
-  }
   /* In the dialog, a team's duplicate and delete one over the other, leaving its Pokémon the room. */
   .saved-list .saved-team {
     display: grid;
@@ -1495,21 +1457,6 @@ section {
   display: inline-flex;
   min-height: 30px;
   align-items: center;
-}
-/* An empty slot, as big as a Pokémon's icon: a small dashed box in its middle. */
-.icon-blank {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 30px;
-}
-.icon-blank::before {
-  content: '';
-  width: 18px;
-  height: 18px;
-  border: 1px dashed var(--border);
 }
 /* Its icon centered in it, not on a line of text's baseline, so it sits level with the name and the Pokémon. */
 .icon-btn {
@@ -1712,6 +1659,23 @@ section {
   gap: 8px;
   margin-bottom: 10px;
 }
+/* Its duplicate and delete at the row's end. */
+.team-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+}
+.team-actions .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+.team-actions .icon-btn:hover:not(:disabled) {
+  background: var(--hover);
+}
+.team-actions .icon-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 /* As the paste's copy beside it, its drop-down's chevron at its end. */
 .common-all {
   font-size: 0.875em;
@@ -1751,67 +1715,32 @@ section {
   font-size: 0.85em;
   color: var(--muted);
 }
-.team-title {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  min-width: 0;
-  cursor: text;
-}
-.team-name-box {
-  display: grid;
-  min-width: 0;
-  margin-left: -7px;
-}
-.team-name-box::after,
-:root:root .team-name {
-  grid-area: 1 / 1;
-  width: 100%;
-  min-width: 0;
-  padding: 3px 6px;
-  overflow: hidden;
-  font: inherit;
-  font-size: 1.4em;
-  font-weight: bold;
-  line-height: 1.25;
-  color: inherit;
-  text-overflow: ellipsis;
-  white-space: pre;
-  background: none;
-  border: 1px solid transparent;
-}
-.team-name-box::after {
-  content: attr(data-text);
-  visibility: hidden;
-}
-:root:root .team-title:hover .team-name:not(:focus) {
-  background: var(--hover);
-}
-.team-pencil {
-  flex: none;
-  margin-left: 4px;
-  color: var(--muted);
-  opacity: 0.75;
-}
-.team-title:hover .team-pencil {
-  color: var(--text);
-  opacity: 1;
-}
-/* On phones the name the row's width, the way to copy the team under it; the data beside the title, over the buttons. */
+/* On phones the ways to start a team on a row under the title, the data beside it. */
 @media (max-width: 720px) {
   .head-actions {
     order: 1;
     flex-basis: 100%;
   }
   .team-head {
-    flex-wrap: wrap;
+    gap: 6px;
   }
-  .team-title {
-    flex-basis: 100%;
+  .team-actions {
+    gap: 0;
   }
-  .team-name-box::after,
-  :root:root .team-name {
-    font-size: 1.25em;
+  .team-actions .icon-btn {
+    width: 28px;
+  }
+}
+@media (max-width: 379px) {
+  .team-head {
+    gap: 4px;
+  }
+  .team-head .common-all {
+    gap: 4px;
+    padding-inline: 5px;
+  }
+  .team-actions .icon-btn {
+    width: 26px;
   }
 }
 /* The notes: a soft box rather than a panel, no ink nor shadow, its label small; closer to the team's panel than the
@@ -1896,6 +1825,16 @@ section {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* Left out of those brought: dimmed, yet readable, and whole again once gone to, to be edited. */
+.sets > .left-out {
+  transition: opacity 0.15s;
+  opacity: 0.55;
+  filter: grayscale(0.8);
+}
+.sets > .left-out:is(:hover, :focus-within) {
+  opacity: 1;
+  filter: none;
+}
 .picker-dialog {
   width: min(560px, 100vw - 24px);
   max-height: 100%;
@@ -1926,40 +1865,82 @@ section {
   justify-content: flex-end;
   margin-top: 0;
 }
-/* The team's Megas in the row of section links: each a small icon, faint until it's the one that Mega Evolves, lit in
-   the selection's yellow. */
+/* The team's Mega after the strip, a button of its own as tall; with more than one, an icon each, faint until it's the one
+   that Mega Evolves. */
+.mega-one {
+  align-self: stretch;
+  min-height: 32px;
+  padding: 0 11px;
+  font: inherit;
+  font-size: 0.9em;
+  color: var(--text);
+  background: var(--cell);
+  border: 1px solid var(--ink);
+  box-shadow: var(--hard-xs);
+  cursor: pointer;
+}
+.mega-one:hover,
+.mega-pick:hover {
+  background: var(--hover);
+}
+.mega-one.on,
+.mega-pick.on {
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
+}
+.mega-one.on:hover,
+.mega-pick.on:hover {
+  background: var(--sel-hover);
+}
 .megas {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-left: 8px;
-  border-left: 1px solid var(--line);
+  gap: 8px;
 }
 .megas-label {
-  font-size: 0.85em;
-  font-weight: bold;
+  font-size: 0.9em;
+}
+.mega-picks {
+  display: flex;
+  background: var(--cell);
+  border: 1px solid var(--ink);
+  box-shadow: var(--hard-xs);
 }
 .mega-pick {
   display: flex;
-  padding: 2px;
+  align-items: center;
+  padding: 1px;
   line-height: 0;
   background: none;
   border: 0;
   cursor: pointer;
 }
+.mega-pick.on {
+  background: var(--sel);
+}
+.mega-pick + .mega-pick {
+  border-left: 1px solid var(--line);
+}
 .mega-pick:not(.on) :deep(.sheet-icon) {
   opacity: 0.4;
   filter: grayscale(1);
 }
-.mega-pick:hover :deep(.sheet-icon) {
-  opacity: 1;
-}
-.mega-pick.on {
-  background: var(--sel);
-  box-shadow: var(--sunk);
+.mega-one:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
 }
 .mega-pick:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: -3px;
+}
+/* On phones two Megas are told by the icons alone, for the strip to have the room. */
+@media (max-width: 720px) {
+  .megas-label {
+    display: none;
+  }
+  .mega-pick {
+    padding-block: 3px;
+  }
 }
 </style>

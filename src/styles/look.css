@@ -313,4 +313,16 @@
       height: 34px;
     }
   }
+
+  /* ---------- Left out of the Pokémon brought to a battle: still there, out of play (a team's slot has a
+     lighter dimming of its own, being edited) ---------- */
+  .left-out:not(.set) {
+    opacity: 0.3;
+    filter: grayscale(1);
+    transition: opacity 0.15s;
+  }
+  /* One inside another already dimmed isn't twice. */
+  .left-out .left-out {
+    opacity: 1;
+  }
 }

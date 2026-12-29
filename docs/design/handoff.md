@@ -25,7 +25,7 @@ As of 2026-12-27:
   build set from Head to head or a part from the sticky bar.
 - **Done:** the Speed tiers, called done by the owner on 2026-12-27 after their three phases ([pages/speed-tiers.md](pages/speed-tiers.md)).
   Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour on a phone.
-- **In progress:** the team builder, on branch `redesign-team-builder`, its phases 1 and 2 settled by the owner, phase 3 next ([pages/team-builder.md](pages/team-builder.md)).
+- **In progress:** the team builder, on branch `redesign-team-builder`, its phases 1 and 2 settled by the owner, phase 3 under way: the team strip and the team tabs built, setting a Pokémon up against a target next ([pages/team-builder.md](pages/team-builder.md)).
   Phase 2 under way: the type gaps done, the slots done, the portrait in islands (the owner, 2026-12-29), and the Bulk and Power charts, a row a Pokémon: all built, for the owner to call settled. Its note's "Start here" has
   where it stands, what isn't committed, and how to check it.
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
@@ -227,10 +227,10 @@ Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed the
 
 Feature doc: `tools-team-builder.md`.
 
-| Page          | Address               | View              | Status      | Stands out     | Main work                                                                                                                                                                   |
-| ------------- | --------------------- | ----------------- | ----------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Team builder  | `/tools/team-builder` | `TeamBuilderView` | In progress | The team panel | Phase 2 settled 2026-12-29; phase 3 next. `TeamSlot`, `TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`. Note: [pages/team-builder.md](pages/team-builder.md) |
-| A shared team | `/t/:slug`            | `SharedTeamView`  | To do       | The team       | `TeamSets` and `TeamActions`, from step 3                                                                                                                                   |
+| Page          | Address               | View              | Status      | Stands out     | Main work                                                                                                                                                                                                                                     |
+| ------------- | --------------------- | ----------------- | ----------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Team builder  | `/tools/team-builder` | `TeamBuilderView` | In progress | The team panel | Phase 3: the strip and the tabs built 2026-12-29, a target to set up against next. `TeamStrip`, `TeamTabs`, `TeamSlot`, `TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`. Note: [pages/team-builder.md](pages/team-builder.md) |
+| A shared team | `/t/:slug`            | `SharedTeamView`  | To do       | The team       | `TeamSets` and `TeamActions`, from step 3                                                                                                                                                                                                     |
 
 ### 5. Type tools
 

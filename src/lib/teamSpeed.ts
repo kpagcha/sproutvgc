@@ -74,6 +74,8 @@ export const inTrickRoom = (mode: SpeedMode) => mode === 'trickroom' || mode ===
 /** One of the team's Pokémon on Speed: the Pokémon it battles as, its build as the speed pages take it, its Speed. */
 export interface SpeedEntry extends Plotted {
   build: SpeedBuild
+  /** Left out of those brought to a battle. */
+  out?: boolean
 }
 
 /** A slot's Speed build: its nature's effect, its points, the Speed items it holds, Tailwind when its side has it. */
@@ -137,7 +139,7 @@ export function teamSpeed(members: readonly Battler[], meta: MetaLane | null, mo
     const build = speedBuildOf(m, inTailwind(mode))
     const value = buildSpeed(id, build)
     const r = meta?.dist.rank(value) ?? null
-    entries.push({ pokemon: id, value, build, rank: r === null ? null : inTrickRoom(mode) ? 1 - r : r })
+    entries.push({ pokemon: id, value, build, rank: r === null ? null : inTrickRoom(mode) ? 1 - r : r, out: m.out })
     for (const mv of m.moves) {
       const kind = mv && CONTROL[mv]
       if (!kind) continue

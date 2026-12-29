@@ -16,8 +16,8 @@ import PokemonIcon from '@/components/PokemonIcon'
 // One that doesn't attack says so instead. Narrow, its line goes under its name. Compact (the pinned slot's dock), its
 // icon stands for its name. What a mark stands for, its peak included, is its tooltip. With no meta (`none`) it says so.
 const props = defineProps<{
-  /** The team's Pokémon, by the slot each is in. */
-  team: { slot: number; pokemon: PokemonId }[]
+  /** The team's Pokémon, by the slot each is in; `out`, left out of those brought to a battle. */
+  team: { slot: number; pokemon: PokemonId; out?: boolean }[]
   lanes: Record<Side, Lane>
   defending: boolean
   /** The slots with no moves yet; any other off both lanes only supports. */
@@ -38,13 +38,14 @@ const pct = (x: number) => `${Math.round(x * 100)}%`
 const name = (id: PokemonId) => splitForme(id, refName(pokemon(id))).species
 
 const rows = computed(() =>
-  props.team.map(({ slot, pokemon: id }) => {
+  props.team.map(({ slot, pokemon: id, out }) => {
     const sides = SIDES.map((side) => ({ side, p: props.lanes[side].points.find((x) => x.slot === slot) ?? null }))
     const ranks = sides.flatMap(({ p }) => (p && p.rank !== null ? [p.rank] : []))
     const moves = [...new Set(sides.flatMap(({ p }) => (p?.move ? [refName(move(p.move))] : [])))]
     return {
       slot,
       id,
+      out,
       sides,
       from: Math.min(...ranks),
       to: Math.max(...ranks),
@@ -83,7 +84,7 @@ function tipOf(p: Plotted, side: Side): string {
       /></span>
     </div>
     <ul>
-      <li v-for="r in rows" :key="r.slot" class="row">
+      <li v-for="r in rows" :key="r.slot" class="row" :class="{ 'left-out': r.out }">
         <span class="mon">
           <PokemonIcon :id="r.id" />
           <span class="who"

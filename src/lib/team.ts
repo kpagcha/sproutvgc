@@ -83,9 +83,32 @@ export function evolvingSlot(team: Pick<Team, 'members' | 'mega'>): number | nul
 }
 
 /** A slot as it battles, for the insights: `as`, its Mega when it's the one that Mega Evolves, else itself. */
-export type Battler = Member & { as: PokemonId | null }
-export const battlers = (members: readonly Member[], evolving: number | null): Battler[] =>
-  members.map((m, i) => ({ ...m, as: (i === evolving && stoneMega(m)) || m.pokemon }))
+export type Battler = Member & {
+  as: PokemonId | null
+  /** Left out of those brought to a battle: drawn dimmed, and not counted (`broughtOf`). */
+  out?: boolean
+}
+export const battlers = (
+  members: readonly Member[],
+  evolving: number | null,
+  brought: readonly number[] = [],
+): Battler[] =>
+  members.map((m, i) => ({
+    ...m,
+    as: (i === evolving && stoneMega(m)) || m.pokemon,
+    ...(m.pokemon && brought.length && !brought.includes(i) && { out: true }),
+  }))
+
+/** How many Pokémon a battle takes of a team. */
+export const BROUGHT = 4
+/** Those brought, each in its slot, a slot left out empty. */
+export const broughtOf = (members: readonly Battler[]): Battler[] =>
+  members.map((m) => (m.out ? { ...emptyMember(), as: null } : m))
+/** The Pokémon left out, for what names a Pokémon rather than its slot. */
+export function leftOut(members: readonly Battler[]): ReadonlySet<PokemonId> {
+  const kept = new Set(members.flatMap((m) => (m.as && !m.out ? [m.as] : [])))
+  return new Set(members.flatMap((m) => (m.as && m.out && !kept.has(m.as) ? [m.as] : [])))
+}
 
 /** A Pokémon picked from a list as a slot takes it: a Mega as the Pokémon it changes from, holding its stone. */
 export function pickedAs(id: PokemonId): { pokemon: PokemonId; item?: ItemId } {
