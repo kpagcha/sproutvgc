@@ -21,7 +21,7 @@ import TypeIcon from '@/components/TypeIcon'
 import { natureTip } from '@/components/natureTip'
 
 // Dev only, a design that may or may not come: the team builder's slot (`TeamSlot`, the same props and events) as a
-// trading card, shown while it's switched on in Settings (`teamCards`).
+// trading card, shown while it's picked in Settings (`teamSlots`).
 //
 // One slot of a team in the builder, as a trading card: in a frame, the Pokémon on its types' colors (`cardArt`), then its
 // name and types on a slanted plate; its ability and item, each after its tag; its moves, two by two, each headed by
@@ -280,7 +280,7 @@ const chipText = computed(() =>
         >
           <span class="stat-name" aria-hidden="true"
             ><span class="tag">{{ t('builder.points') }}</span
-            ><span v-if="spread.length && leftText" v-tip="leftText" class="chip-left" :class="{ over: left < 0 }"
+            ><span v-if="leftText" v-tip="leftText" class="chip-left" :class="{ over: left < 0 }"
               ><CircleAlert :size="12" />{{ Math.abs(left) }}</span
             ></span
           >

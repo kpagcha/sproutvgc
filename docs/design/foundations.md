@@ -77,7 +77,8 @@ side's main number, the same in both themes.
   words aren't in a side's color; its panel is lined inside in the winner's.
 - **Orange is unfinished.** Points left to spend. Over the limit is `--bad`.
 - **Gray is gone or out of play:** HP already lost, what a filter leaves out.
-- **Blue text is a link to another page.** A name that opens a picker is in the text's color; its pencil says it opens.
+- **Blue text is a link to another page.** A name that opens a picker is in the text's color; its pencil says it opens. The exception is a team's
+  slots, whose names are blue though they open pickers: it's what shows they can be changed (from the live site, 2026-12-29).
 - **A type's color is the badge's alone.** No washes of it behind rows.
 
 ### Proportions

@@ -10,12 +10,48 @@ the charts' views; orange for points left to spend; blue for the panels' bands, 
 Every phase, side by side: [its artifact](https://claude.ai/artifact/EHQEHmbHAW9U7kg3EGqDUt), private to the owner. Before, Phase 1 and Phase 2 so far. What
 makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main checkout): `shots.mjs` takes a phase's screenshots, `webp.cjs` converts them.
 
+## Start here: where it stands
+
+2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
+
+**Committed 2026-12-29**: the slots on the live site's layout, both phases, and the looks kept in `src/dev/` with their setting. ESLint and the type-check pass; the full
+build hasn't been run on them. Ask the owner before committing, as always here.
+
+**The slots, started over from the live site's** (the owner, 2026-12-29): every look since made it harder to tell apart what can be edited than the live site does.
+Why it works: each part has a form of its own (the item an icon and a name, the ability and nature words, a move a box), where ours were all one chip or cell. Its phases 1
+and 2 are run again, for the slots alone; the rest of the page keeps its own.
+
+- **Phase 1**: the live site's layout in the system's edges and colors, three to a row, its names blue as there (an exception to the system's rule, written in
+  `foundations.md`, for the owner to confirm). Its stats are the spread alone, not the bars (the owner).
+- **Phase 2, built** (`TeamSlot`): the nature and the spread on one line at the foot, the nature blue and the spread in a box, as everything else that's edited. What the nature raises
+  and lowers isn't said there, only on hover (the owner: the line is worth more). 200px tall, two rows. Not looked at by the owner yet as built. A spread of four stats beside
+  a long nature can take two lines in its box.
+- **For phase 3, maybe**: the corner in the types' colors. The owner isn't sure of it. Dev only, `src/dev/TeamSlotNext.vue`, `?slots=next`.
+
+**Kept for the future, not to be deleted** (the owner, 2026-12-29), each a file of its own in `src/dev/`: the trading cards (`TeamCard`) and the portraits, `TeamSlotChips`
+(gray chips), `TeamSlotSheet` (one table) and `TeamSlotIslands` (islands over the card's gray). `?slots=` `cards`, `chips`, `sheet`, `islands`; `portrait` is the site's.
+
+- The owner decides from mockups of a real team, side by side, in dark first (what they use): show two or three before building.
+- Turned down for the slots, besides those kept: a line under each part, a wash of the type on its parts or its whole card, lines, gaps or a band between groups.
+
+**Next:** the Bulk and Power charts, the last piece of phase 2. Claude's proposal, not decided: a row a Pokémon with its own bars and numbers in place of the curves, in the
+team builder only (`BalanceLanes` is also the bulk and power tiers' chart), the verdict naming who is frail rather than an average.
+
+**Checking it**, from `notes/scratch/team-builder-phases/` in the main checkout, with `BASE=http://localhost:5173`:
+
+- `node shots.mjs 5 x main,slots,dark,pinned,phone,phoneslots,phonegaps`, then `node webp.cjs 5`: the artifact's last tab ("Phase 2 now"); publish `art/*-5.webp` and `index.html` to it.
+- `sheet.mjs`: the slots' states (unset parts, hover, focus, being picked, the menu, pinned, phones). `edit-looks.mjs` with `edit.mjs`: the three mockups.
+- `cut.mjs`: every move's name at seven widths, none to be cut. `cards.mjs` has the owner's team in `T`. `pair.cjs` puts shots side by side.
+- **Scales between whole pixels need `cdpr.mjs`** (`DSF=1.75`, about the owner's), not `cdp.mjs`, which fakes them and hid uneven lines.
+- Lines drawn as 1px gaps come out 1 or 2 pixels thick there: use borders. A dozen other files of the site still have such gaps, to go through one day.
+
 ## Decided by the owner
 
 2026-12-27:
 
 - The gaps are the page's answer. Changed the same day, in phase 2: **the team panel is the most important thing on the page by far,
   Tournaments comes before the verdicts, and the rest is secondary**, kept but not put first.
+- Changed 2026-12-29: **the slots go back to the live site's layout**, with the spread in place of its stat bars.
 - **Slots outlined, with no pencils**: a part shows it's a button under the pointer, and is a dashed box until picked. Not a compact set
   of chips, which looks less like a team sheet.
 
@@ -55,7 +91,7 @@ Turned down: Tournaments under Power.
 - **The slots lie on the page's color**, their heads on `--cell`: the owner found them hard to tell apart in dark. More room between them alone, and the
   stronger heads alone, weren't enough.
 - A slot is pinned beside the charts alone, Tournaments over them at its full width.
-- **Slots two to a row, three rows** (the owner, 2026-12-28), for the moves to fit: no move's name is cut, from 360px up (on phones a long one takes two
+- Superseded 2026-12-29 (three to a row again): **slots two to a row, three rows** (the owner, 2026-12-28), for the moves to fit: no move's name is cut, from 360px up (on phones a long one takes two
   lines). In the moves' two columns: the head has its name over its types, and its item over its ability; the row under it its nature and
   its spread (the owner's split; all of it in the head was tried and turned down). So nothing wraps and the slots of a row stay level. Its forme is by its types: 37 names were too long with it. A slot is 159px tall, from 233.
 - **A slot's stat points are its spread alone**, beside its nature and in its type: "2 HP / 32 Atk / 32 Spe" (the owner, 2026-12-28). The stats they give are in the picker, a tap
@@ -65,16 +101,21 @@ Turned down: Tournaments under Power.
 - Two to a row (about 600px): a long item's name takes a line of its own, and points left to spend go under the stats.
 - The picker's drawer closed from the keyboard gives the focus back to the slot (`SideDrawer`).
 
-### A maybe: the slots as trading cards
+### The slots' looks: portrait, plain, trading cards
 
-Built and gone over with the owner on 2026-12-28, from Pokémon, Digimon, One Piece and Lorcana cards, then set aside as a maybe the same day: the page has the
-slots as they were before (the entries above), and the cards are dev only, switched on in Settings (`src/dev/TeamCard.vue`, `cardArt.ts`, `teamCards.ts`).
-A change to `TeamSlot`'s props or events goes to `TeamCard` too. Every version is at a tag: `team-cards-v1` (the slots with the Pokémon standing over their
-tops, no card yet), `team-cards-v2` (the first cards), `team-cards-v3` (the last).
+Superseded 2026-12-29: the site's slot is the live site's layout again, and these are kept in `src/dev/`.
+
+2026-12-28. **The portrait is the site's** (`TeamSlot`), the owner's pick between two in-betweens (the other a banner across the whole head, with the name on a
+black bar): from the trading cards it takes the types' colors behind the Pokémon, in one corner, a bigger sprite, the slant and the moves' blocks of color; from
+the plain slots, everything else. Its second color has as much room as the first, and the one that Mega Evolves no frame nor rays of its own (the owner). Reviewed with the owner: one clean cut between the colors was tried for the bands and turned down; the nature's effect beside it; with no points spent, the box itself the warning, "66 points left".
+
+The two others are dev only, to compare, picked in Settings (`src/dev/teamSlots.ts`): the plain slots before it (`TeamSlotPlain.vue`) and the trading cards
+(`TeamCard.vue`, `cardArt.ts`), built and gone over the same day from Pokémon, Digimon, One Piece and Lorcana cards. A change to `TeamSlot`'s props or events
+goes to both too. Tags: `team-cards-v1` (the plain slots with the Pokémon standing over their tops), `team-cards-v2` (the first cards), `team-cards-v3` (the last).
 
 A team's Pokémon as a trading card: a 5px frame in `--cell` with ink round it and `--hard-sm`, yellow (`--sel`) for the one that Mega Evolves. From the top: its art, 60px, on its types' colors, flat, one stepping into the other in two bands on the card's slant (the Mega's smoothly, with rays from behind the middle of its body), the sprite first, at 70px, its head over the card's top, then a slanted black plate to the art's edge with its name and its types, its forme on a small one over it; its ability and item, each after a small slanted tag, quieter than it, the item's icon after its name; its moves two by two, a hairline between, each headed by its type on a block of its color cut on the same slant; and at the foot, on `--cell`, its nature and stat points under the same tags. Each part is a button, its name included, a dashed box until it's picked; an empty slot is one dashed box, as tall as the cards beside it. No pencils: six cards of nine parts would be all pencils. Several lie on the page's own color (`--bg`) across the panel, 14px apart: on the panel's, dark's black outline is 1.4:1 and they run together. The slant is the card's alone. _`TeamSlot`, `cardArt`; the team builder's._
 
-If it comes: it needs the exception to "a type's color is the badge's alone" (foundations.md) for the ground behind the Pokémon, which the owner agreed to. Turned
+Turned
 down on the way: move power, a print of dots, pixels between the types, an outline on the sprites, ink behind the types, a light over the art as it's
 pointed at, the name's plate floating beside the Pokémon.
 
@@ -103,5 +144,5 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 ## What's left
 
 - The Bulk and Power charts, once decided.
-- Whether the trading cards come.
+- Whether the trading cards or a portrait come elsewhere (Share's image, the shared team).
 - The pickers, menus and dialogs wait for step 3.

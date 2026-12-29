@@ -129,12 +129,21 @@ const notes = computed({
 })
 const notesLeft = computed(() => NOTES_MAX - notes.value.length)
 
-// Dev only: the slots drawn as trading cards while it's switched on in Settings (`src/dev/teamCards.ts`).
-const TeamCard = import.meta.env.DEV ? defineAsyncComponent(() => import('@/dev/TeamCard.vue')) : null
-const asCards = shallowRef(false)
+// Dev only: the slots' other looks, picked in Settings to compare (`src/dev/teamSlots.ts`).
+const LOOKS = import.meta.env.DEV
+  ? {
+      chips: defineAsyncComponent(() => import('@/dev/TeamSlotChips.vue')),
+      sheet: defineAsyncComponent(() => import('@/dev/TeamSlotSheet.vue')),
+      islands: defineAsyncComponent(() => import('@/dev/TeamSlotIslands.vue')),
+      plain: defineAsyncComponent(() => import('@/dev/TeamSlotPlain.vue')),
+      cards: defineAsyncComponent(() => import('@/dev/TeamCard.vue')),
+      next: defineAsyncComponent(() => import('@/dev/TeamSlotNext.vue')),
+    }
+  : null
+const look = shallowRef('portrait')
 if (import.meta.env.DEV)
-  void import('@/dev/teamCards').then((m) => watch(m.teamCards, (on) => (asCards.value = on), { immediate: true }))
-const Slot = computed(() => (asCards.value && TeamCard) || TeamSlot)
+  void import('@/dev/teamSlots').then((m) => watch(m.teamSlots, (v) => (look.value = v), { immediate: true }))
+const Slot = computed(() => (look.value !== 'portrait' && LOOKS?.[look.value as keyof typeof LOOKS]) || TeamSlot)
 
 // The part being picked: its slot and field, and whether from the slot pinned beside the insights (`pin`, its card the
 // one the drawer leaves clear); right after a Pokémon's picked, the meta's entry whose most common set can be loaded
@@ -928,7 +937,10 @@ const icons = (members: readonly Member[]) => members.flatMap((m) => (m.pokemon 
         <ul v-if="issues.length" class="issues" aria-live="polite">
           <li v-for="(i, n) in issues" :key="n">{{ issueText(i) }}</li>
         </ul>
-        <ul class="sets" :class="{ cards: Slot !== TeamSlot }">
+        <ul
+          class="sets"
+          :class="{ cards: look === 'cards', two: ['chips', 'sheet', 'islands', 'plain'].includes(look) }"
+        >
           <component
             :is="Slot"
             v-for="(m, i) in members"
@@ -1826,8 +1838,8 @@ section {
    apart: on the panel's, a black outline in dark is all but lost. */
 .sets {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   margin: 0 calc(-1 * var(--panel-pad));
   padding: 12px var(--panel-pad);
   background: var(--bg);
@@ -1838,8 +1850,19 @@ section {
 .sets:last-child {
   margin-bottom: calc(-1 * var(--panel-pad));
 }
-@media (max-width: 520px) {
+@media (max-width: 900px) {
   .sets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Dev only: the looks made for two to a row. */
+.sets.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (max-width: 520px) {
+  .sets,
+  .sets.two {
     grid-template-columns: minmax(0, 1fr);
   }
 }

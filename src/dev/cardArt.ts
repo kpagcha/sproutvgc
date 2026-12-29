@@ -1,13 +1,10 @@
-import { TYPE_COLORS } from '@/data/typeColors'
 import type { TypeId } from '@/data/types'
+import { SLANT, typeBands, typeColors } from '@/lib/typeBands'
 
 // The ground behind a Pokémon on its card in the team builder (`TeamCard`): its types' colors, flat, one stepping into the
 // other across two bands between them, cut on the same slant as the plate under them; a type alone steps into a darker
 // shade of itself. The one that Mega Evolves has its two colors run smoothly into each other instead, with rays from
 // behind it.
-
-/** The angle that draws the slant of the card's plates: half as much across as up. */
-const SLANT = '116.6deg'
 
 /** Where the rays start: the middle of the Pokémon (`spriteMiddle`), set by the card; its image's until it's in. */
 const BEHIND = 'var(--ray-x, 40px) var(--ray-y, 24px)'
@@ -47,18 +44,11 @@ export function spriteMiddle(img: HTMLImageElement): { x: number; y: number } {
 
 /** The art, as a CSS `background`; empty with no type. */
 export function cardArt(types: readonly TypeId[], mega = false): string {
-  const first = types[0]
-  if (!first) return ''
-  const a = TYPE_COLORS[first]
-  const b = types[1] ? TYPE_COLORS[types[1]] : `color-mix(in srgb, ${a}, #000000 20%)`
-  if (mega) {
-    const ray = 'rgb(255 255 255 / 0.17)'
-    return (
-      `repeating-conic-gradient(from 4deg at ${BEHIND}, ${ray} 0 8deg, transparent 8deg 20deg), ` +
-      `linear-gradient(${SLANT} in oklab, ${a} 40%, ${b} 84%)`
-    )
-  }
-  const step = (part: number) => `color-mix(in srgb, ${a}, ${b} ${part}%)`
-  // Each step's edge over a third of a percent, for it not to be jagged.
-  return `linear-gradient(${SLANT}, ${a} 50%, ${step(33)} 50.3% 60%, ` + `${step(67)} 60.3% 70%, ${b} 70.3%)`
+  if (!mega || !types.length) return typeBands(types, 50, 70)
+  const [a, b] = typeColors(types)
+  const ray = 'rgb(255 255 255 / 0.17)'
+  return (
+    `repeating-conic-gradient(from 4deg at ${BEHIND}, ${ray} 0 8deg, transparent 8deg 20deg), ` +
+    `linear-gradient(${SLANT} in oklab, ${a} 40%, ${b} 84%)`
+  )
 }

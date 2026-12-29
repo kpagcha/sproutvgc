@@ -114,11 +114,12 @@ the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
 
 ## Team slot
 
-A team's set as a sheet: 1px ink round it, hairlines between its parts, its moves on faint cells. Each part is a button in the text's
-color, filled under the pointer, a dashed box until it's picked; an empty slot is one
-dashed box, as tall as the slots beside it. No pencils nor cells of their own: six slots of nine parts would be
-all pencils. Several lie on the page's own color (`--bg`) across the panel,
-12px apart, each headed by a strip in `--cell`: on the panel's color, dark's black outline is 1.4:1 and they run together (2026-12-28). _`TeamSlot`; the team builder's._
+A team's set, laid out as the live site's, each kind of part in a form of its own, for them to be told apart at a glance: 1px ink round it, its head a
+strip on `--panel-alt`, `--line` hairlines between its parts. Its Pokémon, item (after its icon), ability and nature are names in blue, each
+move a box (`--panel-alt`, 1px `--line`) with its type's badge, and its spread one too, on a line with its nature at the foot. Each is a button filled under the pointer,
+ringed while picked, a dashed box until it is; an empty slot is one dashed box, as tall as the slots beside it. No pencils. Several lie on the page's own
+color (`--bg`) across the panel, three to a row, 10px apart: on the panel's, dark's black outline is 1.4:1 and they run together. Making every part the same chip or cell
+was tried several ways and turned down (2026-12-29). _`TeamSlot`; the team builder's._
 
 ## Compact set
 
