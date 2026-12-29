@@ -712,14 +712,14 @@ useSimKeys((key): Shortcut | null => {
           @click="reopen(k)"
         >
           <span v-if="turnOf(p)?.place" class="nth">{{ turnOf(p)!.place }}</span>
-          <PokemonIcon v-if="icon(p.slot.mon)" :id="(evolves(p) && megaFor(p)) || icon(p.slot.mon)!" />
+          <PokemonIcon v-if="icon(p.slot.mon)" :id="(evolves(p) && megaFor(p)) || icon(p.slot.mon)!" :scale="1.25" />
           <span class="said">
             <SimText :text="choiceText(p) || t('sim.toChoose')" :view bare />
             <small v-if="turnOf(p)?.note">{{ turnOf(p)!.note }}</small>
           </span>
         </button>
         <span v-else-if="idle" class="chip idle">
-          <PokemonIcon v-if="icon(idle)" :id="icon(idle)!" />
+          <PokemonIcon v-if="icon(idle)" :id="icon(idle)!" :scale="1.25" />
           <span class="sr-only">{{ monName(view, idle) }}</span>
           <span>{{ effectName('commander') }}</span>
         </span>
@@ -992,10 +992,10 @@ useSimKeys((key): Shortcut | null => {
   border: 0;
   cursor: pointer;
 }
+/* Nearly as tall as a target. */
 .chip {
-  min-height: 34px;
-  padding: 0 8px 0 2px;
-  font-size: 0.85em;
+  min-height: 54px;
+  padding: 0 9px 0 6px;
 }
 .chip.open {
   color: var(--muted);
@@ -1037,7 +1037,7 @@ useSimKeys((key): Shortcut | null => {
   width: 22px;
   height: 22px;
   margin-left: 6px;
-  font-size: 1.1em;
+  font-size: 0.94em;
   font-weight: bold;
   color: var(--panel);
   background: var(--text);
@@ -1052,7 +1052,7 @@ useSimKeys((key): Shortcut | null => {
 /* Mega Evolving: its Mega's sprite, and the button's edge, still. The ring of the one choosing goes inside it. */
 .chip.evolving,
 .chip.evolving:hover {
-  padding: 0 6px 0 0;
+  padding: 0 7px 0 4px;
   background:
     linear-gradient(var(--fill, var(--cell)), var(--fill, var(--cell))) padding-box,
     linear-gradient(100deg, var(--stone)) border-box;
@@ -1259,7 +1259,7 @@ useSimKeys((key): Shortcut | null => {
   filter: grayscale(1);
 }
 /* The one special thing here, and it looks it: an edge in the Mega Stone's colors, a glint across it when pointed at;
-   on, filled with them, drifting, its Pokémon stepping forward. Its sprite as large as the choices so far's. */
+   on, filled with them, drifting, its Pokémon stepping forward. */
 .cell.mega:not(:disabled) {
   position: relative;
   gap: 6px;
@@ -1421,6 +1421,12 @@ useSimKeys((key): Shortcut | null => {
   /* Its place on its icon's corner, leaving the choice the room. */
   .chip {
     position: relative;
+    min-height: 48px;
+    padding-left: 2px;
+    font-size: 0.92em;
+  }
+  .chip > .sheet-icon {
+    zoom: 0.8;
   }
   .nth {
     position: absolute;

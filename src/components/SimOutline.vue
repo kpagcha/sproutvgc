@@ -51,7 +51,7 @@ defineProps<{ view: BattleView; loading: 'start' | 'all' }>()
 }
 /* As tall as the frame before it (`SimulatorPage`). */
 .battle > .banded {
-  min-height: 471px;
+  min-height: 511px;
 }
 .band {
   min-height: 42px;
@@ -66,7 +66,7 @@ defineProps<{ view: BattleView; loading: 'start' | 'all' }>()
   gap: 8px;
 }
 .chip {
-  height: 34px;
+  height: 54px;
 }
 .move {
   height: 60px;
@@ -91,7 +91,10 @@ defineProps<{ view: BattleView; loading: 'start' | 'all' }>()
 }
 @media (max-width: 720px) {
   .battle > .banded {
-    min-height: 692px;
+    min-height: 720px;
+  }
+  .chip {
+    height: 48px;
   }
 }
 @media (min-width: 900px) {

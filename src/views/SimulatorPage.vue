@@ -90,7 +90,7 @@ h1 {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
   align-content: start;
-  min-height: 471px;
+  min-height: 511px;
   /* Its heading's band. */
   padding-top: 54px;
 }
@@ -138,7 +138,7 @@ h1 {
 }
 @media (max-width: 720px) {
   .choices {
-    min-height: 692px;
+    min-height: 720px;
   }
   .log {
     min-height: 203px;
