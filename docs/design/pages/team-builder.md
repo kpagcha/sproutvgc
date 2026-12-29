@@ -18,7 +18,7 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 
 **The slots: the portrait in islands** (`TeamSlot`), the owner's final pick, 2026-12-29, "all the way". The Pokémon is the back layer: the corner in its types' colors, its sprite,
 name and types on the card's gray (`--cell`). Over it three islands on the panel's color: item and ability, nature and stat points, moves; hairlines between an island's own parts. Two to a
-row, 180px tall. Don't reopen it. That morning the slots were started over from the live site's layout, both phases run again, and that turned down for this.
+row, 180px tall. **The slots are settled** (the owner, 2026-12-29: "slots are good"): don't reopen them. That morning the slots were started over from the live site's layout, both phases run again, and that turned down for this.
 
 **Kept in `src/dev/`**, picked in Settings or by `?slots=cards`: the trading cards (`TeamCard`), **not to be deleted** (the owner: a cool design, kept in the back). The other looks
 were taken out on 2026-12-29, all in git at `e77f2212`, `src/dev/`: `TeamSlotChips` and `TeamSlotSheet` (the portraits before the islands), `TeamSlotProd` and `TeamSlotNext` (the
@@ -26,6 +26,9 @@ live site's layout, plain and with the corner), `TeamSlotPlain` (the slots befor
 
 - The owner decides from mockups of a real team, side by side, in dark first (what they use): show two or three before building.
 - Turned down for the slots, besides those kept: a line under each part, a wash of the type on its parts or its whole card, lines, gaps or a band between groups.
+
+**A slot's menu is on the card**, in its top right corner, the item and ability's island ending short of it (the owner, 2026-12-29): on the island it read as the item's own. A
+notch in the item's part alone, and the menu by the name, were mocked up and turned down.
 
 **No panel folds** (the owner, 2026-12-29): Tournaments, Speed, Bulk and Power are always open, on phones too. Only the types inside Bulk and Power still fold on phones.
 

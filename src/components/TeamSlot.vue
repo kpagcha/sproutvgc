@@ -808,10 +808,12 @@ const chipText = computed(() =>
     justify-self: stretch;
     min-width: 0;
   }
-  /* Clear of the menu. */
+  /* Ending short of the menu, which is the whole slot's: on the card, not on its item's island. */
+  .set-line > :is(.set-item, .set-ability) {
+    margin-right: 24px;
+  }
   .set-line > .slot-btn.set-item {
     grid-area: 1 / 3;
-    padding-right: 32px;
   }
   .set .set-line > .set-ability {
     grid-area: 2 / 3;
@@ -834,8 +836,8 @@ const chipText = computed(() =>
   }
   .set:not(.empty) .slot-menu {
     position: absolute;
-    top: 9px;
-    right: 11px;
+    top: 8px;
+    right: 4px;
     z-index: 3;
     margin: 0;
   }

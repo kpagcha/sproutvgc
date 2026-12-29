@@ -119,7 +119,8 @@ what's edited. One spot of it is loud: a corner of the card, behind the Pokémon
 Its islands, 6px apart and from its edges, with no outline: its item over its ability, its nature beside its stat points, its moves two by two, each a cell, `--line`
 hairlines between an island's own, the moves headed by their type on a block of its color cut on the same slant, flush with the cell's edge, which is the team's slots' alone. The one
 that Mega Evolves looks as the others do. Each part is a button in the text's color, its whole cell filled under the pointer, ringed inside while picked, a dashed box in its cell until
-it's picked; narrow, a part too long for its half takes a line; an empty slot is one dashed box, as tall as the slots beside it. Its name, which isn't a cell, has the slot's one pencil.
+it's picked; narrow, a part too long for its half takes a line; an empty slot is one dashed box, as tall as the slots beside it. Its name, which isn't a cell, has the slot's one pencil. What's the whole
+slot's, its menu, is on the card, never on an island.
 Several lie on the page's own color (`--bg`) across the panel, two to a row, 12px apart: on the panel's, dark's black outline is 1.4:1 and they run together. _`TeamSlot`, `typeBands`;
 the team builder's._
 
