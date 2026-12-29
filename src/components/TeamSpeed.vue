@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent } from 'vue'
+import { createReusableTemplate } from '@vueuse/core'
 import { move, pokemon, type PokemonId } from '@/data/dex'
 import { splitForme } from '@/data/pokemon'
 import { locale, t } from '@/i18n'
@@ -8,18 +9,19 @@ import { useChartModes } from '@/composables/useChartModes'
 import { buildQuery } from '@/lib/speedBuild'
 import type { Battler } from '@/lib/team'
 import type { MetaBalance } from '@/lib/teamBalance'
-import { speedVerdict, teamSpeed, type ControlKind, type SpeedControl } from '@/lib/teamSpeed'
+import { inTailwind, inTrickRoom, speedVerdict, teamSpeed, type ControlKind, type SpeedControl } from '@/lib/teamSpeed'
 import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
-import SegmentedControl from '@/components/SegmentedControl.vue'
 import SpeedLadder from '@/components/SpeedLadder.vue'
 
 // The team builder's Speed, a panel laid out as its Bulk and Power (`TeamBalance`): a verdict, naming who's fast and
-// who's slow, then its parts: the chart against the meta (`SpeedLadder`; the team's side as it is, in Tailwind or under
-// Trick Room, its choice in the strip, remembered), with the ways to the speed tiers (the team found there) and the
+// who's slow, then its parts: the chart against the meta (`SpeedLadder`; the team as it is, in Tailwind, under
+// Trick Room, a button each in the strip, remembered), with the ways to the speed tiers (the team found there) and the
 // comparison (the team as yours, at its builds) under it, and what controls Speed on the team. The meta's side comes in
 // after the page (`meta`: undefined until then, null with no meta). Bare (`bare`), its chart alone with its choice over
 // it, for the pinned slot's dock, the choice shared with the panel (`useChartModes`).
+// The buttons' template beside the panel's makes two roots: what's passed to it goes on the panel.
+defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   members: readonly Battler[]
   meta: MetaBalance | null | undefined
@@ -29,9 +31,18 @@ const props = defineProps<{
 const pending = computed(() => props.meta === undefined)
 const name = (id: PokemonId) => refName(pokemon(id))
 
-const MODES = ['none', 'tailwind', 'trickroom'] as const
+const [DefineToggles, ReuseToggles] = createReusableTemplate()
+// Tailwind and Trick Room, each on or off.
 const { speedMode: mode } = useChartModes()
-const modes = computed(() => MODES.map((value) => ({ value, label: t(`builder.speed.mode.${value}`) })))
+const modes = computed(() => [
+  { key: 'tailwind' as const, on: inTailwind(mode.value) },
+  { key: 'trickroom' as const, on: inTrickRoom(mode.value) },
+])
+function toggle(key: 'tailwind' | 'trickroom') {
+  const tailwind = inTailwind(mode.value) !== (key === 'tailwind')
+  const room = inTrickRoom(mode.value) !== (key === 'trickroom')
+  mode.value = tailwind ? (room ? 'both' : 'tailwind') : room ? 'trickroom' : 'none'
+}
 
 const speed = computed(() => teamSpeed(props.members, props.meta?.speed ?? null, mode.value))
 const foes = computed(() => props.meta && props.meta.foes)
@@ -67,7 +78,7 @@ const controlTip = (c: SpeedControl) => `${refName(move(c.move))}: ${c.pokemon.m
 
 // The speed pages: the team found on the speed tiers, and the team as yours in the comparison, at its builds. Under
 // Trick Room, there too.
-const trickroom = computed(() => (mode.value === 'trickroom' ? '1' : undefined))
+const trickroom = computed(() => (inTrickRoom(mode.value) ? '1' : undefined))
 const tiersQuery = computed(() => ({
   find: [...new Set(speed.value.entries.map((e) => e.pokemon))].join(',') || undefined,
   trickroom: trickroom.value,
@@ -82,7 +93,6 @@ const compareQuery = computed(() => ({
   ),
   trickroom: trickroom.value,
 }))
-const howBody = useTemplateRef<HTMLElement>('howBody')
 
 // Dev only: the chart tried as bars (`?speed=bars`), turned down and kept.
 const Bars =
@@ -92,11 +102,26 @@ const Bars =
 </script>
 
 <template>
-  <div v-if="bare" class="bare">
-    <SegmentedControl v-model="mode" class="mode cells-switch" :label="t('builder.speed.modeLabel')" :options="modes" />
+  <DefineToggles>
+    <span class="toggles">
+      <button
+        v-for="m in modes"
+        :key="m.key"
+        type="button"
+        class="toggle"
+        :class="{ on: m.on }"
+        :aria-pressed="m.on"
+        @click="toggle(m.key)"
+      >
+        {{ t(`builder.speed.mode.${m.key}`) }}
+      </button>
+    </span>
+  </DefineToggles>
+  <div v-if="bare" v-bind="$attrs" class="bare">
+    <ReuseToggles />
     <SpeedLadder :entries="speed.entries" :foes />
   </div>
-  <section v-else class="panel banded balance">
+  <section v-else v-bind="$attrs" class="panel banded balance">
     <h2 class="band">{{ t('builder.section.speed') }}</h2>
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
     <p v-else-if="verdict" class="verdict">{{ verdict }}</p>
@@ -105,22 +130,8 @@ const Bars =
         <!-- The chart against the meta. -->
         <section class="part chart-part">
           <header class="part-strip">
-            <h3 v-tip="howBody" class="tipped" tabindex="0" :aria-label="howBody?.textContent ?? undefined">
-              {{ t('builder.speed.chart') }}
-            </h3>
-            <div hidden>
-              <div ref="howBody" class="how">
-                <p>{{ t('builder.speed.how') }}</p>
-                <p>{{ t('builder.speed.howMeta') }}</p>
-              </div>
-            </div>
-            <SegmentedControl
-              v-model="mode"
-              class="mode cells-switch"
-              :label="t('builder.speed.modeLabel')"
-              :tip="t('builder.speed.modeTip')"
-              :options="modes"
-            />
+            <h3>{{ t('builder.speed.chart') }}</h3>
+            <ReuseToggles />
           </header>
           <component :is="Bars" v-if="Bars" :entries="speed.entries" />
           <SpeedLadder v-else :entries="speed.entries" :foes />
@@ -208,6 +219,7 @@ const Bars =
   padding: 0 var(--panel-pad) 16px;
 }
 .part-strip {
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 4px 12px;
 }
@@ -215,28 +227,52 @@ const Bars =
   margin: 0;
   font-size: inherit;
 }
-.part-strip h3.tipped {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  cursor: help;
+/* Tailwind and Trick Room: a button each, yellow while on. */
+.toggles {
+  display: flex;
+  gap: 6px;
 }
-.how {
-  max-width: 22rem;
+.toggle {
+  cursor: pointer;
+  height: 26px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: calc(12px * var(--text-scale, 1));
+  color: var(--text);
+  white-space: nowrap;
+  background: var(--cell);
+  border: 1px solid var(--ink);
 }
-.how p {
-  margin: 0;
+.toggle:hover {
+  background: var(--hover);
 }
-.how p + p {
-  margin-top: 6px;
+.toggle:is(.on, :active) {
+  color: var(--sel-text);
+  background: var(--sel);
+  box-shadow: var(--sunk);
 }
-/* Its label and choices each on one line, the choices under the label where the two don't fit on one. */
-.mode {
-  flex-wrap: wrap;
-  row-gap: 4px;
+.toggle.on:hover {
+  background: var(--sel-hover);
 }
-/* No taller than the strip beside it. */
-.part-strip > .mode {
-  padding-block: 3px;
+.toggle:focus-visible {
+  outline: 3px solid var(--focus);
+}
+.part-strip .toggles {
+  margin-block: 3px;
+}
+/* On a phone they're under the heading, on a line of their own. */
+@media (max-width: 480px) {
+  .part-strip:has(.toggles) h3 {
+    margin-top: 8px;
+  }
+  .part-strip .toggles {
+    margin-block: 0 8px;
+  }
+}
+@media (max-width: 720px) {
+  .toggle {
+    height: 34px;
+  }
 }
 /* What controls Speed: a group per kind, its name over its chips. */
 .control-group + .control-group {

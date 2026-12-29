@@ -30,10 +30,13 @@ live site's layout, plain and with the corner), `TeamSlotPlain` (the slots befor
 **A slot's menu is on the card**, in its top right corner, the item and ability's island ending short of it (the owner, 2026-12-29): on the island it read as the item's own. A
 notch in the item's part alone, and the menu by the name, were mocked up and turned down.
 
+**The charts' settings** (the owner, 2026-12-29): Power has none, always counting each one's best move, as the switch by stats alone gave one team two headlines; Speed's are two buttons,
+Tailwind and Trick Room, either or both on. The headings' tooltips on how the numbers are counted are gone from all three.
+
 **No panel folds** (the owner, 2026-12-29): Tournaments, Speed, Bulk and Power are always open, on phones too. Only the types inside Bulk and Power still fold on phones.
 
 **The Bulk and Power charts: one line** (`BalanceRows`), the owner's pick over bars, 2026-12-29, built: a row a Pokémon, both sides on one line, joined, each side's number after it.
-The verdict names who's frail or hits hard, "Your average" is gone, the move counted is under its Pokémon with Stats and moves. The curves hid the one that mattered: a team
+The verdict names who's frail or hits hard, "Your average" is gone, the move counted is under its Pokémon. The curves hid the one that mattered: a team
 "bulkier than most of the meta on both sides" with Torkoal at 19% on the special side. The pinned slot's dock has it too, an icon a row (Claude's call, for the owner to confirm).
 The tiers pages keep the curves (`BalanceLanes`). Next: the reminder under What's left, then ask the owner whether phase 2 is settled, then whether they want a phase 3.
 

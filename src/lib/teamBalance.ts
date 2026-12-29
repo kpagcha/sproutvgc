@@ -32,8 +32,9 @@ interface Strength {
   specBulk: number
 }
 export type Key = keyof Strength
-type MetaKey = Key | 'atkMoves' | 'spaMoves' | 'atkPeak' | 'spaPeak'
-// The lanes attacking with moves: each side's, as its moves typically hit and at their peak.
+type BulkKey = 'physBulk' | 'specBulk'
+type MetaKey = BulkKey | 'atkMoves' | 'spaMoves' | 'atkPeak' | 'spaPeak'
+// The attacking lanes: each side's, as its moves typically hit and at their peak.
 const MOVE_LANES = [
   { key: 'atkMoves', stat: 'atk', side: 'physical', mode: 'typical' },
   { key: 'spaMoves', stat: 'spa', side: 'special', mode: 'typical' },
@@ -42,7 +43,7 @@ const MOVE_LANES = [
 ] as const
 /** A move common enough on a meta Pokémon's sets to count toward its best: on a fifth of them. */
 const COMMON = 0.2
-const KEYS: readonly Key[] = ['atk', 'spa', 'physBulk', 'specBulk']
+const BULK_KEYS: readonly BulkKey[] = ['physBulk', 'specBulk']
 
 // What multiplies a stat outright, kept by hand.
 export type Mods = Partial<Record<Key, number>>
@@ -99,16 +100,14 @@ export interface MetaBalance {
   /** Of the meta's attacks (each Pokémon's moves by their share of its sets, weighted by its usage), the share that's
    * physical; null with no moves. */
   physicalShare: number | null
-  /** Attacking with moves (the Offense chart's other mode): each attacking stat times the power of the best of its
-   * common moves on that side as it typically hits (`movePower.ts`), its own ability, its items and the weather and
-   * terrain it sets counted; and the same at their peak, for the chart's second curve. */
+  /** Attacking: each attacking stat times the power of the best of its common moves on that side as it typically hits
+   * (`movePower.ts`), its own ability, its items and the weather and terrain it sets counted, weighted by how much it
+   * attacks on that side; and the same at their peak. */
   atkMoves: MetaLane
   spaMoves: MetaLane
   atkPeak: MetaLane
   spaPeak: MetaLane
-  /** Its attacking stats, each Pokémon's weighted by how much it attacks on that side, and its bulk, by usage alone. */
-  atk: MetaLane
-  spa: MetaLane
+  /** Its bulk, by usage alone. */
   physBulk: MetaLane
   specBulk: MetaLane
   /** Its Speeds, for the Speed panel (`teamSpeed.ts`): every build its sets run, with their Speed items. */
@@ -187,8 +186,6 @@ function itemGroups(items: Share<ItemId>[] | undefined): [ItemId | null, number]
 
 function metaBalance(data: MetaData): MetaBalance {
   const points: Record<MetaKey, [number, number][]> = {
-    atk: [],
-    spa: [],
     physBulk: [],
     specBulk: [],
     atkMoves: [],
@@ -205,17 +202,12 @@ function metaBalance(data: MetaData): MetaBalance {
     const { attacks } = mon
     physical += usage * attacks.physical
     special += usage * attacks.special
-    const weight: Record<Key, number> = {
-      atk: usage * attacks.physical,
-      spa: usage * attacks.special,
-      physBulk: usage,
-      specBulk: usage,
-    }
+    const weight = { atk: usage * attacks.physical, spa: usage * attacks.special }
     // Every spread its sets run by its share (those without a share counting as one), none at no points.
     const spreads = d.spreads?.length ? d.spreads : [{ nature: '', points: [0, 0, 0, 0, 0, 0], share: 1 }]
     const total = spreads.reduce((a, s) => a + (s.share ?? 1), 0)
-    const mods = KEYS.map((k) => factors(k, d.abilities, d.items))
-    // With moves: on each side and each way, what its stat's multiplied by, by how much of it: its abilities' stat
+    const mods = BULK_KEYS.map((k) => factors(k, d.abilities, d.items))
+    // Attacking: on each side and each way, what its stat's multiplied by, by how much of it: its abilities' stat
     // multiplier times, for each of its items, the item's own and its best move's power holding it.
     const items = itemGroups(d.items)
     const withMoves = MOVE_LANES.map(({ key, stat, side, mode }) => {
@@ -233,8 +225,8 @@ function metaBalance(data: MetaData): MetaBalance {
     for (const s of spreads) {
       const at = strengthAt(id, s.points, s.nature || null)
       const w = (s.share ?? 1) / total
-      KEYS.forEach((k, i) => {
-        if (weight[k]) for (const [f, fw] of mods[i]!) points[k].push([at[k] * f, weight[k] * w * fw])
+      BULK_KEYS.forEach((k, i) => {
+        for (const [f, fw] of mods[i]!) points[k].push([at[k] * f, usage * w * fw])
       })
       for (const { key, stat, by } of withMoves)
         for (const [f, fw] of by) points[key].push([at[stat] * f, weight[stat] * w * fw])
@@ -242,8 +234,6 @@ function metaBalance(data: MetaData): MetaBalance {
   }
   return {
     physicalShare: physical + special ? physical / (physical + special) : null,
-    atk: laneOf(points.atk),
-    spa: laneOf(points.spa),
     physBulk: laneOf(points.physBulk),
     specBulk: laneOf(points.specBulk),
     atkMoves: laneOf(points.atkMoves),
@@ -379,9 +369,9 @@ export interface Plotted {
   rank: number | null
   /** An attacker on both sides, on both lanes. */
   mixed?: boolean
-  /** Attacking with moves, the move it's measured by (as it typically hits). */
+  /** Attacking, the move it's measured by (as it typically hits). */
   move?: MoveId
-  /** Attacking with moves, its value at its peak where that's more, its percentile among the meta's at theirs (null
+  /** Attacking, its value at its peak where that's more, its percentile among the meta's at theirs (null
    * with no meta), and the move it's at then where another. */
   peak?: number
   peakRank?: number | null
@@ -398,20 +388,14 @@ const lanesOf = (points: Record<Side, Plotted[]>): Record<Side, Lane> => ({
   special: { side: 'special', points: points.special },
 })
 
-/** The lanes' keys in the meta's balance, each side's: attacking by stats alone or with moves, and defending. */
-export const LANE_KEYS = {
-  stats: { physical: 'atk', special: 'spa' },
-  moves: { physical: 'atkMoves', special: 'spaMoves' },
+/** The lanes' keys in the meta's balance, each side's: attacking, as its moves typically hit and at their peak, and
+ * defending. */
+const LANE_KEYS = {
+  offense: { physical: 'atkMoves', special: 'spaMoves' },
   peak: { physical: 'atkPeak', special: 'spaPeak' },
   defense: { physical: 'physBulk', special: 'specBulk' },
 } as const
-
-/** How the Offense chart measures an attacker: its attacking stat alone, or times its best move's power as it
- * typically hits (its peak beside it). */
-export type OffenseMode = 'stats' | 'moves'
-/** A mode as saved: any of the ways with moves there were ('typical', 'peak') is with moves; null for none. */
-export const offenseModeOf = (saved: string | null): OffenseMode | null =>
-  saved === 'stats' ? 'stats' : saved === 'moves' || saved === 'typical' || saved === 'peak' ? 'moves' : null
+const ATTACK_STAT = { physical: 'atk', special: 'spa' } as const
 
 /** A Pokémon's value with moves, typically, and its peak where that's more (`Plotted`'s), ranked on the meta's peak
  * lane of its side; null with no move. */
@@ -440,18 +424,15 @@ export interface Offense {
   boosts: Support[]
 }
 
-export function teamOffense(members: readonly Battler[], meta: MetaBalance | null, mode: OffenseMode): Offense {
-  // With moves, the weather and terrain the team sets itself, from any of its Pokémon's abilities and moves.
-  const field =
-    mode === 'moves'
-      ? fieldOf(
-          members.flatMap((m) => {
-            const id = m.as
-            const ability = id && abilityOf(m, id)
-            return [...(ability ? [ability] : []), ...m.moves.filter((x): x is MoveId => !!x)]
-          }),
-        )
-      : null
+export function teamOffense(members: readonly Battler[], meta: MetaBalance | null): Offense {
+  // The weather and terrain the team sets itself, from any of its Pokémon's abilities and moves.
+  const field = fieldOf(
+    members.flatMap((m) => {
+      const id = m.as
+      const ability = id && abilityOf(m, id)
+      return [...(ability ? [ability] : []), ...m.moves.filter((x): x is MoveId => !!x)]
+    }),
+  )
   const roles: Record<Role, number> = { physical: 0, special: 0, mixed: 0, support: 0 }
   const support: number[] = []
   const unset: number[] = []
@@ -474,13 +455,14 @@ export function teamOffense(members: readonly Battler[], meta: MetaBalance | nul
     const s = strengthOf(m, id)
     const user = { types: POKEMON[id].types, ability: abilityOf(m, id), item: m.item }
     for (const side of sides) {
-      const stat = s[LANE_KEYS.stats[side]]
-      const at = field
-        ? withPeak(stat, (how) => bestMove(moves, side, user, field, how), meta?.[LANE_KEYS.peak[side]])
-        : { value: stat }
-      // With moves, only what has a move with power of its own on that side.
+      const at = withPeak(
+        s[ATTACK_STAT[side]],
+        (how) => bestMove(moves, side, user, field, how),
+        meta?.[LANE_KEYS.peak[side]],
+      )
+      // Only what has a move with power of its own on that side.
       if (!at) continue
-      const rank = meta?.[LANE_KEYS[mode][side]].dist.rank(at.value) ?? null
+      const rank = meta?.[LANE_KEYS.offense[side]].dist.rank(at.value) ?? null
       points[side].push({ pokemon: id, slot, ...at, rank, mixed: sides.size === 2 })
     }
   }

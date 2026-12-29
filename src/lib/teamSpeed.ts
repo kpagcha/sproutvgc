@@ -66,8 +66,10 @@ export const metaFoes = (data: MetaData, n: number): MetaFoe[] =>
       return { id, usage: d.usage!, speed, scarf }
     })
 
-/** How the team's side is read: as it is, in Tailwind (its Speed doubled), or under Trick Room (the slower first). */
-export type SpeedMode = 'none' | 'tailwind' | 'trickroom'
+/** How the team's side is read: as it is, in Tailwind (its Speed doubled), under Trick Room (the slower first), or both. */
+export type SpeedMode = 'none' | 'tailwind' | 'trickroom' | 'both'
+export const inTailwind = (mode: SpeedMode) => mode === 'tailwind' || mode === 'both'
+export const inTrickRoom = (mode: SpeedMode) => mode === 'trickroom' || mode === 'both'
 
 /** One of the team's Pokémon on Speed: the Pokémon it battles as, its build as the speed pages take it, its Speed. */
 export interface SpeedEntry extends Plotted {
@@ -132,10 +134,10 @@ export function teamSpeed(members: readonly Battler[], meta: MetaLane | null, mo
   for (const m of members) {
     const id = m.as
     if (!id) continue
-    const build = speedBuildOf(m, mode === 'tailwind')
+    const build = speedBuildOf(m, inTailwind(mode))
     const value = buildSpeed(id, build)
     const r = meta?.dist.rank(value) ?? null
-    entries.push({ pokemon: id, value, build, rank: r === null ? null : mode === 'trickroom' ? 1 - r : r })
+    entries.push({ pokemon: id, value, build, rank: r === null ? null : inTrickRoom(mode) ? 1 - r : r })
     for (const mv of m.moves) {
       const kind = mv && CONTROL[mv]
       if (!kind) continue
@@ -144,7 +146,7 @@ export function teamSpeed(members: readonly Battler[], meta: MetaLane | null, mo
       control.set(mv, c)
     }
   }
-  entries.sort((a, b) => (mode === 'trickroom' ? a.value - b.value : b.value - a.value))
+  entries.sort((a, b) => (inTrickRoom(mode) ? a.value - b.value : b.value - a.value))
   return { entries, control: [...control.values()] }
 }
 

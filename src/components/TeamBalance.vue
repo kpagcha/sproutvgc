@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+import { computed } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown } from '@lucide/vue'
 import { ability, move, pokemon, type AbilityId, type MoveId, type PokemonId } from '@/data/dex'
 import { splitForme } from '@/data/pokemon'
 import { locale, t, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { useChartModes } from '@/composables/useChartModes'
 import { useOpenState } from '@/composables/useOpenState'
 import type { Battler } from '@/lib/team'
 import {
@@ -22,17 +21,15 @@ import {
 import BalanceRows from '@/components/BalanceRows.vue'
 import CategoryIcon from '@/components/CategoryIcon'
 import PokemonIcon from '@/components/PokemonIcon'
-import SegmentedControl from '@/components/SegmentedControl.vue'
 import TeamCoverage from '@/components/TeamCoverage.vue'
 
 // One side of the team builder's team, a panel of its own: Defense or Offense
 // (`teamBalance.ts`). Its verdict, a line; then its parts, each under a strip across the panel: the chart against the meta, a row a Pokémon
-// (`BalanceRows`; attacking, measured by stats alone or with moves, its choice in the strip; defending, each side's badge tells the
+// (`BalanceRows`; attacking, by each one's best move; defending, each side's badge tells the
 // meta's share of attacks on it, on hover), what helps each side (guards defending, boosts attacking), and its types (`TeamCoverage`).
 // Wide, what helps in a column beside the chart; narrow, every part under the last. The meta's side comes in after the
 // page (`meta`: undefined until then, placeholders meanwhile; null with no meta, said so). Never folds, but its types
-// on phones. Bare (`bare`), its chart alone with its choice over it, for the pinned slot's dock on
-// phones, the choice shared with the panel (`useChartModes`).
+// on phones. Bare (`bare`), its chart alone, for the pinned slot's dock.
 const props = defineProps<{
   side: 'defense' | 'offense'
   members: readonly Battler[]
@@ -52,13 +49,7 @@ const name = (id: PokemonId) => refName(pokemon(id))
 const split = computed(() => meta.value?.physicalShare ?? null)
 
 const defense = computed(() => (defending ? teamDefense(props.members, meta.value) : null))
-// Attacking, by stats alone or with each attacker's best move, as it typically hits or at its peak, as last picked.
-const { offenseMode: mode } = useChartModes()
-const modes = computed(() => [
-  { value: 'stats' as const, label: t('builder.balance.modeStats') },
-  { value: 'moves' as const, label: t('builder.balance.modeMoves') },
-])
-const offense = computed(() => (defending ? null : teamOffense(props.members, meta.value, mode.value)))
+const offense = computed(() => (defending ? null : teamOffense(props.members, meta.value)))
 const teamLanes = computed(() => (defense.value ?? offense.value)!.lanes)
 
 // The chart.
@@ -74,11 +65,7 @@ const standing = (side: Side, rank: number) =>
     ? t('builder.balance.bulkierThan', { pct: pct(rank) })
     : t(side === 'physical' ? 'builder.balance.physHarder' : 'builder.balance.specHarder', { pct: pct(rank) })
 function tip(p: Plotted, side: Side): string {
-  const how = p.move
-    ? refName(move(p.move))
-    : defending
-      ? ''
-      : `${t(side === 'physical' ? 'stat.atk' : 'stat.spa')} ${Math.round(p.value)}`
+  const how = p.move ? refName(move(p.move)) : ''
   const where = p.rank === null ? '' : standing(side, p.rank)
   return [name(p.pokemon), how, where, p.mixed ? t('builder.balance.mixedTip') : ''].filter(Boolean).join(' · ')
 }
@@ -124,22 +111,21 @@ const helps = computed(() => {
   })
 })
 const supportName = (s: Support) => refName(s.kind === 'move' ? move(s.id as MoveId) : ability(s.id as AbilityId))
-// The chart's explanation, its heading's tooltip.
-const howBody = useTemplateRef<HTMLElement>('howBody')
 const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).join(', ')}`
 </script>
 
 <template>
-  <div v-if="bare" class="bare">
-    <SegmentedControl
-      v-if="!defending"
-      v-model="mode"
-      class="mode cells-switch"
-      :label="t('builder.balance.modeLabel')"
-      :options="modes"
-    />
-    <BalanceRows :team :lanes="teamLanes" :defending :unset="offense?.unset" :tip :side-tip="sideTip" :state compact />
-  </div>
+  <BalanceRows
+    v-if="bare"
+    :team
+    :lanes="teamLanes"
+    :defending
+    :unset="offense?.unset"
+    :tip
+    :side-tip="sideTip"
+    :state
+    compact
+  />
   <section v-else class="panel banded balance">
     <h2 class="band">{{ t(`builder.section.${side}`) }}</h2>
     <!-- Its verdict, a line; a placeholder until the meta's side is in. -->
@@ -150,28 +136,7 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
         <!-- The chart against the meta. -->
         <section class="part chart-part">
           <header class="part-strip">
-            <!-- How its percentages come about, in plain words, on its heading's hover (tapped on phones). -->
-            <h3 v-tip="howBody" class="tipped" tabindex="0" :aria-label="howBody?.textContent ?? undefined">
-              {{ t(defending ? 'builder.balance.chartDef' : 'builder.balance.chartAtk') }}
-            </h3>
-            <div hidden>
-              <div ref="howBody" class="how">
-                <p>{{ t(defending ? 'builder.balance.howDef' : 'builder.balance.howAtk') }}</p>
-                <p v-if="!defending && mode === 'moves'">{{ t('builder.balance.howMoves') }}</p>
-                <p>
-                  {{ t('builder.balance.howMeta') }}
-                  <template v-if="!defending">{{ t('builder.balance.howMetaAtk') }}</template>
-                </p>
-              </div>
-            </div>
-            <SegmentedControl
-              v-if="!defending"
-              v-model="mode"
-              class="mode cells-switch"
-              :label="t('builder.balance.modeLabel')"
-              :tip="t('builder.balance.modeTip')"
-              :options="modes"
-            />
+            <h3>{{ t(defending ? 'builder.balance.chartDef' : 'builder.balance.chartAtk') }}</h3>
           </header>
           <BalanceRows :team :lanes="teamLanes" :defending :unset="offense?.unset" :tip :side-tip="sideTip" :state />
         </section>
@@ -300,20 +265,6 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
   font-size: inherit;
 }
 /* A heading with more to it on hover: how the part's numbers come about. */
-.part-strip h3.tipped {
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-  cursor: help;
-}
-.how {
-  max-width: 22rem;
-}
-.how p {
-  margin: 0;
-}
-.how p + p {
-  margin-top: 6px;
-}
 .types-part.folded {
   --strip-gap: 0px;
   padding-bottom: 0;
@@ -366,16 +317,6 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
 .strip-sub {
   letter-spacing: 0;
   text-transform: none;
-}
-.mode {
-  /* Its label and choices each on one line, squeezed under the heading, and the choices under the label where the
-     two don't fit on one. */
-  flex-wrap: wrap;
-  row-gap: 4px;
-}
-/* No taller than the strip beside it. */
-.part-strip > .mode {
-  padding-block: 3px;
 }
 /* What helps: a group per side, its badge (both for both) by its chips. */
 .help-group {

@@ -2008,22 +2008,12 @@ export const messages = {
   'builder.balance.physical': 'Physical',
   'builder.balance.special': 'Special',
   'builder.balance.types': 'Types',
-  'builder.balance.howDef':
-    "Each Pokémon's bulk is its HP times its Defense (or Sp. Def), at its stat points and nature.",
-  'builder.balance.howAtk': 'Each attacker is measured by its Attack (or Sp. Atk), at its stat points and nature.',
-  'builder.balance.howMoves':
-    'With moves, that stat times its best move as it usually hits: hitting both foes if it can, times its accuracy, with STAB, its ability, its item, and the weather or terrain its team sets. Pointed at, each also says how it stands at its peak, as Low Kick on the heaviest foe or Last Respects late in the game.',
-  'builder.balance.howMeta':
-    "The meta is every Pokémon in the data at every spread its players run, each counted by how often it's used and how often that spread is, so a Pokémon on half the teams weighs far more than a rare one.",
-  'builder.balance.howMetaAtk':
-    'Each also counts by how much of its moveset hits on that side, so a special attacker barely counts among the physical ones.',
   'builder.balance.share.physical': "{pct} of the meta's attacks are physical",
   'builder.balance.share.special': "{pct} of the meta's attacks are special",
   'builder.balance.chartDef': 'Bulk against the meta',
   'builder.balance.chartAtk': 'Attack against the meta',
   'builder.balance.noGuards': 'Nothing on the team weakens their attacks yet.',
   'builder.balance.noBoosts': 'Nothing on the team boosts its attacks yet.',
-  'builder.balance.modeLabel': 'Measure by',
   'builder.balance.modeStats': 'Stats',
   'builder.balance.modeMoves': 'Stats and moves',
   'builder.balance.modeTip':
@@ -2070,14 +2060,6 @@ export const messages = {
   'builder.balance.guards': 'Guards',
   'builder.balance.boosts': 'Boosts',
   'builder.speed.chart': 'Speed against the meta',
-  'builder.speed.how':
-    "Each Pokémon's Speed is worked out at its stat points and nature, with the Choice Scarf or Iron Ball it holds.",
-  'builder.speed.howMeta':
-    'The share of the meta counts every Speed its sets run, by how often each is used, with the Choice Scarfs and Iron Balls they hold.',
-  'builder.speed.modeLabel': 'Your side',
-  'builder.speed.modeTip':
-    "Your team as it is, in Tailwind (its Speed doubled), or under Trick Room, where the slower moves first. The meta's Speeds stay as they are.",
-  'builder.speed.mode.none': 'As is',
   'builder.speed.mode.tailwind': 'Tailwind',
   'builder.speed.mode.trickroom': 'Trick Room',
   'builder.speed.foes': 'The {n} most used, at their most common Speed',
@@ -2096,8 +2078,13 @@ export const messages = {
   'builder.speed.middle.tailwind': "In Tailwind, your team is around the meta's middle.",
   'builder.speed.first.trickroom': '{names} moves early under Trick Room.',
   'builder.speed.first.trickroomMany': '{names} move early under Trick Room.',
-  'builder.speed.last.trickroom': '{names} moves late under Trick Room.',
-  'builder.speed.last.trickroomMany': '{names} move late under Trick Room.',
+  'builder.speed.last.trickroom': '{names} moves late.',
+  'builder.speed.last.trickroomMany': '{names} move late.',
+  'builder.speed.first.both': '{names} moves early in Tailwind and Trick Room.',
+  'builder.speed.first.bothMany': '{names} move early in Tailwind and Trick Room.',
+  'builder.speed.last.both': '{names} moves late.',
+  'builder.speed.last.bothMany': '{names} move late.',
+  'builder.speed.middle.both': "In Tailwind and Trick Room, your team is around the meta's middle.",
   'builder.speed.middle.trickroom': "Under Trick Room, your team is around the meta's middle.",
   'builder.speed.control': 'Speed control',
   'builder.speed.control.ours': 'Speeds yours up',
