@@ -466,21 +466,23 @@ async function setWay() {
               :disabled="busy"
               @click="choose(x.roll.key, s.set)"
             >
-              {{ sideText(x.roll, s) }} <b>{{ chancePct(s.p) }}</b>
+              {{ sideText(x.roll, s) }} <b>{{ s.p ? chancePct(s.p) : '0%' }}</b>
             </button>
           </span>
         </div>
       </div>
       <div v-if="wayRolls.length" class="reasons" :class="{ stale: !tried }">
         <h4>{{ t('sim.odds.way') }}</h4>
-        <ul class="way">
-          <li v-for="x in wayRolls" :key="x.roll.key">
-            <SimText :text="rollText(x.roll)" :view bare /> <b>{{ x.said }}</b>
-          </li>
-        </ul>
-        <button type="button" class="btn small set-way" :disabled="busy" @click="setWay">
-          {{ t(wayRolls.length > 1 ? 'sim.odds.setWay' : 'sim.odds.setWayOne') }}
-        </button>
+        <div class="reason" :class="{ several: wayRolls.length > 1 }">
+          <ul class="way">
+            <li v-for="x in wayRolls" :key="x.roll.key">
+              <SimText :text="rollText(x.roll)" :view bare /> <b>{{ x.said }}</b>
+            </li>
+          </ul>
+          <button type="button" class="set-way" :disabled="busy" @click="setWay">
+            {{ t(wayRolls.length > 1 ? 'sim.odds.setWay' : 'sim.odds.setWayOne') }}
+          </button>
+        </div>
       </div>
       <p v-if="cameIn" class="muted">{{ t('sim.odds.cameIn') }}</p>
     </section>
@@ -783,6 +785,10 @@ h4 {
 .sides b {
   font-variant-numeric: tabular-nums;
 }
+/* The button by the last of them. */
+.reason.several {
+  align-items: flex-end;
+}
 .way {
   display: grid;
   gap: 4px;
@@ -791,7 +797,20 @@ h4 {
   list-style: none;
 }
 .set-way {
-  justify-self: start;
+  min-height: 28px;
+  margin-left: auto;
+  padding: 2px 9px;
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.set-way:hover {
+  background: var(--hover);
+}
+.set-way:active {
+  box-shadow: var(--sunk);
 }
 .odds,
 .set {
@@ -932,6 +951,10 @@ h4 {
   }
   .sides button {
     flex: 1;
+    min-height: 34px;
+  }
+  .set-way {
+    flex: 1 0 100%;
     min-height: 34px;
   }
   /* The bar and its number under the name and the plan. */
