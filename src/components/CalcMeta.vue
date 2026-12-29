@@ -833,7 +833,7 @@ const moveName = (id: MoveId) => refName(move(id))
 }
 .verdict.target {
   color: #ffffff;
-  background: #23803a;
+  background: var(--ko);
 }
 .verdict.threat {
   color: var(--opponent-text);
@@ -1001,7 +1001,7 @@ const moveName = (id: MoveId) => refName(move(id))
 }
 .group-name.ohko {
   color: #ffffff;
-  background: #23803a;
+  background: var(--ko);
 }
 .group-name.two {
   color: color-mix(in srgb, var(--good) var(--chip-text), var(--text));

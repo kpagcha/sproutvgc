@@ -24,6 +24,10 @@ const props = defineProps<{
   range: readonly [number, number] | null
   work: Unknowns
   compact?: boolean
+  /** At its sets (the comparison's): said in its nature and points' place. */
+  sets?: boolean
+  /** Its build alone, its Pokémon and Speed said over it (a folded panel). */
+  bare?: boolean
 }>()
 const emit = defineEmits<{ part: [part: SpeedPart] }>()
 /** Tooltips only where there's hover: on a touch screen a tap does what it says, no tip popping up over the bands. */
@@ -41,7 +45,7 @@ const speedText = computed(() =>
       : `${props.range[0]}–${props.range[1]}`
     : String(props.speed),
 )
-const partName = (p: 'nature' | 'points') => t(p === 'nature' ? 'speed.natureLabel' : 'speed.pointsLabel')
+const partName = (p: 'nature' | 'points') => t(p === 'nature' ? 'speed.natureLabel' : 'compare.points')
 const tipOf = (p: 'nature' | 'points') =>
   props.work[p] ? t('reverse.bands.worked') : t('calc.bands.edit', { part: partName(p).toLowerCase() })
 const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.bands.pokemon'))
@@ -50,6 +54,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
 <template>
   <span class="speed-chips">
     <button
+      v-if="!bare"
       v-tip="canHover && monTip"
       type="button"
       class="mon"
@@ -58,9 +63,13 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
     >
       <PokemonIcon :id /><span v-if="!compact" class="name">{{ refName(pokemon(id)) }}</span>
     </button>
-    <span v-tip="canHover && (range ? t('reverse.span') : undefined)" class="speed">{{ speedText }}</span>
+    <span v-if="!bare" v-tip="canHover && (range && !sets ? t('reverse.span') : undefined)" class="speed">{{
+      speedText
+    }}</span>
     <ScrollRow class="chips">
+      <button v-if="sets" type="button" class="chip" @click="emit('part', 'nature')">{{ t('compare.atSets') }}</button>
       <button
+        v-else
         v-tip="canHover && tipOf('nature')"
         type="button"
         class="chip"
@@ -75,6 +84,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
         <template v-else>{{ t('speed.effect.neutral') }}</template>
       </button>
       <button
+        v-if="!sets"
         v-tip="canHover && tipOf('points')"
         type="button"
         class="chip"
@@ -160,7 +170,7 @@ const monTip = computed(() => t(props.compact ? 'calc.bands.toPanel' : 'calc.ban
   cursor: pointer;
 }
 .chip:hover {
-  background: var(--sel);
+  background: var(--hover);
 }
 .chip-item {
   margin: -4px -2px;

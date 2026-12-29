@@ -18,10 +18,10 @@ const LIGHT = {
 // The multiplier colors (main.css `--m*-bg/fg`, light).
 const MULT: Record<number, { bg: string; fg: string }> = {
   0: { bg: '#2f2f2f', fg: '#ffffff' },
-  0.25: { bg: '#c0392b', fg: '#ffffff' },
-  0.5: { bg: '#f4b6b0', fg: '#6b1510' },
-  2: { bg: '#a9dba0', fg: '#134a13' },
-  4: { bg: '#3a9a3a', fg: '#ffffff' },
+  0.25: { bg: '#a92a1f', fg: '#ffffff' },
+  0.5: { bg: '#ee9a8c', fg: '#4f0f09' },
+  2: { bg: '#8ccb8b', fg: '#0c3a16' },
+  4: { bg: '#1f7a3a', fg: '#ffffff' },
 }
 
 // The official type colors (retro.css's `--tc`).

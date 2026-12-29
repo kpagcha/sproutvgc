@@ -83,6 +83,13 @@ export interface SpreadPoint {
   builds: { effect: NatureEffect; points: number; share: number }[]
 }
 
+/** What one of the comparison's works from: at one build its own; at its sets its most run one, with its modifiers. */
+export function baseBuild(m: { build: SpeedBuild; sets: boolean; spread: readonly SpreadPoint[] }): SpeedBuild {
+  if (!m.sets) return m.build
+  const top = m.spread.flatMap((p) => p.builds).reduce((x, y) => (y.share > x.share ? y : x))
+  return { ...m.build, effect: top.effect, points: top.points }
+}
+
 /** One build alone, as a spread: its Speed, at every one of its sets. */
 export const exactSpread = (id: PokemonId, b: SpeedBuild): SpreadPoint[] => [
   { speed: buildSpeed(id, b), share: 1, builds: [{ effect: b.effect, points: b.points, share: 1 }] },

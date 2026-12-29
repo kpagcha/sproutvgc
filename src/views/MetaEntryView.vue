@@ -253,7 +253,7 @@ const termRows = useId()
           <ItemIcon v-if="kind === 'item'" :id="id as ItemId" />
           <template v-if="moveData">
             <AppLink :to="{ name: 'types', params: { type: moveData.type } }" class="badge-link"
-              ><TypeIcon v-tip="typeName(moveData.type)" :type="moveData.type"
+              ><TypeIcon v-tip.slow="typeName(moveData.type)" :type="moveData.type"
             /></AppLink>
             <AppLink :to="{ name: 'moveRankings', query: { f: `category:${moveData.category}` } }" class="badge-link"
               ><CategoryIcon v-tip="t(`move.category.${moveData.category}`)" :category="moveData.category"
@@ -407,7 +407,7 @@ const termRows = useId()
           <div role="cell" class="wide-only">
             <span class="types">
               <AppLink v-for="ty in POKEMON[r.id].types" :key="ty" :to="{ name: 'types', params: { type: ty } }">
-                <TypeIcon v-tip:group="typeName(ty)" :type="ty" />
+                <TypeIcon v-tip:types.slow="typeName(ty)" :type="ty" />
               </AppLink>
             </span>
           </div>

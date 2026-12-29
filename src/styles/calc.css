@@ -1,103 +1,6 @@
-/* The damage calculator's look (`.calc.arcade`, `CalcView`), its three tabs': their drawing of the parts they share with
-   other pages, which keep theirs (the solver's own parts and the Meta tab's list have it in their components). Loud
-   outside, quiet inside: ink outlines and hard shadows are
-   the panels' and the plates' alone, but for a thin outline on what's picked for a set, as the weather's and terrain's
-   boxes; in a panel, what can be pressed lies on a faint fill (`--cell`), what's apart is by space or a hairline
-   (`--line`). Strong color is kept for the damage, a knockout and what's switched on. Every bar's
-   fill is lit along its top and shaded along its foot. */
-
-/* ---------- Tokens ---------- */
-:root:root:root:root .calc.arcade {
-  /* One picked where one always is: tabs, Known. In light, the selection's own yellow. */
-  --sel-quiet: var(--sel);
-  /* What's on the selection's yellow. */
-  --sel-text: #141414;
-  /* What's on, under the pointer: a touch lighter in dark, darker in light. */
-  --sel-hover: color-mix(in srgb, var(--sel) 86%, var(--text));
-  /* The ring round what the keyboard's on, or what's being picked. */
-  --focus: var(--accent);
-  /* What's switched on, pressed in. */
-  --sunk: inset 1px 1px 0 rgb(0 0 0 / 0.22);
-  /* How bright the light along a bar's top is. */
-  --shine: 0.2;
-  /* An empty bar. */
-  --groove: #cfc4ac;
-  /* What can be pressed in a panel, and the hairline between parts. */
-  --cell: #efe6d2;
-  --line: #d4c9b1;
-  --hover: #e4d8bd;
-  /* What a bar has already lost: two shades near enough to read as one, away from any side's color. */
-  --lost: #a59a84;
-  --lost-alt: #b4a993;
-  /* How much of its side's color a verdict's box takes. */
-  --caption-mix: 19%;
-  /* How much of its color a washed chip's text keeps, the rest the text's, to be read on it. */
-  --chip-text: 82%;
-  --yours: var(--accent);
-  --theirs: var(--opponent);
-  /* How often a build works, on the solver: always, under half, and what's written on the first. */
-  --fit: color-mix(in srgb, var(--good) 85%, var(--panel-alt));
-  --fit-pale: color-mix(in srgb, var(--good) 38%, var(--panel-alt));
-  --fit-text: #ffffff;
-  /* A side's color as text or a mark on a cell or the page: lighter in dark, to be read there. */
-  --yours-text: var(--accent);
-  --theirs-text: var(--opponent);
-  --good: #1a6c28;
-  --warn: #964a00;
-}
-/* Dark: the site's own colors, the selection a soft yellow with ink on it. */
-@media (prefers-color-scheme: dark) {
-  :root:root:root:root:not([data-theme='light']) .calc.arcade {
-    --cell: #3b3a43;
-    --line: #4c4b55;
-    --hover: #484752;
-    --groove: #1a191e;
-    --sel: #e6c34f;
-    --sel-quiet: #c9a23a;
-    --yours-text: #8fb2ff;
-    --theirs-text: #f0958a;
-    --fit-text: #141414;
-    --focus: #e6c34f;
-    --good: #7fcf86;
-    --warn: #ffb04d;
-    --bad: #f0958a;
-    --muted: #b0aba1;
-    --lost: #605e69;
-    --lost-alt: #53515c;
-    --caption-mix: 52%;
-    --chip-text: 58%;
-    --shine: 0.12;
-    /* The site's own, as the button picking a Pokémon is. */
-    .pick-mon {
-      --muted: #a39e94;
-    }
-  }
-}
-:root:root:root:root[data-theme='dark'] .calc.arcade {
-  --cell: #3b3a43;
-  --line: #4c4b55;
-  --hover: #484752;
-  --groove: #1a191e;
-  --sel: #e6c34f;
-  --sel-quiet: #c9a23a;
-  --yours-text: #8fb2ff;
-  --theirs-text: #f0958a;
-  --fit-text: #141414;
-  --focus: #e6c34f;
-  --good: #7fcf86;
-  --warn: #ffb04d;
-  --bad: #f0958a;
-  --muted: #b0aba1;
-  --lost: #605e69;
-  --lost-alt: #53515c;
-  --caption-mix: 52%;
-  --chip-text: 58%;
-  --shine: 0.12;
-  /* The site's own, as the button picking a Pokémon is. */
-  .pick-mon {
-    --muted: #a39e94;
-  }
-}
+/* The damage calculator's own (`.calc.arcade`, `CalcView`), its three tabs', over the look every redone page shares
+   (`look.css`): their drawing of the parts they share with other pages, which keep theirs (the solver's own parts and the
+   Meta tab's list have it in their components). */
 
 :root:root:root:root .calc.arcade {
   color: var(--text);
@@ -105,8 +8,6 @@
   /* ---------- Every bar's fill ---------- */
   /* Lit along its top and shaded along its foot, by its height; painted over the fill's own color, so it runs unbroken
      from what's sure into what may be. */
-  .plate.big .fill,
-  .plate.big .maybe,
   :is(.damage, .threats, .log, .trade) .bar > .sure,
   :is(.damage, .threats, .log, .trade) .bar > .maybe,
   .hp-bar .left {
@@ -117,69 +18,6 @@
       transparent var(--hi) calc(100% - var(--lo)),
       rgb(0 0 0 / 0.14) calc(100% - var(--lo))
     );
-  }
-
-  /* ---------- The plates: the site's own, but for the HP ---------- */
-  .plate.big .gauge-row {
-    gap: 0;
-  }
-  .plate.big .tag {
-    padding: 0 6px;
-    color: var(--sel);
-    background: #141414;
-  }
-  .plate.big .gauge {
-    background: var(--groove);
-  }
-  .plate.big .fill {
-    --hi: 2px;
-    --lo: 2px;
-    background: var(--gloss), var(--side);
-  }
-  .plate.big .maybe {
-    --hi: 2px;
-    --lo: 2px;
-    background:
-      var(--gloss),
-      repeating-linear-gradient(-45deg, var(--side) 0 3px, color-mix(in srgb, var(--side) 45%, var(--groove)) 3px 6px);
-  }
-
-  /* Its shape cut on two layers under it rather than on itself, so its sprite, at its own size, steps out over its top edge
-     onto the band. */
-  .plate.big {
-    position: relative;
-    isolation: isolate;
-    background: none;
-    clip-path: none;
-  }
-  .plate.big::before,
-  .plate.big::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: var(--ink);
-    clip-path: var(--clip);
-  }
-  .plate.big::after {
-    inset: 2px;
-    background: var(--panel);
-    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 13px), calc(100% - 13px) 100%, 0 100%);
-  }
-  .plate.big.opponent::after {
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 13px 100%, 0 calc(100% - 13px));
-  }
-  .plate-open:hover .plate.big::after {
-    background: color-mix(in srgb, var(--text) 6%, var(--panel));
-  }
-  .plate-open .plate.big .inner {
-    background: none;
-    clip-path: none;
-  }
-  .plate.big .big-sprite {
-    width: 96px;
-    height: 96px;
-    margin: -20px -12px -12px;
   }
 
   /* Whether it Mega Evolves: a small switch in the plate's corner, its name kept clear of it; on phones, on its field. */
@@ -421,7 +259,7 @@
   .damage.ohko .ko {
     font-weight: bold;
     color: #ffffff;
-    background: #23803a;
+    background: var(--ko);
   }
   .damage.ohko.theirs .ko {
     background: var(--opponent);
@@ -485,7 +323,7 @@
   .damage .blocks li.out {
     font-weight: bold;
     color: #ffffff;
-    background: #23803a;
+    background: var(--ko);
   }
   .damage.theirs .blocks li.out {
     background: var(--opponent);
@@ -593,17 +431,6 @@
   /* ---------- The sides' bands, stuck to the top once theirs are past ---------- */
   .dock-bands .chips button:not(.chip) {
     color: var(--text);
-  }
-  .band-ko {
-    flex: none;
-    margin-left: auto;
-    padding: 0 8px;
-    font-weight: bold;
-    font-variant-numeric: tabular-nums;
-    line-height: 24px;
-    color: #ffffff;
-    white-space: nowrap;
-    background: #141414;
   }
 
   /* ---------- Its set ---------- */
@@ -1034,29 +861,19 @@
   }
 
   /* ---------- The tabs, a move's weather and terrain ---------- */
-  :is(.calc-tabs, .threats) .folder-tabs {
-    align-items: flex-end;
-    gap: 6px;
-  }
-  :is(.calc-tabs, .threats) .tab {
-    padding: 6px 18px 7px;
+  .threats .tab {
     color: var(--text);
     background: var(--panel);
-    border-color: var(--ink);
   }
   .bands-dock .chip:not(.worked):hover {
     color: var(--sel-text);
   }
-  :is(.calc-tabs, .threats) .tab:hover {
+  .threats .tab:hover {
     background: var(--hover);
   }
-  :is(.calc-tabs, .threats) .tab.on {
-    padding-block: 9px 11px;
+  .threats .tab.on {
     color: var(--sel-text);
     background: var(--sel);
-  }
-  .calc-tabs .tab.on {
-    background: var(--sel-quiet);
   }
   /* The threats' builds, flat and joined: a choice in the panel, not the page's. */
   .threats .folder-tabs {
@@ -1171,45 +988,14 @@
     position: absolute;
     inset: -7px;
   }
-  /* A part's heading in the solver's panel, a strip across it, as a side's parts' but with nothing to fold. */
-  .solver-strip {
-    display: flex;
-    align-items: center;
-    min-height: 34px;
-    margin: 0 calc(-1 * var(--panel-pad)) 14px;
-    padding: 0 var(--panel-pad);
-    font-size: 0.85em;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: var(--muted);
-    background: var(--panel-alt);
-    border-block: 1px solid var(--line);
-  }
-  /* The panel's first, joined to its top. */
-  .solver-strip.first {
-    margin-top: calc(-1 * var(--panel-pad));
-    border-top: 0;
-  }
-  .solver-strip > .how {
+  .part-strip > .how {
     margin-left: auto;
   }
   /* A part's step, its number as on the bar stuck to the top. */
-  :is(.solver-strip, .step-title) {
+  :is(.part-strip, .step-title) {
     display: flex;
     gap: 8px;
     align-items: center;
-  }
-  .step-n {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    font-size: 11px;
-    line-height: 1;
-    letter-spacing: 0;
-    color: var(--panel);
-    background: var(--text);
   }
 
   /* ---------- The Meta tab: yours in a narrow column ---------- */
@@ -1457,9 +1243,9 @@
       padding: 0 7px;
       line-height: 22px;
       color: #ffffff !important;
-      background: #141414;
+      background: var(--tag);
     }
-    :is(.calc-tabs, .threats) .tab {
+    .threats .tab {
       padding-inline: 8px;
     }
     .damage .dealt-line {

@@ -1,13 +1,16 @@
 # Design system: components
 
-What exists, to reuse before building. "Shared" means it already serves several pages; "tab" that its new look is still only
-in `calc.css` and has to be extracted first ([handoff.md](handoff.md), step 0).
+What exists, to reuse before building. "Shared" means it already serves several pages; "look" that it's a class of `look.css`, for any
+page with `.look`; "tab" that its new look is still only in `calc.css` and has to be extracted first.
 
 ## Panel
 
 `.panel`: 2px ink, hard shadow. Its parts are stacked 16px apart, each under a **heading strip**: across the panel,
 `--panel-alt`, a hairline over and under, uppercase and muted, the whole strip folding the part, its arrow at the end. What's on
-inside is counted in it (`.on-count`), in yellow. _Shared panel; strip: `CalcSide`'s `.part-toggle`, tab._
+inside is counted in it (`.on-count`), in yellow. _Shared panel; strip: `.part-strip`,
+look; folding, `CalcSide`'s `.part-toggle`, tab._
+
+A part that folds as a `<details class="folding">` with its strip the summary: _`.folding`, look; the type matchups' Resisted or immune._
 
 ## Panel's band
 
@@ -26,7 +29,7 @@ Don't confuse it with a heading strip, which is inside a panel and stays quiet.
 
 `StatPlate`, on the band of a side's color: icon, name, types, a gauge with a yellow on black tag. The whole plate opens the
 Pokémon's picker. The HP on it is the Pokémon's own and never shows damage. A switch only some Pokémon have (Mega) goes in the
-plate's corner, so both sides stay as tall. _Shared; the tag's color, tab._
+plate's corner, so both sides stay as tall. _Shared, look._
 
 ## Field cell
 
@@ -71,18 +74,45 @@ numbers is kept for the one number that matters on a colored band.
 ## Face-off
 
 Who wins between two: each at an end, facing the other, the loser gray; the conclusion between them, and under it a half each,
-a bar running to the middle and a line of words, no boxes. _`CalcVerdict`._
+a bar running to the middle and a line of words, no boxes; where it's a share, one bar split between them. _`CalcVerdict`, `SpeedVerdict`._
+
+## Race
+
+Who's ahead of whom on one stat, as a track: a lane each, the Pokémon standing at its value, a chequered line through both at yours, and
+where it could be many, a crowd of blocks under it. Its numbers are in its ground, its range a rail along it. The sentence stays over it: the track shows it, the words say it. It's the
+only chart of that stat on the page. Only where being
+further along is the answer. _`SpeedRace`; the speed comparison's._
+
+With more than two, a lane each on one axis, the icon its runner, what's said beside it on the side with room, or the lane in the row of
+a list that's in that order: then the list is the chart. _`SpeedTrack`, `useSpeedLanes`._
+
+## Add slot
+
+What adds one more to a side or a list: a dashed box as wide as what it adds to, right under it, a plus and what it adds ("Add another
+of yours"), bold in its side's color on a faint wash of it (8%, 16% under the pointer), 2px dashed. It stands where the new one will
+go, so it reads as an empty place rather than a setting. In place from the start, faded until there's a first one. On phones the two
+sides' share a row, with fewer words. Not a small box in a toolbar: tried on the speed comparison to save height and turned down
+(2026-12-26). In a list with no sides it's in the text's color on `--panel-alt`, how many there are at its end; the list full, that's said
+in its place, not on a button that refuses. _`SpeedAddSecond`; the calculator's own (`CalcView`'s `.add-partner`) is thinner, 1px with no wash, to match when it's
+next touched._
 
 ## Setting boxes
 
 A row of small boxes on the page over the panels: one of several drops its list, joined to it and as wide; on or off, a box
 of its own. Named for what it sets ("Weather") until something's picked. As wide whatever is picked. More, then an eraser at the
-end. On phones one row, More opening a dialog. _`CalcFieldRow`, `CalcMoreConditions`; tab._
+end. On phones one row, More opening a dialog. _`.setting`, look; one of
+several, `CalcFieldRow` and `CalcMoreConditions`._
 
 ## Tiles
 
 On or off settings that belong to a panel: joined tiles, three to a row so every name fits on one line, a hairline between, the
-last one More. Mixed one- and two-line names don't line up. _Tab: `CalcSideTiles`._
+last one More. Mixed one- and two-line names don't line up. Two to a row where
+the names are longer. _`CalcSideTiles`, `SpeedEditor`'s `.tiles`._
+
+## Types picked
+
+`TypePicker`: the site's badges, still raised; a picked one pushed in, on the selection's yellow with a thin ink outline round it, on phones
+round the badge as it fills its cell. _`.picker`, look; the type matchups'._
 
 ## Compact set
 
@@ -92,7 +122,8 @@ _`SolverChips`' `panel`, `useSetFold`._
 ## Sticky bar
 
 What's set, in short, and the page's main result in a black tag at its end; it comes in once the panels are scrolled past. An
-arrow or button in it is level with its chips. _`SolverBands`; phones' bands._
+arrow or button in it is level with its chips. _`SolverBands`, `SpeedSolverChips`; its tag
+`.result-tag`, look; phones' bands._
 
 ## Table
 
@@ -135,3 +166,9 @@ A chance out of a few outcomes as that many blocks, those that make it filled, w
 
 As they are: `SideDrawer` on wide screens, leaving clear what's being edited; `ModalDialog` on phones; its heading a band of
 the side's color. **Proposed:** their lists take the field, row and state rules above.
+
+## Yours on a ladder
+
+The reader's own as a row of the list filled in its color, in the rows' columns, its share at the end, stuck to the end of the screen it's
+past. At each end of the list a shelf folds those all but always ahead of it or behind it to icons over their number. _Shared:
+`LadderDivide`, `LadderShelf` (the Speed, Bulk and Power tiers)._

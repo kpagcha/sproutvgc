@@ -534,7 +534,120 @@ it's merged in.
   icons, and what another choice does better on folded away under how many.
 - Where it could go: the speed comparison's lists, a tournament's Pokémon.
 
-## 35. A log that shows what it says
+## 35. A setting that isn't one of a list, out of it
+
+On the speed comparison, 2026-12-26, the second page with the calculator's look.
+
+- "Every set", the opponent's default, was a chip among its common builds and read as one more of them. It's a switch over them now,
+  One build or Every set: what decides how the rest is read goes first, apart.
+- What a setting takes out of play stays in place, dashed with nothing picked, rather than going: the panel is as tall either way, and a
+  tap on it brings it back.
+- An answer said four times (a sentence, a bar's legend, a badge, a stamp on a chart) leads nowhere. Once, large, under what's set,
+  named for whoever wins; the chart's stamp stays, as it follows what's read there.
+- Tickets with a perforated edge became plain rows: what's needed bold in a column of its own.
+- Where it could go: the speed tiers' yours card, the team builder's slots.
+
+## 36. What it takes, marked where it's set
+
+On the speed comparison, 2026-12-26, from its phase 2.
+
+- The points that would do it are a line on the points' bar and a few words by its name, a tap setting them: no scrolling to an answer
+  and back to the control.
+- A chance is a depth of color in tiles of one size, not the tile's size: a small share's number has room.
+- A setup too tall for the first screen is packed before it's folded: a switch into its heading, two short controls side by side, tiles
+  three to a row.
+- Where it could go: the calculator's stat points, the speed tiers' yours card.
+
+## 37. The answer as a race
+
+The speed comparison's phase 3, 2026-12-26: the two on a track, each at its Speed, over a finish line (`SpeedRace`).
+
+- A chart's marks replaced by the things themselves read at once, once they stand clear of the data under them.
+- The picture and the sentence can disagree: the likelier to move first may stand behind the other's most common Speed. The one ahead
+  isn't grayed then, and the crowd's colors say why.
+- What's shown can be what's set: dragging a runner sets its points.
+- No entrance: the runners dashed in at first, and on a reload it was in the way. What moves is what was set.
+- What's shown as a mark can be picked, or it reads as disabled.
+- In the exact chart's place, not beside it: over the Speed map it repeated it. It took the map's numbers, into its ground, and its
+  reading of a Speed; dragging means one thing, setting.
+
+## 38. A numbered list, the number its loudest part
+
+The Speed order, 2026-12-26 (`SpeedLineup`), and the speed comparison past a pair.
+
+- An outlined box a row, with an outlined badge in it, is a grid of black where nothing leads. One panel with hairlines, the place the
+  largest type of the row and without a box: the order reads down the left edge.
+- What's compared down a list is a column (the Speeds), not wherever the name before it ends.
+- A row that opens takes the heading strips' fill; ink only where what it opened ends.
+- A chart under a list with the same things in the same order goes into its rows (2026-12-27): each row its lane on one shared axis, the
+  thing itself its mark. The page is a panel shorter, and the order shows as a staircase.
+- A row dragged along its lane reorders the list once let go.
+- A choice says what it would do where it's made (its Speed, the place it would give), rather than standing where it would lead: put between the
+  rows, the choices broke the list up and moved it all on opening.
+- What opens in a list is one card with its row, short, with its rare actions as icons in the row; what's under it slides once, by `transform`.
+  Animating heights, or scrolling to hold something still, feels heavy.
+- A line that follows the pointer keeps every part in its place, those with nothing to say included, and as tall.
+- Where it could go: the rankings, an event's standings, the tiers' lists.
+
+## 39. The answer as a sentence, what's unknown in one place
+
+On the speed solver, 2026-12-27, after the damage solver (its goal and steps) and the comparison's race.
+
+- A solver's largest line is what it solved ("Garchomp needs ≥ 131 to outspeed Basculegion's 130"), how often it happens under it, small.
+- What's unknown is ticked in the goal alone; on the panels its parts are dashed and tagged "? Unknown", and once solved, the answer
+  goes in their place.
+- What gives it at each nature is on the chart itself: a slim lane a nature, one line crossing them all, the points said where it does. Rows with
+  a bar each, then a line of joined cells, were tried before.
+- The race's track where one has a range: it stands at the nearest Speed that does it, over the Speeds players run.
+- Builds against a single other are a cell each across the panel, not a column of a grid. Their squares stay sized by how common they are.
+- Parts that can each be unknown are a tick each, not named combinations: those leave cases out, and say the wrong thing in between.
+- Hovering a chart reads; only selecting moves what's in it. Marks and an answer that follow the pointer jitter.
+- Steps stay stacked, one under another: two side by side, to save height, broke their order.
+- Where it could go: the damage solver's results.
+
+## 40. The answer inside the card that sets it
+
+On the speed tiers, 2026-12-26, their phase 1.
+
+- Yours' card ended in what it comes to (since phase 3 beside the ladder it's on yours' row there): the share it moves first against, the largest number on it, over one bar split by who does. A
+  sentence of three shares had no order.
+- A page setting the same thing as another uses its editor, not a copy (`SpeedEditor`).
+- A share's color says who's ahead, so where a column turns from red to blue is where yours stands.
+- A number on a line lies on its row's color, so the line stops at it.
+- Its row in a long list sticks to the end of the screen it's past, so where it stands is never out of view.
+- A list measured against something isn't faded by a find: those found are tinted.
+- Phase 3: a list where most rows say the same folds those onto a shelf at each end, icons with their one number, and keeps full rows for
+  the ones in doubt. The thing measured is the row that divides them, filled in its color, in
+  the same columns as the rest, with the answer on it. A banner out of the columns, or a wash instead of the fill, were tried.
+- A heading for several rows (a Speed's number) follows along them as they scroll.
+- Where it could go: the bulk and power tiers, a team's Speed in the team builder.
+
+## 41. The reader's own on a long list
+
+On the bulk tiers, 2026-12-26, from their redesign.
+
+- Yours is the only strong color of a list of two hundred: a band filled in its color (entry 40's, shared since 2026-12-27, with the
+  shelves for those settled; first a wash across its row), one line down every row, and each mark in its color or the opponents' by the side of it it's on.
+- A line down a list is drawn in each row's chart. Where rows stack it goes on over the names, faint and behind them.
+- Its value stays in reach: the heading sticks, two lines' labels hanging away from each other.
+- What a tap on a row does is said on the row, not only in a card that may be folded.
+- What could be is quieter than what's run, and in words where a percent would be of nothing real.
+- A chart's crowd is gray and the reader's own is the color, whatever badge the chart is of.
+- Settings over a list are its panel's quiet head, not a darker slab.
+- Where it could go: the power tiers have it; the rankings' overview, a tournament's Pokémon.
+
+## 42. Both sides on one board
+
+On the type matchups and the type chart, 2026-12-28, their phase 3.
+
+- Two results read apart are joined on a board, one across and one down, with the things themselves in its cells: the corner says who's a problem. A count of
+  every case there could be said nothing of who it was.
+- Rows and columns with nothing in them are left out, not drawn empty.
+- What a choice would add is on the choice itself, before it's made; pointed at, what it changes stands out.
+- A table sorts itself by what's picked on its edges, and glides there, so the eye follows. What it's sorted by is first, ruled off, and stays on phones.
+- Where it could go: the damage calculator's Meta tab, the team builder's coverage.
+
+## 43. A log that shows what it says
 
 The battle simulator's log (2026-12-26): each turn under a heading strip that folds it, a move as its Pokémon, its type's badge and its name, and what it did to each
 under it: whose and the HP before and after ("100% → 58%") level down the turn, over a thin bar with what went in gray and what came back in green, a KO tag beside the

@@ -150,6 +150,7 @@
 }
 /* A switch on (`main.css`'s `.btn.switch`): filled with the selection color. */
 :root:root .btn.switch.on {
+  color: var(--sel-text);
   background: var(--sel);
 }
 /* A tactile control, between the hard-shadowed buttons and flat: a thin ink outline on a hair of the hard shadow,

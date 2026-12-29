@@ -29,6 +29,27 @@
   --logo-vgc: #9c7320;
   --hover: #fff1b8;
   --sel: #ffdf6e;
+  /* What's on the selection's yellow. */
+  --sel-text: var(--text);
+  /* What can be pressed in a panel, the hairline between its parts, and an empty bar. */
+  --cell: #efe6d2;
+  --line: #d4c9b1;
+  --groove: #cfc4ac;
+  /* What's switched on, pressed in; how bright the light along a bar's top is. */
+  --sunk: inset 1px 1px 0 rgb(0 0 0 / 0.22);
+  --shine: 0.2;
+  /* What a bar has already lost: two shades near enough to read as one, away from any side's color. */
+  --lost: #a59a84;
+  --lost-alt: #b4a993;
+  /* How much of its side's color a verdict's box takes; how much of its color a washed chip's text keeps. */
+  --caption-mix: 19%;
+  --chip-text: 82%;
+  /* A side's color as text or a mark on a cell or the page. */
+  --yours-text: #2d5bd8;
+  --theirs-text: #b3261e;
+  /* A knockout's filled green, white on it, and the black of the tag with a side's main number. */
+  --ko: #23803a;
+  --tag: #141414;
   /* A row picked out among faded ones (the speed tiers' Pokémon found): a neutral gray, darker than the panel. */
   --found: color-mix(in srgb, var(--ink) 9%, var(--panel));
   --good: #2c7a2c;
@@ -45,13 +66,13 @@
 
   --m0-bg: #2f2f2f;
   --m0-fg: #ffffff;
-  --m025-bg: #c0392b;
+  --m025-bg: #a92a1f;
   --m025-fg: #ffffff;
-  --m05-bg: #f4b6b0;
-  --m05-fg: #6b1510;
-  --m2-bg: #a9dba0;
-  --m2-fg: #134a13;
-  --m4-bg: #3a9a3a;
+  --m05-bg: #ee9a8c;
+  --m05-fg: #4f0f09;
+  --m2-bg: #8ccb8b;
+  --m2-fg: #0c3a16;
+  --m4-bg: #1f7a3a;
   --m4-fg: #ffffff;
 }
 
@@ -74,6 +95,16 @@
     --logo-vgc: #ffee73;
     --hover: #3a3526;
     --sel: #5e4c10;
+    --cell: #3b3a43;
+    --line: #4c4b55;
+    --groove: #1a191e;
+    --shine: 0.12;
+    --lost: #605e69;
+    --lost-alt: #53515c;
+    --caption-mix: 52%;
+    --chip-text: 58%;
+    --yours-text: #8fb2ff;
+    --theirs-text: #f0958a;
     --found: color-mix(in srgb, var(--ink) 35%, var(--panel));
     --good: #7fd07f;
     --bad: #ff8a80;
@@ -86,14 +117,14 @@
 
     --m0-bg: #000000;
     --m0-fg: #bbbbbb;
-    --m025-bg: #a1302a;
-    --m025-fg: #ffffff;
-    --m05-bg: #5c2a28;
-    --m05-fg: #f4b6b0;
-    --m2-bg: #2b5a2b;
-    --m2-fg: #c3ecbc;
-    --m4-bg: #3e923e;
-    --m4-fg: #ffffff;
+    --m025-bg: #e8705f;
+    --m025-fg: #2a0805;
+    --m05-bg: #81352e;
+    --m05-fg: #ffd9d3;
+    --m2-bg: #2c6e3f;
+    --m2-fg: #d9f5dc;
+    --m4-bg: #63c67c;
+    --m4-fg: #10240f;
   }
 }
 
@@ -115,6 +146,16 @@
   --logo-vgc: #ffee73;
   --hover: #3a3526;
   --sel: #5e4c10;
+  --cell: #3b3a43;
+  --line: #4c4b55;
+  --groove: #1a191e;
+  --shine: 0.12;
+  --lost: #605e69;
+  --lost-alt: #53515c;
+  --caption-mix: 52%;
+  --chip-text: 58%;
+  --yours-text: #8fb2ff;
+  --theirs-text: #f0958a;
   --found: color-mix(in srgb, var(--ink) 35%, var(--panel));
   --good: #7fd07f;
   --bad: #ff8a80;
@@ -127,14 +168,14 @@
 
   --m0-bg: #000000;
   --m0-fg: #bbbbbb;
-  --m025-bg: #a1302a;
-  --m025-fg: #ffffff;
-  --m05-bg: #5c2a28;
-  --m05-fg: #f4b6b0;
-  --m2-bg: #2b5a2b;
-  --m2-fg: #c3ecbc;
-  --m4-bg: #3e923e;
-  --m4-fg: #ffffff;
+  --m025-bg: #e8705f;
+  --m025-fg: #2a0805;
+  --m05-bg: #81352e;
+  --m05-fg: #ffd9d3;
+  --m2-bg: #2c6e3f;
+  --m2-fg: #d9f5dc;
+  --m4-bg: #63c67c;
+  --m4-fg: #10240f;
 }
 
 /* Phones get larger text and type icons. */
@@ -374,6 +415,29 @@ img.pixel {
   flex: none;
   stroke-linecap: square;
   stroke-linejoin: miter;
+}
+/* An arrow's shaft ends in its head's corner, where a square end would stick out past the tip. */
+.lucide-trending-up path:last-child,
+.lucide-arrow-up-right path:last-child,
+.lucide-arrow-up path:last-child,
+.lucide-arrow-left path:last-child,
+.lucide-arrow-right path:first-child,
+.lucide-arrow-down path:first-child,
+.lucide-arrow-left-right path:nth-child(even),
+.lucide-download path:first-child,
+.lucide-undo-2 path:last-child,
+.lucide-rotate-ccw path:first-child,
+.lucide-clipboard-copy path:nth-last-child(2),
+.lucide-clipboard-paste path:first-child {
+  stroke-linecap: butt;
+}
+/* The image's slope ends on its frame, as a shaft in its head. Its arrow's shaft and half its head are one line, whose
+   sharp corner would spike past the tip; the other half's end fills it. */
+.lucide-image-down path:first-child {
+  stroke-linecap: butt;
+}
+.lucide-image-down path:nth-child(2) {
+  stroke-linejoin: bevel;
 }
 /* Flaticon's UIcons (`FlatIcon`), the battle conditions' and Trick Room's, standing among Lucide's as one of them. */
 .flaticon {

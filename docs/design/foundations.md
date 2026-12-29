@@ -7,8 +7,8 @@ Color, type, space, edges, states and icons. The rules behind them, and what Dec
 
 ### Tokens
 
-The site's tokens are in `src/styles/main.css`. The Damage tab and the solver add some and change others, for now only inside
-`.calc.arcade` (`src/styles/calc.css`). These are the values to take site-wide.
+The site's tokens are in `src/styles/main.css`, the new ones included. Those marked Changed below, and `--sel-quiet`, `--sel-hover`,
+`--focus` and the `--fit` ones, are under `.look` (`src/styles/look.css`), for the pages redone, until they're site-wide.
 
 **Surfaces**
 
@@ -54,9 +54,8 @@ The site's tokens are in `src/styles/main.css`. The Damage tab and the solver ad
 | `--yours-text`, `--theirs-text`     | The side's color; dark `#8fb2ff`, `#f0958a`                       | A side's color as text or a small mark, on a cell or the page                |
 | `--fit`, `--fit-pale`, `--fit-text` | 85% and 38% of `--good` over `--panel-alt`; white, dark `#141414` | How often a build works on the solver: always, under half; text on the first |
 
-Two colors are still written out rather than named and need a token when they leave the tab: the knockout's filled green
-`#23803a` (white text on it, 5.0:1), and the black of the HP and hardest-hit tags, `#141414`, the same in both themes.
-**Proposed** names: `--ko` and `--tag`.
+Two more: `--ko` `#23803a`, a knockout's filled green (white text on it, 5.0:1), and `--tag` `#141414`, the black of the tag with a
+side's main number, the same in both themes.
 
 ### What each color means
 
@@ -69,14 +68,17 @@ Two colors are still written out rather than named and need a token when they le
   - **No, one always is: the gold one** (`--sel-quiet`). It only says which is shown: tabs, the header's area, a view's or a
     period's joined cells, "Known", the option picked in a list.
   - So a page at rest has gold alone, and what the reader changed stands out from it. On the Damage tab the
-    Threats' two switches are still bright, to turn gold in the redesign's step 1 ([handoff.md](handoff.md)).
-  - The solver is the first page with both (2026-12-25): its grid's chips and All or Known build gold, its ticks and what's
-    unknown of a set bright. The
+    Threats' two switches are still bright, to turn gold in the redesign's step 2 ([handoff.md](handoff.md)).
+  - The solver is the first page with both (2026-12-25): its grid's chips gold, its ticks and what's unknown of a
+    set bright. The
     calculator's tabs are gold on both pages. Not yet looked at in dark by the owner.
 - **Blue is yours, red is the opponent's.** The site's own blue and red; brighter ones were tried and turned down. Where a page
   has no two sides, blue is only the site's accent and red isn't used for decoration.
 - **Green and red text are good and bad _for the reader_.** A knockout of yours is good, one of theirs bad. A verdict's
   words aren't in a side's color; its panel is lined inside in the winner's.
+- **A type multiplier is green or red** (`--m*`, the owner, 2026-12-28): 2× and 4× green, ½× and ¼× red, 0× black, from the attacker's side; what a
+  Pokémon takes has them the other way round where it's the reader's. Its number is always
+  on it, as the two are close for some color-blind readers.
 - **Orange is unfinished.** Points left to spend. Over the limit is `--bad`.
 - **Mega Evolution has colors of its own,** the Mega Stone's, as an edge and, once on, as the fill in place of the yellow, on
   the battle simulator's Mega Evolve, and as the edge of who does.
@@ -151,16 +153,17 @@ HP steps 4px over and under).
 
 One rule each. If two apply, the outer one wins.
 
-| Where                                              | Edge                | Shadow            |
-| -------------------------------------------------- | ------------------- | ----------------- |
-| A panel, a dialog's card                           | 2px `--ink`         | `--hard` (3px)    |
-| A plate or box that sums up a side                 | 2px `--ink`         | None              |
-| A field: what you set                              | 1px `--ink`         | None              |
-| A row or tile: what you read, or switch in a group | None, `--cell` fill | None              |
-| A small box on the page itself, not in a panel     | 1px `--ink`         | `--hard-xs` (1px) |
-| A control lying on a cell                          | 1px `--line`        | None              |
-| Pressed, or on                                     | As it was           | `--sunk`          |
-| Not picked yet                                     | 1px dashed, muted   | None              |
+| Where                                              | Edge                         | Shadow            |
+| -------------------------------------------------- | ---------------------------- | ----------------- |
+| A panel, a dialog's card                           | 2px `--ink`                  | `--hard` (3px)    |
+| A plate or box that sums up a side                 | 2px `--ink`                  | None              |
+| A field: what you set                              | 1px `--ink`                  | None              |
+| A row or tile: what you read, or switch in a group | None, `--cell` fill          | None              |
+| A small box on the page itself, not in a panel     | 1px `--ink`                  | `--hard-xs` (1px) |
+| A control lying on a cell                          | 1px `--line`                 | None              |
+| Pressed, or on                                     | As it was                    | `--sunk`          |
+| Not picked yet                                     | 1px dashed, muted            | None              |
+| One more to add, under what it's added to          | 2px dashed, its side's color | None              |
 
 - **Only what lies on the page casts a hard shadow.** In a panel everything is flat.
 - **Outlined is what you set, filled is what it gives.** That's how a set's cells are told from the moves under them.
@@ -170,17 +173,17 @@ One rule each. If two apply, the outer one wins.
 
 ## States
 
-| State          | Looks like                                                                                                       |
-| -------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Rest           | `--cell`, or the panel                                                                                           |
-| Hover          | `--hover`, its quiet icon to full color. Nothing moves; badges inside don't lift (`no-lift`)                     |
-| Pressed        | A field or row: `--hover` a shade darker, `--sunk`. A switch: as when on                                         |
-| On or picked   | `--sel` or `--sel-quiet`, `--sel-text`, `--sunk`. Keeps its color under the pointer (`--sel-hover`), same weight |
-| Being edited   | 3px `--focus` ring, while its picker is open                                                                     |
-| Keyboard focus | 3px `--focus` ring: outside a box standing alone, inside (−3px) for one joined to others                         |
-| Disabled       | Muted, `--border` edge, no shadow, no fill; a cell among others, half its fill and its badges gray               |
-| Working out    | What it showed stays, at half opacity, until the new one's in                                                    |
-| Empty          | Dashed box saying what to pick ("Pick your Pokémon"); the first one to do glows                                  |
+| State          | Looks like                                                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rest           | `--cell`, or the panel                                                                                                                                     |
+| Hover          | `--hover`, its quiet icon to full color. Nothing moves; badges inside don't lift (`no-lift`)                                                               |
+| Pressed        | A field or row: `--hover` a shade darker, `--sunk`. A switch: as when on                                                                                   |
+| On or picked   | `--sel` or `--sel-quiet`, `--sel-text`, `--sunk`. Keeps its color under the pointer (`--sel-hover`), same weight                                           |
+| Being edited   | 3px `--focus` ring, while its picker is open                                                                                                               |
+| Keyboard focus | 3px `--focus` ring: outside a box standing alone, inside (−3px) for one joined to others; in the text's color on the types to pick, where yellow is picked |
+| Disabled       | Muted, `--border` edge, no shadow, no fill; a cell among others, half its fill and its badges gray                                                         |
+| Working out    | What it showed stays, at half opacity, until the new one's in                                                                                              |
+| Empty          | Dashed box saying what to pick ("Pick your Pokémon"); the first one to do glows                                                                            |
 
 Raised buttons on the page or in a panel's actions (`.btn`) keep the site's lift and press. **Proposed:** buttons inside a
 part of a panel follow this table instead.

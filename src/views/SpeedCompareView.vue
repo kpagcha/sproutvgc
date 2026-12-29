@@ -1,26 +1,35 @@
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
-import { createReusableTemplate, useEventListener } from '@vueuse/core'
+import { computed, nextTick, onUnmounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { createReusableTemplate, useEventListener, useElementSize } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeftRight, ChevronDown, Plus, RotateCcw, Trash2 } from '@lucide/vue'
+import { ArrowLeftRight, ChevronDown, Pencil, Plus, RotateCcw, Trash2 } from '@lucide/vue'
 import FlatIcon from '@/components/FlatIcon'
 import { pokemon, type PokemonId } from '@/data/dex'
 import { POKEMON, speciesOf } from '@/data/pokemon'
-import { has, percent } from '@/data/meta'
+import { has } from '@/data/meta'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { commonBuilds as common, speedBuilds, speedStat } from '@/lib/speed'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { speedExample, type SpeedExample } from '@/lib/speedExample'
-import { buildQuery, buildSpeed, readBuild, toggled, type BuildToggle, type SpeedBuild } from '@/lib/speedBuild'
-import { revealBelow, toTopOf, underBand } from '@/lib/scroll'
+import {
+  buildQuery,
+  buildSpeed,
+  moveFirstPlan,
+  readBuild,
+  toggled,
+  works,
+  type BuildToggle,
+  type SpeedBuild,
+} from '@/lib/speedBuild'
+import { firstOf, wholeShare } from '@/lib/speedVerdict'
+import { revealBelow, toTopAt, toTopOf, underBand } from '@/lib/scroll'
 import {
   LIST_MAX,
   commonSpeed,
   exactSpread,
   listQuery,
   movePlaces,
-  odds,
   readList,
   setSpread,
   type ListEntry,
@@ -43,8 +52,6 @@ import BuildSummary from '@/components/BuildSummary.vue'
 import MetaDialog from '@/components/MetaDialog.vue'
 import FolderTabs from '@/components/FolderTabs.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import PickField from '@/components/PickField.vue'
-import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 import SetupStar from '@/components/SetupStar.vue'
 import PageHistory from '@/components/PageHistory.vue'
 import { RECENT_ON } from '@/composables/useRecent'
@@ -52,15 +59,16 @@ import SpeedAddSecond from '@/components/SpeedAddSecond.vue'
 import SpeedEditor from '@/components/SpeedEditor.vue'
 import SpeedLineup, { type LineupEntry } from '@/components/SpeedLineup.vue'
 import SpeedMatchups from '@/components/SpeedMatchups.vue'
-import SpeedLanes, { type LaneMon } from '@/components/SpeedLanes.vue'
+import SpeedLanes from '@/components/SpeedLanes.vue'
+import type { LaneMon } from '@/composables/useSpeedLanes'
 import SpeedReverse from '@/components/SpeedReverse.vue'
-import { SPEED_GOALS, type SpeedGoal } from '@/lib/speedReverse'
+import StepBar, { type BarStep } from '@/components/StepBar.vue'
+import { speedGoalOf, type Unknowns } from '@/lib/speedReverse'
 import SpeedSolverChips, { type SpeedPart } from '@/components/SpeedSolverChips.vue'
 import StatPlate from '@/components/StatPlate.vue'
-import type { Unknowns } from '@/lib/speedReverse'
-import SpeedShare from '@/components/SpeedShare.vue'
 import SpeedDuel from '@/components/SpeedDuel.vue'
 import TourToggle from '@/components/TourToggle.vue'
+import '@/styles/look.css'
 
 // Pokémon's Speeds compared, each with a build of its own (its nature's effect, its stat points, its modifiers), in
 // one of three views (`mode`), a page each, the view the last part of its path (the route's `view`,
@@ -152,12 +160,14 @@ const vsSlots = computed(() => SLOTS.filter((s) => s === 'a' || s === 'b' || !!i
 /**
  * One of the comparison's Pokémon, by its key: a slot's letters, or `p` and its place in the speed order's list. At its
  * sets (`atSets`, when the meta has them), its Speed is their most common, `range` from their slowest to their fastest;
- * its spread is every Speed it can be at, with its share (at one build, that one alone).
+ * its spread is every Speed it can be at, with its share (at one build, that one alone); `common`, its sets' whichever it's
+ * at.
  */
 function mon(key: string, id: PokemonId | null, build: SpeedBuild, atSets = false) {
-  const builds = id && atSets ? speedBuilds(data.value?.[id]?.speeds ?? []) : []
-  const spread = !id ? [] : builds.length ? setSpread(id, builds, build) : exactSpread(id, build)
-  const sets = builds.length > 0
+  const builds = id ? speedBuilds(data.value?.[id]?.speeds ?? []) : []
+  const common = id && builds.length ? setSpread(id, builds, build) : []
+  const sets = atSets && common.length > 0
+  const spread = !id ? [] : sets ? common : exactSpread(id, build)
   return {
     key,
     id,
@@ -166,6 +176,7 @@ function mon(key: string, id: PokemonId | null, build: SpeedBuild, atSets = fals
     stat: id ? speedStat(POKEMON[id].stats[5], build.points, build.effect) : null,
     speed: id ? (sets ? commonSpeed(spread) : buildSpeed(id, build)) : null,
     spread,
+    common,
     sets,
     range: sets ? ([spread[spread.length - 1]!.speed, spread[0]!.speed] as const) : null,
   }
@@ -238,20 +249,42 @@ const workQuery = (s: Side, w: Unknowns) => {
   }
 }
 const setWork = (s: Side, w: Unknowns) => replace(workQuery(s, w))
-/**
- * A goal picked over the solver's answer: what it works out of each side, at once. What yours needs puts the opponent
- * at its most common build, what it's set to then, as the damage solver's goals fill in what's now known.
- */
-function applyGoal(g: SpeedGoal) {
-  const w = SPEED_GOALS[g]
-  const b = idOf('b')
-  const top = w.b.nature || w.b.points ? null : commonBuilds(b)[0]
-  void replace({
-    ...workQuery('a', w.a),
-    ...workQuery('b', w.b),
-    ...(top && { ...buildQuery({ ...slotBuild('b'), effect: top.effect, points: top.points }, 'b'), bsets: undefined }),
-  })
+/** What's worked out of both, from the solver's goal. A part known again is as it was last set. */
+function setGoal(w: { a: Unknowns; b: Unknowns }) {
+  if (speedGoalOf(w.a) !== speedGoalOf(workOf('a'))) for (const s of SIDES) editors[s]?.forget()
+  void replace({ ...workQuery('a', w.a), ...workQuery('b', w.b) })
 }
+// Read backwards, its steps, a bar stuck to the top in the damage solver's way (`StepBar`), what's stuck under it by its height
+// (`--nav-h`): the two Pokémon, the goal, which comes set, the order, the results.
+const solverSteps = computed((): BarStep[] => {
+  const both = !!idOf('a') && !!idOf('b')
+  const said = both && !!first.value
+  return [
+    { key: 'compare-sides', label: t('calc.section.pokemon'), state: both ? 'done' : 'now' },
+    { key: 'speed-goal', label: t('calc.steps.goal'), state: both ? 'done' : 'ahead', off: !both },
+    { key: 'speed-order', label: t('reverse.steps.order'), state: said ? 'done' : both ? 'now' : 'ahead', off: !both },
+    { key: 'speed-results', label: t('calc.reverse.title'), state: said ? 'now' : 'ahead', off: !said },
+  ]
+})
+const stepHint = computed(() => {
+  const [a, b] = [!!idOf('a'), !!idOf('b')]
+  if (!a || !b) return t(a ? 'calc.steps.do.theirs' : b ? 'calc.steps.do.yours' : 'calc.steps.do.both')
+  return first.value ? '' : t('reverse.steps.do.order')
+})
+const stepBar = useTemplateRef<InstanceType<typeof StepBar>>('stepBar')
+const { height: stepBarH } = useElementSize(() => stepBar.value?.$el as HTMLElement | undefined, undefined, {
+  box: 'border-box',
+})
+/** The room the two in short take where they stick on wide screens, past their panels; on phones the bands scroll away with
+ * theirs. */
+const DOCK_H = 60
+/** A step tapped: its part under what's stuck to the top. */
+function toStep(key: string) {
+  const dock = key === 'compare-sides' || phone.value ? 0 : DOCK_H
+  toTopAt(document.getElementById(key), (stepBar.value?.$el.offsetHeight ?? 0) + dock + 8)
+}
+/** The Speed needed, in short, and whose: said on its band. */
+const solved = shallowRef<{ s: Side; short: string } | null>(null)
 const reverseSides = computed(() =>
   sides.value.map((x) => ({
     s: x.s,
@@ -273,7 +306,7 @@ function checkDock() {
   const dock = solverDock.value
   if (!dock) return void (dockPast.value = false)
   const line = parseFloat(getComputedStyle(dock).top) + 0.5
-  const head = document.querySelector('.reverse-sides .band')
+  const head = document.querySelector(':is(.reverse-sides, .sides) .band')
   dockPast.value = !!head && head.getBoundingClientRect().bottom <= line
 }
 useEventListener(window, 'scroll', checkDock, { passive: true })
@@ -284,9 +317,13 @@ watch([mode, () => sides.value.some((x) => x.id)], () => nextTick(checkDock))
  * brought into view under the bands and lit a moment, set rather than worked out if it was.
  */
 async function solverPart(s: Side, part: SpeedPart) {
-  if (part === 'pokemon') return phone.value ? tapBand(s) : editors[s]?.openPicker()
+  if (part === 'pokemon') return phone.value ? tapBand(s) : openPick(s)
   const w = workOf(s)
-  if ((part === 'nature' || part === 'points') && w[part]) await setWork(s, { ...w, [part]: false })
+  if (isFolded(s)) toggleFold(s)
+  if (mode.value === 'reverse' && (part === 'nature' || part === 'points') && w[part]) {
+    editors[s]?.remember(part)
+    await setWork(s, { ...w, [part]: false })
+  }
   if (phone.value) openKey.value = s
   await nextTick()
   const panel = document.getElementById(`compare-${s}`)
@@ -305,39 +342,39 @@ async function solverPart(s: Side, part: SpeedPart) {
  * Who moves first: the faster, or under Trick Room the slower; a tie when they're as fast. With either at its sets, the
  * shares of their matchups each moves first in, and who does in most of them (neither, at most half each).
  */
-const verdict = computed(() => {
-  const [a, b] = sides.value
-  if (a!.speed === null || b!.speed === null) return null
-  const shares = a!.sets || b!.sets ? odds(a!.spread, b!.spread, trickRoom.value) : null
-  let lead: typeof a | null
-  if (shares) lead = shares.first > 0.5 ? a! : shares.after > 0.5 ? b! : null
-  else lead = a!.speed === b!.speed ? null : a!.speed > b!.speed !== trickRoom.value ? a! : b!
-  let text: string
-  if (!shares) text = lead ? t('compare.first', { name: lead.name! }) : t('compare.tie')
-  else if (a!.sets && b!.sets)
-    text = t(trickRoom.value ? 'compare.setsVsSetsTr' : 'compare.setsVsSets', {
-      name: a!.name!,
-      pct: percent(shares.first),
-      other: b!.name!,
-    })
-  else if (a!.sets)
-    text = t(trickRoom.value ? 'compare.vsSetsTr' : 'compare.vsSets', {
-      name: b!.name!,
-      pct: percent(shares.after),
-      other: a!.name!,
-    })
-  else
-    text = t(trickRoom.value ? 'compare.vsSetsTr' : 'compare.vsSets', {
-      name: a!.name!,
-      pct: percent(shares.first),
-      other: b!.name!,
-    })
-  return lead ? { tie: false as const, first: lead.s, text, shares } : { tie: true as const, text, shares }
-})
-/** A side's Speed in short: at its sets, their range. */
-const speedLabel = (m: Mon) =>
-  !m.range ? m.speed : m.range[0] === m.range[1] ? m.range[0] : `${m.range[0]}–${m.range[1]}`
-
+const verdict = computed(() => (duelPair.value ? firstOf(duelPair.value.a, duelPair.value.b, trickRoom.value) : null))
+/**
+ * What of a side's points outspeeds the other's (its most common Speed, at its sets), at its nature and with its modifiers:
+ * marked on its points' bar. None at its sets, nor past a pair.
+ */
+function markOf(s: Side) {
+  const [me, o] = [sideOf(s), sideOf(other(s))]
+  if (mode.value !== 'vs' || stacked.value || !me.id || !o.id || me.sets) return null
+  const speed = o.speed!
+  const r = moveFirstPlan(me.id, me.build, speed, trickRoom.value).current.result
+  const tr = trickRoom.value ? ('Tr' as const) : ('' as const)
+  if (!works(r)) return { at: null, text: t(`compare.mark.never${tr}`, { speed }) }
+  if ('from' in r)
+    return r.from
+      ? { at: r.from, text: t('compare.mark.from', { n: r.from, speed }) }
+      : { at: null, text: t(`compare.mark.any${tr}`, { speed }) }
+  return r.upTo < MAX_POINTS
+    ? { at: r.upTo, text: t('compare.mark.upTo', { n: r.upTo, speed }) }
+    : { at: null, text: t(`compare.mark.any${tr}`, { speed }) }
+}
+/** What a side's band says of who moves first: how often it does, on the likelier's (on both when neither is), with either at
+ * its sets; else that it's first, or tied. */
+function firstTag(s: Side) {
+  if (mode.value === 'reverse') return first.value && solved.value?.s === s ? solved.value.short : null
+  const v = verdict.value
+  if (!v || mode.value !== 'vs') return null
+  if (v.first && v.first !== s) return null
+  // Whole, but never all nor none unless it is: on phones there's little room.
+  if (v.shares) return t('compare.firstShare', { pct: wholeShare(s === 'a' ? v.shares.first : v.shares.after) })
+  return t(!v.first ? 'compare.map.tie' : 'compare.firstTag')
+}
+/** Nothing worked out: the comparison's bands. */
+const NO_WORK: Unknowns = { nature: false, points: false }
 /** Both sides, once picked: the two head on (`SpeedDuel`). */
 const duelPair = computed(() => {
   const [a, b] = sides.value.map((x) => (x.id ? { ...x, id: x.id, name: x.name!, speed: x.speed! } : null))
@@ -376,7 +413,7 @@ const lineup = computed<LineupEntry[]>(() =>
     .sort((x, y) => (x.entry.place?.rank ?? 99) - (y.entry.place?.rank ?? 99) || x.i - y.i)
     .map((x) => x.entry),
 )
-/** Past a pair, the Speed map's lanes: yours then the opponents, or in speed order the order they move in. */
+/** Past a pair, the Speed map's lanes: yours then the opponents, or in speed order, in the rows, the order they move in. */
 const laneMons = computed<LaneMon[]>(() => {
   const byKey = new Map(picked.value.map((e) => [e.key, e]))
   const keys =
@@ -520,8 +557,13 @@ function setBuild(key: string, b: Partial<SpeedBuild>, w?: Unknowns) {
       ...(w && workQuery(key as Side, w)),
     })
 }
+/** A side put back as it was before it was dragged on the track, at its sets if it was. */
+function restoreBuild(s: Side, b: { effect: NatureEffect; points: number }, sets: boolean) {
+  replace({ ...buildQuery({ ...slotBuild(s), ...b }, s), [`${s}sets`]: sets ? '1' : undefined })
+}
 /** A build from the solver's answer used: set, so no longer worked out. */
 async function useBuild(s: Side, b: { effect: NatureEffect; points: number }) {
+  editors[s]?.remember('nature', 'points')
   await setWork(s, { nature: false, points: false })
   setBuild(s, b)
 }
@@ -582,12 +624,6 @@ function clear(key: string) {
     }),
   ) as Record<string, string | undefined>
   replace({ ...q, pair: undefined, first: undefined })
-}
-/** Every one of the teams cleared, with their builds (and the two tapped among the matchups); the rest stays. */
-function clearTeams() {
-  closeAll()
-  folded.value = new Set()
-  replace({ ...Object.assign({}, ...SLOTS.map((s) => moveSlot(s, null))), pair: undefined, first: undefined })
 }
 /** The speed order's list emptied: asked first past a few, as it can take a while to make. */
 async function clearList() {
@@ -712,13 +748,10 @@ const teamFull = (s: Side) => !nextSlot(s)
 const takenFor = (key: string) =>
   mode.value === 'vs' ? SLOTS.filter((s) => s !== key && teamOf(s) === teamOf(key)).flatMap((s) => idOf(s) ?? []) : []
 
-// In speed order, one added at the end of the list (at its common build), the field emptied for the next; past the
-// most it takes, a message saying so in its place, until one goes.
+// In speed order, one added at the end of the list (at its common build), until the list is as long as it can be.
 const full = computed(() => list.value.length >= LIST_MAX)
-const limitShown = ref(false)
-watch(full, (f) => !f && (limitShown.value = false))
 function add(id: PokemonId, given?: SpeedBuild) {
-  if (full.value) return void (limitShown.value = true)
+  if (full.value) return
   const key = `p${list.value.length}`
   openKey.value = key
   const done = setList([
@@ -728,8 +761,6 @@ function add(id: PokemonId, given?: SpeedBuild) {
   void toListTop(done)
   if (!given) void toSpeed(done, key)
 }
-const adderStep = ref<'pokemon' | 'speed' | null>(null)
-const adderButton = useTemplateRef<InstanceType<typeof PickField>>('adderButton')
 
 // Another view: its page, the URL carried over. Switching to the speed order with its list empty brings the Pokémon
 // compared over, to go on from them.
@@ -824,8 +855,8 @@ watch(ladderOpen, (on) => {
 })
 onUnmounted(() => (ladderOpen.value = false))
 
-/** Who moves first, drawn over the two from tablets up, under them on phones. */
-const [DefineVerdict, Verdict] = createReusableTemplate()
+/** The two in short, stuck to the top on wide screens. */
+const [DefineDock, Dock] = createReusableTemplate()
 const [DefineDuel, Duel] = createReusableTemplate<{ reverse: boolean }>()
 
 const anyPicked = computed(() => !!sideOf('a').id || !!sideOf('b').id)
@@ -912,9 +943,15 @@ const { start: startCompareTour } = useTour(
         params,
         side: phone.value ? 'bottom' : 'left',
       },
-      { el: '.verdict', title: 'tour.compare.verdictTitle', text: 'tour.compare.verdict', params, side: 'bottom' },
       {
-        el: '.head-on',
+        el: '.head-on .race',
+        title: 'tour.compare.verdictTitle',
+        text: 'tour.compare.verdict',
+        params,
+        side: 'bottom',
+      },
+      {
+        el: '.head-on .read-body',
         title: 'tour.compare.needsTitle',
         text: 'tour.compare.needs',
         params,
@@ -956,13 +993,13 @@ const { start: startSolverTour } = useTour(
         stage: stage(true),
       },
       {
-        el: ['#compare-b [data-part="points"]', '.duel'],
-        title: 'tour.speedSolver.workTitle',
-        text: 'tour.speedSolver.work',
-        side: 'bottom',
+        el: '#speed-goal',
+        title: 'tour.speedSolver.goalTitle',
+        text: 'tour.speedSolver.goal',
+        side: 'top',
       },
       {
-        el: ['.reverse .step-order', '.reverse'],
+        el: '#speed-order',
         title: 'tour.speedSolver.firstTitle',
         text: 'tour.speedSolver.first',
         params,
@@ -970,13 +1007,7 @@ const { start: startSolverTour } = useTour(
         stage: stage(true, 'b'),
       },
       {
-        el: ['.reverse .goal', '.reverse .step-goal'],
-        title: 'tour.speedSolver.goalTitle',
-        text: 'tour.speedSolver.goal',
-        side: 'top',
-      },
-      {
-        el: ['.reverse .map', '.reverse .answer'],
+        el: '#speed-results',
         title: 'tour.speedSolver.linesTitle',
         text: 'tour.speedSolver.lines',
         params,
@@ -990,7 +1021,7 @@ const { start: startSolverTour } = useTour(
       },
       // Yours worked out instead, said rather than walked through: the same answer, read the same way.
       {
-        el: ['.reverse .goal', '.reverse .step-goal'],
+        el: '#speed-goal',
         title: 'tour.speedSolver.yoursTitle',
         text: 'tour.speedSolver.yours',
         side: 'top',
@@ -1006,7 +1037,14 @@ const startTour = () => (mode.value === 'reverse' ? startSolverTour() : startCom
 // Pokémon, their builds, Trick Room), the view, a page of its own, staying.
 // The data shown (`?meta=`) isn't the page's to reset: it's the reader's choice on every page.
 const allChanged = computed(() => Object.keys(withoutMeta(route.query)).length > 0)
-function resetAll() {
+/** Asked first past a few Pokémon, as clearing the list: it clears those of the other tabs too, out of sight. */
+async function resetAll() {
+  const picks = list.value.length + SLOTS.filter((s) => idOf(s)).length
+  if (
+    picks > 4 &&
+    !(await confirmDialog({ message: t('compare.resetConfirm'), confirm: t('speed.resetAll'), danger: true }))
+  )
+    return
   closeAll()
   folded.value = new Set()
   void router.replace({ query: {} })
@@ -1014,7 +1052,7 @@ function resetAll() {
 </script>
 
 <template>
-  <div class="compare-page">
+  <div class="compare-page look" :style="mode === 'reverse' && { '--nav-h': `${stepBarH}px` }">
     <!-- Reset all, on the row of the way back to the speed tiers (the app's frame has a place for it there). -->
     <Teleport to="#back-actions-speedCompare" defer>
       <button v-if="allChanged" type="button" class="btn inverted" @click="resetAll">
@@ -1035,56 +1073,77 @@ function resetAll() {
       </div>
     </section>
 
-    <!-- The view: folder tabs on the toolbar under them, the one shown joined to it. -->
+    <!-- The view: folder tabs on a rule across the page, the one shown joined to it. -->
     <FolderTabs
+      class="page-tabs"
       :model-value="mode"
       :label="t('compare.mode')"
       :options="modeTabs"
       @update:model-value="(m: Mode) => setMode(m)"
     />
-    <!-- What applies to every one shown: Trick Room, turning over everything under it; yours against the opponents,
-         once there's one picked, swapping the teams; and at the row's end, clearing them (the teams, or the list in
-         speed order; on phones, its icon alone). There from the start, so nothing under it moves on the first pick. -->
-    <div class="panel toolbar">
-      <!-- Trick Room and the swap, one outlined block of cells, as the speed tiers' options. -->
-      <div class="options">
-        <button
-          v-tip="canHover && t('compare.trickroomTip')"
-          type="button"
-          class="btn switch tr-switch"
-          :class="{ on: trickRoom }"
-          :aria-pressed="trickRoom"
-          @click="toggleTrickRoom"
-        >
-          <FlatIcon name="model-cube-space" :size="16" />{{ t('speed.mod.trickroom') }}
-        </button>
-        <template v-if="mode !== 'order' && anyPicked">
-          <button type="button" class="btn" @click="swap">
-            <ArrowLeftRight :size="16" aria-hidden="true" />{{ t('compare.swap') }}
-          </button>
-        </template>
-      </div>
+    <!-- The solver's steps, stuck to the top. -->
+    <StepBar
+      v-if="mode === 'reverse'"
+      ref="stepBar"
+      class="solver-steps"
+      :steps="solverSteps"
+      :label="t('calc.steps.label')"
+      :hint="stepHint"
+      @go="toStep"
+    />
+    <!-- What applies to every one shown, small boxes on the page: Trick Room, turning over everything under it; swapping the
+         teams; in speed order, clearing the list. There from the start, so nothing under it moves on the first pick. Clearing
+         the teams is Reset all's. -->
+    <div class="toolbar">
       <button
-        v-if="mode === 'order'"
+        v-tip="canHover && t('compare.trickroomTip')"
         type="button"
-        class="btn inverted clear-all"
-        :aria-label="t('compare.clearList')"
-        :disabled="!list.length"
-        @click="clearList"
+        class="setting"
+        :class="{ on: trickRoom }"
+        :aria-pressed="trickRoom"
+        @click="toggleTrickRoom"
       >
-        <Trash2 :size="16" aria-hidden="true" /><span class="clear-label">{{ t('compare.clearList') }}</span>
+        <FlatIcon name="model-cube-space" :size="16" /><span>{{ t('speed.mod.trickroom') }}</span>
       </button>
-      <button
-        v-else-if="mode !== 'reverse'"
-        type="button"
-        class="btn inverted clear-all"
-        :aria-label="t('compare.clearTeams')"
-        :disabled="!anyPicked"
-        @click="clearTeams"
-      >
-        <Trash2 :size="16" aria-hidden="true" /><span class="clear-label">{{ t('compare.clearTeams') }}</span>
+      <button v-if="mode !== 'order'" type="button" class="setting" :disabled="!anyPicked" @click="swap">
+        <ArrowLeftRight :size="16" aria-hidden="true" /><span>{{ t('compare.swap') }}</span>
+      </button>
+      <button v-else type="button" class="setting clear-all" :disabled="!list.length" @click="clearList">
+        <Trash2 :size="16" aria-hidden="true" /><span>{{ t('compare.clearList') }}</span>
       </button>
     </div>
+
+    <!-- The two in short, a band each stuck to the top once the panels' are past; in a pair, with who moves first at its end. -->
+    <DefineDock>
+      <div
+        v-if="sides.some((x) => x.id)"
+        ref="solverDock"
+        class="solver-dock"
+        :class="{ shown: dockPast }"
+        :inert="!dockPast"
+      >
+        <div class="dock-bands" data-top-bar role="group" :aria-label="t('calc.bands.label')">
+          <div v-for="side in sides" :key="side.s" class="dock-band" :class="[`dock-${side.s}`, { empty: !side.id }]">
+            <SpeedSolverChips
+              v-if="side.id"
+              :id="side.id"
+              :build="side.build"
+              :speed="side.speed!"
+              :range="mode === 'reverse' ? spanOf(side.s) : side.range"
+              :work="mode === 'reverse' ? workOf(side.s) : NO_WORK"
+              :sets="side.sets"
+              @part="solverPart(side.s, $event)"
+            />
+            <button v-else type="button" class="dock-pick" @click="solverPart(side.s, 'pokemon')">
+              <Plus :size="16" aria-hidden="true" />{{
+                t(side.s === 'a' ? 'compare.pickYours' : 'compare.pickOpponent')
+              }}
+            </button>
+            <span v-if="firstTag(side.s)" class="result-tag">{{ firstTag(side.s) }}</span>
+          </div>
+        </div>
+      </div>
+    </DefineDock>
 
     <!-- On phones, the two as bands, each opening its panel under it, as in a pair; read backwards too (`reverse`),
          where what's worked out makes its band's Speed the range it allows. -->
@@ -1108,9 +1167,11 @@ function resetAll() {
               compact
               class="band-chips"
               @part="solverPart(side.s, $event)"
-            />
+            /><span v-if="reverse && side.id && firstTag(side.s)" class="result-tag solved-tag">{{
+              firstTag(side.s)
+            }}</span>
             <button
-              v-else
+              v-if="!(reverse && side.id)"
               type="button"
               class="band-main"
               :aria-controls="`compare-${side.s}`"
@@ -1123,14 +1184,14 @@ function resetAll() {
                 :speed="side.speed!"
                 :build="side.build"
                 :range="reverse ? spanOf(side.s) : side.range"
-                :sets-said="reverse"
+                :sets-said="reverse || !!firstTag(side.s)"
                 class="band-summary"
               />
               <span v-else class="band-empty"
                 ><Plus :size="16" aria-hidden="true" />{{
                   t(side.s === 'a' ? 'compare.pickYours' : 'compare.pickOpponent')
                 }}</span
-              ></button
+              ><span v-if="!reverse && firstTag(side.s)" class="result-tag">{{ firstTag(side.s) }}</span></button
             ><button
               v-if="side.id"
               type="button"
@@ -1162,8 +1223,9 @@ function resetAll() {
               :at-sets="reverse ? undefined : side.sets"
               :range="plateRange(side)"
               :work="reverse ? workOf(side.s) : undefined"
+              :needs="firstTag(side.s)"
+              :mark="markOf(side.s)"
               @sets="(on: boolean) => setSets(side.s, on)"
-              @work="(w: Unknowns) => setWork(side.s, w)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
               @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
               @clear="clear(side.s)"
@@ -1177,7 +1239,18 @@ function resetAll() {
 
     <!-- Past a pair, and in speed order: one under the other, in the order they move. -->
     <template v-if="stacked">
-      <SpeedLineup ref="lineupEl" :entries="lineup" :open-key="openKey" @tap="tapBand" @fold="foldBand">
+      <SpeedLineup
+        ref="lineupEl"
+        :entries="lineup"
+        :open-key="openKey"
+        :lanes="mode === 'order' ? laneMons : null"
+        :trick-room="trickRoom"
+        @tap="tapBand"
+        @fold="foldBand"
+        @build="setBuild"
+        @edit="(key: string) => editors[key]?.openPicker()"
+        @clear="clear"
+      >
         <template #editor="{ entry }">
           <SpeedEditor
             :ref="editorRef(entry.key)"
@@ -1192,6 +1265,7 @@ function resetAll() {
             :placeholder="pickLabel(entry.team)"
             :at-sets="mode === 'vs' ? !!entryOf(entry.key)?.sets : undefined"
             :range="entry.range"
+            :no-head="mode === 'order'"
             @sets="(on: boolean) => setSets(entry.key, on)"
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(entry.key, id, b)"
             @build="(b: Partial<SpeedBuild>) => setBuild(entry.key, b)"
@@ -1199,6 +1273,17 @@ function resetAll() {
             :move-label="moveLabel(entry.key)"
             @move="moveToOther(entry.key)"
           />
+        </template>
+        <!-- On phones, where its row has no room for them (`SpeedOrderRow`). -->
+        <template v-if="mode === 'order'" #actions="{ entry }">
+          <div class="entry-do">
+            <button type="button" @click="editors[entry.key]?.openPicker()">
+              <Pencil :size="15" aria-hidden="true" />{{ t('calc.bands.pokemon') }}
+            </button>
+            <button type="button" @click="clear(entry.key)">
+              <Trash2 :size="15" aria-hidden="true" />{{ t('speed.clear') }}
+            </button>
+          </div>
         </template>
         <!-- Yours against the opponents: a slot adding a second to each team that has room for one, greyed out until
              its first is picked. -->
@@ -1215,44 +1300,23 @@ function resetAll() {
             />
           </template>
         </template>
+        <!-- In speed order, one more; at the most it takes, that said in its place. -->
+        <template v-else #after>
+          <p v-if="!list.length" class="muted empty-note">{{ t('compare.emptyOrder') }}</p>
+          <p v-if="full" class="row-full">{{ t('compare.limit', { n: LIST_MAX }) }}</p>
+          <SpeedAddSecond
+            v-else
+            :class="{ 'row-add': list.length }"
+            :label="t('compare.add')"
+            :count="list.length ? `${list.length}/${LIST_MAX}` : undefined"
+            @pick="add"
+          />
+        </template>
       </SpeedLineup>
 
-      <!-- In speed order, one more added at the end; past the most it takes, a message saying so. -->
-      <div v-if="mode === 'order'" class="panel adder">
-        <p v-if="!list.length" class="muted small adder-empty">{{ t('compare.emptyOrder') }}</p>
-        <div class="adder-row">
-          <PickField
-            v-if="!full"
-            ref="adderButton"
-            :id="null"
-            :placeholder="t('compare.add')"
-            class="picker"
-            @click="adderStep = 'pokemon'"
-          />
-          <button
-            v-else
-            type="button"
-            class="btn adder-full"
-            :aria-describedby="limitShown ? 'compare-limit' : undefined"
-            @click="limitShown = true"
-          >
-            <Plus :size="16" aria-hidden="true" />{{ t('compare.add') }}
-          </button>
-          <span class="muted small count">{{ list.length }}/{{ LIST_MAX }}</span>
-        </div>
-        <SpeedPickDrawer
-          v-model:step="adderStep"
-          :id="null"
-          :anchor="adderButton?.$el"
-          @pick="(id: PokemonId) => add(id)"
-          @team="(id: PokemonId, b: SpeedBuild) => add(id, b)"
-        />
-        <p v-if="limitShown" id="compare-limit" class="limit" role="alert">{{ t('compare.limit', { n: LIST_MAX }) }}</p>
-      </div>
-
       <!-- Past a pair, every one on one Speed axis, a lane each. -->
-      <section v-if="stacked && laneMons.length > 1" class="panel lanes-panel">
-        <SpeedLanes :mons="laneMons" :trick-room="trickRoom" :lit="mode === 'vs' ? pair : null" />
+      <section v-if="mode === 'vs' && laneMons.length > 1" class="panel lanes-panel">
+        <SpeedLanes :mons="laneMons" :trick-room="trickRoom" :lit="pair" />
       </section>
       <!-- Yours against the opponents: how each does against each, and any two alone. -->
       <SpeedMatchups
@@ -1268,34 +1332,9 @@ function resetAll() {
     <!-- Read backwards: the two with their modifiers and what's given of them (what's worked out has no control), and
          under them which one moves first, and what they could have; a floating button down to it while it's below. -->
     <template v-else-if="mode === 'reverse'">
-      <Duel v-if="phone" :reverse="true" />
-      <div
-        v-if="!phone && sides.some((x) => x.id)"
-        ref="solverDock"
-        class="solver-dock"
-        :class="{ shown: dockPast }"
-        :inert="!dockPast"
-      >
-        <div class="dock-bands" data-top-bar role="group" :aria-label="t('calc.bands.label')">
-          <div v-for="side in sides" :key="side.s" class="dock-band" :class="[`dock-${side.s}`, { empty: !side.id }]">
-            <SpeedSolverChips
-              v-if="side.id"
-              :id="side.id"
-              :build="side.build"
-              :speed="side.speed!"
-              :range="spanOf(side.s)"
-              :work="workOf(side.s)"
-              @part="solverPart(side.s, $event)"
-            />
-            <button v-else type="button" class="dock-pick" @click="solverPart(side.s, 'pokemon')">
-              <Plus :size="16" aria-hidden="true" />{{
-                t(side.s === 'a' ? 'compare.pickYours' : 'compare.pickOpponent')
-              }}
-            </button>
-          </div>
-        </div>
-      </div>
-      <div v-if="!phone" class="reverse-sides">
+      <Duel v-if="phone" id="compare-sides" :reverse="true" />
+      <Dock v-if="!phone" />
+      <div v-if="!phone" id="compare-sides" class="reverse-sides">
         <section
           v-for="side in sides"
           :id="`compare-${side.s}`"
@@ -1337,8 +1376,8 @@ function resetAll() {
             :title="side.s === 'a' ? t('speed.yours') : t('compare.opponent')"
             :tone="side.s === 'a' ? 'yours' : 'opponent'"
             :work="workOf(side.s)"
+            :needs="firstTag(side.s)"
             :no-head="!!side.id"
-            @work="(w: Unknowns) => setWork(side.s, w)"
             @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
             @build="(b: Partial<SpeedBuild>, w?: Unknowns) => setBuild(side.s, b, w)"
             @clear="clear(side.s)"
@@ -1351,45 +1390,12 @@ function resetAll() {
         :trick-room="trickRoom"
         @first="setFirst"
         @use="useBuild"
-        @goal="applyGoal"
+        @work="setGoal"
+        @answer="(a) => (solved = a)"
       />
     </template>
 
     <template v-else>
-      <!-- Who moves first, between the two, and their Speeds at the end of its line (the sentence wrapping, not them):
-           nothing until there are two, the panels saying what to do. -->
-      <!-- With either at its sets, how often each moves first, the one that does in most of them outlined, and under
-           it the shares split by who moves first. -->
-      <DefineVerdict>
-        <div
-          v-if="verdict"
-          class="verdict panel"
-          :class="{
-            tie: verdict.tie,
-            'first-a': !verdict.tie && verdict.first === 'a',
-            'first-b': !verdict.tie && verdict.first === 'b',
-          }"
-          role="status"
-        >
-          <PokemonIcon v-if="!verdict.tie" :id="sideOf(verdict.first).id!" />
-          <span class="verdict-text">{{ verdict.text }}</span>
-          <span class="verdict-speeds"
-            ><span v-if="trickRoom" class="tr-tag" :aria-label="t('speed.mod.trickroom')">{{ t('speed.trShort') }}</span
-            >{{ speedLabel(sideOf('a')) }} <span class="muted">vs</span> {{ speedLabel(sideOf('b')) }}</span
-          >
-          <SpeedShare
-            v-if="verdict.shares"
-            class="verdict-share"
-            :odds="verdict.shares"
-            :name="sideOf('a').name!"
-            :other="sideOf('b').name!"
-            tone="yours"
-          />
-        </div>
-      </DefineVerdict>
-      <!-- Over the two from tablets up; on phones, under them. -->
-      <Verdict v-if="!phone" />
-
       <!-- On phones, as the damage calc's sides: one under the other, each a band of its side's color with its Pokémon
            in short, stuck to the top, the second piling up under the first, and to the bottom; tapping one brings its
            panel into view under it, opening it (one with none picks it), or, in its place with its panel open under it,
@@ -1407,9 +1413,7 @@ function resetAll() {
           @pick="(id: PokemonId, b?: SpeedBuild) => addSecond(side.s, id, b)"
         />
       </div>
-      <!-- On phones, who moves first under them. -->
-      <Verdict v-if="phone" />
-
+      <Dock v-if="!phone" />
       <div v-if="!phone" class="sides">
         <div
           v-for="side in sides"
@@ -1453,10 +1457,19 @@ function resetAll() {
                 <ChevronDown :size="16" class="fold-chevron" :class="{ open: !isFolded(side.s) }" aria-hidden="true" />
               </button>
             </div>
-            <!-- Folded (desktop): its Pokémon in short, opening it when tapped. -->
-            <button v-if="isFolded(side.s)" type="button" class="folded-summary" @click="toggleFold(side.s)">
-              <BuildSummary :id="side.id!" :speed="side.speed!" :build="side.build" :range="side.range" />
-            </button>
+            <!-- Folded (desktop): its build in short, a chip a part, a tap opening it there. -->
+            <SpeedSolverChips
+              v-if="isFolded(side.s)"
+              :id="side.id!"
+              :build="side.build"
+              :speed="side.speed!"
+              :range="side.range"
+              :work="NO_WORK"
+              :sets="side.sets"
+              bare
+              class="folded-summary"
+              @part="solverPart(side.s, $event)"
+            />
             <SpeedEditor
               v-else
               :ref="editorRef(side.s)"
@@ -1470,6 +1483,7 @@ function resetAll() {
               :taken="takenFor(side.s)"
               :at-sets="side.sets"
               :range="side.range"
+              :mark="markOf(side.s)"
               :no-head="!!side.id"
               @sets="(on: boolean) => setSets(side.s, on)"
               @pick="(id: PokemonId, b?: SpeedBuild) => pick(side.s, id, b)"
@@ -1489,9 +1503,19 @@ function resetAll() {
         </div>
       </div>
 
-      <!-- The two head on, full width under both: on one Speed axis, what each needs to move first, and the common
-           Speeds of one at its sets; and the way to the solver with them. -->
-      <SpeedDuel v-if="duelPair" v-bind="duelPair" :trick-room :solver="solverLink" class="duel-panel" />
+      <!-- Under both, full width, the two against each other: who moves first, what it takes, and the way to the solver. -->
+      <SpeedDuel
+        v-if="duelPair && verdict"
+        v-bind="duelPair"
+        :first="verdict.first"
+        :text="verdict.text"
+        :shares="verdict.shares"
+        :trick-room
+        :solver="solverLink"
+        class="duel-panel"
+        @build="setBuild"
+        @restore="restoreBuild"
+      />
     </template>
     <!-- Yours against the opponents (or the solver's two), once there's one picked: seeing them on the speed tiers, at the page's end, as
          the speed tiers' card ends with the way here. -->
@@ -1538,9 +1562,16 @@ function resetAll() {
         </div>
       </div>
     </div>
-    <p v-if="mode === 'order'" class="muted small page-note">{{ t('compare.introOrder') }}</p>
   </div>
 </template>
+
+<style>
+/* Room for the scrollbar whether it's there or not: what opens here takes the page past the window's height, and it would
+   all move sideways. */
+html:has(.compare-page) {
+  scrollbar-gutter: stable;
+}
+</style>
 
 <style scoped>
 /* The way to the speed tiers: a bold link, "Speed tiers ›", as the damage calculator's (no button's box). */
@@ -1580,94 +1611,19 @@ function resetAll() {
   flex: 0 1 auto;
   margin-left: auto;
 }
-/* The toolbar under the view's tabs: Trick Room, the teams' actions, and the clear at the row's end. */
+/* Over what sticks under it. */
+.solver-steps {
+  z-index: 50;
+}
+/* What applies to every one, a row of small boxes on the page. */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.toolbar .btn {
   gap: 6px;
-}
-/* Trick Room and the swap: one outlined block of cells, ink between them (the block's gaps over its ink). */
-.options {
-  display: inline-flex;
-  gap: 2px;
-  background: var(--ink);
-  border: 2px solid var(--ink);
-  box-shadow: var(--hard-sm);
-}
-:root:root .options > .btn {
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  transform: none;
-}
-:root:root .options > .btn:is(:hover, :active):not(:disabled) {
-  box-shadow: none;
-  transform: none;
-}
-.options > .btn:focus-visible {
-  outline-offset: -4px;
-}
-/* The intro, at the page's end. */
-.page-note {
-  margin: 12px 0 0;
+  margin: 12px 0;
 }
 .small {
   font-size: 0.875em;
-}
-/* Outlined in the color of the one that moves first, neutral on a tie. */
-.verdict.first-a,
-.verdict.first-b,
-.verdict.tie {
-  outline: 3px solid var(--muted);
-  outline-offset: 2px;
-}
-.verdict.first-a {
-  outline-color: var(--accent);
-}
-.verdict.first-b {
-  outline-color: var(--opponent);
-}
-.verdict {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0 0 12px;
-  font-weight: bold;
-}
-/* Its line as tall as the icon of the one first, whether it shows or not (a tie, none picked): nothing under it moves
-   as the verdict changes. Its own width taken back from the gap after it. */
-.verdict::before {
-  content: '';
-  height: 30px;
-  margin-right: -10px;
-}
-.verdict-text {
-  flex: 1;
-  min-width: 0;
-}
-/* The shares, on a line of their own under the rest. */
-.verdict {
-  flex-wrap: wrap;
-}
-.verdict-share {
-  flex: 1 0 100%;
-  font-weight: normal;
-}
-.verdict-speeds {
-  flex: none;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-/* On phones, not the Speeds: the bands right over it have them. */
-@media (max-width: 720px) {
-  .verdict-speeds {
-    display: none;
-  }
 }
 /* Side by side from tablets up; one under the other on phones. */
 .sides,
@@ -1695,16 +1651,16 @@ function resetAll() {
   }
   .side-col {
     display: grid;
-    grid-row: span 3;
+    grid-row: span 2;
     grid-template-rows: subgrid;
     /* Its share of the width, whatever its widest row (the builds, scrolling sideways) would take. */
     grid-template-columns: minmax(0, 1fr);
     min-width: 0;
   }
-  /* Its own row, the last, level with the other's whatever's over it (yours has no Speeds panel); as tall as its
-     content. `SpeedAddSecond` has two roots (the slot, its drawer), so the page's scope reaches it through :deep. */
+  /* Its own row, level with the other's; as tall as its content. `SpeedAddSecond` has two roots (the slot, its drawer), so the
+     page's scope reaches it through :deep. */
   .side-col > :deep(.col-add) {
-    grid-row: 3;
+    grid-row: 2;
     align-self: start;
   }
   /* Folded, or with no Pokémon picked yet, its column off the shared rows: its panel as short as what it has (its
@@ -1788,7 +1744,7 @@ function resetAll() {
 }
 .side-band {
   position: sticky;
-  top: 0;
+  top: var(--nav-h, 0px);
   bottom: calc(var(--band-h) - 2px);
   z-index: 40;
   display: flex;
@@ -1805,6 +1761,10 @@ function resetAll() {
 .band-chips {
   align-self: stretch;
   padding: 0 4px 0 8px;
+}
+/* The Speed needed, on its band. */
+.solved-tag {
+  padding: 0 6px;
 }
 /* Read backwards on wide screens, the two in short stuck to the top once the panels' bands are past. */
 .solver-dock {
@@ -1913,6 +1873,14 @@ function resetAll() {
   gap: 8px;
   padding: 0 10px 0 8px;
 }
+.band-main:has(.result-tag) {
+  gap: 6px;
+  padding-right: 2px;
+}
+.band-main > .result-tag {
+  padding: 0 6px;
+  font-size: 0.9em;
+}
 .band-fold {
   flex: none;
   padding: 0 10px 0 6px;
@@ -1922,7 +1890,7 @@ function resetAll() {
   outline-offset: -4px;
 }
 .side-band.theirs {
-  top: calc(var(--band-h) - 2px);
+  top: calc(var(--nav-h, 0px) + var(--band-h) - 2px);
   bottom: 0;
   z-index: 39;
   color: var(--opponent-text);
@@ -1963,7 +1931,7 @@ function resetAll() {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* The two head on, under both. */
+/* Under both, the two against each other. */
 .duel-panel {
   margin-top: 12px;
 }
@@ -1974,24 +1942,9 @@ function resetAll() {
   gap: 8px;
   font-weight: bold;
 }
-/* On the verdict, beside the Speeds it turns over. */
-.tr-tag {
-  margin-right: 8px;
-  padding: 1px 6px;
-  font-size: 0.8em;
-  color: var(--panel);
-  background: var(--text);
-}
-/* Clearing them: last in the row, pushed to its end. */
+/* Clearing the list, at the row's end. */
 .toolbar > .clear-all {
-  order: 1;
   margin-left: auto;
-}
-/* On phones, clearing them is its icon alone (its words read out still). */
-@media (max-width: 720px) {
-  .clear-label {
-    display: none;
-  }
 }
 /* The way to the speed tiers, at the page's end. */
 .to-ladder {
@@ -2064,23 +2017,22 @@ function resetAll() {
 .ladder-go {
   align-self: flex-start;
 }
-/* Its readout's fold: a small square at the band's end, in the band's color, its arrow turning as it opens. */
+/* Its readout's fold: an arrow alone at the band's end, the band's whole height its target, turning as it opens. */
 .plate-fold {
   display: grid;
   flex: none;
   place-items: center;
-  align-self: center;
-  width: 28px;
-  height: 28px;
-  margin-left: 8px;
+  align-self: stretch;
+  width: 38px;
+  margin: 0 -10px 0 2px;
   padding: 0;
   color: inherit;
   background: none;
-  border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+  border: 0;
   cursor: pointer;
 }
 .plate-fold:hover {
-  background: color-mix(in srgb, var(--panel) 25%, transparent);
+  background: rgb(255 255 255 / 0.15);
 }
 .plate-fold:focus-visible {
   outline: 2px solid var(--ink);
@@ -2095,21 +2047,12 @@ function resetAll() {
 }
 /* Folded: its Pokémon in short, a row that opens it. */
 .folded-summary {
-  display: flex;
-  width: 100%;
-  min-height: 40px;
-  padding: 0;
-  font: inherit;
-  font-weight: bold;
-  text-align: left;
-  color: var(--text);
-  background: none;
-  border: none;
-  cursor: pointer;
+  min-height: 30px;
 }
 /* A team's second, added: under its panel; on phones, under the two bands; past a pair, under the list. */
+/* Its panel's own margin over it is room enough. */
 :deep(.col-add) {
-  margin-top: 8px;
+  margin-top: 0;
 }
 .side-adds {
   display: grid;
@@ -2121,39 +2064,43 @@ function resetAll() {
 :deep(.row-add) {
   margin-top: 6px;
 }
-/* In speed order, the field adding one more, how many there are beside it. */
-.adder {
-  margin-bottom: 12px;
+/* In speed order on phones, under an open one's modifiers: quiet, the icons its row has on wide screens with their words. */
+.entry-do {
+  display: none;
 }
-.adder-empty {
-  margin: 0 0 8px;
+@media (max-width: 720px) {
+  .entry-do {
+    display: flex;
+    gap: 18px;
+    margin: 6px 0 -6px;
+  }
+  .entry-do > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0;
+    font: inherit;
+    font-size: 0.93em;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
+  .entry-do > button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 1px;
+  }
 }
-.adder-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.adder-row > .picker,
-.adder-full {
-  flex: 1;
-  min-width: 0;
-}
-.adder-full {
-  justify-content: flex-start;
-  gap: 6px;
+/* In speed order, the list at the most it takes: said where one more would go. */
+.row-full {
+  margin: 6px 0 0;
+  padding: 8px 10px;
   color: var(--muted);
+  border: 2px dashed var(--line);
 }
-.count {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-}
-.limit {
-  margin: 8px 0 0;
-  padding: 4px 8px;
-  font-weight: bold;
-  color: var(--m0-fg);
-  background: var(--m0-bg);
-  border: 2px solid var(--ink);
+.empty-note {
+  margin: 0 0 8px;
 }
 .lanes-panel {
   margin-bottom: 12px;

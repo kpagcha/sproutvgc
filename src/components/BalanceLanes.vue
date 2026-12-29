@@ -56,6 +56,7 @@ const domain = computed(() => {
     ...(l.shape ? [l.shape.lo, l.shape.hi] : []),
     ...(l.peakShape ? [l.peakShape.lo, l.peakShape.hi] : []),
     ...l.points.flatMap((p) => [p.value, p.peak ?? p.value]),
+    ...(props.noLabel && l.mean !== null ? [l.mean] : []),
   ])
   if (!values.length) return { lo: 0, hi: 1 }
   const lo = Math.min(...values)
@@ -184,6 +185,13 @@ const placed = computed(() =>
             :aria-label="tipOf(p, l.side)"
             ><PokemonIcon :id="p.pokemon"
           /></span>
+          <span
+            v-if="noLabel && l.mean !== null"
+            class="mean-line"
+            :style="{ left: pct(at(l.mean)) }"
+            aria-hidden="true"
+            ><span v-if="$slots.mean" class="mean-tag" :class="{ before: at(l.mean) > 0.5 }"><slot name="mean" /></span
+          ></span>
           <span
             v-if="l.mean !== null"
             v-tip:group="meanTip(l)"
@@ -486,6 +494,57 @@ const placed = computed(() =>
 }
 .lanes.no-label > :is(.plot, .axis) {
   grid-column: 1;
+}
+/* There the meta is the ground, in gray, and the reader's own is what stands out: a line in their color, its diamond at
+   its foot. */
+.no-label [data-side] {
+  --c: var(--muted);
+}
+.no-label .plot {
+  background: var(--cell);
+  border-bottom-width: 1px;
+}
+.no-label .median {
+  width: 0;
+  background: none;
+  border-left: 1px dashed var(--muted);
+}
+.no-label .mean {
+  background: var(--yours-text);
+}
+.no-label .mean-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--yours-text);
+}
+/* Who it is and its value, on a tag at the line's top, on the side with more room. */
+.mean-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: 26px;
+  padding-right: 7px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  white-space: nowrap;
+  background: var(--tag);
+}
+.mean-tag.before {
+  right: 0;
+  left: auto;
+}
+.no-label .plot {
+  margin-top: 26px;
+}
+.no-label .mean-line {
+  top: -26px;
 }
 /* Narrow: each lane's label over its plot. */
 @container (max-width: 480px) {

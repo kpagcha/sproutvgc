@@ -5,7 +5,7 @@ every page with its status. Start here. Updated in every commit of this work.
 
 ## Now
 
-As of 2026-12-26:
+As of 2026-12-27:
 
 - **Branch `redesign`.** Nothing merged or deployed, no pull request.
 - **Done for now:** the calculator's Damage tab, the look every rule is drawn from.
@@ -13,8 +13,25 @@ As of 2026-12-26:
   Not checked since that day's changes: dark (its buttons told from the hits), a real phone, Firefox, Safari, a screen reader.
 - **Done:** the Meta tab, called done by the owner on 2026-12-26. Looked at in a browser with one or two Pokémon; not
   checked: a real phone, Firefox, Safari, a screen reader, the list with a Mega of yours.
-- **Next:** [step 0](#step-0-make-it-shareable-changing-nothing-on-screen).
-- **Nothing shared is extracted yet:** the look is all in `src/styles/calc.css`, under `.calc.arcade`.
+- **Done:** the Speed comparison, called done by the owner on 2026-12-26 after its three phases, its race then made its only chart
+  ([pages/speed.md](pages/speed.md)). Not checked: a real phone (dragging by touch above all), Firefox, Safari, a screen reader, the
+  keyboard, the modern artwork, the tour's steps.
+- **Phase 2 to offer:** the calculator's three tabs, done before [it was decided](#phase-2-judging-the-page).
+- **Done:** the Speed order, called done by the owner on 2026-12-27 after its three phases ([pages/speed-order.md](pages/speed-order.md)). It
+  changed the Speed comparison past a pair too, its list and Speed map. Not checked: a real phone (dragging by touch above all), Firefox,
+  Safari, a screen reader.
+- **Done:** the Speed solver, called done by the owner on 2026-12-27 after its three phases ([pages/speed-solver.md](pages/speed-solver.md)).
+  Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour's steps, the way back to unknown after a
+  build set from Head to head or a part from the sticky bar.
+- **Done:** the Speed tiers, called done by the owner on 2026-12-27 after their three phases ([pages/speed-tiers.md](pages/speed-tiers.md)).
+  Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, the tour on a phone.
+- **Done:** the type matchups and the type chart, called done by the owner on 2026-12-28 after their three phases
+  ([pages/type-matchups.md](pages/type-matchups.md), [pages/type-chart.md](pages/type-chart.md)). They changed the multipliers' colors on the whole site. Not checked: Safari, a screen reader, the
+  modern artwork, phase 3 by keyboard.
+- **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
+  A page takes the changed colors through `.look` until step 2.
+- **Next: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
+  controls and the shell (step 3).
 
 ## The folder
 
@@ -39,21 +56,25 @@ What a page does stays in its feature doc (`docs/features/`). Each fact goes in 
 - It ships **all at once**, from this branch, when every page is done: the live site never has two looks.
 - `main` is merged in once, after every page is done (2026-12-26), not before nor along the way.
 - One page at a time, each shown to the owner before the next.
-
-The order of the steps and pages below is **proposed**.
+- **The pages first, then the colors everywhere, then the shared controls and the shell** (2026-12-27): dialogs, menus, selects,
+  tooltips, the header.
+- **Every page in up to three phases** (2026-12-26): [the design system applied](#doing-a-page), [the page judged by its
+  looks](#phase-2-judging-the-page), [something inventive](#phase-3-creativity). The owner is asked before each next one: a page can
+  stop at any of them.
 
 ## The steps
 
-| Step | What                                                         | Status |
-| ---- | ------------------------------------------------------------ | ------ |
-| –    | The battle log, on the Damage tab                            | Done   |
-| –    | The damage solver, ahead of steps 0 to 2 by the owner's wish | Done   |
-| 0    | Make the look shareable, changing nothing on screen          | To do  |
-| 1    | The colors, everywhere                                       | To do  |
-| 2    | The shared controls and the shell                            | To do  |
-| 3    | The pages, by group                                          | To do  |
-| –    | `main` merged in                                             | To do  |
-| 4    | A last pass over the whole site, then ship                   | To do  |
+| Step | What                                                      | Status      |
+| ---- | --------------------------------------------------------- | ----------- |
+| –    | The battle log, on the Damage tab                         | Done        |
+| –    | The damage solver, ahead of the steps by the owner's wish | Done        |
+| 0    | Make the look shareable, changing nothing on screen       | Done        |
+| 1    | The pages, by group                                       | In progress |
+| 2    | The colors, everywhere                                    | To do       |
+| 3    | The shared controls and the shell                         | To do       |
+| –    | `main` merged in                                          | To do       |
+| –    | New icons, and perhaps new type, explored                 | To do       |
+| 4    | A last pass over the whole site, then ship                | To do       |
 
 ### Bringing `main` in
 
@@ -77,57 +98,95 @@ Tried on 2026-12-25 without keeping it: the code merges by itself and two docs c
 
 ### Step 0: make it shareable, changing nothing on screen
 
-- [ ] The new tokens in `main.css`, both dark blocks included. Leave the changed ones (`--hover`, `--sel`, `--good`, `--bad`,
-      `--warn`, `--muted`) scoped until step 1: they're used all over (`--sel` alone in 47 components), and in dark `--sel` also
-      needs `--sel-text` on everything that uses it.
-- [ ] Tokens for the two colors still written out (`--ko` and `--tag`, names proposed).
-- [ ] The parts moved out of `calc.css` into shared classes or components, each marked "tab" in
-      [components.md](components.md) until then: heading strip, field cell, result row, bar, verdict chip, setting box, tile.
-      `calc.css` keeps only what's the calculator's.
-- [ ] An opt-in class for the look, so a page moves over whole. `.calc.arcade` starts its rules with `:root` four times only to
-      win over the old look; as pages move, the rules go down into the components and that goes.
+Done 2026-12-26, the calculator's three tabs compared pixel for pixel.
 
-### Step 1: the colors, everywhere
+- [x] The new tokens in `main.css`, both dark blocks included, `--ko` and `--tag` too. The changed ones (`--hover`, `--sel`, `--good`,
+      `--bad`, `--warn`, `--muted`) are under `.look` until step 2, with those worked out from them; `--sel-text` is the text's color
+      outside it.
+- [x] The parts a second page needed, in `look.css`: the plate, the heading strip (`.part-strip`), a band's result tag
+      (`.result-tag`), the tabs (`.page-tabs`), the page's setting boxes (`.setting`). The rest move as a page needs them.
+- [x] The opt-in class, `.look`. Its rules start with `:root` four times only to win over the old look; as pages move, they go down into
+      the components and that goes.
 
-The changed tokens switched for the whole site in one change, then every area looked at in light and dark. It's the step that
+### Step 1: the pages
+
+Groups in the order below, the closest to the Damage tab first, as they share its components. Each page is a commit of its
+own, and goes through [its phases](#doing-a-page), the owner asked before each next one.
+
+### Step 2: the colors, everywhere
+
+After the pages, which have them already through `.look`: the changed tokens switched for the whole site in one change, then every area looked at in light and dark. It's the step that
 touches most, and is easiest to undo while it's alone.
 
 - [ ] The tokens switched.
 - [ ] The Threats' two switches gold.
 - [ ] The contrasts [measured below target](system.md#accessibility) fixed.
 
-### Step 2: the shared controls and the shell
+### Step 3: the shared controls and the shell
 
-They bring the most pages along at once. Views: how many of the site's use each, counting through other components.
+After the pages. A page called done can still open a dialog or a menu not looked at yet: its row says nothing of them, these do. A change
+here shows on every page, so the ones done are looked at again. In the order below: dialogs, menus, selects and tooltips, then the rest.
 
-| Component                                                                | Views     | To do                                                         | Status |
-| ------------------------------------------------------------------------ | --------- | ------------------------------------------------------------- | ------ |
-| `ModalDialog`, `SideDrawer`, `ChoiceDialog`                              | 28, 4, 4  | Their lists take the field, row and state rules (proposed)    | To do  |
-| `SearchBox`, `FilterSearch` (`FilterAdder`, `TermOptions`, `DetailMenu`) | 22, 20    | Option rows, hover and picked states                          | To do  |
-| `SortHeader`, `MoveTable`, `SkeletonRows`                                | 15, 7, 11 | The table rules                                               | To do  |
-| `SegmentedControl`                                                       | 14        | Joined cells without a shadow inside panels                   | To do  |
-| `SectionNav`, `BandTabs`, `FolderTabs`                                   | 14, 6, 3  | As they are, checked against the new colors                   | To do  |
-| `MoreToggle`, `ScrollRow`, `OptionsMenu`                                 | 13, 10, 8 | States, arrows unboxed                                        | To do  |
-| `MetaDialog`, `MetaCard`                                                 | 11 each   | The data picker: gold for the one picked                      | To do  |
-| `EntryTitle`, `FavoriteStar`, `SetupStar`                                | 6, 9, 4   | Tokens                                                        | To do  |
-| `TeamSets`, `TeamActions`, `StandingRow`                                 | 8, 7, 4   | A team's sets and a result's row, the same wherever they show | To do  |
-| `TeamPicker`, `PointsEditor`                                             | 4 each    | The pickers' lists; the points as the Damage tab has them     | To do  |
-| `PointsBar`, `StageStepper`                                              | 6, 3      | As the Damage tab already draws them                          | To do  |
+Their rules go in [components.md](components.md) as each is settled: it has two lines on pickers, drawers and dialogs, and nothing yet on
+menus, selects or tooltips.
 
-The shell, on every page (`src/App.vue`): the header with its areas (`AreaMenu`, `AreaNav`, `NavPill`), the phones' menu
-(`NavDrawer`), the site's search (`HeaderSearch`), the account's and favorites' menus (`AccountMenu`, `FavoritesMenu`), the
-breadcrumbs, the footer, the tooltips. Status: to do.
+Views: how many of the site's use each, counting through other components.
 
-### Step 3: the pages
+| Component                                                                | Views     | To do                                                                                                                                                               | Status |
+| ------------------------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| `ModalDialog`, `SideDrawer`, `ChoiceDialog`                              | 28, 4, 4  | Their lists take the field, row and state rules (proposed)                                                                                                          | To do  |
+| `ConfirmDialog`                                                          | All       | Its buttons, the one that deletes told apart                                                                                                                        | To do  |
+| `PasteSetDialog`, `ShareLinkDialog`                                      | 4, 1      | Their fields and buttons, in `ModalDialog`                                                                                                                          | To do  |
+| `MetaDialog`, `MetaCard`                                                 | 11 each   | The data picker: gold for the one picked                                                                                                                            | To do  |
+| `TeamPicker`, `PointsEditor`                                             | 4 each    | The pickers' lists; the points as the Damage tab has them                                                                                                           | To do  |
+| `PokemonPicker` (`PokemonSearchPanel`)                                   | 2         | Its list as the other pickers'                                                                                                                                      | To do  |
+| `OptionsMenu`, `ListOptions`                                             | 8, 1      | Option rows, hover and picked states                                                                                                                                | To do  |
+| `GenMenu`                                                                | 4         | As `OptionsMenu`                                                                                                                                                    | To do  |
+| Native `<select>`s                                                       | 23        | One look for the closed field; the list stays the browser's. In `FilterAdder`, `StatPickHeader`, `TeamsWindowFields`, `CalcBattle`, `MetaBuildView`, `TypeQuizView` | To do  |
+| Tooltips (`v-tip`)                                                       | All       | Edge, type and colors, in light and dark; those with content of their own (`SpeedOddsTip`, `TierMarkTip`)                                                           | To do  |
+| The tours (`useTour`, `TourToggle`)                                      | 3         | The steps' cards and their buttons                                                                                                                                  | To do  |
+| `SearchBox`, `FilterSearch` (`FilterAdder`, `TermOptions`, `DetailMenu`) | 22, 20    | Option rows, hover and picked states                                                                                                                                | To do  |
+| `SortHeader`, `MoveTable`, `SkeletonRows`                                | 15, 7, 11 | The table rules                                                                                                                                                     | To do  |
+| `SegmentedControl`                                                       | 14        | Joined cells without a shadow inside panels                                                                                                                         | To do  |
+| `SectionNav`, `BandTabs`, `FolderTabs`                                   | 14, 6, 3  | As they are, checked against the new colors                                                                                                                         | To do  |
+| `MoreToggle`, `ScrollRow`                                                | 13, 10    | States, arrows unboxed                                                                                                                                              | To do  |
+| `EntryTitle`, `FavoriteStar`, `SetupStar`                                | 6, 9, 4   | Tokens                                                                                                                                                              | To do  |
+| `TeamSets`, `TeamActions`, `StandingRow`                                 | 8, 7, 4   | A team's sets and a result's row, the same wherever they show                                                                                                       | To do  |
+| `PointsBar`, `StageStepper`                                              | 6, 3      | As the Damage tab already draws them                                                                                                                                | To do  |
 
-Groups in the order below, the closest to the Damage tab first, as they share its components. Each page is a commit of its
-own.
+The shell, on every page (`src/App.vue`):
+
+| Part            | Components                       | To do                                                                                   | Status |
+| --------------- | -------------------------------- | --------------------------------------------------------------------------------------- | ------ |
+| Header          | `AreaNav`, `NavPill`             | Tokens, the current area's mark                                                         | To do  |
+| Areas' menu     | `AreaMenu`                       | As the other menus                                                                      | To do  |
+| Phones' menu    | `NavDrawer`                      | Its rows and their states                                                               | To do  |
+| Site search     | `HeaderSearch`, `RecentSearches` | Result rows, hover and picked states; the home and Dex pages' (`SearchResults`) with it | To do  |
+| Account's menu  | `AccountMenu`                    | As the other menus                                                                      | To do  |
+| Favorites' menu | `FavoritesMenu`                  | As the other menus                                                                      | To do  |
+| Breadcrumbs     | `BreadCrumbs`                    | Tokens                                                                                  | To do  |
+| Loading bar     | `NavProgress`                    | Its color                                                                               | To do  |
+| Footer          | In `App.vue`                     | Tokens                                                                                  | To do  |
+
+### New icons, and perhaps new type
+
+Asked for by the owner on 2026-12-28, to explore, not started. Lucide is good, but so many sites use it that this one ends up looking
+like them. When it's done is still open; before the last pass, as it touches every page.
+
+- [ ] Icon packs to replace Lucide, compared on the site's own pages. The owner picks. Pixelarticons was turned down twice already.
+- [ ] Whether Flaticon's icons (battle conditions, Trick Room) stay beside the new pack, or it covers them too.
+- [ ] Perhaps the fonts: Verdana for text, JetBrains Mono.
+- [ ] Until something is picked, pages keep to the icons and fonts there are. Then the rules in [foundations.md](foundations.md),
+      `CLAUDE.md` and the credits page are updated.
 
 ### Step 4: a last pass, then ship
 
-- [ ] Every row of the tracker Done.
+- [ ] Every row of the tracker, and of step 3's two tables, Done.
 - [ ] Every area in light and dark, in both artworks, on desktop and a real phone.
 - [ ] Firefox, Safari, a screen reader: none tried yet on any page.
+- [ ] How pages link to each other, a pass over the whole site: links to clean up, update or add (the owner, 2026-12-27).
+- [ ] A performance check of every page, at the very end, once nothing else changes (the owner, 2026-12-27): on the production build
+      (`just preview`), as the dev server is slower.
 - [ ] No leftovers: rules for the old look, the opt-in class, `arcade` props. The calculator's old branches (`v-if="arcade"`'s
       else, `CalcView`'s folding conditions bar, `SolverSet` and `DamageRow` without `card`) are on no page since 2026-12-26.
 - [ ] Docs: the feature docs, `CLAUDE.md`, the changelog if it's to say so. This file and `pages/` move to
@@ -139,8 +198,8 @@ own.
 Every page of the site, from `src/router.ts`. A new page gets a row in the same change that adds it.
 
 - **To do:** as on the live site.
-- **In progress:** being redone, or built and with the owner.
-- **Done:** the owner has called it done and its checks are gone through; what wasn't checked is in its note.
+- **In progress:** being redone, or built and with the owner, in any phase; the row says which.
+- **Done:** the owner has called it done, at whichever phase, and its checks are gone through; what wasn't checked is in its note.
 
 "Stands out" is the page's answer, which gets the strong color and the boldest type. For a page to do it's **proposed**, to
 be settled when the page is started.
@@ -149,32 +208,32 @@ be settled when the page is started.
 
 Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `CalcView`.
 
-| Page       | Address              | Status       | Stands out               | Main work                                             |
-| ---------- | -------------------- | ------------ | ------------------------ | ----------------------------------------------------- |
-| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Gaps in its checks, in its note                       |
-| Solver     | `/tools/calc/solver` | Done         | What fits                | Its checks left, under Now. `CalcReverse`, `CalcHits` |
-| Meta tab   | `/tools/calc/meta`   | Done         | Who wins                 | Its checks left, under Now. `CalcMeta`                |
+| Page       | Address              | Status       | Stands out               | Main work                                                      |
+| ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------- |
+| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Phase 2. Gaps in its checks, in its note                       |
+| Solver     | `/tools/calc/solver` | Done         | What fits                | Phase 2. Its checks left, under Now. `CalcReverse`, `CalcHits` |
+| Meta tab   | `/tools/calc/meta`   | Done         | Who wins                 | Phase 2. Its checks left, under Now. `CalcMeta`                |
 
 ### 2. Speed comparison and solver
 
-Feature doc: `tools-speed.md`. One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
+Feature doc: `tools-speed.md`. Note: [pages/speed.md](pages/speed.md). One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status | Stands out                 | Main work                                                                                               |
-| ---------------- | ------------------------------ | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Speed comparison | `/tools/compare-speeds`        | To do  | Who moves first            | `SpeedEditor`'s fields as field cells, `SpeedDuel`, the tiles of `SpeedMatchups`                        |
-| Speed order      | `/tools/compare-speeds/order`  | To do  | The order they move in     | `SpeedLineup`, the edges of `SpeedLanes`                                                                |
-| Speed solver     | `/tools/compare-speeds/solver` | To do  | The Speed or points needed | `SpeedReverse`, `SpeedMap`, `SpeedPairs`; its Known or Work out switch: the damage solver's was removed |
+| Page             | Address                        | Status | Stands out                 | Main work                                                                                                                                               |
+| ---------------- | ------------------------------ | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Speed comparison | `/tools/compare-speeds`        | Done   | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`                                           |
+| Speed order      | `/tools/compare-speeds/order`  | Done   | The order they move in     | Phase 3. Its checks left, under Now. `SpeedLineup`, `SpeedOrderRow`, `SpeedOrderMods`, `SpeedTrack`. Note: [pages/speed-order.md](pages/speed-order.md) |
+| Speed solver     | `/tools/compare-speeds/solver` | Done   | The Speed or points needed | Phase 3. Its checks left, under Now. `SpeedReverse`, `SpeedGoal`, `SpeedMap`, `SpeedPairs`. Note: [pages/speed-solver.md](pages/speed-solver.md)        |
 
 ### 3. Speed, bulk and power tiers
 
 Feature doc: `meta-tiers.md`. To carry over when `main` comes in: it changed their finds (entry 30 there).
 
-| Page        | Address             | View               | Status | Stands out                | Main work                                                                     |
-| ----------- | ------------------- | ------------------ | ------ | ------------------------- | ----------------------------------------------------------------------------- |
-| Speed tiers | `/meta/tiers/speed` | `SpeedTiersView`   | To do  | Where your Pokémon stands | The yours card as field cells; `SpeedOdds`, `SpeedRanges`. A heavy stylesheet |
-| Bulk tiers  | `/meta/tiers/bulk`  | `BalanceTiersView` | To do  | Where your Pokémon stands | The same card; `TierLadder`, `BalanceLanes`. The heaviest stylesheet          |
-| Power tiers | `/meta/tiers/power` | `BalanceTiersView` | To do  | Where your Pokémon stands | Comes with bulk; check its own switches                                       |
+| Page        | Address             | View               | Status | Stands out                | Main work                                                                                                                                                                |
+| ----------- | ------------------- | ------------------ | ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Speed tiers | `/meta/tiers/speed` | `SpeedTiersView`   | Done   | Where your Pokémon stands | Phase 3. Its checks left, in its note. `SpeedOdds`, `LadderDivide`, `SpeedRanges`. [pages/speed-tiers.md](pages/speed-tiers.md)                                          |
+| Bulk tiers  | `/meta/tiers/bulk`  | `BalanceTiersView` | Done   | Where your Pokémon stands | Phase 3. Its checks left, in its note: [pages/bulk.md](pages/bulk.md). `TierLadder`, `LadderDivide`, `LadderShelf`, `BalanceLanes`                                       |
+| Power tiers | `/meta/tiers/power` | `BalanceTiersView` | Done   | Where your Pokémon stands | Has all of the bulk's, sharing its view, phase 3 included; its own switches and states gone through. Its checks left, in the bulk's note: [pages/bulk.md](pages/bulk.md) |
 
 ### 4. Team builder
 
@@ -183,17 +242,17 @@ Feature doc: `tools-team-builder.md`.
 | Page          | Address               | View              | Status | Stands out      | Main work                                                                                                               |
 | ------------- | --------------------- | ----------------- | ------ | --------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Team builder  | `/tools/team-builder` | `TeamBuilderView` | To do  | The team's gaps | `TeamSlot` as field cells or compact sets; its panels (`TeamSpeed`, `TeamBalance`, `TeamCoverage`, `TeamAtTournaments`) |
-| A shared team | `/t/:slug`            | `SharedTeamView`  | To do  | The team        | `TeamSets` and `TeamActions`, from step 2                                                                               |
+| A shared team | `/t/:slug`            | `SharedTeamView`  | To do  | The team        | `TeamSets` and `TeamActions`, from step 3                                                                               |
 
 ### 5. Type tools
 
 Feature doc: `tools-types.md`. The two are tabs of `TypeToolsView`. Missing from the first plan; put here as the matchups' results (`DefenseResults`) are also on a
 Pokémon's meta page.
 
-| Page          | Address                 | View               | Status | Stands out                | Main work                                                                               |
-| ------------- | ----------------------- | ------------------ | ------ | ------------------------- | --------------------------------------------------------------------------------------- |
-| Type matchups | `/tools/types/matchups` | `TypeMatchupsView` | To do  | The weaknesses, the holes | `TypePicker`, `DefenseResults`, `OffenseResults`; also `/def` and `/atk`, one side each |
-| Type chart    | `/tools/types/chart`    | `TypeChartView`    | To do  | The multipliers           | The multipliers' colors (`--m*`) on the new surfaces                                    |
+| Page          | Address                 | View               | Status | Stands out                | Main work                                                                                                                                                                                           |
+| ------------- | ----------------------- | ------------------ | ------ | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Type matchups | `/tools/types/matchups` | `TypeMatchupsView` | Done   | The weaknesses, the holes | Phase 3. Its checks left, in its note. `TypePicker`, `DefenseResults`, `OffenseResults`, `TypeField`; also `/def` and `/atk`, one side each. Note: [pages/type-matchups.md](pages/type-matchups.md) |
+| Type chart    | `/tools/types/chart`    | `TypeChartView`    | Done   | The multipliers           | Phase 3. Its checks left, in its note. Note: [pages/type-chart.md](pages/type-chart.md). The multipliers' colors (`--m*`) on the new surfaces                                                       |
 
 ### Battle simulator
 
@@ -249,7 +308,7 @@ a page per generation (`/dex/gen4/…`) and the Not legal entries: check one of 
 | ----------- | --------------------- | ---------------- | ------ | ---------------------- | --------------------------------------------------------- |
 | Pokémon     | `/dex/pokemon`        | `PokedexView`    | To do  | Name and stats         | The long table, `StatPickHeader`                          |
 | A Pokémon   | `/dex/pokemon/:id`    | `PokemonView`    | To do  | Its types and stats    | Stat bars flat and softened; `MoveTable`, `EvolutionTree` |
-| Moves       | `/dex/moves`          | `MovesView`      | To do  | Name and power         | `MoveTable`, from step 2                                  |
+| Moves       | `/dex/moves`          | `MovesView`      | To do  | Name and power         | `MoveTable`, from step 3                                  |
 | A move      | `/dex/moves/:id`      | `MoveView`       | To do  | Its numbers and effect | Its facts; `PokemonChips`                                 |
 | Abilities   | `/dex/abilities`      | `AbilitiesView`  | To do  | Name and effect        | The list                                                  |
 | An ability  | `/dex/abilities/:id`  | `AbilityView`    | To do  | Its effect             | `PokemonChips`, `RefInteractions`                         |
@@ -273,7 +332,8 @@ Feature doc: `quizzes.md`. The big answer buttons stay raised: they're the page'
 
 ### 10. Home, areas and the rest
 
-Feature doc: `site.md`. Tokens, and a check that nothing looks left behind.
+Feature doc: `site.md`. Tokens, and a check that nothing looks left behind. The home and area pages' menu buttons, mocked up and
+partly decided, not built: [pages/home.md](pages/home.md).
 
 | Page      | Address      | View            | Status | Stands out                   | Main work                                                               |
 | --------- | ------------ | --------------- | ------ | ---------------------------- | ----------------------------------------------------------------------- |
@@ -296,9 +356,45 @@ Feature doc: `site.md`. Tokens, and a check that nothing looks left behind.
 3. Build it, by While. A rule that doesn't fit the page: ask, then change the rule where it's written.
 4. Start a note in `pages/` if there's something to remember: the owner's decisions, what was tried and dropped, what's left. A page
    that only took tokens needs none.
-5. Show it and stop. The owner tries it, and says when it's done.
-6. Go through After, update the docs, and mark the row Done. Say which checks weren't done: browser ones are only on the
-   owner's word.
+5. Show it and stop. Once the owner says it's settled, **ask: phase 2, or happy with it as it is?**
+6. [Phase 2](#phase-2-judging-the-page), if they want it: look, suggest, build what they pick, show it. Then **ask: phase 3, or happy with
+   phase 2?**
+7. [Phase 3](#phase-3-creativity), if they want it.
+8. Go through After, update the docs, and mark the row Done, saying which phase it stopped at. Say which checks weren't done: browser
+   ones are only on the owner's word.
+
+### Phase 2: judging the page
+
+Applying the system isn't the end of a page: it can follow every rule and still be dull, long or empty in places. Once phase 1
+is settled, look at the page itself, not its code, and at every state it has: empty, half set, usual, everything on, the most it
+takes, folded, on phones, in dark. Judge how it looks, its layout, its widgets and components.
+
+- Every redesigned page is offered the review. It doesn't have to end in changes: "nothing worth changing" is an answer.
+- Suggest, don't build: the owner picks. Say what's weak, what would be better, and which matter most.
+- What was found, picked and turned down goes in the page's note.
+
+The speed comparison's was called an excellent understanding of it, so it's the model ([pages/speed.md](pages/speed.md)). What it did:
+
+- Asked where the answer lands on the first screen, and packed the setup until it fit, without folding or hiding anything.
+- Put what's needed where it's set (a mark on the points bar, a tap applying it), not in a panel further down.
+- Took out what's said twice: a folded panel repeating its plate, builds repeating the conclusion.
+- Used the room a panel has: a result beside its grid, not under it with two thirds empty.
+- Fixed what reads wrong: tiny tiles under their numbers, a loud pinned row, a headline naming the loser.
+- Showed it before and after, with real screenshots, a crop a change and a line on why.
+
+What it got wrong: moving "Add another" from where the new one goes, and filling an empty side with suggested picks. Improve what's
+there; don't move what's liked, nor add content nobody asked for.
+
+### Phase 3: creativity
+
+Where phase 2 improves what's there, phase 3 asks what the page could be: a widget of its own, a bolder way to show its answer,
+something found on no other page. Never started without asking, and most pages may not need it.
+
+- One or two ideas, not a list, each with what it gains, what it risks and whether you'd do it.
+- A mockup to play with first, with real data, apart from the app. Build it only on the owner's word.
+- It may go past the system. If it's kept, the system is updated.
+- What it adds takes the place of what says the same, or it isn't worth adding: the speed comparison's race first sat over a map with
+  the same bars, and had to be merged with it.
 
 ### Checklist
 
@@ -336,6 +432,10 @@ Status, and what stands out on it.
 ## Decided by the owner
 
 ## Tried and dropped
+
+## Phase 2: the review
+
+## Phase 3: ideas
 
 ## Where things are
 

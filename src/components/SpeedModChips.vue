@@ -5,12 +5,12 @@ import type { NatureEffect } from '@/lib/stats'
 import EffectTag from '@/components/EffectTag'
 
 // The modifiers that would move a Pokémon first when no nature does (`moveFirstPlan`'s `mods`), each a chip of its own:
-// its name, the nature it'd take when not the Pokémon's own, and the points, in a pill colored by how it goes; with
+// its name, the nature it'd take when not the Pokémon's own, and the points, green when any do; with
 // none, a line saying so.
 defineProps<{
   mods: NonNullable<ReturnType<typeof moveFirstPlan>['mods']>
-  /** The Pokémon's own nature effect. */
-  effect: NatureEffect
+  /** The Pokémon's own nature effect; none where it's worked out, every one then said. */
+  effect?: NatureEffect
 }>()
 </script>
 
@@ -38,11 +38,8 @@ defineProps<{
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 2px 2px 2px 6px;
-  border: 1px solid var(--border);
-}
-.mod-name {
-  font-weight: bold;
+  padding: 3px 8px;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 .effect {
   color: var(--muted);
@@ -51,17 +48,9 @@ defineProps<{
   margin: 0;
 }
 .answer {
-  display: inline-block;
-  padding: 1px 6px;
   font-weight: bold;
-  border: 1px solid var(--ink);
 }
 .answer.any {
-  color: var(--m2-fg);
-  background: var(--m2-bg);
-}
-.answer.some {
-  color: var(--text);
-  background: var(--sel);
+  color: var(--good);
 }
 </style>

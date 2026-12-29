@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useTemplateRef, watch } from 'vue'
+import '@/styles/look.css'
 import '@/styles/calc.css'
 import { useRoute, useRouter } from 'vue-router'
 import { createReusableTemplate, useElementSize, useEventListener, useMediaQuery, watchDebounced } from '@vueuse/core'
@@ -1769,7 +1770,7 @@ function face(f: Fighter) {
 <template>
   <div
     class="calc"
-    :class="{ arcade }"
+    :class="{ arcade, look: arcade }"
     :style="{
       '--nav-h': `${navH}px`,
       '--bar-h': `${(arcade ? !wide : fieldOpen && !fieldCompact) ? 0 : barH}px`,
@@ -1804,7 +1805,7 @@ function face(f: Fighter) {
               <span
                 v-if="hardest[side]"
                 v-tip="t('calc.hardest', { move: refName(move(hardest[side]!.move)) })"
-                class="band-ko"
+                class="result-tag"
                 >{{ koBand(hardest[side]!) }}</span
               >
             </template>
@@ -1843,7 +1844,7 @@ function face(f: Fighter) {
       <p v-if="inverse" class="purpose">{{ t('calc.steps.purpose') }}</p>
     </section>
     <!-- Its two tabs, folder tabs on a rule across the page, the one shown joined to it. -->
-    <div class="calc-tabs">
+    <div class="calc-tabs page-tabs">
       <FolderTabs :model-value="tab" :label="t('calc.tabs')" :options="tabs" @update:model-value="toTab" />
     </div>
     <!-- The solver's steps, all of them from the start, stuck to the top in the links' place. -->
@@ -2170,7 +2171,7 @@ function face(f: Fighter) {
             />
           </div>
           <div v-if="!hasBoth" class="solver-empty">
-            <h3 class="solver-strip"><span class="step-n">3</span>{{ hitsLabel }}</h3>
+            <h3 class="part-strip"><span class="step-n">3</span>{{ hitsLabel }}</h3>
             <p class="muted">{{ t('calc.hits.needs') }}</p>
           </div>
           <CalcHits
@@ -2193,7 +2194,7 @@ function face(f: Fighter) {
             @jump="scrollToSolver($event === 'hits' ? 'calc-hits' : 'calc-reverse')"
           />
           <div id="calc-reverse" ref="reverseEl" class="results" :class="{ idle: !said }" :inert="!hasBoth">
-            <h3 class="solver-strip">
+            <h3 class="part-strip">
               <span class="step-n">4</span>{{ t('calc.reverse.title') }}
               <span
                 v-tip="yoursWorked ? `${t('calc.reverse.how')} ${t('calc.reverse.howYours')}` : t('calc.reverse.how')"
