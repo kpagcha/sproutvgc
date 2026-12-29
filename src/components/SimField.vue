@@ -612,9 +612,9 @@ button {
 .benched:hover {
   background: var(--hover);
 }
+/* Around the cell, in the gap between them: inside, it would cover the edges of its foot. */
 .cell.acting {
   outline: 3px solid var(--side);
-  outline-offset: -3px;
 }
 .down {
   opacity: 0.6;
