@@ -232,7 +232,7 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px;
   min-height: 34px;
   margin: 0 calc(-1 * var(--panel-pad)) 6px;
   padding: 0 var(--panel-pad);
@@ -259,6 +259,7 @@ const chosen = (r: Roll) => r.options.find((o) => o.value === r.value)!
   min-height: 28px;
   padding: 0;
   font-weight: bold;
+  text-align: left;
 }
 .fold::after {
   content: '';
@@ -436,10 +437,10 @@ span.line:has(> .hp) {
 }
 .acts {
   z-index: 1;
-  margin-right: 24px;
+  margin-right: 20px;
   display: flex;
   flex: none;
-  gap: 8px;
+  gap: 4px;
 }
 .reset {
   padding: 2px 4px;

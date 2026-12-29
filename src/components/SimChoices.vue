@@ -816,7 +816,7 @@ useSimKeys((key): Shortcut | null => {
               @click="aim(now, x.loc)"
             >
               <SimKey :k="targetKey(k)" />
-              <PokemonIcon v-if="icon(x.ref)" :id="icon(x.ref)!" :scale="x.loc < 0 ? 1 : 1.5" />
+              <PokemonIcon v-if="icon(x.ref)" :id="icon(x.ref)!" :scale="x.loc < 0 ? 1 : 1.25" />
               <span class="name"
                 ><span v-if="x.ref.startsWith('p2')" class="sr-only">{{ t('sim.opposingShort') }}</span
                 >{{ plainName(view, x.ref) }}</span
@@ -1196,7 +1196,11 @@ useSimKeys((key): Shortcut | null => {
 .targets .aim {
   grid-column: 2 / -1;
   align-items: baseline;
-  font-size: 1.15em;
+  font-size: 1.08em;
+}
+/* As large as on the move's button, for the longest to fit beside the damage. */
+.targets .aim :deep(.ko) {
+  font-size: 0.79em;
 }
 /* Nothing coming of it isn't what's weighed: as large as on the move's button. */
 .targets .aim :deep(.none) {

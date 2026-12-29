@@ -126,7 +126,15 @@ async function start() {
   if (await begin({ members, start: plain(teams.value.start ?? null), seed: newSeed() })) from.value = brought
 }
 /** The same battle from its start. */
-const again = () => setup.value && begin({ ...setup.value, seed: newSeed() })
+/** The same battle from its start, asked first: the one there goes. */
+async function again() {
+  const n = steps.value.at(-1)?.turn ?? 0
+  const ok = await confirmDialog({
+    message: n > 1 ? t('sim.again.ask', { n }) : t('sim.again.askOne'),
+    confirm: t('sim.again.confirm'),
+  })
+  if (ok && setup.value && !busy.value) void begin({ ...setup.value, seed: newSeed() })
+}
 const fromTournaments = computed(() => tSplit('sim.fromTournaments', 'tournaments'))
 // Both teams done, each bringing as many as it can and no picker of theirs open: down to Start, flashing once. Not for
 // teams there already as the page opens.
@@ -270,7 +278,9 @@ watch(error, async (now) => {
   else revealAll(notStarted.value)
 })
 
-const lastBattle = readLast()
+const lastBattle = shallowRef(readLast())
+// The one just left, too.
+watch(session, (now) => !now && (lastBattle.value = readLast()))
 // Picking the teams: the simulator loads meanwhile, once the page is in, for Start to find it there.
 const warm = setTimeout(() => simWorker(), 1000)
 onBeforeUnmount(() => clearTimeout(warm))
@@ -636,6 +646,8 @@ function openSet(mon: MonRef) {
   --warn: #964a00;
   /* How much of its type's color a status takes, its name still read on it. */
   --status-mix: 45%;
+  /* What's left at a quarter or less, on the empty bar. */
+  --low: color-mix(in srgb, var(--bad) 75%, #000);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .sim {
@@ -652,6 +664,7 @@ function openSet(mon: MonRef) {
     --bad: #f0958a;
     --warn: #ffb04d;
     --status-mix: 32%;
+    --low: color-mix(in srgb, var(--bad) 35%, #fff);
   }
 }
 :root[data-theme='dark'] .sim {
@@ -668,6 +681,7 @@ function openSet(mon: MonRef) {
   --bad: #f0958a;
   --warn: #ffb04d;
   --status-mix: 32%;
+  --low: color-mix(in srgb, var(--bad) 35%, #fff);
 }
 .top {
   display: flex;

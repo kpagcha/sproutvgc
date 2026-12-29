@@ -514,7 +514,10 @@ button {
 }
 .bar.low .left {
   font-weight: bold;
-  color: color-mix(in srgb, var(--bad) 35%, #fff);
+  color: var(--low);
+  text-shadow:
+    0 0 2px var(--groove),
+    0 0 2px var(--groove);
 }
 .bar > :first-child {
   display: block;

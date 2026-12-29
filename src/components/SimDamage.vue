@@ -37,10 +37,12 @@ const ko = (x: Expected) =>
   gap: 4px 8px;
   font-variant-numeric: tabular-nums;
 }
+/* Its knockout under the damage where they don't both fit, never past its box. */
 .hit {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 2px 4px;
   white-space: nowrap;
 }
 /* As long as what it names: over as many lines as it takes. */
