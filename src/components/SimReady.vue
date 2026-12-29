@@ -30,7 +30,6 @@ const props = defineProps<{
   busy: boolean
   /** What was pressed is taking long. */
   slow: boolean
-  turn: number
   /** Each one's place in the turn, once it's known. */
   order: ReadonlyMap<MonRef, Turn>
   /** The panel to start with open. */
@@ -373,7 +372,7 @@ async function setWay() {
   <div class="ready">
     <div class="buttons">
       <button ref="playButton" type="button" class="btn primary play" :disabled="busy" @click="emit('play')">
-        <SimKey k="↵" /><Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: turn }) }}
+        <SimKey k="↵" /><Play :size="16" aria-hidden="true" />{{ t('sim.play') }}
       </button>
       <button
         v-if="shown.odds"
@@ -575,7 +574,7 @@ async function setWay() {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px;
 }
 .buttons .btn {
   min-height: 46px;

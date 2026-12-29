@@ -1603,6 +1603,18 @@ function chanceTurn(
   }
 }
 
+/** What holds one on at 1 HP. */
+const HOLDERS = new Set(['focussash', 'focusband', 'sturdy', 'endure'])
+/** What held on the one hit at a line of the log, said between the move and its damage. */
+function heldBy(events: readonly LogEvent[], at: number): string | undefined {
+  const { who, hp, before = 0 } = events[at]!
+  if (hp !== 1 || before <= 1) return undefined
+  for (let i = at - 1; i >= 0 && events[i]!.type !== 'move'; i--) {
+    const { who: on, id } = events[i]!
+    if (on === who && id && HOLDERS.has(id)) return id
+  }
+  return undefined
+}
 /** What each outcome of a damage roll would do: the turn played with it, and the hit read. Those that no longer come to a hit
  * (its target fainted before, by then) are left out. */
 function damagesOf(state: string, actions: Actions, chosen: Record<string, string>, key: string) {
@@ -1610,11 +1622,13 @@ function damagesOf(state: string, actions: Actions, chosen: Record<string, strin
   const { options = [] } = playStep(state, actions, chosen).step.rolls.find((r) => r.key === key) ?? {}
   for (const { value } of options) {
     const { step } = playStep(state, actions, { ...chosen, [key]: value })
-    const e = step.events[step.rolls.find((r) => r.key === key)?.line ?? -1]
+    const line = step.rolls.find((r) => r.key === key)?.line ?? -1
+    const e = step.events[line]
     if (e?.type !== '-damage') continue
     // The log leaves out the whole HP of one that faints.
     const max = e.maxhp ?? step.after.mons.find((m) => m.ref === e.who)?.maxhp
-    if (max) out[value] = { pct: (((e.before ?? 0) - (e.hp ?? 0)) / max) * 100, ko: !e.hp }
+    const hp = (e.before ?? 0) - (e.hp ?? 0)
+    if (max) out[value] = { pct: (hp / max) * 100, hp, ko: !e.hp, by: heldBy(step.events, line) }
   }
   return out
 }

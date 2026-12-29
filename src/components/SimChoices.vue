@@ -657,7 +657,7 @@ useSimKeys((key): Shortcut | null => {
   if (key === 'Backspace') return at.value > 0 || aiming.value ? { does: t('picker.back'), run: back } : null
   if (key === 'Enter') {
     if (!complete.value || (forced.value && !resumed.value)) return null
-    return { does: forced.value ? t('sim.continue') : t('sim.play', { n: props.view.turn }), run: play }
+    return { does: forced.value ? t('sim.continue') : t('sim.play'), run: play }
   }
   const p = now.value
   if (!p) return null
@@ -736,7 +736,6 @@ useSimKeys((key): Shortcut | null => {
           :view
           :busy
           :slow
-          :turn="view.turn"
           :order
           :opening
           @play="play"
@@ -872,7 +871,7 @@ useSimKeys((key): Shortcut | null => {
     <!-- What comes once everyone has a move, there from the start to be known of; at hand while one's looked at again. -->
     <div v-if="!ready && !forced" class="later">
       <button type="button" class="btn" :class="{ primary: complete }" :disabled="!complete || busy" @click="play">
-        <SimKey k="↵" /><Play :size="16" aria-hidden="true" />{{ t('sim.play', { n: view.turn }) }}
+        <SimKey k="↵" /><Play :size="16" aria-hidden="true" />{{ t('sim.play') }}
       </button>
       <button v-if="shown.odds" type="button" class="btn" :disabled="!complete || busy" @click="openReady('odds')">
         <Percent :size="16" aria-hidden="true" />{{ t('sim.odds')

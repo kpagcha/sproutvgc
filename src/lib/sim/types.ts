@@ -274,10 +274,13 @@ export interface Turn {
   /** What its move does by then, if it gets to make it. */
   does?: Done
 }
-/** What a hit takes, in percent of its target's whole HP, and whether that's its last. */
+/** What a hit takes, in percent of its target's whole HP and in HP, and whether that's its last. */
 export interface Dealt {
   pct: number
+  hp: number
   ko: boolean
+  /** What held its target on at 1 HP (Focus Sash, Sturdy). */
+  by?: string
 }
 /** What a move does is so already: its effect is on (`true`), or the one it's made on, or its user, has the type or the ability
  * it gives, or both have the same ability. */
