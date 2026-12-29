@@ -636,6 +636,18 @@ On the bulk tiers, 2026-12-26, from their redesign.
 - Settings over a list are its panel's quiet head, not a darker slab.
 - Where it could go: the power tiers have it; the rankings' overview, a tournament's Pokémon.
 
+## 42. A row a Pokémon, two sides on one line
+
+On the team builder's Bulk and Power, 2026-12-29. They were the meta's curves with the team's sprites on them.
+
+- An average hides the one that matters: "bulkier than most of the meta on both sides" with one at 19% on the special side. The verdict names who to know of.
+- Where a few of the reader's own are set against a crowd, each gets a row and a number; the crowd is only a line at its middle.
+- Two values of one thing share a line, a badge each, joined: how lopsided it is shows with nothing read.
+- The number is a share of the meta, not the stat behind it, which says nothing alone.
+- Marks that would cover each other go one up and one down.
+- Compact, an icon stands for the name, a line a row.
+- Where it could go: a team's Speed; a Pokémon's meta page, its two bulks.
+
 ## Not kept
 
 ### Common values as cards

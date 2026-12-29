@@ -14,8 +14,8 @@ makes it is in `notes/scratch/team-builder-phases/` (untracked, in the main chec
 
 2026-12-29. Work is in the worktree `.claude/worktrees/team-builder`, branch `redesign-team-builder`; the dev server runs from there.
 
-**Committed 2026-12-29**: the portrait islands as the slots, the looks kept in `src/dev/`, and the Bulk and Power mockups, dev only. ESLint and the type-check pass; the full
-build hasn't been run on them. Ask the owner before committing, as always here.
+**Committed 2026-12-29**: the slots, the looks kept in `src/dev/`, and the Bulk and Power charts. The full build passes on all of it. Ask the owner before committing, as always
+here.
 
 **The slots: the portrait in islands** (`TeamSlot`), the owner's final pick, 2026-12-29, "all the way". The Pokémon is the back layer: the corner in its types' colors, its sprite,
 name and types on the card's gray (`--cell`). Over it three islands on the panel's color: item and ability, nature and stat points, moves; hairlines between an island's own parts. Two to a
@@ -30,12 +30,10 @@ row, 180px tall. Don't reopen it. That morning the slots were started over from 
 - The owner decides from mockups of a real team, side by side, in dark first (what they use): show two or three before building.
 - Turned down for the slots, besides those kept: a line under each part, a wash of the type on its parts or its whole card, lines, gaps or a band between groups.
 
-**Open: the Bulk and Power charts**, the last piece of phase 2, mocked up 2026-12-29, waiting for the owner's pick. What's wrong with the curves: no Pokémon has a number, and the
-verdict and "Your average" hide the one that matters (a team "bulkier than most of the meta on both sides" with Torkoal at 19% on the special side). Two ways, dev only
-(`src/dev/BalanceRows.vue`), in Settings or by `?balance=`: `bars` (a row a Pokémon, a bar and a number a side, Claude's pick) and `line` (both sides on one line, joined);
-`curves` is the site's. Both: the share of the meta it's bulkier (or hits harder) than, a line at the meta's middle, red for the frailest quarter, the verdict naming who's
-frail or hits hard, "Your average" gone, and with Stats and moves the move under its bar (`bars` alone so far). In the team builder only: `BalanceLanes` stays the tiers' chart, and
-the pinned slot's. `bal.mjs` shoots them. The one picked needs its words in `en.ts`, and the pinned slot's chart decided.
+**The Bulk and Power charts: one line** (`BalanceRows`), the owner's pick over bars, 2026-12-29, built: a row a Pokémon, both sides on one line, joined, each side's number after it.
+The verdict names who's frail or hits hard, "Your average" is gone, the move counted is under its Pokémon with Stats and moves. The curves hid the one that mattered: a team
+"bulkier than most of the meta on both sides" with Torkoal at 19% on the special side. The pinned slot's dock has it too, an icon a row (Claude's call, for the owner to confirm).
+Speed and the tiers pages keep the curves (`BalanceLanes`). **That was phase 2's last piece**: next, ask the owner whether phase 2 is settled, then whether they want a phase 3.
 
 **Checking it**, from `notes/scratch/team-builder-phases/` in the main checkout, with `BASE=http://localhost:5173`:
 
@@ -119,14 +117,12 @@ Turned
 down on the way: move power, a print of dots, pixels between the types, an outline on the sprites, ink behind the types, a light over the art as it's
 pointed at, the name's plate floating beside the Pokémon.
 
-To decide: what the Bulk and Power charts are for (reviewed 2026-12-28). The charts' `BalanceLanes` is also the bulk and
-power tiers' Chart view. Advised against: finished slots
-folding on phones.
+Advised against: finished slots folding on phones.
 
 ## Where things are
 
 - `look.css`: `.cells-switch` (a choice inside a panel) is new, for any page.
-- `BalanceLanes` is also the bulk and power tiers' chart: its labeled lanes now take the same colors as theirs.
+- `BalanceLanes` is Speed's chart and the bulk and power tiers'; `BalanceRows` is Bulk's and Power's.
 
 ## Checked, and not checked
 
@@ -143,6 +139,5 @@ the slots in dark. `npm run lint`'s ESLint on the files changed and the type-che
 
 ## What's left
 
-- The Bulk and Power charts, once decided.
 - Whether the trading cards or a portrait come elsewhere (Share's image, the shared team).
 - The pickers, menus and dialogs wait for step 3.

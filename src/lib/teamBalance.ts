@@ -1,6 +1,6 @@
 // How a team in the builder stands on each side, physical and special, against the meta, for its Defense and Offense
 // panels' charts: a lane per side, the meta's spread of values on it (its shape, quartiles and median) and the team's
-// Pokémon placed by theirs. Offense: its attackers by their attacking stat on each side they attack on, against the
+// Pokémon placed among them. Offense: its attackers by their attacking stat on each side they attack on, against the
 // meta's attackers on it, and who only supports; defense: every Pokémon by its bulk on each side (HP times Defense,
 // HP times Sp. Def: what damage taken is divided by), against the meta's Pokémon, beside the meta's own split between
 // physical and special attacks. A verdict each, in a line; and on each side the moves and abilities that help it. A stat counts what multiplies it outright (Huge Power, a Choice
@@ -370,6 +370,8 @@ export type Role = Side | 'mixed' | 'support'
 /** A Pokémon on a lane: its value there, and its percentile among the meta's (null with no meta). */
 export interface Plotted {
   pokemon: PokemonId
+  /** The team's slot it's in. */
+  slot?: number
   value: number
   rank: number | null
   /** An attacker on both sides, on both lanes. */
@@ -382,20 +384,16 @@ export interface Plotted {
   peakRank?: number | null
   peakMove?: MoveId
 }
-/** A lane of the team's: its Pokémon on it, their mean value, and their mean percentile (null with none, or no meta). */
+/** A lane of the team's: its Pokémon on it. */
 export interface Lane {
   side: Side
   points: Plotted[]
-  mean: number | null
-  rank: number | null
 }
 
-const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null)
-
-function lane(side: Side, points: Plotted[]): Lane {
-  const ranks = points.map((p) => p.rank).filter((r): r is number => r !== null)
-  return { side, points, mean: avg(points.map((p) => p.value)), rank: avg(ranks) }
-}
+const lanesOf = (points: Record<Side, Plotted[]>): Record<Side, Lane> => ({
+  physical: { side: 'physical', points: points.physical },
+  special: { side: 'special', points: points.special },
+})
 
 /** The lanes' keys in the meta's balance, each side's: attacking by stats alone or with moves, and defending. */
 export const LANE_KEYS = {
@@ -433,9 +431,9 @@ export interface Offense {
   /** How many of its Pokémon attack on each side, both, or neither (moves picked, none dealing damage). */
   roles: Record<Role, number>
   lanes: Record<Side, Lane>
-  /** Its Pokémon whose moves deal no damage, and those with no moves yet (their role not known), off the lanes. */
-  support: PokemonId[]
-  unset: PokemonId[]
+  /** The slots whose moves deal no damage, and those with no moves yet (their role not known), off the lanes. */
+  support: number[]
+  unset: number[]
   boosts: Support[]
 }
 
@@ -452,22 +450,22 @@ export function teamOffense(members: readonly Battler[], meta: MetaBalance | nul
         )
       : null
   const roles: Record<Role, number> = { physical: 0, special: 0, mixed: 0, support: 0 }
-  const support: PokemonId[] = []
-  const unset: PokemonId[] = []
+  const support: number[] = []
+  const unset: number[] = []
   const points: Record<Side, Plotted[]> = { physical: [], special: [] }
-  for (const m of members) {
+  for (const [slot, m] of members.entries()) {
     const id = m.as
     if (!id) continue
     const moves = m.moves.filter((x): x is MoveId => !!x)
     if (!moves.length) {
-      unset.push(id)
+      unset.push(slot)
       continue
     }
     const sides = new Set(moves.map(sideOf).filter((x) => x !== null))
     const role: Role = sides.size === 2 ? 'mixed' : sides.size ? [...sides][0]! : 'support'
     roles[role]++
     if (role === 'support') {
-      support.push(id)
+      support.push(slot)
       continue
     }
     const s = strengthOf(m, id)
@@ -480,12 +478,12 @@ export function teamOffense(members: readonly Battler[], meta: MetaBalance | nul
       // With moves, only what has a move with power of its own on that side.
       if (!at) continue
       const rank = meta?.[LANE_KEYS[mode][side]].dist.rank(at.value) ?? null
-      points[side].push({ pokemon: id, ...at, rank, mixed: sides.size === 2 })
+      points[side].push({ pokemon: id, slot, ...at, rank, mixed: sides.size === 2 })
     }
   }
   return {
     roles,
-    lanes: { physical: lane('physical', points.physical), special: lane('special', points.special) },
+    lanes: lanesOf(points),
     support,
     unset,
     boosts: supportOf(members, BOOSTS),
@@ -499,43 +497,53 @@ export interface Defense {
 
 export function teamDefense(members: readonly Battler[], meta: MetaBalance | null): Defense {
   const points: Record<Side, Plotted[]> = { physical: [], special: [] }
-  for (const m of members) {
+  for (const [slot, m] of members.entries()) {
     const id = m.as
     if (!id) continue
     const s = strengthOf(m, id)
     for (const side of ['physical', 'special'] as const) {
       const key = LANE_KEYS.defense[side]
-      points[side].push({ pokemon: id, value: s[key], rank: meta?.[key].dist.rank(s[key]) ?? null })
+      points[side].push({ pokemon: id, slot, value: s[key], rank: meta?.[key].dist.rank(s[key]) ?? null })
     }
   }
   return {
-    lanes: { physical: lane('physical', points.physical), special: lane('special', points.special) },
+    lanes: lanesOf(points),
     guards: supportOf(members, GUARDS),
   }
 }
 
-// The verdicts, a line each: what to take from the chart at a glance.
+// The verdicts, a line each: the Pokémon to know of at a glance.
 
-/** Defending: the weak side when there's clearly one (and how often the meta hits it), else how bulky the team is. */
-export type DefenseVerdict = { kind: 'weak'; side: Side; share: number | null } | { kind: 'bulky' | 'frail' | 'even' }
+/** Bulkier than no more than this share of the meta, a Pokémon is frail; hitting harder than this share or more, it hits
+ * hard: the meta's outer quarters. */
+export const FRAIL = 0.25
+export const HARD = 0.75
 
-export function defenseVerdict(d: Defense, meta: MetaBalance): DefenseVerdict | null {
-  const p = d.lanes.physical.rank
-  const s = d.lanes.special.rank
-  if (p === null || s === null) return null
-  if (Math.abs(p - s) >= 0.15) {
-    const side: Side = p < s ? 'physical' : 'special'
-    const split = meta.physicalShare
-    return { kind: 'weak', side, share: split === null ? null : side === 'physical' ? split : 1 - split }
-  }
-  const both = (p + s) / 2
-  return { kind: both >= 0.6 ? 'bulky' : both <= 0.4 ? 'frail' : 'even' }
+/** Defending: who's frail, on both sides or on one; null with no Pokémon, or no meta. */
+export interface DefenseVerdict {
+  both: PokemonId[]
+  physical: PokemonId[]
+  special: PokemonId[]
 }
 
-/** Attacking: which side it leans to, and how hard it hits for the meta (null with no meta). */
+export function defenseVerdict(d: Defense): DefenseVerdict | null {
+  const frail = (side: Side) => d.lanes[side].points.filter((p) => p.rank !== null && p.rank <= FRAIL)
+  if (!d.lanes.physical.points.some((p) => p.rank !== null)) return null
+  const physical = frail('physical')
+  const special = frail('special')
+  const isIn = (list: Plotted[]) => (p: Plotted) => list.some((x) => x.slot === p.slot)
+  const ids = (list: Plotted[]) => list.map((p) => p.pokemon)
+  return {
+    both: ids(physical.filter(isIn(special))),
+    physical: ids(physical.filter((p) => !isIn(special)(p))),
+    special: ids(special.filter((p) => !isIn(physical)(p))),
+  }
+}
+
+/** Attacking: which side it leans to, and who hits hard for the meta, on either side (null with no meta). */
 export interface OffenseVerdict {
   lean: Side | 'balanced'
-  hits: 'harder' | 'softer' | 'even' | null
+  hard: PokemonId[] | null
 }
 
 export function offenseVerdict(o: Offense): OffenseVerdict | null {
@@ -543,12 +551,11 @@ export function offenseVerdict(o: Offense): OffenseVerdict | null {
   const attackers = physical + special + mixed
   if (!attackers) return null
   const share = (physical + mixed / 2) / attackers
-  const rank = avg(
-    [...o.lanes.physical.points, ...o.lanes.special.points].map((p) => p.rank).filter((r): r is number => r !== null),
-  )
+  const ranked = [...o.lanes.physical.points, ...o.lanes.special.points].filter((p) => p.rank !== null)
+  const hard = ranked.filter((p) => p.rank! >= HARD).sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0))
   return {
     lean: share >= 2 / 3 ? 'physical' : share <= 1 / 3 ? 'special' : 'balanced',
-    hits: rank === null ? null : rank >= 0.6 ? 'harder' : rank <= 0.4 ? 'softer' : 'even',
+    hard: ranked.length ? [...new Set(hard.map((p) => p.pokemon))] : null,
   }
 }
 

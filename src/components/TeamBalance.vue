@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, shallowRef, useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { useMediaQuery } from '@vueuse/core'
 import { ChevronDown } from '@lucide/vue'
 import { ability, move, pokemon, type AbilityId, type MoveId, type PokemonId } from '@/data/dex'
-import { t } from '@/i18n'
+import { splitForme } from '@/data/pokemon'
+import { locale, t, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { useChartModes } from '@/composables/useChartModes'
 import { useOpenState } from '@/composables/useOpenState'
 import type { Battler } from '@/lib/team'
 import {
   defenseVerdict,
-  LANE_KEYS,
   offenseVerdict,
   teamDefense,
   teamOffense,
@@ -19,18 +19,17 @@ import {
   type Side,
   type Support,
 } from '@/lib/teamBalance'
-import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
+import BalanceRows from '@/components/BalanceRows.vue'
 import CategoryIcon from '@/components/CategoryIcon'
 import PokemonIcon from '@/components/PokemonIcon'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import TeamCoverage from '@/components/TeamCoverage.vue'
 
 // One side of the team builder's team, a panel of its own: Defense or Offense
-// (`teamBalance.ts`). Its verdict, a line, on its band while it's folded; then its parts, each under a strip across the panel: the chart against the meta, a lane per side
-// (`BalanceLanes`; attacking, measured by stats alone or with moves, its choice in the strip, and those
-// off the lanes under it; defending, each lane's name tells the meta's share of attacks on its side, on hover), the
-// numbers behind the verdict (each side's percentile among the meta, the team's mean), what helps each side (guards defending, boosts attacking), and its types (`TeamCoverage`).
-// Wide, the numbers and what helps in a column beside the chart; narrow, every part under the last. The meta's side comes in after the
+// (`teamBalance.ts`). Its verdict, a line, on its band while it's folded; then its parts, each under a strip across the panel: the chart against the meta, a row a Pokémon
+// (`BalanceRows`; attacking, measured by stats alone or with moves, its choice in the strip; defending, each side's badge tells the
+// meta's share of attacks on it, on hover), what helps each side (guards defending, boosts attacking), and its types (`TeamCoverage`).
+// Wide, what helps in a column beside the chart; narrow, every part under the last. The meta's side comes in after the
 // page (`meta`: undefined until then, placeholders meanwhile; null with no meta, said so). Folds, folded by default
 // on phones, then as last left. Bare (`bare`), its chart alone with its choice over it, for the pinned slot's dock on
 // phones, the choice shared with the panel (`useChartModes`).
@@ -53,8 +52,6 @@ const meta = computed(() => props.meta ?? null)
 const pending = computed(() => props.meta === undefined)
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const name = (id: PokemonId) => refName(pokemon(id))
-const sideName = (s: Side) => t(s === 'physical' ? 'builder.balance.physical' : 'builder.balance.special')
-const SIDES = ['physical', 'special'] as const
 /** The share of the meta's attacks that's physical; null with no meta. */
 const split = computed(() => meta.value?.physicalShare ?? null)
 
@@ -69,34 +66,13 @@ const offense = computed(() => (defending ? null : teamOffense(props.members, me
 const teamLanes = computed(() => (defense.value ?? offense.value)!.lanes)
 
 // The chart.
-const lanes = computed((): LaneView[] =>
-  SIDES.map((side) => {
-    const lane = teamLanes.value[side]
-    return {
-      side,
-      label: sideName(side),
-      sub: defending
-        ? undefined
-        : t(lane.points.length === 1 ? 'builder.balance.attacker' : 'builder.balance.attackers', {
-            n: lane.points.length,
-          }),
-      // Defending, the meta's share of attacks on that side, on its name's hover.
-      tip:
-        defending && split.value !== null
-          ? t(`builder.balance.share.${side}`, { pct: pct(side === 'physical' ? split.value : 1 - split.value) })
-          : undefined,
-      shape: meta.value?.[LANE_KEYS[defending ? 'defense' : mode.value][side]].shape ?? null,
-      peakShape: !defending && mode.value === 'moves' ? (meta.value?.[LANE_KEYS.peak[side]].shape ?? null) : null,
-      points: lane.points,
-      mean: lane.mean,
-    }
-  }),
-)
-const ends = computed((): [string, string] =>
-  defending
-    ? [t('builder.balance.frailer'), t('builder.balance.bulkier')]
-    : [t('builder.balance.softer'), t('builder.balance.harder')],
-)
+const team = computed(() => props.members.flatMap((m, slot) => (m.as ? [{ slot, pokemon: m.as }] : [])))
+const state = computed(() => (pending.value ? 'pending' : meta.value ? undefined : 'none'))
+/** Defending, the meta's share of attacks on a side, on its badge's hover. */
+const sideTip = (side: Side) =>
+  defending && split.value !== null
+    ? t(`builder.balance.share.${side}`, { pct: pct(side === 'physical' ? split.value : 1 - split.value) })
+    : undefined
 const standing = (side: Side, rank: number) =>
   defending
     ? t('builder.balance.bulkierThan', { pct: pct(rank) })
@@ -110,57 +86,37 @@ function tip(p: Plotted, side: Side): string {
   const where = p.rank === null ? '' : standing(side, p.rank)
   return [name(p.pokemon), how, where, p.mixed ? t('builder.balance.mixedTip') : ''].filter(Boolean).join(' · ')
 }
-function meanTip(l: LaneView): string {
-  const rank = teamLanes.value[l.side].rank
-  return [t('builder.balance.average'), rank === null ? '' : standing(l.side, rank)].filter(Boolean).join(' · ')
-}
-
-// The numbers behind the verdict: each side's percentile among the meta, the team's mean.
-const insights = computed(() =>
-  SIDES.map((side) => ({
-    side,
-    rank: teamLanes.value[side].rank,
-    caption: defending
-      ? t('builder.balance.tileBulk')
-      : t(side === 'physical' ? 'builder.balance.tilePhys' : 'builder.balance.tileSpec'),
-  })),
-)
-// The panel's verdict.
-const verdict = computed((): { text: string; side?: Side } | null => {
+// The panel's verdict, naming who to know of: defending, who's frail, and on which side; attacking, the side the team
+// leans to and who hits hard.
+const named = (ids: PokemonId[], one: MessageKey, many: MessageKey) =>
+  ids.length
+    ? t(ids.length === 1 ? one : many, {
+        names: new Intl.ListFormat(locale.value, { type: 'conjunction' }).format(
+          ids.map((id) => splitForme(id, name(id)).species),
+        ),
+      })
+    : ''
+const verdict = computed((): string | null => {
   if (!meta.value) return null
   if (defense.value) {
-    const v = defenseVerdict(defense.value, meta.value)
-    if (!v) return null
-    if (v.kind === 'weak')
-      return {
-        text: t(v.side === 'physical' ? 'builder.balance.weakPhysical' : 'builder.balance.weakSpecial', {
-          pct: v.share === null ? '' : pct(v.share),
-        }),
-        side: v.side,
-      }
-    return { text: t(`builder.balance.${v.kind}`) }
+    const v = defenseVerdict(defense.value)
+    return (
+      v &&
+      ([
+        named(v.both, 'builder.balance.frailBoth', 'builder.balance.frailBothMany'),
+        named(v.physical, 'builder.balance.frailPhysical', 'builder.balance.frailPhysicalMany'),
+        named(v.special, 'builder.balance.frailSpecial', 'builder.balance.frailSpecialMany'),
+      ]
+        .filter(Boolean)
+        .join(' ') ||
+        t('builder.balance.noneFrail'))
+    )
   }
   const v = offenseVerdict(offense.value!)
-  if (!v) return { text: t('builder.balance.noAttacks') }
-  const lean = t(`builder.balance.lean.${v.lean}`)
-  return {
-    text: v.hits ? t('builder.balance.offense', { lean, hits: t(`builder.balance.hits.${v.hits}`) }) : `${lean}.`,
-    side: v.lean === 'balanced' ? undefined : v.lean,
-  }
-})
-
-// Dev only: its chart as rows to compare, picked in Settings (`src/dev/balanceLook.ts`), its verdict naming who stands out.
-const Rows = import.meta.env.DEV ? defineAsyncComponent(() => import('@/dev/BalanceRows.vue')) : null
-const dev = shallowRef<typeof import('@/dev/balanceLook') | null>(null)
-if (import.meta.env.DEV) void import('@/dev/balanceLook').then((m) => (dev.value = m))
-const asRows = computed(() => !!dev.value && dev.value.balanceLook.value !== 'curves')
-const team = computed(() => props.members.flatMap((m) => (m.as ? [m.as] : [])))
-const said = computed(() => {
-  if (!asRows.value || !meta.value) return verdict.value
-  const text = defending
-    ? dev.value!.bulkVerdict(teamLanes.value)
-    : dev.value!.powerVerdict(teamLanes.value, offenseVerdict(offense.value!))
-  return { text, side: undefined }
+  if (!v) return t('builder.balance.noAttacks')
+  const hard =
+    v.hard && (named(v.hard, 'builder.balance.hard', 'builder.balance.hardMany') || t('builder.balance.noneHard'))
+  return [t(`builder.balance.lean.${v.lean}`), hard].filter(Boolean).join(' ')
 })
 
 // What helps each side: a group per side (physical, special, both), those it has.
@@ -186,24 +142,15 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
       :label="t('builder.balance.modeLabel')"
       :options="modes"
     />
-    <BalanceLanes
-      :lanes
-      :ends
-      :tip
-      :mean-tip
-      :rows="2"
-      :state="pending ? 'pending' : meta === null ? 'none' : undefined"
-    />
+    <BalanceRows :team :lanes="teamLanes" :defending :unset="offense?.unset" :tip :side-tip="sideTip" :state compact />
   </div>
   <details v-else class="panel banded balance" :open @toggle="onToggle">
     <summary>
-      {{ t(`builder.section.${side}`) }}<span v-if="!open && said" class="fold-verdict">{{ said.text }}</span>
+      {{ t(`builder.section.${side}`) }}<span v-if="!open && verdict" class="fold-verdict">{{ verdict }}</span>
     </summary>
     <!-- Its verdict, a line; a placeholder until the meta's side is in. -->
     <p v-if="pending" class="verdict bone" aria-hidden="true"></p>
-    <div v-else-if="said" class="verdict">
-      <CategoryIcon v-if="said.side" :category="said.side" :tip="false" /><span>{{ said.text }}</span>
-    </div>
+    <p v-else-if="verdict" class="verdict">{{ verdict }}</p>
     <div class="dash-wrap">
       <div class="dash">
         <!-- The chart against the meta. -->
@@ -232,55 +179,11 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
               :options="modes"
             />
           </header>
-          <component
-            :is="Rows"
-            v-if="Rows && asRows && meta !== null"
-            :lanes="teamLanes"
-            :team
-            :support="offense?.support ?? []"
-            :unset="offense?.unset ?? []"
-            :defending
-            :pending
-            :tip
-          />
-          <BalanceLanes
-            v-else
-            :lanes
-            :ends
-            :tip
-            :mean-tip
-            :state="pending ? 'pending' : meta === null ? 'none' : undefined"
-          />
-          <!-- Attacking, those off the lanes. -->
-          <p v-if="!asRows && offense && (offense.support.length || offense.unset.length)" class="tray">
-            <span v-if="offense.support.length" class="tray-group"
-              ><span class="muted">{{ t('builder.balance.supportOnly') }}</span
-              ><span v-for="p in offense.support" :key="p" v-tip="name(p)" class="tray-mon"
-                ><PokemonIcon :id="p" /></span
-            ></span>
-            <span v-if="offense.unset.length" class="tray-group"
-              ><span class="muted">{{ t('builder.balance.noMoves') }}</span
-              ><span v-for="p in offense.unset" :key="p" v-tip="name(p)" class="tray-mon"><PokemonIcon :id="p" /></span
-            ></span>
-          </p>
+          <BalanceRows :team :lanes="teamLanes" :defending :unset="offense?.unset" :tip :side-tip="sideTip" :state />
         </section>
 
-        <!-- The numbers behind the verdict, then what helps each side. -->
+        <!-- What helps each side. -->
         <div class="beside">
-          <section v-if="meta && !asRows" class="part">
-            <header class="part-strip">
-              <h3>{{ t('builder.balance.average') }}</h3>
-            </header>
-            <dl class="insights">
-              <div v-for="x in insights" :key="x.side" class="insight">
-                <dt><CategoryIcon :category="x.side" :tip="false" /></dt>
-                <dd>
-                  <b class="insight-value">{{ x.rank === null ? '—' : pct(x.rank) }}</b>
-                  <span v-if="x.rank !== null" class="muted">{{ x.caption }}</span>
-                </dd>
-              </div>
-            </dl>
-          </section>
           <section class="part">
             <header class="part-strip">
               <h3>{{ t(defending ? 'builder.balance.guards' : 'builder.balance.boosts') }}</h3>
@@ -373,9 +276,6 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
 }
 /* The verdict: the panel's answer, its summary line, over its parts. */
 .verdict {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   margin: 0 0 var(--panel-pad);
   font-size: 1.1em;
   font-weight: bold;
@@ -502,54 +402,6 @@ const supportTip = (s: Support) => `${supportName(s)}: ${s.pokemon.map(name).joi
 /* No taller than the strip beside it. */
 .part-strip > .mode {
   padding-block: 3px;
-}
-/* A side per line: its badge, its percentile and what it means. */
-.insights {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-}
-.insight {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-.insight dt {
-  align-self: flex-start;
-}
-.insight dd {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  line-height: 1.3;
-}
-.insight-value {
-  min-width: 2.6em;
-  font-variant-numeric: tabular-nums;
-}
-.insight .muted {
-  font-size: 0.85em;
-}
-.tray {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 18px;
-  margin: 14px 0 0;
-  padding-top: 10px;
-  font-size: 0.85em;
-  border-top: 1px solid var(--line);
-}
-.tray-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.tray-group > .muted {
-  margin-right: 4px;
-}
-.tray-mon {
-  line-height: 0;
 }
 /* What helps: a group per side, its badge (both for both) by its chips. */
 .help-group {
