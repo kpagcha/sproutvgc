@@ -91,6 +91,52 @@
       "team": ["basculegion", "archaludon", "pelipper", "golisopodmega", "gardevoirmega", "indeedeef"]
     }
   },
+  "iv-clash-for-indonesian-participant-2026-39a7bb": {
+    "id": "iv-clash-for-indonesian-participant-2026-39a7bb",
+    "n": 1798222800,
+    "key": "6b2eb3d005a20e299439a7bb",
+    "format": 1,
+    "name": "IV Clash - $$$ for Indonesian participant",
+    "date": "2026-12-30",
+    "players": 17,
+    "topCut": 11,
+    "rounds": 10,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 632, "name": "Indonesia VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2eb3d005a20e299439a7bb/standings",
+    "teams": 17,
+    "winner": {
+      "player": "Altkyle",
+      "country": "GB",
+      "team": ["salamencemega", "sneasler", "raichumegay", "arcaninehisui", "kingambit", "rillaboom"]
+    }
+  },
+  "2026-last-tour-40-amazon-gift-card-to-1st": {
+    "id": "2026-last-tour-40-amazon-gift-card-to-1st",
+    "n": 1797173244,
+    "key": "6b1eaffc0b0fde77631dd0bc",
+    "format": 1,
+    "name": "2026 Last Tour! 🎆 - 40€ Amazon Gift Card to 1st",
+    "date": "2026-12-30",
+    "players": 157,
+    "topCut": 16,
+    "rounds": 12,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1752, "name": "TenkiPK" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1eaffc0b0fde77631dd0bc/standings",
+    "teams": 157,
+    "winner": {
+      "player": "Vinss",
+      "country": "IT",
+      "team": ["sylveon", "kingambit", "sneasler", "salamencemega", "raichumegay", "basculegion"]
+    }
+  },
   "shaymin-fc-2026-e85d8f": {
     "id": "shaymin-fc-2026-e85d8f",
     "n": 1798519773,
@@ -158,6 +204,29 @@
       "player": "Redsilver",
       "country": "FR",
       "team": ["gengarmega", "incineroar", "rillaboom", "hippowdon", "sneasler", "kingambit"]
+    }
+  },
+  "vgc-umbrenews-29-12-2026-46-champion": {
+    "id": "vgc-umbrenews-29-12-2026-46-champion",
+    "n": 1797976273,
+    "key": "6b2af0d1ef9304f9b97abd31",
+    "format": 1,
+    "name": "VGC UmbreNews 29.12.2026 #46 - Champion",
+    "date": "2026-12-29",
+    "players": 23,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2471, "name": "UmbreNews" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2af0d1ef9304f9b97abd31/standings",
+    "teams": 23,
+    "winner": {
+      "player": "Martin S",
+      "country": "DE",
+      "team": ["whimsicott", "regidrago", "metagrossmega", "sneasler", "indeedeef", "charizardmegay"]
     }
   },
   "frosty-cup-vgc-tournament-no-reg-m-d-2026": {
