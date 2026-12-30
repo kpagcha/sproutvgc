@@ -22,6 +22,75 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "heroictitan-s-vgc-battle-arena-2026-e85a66": {
+    "id": "heroictitan-s-vgc-battle-arena-2026-e85a66",
+    "n": 1798503439,
+    "key": "6b32fc0f1778cf2281e85a66",
+    "format": 1,
+    "name": "HeroicTitan’s VGC Battle Arena",
+    "date": "2026-12-30",
+    "players": 8,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2397, "name": "The PokeKitchen Battle Series" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b32fc0f1778cf2281e85a66/standings",
+    "teams": 8,
+    "winner": {
+      "player": "SamP_64",
+      "country": "GB",
+      "team": ["kangaskhanmega", "farigiraf", "torkoal", "sylveon", "dondozo", "tatsugiricurlymega"]
+    }
+  },
+  "texas-tossup-2-texas-uspa-tryout-2026": {
+    "id": "texas-tossup-2-texas-uspa-tryout-2026",
+    "n": 1798400789,
+    "key": "6b316b1505a20e299439c646",
+    "format": 1,
+    "name": "Texas Tossup #2 [Texas USPA Tryout]",
+    "date": "2026-12-30",
+    "players": 10,
+    "topCut": 4,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2869, "name": "SyncTours" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b316b1505a20e299439c646/standings",
+    "teams": 10,
+    "winner": {
+      "player": "TPP",
+      "country": "US",
+      "team": ["garchomp", "charizardmegay", "whimsicott", "staraptormega", "glimmora", "basculegion"]
+    }
+  },
+  "tuesday-throwdowns-7-2026": {
+    "id": "tuesday-throwdowns-7-2026",
+    "n": 1798233128,
+    "key": "6b2edc2805a20e299439a983",
+    "format": 1,
+    "name": "Tuesday Throwdowns #7",
+    "date": "2026-12-30",
+    "players": 27,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 2251, "name": "The #1 Fanatics" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2edc2805a20e299439a983/standings",
+    "teams": 27,
+    "winner": {
+      "player": "Lillyrosethedemon",
+      "country": "US",
+      "team": ["basculegion", "archaludon", "pelipper", "golisopodmega", "gardevoirmega", "indeedeef"]
+    }
+  },
   "shaymin-fc-2026-e85d8f": {
     "id": "shaymin-fc-2026-e85d8f",
     "n": 1798519773,
@@ -66,6 +135,52 @@
       "player": "LawrenceVGC",
       "country": "PH",
       "team": ["gengarmega", "dragonitemega", "rillaboom", "sneasler", "kingambit", "basculegion"]
+    }
+  },
+  "beaniest-battle-10-vgc-m-d-4xshiny-prizes-2026": {
+    "id": "beaniest-battle-10-vgc-m-d-4xshiny-prizes-2026",
+    "n": 1797980227,
+    "key": "6b2b0043ef9304f9b97abdcc",
+    "format": 1,
+    "name": "Beaniest Battle #10 VGC M-D 4xShiny Prizes",
+    "date": "2026-12-29",
+    "players": 20,
+    "topCut": 12,
+    "rounds": 11,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 808, "name": "Bean Battles" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b2b0043ef9304f9b97abdcc/standings",
+    "teams": 20,
+    "winner": {
+      "player": "Redsilver",
+      "country": "FR",
+      "team": ["gengarmega", "incineroar", "rillaboom", "hippowdon", "sneasler", "kingambit"]
+    }
+  },
+  "frosty-cup-vgc-tournament-no-reg-m-d-2026": {
+    "id": "frosty-cup-vgc-tournament-no-reg-m-d-2026",
+    "n": 1793443583,
+    "key": "6ae5c6ff0d00101b48bf3255",
+    "format": 1,
+    "name": "Frosty Cup | VGC-Tournament | NO REG M-D!!!",
+    "date": "2026-12-29",
+    "players": 36,
+    "topCut": 4,
+    "rounds": 7,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1832, "name": "RobinVGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ae5c6ff0d00101b48bf3255/standings",
+    "teams": 36,
+    "winner": {
+      "player": "Victorymouth",
+      "country": "",
+      "team": ["starmiemega", "sableye", "crabominablemega", "clefable", "wyrdeer", "empoleon"]
     }
   },
   "end-of-year-celebration-tour-2026": {
