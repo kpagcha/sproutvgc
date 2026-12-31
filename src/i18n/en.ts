@@ -1709,9 +1709,9 @@ export const messages = {
   'tournaments.line.best': 'best {placing}',
   'tournaments.standouts': 'Off-meta standouts',
   'tournaments.standoutsTip':
-    "Outside the ladder's top {rank} and on fewer than {usage} of teams here, but in the top cut or reaching Day 2 more often than average",
-  'tournaments.ladderRank': '#{rank} on the ladder',
-  'tournaments.offLadder': 'Not on the ladder',
+    'Outside the top {rank} at the tournaments of the two weeks before and on fewer than {usage} of teams here, but in the top cut or reaching Day 2 more often than average',
+  'tournaments.recentUsage': '{usage} at recent tournaments',
+  'tournaments.recentNone': 'Unused at recent tournaments',
   'tournaments.shareTip': 'On {n} of {of} teams',
   'tournaments.firstCut': 'First {reg} top cut',
   'tournaments.toDay2': '{k} of {n} made Day 2 ({rate}, average {field})',

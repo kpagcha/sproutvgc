@@ -4,13 +4,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { createReusableTemplate, useElementSize, useMediaQuery } from '@vueuse/core'
 import { ChevronDown } from '@lucide/vue'
 import { available, pokemon, type PokemonId } from '@/data/dex'
-import { datasetDates, loadRanks, percent, regulationSnapshot } from '@/data/meta'
+import { datasetDates, percent, regulationSnapshot } from '@/data/meta'
 import { splitForme } from '@/data/pokemon'
 import {
   baselineOf,
   eventOf,
   underWay,
+  leadUpTo,
   loadEventUsage,
+  loadOnlineEvents,
   loadRounds,
   loadStandings,
   type EventUsage,
@@ -24,7 +26,7 @@ import { filterKey, isPlain, passesGroups, positiveFilters } from '@/lib/filterG
 import { META_LINKS, type NamedLocation } from '@/lib/links'
 import { fold } from '@/lib/search'
 import { detailName, termName, type Detail, type TermFilters } from '@/lib/searchTerms'
-import { formatWindow } from '@/lib/teamWindow'
+import { DEFAULT_MIN, formatWindow } from '@/lib/teamWindow'
 import { buildsAndMates, detailsIn, isBuild, teamHas, TEAM_KINDS } from '@/lib/teamFilters'
 import {
   cutAt,
@@ -32,6 +34,8 @@ import {
   ONLINE_DAYS,
   decidedMatches,
   MIN_MATCHES,
+  LEAD_UP_DAYS,
+  LEAD_UP_TEAMS,
   NICHE_USAGE,
   OFF_META_RANK,
   playersOf,
@@ -175,30 +179,34 @@ const moversAbout = computed(() => {
   return t('tournaments.moversAbout', { before })
 })
 
-// The Pokémon off the meta that shone (`standouts`): off it by their ranks on the ladder, its regulation's data (the
-// snapshot its meta links open), loaded once the Pokémon tab is shown (the standings don't need them); a first top cut
-// of the regulation by the events before, when they're of it.
-const ladderSnapshot = computed(() => event.value && regulationSnapshot(event.value.regulation))
-const ladder = shallowRef<Partial<Record<PokemonId, number>> | null>(null)
-let ladderOf: string | null = null
+// The Pokémon off the meta that shone (`standouts`): off it by their usage at the tournaments of its regulation in the
+// two weeks before (`leadUpTo`), official and online, loaded once the Pokémon tab is shown (the standings don't need
+// them); a first top cut of the regulation by the events before, when they're of it.
+const leadUpUsage = shallowRef<Record<string, EventUsage> | null>(null)
 watch(
-  () => (tab.value === 'pokemon' ? ladderSnapshot.value : null),
-  async (s) => {
-    if (!s || s.id === ladderOf) return
-    ladderOf = s.id
-    ladder.value = null
-    const ranks = await loadRanks(s)
-    if (ladderOf === s.id) ladder.value = ranks
+  tab,
+  (t) => {
+    if (t !== 'pokemon' || leadUpUsage.value) return
+    void Promise.all([loadEventUsage(), loadEventUsage('online'), loadOnlineEvents()])
+      .then(([official, online]) => (leadUpUsage.value = { ...official, ...online }))
+      // No standouts, then.
+      .catch(() => undefined)
   },
   { immediate: true },
 )
+const leadUp = computed(() => {
+  if (!event.value || !leadUpUsage.value) return null
+  const before = leadUpTo(event.value, LEAD_UP_DAYS, Number(DEFAULT_MIN)).map((e) => e.id)
+  const p = pooledUsage(leadUpUsage.value, before, 'all')
+  return p.teams >= LEAD_UP_TEAMS ? p.share : null
+})
 const standoutList = computed(() => {
-  if (!standings.value || !ladder.value) return []
+  if (!standings.value || !leadUp.value) return []
   const before =
     eventUsage.value && baselineIds.value.length && !baseline.value?.regulation
       ? cutAt(eventUsage.value, baselineIds.value)
       : null
-  return standouts(standings.value, ladder.value, before)
+  return standouts(standings.value, leadUp.value, before)
 })
 const standoutsTip = computed(() =>
   t('tournaments.standoutsTip', {

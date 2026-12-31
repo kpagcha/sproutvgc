@@ -609,6 +609,19 @@ export function loadStandings(id: string): Promise<(Standing & { placing: number
   return p
 }
 
+/** The events of an event's regulation in the days before it, official and online (these of `minPlayers` or more, once
+ * their list is loaded, `loadOnlineEvents`): the meta it was played in. */
+export function leadUpTo(event: TournamentEvent, days: number, minPlayers: number): TournamentEvent[] {
+  const end = Date.parse(event.date)
+  return [...EVENTS, ...ONLINE_EVENTS.value].filter(
+    (e) =>
+      e.regulation === event.regulation &&
+      e.date < event.date &&
+      end - Date.parse(e.date) <= days * 86400000 &&
+      (e.category !== 'online' || e.players >= minPlayers),
+  )
+}
+
 /** A regulation's events of a category, the latest first. */
 export const eventsOf = (regulation: string, category: TournamentCategory = 'official') =>
   EVENTS.filter((e) => e.regulation === regulation && e.category === category)
