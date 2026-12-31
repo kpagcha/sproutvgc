@@ -30,6 +30,7 @@ None.
 
 ### Open
 
+- 2026-12 · [A new Pokémon's usage, from the tournaments](open/2026/12/new-pokemon-usage.md)
 - 2026-12 · [Getting visitors](open/2026/12/getting-visitors.md)
 
 ### Ideas
