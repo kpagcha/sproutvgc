@@ -32,15 +32,20 @@ As of 2026-12-27:
   checked: a real phone, Firefox, Safari, a screen reader.
 - **How pages group their content** ([grouping.md](grouping.md)), as the site was panel after panel: settled on the team builder (the owner, 2026-12-29), its slanted panel and
   drawer part of the design system. A page to do takes them where they fit; one already done, only on the owner's word.
-- **Later:** pages wider than 960px, an idea ([wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md)); 960px stays the rule until it's taken up.
+- **Next, before any other page** (the owner, 2026-12-29): pages wider than 960px, looked into on the team builder ([wider-layouts.md](../../notes/ideas/2026/12/wider-layouts.md)). 960px stays the rule until it's decided.
+- **Immediate too** (the owner, 2026-12-31), not started:
+  - The battle simulator: genders, and Ditto and Hisuian Zoroark tested ([simulator-genders.md](../../notes/open/2026/12/simulator-genders.md)). It hangs on nothing else here.
+- **And the two solvers** (the owner, 2026-12-31), immediate as well, not started. Both could be done together with their pages' wider layout, when wider pages get to them:
+  - The damage solver rethought, asking for the hits first, with the outcome per build ([damage-solver-rethink.md](../../notes/open/2026/12/damage-solver-rethink.md)).
+  - The speed solver: unknown from the pickers, scrolling along, the likeliest build, a clearer Head to head ([speed-solver-fixes.md](../../notes/open/2026/12/speed-solver-fixes.md)).
 - **In progress:** the team builder, merged into `redesign` on 2026-12-29, its three phases and its grouping built, for the owner to call done
   ([pages/team-builder.md](pages/team-builder.md)). Not checked: a real phone, Firefox, Safari, a screen reader, the modern artwork, signed in.
 - **After the redesign, not before** (the owner, 2026-12-29): the team builder's bigger ideas, a Pokémon set up against a target first
   ([team-builder-ideas.md](../../notes/ideas/2026/12/team-builder-ideas.md)). They aren't part of any step.
-  The same goes for the four [below](#ideas-for-after-it).
+  The same goes for those [below](#ideas-for-after-it).
 - **The shared look** is `src/styles/look.css`, under `.look`, which a page puts on its root; the calculator's own is in `calc.css`.
   A page takes the changed colors through `.look` until step 2.
-- **Next: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
+- **Then: the pages** (step 1), from the team builder on (the speed, bulk and power tiers are done). After them all, the colors everywhere (step 2), then the shared
   controls and the shell (step 3).
 
 ## The folder
@@ -192,12 +197,13 @@ like them. When it's done is still open; before the last pass, as it touches eve
 
 ### Ideas for after it
 
-Noted by the owner on 2026-12-29, not explored, for after the redesign.
+Noted by the owner on 2026-12-29, the last on 2026-12-31. Not explored, for after the redesign, every page done.
 
 - [Customizable battle simulator](../../notes/ideas/2026/12/customizable-simulator.md)
 - [Full-page animated logo while loading](../../notes/ideas/2026/12/animated-logo-loading.md)
 - [Opponent predictor](../../notes/ideas/2026/12/opponent-predictor.md)
 - [Advanced team builder](../../notes/ideas/2026/12/advanced-team-builder.md)
+- [Battle simulator: a turn under conditions of your own](../../notes/ideas/2026/12/simulator-set-conditions.md)
 
 ### Step 4: a last pass, then ship
 
@@ -219,6 +225,7 @@ Every page of the site, from `src/router.ts`. A new page gets a row in the same 
 
 - **To do:** as on the live site.
 - **In progress:** being redone, or built and with the owner, in any phase; the row says which.
+- **To rethink:** it was done, and the owner has asked for it to be done again, whole or in part; the row links to why.
 - **Done:** the owner has called it done, at whichever phase, and its checks are gone through; what wasn't checked is in its note.
 
 "Stands out" is the page's answer, which gets the strong color and the boldest type. For a page to do it's **proposed**, to
@@ -228,22 +235,22 @@ be settled when the page is started.
 
 Feature doc: `tools-calc.md`. Note: [pages/calc.md](pages/calc.md). One view, `CalcView`.
 
-| Page       | Address              | Status       | Stands out               | Main work                                                      |
-| ---------- | -------------------- | ------------ | ------------------------ | -------------------------------------------------------------- |
-| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Phase 2. Gaps in its checks, in its note                       |
-| Solver     | `/tools/calc/solver` | Done         | What fits                | Phase 2. Its checks left, under Now. `CalcReverse`, `CalcHits` |
-| Meta tab   | `/tools/calc/meta`   | Done         | Who wins                 | Phase 2. Its checks left, under Now. `CalcMeta`                |
+| Page       | Address              | Status       | Stands out               | Main work                                                                                                                |
+| ---------- | -------------------- | ------------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Damage tab | `/tools/calc`        | Done for now | The damage and knockouts | Phase 2. Gaps in its checks, in its note                                                                                 |
+| Solver     | `/tools/calc/solver` | To rethink   | What fits                | [Rethought](../../notes/open/2026/12/damage-solver-rethink.md), perhaps with its wider layout. `CalcReverse`, `CalcHits` |
+| Meta tab   | `/tools/calc/meta`   | Done         | Who wins                 | Phase 2. Its checks left, under Now. `CalcMeta`                                                                          |
 
 ### 2. Speed comparison and solver
 
 Feature doc: `tools-speed.md`. Note: [pages/speed.md](pages/speed.md). One view, `SpeedCompareView`. The solver's map and tiles are still to be looked at on phones. Two
 old stashes (`git stash list`, "Speed map: nature…") are drafts no longer used, and can be dropped.
 
-| Page             | Address                        | Status | Stands out                 | Main work                                                                                                                                               |
-| ---------------- | ------------------------------ | ------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Speed comparison | `/tools/compare-speeds`        | Done   | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`                                           |
-| Speed order      | `/tools/compare-speeds/order`  | Done   | The order they move in     | Phase 3. Its checks left, under Now. `SpeedLineup`, `SpeedOrderRow`, `SpeedOrderMods`, `SpeedTrack`. Note: [pages/speed-order.md](pages/speed-order.md) |
-| Speed solver     | `/tools/compare-speeds/solver` | Done   | The Speed or points needed | Phase 3. Its checks left, under Now. `SpeedReverse`, `SpeedGoal`, `SpeedMap`, `SpeedPairs`. Note: [pages/speed-solver.md](pages/speed-solver.md)        |
+| Page             | Address                        | Status     | Stands out                 | Main work                                                                                                                                                                                                                                  |
+| ---------------- | ------------------------------ | ---------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Speed comparison | `/tools/compare-speeds`        | Done       | Who moves first            | Phase 3. Its checks left, under Now. `SpeedRace`, `SpeedEditor`, `SpeedVerdict`, `SpeedDuel`, `SpeedMatchups`                                                                                                                              |
+| Speed order      | `/tools/compare-speeds/order`  | Done       | The order they move in     | Phase 3. Its checks left, under Now. `SpeedLineup`, `SpeedOrderRow`, `SpeedOrderMods`, `SpeedTrack`. Note: [pages/speed-order.md](pages/speed-order.md)                                                                                    |
+| Speed solver     | `/tools/compare-speeds/solver` | To rethink | The Speed or points needed | [In part](../../notes/open/2026/12/speed-solver-fixes.md), perhaps with its wider layout. Phase 3. Its checks left, under Now. `SpeedReverse`, `SpeedGoal`, `SpeedMap`, `SpeedPairs`. Note: [pages/speed-solver.md](pages/speed-solver.md) |
 
 ### 3. Speed, bulk and power tiers
 
@@ -279,9 +286,9 @@ Pokémon's meta page.
 Feature doc: `tools-simulator.md`. Note: `notes/archived/2026/12/battle-simulator.md`. Built on this look from the start; its styles are its own
 (`SimulatorView`'s tokens, the `Sim*` components), not under `.calc.arcade`.
 
-| Page             | Address            | Status | Stands out                              | Main work                    |
-| ---------------- | ------------------ | ------ | --------------------------------------- | ---------------------------- |
-| Battle simulator | `/tools/simulator` | Done   | The turn: damage, knockouts, who's next | None. Its checks left, above |
+| Page             | Address            | Status | Stands out                              | Main work                                                                                                              |
+| ---------------- | ------------------ | ------ | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Battle simulator | `/tools/simulator` | Done   | The turn: damage, knockouts, who's next | [Genders, and Ditto and Hisuian Zoroark tested](../../notes/open/2026/12/simulator-genders.md). Its checks left, above |
 
 ### 6. Usage: rankings and meta pages
 

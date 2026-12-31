@@ -24,6 +24,8 @@ Where it would give the most:
 - **The rankings and the dex's lists:** the list at one side, the entry picked at the other; or more columns.
 - **The damage calculator:** both sides and the result with no scrolling, the threats beside them.
 - **Tournaments:** an event's standings beside its Pokémon or its rounds.
+- **The damage and speed solvers:** both have changes waiting, which could be done with their wider layout (the owner, 2026-12-31):
+  [damage solver](../../../open/2026/12/damage-solver-rethink.md), [speed solver](../../../open/2026/12/speed-solver-fixes.md).
 
 Where it wouldn't: text pages, settings, the quizzes, a short list. A wider page isn't to be a stretched one: lines of text and rows with a gap in their middle get harder to read.
 

@@ -3,7 +3,8 @@
 The Speed solver (`/tools/compare-speeds/solver`). The whole site's redesign is in [handoff.md](../handoff.md); the page it's a tab
 beside, in [speed.md](speed.md). Written 2026-12-27.
 
-Done, called so by the owner on 2026-12-27, after its three phases. What stands out: **the Speed or points needed**.
+Done, called so by the owner on 2026-12-27, after its three phases. Four things asked for since, not started:
+[speed-solver-fixes.md](../../../notes/open/2026/12/speed-solver-fixes.md). What stands out: **the Speed or points needed**.
 
 ## Decided by the owner
 

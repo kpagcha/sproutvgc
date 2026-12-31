@@ -30,10 +30,13 @@ and this index in the same change.
 
 ### Open
 
-None.
+- 2026-12 · [Battle simulator: genders, and Ditto and Hisuian Zoroark tested](open/2026/12/simulator-genders.md)
+- 2026-12 · [Damage solver: rethought, the hits first](open/2026/12/damage-solver-rethink.md)
+- 2026-12 · [Speed solver: unknown from the pickers, scrolling, a clearer answer](open/2026/12/speed-solver-fixes.md)
 
 ### Ideas
 
+- 2026-12 · [Battle simulator: a turn under conditions of your own](ideas/2026/12/simulator-set-conditions.md)
 - 2026-12 · [Layouts wider than 960px](ideas/2026/12/wider-layouts.md)
 - 2026-12 · [Team builder: ideas for later](ideas/2026/12/team-builder-ideas.md)
 - 2026-12 · [Advanced team builder](ideas/2026/12/advanced-team-builder.md)
