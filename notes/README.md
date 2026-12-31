@@ -30,7 +30,6 @@ None.
 
 ### Open
 
-- 2026-12 · [A new Pokémon's usage, from the tournaments](open/2026/12/new-pokemon-usage.md)
 - 2026-12 · [Getting visitors](open/2026/12/getting-visitors.md)
 
 ### Ideas
@@ -43,6 +42,7 @@ None.
 
 ### Archived
 
+- 2026-12 · [A new Pokémon's usage, from the tournaments](archived/2026/12/new-pokemon-usage.md)
 - 2026-12 · [A Pokémon at the tournaments: its trend, and one set of numbers](archived/2026/12/tournament-pokemon-trend.md)
 - 2026-12 · [Damage solver: chained hits](archived/2026/12/chained-hits.md)
 - 2026-12 · [Accounts: synced favorites, quiz progress and teams, teams shared by link](archived/2026/12/accounts.md)

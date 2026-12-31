@@ -1,6 +1,18 @@
 # A new Pokémon's usage, from the tournaments
 
-Written 2026-12-31. Agreed, nothing built. Builds on `notes/archived/2026/11/regulation-gap.md` (the first weeks of a
+Written and built 2026-12-31; not looked at in a browser yet. How it works now: `docs/features/meta-pokemon.md`. Below,
+the plan as it was. Settled while building:
+
+- The minimum is 50 sets, with none on different players: every new Pokémon with as many has at least 46 behind them.
+- Builds go behind the minimum too.
+- Official and unofficial tournaments count together, before and after the first official one.
+- Only Pokémon new to the regulation, for as long as the dataset shown doesn't have them.
+- Speeds aren't estimated at full points: on the ladder, sets with a neutral nature other than Adamant or Modest mostly
+  put none in Speed. Each nature goes by the points the ladder's sets of it have. Under the minimum, no Speed panel.
+- `gen-data` counts the official events' sets too (`tournaments/sets/`), so no standings are loaded.
+- Links to a new Pokémon's page say nothing of it.
+
+Builds on `notes/archived/2026/11/regulation-gap.md` (the first weeks of a
 regulation) and `notes/archived/2026/12/tournament-pokemon.md`.
 
 ## Goal
@@ -105,12 +117,3 @@ Proposed, to settle before building:
 M-D's first month of usage data (December) is due in early January 2027, and most of its new Pokémon will have usage data
 then. Unless it's built in days, what it's really for is Regulation M-E, from 2027-03-03. Until then it can be tried
 with `just dev-mock gap`.
-
-## To do
-
-- [ ] Settle the minimum, showing it anyway and the open questions.
-- [ ] `gen-data`: natures and teammates in `online/sets/<reg>.json`; check the size it adds.
-- [ ] A Pokémon's entry from the tournaments, in the shape of `PokemonMeta`, official and unofficial.
-- [ ] `MetaPokemonView`: the panels on that entry, the note, the message under the minimum, showing it anyway.
-- [ ] Check `just dev-mock gap` covers a new Pokémon over the minimum, one under it and one with no sets.
-- [ ] `docs/features/meta-pokemon.md`, and `docs/regulation-change.md` for the first weeks.

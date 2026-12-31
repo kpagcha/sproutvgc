@@ -3,7 +3,7 @@ import { computed, inject, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { useElementSize } from '@vueuse/core'
 import { available, pokemon, type PokemonId } from '@/data/dex'
-import { percent } from '@/data/meta'
+import { shareText } from '@/data/meta'
 import { POKEMON, splitForme } from '@/data/pokemon'
 import { TYPE_COLORS } from '@/data/typeColors'
 import { refName } from '@/i18n/refName'
@@ -15,7 +15,11 @@ import PokemonIcon from '@/components/PokemonIcon'
 // A Pokémon's teammates as a grid filling the panel, each cell as large as its share of its teams (`treemap`), tinted
 // in its types' colors (two, a half each, cut across), the most common first: its icon, name (its forme under it; in the smallest cells, on hover alone) and share,
 // leading to its meta page, as `TeammateList`'s rows do. Those the dex hasn't, or with no share, left out.
-const props = defineProps<{ mates: readonly { id: PokemonId; share?: number }[] }>()
+const props = defineProps<{
+  mates: readonly { id: PokemonId; share?: number }[]
+  /** Its shares told as how many of this many sets (`shareText`), when they're too few for percentages. */
+  of?: number
+}>()
 
 const shown = computed(() =>
   props.mates
@@ -66,12 +70,12 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
         class="cell"
         :class="{ large: x.large, small: x.small, flat: x.flat }"
         v-tip:group="x.tiny ? refName(pokemon(x.id)) : false"
-        :aria-label="`${refName(pokemon(x.id))}, ${percent(x.share)}`"
+        :aria-label="`${refName(pokemon(x.id))}, ${shareText(x.share, of)}`"
       >
         <PokemonIcon :id="x.id" :scale="x.large ? 1.5 : x.small ? 0.75 : 1" />
         <span v-if="!x.tiny" class="name">{{ x.species }}</span>
         <span v-if="x.forme && !x.tiny" class="forme muted">{{ x.forme }}</span>
-        <span class="share">{{ percent(x.share) }}</span>
+        <span class="share">{{ shareText(x.share, of) }}</span>
       </AppLink>
     </li>
   </ul>

@@ -32,7 +32,8 @@ const MOCK_NEWS = (regulation: string): RegulationNews => ({
   regulation,
   previous: 'M-C',
   new: {
-    pokemon: ['archaludon', 'kommoo', 'sinistcha', 'armarouge', 'primarina'],
+    // The last two with too few sets at the tournaments for their pages' data, and none.
+    pokemon: ['archaludon', 'kommoo', 'sinistcha', 'armarouge', 'primarina', 'absol', 'absolmega'],
     moves: ['electroshot', 'clangoroussoul', 'matchagotcha', 'armorcannon'],
     abilities: ['stamina', 'hospitality'],
     items: ['expertbelt', 'wiseglasses'],
