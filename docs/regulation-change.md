@@ -104,7 +104,8 @@ the table says, or not, and list it either way.
 - [ ] Nothing to add: `gen-data` adds the new regulation to `smogon` in `scripts/sources.json` on its own, with
       every month Smogon has of it (none at first: the previous regulation's latest month stands in for it on its
       roster, `standIns`, labeled as such, with a banner on the meta's pages, until its first month; its new Pokémon are among the most used by their share of its tournaments' teams on the tiers, the calculator's Meta tab, the pickers and the speed quiz (`useNewShares`); the damage solver's and the threats' items are the new regulation's tournaments' until then,
-      `useGapItems`).
+      `useGapItems`; a new Pokémon's meta page is drawn from its tournaments until it has usage data, from 50 sets up,
+      `tournamentMeta.ts`).
 - [ ] `news.json`: gen-data writes what's new to it and gone since the regulation before, from the archive of what that
       one had (`src/data/generated/regulations/<reg>.json`, committed). Check the counts it prints ("Since Regulation
       M-C: …") look right; the meta's "New in M-D" panels, tags and home line come from it, for the regulation's first

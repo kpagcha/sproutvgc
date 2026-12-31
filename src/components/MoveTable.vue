@@ -12,7 +12,7 @@ import { refName } from '@/i18n/refName'
 import { fold, marksKey, split } from '@/lib/search'
 import { allFilters, noFilters as none, passesGroups } from '@/lib/filterGroups'
 import type { Gimmick, Term, TermFilters, TermKind } from '@/lib/searchTerms'
-import { percent } from '@/data/meta'
+import { shareText } from '@/data/meta'
 import { useGradualRows } from '@/composables/useGradualRows'
 import { usePageEntered } from '@/composables/usePageEntered'
 import { useRowColumns } from '@/composables/useRowColumns'
@@ -60,6 +60,8 @@ const props = defineProps<{
   shares?: Partial<Record<MoveId, number>>
   /** What a move without a share shows ("<1%", under what the data keeps), rather than "—". */
   under?: string
+  /** Its shares told as how many of this many sets (`shareText`), when they're too few for percentages. */
+  of?: number
   /** Those new in the sets (a new regulation's), tagged after their name, with what the tag says on hover: their share
    * places them, but isn't shown. */
   fresh?: Readonly<Record<string, string>>
@@ -362,6 +364,7 @@ const termRows = useId()
             shares,
             fresh,
             under,
+            of,
             below,
             stacked,
             descriptions,
@@ -437,7 +440,7 @@ const termRows = useId()
               class="r num meter"
               :style="{ '--share': fresh?.[r.id] ? 0 : (shares[r.id] ?? 0) }"
             >
-              {{ fresh?.[r.id] ? '—' : shares[r.id] === undefined ? (under ?? '—') : percent(shares[r.id]!) }}
+              {{ fresh?.[r.id] ? '—' : shares[r.id] === undefined ? (under ?? '—') : shareText(shares[r.id]!, of) }}
             </div>
             <div v-if="descriptions && stacked && shortOf(r.id)" role="cell" class="muted span-desc">
               <DexText :text="shortOf(r.id)" />

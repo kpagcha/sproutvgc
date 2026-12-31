@@ -303,14 +303,17 @@ export function loadRegulationBuilds(
   return p
 }
 
-/** A Pokémon's sets at a regulation's online events, in parts: the teams with it, its sets from team lists, and how many
- * of them run each item, ability and move (by ID). */
+/** A Pokémon's sets at a regulation's events of a category, in parts: the teams with it, its sets from team lists, how
+ * many of them run each item, ability, move and nature (by ID), and how many of its teams have each of its most common
+ * teammates. */
 export interface OnlineParts {
   teams: number
   sets: number
   items: Partial<Record<ItemId, number>>
   abilities: Partial<Record<AbilityId, number>>
   moves: Partial<Record<MoveId, number>>
+  natures: Record<string, number>
+  teammates: Partial<Record<PokemonId, number>>
 }
 /** A regulation's online sets in parts: its events and teams, and each Pokémon's (`OnlineParts`). */
 export interface OnlineSets {
@@ -319,30 +322,38 @@ export interface OnlineSets {
   pokemon: Partial<Record<PokemonId, OnlineParts>>
 }
 type SetsFile = Record<string, [number, number, ...Record<string, number>[]]>
-const SETS_FILES = import.meta.glob<SetsFile>('./generated/tournaments/online/sets/*.json', { import: 'default' })
+const SETS_FILES = import.meta.glob<SetsFile>(
+  ['./generated/tournaments/sets/*.json', './generated/tournaments/online/sets/*.json'],
+  { import: 'default' },
+)
 /** Whether a regulation has online sets in parts, with no load. */
 export const hasOnlineSets = (regulation: string) =>
   !!SETS_FILES[`./generated/tournaments/online/sets/${regulationKey(regulation)}.json`]
-/** A regulation's online sets in parts (`tournaments/online/sets/<regulation>.json`, generated from every online
- * event's teams), loaded once: null for a regulation with none. */
-const onlineSets = new Map<string, Promise<OnlineSets | null>>()
-export function loadOnlineSets(regulation: string): Promise<OnlineSets | null> {
-  let p = onlineSets.get(regulation)
+/** A regulation's sets in parts (`tournaments/sets/<regulation>.json`, the online events' under `online/`, generated
+ * from every event's teams), loaded once: null for a regulation with none. */
+const setsInParts = new Map<string, Promise<OnlineSets | null>>()
+export const loadOnlineSets = (regulation: string) => loadSets(regulation, 'online')
+export function loadSets(regulation: string, category: TournamentCategory): Promise<OnlineSets | null> {
+  const key = `${category}:${regulation}`
+  let p = setsInParts.get(key)
   if (!p) {
-    const file = SETS_FILES[`./generated/tournaments/online/sets/${regulationKey(regulation)}.json`]
+    const dir = category === 'online' ? 'online/' : ''
+    const file = SETS_FILES[`./generated/tournaments/${dir}sets/${regulationKey(regulation)}.json`]
     p = file
       ? file().then(({ $, ...mons }) => ({
           teams: $![0],
           events: $![1],
           pokemon: Object.fromEntries(
-            Object.entries(mons).map(([id, [teams, sets, items = {}, abilities = {}, moves = {}]]) => [
-              id,
-              { teams, sets, items, abilities, moves },
-            ]),
+            Object.entries(mons).map(
+              ([id, [teams, sets, items = {}, abilities = {}, moves = {}, natures = {}, teammates = {}]]) => [
+                id,
+                { teams, sets, items, abilities, moves, natures, teammates },
+              ],
+            ),
           ),
         }))
       : Promise.resolve(null)
-    onlineSets.set(regulation, p)
+    setsInParts.set(key, p)
   }
   return p
 }

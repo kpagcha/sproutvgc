@@ -716,3 +716,7 @@ export function percent(share: number): string {
   const f = (x: number) => percentFormat(locale.value).format(x)
   return share > 0 && share < 0.0005 ? `<${f(0.001)}` : f(share)
 }
+
+/** A share as text: a percentage, or, of a few sets (`of`), how many of them ("3/8"), which a percentage would dress up. */
+export const shareText = (share: number, of?: number): string =>
+  of === undefined ? percent(share) : `${Math.round(share * of)}/${of}`

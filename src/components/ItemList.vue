@@ -2,7 +2,7 @@
 import Marked from '@/components/Marked'
 import { computed, useTemplateRef } from 'vue'
 import { item, type ItemId } from '@/data/dex'
-import { percent } from '@/data/meta'
+import { shareText } from '@/data/meta'
 import { locale, t } from '@/i18n'
 import { description } from '@/i18n/descriptions'
 import { refName } from '@/i18n/refName'
@@ -31,6 +31,8 @@ const props = defineProps<{
   /** Each item, and its text if given, in place of its description (a generation's). */
   items: readonly { id: ItemId; parts?: Marks | null; extra?: ExtraItem; text?: string }[]
   shares?: Partial<Record<ItemId, number>>
+  /** Its shares told as how many of this many sets (`shareText`), when they're too few for percentages. */
+  of?: number
   noDescriptions?: boolean
   /** Those new in the sets (a new regulation's), tagged after their name, with what the tag says on hover: their share
    * places them, but isn't shown. */
@@ -76,7 +78,7 @@ useRowColumns(useTemplateRef('head'))
         <div v-if="!noDescriptions" class="muted below"><DexText :text="it.text" /></div>
       </div>
       <div role="cell" class="r num meter" :style="{ '--share': fresh?.[it.id] ? 0 : (shares[it.id] ?? 0) }">
-        {{ fresh?.[it.id] ? '—' : shares[it.id] === undefined ? '—' : percent(shares[it.id]!) }}
+        {{ fresh?.[it.id] ? '—' : shares[it.id] === undefined ? '—' : shareText(shares[it.id]!, of) }}
       </div>
     </div>
   </div>

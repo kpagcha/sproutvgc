@@ -55,6 +55,7 @@ and this index in the same change.
 
 - 2026-12 · [Battle simulator: play out your own turns](archived/2026/12/battle-simulator.md)
 - 2026-12 · [Damage solver: clear steps from the start](archived/2026/12/solver-first-steps.md)
+- 2026-12 · [A new Pokémon's usage, from the tournaments](archived/2026/12/new-pokemon-usage.md)
 - 2026-12 · [A Pokémon at the tournaments: its trend, and one set of numbers](archived/2026/12/tournament-pokemon-trend.md)
 - 2026-12 · [Damage solver: chained hits](archived/2026/12/chained-hits.md)
 - 2026-12 · [Accounts: synced favorites, quiz progress and teams, teams shared by link](archived/2026/12/accounts.md)

@@ -3,7 +3,7 @@ import { computed, inject, useTemplateRef } from 'vue'
 import { useRoute } from 'vue-router'
 import { useElementSize, useMediaQuery } from '@vueuse/core'
 import { ability, item, move, type PokemonId } from '@/data/dex'
-import { percent, type Build } from '@/data/meta'
+import { shareText, type Build } from '@/data/meta'
 import { MOVES } from '@/data/moves'
 import { natureName } from '@/data/natures'
 import { buildParam, type EventsPicked } from '@/data/tournaments'
@@ -28,6 +28,8 @@ import { natureTip } from '@/components/natureTip'
 const props = defineProps<{
   pokemon: PokemonId
   builds: readonly (Build & { teams: number })[]
+  /** Its shares told as how many of this many sets (`shareText`), when they're too few for percentages. */
+  of?: number
   regulation?: string
   events?: EventsPicked
   /** The events its builds were counted from, as the Teams page's choice has them (`?w=`, `?cat=`, `?who=`), for its
@@ -82,7 +84,7 @@ const meta = computed(() => metaLinks?.() ?? route.query.meta)
   <ol ref="list" class="builds">
     <li v-for="(b, i) in shown" :key="i" class="build" :class="{ main: i === 0 }">
       <span class="build-head meter" :style="{ '--share': b.share }"
-        ><strong>#{{ i + 1 }}</strong> · {{ percent(b.share) }}</span
+        ><strong>#{{ i + 1 }}</strong> · {{ shareText(b.share, of) }}</span
       >
       <span class="build-item">
         <template v-if="b.item"><ItemIcon :id="b.item" /><DexRef :to="item(b.item)" meta /></template>

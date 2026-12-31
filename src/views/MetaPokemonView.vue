@@ -24,8 +24,10 @@ import {
   newsPhaseOf,
   pastRoster,
   percent,
+  shareText,
   type MetaHistory,
   type MetaSnapshot,
+  type PokemonMeta,
 } from '@/data/meta'
 import { REGULATION } from '@/data/format'
 import { isNew } from '@/data/regulationNews'
@@ -51,6 +53,7 @@ import { MIN_SHARE, speedBuilds } from '@/lib/speed'
 import { FASTEST, type SpeedBuild } from '@/lib/speedBuild'
 import { commonSpeed, odds, reachOf, setSpread, type SpreadPoint } from '@/lib/speedLineup'
 import { metaSpeeds as speedsOfMeta } from '@/lib/metaSpeeds'
+import { estimatedSpeeds, loadTournamentMeta, SHARES_MIN, type TournamentMeta } from '@/lib/tournamentMeta'
 import { statValue } from '@/lib/stats'
 import { percentiles } from '@/lib/statPercentiles'
 import { attackOf } from '@/lib/teamBalance'
@@ -111,7 +114,59 @@ const formes = computed(() => {
   return availableIds('pokemon').filter((p) => speciesOf(p) === species && !POKEMON[p].cosmetic)
 })
 const { snapshot, data, loading } = useMeta()
-const m = computed(() => data.value?.[id.value])
+/** Its usage data, in the dataset shown. */
+const inData = computed(() => data.value?.[id.value])
+/** No data of its own in the dataset shown: a new regulation's new Pokémon before its first month, or one too rare. */
+const noData = computed(() => !!data.value && !inData.value)
+
+// New to the current regulation, with no usage data yet: its panels are drawn from its tournaments
+// (`tournamentMeta.ts`), a note under its heading saying so. Under `SHARES_MIN` sets they'd mislead: none of them shows,
+// nor its builds, unless the reader asks for them, on this Pokémon and for the visit alone (`useUnfolded`; not in the
+// URL, so a link never opens on them), its shares then told as counts and the note a warning that stays.
+const newWithout = computed(
+  () => noData.value && snapshot.value?.regulation === REGULATION && isNew('pokemon', id.value),
+)
+/** The tournaments' data: null when there's none, `failed` when it couldn't be loaded. */
+const fed = shallowRef<TournamentMeta | null | 'failed'>()
+watch(
+  newWithout,
+  async (on) => {
+    if (on && (!fed.value || fed.value === 'failed'))
+      fed.value = await loadTournamentMeta(REGULATION).catch(() => 'failed' as const)
+  },
+  { immediate: true },
+)
+const fedMeta = computed(() => (newWithout.value && fed.value && fed.value !== 'failed' ? fed.value : null))
+const fedSets = computed(() => fedMeta.value?.data[id.value]?.teams ?? 0)
+const fedState = computed((): 'loading' | 'failed' | 'none' | 'thin' | 'enough' | null => {
+  if (!newWithout.value) return null
+  if (fed.value === undefined) return 'loading'
+  if (fed.value === 'failed') return 'failed'
+  return !fedSets.value ? 'none' : fedSets.value < SHARES_MIN ? 'thin' : 'enough'
+})
+const thinShown = useUnfolded(() => `thinData:${id.value}`)
+/** Its entry there, when it's shown. Its Speeds, an estimate, only with enough sets. */
+const fromTournaments = computed((): PokemonMeta | undefined => {
+  const x = fedMeta.value?.data[id.value]
+  if (!x || !data.value) return undefined
+  if (fedState.value === 'enough') return { ...x, speeds: estimatedSpeeds(x.natures ?? [], data.value) }
+  return fedState.value === 'thin' && thinShown.value ? x : undefined
+})
+/** What the page's panels are drawn from: its usage data, else its tournaments'. */
+const m = computed(() => inData.value ?? fromTournaments.value)
+/** Its builds kept back with the rest of its tournaments' data. */
+const heldBack = computed(() => newWithout.value && !m.value)
+/** The sets its shares are counts of, when they're too few for percentages; its items' (its Megas' teams too), and its
+ * teammates' (every team with it). */
+const countOf = computed(() => (fedState.value === 'thin' && m.value ? fedSets.value : undefined))
+const itemsOf = computed(() =>
+  countOf.value === undefined
+    ? undefined
+    : countOf.value + megaStones.value.reduce((n, x) => n + (fedMeta.value?.data[x.mega]?.teams ?? 0), 0),
+)
+const matesOf = computed(() =>
+  countOf.value === undefined ? undefined : Math.round((m.value?.usage ?? 0) * (fedMeta.value?.teams ?? 0)),
+)
 // Whether its lists show what each entry does (`ListOptions`, at the top right of each).
 const { descriptions: showDescriptions } = useListOptions()
 
@@ -176,7 +231,7 @@ const newPicks = computed(() => {
   const own = s?.pokemon[id.value]
   const shares: Record<PartKind, Record<string, number>> = { item: {}, ability: {}, move: {} }
   const tips: Record<PartKind, Record<string, string>> = { item: {}, ability: {}, move: {} }
-  if (!s || !own || !data.value || !m.value) return { shares, tips }
+  if (!s || !own || !data.value || !inData.value) return { shares, tips }
   // Its items out of its Megas' teams too, as the data shown's are (`itemShares`).
   const withMegas = megaStones.value.reduce((n, x) => n + (s.pokemon[x.mega]?.teams ?? 0), own.teams)
   for (const p of newPairs(s, data.value, { pokemon: id.value })) {
@@ -230,6 +285,8 @@ const moveIds = computed(() => {
 // Its abilities, in its heading: every one it can have, with the share of its sets running it, the most run first. The
 // data keeps those on at least `LIST_MIN` of its sets: one it doesn't have is under that.
 const LIST_MIN = 0.01
+/** What one under that says. */
+const under = computed(() => (countOf.value === undefined ? `<${percent(LIST_MIN)}` : `0/${countOf.value}`))
 const abilities = computed(() =>
   mon.value.abilities
     .map((a) => ({
@@ -243,7 +300,7 @@ const abilities = computed(() =>
 // items count its Megas' teams too, each holding its stone: every item's share out of both's (their usage added up, a
 // team having one of them at most).
 const megaStones = computed(() => {
-  const d = data.value
+  const d = inData.value ? data.value : fedMeta.value?.data
   if (!d || !m.value?.usage) return []
   return (Object.keys(ITEMS) as ItemId[]).flatMap((i) => {
     const mega = ITEMS[i].megas?.[id.value]
@@ -277,8 +334,6 @@ const spreads = computed(() => m.value?.spreads ?? [])
 // Which events count for its builds: the official ones always, and the online ones too while the Pokémon has no usage
 // data in the dataset shown (new to the regulation, or too rare), their teams the most there is of it then. Its
 // tournaments are the official events, the online ones alone while its regulation has had none (`noOfficial`).
-/** No data of its own in the dataset shown: a new regulation's new Pokémon before its first month, or one too rare. */
-const noData = computed(() => !!data.value && !m.value)
 const eventsPicked = computed<EventsPicked>(() => (noData.value ? 'both' : 'official'))
 /** Whether the regulation its data is of has had no official event: its unofficial ones count then. */
 const noOfficial = computed(() => !!snapshot.value && !eventsOf(snapshot.value.regulation).length)
@@ -421,7 +476,7 @@ const recentFrom = computed(() => {
   return { ...own, regulation: r!, events: ONLINE_EVENTS.value.filter((e) => e.regulation === r) }
 })
 const recentBuilds = computed(() =>
-  topBuilds(recentFrom.value?.builds ?? []).map((b) => ({
+  topBuilds(heldBack.value ? [] : (recentFrom.value?.builds ?? [])).map((b) => ({
     ...b,
     moves: [...b.moves].sort((x, y) => (moveShares.value[y] ?? 0) - (moveShares.value[x] ?? 0)),
     teams: Math.round(b.share * (recentFrom.value?.sets ?? 0)),
@@ -429,7 +484,7 @@ const recentBuilds = computed(() =>
 )
 
 const builds = computed(() =>
-  topBuilds(buildsFrom.value.builds).map((b) => ({
+  topBuilds(heldBack.value ? [] : buildsFrom.value.builds).map((b) => ({
     ...b,
     moves: [...b.moves].sort((x, y) => (moveShares.value[y] ?? 0) - (moveShares.value[x] ?? 0)),
     // How many teams ran it, from its share of the sets.
@@ -719,7 +774,7 @@ const statsTipBody = useTemplateRef<HTMLElement>('statsTipBody')
 
 // With no data of its own in the dataset shown (`noData`): the panels with data, in their order, but for what needs its
 // usage data, and what needs none in their place: every ability it can have; its whole movepool; its builds and
-// tournaments, when it has teams at them (the tournaments can come in before Smogon's month); the ways to the speed, bulk
+// tournaments, when it has teams at them (a new Pokémon's builds kept back under `SHARES_MIN`); the ways to the speed, bulk
 // and power tiers with it as yours, under its stats (the speed tools say how its Speed fares); and its type matchups.
 /** It's new to the regulation shown, which is telling what's new (`newsPhase`). */
 const newHere = computed(() => !!newsPhaseOf(snapshot.value) && isNew('pokemon', id.value))
@@ -762,7 +817,11 @@ const sections = computed(() =>
     { id: 'sec-items', label: t('usageMon.items'), shown: items.value.length > 0 },
     { id: 'sec-builds', label: t('usageMon.secBuilds'), shown: builds.value.length + recentBuilds.value.length > 0 },
     { id: 'sec-speed', label: t('usageMon.speed'), shown: spread.value.length > 0 },
-    { id: 'sec-spreads', label: t('usageMon.secSpreads'), shown: spreads.value.length > 0 || natures.value.length > 0 },
+    {
+      id: 'sec-spreads',
+      label: t(spreads.value.length ? 'usageMon.secSpreads' : 'usageMon.natures'),
+      shown: spreads.value.length > 0 || natures.value.length > 0,
+    },
     { id: 'sec-tournaments', label: t('usageMon.secTournaments'), shown: tournamentsShown.value },
     { id: 'sec-teammates', label: t('usageMon.teammates'), shown: teammates.value.length > 0 },
     { id: 'sec-matchups', label: t('pokemon.defense'), shown: true },
@@ -788,7 +847,11 @@ const sections = computed(() =>
     <SectionNav v-if="m" :sections="sections" />
     <SectionNav v-else-if="noData" :sections="noDataSections" />
 
-    <div id="sec-stats" class="panel head meta-swap" :class="{ 'meta-stale': loading, 'with-menu': noData }">
+    <div
+      id="sec-stats"
+      class="panel head meta-swap"
+      :class="{ 'meta-stale': loading, 'with-menu': noData && !spread.length }"
+    >
       <PokemonImage :id="id" class="sprite" :mon :alt="refName(ref_)">
         <PokemonIcon :id="id" :scale="2" />
       </PokemonImage>
@@ -807,48 +870,47 @@ const sections = computed(() =>
         </div>
         <!-- How much it's used, smaller: its rank and usage, with their changes, and under them its teams' win rate and how
              often it's brought. -->
-        <!-- With no data: new to the regulation (tagged), or not in the dataset. -->
-        <!-- With no data: new to the regulation (tagged), or not in the dataset; and its teams' win rate at the
+        <!-- With no data: new to the regulation (tagged, the band under the heading saying the rest), or not in the dataset; and its teams' win rate at the
              tournaments, when it has some there. -->
-        <p v-if="noData" class="used-row secondary">
-          <span class="used-part">
+        <p v-if="noData && (newHere || !newWithout || winRate)" class="used-row secondary">
+          <span v-if="newHere || !newWithout" class="used-part">
             <span v-if="newHere" class="news-tag">{{ t('news.tag') }}</span>
-            <span class="muted">{{ newHere ? t('usageMon.noDataYet') : t('usageMon.noDataShort') }}</span>
+            <span v-if="!newWithout" class="muted">{{ t('usageMon.noDataShort') }}</span>
           </span>
           <span v-if="winRate" class="used-part"
             ><Trophy class="used-icon" :size="14" aria-hidden="true" /><strong>{{ percent(winRate.rate) }}</strong>
             <span v-tip="winRate.tip" class="muted tipped">{{ t('usageMon.winRate') }}</span></span
           >
         </p>
-        <div v-if="m" class="used">
+        <div v-if="inData" class="used">
           <p class="used-row">
             <LegalTag
-              v-if="m.legalIn && snapshot?.regulations"
-              :legal-in="m.legalIn"
+              v-if="inData.legalIn && snapshot?.regulations"
+              :legal-in="inData.legalIn"
               :regulations="snapshot.regulations"
             />
             <span class="used-part"
-              ><strong>#{{ m.rank }}</strong>
+              ><strong>#{{ inData.rank }}</strong>
               <span v-if="climb" class="climb" :class="climb > 0 ? 'up' : 'down'"
                 >{{ climb > 0 ? '▲' : '▼' }}{{ Math.abs(climb) }}</span
-              ><span v-else-if="previous && !m.prev" class="climb fresh">{{ t('usage.new') }}</span></span
+              ><span v-else-if="previous && !inData.prev" class="climb fresh">{{ t('usage.new') }}</span></span
             >
             <!-- Its usage only with no chart under it that says it. -->
-            <span v-if="m.usage !== undefined && !(usageShown && months.length)" class="used-part"
-              ><strong>{{ percent(m.usage) }}</strong>
+            <span v-if="inData.usage !== undefined && !(usageShown && months.length)" class="used-part"
+              ><strong>{{ percent(inData.usage) }}</strong>
               <span v-tip="t('usage.usageTip')" class="muted tipped">{{ t('usageMon.usage') }}</span>
               <span v-if="change !== undefined" class="climb" :class="change > 0 ? 'up' : change < 0 && 'down'">{{
                 points(change)
               }}</span></span
             >
           </p>
-          <p v-if="winRate || m.brought !== undefined" class="used-row secondary">
+          <p v-if="winRate || inData.brought !== undefined" class="used-row secondary">
             <span v-if="winRate" class="used-part"
               ><Trophy class="used-icon" :size="14" aria-hidden="true" /><strong>{{ percent(winRate.rate) }}</strong>
               <span v-tip="winRate.tip" class="muted tipped">{{ t('usageMon.winRate') }}</span></span
             >
-            <span v-if="m.brought !== undefined" class="used-part"
-              ><Swords class="used-icon" :size="14" aria-hidden="true" /><strong>{{ percent(m.brought) }}</strong>
+            <span v-if="inData.brought !== undefined" class="used-part"
+              ><Swords class="used-icon" :size="14" aria-hidden="true" /><strong>{{ percent(inData.brought) }}</strong>
               <span v-tip="t('usage.broughtTip')" class="muted tipped">{{ t('usageMon.brought') }}</span></span
             >
           </p>
@@ -904,9 +966,15 @@ const sections = computed(() =>
           </tbody>
         </table>
       </div>
-      <!-- With no data, the ways to the speed pages and the bulk and power tiers, a drop-down at its top right (the damage
+      <!-- With no Speed panel, the ways to the speed pages and the bulk and power tiers, a drop-down at its top right (the damage
            calculator's "…"). -->
-      <OptionsMenu v-if="noData" v-slot="{ close }" class="head-menu" :title="t('usageMon.toolsMenu')" :icon="Ellipsis">
+      <OptionsMenu
+        v-if="noData && !spread.length"
+        v-slot="{ close }"
+        class="head-menu"
+        :title="t('usageMon.toolsMenu')"
+        :icon="Ellipsis"
+      >
         <AppLink class="menu-item" :to="{ name: 'speedTiers', query: tiersQuery }" @click="close()">{{
           t('usageMon.toTiers')
         }}</AppLink>
@@ -920,6 +988,34 @@ const sections = computed(() =>
           t('usageMon.toPower')
         }}</AppLink>
       </OptionsMenu>
+    </div>
+
+    <!-- A new Pokémon's panels drawn from its tournaments, or kept back: said in view, with the way to see them anyway. -->
+    <div
+      v-if="fedState && fedState !== 'loading'"
+      class="fed meta-swap"
+      :class="{ warn: fedState === 'thin' && thinShown, 'meta-stale': loading }"
+      role="note"
+    >
+      <p v-if="fedState === 'failed'">{{ t('usageMon.fedFailed') }}</p>
+      <p v-else-if="fedState === 'none'">{{ t('usageMon.fedNone') }}</p>
+      <p v-else>
+        <template
+          v-for="(part, i) in tSlots(
+            fedState === 'enough' ? 'usageMon.fed' : thinShown ? 'usageMon.fedThinShown' : 'usageMon.fedThin',
+          )"
+          :key="i"
+        >
+          <template v-if="typeof part === 'string'">{{ part }}</template>
+          <template v-else-if="part.slot === 'n'">{{ fedSets.toLocaleString(locale) }}</template>
+          <AppLink v-else :to="monAt(REGULATION, fedMeta!.used)">{{
+            t(`usageMon.fedEvents.${fedMeta!.used}`, { reg: REGULATION })
+          }}</AppLink>
+        </template>
+      </p>
+      <button v-if="fedState === 'thin'" type="button" class="btn small" @click="thinShown = !thinShown">
+        {{ t(thinShown ? 'usageMon.fedHide' : 'usageMon.fedShow') }}
+      </button>
     </div>
 
     <!-- Its usage over time: the months of the dataset's series, and the tournaments of a regulation with none yet. -->
@@ -951,7 +1047,7 @@ const sections = computed(() =>
     </section>
 
     <!-- With no data: every ability it can have and its whole movepool, as the panels with data have them. -->
-    <template v-if="noData">
+    <template v-if="noData && !m && fedState !== 'loading'">
       <section id="sec-abilities" class="panel abilities-panel meta-swap" :class="{ 'meta-stale': loading }">
         <div class="panel-head">
           <h2>{{ t('usageMon.abilities') }}</h2>
@@ -1012,7 +1108,7 @@ const sections = computed(() =>
                 ></span
               >
               <span class="num">{{
-                newPicks.tips.ability[a.key] ? '—' : a.share === undefined ? `<${percent(LIST_MIN)}` : percent(a.share)
+                newPicks.tips.ability[a.key] ? '—' : a.share === undefined ? under : shareText(a.share, countOf)
               }}</span>
             </span>
             <span class="bar" :style="{ '--share': newPicks.tips.ability[a.key] ? 0 : (a.share ?? 0) }"></span>
@@ -1030,7 +1126,8 @@ const sections = computed(() =>
             :top="movepool ? undefined : SETS_MOVES"
             :shares="moveShares"
             :fresh="newPicks.tips.move"
-            :under="`<${percent(LIST_MIN)}`"
+            :under
+            :of="countOf"
             :descriptions="showDescriptions"
             :kinds="MOVE_KINDS"
             no-pp
@@ -1052,6 +1149,7 @@ const sections = computed(() =>
           <ItemList
             :items="items"
             :shares="itemShares"
+            :of="itemsOf"
             :fresh="newPicks.tips.item"
             :no-descriptions="!showDescriptions"
           />
@@ -1086,6 +1184,7 @@ const sections = computed(() =>
           :pokemon="id"
           :builds="recentBuilds"
           :regulation="recentFrom.regulation"
+          :of="countOf"
           events="online"
           :remember="`recentBuilds:${id}`"
           top-only
@@ -1127,6 +1226,7 @@ const sections = computed(() =>
           :pokemon="id"
           :builds
           :regulation="buildsFrom.regulation ?? snapshot?.regulation"
+          :of="countOf"
           :events="buildsFrom.used"
           :remember="`builds:${id}`"
           top-only
@@ -1179,6 +1279,7 @@ const sections = computed(() =>
             >
           </OptionsMenu>
         </div>
+        <p v-if="noData" class="muted small builds-of">{{ t('usageMon.speedEstimated') }}</p>
         <SpeedSpread
           :spread
           :counted="mySpeeds"
@@ -1202,8 +1303,9 @@ const sections = computed(() =>
         class="panel meta-swap"
         :class="{ 'meta-stale': loading }"
       >
-        <h2 v-tip="t('usageMon.spreadsTip')" class="tipped-head">{{ t('usageMon.spreads') }}</h2>
-        <NatureBar v-if="natures.length" class="natures" :label="t('usageMon.natures')" :natures />
+        <h2 v-if="spreads.length" v-tip="t('usageMon.spreadsTip')" class="tipped-head">{{ t('usageMon.spreads') }}</h2>
+        <h2 v-else>{{ t('usageMon.natures') }}</h2>
+        <NatureBar v-if="natures.length" class="natures" :label="t('usageMon.natures')" :natures :of="countOf" />
         <SpreadChips v-if="spreads.length" :pokemon="id" :spreads />
         <!-- The ways to the bulk and power tiers, with it as yours there, as the Speed panel's to the speed tiers. -->
         <p class="links">
@@ -1243,7 +1345,7 @@ const sections = computed(() =>
       <h2 v-tip="t('usageMon.teammatesTip', { share: percent(TEAMMATE_MIN) })" class="tipped-head">
         {{ t('usageMon.teammates') }}
       </h2>
-      <TeammateMap :mates="teammates" />
+      <TeammateMap :mates="teammates" :of="matesOf" />
     </section>
 
     <!-- Its types' matchups defending, last: not of the meta, so shown with or without its data. -->
@@ -1272,6 +1374,26 @@ const sections = computed(() =>
 }
 :deep(.dex-table .head) {
   top: 37px;
+}
+/* Whose data its panels are drawn from: a slim band, a bar of the accent at its left; of the warning's color, while too
+   little of it shows. */
+.fed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-left: 4px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--panel));
+}
+.fed.warn {
+  border-left-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 10%, var(--panel));
+}
+.fed p {
+  flex: 1 1 280px;
+  margin: 0;
 }
 /* The heading, as the dex's: the sprite, the facts, the stats at the right. */
 .head {
