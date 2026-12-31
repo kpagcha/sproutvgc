@@ -193,7 +193,7 @@ function mondayOf(date: string) {
 
 /** Its usage over the events given, whatever is picked (`shown`), the earliest first, a regulation at a time: a point per
  * official event and per week of online ones, those too small to say much alone. A regulation it wasn't legal in left
- * out. */
+ * out, whatever teams have it there: an illegal list, or an event under the wrong regulation. */
 export function trendOf(
   id: PokemonId,
   usage: UsageByEvent,
@@ -220,7 +220,7 @@ export function trendOf(
     const { regulation } = first
     const date = online ? mondayOf(first.date) : first.date
     if (!start.has(regulation) || date < start.get(regulation)!) start.set(regulation, date)
-    if (p.n || (pastRoster(regulation)?.includes(id) ?? true)) legal.add(regulation)
+    if (pastRoster(regulation)?.includes(id) ?? true) legal.add(regulation)
     return [
       {
         key,
