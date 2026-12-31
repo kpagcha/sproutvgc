@@ -22,6 +22,7 @@ import { refName } from '@/i18n/refName'
 import { fold, split } from '@/lib/search'
 import { passesGroups, positiveFilters, allFilters } from '@/lib/filterGroups'
 import { formatTermFilters, parseTermFilters, type Term, type TermFilters } from '@/lib/searchTerms'
+import { latestWeeks } from '@/lib/teamWindow'
 import { pooledUsage } from '@/lib/tournamentStats'
 import { isSetTerm, MIN_SHARE, monMatches, MON_TERM_KINDS, setShare, SET_LIST, type SetTerm } from '@/lib/monTerms'
 import { useUnfolded } from '@/composables/useUnfolded'
@@ -101,12 +102,10 @@ const trendsShown = computed(() => !!(snapshot.value && previous.value && data.v
 // The tournaments' trends, in the same panel, picked over it (`trendsSource`, `?trends=`): the regulation's official
 // events, its latest weekend (its latest event and those within `WEEKEND_DAYS` of it) against the events before it,
 // pooled (the regulation's, or for its first weekend the one before's, `baselineOf`); or its online ones, the latest
-// week (`ONLINE_DAYS`, counted back from the latest) against the regulation's before it, none until it has had a week
-// before (the regulation before's being other Pokémon). Every player's teams: each Pokémon's share of them, from every
+// week against the week before (`latestWeeks`), none until it has had two (the regulation before's being other Pokémon). Every player's teams: each Pokémon's share of them, from every
 // event's few numbers (`loadEventUsage`), so no standings load. Of the Pokémon the list's search and filters leave.
 const WEEKEND_DAYS = 3
-const ONLINE_DAYS = 7
-/** New to the events: on none of the teams before, and on at least this share now (fewer is a team or two). */
+/** New to the events: on none of the teams before (the regulation's, whatever's compared), and on at least this share now (fewer is a team or two). */
 const NEW_MIN = 0.005
 const eventUsage = shallowRef<Record<string, EventUsage> | null>(null)
 void loadEventUsage().then((u) => (eventUsage.value = u))
@@ -114,10 +113,16 @@ void loadEventUsage().then((u) => (eventUsage.value = u))
 const onlineUsage = shallowRef<Record<string, EventUsage> | null>(null)
 const day = (d: string) => Date.parse(`${d}T00:00:00Z`) / 86400000
 /** The trends' rows, of the Pokémon the list's search and filters leave, from the events now and before. */
-function eventTrendRows(u: Record<string, EventUsage>, now: readonly string[], before: readonly string[]) {
+function eventTrendRows(
+  u: Record<string, EventUsage>,
+  now: readonly string[],
+  before: readonly string[],
+  seen = before,
+) {
   const n = pooledUsage(u, now, 'all')
   const b = pooledUsage(u, before, 'all')
   if (!n.teams || !b.teams) return null
+  const earlier = pooledUsage(u, seen, 'all').share
   const q = fold(search.value.trim())
   return [...new Set([...n.share.keys(), ...b.share.keys()])].flatMap((id) => {
     const name = refName(pokemon(id))
@@ -130,8 +135,8 @@ function eventTrendRows(u: Record<string, EventUsage>, now: readonly string[], b
         ...splitForme(id, name),
         to: { name: 'metaPokemon', params: { id } },
         usage,
-        change: was ? usage - was : undefined,
-        fresh: !was && usage >= NEW_MIN,
+        change: earlier.get(id) ? usage - was : undefined,
+        fresh: !earlier.get(id) && usage >= NEW_MIN,
       },
     ]
   })
@@ -162,19 +167,18 @@ const tournamentTrends = computed(() => {
   const sides = { now: named(weekend), before: against }
   return { rows, sides, lead: t('trends.tournamentLead'), steady: t('trends.tournamentSteady') }
 })
-/** The online events' trends: null while they load, `early` with no week before the latest. */
+/** The online events' trends: null while they load, `early` until there are two weeks. */
 const onlineTrends = computed(() => {
   const u = onlineUsage.value
   const reg = snapshot.value?.regulation
   if (!u || !reg || !ONLINE_EVENTS.value.length) return null
   const events = ONLINE_EVENTS.value.filter((e) => e.regulation === reg && u[e.id])
-  const latest = events[0]
-  if (!latest) return 'early' as const
-  const recent = (e: { date: string }) => day(latest.date) - day(e.date) < ONLINE_DAYS
-  const now = events.filter(recent)
-  const before = events.filter((e) => !recent(e))
+  const weeks = latestWeeks(events)
+  if (!weeks) return 'early' as const
+  const { now, before } = weeks
   const ids = (list: readonly { id: string }[]) => list.map((e) => e.id)
-  const rows = before.length ? eventTrendRows(u, ids(now), ids(before)) : null
+  const earlier = events.filter((e) => e.date < now.at(-1)!.date)
+  const rows = eventTrendRows(u, ids(now), ids(before), ids(earlier))
   if (!rows) return 'early' as const
   const n = (x: number) => x.toLocaleString(locale.value)
   // The latest first, so a side's dates run from its last event's to its first's.

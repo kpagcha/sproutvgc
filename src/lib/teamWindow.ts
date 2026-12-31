@@ -4,7 +4,7 @@
 // regulation's latest event (so the window never comes up empty between events, nor mixes two rosters), a regulation's, those since one event, those picked one by one,
 // or those between two dates. Of the categories picked (`?cat=`): official, online or both.
 
-import { latestFirst } from '@/data/regulationDates'
+import { latestFirst, regulationOn } from '@/data/regulationDates'
 import type { TournamentCategory, TournamentEvent } from '@/data/tournaments'
 
 export type TeamWindow =
@@ -94,17 +94,49 @@ export function eventsOfWindow(w: TeamWindow, events: readonly TournamentEvent[]
   }
 }
 
+/** A week, in days: what the trends within a regulation are over. */
+const WEEK = 7
+
+/** The latest week of some events (the latest first) and the week before it, up to the latest event before: those of
+ * the regulation started last, less the online ones still played on it once another is in force (a few small ones,
+ * which would be its latest week). None without events before the latest week, nor, with online events alone there,
+ * until the regulation has had two weeks of them. */
+export function latestWeeks<E extends TournamentEvent>(events: readonly E[]): { now: E[]; before: E[] } | null {
+  const regulation = latestIn(events)
+  const own = events.filter(
+    (e) => e.regulation === regulation && (e.category !== 'online' || regulationOn(e.date) === regulation),
+  )
+  const latest = own[0]
+  if (!latest) return null
+  const ago = (e: E, from: E) => dayOf(from.date) - dayOf(e.date)
+  const rest = own.filter((e) => ago(e, latest) >= WEEK)
+  if (!rest.length) return null
+  if (rest.every((e) => e.category === 'online') && ago(rest.at(-1)!, latest) < 2 * WEEK - 1) return null
+  return { now: own.filter((e) => ago(e, latest) < WEEK), before: rest.filter((e) => ago(e, rest[0]!) < WEEK) }
+}
+
+/** What a window's trends compare: the events now (the window's, or its latest week) and those before. */
+export interface TrendEvents {
+  now: readonly TournamentEvent[]
+  events: TournamentEvent[]
+  /** The regulation those before are of, when it's the one before. */
+  regulation?: string
+  /** Its latest week against the week before. */
+  weeks?: boolean
+}
+
 /** The events a window's Pokémon are set against (the tournaments' Pokémon tab's trends): a window as long before it,
- * up to the latest event before it of its regulation (that of its earliest event), so it's never empty while there's
- * one; for a regulation's first events, or a whole regulation, the regulation before's (its last span, or all of it),
- * named. Those the window takes left out. */
+ * up to the latest event before it of its regulation (that of its earliest event), when the regulation goes back that
+ * far; else, and for a whole regulation, the window's latest week against the week before (`latestWeeks`), as against
+ * the regulation before every new Pokémon only rises; in a regulation's first two weeks, the regulation before's (its
+ * last span, or all of it), named. Those the window takes left out. */
 export function windowBefore(
   w: TeamWindow,
   shown: readonly TournamentEvent[],
   events: readonly TournamentEvent[],
-): { events: TournamentEvent[]; regulation?: string } {
+): TrendEvents {
   const first = shown.at(-1)
-  if (!first) return { events: [] }
+  if (!first) return { now: shown, events: [] }
   const ids = new Set(shown.map((e) => e.id))
   const before = events.filter((e) => e.date < first.date && !ids.has(e.id))
   const span =
@@ -112,17 +144,20 @@ export function windowBefore(
       ? w.days
       : w.kind === 'dates'
         ? dayOf(w.to) - dayOf(w.from)
-        : Math.max(dayOf(shown[0]!.date) - dayOf(first.date), 7)
+        : Math.max(dayOf(shown[0]!.date) - dayOf(first.date), WEEK)
   const last = (list: TournamentEvent[]) => {
     const end = list[0] ? dayOf(list[0].date) : 0
     return list.filter((e) => end - dayOf(e.date) <= span)
   }
-  const own = before.filter((e) => e.regulation === first.regulation)
-  if (own.length && w.kind !== 'regulation') return { events: last(own) }
+  const own = w.kind === 'regulation' ? [] : before.filter((e) => e.regulation === first.regulation)
+  if (own.length && dayOf(first.date) - dayOf(own.at(-1)!.date) >= span) return { now: shown, events: last(own) }
+  const weeks = latestWeeks(shown)
+  if (weeks) return { now: weeks.now, events: weeks.before, weeks: true }
+  if (own.length) return { now: shown, events: last(own) }
   const regulation = before.find((e) => e.regulation !== first.regulation)?.regulation
-  if (!regulation) return { events: [] }
+  if (!regulation) return { now: shown, events: [] }
   const theirs = before.filter((e) => e.regulation === regulation)
-  return { events: w.kind === 'regulation' ? theirs : last(theirs), regulation }
+  return { now: shown, events: w.kind === 'regulation' ? theirs : last(theirs), regulation }
 }
 
 const categoriesId = (c: readonly TournamentCategory[]) => (c.length === 2 ? 'both' : c[0]!)

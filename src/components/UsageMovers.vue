@@ -18,6 +18,9 @@ defineProps<{
   movers: { rising: Mover[]; falling: Mover[] } | null
   /** What they're against, or that there's nothing to compare with. */
   about: string
+  /** The weeks they're over, when they're a week's against the one before: said under the heading, their usage not being
+   * the whole window's. */
+  weeks?: string
   /** Where a Pokémon leads. */
   to: (r: Mover) => NamedLocation
 }>()
@@ -38,11 +41,12 @@ const monName = (id: Mover['id']) => splitForme(id, refName(pokemon(id)))
     <h2 class="band">
       <!-- What they're against, to the heading's right on wide screens, over it on phones; with nothing to compare with,
            said under it. -->
-      <span v-if="!movers">{{ t('tournaments.movers') }}</span>
+      <span v-if="!movers || weeks">{{ t('tournaments.movers') }}</span>
       <span v-else-if="phone" v-tip="about" class="tipped">{{ t('tournaments.movers') }}</span>
       <span v-else v-tip.right="about" class="tipped">{{ t('tournaments.movers') }}</span>
     </h2>
     <p v-if="!movers" class="muted small about">{{ about }}</p>
+    <p v-else-if="weeks" class="muted small about">{{ weeks }}</p>
     <div v-if="movers" class="movers-lists">
       <div
         v-for="group in [

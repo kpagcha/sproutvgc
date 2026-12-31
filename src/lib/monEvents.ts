@@ -8,7 +8,7 @@ import { pastRoster } from '@/data/meta'
 import { baselineOf, type EventUsage, type TournamentEvent } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { betterPlaced } from '@/lib/teamStats'
-import { windowBefore, type TeamsWho, type TeamWindow } from '@/lib/teamWindow'
+import { windowBefore, type TeamsWho, type TeamWindow, type TrendEvents } from '@/lib/teamWindow'
 
 export type UsageByEvent = Record<string, EventUsage>
 
@@ -37,10 +37,22 @@ export const beforeLabel = (b: { events: readonly TournamentEvent[]; regulation?
       ? b.events[0]!.name
       : t('tournaments.trendBefore', { n: b.events.length })
 
+/** The days some events (the latest first) span, for the trends of a week: "24 – 30 Dec". */
+const daysOf = (events: readonly TournamentEvent[]) =>
+  new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(
+    new Date(`${events.at(-1)!.date}T00:00:00Z`),
+    new Date(`${events[0]!.date}T00:00:00Z`),
+  )
+/** The two weeks a window's trends compare, when they do: "24 – 30 Dec vs 17 – 23 Dec". */
+export const weeksLabel = (b: TrendEvents) =>
+  b.weeks ? t('tournaments.trendWeeks', { now: daysOf(b.now), before: daysOf(b.events) }) : undefined
+
 /** A share and what it's set against: the events' before, in a few words. */
 export interface Before {
   share: number
   label: string
+  /** The latest week's share, when that's what is set against it (the week before's), `label` naming the two. */
+  now?: number
 }
 
 /** Its usage over the events before a window's (`windowBefore`, as the Pokémon tab's trends), of the events of `pool`;
@@ -55,7 +67,10 @@ export function monBefore(
 ): Before | null {
   const b = windowBefore(window, shown, pool)
   const p = pooled(id, usage, b.events, who)
-  return p.teams ? { share: p.share, label: beforeLabel(b) } : null
+  if (!p.teams) return null
+  if (!b.weeks) return { share: p.share, label: beforeLabel(b) }
+  const now = pooled(id, usage, b.now, who)
+  return now.teams ? { share: p.share, now: now.share, label: weeksLabel(b)! } : null
 }
 
 /** Its numbers over some events, as its page at the tournaments has them: its teams and their share, the top cut's among

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { percent } from '@/data/meta'
 import { locale, t } from '@/i18n'
-import { changeText, shiftOf, type Before, type MonNumbers } from '@/lib/monEvents'
+import { changeText, points, shiftOf, type Before, type MonNumbers } from '@/lib/monEvents'
 import { MIN_TEAMS, winRate } from '@/lib/teamStats'
 import { medalOf } from '@/lib/tournamentStats'
 import AppLink from '@/components/AppLink'
@@ -16,6 +16,8 @@ const props = defineProps<{
   numbers: MonNumbers | null
   before: Before | null
 }>()
+/** The latest week's share, when its change is that week's against the one before; else its share. */
+const now = computed(() => props.before?.now ?? props.numbers?.share ?? 0)
 const rate = computed(() => (props.numbers && props.numbers.n >= MIN_TEAMS ? winRate(props.numbers) : null))
 /** The blocks while loading: each one's label, how wide its number is, and its lines under it. */
 const LOADING = [
@@ -38,15 +40,20 @@ const count = (n: number) => n.toLocaleString(locale.value)
   <div v-else class="stats">
     <div class="stat">
       <span class="label muted">{{ t('tournamentMon.stat.usage') }}</span>
-      <span class="usage" :class="shiftOf(numbers.share, before?.share)">
+      <span class="usage" :class="shiftOf(now, before?.share)">
         <strong class="num">{{ percent(numbers.share) }}</strong>
-        <span v-if="before" class="delta num">{{ changeText(numbers.share, before.share) }}</span>
+        <span v-if="before" class="delta num">{{
+          before.now === undefined ? changeText(now, before.share) : points(now - before.share)
+        }}</span>
       </span>
       <span class="muted small">{{
         t('tournamentMon.ofTeams', { n: count(numbers.n), of: count(numbers.total) })
       }}</span>
       <!-- What its change is against, last, so the blocks' lines match without it; not for a new one. -->
-      <span v-if="before?.share" class="muted small">{{ t('tournamentMon.against', { before: before.label }) }}</span>
+      <span v-if="before?.now !== undefined" class="muted small">{{ before.label }}</span>
+      <span v-else-if="before?.share" class="muted small">{{
+        t('tournamentMon.against', { before: before.label })
+      }}</span>
     </div>
     <div class="stat">
       <span class="label muted">{{ t('tournamentMon.stat.winRate') }}</span>

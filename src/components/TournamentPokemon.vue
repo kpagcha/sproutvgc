@@ -6,7 +6,7 @@ import type { TeamEntry } from '@/data/teams'
 import type { TournamentEvent } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import type { NamedLocation } from '@/lib/links'
-import { beforeLabel } from '@/lib/monEvents'
+import { beforeLabel, weeksLabel } from '@/lib/monEvents'
 import { pokemonStatsOf, usageOf, type TeamsPokemonStat } from '@/lib/teamStats'
 import { medalOf, usageMovers, type Day, type PokemonStat } from '@/lib/tournamentStats'
 import { windowBefore, type TeamsWho } from '@/lib/teamWindow'
@@ -20,7 +20,8 @@ import SideLayout from '@/components/SideLayout.vue'
 
 // The tournaments' Pokémon tab (`/meta/tournaments/pokemon`): the Pokémon on the teams of a window of events, as an
 // event's Pokémon tab has them, over every event the window takes: their usage and win rates (`PokemonStatsPanel`), and
-// the trends against the window before (`windowBefore`, `UsageMovers`); not the off-meta standouts, which over many
+// the trends, the latest week against the one before or the window against the one before it (`windowBefore`,
+// `UsageMovers`); not the off-meta standouts, which over many
 // events would fill with one-off top cuts. Which teams count is the tournaments' tabs' filters (`TournamentFilters`,
 // `useTeamsWindow`: `?w=`, `?cat=`, `?min=`, `?who=`, remembered as last left), the Teams page's choice too, so they all
 // count the same teams. Win rates from the teams' matches, byes left out. Each Pokémon leads to its page at the
@@ -71,7 +72,7 @@ const best = (s: PokemonStat) => placingOf((s as TeamsPokemonStat).bestTeam)
 const unfoldKey = computed(() => `tournamentsPokemon:${String(query.value.w ?? '')}`)
 const count = (n: number) => n.toLocaleString(locale.value)
 
-// The trends: each Pokémon's usage against the window before, the same teams (whose).
+// The trends: each Pokémon's usage against the events before (`windowBefore`), the same teams (whose).
 const before = computed(() => windowBefore(window.value, shownEvents.value, pool.value))
 watch(before, (b) => (beforeEvents.value = b.events), { immediate: true })
 const beforeTeams = computed(() => teamsOf(before.value.events))
@@ -79,7 +80,10 @@ const movers = computed(() => {
   const n = beforeTeams.value.length
   if (!n || !stats.value.length) return null
   const share = new Map([...usageOf(beforeTeams.value)].map(([id, k]) => [id, k / n]))
-  return usageMovers(new Map(stats.value.map((s) => [s.id, s.usage])), share)
+  if (!before.value.weeks) return usageMovers(new Map(stats.value.map((s) => [s.id, s.usage])), share)
+  const now = teamsOf(before.value.now)
+  if (!now.length) return null
+  return usageMovers(new Map([...usageOf(now)].map(([id, k]) => [id, k / now.length])), share)
 })
 const moversAbout = computed(() => {
   if (!movers.value) return t('tournaments.moversNone')
@@ -150,7 +154,14 @@ const bandHeight = computed(() => stuckTabs.value + navHeight.value - 3)
         <p v-if="!shownEvents.length && !loading" class="muted">{{ t('teams.noEvents') }}</p>
       </section>
       <template v-if="stats.length" #side>
-        <UsageMovers id="sec-movers" class="section" :movers :about="moversAbout" :to="(r) => to(r)" />
+        <UsageMovers
+          id="sec-movers"
+          class="section"
+          :movers
+          :about="moversAbout"
+          :weeks="weeksLabel(before)"
+          :to="(r) => to(r)"
+        />
       </template>
     </SideLayout>
   </div>
