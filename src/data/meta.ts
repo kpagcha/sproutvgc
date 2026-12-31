@@ -15,6 +15,7 @@ import { computed, ref } from 'vue'
 import { REGULATION } from '@/data/format'
 import { locale, t } from '@/i18n'
 import { available, pokemon, type Ref } from '@/data/dex'
+import type { SpreadsFrom } from '@/lib/spreadEstimate'
 import { hasNews, isGone, isNew, news } from '@/data/regulationNews'
 import {
   loadTournaments,
@@ -123,6 +124,8 @@ export interface PokemonMeta {
   /** What its sets put into Speed, from all of them: stat points and nature (by Showdown ID), most common first.
    * Its Speed stat follows from its base Speed (`speedStat`, with `natureEffect`). */
   speeds?: { points: number; nature: string; share: number }[]
+  /** Where its spreads and Speeds at each nature are from, when they aren't its own in this data (`spreadEstimate.ts`). */
+  spreadsFrom?: Record<string, SpreadsFrom>
   /** Its sets pooled into one, every spread counting by how often it's run: per stat (`STATS` order), the nature's
    * mean multiplier and the points' mean under it, its mean stat (base + 20 + points) × multiplier (HP's base + 75 +
    * points). What the damage calculator's average build is at. Its common natures' own mean points (`natures`, by

@@ -78,6 +78,8 @@ export interface Chaos {
     string,
     {
       usage: number
+      /** The teams with it, whatever their rating. */
+      'Raw count': number
       Abilities: Record<string, number>
       Items: Record<string, number>
       Moves: Record<string, number>
@@ -124,6 +126,11 @@ export class Smogon {
     return readFileSync(cached, 'utf8')
   }
 
+  /** A month's `chaos` JSON at a cutoff alone. */
+  async chaos(month: string, cutoff: number): Promise<Chaos> {
+    return JSON.parse(await this.file(month, `chaos/${this.format}-${cutoff}.json`)) as Chaos
+  }
+
   /** A month's raw stats, what its snapshots are made of: each cutoff's `chaos` JSON and the brought counts. */
   async raw(month: string): Promise<Raw> {
     // How often each Pokémon is brought (appears in battle) when on a team: unweighted, so any cutoff's table has it.
@@ -134,8 +141,7 @@ export class Smogon {
       brought.set(name!, { raw: Number(raw), real: Number(real) })
     }
     const chaos = new Map<number, Chaos>()
-    for (const cutoff of CUTOFFS)
-      chaos.set(cutoff, JSON.parse(await this.file(month, `chaos/${this.format}-${cutoff}.json`)) as Chaos)
+    for (const cutoff of CUTOFFS) chaos.set(cutoff, await this.chaos(month, cutoff))
     return { brought, chaos }
   }
 
@@ -206,7 +212,16 @@ export class RawTotal {
         t.weight.set(name, (t.weight.get(name) ?? 0) + total)
         w += total
         u += d.usage
-        const into = (t.data[name] ??= { usage: 0, Abilities: {}, Items: {}, Moves: {}, Teammates: {}, Spreads: {} })
+        const into = (t.data[name] ??= {
+          usage: 0,
+          'Raw count': 0,
+          Abilities: {},
+          Items: {},
+          Moves: {},
+          Teammates: {},
+          Spreads: {},
+        })
+        into['Raw count'] += d['Raw count']
         for (const list of LISTS) for (const [k, x] of Object.entries(d[list])) into[list][k] = (into[list][k] ?? 0) + x
       }
       if (u) t.teams += w / u

@@ -64,6 +64,7 @@ import {
   type MetaEntry,
   type Snapshot,
 } from './smogon.ts'
+import { pastSpreads, type PastWanted } from './pastSpreads.ts'
 import {
   FORMAT as TOURNAMENT_FORMAT,
   LimitlessVgc,
@@ -146,6 +147,9 @@ interface Sources {
    * Past regulations stay, as their history: each one listed is generated, current or not.
    */
   smogon: Record<string, string[]>
+  /** The months of past games' VGC formats the new Pokémon's spreads are read from, by month: the format's ID
+   * (`pastSpreads.ts`). By hand, a month of each set of rules. */
+  past: Record<string, string>
   /**
    * The official tournaments on Limitless VGC, by regulation (`"M-C": [443, 444]`), by their number there, oldest
    * first: every one it lists. Past regulations stay, as Smogon's months do.
@@ -719,6 +723,7 @@ async function main() {
     sprites: parsed.sprites ?? today,
     home: parsed.home ?? latestCommit(HOME_REPO),
     smogon: typeof parsed.smogon === 'object' ? parsed.smogon : {},
+    past: parsed.past ?? {},
     limitlessvgc: typeof parsed.limitlessvgc === 'object' ? parsed.limitlessvgc : {},
   }
   if (process.argv.includes('--update')) {
@@ -1877,6 +1882,34 @@ async function main() {
   }
   // Every event's teams in short, to search them all at once (`tournaments/search/<regulation>.json`,
   // `tournamentSearch.ts`).
+  // The new Pokémon's spreads in past games (`past.json`, `pastSpreads.ts`), kept as generated while the regulation's new
+  // Pokémon and the months pinned are the same (`$`): past months never change, and are big.
+  const pastFile = join(OUT, 'past.json')
+  const pastMonths = Object.entries(sources.past).sort()
+  const pastWanted = (news.new.pokemon ?? []).flatMap((id): PastWanted[] => {
+    const s = Dex.species.get(id)
+    if (s.isMega) return []
+    const base = Dex.species.get(s.baseSpecies)
+    const same = base.id !== s.id && JSON.stringify(base.baseStats) === JSON.stringify(s.baseStats)
+    return [{ id, ...(same && { same: base.id }) }]
+  })
+  const pastKey = { months: pastMonths, pokemon: pastWanted.map((x) => x.id) }
+  const pastBefore = existsSync(pastFile)
+    ? (JSON.parse(readFileSync(pastFile, 'utf8')) as { $?: unknown }).$
+    : undefined
+  if (!pastWanted.length) rmSync(pastFile, { force: true })
+  else if (JSON.stringify(pastBefore) !== JSON.stringify(pastKey)) {
+    const past = await pastSpreads(
+      pastMonths,
+      pastWanted,
+      (f) => new Smogon(join(CACHE, 'smogon'), (url) => getBinary(url, true), f),
+      toId,
+    )
+    await writeJson('past.json', { $: pastKey, ...past })
+    const without = pastWanted.filter((x) => !past[x.id]).map((x) => x.id)
+    if (without.length) console.log(`New Pokémon with no spreads in past games: ${without.join(', ')}`)
+  }
+
   const search = new SearchIndex()
   // Every event's standings, for its players across them (`tournaments/players/`, `tournamentPlayers.ts`).
   const playerEvents: Parameters<typeof playersOf>[0][number][] = []
@@ -2222,6 +2255,7 @@ async function main() {
     sprites: sources.sprites,
     home: sources.home,
     smogon: sources.smogon,
+    past: sources.past,
     limitlessvgc: sources.limitlessvgc,
   })
   // Formatted as Prettier formats it, so the file is only rewritten when a pin changes.

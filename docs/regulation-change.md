@@ -79,6 +79,10 @@ item or ability the regulation has whose Showdown code changes Speed (`onModifyS
       one had (`src/data/generated/regulations/<reg>.json`, committed). Check the counts it prints ("Since Regulation
       M-C: …") look right; the meta's "New in M-D" panels, tags and home line come from it, for the regulation's first
       two months of data. To see them before then: `just dev-mock gap` (or `first`, `tagged`).
+- [ ] `past.json`: gen-data writes the spreads the new Pokémon ran in past games, from the months pinned by hand as
+      `past` in `scripts/sources.json` (month: Smogon's format). Read again only when the new Pokémon or those months
+      change (delete the file to force it), a download of about 150 MB. It prints the new Pokémon with none, which get an
+      estimate from similar Pokémon (`src/lib/spreadEstimate.ts`).
 - [ ] The changelog (`/changelog`, linked from the footer and the settings): gen-data writes the regulation's entry,
       `changelog/<reg>.json` (what's new, gone and changed, with the names of all it mentions; kept once it's a past
       one). What changed for what both regulations have: gen-data compares the regulation's facts with the one before's

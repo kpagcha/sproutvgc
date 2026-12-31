@@ -1,7 +1,32 @@
 # Tournament data in the data dialog, and spreads for new Pokémon
 
-Written 2026-12-31. Agreed with the owner, nothing built. Follows
+Written 2026-12-31. Step 1 of its Order is built (Handoff, below); the pickers wait for the owner's word. Follows
 [A new Pokémon's usage, from the tournaments](../../../archived/2026/12/new-pokemon-usage.md), built the same day.
+
+## Handoff
+
+Step 1, the data, built 2026-12-31 on the branch `worktree-past-spreads`. Not looked at in a browser.
+
+- `scripts/pastSpreads.ts` writes `src/data/generated/past.json`: ten months, 2021 to 2025, one for each set of rules
+  (`past` in `sources.json`), at the 1500 cutoff. It has every new Pokémon that isn't a Mega but Kecleon. A forme the old
+  stats count with its species has the species' (Tatsugiri's; Greninja's for Battle Bond).
+- `src/lib/spreadEstimate.ts` is the estimate; `withSpreads` (`tournamentMeta.ts`) puts it on a tournament entry, with
+  `spreadsFrom` by nature, as one Pokémon can have a past at one nature and not at another. A third source, `base`: a new
+  Mega's, from the Pokémon it changes from. None in M-D uses it, their bases being new too.
+- The Speed panel is on it, and the other new Pokémon in its chart. The page doesn't show the spreads yet, though the
+  entry can have them: its Common spreads panel would need its source named.
+
+Checked again on M-C's November data, on 59 Pokémon with a past (not to be compared with the tables below to the point:
+the measure was written anew, and up to three spreads a nature count rather than one):
+
+|                         | By nature only | By role | Own past |
+| ----------------------- | -------------- | ------- | -------- |
+| Speed off by            | 5.9            | 2.7     | 2.1      |
+| Most common Speed right | 46%            | 78%     | 76%      |
+| Close to a suggestion   | 49%            | 53%     | 57%      |
+
+The role weights were tuned on half of the 90 Pokémon; on the other half, 48% close against 42% by nature only. Megas are
+still the weakest: Speed off by 5.5 from their base's data or by role, against 5.8 by nature only.
 
 ## Goal
 
@@ -80,7 +105,7 @@ What to take from it:
 Role weights to start from, the distance between two Pokémon in base Speed (most), items and moves (most), bulk, and
 usage. Offense and natures added little.
 
-Of the new Pokémon on M-D's tournament teams, 81% have a past in those months (Heatran, Regidrago, Regieleki, Dondozo).
+Superseded for coverage by the Handoff. Of the new Pokémon on M-D's tournament teams, 81% have a past in those months (Heatran, Regidrago, Regieleki, Dondozo).
 Without: the new Megas, Zangoose, Virizion, Flygon, Kecleon, some Tatsugiri formes. New Pokémon are 15% of those teams'
 slots, so about 3% need the estimate.
 
@@ -88,13 +113,13 @@ slots, so about 3% need the estimate.
 
 ### Data
 
-- [ ] `gen-data`: past spreads for the regulation's new Pokémon alone, from Smogon's stats of past VGC formats (the same
+- [x] `gen-data`: past spreads for the regulation's new Pokémon alone, from Smogon's stats of past VGC formats (the same
       source and files as now, `scripts/smogon.ts`). The months pinned in `scripts/sources.json`; read once per
       regulation. Per nature, its spreads and shares, those of under 200 uses in all left out.
-- [ ] EVs to stat points: `floor((EV + 4) / 8)`, 32 at most. Check each spread comes to 66 points at most.
-- [ ] The role estimate, once, in one module, for the app and any check to share. Whole spreads of the most similar
+- [x] EVs to stat points: `floor((EV + 4) / 8)`, 32 at most. Check each spread comes to 66 points at most.
+- [x] The role estimate, once, in one module, for the app and any check to share. Whole spreads of the most similar
       Pokémon, by nature. It replaces `estimatedSpeeds` (`tournamentMeta.ts`), and `estimate` in `metaSpeeds.ts`.
-- [ ] Each entry says where its spreads are from (`spreadsFrom`: its own, `past`, `similar`), so any page can label them.
+- [x] Each entry says where its spreads are from (`spreadsFrom`: its own, `past`, `similar`), so any page can label them.
 - [ ] `loadTournamentMeta` with spreads added is the tournament dataset; a snapshot of kind `tournament` per regulation,
       never the default.
 
@@ -143,7 +168,8 @@ pages' `SpeedPickDrawer`; the calculator's and team builder's `spreads`):
 
 - A Pokémon with no tournament sets and no past (Seviper): spreads by base stats alone, with no natures to go by? Not
   tested. None until it is.
-- The words: "Tournaments" or "Tournament data", "Spreads from past games", "Estimated spreads".
+- The words: "Tournaments" or "Tournament data", "Estimated spreads". Settled: "before Champions", not "past games" nor
+  "earlier regulations" (the Speed panel's line has it).
 
 ## Order
 
