@@ -709,6 +709,44 @@ On the team builder, 2026-12-29, as the site was panel after panel. Every sectio
   other at the joints. Look at a new shape enlarged, at a scale of 1.75 too.
 - Where it could go: any page of several sections.
 
+## 49. A list's find opening the full picker
+
+A page's find is a field that opens the speed pages' drawer (`SpeedPickDrawer` with `many`) rather than a list dropping
+from it: drawn as a search box (`PickField`'s `find`), adding Pokémon one at a time, or a paste's or a team's all at
+once. "/" still opens it.
+
+- **Done:** the speed, bulk and power tiers' finds, and yours beside them.
+
+## 50. Small, dense panels
+
+A meta page's panels cut to what's read at a glance, the finer numbers on hover or tapped: a low chart by month,
+the current one's number standing out, spreads as chips (six stats side by side, each filled by its points) rather than tall cards,
+natures as one bar of all the sets, teammates as a grid with cells the size of their share, in their types'
+colors. A list from before the
+current regulation is folded. A chart's groups (the regulations over the months) are small names by their
+dividers, the current one's in the accent, in the chart itself where nothing runs into them; as filled bands they were the
+heaviest thing in it, and under the axis they were missed. A panel joined to the one over it by a border alone was
+tried and dropped: it read as part of it, with nowhere for its legend and options. Usage data and tournaments are told
+apart by their lines (solid accent, solid ink, dashed and muted), whose keys are in the chart's options and its
+tooltips rather than a legend over it. A chart near a page's top is quiet (a thin dimmed line,
+muted numbers, the current ones alone in bold): with three lines and filled labels it drew the eye before all else.
+What a chart shows isn't explained
+under it: what matters is labeled on it, the rest in tooltips. What's behind the chart's own bars (the meta's Pokémon) is dim, with no numbers until pointed
+at, and can be hidden.
+
+- **Done:** a Pokémon's meta page (`UsageChart`, `SpeedSpread`, `SpreadChips`, `NatureBar`, `TeammateMap`).
+- **Could go:** a Pokémon's page at the tournaments (its trend, its teammates).
+
+## 51. A change as a dumbbell
+
+The rankings' trends (`RankingTrends`): each riser and faller's usage before (hollow) and now (filled), joined, on one
+scale from 0 for all, beside its name and its change, so a Pokémon going from 2% to 7% no longer reads as one going from
+40% to 45%. Those with no before are a bar from 0, in the accent. What each mark is of is named once over them, dates and all, in place of the line saying it. On a narrow
+column the dumbbell goes under the name. The changes too small to see keep their number.
+
+- **Done:** the rankings of Pokémon, moves, abilities and items.
+- **Could go:** a tournament's trends, the home page's.
+
 ## Not kept
 
 ### Common values as cards

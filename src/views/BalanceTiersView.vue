@@ -11,12 +11,14 @@ import {
   type ItemId,
   type PokemonId,
 } from '@/data/dex'
-import { has, pastRoster, percent, newsPhaseOf, usageRanks, type PokemonMeta, type Share } from '@/data/meta'
+import { has, pastRoster, percent, newsPhaseOf, type PokemonMeta, type Share } from '@/data/meta'
+import { natureEffectOn } from '@/data/natures'
 import { newIds } from '@/data/regulationNews'
 import { POKEMON, splitForme, type StatId } from '@/data/pokemon'
 import { t, tSplit } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { passesGroups } from '@/lib/filterGroups'
+import { mostUsed } from '@/lib/newShares'
 import { formatTermFilters, parseTermFilters, type Term, type TermFilters, type TermKind } from '@/lib/searchTerms'
 import { MAX_POINTS, type NatureEffect } from '@/lib/stats'
 import { NATURE_EFFECTS } from '@/lib/speed'
@@ -25,7 +27,6 @@ import {
   boostItems,
   boostsOf,
   buildKey,
-  byUsage,
   myBoostsOf,
   sideFactor,
   sideMove,
@@ -43,11 +44,13 @@ import {
 } from '@/lib/balanceTiers'
 import { shapeOf, type Plotted, type Side } from '@/lib/teamBalance'
 import { center } from '@/lib/scroll'
+import type { Member } from '@/lib/team'
 import { lastBalanceQuery, withoutMeta } from '@/lib/tiersState'
 import { useActiveQuery } from '@/composables/useActiveQuery'
 import { useSlashFocus } from '@/composables/useSlashFocus'
 import { useMeta } from '@/composables/useMeta'
 import { useOpenState } from '@/composables/useOpenState'
+import { useNewShares } from '@/composables/useNewShares'
 import { usePageEntered } from '@/composables/usePageEntered'
 import BalanceLanes, { type LaneView } from '@/components/BalanceLanes.vue'
 import CategoryIcon from '@/components/CategoryIcon'
@@ -60,7 +63,8 @@ import MetaDialog from '@/components/MetaDialog.vue'
 import OptionsMenu from '@/components/OptionsMenu.vue'
 import PointsBar from '@/components/PointsBar.vue'
 import PokemonIcon from '@/components/PokemonIcon'
-import PokemonPicker from '@/components/PokemonPicker.vue'
+import PickField from '@/components/PickField.vue'
+import SpeedPickDrawer from '@/components/SpeedPickDrawer.vue'
 import ScrollRow from '@/components/ScrollRow.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import SetupStar from '@/components/SetupStar.vue'
@@ -124,6 +128,10 @@ const show = computed<Show>(() => (metaAvailable.value ? pick('show', SHOWS) : '
 const view = computed<View>(() => pick('view', VIEWS))
 const choose = (k: 'show' | 'view', v: string) => set({ [k]: v === defaults.value[k] ? undefined : v })
 const needsData = computed(() => metaAvailable.value || show.value !== 'all')
+/** A new regulation's new Pokémon's share of its tournaments' teams while it has no data of its own: their usage. */
+const { shares: newShares, loading: newSharesLoading } = useNewShares(snapshot)
+/** What the view needs isn't in yet: the data, or, for those by usage, the new Pokémon's shares. */
+const waiting = computed(() => needsData.value && (!data.value || (show.value !== 'all' && newSharesLoading.value)))
 const showLabel = (s: Show) => (s === 'all' ? t('speed.all') : t('tiers.show.common', { pct: percent(COMMON) }))
 const viewOptions = computed(() =>
   VIEWS.map((v) => ({
@@ -203,16 +211,19 @@ const foundSet = computed(() => new Set(foundIds.value))
 const finding = computed(() => foundIds.value.length > 0)
 const findQuery = (ids: readonly PokemonId[]) => (ids.length ? ids.join(',') : undefined)
 /** Another Pokémon found, its row (its first) then brought to the middle of the screen, flashing once. */
-function addFound(id: PokemonId | null) {
-  if (id === null || foundSet.value.has(id)) return
+function addFound(id: PokemonId) {
+  if (foundSet.value.has(id)) return
   void router
     .replace({ query: { ...query.value, find: findQuery([...foundIds.value, id].slice(-MAX_FOUND)) } })
     .then(() => nextTick())
     .then(() => flashRow(rowOfFound(id)))
 }
-/** Every new Pokémon of a new regulation found, after those found already (`newcomers`, its news). */
-const addAllNew = () =>
-  set({ find: findQuery([...new Set([...foundIds.value, ...newcomers.value])].slice(0, MAX_FOUND)) })
+/** Several found at once, after those found already: a paste's or a team's (one alone as if picked), or every new
+ * Pokémon of a new regulation (`newcomers`, its news). */
+function addAllFound(added: readonly PokemonId[]) {
+  if (added.length === 1) return addFound(added[0]!)
+  set({ find: findQuery([...new Set([...foundIds.value, ...added])].slice(0, MAX_FOUND)) })
+}
 const rowOfFound = (id: PokemonId) =>
   [...document.querySelectorAll<HTMLElement>('.tier[data-key]')].find(
     (el) => el.dataset.key === id || el.dataset.key!.startsWith(`${id}:`),
@@ -235,16 +246,19 @@ const newcomers = computed(() => {
   const legal = new Set(regulationIds.value)
   return newIds('pokemon').filter((id) => legal.has(id))
 })
-// "/" focuses the find, as on the speed tiers (its hint in the box; the page's own, before the site's search).
-const findPicker = useTemplateRef<InstanceType<typeof PokemonPicker>>('findPicker')
+// The find, and yours, pick in a drawer (a dialog on phones), as on the speed tiers; "/" opens the find's (its hint in
+// the field; the page's own, before the site's search).
+const findStep = shallowRef<'pokemon' | null>(null)
+const yoursStep = shallowRef<'pokemon' | null>(null)
+const findField = useTemplateRef<InstanceType<typeof PickField>>('findField')
+const findAnchor = computed(() => (findField.value?.$el as HTMLElement | undefined) ?? null)
 useSlashFocus(() => {
-  if (!findPicker.value) return false
-  findPicker.value.open()
+  if (!findField.value) return false
+  if (!yoursStep.value) findStep.value = 'pokemon'
 })
 const onlyFound = computed(() => finding.value && query.value.findmode === 'only')
 const toggleOnly = () => set({ findmode: onlyFound.value ? undefined : 'only' })
 const onlyLabel = computed(() => tSplit('speed.findOnly', 'name'))
-const ranks = computed(() => (data.value ? usageRanks(data.value) : undefined))
 const findIds = computed(() =>
   regulationIds.value.filter((id) => !POKEMON[id].cosmetic && megaShown(id) && !foundSet.value.has(id)),
 )
@@ -312,6 +326,23 @@ const myCommon = computed(() =>
         .slice(0, 4)
     : [],
 )
+/** A set's multipliers for `mymods`: its item and its ability (its Mega's own; its sets' where the set doesn't say). */
+function modsOf(id: PokemonId, m: Member) {
+  const ability = POKEMON[id].mega
+    ? POKEMON[id].abilities[0]
+    : (m.ability ?? abilityOf(id, data.value?.[id], props.measure, side.value)?.id)
+  const on = myBoostsOf(id, props.measure, side.value).filter((b) => b.id === (b.kind === 'item' ? m.item : ability))
+  return on.map(boostKey).join(',') || 'none'
+}
+/** Yours as a pasted set, or one of the reader's teams', has it. */
+const loadMine = (id: PokemonId, m: Member) =>
+  set({
+    mine: id,
+    mynat: m.nature ? natureEffectOn(m.nature, stat.value) : 'neutral',
+    mypts: String(m.points[statIndex(props.measure, side.value)] ?? 0),
+    myhp: isBulk.value ? String(m.points[0]) : undefined,
+    mymods: modsOf(id, m),
+  })
 /** Picking yours: at its most common build, or every point and a nature for it. */
 function pickMine(id: PokemonId | null) {
   if (!id)
@@ -393,16 +424,17 @@ interface Mon {
   builds: TierBuild[]
   extra: boolean
 }
-/** The Pokémon shown, before the filters: the top by usage, or every Pokémon; and those found beyond them. */
+/** The Pokémon shown, before the filters: the top by usage (a new regulation's new ones
+ * by their share of its tournaments' teams), or every Pokémon; and those found beyond them. */
 const mons = computed<Mon[]>(() => {
   const d = data.value
   const slice: PokemonId[] =
     show.value === 'all'
       ? regulationIds.value.filter((id) => !POKEMON[id].cosmetic && megaShown(id))
       : d
-        ? byUsage(d)
-            .filter(([id, m]) => m.usage! >= COMMON && megaShown(id))
-            .map(([id]) => id)
+        ? mostUsed(d, newShares.value).filter(
+            (id) => POKEMON[id] && (d[id]?.usage ?? newShares.value[id] ?? 0) >= COMMON && megaShown(id),
+          )
         : []
   const inSlice = new Set(slice)
   const ids = [...slice, ...foundIds.value.filter((id) => !inSlice.has(id))]
@@ -838,21 +870,14 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               </div>
               <!-- The find, the filters' fold at its end; then the ones found. -->
               <div class="finder">
-                <PokemonPicker
-                  ref="findPicker"
-                  recent
-                  adds
-                  :model-value="null"
-                  :ids="findIds"
+                <PickField
+                  :id="null"
+                  ref="findField"
+                  class="picker"
+                  find
                   :placeholder="foundIds.length ? t('speed.findMore') : t('speed.find')"
                   hotkey="/"
-                  :title="title"
-                  list-width-of=".finder"
-                  :ranks
-                  :news="newcomers"
-                  :news-label="t('picker.news', { reg: snapshot?.regulation ?? '' })"
-                  @update:model-value="addFound"
-                  @add-all="addAllNew"
+                  @click="findStep = 'pokemon'"
                 />
                 <button
                   type="button"
@@ -918,7 +943,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
               </button>
             </div>
           </div>
-          <div v-if="!entered || (needsData && !data)" class="ladder" aria-hidden="true">
+          <div v-if="!entered || waiting" class="ladder" aria-hidden="true">
             <div v-for="i in 12" :key="i" class="skeleton"><span class="bone"></span></div>
           </div>
           <div v-else class="ranges-wrap meta-swap" :class="{ 'meta-stale': loading }" :aria-busy="loading">
@@ -1044,6 +1069,29 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
           <p v-if="by === 'moves'" class="fine-print">{{ t('tiers.powerNote') }}</p>
         </div>
       </div>
+      <SpeedPickDrawer
+        v-model:step="yoursStep"
+        :id="mine"
+        :anchor="sideCol"
+        no-speed
+        clearable
+        @clear="pickMine(null)"
+        @pick="(id: PokemonId) => pickMine(id)"
+        @team="(id: PokemonId, _: unknown, m: Member) => loadMine(id, m)"
+      />
+      <SpeedPickDrawer
+        v-model:step="findStep"
+        :id="null"
+        :ids="findIds"
+        :anchor="findAnchor"
+        no-speed
+        many
+        :news="newcomers"
+        :news-label="t('picker.news', { reg: snapshot?.regulation ?? '' })"
+        @pick="addFound"
+        @many="addAllFound"
+        @add-all="addAllFound(newcomers)"
+      />
       <!-- Your Pokémon: beside the ladder on wide screens, stuck as it scrolls; over it, folded, narrower. -->
       <!-- Narrower, folded, it sticks to the top of the screen as the speed tiers' bar does; opened, it's back in place. -->
       <div
@@ -1099,18 +1147,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
             </button>
           </summary>
           <div class="yours-pick">
-            <PokemonPicker
-              recent
-              :model-value="mine"
-              :placeholder="t('speed.yoursPick')"
-              :title="t('speed.yours')"
-              tone="yours"
-              list-width-of=".yours-pick"
-              icon
-              :ranks
-              class="yours-picker"
-              @update:model-value="pickMine"
-            />
+            <PickField :id="mine" :placeholder="t('speed.yoursPick')" class="picker" @click="yoursStep = 'pokemon'" />
           </div>
           <template v-if="mine">
             <!-- Its build and what multiplies it, as the speed tiers' card has them, each under a strip. -->
@@ -1460,11 +1497,7 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
   flex: 1;
   min-width: 0;
 }
-.finder :deep(.search-box) {
-  max-width: none;
-}
-.finder :deep(.search.search),
-.yours-pick :deep(.search.search) {
+.finder > .picker.picker {
   border: 1px solid var(--ink);
   box-shadow: none;
 }
@@ -1720,16 +1753,6 @@ onBeforeUnmount(() => wideQuery.removeEventListener('change', onWide))
   .yours-marker {
     display: none;
   }
-}
-.yours-pick :deep(.search-box) {
-  max-width: none;
-}
-.yours-picker :deep(.search) {
-  font-weight: bold;
-  cursor: pointer;
-}
-.yours-picker :deep(.search:focus) {
-  cursor: text;
 }
 /* Its parts, apart by space, what they say by a hairline. */
 .part {

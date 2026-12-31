@@ -151,10 +151,6 @@ export interface Build {
 
 export type MetaData = Partial<Record<PokemonId, PokemonMeta>>
 
-/** Each Pokémon's usage rank in a snapshot's data, for a picker to list them by. */
-export const usageRanks = (d: MetaData): Partial<Record<PokemonId, number>> =>
-  Object.fromEntries(Object.entries(d).map(([id, m]) => [id, m!.rank]))
-
 const INDEX = import.meta.glob<Record<string, MetaSnapshot>>('./generated/meta/index.json', {
   eager: true,
   import: 'default',
@@ -513,20 +509,6 @@ function onRoster(d: MetaData): MetaData {
   ) as MetaData
 }
 
-const RANKS = import.meta.glob<Partial<Record<PokemonId, number>>>('./generated/meta/ranks/*.json', {
-  import: 'default',
-})
-const loadedRanks = new Map<string, Promise<Partial<Record<PokemonId, number>>>>()
-/** A snapshot's ranks alone, by Pokémon, loaded once: from their own small file when it has one, else from its data. */
-export function loadRanks(s: MetaSnapshot): Promise<Partial<Record<PokemonId, number>>> {
-  let p = loadedRanks.get(s.id)
-  if (!p) {
-    const file = !s.events && !s.standIn && RANKS[`./generated/meta/ranks/${s.id}.json`]
-    loadedRanks.set(s.id, (p = file ? file() : loadMeta(s).then(usageRanks)))
-  }
-  return p
-}
-
 const date = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale.value, { ...opts, timeZone: 'UTC' })
 
@@ -699,6 +681,16 @@ export const sinceLabel = (previous: MetaSnapshot, shown: MetaSnapshot | undefin
     : previous.regulation === shown?.regulation
       ? sinceDates(previous)
       : `${t('meta.regulation', { reg: previous.regulation })}, ${sinceDates(previous)}`
+
+/** The two datasets a snapshot's trends set against each other, named in full: "Regulation M-C, November" and
+ * "Regulation M-C, October". A stand-in by the regulation its data is of, not the one it stands in for. */
+export function trendSides(previous: MetaSnapshot, shown: MetaSnapshot): { now: string; before: string } {
+  const own = standInOf(shown) ?? shown
+  const now = isAggregate(own)
+    ? t('meta.allOf', { reg: own.regulation })
+    : `${t('meta.regulation', { reg: own.regulation })}, ${sinceDates(own)}`
+  return { now, before: sinceLabel(previous, undefined) }
+}
 
 /** Whose teams a cutoff counts most: "Strong players (1760+)". */
 export const players = (c: Cutoff) =>

@@ -108,10 +108,13 @@ export const cutAt = (usage: Record<string, EventUsage>, events: readonly string
     ),
   )
 
-/** Off the meta: outside the ladder's top `OFF_META_RANK` (or not on it), and on under `NICHE_USAGE` of the event's
- * teams, so one the event took up (a ladder's #45 on 14% of its teams) isn't. */
+/** Off the meta: outside the `OFF_META_RANK` most used at the tournaments of its regulation in the `LEAD_UP_DAYS` before
+ * the event, and on under `NICHE_USAGE` of its teams, so one the event took up (#45 before, on 14% of its teams) isn't.
+ * With fewer than `LEAD_UP_TEAMS` teams there (a regulation's first days), there's no telling. */
 export const OFF_META_RANK = 40
 export const NICHE_USAGE = 0.05
+export const LEAD_UP_DAYS = 14
+export const LEAD_UP_TEAMS = 500
 /** The fewest teams with it for its Day 2 rate to be gone by, and how sure it must be to be over the field's: its lower
  * bound at 95% (Wilson's, one-sided), so 1 of 1 or 2 of 3 doesn't count. */
 const MIN_TEAMS = 5
@@ -127,8 +130,8 @@ export interface Standout {
   /** Its share of the whole field's teams, and their number. */
   usage: number
   teams: number
-  /** Its rank on the ladder, none when it isn't there. */
-  ladder: number | null
+  /** Its share of the teams at the tournaments before, 0 when on none. */
+  recent: number
   /** Its best placing, and whether that made the top cut. */
   best: number
   cut: boolean
@@ -143,18 +146,23 @@ export interface Standout {
  * teams surely made Day 2 more often than the field's did, the surest first. */
 export function standouts(
   standings: readonly Placed[],
-  ladder: Partial<Record<PokemonId, number>>,
+  recent: ReadonlyMap<PokemonId, number>,
   cutBefore: ReadonlySet<PokemonId> | null,
 ): Standout[] {
   const field = standings.filter((s) => s.team.length)
   const fieldRate = field.filter((s) => s.day2).length / (field.length || 1)
   const byMon = new Map<PokemonId, Placed[]>()
   for (const s of field) for (const id of new Set(s.team.map(([p]) => p))) byMon.set(id, [...(byMon.get(id) ?? []), s])
+  const meta = new Set(
+    [...recent]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, OFF_META_RANK)
+      .map(([id]) => id),
+  )
   const found: Standout[] = []
   for (const [id, teams] of byMon) {
     const usage = teams.length / field.length
-    const rank = ladder[id] ?? null
-    if ((rank !== null && rank <= OFF_META_RANK) || usage >= NICHE_USAGE) continue
+    if (meta.has(id) || usage >= NICHE_USAGE) continue
     const best = teams[0]!
     const day2 = teams.filter((s) => s.day2).length
     const low = teams.length >= MIN_TEAMS ? lowerBound(day2, teams.length) : 0
@@ -163,7 +171,7 @@ export function standouts(
       id,
       usage,
       teams: teams.length,
-      ladder: rank,
+      recent: recent.get(id) ?? 0,
       best: best.placing,
       cut: !!best.topCut,
       day2,

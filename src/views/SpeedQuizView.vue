@@ -7,8 +7,6 @@ import { availableIds, pokemon, type PokemonId } from '@/data/dex'
 import { has, pastRoster, snapshots } from '@/data/meta'
 import { locale, t, type MessageKey } from '@/i18n'
 import { refName } from '@/i18n/refName'
-import { isNew } from '@/data/regulationNews'
-import { regulationShares } from '@/data/tournaments'
 import { LEARN_STEPS, cap, deckStats, emptyDeck, grade, loadDeck, pickNext, retire, saveDeck } from '@/lib/srs'
 import {
   DOWN_MISSES,
@@ -50,7 +48,6 @@ import {
   type QuizEvent,
   type Stage,
   type SpeedQuizSettings,
-  type NewShares,
   type Weighted,
 } from '@/lib/speedQuiz'
 import { onReplaced, SPEED_DECK_KEY } from '@/lib/quizSaved'
@@ -61,6 +58,7 @@ import MetaDialog from '@/components/MetaDialog.vue'
 import PokemonIcon from '@/components/PokemonIcon'
 import SpeedQuizCard from '@/components/SpeedQuizCard.vue'
 import { useMeta } from '@/composables/useMeta'
+import { useNewShares } from '@/composables/useNewShares'
 import { confirmDialog } from '@/composables/useConfirm'
 import { useOpenState } from '@/composables/useOpenState'
 
@@ -88,25 +86,11 @@ onBeforeUnmount(
 
 /** Whether the data shown has its Pokémon's sets: without, uninvested alone. */
 const hasSets = computed(() => !!snapshot.value && has(snapshot.value, 'speeds') && !!data.value)
-/** While the data shown stands in for a new regulation (the one before's, without its new Pokémon), its new Pokémon's
- * share of its tournaments' teams, to be asked about as often as they're used: the regulation it's for, and the shares
- * once loaded. */
-const newShares = shallowRef<{ regulation: string; shares: NewShares | null } | null>(null)
-watch(
-  () => (snapshot.value?.standIn ? snapshot.value.regulation : undefined),
-  async (r) => {
-    if (!r) return (newShares.value = null)
-    if (newShares.value?.regulation === r) return
-    newShares.value = { regulation: r, shares: null }
-    const all = await regulationShares(r)
-    const shares = Object.fromEntries(Object.entries(all).filter(([id]) => isNew('pokemon', id))) as NewShares
-    if (newShares.value?.regulation === r) newShares.value = { regulation: r, shares }
-  },
-  { immediate: true },
-)
-const news = computed(() => newShares.value?.shares ?? {})
+/** A new regulation's new Pokémon's share of its tournaments' teams while it has no data of its own, to be asked about
+ * as often as they're used. */
+const { shares: news, loading: newsLoading } = useNewShares(snapshot)
 /** Waiting for the data shown, which says who the most used are, and the new Pokémon's shares with it. */
-const waiting = computed(() => !!snapshot.value && (!data.value || (!!newShares.value && !newShares.value.shares)))
+const waiting = computed(() => !!snapshot.value && (!data.value || newsLoading.value))
 const regulationIds = computed<readonly PokemonId[]>(
   () => (snapshot.value && pastRoster(snapshot.value.regulation)) ?? availableIds('pokemon'),
 )

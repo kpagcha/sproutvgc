@@ -31,7 +31,7 @@ import LiveTag from '@/components/LiveTag.vue'
 import TournamentFilters from '@/components/TournamentFilters.vue'
 import { useTeamsWindow } from '@/composables/useTeamsWindow'
 import { useTournamentTabs } from '@/composables/useTournamentTabs'
-import { eventsOfWindow, isDefaultWindow } from '@/lib/teamWindow'
+import { eventsOfWindow, isDefaultWindow, LIST_MIN } from '@/lib/teamWindow'
 import FilterSearch from '@/components/FilterSearch.vue'
 import { fold } from '@/lib/search'
 import type { PokemonId } from '@/data/dex'
@@ -54,7 +54,7 @@ import PokemonIcon from '@/components/PokemonIcon'
 // with who leads it for now in place of who won.
 // Official events by default, and the online ones too while the latest regulation has had no official one
 // (`DEFAULT_CATEGORIES`); else those too, or alone, on asking (`?cat=online`, `?cat=both`), loaded then
-// (`loadOnlineEvents`), as many as there are players at least (`?min=`). Searched by name or organizer, or by a player
+// (`loadOnlineEvents`), of so many players at least (`?min=`, `LIST_MIN` by default). Searched by name or organizer, or by a player
 // (`?q=`), and filtered by what a team had, as an event's standings are (`?f=`: a Pokémon, one narrowed to a build, an
 // item, an ability or a move), each event found listing its players found under its card; narrowed to a regulation
 // (`?reg=`) and a month (`?month=`); the latest `STEP` shown (of those a search finds, `FOUND_STEP`), as many more on
@@ -110,8 +110,10 @@ const {
   who,
   pool: windowPool,
   shownEvents,
+  countedPool,
+  countedEvents,
   kept,
-} = useTeamsWindow(undefined, legacyWindow, { teams: false, restore: !props.upcoming })
+} = useTeamsWindow(undefined, legacyWindow, { teams: false, restore: !props.upcoming, defaultMin: LIST_MIN })
 /** Which events, in a word, for what's said when there are none. */
 type Category = 'official' | 'online' | 'both'
 const category = computed<Category>(() =>
@@ -429,6 +431,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
                 v-model:categories="categories"
                 v-model:min-players="minPlayers"
                 v-model:who="who"
+                :default-min="LIST_MIN"
                 :events="windowPool"
                 :shown="pool"
                 @reset="resetIncluded"
@@ -631,7 +634,7 @@ const count = (n: number) => n.toLocaleString(locale.value)
         </div>
       </section>
       <template v-if="!upcoming" #side>
-        <TournamentsSummary :events="shownEvents" :pool="windowPool" :window="eventWindow" :who :kept />
+        <TournamentsSummary :events="countedEvents" :pool="countedPool" :window="eventWindow" :who :kept />
       </template>
     </SideLayout>
   </div>

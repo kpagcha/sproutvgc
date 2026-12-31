@@ -11,7 +11,7 @@ import AppLink from '@/components/AppLink'
 import PokemonIcon from '@/components/PokemonIcon'
 
 // The Pokémon off the meta that shone (`standouts`), a panel of cards: each its share of the teams, its best placing and
-// whose, or how often its teams made Day 2, its rank on the ladder, and its first top cut of the regulation. What makes
+// whose, or how often its teams made Day 2, its usage at the tournaments before, and its first top cut of the regulation. What makes
 // one in the heading's tooltip. An event's Pokémon tab's (`TournamentView`).
 defineProps<{
   list: readonly Standout[]
@@ -70,8 +70,8 @@ const monName = (id: Standout['id']) => splitForme(id, refName(pokemon(id)))
             })
           }}
         </p>
-        <p class="ladder muted">
-          {{ o.ladder === null ? t('tournaments.offLadder') : t('tournaments.ladderRank', { rank: o.ladder }) }}
+        <p class="recent muted">
+          {{ o.recent ? t('tournaments.recentUsage', { usage: percent(o.recent) }) : t('tournaments.recentNone') }}
         </p>
         <span v-if="o.firstCut" class="first-cut">{{ t('tournaments.firstCut', { reg: regulation }) }}</span>
       </li>
@@ -113,7 +113,7 @@ ul {
 .standout p {
   margin: 0;
 }
-/* Its placing and whose (or how often its teams made Day 2), then its rank on the ladder, smaller still: under its
+/* Its placing and whose (or how often its teams made Day 2), then its usage at the tournaments before, smaller still: under its
    name, which leads. */
 .feat {
   display: flex;
@@ -122,7 +122,7 @@ ul {
   min-width: 0;
   font-size: 0.9em;
 }
-.ladder {
+.recent {
   font-size: 0.82em;
 }
 .placing {

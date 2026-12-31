@@ -33,6 +33,7 @@ and this index in the same change.
 - 2026-12 · [Battle simulator: genders, and Ditto and Hisuian Zoroark tested](open/2026/12/simulator-genders.md)
 - 2026-12 · [Damage solver: rethought, the hits first](open/2026/12/damage-solver-rethink.md)
 - 2026-12 · [Speed solver: unknown from the pickers, scrolling, a clearer answer](open/2026/12/speed-solver-fixes.md)
+- 2026-12 · [Getting visitors](open/2026/12/getting-visitors.md)
 
 ### Ideas
 
@@ -44,6 +45,7 @@ and this index in the same change.
 - 2026-12 · [Full-page animated logo while loading](ideas/2026/12/animated-logo-loading.md)
 - 2026-12 · [Customizable battle simulator](ideas/2026/12/customizable-simulator.md)
 - 2026-12 · [Falling HP chart for the turn by turn](ideas/2026/12/falling-hp-chart.md)
+- 2026-12 · [Fewer, larger files for a page's code](ideas/2026/12/fewer-files.md)
 - 2026-12 · [Hosting, a private repo and a domain](ideas/2026/12/hosting.md)
 - 2026-11 · [Minimal backend (accounts, synced teams and favorites, premium later)](ideas/2026/11/backend.md)
 - 2026-10 · [Ability quiz](ideas/2026/10/ability-quiz.md)

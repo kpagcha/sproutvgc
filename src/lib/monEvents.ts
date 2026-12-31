@@ -8,7 +8,7 @@ import { pastRoster } from '@/data/meta'
 import { baselineOf, type EventUsage, type TournamentEvent } from '@/data/tournaments'
 import { locale, t } from '@/i18n'
 import { betterPlaced } from '@/lib/teamStats'
-import { windowBefore, type TeamsWho, type TeamWindow } from '@/lib/teamWindow'
+import { windowBefore, type TeamsWho, type TeamWindow, type TrendEvents } from '@/lib/teamWindow'
 
 export type UsageByEvent = Record<string, EventUsage>
 
@@ -37,10 +37,22 @@ export const beforeLabel = (b: { events: readonly TournamentEvent[]; regulation?
       ? b.events[0]!.name
       : t('tournaments.trendBefore', { n: b.events.length })
 
+/** The days some events (the latest first) span, for the trends of a week: "24 – 30 Dec". */
+const daysOf = (events: readonly TournamentEvent[]) =>
+  new Intl.DateTimeFormat(locale.value, { day: 'numeric', month: 'short', timeZone: 'UTC' }).formatRange(
+    new Date(`${events.at(-1)!.date}T00:00:00Z`),
+    new Date(`${events[0]!.date}T00:00:00Z`),
+  )
+/** The two weeks a window's trends compare, when they do: "24 – 30 Dec vs 17 – 23 Dec". */
+export const weeksLabel = (b: TrendEvents) =>
+  b.weeks ? t('tournaments.trendWeeks', { now: daysOf(b.now), before: daysOf(b.events) }) : undefined
+
 /** A share and what it's set against: the events' before, in a few words. */
 export interface Before {
   share: number
   label: string
+  /** The latest week's share, when that's what is set against it (the week before's), `label` naming the two. */
+  now?: number
 }
 
 /** Its usage over the events before a window's (`windowBefore`, as the Pokémon tab's trends), of the events of `pool`;
@@ -55,7 +67,10 @@ export function monBefore(
 ): Before | null {
   const b = windowBefore(window, shown, pool)
   const p = pooled(id, usage, b.events, who)
-  return p.teams ? { share: p.share, label: beforeLabel(b) } : null
+  if (!p.teams) return null
+  if (!b.weeks) return { share: p.share, label: beforeLabel(b) }
+  const now = pooled(id, usage, b.now, who)
+  return now.teams ? { share: p.share, now: now.share, label: weeksLabel(b)! } : null
 }
 
 /** Its numbers over some events, as its page at the tournaments has them: its teams and their share, the top cut's among
@@ -178,7 +193,7 @@ function mondayOf(date: string) {
 
 /** Its usage over the events given, whatever is picked (`shown`), the earliest first, a regulation at a time: a point per
  * official event and per week of online ones, those too small to say much alone. A regulation it wasn't legal in left
- * out. */
+ * out, whatever teams have it there: an illegal list, or an event under the wrong regulation. */
 export function trendOf(
   id: PokemonId,
   usage: UsageByEvent,
@@ -205,7 +220,7 @@ export function trendOf(
     const { regulation } = first
     const date = online ? mondayOf(first.date) : first.date
     if (!start.has(regulation) || date < start.get(regulation)!) start.set(regulation, date)
-    if (p.n || (pastRoster(regulation)?.includes(id) ?? true)) legal.add(regulation)
+    if (pastRoster(regulation)?.includes(id) ?? true) legal.add(regulation)
     return [
       {
         key,
@@ -228,6 +243,14 @@ export function trendOf(
         a.date.localeCompare(b.date) ||
         Number(!!a.event) - Number(!!b.event),
     )
+}
+
+/** Its usage at some events added up (a month's), with how many teams they had; none with no teams, or, for online
+ * events, too few of them to say much (as a week's). */
+export function shareAt(id: PokemonId, usage: UsageByEvent, events: readonly TournamentEvent[]) {
+  const p = pooled(id, usage, events, 'all')
+  const least = events[0]?.category === 'online' ? WEEK_TEAMS : 1
+  return p.teams >= least ? { usage: p.share, teams: p.teams } : undefined
 }
 
 /** A change in points, signed: "+13.1". */

@@ -11,6 +11,7 @@ import type { MetaData } from '@/data/meta'
 import { POKEMON, speciesOf } from '@/data/pokemon'
 import { speedBuilds, speedStat } from '@/lib/speed'
 import type { NatureEffect } from '@/lib/stats'
+import { mostUsed, type NewShares } from '@/lib/newShares'
 import { SPEED_PROGRESS_KEY } from '@/lib/quizSaved'
 
 /** What each Pokémon is at: base (no stat points, a neutral nature: its Speed as the game has it, not its base stat),
@@ -303,10 +304,6 @@ function playsAsBase(id: PokemonId): boolean {
   return !!b && !p.mega && p.stats[5] === b.stats[5] && p.types.join() === b.types.join()
 }
 
-/** A new regulation's new Pokémon's share of its tournaments' teams, while the data shown stands in for it (the
- * regulation before's, without them): their usage in the quiz. */
-export type NewShares = Partial<Record<PokemonId, number>>
-
 /** The Pokémon asked about: the most used, or every one of the regulation (`regulation`), but cosmetic formes, those a
  * battle changes into (Megas aside, unless left out) and those battling as their species. The new Pokémon (`news`)
  * placed among the most used by their share. */
@@ -321,18 +318,7 @@ export function poolIds(
     return !!p && !p.cosmetic && (p.mega ? s.megas : !p.battleOnly) && !playsAsBase(id)
   }
   if (s.pool === 'all' || !data) return regulation.filter(ok)
-  const ranked = (Object.entries(data) as [PokemonId, NonNullable<MetaData[PokemonId]>][])
-    .sort((a, b) => a[1].rank - b[1].rank)
-    .map(([id, m]) => ({ id, usage: m.usage ?? 0 }))
-  const added = (Object.entries(news) as [PokemonId, number][])
-    .filter(([id]) => !data[id])
-    .map(([id, usage]) => ({ id, usage }))
-  // Stable: the data's own order kept, each new Pokémon after those used as much.
-  const all = added.length ? [...ranked, ...added].sort((a, b) => b.usage - a.usage) : ranked
-  return all
-    .slice(0, s.pool)
-    .map((m) => m.id)
-    .filter(ok)
+  return mostUsed(data, news).slice(0, s.pool).filter(ok)
 }
 
 /** A Pokémon's builds at a stage, each with its share of them: its most used, or those from `topShare` of its sets up

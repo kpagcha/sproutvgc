@@ -1,0 +1,113 @@
+{
+  "1": {
+    "handle": "thekoalaman",
+    "player": "TheKoalaMan",
+    "country": "AU",
+    "wins": 4,
+    "losses": 0,
+    "team": [
+      ["froslass", null, null, null, []],
+      ["glalie", null, null, null, []],
+      ["rotomfrost", null, null, null, []],
+      ["mamoswine", null, null, null, []],
+      ["ninetalesalola", null, null, null, []],
+      ["baxcalibur", null, "thermalexchange", null, []]
+    ]
+  },
+  "2": {
+    "handle": "fhinn",
+    "player": "Fhinn",
+    "country": "PH",
+    "wins": 3,
+    "losses": 1,
+    "team": [
+      ["kleavor", null, "sharpness", null, ["stoneaxe"]],
+      ["golisopod", null, "emergencyexit", null, ["leechlife"]],
+      ["araquanid", null, "waterbubble", null, ["liquidation"]],
+      ["heracross", null, "moxie", null, ["closecombat"]],
+      ["vivillon", null, "compoundeyes", null, ["hurricane"]],
+      ["volcarona", null, "flamebody", null, ["heatwave"]]
+    ]
+  },
+  "3": {
+    "handle": "gabsu141",
+    "player": "gabsu141",
+    "country": "PH",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["dondozo", "assaultvest", "unaware", "adamant", ["earthquake", "orderup", "wavecrash", "protect"]],
+      [
+        "tatsugiricurlymega",
+        "tatsugirinite",
+        "commander",
+        "modest",
+        ["muddywater", "dracometeor", "icywind", "protect"]
+      ],
+      ["pelipper", "focussash", "drizzle", "modest", ["muddywater", "hurricane", "tailwind", "wideguard"]],
+      ["primarina", "lifeorb", "liquidvoice", "modest", ["hypervoice", "moonblast", "calmmind", "protect"]],
+      ["toxapex", "leftovers", "regenerator", "bold", ["toxic", "infestation", "wideguard", "protect"]],
+      ["basculegion", "sitrusberry", "adaptability", "adamant", ["protect", "lastrespects", "wavecrash", "aquajet"]]
+    ]
+  },
+  "4": {
+    "handle": "ivanag98",
+    "player": "IvanAG98",
+    "country": "ES",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["sneasler", null, "unburden", null, ["fakeout"]],
+      ["grafaiai", null, "prankster", null, ["raindance"]],
+      ["venusaur", null, "chlorophyll", null, ["protect"]],
+      ["overqwil", null, "intimidate", null, ["protect"]],
+      ["gengar", null, "cursedbody", null, ["protect"]],
+      ["toxapex", null, "regenerator", null, ["banefulbunker"]]
+    ]
+  },
+  "5": {
+    "handle": "zia",
+    "player": "Zia",
+    "country": "PH",
+    "wins": 2,
+    "losses": 2,
+    "team": [
+      ["grimmsnarl", "lightclay", "prankster", "careful", ["spiritbreak", "lightscreen", "reflect", "partingshot"]],
+      ["whimsicott", "focussash", "prankster", "timid", ["tailwind", "encore", "moonblast", "protect"]],
+      ["gardevoirmega", "gardevoirite", "pixilate", "modest", ["hypervoice", "psyshock", "mysticalfire", "protect"]],
+      ["hatterene", "lifeorb", "magicbounce", "quiet", ["trickroom", "psychic", "dazzlinggleam", "protect"]],
+      ["mawilemega", "mawilite", "hypercutter", "brave", ["playrough", "ironhead", "suckerpunch", "protect"]],
+      ["primarina", "leftovers", "liquidvoice", "modest", ["hypervoice", "moonblast", "icebeam", "protect"]]
+    ]
+  },
+  "6": {
+    "handle": "arzarane",
+    "player": "Arzarane",
+    "country": "ID",
+    "wins": 1,
+    "losses": 3,
+    "team": [
+      ["lopunnymega", "lopunnite", "limber", "adamant", ["fakeout", "closecombat", "tripleaxel", "protect"]],
+      ["zoroarkhisui", "focussash", "illusion", "timid", ["bittermalice", "willowisp", "snarl", "detect"]],
+      ["kangaskhanmega", "kangaskhanite", "scrappy", "adamant", ["fakeout", "doubleedge", "drainpunch", "protect"]],
+      ["farigiraf", "sitrusberry", "armortail", "calm", ["expandingforce", "thunderbolt", "trickroom", "protect"]],
+      ["indeedeef", "rockyhelmet", "psychicsurge", "bold", ["helpinghand", "followme", "psyshock", "protect"]],
+      ["wigglytuff", "assaultvest", "competitive", "quiet", ["moonblast", "energyball", "icebeam", "expandingforce"]]
+    ]
+  },
+  "7": {
+    "handle": "prettypinkyy",
+    "player": "Prettypinkyy",
+    "country": "US",
+    "wins": 0,
+    "losses": 4,
+    "team": [
+      ["dondozo", "leftovers", "unaware", "adamant", ["dive", "wavecrash", "orderup", "protect"]],
+      ["tatsugiricurlymega", "tatsugirinite", "commander", "modest", ["dracometeor", "surf", "protect", "nastyplot"]],
+      ["pelipper", "sitrusberry", "drizzle", "calm", ["tailwind", "wideguard", "hurricane", "thief"]],
+      ["milotic", "lifeorb", "competitive", "timid", ["hydropump", "coil", "protect", "hypnosis"]],
+      ["primarina", "mysticwater", "liquidvoice", "modest", ["hypervoice", "lifedew", "protect", "dazzlinggleam"]],
+      ["politoed", "redcard", "drizzle", "timid", ["icywind", "helpinghand", "protect", "muddywater"]]
+    ]
+  }
+}

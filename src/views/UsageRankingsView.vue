@@ -2,7 +2,7 @@
 import { computed, shallowRef, useId, useTemplateRef } from 'vue'
 import { ability, item, pokemon, type AbilityId, type ItemId, type PokemonId } from '@/data/dex'
 import { REGULATION } from '@/data/format'
-import { sinceLabel, has, newsPhaseOf, percent } from '@/data/meta'
+import { sinceLabel, has, newsPhaseOf, percent, trendSides } from '@/data/meta'
 import { isNew, newIds } from '@/data/regulationNews'
 import { ranksOf, standings, usageOf, usersOf } from '@/lib/entryUsage'
 import { useUnfolded } from '@/composables/useUnfolded'
@@ -120,6 +120,9 @@ const sections = computed(() => [
   ...(trendsShown.value ? [{ id: 'sec-trends', label: t('trends.title') }] : []),
 ])
 const since = computed(() => (previous.value ? sinceLabel(previous.value, snapshot.value) : ''))
+const sides = computed(() =>
+  previous.value && snapshot.value ? trendSides(previous.value, snapshot.value) : undefined,
+)
 /** The rank's mark's tooltip: the places gained or lost since the dataset before, or new to it. */
 const markTip = (r: { climb?: number; fresh: boolean }) =>
   r.climb
@@ -449,7 +452,15 @@ const termRows = useId()
       :columns="newcomers"
       :remember="`newcomers:${list}`"
     />
-    <RankingTrends v-if="trendsShown" id="sec-trends" class="section" :rows="shown" :since :remember="`trends:${list}`">
+    <RankingTrends
+      v-if="trendsShown"
+      id="sec-trends"
+      class="section"
+      :rows="shown"
+      :since
+      :sides
+      :remember="`trends:${list}`"
+    >
       <template #entry="{ row }"><ItemIcon v-if="list === 'items'" :id="row.id as ItemId" />{{ row.name }}</template>
     </RankingTrends>
   </div>

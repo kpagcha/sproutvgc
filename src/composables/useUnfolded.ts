@@ -22,3 +22,19 @@ export function useUnfolded(key: MaybeRefOrGetter<string>) {
     set: (on: boolean) => void (on ? unfolded.add(toValue(key)) : unfolded.delete(toValue(key))),
   })
 }
+
+/** How many of a list are shown, by its key, where it unfolds a batch at a time: kept folded too, so unfolding it again
+ * shows as many as before. */
+const reached = reactive(new Map<string, number>())
+
+/** The list `key` names unfolded a batch at a time: its first `top` while folded, then `batch`, and as many more with
+ * each `more`. */
+export function useBatches(key: MaybeRefOrGetter<string>, top: number, batch: number) {
+  const all = useUnfolded(key)
+  const open = computed(() => reached.get(toValue(key)) ?? batch)
+  return {
+    all,
+    shown: computed(() => (all.value ? open.value : top)),
+    more: () => void reached.set(toValue(key), open.value + batch),
+  }
+}

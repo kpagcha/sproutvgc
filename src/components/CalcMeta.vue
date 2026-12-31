@@ -11,6 +11,7 @@ import { refName } from '@/i18n/refName'
 import type { TournamentBuilds } from '@/lib/commonSet'
 import { battlerOf, damaging, hpShown, koKind, type Battlefield, type Fighter, type Hit } from '@/lib/damage'
 import { dangerOf, leanOf, matchupSteps, shareOf, within, type Matchup } from '@/lib/metaMatchups'
+import { newShareOf, type NewShares } from '@/lib/newShares'
 import { runSliced } from '@/lib/slices'
 import { chancePct, koShort, wholePct } from '@/components/calcKo'
 import FolderTabs from '@/components/FolderTabs.vue'
@@ -21,7 +22,7 @@ import SegmentedControl from '@/components/SegmentedControl.vue'
 import TypeIcon from '@/components/TypeIcon'
 
 // Your Pokémon against the meta, the calculator's Meta tab: the most used Pokémon of the data shown, each at its most
-// common set (`metaFoes`), on the calculator's field, theirs as they come in (the weather or terrain their ability sets
+// common set (`metaFoes`; a new regulation's new ones among them, by their tournaments), on the calculator's field, theirs as they come in (the weather or terrain their ability sets
 // over it). Two views: the matchups, a line each (who wins trading their hardest hits one on one, the row's one strong
 // color; what each side's knocks out in: `src/lib/metaMatchups.ts`), sorted by a drop-down over it: most used, biggest
 // threats (threat times usage), worst or best matchups; or your moves, a block each: how much of the meta, by usage, it
@@ -35,6 +36,9 @@ const props = defineProps<{
   data: MetaData | null
   /** The tournaments' whole sets, the foes' most common ones. */
   builds: TournamentBuilds | null
+  /** A new regulation's new Pokémon's share of its tournaments' teams, while it has no data of its own; null until
+   * they're in. */
+  news: NewShares | null
 }>()
 const emit = defineEmits<{ pick: [f: Fighter] }>()
 
@@ -110,8 +114,9 @@ function start() {
   }
   const n = Number(top.value)
   working.value = true
+  if (!props.news) return
   stop = runSliced(
-    matchupSteps(props.yours, props.data, n, props.field, props.builds),
+    matchupSteps(props.yours, props.data, n, props.field, props.builds, props.news),
     n,
     () => {},
     (r) => {
@@ -122,7 +127,7 @@ function start() {
   )
 }
 watch(yourId, () => (rows.value = null))
-watch(() => [top.value, props.data, props.builds] as const, start, { immediate: true })
+watch(() => [top.value, props.data, props.builds, props.news] as const, start, { immediate: true })
 watchDebounced(() => [props.yours, props.field] as const, start, { debounce: 150 })
 onUnmounted(() => stop?.())
 
@@ -250,7 +255,9 @@ const lean = (m: Matchup) => {
 const FIRST = { a: 'calc.meta.first.a', b: 'calc.meta.first.b', tie: 'calc.meta.first.tie' } as const
 /** Its usage, who moves first and how it ends, for its row unfolded. */
 function facts(m: Matchup): string[] {
-  const list = [t('calc.meta.usageOn', { usage: percent(m.usage) })]
+  // A new regulation's new one's is of its tournaments' teams, the data having nothing of it.
+  const fresh = newShareOf(m.id, props.data, props.news ?? {}) !== undefined
+  const list = [t(fresh ? 'picker.newShareTip' : 'calc.meta.usageOn', { usage: percent(m.usage) })]
   if (m.duel) list.push(t(FIRST[m.duel.first]))
   // Next to none left: it falls with the other (to Rough Skin, to its own recoil).
   const left = Math.abs(m.lead) * 100

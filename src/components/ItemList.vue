@@ -32,6 +32,9 @@ const props = defineProps<{
   items: readonly { id: ItemId; parts?: Marks | null; extra?: ExtraItem; text?: string }[]
   shares?: Partial<Record<ItemId, number>>
   noDescriptions?: boolean
+  /** Those new in the sets (a new regulation's), tagged after their name, with what the tag says on hover: their share
+   * places them, but isn't shown. */
+  fresh?: Readonly<Record<string, string>>
   /** In the dex, a generation's part of its paths (`gen4`): each item leads to its page in that generation. */
   gen?: string
 }>()
@@ -64,13 +67,16 @@ useRowColumns(useTemplateRef('head'))
     </div>
     <div v-for="it in sorted" :key="it.id" class="row" role="row">
       <div role="cell" class="grow">
-        <AppLink :to="{ name: 'metaItem', params: { id: it.id } }" class="name item-name">
-          <ItemIcon :id="it.id" />{{ it.name }}
-        </AppLink>
+        <span class="named">
+          <AppLink :to="{ name: 'metaItem', params: { id: it.id } }" class="name item-name">
+            <ItemIcon :id="it.id" />{{ it.name }}
+          </AppLink>
+          <span v-if="fresh?.[it.id]" v-tip:group="fresh[it.id]" class="news-tag">{{ t('news.tag') }}</span>
+        </span>
         <div v-if="!noDescriptions" class="muted below"><DexText :text="it.text" /></div>
       </div>
-      <div role="cell" class="r num meter" :style="{ '--share': shares[it.id] ?? 0 }">
-        {{ shares[it.id] === undefined ? '—' : percent(shares[it.id]!) }}
+      <div role="cell" class="r num meter" :style="{ '--share': fresh?.[it.id] ? 0 : (shares[it.id] ?? 0) }">
+        {{ fresh?.[it.id] ? '—' : shares[it.id] === undefined ? '—' : percent(shares[it.id]!) }}
       </div>
     </div>
   </div>
@@ -107,6 +113,11 @@ useRowColumns(useTemplateRef('head'))
   --num: minmax(4.5em, auto);
   --row-height: 2.6em;
   --cols: minmax(0, 1fr) var(--num);
+}
+.named {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .item-name {
   display: inline-flex;

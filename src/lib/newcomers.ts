@@ -163,6 +163,16 @@ const META_ROUTE = { pokemon: 'metaPokemon', item: 'metaItem', ability: 'metaAbi
 const toMon = (id: PokemonId): NamedLocation => ({ name: META_ROUTE.pokemon, params: { id } })
 const toEntry = (kind: PartKind, id: string): NamedLocation => ({ name: META_ROUTE[kind], params: { id } })
 const ENTRY_TITLES = { item: 'newcomers.items', ability: 'newcomers.abilities', move: 'newcomers.moves' } as const
+const ENTRY_TIPS = {
+  item: 'newcomers.itemsTip',
+  ability: 'newcomers.abilitiesTip',
+  move: 'newcomers.movesTip',
+} as const
+const USER_TIPS = {
+  item: 'newcomers.itemUsersTip',
+  ability: 'newcomers.abilityUsersTip',
+  move: 'newcomers.moveUsersTip',
+} as const
 
 const monRow = (s: OnlineSets, n: NewPokemon): NewcomerRow => ({
   key: n.id,
@@ -171,10 +181,10 @@ const monRow = (s: OnlineSets, n: NewPokemon): NewcomerRow => ({
   fresh: n.fresh,
   tip: t('newcomers.teamsTip', { n: n.teams, teams: s.teams }),
 })
-const pairRow = (s: OnlineSets, p: NewPair, show: 'both' | 'entry' | 'mon'): NewcomerRow => ({
+const pairRow = (s: OnlineSets, p: NewPair, show: 'both' | 'mon'): NewcomerRow => ({
   key: `${p.pokemon}:${p.kind}:${p.id}`,
-  to: show === 'entry' ? toEntry(p.kind, p.id) : toMon(p.pokemon),
-  mon: show === 'entry' ? undefined : p.pokemon,
+  to: toMon(p.pokemon),
+  mon: p.pokemon,
   entry: show === 'mon' ? undefined : { kind: p.kind, id: p.id },
   fresh: show === 'mon' ? isNew('pokemon', p.pokemon) : p.fresh,
   tip: t('newcomers.setsTip', { n: p.sets, sets: s.pokemon[p.pokemon]!.sets }),
@@ -189,13 +199,13 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
       {
         key: 'pokemon',
         title: t('newcomers.pokemon'),
-        tip: t('newcomers.tip'),
+        tip: t('newcomers.pokemonTip'),
         rows: newPokemon(s, d).map((n) => monRow(s, n)),
       },
       {
         key: 'picks',
         title: t('newcomers.picks'),
-        tip: t('newcomers.tip'),
+        tip: t('newcomers.picksTip'),
         rows: newPairs(s, d)
           .filter((p) => p.known)
           .map((p) => pairRow(s, p, 'both')),
@@ -207,7 +217,7 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
     {
       key: 'entries',
       title: t(ENTRY_TITLES[list]),
-      tip: t('newcomers.tip'),
+      tip: t(ENTRY_TIPS[list]),
       rows: entries.map((e) => ({
         key: e.id,
         to: toEntry(list, e.id),
@@ -219,25 +229,12 @@ export function rankingColumns(s: OnlineSets, d: MetaData, list: 'pokemon' | Par
     {
       key: 'picks',
       title: t(list === 'item' ? 'newcomers.holders' : 'newcomers.users'),
-      tip: t('newcomers.tip'),
+      tip: t(USER_TIPS[list]),
       rows: newPairs(s, d, { kind: list })
         .filter((p) => p.known && !own.has(p.id))
         .map((p) => pairRow(s, p, 'both')),
     },
   ]
-}
-
-/** A Pokémon's meta page's: what its sets run there that they don't in the data shown, a column per kind; none for one
- * with no data shown. */
-export function pokemonColumns(s: OnlineSets, d: MetaData, id: PokemonId): NewcomerColumn[] {
-  // A Pokémon with no data here (new to the meta) has nothing to be new against: everything it runs would be.
-  if (!d[id]) return []
-  const pairs = newPairs(s, d, { pokemon: id })
-  return FIELDS.map(({ kind }) => ({
-    key: kind,
-    title: t(ENTRY_TITLES[kind]),
-    rows: pairs.filter((p) => p.kind === kind).map((p) => pairRow(s, p, 'entry')),
-  }))
 }
 
 /** A move's, item's or ability's meta page's: the Pokémon running it there that don't in the data shown, and a line

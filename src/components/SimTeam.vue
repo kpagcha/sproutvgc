@@ -118,7 +118,7 @@ const roleOf = (i: number) => {
         <ClipboardPaste :size="14" aria-hidden="true" />{{ t('calc.paste') }}
       </button>
     </div>
-    <PasteSetDialog v-model:open="pasting" team @load-team="take" />
+    <PasteSetDialog v-model:open="pasting" many @load-all="take" />
     <ul ref="places">
       <li v-for="(m, i) in members" :key="i" class="slot">
         <button

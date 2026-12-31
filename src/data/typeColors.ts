@@ -1,6 +1,6 @@
 import type { TypeId } from '@/data/types'
 
-/** The official type colors (retro.css's `--tc`), for what's drawn rather than styled. */
+/** Each type's color, as its badge's (`retro.css`'s `--tc`), for what's drawn outside the badges. */
 export const TYPE_COLORS: Record<TypeId, string> = {
   normal: '#9fa19f',
   fire: '#e62829',

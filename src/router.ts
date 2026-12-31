@@ -67,21 +67,20 @@ async function loadEventFirst(to: RouteLocationNormalized) {
 }
 
 /** A tournament's data, for its pages to find on its way: its standings and rounds, and on its Pokémon tab its Pokémon's
- * usage at the events before and the ladder's ranks its standouts go by. A failed load is the page's to show. */
+ * usage at the tournaments before, which its trends and standouts go by. A failed load is the page's to show. */
 function prefetchEvent(to: RouteLocationNormalized) {
   const id = String(to.params.id)
   const pokemonTab = to.params.tab === 'pokemon'
-  void import('@/data/tournaments').then(async (t) => {
+  void import('@/data/tournaments').then((t) => {
     const event = t.eventOf(id)
     if (!event) return
     const quiet = (p: Promise<unknown>) => void p.catch(() => {})
     quiet(t.loadStandings(id))
     quiet(t.loadRounds(id))
     if (!pokemonTab) return
-    quiet(t.loadEventUsage(event.category))
-    const m = await import('@/data/meta')
-    const ladder = m.regulationSnapshot(event.regulation)
-    if (ladder) quiet(m.loadRanks(ladder))
+    quiet(t.loadEventUsage())
+    quiet(t.loadEventUsage('online'))
+    quiet(t.loadOnlineEvents())
   })
 }
 

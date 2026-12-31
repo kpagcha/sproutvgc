@@ -3,7 +3,7 @@ import { computed, nextTick, shallowRef, watch } from 'vue'
 import { createReusableTemplate, useMediaQuery } from '@vueuse/core'
 import { ClipboardPaste, Trash2, Users, X } from '@lucide/vue'
 import { pokemon, type PokemonId } from '@/data/dex'
-import { speciesOf } from '@/data/pokemon'
+import { POKEMON, speciesOf } from '@/data/pokemon'
 import { t } from '@/i18n'
 import { refName } from '@/i18n/refName'
 import { natureEffect } from '@/lib/speed'
@@ -24,7 +24,8 @@ import TeamPicker from '@/components/TeamPicker.vue'
 // Pokémon picked lately and the favorites over them), or one of the reader's teams' Pokémon at its Speed build there
 // (its nature's effect, its Speed points, a Choice Scarf or Iron Ball it holds; its Mega for one holding its stone);
 // then, where the page gives one (the `speed` slot), its Speed: the meta's builds of it, its nature and points, or what
-// of them is worked out, closed by Done. The step shown is the model: `pokemon`, `speed`, or closed.
+// of them is worked out, closed by Done. With `many` (the tiers' finds), it's for adding Pokémon alone, however
+// built: a paste's all at once, a team's too. The step shown is the model: `pokemon`, `speed`, or closed.
 const props = defineProps<{
   /** The one picked, if any: the picker's row marked, and the Speed step's subject. */
   id: PokemonId | null
@@ -33,6 +34,15 @@ const props = defineProps<{
   anchor?: HTMLElement | null
   /** The Speed step's heading. */
   speedTitle?: string
+  /** The Pokémon to pick from (`TeamPicker`'s `ids`): a team's others faded, a paste's left out. */
+  ids?: readonly PokemonId[]
+  /** A new regulation's new Pokémon (`TeamPicker`'s `news`). */
+  news?: readonly PokemonId[]
+  newsLabel?: string
+  /** Several can be added at once (`many`), from a paste or a team. */
+  many?: boolean
+  /** The bulk and power tiers': no base Speed on the rows, the list by usage. */
+  noSpeed?: boolean
   /** Clear offered over the list, at the end of the row of Load from your teams. */
   clearable?: boolean
   /** The Teams page's cores: the list by each Pokémon's teams counted there (`TeamPicker`'s `counts`), no Speed. */
@@ -47,8 +57,11 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   pick: [id: PokemonId]
-  /** One of the reader's teams' Pokémon, at its build there. */
-  team: [id: PokemonId, build: SpeedBuild]
+  /** One of the reader's teams' Pokémon, or a paste's, at its Speed build there, with its whole set. */
+  team: [id: PokemonId, build: SpeedBuild, set: Member]
+  /** With `many`: a paste's or a team's Pokémon, those that can be picked. */
+  many: [ids: PokemonId[]]
+  addAll: []
   clear: []
   /** A row's Build button: the page sets `buildFor`, and the step goes on to the build. */
   build: [id: PokemonId]
@@ -65,6 +78,17 @@ const member = computed((): Member => ({ ...emptyMember(), pokemon: props.id }))
 const others = computed((): Member[] => (props.taken ?? []).map((id) => ({ ...emptyMember(), pokemon: id })))
 const takenSpecies = computed(() => new Set((props.taken ?? []).map(speciesOf)))
 const isTaken = (id: PokemonId) => takenSpecies.value.has(speciesOf(id))
+const pickable = computed(() => props.ids && new Set(props.ids))
+/** What a set's Pokémon is picked as: its Mega holding its stone, and, among `ids`, its base for a forme that only looks
+ * different. None when it can't be picked. */
+function asPicked(m: Member): PokemonId | null {
+  const id = setsAs(m)
+  if (!id || isTaken(id)) return null
+  const from = pickable.value
+  if (!from || from.has(id)) return id
+  const base = POKEMON[id].cosmetic ? POKEMON[id].base : undefined
+  return base && from.has(base) ? base : null
+}
 
 /** On to the Speed step, where there's one (shown once the page has the Pokémon); else closed. Straight on, never
  * closed in between: a dialog closed fires its close event a moment later, which would close it again. */
@@ -91,17 +115,35 @@ function fromTeam(m: Member, close: () => void) {
 }
 /** A set brought in at its Speed build (from the reader's teams, or a paste); whether it could be. */
 function loadSet(m: Member): boolean {
-  const id = setsAs(m)
-  if (!id || isTaken(id)) return false
+  if (props.many) return loadMany([m])
+  const id = asPicked(m)
+  if (!id) return false
   const toggle = m.item ? SPEED_ITEMS[m.item] : undefined
-  emit('team', id, {
+  const build: SpeedBuild = {
     effect: m.nature ? natureEffect(m.nature) : 'neutral',
     points: m.points[5] ?? 0,
     toggles: toggle ? togglesFor(id, [toggle]) : [],
     stage: 0,
-  })
+  }
+  emit('team', id, build, m)
   then()
   return true
+}
+/** Several sets' Pokémon added at once; whether any could be. */
+function loadMany(members: readonly Member[]): boolean {
+  const ids = [...new Set(members.flatMap((m) => asPicked(m) ?? []))]
+  if (!ids.length) return false
+  step.value = null
+  emit('many', ids)
+  return true
+}
+function addTeam(members: readonly Member[], close: () => void) {
+  close()
+  loadMany(members)
+}
+function addAllNew() {
+  step.value = null
+  emit('addAll')
 }
 // Load from paste, as the calc's: the picker let go for the paste, and back on its list if the paste's let go without
 // one, or brings one it can't be.
@@ -118,6 +160,9 @@ watch(pasteOpen, (on) => {
 })
 function loadPaste(m: Member) {
   if (loadSet(m)) pasteBack = false
+}
+function loadPasteAll(members: Member[]) {
+  if (loadMany(members)) pasteBack = false
 }
 
 const open = computed({
@@ -155,7 +200,10 @@ const label = computed(() =>
       :member
       :others
       field="pokemon"
-      :speed="!props.counts"
+      :speed="!props.counts && !props.noSpeed"
+      :ids="props.ids"
+      :news="props.news"
+      :news-label="props.newsLabel"
       :counts="props.counts"
       :counts-label="props.countsLabel"
       :taken-label="props.takenLabel"
@@ -164,6 +212,7 @@ const label = computed(() =>
       :snapshot
       @pick="pick"
       @build="toBuild"
+      @add-all="addAllNew"
       @close="step = null"
     >
       <div class="quick">
@@ -181,7 +230,18 @@ const label = computed(() =>
             <template #default="{ close }">
               <div class="load">
                 <div v-for="tm in savedTeams" :key="tm.id" class="load-team">
-                  <span class="load-team-name">{{ tm.name || t('builder.untitled') }}</span>
+                  <span class="load-team-head">
+                    <span class="load-team-name">{{ tm.name || t('builder.untitled') }}</span>
+                    <button
+                      v-if="props.many"
+                      type="button"
+                      class="btn quiet small load-all"
+                      :disabled="!tm.members.some(asPicked)"
+                      @click="addTeam(tm.members, close)"
+                    >
+                      {{ t('picker.addAll') }}
+                    </button>
+                  </span>
                   <span class="load-team-mons">
                     <template v-for="(m, i) in tm.members" :key="i">
                       <button
@@ -189,7 +249,7 @@ const label = computed(() =>
                         v-tip="refName(pokemon(m.pokemon))"
                         type="button"
                         class="load-mon"
-                        :class="{ clash: isTaken(setsAs(m)!) }"
+                        :class="{ clash: !asPicked(m) }"
                         :aria-label="refName(pokemon(m.pokemon))"
                         @click="fromTeam(m, close)"
                       >
@@ -243,7 +303,7 @@ const label = computed(() =>
   <ModalDialog v-else v-model:open="open" :label fill>
     <div v-if="step" ref="box" class="panel picker-dialog"><ReuseStep /></div>
   </ModalDialog>
-  <PasteSetDialog v-model:open="pasteOpen" @load="loadPaste" />
+  <PasteSetDialog v-model:open="pasteOpen" :many="props.many" @load="loadPaste" @load-all="loadPasteAll" />
 </template>
 
 <style scoped>
@@ -264,6 +324,12 @@ const label = computed(() =>
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+/* The whole team, by its name. */
+.quick-load :deep(.btn.load-all) {
+  flex: none;
+  height: auto;
+  padding: 0 4px;
 }
 /* Its two buttons one height, their words centered by their capitals rather than their line (whose room under the
    baseline left them sitting high), level with their icons. */
@@ -296,7 +362,14 @@ const label = computed(() =>
   flex-direction: column;
   padding: 2px 6px;
 }
+.load-team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .load-team-name {
+  min-width: 0;
   overflow: hidden;
   font-size: 0.875em;
   font-weight: bold;

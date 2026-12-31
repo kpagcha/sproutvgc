@@ -8,7 +8,7 @@
 // benchmarks of that span. Yours is measured against each row: the share of its builds yours is stronger than.
 
 import { available, item as itemRef, type AbilityId, type ItemId, type MoveId, type PokemonId } from '@/data/dex'
-import type { MetaData, PokemonMeta } from '@/data/meta'
+import type { PokemonMeta } from '@/data/meta'
 import { natureEffectOn } from '@/data/natures'
 import { POKEMON, STATS } from '@/data/pokemon'
 import { MAX_POINTS, statValue, type NatureEffect } from '@/lib/stats'
@@ -219,9 +219,3 @@ export function settledTier(
   const least = row.noSets ? 1 : SETTLED
   return above >= least ? 'under' : under >= least ? 'above' : null
 }
-
-/** The meta's Pokémon by usage, those it has. */
-export const byUsage = (data: MetaData) =>
-  (Object.entries(data) as [PokemonId, PokemonMeta][])
-    .filter(([id, d]) => d.usage && POKEMON[id])
-    .sort((a, b) => b[1].usage! - a[1].usage!)
