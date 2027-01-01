@@ -22,6 +22,29 @@
       "team": ["raichumegay", "sylveon", "cameruptmega", "incineroar", "rillaboom", "farigiraf"]
     }
   },
+  "pomelo-late-night-practice-2026-39fcc1": {
+    "id": "pomelo-late-night-practice-2026-39fcc1",
+    "n": 1798684934,
+    "key": "6b35c10605a20e299439fcc1",
+    "format": 1,
+    "name": "˗ˋˏ❤︎ˎˊ˗ Pomelo Late Night Practice",
+    "date": "2026-12-31",
+    "players": 6,
+    "topCut": 4,
+    "rounds": 5,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 1138, "name": "Pomelo" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b35c10605a20e299439fcc1/standings",
+    "teams": 6,
+    "winner": {
+      "player": "Ninjacoox",
+      "country": "",
+      "team": ["raichumegay", "floettemega", "incineroar", "rillaboom", "volcarona", "basculegion"]
+    }
+  },
   "off-meta-fight-club-17-new-restricted-list-2026": {
     "id": "off-meta-fight-club-17-new-restricted-list-2026",
     "n": 1798498456,
@@ -43,6 +66,52 @@
       "player": "Aizawa",
       "country": "UY",
       "team": ["hippowdon", "staraptormega", "whimsicott", "rotomwash", "aggronmega", "houndstone"]
+    }
+  },
+  "london-corviknights-vgc-weekly-tour-27-2026": {
+    "id": "london-corviknights-vgc-weekly-tour-27-2026",
+    "n": 1796989851,
+    "key": "6b1be39b0b0fde77631db3ca",
+    "format": 1,
+    "name": "London Corviknights VGC Weekly Tour 27!",
+    "date": "2026-12-31",
+    "players": 31,
+    "topCut": 0,
+    "rounds": 6,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 663, "name": "London Corviknights VGC" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6b1be39b0b0fde77631db3ca/standings",
+    "teams": 31,
+    "winner": {
+      "player": "CptAuroOG",
+      "country": "GB",
+      "team": ["delphoxmega", "tatsugiricurlymega", "kingambit", "sneasler", "incineroar", "sinistcha"]
+    }
+  },
+  "professor-kai-s-new-years-tour-2026": {
+    "id": "professor-kai-s-new-years-tour-2026",
+    "n": 1793276484,
+    "key": "6ae33a4422fd412b92a4f459",
+    "format": 1,
+    "name": "💥 Professor Kai's New Years Tour💥",
+    "date": "2026-12-31",
+    "players": 53,
+    "topCut": 8,
+    "rounds": 9,
+    "category": "online",
+    "regulation": "M-D",
+    "organizer": { "id": 623, "name": "ProfessorKai’s Tournaments" },
+    "platform": "SWITCH",
+    "provider": { "name": "Limitless", "url": "https://play.limitlesstcg.com/" },
+    "url": "https://play.limitlesstcg.com/tournament/6ae33a4422fd412b92a4f459/standings",
+    "teams": 53,
+    "winner": {
+      "player": "lukasjoel1",
+      "country": "DE",
+      "team": ["incineroar", "rillaboom", "basculegion", "sneasler", "floettemega", "garchompmegaz"]
     }
   },
   "pomelo-late-night-practice-2026-e86b73": {
