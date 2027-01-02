@@ -35037,48 +35037,8 @@
     },
     "prev": { "rank": 237, "usage": 0.0004 }
   },
-  "regidrago": {
-    "rank": 299,
-    "usage": 0,
-    "brought": 0,
-    "moves": [
-      { "id": "dragonenergy", "share": 1 },
-      { "id": "earthpower", "share": 1 },
-      { "id": "protect", "share": 1 },
-      { "id": "dracometeor", "share": 1 }
-    ],
-    "items": [{ "id": "dragonfang", "share": 0.9995 }],
-    "abilities": [{ "id": "dragonsmaw", "share": 1 }],
-    "teammates": [
-      { "id": "whimsicott", "share": 1 },
-      { "id": "farigiraf", "share": 0.9915 },
-      { "id": "charizardmegay", "share": 0.9779 },
-      { "id": "basculegion", "share": 0.9694 },
-      { "id": "volcarona", "share": 0.9694 },
-      { "id": "heatran", "share": 0.0221 },
-      { "id": "gholdengo", "share": 0.0221 },
-      { "id": "blastoisemega", "share": 0.0151 }
-    ],
-    "spreads": [
-      { "nature": "modest", "points": [2, 0, 0, 32, 0, 32], "share": 0.9694 },
-      { "nature": "timid", "points": [2, 0, 0, 32, 0, 32], "share": 0.0301 }
-    ],
-    "speeds": [
-      { "points": 32, "nature": "modest", "share": 0.9699 },
-      { "points": 32, "nature": "timid", "share": 0.0301 }
-    ],
-    "natures": [
-      { "id": "modest", "share": 0.9699 },
-      { "id": "timid", "share": 0.0301 }
-    ],
-    "pooled": {
-      "points": [2, 0, 0, 32, 0, 32],
-      "mult": [1, 0.9, 1, 1.097, 1, 1.003],
-      "natures": { "modest": [2, 0, 0, 32, 0, 32] }
-    }
-  },
   "aggron": {
-    "rank": 300,
+    "rank": 299,
     "usage": 0,
     "brought": 0.3694,
     "moves": [
@@ -35138,7 +35098,7 @@
     "prev": { "rank": 286, "usage": 0.0001 }
   },
   "camerupt": {
-    "rank": 301,
+    "rank": 300,
     "usage": 0,
     "brought": 0.4487,
     "moves": [
@@ -35190,7 +35150,7 @@
     }
   },
   "appletun": {
-    "rank": 302,
+    "rank": 301,
     "usage": 0,
     "brought": 0.3405,
     "moves": [
@@ -35254,7 +35214,7 @@
     "prev": { "rank": 271, "usage": 0.0001 }
   },
   "falinks": {
-    "rank": 303,
+    "rank": 302,
     "usage": 0,
     "brought": 0.3826,
     "moves": [
@@ -35288,7 +35248,7 @@
     "prev": { "rank": 288, "usage": 0 }
   },
   "eelektross": {
-    "rank": 304,
+    "rank": 303,
     "usage": 0,
     "brought": 0.4069,
     "moves": [

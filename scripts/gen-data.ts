@@ -57,6 +57,7 @@ import {
   family,
   histories,
   monthEnd,
+  onlyLegal,
   RawTotal,
   slug,
   Smogon,
@@ -1617,6 +1618,19 @@ async function main() {
   // their battles. A family's roster, for the speed tiers' "every Pokémon", is its regulations' together.
   const families = new Map<string, { total: RawTotal; regulations: { r: string; from: string; to: string }[] }>()
   const added: { r: string; total: RawTotal; from: string; to: string }[] = []
+  /** What a past regulation had, when it's kept (`regulations/<reg>.json`): its stats are held to it. */
+  const hadBy = (r: string) => (r === reg ? undefined : archives[r]?.available)
+  const knownBy = (r: string): typeof known => {
+    const had = hadBy(r)
+    if (!had) return known
+    const both = (ids: Set<string>, then: string[] = []) => new Set(then.filter((id) => ids.has(id)))
+    return {
+      pokemon: known.pokemon,
+      moves: both(known.moves, had.moves),
+      items: both(known.items, had.items),
+      abilities: both(known.abilities, had.abilities),
+    }
+  }
   for (const r of [reg, ...Object.keys(sources.smogon).filter((r) => r !== reg)]) {
     const smogon = new Smogon(join(CACHE, 'smogon'), (url) => getBinary(url, true), smogonFormat(r))
     if (!sources.smogon[r] || updateSmogon) {
@@ -1629,10 +1643,20 @@ async function main() {
     let fam = families.get(family(r))
     if (!fam && months.length) families.set(family(r), (fam = { total: new RawTotal(), regulations: [] }))
     for (const month of [...months].reverse()) {
-      const raw = await smogon.raw(month)
+      let raw = await smogon.raw(month)
+      const had = hadBy(r)?.pokemon
+      if (had) {
+        const ids = new Set(had)
+        const held = onlyLegal(raw, (name) => ids.has(speciesId(name)))
+        raw = held.raw
+        if (held.left.length)
+          console.log(
+            `Smogon's ${month} stats of Regulation ${r} have what it didn't, left out: ${held.left.join(', ')}`,
+          )
+      }
       total.add(raw)
       fam!.total.add(raw)
-      for (const { snapshot, data } of smogon.build(month, raw, r, known, r === reg)) {
+      for (const { snapshot, data } of smogon.build(month, raw, r, knownBy(r), r === reg)) {
         metaData[snapshot.id] = data
         index[snapshot.id] = snapshot
         for (const id of Object.keys(data)) named.add(id)
@@ -1652,7 +1676,7 @@ async function main() {
   for (const { r, total, from, to } of added) {
     const what = `Smogon's stats of Regulation ${r}, every month`
     const id = `smogon-${slug(r)}-all`
-    for (const { snapshot, data } of build(total.raw(), known, r === reg, {
+    for (const { snapshot, data } of build(total.raw(), knownBy(r), r === reg, {
       id,
       regulation: r,
       from,

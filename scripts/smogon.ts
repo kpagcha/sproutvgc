@@ -182,6 +182,23 @@ export interface Raw {
 }
 
 /**
+ * A month's raw stats with only the Pokémon `legal` accepts, by name. A regulation's last month can have a few teams
+ * with the next one's Pokémon, as Showdown takes them in the old format too around the change (M-C's December had 34
+ * teams with Regidrago, new to M-D), which would pass for Pokémon it had.
+ */
+export function onlyLegal(raw: Raw, legal: (name: string) => boolean): { raw: Raw; left: string[] } {
+  const left = new Set<string>()
+  const keep = <T>(list: Record<string, T>) => Object.fromEntries(Object.entries(list).filter(([name]) => legal(name)))
+  const chaos = new Map<number, Chaos>()
+  for (const [cutoff, c] of raw.chaos) {
+    for (const name of Object.keys(c.data)) if (!legal(name)) left.add(name)
+    const data = Object.entries(keep(c.data)).map(([name, d]) => [name, { ...d, Teammates: keep(d.Teammates) }])
+    chaos.set(cutoff, { ...c, data: Object.fromEntries(data) as Chaos['data'] })
+  }
+  return { raw: { brought: new Map([...raw.brought].filter(([name]) => legal(name))), chaos }, left: [...left] }
+}
+
+/**
  * Months' raw stats added up, as one month's, a month at a time (so only the total stays in memory, not every month):
  * every weight summed, so the shares made of them are the whole period's exactly (each month counting by its own
  * battles), none of each month's floors and cuts applied yet. A Pokémon's usage, a share of teams, is its weight over

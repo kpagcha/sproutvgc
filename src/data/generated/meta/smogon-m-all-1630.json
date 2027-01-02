@@ -11620,7 +11620,7 @@
       { "id": "flashcannon", "share": 0.6237 },
       { "id": "substitute", "share": 0.2346 },
       { "id": "magmastorm", "share": 0.1739 },
-      { "id": "powergem", "share": 0.1297 },
+      { "id": "powergem", "share": 0.1296 },
       { "id": "flamethrower", "share": 0.0266 },
       { "id": "heavyslam", "share": 0.0163 },
       { "id": "overheat", "share": 0.0136 }
@@ -11649,7 +11649,7 @@
       { "id": "whimsicott", "share": 0.1261 }
     ],
     "spreads": [
-      { "nature": "modest", "points": [32, 0, 0, 32, 2, 0], "share": 0.049 },
+      { "nature": "modest", "points": [32, 0, 0, 32, 2, 0], "share": 0.0491 },
       { "nature": "modest", "points": [14, 0, 18, 10, 0, 24], "share": 0.0343 },
       { "nature": "modest", "points": [32, 0, 0, 32, 0, 2], "share": 0.0337 },
       { "nature": "modest", "points": [2, 0, 0, 32, 0, 32], "share": 0.0326 },
@@ -11658,7 +11658,7 @@
     ],
     "speeds": [
       { "points": 0, "nature": "modest", "share": 0.1358 },
-      { "points": 32, "nature": "modest", "share": 0.073 },
+      { "points": 32, "nature": "modest", "share": 0.0729 },
       { "points": 6, "nature": "modest", "share": 0.0702 },
       { "points": 4, "nature": "modest", "share": 0.065 },
       { "points": 8, "nature": "modest", "share": 0.0457 },
@@ -11667,7 +11667,7 @@
       { "points": 2, "nature": "modest", "share": 0.0416 },
       { "points": 16, "nature": "modest", "share": 0.0327 },
       { "points": 32, "nature": "timid", "share": 0.0312 },
-      { "points": 18, "nature": "modest", "share": 0.0268 },
+      { "points": 18, "nature": "modest", "share": 0.0269 },
       { "points": 9, "nature": "modest", "share": 0.0256 },
       { "points": 1, "nature": "modest", "share": 0.0248 },
       { "points": 10, "nature": "modest", "share": 0.0228 },
@@ -11691,7 +11691,7 @@
       { "points": 20, "nature": "modest", "share": 0.0055 },
       { "points": 30, "nature": "modest", "share": 0.005 },
       { "points": 25, "nature": "modest", "share": 0.0048 },
-      { "points": 10, "nature": "bold", "share": 0.0043 },
+      { "points": 10, "nature": "bold", "share": 0.0044 },
       { "points": 31, "nature": "modest", "share": 0.0039 },
       { "points": 6, "nature": "bold", "share": 0.0038 },
       { "points": 31, "nature": "timid", "share": 0.0037 },
@@ -11787,7 +11787,7 @@
       "mult": [1, 0.9032, 1.0036, 1.0887, 1.001, 1.0035],
       "natures": { "modest": [24.39, 0.03, 5.5, 21.94, 1.98, 11.61], "timid": [5.86, 0, 0.28, 30.22, 0.36, 29.22] }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "regidrago": {
     "rank": 69,
@@ -11799,12 +11799,12 @@
       { "id": "dracometeor", "share": 0.9314 },
       { "id": "protect", "share": 0.6901 },
       { "id": "dragonpulse", "share": 0.2943 },
-      { "id": "ancientpower", "share": 0.0547 },
+      { "id": "ancientpower", "share": 0.0548 },
       { "id": "explosion", "share": 0.011 }
     ],
     "items": [
-      { "id": "lifeorb", "share": 0.3757 },
-      { "id": "dragonfang", "share": 0.283 },
+      { "id": "lifeorb", "share": 0.3758 },
+      { "id": "dragonfang", "share": 0.2829 },
       { "id": "choicescarf", "share": 0.2407 },
       { "id": "choicespecs", "share": 0.0733 }
     ],
@@ -11816,7 +11816,7 @@
       { "id": "rillaboom", "share": 0.3076 },
       { "id": "indeedeef", "share": 0.2772 },
       { "id": "basculegion", "share": 0.2255 },
-      { "id": "farigiraf", "share": 0.2231 },
+      { "id": "farigiraf", "share": 0.223 },
       { "id": "metagrossmega", "share": 0.2021 },
       { "id": "gholdengo", "share": 0.1584 },
       { "id": "kingambit", "share": 0.1441 }
@@ -11915,9 +11915,9 @@
     "pooled": {
       "points": [2.18, 0.07, 1.26, 31.33, 1.14, 29.84],
       "mult": [1, 0.9031, 0.9995, 1.037, 0.9997, 1.0606],
-      "natures": { "timid": [1.36, 0.01, 0.53, 31.7, 0.39, 31.7], "modest": [3.04, 0.01, 2.11, 30.83, 1.85, 27.81] }
+      "natures": { "timid": [1.36, 0.01, 0.53, 31.7, 0.39, 31.7], "modest": [3.04, 0.01, 2.12, 30.83, 1.85, 27.81] }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "indeedee": {
     "rank": 70,
@@ -12662,7 +12662,7 @@
       "mult": [1, 0.9046, 0.9993, 1.0458, 0.9978, 1.0525],
       "natures": { "timid": [3.51, 0.1, 1.18, 30.21, 0.77, 29.86], "modest": [6.33, 0.01, 3.28, 30.63, 1.3, 23.91] }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "lopunnymega": {
     "rank": 74,
@@ -16393,7 +16393,7 @@
         "careful": [22.95, 4.03, 5.47, 0.01, 27.8, 5.29]
       }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "scizor": {
     "rank": 97,
@@ -28655,7 +28655,7 @@
       "mult": [1, 0.9055, 0.999, 1.0216, 1.0014, 1.0725],
       "natures": { "timid": [2.75, 0, 0.72, 30.59, 0.07, 31.73], "modest": [12, 0, 5.75, 23.76, 2.44, 21.89] }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "greninja": {
     "rank": 169,
@@ -31849,7 +31849,7 @@
       "mult": [1, 1.0236, 1.0002, 0.9011, 1.0001, 1.0749],
       "natures": { "jolly": [3.78, 29.46, 0.6, 0.01, 0.7, 31.22], "adamant": [10.93, 29.71, 0.91, 0, 1.08, 23.17] }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "zangoose": {
     "rank": 187,
@@ -35730,7 +35730,7 @@
         "bold": [27.28, 0, 20.53, 5.02, 5.01, 8.14]
       }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "medichammega": {
     "rank": 212,
@@ -42773,7 +42773,7 @@
       "mult": [1, 1.0578, 1.007, 0.9057, 1.0045, 1.025],
       "natures": { "adamant": [22.53, 28.06, 2.12, 0.01, 2.49, 10.55], "jolly": [6.68, 27.23, 0.72, 0, 0.6, 30.73] }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "cobalion": {
     "rank": 258,
@@ -50141,7 +50141,7 @@
         "adamant": [6.86, 28.95, 3.15, 0, 2.5, 24.23]
       }
     },
-    "legalIn": ["M-C", "M-D"]
+    "legalIn": ["M-D"]
   },
   "golisopod": {
     "rank": 305,

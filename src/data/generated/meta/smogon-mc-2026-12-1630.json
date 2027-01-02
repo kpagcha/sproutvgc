@@ -20859,75 +20859,8 @@
     },
     "prev": { "rank": 259, "usage": 0.0002 }
   },
-  "heatran": {
-    "rank": 248,
-    "usage": 0.0003,
-    "brought": 0,
-    "moves": [
-      { "id": "heatwave", "share": 1 },
-      { "id": "powergem", "share": 0.9147 },
-      { "id": "taunt", "share": 0.5252 },
-      { "id": "heavyslam", "share": 0.5252 },
-      { "id": "flashcannon", "share": 0.4062 },
-      { "id": "magmastorm", "share": 0.3208 },
-      { "id": "protect", "share": 0.1503 },
-      { "id": "earthpower", "share": 0.1313 },
-      { "id": "steelbeam", "share": 0.0226 }
-    ],
-    "items": [
-      { "id": "airballoon", "share": 0.4134 },
-      { "id": "passhoberry", "share": 0.3208 },
-      { "id": "charcoal", "share": 0.1464 },
-      { "id": "rockyhelmet", "share": 0.0529 },
-      { "id": "lifeorb", "share": 0.0461 },
-      { "id": "shucaberry", "share": 0.0169 }
-    ],
-    "abilities": [{ "id": "flashfire", "share": 1 }],
-    "teammates": [
-      { "id": "whimsicott", "share": 0.8856 },
-      { "id": "farigiraf", "share": 0.8687 },
-      { "id": "garchomp", "share": 0.5654 },
-      { "id": "golisopodmega", "share": 0.5479 },
-      { "id": "staraptormega", "share": 0.5478 },
-      { "id": "regidrago", "share": 0.3245 },
-      { "id": "gholdengo", "share": 0.3208 },
-      { "id": "blastoisemega", "share": 0.2275 },
-      { "id": "froslassmega", "share": 0.1394 },
-      { "id": "rillaboom", "share": 0.1137 }
-    ],
-    "spreads": [
-      { "nature": "modest", "points": [2, 0, 0, 32, 0, 32], "share": 0.3423 },
-      { "nature": "modest", "points": [18, 0, 0, 32, 0, 16], "share": 0.3208 },
-      { "nature": "quiet", "points": [32, 2, 0, 32, 0, 0], "share": 0.2055 },
-      { "nature": "timid", "points": [0, 0, 5, 29, 0, 32], "share": 0.064 },
-      { "nature": "modest", "points": [3, 0, 0, 31, 0, 32], "share": 0.046 },
-      { "nature": "modest", "points": [20, 0, 0, 14, 0, 32], "share": 0.0169 }
-    ],
-    "speeds": [
-      { "points": 32, "nature": "modest", "share": 0.4052 },
-      { "points": 16, "nature": "modest", "share": 0.3208 },
-      { "points": 0, "nature": "quiet", "share": 0.2055 },
-      { "points": 32, "nature": "timid", "share": 0.064 },
-      { "points": 2, "nature": "modest", "share": 0.0036 },
-      { "points": 0, "nature": "modest", "share": 0.0007 }
-    ],
-    "natures": [
-      { "id": "modest", "share": 0.7304 },
-      { "id": "quiet", "share": 0.2055 },
-      { "id": "timid", "share": 0.064 }
-    ],
-    "pooled": {
-      "points": [13.65, 0.45, 0.32, 31.47, 0, 20.65],
-      "mult": [1, 0.9206, 1, 1.0936, 1, 0.9859],
-      "natures": {
-        "modest": [9.69, 0, 0, 31.52, 0, 24.79],
-        "quiet": [32, 2, 0, 32, 0, 0],
-        "timid": [0, 0, 5, 29, 0, 32]
-      }
-    }
-  },
   "leafeon": {
-    "rank": 249,
+    "rank": 248,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -20995,7 +20928,7 @@
     "prev": { "rank": 257, "usage": 0.0002 }
   },
   "sandaconda": {
-    "rank": 250,
+    "rank": 249,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21066,54 +20999,8 @@
       }
     }
   },
-  "regidrago": {
-    "rank": 251,
-    "usage": 0.0003,
-    "brought": 0,
-    "moves": [
-      { "id": "protect", "share": 1 },
-      { "id": "dragonenergy", "share": 1 },
-      { "id": "earthpower", "share": 1 },
-      { "id": "dracometeor", "share": 1 }
-    ],
-    "items": [
-      { "id": "dragonfang", "share": 0.9859 },
-      { "id": "lifeorb", "share": 0.0141 }
-    ],
-    "abilities": [{ "id": "dragonsmaw", "share": 1 }],
-    "teammates": [
-      { "id": "whimsicott", "share": 0.9962 },
-      { "id": "farigiraf", "share": 0.6618 },
-      { "id": "charizardmegay", "share": 0.6587 },
-      { "id": "heatran", "share": 0.3412 },
-      { "id": "gholdengo", "share": 0.3374 },
-      { "id": "basculegion", "share": 0.3282 },
-      { "id": "volcarona", "share": 0.3244 },
-      { "id": "sneasler", "share": 0.3203 },
-      { "id": "indeedeef", "share": 0.3203 },
-      { "id": "gardevoirmega", "share": 0.3203 }
-    ],
-    "spreads": [
-      { "nature": "timid", "points": [2, 0, 0, 32, 0, 32], "share": 0.6577 },
-      { "nature": "modest", "points": [2, 0, 0, 32, 0, 32], "share": 0.3282 },
-      { "nature": "modest", "points": [4, 0, 0, 30, 0, 32], "share": 0.0141 }
-    ],
-    "speeds": [
-      { "points": 32, "nature": "timid", "share": 0.6577 },
-      { "points": 32, "nature": "modest", "share": 0.3423 }
-    ],
-    "natures": [
-      { "id": "timid", "share": 0.6577 },
-      { "id": "modest", "share": 0.3423 }
-    ],
-    "pooled": {
-      "points": [2.03, 0, 0, 31.97, 0, 32],
-      "mult": [1, 0.9, 1, 1.0342, 1, 1.0658],
-      "natures": { "timid": [2, 0, 0, 32, 0, 32], "modest": [2.08, 0, 0, 31.92, 0, 32] }
-    }
-  },
   "cinderace": {
-    "rank": 252,
+    "rank": 250,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21196,7 +21083,7 @@
     "prev": { "rank": 222, "usage": 0.0005 }
   },
   "toxicroak": {
-    "rank": 253,
+    "rank": 251,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21278,7 +21165,7 @@
     "prev": { "rank": 243, "usage": 0.0003 }
   },
   "typhlosion": {
-    "rank": 254,
+    "rank": 252,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21342,7 +21229,7 @@
     "prev": { "rank": 261, "usage": 0.0002 }
   },
   "aromatisse": {
-    "rank": 255,
+    "rank": 253,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21412,7 +21299,7 @@
     "prev": { "rank": 241, "usage": 0.0003 }
   },
   "aggron": {
-    "rank": 256,
+    "rank": 254,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21487,7 +21374,7 @@
     }
   },
   "golisopod": {
-    "rank": 257,
+    "rank": 255,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21551,7 +21438,7 @@
     "prev": { "rank": 242, "usage": 0.0003 }
   },
   "dragalge": {
-    "rank": 258,
+    "rank": 256,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21609,7 +21496,7 @@
     "prev": { "rank": 271, "usage": 0.0002 }
   },
   "barbaraclemega": {
-    "rank": 259,
+    "rank": 257,
     "usage": 0.0003,
     "brought": 0,
     "moves": [
@@ -21668,7 +21555,7 @@
     "prev": { "rank": 221, "usage": 0.0005 }
   },
   "decidueye": {
-    "rank": 260,
+    "rank": 258,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -21746,7 +21633,7 @@
     }
   },
   "houndoommega": {
-    "rank": 261,
+    "rank": 259,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -21814,7 +21701,7 @@
     "prev": { "rank": 198, "usage": 0.0009 }
   },
   "sharpedomega": {
-    "rank": 262,
+    "rank": 260,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -21863,7 +21750,7 @@
     "prev": { "rank": 249, "usage": 0.0003 }
   },
   "pangoro": {
-    "rank": 263,
+    "rank": 261,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -21941,7 +21828,7 @@
     "prev": { "rank": 275, "usage": 0.0002 }
   },
   "raichualola": {
-    "rank": 264,
+    "rank": 262,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22016,7 +21903,7 @@
     "prev": { "rank": 230, "usage": 0.0004 }
   },
   "scolipede": {
-    "rank": 265,
+    "rank": 263,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22083,7 +21970,7 @@
     "prev": { "rank": 214, "usage": 0.0007 }
   },
   "thievul": {
-    "rank": 266,
+    "rank": 264,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22151,7 +22038,7 @@
     "prev": { "rank": 273, "usage": 0.0002 }
   },
   "squawkabilly": {
-    "rank": 267,
+    "rank": 265,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22207,7 +22094,7 @@
     "prev": { "rank": 223, "usage": 0.0005 }
   },
   "steelix": {
-    "rank": 268,
+    "rank": 266,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22279,7 +22166,7 @@
     "prev": { "rank": 264, "usage": 0.0002 }
   },
   "camerupt": {
-    "rank": 269,
+    "rank": 267,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22344,7 +22231,7 @@
     }
   },
   "avalugg": {
-    "rank": 270,
+    "rank": 268,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22410,7 +22297,7 @@
     "prev": { "rank": 279, "usage": 0.0002 }
   },
   "aurorus": {
-    "rank": 271,
+    "rank": 269,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22484,7 +22371,7 @@
     "prev": { "rank": 225, "usage": 0.0005 }
   },
   "starmie": {
-    "rank": 272,
+    "rank": 270,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22564,7 +22451,7 @@
     "prev": { "rank": 270, "usage": 0.0002 }
   },
   "passimian": {
-    "rank": 273,
+    "rank": 271,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22630,7 +22517,7 @@
     "prev": { "rank": 292, "usage": 0.0001 }
   },
   "persianalola": {
-    "rank": 274,
+    "rank": 272,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22714,7 +22601,7 @@
     "prev": { "rank": 206, "usage": 0.0008 }
   },
   "delphox": {
-    "rank": 275,
+    "rank": 273,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22766,7 +22653,7 @@
     "prev": { "rank": 229, "usage": 0.0004 }
   },
   "pinsirmega": {
-    "rank": 276,
+    "rank": 274,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22826,7 +22713,7 @@
     "prev": { "rank": 246, "usage": 0.0003 }
   },
   "eelektross": {
-    "rank": 277,
+    "rank": 275,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22904,7 +22791,7 @@
     }
   },
   "flapple": {
-    "rank": 278,
+    "rank": 276,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -22978,7 +22865,7 @@
     "prev": { "rank": 248, "usage": 0.0003 }
   },
   "meowsticmmega": {
-    "rank": 279,
+    "rank": 277,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -23048,7 +22935,7 @@
     "prev": { "rank": 250, "usage": 0.0003 }
   },
   "musharna": {
-    "rank": 280,
+    "rank": 278,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -23114,7 +23001,7 @@
     "prev": { "rank": 280, "usage": 0.0002 }
   },
   "trevenant": {
-    "rank": 281,
+    "rank": 279,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -23193,7 +23080,7 @@
     "prev": { "rank": 274, "usage": 0.0002 }
   },
   "avalugghisui": {
-    "rank": 282,
+    "rank": 280,
     "usage": 0.0002,
     "brought": 0,
     "moves": [
@@ -23273,7 +23160,7 @@
     "prev": { "rank": 254, "usage": 0.0003 }
   },
   "medicham": {
-    "rank": 283,
+    "rank": 281,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
@@ -23374,7 +23261,7 @@
     "prev": { "rank": 236, "usage": 0.0004 }
   },
   "stunfisk": {
-    "rank": 284,
+    "rank": 282,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
@@ -23436,7 +23323,7 @@
     }
   },
   "polteageist": {
-    "rank": 285,
+    "rank": 283,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
@@ -23493,7 +23380,7 @@
     "prev": { "rank": 276, "usage": 0.0002 }
   },
   "dedenne": {
-    "rank": 286,
+    "rank": 284,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
@@ -23557,7 +23444,7 @@
     "prev": { "rank": 286, "usage": 0.0001 }
   },
   "chesnaught": {
-    "rank": 287,
+    "rank": 285,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
@@ -23633,7 +23520,7 @@
     "prev": { "rank": 182, "usage": 0.0011 }
   },
   "castform": {
-    "rank": 288,
+    "rank": 286,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
@@ -23691,7 +23578,7 @@
     }
   },
   "bastiodon": {
-    "rank": 289,
+    "rank": 287,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
@@ -23768,7 +23655,7 @@
     }
   },
   "feraligatr": {
-    "rank": 290,
+    "rank": 288,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
@@ -23837,7 +23724,7 @@
     "prev": { "rank": 269, "usage": 0.0002 }
   },
   "froslass": {
-    "rank": 291,
+    "rank": 289,
     "usage": 0.0001,
     "brought": 0,
     "moves": [
