@@ -6,9 +6,12 @@ name: Refresh usage stats
 # it touches only the meta's data (else it stays open for review).
 on:
   schedule:
-    # Every day of the month's first ten, as GitHub delays and drops scheduled runs (most of all on the hour), and a
-    # month already proposed isn't proposed again.
-    - cron: '17 6 1-10 * *'
+    # Often while the month is likely to land (the last ones all came on the 1st, from 13:27 to 23:16 UTC), then less:
+    # hourly on the 1st's afternoon, every three hours on the 2nd, daily to the 10th. GitHub delays and drops scheduled
+    # runs (most of all on the hour), so there are some to spare, each ending in seconds when there's nothing new.
+    - cron: '17 13-23 1 * *'
+    - cron: '17 */3 2 * *'
+    - cron: '17 6 3-10 * *'
   workflow_dispatch:
 
 permissions:
@@ -17,27 +20,74 @@ permissions:
   # To start the deploy: a merge pushed with the workflow's own token doesn't trigger it on its own.
   actions: write
 
+# One run at a time, the next waiting for it to end, so two don't publish the same month.
+concurrency:
+  group: usage-stats
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
+      # main as it is now, not as it was when the run was queued: the run it waited for may have merged the month.
       - uses: actions/checkout@v7
+        with:
+          ref: main
+      # Whether Smogon has last month's stats for a regulation's format that `sources.json` doesn't, and they aren't
+      # proposed already: without it, the rest is skipped. A run started by hand always does it all.
+      - name: Look for a new month
+        id: look
+        if: github.event_name == 'schedule'
+        run: |
+          month=$(date -u -d "$(date -u +%Y-%m-01) -1 day" +%Y-%m)
+          if git ls-remote --exit-code origin "refs/heads/usage-stats/$month" > /dev/null; then
+            echo "$month already proposed."
+            echo 'new=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          node - "$month" <<'EOF'
+          const { appendFileSync, readFileSync } = require('node:fs')
+          const month = process.argv[2]
+          const { smogon } = JSON.parse(readFileSync('scripts/sources.json', 'utf8'))
+          async function look() {
+            const res = await fetch(`https://www.smogon.com/stats/${month}/`)
+            if (!res.ok && res.status !== 404) throw new Error(`Smogon answered ${res.status}`)
+            const listing = res.ok ? await res.text() : ''
+            const fresh = Object.keys(smogon).filter((r) => {
+              const file = new RegExp(`"gen9championsvgc\\d{4}reg${r.toLowerCase().replace('-', '')}-0\\.txt"`)
+              return !smogon[r].includes(month) && file.test(listing)
+            })
+            console.log(fresh.length ? `${month} is in for ${fresh.join(', ')}.` : `Nothing new for ${month}.`)
+            if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `new=${fresh.length > 0}\n`)
+          }
+          look().catch((error) => {
+            console.error(error)
+            process.exitCode = 1
+          })
+          EOF
       - uses: actions/setup-node@v7
+        if: steps.look.outputs.new != 'false'
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+        if: steps.look.outputs.new != 'false'
       # The generator's downloads (Showdown's checkout, PokéAPI's CSVs, the sprites, Smogon's files), so a run
       # regenerates from the same pins without fetching them all again.
       - uses: actions/cache@v4
+        if: steps.look.outputs.new != 'false'
         with:
           path: node_modules/.cache
           key: gen-data-${{ hashFiles('scripts/sources.json') }}
           restore-keys: gen-data-
       - run: npm run gen-data -- --update-smogon
+        if: steps.look.outputs.new != 'false'
       - run: npm run lint
+        if: steps.look.outputs.new != 'false'
       - run: npm run build
+        if: steps.look.outputs.new != 'false'
       - name: Open a pull request if the month moved
+        if: steps.look.outputs.new != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
